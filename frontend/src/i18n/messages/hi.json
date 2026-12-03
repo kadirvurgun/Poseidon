@@ -4824,6 +4824,7 @@
       "g_NOT_APPLICABLE": "लागू नहीं",
       "presence_OutsidePeriod": "तिथियों के बाहर",
       "presence_Stale": "स्रोत पुराना है",
+      "mandatory": "अनिवार्य",
       "onlyOpen": "केवल बाकी मदें दिखाएँ",
       "optional": "वैकल्पिक",
       "notInPool": "सूची में कोई प्रकाशित परिभाषा नहीं",

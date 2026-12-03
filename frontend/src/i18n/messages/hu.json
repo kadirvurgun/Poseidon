@@ -4824,6 +4824,7 @@
       "g_NOT_APPLICABLE": "Nem alkalmazható",
       "presence_OutsidePeriod": "A dátumokon kívül",
       "presence_Stale": "A forrás elavult",
+      "mandatory": "Kötelező",
       "onlyOpen": "Csak a nyitott tételek",
       "optional": "Nem kötelező",
       "notInPool": "Nincs közzétett meghatározás a katalógusban",

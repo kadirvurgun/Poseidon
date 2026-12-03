@@ -4824,6 +4824,7 @@
       "g_NOT_APPLICABLE": "Ei sovellu",
       "presence_OutsidePeriod": "Päivien ulkopuolella",
       "presence_Stale": "Lähde ei ole ajan tasalla",
+      "mandatory": "Pakollinen",
       "onlyOpen": "Näytä vain avoimet kohdat",
       "optional": "Valinnainen",
       "notInPool": "Ei julkaistua määritelmää luettelossa",

@@ -4824,6 +4824,7 @@
       "g_NOT_APPLICABLE": "Uygulanmaz",
       "presence_OutsidePeriod": "Tarihlerin dışında",
       "presence_Stale": "Kaynak güncel değil",
+      "mandatory": "Zorunlu",
       "onlyOpen": "Yalnız açık kalanları göster",
       "optional": "İsteğe bağlı",
       "notInPool": "Havuzda yayımlanmış tanımı yok",

@@ -28,7 +28,7 @@ internal sealed class CommandDashboardReader(HttpContext http, PoseidonDbContext
 
     internal static bool CanRead(TrustedActor a, string section) => a.CanRead && section switch
     {
-        "departure_decisions" => DepartureReadinessEndpoints.CanRead(a),
+        "departure_decisions" => DepartureAuthorities.CanRead(a),
         "tug_decisions" or "tug_assignments_pending" or "towage_plans_in_review" or "tug_jobs_open" => a.CanReadTug,
         "deck_log_reviews" => a.CanSeeShip && DailyOperationsEndpoints.CanRead(a, "Deck"),
         "engine_log_reviews" => a.CanSeeShip && DailyOperationsEndpoints.CanRead(a, "Engine"),

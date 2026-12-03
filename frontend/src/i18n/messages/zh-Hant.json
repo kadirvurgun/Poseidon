@@ -4824,6 +4824,7 @@
       "g_NOT_APPLICABLE": "不適用",
       "presence_OutsidePeriod": "不在這些日期內",
       "presence_Stale": "來源已過時",
+      "mandatory": "強制",
       "onlyOpen": "僅顯示未解決項目",
       "optional": "選填",
       "notInPool": "目錄中沒有已發布的定義",

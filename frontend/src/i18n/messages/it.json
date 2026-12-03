@@ -4824,6 +4824,7 @@
       "g_NOT_APPLICABLE": "Non applicabile",
       "presence_OutsidePeriod": "Fuori dalle date",
       "presence_Stale": "Fonte non aggiornata",
+      "mandatory": "Obbligatorio",
       "onlyOpen": "Mostra solo i punti aperti",
       "optional": "Facoltativo",
       "notInPool": "Nessuna definizione pubblicata nel catalogo",

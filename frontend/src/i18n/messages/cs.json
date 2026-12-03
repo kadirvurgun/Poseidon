@@ -4824,6 +4824,7 @@
       "g_NOT_APPLICABLE": "Nepoužije se",
       "presence_OutsidePeriod": "Mimo data",
       "presence_Stale": "Zdroj není aktuální",
+      "mandatory": "Povinné",
       "onlyOpen": "Zobrazit jen otevřené položky",
       "optional": "Nepovinné",
       "notInPool": "V katalogu není zveřejněná definice",

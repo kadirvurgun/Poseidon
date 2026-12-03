@@ -4824,6 +4824,7 @@
       "g_NOT_APPLICABLE": "لا ينطبق",
       "presence_OutsidePeriod": "خارج التواريخ",
       "presence_Stale": "المصدر قديم",
+      "mandatory": "إلزامي",
       "onlyOpen": "إظهار البنود المفتوحة فقط",
       "optional": "اختياري",
       "notInPool": "لا يوجد تعريف منشور في الفهرس",

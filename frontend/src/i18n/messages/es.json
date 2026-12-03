@@ -4824,6 +4824,7 @@
       "g_NOT_APPLICABLE": "No aplicable",
       "presence_OutsidePeriod": "Fuera de las fechas",
       "presence_Stale": "Fuente desactualizada",
+      "mandatory": "Obligatorio",
       "onlyOpen": "Mostrar solo lo pendiente",
       "optional": "Opcional",
       "notInPool": "No hay definición publicada en el catálogo",

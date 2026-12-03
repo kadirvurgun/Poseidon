@@ -4824,6 +4824,7 @@
       "g_NOT_APPLICABLE": "不适用",
       "presence_OutsidePeriod": "不在这些日期内",
       "presence_Stale": "来源已过时",
+      "mandatory": "强制",
       "onlyOpen": "仅显示未解决项目",
       "optional": "可选",
       "notInPool": "目录中没有已发布的定义",
