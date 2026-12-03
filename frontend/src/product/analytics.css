@@ -1,0 +1,24 @@
+.analytics-tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-block:16px; }
+.analytics-tile { min-width:0; padding:16px; border:1px solid var(--border); border-radius:max(0px, calc(10px + var(--radius-delta))); background:var(--card); }
+.analytics-tile[data-selected] { outline:2px solid var(--primary); outline-offset:1px; }
+.analytics-tile h2 { margin:0; font-size:14px; font-weight:600; }
+.analytics-tile ul { margin-block:8px; padding-inline-start:18px; }
+.analytics-value { margin-block:8px; font-size:28px; font-weight:600; overflow-wrap:anywhere; }
+/* Unknown is dashed and muted, never a success tone or an empty (zero) bar. */
+.analytics-tile:not([data-state="VALUE"]) { border-style:dashed; }
+.analytics-tile:not([data-state="VALUE"]) .analytics-value { font-size:20px; color:var(--muted-foreground); }
+.analytics-bars { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
+.analytics-bars li { display:grid; grid-template-columns:minmax(120px, 220px) minmax(0, 1fr) minmax(72px, max-content); gap:12px; align-items:center; min-height:28px; }
+.analytics-bars li:hover { background:color-mix(in srgb, var(--primary) 6%, transparent); }
+.analytics-bar-label { min-width:0; overflow-wrap:anywhere; }
+.analytics-bar-label button, .analytics-table button { height:auto; padding:0; white-space:normal; text-align:start; }
+.analytics-track { display:block; block-size:14px; border-inline-start:1px solid var(--border); }
+.analytics-track > span { display:block; block-size:100%; min-inline-size:3px; border-start-end-radius:4px; border-end-end-radius:4px; background:var(--primary); }
+.analytics-bars li:not([data-state="VALUE"]) .analytics-track { block-size:0; border-inline-start:0; border-block-start:1px dashed var(--border); }
+.analytics-bar-value { font-variant-numeric:tabular-nums; }
+.analytics-table { overflow-x:auto; }
+.analytics-table table { inline-size:100%; border-collapse:collapse; }
+.analytics-table th, .analytics-table td { padding:8px 10px; border-block-end:1px solid var(--border); text-align:start; vertical-align:top; }
+.analytics-table td[data-state="UNKNOWN"], .analytics-table td[data-state="UNAVAILABLE"], .analytics-table td[data-state="OUT_OF_SCOPE"] { color:var(--muted-foreground); }
+@media(max-width:640px) { .analytics-bars li { grid-template-columns:minmax(0, 1fr) max-content; } .analytics-track { grid-column:1 / -1; grid-row:2; } }
+@media(forced-colors:active) { .analytics-track > span { background:CanvasText; forced-color-adjust:none; } }

@@ -206,7 +206,7 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "tug.write", "tug.plan.write", "tug.owner.eligible", "crew.read", "crew.write", "crew.identity.read", "crew.identity.write", "crew.history.read",
         "directory.read", "directory.write", "workspace.search", "regulatory.draft.read", "regulatory.draft.write", "audit.read", "file.read", "file.write",
         "equipment.read", "equipment.write", "equipment.history.read", "maintenance.read", "maintenance.write", "maintenance.history.read", "maintenance.owner.eligible", "membership.read",
-        "membership.manage", "membership.security.suspend",
+        "membership.manage", "membership.security.suspend", "reporting.run.export",
     ];
     private static readonly HashSet<string> Known = new(KnownPermissions, StringComparer.Ordinal);
     public static string[] TrustedPermissions(string[]? permissions) => (permissions ?? []).Where(x => x != null && Known.Contains(x)).Distinct().ToArray();

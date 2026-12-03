@@ -4,7 +4,8 @@
 export type EnterpriseSection = { key: string; label: string; keys: readonly string[] }
 
 export const enterpriseSections: readonly EnterpriseSection[] = Object.freeze([
-  { key: 'overview', label: 'pairs.m_5f50c36af429c54d', keys: ['today', 'fleet'] },
+  { key: 'overview', label: 'pairs.m_5f50c36af429c54d', keys: ['today', 'executive-dashboard', 'fleet'] },
+  { key: 'analytics', label: 'pairs.m_7e51a0c3d9b84f13', keys: ['analytics-reports', 'metric-catalog'] },
   { key: 'operations', label: 'pairs.m_d045227afb1d4aaa', keys: ['noon-report', 'deck-daily-log', 'engine-daily-log', 'fuel-bunker-log', 'port-activity-sof', 'operational-downtime', 'departure-signoff'] },
   { key: 'technical', label: 'pairs.m_470cefc094dedfe3', keys: ['equipment', 'maintenance', 'pms-command-center', 'defects', 'service-engineer-report', 'work-order-center', 'critical-spares', 'drydock-planning'] },
   { key: 'crew', label: 'pairs.m_a6f7eeadcb7b0ca5', keys: ['crew', 'crew-certificates', 'crew-competence', 'safe-manning'] },

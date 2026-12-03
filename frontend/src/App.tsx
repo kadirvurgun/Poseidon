@@ -48,6 +48,9 @@ import { CriticalSparesWorkspace } from './product/CriticalSparesWorkspace';
 import { AuditReadyWorkspace } from './product/AuditReadyWorkspace';
 import { SurveyWorkspace } from './product/SurveyWorkspace';
 import { ShipDemoJourney } from './product/ShipDemoJourney';
+import { ExecutiveDashboardWorkspace } from './product/ExecutiveDashboardWorkspace';
+import { AnalyticsReportsWorkspace } from './product/AnalyticsReportsWorkspace';
+import { MetricCatalogWorkspace } from './product/MetricCatalogWorkspace';
 import { DataReconciliationWorkspace } from './product/DataReconciliationWorkspace';
 import { AppearanceControls } from './theme/AppearanceControls';
 import { HelpCenterWorkspace } from './help/HelpCenterWorkspace';
@@ -105,6 +108,13 @@ function AppRoutes() {
     // S9 WP-B DEV-060/061 safety events, investigation and action tracking.
     if (/^\/app\/safety-events(?:\/|$)/.test(window.location.pathname))
         return <SafetyEventsWorkspace />;
+    // SCREENS-REPORTS: 13.05 executive-dashboard, 55.01 report library/run and metric catalog (read-only).
+    if (/^\/app\/executive-dashboard(?:\/|$)/.test(window.location.pathname))
+        return <ExecutiveDashboardWorkspace />;
+    if (/^\/app\/analytics-reports(?:\/|$)/.test(window.location.pathname))
+        return <AnalyticsReportsWorkspace />;
+    if (/^\/app\/metric-catalog(?:\/|$)/.test(window.location.pathname))
+        return <MetricCatalogWorkspace />;
     // S10 WP-A DEV-065 data trust center and DEV-113 industry assurance (SIRE 2.0 synthetic schema).
     if (/^\/app\/data-trust-center(?:\/|$)/.test(window.location.pathname))
         return <DataTrustCenterWorkspace />;
