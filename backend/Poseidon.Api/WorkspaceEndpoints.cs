@@ -72,6 +72,8 @@ public static class WorkspaceEndpoints
             new("vessel-dashboard", "/app/vessel-dashboard"), new("master-dashboard", "/app/master-dashboard"), new("dpa-dashboard", "/app/dpa-dashboard"), new("chief-engineer-dashboard", "/app/chief-engineer-dashboard"),
             new("chief-officer-dashboard", "/app/chief-officer-dashboard"), new("crew-dashboard", "/app/crew-dashboard"), new("auditor-dashboard", "/app/auditor-dashboard"), new("admin-dashboard", "/app/admin-dashboard")];
         destinations = [.. destinations, .. command.Where(d => CommandDashboardEndpoints.CanOpen(actor, CommandDashboards.Find(d.Key)))];
+        // SCREENS-COMPLIANCE-1: the same predicate as GET /api/v1/regulatory-screens/{screen}.
+        if (RegulatoryScreenEndpoints.CanOpen(actor)) destinations = [.. destinations, .. RegulatoryScreens.Screens.Select(s => new NavigationDto(s.Id, "/app/" + s.Id))];
         if (CertificateReader.Read(actor)) destinations = [.. destinations,
             new("certificate-command-center", "/app/certificate-command-center"), new("renewal-workflow", "/app/renewal-workflow"),
             // DEV-104/DEV-112: same server read authority as their endpoints (certificate.read).
