@@ -17,7 +17,7 @@ export const planningCopy = (lang: AppLocale) => {
     a_SAVE: h.save, a_RETIRE: h.retire, a_CANCEL: h.cancelRecord, code_invalid_request: h.code_validation_failed, code_evaluation_window_invalid: p.windowInvalid,
     g_REVIEW_REQUIRED: c.state_REVIEW_REQUIRED, g_ATTENTION: c.state_ATTENTION, presence_PlannedDeclaration: c.ps_PLANNED, presence_OnboardDeclaration: c.ps_ONBOARD, presence_Draft: c.ps_DRAFT,
     presence_Unknown: c.unknown, w_TRAINING: c.dim_TRAINING, w_DRILL: p.e_DRILL, w_OTHER: h.v_Other, k_UNKNOWN: c.unknown, check_UNKNOWN: c.unknown, check_PASS: p.g_SATISFIED, check_NOT_APPLICABLE: p.g_NOT_APPLICABLE,
-    rs_UNKNOWN: c.unknown, ck_COMPETENCE: c.dim_COMPETENCE, cov_NO_RECORD: p.rs_NO_VERIFIED_RECORD, f_status: h.status }
+    rs_UNKNOWN: c.unknown, ck_COMPETENCE: c.dim_COMPETENCE, cov_NO_RECORD: p.rs_NO_VERIFIED_RECORD, f_status: h.status, edit: c.edit }
 }
 export type PlanCopy = ReturnType<typeof planningCopy>
 export const say = (t: PlanCopy, key: string, fallback = key) => (t as Record<string, string>)[key] ?? fallback

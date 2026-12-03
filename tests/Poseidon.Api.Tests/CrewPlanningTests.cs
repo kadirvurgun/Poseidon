@@ -134,6 +134,21 @@ public sealed partial class DirectoryWorkspaceTests
     }
 
     [Fact]
+    public async Task Crew_planning_menu_follows_the_read_permission_of_each_screen()
+    {
+        await using var host = Host(crewRead: true, crewWrite: true); using var client = Client(host);
+        async Task<string[]> Keys(params string[] permissions) {
+            CrewPlanningActor(host.Services, actorId, permissions); await Token(client);
+            return (await Read<JsonElement>(client, "workspace")).GetProperty("destinations").EnumerateArray().Select(x => x.GetProperty("key").GetString()!).ToArray();
+        }
+        string[] all = ["competency-pool", "competency-management", "ocimf-crew-matrix", "watchkeeping", "fatigue-intelligence", "emergency-role-readiness", "crew-eligibility", "crew-rotation-planner"];
+        Assert.Empty(all.Except(await Keys(CrewPlanningAll)));
+        Assert.Empty(all.Intersect(await Keys()));
+        Assert.Equal(["watchkeeping", "fatigue-intelligence"], (await Keys("crew.work_rest.read")).Intersect(all));
+        Assert.Equal(["crew-rotation-planner"], (await Keys("crew.rotation.read")).Intersect(all));
+    }
+
+    [Fact]
     public async Task Crew_planning_fixture_is_add_missing_and_seeds_only_drafts()
     {
         for (var run = 0; run < 2; run++) {
