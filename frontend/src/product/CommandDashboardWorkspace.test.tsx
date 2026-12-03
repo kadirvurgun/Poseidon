@@ -5,6 +5,7 @@ import { CommandDashboardWorkspace, commandTitles, rowStateText } from './Comman
 import { commandScopes, decodeCommandDashboard, readCommandRoute, type CommandRow } from './command-dashboard-api'
 import { enterpriseDestinationKeys } from './enterprise-navigation'
 import { enterpriseSections } from './enterprise-sections'
+import { vesselContextHref } from './WorkspaceVesselSwitcher'
 
 // SCREENS-COMMAND UI. Synthetic values only. AUTHORED; execution DEFERRED.
 const ship = '11111111-1111-4111-8111-111111111111', tug = '22222222-2222-4222-8222-222222222222', source = '33333333-3333-4333-8333-333333333333'
@@ -58,6 +59,7 @@ it('reads closed routes: own and tenant screens take no vessel', () => {
   expect(readCommandRoute('/app/crew-dashboard').invalid).toBe(false)
   for (const href of [`/app/crew-dashboard?vessel=${ship}`, `/app/admin-dashboard?vessel=${ship}`, '/app/vessel-dashboard?vessel=x', '/app/vessel-dashboard?tenant=x', `/app/vessel-dashboard?vessel=${ship}&vessel=${tug}`])
     expect(readCommandRoute(href).invalid, href).toBe(true)
+  for (const [id, scope] of Object.entries(commandScopes)) if (scope.startsWith('VESSEL')) expect(vesselContextHref('/app/' + id, ship, 'Ship')).toBe(`/app/${id}?vessel=${ship}`)
   expect(readCommandRoute('/app/cyber-readiness-dashboard').screen).toBeNull()
   expect(readCommandRoute('/app/constructor').screen).toBeNull()
 })
