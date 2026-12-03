@@ -26,7 +26,7 @@ public static class SecurityEventCodes
         "ProfileRead", "ProfileSave", "RegisterHistory", "RegisterList", "RequirementList", "RequirementRead",
         "RegisterRead", "RegisterSave", "RegulatoryQualification", "RegulatoryQualificationRead",
         "RegulatorySourceBytesRead", "RuleCapabilities", "RulesRead", "Session",
-        "TodayRead", "TodayWhyRead", "MetricCatalogRead", "MetricScalarRead", "ExecutiveDashboardRead", "StandardReportRead", "StandardReportExport", "TugRead", "TugSave",
+        "TodayRead", "TodayWhyRead", "MetricCatalogRead", "MetricScalarRead", "ExecutiveDashboardRead", "CommandDashboardRead", "StandardReportRead", "StandardReportExport", "TugRead", "TugSave",
         "VesselCreate", "VesselUpdate", "VesselsRead", "WorkspaceRead",
         "WorkspaceSearch", "SystemHealthRead", "NotificationRead", "NotificationCommand", "ComplianceWorkspaceRead", "CriticalStateRead", "DailyOfflineRead", "DailyOfflineRequest", "DailyOperationsRead", "DailyOperationsCommand", "DailyReviewRead", "DailyReviewCommand", "ShipOperationsRead", "ShipOperationsCommand",
         "TugAssignmentRead", "TugAssignmentCommand", "TugReadinessRead", "TugReadinessDecision", "TugEquipmentRead", "TugEquipmentCommand", "TugCrewReadinessRead",

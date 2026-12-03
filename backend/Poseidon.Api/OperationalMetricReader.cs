@@ -123,7 +123,7 @@ internal sealed class OperationalMetricReader(PoseidonDbContext db, TrustedActor
                 source.Rows.Max(r => (DateTimeOffset?)r.Revision.SavedAt)));
 
     // Drafts and withdrawn drafts belong to their reporter only and are never counted.
-    private IQueryable<SafetyEvent> VisibleEvents(Guid[] ids) => db.SafetyEvents.AsNoTracking()
+    internal IQueryable<SafetyEvent> VisibleEvents(Guid[] ids) => db.SafetyEvents.AsNoTracking()
         .Where(e => ids.Contains(e.VesselId) && e.State != SafetyEventPolicy.Draft && e.State != SafetyEventPolicy.Withdrawn);
     private Task<Dictionary<Guid, DateTimeOffset>> EventStamps(Guid[] ids) =>
         Present(VisibleEvents(ids).Select(e => new Stamp { VesselId = e.VesselId, SavedAt = e.SavedAt }), ct);
@@ -146,11 +146,10 @@ internal sealed class OperationalMetricReader(PoseidonDbContext db, TrustedActor
     private async Task<Dictionary<Guid, VesselMetricFact>> SafetyActions(Guid[] ids) =>
         Merge(await EventStamps(ids), await Counts(VisibleActions(ids).Where(a => a.State == "OPEN" && a.DueDate < today).Select(a => a.VesselId), ct));
 
-    private async Task<Dictionary<Guid, VesselMetricFact>> TugJobs(Guid[] ids)
-    {
-        var all = db.TugJobs.AsNoTracking().Where(j => ids.Contains(j.VesselId));
-        var open = all.Where(j => j.Status == TugJobLifecycle.Submitted && (!db.TowageExecutions.Any(x => x.VesselId == j.VesselId && x.JobId == j.Id) ||
-            db.TowageExecutions.Any(x => x.VesselId == j.VesselId && x.JobId == j.Id && x.State != TowageExecutionPolicy.Completed && x.State != TowageExecutionPolicy.Aborted)));
-        return Merge(await Present(all.Select(j => new Stamp { VesselId = j.VesselId, SavedAt = j.SavedAt }), ct), await Counts(open.Select(j => j.VesselId), ct));
-    }
+    internal IQueryable<TugJob> OpenTugJobs(Guid[] ids) => db.TugJobs.AsNoTracking().Where(j => ids.Contains(j.VesselId) &&
+        j.Status == TugJobLifecycle.Submitted && (!db.TowageExecutions.Any(x => x.VesselId == j.VesselId && x.JobId == j.Id) ||
+        db.TowageExecutions.Any(x => x.VesselId == j.VesselId && x.JobId == j.Id && x.State != TowageExecutionPolicy.Completed && x.State != TowageExecutionPolicy.Aborted)));
+    private async Task<Dictionary<Guid, VesselMetricFact>> TugJobs(Guid[] ids) =>
+        Merge(await Present(db.TugJobs.AsNoTracking().Where(j => ids.Contains(j.VesselId)).Select(j => new Stamp { VesselId = j.VesselId, SavedAt = j.SavedAt }), ct),
+            await Counts(OpenTugJobs(ids).Select(j => j.VesselId), ct));
 }
