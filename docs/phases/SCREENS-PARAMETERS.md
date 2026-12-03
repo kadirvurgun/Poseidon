@@ -37,7 +37,7 @@ Kaynakta iki `control.*` satırı belge yerine işlev adı yazar; bunların belg
 
 ## Yazılan testler (DEFERRED)
 
-- `frontend/src/product/ParameterWorkspace.test.tsx`: 14 test (sözleşme, rota, süzme, düzenlenemezlik, öneri, idempotency, karar ayrımı, tarihçe, takvim/kullanım dürüstlüğü, yetkisiz).
+- `frontend/src/product/ParameterWorkspace.test.tsx`: 13 test (sözleşme, rota, süzme, düzenlenemezlik, öneri, idempotency, karar ayrımı, tarihçe, takvim/kullanım dürüstlüğü, yetkisiz).
 - `tests/Poseidon.Api.Tests/ParameterApiTests.cs`: envanter ve değişiklik listesi için 2 PostgreSQL testi.
 - `tests/Poseidon.Domain.Tests/ParameterRegistryTests.cs`: envanterin yeni alanları.
 
