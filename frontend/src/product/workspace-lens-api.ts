@@ -42,6 +42,7 @@ export const lensLabels: Record<string, readonly [
     'pilot-gate': [sourceText("tr", "pairs.m_5b1e7c9d3a2f4e61"), sourceText("en", "pairs.m_5b1e7c9d3a2f4e61")],
     'pilot-program': [sourceText("tr", "pairs.m_5b1e7c9d3a2f4e62"), sourceText("en", "pairs.m_5b1e7c9d3a2f4e62")],
     'user-admin': [sourceText("tr", "pairs.m_7c3d9a1e5b2f4a68"), sourceText("en", "pairs.m_7c3d9a1e5b2f4a68")],
+    'tenant-configuration': [sourceText("tr", "pairs.m_54010c24e7a1b301"), sourceText("en", "pairs.m_54010c24e7a1b301")],
     'high-risk-work': [sourceText("tr", "pairs.m_04076d4cdaa5ec7d"), sourceText("en", "pairs.m_04076d4cdaa5ec7d")],
     'work-order-center': [sourceText("tr", "pairs.m_8b20599d8e3aae73"), sourceText("en", "pairs.m_8b20599d8e3aae73")],
     'critical-spares': [sourceText("tr", "pairs.m_5e7a1c0d2b4f9b10"), sourceText("en", "pairs.m_5e7a1c0d2b4f9b10")],

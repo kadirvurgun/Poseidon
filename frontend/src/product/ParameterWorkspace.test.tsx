@@ -1,0 +1,235 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { ParameterWorkspace, filterInventory, readParameterRoute } from './ParameterWorkspace'
+import { decodeChange, decodeEffective, decodeInventory, inheritAllowed, parseInteger, revisionRefValid } from './parameter-api'
+import { changeAppLanguage } from '../i18n'
+
+// 54.01 CFG-S01..S07 screens. Synthetic identities and values only; no approval, activation or consumer report is fabricated.
+const actorId = '44444444-4444-4444-8444-444444444444', otherId = '22222222-2222-4222-8222-222222222222', tenantId = '55555555-5555-4555-8555-555555555555'
+const changeId = '11111111-1111-4111-8111-111111111111', pendingId = '33333333-3333-4333-8333-333333333333', approvedId = '66666666-6666-4666-8666-666666666666'
+const at = '2026-12-01T08:00:00Z', key = 'regulatory.cache.max_age_seconds', base = '/app/tenant-configuration'
+const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
+const unconfigured = { status: 'UNCONFIGURED', value: null, sourceScope: null, sourceVersion: null, selectedFrom: null, fallbackUsed: false, positiveUseAllowed: false,
+  reasonCodes: ['NO_APPROVED_VALUE_AT_SCOPE', 'PRODUCT_DEFAULT_NOT_DEPLOYMENT_ACCEPTED'] }
+const row = (patch: Record<string, unknown> = {}) => ({ ordinal: 148, key, classification: 'PARAMETER', ownerDomain: '60.03', ownerDocument: '60.03_Synthetic.docx', sourceLocator: 'paragraph:2496',
+  risk: 'SAFETY', valueType: 'INTEGER', unit: 'SECOND', minimum: '1', maximum: '60', allowedScopes: ['TENANT'], requiredSelectors: [], fallback: 'APPROVED_DEFAULT', sourceDefault: '60',
+  status: 'IMPLEMENTED', writable: true, managedAt: null, effectiveState: 'EVALUATED', effective: unconfigured, ...patch })
+const absent = row({ ordinal: 1, key: 'rpt.not_built', ownerDomain: '55.01', ownerDocument: '55.01_Synthetic.docx', risk: 'HIGH', status: 'NOT_IMPLEMENTED', writable: false,
+  effectiveState: 'NOT_IMPLEMENTED', effective: null })
+const invite = row({ ordinal: 227, key: 'account.invite_hours', ownerDomain: '52.02', ownerDocument: '52.02_Synthetic.docx', risk: 'HIGH', status: 'OWNER_SCREEN', writable: false,
+  managedAt: '/app/user-admin', effectiveState: 'OWNER_SCREEN', effective: null })
+const inventory = (patch: Record<string, unknown> = {}) => ({ items: [absent, row(), invite], source: { path: 'synthetic/54.01.docx', sha256: 'a'.repeat(64) }, canResolve: true, canDraft: true,
+  canApprove: true, canReject: true, ...patch })
+const revision = (patch: Record<string, unknown> = {}) => ({ id: pendingId, sequence: 2, definitionVersion: 1, valueMode: 'VALUE', value: 45, effectiveFrom: at, effectiveTo: null,
+  reason: 'Synthetic proposal reason', authorId: otherId, authoredAt: at, provenance: 'DeclaredUnverified', contentHash: 'b'.repeat(64), state: 'IN_REVIEW', decision: null, ...patch })
+const approved = revision({ id: approvedId, sequence: 1, value: 30, state: 'APPROVED', contentHash: 'c'.repeat(64),
+  decision: { id: '77777777-7777-4777-8777-777777777777', outcome: 'APPROVED', deciderId: actorId, decidedAt: at, selectedFrom: at, reason: 'Synthetic decision reason' } })
+const root = { id: changeId, key, scopeKind: 'TENANT', scopeId: tenantId, applicability: {}, revision: 2, version: 9 }
+const change = (patch: Record<string, unknown> = {}) => ({ ...root, pendingRevisionId: pendingId, revisions: [approved, revision()], ...patch })
+const summary = (patch: Record<string, unknown> = {}) => ({ ...root, scopeLabel: null, pending: revision(), current: approved, scheduled: [], ...patch })
+const page = (items: unknown[]) => ({ items, offset: 0, limit: 25, hasMore: false, asOf: at })
+const effective = (patch: Record<string, unknown> = {}) => ({ requestedKey: key, key, aliasOf: null, definitionVersion: 1, mode: 'CURRENT', effectiveAt: at, knownAt: at, scopeKind: 'TENANT',
+  scopeId: tenantId, valueClass: 'SETTING', valueMode: null, sourceRevisionId: null, sourceScopeId: null, contentHash: null, ownerVerification: 'OWNER_ADAPTER_NOT_REGISTERED',
+  applicabilityHash: 'd'.repeat(64), ...unconfigured, ...patch })
+
+const fetcher = vi.fn()
+let posts: { url: string; init: RequestInit }[] = [], inventoryReply: () => Response, detail: unknown, list: unknown[], postReply: () => Response
+beforeEach(async () => {
+  await changeAppLanguage('en', false)
+  Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
+  posts = []; inventoryReply = () => json(inventory()); detail = change(); list = [summary()]
+  postReply = () => json({ changeId, revisionId: pendingId, state: 'IN_REVIEW', version: 1 })
+  fetcher.mockReset()
+  fetcher.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
+    if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+    if (init?.method === 'POST') { posts.push({ url, init }); return postReply() }
+    if (url.endsWith('parameter-inventory')) return inventoryReply()
+    if (url.endsWith('parameter-definitions')) return json({ items: [{ key, definitionVersion: 1, ownerVerification: 'OWNER_ADAPTER_NOT_REGISTERED', runtimeStatus: 'FOUNDATION_REGISTERED_OWNER_ADAPTER_NOT_REGISTERED' }] })
+    if (url.includes('effective-parameters?')) return json(effective())
+    if (url.endsWith(`parameter-changes/${changeId}`)) return json(detail)
+    if (/parameter-changes(\?|$)/.test(url)) return json(page(list))
+    return json({}, 404)
+  })
+  vi.stubGlobal('fetch', fetcher)
+})
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceState(null, '', '/') })
+const open = (path = '') => { history.replaceState(null, '', base + path); return render(<ParameterWorkspace/>) }
+
+it('rejects contract shapes that would make a missing value look usable', () => {
+  expect(decodeInventory(inventory()).items).toHaveLength(3)
+  expect(() => decodeInventory(inventory({ items: [{ ...absent, writable: true }] }))).toThrow()
+  expect(() => decodeInventory(inventory({ items: [{ ...absent, effective: unconfigured, effectiveState: 'EVALUATED' }] }))).toThrow()
+  expect(() => decodeInventory(inventory({ items: [row({ effective: { ...unconfigured, value: 0 } })] }))).toThrow() // UNCONFIGURED never carries a number
+  expect(() => decodeInventory(inventory({ items: [row({ effective: { ...unconfigured, positiveUseAllowed: true } })] }))).toThrow()
+  expect(() => decodeInventory(inventory({ items: [row(), row()] }))).toThrow()
+  expect(() => decodeEffective(effective({ status: 'RESOLVED', value: 30, mode: 'HISTORICAL', positiveUseAllowed: true }))).toThrow()
+  expect(() => decodeChange(change({ pendingRevisionId: null }))).toThrow()
+  expect(() => decodeChange(change({ revisions: [{ ...approved, authorId: actorId }, revision()] }))).toThrow() // nobody decided their own proposal
+  expect(() => decodeChange(change(), otherId)).toThrow()
+})
+
+it('parses typed values without guessing', () => {
+  expect(parseInteger('30', '1', '60')).toBe(30)
+  for (const bad of ['', '0', '61', '3.5', '1e1', '030', '3 0']) expect(parseInteger(bad, '1', '60')).toBeNull()
+  const ref = { ownerDomain: '60.01', objectType: 'SyntheticPolicy', objectId: changeId, revisionId: pendingId, contentHash: 'a'.repeat(64) }
+  expect(revisionRefValid(ref)).toBe(true)
+  expect(revisionRefValid({ ...ref, contentHash: 'A'.repeat(64) })).toBe(false)
+  const [item] = decodeInventory(inventory({ items: [row({ allowedScopes: ['COMPANY', 'VESSEL'] })] })).items
+  expect(inheritAllowed(item, 'VESSEL')).toBe(true)
+  expect(inheritAllowed(item, 'COMPANY')).toBe(false)
+})
+
+it('reads only closed routes', () => {
+  expect(readParameterRoute(`${base}?q=cache&risk=SAFETY&status=IMPLEMENTED&offset=25`)).toMatchObject({ view: 'inventory', invalid: false, query: { q: 'cache', risk: 'SAFETY', offset: 25 } })
+  expect(readParameterRoute(`${base}/definitions/${key}`)).toMatchObject({ view: 'definition', key, invalid: false })
+  expect(readParameterRoute(`${base}/new/${key}?change=${changeId}&revision=${approvedId}`)).toMatchObject({ view: 'new', change: changeId, invalid: false })
+  expect(readParameterRoute(`${base}/changes/${changeId}`)).toMatchObject({ view: 'change', id: changeId, invalid: false })
+  for (const view of ['schedule', 'registry', 'consumers']) expect(readParameterRoute(`${base}/${view}`)).toMatchObject({ view, invalid: false })
+  for (const bad of ['?risk=LOW', '?tenantId=1', '?q=a&q=b', '/definitions/..%2F', `/new/${key}?change=${changeId}`, '/changes/1', '/changes?all=2', '/unknown', '/registry?x=1', '?offset=-1'])
+    expect(readParameterRoute(base + bad).invalid, bad).toBe(true)
+  const items = decodeInventory(inventory()).items, none = { q: '', owner: '', risk: '', kind: '', status: '', offset: 0 }
+  expect(filterInventory(items, { ...none, q: 'CACHE' }).map(i => i.key)).toEqual([key])
+  expect(filterInventory(items, { ...none, owner: '55.01', status: 'NOT_IMPLEMENTED' }).map(i => i.key)).toEqual(['rpt.not_built'])
+  expect(filterInventory(items, { ...none, risk: 'SAFETY', kind: 'ALIAS' })).toEqual([])
+})
+
+it('lists every definition; an unconfigured or unimplemented one shows no number and no ready state', async () => {
+  open()
+  const listed = await screen.findByRole('table')
+  expect(within(listed).getAllByRole('row')).toHaveLength(4)
+  const built = within(listed).getByText(key).closest('tr')!, missing = within(listed).getByText('rpt.not_built').closest('tr')!, owner = within(listed).getByText('account.invite_hours').closest('tr')!
+  expect(built.querySelector('[data-effective="UNCONFIGURED"]')).not.toBeNull()
+  expect(built.querySelector('[data-value]')).toBeNull()
+  expect(missing).toHaveTextContent('Not implemented yet')
+  expect(missing).toHaveTextContent('55.01_Synthetic.docx')
+  expect(within(owner).getByRole('button', { name: 'Open the owner page' })).toBeEnabled()
+})
+
+it('keeps an unimplemented definition read only, also on a direct draft link', async () => {
+  const view = open('/definitions/rpt.not_built')
+  expect(await screen.findByText(/no product feature reads it/)).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Propose a value' })).toBeNull()
+  view.unmount()
+  open('/new/rpt.not_built')
+  expect(await screen.findByRole('alert')).toHaveAttribute('data-state', 'not-editable')
+  expect(screen.queryByRole('textbox', { name: /Reason/ })).toBeNull()
+})
+
+it('sends a checked proposal once with CSRF, idempotency key and the exact record version', async () => {
+  const user = userEvent.setup()
+  list = [summary({ pending: null })]
+  open(`/new/${key}`)
+  await user.type(await screen.findByLabelText(/New value/), '45')
+  const check = screen.getByRole('button', { name: 'Check' })
+  expect(check).toBeDisabled() // a reason is required
+  await user.type(screen.getByLabelText('Reason'), 'Synthetic change reason')
+  expect(screen.queryByRole('button', { name: 'Send for decision' })).toBeNull()
+  await user.click(check)
+  const send = await screen.findByRole('button', { name: 'Send for decision' })
+  expect(screen.getByText(/Impact analysis is not configured/)).toBeVisible()
+  await user.click(send)
+  await waitFor(() => expect(posts).toHaveLength(1))
+  const headers = posts[0].init.headers as Record<string, string>
+  expect(posts[0].url).toBe('/api/v1/parameter-changes')
+  expect(headers['X-CSRF-TOKEN']).toBe('synthetic-only')
+  expect(headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/)
+  expect(JSON.parse(String(posts[0].init.body))).toEqual({ expectedVersion: 9, key, definitionVersion: 1, scopeKind: 'TENANT', applicability: {}, valueMode: 'VALUE', value: 45,
+    effectiveFrom: null, effectiveTo: null, reason: 'Synthetic change reason' })
+  await waitFor(() => expect(window.location.pathname).toBe(`${base}/changes/${changeId}`))
+})
+
+it('drops the comparison when the form changes and blocks a second waiting proposal', async () => {
+  const user = userEvent.setup()
+  open(`/new/${key}`)
+  await user.type(await screen.findByLabelText(/New value/), '45')
+  await user.type(screen.getByLabelText('Reason'), 'Synthetic change reason')
+  await user.click(screen.getByRole('button', { name: 'Check' }))
+  expect(await screen.findByText(/already waiting/)).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Send for decision' })).toBeNull()
+  await user.type(screen.getByLabelText('Reason'), ' edited')
+  expect(screen.queryByText(/already waiting/)).toBeNull()
+  expect(posts).toHaveLength(0)
+})
+
+it('keeps the same idempotency key when an uncertain outcome is retried', async () => {
+  const user = userEvent.setup()
+  open(`/changes/${changeId}`)
+  await user.type(await screen.findByLabelText('Decision reason'), 'Synthetic independent decision')
+  postReply = () => json({}, 503)
+  await user.click(screen.getByRole('button', { name: 'Reject' }))
+  await user.click(await screen.findByRole('button', { name: 'Retry' }))
+  await waitFor(() => expect(posts).toHaveLength(2))
+  const keys = posts.map(p => (p.init.headers as Record<string, string>)['Idempotency-Key'])
+  expect(keys[0]).toBe(keys[1])
+})
+
+it('lets an independent person decide the exact pending revision', async () => {
+  const user = userEvent.setup()
+  open(`/changes/${changeId}`)
+  const approve = await screen.findByRole('button', { name: 'Approve' })
+  expect(approve).toBeDisabled()
+  await user.type(screen.getByLabelText('Decision reason'), 'Synthetic independent decision')
+  await user.click(approve)
+  await waitFor(() => expect(posts).toHaveLength(1))
+  expect(posts[0].url).toBe(`/api/v1/parameter-changes/${changeId}/commands/approve`)
+  expect(JSON.parse(String(posts[0].init.body))).toEqual({ expectedVersion: 9, revisionId: pendingId, reason: 'Synthetic independent decision' })
+})
+
+it('closes the decision for the proposer, for synthetic fixtures and without decision rights', async () => {
+  const user = userEvent.setup()
+  detail = change({ revisions: [approved, revision({ authorId: actorId })] }); list = [summary({ pending: revision({ authorId: actorId }) })]
+  let view = open(`/changes/${changeId}`)
+  expect(await screen.findByText(/Another authorized person must decide/)).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Reject' })).toBeDisabled()
+  view.unmount()
+
+  const fixture = revision({ authorId: '00000000-0000-0000-0000-000000000000', provenance: 'SyntheticFixture' })
+  detail = change({ revisions: [approved, fixture] }); list = [summary({ pending: fixture })]
+  view = open(`/changes/${changeId}`)
+  await user.type(await screen.findByLabelText('Decision reason'), 'Synthetic independent decision')
+  expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Reject' })).toBeEnabled()
+  view.unmount()
+
+  inventoryReply = () => json(inventory({ canApprove: false, canReject: false }))
+  open(`/changes/${changeId}`)
+  expect(await screen.findByText('You are not authorized to decide proposals.')).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+})
+
+it('shows the immutable history and offers an old value only as a new proposal', async () => {
+  const user = userEvent.setup()
+  detail = change({ pendingRevisionId: null, revisions: [approved] }); list = [summary({ pending: null })]
+  open(`/changes/${changeId}`)
+  const history = await screen.findByRole('region', { name: 'History' })
+  expect(history).toHaveTextContent('c'.repeat(64))
+  expect(history).toHaveTextContent('Synthetic decision reason')
+  await user.click(within(history).getByRole('button', { name: 'Propose this value again' }))
+  expect(window.location.pathname + window.location.search).toBe(`${base}/new/${key}?change=${changeId}&revision=${approvedId}`)
+  expect(await screen.findByLabelText(/New value/)).toHaveValue('30')
+  expect(screen.getByLabelText('Reason')).toHaveValue('') // neither the old reason nor the old approval is carried over
+  expect(posts).toHaveLength(0)
+})
+
+it('states the missing schedule and consumer backends instead of drawing healthy data', async () => {
+  list = []
+  const view = open('/schedule')
+  expect(await screen.findByText(/activation tracking are not implemented yet/)).toBeVisible()
+  expect(screen.getByText('No approved value is waiting for its start time.')).toBeVisible()
+  expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('parameter-changes?state=SCHEDULED'))).toBe(true)
+  view.unmount()
+  open('/consumers')
+  const usage = await screen.findByRole('region', { name: 'Usage health' })
+  expect(usage.querySelector('[data-heartbeat="unknown"]')).toHaveTextContent('Unknown')
+  expect(usage.querySelector('[data-adapter="OWNER_ADAPTER_NOT_REGISTERED"]')).toHaveTextContent('Not registered')
+})
+
+it('shows a closed page without permission', async () => {
+  inventoryReply = () => json({ code: 'permission_denied' }, 403)
+  open()
+  expect(await screen.findByText('You are not authorized to view parameters.')).toBeVisible()
+  expect(screen.queryByRole('table')).toBeNull()
+})

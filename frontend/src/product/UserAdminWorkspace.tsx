@@ -47,7 +47,8 @@ export function listHref(q: ListQuery) {
 }
 
 type Notice = '' | 'done' | 'conflict' | 'refused' | 'denied' | 'failed' | 'uncertain'
-function useAdminCommand(user: Session | null, offline: boolean, onDone: (body: unknown) => void) {
+// `send` lets another administration screen reuse the same retained-command rules with its own transport (54.01 parameters).
+export function useAdminCommand(user: Session | null, offline: boolean, onDone: (body: unknown) => void, send: typeof sendAdmin = sendAdmin) {
   const [busy, setBusy] = useState(false), [notice, setNotice] = useState<Notice>(''), [code, setCode] = useState('')
   const [errors, setErrors] = useState<Record<string, string[]>>({}), [retained, setRetained] = useState<AdminCommand | null>(null)
   const lock = useRef(false), mounted = useRef(true), lastRetained = useRef<AdminCommand | null>(null)
@@ -63,7 +64,7 @@ function useAdminCommand(user: Session | null, offline: boolean, onDone: (body: 
       const s = await readSession(c.signal)
       if (!s.authenticated || !s.csrfToken || user && `${s.tenantId}/${s.actorId}` !== `${user.tenantId}/${user.actorId}`) throw new ApiError(403, 'identity_boundary_changed')
       sent = true
-      const body = await sendAdmin(command, s.csrfToken, c.signal)
+      const body = await send(command, s.csrfToken, c.signal)
       if (!mounted.current) return
       setRetained(null); lastRetained.current = null; setNotice('done'); onDone(body)
     } catch (e) {
@@ -77,7 +78,7 @@ function useAdminCommand(user: Session | null, offline: boolean, onDone: (body: 
       setNotice(sent && !definite ? 'uncertain' : e instanceof ApiError && e.status === 409 && ['version_conflict', 'conflict_changed', 'lineage_conflict'].includes(e.code) ? 'conflict'
         : e instanceof ApiError && [400, 409, 422, 429].includes(e.status) ? 'refused' : e instanceof ApiError && [401, 403, 404].includes(e.status) ? 'denied' : 'failed')
     } finally { clearTimeout(timeout); lock.current = false; if (mounted.current) setBusy(false) }
-  }, [offline, user, onDone])
+  }, [offline, user, onDone, send])
   return { run, busy, notice, code, errors, retained, clear: useCallback(() => { setNotice(''); setCode(''); setErrors({}) }, []) }
 }
 type Cmd = ReturnType<typeof useAdminCommand>

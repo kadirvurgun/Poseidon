@@ -41,6 +41,7 @@ import { UatWorkspace } from './product/UatWorkspace';
 import { PilotGateWorkspace } from './product/PilotGateWorkspace';
 import { PilotProgramWorkspace } from './product/PilotProgramWorkspace';
 import { UserAdminWorkspace } from './product/UserAdminWorkspace';
+import { ParameterWorkspace } from './product/ParameterWorkspace';
 import { AcceptInvitationPage } from './product/AcceptInvitationPage';
 import { RiskTemplateLibraryWorkspace } from './product/RiskTemplateLibraryWorkspace';
 import { CriticalSparesWorkspace } from './product/CriticalSparesWorkspace';
@@ -136,6 +137,8 @@ function AppRoutes() {
         return <AcceptInvitationPage />;
     if (/^\/app\/user-admin(?:\/|$)/.test(window.location.pathname))
         return <UserAdminWorkspace />;
+    if (/^\/app\/tenant-configuration(?:\/|$)/.test(window.location.pathname))
+        return <ParameterWorkspace />;
     if (/^\/app\/document-compare(?:\/|$)/.test(window.location.pathname))
         return <DocumentCompareWorkspace />;
     if (/^\/app\/work-order-center(?:\/|$)/.test(window.location.pathname))
