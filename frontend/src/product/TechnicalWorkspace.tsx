@@ -4,6 +4,7 @@ import { useAppLanguage } from "../i18n";
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { MaintenanceObservations } from './MaintenanceObservations';
 import { DefectEquipmentLaunch } from './DefectEquipmentLaunch';
+import { screensCopy } from './technical-screens-view';
 import { WorkOrderPlanLaunch } from './WorkOrderPlanLaunch';
 import { MeasurementPointsPanel, PostponementPanel, pmsCopy } from './PmsPanels';
 import { dueReason, dueState } from './maintenance-copy';
@@ -389,6 +390,7 @@ export function TechnicalWorkspace() {
           {route.id && !(route.plan ? plan : asset) && <p role="alert">{localizedText(en, "pairs.m_d3956072850197af")}</p>}
           {!route.id && !editor && <TechnicalEmptyDetail plan={route.plan} en={en}/>}
           {!editor && asset && !route.plan && <EquipmentSummary asset={asset} en={en}/>}
+          {!editor && asset && !route.plan && <button onClick={() => guard(() => window.location.assign(`/app/equipment-component-profile/${route.vessel}?id=${asset.id}`))}>{screensCopy[language].openCard}</button>}
           {!editor && asset && !route.plan && user && <DefectEquipmentLaunch session={user} vessel={route.vessel} assetId={asset.id} revision={asset.revision} language={language} disabled={dirty || observationDirty || busy || observationBusy || uncertain || observationUncertain || offline} onNavigate={href => guard(() => window.location.assign(href))}/>}
           {!editor && plan && route.plan && <MaintenancePlanSummary plan={plan} asset={assets.items.find(asset => asset.id === plan.assetId)} references={refs} en={en}/>}
           {!editor && asset && !route.plan && canShowPrivate && <MeasurementPointsPanel key={`${owner}:${route.vessel}:${asset.id}`} vessel={route.vessel} asset={asset.id} language={language}/>}
