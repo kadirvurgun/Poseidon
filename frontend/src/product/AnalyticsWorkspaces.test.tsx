@@ -115,7 +115,7 @@ it('report table shows unknown cells and coverage, applies filters to the URL an
   await userEvent.click(screen.getByRole('button', { name: 'Download CSV' }))
   expect(await screen.findByText(/no partial file is created/)).toBeInTheDocument()
   replies['standard-reports/STD-02'] = () => json(report({ vesselId: ship, rows: [], total: 0, coverage: { vessels: 1, read: 1, notCollected: 0, unreadable: 0, partial: false } }))
-  await userEvent.selectOptions(screen.getByLabelText('Vessel'), ship)
+  await userEvent.selectOptions(document.getElementById('report-vessel')!, ship)
   await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
   await waitFor(() => expect(window.location.search).toBe(`?vessel=${ship}`))
   expect(await screen.findByText(/does not prove that there is nothing to do/)).toBeInTheDocument()
