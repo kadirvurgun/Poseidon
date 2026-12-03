@@ -2,16 +2,22 @@ import { useCallback, useState, type FormEvent } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { useAppLanguage, type Locale } from '../i18n'
-import { localizedCopy, localizedText, localizedTuple } from '../i18n/messages'
+import { localizedCopy, localizedLabel, localizedText, localizedTuple } from '../i18n/messages'
 import type { Indicator } from './analytics-api'
 import { AnalyticsShell, fill, useAnalyticsLocation, type AnalyticsCopy } from './AnalyticsShell'
 import { readCommandDashboard, readCommandRoute, sectionGroups, commandScopes, type CommandDashboard, type CommandRow, type CommandScreenId, type CommandSection } from './command-dashboard-api'
+import { dailyFields, type DailyKind } from './daily-report-fields'
+import { dailyOptionLabel } from './DailyReportFields'
+import { downtimeCodeLabel, downtimeFieldInfo } from './downtime-fields'
 import { Breakdown, Matrix, Tile } from './ExecutiveDashboardWorkspace'
 import { EnterpriseField } from './EnterprisePatterns'
+import { profileFields } from './profile-contract'
+import { shipOpsOptionLabel } from './ship-operation-copy'
+import { shipOpsFields } from './ship-operation-fields'
 import { lensLabels } from './workspace-lens-api'
 import { searchWorkspace, type SearchItem } from './workspace-search-api'
 
-// SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126 over one server read. The server chooses the sections of each role;
+// SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126, and the read-only vessel and operation screens of SCREENS-READONLY-A, over one server read. The server chooses the sections of each role;
 // this file only lays them out. Colour marks a due date in the past or a declared critical severity, never "safe".
 const commandCopy = localizedCopy('CommandDashboard_tsx_copy')
 type CommandCopy = (typeof commandCopy)['en']
@@ -35,11 +41,27 @@ export function rowStateText(language: Locale, row: CommandRow): string {
     : row.kind === 'WorkOrder' ? pick(workOrder[language], 'state' + s)
     : row.kind === 'InvitationDelivery' ? pick(users[language], 'delivery_' + s)
     : row.kind === 'PortActivity' ? pick(safety[language], 's_' + s) : undefined
-  return own ?? pick(commandCopy[language], 'row_' + s) ?? pick(analytics[language], 'val_' + s) ?? s
+  return own ?? pick(commandCopy[language], 'row_' + s) ?? (s === 'UNKNOWN' ? analytics[language].unknown : s === 'WITHHELD' ? analytics[language].withheld : s === 'UNREADABLE' ? commandCopy[language].unreadable : undefined) ?? pick(analytics[language], 'val_' + s) ?? s
 }
 const severityText = (language: Locale, row: CommandRow) => (row.kind.startsWith('Safety') ? pick(safety[language], 'sev_' + row.severity) : pick(technical[language], 'sv_' + row.severity)) ?? row.severity
+// The type workspaces that list a vessel are named by their own titles.
+const typeScreens: Record<string, CommandScreenId> = { TYPE_TANKER: 'tanker-workspace', TYPE_OIL_TANKER: 'oil-tanker-workspace', TYPE_CHEMICAL_TANKER: 'chemical-tanker-workspace',
+  TYPE_GAS_TANKER: 'gas-tanker-workspace', TYPE_BULK: 'bulk-workspace', TYPE_CONTAINER: 'container-workspace' }
 const reasonText = (language: Locale, code: string) => pick(commandCopy[language], 'why_' + code) ??
+  (Object.hasOwn(typeScreens, code) ? localizedText(language, commandTitles[typeScreens[code]]) : code === 'FIELDS_UNREADABLE' ? commandCopy[language].unreadable : undefined) ??
   (code.startsWith('SOURCE_FRESHNESS_') ? pick(technical[language], 'fr_' + code.slice(17)) : code === 'OVERDUE' ? analytics[language].val_OVERDUE : pick(technical[language], 'al_' + code)) ?? code
+// Recorded values keep the field names and the code labels of the owning module; the value itself is never converted.
+export function factText(language: Locale, kind: string, fact: { key: string; value: string }): { label: string; value: string } {
+  const daily = kind.endsWith('DailyLog') ? kind.slice(0, -8) as DailyKind : null, ship = kind === 'PortActivity' ? 'Port' : kind === 'FuelRecord' ? 'Fuel' : null
+  const fields: readonly { key: string; en: string; tr: string }[] = daily ? dailyFields(daily) : ship ? shipOpsFields(ship) : kind === 'Downtime' ? downtimeFieldInfo() : []
+  const option = daily ? (dailyFields(daily).some(f => f.key === fact.key && f.kind === 'enum') ? dailyOptionLabel(fact.value, language) : fact.value) : ship && ['activity_type', 'record_type', 'fuel_type'].includes(fact.key) ? shipOpsOptionLabel(fact.value, language === 'en')
+    : kind === 'Downtime' && fact.key === 'downtime_type' ? downtimeCodeLabel(fact.value, language === 'en') : fact.value
+  return { label: localizedLabel(fields.find(f => f.key === fact.key), language) ?? fact.key, value: option }
+}
+const contextText = (language: Locale, key: string) => { const info = profileFields.find(f => f[0] === key); return key === 'company' ? commandCopy[language].company : info ? localizedLabel({ tr: info[2], en: info[3] }, language) : key }
+// What a list does not say. The same sentence stands next to every list of that source.
+const sectionNotes: Record<string, 'note_types' | 'note_position' | 'note_handover'> = { vessel_types: 'note_types', vessel_types_other: 'note_types', noon_reports: 'note_position', deck_navigation: 'note_position',
+  deck_handover_notes: 'note_handover', engine_handover_notes: 'note_handover' }
 const titleText = (language: Locale, row: CommandRow) => row.kind === 'SafetyEvent' && row.title ? pick(safety[language], 'cat_' + row.title) ?? row.title : row.title
 const sectionText = (language: Locale, key: string) => pick(commandCopy[language], 'sec_' + key) ?? pick(technical[language], 'sec_' + key) ?? key
 const utilityLabels: Record<string, string> = { 'system-health': 'pairs.m_4e40e458d82d0a06', 'notification-escalation': 'pairs.m_11fcfe7e5ea66ca5' }
@@ -49,6 +71,12 @@ export const commandTitles: Record<CommandScreenId, string> = {
   'command-center': 'pairs.m_5c0a1d3e7b9f2401', 'production-home': 'pairs.m_5c0a1d3e7b9f2402', 'command-bridge': 'pairs.m_5c0a1d3e7b9f2403', 'fleet-dashboard': 'pairs.m_5c0a1d3e7b9f2404',
   'vessel-dashboard': 'pairs.m_5c0a1d3e7b9f2405', 'master-dashboard': 'pairs.m_5c0a1d3e7b9f2406', 'dpa-dashboard': 'pairs.m_5c0a1d3e7b9f2407', 'chief-engineer-dashboard': 'pairs.m_5c0a1d3e7b9f2408',
   'chief-officer-dashboard': 'pairs.m_5c0a1d3e7b9f2409', 'crew-dashboard': 'pairs.m_5c0a1d3e7b9f240a', 'auditor-dashboard': 'pairs.m_5c0a1d3e7b9f240b', 'admin-dashboard': 'pairs.m_5c0a1d3e7b9f240c',
+  'my-vessel': 'pairs.m_5c0a1d3e7b9f2501', 'tug-workspace': 'pairs.m_5c0a1d3e7b9f2502', 'operations-workspace': 'pairs.m_5c0a1d3e7b9f2503',
+  'ship-operations': 'pairs.m_5c0a1d3e7b9f2504', 'vessel-type-hub': 'pairs.m_5c0a1d3e7b9f2505', 'tanker-workspace': 'pairs.m_5c0a1d3e7b9f2506',
+  'oil-tanker-workspace': 'pairs.m_5c0a1d3e7b9f2507', 'chemical-tanker-workspace': 'pairs.m_5c0a1d3e7b9f2508', 'gas-tanker-workspace': 'pairs.m_5c0a1d3e7b9f2509',
+  'bulk-workspace': 'pairs.m_5c0a1d3e7b9f250a', 'container-workspace': 'pairs.m_5c0a1d3e7b9f250b', 'special-ship-profile': 'pairs.m_5c0a1d3e7b9f250c',
+  'voyage-live': 'pairs.m_5c0a1d3e7b9f250d', 'arrival-readiness': 'pairs.m_5c0a1d3e7b9f250e', 'environmental-ops': 'pairs.m_5c0a1d3e7b9f250f',
+  'colreg-navigation': 'pairs.m_5c0a1d3e7b9f2510', 'watch-handover': 'pairs.m_5c0a1d3e7b9f2511',
 }
 
 export function CommandDashboardWorkspace() {
@@ -58,15 +86,17 @@ export function CommandDashboardWorkspace() {
   const [href, navigate] = useAnalyticsLocation('/app/' + screen)
   const route = readCommandRoute(href), vessel = route.vessel
   const load = useCallback((signal: AbortSignal) => readCommandDashboard(screen, signal, vessel ?? undefined), [screen, vessel])
-  return <AnalyticsShell titleKey={commandTitles[screen]} description={() => pick(commandCopy[language], 'desc_' + screen.replaceAll('-', '_')) ?? ''} invalid={route.invalid || route.screen !== screen}
+  return <AnalyticsShell titleKey={commandTitles[screen]} description={() => pick(commandCopy[language], 'desc_' + screen.replaceAll('-', '_')) ?? commandCopy[language].desc_type_workspace} invalid={route.invalid || route.screen !== screen}
     load={load} vessel={vessel} onNavigate={navigate}>
     {(data, t) => <CommandScreen key={data.asOf} data={data} t={t} c={commandCopy[language]} language={language} onNavigate={navigate}/>}
   </AnalyticsShell>
 }
 
+// Same screens as CommandScreen.Queue on the server.
+const queueScreens: readonly CommandScreenId[] = ['command-center', 'production-home', 'tug-workspace', 'operations-workspace']
 type ViewProps = { data: CommandDashboard; t: AnalyticsCopy; c: CommandCopy; language: Locale; onNavigate: (href: string) => void }
 function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
-  const path = '/app/' + data.screenId, scope = commandScopes[data.screenId], queued = data.screenId === 'command-center' || data.screenId === 'production-home'
+  const path = '/app/' + data.screenId, scope = commandScopes[data.screenId], queued = queueScreens.includes(data.screenId)
   if (scope === 'VESSEL_REQUIRED' && !data.vesselId) return <section className="technical-panel"><p>{c.chooseVessel}</p>
     {!data.vessels.length ? <p role="status">{t.noVessels}</p> : <ul className="technical-list">{data.vessels.map(v =>
       <li key={v.id}><Button variant="link" onClick={() => onNavigate(`${path}?vessel=${v.id}`)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
@@ -77,7 +107,7 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
           <option value="">{t.allVessels}</option>{data.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></EnterpriseField>}
     <p className="technical-note">{t.asOf}: <time dateTime={data.asOf}>{data.asOf}</time> · {t.basis}</p>
     <p className="technical-banner">{c.notice}</p>
-    {data.context.length > 0 && <dl className="command-facts">{data.context.map(f => <div key={f.key} data-state={f.state}><dt>{f.key === 'imo' ? 'IMO' : c.company}</dt>
+    {data.context.length > 0 && <dl className="command-facts">{data.context.map(f => <div key={f.key} data-state={f.state}><dt>{contextText(language, f.key)}</dt>
       <dd>{f.value ?? (f.state === 'WITHHELD' ? t.withheld : f.state === 'UNREADABLE' ? c.unreadable : t.val_NOT_RECORDED)}</dd></div>)}</dl>}
     {data.screenId === 'command-center' && data.canSearch && <CommandSearch language={language} onNavigate={onNavigate}/>}
     {queued && <p className="command-open" data-testid="command-open-tasks">{c.openTasks}: <strong>{data.openTasks.value === null ? t.unknown
@@ -102,7 +132,8 @@ function SectionPanel({ section: s, folded, ...view }: ViewProps & { section: Co
     {s.state !== 'AVAILABLE' ? <p role="status">{pick(c, 'state_' + s.state)}{s.state === 'UNAVAILABLE' && <> · <code>{s.reason}</code></>}</p> : <>
       {missing > 0 && <p className="technical-note">{fill(t.covNotCollected, { count: missing, total: s.expectedVessels })}</p>}
       {s.partial && <p className="technical-note">{t.partial}</p>}
-      {!s.rows.length ? <p role="status">{c.emptyList}</p> : folded ? <details><summary>{c.showRows}</summary>{table}</details> : table}
+      {Object.hasOwn(sectionNotes, s.key) && <p className="technical-note">{c[sectionNotes[s.key]]}</p>}
+      {!s.rows.length ? <p role="status">{s.kind === 'RECORD' ? c.emptyRecords : c.emptyList}</p> : folded ? <details><summary>{c.showRows}</summary>{table}</details> : table}
       {s.total !== null && s.total > s.rows.length && <p className="technical-note">{fill(c.moreRows, { total: s.total, shown: s.rows.length })}</p>}
     </>}
   </section>
@@ -117,7 +148,8 @@ function RowTable({ rows, data, t, c, language, onNavigate, withSection = false 
     <tbody>{rows.map(r => {
       const label = [r.reference, titleText(language, r)].filter(Boolean).join(' · ') || c.openRecord, vessel = r.vesselId ? vessels.get(r.vesselId) : undefined, target = r.href
       return <tr key={r.section + r.sourceId} data-kind={r.kind}>
-        <th scope="row">{target ? <Button variant="link" onClick={() => onNavigate(target)}>{label}</Button> : label}</th>
+        <th scope="row">{target ? <Button variant="link" onClick={() => onNavigate(target)}>{label}</Button> : label}
+          {!withSection && r.facts.length > 0 && <dl className="command-row-facts">{r.facts.map(f => { const x = factText(language, r.kind, f); return <div key={f.key}><dt>{x.label}</dt><dd>{x.value}</dd></div> })}</dl>}</th>
         {withSection && <td>{sectionText(language, r.section)}</td>}
         {vesselColumn && <td>{vessel ? `${vessel.code} · ${vessel.name}` : ''}</td>}
         <td><div className="technical-status"><Badge tone="neutral" data-state={r.state}>{rowStateText(language, r)}</Badge>
