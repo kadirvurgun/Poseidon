@@ -350,3 +350,4 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - Sıradaki: test hataları → script testleri → bağımsız QA → push + tek PR → CI → UAT. Yeni yetkiler (crew.work_rest/rotation/emergency_role/eligibility, competence.catalog, reporting.run.export) UAT profillerinde doğrulanacak.
 - Dalga 1 kapısı: Docker'sız backend testleri geçti (Domain 1723, Persistence 198, Api 551). Bağımsız QA alt-ajanda.
 - `feature/screens-safety` bd57bdca yazıldı (19 ekrandan 15'i), **BİRLEŞTİRİLMEDİ**. Alt-ajanın `contracts/security/s1-current-scope.v1.json` (7 Moc* işlemi) ve `S1ScopeCoverageTests.cs` düzenlemesi izin denetimince reddedildi. Kullanıcı açıkça onaylamadan bu değişikliği başka oturum/ajan da yapmasın; dolaylı yol deneme. Dalga 1'i etkilemez.
+- `feature/screens-compliance-1` 215b5b05 yazıldı (23 ekran, 1 yeni GET, migration/yazma yok; derlenmedi). Dalga 2: dalga 1 QA + push bitmeden entegrasyona birleştirme.
