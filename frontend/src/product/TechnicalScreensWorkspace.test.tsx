@@ -1,0 +1,163 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { changeAppLanguage } from '../i18n'
+import { decodeEnterpriseNavigation, enterpriseDestinationKeys } from './enterprise-navigation'
+import { centerFixture, techActor, techTenant, techVessel } from './technical-records-test-fixtures'
+import { decodeAssets, decodeHistory, decodeReliability } from './technical-screens-api'
+import { readTechnicalScreenRoute, TechnicalScreensWorkspace } from './TechnicalScreensWorkspace'
+import { vesselContextHref } from './WorkspaceVesselSwitcher'
+import { lensHref } from './workspace-lens-api'
+import { isSeparateWorkspaceDestination } from './workspace-search-api'
+
+// 13.05 "Teknik ve PMS" screens. Synthetic FICTIONAL data only. AUTHORED; execution DEFERRED to the bundle gate.
+const menu = ['technical-workspace', 'asset-reliability', 'job-pool', 'maintenance-history', 'running-hours-meter', 'condition-monitoring', 'reliability-analytics', 'spare-parts-catalog', 'inventory-stock', 'supplier-order-tracking']
+const asset = '44444444-4444-4444-8444-444444444444', job = '55555555-5555-4555-8555-555555555555', plan = '66666666-6666-4666-8666-666666666666', point = '77777777-7777-4777-8777-777777777777',
+  order = '88888888-8888-4888-8888-888888888888', spare = '99999999-9999-4999-8999-999999999999', at = '2026-11-20T08:00:00Z', hash = 'a'.repeat(64)
+const history = (over = {}, row = {}) => ({ vesselId: techVessel, state: 'AVAILABLE', reason: null, asOf: at, items: [{ workOrderId: order, workOrderRevision: 2, state: 'VERIFIED', workOrderNo: 'FICTIONAL-WO-1', assetId: asset,
+  assetCode: 'FICTIONAL-P1', assetName: 'Pump', jobId: job, jobCode: 'FICTIONAL-J1', jobTitle: 'Overhaul', actualFinish: '2026-11-10', meterAfter: '1200', executorCount: 1, workDone: 'FICTIONAL overhauled', findings: null,
+  partsUsed: [{ spareId: null, quantity: '2', description: 'FICTIONAL gasket' }], evidenceFiles: 1, readingCount: 0, verifiedAt: at, closedAt: null, repeatDefect: 'UNKNOWN', ...row }], ...over })
+const assets = (over = {}, row = {}) => ({ vesselId: techVessel, state: 'AVAILABLE', reason: null, maintenanceState: 'AVAILABLE', historyState: 'AVAILABLE', defectState: 'AVAILABLE', asOf: at, notRecorded: ['CONDITION', 'REDUNDANCY'],
+  items: [{ assetId: asset, code: 'FICTIONAL-P1', name: 'Pump', systemFamily: null, maker: null, model: null, serialNumber: null, criticality: 'UNKNOWN', status: 'Draft', responsibleRoleId: null, lastMaintenance: null, nextDue: null, openDefects: [], ...row }], ...over })
+const unknown = { state: 'UNKNOWN', value: null }
+const reliability = (over = {}, result = {}) => ({ vesselId: techVessel, state: 'AVAILABLE', reason: null, periodFrom: '2026-01-01T00:00:00Z', periodTo: '2026-07-01T00:00:00Z', algorithm: 'PMS_RELIABILITY_V1', sourceVersion: 'synthetic', asOf: at,
+  downtimesWithoutDefect: 2, defectsWithoutEquipment: 0, items: [{ assetCode: 'FICTIONAL-P1', assetName: 'Pump', result: { assetId: asset, state: 'UNKNOWN', failureCount: null, restoredFailureCount: null, openFailureCount: null,
+    unconfirmedFailures: 1, downtimeHours: unknown, mtbfHours: unknown, mttrHours: unknown, repeatDefectRate: unknown, badActorRank: null, missingReasons: ['METER_READINGS_NOT_VALIDATED'], ...result } }], ...over })
+const equipment = { complete: true, canWrite: true, canReadHistory: true, items: [{ id: asset, vesselId: techVessel, parentId: null, code: 'FICTIONAL-P1', name: 'Pump', level: 'Equipment', systemFamily: null, equipmentType: null, criticality: null,
+  maker: null, model: null, serialNumber: null, location: 'Engine room', commissionDate: null, responsibleRoleId: null, notes: null, status: 'Draft', provenance: 'SyntheticUnverified', revision: 1, version: 3 }] }
+const plans = { canWrite: true, canReadHistory: true, items: [{ id: plan, assetId: asset, jobId: job, ownerRoleId: null, inputs: { triggerType: 'Calendar', intervalValue: '30', intervalUnit: 'Day' }, revision: 1, version: 2, assetRevision: 1, status: 'Draft',
+  provenance: 'UserDeclaredUnverified', referenceAt: at, savedAt: at, due: { state: 'ReviewRequired', reason: 'IncompletePlanContext', nextDueDate: null, nextDueMeter: null, algorithm: 'planning-v1' } }] }
+const measurement = (id: string, code: string, kind: string, unit: string) => ({ id, assetId: asset, code, kind, unit, source: 'MANUAL', precision: 1, rangeMin: null, rangeMax: null, parentPointId: null, revision: 1, version: 5,
+  provenance: 'UserDeclaredUnverified', latest: null, band: kind === 'RUNNING_HOURS' ? 'COUNTER' : 'UNCONFIGURED', policyState: 'UNCONFIGURED', policyVersion: null, freshnessMinutes: null, freshness: 'UNCONFIGURED' })
+const points = { items: [measurement(point, 'FICTIONAL-RH', 'RUNNING_HOURS', 'HOUR'), measurement(order, 'FICTIONAL-TEMP', 'TEMPERATURE', 'CEL')], canWrite: false, kinds: [], units: {}, sources: [], sourceVersion: 'synthetic' }
+const spares = { items: [{ id: spare, vesselId: techVessel, revision: 1, version: 1, definition: { partNumber: 'FICTIONAL-SP', name: 'Seal kit', unit: 'pcs', criticality: 'UNKNOWN', assetId: null, minQuantity: null, maxQuantity: null, location: null },
+  count: null, stock: { state: 'STOCK_UNKNOWN', counted: null, countedAt: null, consumedSinceCount: null, projected: null, minimum: null, maximum: null, proposedQuantity: null, reasons: [], qualification: 'DECLARED_COUNT_UNVERIFIED_ADVISORY' },
+  equipmentCriticality: 'UNKNOWN', openWorkOrderDemand: 0, openRequisitionId: null, transition: 'CREATE', sourceVersion: 'synthetic', hash, savedAt: at, provenance: 'UserDeclaredUnverified', currentRevision: true, canEdit: false }],
+  offset: 0, limit: 25, hasMore: false, lowStock: 0, reviewRequired: 1, canWrite: false, canPropose: false, canApprove: false, criticalities: [], rejectReasons: [], qualification: 'synthetic', erpBoundary: 'EXPORT_REFERENCE_ONLY_NO_PURCHASE_ORDER', sourceVersion: 'synthetic' }
+const requisitions = { offset: 0, limit: 25, hasMore: false, items: [{ id: order, vesselId: techVessel, spareId: spare, spareRevision: 1, revision: 2, version: 2, state: 'APPROVED_FOR_ERP_EXPORT', proposedQuantity: '4', basisState: 'LOW_STOCK', basisProjected: '1',
+  basisMinimum: '1', basisMaximum: '5', spareCriticality: 'UNKNOWN', equipmentCriticality: 'UNKNOWN', openWorkOrderDemand: 0, proposedAt: at, approvedQuantity: '4', decidedAt: at, reasonCode: null, proposedByCurrentActor: false, decidedByCurrentActor: false,
+  partNumber: 'FICTIONAL-SP', name: 'Seal kit', unit: 'pcs', erpReference: { kind: 'TechnicalRequisition', referenceId: order, vesselId: techVessel, partNumber: 'FICTIONAL-SP', unit: 'pcs', quantity: '4', sourceVersion: 'synthetic',
+    boundary: 'EXPORT_REFERENCE_ONLY_NO_PURCHASE_ORDER' }, transition: 'APPROVE', hash, savedAt: at, currentRevision: true, canDecide: false, erpBoundary: 'EXPORT_REFERENCE_ONLY_NO_PURCHASE_ORDER' }] }
+
+const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
+function open(path: string, routes: Record<string, unknown>) {
+  window.history.replaceState(null, '', path)
+  const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+    const route = new URL(url, 'https://synthetic.invalid').pathname.replace('/api/v1/', '')
+    if (route === 'auth/session') return json({ authenticated: true, canRead: true, actorId: techActor, tenantId: techTenant, csrfToken: 'synthetic-csrf' })
+    if (init?.method === 'POST' && route.endsWith('/jobs')) return json({ id: JSON.parse(String(init.body)).id })
+    return Object.hasOwn(routes, route) ? json(routes[route]) : json({ code: 'permission_denied' }, 403)
+  })
+  vi.stubGlobal('fetch', fetch)
+  render(<TechnicalScreensWorkspace/>)
+  return fetch
+}
+beforeEach(async () => { vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true); await changeAppLanguage('en', false) })
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
+
+describe('navigation and routes', () => {
+  it.each(menu)('%s opens at its 13.05 screen id in every navigation list', key => {
+    expect(enterpriseDestinationKeys).toContain(key)
+    expect(decodeEnterpriseNavigation({ destinations: [{ key, href: '/app/' + key }], canSearch: false, canWriteRegulatory: false }).destinations).toHaveLength(1)
+    expect(lensHref(key, techVessel)).toBe(`/app/${key}/${techVessel}`); expect(lensHref(key, null)).toBe('/app/' + key)
+    expect(isSeparateWorkspaceDestination('/app/' + key)).toBe(true)
+    expect(vesselContextHref(`/app/${key}/${techVessel}`, techTenant, 'Ship')).toBe(`/app/${key}/${techTenant}`)
+    expect(readTechnicalScreenRoute(`/app/${key}/${techVessel}`)).toEqual({ screen: key, vessel: techVessel, id: null, invalid: false })
+  })
+  it('accepts an equipment id only on the equipment card, which is not a menu item (13.05)', () => {
+    expect(enterpriseDestinationKeys).not.toContain('equipment-component-profile')
+    expect(readTechnicalScreenRoute(`/app/equipment-component-profile/${techVessel}`, `?id=${asset}`)).toMatchObject({ id: asset, invalid: false })
+    expect(readTechnicalScreenRoute(`/app/job-pool/${techVessel}`, `?id=${asset}`).invalid).toBe(true)
+    expect(readTechnicalScreenRoute('/app/job-pool/not-a-guid').invalid).toBe(true)
+    expect(readTechnicalScreenRoute(`/app/job-pool/${techVessel}`, '?tenant=x').invalid).toBe(true)
+  })
+})
+
+describe('strict contracts', () => {
+  it('accepts the fixtures and refuses shapes that could hide missing data', () => {
+    expect(decodeHistory(history(), techVessel).items).toHaveLength(1)
+    expect(() => decodeHistory(history({}, { state: 'EVIDENCE_SUBMITTED' }), techVessel)).toThrow()
+    expect(() => decodeHistory(history({}, { verifierId: techActor }), techVessel)).toThrow()
+    expect(() => decodeHistory(history({ state: 'UNKNOWN', reason: 'X' }), techVessel)).toThrow()
+    expect(() => decodeHistory(history(), techTenant)).toThrow()
+    expect(() => decodeAssets(assets({ defectState: 'ACCESS_REQUIRED' }), techVessel)).toThrow()
+    expect(() => decodeReliability(reliability({}, { failureCount: 0 }), techVessel)).toThrow()
+    expect(() => decodeReliability(reliability({}, { mtbfHours: { state: 'UNKNOWN', value: '0' } }), techVessel)).toThrow()
+  })
+})
+
+describe('screens', () => {
+  it('shows the exception sections and the equipment list without a combined readiness badge', async () => {
+    open(`/app/technical-workspace/${techVessel}`, { 'pms/command-center': centerFixture(), 'pms/asset-reliability': assets() })
+    const main = await screen.findByTestId('technical-workspace')
+    expect(await within(main).findByRole('button', { name: 'FICTIONAL-P1 · Pump' })).toBeInTheDocument()
+    expect((await within(main).findAllByText(/Source unavailable: unknown, not zero/)).length).toBeGreaterThan(0)
+    expect(within(main).queryByText('Blocked')).toBeNull()
+  })
+  it('keeps one failed section failed while the other section stays readable', async () => {
+    open(`/app/technical-workspace/${techVessel}`, { 'pms/asset-reliability': assets() })
+    expect(await screen.findByRole('button', { name: 'FICTIONAL-P1 · Pump' })).toBeInTheDocument()
+    expect(await screen.findByText('You do not have the server permission for this action or record.')).toBeInTheDocument()
+  })
+  it('labels a defect source without permission as access required, never as none', async () => {
+    open(`/app/asset-reliability/${techVessel}`, { 'pms/asset-reliability': assets({ defectState: 'ACCESS_REQUIRED' }, { openDefects: null }) })
+    const table = await screen.findByRole('table')
+    expect(table).toHaveTextContent('Access required: not shown'); expect(table).not.toHaveTextContent('None')
+    expect(screen.getByText(/Redundancy:/)).toHaveTextContent('Unknown')
+  })
+  it('lists jobs with their plans and records a new job once per client id', async () => {
+    const fetch = open(`/app/job-pool/${techVessel}`, { [`maintenance-plan/${techVessel}/references`]: { jobs: [{ id: job, code: 'FICTIONAL-J1', title: 'Overhaul', provenance: 'UserDeclaredUnverified' }], owners: [], policy: 'synthetic' },
+      [`maintenance-plan/${techVessel}`]: plans, [`equipment-hierarchy/${techVessel}`]: equipment })
+    const row = (await screen.findByText('FICTIONAL-J1')).closest('tr')!
+    expect(row).toHaveTextContent('Calendar · 30 Day'); expect(row).toHaveTextContent('Review required'); expect(row).toHaveTextContent('IncompletePlanContext')
+    const user = userEvent.setup()
+    await user.type(screen.getByLabelText('Code'), 'FICTIONAL-J2'); await user.type(screen.getByLabelText('Title'), 'Inspect'); await user.click(screen.getByRole('button', { name: 'Add job' }))
+    await screen.findByText('FICTIONAL-J1')
+    const call = fetch.mock.calls.find(([, init]) => init?.method === 'POST')!
+    expect((call[1]!.headers as Record<string, string>)['X-CSRF-TOKEN']).toBe('synthetic-csrf'); expect(JSON.parse(String(call[1]!.body))).toMatchObject({ code: 'FICTIONAL-J2', title: 'Inspect' })
+  })
+  it('filters maintenance history by the recorded finish and never claims that a defect is not repeated', async () => {
+    open(`/app/maintenance-history/${techVessel}`, { 'pms/maintenance-history': history() })
+    const row = (await screen.findByText('FICTIONAL-WO-1')).closest('tr')!
+    expect(row).toHaveTextContent('FICTIONAL gasket'); expect(row).toHaveTextContent('Unknown')
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-11-11' } })
+    expect(screen.queryByText('FICTIONAL-WO-1')).toBeNull()
+  })
+  it('shows an over-limit history as unknown instead of an empty list', async () => {
+    open(`/app/maintenance-history/${techVessel}`, { 'pms/maintenance-history': history({ state: 'UNKNOWN', reason: 'HISTORY_PROJECTION_UNAVAILABLE', items: [] }) })
+    expect(await screen.findByText('HISTORY_PROJECTION_UNAVAILABLE')).toBeInTheDocument(); expect(screen.queryByText('No records.')).toBeNull()
+  })
+  it('opens the equipment card for one equipment and names the fields nobody records', async () => {
+    open(`/app/equipment-component-profile/${techVessel}?id=${asset}`, { [`equipment-hierarchy/${techVessel}`]: equipment, [`maintenance-plan/${techVessel}`]: plans, [`equipment-hierarchy/${techVessel}/measurement-points`]: points })
+    const card = await screen.findByRole('region', { name: 'FICTIONAL-P1 · Pump' })
+    expect(card).toHaveTextContent('Engine room'); expect(card).toHaveTextContent('Unknown')
+    expect(screen.getByText(/Maintenance strategy:/)).toHaveTextContent('Unknown')
+  })
+  it.each([['running-hours-meter', 'FICTIONAL-RH', 'FICTIONAL-TEMP'], ['condition-monitoring', 'FICTIONAL-TEMP', 'FICTIONAL-RH']])('%s shows only its own measurement kinds', async (key, shown, hidden) => {
+    open(`/app/${key}/${techVessel}`, { [`equipment-hierarchy/${techVessel}/measurement-points`]: points, [`equipment-hierarchy/${techVessel}`]: equipment })
+    const table = await screen.findByRole('table')
+    expect(table).toHaveTextContent(shown); expect(table).not.toHaveTextContent(hidden); expect(table).toHaveTextContent('Unconfigured')
+    if (key === 'condition-monitoring') { expect(table).toHaveTextContent('Not enough validated readings'); expect(table).not.toHaveTextContent('Normal') }
+  })
+  it('shows an uncounted spare as unknown stock in both views of the one register', async () => {
+    open(`/app/inventory-stock/${techVessel}`, { 'critical-spares': spares })
+    const row = (await screen.findByText('FICTIONAL-SP')).closest('tr')!
+    expect(row).toHaveTextContent('Stock unknown'); expect(row).toHaveTextContent('not configured / not configured'); expect(row).toHaveTextContent('Not recorded')
+    expect(screen.getByText(/Reorder point:/)).toHaveTextContent('Unknown')
+  })
+  it('never derives an ERP order status from an approved requisition', async () => {
+    open(`/app/supplier-order-tracking/${techVessel}`, { 'technical-requisitions': requisitions })
+    const row = (await screen.findByText('FICTIONAL-SP')).closest('tr')!
+    expect(row).toHaveTextContent('Approved for ERP export'); expect(row.querySelector('[data-state="UNKNOWN"]')).toHaveTextContent('Unknown')
+    expect(screen.getByText(/Order number:/)).toHaveTextContent('Unknown')
+  })
+  it('calculates reliability only for a chosen period and keeps insufficient data unknown', async () => {
+    const fetch = open(`/app/reliability-analytics/${techVessel}`, { 'pms/reliability': reliability() })
+    const calculate = await screen.findByRole('button', { name: 'Calculate' })
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('pms/reliability'))).toBe(false)
+    await userEvent.setup().click(calculate)
+    const table = await screen.findByRole('table')
+    expect(within(table).getAllByText('Unknown').length).toBeGreaterThanOrEqual(8); expect(table).toHaveTextContent('Running-hours readings are not validated')
+    expect(screen.getByText(/without a linked defect, not counted: 2/)).toBeInTheDocument()
+  })
+})

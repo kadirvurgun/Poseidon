@@ -31,6 +31,16 @@ export const lensLabels: Record<string, readonly [
     'risk-template-library': [sourceText("tr", "pairs.m_c086860d120fa851"), sourceText("en", "pairs.m_c086860d120fa851")],
     'departure-signoff': [sourceText("tr", "pairs.m_9d2a4c6e8f0b1d35"), sourceText("en", "pairs.m_9d2a4c6e8f0b1d35")],
     'regulatory-review': [sourceText("tr", "pairs.m_3c8e1f5a7b2d9e40"), sourceText("en", "pairs.m_3c8e1f5a7b2d9e40")],
+    'technical-workspace': [sourceText("tr", "pairs.m_1305000000000001"), sourceText("en", "pairs.m_1305000000000001")],
+    'asset-reliability': [sourceText("tr", "pairs.m_130500000000000a"), sourceText("en", "pairs.m_130500000000000a")],
+    'job-pool': [sourceText("tr", "pairs.m_1305000000000002"), sourceText("en", "pairs.m_1305000000000002")],
+    'maintenance-history': [sourceText("tr", "pairs.m_1305000000000003"), sourceText("en", "pairs.m_1305000000000003")],
+    'running-hours-meter': [sourceText("tr", "pairs.m_1305000000000005"), sourceText("en", "pairs.m_1305000000000005")],
+    'condition-monitoring': [sourceText("tr", "pairs.m_1305000000000008"), sourceText("en", "pairs.m_1305000000000008")],
+    'reliability-analytics': [sourceText("tr", "pairs.m_130500000000000b"), sourceText("en", "pairs.m_130500000000000b")],
+    'spare-parts-catalog': [sourceText("tr", "pairs.m_1305000000000006"), sourceText("en", "pairs.m_1305000000000006")],
+    'inventory-stock': [sourceText("tr", "pairs.m_1305000000000007"), sourceText("en", "pairs.m_1305000000000007")],
+    'supplier-order-tracking': [sourceText("tr", "pairs.m_1305000000000009"), sourceText("en", "pairs.m_1305000000000009")],
     'pms-command-center': [sourceText("tr", "pairs.m_8c3e1f0a5d2b7c41"), sourceText("en", "pairs.m_8c3e1f0a5d2b7c41")],
     'service-engineer-report': [sourceText("tr", "pairs.m_8c3e1f0a5d2b7c42"), sourceText("en", "pairs.m_8c3e1f0a5d2b7c42")],
     'safety-events': [sourceText("tr", "pairs.m_8a32195b2423b0ae"), sourceText("en", "pairs.m_8a32195b2423b0ae")],
@@ -79,7 +89,7 @@ const root: Record<string, string> = { crew: 'crew-roster', 'crew-certificates':
 export function lensHref(key: string, vessel: string | null) {
     if (!Object.hasOwn(lensLabels, key))
         return null;
-    if (['audit-ready', 'operational-downtime', 'risk-assessment', 'pms-command-center', 'departure-signoff', 'regulatory-review', 'service-engineer-report', 'voice-event-draft', 'document-compare', 'work-order-center', 'defects', 'fuel-bunker-log', 'port-activity-sof', 'noon-report', 'deck-daily-log', 'engine-daily-log', 'certificate-command-center', 'renewal-workflow', 'pre-survey-checklist'].includes(key))
+    if (['audit-ready', 'operational-downtime', 'risk-assessment', 'pms-command-center', 'technical-workspace', 'asset-reliability', 'job-pool', 'maintenance-history', 'running-hours-meter', 'condition-monitoring', 'reliability-analytics', 'spare-parts-catalog', 'inventory-stock', 'supplier-order-tracking', 'departure-signoff', 'regulatory-review', 'service-engineer-report', 'voice-event-draft', 'document-compare', 'work-order-center', 'defects', 'fuel-bunker-log', 'port-activity-sof', 'noon-report', 'deck-daily-log', 'engine-daily-log', 'certificate-command-center', 'renewal-workflow', 'pre-survey-checklist'].includes(key))
         return vessel ? `/app/${key}/${vessel}` : `/app/${key}`;
     if (Object.hasOwn(root, key))
         return vessel ? `/app/${root[key]}/${vessel}` : null;

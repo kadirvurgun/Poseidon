@@ -31,6 +31,7 @@ import { DefectWorkspace } from './product/DefectWorkspace';
 import { WorkOrderWorkspace } from './product/WorkOrderWorkspace';
 import { DowntimeWorkspace } from './product/DowntimeWorkspace';
 import { RiskAssessmentWorkspace } from './product/RiskAssessmentWorkspace';
+import { TechnicalScreensWorkspace } from './product/TechnicalScreensWorkspace';
 import { PmsCommandCenterWorkspace } from './product/PmsCommandCenterWorkspace';
 import { DepartureReadinessWorkspace } from './product/DepartureReadinessWorkspace';
 import { RegulatoryReviewWorkspace } from './product/RegulatoryReviewWorkspace';
@@ -132,6 +133,8 @@ function AppRoutes() {
         return <DepartureReadinessWorkspace />;
     if (/^\/app\/regulatory-review(?:\/|$)/.test(window.location.pathname))
         return <RegulatoryReviewWorkspace />;
+    if (/^\/app\/(technical-workspace|asset-reliability|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|equipment-component-profile)(?:\/|$)/.test(window.location.pathname))
+        return <TechnicalScreensWorkspace />;
     if (/^\/app\/pms-command-center(?:\/|$)/.test(window.location.pathname))
         return <PmsCommandCenterWorkspace />;
     if (/^\/app\/service-engineer-report(?:\/|$)/.test(window.location.pathname))

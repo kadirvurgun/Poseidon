@@ -1,0 +1,41 @@
+---
+key: asset-reliability
+title: Asset reliability
+roles: [Chief Engineer, Technical Superintendent]
+permissions: [equipment.read]
+related: [technical-workspace, reliability-analytics, condition-monitoring, defects]
+screenshots: []
+reviewed: false
+---
+## What this page is for
+Lists the identity, criticality, last verified maintenance, next due and open defects of every equipment. The **equipment and component card** opens from the equipment name and collects the data, maintenance plans, measurement points and components of one equipment.
+
+## Who uses it
+- **Chief Engineer / Technical Superintendent:** to follow maintenance and defects per equipment.
+
+## Before you start
+- You need equipment read permission (`equipment.read`). The maintenance, work order and defect columns depend on their own read permissions.
+- Choose a vessel first. Without a vessel the page only shows the vessel list.
+
+## Step by step
+1. Choose the vessel from the list.
+2. Type an equipment code, name, maker or serial number in the **Search** box.
+3. Press the equipment name; the equipment card opens.
+4. Review plans, measurement points and components on the card.
+5. To edit, use **Open source record** to go to the equipment hierarchy.
+
+## What the states mean
+- **Last maintenance:** the declared finish date of the newest independently verified work. Without a declared date it shows **Not recorded**.
+- **Criticality unknown:** the equipment criticality is not declared.
+- **Not held in this product:** fields of the source analysis without a record or connected source. They are unknown, not empty or zero.
+
+## What you cannot do / caution
+- No reliability score or equipment condition is produced.
+- Condition, redundancy and return-to-service verification are not held in this list.
+
+## If something goes wrong
+- **The record could not be loaded:** check the connection and use **Reload**.
+- **You do not have the server permission:** check your role and vessel context; contact the tenant administrator if needed.
+- **Application error:** report the Correlation ID, screen, time and steps to the support team.
+
+## Related pages
