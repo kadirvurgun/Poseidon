@@ -14,7 +14,7 @@ public sealed record CommandSectionDto(string Key, string Group, string Kind, st
 // tenant and vessel scope and runs the reader inside one read-only snapshot.
 internal sealed class CommandDashboardReader(HttpContext http, PoseidonDbContext db, TrustedActor actor, MetricVessel[] vessels, Guid? selected, DateTimeOffset now, CancellationToken ct)
 {
-    private const int MaxOwnDocuments = 500;
+    private const int MaxOwnDocuments = 500, MaxLogs = 200, MaxFactLength = 500;
     private sealed record TechnicalSource(PmsSection[] Sections, Dictionary<Guid, DateOnly?> Due, Dictionary<Guid, (string? Reference, string? Title)> Names);
 
     private readonly DateOnly today = DateOnly.FromDateTime(now.UtcDateTime);
@@ -32,9 +32,14 @@ internal sealed class CommandDashboardReader(HttpContext http, PoseidonDbContext
     {
         "departure_decisions" => DepartureAuthorities.CanRead(a),
         "tug_decisions" or "tug_assignments_pending" or "towage_plans_in_review" or "tug_jobs_open" => a.CanReadTug,
-        "deck_log_reviews" => a.CanSeeShip && DailyOperationsEndpoints.CanRead(a, "Deck"),
-        "engine_log_reviews" => a.CanSeeShip && DailyOperationsEndpoints.CanRead(a, "Engine"),
-        "port_sof_open" => ShipOperationsEndpoints.CanRead(a, "Port"),
+        "deck_log_reviews" or "deck_navigation" or "deck_handover_notes" or "environment_deck" => a.CanSeeShip && DailyOperationsEndpoints.CanRead(a, "Deck"),
+        "engine_log_reviews" or "engine_handover_notes" or "environment_engine" => a.CanSeeShip && DailyOperationsEndpoints.CanRead(a, "Engine"),
+        "noon_reports" => a.CanSeeShip && DailyOperationsEndpoints.CanRead(a, "Noon"),
+        "port_sof_open" or "port_events" => ShipOperationsEndpoints.CanRead(a, "Port"),
+        "fuel_records" => ShipOperationsEndpoints.CanRead(a, "Fuel"),
+        "downtime_open" => OperationalDowntimeEndpoints.CanRead(a),
+        // The same rule as the vessel register and its regulatory profile: every reader of the vessel.
+        "vessel_types" or "vessel_types_other" or "vessel_types_missing" => true,
         "critical_overdue_jobs" or "overdue_jobs" => MaintenanceCurrentReader.Permitted(a),
         "open_work_orders" => WorkOrderEndpoints.CanRead(a),
         "condition_alerts" => DefectEndpoints.CanRead(a),
@@ -45,7 +50,7 @@ internal sealed class CommandDashboardReader(HttpContext http, PoseidonDbContext
         "certificates" => CertificateReader.Read(a),
         // Work of the safety team (triage, investigation, review); other readers see the open event list instead.
         "safety_events_triage" or "safety_investigations_review" => SafetyEventAccess.Team(a),
-        "safety_events_open" or "safety_actions" or "own_actions" => SafetyEventAccess.Reader(a),
+        "safety_events_open" or "safety_actions" or "own_actions" or "environmental_events" => SafetyEventAccess.Reader(a),
         "own_reports" => SafetyEventAccess.Any(a),
         "own_documents" => ControlledDocumentEndpoints.CanReadDocuments(a) && a.HasWriteAttribution && a.Permissions.Contains(ControlledDocumentSecurityPolicy.AcknowledgePermission),
         "assurance_findings" => AssuranceAccess.Reader(a),
@@ -74,6 +79,16 @@ internal sealed class CommandDashboardReader(HttpContext http, PoseidonDbContext
             "deck_log_reviews" => DailyReviews(d, "Deck", "deck-daily-log"),
             "engine_log_reviews" => DailyReviews(d, "Engine", "engine-daily-log"),
             "port_sof_open" => PortActivities(d),
+            "noon_reports" => DailyLogs(d, "Noon", "noon-report", ["position_lat", "position_lon", "activity", "eta", "distance_to_go_nm", "avg_speed_kn", "weather_summary"]),
+            "deck_navigation" => DailyLogs(d, "Deck", "deck-daily-log", ["position", "heading", "speed", "weather", "visibility", "nav_status"]),
+            "deck_handover_notes" => DailyLogs(d, "Deck", "deck-daily-log", ["handover_note"]),
+            "engine_handover_notes" => DailyLogs(d, "Engine", "engine-daily-log", ["handover_note"]),
+            "environment_engine" => DailyLogs(d, "Engine", "engine-daily-log", ["environmental_control", "bilge_sludge_status", "bunkering_activity"]),
+            "environment_deck" => DailyLogs(d, "Deck", "deck-daily-log", ["ballast_activity"]),
+            "port_events" => ShipRecords(d, "Port", "port-activity-sof", ["activity_type", "terminal", "event_start", "event_end", "cargo_operation", "delay_reason"]),
+            "fuel_records" => ShipRecords(d, "Fuel", "fuel-bunker-log", ["record_type", "fuel_type", "bdn_no", "quantity_received_mt", "quantity_consumed_mt", "rob_after_mt"]),
+            "downtime_open" => Downtimes(d),
+            "environmental_events" => SafetyEvents(d, metrics.VisibleEvents(all).Where(e => e.State != SafetyEventPolicy.Closed && e.Category == "ENVIRONMENTAL")),
             "service_reports_submitted" => ServiceReports(d),
             "postponements_requested" => Postponements(d),
             "risk_reviews" => RiskReviews(d),
@@ -180,6 +195,71 @@ internal sealed class CommandDashboardReader(HttpContext http, PoseidonDbContext
         return Rows(d, all, rows.Select(o => o.VesselId), rows.Where(o => o.SofState == null || o.SofState != ShipOperationsLifecycle.SofFinal)
                 .OrderBy(o => o.SavedAt).ThenBy(o => o.Id).Select(o => new { o.Id, o.VesselId, o.SofState, o.SavedAt }),
             o => new(d.Key, "PortActivity", o.Id, o.VesselId, null, null, o.SofState ?? ShipOperationsLifecycle.SofDraft, null, null, o.SavedAt, [], $"/app/port-activity-sof/{o.VesselId}?id={o.Id}"));
+    }
+
+    // Declared log values, latest save first. One vessel: logs that hold at least one of the fields. Several vessels: only
+    // the latest log of each, so a vessel without the fields in its latest log has no row. Nothing here is a live value.
+    private async Task<CommandSectionDto> DailyLogs(CommandSectionDefinition d, string kind, string route, string[] keys)
+    {
+        var logs = db.DailyOperations.AsNoTracking().Where(o => all.Contains(o.VesselId) && o.Kind == kind);
+        var read = await logs.Select(o => o.VesselId).Distinct().CountAsync(ct);
+        if (read == 0) return Empty(d, CommandDashboards.NotCollected, "SOURCE_NOT_COLLECTED", all.Length);
+        var latest = selected != null ? logs : logs.Where(o => !db.DailyOperations.Any(n => n.VesselId == o.VesselId && n.Kind == o.Kind && n.SavedAt > o.SavedAt));
+        var source = await latest.OrderByDescending(o => o.SavedAt).ThenBy(o => o.Id).Take(MaxLogs + 1).Select(o => new { o.Id, o.VesselId, o.FieldsJson, o.SavedAt }).ToArrayAsync(ct);
+        var rows = new List<CommandRow>();
+        foreach (var o in source.Take(MaxLogs))
+        {
+            SortedDictionary<string, DailyValue>? fields = null;
+            try { fields = DailyOperationsPolicy.ReadFields(kind, o.VesselId, o.FieldsJson); }
+            catch (JsonException) { }
+            string? Value(string key) => fields?.GetValueOrDefault(key) is { State: "Known" } value ? value.Value : null;
+            var (facts, reasons) = Facts(fields != null, Value, keys);
+            if (fields != null && facts.Length == 0) continue;
+            var reference = string.Join(" ", new[] { Value(kind == "Noon" ? "report_date" : "log_date"), Value(kind == "Noon" ? "report_time_utc" : "watch_period") }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            rows.Add(new(d.Key, kind + "DailyLog", o.Id, o.VesselId, reference.Length == 0 ? null : reference, null, CommandDashboards.Declared, null, null, o.SavedAt, reasons,
+                $"/app/{route}/{o.VesselId}?id={o.Id}") { Facts = facts });
+        }
+        return InMemory(d, read, all.Length, [.. rows], partial: source.Length > MaxLogs);
+    }
+
+    // A value is shown as recorded. A long text is cut and says so; the complete text stays on the owning record.
+    private static (CommandRowFact[] Facts, string[] Reasons) Facts(bool readable, Func<string, string?> value, string[] keys)
+    {
+        if (!readable) return ([], [CommandDashboards.FieldsUnreadable]);
+        var known = keys.Select(k => (Key: k, Value: value(k)?.Trim())).Where(x => !string.IsNullOrEmpty(x.Value)).ToArray();
+        string[] reasons = known.Any(x => x.Value!.Length > MaxFactLength) ? [CommandDashboards.TextShortened] : [];
+        return (known.Select(x => new CommandRowFact(x.Key, x.Value!.Length > MaxFactLength ? x.Value[..MaxFactLength] : x.Value)).ToArray(),
+            reasons);
+    }
+
+    private Task<CommandSectionDto> ShipRecords(CommandSectionDefinition d, string kind, string route, string[] keys)
+    {
+        var rows = db.ShipOperations.AsNoTracking().Where(o => all.Contains(o.VesselId) && o.Kind == kind);
+        var shown = selected != null ? rows : rows.Where(o => !db.ShipOperations.Any(n => n.VesselId == o.VesselId && n.Kind == o.Kind && (n.OccurredAt ?? n.SavedAt) > (o.OccurredAt ?? o.SavedAt)));
+        return Rows(d, all, rows.Select(o => o.VesselId), shown.OrderByDescending(o => o.OccurredAt ?? o.SavedAt).ThenBy(o => o.Id)
+                .Select(o => new { o.Id, o.VesselId, o.SofState, o.FieldsJson, At = o.OccurredAt ?? o.SavedAt }),
+            o => {
+                SortedDictionary<string, ShipOpsFact>? fields = null;
+                try { fields = ShipOperationsPolicy.ReadFields(kind, o.VesselId, o.FieldsJson, o.SofState); }
+                catch (InvalidDataException) { }
+                var (facts, reasons) = Facts(fields != null, key => fields?.GetValueOrDefault(key) is { State: "Known" } value ? value.Value : null, keys);
+                return new(d.Key, kind == "Port" ? "PortActivity" : "FuelRecord", o.Id, o.VesselId, null, null, kind == "Port" ? o.SofState ?? ShipOperationsLifecycle.SofDraft : CommandDashboards.Declared,
+                    null, null, o.At, reasons, $"/app/{route}/{o.VesselId}?id={o.Id}") { Facts = facts };
+            });
+    }
+
+    private Task<CommandSectionDto> Downtimes(CommandSectionDefinition d)
+    {
+        var rows = db.Downtimes.AsNoTracking().Where(x => all.Contains(x.VesselId));
+        return Rows(d, all, rows.Select(x => x.VesselId), rows.Where(x => x.ClosureState == null || x.ClosureState != ShipOperationsLifecycle.Closed)
+                .OrderBy(x => x.StartedAt ?? x.SavedAt).ThenBy(x => x.Id).Select(x => new { x.Id, x.VesselId, x.ClosureState, x.FieldsJson, At = x.StartedAt ?? x.SavedAt }),
+            x => {
+                SortedDictionary<string, DowntimeFact>? fields = null;
+                try { fields = DowntimePolicy.ReadFields(x.VesselId, x.FieldsJson); }
+                catch (InvalidDataException) { }
+                var (facts, reasons) = Facts(fields != null, key => fields?.GetValueOrDefault(key) is { State: "Known" } value ? value.Value : null, ["downtime_type", "start_at", "end_at", "cause", "operational_impact"]);
+                return new(d.Key, "Downtime", x.Id, x.VesselId, null, null, ShipOperationsLifecycle.State(x.ClosureState), null, null, x.At, reasons, $"/app/operational-downtime/{x.VesselId}?id={x.Id}") { Facts = facts };
+            });
     }
 
     private Task<CommandSectionDto> ServiceReports(CommandSectionDefinition d)

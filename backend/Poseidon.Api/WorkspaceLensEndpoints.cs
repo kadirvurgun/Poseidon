@@ -18,6 +18,8 @@ public static class WorkspaceLensPolicy
             .Where(x => x.Key is not ("fuel-bunker-log" or "port-activity-sof" or "operational-downtime" or "reliability-analytics") || kind != VesselKind.Tug)
             .Where(x => x.Key is not ("noon-report" or "deck-daily-log" or "engine-daily-log") || kind != VesselKind.Tug || actor.Permissions.Contains("mode.cross"))
             .Where(x => !(x.Key.StartsWith("tug-", StringComparison.Ordinal) || x.Key.StartsWith("towage-", StringComparison.Ordinal)) || kind != VesselKind.Ship)
+            // SCREENS-READONLY-A: a ship or tug screen refuses a vessel of the other kind, so it is not offered for one.
+            .Where(x => kind == null || CommandDashboards.Find(x.Key)?.Mode is not { } mode || mode == (kind == VesselKind.Tug ? CommandDashboards.TugMode : CommandDashboards.ShipMode))
             .Where(x => x.Key != "tug-job-intake" || actor.HasWriteAttribution && actor.Permissions.Contains("tug.write") &&
                 (actor.TenantWideManage || vessel != null && actor.VesselGrants.Any(g => g.VesselId == vessel && g.CanEdit)))
             .Select(x => new WorkspaceLensItem(x.Key,

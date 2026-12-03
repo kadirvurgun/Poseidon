@@ -3,12 +3,25 @@ namespace Poseidon.Domain;
 // A record the caller may read, projected for a command screen. State/Severity/Reasons are the owning module's codes;
 // DueDate is a UTC calendar date. Nothing here is a readiness, fitness or safety verdict.
 public sealed record CommandRow(string Section, string Kind, Guid SourceId, Guid? VesselId, string? Reference, string? Title,
-    string State, string? Severity, DateOnly? DueDate, DateTimeOffset? At, string[] Reasons, string? Href);
+    string State, string? Severity, DateOnly? DueDate, DateTimeOffset? At, string[] Reasons, string? Href)
+{
+    // Recorded values of the owning record, by its own field keys. An unknown or missing value is left out, never filled in.
+    public CommandRowFact[] Facts { get; init; } = [];
+}
+public sealed record CommandRowFact(string Key, string Value);
 
 // Kind: RECORD (a recorded decision), TASK (awaits a human in the owning module), EXCEPTION (open or dated condition).
 // ListKey: menu key of the owning list. VesselBound: the owning reader works for exactly one vessel.
 public sealed record CommandSectionDefinition(string Key, string Group, string Kind, string? ListKey, bool TugOnly = false, bool VesselBound = false, bool Configured = true);
-public sealed record CommandScreen(string Id, string Scope, string[] Sections, string[] Anchors, string[] Metrics, string[] Links, bool Queue = false);
+public sealed record CommandScreen(string Id, string Scope, string[] Sections, string[] Anchors, string[] Metrics, string[] Links, bool Queue = false)
+{
+    // SHIP or TUG: the screen covers only vessels of that kind. null: both.
+    public string? Mode { get; init; }
+    // Type workspace (VesselTypeWorkspaces code): the work lists hold only vessels whose recorded ship type matches.
+    public string? VesselType { get; init; }
+    // Declared profile fields shown for the selected vessel, next to the company.
+    public string[] Facts { get; init; } = ["imo"];
+}
 
 // SCREENS-COMMAND (13.05 screens 5-14, 68, 126; 61.03 §14-27). One registry behind one permission-filtered read: every
 // screen names the work lists its role needs. A screen grants no authority and an unreadable section is omitted.
@@ -18,6 +31,8 @@ public static class CommandDashboards
     public const string Record = "RECORD", Task = "TASK", Exception = "EXCEPTION";
     public const string Available = "AVAILABLE", NotCollected = "NOT_COLLECTED", NotConfigured = "NOT_CONFIGURED", Unavailable = "UNAVAILABLE", NeedsVessel = "VESSEL_REQUIRED";
     public const string Overdue = "OVERDUE", WindowPassed = "WINDOW_PASSED", CurrentUseNotChecked = "CURRENT_USE_NOT_CHECKED", DateNotRecorded = "DATE_NOT_RECORDED";
+    public const string ShipMode = "SHIP", TugMode = "TUG";
+    public const string Declared = "DECLARED", TypeNotMatched = "TYPE_NOT_MATCHED", TextShortened = "TEXT_SHORTENED", FieldsUnreadable = "FIELDS_UNREADABLE";
     public const int MaxRows = 25;
 
     public static readonly CommandSectionDefinition[] Sections = [
@@ -44,6 +59,20 @@ public static class CommandDashboards
         new("safety_actions", "ASSURANCE", Exception, "safety-events"),
         new("assurance_findings", "ASSURANCE", Exception, "industry-assurance"),
         new("regulatory_reviews", "ASSURANCE", Task, "regulatory-review"),
+        // SCREENS-READONLY-A: declared records of the owning modules, latest first. RECORD sections are not work.
+        new("vessel_types", "FLEET", Record, "fleet"),
+        new("vessel_types_other", "FLEET", Record, "fleet"),
+        new("vessel_types_missing", "FLEET", Exception, "fleet"),
+        new("noon_reports", "OPERATIONS", Record, "noon-report"),
+        new("deck_navigation", "OPERATIONS", Record, "deck-daily-log"),
+        new("deck_handover_notes", "OPERATIONS", Record, "deck-daily-log"),
+        new("engine_handover_notes", "OPERATIONS", Record, "engine-daily-log"),
+        new("port_events", "OPERATIONS", Record, "port-activity-sof"),
+        new("fuel_records", "OPERATIONS", Record, "fuel-bunker-log"),
+        new("environment_engine", "OPERATIONS", Record, "engine-daily-log"),
+        new("environment_deck", "OPERATIONS", Record, "deck-daily-log"),
+        new("downtime_open", "OPERATIONS", Exception, "operational-downtime"),
+        new("environmental_events", "ASSURANCE", Exception, "safety-events"),
         new("own_documents", "OWN", Task, "document-compare"),
         new("own_actions", "OWN", Task, "safety-events"),
         new("own_reports", "OWN", Task, "safety-events"),
@@ -57,6 +86,14 @@ public static class CommandDashboards
         new("coordination_case", "OPERATIONS", Record, null, Configured: false),
         new("shore_support", "OPERATIONS", Task, null, Configured: false),
         new("vessel_position", "OPERATIONS", Record, null, Configured: false),
+        new("type_profile", "FLEET", Record, null, Configured: false),
+        new("code_profiles", "FLEET", Record, null, Configured: false),
+        new("cargo_profile", "OPERATIONS", Record, null, Configured: false),
+        new("cargo_conditions", "OPERATIONS", Record, null, Configured: false),
+        new("operation_plan", "OPERATIONS", Record, null, Configured: false),
+        new("arrival_assessment", "OPERATIONS", Record, null, Configured: false),
+        new("navigation_observation", "OPERATIONS", Record, null, Configured: false),
+        new("environmental_record_book", "OPERATIONS", Record, null, Configured: false),
         new("dpa_receipts", "ASSURANCE", Task, null, Configured: false),
         new("crew_duty", "OWN", Record, null, Configured: false),
         new("crew_training", "OWN", Task, null, Configured: false)
@@ -65,6 +102,12 @@ public static class CommandDashboards
     private static readonly string[] SafetyMetrics = [MetricRegistry.SafetyEventsOpen, MetricRegistry.SafetyActionsOverdue];
     private static readonly string[] CertificateMetrics = [MetricRegistry.CertificatesExpired, MetricRegistry.CertificatesDue30];
     private static readonly string[] TechnicalMetrics = [MetricRegistry.DefectsOpen, MetricRegistry.WorkOrdersOpen, MetricRegistry.SparesLowStock];
+
+    private static readonly string[] TypeFacts = ["imo", "shipType", "tradingArea", "cargoContext"];
+    // One list of sections for every type workspace: the type only selects the vessels and the missing type-specific sources.
+    private static CommandScreen TypeScreen(string id, string type, string[] extra) =>
+        new(id, VesselOptional, ["vessel_types", "vessel_types_other", "vessel_types_missing", "departure_decisions", "noon_reports", "port_events", "certificates", "assurance_findings", "type_profile", .. extra],
+            ["vessel_types"], [], ["vessel-type-hub", "special-ship-profile", "fleet", "certificate-command-center", "port-activity-sof"]) { Mode = ShipMode, VesselType = type, Facts = TypeFacts };
 
     public static readonly CommandScreen[] Screens = [
         new("command-center", VesselOptional,
@@ -106,7 +149,39 @@ public static class CommandDashboards
             ["assurance_findings", "regulatory_reviews"], [.. CertificateMetrics, MetricRegistry.SafetyActionsOverdue],
             ["audit-ready", "audit", "industry-assurance", "regulatory-review", "requirements", "sources", "data-trust-center"]),
         new("admin-dashboard", Tenant, ["invitations_pending", "invitation_deliveries_failed", "parameter_decisions_pending", "notification_dispatch"],
-            ["invitations_pending", "parameter_decisions_pending", "notification_dispatch"], [], ["user-admin", "tenant-configuration", "system-health", "companies", "audit"])
+            ["invitations_pending", "parameter_decisions_pending", "notification_dispatch"], [], ["user-admin", "tenant-configuration", "system-health", "companies", "audit"]),
+        // SCREENS-READONLY-A (13.05 "Filo ve Varlıklar" and "Operasyonlar"; 59.01, 60.01, 60.02): projections of existing
+        // records. None of them holds a live position, a threshold, an arrival clearance or a COLREG assessment.
+        new("my-vessel", VesselRequired, ["vessel_types", "vessel_types_missing", "certificates", "noon_reports", "type_profile"], ["vessel_types"], [],
+            ["fleet", "vessel-dashboard", "crew", "equipment", "maintenance", "certificate-command-center", "noon-report", "deck-daily-log", "engine-daily-log", "safety-events", "document-compare"])
+            { Facts = ["imo", "flag", "shipType", "classSociety", "classNumber", "gt", "nt", "dwt", "loa", "breadth", "draft", "buildDate", "mainPropulsionKw", "tradingArea", "cargoContext"] },
+        new("tug-workspace", VesselOptional, ["tug_jobs_open", "tug_assignments_pending", "towage_plans_in_review", "tug_decisions", "certificates", "type_profile"], ["tug_jobs_open"], [],
+            ["tug-command", "tug-job-board", "tug-assignment", "tug-readiness", "tug-equipment-readiness", "tug-crew-readiness", "towage-plan", "towage-execution", "tug-daily-log", "tug-operation-history"], Queue: true) { Mode = TugMode },
+        new("operations-workspace", VesselOptional, ["departure_decisions", "deck_log_reviews", "engine_log_reviews", "port_sof_open", "downtime_open", "noon_reports", "operation_plan"],
+            ["departure_decisions", "deck_log_reviews", "engine_log_reviews", "port_sof_open", "downtime_open", "noon_reports"], [],
+            ["ship-operations", "voyage-live", "arrival-readiness", "environmental-ops", "colreg-navigation", "watch-handover", "departure-signoff", "noon-report", "deck-daily-log", "engine-daily-log",
+                "fuel-bunker-log", "port-activity-sof", "operational-downtime"], Queue: true) { Mode = ShipMode },
+        new("ship-operations", VesselRequired, ["port_events", "fuel_records", "port_sof_open", "downtime_open", "risk_reviews", "operation_plan"], ["port_events", "fuel_records"], [],
+            ["operations-workspace", "port-activity-sof", "fuel-bunker-log", "operational-downtime", "risk-assessment", "high-risk-work"]) { Mode = ShipMode },
+        new("vessel-type-hub", VesselOptional, ["vessel_types", "vessel_types_missing", "type_profile"], ["vessel_types"], [],
+            ["tanker-workspace", "oil-tanker-workspace", "chemical-tanker-workspace", "gas-tanker-workspace", "bulk-workspace", "container-workspace", "special-ship-profile", "tug-workspace", "fleet"]) { Facts = TypeFacts },
+        TypeScreen("tanker-workspace", VesselTypeWorkspaces.Tanker, ["cargo_profile"]),
+        TypeScreen("oil-tanker-workspace", VesselTypeWorkspaces.OilTanker, ["cargo_profile"]),
+        TypeScreen("chemical-tanker-workspace", VesselTypeWorkspaces.ChemicalTanker, ["cargo_profile"]),
+        TypeScreen("gas-tanker-workspace", VesselTypeWorkspaces.GasTanker, ["cargo_conditions"]),
+        TypeScreen("bulk-workspace", VesselTypeWorkspaces.Bulk, ["cargo_profile"]),
+        TypeScreen("container-workspace", VesselTypeWorkspaces.Container, ["cargo_profile"]),
+        new("special-ship-profile", VesselOptional, ["vessel_types_other", "vessel_types_missing", "code_profiles", "type_profile"], ["vessel_types_other"], [], ["vessel-type-hub", "fleet"]) { Mode = ShipMode, Facts = TypeFacts },
+        new("voyage-live", VesselRequired, ["noon_reports", "deck_navigation", "port_events", "departure_decisions", "downtime_open", "voyage", "vessel_position"], ["noon_reports", "deck_navigation"], [],
+            ["operations-workspace", "noon-report", "deck-daily-log", "port-activity-sof", "departure-signoff"]) { Mode = ShipMode },
+        new("arrival-readiness", VesselRequired, ["noon_reports", "certificates", "critical_overdue_jobs", "condition_alerts", "risk_reviews", "safety_actions", "port_events", "arrival_assessment"], ["noon_reports", "port_events"], [],
+            ["operations-workspace", "voyage-live", "certificate-command-center", "pms-command-center", "port-activity-sof", "safety-events"]) { Mode = ShipMode },
+        new("environmental-ops", VesselRequired, ["environment_engine", "environment_deck", "fuel_records", "environmental_events", "environmental_record_book"], ["environment_engine", "environment_deck", "fuel_records"], [],
+            ["operations-workspace", "engine-daily-log", "deck-daily-log", "fuel-bunker-log", "safety-events"]) { Mode = ShipMode },
+        new("colreg-navigation", VesselRequired, ["deck_navigation", "safety_events_open", "navigation_observation", "vessel_position"], ["deck_navigation"], [],
+            ["operations-workspace", "watch-handover", "deck-daily-log", "safety-events"]) { Mode = ShipMode },
+        new("watch-handover", VesselRequired, ["deck_handover_notes", "engine_handover_notes", "handover"], ["deck_handover_notes", "engine_handover_notes"], [],
+            ["operations-workspace", "colreg-navigation", "deck-daily-log", "engine-daily-log", "watchkeeping"]) { Mode = ShipMode }
     ];
 
     public static CommandScreen? Find(string? id) => Screens.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.Ordinal));
