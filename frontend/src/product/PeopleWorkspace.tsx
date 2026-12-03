@@ -1,0 +1,340 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { localizedText } from '../i18n/messages'
+import { useAppLanguage } from '../i18n'
+import { Button } from '../components/ui/button'
+import { EnterpriseChrome } from './EnterpriseChrome'
+import { EnterpriseActions, EnterprisePageHeader, EnterprisePagination } from './EnterprisePatterns'
+import { session as readSession, type Session } from './api'
+import { isGuid } from './identifiers'
+import { useOnline } from './UatWorkspace'
+import { baseLocales, companyRoles, employmentTypes, hrApi, hrCommand, identifierTypes, masterStates, personTypes, type Assignment, type Department,
+  type HrWorkspace, type LegalEntity, type PeopleQuery } from './hr-api'
+import { Changes, companyName, companyZone, Facts, HrForm, HrNotice, HrState, hrCopy, options, PersonName, positionName, reasonField, Revisions, showTime, sourceFields, StateBadge,
+  useHrCommand, useHrData, value, vesselName, wall, word, type HrCopy, type Run } from './hr-shared'
+
+// SCREENS-HR "Personel ve organizasyon" (13.05 people-workspace; 52.01 HR01, HR03, HR04, HR05, paragraph:952-971).
+// The person is the one crew person master; names, employments and plans appear only as far as the server sends them.
+const base = '/app/people-workspace'
+export type PeopleRoute = { view: 'people' | 'new' | 'organization' | 'positions' | 'invalid' } | { view: 'person' | 'employment' | 'company'; id: string }
+export function readPeopleRoute(href: string): PeopleRoute {
+  const url = new URL(href, 'http://local'), path = url.pathname.replace(/\/$/, '')
+  // Filters never travel in the address: a name or employee number must not reach the browser history or server logs.
+  if (url.search !== '') return { view: 'invalid' }
+  if (path === base) return { view: 'people' }
+  const tail = path.startsWith(base + '/') ? path.slice(base.length + 1).split('/') : []
+  if (tail.length === 1 && (tail[0] === 'new' || tail[0] === 'organization' || tail[0] === 'positions')) return { view: tail[0] }
+  if (tail.length === 1 && isGuid(tail[0])) return { view: 'person', id: tail[0].toLowerCase() }
+  if (tail.length === 2 && isGuid(tail[1]) && (tail[0] === 'employment' || tail[0] === 'organization'))
+    return { view: tail[0] === 'employment' ? 'employment' : 'company', id: tail[1].toLowerCase() }
+  return { view: 'invalid' }
+}
+
+type Ctx = { t: HrCopy; language: string; ws: HrWorkspace; reload: number; refresh: () => void; disabled: boolean; run: Run; go: (href: string) => void }
+type Values = Record<string, string | null>
+const emptyQuery: PeopleQuery = { q: '', personType: '', masterState: '', legalEntityId: '', offset: 0 }
+
+export function PeopleWorkspace() {
+  const [lang, setLanguage] = useAppLanguage(), t = hrCopy[lang], title = localizedText(lang, 'pairs.m_5201a0b000000001')
+  const [route, setRoute] = useState(() => readPeopleRoute(window.location.href))
+  const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0), [query, setQuery] = useState(emptyQuery)
+  const offline = useOnline(), refresh = useCallback(() => setReload(x => x + 1), [])
+  const go = useCallback((href: string) => { history.pushState(null, '', href); setRoute(readPeopleRoute(window.location.href)); refresh() }, [refresh])
+  const onDone = useCallback((id: string, to?: (id: string) => string) => { if (to) go(to(id)); else refresh() }, [go, refresh])
+  const cmd = useHrCommand(user, offline, onDone), { clear, busy } = cmd
+  useEffect(() => {
+    const pop = () => { setRoute(readPeopleRoute(window.location.href)); refresh() }
+    addEventListener('popstate', pop); return () => removeEventListener('popstate', pop)
+  }, [refresh])
+  const move = useCallback((href: string) => {
+    if (busy) return
+    if (!/^\/app\/people-workspace(?:\/|$)/.test(href)) { window.location.assign(href); return }
+    clear(); go(href)
+  }, [busy, clear, go])
+  const head = useHrData(`ws:${reload}`, async signal => { setUser(await readSession(signal)); return hrApi.workspace(signal) })
+  const ws = head.data, can = ws?.capabilities, disabled = busy || offline || cmd.notice === 'uncertain'
+  const ctx: Ctx | null = ws && { t, language: lang, ws, reload, refresh, disabled, run: cmd.run, go: move }
+  const tab = route.view === 'organization' || route.view === 'company' ? 'organization' : route.view === 'positions' ? 'positions' : 'people'
+  return <div className="product-shell enterprise-shell hr-workspace">
+    <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="people-main"/>
+    <main id="people-main" tabIndex={-1} aria-busy={head.loading || busy} data-testid="people-workspace">
+      <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={t.peopleBoundary} actions={<EnterpriseActions>
+        {route.view === 'people' && can?.personWrite && <Button disabled={disabled} onClick={() => move(`${base}/new`)}>{t.newPerson}</Button>}
+        <Button variant="outline" disabled={offline || busy} onClick={refresh}>{t.refresh}</Button></EnterpriseActions>}/>
+      {offline && <p role="alert" data-state="offline">{t.offline}</p>}
+      {can && <nav aria-label={title}><EnterpriseActions align="start">
+        {can.personRead && <Button variant="outline" aria-current={tab === 'people' ? 'page' : undefined} disabled={busy} onClick={() => move(base)}>{t.people}</Button>}
+        {(can.legalEntityRead || can.organizationRead) && <Button variant="outline" aria-current={tab === 'organization' ? 'page' : undefined} disabled={busy}
+          onClick={() => move(`${base}/organization`)}>{t.organization}</Button>}
+        {(can.assignmentRead || can.organizationRead) && <Button variant="outline" aria-current={tab === 'positions' ? 'page' : undefined} disabled={busy}
+          onClick={() => move(`${base}/positions`)}>{t.positions}</Button>}
+        {can.assignmentRead && <Button variant="link" disabled={busy} onClick={() => move('/app/crew-assignments')}>{localizedText(lang, 'pairs.m_5201a0b000000002')}</Button>}
+      </EnterpriseActions></nav>}
+      <HrNotice t={t} cmd={cmd} offline={offline} reload={refresh}/>
+      {route.view === 'invalid' ? <p role="alert" data-state="error">{t.notFound}</p> : <HrState t={t} loading={head.loading} error={head.error} retry={refresh}/>}
+      {ws?.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+      {ctx && route.view === 'people' && (ctx.ws.capabilities.personRead ? <PeopleList ctx={ctx} query={query} setQuery={setQuery}/> : <p data-state="forbidden">{t.forbidden}</p>)}
+      {ctx && route.view === 'new' && <NewPerson ctx={ctx}/>}
+      {ctx && route.view === 'person' && <PersonCard key={route.id} ctx={ctx} id={route.id}/>}
+      {ctx && route.view === 'employment' && <EmploymentCard key={route.id} ctx={ctx} id={route.id}/>}
+      {ctx && route.view === 'organization' && <Companies ctx={ctx}/>}
+      {ctx && route.view === 'company' && <Company key={route.id} ctx={ctx} id={route.id}/>}
+      {ctx && route.view === 'positions' && <Positions ctx={ctx}/>}
+    </main>
+  </div>
+}
+
+function PeopleList({ ctx, query, setQuery }: { ctx: Ctx; query: PeopleQuery; setQuery: (q: PeopleQuery) => void }) {
+  const { t, ws, reload, refresh, go, language } = ctx, [draft, setDraft] = useState(query)
+  const { data: page, error, loading } = useHrData(`people:${reload}:${JSON.stringify(query)}`, signal => hrApi.people(query, signal))
+  const select = (name: 'personType' | 'masterState', list: readonly string[]) => <>
+    <label htmlFor={`hr-${name}`}>{word(t, 'f_' + name)}</label>
+    <select id={`hr-${name}`} value={draft[name]} onChange={e => setDraft({ ...draft, [name]: e.target.value })}><option value="">{t.all}</option>
+      {options(t, list).map(([k, text]) => <option key={k} value={k}>{text}</option>)}</select></>
+  return <>
+    <form role="search" aria-label={t.search} className="hr-filters" onSubmit={e => { e.preventDefault(); setQuery({ ...draft, offset: 0 }) }}>
+      <label htmlFor="hr-q">{t.search}</label>
+      <input id="hr-q" type="search" maxLength={100} autoComplete="off" value={draft.q} aria-describedby="hr-q-hint" onChange={e => setDraft({ ...draft, q: e.target.value })}/>
+      <small id="hr-q-hint">{page && !page.searchAvailable ? t.searchUnavailable : t.searchHint}</small>
+      {select('personType', personTypes)}{select('masterState', masterStates)}
+      {ws.capabilities.employmentRead && <><label htmlFor="hr-company">{t.f_legalEntityId}</label>
+        <select id="hr-company" value={draft.legalEntityId} onChange={e => setDraft({ ...draft, legalEntityId: e.target.value })}><option value="">{t.all}</option>
+          {ws.legalEntities.map(c => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></>}
+      <EnterpriseActions layout="form" aria-label={t.search}><Button type="submit">{t.apply}</Button></EnterpriseActions>
+    </form>
+    <HrState t={t} loading={loading} error={error} retry={refresh}/>
+    {page && <section aria-label={t.people}><h2>{t.people}</h2>
+      {page.windowTruncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+      {page.items.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{page.items.map(p => <li key={p.id} data-person={p.id}>
+        <Button type="button" variant="link" onClick={() => go(`${base}/${p.id}`)}><PersonName t={t} person={p}/> <bdi dir="ltr"><code>{p.id.slice(0, 8)}</code></bdi></Button>{' '}
+        {value(t, p.personType)} · <StateBadge t={t} state={p.masterState}/>
+        <p>{p.employments === null ? t.hidden : p.employments.length === 0 ? t.noEmployment
+          : p.employments.map(e => <span key={e.id}>{companyName(ws, e.legalEntityId)} · <bdi>{e.employeeNo}</bdi> <StateBadge t={t} state={e.state}/> </span>)}</p>
+        {p.currentPlans?.map(d => <p key={d.assignmentId}>{t.currentPlan}: {d.kind === 'Shore' ? t.v_Shore : vesselName(ws, t, d.vesselId)} · {positionName(ws, t, d.positionId)}
+          {' · '}{showTime(language, d.plannedTo, null, t)}</p>)}
+      </li>)}</ul>}
+      <EnterprisePagination label={t.people} previous={t.previous} next={t.next} previousDisabled={page.offset === 0} nextDisabled={!page.hasMore}
+        onPrevious={() => setQuery({ ...query, offset: Math.max(0, query.offset - 25) })} onNext={() => setQuery({ ...query, offset: query.offset + 25 })}/>
+    </section>}
+  </>
+}
+
+function NewPerson({ ctx }: { ctx: Ctx }) {
+  const { t, ws, disabled, run } = ctx
+  if (!ws.capabilities.personWrite) return <p role="alert" data-state="forbidden">{t.forbidden}</p>
+  return <HrForm t={t} id="hr-new" open label={t.newPerson} submit={t.saveDraft} disabled={disabled} fields={[
+    ...ws.capabilities.identityWrite ? [{ name: 'displayName', max: 200 }] : [],
+    { name: 'personType', kind: 'select', required: true, options: options(t, personTypes) }, ...sourceFields(t)]}
+    onSubmit={v => void run(hrCommand('POST', 'people', { personType: v.personType, displayName: v.displayName ?? null, sourceKind: v.sourceKind, sourceRef: v.sourceRef }), id => `${base}/${id}`)}>
+    <p>{t.newPersonHint}</p>{!ws.capabilities.identityWrite && <p data-state="restricted">{t.nameNotAllowed}</p>}
+  </HrForm>
+}
+
+function AssignmentRows({ ctx, rows, truncated }: { ctx: Ctx; rows: Assignment[]; truncated: boolean }) {
+  const { t, ws, go, language } = ctx
+  if (rows.length === 0) return <p data-state="empty">{t.empty}</p>
+  return <><ul className="hr-list">{rows.map(a => <li key={a.id} data-assignment={a.id}>
+    <Button type="button" variant="link" onClick={() => go(`/app/crew-assignments/${a.id}`)}>{a.kind === 'Shore' ? t.v_Shore : vesselName(ws, t, a.vesselId)}</Button>{' '}
+    <StateBadge t={t} state={a.plan.state}/> <StateBadge t={t} state={a.actual.status}/>
+    <p>{t.plan}: {showTime(language, a.plan.plannedFrom, a.plan.plannedZoneId, t)} – {showTime(language, a.plan.plannedTo, a.plan.plannedZoneId, t)}</p></li>)}</ul>
+    {truncated && <p role="status" data-state="truncated">{t.truncated}</p>}</>
+}
+
+function PersonCard({ ctx, id }: { ctx: Ctx; id: string }) {
+  const { t, ws, reload, refresh, disabled, run, go, language } = ctx, can = ws.capabilities
+  const { data, error, loading } = useHrData(`person:${id}:${reload}`, async signal => {
+    const [person, history, employments, assignments] = await Promise.all([hrApi.person(id, signal), hrApi.personRevisions(id, signal),
+      can.employmentRead ? hrApi.employments('personId', id, signal) : null, can.assignmentRead ? hrApi.assignments('personId', id, signal) : null])
+    return { person, history, employments, assignments }
+  })
+  if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
+  const { person, history, employments, assignments } = data
+  return <article aria-label={t.personCard}>
+    <EnterpriseActions align="start"><Button variant="outline" onClick={() => go(base)}>{t.back}</Button></EnterpriseActions>
+    <h2><PersonName t={t} person={{ id: person.id, displayName: person.displayName, nameState: person.nameState ?? 'Unavailable' }}/></h2>
+    <Facts items={[[t.f_personType, value(t, person.personType)], [t.f_masterState, <StateBadge key="s" t={t} state={person.masterState}/>]]}/>
+    {person.canEdit && <HrForm t={t} id="hr-type" label={t.editType} submit={t.save} disabled={disabled} fields={[
+      { name: 'personType', kind: 'select', required: true, options: options(t, personTypes), initial: person.personType }, ...sourceFields(t), { ...reasonField(t), required: false }]}
+      onSubmit={v => void run(hrCommand('PUT', `people/${id}`, { expectedVersion: person.version, personType: v.personType, sourceKind: v.sourceKind, sourceRef: v.sourceRef, reason: v.reason }))}/>}
+    {person.canVerify && person.masterState === 'Draft' && <HrForm t={t} id="hr-verify" label={t.verify} submit={t.verify} disabled={disabled} fields={[reasonField(t)]}
+      onSubmit={v => void run(hrCommand('POST', `people/${id}/verify`, { expectedVersion: person.version, targetState: 'Verified', reason: v.reason }))}><p>{t.independent}</p></HrForm>}
+
+    <section aria-label={t.employments}><h3>{t.employments}</h3>
+      {!employments ? <p data-state="hidden">{t.hidden}</p> : employments.items.length === 0 ? <p data-state="empty">{t.noEmployment}</p>
+        : <ul className="hr-list">{employments.items.map(e => { const zone = companyZone(ws, e.legalEntityId); return <li key={e.id} data-employment={e.id}>
+          <Button type="button" variant="link" onClick={() => go(`${base}/employment/${e.id}`)}>{companyName(ws, e.legalEntityId)} · <bdi>{e.employeeNo}</bdi></Button> <StateBadge t={t} state={e.state}/>
+          <p>{value(t, e.employmentType)} · {showTime(language, e.startAt, zone, t)} – {e.endAt ? showTime(language, e.endAt, zone, t) : t.openEnded}</p></li> })}</ul>}
+      {employments?.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+      {can.employmentWrite && <HrForm t={t} id="hr-employment" label={t.addEmployment} submit={t.saveDraft} disabled={disabled} fields={[
+        { name: 'legalEntityId', kind: 'select', required: true, options: ws.legalEntities.map(c => [c.id, `${c.code} · ${c.name} (${value(t, c.status)})`] as const) },
+        { name: 'employeeNo', required: true, max: 64 }, { name: 'employmentType', kind: 'select', required: true, options: options(t, employmentTypes) },
+        { name: 'zoneId', kind: 'zone', required: true }, { name: 'startAt', kind: 'time', required: true }, { name: 'endAt', kind: 'time' }]}
+        onSubmit={v => void run(hrCommand('POST', 'employments', { personId: id, legalEntityId: v.legalEntityId, employeeNo: v.employeeNo, employmentType: v.employmentType,
+          startAt: v.startAt, endAt: v.endAt }), e => `${base}/employment/${e}`)}/>}
+    </section>
+    <section aria-label={t.assignments}><h3>{t.assignments}</h3>
+      {assignments ? <AssignmentRows ctx={ctx} rows={assignments.items} truncated={assignments.truncated}/> : <p data-state="hidden">{t.hidden}</p>}</section>
+    <section aria-label={t.crewRecords}><h3>{t.crewRecords}</h3><p>{t.crewRecordsHint}</p>
+      {person.crewRecords === null ? <p data-state="hidden">{t.hidden}</p> : person.crewRecords.length === 0 ? <p data-state="empty">{t.empty}</p>
+        : <ul className="hr-list">{person.crewRecords.map(c => <li key={c.assignmentId}>
+          <a href={`/app/crew-roster/${c.vesselId}/crew-profile/${c.assignmentId}`}>{vesselName(ws, t, c.vesselId)}</a></li>)}</ul>}
+    </section>
+    <Revisions t={t} language={language} rows={history}/>
+  </article>
+}
+
+function EmploymentCard({ ctx, id }: { ctx: Ctx; id: string }) {
+  const { t, ws, reload, refresh, disabled, run, go, language } = ctx, can = ws.capabilities
+  const { data, error, loading } = useHrData(`employment:${id}:${reload}`, async signal => {
+    const [row, assignments] = await Promise.all([hrApi.employment(id, signal), can.assignmentRead ? hrApi.assignments('employmentId', id, signal) : null])
+    return { row, assignments }
+  })
+  if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
+  const e = data.row, zone = companyZone(ws, e.legalEntityId)
+  const status = (targetState: string, v: Values) =>
+    void run(hrCommand('POST', `employments/${id}/status`, { expectedVersion: e.version, targetState, reason: v.reason, endAt: v.endAt ?? null }))
+  return <article aria-label={t.employment}>
+    <EnterpriseActions align="start">
+      {can.personRead && <Button variant="outline" onClick={() => go(`${base}/${e.personId}`)}>{t.personCard}</Button>}
+      {can.assignmentWrite && e.state === 'Active' && <Button variant="outline" disabled={disabled} onClick={() => go(`/app/crew-assignments/new?employmentId=${id}`)}>{t.newAssignment}</Button>}</EnterpriseActions>
+    <h2>{t.employment} <bdi>{e.employeeNo}</bdi> <StateBadge t={t} state={e.state}/></h2>
+    <Facts items={[[t.person, <PersonName key="p" t={t} person={e.person}/>], [t.f_legalEntityId, companyName(ws, e.legalEntityId)], [t.f_employmentType, value(t, e.employmentType)],
+      [t.f_startAt, showTime(language, e.startAt, zone, t)], [t.f_endAt, e.endAt ? showTime(language, e.endAt, zone, t) : t.openEnded], [t.approvedAt, showTime(language, e.activatedAt, zone, t)]]}/>
+    {e.state === 'Draft' && can.employmentWrite && can.employmentApprove && <HrForm t={t} id="hr-activate" label={t.approve} submit={t.approve} disabled={disabled} fields={[reasonField(t)]}
+      onSubmit={v => status('Active', v)}><p>{t.independent} {t.employmentNeeds}</p></HrForm>}
+    {e.state === 'Draft' && can.employmentWrite && <HrForm t={t} id="hr-cancel" label={t.cancelRecord} submit={t.cancelRecord} disabled={disabled} fields={[reasonField(t)]} onSubmit={v => status('Cancelled', v)}/>}
+    {e.state === 'Active' && can.employmentWrite && <HrForm t={t} id="hr-end" label={t.endRecord} submit={t.endRecord} zone={zone} disabled={disabled}
+      fields={[{ name: 'endAt', kind: 'time', required: true }, reasonField(t)]} onSubmit={v => status('Ended', v)}/>}
+    <section aria-label={t.assignments}><h3>{t.assignments}</h3>
+      {data.assignments ? <AssignmentRows ctx={ctx} rows={data.assignments.items} truncated={data.assignments.truncated}/> : <p data-state="hidden">{t.hidden}</p>}</section>
+    <Changes t={t} language={language} changes={e.stateChanges}/>
+  </article>
+}
+
+function Companies({ ctx }: { ctx: Ctx }) {
+  const { t, ws, go } = ctx
+  if (!ws.capabilities.legalEntityRead && !ws.capabilities.organizationRead) return <p role="alert" data-state="forbidden">{t.forbidden}</p>
+  return <section aria-label={t.organization}><h2>{t.organization}</h2><p>{t.companyHint}</p>
+    {ws.legalEntities.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{ws.legalEntities.map(c => <li key={c.id} data-company={c.id}>
+      <Button type="button" variant="link" onClick={() => go(`${base}/organization/${c.id}`)}>{c.code} · {c.name}</Button> <StateBadge t={t} state={c.status}/></li>)}</ul>}
+  </section>
+}
+
+function Company({ ctx, id }: { ctx: Ctx; id: string }) {
+  const { t, ws, reload, refresh, go, language } = ctx, can = ws.capabilities
+  const { data, error, loading } = useHrData(`company:${id}:${reload}`, async signal => {
+    const [entity, history, departments] = await Promise.all([can.legalEntityRead ? hrApi.legalEntity(id, signal) : null,
+      can.legalEntityRead ? hrApi.legalEntityRevisions(id, signal) : null, can.organizationRead ? hrApi.departments(id, signal) : null])
+    return { entity, history, departments }
+  })
+  if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
+  return <article aria-label={t.f_legalEntityId}>
+    <EnterpriseActions align="start"><Button variant="outline" onClick={() => go(`${base}/organization`)}>{t.back}</Button></EnterpriseActions>
+    <h2>{companyName(ws, id)}</h2>
+    {data.entity ? <EntityPanel ctx={ctx} entity={data.entity}/> : <p data-state="hidden">{t.hidden}</p>}
+    {data.departments ? <Departments ctx={ctx} company={id} rows={data.departments.items} truncated={data.departments.truncated}/>
+      : <section aria-label={t.departments}><h3>{t.departments}</h3><p data-state="hidden">{t.hidden}</p></section>}
+    {data.entity && <Changes t={t} language={language} changes={data.entity.stateChanges}/>}
+    {data.history && <Revisions t={t} language={language} rows={data.history}/>}
+  </article>
+}
+
+function EntityPanel({ ctx, entity: e }: { ctx: Ctx; entity: LegalEntity }) {
+  const { t, ws, disabled, run, language } = ctx, zone = e.hrTimeZone ?? 'UTC', path = `legal-entities/${e.id}`
+  const target = e.status === 'Active' ? 'Inactive' : 'Active', action = target === 'Active' ? t.activate : t.deactivate
+  return <>
+    <Facts items={[[t.status, <StateBadge key="s" t={t} state={e.status}/>], [t.f_legalName, e.legalName ?? t.notRecorded], [t.f_countryCode, e.countryCode ?? t.notRecorded],
+      [t.f_hrTimeZone, e.hrTimeZone ?? t.notRecorded], [t.f_baseLocale, e.baseLocale ?? t.notRecorded], [t.f_effectiveFrom, showTime(language, e.effectiveFrom, zone, t)],
+      [t.f_effectiveTo, e.effectiveTo ? showTime(language, e.effectiveTo, zone, t) : t.openEnded]]}/>
+    {e.missingForActivation.length > 0 && <p role="status" data-state="incomplete">{t.missing}: {e.missingForActivation.map(f => word(t, 'f_' + f)).join(', ')}</p>}
+    {e.canEdit && <>
+      <HrForm t={t} id="hr-entity" label={t.editCompany} submit={t.save} zone={zone} disabled={disabled} fields={[{ name: 'legalName', max: 300, initial: e.legalName ?? '' },
+        { name: 'countryCode', max: 2, initial: e.countryCode ?? '', hint: t.countryHint }, { name: 'hrTimeZone', kind: 'zone', initial: e.hrTimeZone ?? '' },
+        { name: 'baseLocale', kind: 'select', options: baseLocales.map(x => [x, x] as const), initial: e.baseLocale ?? '' },
+        { name: 'effectiveFrom', kind: 'time', initial: wall(e.effectiveFrom, zone), iso: e.effectiveFrom }, { name: 'effectiveTo', kind: 'time', initial: wall(e.effectiveTo, zone), iso: e.effectiveTo },
+        ...sourceFields(t), { ...reasonField(t), required: false }]}
+        onSubmit={v => void run(hrCommand('PUT', path, { expectedVersion: e.version, legalName: v.legalName, countryCode: v.countryCode?.toUpperCase() ?? null, hrTimeZone: v.hrTimeZone,
+          baseLocale: v.baseLocale, effectiveFrom: v.effectiveFrom, effectiveTo: v.effectiveTo, sourceKind: v.sourceKind, sourceRef: v.sourceRef, reason: v.reason }))}/>
+      <HrForm t={t} id="hr-entity-status" label={action} submit={action} disabled={disabled} fields={[reasonField(t)]}
+        onSubmit={v => void run(hrCommand('POST', `${path}/status`, { expectedVersion: e.version, targetState: target, reason: v.reason }))}/></>}
+
+    <section aria-label={t.identifiers}><h3>{t.identifiers}</h3>
+      {e.identifiers.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{e.identifiers.map(i => <li key={i.id} data-identifier={i.id}>
+        {value(t, i.type)} · <bdi>{i.issuer}</bdi> · <bdi dir="ltr" translate="no">{i.maskedValue}</bdi> · {value(t, i.sourceKind)} {i.retiredAt && <StateBadge t={t} state="Retired"/>}
+        {e.canEdit && !i.retiredAt && <HrForm t={t} id={`hr-id-${i.id}`} label={t.retire} submit={t.retire} disabled={disabled} fields={[reasonField(t)]}
+          onSubmit={v => void run(hrCommand('POST', `${path}/identifiers/${i.id}/retire`, { expectedVersion: i.version, reason: v.reason }))}/>}</li>)}</ul>}
+      {e.canEdit && <HrForm t={t} id="hr-identifier" label={t.addIdentifier} submit={t.save} disabled={disabled} fields={[{ name: 'type', kind: 'select', required: true, options: options(t, identifierTypes) },
+        { name: 'issuer', required: true, max: 100 }, { name: 'value', required: true, max: 100 }, ...sourceFields(t)]}
+        onSubmit={v => void run(hrCommand('POST', `${path}/identifiers`, { type: v.type, issuer: v.issuer, value: v.value, sourceKind: v.sourceKind, sourceRef: v.sourceRef }))}/>}
+    </section>
+    <section aria-label={t.roles}><h3>{t.roles}</h3>
+      {e.roles.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{e.roles.map(r => <li key={r.id} data-role={r.id}>
+        {value(t, r.role)}{r.vesselId && <> · {vesselName(ws, t, r.vesselId)}</>} <StateBadge t={t} state={r.state}/> <StateBadge t={t} state={r.verificationState}/>
+        <p>{showTime(language, r.effectiveFrom, zone, t)} – {r.effectiveTo ? showTime(language, r.effectiveTo, zone, t) : t.openEnded}</p>
+        {e.canEdit && r.state === 'Recorded' && <>
+          {!r.effectiveTo && <HrForm t={t} id={`hr-end-${r.id}`} label={t.endRecord} submit={t.endRecord} zone={zone} disabled={disabled}
+            fields={[{ name: 'effectiveTo', kind: 'time', required: true }, reasonField(t)]}
+            onSubmit={v => void run(hrCommand('POST', `${path}/roles/${r.id}/end`, { expectedVersion: r.version, reason: v.reason, effectiveTo: v.effectiveTo }))}/>}
+          <HrForm t={t} id={`hr-cancel-${r.id}`} label={t.cancelRecord} submit={t.cancelRecord} disabled={disabled} fields={[reasonField(t)]}
+            onSubmit={v => void run(hrCommand('POST', `${path}/roles/${r.id}/cancel`, { expectedVersion: r.version, reason: v.reason }))}><p>{t.independent}</p></HrForm></>}</li>)}</ul>}
+      {e.canEdit && <HrForm t={t} id="hr-role" label={t.addRole} submit={t.save} zone={zone} disabled={disabled} fields={[{ name: 'role', kind: 'select', required: true, options: options(t, companyRoles) },
+        { name: 'vesselId', kind: 'select', options: ws.vessels.map(v => [v.id, `${v.code} · ${v.name}`] as const), hint: t.roleVesselHint },
+        { name: 'effectiveFrom', kind: 'time', required: true }, { name: 'effectiveTo', kind: 'time' }, ...sourceFields(t)]}
+        onSubmit={v => void run(hrCommand('POST', `${path}/roles`, { role: v.role, vesselId: v.vesselId, effectiveFrom: v.effectiveFrom, effectiveTo: v.effectiveTo, sourceKind: v.sourceKind, sourceRef: v.sourceRef }))}/>}
+    </section>
+  </>
+}
+
+function Departments({ ctx, company, rows, truncated }: { ctx: Ctx; company: string; rows: Department[]; truncated: boolean }) {
+  const { t, ws, disabled, run } = ctx, zone = companyZone(ws, company), known = new Set(rows.map(d => d.id))
+  const parents = (self?: string) => rows.filter(d => d.id !== self && (d.state === 'Draft' || d.state === 'Active')).map(d => [d.id, `${d.code} · ${d.name}`] as const)
+  // A unit whose parent lies outside a truncated answer is shown at the top level instead of disappearing.
+  const branch = (parent: string | null): ReactNode => {
+    const list = rows.filter(d => parent === null ? d.parentId === null || !known.has(d.parentId) : d.parentId === parent)
+    return list.length > 0 && <ul className="hr-tree">{list.map(d => <li key={d.id}><DepartmentRow ctx={ctx} row={d} zone={zone} parents={parents(d.id)}/>{branch(d.id)}</li>)}</ul>
+  }
+  return <section aria-label={t.departments}><h3>{t.departments}</h3><p>{t.departmentHint}</p>
+    {truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+    {rows.length === 0 ? <p data-state="empty">{t.empty}</p> : branch(null)}
+    {ws.capabilities.organizationWrite && <HrForm t={t} id="hr-department" label={t.addDepartment} submit={t.saveDraft} zone={zone} disabled={disabled}
+      fields={[{ name: 'code', required: true, max: 64, hint: t.codeHint }, { name: 'name', required: true, max: 200 },
+        { name: 'parentId', kind: 'select', options: parents() }, { name: 'effectiveFrom', kind: 'time' }]}
+      onSubmit={v => void run(hrCommand('POST', 'departments', { legalEntityId: company, code: v.code, name: v.name, parentId: v.parentId, effectiveFrom: v.effectiveFrom }))}/>}
+  </section>
+}
+
+function DepartmentRow({ ctx, row: d, zone, parents }: { ctx: Ctx; row: Department; zone: string; parents: (readonly [string, string])[] }) {
+  const { t, ws, disabled, run, language } = ctx, can = ws.capabilities, [history, setHistory] = useState(false)
+  const status = (targetState: string, v: Values) =>
+    void run(hrCommand('POST', `departments/${d.id}/status`, { expectedVersion: d.version, targetState, reason: v.reason, endAt: v.endAt ?? null }))
+  return <div data-department={d.id}><strong><bdi>{d.code}</bdi> · <bdi>{d.name}</bdi></strong> <StateBadge t={t} state={d.state}/>
+    <p>{showTime(language, d.effectiveFrom, zone, t)} – {d.effectiveTo ? showTime(language, d.effectiveTo, zone, t) : t.openEnded}</p>
+    {d.state === 'Draft' && can.organizationWrite && <HrForm t={t} id={`hr-dep-${d.id}`} label={t.edit} submit={t.saveDraft} zone={zone} disabled={disabled}
+      fields={[{ name: 'name', required: true, max: 200, initial: d.name }, { name: 'parentId', kind: 'select', options: parents, initial: d.parentId ?? '' },
+        { name: 'effectiveFrom', kind: 'time', initial: wall(d.effectiveFrom, zone), iso: d.effectiveFrom }]}
+      onSubmit={v => void run(hrCommand('PUT', `departments/${d.id}`, { expectedVersion: d.version, name: v.name, parentId: v.parentId, effectiveFrom: v.effectiveFrom }))}/>}
+    {d.state === 'Draft' && can.organizationWrite && can.organizationApprove && <HrForm t={t} id={`hr-dep-a-${d.id}`} label={t.approve} submit={t.approve} disabled={disabled}
+      fields={[reasonField(t)]} onSubmit={v => status('Active', v)}><p>{t.independent}</p></HrForm>}
+    {d.state === 'Draft' && can.organizationWrite && <HrForm t={t} id={`hr-dep-c-${d.id}`} label={t.cancelRecord} submit={t.cancelRecord} disabled={disabled}
+      fields={[reasonField(t)]} onSubmit={v => status('Cancelled', v)}/>}
+    {d.state === 'Active' && can.organizationWrite && can.organizationApprove && <HrForm t={t} id={`hr-dep-r-${d.id}`} label={t.retire} submit={t.retire} zone={zone} disabled={disabled}
+      fields={[{ name: 'endAt', kind: 'time' }, reasonField(t)]} onSubmit={v => status('Retired', v)}/>}
+    <details onToggle={e => setHistory(e.currentTarget.open)}><summary>{t.stateHistory}</summary>{history && <DepartmentHistory ctx={ctx} id={d.id}/>}</details>
+  </div>
+}
+function DepartmentHistory({ ctx, id }: { ctx: Ctx; id: string }) {
+  const { data, error, loading } = useHrData(`department:${id}:${ctx.reload}`, signal => hrApi.department(id, signal))
+  return data ? <Changes t={ctx.t} language={ctx.language} changes={data.stateChanges}/> : <HrState t={ctx.t} loading={loading} error={error} retry={ctx.refresh}/>
+}
+
+// HR03 today: the vessel-local crew positions. They are declarations, not an approved position catalogue or a crewing need.
+function Positions({ ctx }: { ctx: Ctx }) {
+  const { t, ws } = ctx
+  if (!ws.capabilities.assignmentRead && !ws.capabilities.organizationRead) return <p role="alert" data-state="forbidden">{t.forbidden}</p>
+  return <section aria-label={t.positions}><h2>{t.positions}</h2><p>{t.positionHint}</p>
+    {ws.vessels.length === 0 && <p data-state="empty">{t.empty}</p>}
+    {ws.vessels.map(v => { const list = ws.positions.filter(p => p.vesselId === v.id); return <section key={v.id} aria-label={v.name}><h3>{v.code} · {v.name}</h3>
+      <a href={`/app/crew-roster/${v.id}`}>{t.openRoster}</a>
+      {list.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{list.map(p => <li key={p.id} data-position={p.id}><strong><bdi>{p.code}</bdi></strong> <StateBadge t={t} state="Unverified"/>
+        <Facts items={[[t.f_rank, p.rank ?? t.notRecorded], [t.f_capacity, p.capacity ?? t.notRecorded], [t.f_department, p.department ?? t.notRecorded]]}/></li>)}</ul>}</section> })}
+  </section>
+}

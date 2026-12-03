@@ -41,6 +41,7 @@ export const lensLabels: Record<string, readonly [
     'role-uat': [sourceText("tr", "pairs.m_5b1e7c9d3a2f4e60"), sourceText("en", "pairs.m_5b1e7c9d3a2f4e60")],
     'pilot-gate': [sourceText("tr", "pairs.m_5b1e7c9d3a2f4e61"), sourceText("en", "pairs.m_5b1e7c9d3a2f4e61")],
     'pilot-program': [sourceText("tr", "pairs.m_5b1e7c9d3a2f4e62"), sourceText("en", "pairs.m_5b1e7c9d3a2f4e62")],
+    'people-workspace': [sourceText("tr", "pairs.m_5201a0b000000001"), sourceText("en", "pairs.m_5201a0b000000001")], 'crew-assignments': [sourceText("tr", "pairs.m_5201a0b000000002"), sourceText("en", "pairs.m_5201a0b000000002")],
     'user-admin': [sourceText("tr", "pairs.m_7c3d9a1e5b2f4a68"), sourceText("en", "pairs.m_7c3d9a1e5b2f4a68")],
     'high-risk-work': [sourceText("tr", "pairs.m_04076d4cdaa5ec7d"), sourceText("en", "pairs.m_04076d4cdaa5ec7d")],
     'work-order-center': [sourceText("tr", "pairs.m_8b20599d8e3aae73"), sourceText("en", "pairs.m_8b20599d8e3aae73")],
