@@ -39,7 +39,7 @@ public sealed record DecideParameterChange(uint? ExpectedVersion, Guid? Revision
 // 58.03): cookie session + CSRF, header Idempotency-Key with a durable tenant receipt, body
 // expectedVersion CAS (stale 409 version_conflict), no-store. Parameter publication never grants an
 // operational permission, qualification, certificate validity or deletion authority (paragraph:4).
-public static class ParameterEndpoints
+public static partial class ParameterEndpoints
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { MaxDepth = 8, PropertyNameCaseInsensitive = false };
     private const int MaxBody = 16384;
@@ -56,6 +56,7 @@ public static class ParameterEndpoints
         g.MapGet("/parameter-changes/{id:guid}", Change).WithName("GetParameterChange").Produces<ParameterChangeDto>()
             .Produces(401).ProducesProblem(403).ProducesProblem(404).Produces(503)
             .WithDescription("config.read. Immutable revision and decision lineage of one parameter root; version is the CAS token for decisions.");
+        MapScreens(g);
         g.MapPost("/parameter-changes", (Delegate)((HttpContext http) => Propose(http))).CommandHeaders()
             .WithName("ProposeParameterChange").Accepts<ProposeParameterChange>("application/json").Produces<ParameterCommandDto>()
             .ProducesProblem(400).Produces(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(422).Produces(503)
@@ -208,13 +209,7 @@ public static class ParameterEndpoints
         var decisions = await db.ParameterDecisions.AsNoTracking().Where(x => x.RootId == id).ToDictionaryAsync(x => x.RevisionId, ct);
         await http.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(http, "ParameterRead", "Success", resourceId: id);
         return Results.Ok(new ParameterChangeDto(root.Id, root.Key, root.ScopeKind, root.ScopeId, JsonDocument.Parse(root.SelectorJson).RootElement.Clone(),
-            root.Revision, root.Version, root.PendingRevisionId, revisions.Select(r =>
-            {
-                var decision = decisions.GetValueOrDefault(r.Id);
-                return new ParameterRevisionDto(r.Id, r.Sequence, r.DefinitionVersion, r.ValueMode, Value(r.ValueJson), r.EffectiveFrom, r.EffectiveTo,
-                    r.Reason, r.AuthorId, r.AuthoredAt, r.Provenance, r.ContentHash, decision?.Outcome ?? (root.PendingRevisionId == r.Id ? "IN_REVIEW" : "UNDECIDED"),
-                    decision == null ? null : new(decision.Id, decision.Outcome, decision.DeciderId, decision.DecidedAt, decision.SelectedFrom, decision.Reason));
-            }).ToArray()));
+            root.Revision, root.Version, root.PendingRevisionId, revisions.Select(r => RevisionDto(r, decisions.GetValueOrDefault(r.Id), root.PendingRevisionId)).ToArray()));
     }
 
     private static async Task<(T? Command, string? Key, IResult? Failure)> Command<T>(HttpContext http, string permission) where T : class
