@@ -23,6 +23,12 @@ public static class WorkspaceEndpoints
         if (WorkOrderEndpoints.CanRead(actor)) destinations = [.. destinations, new("work-order-center", "/app/work-order-center")];
         // DEV-056/DEV-103: the same server predicates as their endpoints.
         if (PmsCommandCenterEndpoints.CanRead(actor)) destinations = [.. destinations, new("pms-command-center", "/app/pms-command-center")];
+        // 13.05 "Teknik ve PMS" screens: each key needs every read permission its screen depends on.
+        if (TechnicalScreenEndpoints.CanReadAssets(actor)) destinations = [.. destinations, new("technical-workspace", "/app/technical-workspace"), new("asset-reliability", "/app/asset-reliability")];
+        if (MeasurementPointEndpoints.CanRead(actor)) destinations = [.. destinations, new("job-pool", "/app/job-pool"), new("running-hours-meter", "/app/running-hours-meter"), new("condition-monitoring", "/app/condition-monitoring")];
+        if (TechnicalScreenEndpoints.CanReadHistory(actor)) destinations = [.. destinations, new("maintenance-history", "/app/maintenance-history")];
+        if (TechnicalScreenEndpoints.CanReadAnalytics(actor)) destinations = [.. destinations, new("reliability-analytics", "/app/reliability-analytics")];
+        if (CriticalSpareEndpoints.CanRead(actor)) destinations = [.. destinations, new("spare-parts-catalog", "/app/spare-parts-catalog"), new("inventory-stock", "/app/inventory-stock"), new("supplier-order-tracking", "/app/supplier-order-tracking")];
         // S9 DEV-058/059: the same server predicate as the departure readiness endpoint.
         if (DepartureAuthorities.CanRead(actor)) destinations = [.. destinations, new("departure-signoff", "/app/departure-signoff")];
         // S11 DEV-073/093: the same server predicate as the regulatory review endpoints.
