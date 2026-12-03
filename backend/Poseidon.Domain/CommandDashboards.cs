@@ -30,7 +30,7 @@ public static class CommandDashboards
     public const string VesselRequired = "VESSEL_REQUIRED", VesselOptional = "VESSEL_OPTIONAL", Tenant = "TENANT", Self = "SELF";
     public const string Record = "RECORD", Task = "TASK", Exception = "EXCEPTION";
     public const string Available = "AVAILABLE", NotCollected = "NOT_COLLECTED", NotConfigured = "NOT_CONFIGURED", Unavailable = "UNAVAILABLE", NeedsVessel = "VESSEL_REQUIRED";
-    public const string Overdue = "OVERDUE", WindowPassed = "WINDOW_PASSED", CurrentUseNotChecked = "CURRENT_USE_NOT_CHECKED", DateNotRecorded = "DATE_NOT_RECORDED";
+    public const string Overdue = "OVERDUE", WindowPassed = "WINDOW_PASSED", CurrentUseNotChecked = "CURRENT_USE_NOT_CHECKED", EvidenceNotLinked = "EVIDENCE_NOT_LINKED", NotExpired = "NOT_EXPIRED", DateNotRecorded = "DATE_NOT_RECORDED";
     public const string ShipMode = "SHIP", TugMode = "TUG";
     public const string Declared = "DECLARED", TypeNotMatched = "TYPE_NOT_MATCHED", TextShortened = "TEXT_SHORTENED", FieldsUnreadable = "FIELDS_UNREADABLE";
     public const int MaxRows = 25;
@@ -73,6 +73,34 @@ public static class CommandDashboards
         new("environment_deck", "OPERATIONS", Record, "deck-daily-log"),
         new("downtime_open", "OPERATIONS", Exception, "operational-downtime"),
         new("environmental_events", "ASSURANCE", Exception, "safety-events"),
+        // SCREENS-READONLY-B: document, evidence, data exchange, decision, pilot and offline records of the owning modules.
+        new("documents_effective", "ASSURANCE", Record, "document-compare"),
+        new("documents_unpublished", "ASSURANCE", Task, "document-compare"),
+        new("controls_without_evidence", "ASSURANCE", Exception, "data-trust-center"),
+        new("evidence_to_review", "ASSURANCE", Exception, "data-trust-center"),
+        new("evidence_verified", "ASSURANCE", Record, "data-trust-center"),
+        new("reconciliations_open", "ASSURANCE", Task, "data-reconciliation"),
+        new("assurance_imports_pending", "ASSURANCE", Task, "industry-assurance"),
+        new("assurance_inspections", "ASSURANCE", Record, "industry-assurance"),
+        new("cyber_events", "ASSURANCE", Exception, "safety-events"),
+        new("cyber_actions", "ASSURANCE", Exception, "safety-events"),
+        new("risk_decisions", "ASSURANCE", Record, "risk-assessment"),
+        new("towage_decisions", "OPERATIONS", Record, "towage-plan", TugOnly: true),
+        new("manning_decisions", "OPERATIONS", Record, "safe-manning"),
+        new("postponement_decisions", "TECHNICAL", Record, "maintenance"),
+        // Tenant records: no vessel belongs to the row.
+        new("assurance_mappings", "ADMINISTRATION", Record, "industry-assurance"),
+        new("pilot_programs", "ADMINISTRATION", Record, "pilot-program"),
+        new("pilot_issues_open", "ADMINISTRATION", Exception, "pilot-program"),
+        new("pilot_week_closes", "ADMINISTRATION", Record, "pilot-program"),
+        new("pilot_decisions", "ADMINISTRATION", Record, "pilot-program"),
+        new("pilot_measurements", "ADMINISTRATION", Record, "pilot-program"),
+        new("uat_findings_open", "ADMINISTRATION", Exception, "role-uat"),
+        new("uat_runs_submitted", "ADMINISTRATION", Task, "role-uat"),
+        new("support_items_open", "ADMINISTRATION", Exception, "pilot-gate"),
+        new("pilot_gate_decisions", "ADMINISTRATION", Record, "pilot-gate"),
+        new("offline_permissions", "OWN", Record, null),
+        new("offline_conflicts", "OWN", Exception, "offline-conflict-center"),
         new("own_documents", "OWN", Task, "document-compare"),
         new("own_actions", "OWN", Task, "safety-events"),
         new("own_reports", "OWN", Task, "safety-events"),
@@ -95,6 +123,16 @@ public static class CommandDashboards
         new("navigation_observation", "OPERATIONS", Record, null, Configured: false),
         new("environmental_record_book", "OPERATIONS", Record, null, Configured: false),
         new("dpa_receipts", "ASSURANCE", Task, null, Configured: false),
+        new("knowledge_review", "ASSURANCE", Task, null, Configured: false),
+        new("evidence_set", "ASSURANCE", Record, null, Configured: false),
+        new("cyber_case", "ASSURANCE", Record, null, Configured: false),
+        new("management_meeting", "ASSURANCE", Record, null, Configured: false),
+        new("connector_records", "ADMINISTRATION", Record, null, Configured: false),
+        new("workflow_tasks", "ADMINISTRATION", Task, null, Configured: false),
+        new("ai_suggestions", "ADMINISTRATION", Record, null, Configured: false),
+        new("release_records", "ADMINISTRATION", Record, null, Configured: false),
+        new("device_queue", "OWN", Record, null, Configured: false),
+        new("equipment_labels", "OWN", Record, null, Configured: false),
         new("crew_duty", "OWN", Record, null, Configured: false),
         new("crew_training", "OWN", Task, null, Configured: false)
     ];
@@ -181,7 +219,29 @@ public static class CommandDashboards
         new("colreg-navigation", VesselRequired, ["deck_navigation", "safety_events_open", "navigation_observation", "vessel_position"], ["deck_navigation"], [],
             ["operations-workspace", "watch-handover", "deck-daily-log", "safety-events"]) { Mode = ShipMode },
         new("watch-handover", VesselRequired, ["deck_handover_notes", "engine_handover_notes", "handover"], ["deck_handover_notes", "engine_handover_notes"], [],
-            ["operations-workspace", "colreg-navigation", "deck-daily-log", "engine-daily-log", "watchkeeping"]) { Mode = ShipMode }
+            ["operations-workspace", "colreg-navigation", "deck-daily-log", "engine-daily-log", "watchkeeping"]) { Mode = ShipMode },
+        // SCREENS-READONLY-B (13.05 screens 26, 42, 54, 64, 65, 96, 122, 137 and 166; 17.01, 58.02, 63.02-63.06, 65.01).
+        // None of them computes a score, a readiness or a go-live verdict, approves a decision or reports an integration health.
+        new("controlled-knowledge", VesselOptional, ["documents_unpublished", "documents_effective", "knowledge_review"], ["documents_effective"], [],
+            ["document-compare", "audit-ready", "data-trust-center", "regulatory-review", "crew-dashboard"]),
+        new("evidence-quality", VesselRequired, ["controls_without_evidence", "evidence_to_review", "evidence_verified", "evidence_set"], ["evidence_to_review"], [],
+            ["data-trust-center", "requirements", "regulatory-review", "audit-ready", "controlled-knowledge"]),
+        new("integration-hub", VesselOptional, ["reconciliations_open", "assurance_imports_pending", "assurance_mappings", "invitation_deliveries_failed", "notification_dispatch", "connector_records"],
+            ["reconciliations_open", "assurance_imports_pending", "notification_dispatch"], [], ["import", "data-reconciliation", "industry-assurance", "user-admin", "system-health"]),
+        new("decision-center", VesselOptional,
+            ["tug_assignments_pending", "towage_plans_in_review", "postponements_requested", "risk_reviews", "safety_investigations_review", "assurance_imports_pending", "reconciliations_open",
+                "parameter_decisions_pending", "departure_decisions", "tug_decisions", "towage_decisions", "manning_decisions", "postponement_decisions", "risk_decisions", "workflow_tasks", "ai_suggestions"],
+            ["tug_assignments_pending", "postponements_requested", "risk_reviews", "safety_investigations_review", "parameter_decisions_pending", "departure_decisions", "manning_decisions"], [],
+            ["command-center", "departure-signoff", "tug-readiness", "towage-plan", "safe-manning", "risk-assessment", "maintenance", "tenant-configuration"], Queue: true),
+        new("mobile-operations", Self, ["offline_conflicts", "offline_permissions", "device_queue", "equipment_labels"], ["offline_conflicts"], [],
+            ["today", "crew-dashboard", "offline-conflict-center", "tug-operations-offline", "voice-event-draft"]),
+        new("management-review", VesselOptional,
+            ["assurance_inspections", "assurance_findings", "safety_investigations_review", "safety_events_open", "safety_actions", "regulatory_reviews", "certificates", "management_meeting"],
+            ["assurance_inspections", "safety_investigations_review"], MetricRegistry.Operational, ["analytics-reports", "executive-dashboard", "auditor-dashboard", "dpa-dashboard", "audit-ready"]),
+        new("pilot-mode", Tenant, ["pilot_issues_open", "pilot_programs", "pilot_week_closes", "pilot_measurements", "pilot_decisions"], ["pilot_programs"], [], ["pilot-program", "pilot-gate", "role-uat", "production-readiness"]),
+        new("production-readiness", Tenant, ["uat_findings_open", "uat_runs_submitted", "support_items_open", "pilot_gate_decisions", "notification_dispatch", "release_records"],
+            ["uat_findings_open", "support_items_open"], [], ["role-uat", "pilot-gate", "pilot-mode", "system-health", "data-reconciliation"]),
+        new("cyber-incident", VesselOptional, ["cyber_events", "cyber_actions", "cyber_case"], ["cyber_events"], [], ["safety-events", "dpa-dashboard", "notification-escalation", "system-health"])
     ];
 
     public static CommandScreen? Find(string? id) => Screens.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.Ordinal));
