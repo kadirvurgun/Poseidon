@@ -26,7 +26,7 @@ The metric catalog shows the **definition, unit, owner and source** of every ind
 
 ## What the states mean
 - **Calculated:** the source of every vessel in your scope was read.
-- **Partial data:** some vessels or records could not be counted; the value is a lower bound.
+- **Partial data** means that some vessels or records could not be counted; the value is a lower bound.
 - **Cannot be calculated:** there is no source, or it could not be read. The value shows as Unknown; it is not zero.
 - **Hidden: small group:** small numbers are not shown, to protect persons.
 - **Calculated only for a pilot period:** the indicator works with the period on the pilot program page.
@@ -38,6 +38,6 @@ The metric catalog shows the **definition, unit, owner and source** of every ind
 
 ## If something goes wrong
 - **The status could not be read:** the live calculation of that indicator failed. Press **Refresh**; the other rows are valid.
-- **You do not have permission for this data:** check your role; contact your tenant administrator if needed (13.03 §10).
+- **You do not have permission for this information:** check your role; contact your tenant administrator if needed (13.03 §10).
 
 ## Related pages

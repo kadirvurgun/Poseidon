@@ -71,3 +71,8 @@ EF migration dosyası araçla üretildi; veritabanına uygulanmadı.
 | Toplu aktarım; raporlar | HR11, HR12 | Orta |
 | Kişi kısıtlama/arşiv/birleştirme, mürettebat kaydı olmayan kişinin adını düzeltme | HR04 | Orta |
 | Kişinin kendi bildirimi (hesap-kişi bağı) ve şirket kapsamlı İK yetkisi | 52.02, 54.02 | Orta, önce yetki modeli gerekir |
+
+## Independent QA follow-up (2026-12-04, `5f1b4864`: ACCEPT-WITH-NOTES)
+
+- Decided: `HrDepartments` Down stops when department decisions exist; append-only history is not discarded (same rule as `Hr5201QaFollowUp`).
+- Checked: the UAT Caddyfile has no `log` directive and the API disables hosting request diagnostics, so the `q` search text is not logged there. Any other reverse proxy must keep query strings out of its access log.

@@ -55,3 +55,7 @@ No migration, no new permission, no new dependency. The audit action is `Command
 | `CommandDashboardWorkspace.test.tsx`, navigation, help and locale guards | DEFERRED |
 | OpenAPI export, `api.d.ts`, S1 counts | DEFERRED to the bundle gate |
 | Visual check (light, dark, narrow, RTL) | DEFERRED |
+
+## Independent QA follow-up (2026-12-04, `5f1b4864`: ACCEPT-WITH-NOTES)
+
+- Fixed: a tug now sees assignments and readiness decisions for jobs owned by another visible vessel; vessels without any record make the open-task total a lower bound.

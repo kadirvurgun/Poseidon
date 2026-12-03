@@ -20,6 +20,8 @@ internal sealed class CommandDashboardReader(HttpContext http, PoseidonDbContext
     private readonly DateOnly today = DateOnly.FromDateTime(now.UtcDateTime);
     private readonly Guid[] all = vessels.Select(v => v.Id).ToArray();
     private readonly Guid[] tugs = vessels.Where(v => v.Kind == VesselKind.Tug).Select(v => v.Id).ToArray();
+    // The vessel that owns a job may differ from the assigned tug. The selected vessel filters the tug; the job vessel only has to be visible.
+    private readonly IQueryable<Guid> jobVessels = actor.Scope(db.Vessels.AsNoTracking()).Where(v => v.Kind == VesselKind.Tug).Select(v => v.Id);
     private readonly OperationalMetricReader metrics = new(db, actor, now, ct);
     private TechnicalSource? technical;
     private bool technicalFailed;
@@ -131,7 +133,7 @@ internal sealed class CommandDashboardReader(HttpContext http, PoseidonDbContext
 
     private Task<CommandSectionDto> TugDecisions(CommandSectionDefinition d)
     {
-        var rows = db.TugReadinessDecisions.AsNoTracking().Where(x => tugs.Contains(x.VesselId) && tugs.Contains(x.TugId));
+        var rows = db.TugReadinessDecisions.AsNoTracking().Where(x => jobVessels.Contains(x.VesselId) && tugs.Contains(x.TugId));
         return Rows(d, tugs, rows.Select(x => x.TugId), rows.OrderByDescending(x => x.RecordedAt).ThenBy(x => x.Id)
                 .Select(x => new { x.Id, x.VesselId, x.TugId, x.AssignmentId, x.Decision, x.RecordedAt }),
             x => new(d.Key, "TugReadinessDecision", x.Id, x.TugId, null, null, x.Decision, null, null, x.RecordedAt, [CommandDashboards.CurrentUseNotChecked],
@@ -140,7 +142,7 @@ internal sealed class CommandDashboardReader(HttpContext http, PoseidonDbContext
 
     private Task<CommandSectionDto> TugAssignments(CommandSectionDefinition d)
     {
-        var rows = db.TugAssignmentProposals.AsNoTracking().Where(p => tugs.Contains(p.VesselId) && tugs.Contains(p.TugId));
+        var rows = db.TugAssignmentProposals.AsNoTracking().Where(p => jobVessels.Contains(p.VesselId) && tugs.Contains(p.TugId));
         return Rows(d, tugs, rows.Select(p => p.TugId), rows.Where(p => p.State == TugAssignmentWorkflow.Proposed && p.MasterAck == TugAssignmentWorkflow.Pending)
                 .Join(db.TugJobs.AsNoTracking(), p => new { p.VesselId, Id = p.JobId }, j => new { j.VesselId, j.Id }, (p, j) => new { p.Id, p.VesselId, p.TugId, p.JobId, p.PlannedStart, j.JobNumber })
                 .OrderBy(x => x.PlannedStart).ThenBy(x => x.Id),

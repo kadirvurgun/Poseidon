@@ -348,6 +348,38 @@ namespace Poseidon.Persistence.Migrations
                 schema: "crew",
                 table: "RotationPlans",
                 columns: new[] { "TenantId", "VesselId", "ProposedFrom" });
+
+            // Append-only history and separation of duties, enforced below the application (same rule as the API).
+            migrationBuilder.Sql("""
+                CREATE TRIGGER competence_definition_revision_immutable BEFORE UPDATE OR DELETE OR TRUNCATE ON crew."CompetenceDefinitionRevisions"
+                FOR EACH STATEMENT EXECUTE FUNCTION crew.reject_revision_mutation();
+                CREATE TRIGGER duty_ledger_revision_immutable BEFORE UPDATE OR DELETE OR TRUNCATE ON crew."DutyLedgerRevisions"
+                FOR EACH STATEMENT EXECUTE FUNCTION crew.reject_revision_mutation();
+                CREATE FUNCTION crew.guard_competence_definition_review() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                  IF NEW."Action" IN ('RETURN','PUBLISH') AND EXISTS (
+                    SELECT 1 FROM crew."CompetenceDefinitionRevisions" r
+                    WHERE r."TenantId"=NEW."TenantId" AND r."DefinitionId"=NEW."DefinitionId" AND r."ActorId"=NEW."ActorId" AND r."Action" IN ('SAVE','SUBMIT','REVISE')
+                      AND r."Revision">COALESCE((SELECT max(p."Revision") FROM crew."CompetenceDefinitionRevisions" p
+                        WHERE p."TenantId"=NEW."TenantId" AND p."DefinitionId"=NEW."DefinitionId" AND p."Action"='PUBLISH'),0))
+                  THEN RAISE EXCEPTION 'Competence definition reviewer prepared this revision' USING ERRCODE='23514'; END IF;
+                  RETURN NEW;
+                END; $$;
+                CREATE TRIGGER competence_definition_review_guard BEFORE INSERT ON crew."CompetenceDefinitionRevisions"
+                FOR EACH ROW EXECUTE FUNCTION crew.guard_competence_definition_review();
+                CREATE FUNCTION crew.guard_duty_ledger_review() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                  IF NEW."Action" IN ('RETURN','VERIFY') AND EXISTS (
+                    SELECT 1 FROM crew."DutyLedgerRevisions" r
+                    WHERE r."TenantId"=NEW."TenantId" AND r."LedgerId"=NEW."LedgerId" AND r."ActorId"=NEW."ActorId" AND r."Action" IN ('SAVE','SUBMIT','REOPEN')
+                      AND r."Revision">COALESCE((SELECT max(p."Revision") FROM crew."DutyLedgerRevisions" p
+                        WHERE p."TenantId"=NEW."TenantId" AND p."LedgerId"=NEW."LedgerId" AND p."Action"='VERIFY'),0))
+                  THEN RAISE EXCEPTION 'Duty ledger reviewer prepared this record' USING ERRCODE='23514'; END IF;
+                  RETURN NEW;
+                END; $$;
+                CREATE TRIGGER duty_ledger_review_guard BEFORE INSERT ON crew."DutyLedgerRevisions"
+                FOR EACH ROW EXECUTE FUNCTION crew.guard_duty_ledger_review();
+                """);
         }
 
         /// <inheritdoc />
@@ -360,6 +392,8 @@ namespace Poseidon.Persistence.Migrations
             migrationBuilder.DropTable(
                 name: "DutyLedgerRevisions",
                 schema: "crew");
+
+            migrationBuilder.Sql("DROP FUNCTION crew.guard_competence_definition_review(); DROP FUNCTION crew.guard_duty_ledger_review();");
 
             migrationBuilder.DropTable(
                 name: "EmergencyDuties",

@@ -83,6 +83,7 @@ namespace Poseidon.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // Append-only department decisions are never discarded: with such history the restored constraint fails and the rollback stops.
             migrationBuilder.DropTable(
                 name: "Departments",
                 schema: "hr");

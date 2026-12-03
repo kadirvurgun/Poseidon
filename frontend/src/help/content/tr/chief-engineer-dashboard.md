@@ -3,7 +3,7 @@ key: chief-engineer-dashboard
 title: Başmühendis panosu
 roles: [Chief Engineer, Technical Superintendent]
 permissions: [directory.read]
-related: [pms-command-center, maintenance, defects, critical-spares]
+related: [pms-command-center, maintenance-history, defects, critical-spares]
 screenshots: []
 reviewed: false
 ---

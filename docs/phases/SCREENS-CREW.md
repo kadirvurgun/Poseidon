@@ -85,3 +85,10 @@ Hepsi `DirectoryRead` politikasındadır. GET profili NATIVE-READ-1, POST profil
 - `ICrewWorkRestSource` artık doğrulanmış kayıtları okuyan `LedgerCrewWorkRestSource` ile kayıtlı. Sonuç durumu yine UNKNOWN, gerekçe daha açıktır.
 - Sekiz anahtar `WorkspaceEndpoints`, `WorkspaceLensEndpoints`, `WorkspaceDestinationLabels` ve frontend menü listelerine eklendi. Başka dallar aynı satırları değiştirdiyse çakışma beklenir.
 - `hr-api.ts` çözücü yardımcıları dışa açıldı; `HrForm` tarih, sayı ve çok satırlı alan türlerini destekler.
+
+## Independent QA follow-up (2026-12-04, `5f1b4864`: ACCEPT-WITH-NOTES)
+
+- Fixed: append-only and duty-separation triggers for `CompetenceDefinitionRevisions` and `DutyLedgerRevisions`; the OCIMF matrix refuses a future date and records `CrewProfileRead` per person whose protected fields were read.
+- Decided: the rest evaluation joins the person's verified records on all vessels (58.04 is person based). A reader with only `crew.eligibility.read` sees the reason code, never the record or the vessel.
+- Open: a rotation plan remembers only its last preparer and submitter. There is no approval step yet; a revision history is required before one is opened.
+- Open: the new database guards are covered by PostgreSQL tests that run only in CI.

@@ -27,7 +27,7 @@ The management dashboard shows numbers **calculated on the server** from operati
 
 ## What the states mean
 - **A number:** the records of all vessels in scope were read and counted.
-- **At least … / Partial data:** some vessels or records could not be counted. The real number may be higher; the tile shows why.
+- **At least … / Partial data** means that some vessels or records could not be counted. The real number may be higher; the tile shows why.
 - **Unknown:** the value could not be calculated. For example, the vessel has no record at all in that module. This is not zero.
 - **Not in scope:** the indicator does not apply to this kind of vessel. Tug jobs are counted only for tugs.
 
@@ -38,7 +38,7 @@ The management dashboard shows numbers **calculated on the server** from operati
 
 ## If something goes wrong
 - **The data could not be read:** check your connection and press **Try again**.
-- **You do not have permission for this data:** check your role; contact your tenant administrator if needed (13.03 §10).
+- **You do not have permission for this information:** check your role; contact your tenant administrator if needed (13.03 §10).
 - **Unexpected number:** open the source list and review the records with the responsible owner. The definition is on the [Metric catalog](/app/metric-catalog) page.
 
 ## Related pages

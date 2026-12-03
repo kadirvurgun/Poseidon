@@ -3,7 +3,7 @@ key: master-dashboard
 title: Kaptan panosu
 roles: [Master]
 permissions: [directory.read]
-related: [departure-signoff, safe-manning, deck-daily-log, safety-events]
+related: [departure-signoff, crew-eligibility, deck-daily-log, safety-events]
 screenshots: []
 reviewed: false
 ---

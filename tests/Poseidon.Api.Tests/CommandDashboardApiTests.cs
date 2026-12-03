@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Poseidon.Persistence;
 using Poseidon.Api;
 using Poseidon.Domain;
 using Xunit;
@@ -81,6 +82,28 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(["EXPIRED", "REVIEW_REQUIRED"], certificates.Rows.Select(r => r.State).Order());
         Assert.Equal(new DateOnly(2021, 1, 1), after.Queue[0].DueDate);
         Assert.Equal(2, after.Queue.Length); Assert.All(after.Queue, r => Assert.Equal(SeedVessel.Id, r.VesselId));
+    }
+
+    [Fact]
+    [Trait("Requirement", "SCREENS-COMMAND")]
+    public async Task Master_screen_of_the_assigned_tug_lists_a_proposal_for_a_job_owned_by_another_vessel()
+    {
+        var other = Guid.NewGuid();
+        await using (var db = Db())
+        {
+            db.Vessels.Add(new() { TenantId = Tug.TenantId, Id = other, CompanyId = Tug.CompanyId, Code = "SYN-TUG-CMD", Name = "FICTIONAL assigned tug", Kind = VesselKind.Tug });
+            await db.SaveChangesAsync(Ct);
+        }
+        using var host = ReadinessHost(false); using var client = Client(host); await Token(client);
+        var job = await SubmittedJob(client);
+        using var proposed = await Send(client, $"tug-assignments?vessel={Tug.Id}", Proposal(job) with { TugId = other });
+        Assert.True(proposed.IsSuccessStatusCode, await proposed.Content.ReadAsStringAsync(Ct));
+
+        var assigned = (await Command(client, "master-dashboard", other)).Sections.Single(s => s.Key == "tug_assignments_pending");
+        var row = Assert.Single(assigned.Rows); Assert.Equal(other, row.VesselId); Assert.Equal((int?)1, assigned.Total);
+        Assert.Equal($"/app/tug-assignment?vessel={Tug.Id}&job={job.Id}", row.Href);
+        // The vessel that owns the job is not the assigned tug: its own master has nothing to acknowledge.
+        Assert.Empty((await Command(client, "master-dashboard", Tug.Id)).Sections.Single(s => s.Key == "tug_assignments_pending").Rows);
     }
 
     [Fact]

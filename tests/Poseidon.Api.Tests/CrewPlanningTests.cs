@@ -80,6 +80,33 @@ public sealed partial class DirectoryWorkspaceTests
     }
 
     [Fact]
+    public async Task Database_rejects_changed_history_and_a_reviewer_who_prepared_the_record()
+    {
+        await using var host = Host(crewRead: true, crewWrite: true); using var client = Client(host); CrewPlanningActor(host.Services, actorId, CrewPlanningAll); await Token(client);
+        var end = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero); var start = end.AddDays(-1); var path = CrewBase + "/work-rest/ledgers";
+        var ledger = new DutyLedgerCommand(Guid.NewGuid(), null, SeedVessel.Id, start, end, [new(start, end, "REST")], "FICTIONAL-SHEET");
+        var saved = await Accepted(client, path, ledger);
+        await Accepted(client, $"{path}/{ledger.Id}/state", new CrewPlanningStateCommand(saved.Version, "SUBMIT", null));
+        var definition = new CompetenceDefinitionCommand(Guid.NewGuid(), null, "FICTIONAL-GUARD", new("FICTIONAL guard", null, null, null, null, null, null, null, null, null));
+        await Accepted(client, "competency-pool", definition);
+        // Raw SQL on purpose: these statements bypass the application rules.
+        await using var db = Db();
+        async Task Rejected(FormattableString sql) => await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync(sql, Ct));
+        await Rejected($"""UPDATE crew."DutyLedgerRevisions" SET "SegmentsJson"='[]' WHERE "LedgerId"={ledger.Id}""");
+        await Rejected($"""DELETE FROM crew."CompetenceDefinitionRevisions" WHERE "DefinitionId"={definition.Id}""");
+        await Rejected($"""
+            INSERT INTO crew."DutyLedgerRevisions" ("TenantId","LedgerId","Revision","VesselId","State","Action","CoverageStart","CoverageEnd","SegmentsJson","Origin","ActorId","SavedAt")
+            SELECT "TenantId","LedgerId",99,"VesselId",'VERIFIED','VERIFY',"CoverageStart","CoverageEnd","SegmentsJson","Origin","ActorId","SavedAt"
+            FROM crew."DutyLedgerRevisions" WHERE "LedgerId"={ledger.Id} AND "Action"='SUBMIT'
+            """);
+        await Rejected($"""
+            INSERT INTO crew."CompetenceDefinitionRevisions" ("TenantId","DefinitionId","Revision","State","Action","Title","Provenance","ActorId","SavedAt")
+            SELECT "TenantId","DefinitionId",99,'DRAFT','RETURN',"Title","Provenance","ActorId","SavedAt"
+            FROM crew."CompetenceDefinitionRevisions" WHERE "DefinitionId"={definition.Id} AND "Action"='SAVE'
+            """);
+    }
+
+    [Fact]
     public async Task Emergency_duty_needs_a_vacancy_reason_and_is_never_ready_by_listing_people()
     {
         await using var host = Host(crewRead: true, crewWrite: true); using var client = Client(host); CrewPlanningActor(host.Services, actorId, CrewPlanningAll); await Token(client);
@@ -119,6 +146,7 @@ public sealed partial class DirectoryWorkspaceTests
         var row = Assert.Single(view.Rows, r => r.Member.AssignmentId == SeedVessel.Id);
         Assert.Null(row.DeclaredDaysOnVessel); Assert.Equal("WITHHELD", row.CertificateState); Assert.Equal("WITHHELD", row.ExperienceState); Assert.Null(row.DeclaredTankerMonths);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"/api/v1/{CrewBase}/ocimf-matrix?date=yesterday", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"/api/v1/{CrewBase}/ocimf-matrix?date=2099-01-01", Ct)).StatusCode);
     }
 
     [Fact]

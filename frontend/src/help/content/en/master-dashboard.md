@@ -3,7 +3,7 @@ key: master-dashboard
 title: Master dashboard
 roles: [Master]
 permissions: [directory.read]
-related: [departure-signoff, safe-manning, deck-daily-log, safety-events]
+related: [departure-signoff, crew-eligibility, deck-daily-log, safety-events]
 screenshots: []
 reviewed: false
 ---
@@ -37,7 +37,7 @@ The Master dashboard separates two questions: "Which decisions are recorded?" an
 
 ## If something goes wrong
 - **The data could not be read:** check your connection and press **Try again**.
-- **You do not have permission for this data:** check your role; contact your tenant administrator if needed (13.03 §10).
+- **You do not have permission for this information:** check your role; contact your tenant administrator if needed (13.03 §10).
 - **A record you expect is not in the list:** each list shows at most 25 records. Look for it on the screen that owns it.
 
 ## Related pages

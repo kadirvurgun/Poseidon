@@ -43,7 +43,7 @@ The reports page lists the standard reports and shows the table of the report yo
 
 ## If something goes wrong
 - **The data could not be read / The file could not be created:** check your connection and try again.
-- **You do not have permission for this data:** check your role; contact your tenant administrator if needed (13.03 §10).
+- **You do not have permission for this information:** check your role; contact your tenant administrator if needed (13.03 §10).
 - **A row you expect is missing:** clear the period filter and read the coverage notices above the table.
 
 ## Related pages

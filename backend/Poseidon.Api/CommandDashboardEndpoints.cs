@@ -91,7 +91,7 @@ public static class CommandDashboardEndpoints
     {
         var tasks = sections.Where(s => s.Kind == CommandDashboards.Task).ToArray();
         var read = tasks.Where(s => s.Total != null).ToArray();
-        return new(read.Length == 0 ? null : read.Sum(s => s.Total!.Value), read.Any(s => s.Partial) || read.Length < tasks.Length);
+        return new(read.Length == 0 ? null : read.Sum(s => s.Total!.Value), read.Any(s => s.Partial || s.ReadVessels < s.ExpectedVessels) || read.Length < tasks.Length);
     }
 
     // Company under the company list rule (tenant-wide readers); IMO from the declared regulatory profile under its file rule.

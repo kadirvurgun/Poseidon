@@ -3,7 +3,7 @@ key: chief-engineer-dashboard
 title: Chief engineer dashboard
 roles: [Chief Engineer, Technical Superintendent]
 permissions: [directory.read]
-related: [pms-command-center, maintenance, defects, critical-spares]
+related: [pms-command-center, maintenance-history, defects, critical-spares]
 screenshots: []
 reviewed: false
 ---
@@ -38,7 +38,7 @@ The chief engineer dashboard shows the technical work of the selected vessel: ov
 
 ## If something goes wrong
 - **The data could not be read:** check your connection and press **Try again**.
-- **You do not have permission for this data:** check your role; contact your tenant administrator if needed (13.03 §10).
+- **You do not have permission for this information:** check your role; contact your tenant administrator if needed (13.03 §10).
 - **A record you expect is not in the list:** each list shows at most 25 records. Look for it on the screen that owns it.
 
 ## Related pages

@@ -304,6 +304,8 @@ public static class CrewPlanningEndpoints
         var q = h.Request.Query; var date = DateOnly.FromDateTime(Now(h).UtcDateTime);
         if (q.Any(k => k.Key != "date" || k.Value.Count != 1) || q.ContainsKey("date") && !DateOnly.TryParseExact(q["date"], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date))
             return await Fail(h, audit, 400, "invalid_query");
+        // Days that have not happened are not declared service.
+        if (date > DateOnly.FromDateTime(Now(h).UtcDateTime)) return await Fail(h, audit, 400, "invalid_query");
         var crew = await Members(h, db, actor!, vessel, new(date, date), ct);
         var name = await db.Vessels.AsNoTracking().Where(v => v.Id == vessel).Select(v => v.Name).SingleAsync(ct);
         var people = crew.Assignments.Select(a => a.PersonId).Distinct().ToArray(); var assignmentIds = crew.Assignments.Select(a => a.Id).ToArray();
@@ -348,6 +350,8 @@ public static class CrewPlanningEndpoints
                 DeclaredServicePolicy.Days(service[m.PersonId].Select(s => (s.From, s.To)), date), state, values[0], values[1], values[2],
                 certificatesAllowed ? "DECLARED" : "WITHHELD", byAssignment[m.AssignmentId].ToArray());
         }).ToArray();
+        // Protected profile fields were read: record whose, the same way as the profile screen does.
+        foreach (var person in profiles.Keys) await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, "CrewProfileRead", "Success", resourceId: person);
         await Audit(h, audit, "Success", vessel);
         return Results.Ok(new OcimfMatrixView(vessel, name, date, rows, crew.Truncated || credentials.Length == 1000, "NOT_CONFIGURED",
             ["NATIONALITY", "COC_COUNTRY", "COC_CLASS", "RANK_EXPERIENCE", "VESSEL_TYPE_EXPERIENCE", "ENGLISH_PROFICIENCY", "RULE_RESULT", "REVIEWER", "REVIEW_STATE"],
