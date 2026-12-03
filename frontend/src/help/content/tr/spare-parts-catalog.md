@@ -1,0 +1,39 @@
+---
+key: spare-parts-catalog
+title: Yedek parça kataloğu
+roles: [Chief Engineer, Technical Superintendent]
+permissions: [spare.read]
+related: [inventory-stock, critical-spares, supplier-order-tracking]
+screenshots: []
+reviewed: false
+---
+## Bu sayfa ne işe yarar
+Yedek parça kaydındaki parçaları numara, ad, birim, kritiklik, bağlı ekipman ve sınırlarla listeler. Ayrı bir parça veritabanı değildir; **Kritik yedekler ve talepler** sayfasındaki aynı kayıttır.
+
+## Kim kullanır
+- **Chief Engineer / Technical Superintendent:** parça tanımlarını aramak için.
+
+## Başlamadan önce
+- Yedek parça okuma yetkisi (`spare.read`) gerekir.
+- Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
+
+## Adım adım
+1. Listeden gemiyi seçin.
+2. Parçayı bu sayfadaki satırlarda **Ara** kutusuyla bulun; gerekirse **Sonraki** ile ilerleyin.
+3. Bağlı ekipman için **Ekipman kartını aç** bağlantısına basın.
+4. Tanımı değiştirmek için **Yedek parça kaydında düzenle** düğmesine basın.
+
+## Durumlar ne anlama gelir
+- **Yapılandırılmamış sınır:** en az veya en çok miktar belirlenmemiş.
+- **Bu üründe tutulmayanlar:** kaynak analizde geçen ama kaydı veya bağlı kaynağı olmayan alanlar. Değerleri bilinmiyor; boş veya sıfır değildir.
+
+## Yapamazsınız / dikkat
+- Fiyat, para birimi ve tedarikçi ERP bilgisidir; burada girilmez.
+- Arama yalnız açık sayfadaki 25 satırda çalışır.
+
+## Sorun olursa
+- **Kayıt yüklenemedi:** bağlantıyı kontrol edip **Yeniden yükle** düğmesini kullanın.
+- **Bu işlem veya kayıt için sunucu yetkiniz yok:** rol ve gemi bağlamınızı kontrol edin; gerekirse kiracı yöneticisine başvurun.
+- **Uygulama hatası:** Correlation ID, ekran, zaman ve adımlarla destek ekibine bildirin.
+
+## İlgili sayfalar
