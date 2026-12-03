@@ -70,6 +70,6 @@ Also open:
 | `ReadOnlyVesselScreensApiTests` (PostgreSQL, trait `SCREENS-READONLY-A`) | DEFERRED |
 | Updated `CommandDashboardApiTests` and `WorkspaceTests` (the menu of a plain vessel reader has 9 more entries) | DEFERRED |
 | `CommandDashboardWorkspace.test.tsx`, navigation, help and locale guards | DEFERRED |
-| `scripts/i18n_untranslated.py --prefix copies.CommandDashboard_tsx_copy` | run: 0 missing, 0 extra, 0 untranslated |
+| `scripts/i18n_untranslated.py --prefix copies.CommandDashboard_tsx_copy` | run: 0 missing, 0 extra; the new text has no untranslated value (2 older words are equal in FR and IT) |
 | OpenAPI export, `api.d.ts`, S1 counts | DEFERRED to the bundle gate |
 | Visual check (light, dark, narrow, RTL) | DEFERRED |
