@@ -142,7 +142,7 @@ public sealed partial class DirectoryWorkspaceTests
         var before = await db.RegisterRevisions.CountAsync(Ct);
         await Regulatory(client, "regulatory-corpus"); await Regulatory(client, "regulatory-control?vesselId=" + SeedVessel.Id);
         Assert.Equal(before, await db.RegisterRevisions.CountAsync(Ct));
-        var audited = await db.Database.SqlQuery<int>($"""SELECT count(*)::int AS "Value" FROM audit."SecurityEvents" WHERE "Action"='RegulatoryScreenRead' AND "Result"='Success'""").SingleAsync(Ct);
+        var audited = (await db.Set<SecurityEvent>().ToArrayAsync(Ct)).Count(e => e.Action == "RegulatoryScreenRead" && e.Result == "Success");
         Assert.Equal(2, audited);
     }
 }
