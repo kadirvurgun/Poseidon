@@ -343,3 +343,4 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - 04.12 ~00:45: `feature/screens-technical` d3ca6fd0 (11 ekran, 3 yeni GET, migration yok) yazıldı, entegrasyona yerelde birleşti. Testler DEFERRED.
 - Dalga 1 kapısı: screens-command ve screens-crew birleşince entegrasyonda build/typecheck/OpenAPI/test kapısı BİR KEZ, sonra bağımsız QA, push, CI, UAT. screens-safety ("Emniyet, Risk ve Acil Durum") dalga 2'ye aittir; kapıyı bekletmez, dalga 1 bitmeden birleştirme.
 - 04.12 ~00:55: `feature/screens-command` 5a60f0bf (12 panel, 1 yeni GET, migration yok) entegrasyona yerelde birleşti; cyber-readiness-dashboard yapılmadı (siber kayıt yok). Testler DEFERRED. Dalga 1 kapısı yalnız screens-crew'u bekliyor.
+- Yeni alt-ajan: screens-compliance-1 ("Uyum" grubunun ilk parçası, dalga 2). Süren: screens-crew (dalga 1), screens-safety, screens-compliance-1 (dalga 2).
