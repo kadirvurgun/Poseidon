@@ -159,6 +159,12 @@ public sealed class PoseidonDbContext(
     public DbSet<CrewCompetenceRecord> CrewCompetenceRecords => Set<CrewCompetenceRecord>();
     public DbSet<CrewCompetenceSignOff> CrewCompetenceSignOffs => Set<CrewCompetenceSignOff>();
     public DbSet<CrewSafeManningDecision> CrewSafeManningDecisions => Set<CrewSafeManningDecision>();
+    public DbSet<CompetenceDefinition> CompetenceDefinitions => Set<CompetenceDefinition>();
+    public DbSet<CompetenceDefinitionRevision> CompetenceDefinitionRevisions => Set<CompetenceDefinitionRevision>();
+    public DbSet<CrewDutyLedger> CrewDutyLedgers => Set<CrewDutyLedger>();
+    public DbSet<CrewDutyLedgerRevision> CrewDutyLedgerRevisions => Set<CrewDutyLedgerRevision>();
+    public DbSet<CrewEmergencyDuty> CrewEmergencyDuties => Set<CrewEmergencyDuty>();
+    public DbSet<CrewRotationPlan> CrewRotationPlans => Set<CrewRotationPlan>();
     public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
     public DbSet<ImportPreview> ImportPreviews => Set<ImportPreview>();
     public DbSet<ImportRowResult> ImportRowResults => Set<ImportRowResult>();
@@ -430,11 +436,18 @@ public sealed class PoseidonDbContext(
         model.Entity<Credential>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CredentialRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         CrewCompetenceStorage.Configure(model);
+        CrewPlanningStorage.Configure(model);
         model.Entity<CrewCredentialAssertion>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CrewCompetenceRequirement>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CrewCompetenceRecord>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CrewCompetenceSignOff>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CrewSafeManningDecision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CompetenceDefinition>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CompetenceDefinitionRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CrewDutyLedger>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CrewDutyLedgerRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CrewEmergencyDuty>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CrewRotationPlan>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ImportBatch>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ImportPreview>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ImportRowResult>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -785,6 +798,10 @@ public sealed class PoseidonDbContext(
             Credential c => receipt.Action == "CredentialSave" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
             CrewCompetenceRequirement r => receipt.Action == "CrewCompetenceRequirementSave" && r.Id == receipt.ResourceId && r.TenantId == receipt.TenantId,
             CrewCompetenceRecord r => receipt.Action == "CrewCompetenceRecordSave" && r.Id == receipt.ResourceId && r.TenantId == receipt.TenantId,
+            CompetenceDefinition d => receipt.Action is "CompetenceDefinitionSave" or "CompetenceDefinitionState" && d.Id == receipt.ResourceId && d.TenantId == receipt.TenantId,
+            CrewDutyLedger l => receipt.Action is "CrewDutyLedgerSave" or "CrewDutyLedgerState" && l.Id == receipt.ResourceId && l.TenantId == receipt.TenantId,
+            CrewEmergencyDuty d => receipt.Action == "CrewEmergencyDutySave" && d.Id == receipt.ResourceId && d.TenantId == receipt.TenantId,
+            CrewRotationPlan p => receipt.Action is "CrewRotationPlanSave" or "CrewRotationPlanState" && p.Id == receipt.ResourceId && p.TenantId == receipt.TenantId,
             TugDraftPlan p => receipt.Action == "TugPlanSave" && p.JobId == receipt.ResourceId && p.TenantId == receipt.TenantId,
             TugJob j => receipt.Action is "TugSave" or "TugSubmit" or "TugCancel" && j.Id == receipt.ResourceId && j.TenantId == receipt.TenantId,
             Asset a => receipt.Action == "EquipmentSave" && a.Id == receipt.ResourceId && a.TenantId == receipt.TenantId,
@@ -853,6 +870,10 @@ public sealed class PoseidonDbContext(
         "CrewCompetenceRecordSave" => OwnedVessel(CrewCompetenceRecords, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CrewCompetenceSignOff" => OwnedVessel(CrewCompetenceSignOffs, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "SafeManningDecisionRecord" => OwnedVessel(CrewSafeManningDecisions, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "CompetenceDefinitionSave" or "CompetenceDefinitionState" => TenantResource(CompetenceDefinitions, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "CrewDutyLedgerSave" or "CrewDutyLedgerState" => OwnedVessel(CrewDutyLedgers, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "CrewEmergencyDutySave" => OwnedVessel(CrewEmergencyDuties, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "CrewRotationPlanSave" or "CrewRotationPlanState" => OwnedVessel(CrewRotationPlans, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "ImportCommit" or "CrewImportLegacyConvert" => OwnedVessel(ImportBatches, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "EquipmentSave" => OwnedVessel(Assets, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "MaintenanceSave" => OwnedVessel(MaintenancePlans, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
@@ -1156,6 +1177,16 @@ public sealed class PoseidonDbContext(
         if (changes.Any(e => e.Entity is CrewCompetenceRecord && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
             new[] { "VesselId", "AssignmentId", "PersonId", "RequirementId", "Kind" }.Any(n => e.Property(n).IsModified))))
             throw new InvalidOperationException("Competence record ownership and kind are immutable.");
+        if (changes.Any(e => e.Entity is CompetenceDefinitionRevision or CrewDutyLedgerRevision && e.State != EntityState.Added))
+            throw new InvalidOperationException("Competence definition and duty ledger revisions are append-only.");
+        if (changes.Any(e => e.Entity is CompetenceDefinition or CrewDutyLedger or CrewEmergencyDuty or CrewRotationPlan && (e.State == EntityState.Deleted ||
+            e.State == EntityState.Modified && (e.Entity switch {
+                CompetenceDefinition => new[] { "Code" },
+                CrewDutyLedger => ["VesselId", "AssignmentId", "PersonId"],
+                CrewEmergencyDuty => ["VesselId", "Scenario", "DutyCode"],
+                _ => ["VesselId", "PersonId"]
+            }).Any(n => e.Property(n).IsModified))))
+            throw new InvalidOperationException("Crew planning ownership is immutable; withdraw, retire or cancel instead of deleting.");
         if (changes.Any(e => e.Entity is Credential && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
             new[] { "VesselId", "AssignmentId", "PersonId" }.Any(n => e.Property(n).IsModified))))
             throw new InvalidOperationException("Credential ownership is immutable.");

@@ -92,7 +92,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddFoundationIdentity(configuration, hostEnvironment);
         services.AddScoped<SecurityAudit>();
         // S7 WP-A: advisory crew eligibility (stable consumer contract ICrewEligibilityEvaluator).
-        services.AddSingleton<ICrewWorkRestSource, UnavailableCrewWorkRestSource>();
+        services.AddScoped<ICrewWorkRestSource, LedgerCrewWorkRestSource>();
         services.AddScoped<CrewEligibilityEvaluator>();
         services.AddScoped<ICrewEligibilityEvaluator>(sp => sp.GetRequiredService<CrewEligibilityEvaluator>());
         // S7 integration: WP-B tug crew readiness (DEV-086) reads the WP-A engine; advisory only, UNKNOWN never PASS.
@@ -255,6 +255,9 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapCrewSelection();
             endpoints.MapCredentials();
             endpoints.MapCrewCompliance();
+            endpoints.MapCompetencePool();
+            endpoints.MapCrewPlanning();
+            endpoints.MapCrewWorkRest();
             endpoints.MapImports();
             endpoints.MapLegacyCrewImports();
             endpoints.MapTechnical();

@@ -18,17 +18,17 @@ export const assignmentKinds = ['Vessel', 'Shore'] as const
 export const eventKinds = ['CheckIn', 'CheckOut'] as const
 const nameStates = ['Visible', 'NotRecorded', 'Restricted', 'Unavailable'] as const
 
-type Check<T> = (v: unknown) => v is T
+export type Check<T> = (v: unknown) => v is T
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
-const text: Check<string> = (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 1024
-const int: Check<number> = (v): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
-const bool: Check<boolean> = (v): v is boolean => typeof v === 'boolean'
-const guid: Check<string> = (v): v is string => isGuid(v)
-const time: Check<string> = (v): v is string => timestamp(v)
-const nul = <T,>(c: Check<T>): Check<T | null> => (v): v is T | null => v === null || c(v)
-const one = <const T extends readonly string[]>(values: T): Check<T[number]> => (v): v is T[number] => typeof v === 'string' && values.includes(v)
-const arr = <T,>(c: Check<T>, max = 2000): Check<T[]> => (v): v is T[] => Array.isArray(v) && v.length <= max && v.every(c)
-const rec = <T extends object>(spec: { [K in keyof T]-?: Check<T[K]> }): Check<T> => (v): v is T => {
+export const text: Check<string> = (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 1024
+export const int: Check<number> = (v): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
+export const bool: Check<boolean> = (v): v is boolean => typeof v === 'boolean'
+export const guid: Check<string> = (v): v is string => isGuid(v)
+export const time: Check<string> = (v): v is string => timestamp(v)
+export const nul = <T,>(c: Check<T>): Check<T | null> => (v): v is T | null => v === null || c(v)
+export const one = <const T extends readonly string[]>(values: T): Check<T[number]> => (v): v is T[number] => typeof v === 'string' && values.includes(v)
+export const arr = <T,>(c: Check<T>, max = 2000): Check<T[]> => (v): v is T[] => Array.isArray(v) && v.length <= max && v.every(c)
+export const rec = <T extends object>(spec: { [K in keyof T]-?: Check<T[K]> }): Check<T> => (v): v is T => {
   const keys = Object.keys(spec) as (keyof T & string)[]
   return object(v) && Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k) && spec[k](v[k]))
 }

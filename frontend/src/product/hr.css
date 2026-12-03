@@ -9,6 +9,7 @@
 .hr-filters { display: grid; gap: 0.75rem; max-width: 40rem; padding-block: 0.5rem; }
 .hr-form input,
 .hr-form select,
+.hr-form textarea,
 .hr-filters input,
 .hr-filters select { width: 100%; min-width: 0; }
 .hr-tree { padding-inline-start: 1.25rem; display: grid; gap: 0.5rem; }

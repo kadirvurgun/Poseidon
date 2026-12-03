@@ -315,6 +315,14 @@ are human records and are never seeded. Add-missing; operator edits are preserve
 `Readers_without_permission_are_denied_unknown_runs_are_not_found_and_the_uat_fixture_is_opt_in_fictional_and_open` is
 AUTHORED, execution DEFERRED to CI.
 
+## SCREENS-CREW — crew planning fixture (optional)
+
+`CrewPlanningFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import (default
+seed and audit totals unchanged). Per tenant it adds one incomplete FICTIONAL competence definition (`DRAFT`). Per synthetic crew
+assignment it adds one unverified work/rest draft for 2026-01-01 (4 h of work, the remaining 20 h are not recorded), one vacant
+emergency duty and one incomplete rotation plan. Nothing is submitted, verified, published or acknowledged. Add-missing; operator
+edits are preserved. Real-PostgreSQL test `Crew_planning_fixture_is_add_missing_and_seeds_only_drafts` is AUTHORED, execution DEFERRED.
+
 ## PILOT-KIT DEV-076..079/095/096/121 — pilot program fixture (optional)
 
 `PilotProgramFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import

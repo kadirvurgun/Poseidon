@@ -49,6 +49,13 @@ public static class WorkspaceEndpoints
         // 52.01 HR01/HR04/HR05 and 13.05 crew-assignments: the same tenant-wide predicates as GET /api/v1/hr/*.
         if (HrEndpoints.ShowsPeople(actor)) destinations = [.. destinations, new("people-workspace", "/app/people-workspace")];
         if (HrEndpoints.Allowed(actor, "hr.assignment.read")) destinations = [.. destinations, new("crew-assignments", "/app/crew-assignments")];
+        // SCREENS-CREW: the same server predicates as the endpoints each screen reads first.
+        if (CrewComplianceEndpoints.CompetenceRead(actor)) destinations = [.. destinations, new("competency-pool", "/app/competency-pool"),
+            new("competency-management", "/app/competency-management"), new("ocimf-crew-matrix", "/app/ocimf-crew-matrix")];
+        if (CrewPlanningEndpoints.Has(actor, "crew.work_rest.read")) destinations = [.. destinations, new("watchkeeping", "/app/watchkeeping"), new("fatigue-intelligence", "/app/fatigue-intelligence")];
+        if (CrewPlanningEndpoints.Has(actor, "crew.emergency_role.read")) destinations = [.. destinations, new("emergency-role-readiness", "/app/emergency-role-readiness")];
+        if (CrewPlanningEndpoints.Has(actor, "crew.eligibility.read")) destinations = [.. destinations, new("crew-eligibility", "/app/crew-eligibility")];
+        if (CrewPlanningEndpoints.Has(actor, "crew.rotation.read")) destinations = [.. destinations, new("crew-rotation-planner", "/app/crew-rotation-planner")];
         if (OperationalDowntimeEndpoints.CanRead(actor)) destinations = [.. destinations, new("operational-downtime", "/app/operational-downtime")];
         // DEV-105/DEV-106: the same server predicates as the risk endpoints.
         if (RiskAssessmentEndpoints.CanRead(actor)) destinations = [.. destinations, new("risk-assessment", "/app/risk-assessment")];

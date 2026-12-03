@@ -45,6 +45,8 @@ import { UserAdminWorkspace } from './product/UserAdminWorkspace';
 import { ParameterWorkspace } from './product/ParameterWorkspace';
 import { PeopleWorkspace } from './product/PeopleWorkspace';
 import { CrewAssignmentsWorkspace } from './product/CrewAssignmentsWorkspace';
+import { CrewPlanningWorkspace } from './product/CrewPlanningWorkspace';
+import { crewPlanningKeys } from './product/crew-planning-api';
 import { AcceptInvitationPage } from './product/AcceptInvitationPage';
 import { RiskTemplateLibraryWorkspace } from './product/RiskTemplateLibraryWorkspace';
 import { CriticalSparesWorkspace } from './product/CriticalSparesWorkspace';
@@ -175,6 +177,10 @@ function AppRoutes() {
         return <RiskTemplateLibraryWorkspace />;
     if (/^\/app\/critical-spares(?:\/|$)/.test(window.location.pathname))
         return <CriticalSparesWorkspace />;
+    // SCREENS-CREW: the crew and competence screens of 13.05 at their own Screen ID routes.
+    const planning = crewPlanningKeys.find(key => window.location.pathname === `/app/${key}` || window.location.pathname.startsWith(`/app/${key}/`));
+    if (planning)
+        return <CrewPlanningWorkspace screen={planning} />;
     const crew = /^\/app\/crew-roster\/([0-9a-fA-F-]{36})(?:\/crew-profile\/([0-9a-fA-F-]{36}))?\/?$/.exec(window.location.pathname);
     if (crew)
         return <CrewWorkspace key={`${crew[1]}:${crew[2] ?? ''}`} vessel={crew[1]} assignment={crew[2]}/>;

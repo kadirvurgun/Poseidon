@@ -29,6 +29,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 RegulatoryQualificationHead or RegulatoryQualificationEvent or RegulatoryQualificationReceipt or
                 ParameterRoot or ParameterRevision or ParameterDecision or ParameterCommandReceipt => "Tenant",
             CommandReceipt r when r.Action is "CompanyCreate" or "CompanyUpdate" or "SourceDraftSave" or "RequirementDraftSave" => "Tenant",
+            CompetenceDefinition or CompetenceDefinitionRevision => "Tenant",
+            CommandReceipt r when r.Action is "CompetenceDefinitionSave" or "CompetenceDefinitionState" => "Tenant",
             RiskTemplate or RiskTemplateRevision or RiskTemplateDecision or RiskTemplateSuggestion or RiskMethod => "Tenant",
             RiskCommandReceipt { VesselId: null } => "Tenant",
             // S10 WP-A DEV-113: an import mapping is tenant configuration (no vessel); its receipt carries no vessel either.
@@ -239,6 +241,32 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             return new(crewSignOff.VesselId,crewSignOff.RecordId,"CrewCompetenceSignOff",null,crewSignOff.Sequence,Fields(
                 Field("Outcome",null,Closed(crewSignOff.Outcome,CrewCompetenceStorage.SignOffOutcomes)),Field("Duty",null,Closed(crewSignOff.Duty,CrewCompetenceStorage.AssessmentDuties)),
                 Field("RecordRevision",null,Number(crewSignOff.RecordRevision)),Field("Rationale",null,null,"ValuesWithheld"),Field("Binding",null,"RecordedHumanSignOff")));
+        if(entry.Entity is CompetenceDefinition competence)
+            return new(null,competence.Id,"CompetenceDefinition",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,competence.Revision,Fields(
+                Field("State",entry.State==EntityState.Added?null:Closed((string)entry.Property("State").OriginalValue!,Poseidon.Domain.CompetenceDefinitionPolicy.States),Closed(competence.State,Poseidon.Domain.CompetenceDefinitionPolicy.States)),
+                Field("PublishedRevision",null,competence.PublishedRevision is { } published?Number(published):null),Field("Code",null,null,"ValuesWithheld")));
+        if(entry.Entity is CompetenceDefinitionRevision competenceRevision)
+            return new(null,competenceRevision.DefinitionId,"CompetenceDefinitionRevision",null,competenceRevision.Revision,Fields(
+                Field("State",null,Closed(competenceRevision.State,Poseidon.Domain.CompetenceDefinitionPolicy.States)),Field("Content",null,null,"ValuesWithheld"),
+                Field("Reason",null,null,"ValuesWithheld"),Field("Binding",null,"DeclaredUnverified")));
+        if(entry.Entity is CrewDutyLedger dutyLedger)
+            return new(dutyLedger.VesselId,dutyLedger.Id,"CrewDutyLedger",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,dutyLedger.Revision,Fields(
+                Field("State",entry.State==EntityState.Added?null:Closed((string)entry.Property("State").OriginalValue!,Poseidon.Domain.CrewWorkRestPolicy.States),Closed(dutyLedger.State,Poseidon.Domain.CrewWorkRestPolicy.States)),
+                Field("Coverage",null,null,"ValuesWithheld"),Field("Binding",null,"OwnerReference")));
+        if(entry.Entity is CrewDutyLedgerRevision dutyRevision)
+            return new(dutyRevision.VesselId,dutyRevision.LedgerId,"CrewDutyLedgerRevision",null,dutyRevision.Revision,Fields(
+                Field("State",null,Closed(dutyRevision.State,Poseidon.Domain.CrewWorkRestPolicy.States)),Field("Segments",null,null,"ValuesWithheld"),
+                Field("Reason",null,null,"ValuesWithheld"),Field("Binding",null,"DeclaredUnverified")));
+        if(entry.Entity is CrewEmergencyDuty emergencyDuty)
+            return new(emergencyDuty.VesselId,emergencyDuty.Id,"CrewEmergencyDuty",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,emergencyDuty.Revision,Fields(
+                Field("Status",entry.State==EntityState.Added?null:Closed((string)entry.Property("Status").OriginalValue!,Poseidon.Domain.EmergencyRolePolicy.Statuses),Closed(emergencyDuty.Status,Poseidon.Domain.EmergencyRolePolicy.Statuses)),
+                Field("PrimaryAssigned",null,emergencyDuty.PrimaryAssignmentId!=null?"true":"false"),Field("SubstituteAssigned",null,emergencyDuty.SubstituteAssignmentId!=null?"true":"false"),
+                Field("Duty",null,null,"ValuesWithheld"),Field("Binding",null,"DeclaredUnverified")));
+        if(entry.Entity is CrewRotationPlan rotationPlan)
+            return new(rotationPlan.VesselId,rotationPlan.Id,"CrewRotationPlan",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,rotationPlan.Revision,Fields(
+                Field("State",entry.State==EntityState.Added?null:Closed((string)entry.Property("State").OriginalValue!,Poseidon.Domain.CrewRotationPolicy.States),Closed(rotationPlan.State,Poseidon.Domain.CrewRotationPolicy.States)),
+                Field("PlanningReason",null,Closed(rotationPlan.PlanningReason,Poseidon.Domain.CrewRotationPolicy.Reasons)),Field("Dates",null,null,"ValuesWithheld"),
+                Field("Notes",null,null,"ValuesWithheld"),Field("Binding",null,"DeclaredUnverified")));
         if(entry.Entity is CrewSafeManningDecision manningDecision)
             return new(manningDecision.VesselId,manningDecision.Id,"CrewSafeManningDecision",null,manningDecision.Sequence,Fields(
                 Field("Decision",null,Closed(manningDecision.Decision,CrewCompetenceStorage.Decisions)),Field("Duty",null,Closed(manningDecision.Duty,CrewCompetenceStorage.DecisionDuties)),
