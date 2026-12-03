@@ -51,6 +51,8 @@ import { CriticalSparesWorkspace } from './product/CriticalSparesWorkspace';
 import { AuditReadyWorkspace } from './product/AuditReadyWorkspace';
 import { SurveyWorkspace } from './product/SurveyWorkspace';
 import { ShipDemoJourney } from './product/ShipDemoJourney';
+import { CommandDashboardWorkspace } from './product/CommandDashboardWorkspace';
+import { readCommandRoute } from './product/command-dashboard-api';
 import { ExecutiveDashboardWorkspace } from './product/ExecutiveDashboardWorkspace';
 import { AnalyticsReportsWorkspace } from './product/AnalyticsReportsWorkspace';
 import { MetricCatalogWorkspace } from './product/MetricCatalogWorkspace';
@@ -112,6 +114,9 @@ function AppRoutes() {
     if (/^\/app\/safety-events(?:\/|$)/.test(window.location.pathname))
         return <SafetyEventsWorkspace />;
     // SCREENS-REPORTS: 13.05 executive-dashboard, 55.01 report library/run and metric catalog (read-only).
+    // SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126 (read-only command and role screens over one server read).
+    if (readCommandRoute(window.location.pathname).screen)
+        return <CommandDashboardWorkspace />;
     if (/^\/app\/executive-dashboard(?:\/|$)/.test(window.location.pathname))
         return <ExecutiveDashboardWorkspace />;
     if (/^\/app\/analytics-reports(?:\/|$)/.test(window.location.pathname))

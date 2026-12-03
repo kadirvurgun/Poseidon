@@ -37,6 +37,32 @@ public static class ExecutiveDashboardEndpoints
         return true;
     }
 
+    // Above the vessel bound no partial fleet is listed; the indicators answer QUERY_LIMIT_EXCEEDED.
+    internal static DashboardVesselDto[] VesselRows(MetricVessel[] vessels) => vessels.Length > MetricRegistry.MaxSourceVessels ? []
+        : vessels.Select(v => new DashboardVesselDto(v.Id, v.Code, v.Name, v.Kind.ToString())).ToArray();
+
+    // Shared with the command dashboards: one composition of registered metrics over the same scoped vessels.
+    internal static async Task<DashboardIndicatorDto[]> Indicators(MetricDefinition[] definitions, MetricVessel[] vessels, Guid? vesselId, OperationalMetricReader reader, DateTimeOffset asOf)
+    {
+        var indicators = new List<DashboardIndicatorDto>();
+        foreach (var definition in definitions)
+        {
+            if (vessels.Length > MetricRegistry.MaxSourceVessels)
+            {
+                indicators.Add(new(MetricEndpoints.Evaluate(definition, vesselId, new(vessels.Length, 0, null, 0, null, "QUERY_LIMIT_EXCEEDED"), null, asOf), []));
+                continue;
+            }
+            var ids = OperationalMetricReader.Applicable(definition.Id, vessels).Select(v => v.Id).ToArray();
+            var facts = await reader.Facts(definition.Id, ids);
+            var (observation, watermark) = OperationalMetricReader.Observe(ids, facts);
+            indicators.Add(new(MetricEndpoints.Evaluate(definition, vesselId, observation, watermark, asOf), ids.Select(id => {
+                var outcome = MetricScalarPolicy.Evaluate(definition, OperationalMetricReader.Observe([id], facts).Observation);
+                return new DashboardVesselValueDto(id, outcome.State, outcome.Value?.ToString(System.Globalization.CultureInfo.InvariantCulture), outcome.Quality, outcome.UnknownCount, outcome.Reasons);
+            }).ToArray()));
+        }
+        return indicators.ToArray();
+    }
+
     private static async Task<IResult> Read(HttpContext h, PoseidonDbContext db)
     {
         h.Response.Headers.CacheControl = "no-store";
@@ -58,26 +84,9 @@ public static class ExecutiveDashboardEndpoints
                 await tx.RollbackAsync(ct);
                 return await MetricEndpoints.Fail(h, ReadAction, 404, "resource_not_found");
             }
-            var exceeded = vessels.Length > MetricRegistry.MaxSourceVessels;
-            var reader = new OperationalMetricReader(db, actor, asOf, ct);
-            var indicators = new List<DashboardIndicatorDto>();
-            foreach (var definition in Definitions(actor))
-            {
-                if (exceeded)
-                {
-                    indicators.Add(new(MetricEndpoints.Evaluate(definition, vesselId, new(vessels.Length, 0, null, 0, null, "QUERY_LIMIT_EXCEEDED"), null, asOf), []));
-                    continue;
-                }
-                var ids = OperationalMetricReader.Applicable(definition.Id, vessels).Select(v => v.Id).ToArray();
-                var facts = await reader.Facts(definition.Id, ids);
-                var (observation, watermark) = OperationalMetricReader.Observe(ids, facts);
-                indicators.Add(new(MetricEndpoints.Evaluate(definition, vesselId, observation, watermark, asOf), ids.Select(id => {
-                    var outcome = MetricScalarPolicy.Evaluate(definition, OperationalMetricReader.Observe([id], facts).Observation);
-                    return new DashboardVesselValueDto(id, outcome.State, outcome.Value?.ToString(System.Globalization.CultureInfo.InvariantCulture), outcome.Quality, outcome.UnknownCount, outcome.Reasons);
-                }).ToArray()));
-            }
+            var indicators = await Indicators(Definitions(actor), vessels, vesselId, new OperationalMetricReader(db, actor, asOf, ct), asOf);
             await tx.RollbackAsync(ct);
-            dto = new(ContractVersion, asOf, vesselId, exceeded ? [] : vessels.Select(v => new DashboardVesselDto(v.Id, v.Code, v.Name, v.Kind.ToString())).ToArray(), indicators.ToArray());
+            dto = new(ContractVersion, asOf, vesselId, VesselRows(vessels), indicators);
         }
         // A grant or permission withdrawn during evaluation denies the response instead of returning a stale scope.
         bool Current() => MetricEndpoints.Actor(h) is { } live && MetricEndpoints.AccessHash(live) == access;

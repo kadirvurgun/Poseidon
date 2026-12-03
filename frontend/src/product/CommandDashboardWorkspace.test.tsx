@@ -1,0 +1,121 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import { changeAppLanguage } from '../i18n'
+import { CommandDashboardWorkspace, commandTitles, rowStateText } from './CommandDashboardWorkspace'
+import { commandScopes, decodeCommandDashboard, readCommandRoute, type CommandRow } from './command-dashboard-api'
+import { enterpriseDestinationKeys } from './enterprise-navigation'
+import { enterpriseSections } from './enterprise-sections'
+import { vesselContextHref } from './WorkspaceVesselSwitcher'
+
+// SCREENS-COMMAND UI. Synthetic values only. AUTHORED; execution DEFERRED.
+const ship = '11111111-1111-4111-8111-111111111111', tug = '22222222-2222-4222-8222-222222222222', source = '33333333-3333-4333-8333-333333333333'
+const at = '2026-12-04T08:00:00Z'
+const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
+const vessels = [{ id: ship, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship' }, { id: tug, code: 'FIC-2', name: 'FICTIONAL tug', kind: 'Tug' }]
+const row = (patch: Partial<CommandRow> = {}): CommandRow => ({ section: 'safety_actions', kind: 'SafetyAction', sourceId: source, vesselId: ship, reference: 'FIC-EV-1', title: 'FICTIONAL action', state: 'OPEN',
+  severity: null, dueDate: '2026-12-01', at, reasons: ['OVERDUE'], href: `/app/safety-events?vessel=${ship}&event=${source}`, ...patch })
+const section = (patch: Record<string, unknown> = {}) => ({ key: 'safety_actions', group: 'ASSURANCE', kind: 'EXCEPTION', state: 'AVAILABLE', reason: null, readVessels: 1, expectedVessels: 1, total: 1, partial: false, rows: [row()], ...patch })
+const missing = (key: string, state: string, patch: Record<string, unknown> = {}) => section({ key, state, reason: 'SOURCE_' + state, readVessels: 0, total: null, rows: [], ...patch })
+const decision = () => section({ key: 'departure_decisions', group: 'OPERATIONS', kind: 'RECORD', rows: [row({ section: 'departure_decisions', kind: 'DepartureDecision', reference: null, title: null, state: 'RELEASE', dueDate: null,
+  reasons: ['CURRENT_USE_NOT_CHECKED'], href: `/app/departure-signoff/${ship}?from=2026-12-04&to=2026-12-05` })] })
+const dashboard = (screenId: keyof typeof commandScopes, patch: Record<string, unknown> = {}) => ({ contractVersion: 'command-dashboard.v1', screenId, scope: commandScopes[screenId], asOf: at, vesselId: ship, vessels: [vessels[0]],
+  context: [], openTasks: { value: null, partial: false }, indicators: [], sections: [section()], queue: [], links: [], canSearch: false, ...patch })
+const fetcher = vi.fn()
+let reply: () => Response
+
+beforeEach(async () => {
+  await changeAppLanguage('en', false)
+  fetcher.mockReset()
+  fetcher.mockImplementation(async (input: string) => {
+    const path = String(input).split('?')[0]
+    if (path.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId: ship, tenantId: tug, csrfToken: 'synthetic-only' })
+    if (path.endsWith('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+    return path.includes('/command-dashboards/') ? reply() : json({}, 404)
+  })
+  vi.stubGlobal('fetch', fetcher)
+})
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceState(null, '', '/') })
+const open = (path: string, body: unknown) => { reply = () => json(body); history.replaceState(null, '', path); render(<CommandDashboardWorkspace/>) }
+
+it('decoder fails closed on a false zero, hidden rows, a foreign vessel, an outside link or a prefilled vessel screen', () => {
+  const decode = (patch: Record<string, unknown>) => decodeCommandDashboard(dashboard('master-dashboard', patch), 'master-dashboard', ship)
+  expect(decode({}).sections).toHaveLength(1)
+  for (const bad of [missing('voyage', 'NOT_CONFIGURED', { total: 0 }), missing('voyage', 'NOT_CONFIGURED', { reason: null }), section({ total: 2 }), section({ total: null }), section({ readVessels: 2 }),
+    section({ rows: [row({ vesselId: tug })] }), section({ rows: [row({ href: 'https://example.invalid/' })] }), section({ rows: [row({ href: '/app/../x' })] }), section({ rows: [row({ section: 'other_list' })] }),
+    section({ rows: [row({ dueDate: '2026-13-01' })] }), section({ verdict: 'READY' })]) expect(() => decode({ sections: [bad] })).toThrow()
+  expect(() => decode({ score: 90 })).toThrow()
+  expect(() => decode({ sections: [section(), section()] })).toThrow()
+  // A recorded decision is not work and never enters the queue.
+  expect(() => decode({ sections: [decision()], queue: decision().rows })).toThrow()
+  expect(() => decode({ context: [{ key: 'imo', state: 'WITHHELD', value: '1234567' }] })).toThrow()
+  expect(() => decode({ links: [{ key: 'departure-signoff', href: '/app/admin-dashboard', group: 'daily' }] })).toThrow()
+  expect(decode({ links: [{ key: 'departure-signoff', href: `/app/departure-signoff/${ship}`, group: 'daily' }, { key: 'dpa-dashboard', href: `/app/dpa-dashboard?vessel=${ship}`, group: 'daily' }] }).links).toHaveLength(2)
+  expect(() => decodeCommandDashboard(dashboard('master-dashboard'), 'master-dashboard')).toThrow()
+  expect(() => decodeCommandDashboard(dashboard('master-dashboard', { vesselId: null, vessels }), 'master-dashboard')).toThrow()
+})
+
+it('reads closed routes: own and tenant screens take no vessel', () => {
+  expect(readCommandRoute(`/app/vessel-dashboard?vessel=${ship}`)).toEqual({ screen: 'vessel-dashboard', vessel: ship, invalid: false })
+  expect(readCommandRoute('/app/crew-dashboard').invalid).toBe(false)
+  for (const href of [`/app/crew-dashboard?vessel=${ship}`, `/app/admin-dashboard?vessel=${ship}`, '/app/vessel-dashboard?vessel=x', '/app/vessel-dashboard?tenant=x', `/app/vessel-dashboard?vessel=${ship}&vessel=${tug}`])
+    expect(readCommandRoute(href).invalid, href).toBe(true)
+  for (const [id, scope] of Object.entries(commandScopes)) if (scope.startsWith('VESSEL')) expect(vesselContextHref('/app/' + id, ship, 'Ship')).toBe(`/app/${id}?vessel=${ship}`)
+  expect(readCommandRoute('/app/cyber-readiness-dashboard').screen).toBeNull()
+  expect(readCommandRoute('/app/constructor').screen).toBeNull()
+})
+
+it('every screen is a menu destination with a title', () => {
+  const ids = Object.keys(commandScopes)
+  expect(Object.keys(commandTitles).sort()).toEqual([...ids].sort())
+  expect(enterpriseSections.find(s => s.key === 'command')?.keys).toEqual(expect.arrayContaining(ids))
+  expect(enterpriseDestinationKeys).toEqual(expect.arrayContaining(ids))
+})
+
+it('a vessel screen asks for a vessel and selects none', async () => {
+  open('/app/master-dashboard', dashboard('master-dashboard', { vesselId: null, vessels, sections: [] }))
+  expect(await screen.findByRole('button', { name: 'FIC-1 · FICTIONAL ship' })).toBeVisible()
+  expect(screen.getByRole('button', { name: 'FIC-2 · FICTIONAL tug' })).toBeVisible()
+  expect(document.querySelector('[data-section]')).toBeNull()
+})
+
+it('keeps unread sources unknown, an empty list without a verdict and a release without a success colour', async () => {
+  open(`/app/master-dashboard?vessel=${ship}`, dashboard('master-dashboard', { sections: [decision(), missing('handover', 'NOT_CONFIGURED', { group: 'OPERATIONS', kind: 'RECORD' }),
+    missing('certificates', 'NOT_COLLECTED'), section({ key: 'risk_reviews', kind: 'TASK', total: 0, rows: [] })] }))
+  const of = (key: string) => document.querySelector<HTMLElement>(`[data-section="${key}"]`)!
+  await screen.findByRole('heading', { name: /Departure decisions of the Master/ })
+  expect(of('handover')).toHaveTextContent('not configured. The state is unknown'); expect(of('handover')).not.toHaveTextContent('0')
+  expect(of('certificates')).toHaveTextContent('The state is unknown, not zero')
+  expect(of('risk_reviews')).toHaveTextContent('This does not prove that there is no work to do')
+  expect(of('departure_decisions')).toHaveTextContent('Current validity is not checked here')
+  expect(of('departure_decisions').querySelector('[data-state="RELEASE"]')).toHaveAttribute('data-tone', 'neutral')
+  expect(screen.queryByTestId('command-queue')).toBeNull()
+})
+
+it('shows the merged queue on the command center and the open task count as a lower bound', async () => {
+  const tasks = section({ kind: 'TASK' })
+  open(`/app/command-center?vessel=${ship}`, dashboard('command-center', { sections: [tasks], queue: tasks.rows, openTasks: { value: 1, partial: true } }))
+  const queue = await screen.findByTestId('command-queue')
+  expect(within(queue).getByRole('button', { name: 'FIC-EV-1 · FICTIONAL action' })).toBeVisible()
+  expect(queue).toHaveTextContent('Overdue')
+  expect(screen.getByTestId('command-open-tasks')).toHaveTextContent('At least 1')
+})
+
+it('shows an unknown open task count as unknown', async () => {
+  open(`/app/command-center?vessel=${ship}`, dashboard('command-center', { sections: [missing('certificates', 'NOT_COLLECTED', { kind: 'TASK' })] }))
+  expect(await screen.findByTestId('command-open-tasks')).toHaveTextContent('Unknown')
+})
+
+it('shows a refused screen as refused and a malformed answer as an error', async () => {
+  reply = () => json({ code: 'permission_denied' }, 403); history.replaceState(null, '', '/app/admin-dashboard')
+  const view = render(<CommandDashboardWorkspace/>)
+  expect(await screen.findByRole('alert')).toBeVisible()
+  view.unmount()
+  open('/app/admin-dashboard', { ok: true })
+  expect(await screen.findByRole('alert')).toBeVisible()
+})
+
+it('names states with the words of the owning module and keeps an unknown code visible', () => {
+  expect(rowStateText('en', row({ kind: 'SafetyInvestigation', state: 'SUBMITTED' }))).not.toBe('SUBMITTED')
+  expect(rowStateText('en', row({ kind: 'MembershipInvitation', state: 'PENDING' }))).toBe('Waiting')
+  expect(rowStateText('en', row({ kind: 'DepartureDecision', state: 'FICTIONAL_STATE' }))).toBe('FICTIONAL_STATE')
+})

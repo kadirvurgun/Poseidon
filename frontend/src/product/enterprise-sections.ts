@@ -5,6 +5,7 @@ export type EnterpriseSection = { key: string; label: string; keys: readonly str
 
 export const enterpriseSections: readonly EnterpriseSection[] = Object.freeze([
   { key: 'overview', label: 'pairs.m_5f50c36af429c54d', keys: ['today', 'executive-dashboard', 'fleet'] },
+  { key: 'command', label: 'pairs.m_5c0a1d3e7b9f240d', keys: ['command-center', 'production-home', 'command-bridge', 'fleet-dashboard', 'vessel-dashboard', 'master-dashboard', 'dpa-dashboard', 'chief-engineer-dashboard', 'chief-officer-dashboard', 'crew-dashboard', 'auditor-dashboard', 'admin-dashboard'] },
   { key: 'analytics', label: 'pairs.m_7e51a0c3d9b84f13', keys: ['analytics-reports', 'metric-catalog'] },
   { key: 'operations', label: 'pairs.m_d045227afb1d4aaa', keys: ['noon-report', 'deck-daily-log', 'engine-daily-log', 'fuel-bunker-log', 'port-activity-sof', 'operational-downtime', 'departure-signoff'] },
   { key: 'technical', label: 'pairs.m_470cefc094dedfe3', keys: ['technical-workspace', 'asset-reliability', 'equipment', 'maintenance', 'pms-command-center', 'job-pool', 'running-hours-meter', 'condition-monitoring', 'maintenance-history', 'reliability-analytics', 'defects', 'service-engineer-report', 'work-order-center', 'critical-spares', 'spare-parts-catalog', 'inventory-stock', 'supplier-order-tracking', 'drydock-planning'] },
