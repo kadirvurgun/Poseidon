@@ -37,6 +37,9 @@ public static class WorkspaceEndpoints
         if (PilotProgramAccess.Read(actor)) destinations = [.. destinations, new("pilot-program", "/app/pilot-program")];
         // USER-ADMIN-01 (QA N9): explicit membership.read with tenant-wide scope.
         if (MembershipEndpoints.ShowsUserAdministration(actor)) destinations = [.. destinations, new("user-admin", "/app/user-admin")];
+        // 52.01 HR01/HR04/HR05 and 13.05 crew-assignments: the same tenant-wide predicates as GET /api/v1/hr/*.
+        if (HrEndpoints.ShowsPeople(actor)) destinations = [.. destinations, new("people-workspace", "/app/people-workspace")];
+        if (HrEndpoints.Allowed(actor, "hr.assignment.read")) destinations = [.. destinations, new("crew-assignments", "/app/crew-assignments")];
         if (OperationalDowntimeEndpoints.CanRead(actor)) destinations = [.. destinations, new("operational-downtime", "/app/operational-downtime")];
         // DEV-105/DEV-106: the same server predicates as the risk endpoints.
         if (RiskAssessmentEndpoints.CanRead(actor)) destinations = [.. destinations, new("risk-assessment", "/app/risk-assessment")];

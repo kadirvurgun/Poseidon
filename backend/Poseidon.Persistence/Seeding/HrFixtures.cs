@@ -26,6 +26,11 @@ internal static class HrFixtures
             if (await db.LegalEntityRoles.FindAsync([company.TenantId, employer], ct) == null)
                 db.LegalEntityRoles.Add(new() { TenantId = company.TenantId, Id = employer, LegalEntityId = company.Id, Role = "Employer",
                     EffectiveFrom = SyntheticStart, SourceKind = "Synthetic", SourceRef = "synthetic-demo/hr-5201-v1", CreatedBy = actor, CreatedAt = SyntheticStart });
+            // One incomplete draft unit; no active department and no approval is ever seeded.
+            var department = Id(company.Id, "department");
+            if (await db.HrDepartments.FindAsync([company.TenantId, department], ct) == null)
+                db.HrDepartments.Add(new() { TenantId = company.TenantId, Id = department, LegalEntityId = company.Id, Code = "SYN-OPS",
+                    Name = "Synthetic operations", CreatedBy = actor, PreparedBy = actor, CreatedAt = SyntheticStart });
         }
         foreach (var vessel in vessels)
         {

@@ -16,11 +16,12 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         {
             Person or CrewIdentityRevision or CrewPersonalProfile or CrewPersonalProfileRevision => "TenantPerson",
             PersonFieldRevision or Employment or HrAssignment or HrActualEvent => "TenantPerson",
-            LegalEntityFieldRevision or LegalEntityIdentifier or LegalEntityRole => "Tenant",
+            LegalEntityFieldRevision or LegalEntityIdentifier or LegalEntityRole or HrDepartment => "Tenant",
             HrStateChange s when s.SubjectKind is "Employment" or "PlannedAssignment" => "TenantPerson",
             HrStateChange => "Tenant",
-            CommandReceipt r when r.Action is "HrPersonUpdate" or "HrPersonVerify" or "HrEmploymentCreate" or "HrEmploymentStatus" or "HrAssignmentCreate" or "HrAssignmentStatus" or "HrActualEventRecord" => "TenantPerson",
-            CommandReceipt r when r.Action is "HrLegalEntityUpdate" or "HrLegalEntityStatus" or "HrIdentifierAdd" or "HrIdentifierRetire" or "HrRoleAdd" or "HrRoleEnd" or "HrRoleCancel" => "Tenant",
+            CommandReceipt r when r.Action is "HrPersonCreate" or "HrPersonUpdate" or "HrPersonVerify" or "HrEmploymentCreate" or "HrEmploymentStatus" or "HrAssignmentCreate" or "HrAssignmentStatus" or "HrActualEventRecord" => "TenantPerson",
+            CommandReceipt r when r.Action is "HrLegalEntityUpdate" or "HrLegalEntityStatus" or "HrIdentifierAdd" or "HrIdentifierRetire" or "HrRoleAdd" or "HrRoleEnd" or "HrRoleCancel" or
+                "HrDepartmentCreate" or "HrDepartmentUpdate" or "HrDepartmentStatus" => "Tenant",
             CommandReceipt r when r.Action is "CrewPersonSave" or "CrewIdentityConvert" or "CrewProfileSave" or "CrewPhotoSave" => "TenantPerson",
             UserAccount or AccountMembership or AccountMembershipVesselGrant or MembershipDelegation or DelegationVesselScope or TenantAccessRecovery or MembershipCommandReceipt => "Tenant",
             MembershipGrantRevision or MembershipGrantVessel or MembershipInvitation or InvitationDelivery or TenantInvitationSettings => "Tenant",
@@ -1338,6 +1339,10 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             Employment e => new(null, e.Id, "Employment", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, e.Revision, Fields(
                 State(entry, "State", Poseidon.Domain.HrEmploymentPolicy.States), Field("LegalEntityId", null, e.LegalEntityId.ToString("D")),
                 Field("EmployeeNo", null, null, "ValuesWithheld"))),
+            HrDepartment d => new(null, d.Id, "HrDepartment", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, d.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrDepartmentPolicy.States), Field("LegalEntityId", null, d.LegalEntityId.ToString("D")),
+                Field("ParentId", entry.State == EntityState.Added ? null : ((Guid?)entry.Property("ParentId").OriginalValue)?.ToString("D"), d.ParentId?.ToString("D")),
+                Field("Name", null, null, "ValuesWithheld"))),
             HrAssignment a => new(a.VesselId, a.Id, "HrAssignment", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, a.Revision, Fields(
                 State(entry, "State", Poseidon.Domain.HrAssignmentPolicy.States), Field("Kind", null, Closed(a.Kind, Poseidon.Domain.HrAssignmentPolicy.Kinds)),
                 Field("Plan", null, "PlannedOnly"))),

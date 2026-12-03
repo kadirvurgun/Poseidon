@@ -340,4 +340,35 @@ public sealed class HrPersistenceTests(HrPostgresFixture fixture) : IClassFixtur
         db.Employments.Remove(employment);
         await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
     }
+
+    // SCREENS-HR: code, company and approval are fixed; the parent must belong to the same legal entity by key.
+    [Fact]
+    public async Task Department_guards_hold_below_the_api()
+    {
+        await using var db = fixture.Db();
+        HrDepartment Unit(string code, Guid? parent = null, Guid? entity = null) => new() { TenantId = SeedCompany.TenantId, Id = Guid.NewGuid(), LegalEntityId = entity ?? SeedCompany.Id,
+            Code = code, Name = "FICTIONAL " + code, ParentId = parent, CreatedBy = "synthetic-hr-author", PreparedBy = "synthetic-hr-author", CreatedAt = T0 };
+        var root = Unit("QA-ROOT"); db.HrDepartments.Add(root); await db.SaveChangesAsync(Ct);
+        root.Name = "FICTIONAL renamed draft"; await db.SaveChangesAsync(Ct);
+        root.Code = "OTHER"; await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct)); db.ChangeTracker.Clear();
+        db.HrDepartments.Remove(await db.HrDepartments.SingleAsync(x => x.Id == root.Id, Ct));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct)); db.ChangeTracker.Clear();
+
+        db.HrDepartments.Add(Unit("QA-ROOT"));
+        Assert.Equal("23505", PostgresFailure.Provider(await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct)))?.SqlState); db.ChangeTracker.Clear();
+        var company = new Company { TenantId = SeedCompany.TenantId, Id = Guid.NewGuid(), Code = "QA-ORG-2", Name = "FICTIONAL second company" };
+        db.Companies.Add(company); await db.SaveChangesAsync(Ct);
+        db.HrDepartments.Add(Unit("QA-FOREIGN", root.Id, company.Id));
+        Assert.Equal("23503", PostgresFailure.Provider(await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct)))?.SqlState); db.ChangeTracker.Clear();
+
+        // Self-approval is refused by the database as well.
+        var row = await db.HrDepartments.SingleAsync(x => x.Id == root.Id, Ct);
+        (row.State, row.EffectiveFrom, row.ApprovedBy, row.ApprovedAt) = ("Active", T0, row.CreatedBy, T0);
+        Assert.Equal("23514", PostgresFailure.Provider(await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct)))?.SqlState); db.ChangeTracker.Clear();
+        row = await db.HrDepartments.SingleAsync(x => x.Id == root.Id, Ct);
+        (row.State, row.EffectiveFrom, row.ApprovedBy, row.ApprovedAt) = ("Active", T0, "synthetic-hr-approver", T0); await db.SaveChangesAsync(Ct);
+        row.Name = "FICTIONAL in-place rename"; await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
+        db.ChangeTracker.Clear();
+        Assert.DoesNotContain(await db.AuditEvents.ToArrayAsync(Ct), x => x.ChangeSummary?.Contains("FICTIONAL QA-ROOT", StringComparison.Ordinal) == true);
+    }
 }
