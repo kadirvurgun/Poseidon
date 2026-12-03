@@ -22,3 +22,13 @@
 .analytics-table td[data-state="UNKNOWN"], .analytics-table td[data-state="UNAVAILABLE"], .analytics-table td[data-state="OUT_OF_SCOPE"] { color:var(--muted-foreground); }
 @media(max-width:640px) { .analytics-bars li { grid-template-columns:minmax(0, 1fr) max-content; } .analytics-track { grid-column:1 / -1; grid-row:2; } }
 @media(forced-colors:active) { .analytics-track > span { background:CanvasText; forced-color-adjust:none; } }
+/* SCREENS-COMMAND. A list without a readable source is dashed and muted, never shown as done. */
+.command-section { margin-block:12px; }
+.command-section h3 { margin:0; font-size:15px; font-weight:600; }
+.command-section:not([data-state="AVAILABLE"]) { border-style:dashed; color:var(--muted-foreground); }
+.command-section details > summary { cursor:pointer; min-block-size:24px; }
+.command-facts { display:flex; flex-wrap:wrap; gap:8px 24px; margin-block:12px; }
+.command-facts dt { font-size:12px; color:var(--muted-foreground); }
+.command-facts dd { margin:0; }
+.command-open { margin-block:12px; }
+.command-links { display:flex; flex-wrap:wrap; gap:4px 16px; margin:0; padding:0; list-style:none; }

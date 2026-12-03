@@ -8,6 +8,7 @@ export const searchPageSize = 25
 export const searchMaxOffset = 100000
 const destinations: Readonly<Record<string, string>> = {
   'operational-downtime': '/app/operational-downtime',
+  'command-center': '/app/command-center', 'production-home': '/app/production-home', 'command-bridge': '/app/command-bridge', 'fleet-dashboard': '/app/fleet-dashboard', 'vessel-dashboard': '/app/vessel-dashboard', 'master-dashboard': '/app/master-dashboard', 'dpa-dashboard': '/app/dpa-dashboard', 'chief-engineer-dashboard': '/app/chief-engineer-dashboard', 'chief-officer-dashboard': '/app/chief-officer-dashboard', 'crew-dashboard': '/app/crew-dashboard', 'auditor-dashboard': '/app/auditor-dashboard', 'admin-dashboard': '/app/admin-dashboard',
   'executive-dashboard': '/app/executive-dashboard', 'analytics-reports': '/app/analytics-reports', 'metric-catalog': '/app/metric-catalog',
   'risk-assessment': '/app/risk-assessment', 'risk-template-library': '/app/risk-template-library', 'high-risk-work': '/app/high-risk-work', 'safety-events': '/app/safety-events', 'data-trust-center': '/app/data-trust-center', 'industry-assurance': '/app/industry-assurance', 'towage-plan': '/app/towage-plan', 'towage-execution': '/app/towage-execution', 'tug-daily-log': '/app/tug-daily-log', 'tug-operation-history': '/app/tug-operation-history', 'tug-operations-offline': '/app/tug-operations-offline', 'tug-demo-journey': '/app/tug-demo-journey', 'drydock-planning': '/app/drydock-planning', 'towage-risk-briefing': '/app/towage-risk-briefing',
   'work-order-center': '/app/work-order-center', 'critical-spares': '/app/critical-spares',
@@ -27,6 +28,7 @@ const destinations: Readonly<Record<string, string>> = {
   'offline-conflict-center': '/app/offline-conflict-center',
 }
 export const isSeparateWorkspaceDestination = (href: string) =>
+  /^\/app\/(command-center|production-home|command-bridge|fleet-dashboard|vessel-dashboard|master-dashboard|dpa-dashboard|chief-engineer-dashboard|chief-officer-dashboard|crew-dashboard|auditor-dashboard|admin-dashboard)$/.test(href) ||
   href === '/app/executive-dashboard' || href === '/app/analytics-reports' || /^\/app\/analytics-reports\/std-(0[1-9]|10)$/.test(href) || href === '/app/metric-catalog' ||
   href === '/app/audit-ready' || /^\/app\/audit-ready\/[0-9a-f-]{36}$/.test(href) ||
   href === '/app/operational-downtime' || /^\/app\/operational-downtime\/[0-9a-f-]{36}$/.test(href) ||

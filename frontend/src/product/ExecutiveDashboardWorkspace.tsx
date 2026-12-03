@@ -51,7 +51,7 @@ function Dashboard({ data, t, onNavigate }: { data: ExecutiveDashboard; t: Analy
   </>
 }
 
-function Tile({ indicator, vessel, selected, t, onSelect, onNavigate }: { indicator: Indicator; vessel: string | null; selected: boolean; t: AnalyticsCopy
+export function Tile({ indicator, vessel, selected, t, onSelect, onNavigate }: { indicator: Indicator; vessel: string | null; selected: boolean; t: AnalyticsCopy
   onSelect: () => void; onNavigate: (href: string) => void }) {
   const m = indicator.metric, target = vessel ? indicatorHref(m.metricId, vessel) : null
   return <article className="analytics-tile" data-metric={m.metricId} data-state={m.state} data-selected={selected || undefined}>
@@ -66,7 +66,7 @@ function Tile({ indicator, vessel, selected, t, onSelect, onNavigate }: { indica
 }
 
 // One series, one hue: the heading names it, so there is no legend; every bar carries its value as text.
-function Breakdown({ indicator, vessels, t, onNavigate }: { indicator: Indicator; vessels: AnalyticsVessel[]; t: AnalyticsCopy; onNavigate: (href: string) => void }) {
+export function Breakdown({ indicator, vessels, t, onNavigate }: { indicator: Indicator; vessels: AnalyticsVessel[]; t: AnalyticsCopy; onNavigate: (href: string) => void }) {
   const byId = new Map(indicator.byVessel.map(v => [v.vesselId, v])), name = word(t, 'metric_', indicator.metric.metricId)
   const rows = vessels.flatMap(v => { const value = byId.get(v.id); return value ? [{ vessel: v, value }] : [] })
   const max = Math.max(1, ...rows.map(r => Number(r.value.value ?? 0)))
@@ -83,13 +83,13 @@ function Breakdown({ indicator, vessels, t, onNavigate }: { indicator: Indicator
   </section>
 }
 
-function Matrix({ data, t, onNavigate }: { data: ExecutiveDashboard; t: AnalyticsCopy; onNavigate: (href: string) => void }) {
+export function Matrix({ data, t, onNavigate, vesselHref }: { data: Pick<ExecutiveDashboard, 'vessels' | 'indicators'>; t: AnalyticsCopy; onNavigate: (href: string) => void; vesselHref?: (id: string) => string }) {
   const cells = new Map(data.indicators.flatMap(i => i.byVessel.map(v => [i.metric.metricId + v.vesselId, v] as const)))
   return <section className="technical-panel" aria-labelledby="dashboard-matrix">
     <h2 id="dashboard-matrix">{t.matrixTitle}</h2>
     <div className="analytics-table" tabIndex={0} role="region" aria-labelledby="dashboard-matrix"><table>
       <thead><tr><th scope="col">{t.vessel}</th>{data.indicators.map(i => <th scope="col" key={i.metric.metricId}>{word(t, 'metric_', i.metric.metricId)}</th>)}</tr></thead>
-      <tbody>{data.vessels.map(v => <tr key={v.id}><th scope="row">{v.code} · {v.name}</th>{data.indicators.map(i => {
+      <tbody>{data.vessels.map(v => <tr key={v.id}><th scope="row">{vesselHref ? <Button variant="link" onClick={() => onNavigate(vesselHref(v.id))}>{v.code} · {v.name}</Button> : `${v.code} · ${v.name}`}</th>{data.indicators.map(i => {
         const value = cells.get(i.metric.metricId + v.id), target = indicatorHref(i.metric.metricId, v.id)
         return <td key={i.metric.metricId} data-state={value?.state ?? 'OUT_OF_SCOPE'}>{!value ? t.notInScope : target
           ? <Button variant="link" aria-label={`${v.code} · ${word(t, 'metric_', i.metric.metricId)}: ${metricText(t, value)}`} onClick={() => onNavigate(target)}>{metricText(t, value)}</Button> : metricText(t, value)}</td>

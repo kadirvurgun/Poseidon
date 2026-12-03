@@ -1,0 +1,164 @@
+import { useCallback, useState, type FormEvent } from 'react'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { useAppLanguage, type Locale } from '../i18n'
+import { localizedCopy, localizedText, localizedTuple } from '../i18n/messages'
+import type { Indicator } from './analytics-api'
+import { AnalyticsShell, fill, useAnalyticsLocation, type AnalyticsCopy } from './AnalyticsShell'
+import { readCommandDashboard, readCommandRoute, sectionGroups, commandScopes, type CommandDashboard, type CommandRow, type CommandScreenId, type CommandSection } from './command-dashboard-api'
+import { Breakdown, Matrix, Tile } from './ExecutiveDashboardWorkspace'
+import { EnterpriseField } from './EnterprisePatterns'
+import { lensLabels } from './workspace-lens-api'
+import { searchWorkspace, type SearchItem } from './workspace-search-api'
+
+// SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126 over one server read. The server chooses the sections of each role;
+// this file only lays them out. Colour marks a due date in the past or a declared critical severity, never "safe".
+const commandCopy = localizedCopy('CommandDashboard_tsx_copy')
+type CommandCopy = (typeof commandCopy)['en']
+const technical = localizedCopy('TechnicalRecords_tsx_copy'), safety = localizedCopy('SafetyEvents_tsx_copy'), analytics = localizedCopy('Analytics_tsx_copy'), departure = localizedCopy('DepartureReadiness_tsx_copy'),
+  field = localizedCopy('FieldOps_tsx_copy'), risk = localizedCopy('RiskWorkspace_tsx_copy'), towage = localizedCopy('Towage_tsx_copy'), regulatory = localizedCopy('RegulatoryReview_tsx_copy'),
+  pms = localizedCopy('PmsWorkspace_tsx_copy'), workOrder = localizedCopy('WorkOrderExecution_tsx_copy'), users = localizedCopy('UserAdmin_tsx_copy')
+const pick = (copy: object, name: string): string | undefined => { const value = (copy as Record<string, unknown>)[name]; return typeof value === 'string' ? value : undefined }
+
+// A state is named with the words of its owning module; an unknown code stays visible as the code.
+export function rowStateText(language: Locale, row: CommandRow): string {
+  const s = row.state
+  const own = row.kind === 'DepartureDecision' ? pick(departure[language], 'decision_' + s)
+    : row.kind === 'TugReadinessDecision' ? pick(field[language], 'decision_' + s)
+    : row.kind === 'RiskAssessment' ? pick(risk[language], 'st_' + s)
+    : row.kind === 'TowagePlan' ? pick(towage[language], 'state_' + s)
+    : row.kind === 'RegulatoryReview' ? pick(regulatory[language], 'state_' + s)
+    : row.kind === 'SafetyEvent' ? pick(safety[language], 's_' + s)
+    : row.kind === 'SafetyInvestigation' ? pick(safety[language], 'is_' + s)
+    : row.kind === 'ServiceReport' ? pick(technical[language], 'ss_' + s)
+    : row.kind === 'MaintenancePostponement' ? pick(pms[language], 'st_' + s)
+    : row.kind === 'WorkOrder' ? pick(workOrder[language], 'state' + s)
+    : row.kind === 'InvitationDelivery' ? pick(users[language], 'delivery_' + s)
+    : row.kind === 'PortActivity' ? pick(safety[language], 's_' + s) : undefined
+  return own ?? pick(commandCopy[language], 'row_' + s) ?? pick(analytics[language], 'val_' + s) ?? s
+}
+const severityText = (language: Locale, row: CommandRow) => (row.kind.startsWith('Safety') ? pick(safety[language], 'sev_' + row.severity) : pick(technical[language], 'sv_' + row.severity)) ?? row.severity
+const reasonText = (language: Locale, code: string) => pick(commandCopy[language], 'why_' + code) ??
+  (code.startsWith('SOURCE_FRESHNESS_') ? pick(technical[language], 'fr_' + code.slice(17)) : code === 'OVERDUE' ? analytics[language].val_OVERDUE : pick(technical[language], 'al_' + code)) ?? code
+const titleText = (language: Locale, row: CommandRow) => row.kind === 'SafetyEvent' && row.title ? pick(safety[language], 'cat_' + row.title) ?? row.title : row.title
+const sectionText = (language: Locale, key: string) => pick(commandCopy[language], 'sec_' + key) ?? pick(technical[language], 'sec_' + key) ?? key
+const utilityLabels: Record<string, string> = { 'system-health': 'pairs.m_4e40e458d82d0a06', 'notification-escalation': 'pairs.m_11fcfe7e5ea66ca5' }
+const linkText = (language: Locale, key: string) => Object.hasOwn(lensLabels, key) ? localizedTuple(lensLabels[key], language, 1) : utilityLabels[key] ? localizedText(language, utilityLabels[key]) : key
+
+export const commandTitles: Record<CommandScreenId, string> = {
+  'command-center': 'pairs.m_5c0a1d3e7b9f2401', 'production-home': 'pairs.m_5c0a1d3e7b9f2402', 'command-bridge': 'pairs.m_5c0a1d3e7b9f2403', 'fleet-dashboard': 'pairs.m_5c0a1d3e7b9f2404',
+  'vessel-dashboard': 'pairs.m_5c0a1d3e7b9f2405', 'master-dashboard': 'pairs.m_5c0a1d3e7b9f2406', 'dpa-dashboard': 'pairs.m_5c0a1d3e7b9f2407', 'chief-engineer-dashboard': 'pairs.m_5c0a1d3e7b9f2408',
+  'chief-officer-dashboard': 'pairs.m_5c0a1d3e7b9f2409', 'crew-dashboard': 'pairs.m_5c0a1d3e7b9f240a', 'auditor-dashboard': 'pairs.m_5c0a1d3e7b9f240b', 'admin-dashboard': 'pairs.m_5c0a1d3e7b9f240c',
+}
+
+export function CommandDashboardWorkspace() {
+  const [language] = useAppLanguage()
+  // The screen of this page load is fixed; another screen is another page.
+  const [screen] = useState(() => readCommandRoute(window.location.pathname).screen ?? 'command-center')
+  const [href, navigate] = useAnalyticsLocation('/app/' + screen)
+  const route = readCommandRoute(href), vessel = route.vessel
+  const load = useCallback((signal: AbortSignal) => readCommandDashboard(screen, signal, vessel ?? undefined), [screen, vessel])
+  return <AnalyticsShell titleKey={commandTitles[screen]} description={() => pick(commandCopy[language], 'desc_' + screen.replaceAll('-', '_')) ?? ''} invalid={route.invalid || route.screen !== screen}
+    load={load} vessel={vessel} onNavigate={navigate}>
+    {(data, t) => <CommandScreen key={data.asOf} data={data} t={t} c={commandCopy[language]} language={language} onNavigate={navigate}/>}
+  </AnalyticsShell>
+}
+
+type ViewProps = { data: CommandDashboard; t: AnalyticsCopy; c: CommandCopy; language: Locale; onNavigate: (href: string) => void }
+function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
+  const path = '/app/' + data.screenId, scope = commandScopes[data.screenId], queued = data.screenId === 'command-center' || data.screenId === 'production-home'
+  if (scope === 'VESSEL_REQUIRED' && !data.vesselId) return <section className="technical-panel"><p>{c.chooseVessel}</p>
+    {!data.vessels.length ? <p role="status">{t.noVessels}</p> : <ul className="technical-list">{data.vessels.map(v =>
+      <li key={v.id}><Button variant="link" onClick={() => onNavigate(`${path}?vessel=${v.id}`)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
+  return <>
+    {data.vesselId ? <div className="technical-actions"><strong>{data.vessels[0]?.code} · {data.vessels[0]?.name}</strong>
+        <Button variant="outline" size="sm" onClick={() => onNavigate(path)}>{scope === 'VESSEL_REQUIRED' ? c.changeVessel : t.allVessels}</Button></div>
+      : scope === 'VESSEL_OPTIONAL' && <EnterpriseField label={t.vessel} htmlFor="command-vessel"><select id="command-vessel" value="" onChange={e => onNavigate(`${path}?vessel=${e.target.value}`)}>
+          <option value="">{t.allVessels}</option>{data.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></EnterpriseField>}
+    <p className="technical-note">{t.asOf}: <time dateTime={data.asOf}>{data.asOf}</time> · {t.basis}</p>
+    <p className="technical-banner">{c.notice}</p>
+    {data.context.length > 0 && <dl className="command-facts">{data.context.map(f => <div key={f.key} data-state={f.state}><dt>{f.key === 'imo' ? 'IMO' : c.company}</dt>
+      <dd>{f.value ?? (f.state === 'WITHHELD' ? t.withheld : f.state === 'UNREADABLE' ? c.unreadable : t.val_NOT_RECORDED)}</dd></div>)}</dl>}
+    {data.screenId === 'command-center' && data.canSearch && <CommandSearch language={language} onNavigate={onNavigate}/>}
+    {queued && <p className="command-open" data-testid="command-open-tasks">{c.openTasks}: <strong>{data.openTasks.value === null ? t.unknown
+      : data.openTasks.partial ? fill(t.atLeast, { value: data.openTasks.value }) : data.openTasks.value}</strong></p>}
+    {data.indicators.length > 0 && <Indicators data={data} t={t} c={c} onNavigate={onNavigate}/>}
+    {queued && <section className="technical-panel" aria-labelledby="command-queue" data-testid="command-queue"><h2 id="command-queue">{c.queueTitle}</h2><p className="technical-note">{c.queueNote}</p>
+      {data.queue.length ? <RowTable rows={data.queue} data={data} t={t} c={c} language={language} onNavigate={onNavigate} withSection/> : <p role="status">{c.emptyList}</p>}</section>}
+    {sectionGroups.map(group => { const sections = data.sections.filter(s => s.group === group); return sections.length > 0 &&
+      <section key={group} aria-labelledby={'command-' + group} data-group={group}><h2 id={'command-' + group}>{pick(c, 'group_' + group)}</h2>
+        {sections.map(s => <SectionPanel key={s.key} section={s} folded={queued} data={data} t={t} c={c} language={language} onNavigate={onNavigate}/>)}</section> })}
+    {data.links.length > 0 && <nav className="technical-panel" aria-label={c.related}><h2>{c.related}</h2><ul className="command-links">{data.links.map(l =>
+      <li key={l.key}><Button variant="link" onClick={() => onNavigate(l.href)}>{linkText(language, l.key)}</Button></li>)}</ul></nav>}
+  </>
+}
+
+function SectionPanel({ section: s, folded, ...view }: ViewProps & { section: CommandSection; folded: boolean }) {
+  const { t, c, language } = view, title = sectionText(language, s.key)
+  const missing = s.expectedVessels - s.readVessels
+  const table = s.rows.length > 0 && <RowTable rows={s.rows} {...view}/>
+  return <section className="technical-panel command-section" data-section={s.key} data-state={s.state} aria-label={title}>
+    <h3>{title}{s.total !== null && <span> ({s.partial ? fill(t.atLeast, { value: s.total }) : s.total})</span>} <Badge tone="neutral">{pick(c, 'kind_' + s.kind)}</Badge></h3>
+    {s.state !== 'AVAILABLE' ? <p role="status">{pick(c, 'state_' + s.state)}{s.state === 'UNAVAILABLE' && <> · <code>{s.reason}</code></>}</p> : <>
+      {missing > 0 && <p className="technical-note">{fill(t.covNotCollected, { count: missing, total: s.expectedVessels })}</p>}
+      {s.partial && <p className="technical-note">{t.partial}</p>}
+      {!s.rows.length ? <p role="status">{c.emptyList}</p> : folded ? <details><summary>{c.showRows}</summary>{table}</details> : table}
+      {s.total !== null && s.total > s.rows.length && <p className="technical-note">{fill(c.moreRows, { total: s.total, shown: s.rows.length })}</p>}
+    </>}
+  </section>
+}
+
+function RowTable({ rows, data, t, c, language, onNavigate, withSection = false }: ViewProps & { rows: CommandRow[]; withSection?: boolean }) {
+  const vessels = new Map(data.vessels.map(v => [v.id, v])), vesselColumn = !data.vesselId && rows.some(r => r.vesselId !== null)
+  const due = rows.some(r => r.dueDate !== null)
+  return <div className="analytics-table" tabIndex={0} role="region" aria-label={c.colRecord}><table>
+    <thead><tr><th scope="col">{c.colRecord}</th>{withSection && <th scope="col">{c.colList}</th>}{vesselColumn && <th scope="col">{t.vessel}</th>}<th scope="col">{t.status}</th>
+      {due && <th scope="col">{c.colDue}</th>}<th scope="col">{c.colAt}</th></tr></thead>
+    <tbody>{rows.map(r => {
+      const label = [r.reference, titleText(language, r)].filter(Boolean).join(' · ') || c.openRecord, vessel = r.vesselId ? vessels.get(r.vesselId) : undefined, target = r.href
+      return <tr key={r.section + r.sourceId} data-kind={r.kind}>
+        <th scope="row">{target ? <Button variant="link" onClick={() => onNavigate(target)}>{label}</Button> : label}</th>
+        {withSection && <td>{sectionText(language, r.section)}</td>}
+        {vesselColumn && <td>{vessel ? `${vessel.code} · ${vessel.name}` : ''}</td>}
+        <td><div className="technical-status"><Badge tone="neutral" data-state={r.state}>{rowStateText(language, r)}</Badge>
+          {r.severity && <Badge tone={r.severity === 'CRITICAL' ? 'danger' : 'warning'}>{severityText(language, r)}</Badge>}
+          {r.reasons.includes('OVERDUE') && <Badge tone="danger">{reasonText(language, 'OVERDUE')}</Badge>}</div>
+          {r.reasons.some(x => x !== 'OVERDUE') && <ul className="technical-note">{r.reasons.filter(x => x !== 'OVERDUE').map(x => <li key={x}>{reasonText(language, x)}</li>)}</ul>}</td>
+        {due && <td>{r.dueDate ? <time dateTime={r.dueDate}>{r.dueDate}</time> : t.val_NOT_RECORDED}</td>}
+        <td>{r.at ? <time dateTime={r.at}>{r.at}</time> : t.val_NOT_RECORDED}</td>
+      </tr> })}</tbody>
+  </table></div>
+}
+
+// The executive dashboard tiles over this screen's metrics. Without a vessel the fleet screen starts from the vessels.
+function Indicators({ data, t, c, onNavigate }: Pick<ViewProps, 'data' | 't' | 'c' | 'onNavigate'>) {
+  const [selected, setSelected] = useState(''), [kind, setKind] = useState('')
+  const indicator: Indicator | undefined = data.indicators.find(i => i.metric.metricId === selected), fleet = data.screenId === 'fleet-dashboard' && !data.vesselId
+  const vessels = kind ? data.vessels.filter(v => v.kind === kind) : data.vessels
+  return <>
+    {fleet && <><EnterpriseField label={c.vesselKind} htmlFor="command-kind"><select id="command-kind" value={kind} onChange={e => setKind(e.target.value)}>
+        <option value="">{t.allVessels}</option><option value="Ship">{t.val_SHIP}</option><option value="Tug">{t.val_TUG}</option></select></EnterpriseField>
+      <p className="technical-note" role="status">{fill(c.vesselCount, { count: vessels.length })}</p>
+      {vessels.length > 0 ? <Matrix data={{ vessels, indicators: data.indicators }} t={t} onNavigate={onNavigate} vesselHref={id => `/app/vessel-dashboard?vessel=${id}`}/> : <p role="status">{t.noVessels}</p>}</>}
+    <section aria-label={t.indicators} className="analytics-tiles">{data.indicators.map(i => <Tile key={i.metric.metricId} indicator={i} vessel={data.vesselId} selected={!data.vesselId && i.metric.metricId === selected} t={t}
+      onSelect={() => setSelected(i.metric.metricId === selected ? '' : i.metric.metricId)} onNavigate={onNavigate}/>)}</section>
+    {!data.vesselId && indicator && <Breakdown indicator={indicator} vessels={vessels} t={t} onNavigate={onNavigate}/>}
+  </>
+}
+
+// 61.03 §14: global search inside the command center. Same permission-filtered search as the header dialog.
+function CommandSearch({ language, onNavigate }: Pick<ViewProps, 'language' | 'onNavigate'>) {
+  const [query, setQuery] = useState(''), [items, setItems] = useState<SearchItem[] | null>(null), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false)
+  const submit = async (event: FormEvent) => {
+    event.preventDefault(); setBusy(true); setFailed(false)
+    try { setItems((await searchWorkspace(query.trim(), 0, new AbortController().signal)).items) } catch { setItems(null); setFailed(true) } finally { setBusy(false) }
+  }
+  return <section className="technical-panel" aria-label={localizedText(language, 'pairs.m_a959c1a640f4b9b6')}>
+    <form className="technical-actions" onSubmit={event => void submit(event)}>
+      <EnterpriseField label={localizedText(language, 'pairs.m_cb7d56f4882153fc')} htmlFor="command-search"><input id="command-search" type="search" maxLength={100} value={query} onChange={e => setQuery(e.target.value)}/></EnterpriseField>
+      <Button type="submit" variant="outline" disabled={busy}>{localizedText(language, 'pairs.m_f9903f43e53b0bd3')}</Button></form>
+    {failed && <p role="alert">{analytics[language].error}</p>}
+    {items && (items.length ? <ul className="command-links">{items.map(i => <li key={i.kind + i.key}><Button variant="link" onClick={() => onNavigate(i.href)}>{i.kind === 'Destination' ? linkText(language, i.key) : i.label}</Button></li>)}</ul>
+      : <p role="status">{localizedText(language, 'pairs.m_e42e02602849cfa4')}</p>)}
+  </section>
+}

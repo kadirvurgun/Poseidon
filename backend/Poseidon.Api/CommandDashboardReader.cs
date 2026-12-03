@@ -354,7 +354,7 @@ internal sealed class CommandDashboardReader(HttpContext http, PoseidonDbContext
                     "MaintenancePlan" => $"/app/maintenance-plan/{vessel}?id={i.SourceId}", "Defect" => $"/app/defects/{vessel}?id={i.SourceId}",
                     "WorkOrder" => $"/app/work-order-center/{vessel}", "CriticalSpare" => $"/app/critical-spares/{vessel}", _ => null });
         }).ToArray();
-        return InMemory(d, 1, 1, rows, section.Freshness != PmsCommandCenterPolicy.Current);
+        return InMemory(d, 1, 1, rows, partial: false);
     }
 
     private async Task<TechnicalSource> LoadTechnical(Guid vessel)

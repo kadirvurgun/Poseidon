@@ -28,7 +28,7 @@ const codes = (x: unknown): x is string[] => Array.isArray(x) && x.length <= 16 
 const instant = (x: unknown): x is string => typeof x === 'string' && timestamp(x)
 function fail(): never { throw new ApiError(502, 'invalid_analytics_contract') }
 
-function decodeVessels(x: unknown): AnalyticsVessel[] {
+export function decodeVessels(x: unknown): AnalyticsVessel[] {
   if (!Array.isArray(x) || x.length > 1000) fail()
   const ids = new Set<string>()
   for (const v of x as unknown[]) {
@@ -38,7 +38,7 @@ function decodeVessels(x: unknown): AnalyticsVessel[] {
   return x as AnalyticsVessel[]
 }
 
-function decodeIndicator(row: unknown, known: Set<string>, vesselId?: string): Indicator {
+export function decodeIndicator(row: unknown, known: Set<string>, vesselId?: string): Indicator {
   if (!object(row) || !exact(row, ['metric', 'byVessel']) || !object(row.metric) || !text(row.metric.metricId, 120) || !Array.isArray(row.byVessel)) fail()
   const metric = decodeMetricScalar(row.metric, row.metric.metricId, vesselId), seen = new Set<string>()
   for (const v of row.byVessel as unknown[]) {

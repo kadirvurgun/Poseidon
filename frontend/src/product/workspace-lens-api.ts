@@ -34,6 +34,18 @@ export const lensLabels: Record<string, readonly [
     'pms-command-center': [sourceText("tr", "pairs.m_8c3e1f0a5d2b7c41"), sourceText("en", "pairs.m_8c3e1f0a5d2b7c41")],
     'service-engineer-report': [sourceText("tr", "pairs.m_8c3e1f0a5d2b7c42"), sourceText("en", "pairs.m_8c3e1f0a5d2b7c42")],
     'safety-events': [sourceText("tr", "pairs.m_8a32195b2423b0ae"), sourceText("en", "pairs.m_8a32195b2423b0ae")],
+    'command-center': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2401"), sourceText("en", "pairs.m_5c0a1d3e7b9f2401")],
+    'production-home': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2402"), sourceText("en", "pairs.m_5c0a1d3e7b9f2402")],
+    'command-bridge': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2403"), sourceText("en", "pairs.m_5c0a1d3e7b9f2403")],
+    'fleet-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2404"), sourceText("en", "pairs.m_5c0a1d3e7b9f2404")],
+    'vessel-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2405"), sourceText("en", "pairs.m_5c0a1d3e7b9f2405")],
+    'master-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2406"), sourceText("en", "pairs.m_5c0a1d3e7b9f2406")],
+    'dpa-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2407"), sourceText("en", "pairs.m_5c0a1d3e7b9f2407")],
+    'chief-engineer-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2408"), sourceText("en", "pairs.m_5c0a1d3e7b9f2408")],
+    'chief-officer-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2409"), sourceText("en", "pairs.m_5c0a1d3e7b9f2409")],
+    'crew-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f240a"), sourceText("en", "pairs.m_5c0a1d3e7b9f240a")],
+    'auditor-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f240b"), sourceText("en", "pairs.m_5c0a1d3e7b9f240b")],
+    'admin-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f240c"), sourceText("en", "pairs.m_5c0a1d3e7b9f240c")],
     'executive-dashboard': [sourceText("tr", "pairs.m_7e51a0c3d9b84f10"), sourceText("en", "pairs.m_7e51a0c3d9b84f10")],
     'analytics-reports': [sourceText("tr", "pairs.m_7e51a0c3d9b84f11"), sourceText("en", "pairs.m_7e51a0c3d9b84f11")],
     'metric-catalog': [sourceText("tr", "pairs.m_7e51a0c3d9b84f12"), sourceText("en", "pairs.m_7e51a0c3d9b84f12")],
@@ -75,6 +87,8 @@ export const lensLabels: Record<string, readonly [
     'towage-risk-briefing': [sourceText("tr", "pairs.m_b75bd8b78f08cd52"), sourceText("en", "pairs.m_b75bd8b78f08cd52")],
 };
 const root: Record<string, string> = { crew: 'crew-roster', 'crew-certificates': 'crew-certificates', 'crew-competence': 'training-position-matrix', 'safe-manning': 'safe-manning', equipment: 'equipment-hierarchy', maintenance: 'maintenance-plan', import: 'excel-migration', 'data-reconciliation': 'data-reconciliation' };
+// Same set as CommandDashboards.VesselHref on the server.
+const vesselQueryKeys = ['command-center', 'production-home', 'command-bridge', 'vessel-dashboard', 'master-dashboard', 'dpa-dashboard', 'chief-engineer-dashboard', 'chief-officer-dashboard', 'auditor-dashboard'];
 export function lensHref(key: string, vessel: string | null) {
     if (!Object.hasOwn(lensLabels, key))
         return null;
@@ -82,7 +96,7 @@ export function lensHref(key: string, vessel: string | null) {
         return vessel ? `/app/${key}/${vessel}` : `/app/${key}`;
     if (Object.hasOwn(root, key))
         return vessel ? `/app/${root[key]}/${vessel}` : null;
-    return `/app/${key}${vessel && (key.startsWith('tug-') || key.startsWith('towage-') || key === 'drydock-planning') ? `?vessel=${vessel}` : vessel && key === 'today' ? `/${vessel}` : ''}`;
+    return `/app/${key}${vessel && (key.startsWith('tug-') || key.startsWith('towage-') || key === 'drydock-planning' || vesselQueryKeys.includes(key)) ? `?vessel=${vessel}` : vessel && key === 'today' ? `/${vessel}` : ''}`;
 }
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const text = (v: unknown, max: number): v is string => typeof v === 'string' && v.length > 0 && v.length <= max && v.trim() === v && !/\p{Cc}/u.test(v);
@@ -93,7 +107,7 @@ const lensesKeys = ['tenantId', 'actorId', 'vesselId', 'mode', 'state', 'version
 // mapped data-trust-center, industry-assurance or regulatory-review.
 export const reviewKeys: readonly string[] = ['audit', 'audit-ready', 'sources', 'requirements', 'import', 'data-reconciliation', 'certificate-command-center',
     'renewal-workflow', 'risk-template-library', 'high-risk-work', 'crew-certificates', 'pre-survey-checklist', 'crew-competence', 'survey-planner',
-    'safe-manning', 'data-trust-center', 'industry-assurance', 'regulatory-review', 'analytics-reports', 'metric-catalog'];
+    'safe-manning', 'data-trust-center', 'industry-assurance', 'regulatory-review', 'analytics-reports', 'metric-catalog', 'auditor-dashboard'];
 const closed = (v: Record<string, unknown>, keys: string[]) => Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));
 export function decodeLenses(value: unknown, tenant: string, actor: string, vessel: string | null): Lenses {
     // DEV-022: closed shapes at every level; a hidden count or denied-item list is rejected, never ignored.
