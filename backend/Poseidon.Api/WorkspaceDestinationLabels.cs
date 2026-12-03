@@ -35,6 +35,8 @@ internal static class WorkspaceDestinationLabels
         ["role-uat"] = ["Rol UAT kayıtları", "Role UAT records"],
         ["pilot-gate"] = ["Pilot go/no-go incelemesi", "Pilot go/no-go review"],
         ["pilot-program"] = ["Pilot program haftaları ve değer raporu", "Pilot program weeks and value readout"],
+        ["people-workspace"] = ["Personel ve organizasyon", "People and organization"],
+        ["crew-assignments"] = ["Atama ve giriş/çıkış", "Assignments and sign-on/off"],
         ["user-admin"] = ["Kullanıcılar ve yetkiler", "Users and permissions"],
         ["tenant-configuration"] = ["Parametreler ve sistem tanımları", "Parameters and system definitions"],
         ["operational-downtime"] = ["Operasyonel duruşlar", "Operational downtime"],

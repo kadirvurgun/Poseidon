@@ -42,6 +42,8 @@ import { PilotGateWorkspace } from './product/PilotGateWorkspace';
 import { PilotProgramWorkspace } from './product/PilotProgramWorkspace';
 import { UserAdminWorkspace } from './product/UserAdminWorkspace';
 import { ParameterWorkspace } from './product/ParameterWorkspace';
+import { PeopleWorkspace } from './product/PeopleWorkspace';
+import { CrewAssignmentsWorkspace } from './product/CrewAssignmentsWorkspace';
 import { AcceptInvitationPage } from './product/AcceptInvitationPage';
 import { RiskTemplateLibraryWorkspace } from './product/RiskTemplateLibraryWorkspace';
 import { CriticalSparesWorkspace } from './product/CriticalSparesWorkspace';
@@ -145,6 +147,10 @@ function AppRoutes() {
     // USER-ADMIN-02: invitation acceptance; reached only through an invitation link, never a navigation destination.
     if (/^\/app\/accept-invitation\/?$/.test(window.location.pathname))
         return <AcceptInvitationPage />;
+    if (/^\/app\/people-workspace(?:\/|$)/.test(window.location.pathname))
+        return <PeopleWorkspace />;
+    if (/^\/app\/crew-assignments(?:\/|$)/.test(window.location.pathname))
+        return <CrewAssignmentsWorkspace />;
     if (/^\/app\/user-admin(?:\/|$)/.test(window.location.pathname))
         return <UserAdminWorkspace />;
     if (/^\/app\/tenant-configuration(?:\/|$)/.test(window.location.pathname))

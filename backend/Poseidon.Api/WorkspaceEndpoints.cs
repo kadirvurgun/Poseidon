@@ -39,6 +39,9 @@ public static class WorkspaceEndpoints
         if (MembershipEndpoints.ShowsUserAdministration(actor)) destinations = [.. destinations, new("user-admin", "/app/user-admin")];
         // 54.01 CFG-S01..S07 (module 24): the same server predicate as the parameter reads (config.read, tenant-wide).
         if (ParameterEndpoints.Can(actor, "config.read")) destinations = [.. destinations, new("tenant-configuration", "/app/tenant-configuration")];
+        // 52.01 HR01/HR04/HR05 and 13.05 crew-assignments: the same tenant-wide predicates as GET /api/v1/hr/*.
+        if (HrEndpoints.ShowsPeople(actor)) destinations = [.. destinations, new("people-workspace", "/app/people-workspace")];
+        if (HrEndpoints.Allowed(actor, "hr.assignment.read")) destinations = [.. destinations, new("crew-assignments", "/app/crew-assignments")];
         if (OperationalDowntimeEndpoints.CanRead(actor)) destinations = [.. destinations, new("operational-downtime", "/app/operational-downtime")];
         // DEV-105/DEV-106: the same server predicates as the risk endpoints.
         if (RiskAssessmentEndpoints.CanRead(actor)) destinations = [.. destinations, new("risk-assessment", "/app/risk-assessment")];

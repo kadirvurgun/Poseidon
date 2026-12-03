@@ -242,7 +242,7 @@ public sealed partial class DirectoryWorkspaceTests
         "config.approve", "config.draft", "config.read", "config.reject", "config.resolve",
         "hr.actual.record", "hr.assignment.approve", "hr.assignment.read", "hr.assignment.write", "hr.employment.approve",
         "hr.employment.read", "hr.employment.write", "hr.legal_entity.identifier.read", "hr.legal_entity.read",
-        "hr.legal_entity.write", "hr.person.read", "hr.person.verify", "hr.person.write",
+        "hr.legal_entity.write", "hr.organization.approve", "hr.organization.read", "hr.organization.write", "hr.person.read", "hr.person.verify", "hr.person.write",
         "certificate.extract", "certificate.read", "certificate.renewal.complete", "certificate.renewal.owner", "certificate.renewal.verify", "certificate.renewal.write", "certificate.survey.plan", "certificate.survey.review", "certificate.verify.record",
         "certificate.write", "control.approve", "control.owner.eligible", "control.read", "control.write", "crew.assessment.read", "crew.assignment.declare",
         "crew.catalog.govern", "crew.certificate.read", "crew.certificate.write", "crew.documents.read", "crew.documents.write",

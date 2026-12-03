@@ -13,7 +13,7 @@ const destinations: Readonly<Record<string, string>> = {
   'work-order-center': '/app/work-order-center', 'critical-spares': '/app/critical-spares',
   'pms-command-center': '/app/pms-command-center', 'departure-signoff': '/app/departure-signoff', 'regulatory-review': '/app/regulatory-review', 'service-engineer-report': '/app/service-engineer-report',
   'voice-event-draft': '/app/voice-event-draft', 'document-compare': '/app/document-compare', 'role-uat': '/app/role-uat', 'pilot-gate': '/app/pilot-gate', 'pilot-program': '/app/pilot-program', 'user-admin': '/app/user-admin', 'tenant-configuration': '/app/tenant-configuration',
-  defects: '/app/defects',
+  defects: '/app/defects', 'people-workspace': '/app/people-workspace', 'crew-assignments': '/app/crew-assignments',
   'fuel-bunker-log': '/app/fuel-bunker-log', 'port-activity-sof': '/app/port-activity-sof',
   'certificate-command-center': '/app/certificate-command-center', 'renewal-workflow': '/app/renewal-workflow',
   'pre-survey-checklist': '/app/pre-survey-checklist', 'survey-planner': '/app/survey-planner',
@@ -35,6 +35,8 @@ export const isSeparateWorkspaceDestination = (href: string) =>
   href === '/app/regulatory-review' || /^\/app\/regulatory-review\/[0-9a-f-]{36}$/.test(href) ||
   href === '/app/pms-command-center' || /^\/app\/pms-command-center\/[0-9a-f-]{36}$/.test(href) || href === '/app/service-engineer-report' || /^\/app\/service-engineer-report\/[0-9a-f-]{36}$/.test(href) ||
   href === '/app/voice-event-draft' || /^\/app\/voice-event-draft\/[0-9a-f-]{36}$/.test(href) || href === '/app/document-compare' || href === '/app/role-uat' || href === '/app/pilot-gate' || href === '/app/pilot-program' || href === '/app/user-admin' || href === '/app/user-admin/new' || href === '/app/tenant-configuration' || /^\/app\/user-admin\/[0-9a-f-]{36}$/.test(href) || /^\/app\/pilot-program\/[0-9a-f-]{36}$/.test(href) || /^\/app\/document-compare\/[0-9a-f-]{36}$/.test(href) ||
+  /^\/app\/people-workspace(?:\/(?:new|organization|positions|[0-9a-f-]{36}|(?:organization|employment)\/[0-9a-f-]{36}))?$/.test(href) ||
+  /^\/app\/crew-assignments(?:\/(?:new|[0-9a-f-]{36}))?$/.test(href) ||
   href === '/app/work-order-center' || href === '/app/critical-spares' || /^\/app\/work-order-center\/[0-9a-f-]{36}$/.test(href) ||
   href === '/app/defects' || /^\/app\/defects\/[0-9a-f-]{36}$/.test(href) ||
   href === '/app/fuel-bunker-log' || href === '/app/port-activity-sof' || /^\/app\/(fuel-bunker-log|port-activity-sof)\/[0-9a-f-]{36}$/.test(href) || href === '/app/certificate-command-center' || href === '/app/renewal-workflow' || /^\/app\/(certificate-command-center|renewal-workflow)\/[0-9a-f-]{36}$/.test(href) || href === '/app/pre-survey-checklist' || href === '/app/survey-planner' || /^\/app\/pre-survey-checklist\/[0-9a-f-]{36}$/.test(href) || href === '/app/noon-report' || href === '/app/deck-daily-log' || href === '/app/engine-daily-log' || /^\/app\/(noon-report|deck-daily-log|engine-daily-log)\/[0-9a-f-]{36}$/.test(href) || href === '/app/tug-command' || href === '/app/tug-job-board' || href === '/app/tug-job-intake' || href === '/app/tug-assignment' || href === '/app/tug-readiness' || href === '/app/tug-equipment-readiness' || href === '/app/tug-crew-readiness' || href === '/app/system-health' || href === '/app/notification-escalation' || href === '/app/offline-conflict-center'

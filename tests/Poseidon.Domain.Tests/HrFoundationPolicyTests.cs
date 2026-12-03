@@ -181,4 +181,43 @@ public sealed class HrFoundationPolicyTests
         Assert.Contains("Cancelled", HrStateChangePolicy.States);
         Assert.Contains("LegalEntityRole", HrStateChangePolicy.SubjectKinds);
     }
+
+    // SCREENS-HR / 52.01 paragraph:28-30, 124-129, 1005-1025.
+    [Fact]
+    public void Department_tree_refuses_itself_its_descendants_and_broken_chains()
+    {
+        var (a, b, c) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        HrDepartmentPolicy.Node[] tree = [new(a, null), new(b, a), new(c, b)];
+        Assert.False(HrDepartmentPolicy.CreatesCycle(c, a, tree));
+        Assert.False(HrDepartmentPolicy.CreatesCycle(a, null, tree));
+        Assert.True(HrDepartmentPolicy.CreatesCycle(a, a, tree));
+        Assert.True(HrDepartmentPolicy.CreatesCycle(a, c, tree));
+        Assert.True(HrDepartmentPolicy.CreatesCycle(Guid.NewGuid(), b, [new(b, c), new(c, b)]));
+    }
+
+    [Fact]
+    public void Department_activation_needs_an_independent_approver_and_valid_references()
+    {
+        string? Reject(DateTimeOffset? from, string entity = "Active", bool parent = false, string? parentState = null, DateTimeOffset? parentFrom = null, string approver = "approver") =>
+            HrDepartmentPolicy.ActivationRejection(from, entity, P(0, 100), parent, parentState, parentFrom, "creator", "editor", approver, T0.AddDays(50));
+        Assert.Null(Reject(T0.AddDays(10)));
+        Assert.Equal("separation_of_duties", Reject(T0.AddDays(10), approver: "creator"));
+        Assert.Equal("separation_of_duties", Reject(T0.AddDays(10), approver: "editor"));
+        Assert.Equal("hr_reference_incomplete", Reject(null));
+        Assert.Equal("hr_effective_in_future", Reject(T0.AddDays(60)));
+        Assert.Equal("hr_legal_entity_inactive", Reject(T0.AddDays(10), "Draft"));
+        Assert.Equal("hr_legal_entity_inactive", Reject(T0.AddDays(-1)));
+        Assert.Equal("hr_department_parent_inactive", Reject(T0.AddDays(10), parent: true, parentState: "Draft"));
+        Assert.Equal("hr_department_parent_inactive", Reject(T0.AddDays(10), parent: true, parentState: "Active", parentFrom: T0.AddDays(11)));
+        Assert.Null(Reject(T0.AddDays(10), parent: true, parentState: "Active", parentFrom: T0.AddDays(10)));
+    }
+
+    [Theory]
+    [InlineData("ops", true)]
+    [InlineData("OPS-1.A_B", true)]
+    [InlineData("", false)]
+    [InlineData("-OPS", false)]
+    [InlineData("OPS 1", false)]
+    public void Department_codes_are_a_closed_format(string code, bool valid) =>
+        Assert.Equal(!valid, HrDepartmentPolicy.Validate(code, true, "FICTIONAL unit", null).ContainsKey("code"));
 }

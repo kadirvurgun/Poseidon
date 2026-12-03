@@ -86,6 +86,8 @@ const labels: Record<string, {
     'system-health': { tr: sourceText("tr", "pairs.m_4e40e458d82d0a06"), en: sourceText("en", "pairs.m_4e40e458d82d0a06"), icon: Gauge, group: 'workspace' },
     'notification-escalation': { tr: sourceText("tr", "pairs.m_11fcfe7e5ea66ca5"), en: sourceText("en", "pairs.m_11fcfe7e5ea66ca5"), icon: ClipboardList, group: 'workspace' },
     'offline-conflict-center': { tr: sourceText("tr", "pairs.m_494839deca172186"), en: sourceText("en", "pairs.m_494839deca172186"), icon: ClipboardList, group: 'workspace' },
+    'people-workspace': { tr: sourceText("tr", "pairs.m_5201a0b000000001"), en: sourceText("en", "pairs.m_5201a0b000000001"), icon: Users, group: 'operations' },
+    'crew-assignments': { tr: sourceText("tr", "pairs.m_5201a0b000000002"), en: sourceText("en", "pairs.m_5201a0b000000002"), icon: ClipboardList, group: 'operations' },
     'crew-certificates': { tr: sourceText("tr", "pairs.m_57a1c0ce00000001"), en: sourceText("en", "pairs.m_57a1c0ce00000001"), icon: FileCheck2, group: 'operations' },
     'crew-competence': { tr: sourceText("tr", "pairs.m_57a1c0ce00000002"), en: sourceText("en", "pairs.m_57a1c0ce00000002"), icon: ClipboardList, group: 'operations' },
     'safe-manning': { tr: sourceText("tr", "pairs.m_57a1c0ce00000003"), en: sourceText("en", "pairs.m_57a1c0ce00000003"), icon: ShieldCheck, group: 'operations' },
