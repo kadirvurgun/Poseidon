@@ -18800,5 +18800,18 @@
       "os": "Ubuntu 26.04",
       "url": "https://poseidon.13-49-27-245.sslip.io"
     }
+  },
+  "screens_wave_1_20261204": {
+    "state": "LOCALLY_VALIDATED_CI_PENDING_NOT_ACCEPTED",
+    "accepted": false,
+    "accepted_story_points_added": 0,
+    "branch": "integration/full-screens-20261203",
+    "base": "12248ef0",
+    "phase_report": "docs/phases/SCREENS-WAVE-1-20261204.md",
+    "opened_screen_ids": 35,
+    "postgres_tests": "DEFERRED_TO_CI",
+    "independent_qa": "5f1b4864 ACCEPT-WITH-NOTES; recheck pending",
+    "required_ci": "PENDING",
+    "uat_deploy": "NOT_DEPLOYED"
   }
 }

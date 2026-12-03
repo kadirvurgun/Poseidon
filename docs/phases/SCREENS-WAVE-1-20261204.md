@@ -1,0 +1,42 @@
+# SCREENS-WAVE-1 — eksik analiz ekranları, birinci dalga
+
+**Durum:** LOCALLY_VALIDATED_CI_PENDING, kabul edilmedi. Canonical sayım değişmez (114/121 iş, 932/970 SP); bu ekranlar pilot iş listesine SP eklemez.
+
+Dal `integration/full-screens-20261203` (taban `12248ef0`, PR #60 dalı). Kaynak liste: `docs/reports/screen-inventory-20261203.md`.
+
+## Teslim edilen
+
+13.05 listesinden 35 ekran kimliği açıldı. "Açıldı" = rota, sunucu yetkisi, gerçek kayıt ve kılavuz var; alan bütünlüğü ve PO kabulü değil.
+
+| Paket | Ekran | Rapor |
+|---|---|---|
+| Parametreler ve sistem tanımları (54.01) | 1 | `SCREENS-PARAMETERS.md` |
+| Yönetim panosu, raporlar, gösterge kataloğu (55.01) | 1 + kimliksiz 2 | `SCREENS-REPORTS.md` |
+| İK: kişi, istihdam, organizasyon, atama (52.01) | 2 | `SCREENS-HR.md` |
+| Teknik ve PMS | 11 | `SCREENS-TECHNICAL.md` |
+| Bugün ve Komuta panelleri | 12 | `SCREENS-COMMAND.md` |
+| Mürettebat ve yetkinlik | 8 | `SCREENS-CREW.md` |
+
+Her paketin yapılmayan kısımları kendi raporunda. Öne çıkanlar: parametre değeri onaylanınca etkinleşmez; 10 standart raporun 7'sinin veri kümesi yok; izin, vardiya çizelgesi, sözleşme ve transfer yok; rotasyon planı onaylanamaz; siber hazırlık panosu yok.
+
+## Doğrulama (yerel, 04.12.2026, Windows, Docker kapalı)
+
+| Kontrol | Sonuç |
+|---|---|
+| Release build | 0 hata, 0 uyarı |
+| EF model / migration farkı | yok |
+| Domain | 1723/1723 (QA düzeltmelerinden önce; Domain kodu sonra değişmedi) |
+| Persistence, Integration hariç | 198/198 |
+| API, Integration hariç | 551/551 |
+| Frontend typecheck, lint, üretim derlemesi | temiz (üretim derlemesi QA düzeltmelerinden önce) |
+| Vitest, tam koşu | 3253 testte 13 hata. 4'ü gerçekti, düzeltildi ve ilgili dosyalar geçti. 9'u `offline-shell-build`: yerel Node 22.15 ile taban `12248ef0`da da aynı 9 hata; taban CI'da yeşil. Tam koşu düzeltmeden sonra tekrarlanmadı |
+| Script testleri | 693 koşu, 15 atlandı, 2 hata. Hatalar koşucunun `DOTNET_ROOT` ayarından; ayar olmadan aynı dosya geçti |
+| PostgreSQL testleri | DEFERRED, yerelde koşmadı; CI gerekir |
+| Tarayıcı yolculuğu, görsel kontrol | yapılmadı |
+| Bağımsız QA | `5f1b4864`: ACCEPT-WITH-NOTES; düzeltmelerin yeniden kontrolü sürüyor |
+
+S1 güvenlik kapsamı 304/294/319 → 315/305/330 (İK 4, mürettebat 7 yazma ucu).
+
+## Açık
+
+CI (push ve pull_request), UAT dağıtımı, TR/EN dışındaki dillerin ve kılavuzların insan incelemesi, PO kabulü. `feature/screens-safety` ve `feature/screens-compliance-1` ikinci dalgadadır.

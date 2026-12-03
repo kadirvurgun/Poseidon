@@ -1,6 +1,10 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
 
+## SCREENS-WAVE-1 — eksik analiz ekranları, birinci dalga; yerel kapı geçti, CI ve QA yeniden kontrolü bekleniyor (04.12.2026)
+- `integration/full-screens-20261203` (taban 12248ef0). 13.05 listesinden 35 ekran kimliği açıldı: parametreler, yönetim panosu ve raporlar, İK, teknik/PMS, komuta panelleri, mürettebat. Canonical sayım değişmez: 114/121 iş, 932/970 SP.
+- Docker'sız backend testleri geçti; PostgreSQL testleri DEFERRED (CI). UAT'ye dağıtılmadı. Ayrıntı ve yapılmayanlar: `docs/phases/SCREENS-WAVE-1-20261204.md`.
+
 ## UAT-DEPLOY-01 — PO test ortamı (tek VPS, sentetik veri) + issue geri bildirim döngüsü; UAT host'ta çalışıyor, insan girişi ve QA bekleniyor (27.11.2026)
 - `feature/uat-deploy-20261127` (main ea52ed3f). Canonical sayım değişmez: 114/121 iş, 932/970 SP; pilot kapılarını kapatmaz.
 - Docker imajları (api/migrator/web), Caddy+Keycloak+PostgreSQL compose, VPS kurulum/deploy/yedek betikleri, `main` yeşilse GHCR→SSH deploy workflow'u, `UAT-Fixes: #N` ile deploy sonrası issue yorumu/kapatma, TR geri bildirim şablonları. Varsayılan profiller karar/onay yetkisi vermez. Ayrıntı: `docs/phases/UAT-DEPLOY-01.md`, rehber `docs/operations/uat-deployment.md`.
