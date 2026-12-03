@@ -33,7 +33,7 @@ Her paketin yapılmayan kısımları kendi raporunda. Öne çıkanlar: parametre
 | Script testleri | 693 koşu, 15 atlandı, 2 hata. Hatalar koşucunun `DOTNET_ROOT` ayarından; ayar olmadan aynı dosya geçti |
 | PostgreSQL testleri | DEFERRED, yerelde koşmadı; CI gerekir |
 | Tarayıcı yolculuğu, görsel kontrol | yapılmadı |
-| Bağımsız QA | `5f1b4864`: ACCEPT-WITH-NOTES; düzeltmelerin yeniden kontrolü sürüyor |
+| Bağımsız QA | `5f1b4864` ve yeniden kontrol `5ed444ae`: ACCEPT-WITH-NOTES, engelleyici yok. Kod okumasına dayanır; yeşil CI şartıyla |
 
 S1 güvenlik kapsamı 304/294/319 → 315/305/330 (İK 4, mürettebat 7 yazma ucu).
 

@@ -75,4 +75,4 @@ EF migration dosyası araçla üretildi; veritabanına uygulanmadı.
 ## Independent QA follow-up (2026-12-04, `5f1b4864`: ACCEPT-WITH-NOTES)
 
 - Decided: `HrDepartments` Down stops when department decisions exist; append-only history is not discarded (same rule as `Hr5201QaFollowUp`).
-- Checked: the UAT Caddyfile has no `log` directive and the API disables hosting request diagnostics, so the `q` search text is not logged there. Any other reverse proxy must keep query strings out of its access log.
+- Partly checked: the UAT Caddyfile configures no access log and the API disables hosting request diagnostics. Caddy can still write the request URI to its error log when the API is unreachable, so the `q` search text may appear there. Open before real personal data: filter the query in that log or move the search text to a request body.

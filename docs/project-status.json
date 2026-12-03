@@ -18810,7 +18810,7 @@
     "phase_report": "docs/phases/SCREENS-WAVE-1-20261204.md",
     "opened_screen_ids": 35,
     "postgres_tests": "DEFERRED_TO_CI",
-    "independent_qa": "5f1b4864 ACCEPT-WITH-NOTES; recheck pending",
+    "independent_qa": "5ed444ae ACCEPT-WITH-NOTES; conditional on green CI",
     "required_ci": "PENDING",
     "uat_deploy": "NOT_DEPLOYED"
   }
