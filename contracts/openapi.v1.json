@@ -1287,6 +1287,106 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/command-dashboards/{screen}": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Work lists, recorded decisions and indicators of one command or role screen, filtered by the caller's current permissions. Carries no readiness or safety verdict.",
+        "operationId": "GetCommandDashboard",
+        "parameters": [
+          {
+            "name": "screen",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vesselId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandDashboardDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/executive-dashboard": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Operational indicators over records the actor can currently read, with a per-vessel breakdown. UNKNOWN and UNAVAILABLE carry no value.",
+        "operationId": "GetExecutiveDashboard",
+        "parameters": [
+          {
+            "name": "vesselId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutiveDashboardDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/system-health": {
       "get": {
         "tags": [
@@ -7018,6 +7118,187 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/reporting/standard-reports": {
+      "get": {
+        "tags": [
+          "StandardReportEndpoints"
+        ],
+        "summary": "Standard report library. Reports whose dataset the actor may not read are omitted; templates without a dataset are listed as DATASET_NOT_ACTIVE.",
+        "operationId": "ListStandardReports",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardReportListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/reporting/standard-reports/{reportId}": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "RunStandardReport",
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vesselId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardReportResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/reporting/standard-reports/{reportId}/export": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "CSV copy of the same filtered rows as the table view. Requires reporting.run.export in addition to the dataset read permissions.",
+        "operationId": "ExportStandardReport",
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vesselId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "description": "Service Unavailable"
           }
         },
         "x-poseidon-profile": "NATIVE-READ-1"
@@ -13288,6 +13569,587 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/competency-pool": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CompetencePoolList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetencePool"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CompetenceDefinitionSave",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompetenceDefinitionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/competency-pool/{id}": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CompetenceDefinitionDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetenceDefinitionView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/competency-pool/{id}/state": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CompetenceDefinitionState",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewPlanningStateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/competency-management": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CompetenceManagement",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetenceManagementView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/eligibility": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewEligibilityOverview",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewEligibilityView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/emergency-roles": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewEmergencyRoles",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmergencyRoleView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewEmergencyDutySave",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmergencyDutyCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/rotation-plans": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewRotationPlans",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RotationPlanView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewRotationPlanSave",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RotationPlanCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/rotation-plans/{id}/state": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewRotationPlanState",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewPlanningStateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/ocimf-matrix": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "OcimfCrewMatrix",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OcimfMatrixView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewWorkRest",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkRestView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest/ledgers": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewDutyLedgerSave",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DutyLedgerCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest/ledgers/{id}": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewDutyLedgerDetail",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DutyLedgerView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/work-rest/ledgers/{id}/state": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewDutyLedgerState",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewPlanningStateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/vessels/{vessel}/imports/coverage": {
       "get": {
         "tags": [
@@ -18723,6 +19585,69 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/pms/maintenance-history": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "MaintenanceHistoryRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceHistoryView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/pms/asset-reliability": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "AssetReliabilityRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetReliabilityView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/pms/reliability": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ReliabilityAnalyticsRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReliabilityAnalyticsView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/departure-readiness": {
       "get": {
         "tags": [
@@ -22709,7 +23634,111 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/parameter-inventory": {
+      "get": {
+        "tags": [
+          "ParameterEndpoints"
+        ],
+        "description": "config.read. Every 54.01 source definition with owner document, type, scope and status IMPLEMENTED|OWNER_SCREEN|NOT_IMPLEMENTED. With config.resolve, the current tenant value of implemented definitions that need no selector or narrower scope.",
+        "operationId": "ListParameterInventory",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterInventoryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/parameter-changes": {
+      "get": {
+        "tags": [
+          "ParameterEndpoints"
+        ],
+        "description": "config.read. Visible parameter roots (25 per page). Optional query key, state PENDING|SCHEDULED, offset; or the exact context key+scopeKind+scopeId+applicability. Pending, current and future approved selections; no hidden total.",
+        "operationId": "ListParameterChanges",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterChangePageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
       "post": {
         "tags": [
           "Poseidon.Api"
@@ -25185,6 +26214,688 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/hr/workspace": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "HR screen capabilities and authorized selection lists",
+        "operationId": "HrGetWorkspace",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HrWorkspaceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/hr/people": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "HrListPeople",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "personType",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "masterState",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "legalEntityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HrPersonPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "Audited HR command. Requires tenant-wide HR permission, a trusted role, antiforgery and a 16-80 character Idempotency-Key. Mutations of existing records require expectedVersion (409 on conflict). Replay returns the fresh authorized representation.",
+        "operationId": "HrCreatePerson",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HrPersonCreateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HrPersonDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/hr/departments": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "HrListDepartments",
+        "parameters": [
+          {
+            "name": "legalEntityId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HrListDtoOfHrDepartmentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "Audited HR command. Requires tenant-wide HR permission, a trusted role, antiforgery and a 16-80 character Idempotency-Key. Mutations of existing records require expectedVersion (409 on conflict). Replay returns the fresh authorized representation.",
+        "operationId": "HrCreateDepartment",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HrDepartmentCreateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HrDepartmentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/hr/departments/{id}": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "HrGetDepartment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HrDepartmentDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "Audited HR command. Requires tenant-wide HR permission, a trusted role, antiforgery and a 16-80 character Idempotency-Key. Mutations of existing records require expectedVersion (409 on conflict). Replay returns the fresh authorized representation.",
+        "operationId": "HrUpdateDepartment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HrDepartmentUpdateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HrDepartmentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/hr/departments/{id}/status": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "Audited HR command. Requires tenant-wide HR permission, a trusted role, antiforgery and a 16-80 character Idempotency-Key. Mutations of existing records require expectedVersion (409 on conflict). Replay returns the fresh authorized representation.",
+        "operationId": "HrChangeDepartmentStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HrStatusCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HrDepartmentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/vessels/{vessel}/reconciliation-reports": {
       "get": {
         "tags": [
@@ -25820,6 +27531,218 @@
           "version": {
             "type": "integer",
             "format": "uint32"
+          }
+        }
+      },
+      "AssetNextDue": {
+        "required": [
+          "state",
+          "reason",
+          "date",
+          "meter",
+          "planId"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "meter": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "planId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "AssetOpenDefect": {
+        "required": [
+          "defectId",
+          "defectNo",
+          "failureConsequence"
+        ],
+        "type": "object",
+        "properties": {
+          "defectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "defectNo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "failureConsequence": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AssetReliabilityEntry": {
+        "required": [
+          "assetId",
+          "code",
+          "name",
+          "systemFamily",
+          "maker",
+          "model",
+          "serialNumber",
+          "criticality",
+          "status",
+          "responsibleRoleId",
+          "lastMaintenance",
+          "nextDue",
+          "openDefects"
+        ],
+        "type": "object",
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "systemFamily": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maker": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "serialNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "criticality": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "responsibleRoleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "lastMaintenance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nextDue": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AssetNextDue"
+              }
+            ]
+          },
+          "openDefects": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AssetOpenDefect"
+            }
+          }
+        }
+      },
+      "AssetReliabilityView": {
+        "required": [
+          "vesselId",
+          "state",
+          "reason",
+          "maintenanceState",
+          "historyState",
+          "defectState",
+          "asOf",
+          "items",
+          "notRecorded"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maintenanceState": {
+            "type": "string"
+          },
+          "historyState": {
+            "type": "string"
+          },
+          "defectState": {
+            "type": "string"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetReliabilityEntry"
+            }
+          },
+          "notRecorded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -28734,6 +30657,271 @@
         },
         "additionalProperties": false
       },
+      "CommandDashboardDto": {
+        "required": [
+          "contractVersion",
+          "screenId",
+          "scope",
+          "asOf",
+          "vesselId",
+          "vessels",
+          "context",
+          "openTasks",
+          "indicators",
+          "sections",
+          "queue",
+          "links",
+          "canSearch"
+        ],
+        "type": "object",
+        "properties": {
+          "contractVersion": {
+            "type": "string"
+          },
+          "screenId": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "vesselId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardVesselDto"
+            }
+          },
+          "context": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommandFactDto"
+            }
+          },
+          "openTasks": {
+            "$ref": "#/components/schemas/CommandOpenTasksDto"
+          },
+          "indicators": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardIndicatorDto"
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommandSectionDto"
+            }
+          },
+          "queue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommandRow"
+            }
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceLensItem"
+            }
+          },
+          "canSearch": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CommandFactDto": {
+        "required": [
+          "key",
+          "state",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CommandOpenTasksDto": {
+        "required": [
+          "value",
+          "partial"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "partial": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CommandRow": {
+        "required": [
+          "section",
+          "kind",
+          "sourceId",
+          "vesselId",
+          "reference",
+          "title",
+          "state",
+          "severity",
+          "dueDate",
+          "at",
+          "reasons",
+          "href"
+        ],
+        "type": "object",
+        "properties": {
+          "section": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "severity": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dueDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "href": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CommandSectionDto": {
+        "required": [
+          "key",
+          "group",
+          "kind",
+          "state",
+          "reason",
+          "readVessels",
+          "expectedVessels",
+          "total",
+          "partial",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "readVessels": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "expectedVessels": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "partial": {
+            "type": "boolean"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommandRow"
+            }
+          }
+        }
+      },
       "CompanyCreateCommand": {
         "required": [
           "code",
@@ -28834,6 +31022,437 @@
           }
         },
         "additionalProperties": false
+      },
+      "CompetenceDefinitionCommand": {
+        "required": [
+          "id",
+          "expectedVersion",
+          "code",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/CompetenceDefinitionContent"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CompetenceDefinitionContent": {
+        "required": [
+          "title",
+          "family",
+          "statement",
+          "critical",
+          "vesselTypeScope",
+          "evidenceType",
+          "sourceReference",
+          "regulatoryReference",
+          "validityMonths",
+          "scale"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "family": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "statement": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "critical": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "vesselTypeScope": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "evidenceType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "regulatoryReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "validityMonths": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "scale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CompetenceDefinitionDto": {
+        "required": [
+          "id",
+          "code",
+          "state",
+          "revision",
+          "publishedRevision",
+          "version",
+          "content",
+          "missingFields",
+          "provenance",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "publishedRevision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "content": {
+            "$ref": "#/components/schemas/CompetenceDefinitionContent"
+          },
+          "missingFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CompetenceDefinitionRevisionDto": {
+        "required": [
+          "revision",
+          "state",
+          "action",
+          "reason",
+          "actorIsYou",
+          "savedAt",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actorIsYou": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "content": {
+            "$ref": "#/components/schemas/CompetenceDefinitionContent"
+          }
+        }
+      },
+      "CompetenceDefinitionView": {
+        "required": [
+          "definition",
+          "history",
+          "usage",
+          "preparedByYou",
+          "canEdit",
+          "canPublish"
+        ],
+        "type": "object",
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/CompetenceDefinitionDto"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompetenceDefinitionRevisionDto"
+            }
+          },
+          "usage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompetenceUsageDto"
+            }
+          },
+          "preparedByYou": {
+            "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canPublish": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CompetenceManagementView": {
+        "required": [
+          "vesselId",
+          "window",
+          "members",
+          "rows",
+          "truncated",
+          "qualifications"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "window": {
+            "$ref": "#/components/schemas/CrewEligibilityWindow"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewMemberLabel"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompetenceStandingRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CompetencePool": {
+        "required": [
+          "items",
+          "truncated",
+          "canEdit",
+          "canPublish",
+          "evidenceTypes",
+          "qualifications"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompetenceDefinitionDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canPublish": {
+            "type": "boolean"
+          },
+          "evidenceTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CompetenceStandingRow": {
+        "required": [
+          "assignmentId",
+          "requirementId",
+          "requirementType",
+          "reference",
+          "mandatory",
+          "gapState",
+          "reason",
+          "completedOn",
+          "validUntil",
+          "signOffOutcome",
+          "definitionId",
+          "definitionTitle",
+          "critical",
+          "publishedRevision"
+        ],
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requirementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requirementType": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "mandatory": {
+            "type": "boolean"
+          },
+          "gapState": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "completedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "validUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "signOffOutcome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "definitionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "definitionTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "critical": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "publishedRevision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "CompetenceUsageDto": {
+        "required": [
+          "vesselId",
+          "vesselName",
+          "requirements"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "requirements": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "ComplianceApplicabilityDto": {
         "required": [
@@ -31841,6 +34460,80 @@
           }
         }
       },
+      "CrewEligibilityRow": {
+        "required": [
+          "member",
+          "state",
+          "reasons",
+          "gaps"
+        ],
+        "type": "object",
+        "properties": {
+          "member": {
+            "$ref": "#/components/schemas/CrewMemberLabel"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewEligibilityReason"
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewRequirementGap"
+            }
+          }
+        }
+      },
+      "CrewEligibilityView": {
+        "required": [
+          "vesselId",
+          "window",
+          "rows",
+          "requirements",
+          "truncated",
+          "authority",
+          "qualifications"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "window": {
+            "$ref": "#/components/schemas/CrewEligibilityWindow"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewEligibilityRow"
+            }
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewRequirementOption"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "authority": {
+            "type": "string"
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "CrewEligibilityWindow": {
         "required": [
           "from",
@@ -31952,6 +34645,68 @@
             "type": "string"
           },
           "employeeNumberMode": {
+            "type": "string"
+          }
+        }
+      },
+      "CrewMemberLabel": {
+        "required": [
+          "assignmentId",
+          "personId",
+          "displayName",
+          "nameState",
+          "positionCode",
+          "rank",
+          "from",
+          "to",
+          "presence"
+        ],
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameState": {
+            "type": "string"
+          },
+          "positionCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rank": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "presence": {
             "type": "string"
           }
         }
@@ -32326,6 +35081,30 @@
           }
         }
       },
+      "CrewPlanningStateCommand": {
+        "required": [
+          "expectedVersion",
+          "action",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "action": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "CrewPositionCommand": {
         "required": [
           "id",
@@ -32369,6 +35148,29 @@
           }
         },
         "additionalProperties": false
+      },
+      "CrewPositionOption": {
+        "required": [
+          "id",
+          "code",
+          "rank"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "rank": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       },
       "CrewPositionPolicy": {
         "type": "object",
@@ -32602,6 +35404,31 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "CrewRequirementOption": {
+        "required": [
+          "id",
+          "positionId",
+          "requirementType",
+          "reference"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "positionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requirementType": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
           }
         }
       },
@@ -34856,6 +37683,87 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "DashboardIndicatorDto": {
+        "required": [
+          "metric",
+          "byVessel"
+        ],
+        "type": "object",
+        "properties": {
+          "metric": {
+            "$ref": "#/components/schemas/MetricScalarDto"
+          },
+          "byVessel": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardVesselValueDto"
+            }
+          }
+        }
+      },
+      "DashboardVesselDto": {
+        "required": [
+          "id",
+          "code",
+          "name",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          }
+        }
+      },
+      "DashboardVesselValueDto": {
+        "required": [
+          "vesselId",
+          "state",
+          "value",
+          "quality",
+          "unknownCount",
+          "reasons"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quality": {
+            "type": "string"
+          },
+          "unknownCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -38089,6 +40997,213 @@
           }
         }
       },
+      "DutyLedgerCommand": {
+        "required": [
+          "id",
+          "expectedVersion",
+          "assignmentId",
+          "coverageStart",
+          "coverageEnd",
+          "segments",
+          "sourceReference"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          },
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "coverageStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "coverageEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DutySegment"
+            }
+          },
+          "sourceReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "DutyLedgerDto": {
+        "required": [
+          "id",
+          "assignmentId",
+          "coverageStart",
+          "coverageEnd",
+          "state",
+          "revision",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "coverageStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "coverageEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        }
+      },
+      "DutyLedgerRevisionDto": {
+        "required": [
+          "revision",
+          "state",
+          "action",
+          "reason",
+          "origin",
+          "sourceReference",
+          "actorIsYou",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "origin": {
+            "type": "string"
+          },
+          "sourceReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actorIsYou": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DutyLedgerView": {
+        "required": [
+          "ledger",
+          "segments",
+          "uncoveredSeconds",
+          "history",
+          "preparedByYou",
+          "canWrite",
+          "canVerify"
+        ],
+        "type": "object",
+        "properties": {
+          "ledger": {
+            "$ref": "#/components/schemas/DutyLedgerDto"
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DutySegment"
+            }
+          },
+          "uncoveredSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DutyLedgerRevisionDto"
+            }
+          },
+          "preparedByYou": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "canVerify": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DutySegment": {
+        "required": [
+          "startUtc",
+          "endUtc",
+          "classification"
+        ],
+        "type": "object",
+        "properties": {
+          "startUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "classification": {
+            "type": "string"
+          },
+          "workCategory": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "EffectiveDelegation": {
         "required": [
           "delegationId",
@@ -38292,6 +41407,241 @@
           },
           "applicabilityHash": {
             "type": "string"
+          }
+        }
+      },
+      "EmergencyDutyCommand": {
+        "required": [
+          "id",
+          "expectedVersion",
+          "scenario",
+          "dutyCode",
+          "duty",
+          "assemblyPoint",
+          "primaryAssignmentId",
+          "substituteAssignmentId",
+          "requirementId",
+          "vacancyReason",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          },
+          "scenario": {
+            "type": "string"
+          },
+          "dutyCode": {
+            "type": "string"
+          },
+          "duty": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assemblyPoint": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "primaryAssignmentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "substituteAssignmentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "requirementId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "vacancyReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "EmergencyDutyDto": {
+        "required": [
+          "id",
+          "scenario",
+          "dutyCode",
+          "duty",
+          "assemblyPoint",
+          "primaryAssignmentId",
+          "substituteAssignmentId",
+          "requirementId",
+          "vacancyReason",
+          "status",
+          "revision",
+          "version",
+          "result",
+          "checks"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scenario": {
+            "type": "string"
+          },
+          "dutyCode": {
+            "type": "string"
+          },
+          "duty": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assemblyPoint": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "primaryAssignmentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "substituteAssignmentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "requirementId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "vacancyReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "result": {
+            "type": "string"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmergencyRoleCheck"
+            }
+          }
+        }
+      },
+      "EmergencyRoleCheck": {
+        "required": [
+          "code",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
+      "EmergencyRoleView": {
+        "required": [
+          "vesselId",
+          "window",
+          "duties",
+          "members",
+          "requirements",
+          "truncated",
+          "canWrite",
+          "qualifications"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "window": {
+            "$ref": "#/components/schemas/CrewEligibilityWindow"
+          },
+          "duties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmergencyDutyDto"
+            }
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewMemberLabel"
+            }
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewRequirementOption"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -38680,6 +42030,44 @@
           }
         },
         "additionalProperties": false
+      },
+      "ExecutiveDashboardDto": {
+        "required": [
+          "contractVersion",
+          "asOf",
+          "vesselId",
+          "vessels",
+          "indicators"
+        ],
+        "type": "object",
+        "properties": {
+          "contractVersion": {
+            "type": "string"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "vesselId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardVesselDto"
+            }
+          },
+          "indicators": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardIndicatorDto"
+            }
+          }
+        }
       },
       "FactAttestationCommand": {
         "required": [
@@ -40080,6 +43468,16 @@
             "items": {
               "$ref": "#/components/schemas/HrStateChangeDto"
             }
+          },
+          "person": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HrPersonLabelDto"
+              }
+            ]
           }
         }
       },
@@ -40120,6 +43518,294 @@
             "format": "date-time"
           }
         }
+      },
+      "HrCapabilitiesDto": {
+        "required": [
+          "legalEntityRead",
+          "legalEntityWrite",
+          "personRead",
+          "personWrite",
+          "personVerify",
+          "identityWrite",
+          "employmentRead",
+          "employmentWrite",
+          "employmentApprove",
+          "organizationRead",
+          "organizationWrite",
+          "organizationApprove",
+          "assignmentRead",
+          "assignmentWrite",
+          "assignmentApprove",
+          "actualRecord"
+        ],
+        "type": "object",
+        "properties": {
+          "legalEntityRead": {
+            "type": "boolean"
+          },
+          "legalEntityWrite": {
+            "type": "boolean"
+          },
+          "personRead": {
+            "type": "boolean"
+          },
+          "personWrite": {
+            "type": "boolean"
+          },
+          "personVerify": {
+            "type": "boolean"
+          },
+          "identityWrite": {
+            "type": "boolean"
+          },
+          "employmentRead": {
+            "type": "boolean"
+          },
+          "employmentWrite": {
+            "type": "boolean"
+          },
+          "employmentApprove": {
+            "type": "boolean"
+          },
+          "organizationRead": {
+            "type": "boolean"
+          },
+          "organizationWrite": {
+            "type": "boolean"
+          },
+          "organizationApprove": {
+            "type": "boolean"
+          },
+          "assignmentRead": {
+            "type": "boolean"
+          },
+          "assignmentWrite": {
+            "type": "boolean"
+          },
+          "assignmentApprove": {
+            "type": "boolean"
+          },
+          "actualRecord": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HrCompanyOptionDto": {
+        "required": [
+          "id",
+          "code",
+          "name",
+          "status",
+          "hrTimeZone"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "hrTimeZone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "HrCrewRecordDto": {
+        "required": [
+          "assignmentId",
+          "vesselId",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "HrDepartmentCreateCommand": {
+        "required": [
+          "legalEntityId",
+          "code",
+          "name",
+          "parentId",
+          "effectiveFrom"
+        ],
+        "type": "object",
+        "properties": {
+          "legalEntityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "parentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "effectiveFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "HrDepartmentDto": {
+        "required": [
+          "id",
+          "legalEntityId",
+          "code",
+          "name",
+          "parentId",
+          "state",
+          "effectiveFrom",
+          "effectiveTo",
+          "approvedAt",
+          "revision",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "legalEntityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "effectiveTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "approvedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "stateChanges": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/HrStateChangeDto"
+            }
+          }
+        }
+      },
+      "HrDepartmentUpdateCommand": {
+        "required": [
+          "expectedVersion",
+          "name",
+          "parentId",
+          "effectiveFrom"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "parentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "effectiveFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
       },
       "HrEmploymentCreateCommand": {
         "required": [
@@ -40246,6 +43932,16 @@
             "items": {
               "$ref": "#/components/schemas/HrStateChangeDto"
             }
+          },
+          "person": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HrPersonLabelDto"
+              }
+            ]
           }
         }
       },
@@ -40709,6 +44405,24 @@
           }
         }
       },
+      "HrListDtoOfHrDepartmentDto": {
+        "required": [
+          "items",
+          "truncated"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HrDepartmentDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        }
+      },
       "HrListDtoOfHrEmploymentDto": {
         "required": [
           "items",
@@ -40763,6 +44477,42 @@
           }
         }
       },
+      "HrPersonCreateCommand": {
+        "required": [
+          "personType",
+          "displayName",
+          "sourceKind",
+          "sourceRef"
+        ],
+        "type": "object",
+        "properties": {
+          "personType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceRef": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "HrPersonDto": {
         "required": [
           "id",
@@ -40798,6 +44548,203 @@
           },
           "canVerify": {
             "type": "boolean"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameState": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "crewRecords": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/HrCrewRecordDto"
+            }
+          }
+        }
+      },
+      "HrPersonEmploymentDto": {
+        "required": [
+          "id",
+          "legalEntityId",
+          "employeeNo",
+          "employmentType",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "legalEntityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "employeeNo": {
+            "type": "string"
+          },
+          "employmentType": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
+      "HrPersonLabelDto": {
+        "required": [
+          "id",
+          "displayName",
+          "nameState"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameState": {
+            "type": "string"
+          }
+        }
+      },
+      "HrPersonListItemDto": {
+        "required": [
+          "id",
+          "displayName",
+          "nameState",
+          "personType",
+          "masterState",
+          "employments",
+          "currentPlans"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameState": {
+            "type": "string"
+          },
+          "personType": {
+            "type": "string"
+          },
+          "masterState": {
+            "type": "string"
+          },
+          "employments": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/HrPersonEmploymentDto"
+            }
+          },
+          "currentPlans": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/HrPersonPlanDto"
+            }
+          }
+        }
+      },
+      "HrPersonPageDto": {
+        "required": [
+          "items",
+          "offset",
+          "hasMore",
+          "windowTruncated",
+          "searchAvailable"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HrPersonListItemDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "windowTruncated": {
+            "type": "boolean"
+          },
+          "searchAvailable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HrPersonPlanDto": {
+        "required": [
+          "assignmentId",
+          "kind",
+          "vesselId",
+          "positionId",
+          "plannedFrom",
+          "plannedTo"
+        ],
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "vesselId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "positionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "plannedFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "plannedTo": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -40843,6 +44790,52 @@
           }
         },
         "additionalProperties": false
+      },
+      "HrPositionOptionDto": {
+        "required": [
+          "id",
+          "vesselId",
+          "code",
+          "rank",
+          "capacity",
+          "department",
+          "provenance"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "rank": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "capacity": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "department": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "provenance": {
+            "type": "string"
+          }
+        }
       },
       "HrRetireCommand": {
         "required": [
@@ -41000,6 +44993,62 @@
           }
         },
         "additionalProperties": false
+      },
+      "HrVesselOptionDto": {
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "HrWorkspaceDto": {
+        "required": [
+          "capabilities",
+          "legalEntities",
+          "vessels",
+          "positions",
+          "truncated"
+        ],
+        "type": "object",
+        "properties": {
+          "capabilities": {
+            "$ref": "#/components/schemas/HrCapabilitiesDto"
+          },
+          "legalEntities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HrCompanyOptionDto"
+            }
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HrVesselOptionDto"
+            }
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HrPositionOptionDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        }
       },
       "HumanRecordingPolicy": {
         "required": [
@@ -42214,6 +46263,174 @@
           }
         }
       },
+      "MaintenanceHistoryEntry": {
+        "required": [
+          "workOrderId",
+          "workOrderRevision",
+          "state",
+          "workOrderNo",
+          "assetId",
+          "assetCode",
+          "assetName",
+          "jobId",
+          "jobCode",
+          "jobTitle",
+          "actualFinish",
+          "meterAfter",
+          "executorCount",
+          "workDone",
+          "findings",
+          "partsUsed",
+          "evidenceFiles",
+          "readingCount",
+          "verifiedAt",
+          "closedAt",
+          "repeatDefect"
+        ],
+        "type": "object",
+        "properties": {
+          "workOrderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workOrderRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          },
+          "workOrderNo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assetId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "assetCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assetName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "jobId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "jobCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "jobTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actualFinish": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "meterAfter": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "executorCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "workDone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "findings": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "partsUsed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceHistoryPart"
+            }
+          },
+          "evidenceFiles": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "readingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "verifiedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "repeatDefect": {
+            "type": "string"
+          }
+        }
+      },
+      "MaintenanceHistoryPart": {
+        "required": [
+          "spareId",
+          "quantity",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "spareId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "MaintenanceHistoryRow": {
         "required": [
           "revision",
@@ -42271,6 +46488,41 @@
           },
           "due": {
             "$ref": "#/components/schemas/MaintenanceDue"
+          }
+        }
+      },
+      "MaintenanceHistoryView": {
+        "required": [
+          "vesselId",
+          "state",
+          "reason",
+          "asOf",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceHistoryEntry"
+            }
           }
         }
       },
@@ -44982,6 +49234,159 @@
         },
         "additionalProperties": false
       },
+      "OcimfCertificateDto": {
+        "required": [
+          "typeReference",
+          "stcwReference",
+          "tankerRelevance",
+          "expiryDate",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "typeReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "stcwReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tankerRelevance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "OcimfMatrixRow": {
+        "required": [
+          "member",
+          "declaredDaysOnVessel",
+          "declaredDaysInScope",
+          "experienceState",
+          "declaredSeaServiceMonths",
+          "declaredTankerMonths",
+          "declaredCompanyMonths",
+          "certificateState",
+          "certificates"
+        ],
+        "type": "object",
+        "properties": {
+          "member": {
+            "$ref": "#/components/schemas/CrewMemberLabel"
+          },
+          "declaredDaysOnVessel": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "declaredDaysInScope": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "experienceState": {
+            "type": "string"
+          },
+          "declaredSeaServiceMonths": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "declaredTankerMonths": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "declaredCompanyMonths": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "certificateState": {
+            "type": "string"
+          },
+          "certificates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OcimfCertificateDto"
+            }
+          }
+        }
+      },
+      "OcimfMatrixView": {
+        "required": [
+          "vesselId",
+          "vesselName",
+          "matrixDate",
+          "rows",
+          "truncated",
+          "ruleState",
+          "unavailableFields",
+          "qualifications"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "matrixDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OcimfMatrixRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "ruleState": {
+            "type": "string"
+          },
+          "unavailableFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "OfflineCleanupDto": {
         "required": [
           "id",
@@ -45977,6 +50382,114 @@
           }
         }
       },
+      "ParameterChangePageDto": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "hasMore",
+          "asOf"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParameterChangeSummaryDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ParameterChangeSummaryDto": {
+        "required": [
+          "id",
+          "key",
+          "scopeKind",
+          "scopeId",
+          "scopeLabel",
+          "applicability",
+          "revision",
+          "version",
+          "pending",
+          "current",
+          "scheduled"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string"
+          },
+          "scopeKind": {
+            "type": "string"
+          },
+          "scopeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scopeLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "applicability": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "pending": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ParameterRevisionDto"
+              }
+            ]
+          },
+          "current": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ParameterRevisionDto"
+              }
+            ]
+          },
+          "scheduled": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParameterRevisionDto"
+            }
+          }
+        }
+      },
       "ParameterCommandDto": {
         "required": [
           "changeId",
@@ -46178,6 +50691,225 @@
           },
           "source": {
             "$ref": "#/components/schemas/ParameterSourceDto"
+          }
+        }
+      },
+      "ParameterEffectiveSummaryDto": {
+        "required": [
+          "status",
+          "value",
+          "sourceScope",
+          "sourceVersion",
+          "selectedFrom",
+          "fallbackUsed",
+          "positiveUseAllowed",
+          "reasonCodes"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "sourceScope": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "selectedFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "fallbackUsed": {
+            "type": "boolean"
+          },
+          "positiveUseAllowed": {
+            "type": "boolean"
+          },
+          "reasonCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ParameterInventoryDto": {
+        "required": [
+          "items",
+          "source",
+          "canResolve",
+          "canDraft",
+          "canApprove",
+          "canReject"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParameterInventoryItemDto"
+            }
+          },
+          "source": {
+            "$ref": "#/components/schemas/ParameterSourceDto"
+          },
+          "canResolve": {
+            "type": "boolean"
+          },
+          "canDraft": {
+            "type": "boolean"
+          },
+          "canApprove": {
+            "type": "boolean"
+          },
+          "canReject": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ParameterInventoryItemDto": {
+        "required": [
+          "ordinal",
+          "key",
+          "classification",
+          "ownerDomain",
+          "ownerDocument",
+          "sourceLocator",
+          "risk",
+          "valueType",
+          "unit",
+          "minimum",
+          "maximum",
+          "allowedScopes",
+          "requiredSelectors",
+          "fallback",
+          "sourceDefault",
+          "status",
+          "writable",
+          "managedAt",
+          "effectiveState",
+          "effective"
+        ],
+        "type": "object",
+        "properties": {
+          "ordinal": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "key": {
+            "type": "string"
+          },
+          "classification": {
+            "type": "string"
+          },
+          "ownerDomain": {
+            "type": "string"
+          },
+          "ownerDocument": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceLocator": {
+            "type": "string"
+          },
+          "risk": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "valueType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "minimum": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maximum": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "allowedScopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requiredSelectors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fallback": {
+            "type": "string"
+          },
+          "sourceDefault": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "writable": {
+            "type": "boolean"
+          },
+          "managedAt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "effectiveState": {
+            "type": "string"
+          },
+          "effective": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ParameterEffectiveSummaryDto"
+              }
+            ]
           }
         }
       },
@@ -52130,6 +56862,188 @@
           }
         }
       },
+      "ReliabilityAnalyticsRow": {
+        "required": [
+          "assetCode",
+          "assetName",
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "assetCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assetName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "result": {
+            "$ref": "#/components/schemas/ReliabilityRow"
+          }
+        }
+      },
+      "ReliabilityAnalyticsView": {
+        "required": [
+          "vesselId",
+          "state",
+          "reason",
+          "periodFrom",
+          "periodTo",
+          "algorithm",
+          "sourceVersion",
+          "asOf",
+          "items",
+          "downtimesWithoutDefect",
+          "defectsWithoutEquipment"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "periodFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "algorithm": {
+            "type": "string"
+          },
+          "sourceVersion": {
+            "type": "string"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReliabilityAnalyticsRow"
+            }
+          },
+          "downtimesWithoutDefect": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "defectsWithoutEquipment": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ReliabilityMetric": {
+        "required": [
+          "state",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ReliabilityRow": {
+        "required": [
+          "assetId",
+          "state",
+          "failureCount",
+          "restoredFailureCount",
+          "openFailureCount",
+          "unconfirmedFailures",
+          "downtimeHours",
+          "mtbfHours",
+          "mttrHours",
+          "repeatDefectRate",
+          "badActorRank",
+          "missingReasons"
+        ],
+        "type": "object",
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "failureCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "restoredFailureCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "openFailureCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "unconfirmedFailures": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "downtimeHours": {
+            "$ref": "#/components/schemas/ReliabilityMetric"
+          },
+          "mtbfHours": {
+            "$ref": "#/components/schemas/ReliabilityMetric"
+          },
+          "mttrHours": {
+            "$ref": "#/components/schemas/ReliabilityMetric"
+          },
+          "repeatDefectRate": {
+            "$ref": "#/components/schemas/ReliabilityMetric"
+          },
+          "badActorRank": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "missingReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "RenewalCapabilitiesDto": {
         "required": [
           "vesselId",
@@ -52367,6 +57281,80 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "RestMeasurement": {
+        "required": [
+          "code",
+          "windowSeconds",
+          "minimumRestSeconds",
+          "state",
+          "lowestRestSeconds",
+          "lowestWindowEndUtc",
+          "completeCoverage",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "windowSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "minimumRestSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          },
+          "lowestRestSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "lowestWindowEndUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "completeCoverage": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      },
+      "RestRule": {
+        "required": [
+          "code",
+          "windowSeconds",
+          "minimumRestSeconds",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "windowSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "minimumRestSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "source": {
+            "type": "string"
           }
         }
       },
@@ -54434,6 +59422,365 @@
           },
           "grantable": {
             "type": "boolean"
+          }
+        }
+      },
+      "RotationAssignmentOption": {
+        "required": [
+          "assignmentId",
+          "personId",
+          "vesselId",
+          "vesselName",
+          "displayName",
+          "nameState",
+          "positionCode",
+          "from",
+          "to",
+          "contractEndDate"
+        ],
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameState": {
+            "type": "string"
+          },
+          "positionCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "contractEndDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "RotationPlanCommand": {
+        "required": [
+          "id",
+          "expectedVersion",
+          "personId",
+          "currentAssignmentId",
+          "outgoingAssignmentId",
+          "positionId",
+          "planningReason",
+          "plannedReliefOn",
+          "proposedFrom",
+          "proposedTo",
+          "travelLeadDays",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "currentAssignmentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "outgoingAssignmentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "positionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "planningReason": {
+            "type": "string"
+          },
+          "plannedReliefOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "proposedFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "proposedTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "travelLeadDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "RotationPlanDto": {
+        "required": [
+          "id",
+          "personId",
+          "displayName",
+          "nameState",
+          "currentAssignmentId",
+          "outgoingAssignmentId",
+          "positionId",
+          "planningReason",
+          "plannedReliefOn",
+          "proposedFrom",
+          "proposedTo",
+          "travelLeadDays",
+          "notes",
+          "state",
+          "stateReason",
+          "missingFields",
+          "preparedByYou",
+          "revision",
+          "version",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameState": {
+            "type": "string"
+          },
+          "currentAssignmentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "outgoingAssignmentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "positionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "planningReason": {
+            "type": "string"
+          },
+          "plannedReliefOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "proposedFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "proposedTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "travelLeadDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "stateReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "missingFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "preparedByYou": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RotationPlanView": {
+        "required": [
+          "vesselId",
+          "plans",
+          "assignments",
+          "positions",
+          "truncated",
+          "canWrite",
+          "canReview",
+          "planningReasons",
+          "approvalBlockers",
+          "qualifications"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RotationPlanDto"
+            }
+          },
+          "assignments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RotationAssignmentOption"
+            }
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewPositionOption"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "canReview": {
+            "type": "boolean"
+          },
+          "planningReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "approvalBlockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -58216,6 +63563,234 @@
           }
         },
         "additionalProperties": false
+      },
+      "StandardReportCoverageDto": {
+        "required": [
+          "vessels",
+          "read",
+          "notCollected",
+          "unreadable",
+          "partial"
+        ],
+        "type": "object",
+        "properties": {
+          "vessels": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "read": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "notCollected": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unreadable": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "partial": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StandardReportDto": {
+        "required": [
+          "id",
+          "datasetState",
+          "columns",
+          "filters",
+          "periodField",
+          "defaultPeriodDays",
+          "ownerModule",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "datasetState": {
+            "type": "string"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "filters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "periodField": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "defaultPeriodDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "ownerModule": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      },
+      "StandardReportListDto": {
+        "required": [
+          "contractVersion",
+          "items",
+          "vessels",
+          "canExport"
+        ],
+        "type": "object",
+        "properties": {
+          "contractVersion": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StandardReportDto"
+            }
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardVesselDto"
+            }
+          },
+          "canExport": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StandardReportResultDto": {
+        "required": [
+          "contractVersion",
+          "reportId",
+          "asOf",
+          "vesselId",
+          "from",
+          "to",
+          "columns",
+          "rows",
+          "total",
+          "offset",
+          "limit",
+          "hasMore",
+          "coverage",
+          "basis"
+        ],
+        "type": "object",
+        "properties": {
+          "contractVersion": {
+            "type": "string"
+          },
+          "reportId": {
+            "type": "string"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "vesselId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StandardReportRowDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/StandardReportCoverageDto"
+          },
+          "basis": {
+            "type": "string"
+          }
+        }
+      },
+      "StandardReportRowDto": {
+        "required": [
+          "vesselId",
+          "sourceId",
+          "cells",
+          "withheld"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "withheld": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       },
       "SurveyFitDto": {
         "required": [
@@ -68423,6 +73998,136 @@
         },
         "additionalProperties": false
       },
+      "WorkRestResult": {
+        "required": [
+          "state",
+          "measurements",
+          "workSeconds",
+          "restSeconds",
+          "unknownSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "measurements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestMeasurement"
+            }
+          },
+          "workSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "restSeconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unknownSeconds": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "WorkRestRow": {
+        "required": [
+          "member",
+          "result",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "member": {
+            "$ref": "#/components/schemas/CrewMemberLabel"
+          },
+          "result": {
+            "$ref": "#/components/schemas/WorkRestResult"
+          },
+          "coverage": {
+            "type": "string"
+          }
+        }
+      },
+      "WorkRestView": {
+        "required": [
+          "vesselId",
+          "periodStart",
+          "periodEnd",
+          "assessedAt",
+          "rows",
+          "ledgers",
+          "truncated",
+          "statedMinimums",
+          "ruleState",
+          "workCategories",
+          "canWrite",
+          "canVerify",
+          "qualifications"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "assessedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkRestRow"
+            }
+          },
+          "ledgers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DutyLedgerDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "statedMinimums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestRule"
+            }
+          },
+          "ruleState": {
+            "type": "string"
+          },
+          "workCategories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "canVerify": {
+            "type": "boolean"
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "WorkspaceCompanyDto": {
         "required": [
           "id",
@@ -68739,6 +74444,9 @@
     },
     {
       "name": "ApplicabilityOverrideEndpoints"
+    },
+    {
+      "name": "StandardReportEndpoints"
     },
     {
       "name": "NotificationEndpoints"
