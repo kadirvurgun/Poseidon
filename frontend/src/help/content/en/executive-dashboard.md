@@ -1,7 +1,7 @@
 ---
 key: executive-dashboard
 title: Management dashboard
-roles: [Fleet Manager, Technical Superintendent, Master]
+roles: [Shore Operations, Technical Superintendent, Master]
 permissions: [directory.read]
 related: [analytics-reports, metric-catalog, today, fleet]
 screenshots: []
@@ -11,7 +11,7 @@ reviewed: false
 The management dashboard shows numbers **calculated on the server** from operational records on one screen. It answers: "How many open defects, work orders, low spares, certificate, safety and tug items are there on the vessels I may see, and where are the records?" The page is not a readiness, compliance or performance decision; it has no target and no ranking.
 
 ## Who uses it
-- **Fleet manager / Technical Superintendent:** to see the open work on their vessels together.
+- **Shore Operations / Technical Superintendent:** to see the open work on their vessels together.
 - **Master:** to see the numbers of the own vessel and go to the source list.
 
 ## Before you start

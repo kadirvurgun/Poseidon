@@ -1,7 +1,7 @@
 ---
 key: executive-dashboard
 title: Yönetim panosu
-roles: [Fleet Manager, Technical Superintendent, Master]
+roles: [Shore Operations, Technical Superintendent, Master]
 permissions: [directory.read]
 related: [analytics-reports, metric-catalog, today, fleet]
 screenshots: []
@@ -11,7 +11,7 @@ reviewed: false
 Yönetim panosu, operasyon kayıtlarından **sunucuda hesaplanan** sayıları tek ekranda gösterir. Cevapladığı soru şudur: "Yetkim olan gemilerde kaç açık arıza, iş emri, kritik stok, sertifika, emniyet ve römorkör işi var ve kayıtları nerede?" Sayfa bir hazırlık, uygunluk veya performans kararı değildir; hedef değer ve sıralama içermez.
 
 ## Kim kullanır
-- **Filo yöneticisi / Technical Superintendent:** yetkili olduğu gemilerdeki açık işleri birlikte görmek için.
+- **Shore Operations / Technical Superintendent:** yetkili olduğu gemilerdeki açık işleri birlikte görmek için.
 - **Master:** kendi gemisinin sayılarını görüp kaynak listeye gitmek için.
 
 ## Başlamadan önce

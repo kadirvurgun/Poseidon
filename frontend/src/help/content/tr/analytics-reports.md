@@ -1,7 +1,7 @@
 ---
 key: analytics-reports
 title: Raporlar
-roles: [Fleet Manager, Technical Superintendent, DPA]
+roles: [Shore Operations, Technical Superintendent, DPA / HSEQ]
 permissions: [directory.read]
 related: [executive-dashboard, metric-catalog, certificate-command-center, safety-events]
 screenshots: []
@@ -11,8 +11,8 @@ reviewed: false
 Raporlar sayfası, hazır raporların listesini ve seçtiğiniz raporun tablosunu gösterir. Cevapladığı soru şudur: "Yetkim olan gemiler için bu kayıtların tam listesi nedir?" Filo envanteri, sertifika tarihleri ve açık emniyet aksiyonları raporları çalışır. Diğer hazır raporların veri kümesi henüz etkin değildir.
 
 ## Kim kullanır
-- **Filo yöneticisi / Technical Superintendent:** filo envanterini ve sertifika tarihlerini izlemek için.
-- **DPA:** açık emniyet aksiyonlarını ve terminlerini izlemek için.
+- **Shore Operations / Technical Superintendent:** filo envanterini ve sertifika tarihlerini izlemek için.
+- **DPA / HSEQ:** açık emniyet aksiyonlarını ve terminlerini izlemek için.
 
 ## Başlamadan önce
 - Dizin okuma yetkisi (`directory.read`) gerekir. Sertifika raporu ayrıca `certificate.read`, emniyet aksiyonları raporu `hse.safety_event.read` yetkisi ister. Yetkiniz olmayan rapor listede yer almaz.

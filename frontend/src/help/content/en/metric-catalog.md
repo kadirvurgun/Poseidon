@@ -1,7 +1,7 @@
 ---
 key: metric-catalog
 title: Metric catalog
-roles: [Fleet Manager, Technical Superintendent, DPA]
+roles: [Shore Operations, Technical Superintendent, DPA / HSEQ]
 permissions: [directory.read]
 related: [executive-dashboard, analytics-reports, data-trust-center]
 screenshots: []
@@ -11,7 +11,7 @@ reviewed: false
 The metric catalog shows the **definition, unit, owner and source** of every indicator in the system. It answers: "What exactly does this number on the dashboard count, and can it be calculated now?"
 
 ## Who uses it
-- **Fleet manager / Technical Superintendent / DPA:** to read the definition before interpreting a number.
+- **Shore Operations / Technical Superintendent / DPA / HSEQ:** to read the definition before interpreting a number.
 
 ## Before you start
 - You need directory read permission (`directory.read`) and the read permission of at least one operational indicator.

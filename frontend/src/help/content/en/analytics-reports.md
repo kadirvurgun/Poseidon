@@ -1,7 +1,7 @@
 ---
 key: analytics-reports
 title: Reports
-roles: [Fleet Manager, Technical Superintendent, DPA]
+roles: [Shore Operations, Technical Superintendent, DPA / HSEQ]
 permissions: [directory.read]
 related: [executive-dashboard, metric-catalog, certificate-command-center, safety-events]
 screenshots: []
@@ -11,8 +11,8 @@ reviewed: false
 The reports page lists the standard reports and shows the table of the report you open. It answers: "What is the full list of these records for the vessels I may see?" The fleet inventory, certificate dates and open safety actions reports work. The dataset of the other standard reports is not active yet.
 
 ## Who uses it
-- **Fleet manager / Technical Superintendent:** to follow the fleet inventory and certificate dates.
-- **DPA:** to follow open safety actions and their due dates.
+- **Shore Operations / Technical Superintendent:** to follow the fleet inventory and certificate dates.
+- **DPA / HSEQ:** to follow open safety actions and their due dates.
 
 ## Before you start
 - You need directory read permission (`directory.read`). The certificate report also needs `certificate.read`, the safety actions report `hse.safety_event.read`. A report you may not read is not listed.

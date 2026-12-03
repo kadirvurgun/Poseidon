@@ -1,7 +1,7 @@
 ---
 key: metric-catalog
 title: Gösterge kataloğu
-roles: [Fleet Manager, Technical Superintendent, DPA]
+roles: [Shore Operations, Technical Superintendent, DPA / HSEQ]
 permissions: [directory.read]
 related: [executive-dashboard, analytics-reports, data-trust-center]
 screenshots: []
@@ -11,7 +11,7 @@ reviewed: false
 Gösterge kataloğu, sistemdeki her göstergenin **tanımını, birimini, sahibini ve kaynağını** gösterir. Cevapladığı soru şudur: "Panodaki bu sayı tam olarak neyi sayıyor ve şu anda hesaplanabiliyor mu?"
 
 ## Kim kullanır
-- **Filo yöneticisi / Technical Superintendent / DPA:** bir sayıyı yorumlamadan önce tanımını okumak için.
+- **Shore Operations / Technical Superintendent / DPA / HSEQ:** bir sayıyı yorumlamadan önce tanımını okumak için.
 
 ## Başlamadan önce
 - Dizin okuma yetkisi (`directory.read`) ve en az bir operasyon göstergesinin okuma yetkisi gerekir.
