@@ -261,7 +261,7 @@ public sealed partial class DirectoryWorkspaceTests
         "rules.review", "rules.write", "system.health.read", "tug.owner.eligible", "tug.plan.write", "tug.execution.verify", "pilot.metrics.read", "pilot.metrics.contribute", "import.reconciliation.sign", "drydock.read", "drydock.write", "drydock.verify", "tug.read", "tug.write",
         "workorder.read", "workorder.write", "workorder.release", "workorder.execute", "workorder.verify", "workorder.close",
         "spare.read", "spare.write", "requisition.propose", "requisition.approve", "workspace.search",
-        "membership.read", "membership.manage", "membership.security.suspend",
+        "membership.read", "membership.manage", "membership.security.suspend", "reporting.run.export",
         "document.publish", "document.isps.read", "document.restricted.download", "document.acknowledge", "voice.draft.read", "voice.draft.write", "evidence.verify", "record.hold", "record.retention.manage", "record.purge.request", "record.purge.approve",
         "hse.risk.read", "hse.risk.write", "hse.risk.approve", "hse.risk.acknowledge", "hse.risk_template.read", "hse.risk_template.write", "hse.risk_template.publish", "hse.risk_template.suggest", "hse.risk_method.write", "hse.risk_method.publish", "hse.high_risk_work.read", "departure.readiness.read", "departure.decide",
         "hse.safety_event.read", "hse.safety_event.report", "hse.safety_event.triage", "hse.safety_event.identity.read", "hse.safety_event.investigate", "hse.safety_event.review", "hse.safety_action.write", "hse.safety_action.verify", "hse.safety_action.effectiveness",

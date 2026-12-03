@@ -52,6 +52,9 @@ public static class WorkspaceEndpoints
         // S10 WP-A DEV-065 / DEV-113: same server predicates as GET /api/v1/data-trust and GET /api/v1/industry-assurance.
         if (DataTrustSignalSource.CanRead(actor)) destinations = [.. destinations, new("data-trust-center", "/app/data-trust-center")];
         if (AssuranceAccess.Reader(actor)) destinations = [.. destinations, new("industry-assurance", "/app/industry-assurance")];
+        // SCREENS-REPORTS: executive-dashboard endpoint predicate; the report library and metric catalog open with it.
+        if (ExecutiveDashboardEndpoints.CanRead(actor)) destinations = [.. destinations, new("executive-dashboard", "/app/executive-dashboard"),
+            new("analytics-reports", "/app/analytics-reports"), new("metric-catalog", "/app/metric-catalog")];
         if (CertificateReader.Read(actor)) destinations = [.. destinations,
             new("certificate-command-center", "/app/certificate-command-center"), new("renewal-workflow", "/app/renewal-workflow"),
             // DEV-104/DEV-112: same server read authority as their endpoints (certificate.read).

@@ -225,6 +225,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapAuditReady();
             endpoints.MapToday();
             endpoints.MapMetrics();
+            endpoints.MapExecutiveDashboard(); // SCREENS-REPORTS 13.05 executive-dashboard
+            endpoints.MapStandardReports(); // SCREENS-REPORTS 55.01 RPT 01/04
             endpoints.MapSystemHealth();
             endpoints.MapNotifications();
             endpoints.MapDailyOperations();

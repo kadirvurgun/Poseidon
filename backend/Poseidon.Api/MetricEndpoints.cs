@@ -45,15 +45,15 @@ public static class MetricEndpoints
             .WithSummary("Evaluates one registered scalar over records the actor can currently read. SUPPRESSED, UNKNOWN and UNAVAILABLE carry no value; zero is never substituted for a missing source.");
     }
 
-    private static TrustedActor? Actor(HttpContext h) => h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User);
+    internal static TrustedActor? Actor(HttpContext h) => h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User);
 
-    private static string AccessHash(TrustedActor actor) => RegisterStorage.Hash(JsonSerializer.Serialize(new {
+    internal static string AccessHash(TrustedActor actor) => RegisterStorage.Hash(JsonSerializer.Serialize(new {
         actor.Id, actor.TenantId, actor.TenantWideRead, actor.TenantWideManage,
         permissions = actor.Permissions.Order(StringComparer.Ordinal),
         vessels = actor.VesselGrants.OrderBy(g => g.VesselId).ThenBy(g => g.CanEdit)
     }));
 
-    private static async Task<IResult> Fail(HttpContext h, string action, int status, string code, Guid? resource = null)
+    internal static async Task<IResult> Fail(HttpContext h, string action, int status, string code, Guid? resource = null)
     {
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, action, code, resourceId: resource);
         return Results.Json(new { code, correlationId = h.TraceIdentifier }, statusCode: status);
@@ -116,15 +116,11 @@ public static class MetricEndpoints
             var (observation, watermark) = definition.Id switch
             {
                 MetricRegistry.CrewDeclaredPersons => (await CrewPersons(db, vessels, ct), (DateTimeOffset?)null),
+                _ when MetricRegistry.Operational.Contains(definition.Id) => await Operational(definition, actor, db, vessels, asOf, ct),
                 _ => await Onboarding(definition, actor, db, vessels, ct)
             };
-            var outcome = MetricScalarPolicy.Evaluate(definition, observation);
             await tx.RollbackAsync(ct);
-            dto = new(definition.Id, definition.Version, definition.OwnerModule, outcome.State,
-                outcome.Value?.ToString(CultureInfo.InvariantCulture), definition.UnitCode, outcome.Quality, asOf,
-                definition.SourceProjectionId, outcome.State == MetricStates.Value ? watermark : null,
-                Scope(vesselId, observation),
-                outcome.UnknownCount, outcome.Reasons, definition.Basis, definition.FreshnessRule, definition.Source);
+            dto = Evaluate(definition, vesselId, observation, watermark, asOf);
         }
         // Current access is rechecked after evaluation: a grant or permission
         // withdrawn meanwhile denies the response instead of returning a stale scope.
@@ -134,6 +130,30 @@ public static class MetricEndpoints
         live = Actor(h);
         if (live == null || AccessHash(live) != access) return await Fail(h, action, 403, "permission_denied");
         return Results.Ok(dto);
+    }
+
+    internal static MetricScalarDto Evaluate(MetricDefinition definition, Guid? vesselId, MetricObservation observation, DateTimeOffset? watermark, DateTimeOffset asOf)
+    {
+        var outcome = MetricScalarPolicy.Evaluate(definition, observation);
+        return new(definition.Id, definition.Version, definition.OwnerModule, outcome.State,
+            outcome.Value?.ToString(CultureInfo.InvariantCulture), definition.UnitCode, outcome.Quality, asOf,
+            definition.SourceProjectionId, outcome.State == MetricStates.Value ? watermark : null,
+            Scope(vesselId, observation),
+            outcome.UnknownCount, outcome.Reasons, definition.Basis, definition.FreshnessRule, definition.Source);
+    }
+
+    // One extra row marks a population above the bound: the caller answers UNAVAILABLE, never a truncated total.
+    internal static Task<MetricVessel[]> Vessels(IQueryable<Vessel> vessels, CancellationToken ct) =>
+        vessels.OrderBy(v => v.Code).ThenBy(v => v.Id).Take(MetricRegistry.MaxSourceVessels + 1)
+            .Select(v => new MetricVessel(v.Id, v.Code, v.Name, v.Kind)).ToArrayAsync(ct);
+
+    private static async Task<(MetricObservation, DateTimeOffset?)> Operational(MetricDefinition definition, TrustedActor actor,
+        PoseidonDbContext db, IQueryable<Vessel> vessels, DateTimeOffset now, CancellationToken ct)
+    {
+        var rows = await Vessels(vessels, ct);
+        if (rows.Length > MetricRegistry.MaxSourceVessels) return (new(rows.Length, 0, null, 0, null, "QUERY_LIMIT_EXCEEDED"), null);
+        var ids = OperationalMetricReader.Applicable(definition.Id, rows).Select(v => v.Id).ToArray();
+        return OperationalMetricReader.Observe(ids, await new OperationalMetricReader(db, actor, now, ct).Facts(definition.Id, ids));
     }
 
     private static MetricScopeDto Scope(Guid? vesselId, MetricObservation o)
