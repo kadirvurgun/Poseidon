@@ -1,8 +1,8 @@
 # Claude handoff
 
-STATUS: DONE
-Güncelleme: 2026-11-24 ~04:40 (zamanlanmış oturum)
-in_progress: (yok)
+STATUS: ACTIVE
+Güncelleme: 2026-12-03 ~23:50 (etkileşimli koordinatör)
+in_progress: 2026-12-03 23:50 etkileşimli koordinatör (kilit PID 5688)
 
 ## KOTA KURALI (zorunlu)
 Her büyük adımdan önce `C:\Users\avurgun\.claude-poseidon\statusline\cache\usage.json` oku (`fiveHourPct`, `resetsAt`). `fiveHourPct >= 97` ise yeni iş başlatma, durumu bu dosyaya yaz, commit et ve çık. `>= 90` ise yeni alt-ajan başlatma, yalnız mevcut işi bitir. Alt-ajanları aynı anda en fazla 3 tut.
@@ -323,3 +323,12 @@ efactor/timeprovider-20261121 + tema eature/theme-complete-20261121 → integra
 - 24.11 ~04:10: QA sonuçları — ui+departure ACCEPT-WITH-NOTES, invite-ratelimit ACCEPT-WITH-NOTES. Notlar düzeltildi: db61efa4 (boş kapsam kodu fail-closed; her kapsam boşluğu UI'da REVIEW_REQUIRED), 6f94c093 (davet kotası CSRF sonrası + PG testi; belirsiz yeniden denemede 429 anahtarı korur; güvenilir proxy belgesi), b41ef5c1 faz raporu `docs/phases/FOLLOWUPS-BUNDLE-20261123.md`. Görüntü run 45291254610: update 196/196; compare 190 eşleşme + 6 `en/departure-signoff` mobil boundingBox zaman aşımı → artifact görüntüleri c5bf60a0'da commit (yerel provenance 16/16), job yeniden koşuyor (attempt 2). **PR #59** = `integration/followups-20261123` c5bf60a0; CI push 45294902986 + PR 45294938211. Yerel: Domain 1676, Api unit 131, lint/typecheck, vitest hedefli. PG DEFERRED (Docker yok). Açık notlar: 14 dil departure kılavuzu, DP anahtar şifreleme, lab NSS yüklenen yol doğrulaması. Sıradaki: CI yeşil + görüntü compare yeşil → `gh pr merge 59 --merge --match-head-commit <tam SHA>`.
 - 24.11 ~04:40: PR #59 CI push 45294902986 + PR 45294938211 **yeşil**; görüntü run 45291254610 attempt 2 update 196 + compare **196/196 eşleşme** (ilk denemedeki 6 zaman aşımı tekrarlanmadı) → **#59 birleşti, main ea52ed3f**. Açık PR yok. Canonical sayım değişmedi: 114/121 iş, 932/970 SP; kalan 7 PILOT işi (38 SP) gerçek pilot + insan/uzman imzası gerektirir (ajan kapatamaz). UG-6 uzman onayı kullanıcıdan gelecek.
 - **STATUS: DONE gerekçesi:** takip paketi main'de; bilinen kırmızı CI/QA engelleyicisi yok. İsteğe bağlı düşük öncelikli notlar (yeni oturum açılırsa): 14 dil `departure-signoff.md` politika paragrafı (taslak kılavuzlar, UG-6 ile), Data Protection anahtar halkası şifreleme (ProtectKeysWith*), lab NSS init sonrası yüklenen yol doğrulaması + Windows geçişli DLL seti, help-screenshots preflight traceback'i, kamu OIDC istemcisinde süreç-başı parmak izi anahtarı.
+
+## EKRAN TAMAMLAMA PROGRAMI (03.12.2026, güncel iş)
+Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'de dur, yenilenince devam et.
+- Kaynak liste: `docs/reports/screen-inventory-20261203.md` (196 ekran: 55 VAR, 22 KISMİ, 119 YOK). Ortak talimat: `C:/Users/avurgun/.claude-poseidon/scheduled/workers/screens-brief.md`.
+- Entegrasyon dalı: `integration/full-screens-20261203` (taban 12248ef0 = UAT dalı PR #60). Tek PR. En fazla 3 alt-ajan.
+- Dalga 1: `feature/screens-parameters` (54.01 CFG-S01..S07), `feature/screens-hr` (52.01), `feature/screens-reports` (55.01).
+- Sonraki dalgalar: envanterdeki YOK/KISMİ ekranlar, ana menü grubuna göre 3'er paket.
+- Dalga sonu: entegrasyona birleştir, build/typecheck/OpenAPI/test kapısını BİR KEZ koş, bağımsız QA, push, CI. Yeşil ve QA sonrası UAT'ye dağıt. Paket testleri o zamana kadar DEFERRED.
+- 12248ef0 push edilmedi: PR #60'ın bad5a171 CI'ı (47194071009, 47194082015) bitmeden push etme.
