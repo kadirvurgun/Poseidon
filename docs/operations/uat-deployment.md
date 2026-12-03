@@ -18,8 +18,9 @@ Dosyalar: [infra/uat/](../../infra/uat/) · Workflow: [uat-deploy.yml](../../.gi
 | Dosya yükleme/indirme (belge, fotoğraf, sertifika PDF) | Kapalı: API `Development` dışında HTTPS + versioning'li S3 ve ClamAV ister; bu ortamda yok → `file_storage_unavailable`. Sonraki paket: MinIO + clamd. |
 | Excel içe aktarma onayı (commit) | API `Development/Test` dışında 503 döner (kod kuralı). |
 | Mürettebat kişisel alanları (kimlik/iletişim/sağlık) | `CrewProfilePolicy` anahtarı tanımlanmadı → 503. Sonraki paket. |
-| Römorkör (Tug) | Sentetik seed'de Tug gemisi 2. kiracıda; UAT kullanıcıları 1. kiracıda. Tug ekranları demo verisiyle sınırlı. |
-| Karar/onay/doğrulama yetkileri | Varsayılan profillerde **yok** (65 yetki: verify/approve/decide/sign/attest/...). Bkz. "Yetki profilleri". |
+| Römorkör (Tug) | *Synthetic Tug A* (DEMO-TUG) UAT kullanıcılarının kiracısındadır (03.12.2026'da veritabanında doğrulandı). Veri demo düzeyindedir. |
+| Karar/onay/doğrulama yetkileri | `admin`, `po`, `viewer` profillerinde **yok** (65 yetki). Yalnız adıyla atanan `admin-onay` / `onay` hesaplarında 57'si açıktır. Pilot/UAT yayın kapıları ve mevzuat uzman hükümleri (8 yetki) hiçbir profilde yoktur. Bkz. "Onay testi". |
+| Kayda özel görevlendirmeler | Günlük rapor incelemesi, sertifika beyanı ve kanıt doğrulama tam kayıt kimliğine atama ister; `manage.py` bunları oluşturmaz, bu adımlar kapalı kalır. |
 | Davet e-postası | Kapalı; yönetici davet bağlantısını elle iletir. |
 | Keycloak yönetim konsolu | İnternete kapalı (`/auth/admin` → 404). Kullanıcılar `manage.py` ile yönetilir. |
 
@@ -90,13 +91,23 @@ PO yalnız bu repoya eklenir; kod reposuna erişimi olmaz. README'deki `UAT_ALAN
 4. Deploy sağlıklı biterse bot ilgili issue'lara "UAT ortamında yayında: sürüm `uat-YYYYMMDD-abc1234`" yazar ve kapatır. PO tekrar dener; sorun sürerse Reopen.
 5. Sürüm: `https://uat.ALANADI/version.txt`.
 
+## Onay testi (yalnız sentetik UAT)
+
+Ürün sahibinin kararıyla (03.12.2026) onay/doğrulama/kapatma akışları UAT'de iki hesapla denenebilir: kaydı biri girer, diğeri onaylar (sistem kendi işini onaylatmaz).
+
+```bash
+python3 manage.py set-profile <kullanici> --profile admin-onay   # admin + onay yetkileri
+python3 manage.py add-user <kullanici>.onay --profile onay       # ikinci hesap (üyelik yönetimi yok)
+```
+Bu profiller *Synthetic Ship A* ve *Synthetic Tug A* için `KURGUSAL UAT gorevlendirmesi` kaynaklı Kaptan, römorkör kaptanı, başmühendis ve veri sahibi atamaları alır (01.06.2027'ye kadar). Buradaki hiçbir onay pilot, emniyet, mevzuat veya yayın onayı değildir.
+
 ## 3. İşletim
 
 | İş | Komut (sunucuda, `deploy` kullanıcısıyla, `/opt/poseidon-uat`) |
 |---|---|
 | Durum | `POSEIDON_TAG=$(cat deployed-tag) docker compose -f compose.uat.yaml ps` |
 | Loglar | `POSEIDON_TAG=$(cat deployed-tag) docker compose -f compose.uat.yaml logs --tail 200 api` |
-| Kullanıcılar | `python3 manage.py list-users` / `add-user` |
+| Kullanıcılar | `python3 manage.py list-users` / `add-user` / `set-profile` |
 | Elle yedek | `bash backup.sh manual` (gece 02:30 UTC otomatik; deploy öncesi `pre-<tag>`; 14 gün) |
 | Deploy geçmişi | `cat deploy-history.log` |
 

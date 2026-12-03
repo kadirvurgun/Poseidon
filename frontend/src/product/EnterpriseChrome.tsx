@@ -128,7 +128,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const currentLens = roleLens?.owner === session && roleLens.vessel === vessel && roleLens.epoch === navigation.epoch ? roleLens : null;
     // A service-observation utility remains separately granted by the server;
     // selecting a role lens never grants it or hides it from an assigned operator.
-    const menuItems = currentLens ? [...currentLens.items, ...navigation.destinations.filter(item => ['system-health', 'notification-escalation', 'offline-conflict-center', 'user-admin'].includes(item.key) && !currentLens.items.some(lens => lens.key === item.key))] : navigation.destinations;
+    const menuItems = currentLens ? [...currentLens.items, ...navigation.destinations.filter(item => ['system-health', 'notification-escalation', 'offline-conflict-center', 'user-admin', 'role-uat', 'pilot-gate', 'pilot-program'].includes(item.key) && !currentLens.items.some(lens => lens.key === item.key))] : navigation.destinations;
     const menuButton = useRef<HTMLButtonElement>(null);
     // USER-GUIDE-01 UG-1: page guide panel. Opening it issues no API request, command or AI call.
     const helpButton = useRef<HTMLButtonElement>(null);

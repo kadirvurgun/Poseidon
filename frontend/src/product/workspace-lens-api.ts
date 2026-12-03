@@ -103,7 +103,7 @@ export function decodeLenses(value: unknown, tenant: string, actor: string, vess
     const lenses: Lens[] = [];
     for (const row of value.lenses) {
         if (!object(row) || !closed(row, ['reference', 'tr', 'en', 'items']) || !isGuid(row.reference) || lenses.some(x => x.reference === String(row.reference).toLowerCase()) ||
-            !text(row.tr, 200) || !text(row.en, 200) || !Array.isArray(row.items) || row.items.length > 20)
+            !text(row.tr, 200) || !text(row.en, 200) || !Array.isArray(row.items) || row.items.length > Object.keys(lensLabels).length)
             invalid();
         const items: LensItem[] = [];
         for (const item of row.items) {

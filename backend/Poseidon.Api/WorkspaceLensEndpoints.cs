@@ -62,7 +62,7 @@ public static class WorkspaceLensPolicy
             var keys = row.GetSection("Keys").GetChildren().Select(x => x.Value ?? "").ToArray();
             var modes = row.GetSection("Modes").GetChildren().Select(x => x.Value ?? "").ToArray();
             if (!Guid.TryParse(row["Reference"], out var reference) || reference == Guid.Empty ||
-                keys.Length is < 1 or > 16 || keys.Distinct().Count() != keys.Length || keys.Any(x => !known.Contains(x)) ||
+                keys.Length < 1 || keys.Length > known.Length || keys.Distinct().Count() != keys.Length || keys.Any(x => !known.Contains(x)) ||
                 modes.Length is < 1 or > 3 || modes.Distinct().Count() != modes.Length || modes.Any(x => x is not ("Fleet" or "Ship" or "Tug")) ||
                 !mappings.TryAdd(reference, (keys, modes))) return Empty("Unavailable");
         }

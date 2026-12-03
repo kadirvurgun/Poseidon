@@ -78,6 +78,28 @@ class CapabilityTests(unittest.TestCase):
         self.assertTrue(all(p.endswith('.read') or p in ('workspace.search', 'mode.tug', 'mode.cross', 'notification.acknowledge')
                             for p in profiles['viewer']))
 
+    def test_approval_profiles_open_approvals_but_never_release_gates(self):
+        profiles = manage.default_profiles(capabilities())
+        for name in manage.APPROVAL_PROFILES:
+            for permission in ('defect.verify', 'defect.close', 'workorder.release', 'departure.decide', 'hse.risk.approve', 'config.approve'):
+                self.assertIn(permission, profiles[name])
+            for permission in ('pilot.gate.decide', 'pilot.program.decide', 'uat.attest', 'uat.threshold.record',
+                               'regulatory.review.verdict', 'regulatory.qualify', 'regulatory.facts.attest'):
+                self.assertNotIn(permission, profiles[name])
+            self.assertEqual(len(set(profiles[name])), len(profiles[name]))
+        self.assertIn('membership.manage', profiles['admin-onay'])
+        self.assertNotIn('membership.manage', profiles['onay'])
+
+    def test_appointments_are_fictional_stable_and_bound_to_the_assigned_role(self):
+        first, again = manage.appointments('a1', 'r1'), manage.appointments('a1', 'r1')
+        self.assertEqual(first, again)
+        rows = [r for group in first.values() for r in group]
+        self.assertEqual(len({r['Id'] for r in rows}), len(rows))
+        self.assertTrue(all(r['RoleId'] == 'r1' and 'KURGUSAL' in (r.get('AppointmentSource') or r['SourceReference']) for r in rows))
+        self.assertNotIn('PilotGateAuthorities', first)
+        self.assertNotIn('RegulatoryReviewerAuthorities', first)
+        self.assertFalse({r['Id'] for r in rows} & {r['Id'] for g in manage.appointments('a2', 'r1').values() for r in g})
+
     def test_navigation_roles_respect_api_budgets_and_cover_every_key(self):
         caps = capabilities()
         roles, catalog, nav = manage.navigation(caps)
@@ -85,7 +107,7 @@ class CapabilityTests(unittest.TestCase):
         self.assertEqual(len(set(roles)), len(roles))
         covered = [k for m in nav['Mappings'] for k in m['Keys']]
         self.assertEqual(sorted(covered), sorted(caps['navigationKeys']))
-        self.assertTrue(all(1 <= len(m['Keys']) <= 16 for m in nav['Mappings']))
+        self.assertEqual(len(roles), 1, 'UAT shows one menu, not numbered parts')
         self.assertEqual([r['Reference'] for r in catalog['Roles']], roles)
         self.assertEqual(roles, manage.navigation(caps)[0], 'role references must be stable across renders')
 
@@ -99,7 +121,8 @@ class RenderTests(unittest.TestCase):
             (home / 'state').mkdir()
             (home / 'state/users.json').write_text(json.dumps([
                 {'username': 'po1', 'profile': 'po', 'subject': 's-1', 'actorId': '00000000-0000-0000-0000-0000000000a1'},
-                {'username': 'v1', 'profile': 'viewer', 'subject': 's-2', 'actorId': '00000000-0000-0000-0000-0000000000a2'}]))
+                {'username': 'v1', 'profile': 'viewer', 'subject': 's-2', 'actorId': '00000000-0000-0000-0000-0000000000a2'},
+                {'username': 'o1', 'profile': 'onay', 'subject': 's-3', 'actorId': '00000000-0000-0000-0000-0000000000a3'}]))
             with mock.patch.multiple(manage, HOME=home, STATE=home / 'state', CONFIG=home / 'config'):
                 manage.render()
             config = json.loads((home / 'config/appsettings.Staging.json').read_text())
@@ -109,7 +132,10 @@ class RenderTests(unittest.TestCase):
         self.assertNotIn('ClientSecret', oidc)
         self.assertEqual(oidc['ClientSecretReference'], 'POSEIDON_OIDC_CLIENT_SECRET')
         self.assertEqual(config['RateLimiting'], {'Store': 'Postgres', 'PartitionKeyReference': 'POSEIDON_RATE_LIMIT_KEY'})
-        po, viewer = oidc['Memberships']
+        po, viewer, approver = oidc['Memberships']
+        self.assertNotIn('DepartureAuthorities', po)
+        self.assertEqual(approver['DepartureAuthorities'][0]['RoleId'], approver['RoleReferences'][0])
+        self.assertTrue(approver['TenantWideManage'])
         self.assertTrue(all(m['Issuer'] == oidc['Issuer'] for m in (po, viewer)))
         self.assertTrue(po['TenantWideManage'])
         self.assertFalse(viewer['TenantWideManage'])

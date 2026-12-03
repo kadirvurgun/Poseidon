@@ -4,11 +4,13 @@
   python3 manage.py init --domain uat.example.com
   python3 manage.py add-user ayse.po --profile po        # prints a one-time temporary password
   python3 manage.py render                               # re-render config after capabilities change
+  python3 manage.py set-profile ayse.po --profile onay  # change an existing account's profile
   python3 manage.py list-users
 
-SYNTHETIC UAT ONLY. Profiles never include human-authority permissions (verify/approve/decide/
-attest/sign...) and never create appointments; those stay a deliberate operator edit of
-state/profiles.json. No secret is printed except a new user's one-time temporary password.
+SYNTHETIC UAT ONLY. The admin/po/viewer profiles never include human-authority permissions
+(verify/approve/decide/attest/sign...) and never create appointments. The admin-onay and onay
+profiles add them, with FICTIONAL appointments, only for accounts an operator puts there by name
+(set-profile / add-user). Nothing recorded with them is a pilot, safety or regulatory sign-off. No secret is printed except a new user's one-time temporary password.
 """
 import argparse
 import json
@@ -30,6 +32,14 @@ ROLE_NAMESPACE = 'poseidon-uat/navigation-role/'
 AUTHORITY = re.compile(r'(\.(verify|approve|decide|attest|sign|verdict|assess|effectiveness|finalize|govern|qualify|close|release|complete|publish|triage|investigate|review)$)'
                        r'|\.(accept|reject|revoke|eligible|owner)$|\.verify\.record$|\.override\.'
                        r'|^human\.|^uat\.(attest|threshold\.record)$|^record\.purge\.approve$|^evidence\.verify$')
+# Real pilot/UAT release gates and expert verdicts: never opened, not even in the approval profiles.
+RELEASE_GATES = re.compile(r'^(uat\.|pilot\.)|^regulatory\.(review\.verdict|qualify|facts\.attest)$')
+APPROVAL_PROFILES = ('admin-onay', 'onay')
+MANAGE_PROFILES = ('admin', 'po', *APPROVAL_PROFILES)
+SHIP, TUG = '30000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000002'
+# Fixed window: recorded acts hash their appointment, so a re-render must not change it.
+APPOINTED_FROM, APPOINTED_UNTIL = '2026-12-01T00:00:00+00:00', '2027-06-01T00:00:00+00:00'
+APPOINTMENT_SOURCE = 'KURGUSAL UAT gorevlendirmesi'
 ADMIN_ONLY = {'membership.manage', 'membership.security.suspend', 'record.hold', 'record.retention.manage',
               'record.purge.request', 'config.draft'}
 
@@ -77,29 +87,50 @@ def capabilities() -> dict:
 def default_profiles(caps: dict) -> dict:
     perms = caps['permissions']
     ordinary = [p for p in perms if not AUTHORITY.search(p)]
+    approvals = [p for p in perms if AUTHORITY.search(p) and not RELEASE_GATES.search(p)]
     return {
         '_note': 'Edit deliberately. Authority permissions (verify/approve/decide/...) are excluded by default; '
                  'adding them here is an operator decision for SYNTHETIC UAT only and never a real sign-off.',
         'excludedAuthorityPermissions': [p for p in perms if AUTHORITY.search(p)],
         'admin': ordinary,
         'po': [p for p in ordinary if p not in ADMIN_ONLY],
+        'admin-onay': ordinary + approvals,
+        # No membership.manage: the API refuses data-owner sign-off to identity administrators.
+        'onay': [p for p in ordinary if p not in ADMIN_ONLY] + approvals,
         'viewer': [p for p in ordinary if p.endswith('.read') or p in ('workspace.search', 'mode.tug', 'mode.cross', 'notification.acknowledge')],
     }
 
 
 def navigation(caps: dict) -> tuple[list, dict, dict]:
     keys = caps['navigationKeys']
-    chunks = [keys[i:i + 14] for i in range(0, len(keys), 14)]
-    if len(chunks) > 16:
-        fail('navigation_roles_over_budget')
-    roles, labels, mappings = [], [], []
-    for n, chunk in enumerate(chunks, 1):
-        ref = str(uuid.uuid5(uuid.NAMESPACE_URL, ROLE_NAMESPACE + str(n)))
-        roles.append(ref)
-        labels.append({'TenantId': TENANT, 'Reference': ref, 'Tr': f'KURGUSAL UAT rolü {n}', 'En': f'FICTIONAL UAT role {n}'})
-        mappings.append({'TenantId': TENANT, 'Reference': ref, 'Modes': ['Fleet', 'Ship', 'Tug'], 'Keys': chunk})
-    version = 'UAT-NAVIGATION-v1'
-    return roles, {'Version': version, 'Roles': labels}, {'Version': version, 'Mappings': mappings}
+    # One lens with the whole menu. It is presentation only; the server still intersects it with permissions.
+    ref = str(uuid.uuid5(uuid.NAMESPACE_URL, ROLE_NAMESPACE + 'all'))
+    label = {'TenantId': TENANT, 'Reference': ref, 'Tr': 'Tüm menüler (UAT)', 'En': 'All menus (UAT)'}
+    mapping = {'TenantId': TENANT, 'Reference': ref, 'Modes': ['Fleet', 'Ship', 'Tug'], 'Keys': list(keys)}
+    version = 'UAT-NAVIGATION-v2'
+    return [ref], {'Version': version, 'Roles': [label]}, {'Version': version, 'Mappings': [mapping]}
+
+
+def appointments(actor: str, role: str) -> dict:
+    """FICTIONAL vessel-scoped duties for an approval profile. Record-bound ones (daily review, certificate
+    assertion, evidence) need an exact record id and are not created here."""
+    def duty(kind: str, vessel: str, name: str, scope: str = '') -> dict:
+        row = {'Id': str(uuid.uuid5(uuid.NAMESPACE_URL, f'poseidon-uat/appointment/{actor}/{kind}/{vessel}/{scope}/{name}')),
+               'VesselId': vessel, 'RoleId': role, 'Duty': name, 'AppointmentSource': APPOINTMENT_SOURCE,
+               'ValidFrom': APPOINTED_FROM, 'ValidUntil': APPOINTED_UNTIL}
+        return {**row, 'Scope': scope} if scope else row
+    catalog = [{'Id': str(uuid.uuid5(uuid.NAMESPACE_URL, f'poseidon-uat/appointment/{actor}/catalog/{v}')), 'VesselId': v, 'RoleId': role,
+                'SourceReference': APPOINTMENT_SOURCE, 'Actions': ['draft', 'review', 'adopt', 'withdraw'],
+                'From': APPOINTED_FROM, 'Until': APPOINTED_UNTIL} for v in (SHIP, TUG)]
+    return {
+        'DepartureAuthorities': [duty('departure', SHIP, 'Master')],
+        'ShipOperationsAuthorities': [duty('shipops', SHIP, 'Master', s) for s in ('SofFinalize', 'DowntimeReview')],
+        'TugOperationsAuthorities': [duty('tug', TUG, d) for d in ('TugMaster', 'ChiefEngineer')],
+        'CrewAuthorities': [duty('crew', v, 'Master', s) for v in (SHIP, TUG)
+                            for s in ('CredentialVerification', 'CompetenceAssessment', 'SafeManningDecision')],
+        'DataOwnerAuthorities': [duty('data', v, 'DataOwner') for v in (SHIP, TUG)],
+        'CrewCatalogAuthorities': catalog,
+    }
 
 
 def load_users() -> list:
@@ -112,6 +143,10 @@ def render() -> None:
     profiles_path = STATE / 'profiles.json'
     write_private(profiles_path, json.dumps(default_profiles(caps), indent=1))
     profiles = json.loads(profiles_path.read_text(encoding='utf-8'))
+    missing = {k: v for k, v in default_profiles(caps).items() if k not in profiles}
+    if missing:  # profiles added by a newer build; operator edits of existing ones are kept
+        profiles.update(missing)
+        write_private(profiles_path, json.dumps(profiles, indent=1), overwrite=True)
     known = set(caps['permissions'])
     roles, role_catalog, nav = navigation(caps)
     memberships = []
@@ -119,8 +154,9 @@ def render() -> None:
         perms = [p for p in profiles[user['profile']] if p in known]
         memberships.append({
             'Issuer': issuer(), 'Subject': user['subject'], 'ActorId': user['actorId'], 'TenantId': TENANT,
-            'Permissions': perms, 'TenantWideRead': True, 'TenantWideManage': user['profile'] in ('admin', 'po'),
-            'VesselGrants': [], 'RoleReferences': roles, 'ActiveCompanyId': COMPANY, 'ActorKind': 'Human'})
+            'Permissions': perms, 'TenantWideRead': True, 'TenantWideManage': user['profile'] in MANAGE_PROFILES,
+            'VesselGrants': [], 'RoleReferences': roles, 'ActiveCompanyId': COMPANY, 'ActorKind': 'Human',
+            **(appointments(user['actorId'], roles[0]) if user['profile'] in APPROVAL_PROFILES else {})})
     config = {
         'Logging': {'LogLevel': {'Default': 'Information', 'Microsoft.AspNetCore': 'Warning'}},
         'Authentication': {'Oidc': {'Authority': issuer(), 'Issuer': issuer(), 'ClientId': CLIENT_ID,
@@ -215,6 +251,18 @@ def add_user(args) -> None:
     print(f'user {args.username} ({args.profile}) created. One-time temporary password (change on first login): {one_time}')
 
 
+def set_profile(args) -> None:
+    users = load_users()
+    user = next((u for u in users if u['username'] == args.username), None)
+    if user is None:
+        fail('user_not_found')
+    user['profile'] = args.profile
+    write_private(STATE / 'users.json', json.dumps(users, indent=1), overwrite=True)
+    render()
+    compose('up', '-d', '--force-recreate', '--no-deps', 'api')
+    print(f'user {args.username} is now {args.profile}')
+
+
 def branding(_args=None) -> None:
     # Idempotent: applies the POSEIDON login theme and Turkish/English locales to an existing realm.
     kcadm(f"/opt/keycloak/bin/kcadm.sh update realms/{REALM_NAME} -s loginTheme=poseidon -s displayName=POSEIDON "
@@ -236,10 +284,14 @@ def main() -> None:
     p.set_defaults(fn=init)
     p = sub.add_parser('add-user')
     p.add_argument('username')
-    p.add_argument('--profile', choices=['admin', 'po', 'viewer'], required=True)
+    p.add_argument('--profile', choices=['admin', 'po', 'viewer', *APPROVAL_PROFILES], required=True)
     p.add_argument('--first-name')
     p.add_argument('--last-name')
     p.set_defaults(fn=add_user)
+    p = sub.add_parser('set-profile')
+    p.add_argument('username')
+    p.add_argument('--profile', choices=['admin', 'po', 'viewer', *APPROVAL_PROFILES], required=True)
+    p.set_defaults(fn=set_profile)
     sub.add_parser('render').set_defaults(fn=lambda _a: render())
     sub.add_parser('list-users').set_defaults(fn=list_users)
     sub.add_parser('branding').set_defaults(fn=branding)
