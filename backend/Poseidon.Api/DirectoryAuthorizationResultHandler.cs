@@ -66,6 +66,7 @@ public sealed class DirectoryAuthorizationResultHandler : IAuthorizationMiddlewa
             "GetMetricScalar" => "MetricScalarRead",
             "GetExecutiveDashboard" => "ExecutiveDashboardRead",
             "GetCommandDashboard" => "CommandDashboardRead",
+            "GetRegulatoryScreen" => "RegulatoryScreenRead",
             "ListStandardReports" or "RunStandardReport" => "StandardReportRead",
             "ExportStandardReport" => "StandardReportExport",
             _ => null

@@ -79,6 +79,16 @@ public static class WorkspaceEndpoints
             new("vessel-dashboard", "/app/vessel-dashboard"), new("master-dashboard", "/app/master-dashboard"), new("dpa-dashboard", "/app/dpa-dashboard"), new("chief-engineer-dashboard", "/app/chief-engineer-dashboard"),
             new("chief-officer-dashboard", "/app/chief-officer-dashboard"), new("crew-dashboard", "/app/crew-dashboard"), new("auditor-dashboard", "/app/auditor-dashboard"), new("admin-dashboard", "/app/admin-dashboard")];
         destinations = [.. destinations, .. command.Where(d => CommandDashboardEndpoints.CanOpen(actor, CommandDashboards.Find(d.Key)))];
+        // SCREENS-COMPLIANCE-1: the same predicate as GET /api/v1/regulatory-screens/{screen}.
+        if (RegulatoryScreenEndpoints.CanOpen(actor)) destinations = [.. destinations,
+            new("regulatory-library", "/app/regulatory-library"), new("compliance-workspace", "/app/compliance-workspace"), new("regulatory-control", "/app/regulatory-control"),
+            new("unified-regulatory", "/app/unified-regulatory"), new("regulatory-coverage-matrix", "/app/regulatory-coverage-matrix"), new("requirement-master", "/app/requirement-master"),
+            new("regulatory-trace", "/app/regulatory-trace"), new("applicability", "/app/applicability"), new("regulatory-source-governance", "/app/regulatory-source-governance"),
+            new("ism-requirements", "/app/ism-requirements"), new("ism-atomic", "/app/ism-atomic"), new("ism-complete-map", "/app/ism-complete-map"),
+            new("solas-control", "/app/solas-control"), new("solas-chapters", "/app/solas-chapters"), new("stcw-control", "/app/stcw-control"),
+            new("mlc-control", "/app/mlc-control"), new("marpol-control", "/app/marpol-control"), new("regulatory-corpus", "/app/regulatory-corpus"),
+            new("regulatory-schema", "/app/regulatory-schema"), new("regulatory-change-register", "/app/regulatory-change-register"), new("regulatory-versioning", "/app/regulatory-versioning"),
+            new("regulatory-impact", "/app/regulatory-impact"), new("regulatory-change-radar", "/app/regulatory-change-radar")];
         if (CertificateReader.Read(actor)) destinations = [.. destinations,
             new("certificate-command-center", "/app/certificate-command-center"), new("renewal-workflow", "/app/renewal-workflow"),
             // DEV-104/DEV-112: same server read authority as their endpoints (certificate.read).

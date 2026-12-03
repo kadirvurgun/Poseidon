@@ -10,6 +10,7 @@ import { loadWorkspaceContext } from './workspace-context-api';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { decodeTodayVessels } from './today-api';
 import { currentUnsavedState } from './unsaved-changes';
+import { regulatoryScreenKeys } from './workspace-lens-api';
 import './workspace-vessel-switcher.css';
 type Props = {
     session: Session;
@@ -46,6 +47,9 @@ export function vesselContextHref(path: string, vessel: string, kind: 'Ship' | '
     const command = /^\/app\/(command-center|production-home|command-bridge|fleet-dashboard|vessel-dashboard|master-dashboard|dpa-dashboard|chief-engineer-dashboard|chief-officer-dashboard|auditor-dashboard)\/?$/.exec(path);
     if (command)
         return `/app/${command[1]}?vessel=${id}`;
+    const regulatory = regulatoryScreenKeys.find(key => path === `/app/${key}` || path === `/app/${key}/`);
+    if (regulatory)
+        return `/app/${regulatory}?vessel=${id}`;
     if (/^\/app\/risk-assessment(?:\/|$)/.test(path))
         return `/app/risk-assessment/${id}`;
     if (/^\/app\/operational-downtime(?:\/|$)/.test(path))

@@ -460,6 +460,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/regulatory-screens/{screen}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Requirement, control, source and change trace of one regulatory screen. Carries no law text, score or compliance verdict. */
+        get: operations["GetRegulatoryScreen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/executive-dashboard": {
         parameters: {
             query?: never;
@@ -15955,8 +15972,48 @@ export interface components {
             limit: number;
             hasMore: boolean;
         };
+        PageDtoOfRegulatoryChangeDto: {
+            items: components["schemas"]["RegulatoryChangeDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+        };
+        PageDtoOfRegulatoryImpactDto: {
+            items: components["schemas"]["RegulatoryImpactDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+        };
+        PageDtoOfRegulatoryRadarDto: {
+            items: components["schemas"]["RegulatoryRadarDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+        };
+        PageDtoOfRegulatoryRequirementRowDto: {
+            items: components["schemas"]["RegulatoryRequirementRowDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+        };
         PageDtoOfRegulatoryRevisionDto: {
             items: components["schemas"]["RegulatoryRevisionDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+        };
+        PageDtoOfRegulatorySourceRowDto: {
+            items: components["schemas"]["RegulatorySourceRowDto"][];
             /** Format: int32 */
             offset: number;
             /** Format: int32 */
@@ -17497,6 +17554,59 @@ export interface components {
             /** @default DRAFT */
             lifecycle: string;
         };
+        RegulatoryAssessmentDto: {
+            state: string;
+            /** Format: date-time */
+            evaluatedAt: null | string;
+            blockers: string[];
+            href: null | string;
+        };
+        RegulatoryChangeDto: {
+            kind: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: date-time */
+            savedAt: string;
+            label: null | string;
+            state: null | string;
+            changes: components["schemas"]["RegulatoryFieldChangeDto"][];
+            href: null | string;
+        };
+        RegulatoryControlDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            title: null | string;
+            state: string;
+            ownerRecorded: boolean;
+            frequency: null | string;
+            evidencePolicy: null | string;
+            verificationPolicy: null | string;
+            /** Format: int32 */
+            evidence: number;
+            verification: string;
+            /** Format: date-time */
+            lastVerifiedAt: null | string;
+            effectiveness: string;
+        };
+        RegulatoryCountDto: {
+            key: string;
+            /** Format: int32 */
+            count: number;
+        };
+        RegulatoryCoverageDto: {
+            family: string;
+            clause: null | string;
+            planned: components["schemas"]["RegulatoryPlanItem"][];
+            /** Format: int32 */
+            recorded: number;
+            lifecycle: components["schemas"]["RegulatoryCountDto"][];
+            applicability: null | components["schemas"]["RegulatoryCountDto"][];
+            binding: null | components["schemas"]["RegulatoryCountDto"][];
+        };
         RegulatoryDraftContent: {
             imo?: components["schemas"]["TextInput"];
             flag?: components["schemas"]["TextInput"];
@@ -17532,6 +17642,88 @@ export interface components {
             savedAt: null | string;
             provenance: string;
             content: components["schemas"]["RegulatoryDraftContent"];
+        };
+        RegulatoryFactDto: {
+            key: string;
+            state: string;
+            value: null | string;
+        };
+        RegulatoryFieldChangeDto: {
+            field: string;
+            before: components["schemas"]["TextInput"];
+            after: components["schemas"]["TextInput"];
+        };
+        RegulatoryImpactDto: {
+            kind: string;
+            /** Format: uuid */
+            id: string;
+            label: null | string;
+            upstreamKind: string;
+            /** Format: uuid */
+            upstreamId: string;
+            /** Format: int64 */
+            pinnedRevision: number;
+            /** Format: int64 */
+            currentRevision: number;
+            href: null | string;
+        };
+        RegulatoryPlanItem: {
+            id: string;
+            sourceCode: string;
+            family: null | string;
+            clause: null | string;
+            mode: string;
+            topic: string;
+            control: string;
+            evidence: string;
+            gate: string;
+            locator: string;
+        };
+        RegulatoryPlanSource: {
+            code: string;
+            owner: string;
+            instrument: string;
+            mode: string;
+            url: string;
+            locator: string;
+        };
+        RegulatoryRadarDto: {
+            kind: string;
+            /** Format: uuid */
+            id: string;
+            label: null | string;
+            state: null | string;
+            /** Format: date */
+            effectiveDate: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            href: null | string;
+        };
+        RegulatoryRequirementRowDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            href: string;
+            family: string;
+            clause: null | string;
+            instrument: components["schemas"]["TextInput"];
+            amendment: components["schemas"]["TextInput"];
+            effectiveDate: components["schemas"]["TextInput"];
+            declaration: components["schemas"]["TextInput"];
+            source: null | components["schemas"]["RegulatorySourcePinDto"];
+            lifecycle: string;
+            lifecycleBasis: string;
+            provenance: string;
+            /** Format: date-time */
+            savedAt: string;
+            applicability: string;
+            missingInputs: string[];
+            status: string;
+            controls: components["schemas"]["RegulatoryControlDto"][];
+            /** Format: int32 */
+            controlCount: number;
+            gaps: string[];
         };
         RegulatoryReviewCloseCommand: {
             /** Format: uint32 */
@@ -17685,6 +17877,85 @@ export interface components {
             savedAt: string;
             provenance: string;
             content: components["schemas"]["RegulatoryDraftContent"];
+        };
+        RegulatorySchemaDto: {
+            key: string;
+            owner: string;
+            /** Format: int32 */
+            known: null | number;
+            /** Format: int32 */
+            unknown: null | number;
+            /** Format: int32 */
+            missing: null | number;
+        };
+        RegulatoryScreenDto: {
+            contractVersion: string;
+            screenId: string;
+            /** Format: date-time */
+            asOf: string;
+            family: null | string;
+            /** Format: uuid */
+            vesselId: null | string;
+            /** Format: uuid */
+            sourceId: null | string;
+            vessels: components["schemas"]["DashboardVesselDto"][];
+            truncated: boolean;
+            assessment: components["schemas"]["RegulatoryAssessmentDto"];
+            profile: null | components["schemas"]["RegulatoryFactDto"][];
+            summary: null | components["schemas"]["RegulatorySummaryDto"];
+            coverage: null | components["schemas"]["RegulatoryCoverageDto"][];
+            plan: null | components["schemas"]["RegulatoryPlanSource"][];
+            schema: null | components["schemas"]["RegulatorySchemaDto"][];
+            requirements: null | components["schemas"]["PageDtoOfRegulatoryRequirementRowDto"];
+            sources: null | components["schemas"]["PageDtoOfRegulatorySourceRowDto"];
+            changes: null | components["schemas"]["PageDtoOfRegulatoryChangeDto"];
+            impact: null | components["schemas"]["PageDtoOfRegulatoryImpactDto"];
+            radar: null | components["schemas"]["PageDtoOfRegulatoryRadarDto"];
+        };
+        RegulatorySourcePinDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            currentRevision: null | number;
+            title: components["schemas"]["TextInput"];
+            authority: components["schemas"]["TextInput"];
+            locator: components["schemas"]["TextInput"];
+            href: string;
+        };
+        RegulatorySourceRowDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            href: string;
+            family: string;
+            title: components["schemas"]["TextInput"];
+            authority: components["schemas"]["TextInput"];
+            locator: components["schemas"]["TextInput"];
+            amendment: components["schemas"]["TextInput"];
+            effectiveDate: components["schemas"]["TextInput"];
+            observedAt: components["schemas"]["TextInput"];
+            provenance: string;
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: int32 */
+            requirements: number;
+            /** Format: int32 */
+            outdatedRequirements: number;
+            /** Format: int32 */
+            rules: number;
+            lifecycle: string;
+            lifecycleBasis: string;
+        };
+        RegulatorySummaryDto: {
+            /** Format: int32 */
+            total: number;
+            lifecycle: components["schemas"]["RegulatoryCountDto"][];
+            gaps: components["schemas"]["RegulatoryCountDto"][];
+            applicability: null | components["schemas"]["RegulatoryCountDto"][];
+            binding: null | components["schemas"]["RegulatoryCountDto"][];
         };
         ReliabilityAnalyticsRow: {
             assetCode: null | string;
@@ -23558,6 +23829,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommandDashboardDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetRegulatoryScreen: {
+        parameters: {
+            query?: {
+                vesselId?: string;
+                sourceId?: string;
+                family?: string;
+                q?: string;
+                offset?: string;
+            };
+            header?: never;
+            path: {
+                screen: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegulatoryScreenDto"];
                 };
             };
             /** @description Bad Request */

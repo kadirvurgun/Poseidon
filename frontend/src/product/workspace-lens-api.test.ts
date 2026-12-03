@@ -61,8 +61,13 @@ it('keeps the client review set identical to the server group rule', async () =>
   const rule = server.slice(server.indexOf('x.Key is "sources"'), server.indexOf('? "review" : "daily"'))
   const fleetReview = [...rule.matchAll(/"([a-z-]+)"/g)].map(m => m[1])
   const vesselReview = [...server.matchAll(/items\.Add\(new\("([a-z-]+)", [^)]*"review"\)\)/g)].map(m => m[1])
+  // The server places every screen of this registry in the review group; read the keys from the registry itself.
+  expect(server).toContain('RegulatoryScreens.Find(x.Key) != null || x.Key is "sources"')
+  const registry = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../backend/Poseidon.Domain/RegulatoryScreens.cs'), 'utf8')
+  const regulatory = [...registry.slice(registry.indexOf('RegulatoryScreen[] Screens'), registry.indexOf('RegulatoryScreen? Find')).matchAll(/new\("([a-z-]+)", \[/g)].map(m => m[1])
+  expect(regulatory.length).toBeGreaterThan(5)
   expect(fleetReview.length).toBeGreaterThan(5)
-  expect([...new Set([...fleetReview, ...vesselReview])].sort()).toEqual([...reviewKeys].sort())
+  expect([...new Set([...fleetReview, ...regulatory, ...vesselReview])].sort()).toEqual([...reviewKeys].sort())
 })
 
 it('accepts one server lens that carries the whole menu, and still rejects a repeated item', () => {
