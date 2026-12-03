@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { changeAppLanguage } from '../i18n'
-import { CommandDashboardWorkspace, commandTitles, rowStateText } from './CommandDashboardWorkspace'
+import { CommandDashboardWorkspace, commandTitles, factText, rowStateText } from './CommandDashboardWorkspace'
 import { commandScopes, decodeCommandDashboard, readCommandRoute, type CommandRow } from './command-dashboard-api'
 import { enterpriseDestinationKeys } from './enterprise-navigation'
 import { enterpriseSections } from './enterprise-sections'
@@ -13,7 +13,7 @@ const at = '2026-12-04T08:00:00Z'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const vessels = [{ id: ship, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship' }, { id: tug, code: 'FIC-2', name: 'FICTIONAL tug', kind: 'Tug' }]
 const row = (patch: Partial<CommandRow> = {}): CommandRow => ({ section: 'safety_actions', kind: 'SafetyAction', sourceId: source, vesselId: ship, reference: 'FIC-EV-1', title: 'FICTIONAL action', state: 'OPEN',
-  severity: null, dueDate: '2026-12-01', at, reasons: ['OVERDUE'], href: `/app/safety-events?vessel=${ship}&event=${source}`, ...patch })
+  severity: null, dueDate: '2026-12-01', at, reasons: ['OVERDUE'], href: `/app/safety-events?vessel=${ship}&event=${source}`, facts: [], ...patch })
 const section = (patch: Record<string, unknown> = {}) => ({ key: 'safety_actions', group: 'ASSURANCE', kind: 'EXCEPTION', state: 'AVAILABLE', reason: null, readVessels: 1, expectedVessels: 1, total: 1, partial: false, rows: [row()], ...patch })
 const missing = (key: string, state: string, patch: Record<string, unknown> = {}) => section({ key, state, reason: 'SOURCE_' + state, readVessels: 0, total: null, rows: [], ...patch })
 const decision = () => section({ key: 'departure_decisions', group: 'OPERATIONS', kind: 'RECORD', rows: [row({ section: 'departure_decisions', kind: 'DepartureDecision', reference: null, title: null, state: 'RELEASE', dueDate: null,
@@ -59,7 +59,11 @@ it('reads closed routes: own and tenant screens take no vessel', () => {
   expect(readCommandRoute('/app/crew-dashboard').invalid).toBe(false)
   for (const href of [`/app/crew-dashboard?vessel=${ship}`, `/app/admin-dashboard?vessel=${ship}`, '/app/vessel-dashboard?vessel=x', '/app/vessel-dashboard?tenant=x', `/app/vessel-dashboard?vessel=${ship}&vessel=${tug}`])
     expect(readCommandRoute(href).invalid, href).toBe(true)
-  for (const [id, scope] of Object.entries(commandScopes)) if (scope.startsWith('VESSEL')) expect(vesselContextHref('/app/' + id, ship, 'Ship')).toBe(`/app/${id}?vessel=${ship}`)
+  for (const [id, scope] of Object.entries(commandScopes)) if (scope.startsWith('VESSEL')) expect(vesselContextHref('/app/' + id, ship, id === 'tug-workspace' ? 'Tug' : 'Ship')).toBe(`/app/${id}?vessel=${ship}`)
+  // A ship or tug screen does not open for the other kind.
+  for (const id of ['operations-workspace', 'tanker-workspace', 'watch-handover']) expect(vesselContextHref('/app/' + id, tug, 'Tug')).toBe('/app/fleet/' + tug)
+  expect(vesselContextHref('/app/tug-workspace', ship, 'Ship')).toBe('/app/fleet/' + ship)
+  expect(vesselContextHref('/app/my-vessel', tug, 'Tug')).toBe('/app/my-vessel?vessel=' + tug)
   expect(readCommandRoute('/app/cyber-readiness-dashboard').screen).toBeNull()
   expect(readCommandRoute('/app/constructor').screen).toBeNull()
 })
@@ -67,7 +71,7 @@ it('reads closed routes: own and tenant screens take no vessel', () => {
 it('every screen is a menu destination with a title', () => {
   const ids = Object.keys(commandScopes)
   expect(Object.keys(commandTitles).sort()).toEqual([...ids].sort())
-  expect(enterpriseSections.find(s => s.key === 'command')?.keys).toEqual(expect.arrayContaining(ids))
+  expect(enterpriseSections.flatMap(s => s.keys)).toEqual(expect.arrayContaining(ids))
   expect(enterpriseDestinationKeys).toEqual(expect.arrayContaining(ids))
 })
 
@@ -112,6 +116,35 @@ it('shows a refused screen as refused and a malformed answer as an error', async
   view.unmount()
   open('/app/admin-dashboard', { ok: true })
   expect(await screen.findByRole('alert')).toBeVisible()
+})
+
+it('shows declared log values with the field names of the log and says that they are not live', async () => {
+  const log = row({ section: 'deck_navigation', kind: 'DeckDailyLog', reference: '2026-12-04 0400-0800', title: null, state: 'DECLARED', dueDate: null, reasons: [], href: `/app/deck-daily-log/${ship}?id=${source}`,
+    facts: [{ key: 'position', value: 'FICTIONAL position' }] })
+  open(`/app/colreg-navigation?vessel=${ship}`, dashboard('colreg-navigation', { sections: [section({ key: 'deck_navigation', group: 'OPERATIONS', kind: 'RECORD', rows: [log] }),
+    missing('navigation_observation', 'NOT_CONFIGURED', { group: 'OPERATIONS', kind: 'RECORD' })] }))
+  expect(await screen.findByText('FICTIONAL position')).toBeVisible()
+  expect(document.querySelector('[data-section="deck_navigation"]')).toHaveTextContent('They are not the current position or weather')
+  expect(document.querySelector('[data-section="navigation_observation"]')).toHaveTextContent('not configured. The state is unknown')
+})
+
+it('lists a ship by its recorded type and shows an unresolved type as a lower bound', async () => {
+  const type = row({ section: 'vessel_types', kind: 'VesselType', sourceId: ship, reference: null, title: 'Oil tanker', state: 'DECLARED', dueDate: null, reasons: ['TYPE_TANKER', 'TYPE_OIL_TANKER'], href: `/app/fleet/${ship}` })
+  const unknown = { ...type, section: 'vessel_types_missing', title: null, state: 'UNKNOWN', reasons: [] }
+  open('/app/tanker-workspace', dashboard('tanker-workspace', { vesselId: null, vessels: [vessels[0]], sections: [section({ key: 'vessel_types', group: 'FLEET', kind: 'RECORD', partial: true, rows: [type] }),
+    section({ key: 'vessel_types_missing', group: 'FLEET', rows: [unknown] })] }))
+  expect(await screen.findByRole('button', { name: 'Oil tanker' })).toBeVisible()
+  const list = document.querySelector<HTMLElement>('[data-section="vessel_types"]')!
+  expect(list).toHaveTextContent('At least 1'); expect(list).toHaveTextContent('Oil tankers'); expect(list).toHaveTextContent('is not verified')
+  expect(document.querySelector('[data-section="vessel_types_missing"]')).toHaveTextContent('Unknown')
+})
+
+it('keeps a recorded value unchanged and refuses a fact that is not a closed pair', () => {
+  expect(factText('en', 'DeckDailyLog', { key: 'fictional_field', value: '0' })).toEqual({ label: 'fictional_field', value: '0' })
+  // Free text that equals a code of another field is not translated.
+  expect(factText('tr', 'DeckDailyLog', { key: 'weather', value: 'Other' }).value).toBe('Other')
+  for (const facts of [[{ key: 'speed', value: 12 }], [{ key: 'speed', value: '' }], [{ key: 'speed', value: '1', safe: true }], [{ key: 'speed', value: '1' }, { key: 'speed', value: '2' }]])
+    expect(() => decodeCommandDashboard(dashboard('master-dashboard', { sections: [section({ rows: [{ ...row(), facts }] })] }), 'master-dashboard', ship)).toThrow()
 })
 
 it('names states with the words of the owning module and keeps an unknown code visible', () => {

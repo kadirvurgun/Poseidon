@@ -30,5 +30,8 @@
 .command-facts { display:flex; flex-wrap:wrap; gap:8px 24px; margin-block:12px; }
 .command-facts dt { font-size:12px; color:var(--muted-foreground); }
 .command-facts dd { margin:0; }
+.command-row-facts { display:flex; flex-wrap:wrap; gap:4px 16px; margin:4px 0 0; font-weight:400; }
+.command-row-facts dt { font-size:12px; color:var(--muted-foreground); }
+.command-row-facts dd { margin:0; max-width:60ch; overflow-wrap:anywhere; white-space:pre-wrap; }
 .command-open { margin-block:12px; }
 .command-links { display:flex; flex-wrap:wrap; gap:4px 16px; margin:0; padding:0; list-style:none; }

@@ -75,10 +75,7 @@ public static class WorkspaceEndpoints
         if (ExecutiveDashboardEndpoints.CanRead(actor)) destinations = [.. destinations, new("executive-dashboard", "/app/executive-dashboard"),
             new("analytics-reports", "/app/analytics-reports"), new("metric-catalog", "/app/metric-catalog")];
         // SCREENS-COMMAND: the same predicate as GET /api/v1/command-dashboards/{screen}; an entry grants no authority.
-        NavigationDto[] command = [new("command-center", "/app/command-center"), new("production-home", "/app/production-home"), new("command-bridge", "/app/command-bridge"), new("fleet-dashboard", "/app/fleet-dashboard"),
-            new("vessel-dashboard", "/app/vessel-dashboard"), new("master-dashboard", "/app/master-dashboard"), new("dpa-dashboard", "/app/dpa-dashboard"), new("chief-engineer-dashboard", "/app/chief-engineer-dashboard"),
-            new("chief-officer-dashboard", "/app/chief-officer-dashboard"), new("crew-dashboard", "/app/crew-dashboard"), new("auditor-dashboard", "/app/auditor-dashboard"), new("admin-dashboard", "/app/admin-dashboard")];
-        destinations = [.. destinations, .. command.Where(d => CommandDashboardEndpoints.CanOpen(actor, CommandDashboards.Find(d.Key)))];
+        destinations = [.. destinations, .. CommandDashboards.Screens.Where(s => CommandDashboardEndpoints.CanOpen(actor, s)).Select(s => new NavigationDto(s.Id, "/app/" + s.Id))];
         // SCREENS-COMPLIANCE-1: the same predicate as GET /api/v1/regulatory-screens/{screen}.
         if (RegulatoryScreenEndpoints.CanOpen(actor)) destinations = [.. destinations,
             new("regulatory-library", "/app/regulatory-library"), new("compliance-workspace", "/app/compliance-workspace"), new("regulatory-control", "/app/regulatory-control"),

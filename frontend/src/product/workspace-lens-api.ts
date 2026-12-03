@@ -79,6 +79,23 @@ export const lensLabels: Record<string, readonly [
     'regulatory-versioning': [sourceText("tr", "pairs.m_7c1d2e9a4b6f3015"), sourceText("en", "pairs.m_7c1d2e9a4b6f3015")],
     'regulatory-impact': [sourceText("tr", "pairs.m_7c1d2e9a4b6f3016"), sourceText("en", "pairs.m_7c1d2e9a4b6f3016")],
     'regulatory-change-radar': [sourceText("tr", "pairs.m_7c1d2e9a4b6f3017"), sourceText("en", "pairs.m_7c1d2e9a4b6f3017")],
+    'my-vessel': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2501"), sourceText("en", "pairs.m_5c0a1d3e7b9f2501")],
+    'tug-workspace': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2502"), sourceText("en", "pairs.m_5c0a1d3e7b9f2502")],
+    'operations-workspace': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2503"), sourceText("en", "pairs.m_5c0a1d3e7b9f2503")],
+    'ship-operations': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2504"), sourceText("en", "pairs.m_5c0a1d3e7b9f2504")],
+    'vessel-type-hub': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2505"), sourceText("en", "pairs.m_5c0a1d3e7b9f2505")],
+    'tanker-workspace': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2506"), sourceText("en", "pairs.m_5c0a1d3e7b9f2506")],
+    'oil-tanker-workspace': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2507"), sourceText("en", "pairs.m_5c0a1d3e7b9f2507")],
+    'chemical-tanker-workspace': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2508"), sourceText("en", "pairs.m_5c0a1d3e7b9f2508")],
+    'gas-tanker-workspace': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2509"), sourceText("en", "pairs.m_5c0a1d3e7b9f2509")],
+    'bulk-workspace': [sourceText("tr", "pairs.m_5c0a1d3e7b9f250a"), sourceText("en", "pairs.m_5c0a1d3e7b9f250a")],
+    'container-workspace': [sourceText("tr", "pairs.m_5c0a1d3e7b9f250b"), sourceText("en", "pairs.m_5c0a1d3e7b9f250b")],
+    'special-ship-profile': [sourceText("tr", "pairs.m_5c0a1d3e7b9f250c"), sourceText("en", "pairs.m_5c0a1d3e7b9f250c")],
+    'voyage-live': [sourceText("tr", "pairs.m_5c0a1d3e7b9f250d"), sourceText("en", "pairs.m_5c0a1d3e7b9f250d")],
+    'arrival-readiness': [sourceText("tr", "pairs.m_5c0a1d3e7b9f250e"), sourceText("en", "pairs.m_5c0a1d3e7b9f250e")],
+    'environmental-ops': [sourceText("tr", "pairs.m_5c0a1d3e7b9f250f"), sourceText("en", "pairs.m_5c0a1d3e7b9f250f")],
+    'colreg-navigation': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2510"), sourceText("en", "pairs.m_5c0a1d3e7b9f2510")],
+    'watch-handover': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2511"), sourceText("en", "pairs.m_5c0a1d3e7b9f2511")],
     'executive-dashboard': [sourceText("tr", "pairs.m_7e51a0c3d9b84f10"), sourceText("en", "pairs.m_7e51a0c3d9b84f10")],
     'analytics-reports': [sourceText("tr", "pairs.m_7e51a0c3d9b84f11"), sourceText("en", "pairs.m_7e51a0c3d9b84f11")],
     'metric-catalog': [sourceText("tr", "pairs.m_7e51a0c3d9b84f12"), sourceText("en", "pairs.m_7e51a0c3d9b84f12")],
@@ -132,7 +149,8 @@ const root: Record<string, string> = { crew: 'crew-roster', 'crew-certificates':
 // Same set as RegulatoryScreens.Screens on the server; every one takes an optional vessel.
 export const regulatoryScreenKeys = ['regulatory-library', 'compliance-workspace', 'regulatory-control', 'unified-regulatory', 'regulatory-coverage-matrix', 'requirement-master', 'regulatory-trace', 'applicability', 'regulatory-source-governance', 'ism-requirements', 'ism-atomic', 'ism-complete-map', 'solas-control', 'solas-chapters', 'stcw-control', 'mlc-control', 'marpol-control', 'regulatory-corpus', 'regulatory-schema', 'regulatory-change-register', 'regulatory-versioning', 'regulatory-impact', 'regulatory-change-radar'] as const;
 // Same set as CommandDashboards.VesselHref on the server, plus the regulatory screens.
-const vesselQueryKeys: readonly string[] = [...regulatoryScreenKeys, 'command-center', 'production-home', 'command-bridge', 'vessel-dashboard', 'master-dashboard', 'dpa-dashboard', 'chief-engineer-dashboard', 'chief-officer-dashboard', 'auditor-dashboard'];
+const vesselQueryKeys: readonly string[] = [...regulatoryScreenKeys, 'command-center', 'production-home', 'command-bridge', 'vessel-dashboard', 'master-dashboard', 'dpa-dashboard', 'chief-engineer-dashboard', 'chief-officer-dashboard', 'auditor-dashboard',
+    'my-vessel', 'operations-workspace', 'ship-operations', 'vessel-type-hub', 'tanker-workspace', 'oil-tanker-workspace', 'chemical-tanker-workspace', 'gas-tanker-workspace', 'bulk-workspace', 'container-workspace', 'special-ship-profile', 'voyage-live', 'arrival-readiness', 'environmental-ops', 'colreg-navigation', 'watch-handover'];
 export function lensHref(key: string, vessel: string | null) {
     if (!Object.hasOwn(lensLabels, key))
         return null;

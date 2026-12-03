@@ -10,14 +10,20 @@ export const commandScopes = {
   'command-center': 'VESSEL_OPTIONAL', 'production-home': 'VESSEL_REQUIRED', 'command-bridge': 'VESSEL_REQUIRED', 'fleet-dashboard': 'VESSEL_OPTIONAL',
   'vessel-dashboard': 'VESSEL_REQUIRED', 'master-dashboard': 'VESSEL_REQUIRED', 'dpa-dashboard': 'VESSEL_OPTIONAL', 'chief-engineer-dashboard': 'VESSEL_REQUIRED',
   'chief-officer-dashboard': 'VESSEL_REQUIRED', 'crew-dashboard': 'SELF', 'auditor-dashboard': 'VESSEL_OPTIONAL', 'admin-dashboard': 'TENANT',
+  'my-vessel': 'VESSEL_REQUIRED', 'tug-workspace': 'VESSEL_OPTIONAL', 'operations-workspace': 'VESSEL_OPTIONAL', 'ship-operations': 'VESSEL_REQUIRED',
+  'vessel-type-hub': 'VESSEL_OPTIONAL', 'tanker-workspace': 'VESSEL_OPTIONAL', 'oil-tanker-workspace': 'VESSEL_OPTIONAL', 'chemical-tanker-workspace': 'VESSEL_OPTIONAL',
+  'gas-tanker-workspace': 'VESSEL_OPTIONAL', 'bulk-workspace': 'VESSEL_OPTIONAL', 'container-workspace': 'VESSEL_OPTIONAL', 'special-ship-profile': 'VESSEL_OPTIONAL',
+  'voyage-live': 'VESSEL_REQUIRED', 'arrival-readiness': 'VESSEL_REQUIRED', 'environmental-ops': 'VESSEL_REQUIRED', 'colreg-navigation': 'VESSEL_REQUIRED',
+  'watch-handover': 'VESSEL_REQUIRED',
 } as const
 export type CommandScreenId = keyof typeof commandScopes
-export const sectionGroups = ['OPERATIONS', 'TECHNICAL', 'ASSURANCE', 'OWN', 'ADMINISTRATION'] as const
+export const sectionGroups = ['FLEET', 'OPERATIONS', 'TECHNICAL', 'ASSURANCE', 'OWN', 'ADMINISTRATION'] as const
 export type CommandRow = { section: string; kind: string; sourceId: string; vesselId: string | null; reference: string | null; title: string | null; state: string; severity: string | null
-  dueDate: string | null; at: string | null; reasons: string[]; href: string | null }
+  dueDate: string | null; at: string | null; reasons: string[]; href: string | null; facts: { key: string; value: string }[] }
 export type CommandSection = { key: string; group: typeof sectionGroups[number]; kind: 'RECORD' | 'TASK' | 'EXCEPTION'
   state: 'AVAILABLE' | 'NOT_COLLECTED' | 'NOT_CONFIGURED' | 'UNAVAILABLE' | 'VESSEL_REQUIRED'; reason: string | null; readVessels: number; expectedVessels: number; total: number | null; partial: boolean; rows: CommandRow[] }
-export type CommandFact = { key: 'company' | 'imo'; state: 'RECORDED' | 'NOT_RECORDED' | 'WITHHELD' | 'UNREADABLE'; value: string | null }
+export const contextKeys = ['company', 'imo', 'flag', 'shipType', 'classSociety', 'classNumber', 'gt', 'nt', 'dwt', 'loa', 'breadth', 'draft', 'buildDate', 'mainPropulsionKw', 'tradingArea', 'cargoContext'] as const
+export type CommandFact = { key: typeof contextKeys[number]; state: 'RECORDED' | 'NOT_RECORDED' | 'WITHHELD' | 'UNREADABLE'; value: string | null }
 export type CommandLink = { key: string; href: string }
 export type CommandDashboard = { screenId: CommandScreenId; asOf: string; vesselId: string | null; vessels: AnalyticsVessel[]; context: CommandFact[]; openTasks: { value: number | null; partial: boolean }
   indicators: Indicator[]; sections: CommandSection[]; queue: CommandRow[]; links: CommandLink[]; canSearch: boolean }
@@ -33,11 +39,12 @@ const key = (x: unknown): x is string => typeof x === 'string' && /^[a-z][a-z_]{
 const internal = (x: unknown) => typeof x === 'string' && x.length <= 300 && /^\/app\/[a-z0-9-]+(?:\/[0-9a-fA-F-]{36})?(?:\?[a-z]+=[A-Za-z0-9-]+(?:&[a-z]+=[A-Za-z0-9-]+)*)?$/.test(x)
 function fail(): never { throw new ApiError(502, 'invalid_command_dashboard_contract') }
 
-const rowKeys = ['section', 'kind', 'sourceId', 'vesselId', 'reference', 'title', 'state', 'severity', 'dueDate', 'at', 'reasons', 'href']
+const rowKeys = ['section', 'kind', 'sourceId', 'vesselId', 'reference', 'title', 'state', 'severity', 'dueDate', 'at', 'reasons', 'href', 'facts']
 function decodeRow(r: unknown, vessels: Set<string>): CommandRow {
   if (!object(r) || !exact(r, rowKeys) || !key(r.section) || typeof r.kind !== 'string' || !/^[A-Z][A-Za-z]{2,63}$/.test(r.kind) || !isGuid(r.sourceId) ||
     !(r.vesselId === null || typeof r.vesselId === 'string' && vessels.has(r.vesselId)) || !optional(r.reference) || !optional(r.title) || !code(r.state) || !(r.severity === null || code(r.severity)) ||
-    !(r.dueDate === null || calendar(r.dueDate)) || !(r.at === null || timestamp(r.at)) || !Array.isArray(r.reasons) || r.reasons.length > 32 || !r.reasons.every(code) || !(r.href === null || internal(r.href))) fail()
+    !(r.dueDate === null || calendar(r.dueDate)) || !(r.at === null || timestamp(r.at)) || !Array.isArray(r.reasons) || r.reasons.length > 32 || !r.reasons.every(code) || !(r.href === null || internal(r.href)) ||
+    !Array.isArray(r.facts) || r.facts.length > 12 || !r.facts.every(f => object(f) && exact(f, ['key', 'value']) && key(f.key) && text(f.value, 500)) || new Set(r.facts.map(f => f.key)).size !== r.facts.length) fail()
   return r as CommandRow
 }
 
@@ -56,13 +63,13 @@ function decodeSection(s: unknown, vessels: Set<string>): CommandSection {
 export function decodeCommandDashboard(x: unknown, screen: CommandScreenId, vesselId?: string): CommandDashboard {
   if (!object(x) || !exact(x, ['contractVersion', 'screenId', 'scope', 'asOf', 'vesselId', 'vessels', 'context', 'openTasks', 'indicators', 'sections', 'queue', 'links', 'canSearch']) ||
     x.contractVersion !== 'command-dashboard.v1' || x.screenId !== screen || x.scope !== commandScopes[screen] || typeof x.asOf !== 'string' || !timestamp(x.asOf) || x.vesselId !== (vesselId ?? null) ||
-    !Array.isArray(x.context) || x.context.length > 8 || !object(x.openTasks) || !exact(x.openTasks, ['value', 'partial']) || !(x.openTasks.value === null || count(x.openTasks.value)) ||
+    !Array.isArray(x.context) || x.context.length > contextKeys.length || !object(x.openTasks) || !exact(x.openTasks, ['value', 'partial']) || !(x.openTasks.value === null || count(x.openTasks.value)) ||
     typeof x.openTasks.partial !== 'boolean' || !Array.isArray(x.indicators) || x.indicators.length > 32 || !Array.isArray(x.sections) || x.sections.length > 32 ||
     !Array.isArray(x.queue) || x.queue.length > 25 || !Array.isArray(x.links) || x.links.length > 32 || typeof x.canSearch !== 'boolean') fail()
   const vessels = decodeVessels(x.vessels), known = new Set(vessels.map(v => v.id))
   if (vesselId && (vessels.length !== 1 || vessels[0].id !== vesselId)) fail()
   for (const f of x.context as unknown[])
-    if (!object(f) || !exact(f, ['key', 'state', 'value']) || f.key !== 'company' && f.key !== 'imo' || !['RECORDED', 'NOT_RECORDED', 'WITHHELD', 'UNREADABLE'].includes(f.state as string) ||
+    if (!object(f) || !exact(f, ['key', 'state', 'value']) || !(contextKeys as readonly unknown[]).includes(f.key) || !['RECORDED', 'NOT_RECORDED', 'WITHHELD', 'UNREADABLE'].includes(f.state as string) ||
       (f.state === 'RECORDED' ? !text(f.value) : f.value !== null)) fail()
   const indicators = x.indicators.map(row => decodeIndicator(row, known, vesselId)), sections = x.sections.map(s => decodeSection(s, known)), queue = x.queue.map(row => decodeRow(row, known))
   const shown = new Set(sections.filter(s => s.state === 'AVAILABLE' && s.kind !== 'RECORD').map(s => s.key))

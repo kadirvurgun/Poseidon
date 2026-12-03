@@ -44,12 +44,18 @@ export function vesselContextHref(path: string, vessel: string, kind: 'Ship' | '
         return `/app/offline-conflict-center?vessel=${id}`;
     if (/^\/app\/today(?:\/|$)/.test(path))
         return `/app/today/${id}`;
-    const command = /^\/app\/(command-center|production-home|command-bridge|fleet-dashboard|vessel-dashboard|master-dashboard|dpa-dashboard|chief-engineer-dashboard|chief-officer-dashboard|auditor-dashboard)\/?$/.exec(path);
+    const command = /^\/app\/(command-center|production-home|command-bridge|fleet-dashboard|vessel-dashboard|master-dashboard|dpa-dashboard|chief-engineer-dashboard|chief-officer-dashboard|auditor-dashboard|my-vessel|vessel-type-hub)\/?$/.exec(path);
     if (command)
         return `/app/${command[1]}?vessel=${id}`;
     const regulatory = regulatoryScreenKeys.find(key => path === `/app/${key}` || path === `/app/${key}/`);
     if (regulatory)
         return `/app/${regulatory}?vessel=${id}`;
+    // SCREENS-READONLY-A: these screens cover one vessel kind; the server answers 404 for the other kind.
+    const shipScreen = /^\/app\/(operations-workspace|ship-operations|tanker-workspace|oil-tanker-workspace|chemical-tanker-workspace|gas-tanker-workspace|bulk-workspace|container-workspace|special-ship-profile|voyage-live|arrival-readiness|environmental-ops|colreg-navigation|watch-handover)\/?$/.exec(path);
+    if (shipScreen)
+        return kind === 'Ship' ? `/app/${shipScreen[1]}?vessel=${id}` : `/app/fleet/${id}`;
+    if (/^\/app\/tug-workspace\/?$/.test(path))
+        return kind === 'Tug' ? `/app/tug-workspace?vessel=${id}` : `/app/fleet/${id}`;
     if (/^\/app\/risk-assessment(?:\/|$)/.test(path))
         return `/app/risk-assessment/${id}`;
     if (/^\/app\/operational-downtime(?:\/|$)/.test(path))

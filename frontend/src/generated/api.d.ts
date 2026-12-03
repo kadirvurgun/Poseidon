@@ -10880,6 +10880,11 @@ export interface components {
             at: null | string;
             reasons: string[];
             href: null | string;
+            facts?: components["schemas"]["CommandRowFact"][];
+        };
+        CommandRowFact: {
+            key: string;
+            value: string;
         };
         CommandSectionDto: {
             key: string;
