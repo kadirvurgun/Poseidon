@@ -68,7 +68,7 @@ public static partial class HrEndpoints
     }
 
     // ---------- Names: one crew identity policy for both the crew and the HR screens ----------
-    private static HrPersonLabelDto Label(HttpContext h, TrustedActor a, Person p)
+    internal static HrPersonLabelDto Label(HttpContext h, TrustedActor a, Person p)
     {
         if (!h.RequestServices.GetRequiredService<CrewIdentityPolicy>().Allows(a, false)) return new(p.Id, null, "Restricted");
         if (p.IdentityStorageState != "ProtectedV1") return new(p.Id, null, "Unavailable");

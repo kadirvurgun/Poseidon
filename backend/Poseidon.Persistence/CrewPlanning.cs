@@ -1,0 +1,198 @@
+using Microsoft.EntityFrameworkCore;
+using Poseidon.Domain;
+
+namespace Poseidon.Persistence;
+
+// SCREENS-CREW storage. Operator declarations and their review state only: no health data, no score, no approval by the system.
+
+// 53.02 paragraph:24-49: one tenant competence definition (head) and its append-only revisions.
+public sealed class CompetenceDefinition : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid Id { get; set; }
+    public string Code { get; set; } = "";
+    public string State { get; set; } = CompetenceDefinitionPolicy.Draft;
+    public long Revision { get; set; } = 1;
+    public long? PublishedRevision { get; set; }
+    public uint Version { get; set; }
+}
+public sealed class CompetenceDefinitionRevision : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid DefinitionId { get; set; }
+    public long Revision { get; set; }
+    public string State { get; set; } = CompetenceDefinitionPolicy.Draft;
+    public string Action { get; set; } = "SAVE";
+    public string Title { get; set; } = "";
+    public string? Family { get; set; }
+    public string? Statement { get; set; }
+    public bool? Critical { get; set; }
+    public string? VesselTypeScope { get; set; }
+    public string? EvidenceType { get; set; }
+    public string? SourceReference { get; set; }
+    public string? RegulatoryReference { get; set; }
+    public int? ValidityMonths { get; set; }
+    public string? Scale { get; set; }
+    public string? Reason { get; set; }
+    public string Provenance { get; set; } = "UserDeclaredUnverified";
+    public Guid ActorId { get; set; }
+    public DateTimeOffset SavedAt { get; set; }
+}
+
+// 58.04 paragraph:74-100: work/rest record of one person for one finite period. Uncovered time stays UNKNOWN.
+public sealed class CrewDutyLedger : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid Id { get; set; }
+    public Guid VesselId { get; set; }
+    public Guid AssignmentId { get; set; }
+    public Guid PersonId { get; set; }
+    public DateTimeOffset CoverageStart { get; set; }
+    public DateTimeOffset CoverageEnd { get; set; }
+    public string State { get; set; } = CrewWorkRestPolicy.Draft;
+    public long Revision { get; set; } = 1;
+    public uint Version { get; set; }
+}
+public sealed class CrewDutyLedgerRevision : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid LedgerId { get; set; }
+    public Guid VesselId { get; set; }
+    public long Revision { get; set; }
+    public string State { get; set; } = CrewWorkRestPolicy.Draft;
+    public string Action { get; set; } = "SAVE";
+    public DateTimeOffset CoverageStart { get; set; }
+    public DateTimeOffset CoverageEnd { get; set; }
+    public string SegmentsJson { get; set; } = "[]";
+    public string Origin { get; set; } = "MANUAL";
+    public string? SourceReference { get; set; }
+    public string? Reason { get; set; }
+    public Guid ActorId { get; set; }
+    public DateTimeOffset SavedAt { get; set; }
+}
+
+// 61.02 paragraph:198: one planned emergency duty (muster slot) with a primary and a substitute assignment.
+public sealed class CrewEmergencyDuty : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid Id { get; set; }
+    public Guid VesselId { get; set; }
+    public string Scenario { get; set; } = "";
+    public string DutyCode { get; set; } = "";
+    public string? Duty { get; set; }
+    public string? AssemblyPoint { get; set; }
+    public Guid? PrimaryAssignmentId { get; set; }
+    public Guid? SubstituteAssignmentId { get; set; }
+    public Guid? RequirementId { get; set; }
+    public string? VacancyReason { get; set; }
+    public string Status { get; set; } = "ACTIVE";
+    public string Provenance { get; set; } = "UserDeclaredUnverified";
+    public Guid ActorId { get; set; }
+    public DateTimeOffset SavedAt { get; set; }
+    public long Revision { get; set; } = 1;
+    public uint Version { get; set; }
+}
+
+// 52.01 paragraph:1908-1945: a rotation alternative. It never creates, ends or approves an assignment.
+public sealed class CrewRotationPlan : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid Id { get; set; }
+    public Guid VesselId { get; set; }
+    public Guid PersonId { get; set; }
+    public Guid? CurrentAssignmentId { get; set; }
+    public Guid? OutgoingAssignmentId { get; set; }
+    public Guid? PositionId { get; set; }
+    public string PlanningReason { get; set; } = "INITIAL_JOIN";
+    public DateOnly? PlannedReliefOn { get; set; }
+    public DateOnly? ProposedFrom { get; set; }
+    public DateOnly? ProposedTo { get; set; }
+    public int? TravelLeadDays { get; set; }
+    public string? Notes { get; set; }
+    public string State { get; set; } = CrewRotationPolicy.Draft;
+    public string? StateReason { get; set; }
+    // Last person who prepared the content; a reviewer must be someone else.
+    public Guid PreparedBy { get; set; }
+    public Guid ActorId { get; set; }
+    public string Provenance { get; set; } = "UserDeclaredUnverified";
+    public DateTimeOffset SavedAt { get; set; }
+    public long Revision { get; set; } = 1;
+    public uint Version { get; set; }
+}
+
+internal static class CrewPlanningStorage
+{
+    private static string In(string column, string[] values) => $"\"{column}\" IN ({string.Join(',', values.Select(v => "'" + v + "'"))})";
+
+    internal static void Configure(ModelBuilder model)
+    {
+        model.Entity<CompetenceDefinition>(b => {
+            b.ToTable("CompetenceDefinitions", "crew", t => t.HasCheckConstraint("CK_CompetenceDefinition_State", In("State", CompetenceDefinitionPolicy.States) +
+                " AND \"Revision\">0 AND (\"State\"<>'PUBLISHED' OR \"PublishedRevision\"=\"Revision\")"));
+            b.HasKey(x => new { x.TenantId, x.Id });
+            b.HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+            b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(x => x.Code).HasMaxLength(64); b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.Version).IsRowVersion();
+        });
+        model.Entity<CompetenceDefinitionRevision>(b => {
+            b.ToTable("CompetenceDefinitionRevisions", "crew", t => t.HasCheckConstraint("CK_CompetenceDefinitionRevision_Values", In("State", CompetenceDefinitionPolicy.States) +
+                " AND \"Revision\">0 AND length(btrim(\"Title\"))>=3 AND " + In("Action", ["SAVE", .. CompetenceDefinitionPolicy.Actions]) + " AND (\"ValidityMonths\" IS NULL OR \"ValidityMonths\" BETWEEN 1 AND 240)" +
+                " AND (\"EvidenceType\" IS NULL OR " + In("EvidenceType", CompetenceDefinitionPolicy.EvidenceTypes) + ")"));
+            b.HasKey(x => new { x.TenantId, x.DefinitionId, x.Revision });
+            b.HasOne<CompetenceDefinition>().WithMany().HasForeignKey(x => new { x.TenantId, x.DefinitionId }).OnDelete(DeleteBehavior.Restrict);
+            b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.Action).HasMaxLength(16); b.Property(x => x.Title).HasMaxLength(200); b.Property(x => x.Family).HasMaxLength(100);
+            b.Property(x => x.Statement).HasMaxLength(4000); b.Property(x => x.VesselTypeScope).HasMaxLength(100); b.Property(x => x.EvidenceType).HasMaxLength(32);
+            b.Property(x => x.SourceReference).HasMaxLength(200); b.Property(x => x.RegulatoryReference).HasMaxLength(200); b.Property(x => x.Scale).HasMaxLength(100);
+            b.Property(x => x.Reason).HasMaxLength(1000); b.Property(x => x.Provenance).HasMaxLength(32);
+        });
+        model.Entity<CrewDutyLedger>(b => {
+            b.ToTable("DutyLedgers", "crew", t => t.HasCheckConstraint("CK_CrewDutyLedger_Values", In("State", CrewWorkRestPolicy.States) +
+                " AND \"Revision\">0 AND \"CoverageEnd\">\"CoverageStart\" AND \"CoverageEnd\"<=\"CoverageStart\"+interval '744 hours'"));
+            b.HasKey(x => new { x.TenantId, x.Id });
+            b.HasAlternateKey(x => new { x.TenantId, x.Id, x.VesselId });
+            b.HasIndex(x => new { x.TenantId, x.PersonId, x.CoverageStart });
+            b.HasIndex(x => new { x.TenantId, x.VesselId, x.CoverageStart });
+            b.HasOne<CrewAssignment>().WithMany().HasForeignKey(x => new { x.TenantId, x.AssignmentId, x.VesselId, x.PersonId })
+                .HasPrincipalKey(x => new { x.TenantId, x.Id, x.VesselId, x.PersonId }).OnDelete(DeleteBehavior.Restrict);
+            b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.Version).IsRowVersion();
+        });
+        model.Entity<CrewDutyLedgerRevision>(b => {
+            b.ToTable("DutyLedgerRevisions", "crew", t => t.HasCheckConstraint("CK_CrewDutyLedgerRevision_Values", In("State", CrewWorkRestPolicy.States) +
+                " AND \"Revision\">0 AND \"CoverageEnd\">\"CoverageStart\" AND \"Origin\" IN ('MANUAL') AND " + In("Action", ["SAVE", .. CrewWorkRestPolicy.Actions])));
+            b.HasKey(x => new { x.TenantId, x.LedgerId, x.Revision });
+            b.HasOne<CrewDutyLedger>().WithMany().HasForeignKey(x => new { x.TenantId, x.LedgerId, x.VesselId })
+                .HasPrincipalKey(x => new { x.TenantId, x.Id, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
+            b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.Action).HasMaxLength(16); b.Property(x => x.SegmentsJson).HasColumnType("text"); b.Property(x => x.Origin).HasMaxLength(16);
+            b.Property(x => x.SourceReference).HasMaxLength(200); b.Property(x => x.Reason).HasMaxLength(1000);
+        });
+        model.Entity<CrewEmergencyDuty>(b => {
+            b.ToTable("EmergencyDuties", "crew", t => t.HasCheckConstraint("CK_CrewEmergencyDuty_Values", In("Status", EmergencyRolePolicy.Statuses) +
+                " AND \"Revision\">0 AND (\"PrimaryAssignmentId\" IS NULL OR \"PrimaryAssignmentId\" IS DISTINCT FROM \"SubstituteAssignmentId\")"));
+            b.HasKey(x => new { x.TenantId, x.Id });
+            b.HasIndex(x => new { x.TenantId, x.VesselId, x.Scenario, x.DutyCode }).IsUnique();
+            b.HasOne<Vessel>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<CrewCompetenceRequirement>().WithMany().HasForeignKey(x => new { x.TenantId, x.RequirementId, x.VesselId })
+                .HasPrincipalKey(x => new { x.TenantId, x.Id, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<CrewAssignment>().WithMany().HasForeignKey(x => new { x.TenantId, x.PrimaryAssignmentId }).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<CrewAssignment>().WithMany().HasForeignKey(x => new { x.TenantId, x.SubstituteAssignmentId }).OnDelete(DeleteBehavior.Restrict);
+            b.Property(x => x.Scenario).HasMaxLength(64); b.Property(x => x.DutyCode).HasMaxLength(64); b.Property(x => x.Duty).HasMaxLength(200);
+            b.Property(x => x.AssemblyPoint).HasMaxLength(200); b.Property(x => x.VacancyReason).HasMaxLength(500); b.Property(x => x.Status).HasMaxLength(16);
+            b.Property(x => x.Provenance).HasMaxLength(32); b.Property(x => x.Version).IsRowVersion();
+        });
+        model.Entity<CrewRotationPlan>(b => {
+            b.ToTable("RotationPlans", "crew", t => t.HasCheckConstraint("CK_CrewRotationPlan_Values", In("State", CrewRotationPolicy.States) + " AND " +
+                In("PlanningReason", CrewRotationPolicy.Reasons) + " AND \"Revision\">0 AND (\"ProposedTo\" IS NULL OR \"ProposedFrom\" IS NULL OR \"ProposedTo\">\"ProposedFrom\")" +
+                " AND (\"TravelLeadDays\" IS NULL OR \"TravelLeadDays\" BETWEEN 0 AND 365)"));
+            b.HasKey(x => new { x.TenantId, x.Id });
+            b.HasIndex(x => new { x.TenantId, x.VesselId, x.ProposedFrom });
+            b.HasOne<Vessel>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Person>().WithMany().HasForeignKey(x => new { x.TenantId, x.PersonId }).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<CrewPosition>().WithMany().HasForeignKey(x => new { x.TenantId, x.PositionId, x.VesselId })
+                .HasPrincipalKey(x => new { x.TenantId, x.Id, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<CrewAssignment>().WithMany().HasForeignKey(x => new { x.TenantId, x.CurrentAssignmentId }).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<CrewAssignment>().WithMany().HasForeignKey(x => new { x.TenantId, x.OutgoingAssignmentId }).OnDelete(DeleteBehavior.Restrict);
+            b.Property(x => x.PlanningReason).HasMaxLength(16); b.Property(x => x.Notes).HasMaxLength(2000); b.Property(x => x.State).HasMaxLength(16);
+            b.Property(x => x.StateReason).HasMaxLength(1000); b.Property(x => x.Provenance).HasMaxLength(32); b.Property(x => x.Version).IsRowVersion();
+        });
+    }
+}

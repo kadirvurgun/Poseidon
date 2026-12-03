@@ -92,32 +92,32 @@ public static class CrewComplianceEndpoints
     }
 
     // ---- shared guards ----
-    private static TrustedActor? Actor(HttpContext h) => h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User);
-    private static DateTimeOffset Now(HttpContext h) => h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
+    internal static TrustedActor? Actor(HttpContext h) => h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User);
+    internal static DateTimeOffset Now(HttpContext h) => h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
     private static FederationSettings Settings(HttpContext h) => h.RequestServices.GetRequiredService<FederationSettings>();
-    private static bool CrewRead(TrustedActor? a) => a != null && a.CanRead && a.Permissions.Contains("crew.read");
+    internal static bool CrewRead(TrustedActor? a) => a != null && a.CanRead && a.Permissions.Contains("crew.read");
     internal static bool CompetenceRead(TrustedActor? a) => CrewRead(a) && a!.Permissions.Contains("crew.competence.read");
     private static bool CompetenceWrite(TrustedActor? a, Guid vessel) => CompetenceRead(a) && a!.HasWriteAttribution && a.Permissions.Contains("crew.competence.write") && a.CanEditCrew(vessel);
     private static bool CompetenceAssess(TrustedActor? a) => CompetenceRead(a) && a!.HasWriteAttribution && a.Permissions.Contains("crew.competence.assess");
     private static bool ManningRead(TrustedActor? a) => CrewRead(a) && a!.Permissions.Contains("crew.safe_manning.read");
     private static bool ManningDecide(TrustedActor? a) => ManningRead(a) && a!.HasWriteAttribution && a.Permissions.Contains("crew.safe_manning.decide");
     private static bool CredentialVerify(TrustedActor? a, Guid vessel) => a != null && CredentialEndpoints.Permitted(a, vessel, false) && a.HasWriteAttribution && a.Permissions.Contains("crew.credential.verify");
-    private static Task<bool> InScope(PoseidonDbContext db, TrustedActor a, Guid vessel, CancellationToken ct) => a.Scope(db.Vessels.AsNoTracking()).AnyAsync(v => v.Id == vessel, ct);
+    internal static Task<bool> InScope(PoseidonDbContext db, TrustedActor a, Guid vessel, CancellationToken ct) => a.Scope(db.Vessels.AsNoTracking()).AnyAsync(v => v.Id == vessel, ct);
 
-    private static async Task<IResult> Fail(HttpContext h, string action, int status, string code)
+    internal static async Task<IResult> Fail(HttpContext h, string action, int status, string code)
     {
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, action, code);
         return Results.Json(new { code, correlationId = h.TraceIdentifier }, statusCode: status);
     }
-    private static Task Audit(HttpContext h, string action, string result, Guid? resource) =>
+    internal static Task Audit(HttpContext h, string action, string result, Guid? resource) =>
         h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, action, result, resourceId: resource);
 
-    private static bool Text(string? value, int max, bool required) => value == null ? !required :
+    internal static bool Text(string? value, int max, bool required) => value == null ? !required :
         value.Length <= max && (!required || !string.IsNullOrWhiteSpace(value)) && !value.Any(c => char.IsControl(c) && c is not ('\r' or '\n' or '\t'));
-    private static bool Code(string? value, int max) => value == null || value.Length > 0 && value.Length <= max && value.Trim() == value && !value.Any(char.IsControl);
+    internal static bool Code(string? value, int max) => value == null || value.Length > 0 && value.Length <= max && value.Trim() == value && !value.Any(char.IsControl);
 
     // Window query: optional from/to (yyyy-MM-dd); defaults to the policy reference date.
-    private static bool Window(HttpContext h, string[] extra, out CrewEligibilityWindow window, out int offset)
+    internal static bool Window(HttpContext h, string[] extra, out CrewEligibilityWindow window, out int offset)
     {
         offset = 0;
         var today = h.RequestServices.GetRequiredService<CrewAssignmentPolicy>().ReferenceDate(Now(h)) ?? DateOnly.FromDateTime(Now(h).UtcDateTime);
@@ -144,17 +144,18 @@ public static class CrewComplianceEndpoints
         return document.RootElement.Deserialize<T>(Json);
     }
 
-    private sealed record Applied(IResult? Error, Guid Id = default, long Revision = 0, uint Version = 0);
+    internal sealed record Applied(IResult? Error, Guid Id = default, long Revision = 0, uint Version = 0);
 
     // One audited, idempotent, SERIALIZABLE command. The handler adds rows and returns the
     // committed resource; the receipt binds the key to the exact request fingerprint.
-    private static async Task<IResult> Command<T>(HttpContext h, PoseidonDbContext db, string auditAction, string receiptAction, Guid vessel,
+    // A null vessel is a tenant-level resource: the permitted predicate carries the tenant-wide check.
+    internal static async Task<IResult> Command<T>(HttpContext h, PoseidonDbContext db, string auditAction, string receiptAction, Guid? vessel,
         Func<TrustedActor?, bool> permitted, object scope, Func<T, bool> valid, Func<TrustedActor, T, Task<Applied>> apply) where T : class
     {
         h.Response.Headers.CacheControl = "no-store";
         var ct = h.RequestAborted; var actor = Actor(h);
         if (!permitted(actor)) return await Fail(h, auditAction, 403, "permission_denied");
-        if (!await InScope(db, actor!, vessel, ct)) return await Fail(h, auditAction, 404, "resource_not_found");
+        if (vessel is { } scoped && !await InScope(db, actor!, scoped, ct)) return await Fail(h, auditAction, 404, "resource_not_found");
         if (h.Request.Query.Count != 0) return await Fail(h, auditAction, 400, "invalid_query");
         try { await h.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(h); }
         catch (AntiforgeryValidationException) { return await Fail(h, auditAction, 403, "csrf_invalid"); }
