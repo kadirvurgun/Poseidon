@@ -14,6 +14,7 @@ const destinations: Readonly<Record<string, string>> = {
   'pms-command-center': '/app/pms-command-center', 'departure-signoff': '/app/departure-signoff', 'regulatory-review': '/app/regulatory-review', 'service-engineer-report': '/app/service-engineer-report',
   'voice-event-draft': '/app/voice-event-draft', 'document-compare': '/app/document-compare', 'role-uat': '/app/role-uat', 'pilot-gate': '/app/pilot-gate', 'pilot-program': '/app/pilot-program', 'user-admin': '/app/user-admin', 'tenant-configuration': '/app/tenant-configuration',
   defects: '/app/defects', 'people-workspace': '/app/people-workspace', 'crew-assignments': '/app/crew-assignments',
+  'competency-pool': '/app/competency-pool', 'competency-management': '/app/competency-management', 'watchkeeping': '/app/watchkeeping', 'emergency-role-readiness': '/app/emergency-role-readiness', 'crew-eligibility': '/app/crew-eligibility', 'crew-rotation-planner': '/app/crew-rotation-planner', 'ocimf-crew-matrix': '/app/ocimf-crew-matrix', 'fatigue-intelligence': '/app/fatigue-intelligence',
   'fuel-bunker-log': '/app/fuel-bunker-log', 'port-activity-sof': '/app/port-activity-sof',
   'certificate-command-center': '/app/certificate-command-center', 'renewal-workflow': '/app/renewal-workflow',
   'pre-survey-checklist': '/app/pre-survey-checklist', 'survey-planner': '/app/survey-planner',
@@ -36,6 +37,8 @@ export const isSeparateWorkspaceDestination = (href: string) =>
   href === '/app/pms-command-center' || /^\/app\/pms-command-center\/[0-9a-f-]{36}$/.test(href) || href === '/app/service-engineer-report' || /^\/app\/service-engineer-report\/[0-9a-f-]{36}$/.test(href) ||
   href === '/app/voice-event-draft' || /^\/app\/voice-event-draft\/[0-9a-f-]{36}$/.test(href) || href === '/app/document-compare' || href === '/app/role-uat' || href === '/app/pilot-gate' || href === '/app/pilot-program' || href === '/app/user-admin' || href === '/app/user-admin/new' || href === '/app/tenant-configuration' || /^\/app\/user-admin\/[0-9a-f-]{36}$/.test(href) || /^\/app\/pilot-program\/[0-9a-f-]{36}$/.test(href) || /^\/app\/document-compare\/[0-9a-f-]{36}$/.test(href) ||
   /^\/app\/people-workspace(?:\/(?:new|organization|positions|[0-9a-f-]{36}|(?:organization|employment)\/[0-9a-f-]{36}))?$/.test(href) ||
+  /^\/app\/competency-pool(?:\/(?:new|[0-9a-f-]{36}))?$/.test(href) ||
+  /^\/app\/(competency-management|watchkeeping|emergency-role-readiness|crew-eligibility|crew-rotation-planner|ocimf-crew-matrix|fatigue-intelligence)(?:\/[0-9a-f-]{36})?$/.test(href) ||
   /^\/app\/crew-assignments(?:\/(?:new|[0-9a-f-]{36}))?$/.test(href) ||
   href === '/app/work-order-center' || href === '/app/critical-spares' || /^\/app\/work-order-center\/[0-9a-f-]{36}$/.test(href) ||
   href === '/app/defects' || /^\/app\/defects\/[0-9a-f-]{36}$/.test(href) ||
