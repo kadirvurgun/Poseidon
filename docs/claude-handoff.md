@@ -340,3 +340,5 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - 04.12 ~00:30: `feature/screens-hr` 61c48e9d yazıldı, entegrasyona yerelde birleşti. Testler DEFERRED. Migration 20261203204924_HrDepartments (veritabanına uygulanmadı; diğer dallarla sıra/snapshot kapıda kontrol). Yeni uçlar docs/phases/SCREENS-HR.md'de. hr.* yetkileri UAT profillerine manage.py ile koddan üretilir (dağıtımda profilleri yeniden üret ve host'ta doğrula). Caddy'de log yönergesi yok.
 - İK'da kalan büyük dilimler: vardiya/puantaj, izin, işyeri/ekip/kadro, rotasyon, sözleşme, transfer/çıkış.
 - Yeni alt-ajan: screens-crew ("Mürettebat ve Yetkinlik"). Süren: screens-technical, screens-command, screens-crew.
+- 04.12 ~00:45: `feature/screens-technical` d3ca6fd0 (11 ekran, 3 yeni GET, migration yok) yazıldı, entegrasyona yerelde birleşti. Testler DEFERRED.
+- Dalga 1 kapısı: screens-command ve screens-crew birleşince entegrasyonda build/typecheck/OpenAPI/test kapısı BİR KEZ, sonra bağımsız QA, push, CI, UAT. screens-safety ("Emniyet, Risk ve Acil Durum") dalga 2'ye aittir; kapıyı bekletmez, dalga 1 bitmeden birleştirme.
