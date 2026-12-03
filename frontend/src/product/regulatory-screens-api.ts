@@ -143,7 +143,7 @@ export function readRegulatoryRoute(href: string): RegulatoryRoute {
   const url = new URL(href, window.location.origin), id = /^\/app\/([a-z-]+)\/?$/.exec(url.pathname)?.[1], p = url.searchParams
   const screen = id && Object.hasOwn(regulatoryScreens, id) ? id as RegulatoryScreenId : null
   const vessel = p.get('vessel'), origin = p.get('source'), group = p.get('family'), query = p.get('q') ?? '', offset = p.get('offset') ?? '0'
-  const sections = screen ? regulatoryScreens[screen].sections : [], rows = sections.includes('REQUIREMENTS') || sections.includes('COVERAGE')
+  const sections: readonly Section[] = screen ? regulatoryScreens[screen].sections : [], rows = sections.includes('REQUIREMENTS') || sections.includes('COVERAGE')
   const invalid = !screen || [...p.keys()].some(k => !['vessel', 'source', 'family', 'q', 'offset'].includes(k) || p.getAll(k).length > 1) || vessel !== null && !isGuid(vessel) ||
     origin !== null && (!isGuid(origin) || !sections.includes('CHANGES')) || group !== null && (!rows || !!regulatoryScreens[screen].family || !(familyFilters as readonly string[]).includes(group)) ||
     query.length > 100 || /\p{Cc}/u.test(query) || query !== '' && !rows && !sections.includes('SOURCES') || !/^(?:0|[1-9]\d{0,3})$/.test(offset) || Number(offset) > 2000
