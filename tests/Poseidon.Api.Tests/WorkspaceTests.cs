@@ -21,9 +21,11 @@ public sealed partial class DirectoryWorkspaceTests
         var session = (await client.GetFromJsonAsync<SessionDto>("/api/v1/auth/session", Ct))!;
         Assert.Null(session.TenantName); Assert.False(session.CanReadCompanies); Assert.True(session.CanSearch);
         var workspace = (await client.GetFromJsonAsync<WorkspaceDto>("/api/v1/workspace", Ct))!;
-        Assert.Equal(["today", "fleet"], workspace.Destinations.Select(x => x.Key).ToArray());
+        // SCREENS-READONLY-A: the vessel profile and type screens hold what every reader of the vessel may read.
+        string[] screens = ["my-vessel", "vessel-type-hub", "tanker-workspace", "oil-tanker-workspace", "chemical-tanker-workspace", "gas-tanker-workspace", "bulk-workspace", "container-workspace", "special-ship-profile"];
+        Assert.Equal(["today", "fleet", .. screens], workspace.Destinations.Select(x => x.Key).ToArray());
         var page = (await client.GetFromJsonAsync<PageDto<SearchItemDto>>("/api/v1/workspace/search", Ct))!;
-        Assert.Equal(["today", "fleet", SeedVessel.Id.ToString()], page.Items.Select(x => x.Key).ToArray());
+        Assert.Equal(["today", "fleet", .. screens, SeedVessel.Id.ToString()], page.Items.Select(x => x.Key).ToArray());
         Assert.False(page.HasMore);
         // DEV-022: a client tenant selector is rejected (400), never honoured or silently ignored
         // (65.03 paragraph 170: the client cannot add unknown filter fields; 54.02 paragraph 13347: unknown filter 400).

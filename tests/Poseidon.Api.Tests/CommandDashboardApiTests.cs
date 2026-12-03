@@ -25,12 +25,14 @@ public sealed partial class DirectoryWorkspaceTests
     {
         await using var host = Host(); using var client = Client(host);
         string[] Offered(WorkspaceDto menu) => menu.Destinations.Select(d => d.Key).Where(k => CommandDashboards.Find(k) != null).ToArray();
-        Assert.Empty(Offered((await client.GetFromJsonAsync<WorkspaceDto>("/api/v1/workspace", Ct))!));
-        foreach (var screen in CommandDashboards.Screens)
+        // The vessel profile and type screens open with the directory read; every other screen needs a module list.
+        string[] directory = ["my-vessel", "vessel-type-hub", "tanker-workspace", "oil-tanker-workspace", "chemical-tanker-workspace", "gas-tanker-workspace", "bulk-workspace", "container-workspace", "special-ship-profile"];
+        Assert.Equal(directory, Offered((await client.GetFromJsonAsync<WorkspaceDto>("/api/v1/workspace", Ct))!));
+        foreach (var screen in CommandDashboards.Screens.Where(s => !directory.Contains(s.Id)))
             await AssertCode(await client.GetAsync(CommandPath + screen.Id, Ct), HttpStatusCode.Forbidden, "permission_denied");
 
         ReportingActor(host.Services, "regulatory.review.read");
-        Assert.Equal(["auditor-dashboard"], Offered((await client.GetFromJsonAsync<WorkspaceDto>("/api/v1/workspace", Ct))!));
+        Assert.Equal(["auditor-dashboard", .. directory], Offered((await client.GetFromJsonAsync<WorkspaceDto>("/api/v1/workspace", Ct))!));
         await AssertCode(await client.GetAsync(CommandPath + "master-dashboard", Ct), HttpStatusCode.Forbidden, "permission_denied");
         var auditor = await Command(client, "auditor-dashboard");
         // Lists the actor may not read are left out, not shown as empty.

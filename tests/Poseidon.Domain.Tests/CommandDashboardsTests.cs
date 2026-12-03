@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Poseidon.Domain.Tests;
 
-// SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126; 61.03 §14-27. AUTHORED; execution DEFERRED.
+// SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126; 61.03 §14-27. SCREENS-READONLY-A: 17 vessel and operation screens. AUTHORED; execution DEFERRED.
 public sealed class CommandDashboardsTests
 {
     private static CommandRow Row(string section, DateOnly? due = null, DateTimeOffset? at = null, string? severity = null) =>
@@ -12,7 +12,7 @@ public sealed class CommandDashboardsTests
     [Fact]
     public void Registry_names_only_known_sections_metrics_and_screens()
     {
-        Assert.Equal(12, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
+        Assert.Equal(29, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
         Assert.Equal(CommandDashboards.Sections.Length, CommandDashboards.Sections.Select(s => s.Key).Distinct().Count());
         Assert.All(CommandDashboards.Screens, screen => {
             Assert.Equal(screen.Sections.Length, screen.Sections.Distinct().Count());
@@ -30,10 +30,56 @@ public sealed class CommandDashboardsTests
     [Fact]
     public void Role_screens_differ_by_their_work_lists_and_the_crew_screen_holds_own_records_only()
     {
-        Assert.Equal(CommandDashboards.Screens.Length, CommandDashboards.Screens.Select(s => string.Join(',', s.Sections.Order())).Distinct().Count());
+        Assert.Equal(CommandDashboards.Screens.Length, CommandDashboards.Screens.Select(s => s.VesselType + ':' + string.Join(',', s.Sections.Order())).Distinct().Count());
         Assert.All(CommandDashboards.Find("crew-dashboard")!.Sections, key => Assert.Equal("OWN", CommandDashboards.Section(key).Group));
         Assert.All(CommandDashboards.Find("admin-dashboard")!.Sections, key => Assert.Equal("ADMINISTRATION", CommandDashboards.Section(key).Group));
         Assert.DoesNotContain(CommandDashboards.Screens.Where(s => s.Id != "crew-dashboard").SelectMany(s => s.Sections), key => CommandDashboards.Section(key).Group == "OWN");
+    }
+
+    // SCREENS-READONLY-A: the ship, arrival, COLREG and type screens state what is missing and never own a verdict.
+    [Fact]
+    public void Vessel_and_operation_screens_cover_one_kind_and_name_their_missing_sources()
+    {
+        string[] missing(string id) => CommandDashboards.Find(id)!.Sections.Where(k => !CommandDashboards.Section(k).Configured).ToArray();
+        Assert.Equal(["voyage", "vessel_position"], missing("voyage-live"));
+        Assert.Equal(["arrival_assessment"], missing("arrival-readiness"));
+        Assert.Equal(["navigation_observation", "vessel_position"], missing("colreg-navigation"));
+        Assert.Equal(["handover"], missing("watch-handover"));
+        Assert.Equal(["environmental_record_book"], missing("environmental-ops"));
+        Assert.Equal(["operation_plan"], missing("ship-operations"));
+        Assert.Equal(CommandDashboards.TugMode, CommandDashboards.Find("tug-workspace")!.Mode);
+        Assert.Null(CommandDashboards.Find("my-vessel")!.Mode); Assert.Null(CommandDashboards.Find("vessel-type-hub")!.Mode);
+        var types = CommandDashboards.Screens.Where(s => s.VesselType != null).ToArray();
+        Assert.Equal(6, types.Select(s => s.VesselType).Distinct().Count());
+        Assert.All(types, s => { Assert.Equal(CommandDashboards.ShipMode, s.Mode); Assert.Contains("vessel_types_missing", s.Sections); Assert.Contains("type_profile", s.Sections); });
+        Assert.All(CommandDashboards.Screens, s => Assert.All(s.Facts, f => Assert.Contains(f, VesselProfileFieldPolicy.Paths)));
+    }
+
+    [Theory]
+    [InlineData("Oil tanker", "TANKER,OIL_TANKER")]
+    [InlineData("Crude-oil TANKER", "TANKER,OIL_TANKER")]
+    [InlineData("Oil/chemical tanker", "TANKER,OIL_TANKER,CHEMICAL_TANKER")]
+    [InlineData("Kimyasal tanker", "TANKER,CHEMICAL_TANKER")]
+    [InlineData("petrol tankeri", "TANKER,OIL_TANKER")]
+    [InlineData("LNG carrier", "TANKER,GAS_TANKER")]
+    [InlineData("gaz tankeri", "TANKER,GAS_TANKER")]
+    [InlineData("Bulk carrier", "BULK")]
+    [InlineData("dökme yük gemisi", "BULK")]
+    [InlineData("Container ship", "CONTAINER")]
+    [InlineData("KONTEYNER GEMİSİ", "CONTAINER")]
+    // Not recognised or uncertain text stays unmatched; nothing is inferred from a similar word.
+    [InlineData("General cargo", "")]
+    [InlineData("Not a tanker", "")]
+    [InlineData("Non-tanker", "")]
+    [InlineData("Tankership support", "")]
+    [InlineData("Oil", "")]
+    [InlineData("  ", "")]
+    [InlineData(null, "")]
+    public void Type_workspace_is_chosen_only_by_the_words_of_the_recorded_type(string? declared, string expected)
+    {
+        Assert.Equal(expected, string.Join(',', VesselTypeWorkspaces.Match(false, declared)));
+        // The recorded vessel kind decides for a tug; its free text never moves it to a ship type.
+        Assert.Equal([VesselTypeWorkspaces.Tug], VesselTypeWorkspaces.Match(true, declared));
     }
 
     [Fact]
