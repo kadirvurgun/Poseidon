@@ -144,8 +144,8 @@ public sealed partial class DirectoryWorkspaceTests
         string[] all = ["competency-pool", "competency-management", "ocimf-crew-matrix", "watchkeeping", "fatigue-intelligence", "emergency-role-readiness", "crew-eligibility", "crew-rotation-planner"];
         Assert.Empty(all.Except(await Keys(CrewPlanningAll)));
         Assert.Empty(all.Intersect(await Keys()));
-        Assert.Equal(["watchkeeping", "fatigue-intelligence"], (await Keys("crew.work_rest.read")).Intersect(all));
-        Assert.Equal(["crew-rotation-planner"], (await Keys("crew.rotation.read")).Intersect(all));
+        Assert.Equal(new[] { "fatigue-intelligence", "watchkeeping" }, (await Keys("crew.work_rest.read")).Intersect(all).Order(StringComparer.Ordinal).ToArray());
+        Assert.Equal("crew-rotation-planner", Assert.Single((await Keys("crew.rotation.read")).Intersect(all)));
     }
 
     [Fact]

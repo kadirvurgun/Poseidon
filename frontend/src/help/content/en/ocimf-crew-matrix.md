@@ -26,7 +26,7 @@ Shows the declared service days, months of experience and certificates of the pe
 5. Correct missing or wrong information on the crew card.
 
 ## What the states mean
-- **Declared, not verified:** the person or the company stated it; POSEIDON has not verified it.
+- **Declared by the person or the company; not verified:** the person or the company stated it; POSEIDON has not verified it.
 - **Unknown:** a date needed for the calculation is not recorded. It does not mean zero.
 - **Not visible with your permissions:** there may be information, but it is not shown to you.
 

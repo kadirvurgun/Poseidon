@@ -81,7 +81,7 @@ Hepsi `DirectoryRead` politikasındadır. GET profili NATIVE-READ-1, POST profil
 - OpenAPI, `api.d.ts` ve rota anlık görüntüsü yeniden üretilmeli. Ekranlar yeni uçları `crew-planning-api.ts` içindeki çözücülerle okur.
 - `contracts/security/s1-current-scope.v1.json`: 7 işlem eklendi; toplam sayılar entegrasyonda üretilecek.
 - Migration sırası ve `PoseidonDbContextModelSnapshot` başka dallarla birleştirilmeli. Migration kimliği elle `20261204000100` yapıldı; 31 günlük sınır `744 hours` olarak yazıldı.
-- Yeni yetkiler hiçbir rol paketine eklenmedi. Verilmezse beş ekranın menü girişi görünmez (vardiya, yorgunluk, acil durum, rotasyon ve varsa `crew.eligibility.read` eksikse uygunluk).
+- Yeni yetkiler hiçbir rol paketine eklenmedi. Verilmezse vardiya, yorgunluk, acil durum ve rotasyon ekranlarının menü girişi görünmez.
 - `ICrewWorkRestSource` artık doğrulanmış kayıtları okuyan `LedgerCrewWorkRestSource` ile kayıtlı. Sonuç durumu yine UNKNOWN, gerekçe daha açıktır.
 - Sekiz anahtar `WorkspaceEndpoints`, `WorkspaceLensEndpoints`, `WorkspaceDestinationLabels` ve frontend menü listelerine eklendi. Başka dallar aynı satırları değiştirdiyse çakışma beklenir.
 - `hr-api.ts` çözücü yardımcıları dışa açıldı; `HrForm` tarih, sayı ve çok satırlı alan türlerini destekler.

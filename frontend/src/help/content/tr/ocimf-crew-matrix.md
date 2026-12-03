@@ -26,9 +26,9 @@ Seçilen tarihte gemideki kişilerin beyan edilen hizmet günlerini, deneyim ayl
 5. Eksik veya yanlış bilgiyi mürettebat kartında düzeltin.
 
 ## Durumlar ne anlama gelir
-- **Beyan, doğrulanmamış:** bilgiyi kişi veya şirket bildirdi; POSEIDON doğrulamadı.
+- **Kişi veya şirket beyanıdır; doğrulanmamıştır:** bilgiyi kişi veya şirket bildirdi; POSEIDON doğrulamadı.
 - **Bilinmiyor:** hesaplamak için gereken tarih kayıtlı değil. Sıfır anlamına gelmez.
-- **Yetkilerinizle görünmez:** bilgi olabilir, ancak size gösterilmez.
+- **Yetkinizle görünmez:** bilgi olabilir, ancak size gösterilmez.
 
 ## Yapamazsınız / dikkat
 - Yapılandırılmış bir OCIMF veya kiracı sınırı yoktur; bu sayfa uygun veya uygun değil demez.
