@@ -2,31 +2,38 @@
 key: safety-culture-pulse
 title: Emniyet kültürü ölçümleri
 roles: [DPA / HSEQ, Shore Operations]
-permissions: [directory.read]
+permissions: [culture.snapshot.read, culture.learning.read]
 related: [confidential-reporting, safety-events, fleet-learning, recognition-review]
 screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Emniyet kültürünün üç ölçümünü ve her birinin neden henüz gösterilmediğini yazar: gözlemlerin niteliği, öğrenme kartlarının kullanımı ve bildirimlerin yazanlarıyla takibi.
+Biten bir dönem için emniyet kültürünün üç ölçümünü ve şirketin öğrenme kartlarını gösterir.
 
 ## Kim kullanır
-- **DPA / HSEQ, Shore Operations:** hangi ölçümün hangi kaynağı beklediğini görür.
+- **DPA / HSEQ, Shore Operations:** ölçümleri hesaplar ve öğrenme kartlarıyla ilgilenir.
 
 ## Başlamadan önce
-- Filonun tamamını okuma yetkisi gerekir.
+- Filonun tamamı için ölçümleri veya öğrenme kartlarını okuma yetkiniz olmalıdır.
+- Ölçümler için **Parametreler ve sistem tanımları** sayfasının **Şirket kuralları** sekmesinde onaylı bir şirket yöntemi olmalıdır. Bir kişi girer, başka bir kişi onaylar.
 
 ## Adım adım
-1. Üç ölçümün durumunu okuyun.
-2. Bildirimler, filo dersleri ve takdir önerileri için bağlantıları kullanın.
+1. Dönem bitince **Hesapla** düğmesine basın. Sonuç, yöntemin sürümüyle birlikte kaydedilir.
+2. Öğrenme kartı yazın. İsim, gemi adı veya bildirimi kimin yaptığını gösteren ayrıntı yazmayın.
+3. Kartı gönderin. Başka iki kişi içeriği ve gizliliği kontrol eder.
+4. Kartı yayımlayın. Etki kontrolü planlayın ve sonucunu daha sonra kaydedin.
 
 ## Durumlar ne anlama gelir
-- **Kaynak yapılandırılmadı:** ölçümün onaylı tanımı veya kaynak kaydı yoktur. Sonuç bilinmiyor; iyi veya kötü değildir.
+- **Onaylı yöntem yok:** sayfa eksik şirket kuralını söyler ve oraya götürür. Hiçbir sayı gösterilmez.
+- **Gösterilemiyor:** bildirim yapan farklı kişi sayısı azdır veya bir kaynak eksiktir. Üç değer de gizli kalır.
+- **Kayıtlı değil** sıfır demek değildir; iyi veya kötü de değildir.
 
 ## Yapamazsınız / dikkat
-- Üç ölçüm ya birlikte gösterilir ya da hiç gösterilmez. Tek ölçüm yanlış sonuç verebilir ve küçük bir grubu belli edebilir.
+- Üç ölçüm ya birlikte gösterilir ya da hiç gösterilmez. 10 farklı kişiden az bildirim varsa sonuç çıkmaz.
+- Gizli ve isimsiz bildirimler hiç sayılmaz.
 - Anket, puan, kişi veya gemi sıralaması yoktur.
-- Olay sayısı emniyet kültürünün ölçümü olarak kullanılmaz.
+- Kartı yazan veya gönderen kişi onaylayamaz.
+- Yayımlanan kart değiştirilemez. Kartı geri çekin ve yenisini yazın.
 
 ## Sorun olursa
 - **Veriler okunamadı:** bağlantıyı denetleyin ve **Yeniden dene** düğmesine basın.

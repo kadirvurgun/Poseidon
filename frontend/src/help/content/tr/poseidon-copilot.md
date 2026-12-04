@@ -2,36 +2,41 @@
 key: poseidon-copilot
 title: POSEIDON Copilot
 roles: [Master, Chief Engineer, DPA / HSEQ]
-permissions: [file.read]
+permissions: [ai.copilot.read, file.read]
 related: [document-compare, controlled-knowledge, recommendation-inbox, regulatory-ai-governance]
 screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Yardımcının sınırlarını ve sizin açabildiğiniz geçerli belgeleri gösterir.
-
-**Yanıt veren bölüm kapalıdır**, çünkü onaylanmış bir model, sağlayıcı veya kullanım alanı yoktur.
+Sorunuzu kendi sözlerinizle yazarsınız. Yardımcı yalnız sizin açabildiğiniz kayıtlara bakar, kısa bir yanıt verir ve kaynaklarını söyler.
 
 ## Kim kullanır
-- **Master, Chief Engineer, DPA / HSEQ:** sınırları okur ve kendi kaynaklarını açar.
+- **Master, Chief Engineer, DPA / HSEQ:** kendi kayıtlarında bilgi arar.
 
 ## Başlamadan önce
-- Belgeleri okuma yetkiniz olmalıdır. Yalnız açabildiğiniz belgeler listelenir.
+- Yardımcıyı kullanma yetkiniz ve sorduğunuz kayıtları okuma yetkiniz olmalıdır.
+- Şirket, **Parametreler ve sistem tanımları** sayfasının **Şirket kuralları** sekmesinde yardımcının kullanım kuralını onaylamalıdır. Kural hangi kayıt gruplarının kullanılacağını ve dışarıdaki bir yapay zekâ servisine izin olup olmadığını söyler.
+- Yanıt servisi sunucuda kurulmuş olmalıdır. Bir ayar eksikse sayfa adını gösterir. Bu adı sistem yöneticinize verin.
 
 ## Adım adım
 1. **Makine yardımının sınırları** bölümünü okuyun.
-2. İsterseniz bir gemi seçin.
-3. Geçerli belgelerden birini açın ve yanıtı belgenin kendisinde arayın.
-4. Yazılı önerileri izlemek için **Öneri takibi** sayfasına geçin.
+2. İsterseniz bir gemi seçin. Yanıtlar daha iyi olur.
+3. Sorunuzu yazın ve **Sor** düğmesine basın.
+4. Yanıtın altındaki kaynakları açın ve denetleyin.
 
 ## Durumlar ne anlama gelir
-- **Yanıtlar kapalı:** soru alanı kullanılamaz. Hiçbir şey gönderilmez veya saklanmaz.
-- **Kaynak yapılandırılmadı:** yardımcının yanıtı veya önerisi yoktur.
+- **Yapay zekâ yanıtı:** metni bir makine yazdı. Modelin adı yazılıdır.
+- **Test servisi, yapay zekâ yok:** yalnız bulunan kayıtların bölümleri gösterilir. Dışarıya hiçbir şey gitmez.
+- **Kaynağı olan bir yanıt bulunamadı:** kaydın olmadığı anlamına gelmez.
+- **Her kayda bakılmadı:** her listenin yalnız en yeni kayıtları kullanıldı.
 
 ## Yapamazsınız / dikkat
-- Bu sayfa soru yanıtlamaz, özet yazmaz ve öneri üretmez.
+- Yanıt yanlış olabilir. Kanıt, karar veya onay değildir.
+- Yardımcı hiçbir şey yazamaz, değiştiremez veya onaylayamaz.
+- Kayıtların başlığını, durumunu ve tarihlerini kullanır; belgelerin tam metnini kullanmaz.
+- Emniyet bildirimleri, sağlık verileri, mürettebat ve güvenlik kayıtları hiç kullanılmaz.
+- POSEIDON soruyu ve yanıtı saklamaz. Dışarıdaki bir yapay zekâ servisi kullanılırsa soru ve kayıtların bölümleri şirketin dışına gider.
 - Acil durumda gemideki onaylı acil durum yöntemini izleyin.
-- Emniyet ve uyum kararlarını sorumlu kişi verir.
 
 ## Sorun olursa
 - **Veriler okunamadı:** bağlantıyı denetleyin ve **Yeniden dene** düğmesine basın.

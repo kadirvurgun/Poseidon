@@ -9,6 +9,7 @@ import { readCommandDashboard, readCommandRoute, sectionGroups, commandScopes, t
 import { RENEWAL_STATES } from './CertificateRenewalWorkflowPanel'
 import { planningCopy } from './crew-planning-shared'
 import { declarationLabels } from './certificate-metadata'
+import { CopilotPanel, CustomerValuePanel, SafetyCulturePanel } from './KnowledgePanels'
 import { cargoSection, CargoRecordsPanel, cargoWord } from './CargoRecordsPanel'
 import { CyberRecordsPanel, cyberSections, cyberWord } from './CyberRecordsPanel'
 import { dailyFields, type DailyKind } from './daily-report-fields'
@@ -69,7 +70,7 @@ export function rowStateText(language: Locale, row: CommandRow): string {
     : row.kind === 'WatchHandover' || row.kind === 'Voyage' || row.kind === 'ArrivalAssessment' ? voyageWord(language, 'st_' + s)
     : row.kind.startsWith('Cyber') ? cyberWord(language, 'st_' + s)
     : row.kind === 'CargoCase' ? cargoWord(language, 'st_' + s)
-    : row.kind === 'DutyLedger' ? pick(planningCopy(language), 'st_' + s)
+    : row.kind === 'DutyLedger' || row.kind === 'LearningCard' ? pick(planningCopy(language), 'st_' + s)
     : row.kind === 'PortActivity' ? pick(safety[language], 's_' + s) : undefined
   return own ?? pick(commandCopy[language], 'row_' + s) ?? (s === 'UNKNOWN' ? analytics[language].unknown : s === 'WITHHELD' ? analytics[language].withheld : s === 'UNREADABLE' ? commandCopy[language].unreadable : undefined) ?? pick(analytics[language], 'val_' + s) ?? s
 }
@@ -169,7 +170,10 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
     {data.context.length > 0 && <dl className="command-facts">{data.context.map(f => <div key={f.key} data-state={f.state}><dt>{contextText(language, f.key)}</dt>
       <dd>{f.value ?? (f.state === 'WITHHELD' ? t.withheld : f.state === 'UNREADABLE' ? c.unreadable : t.val_NOT_RECORDED)}</dd></div>)}</dl>}
     {data.screenId === 'command-center' && data.canSearch && <CommandSearch language={language} onNavigate={onNavigate}/>}
-    {(data.screenId === 'poseidon-copilot' || data.screenId === 'regulatory-ai-governance') && <MachineBoundaries ask={data.screenId === 'poseidon-copilot'} f={followUp[language]}/>}
+    {(data.screenId === 'poseidon-copilot' || data.screenId === 'regulatory-ai-governance') && <><MachineBoundaries f={followUp[language]}/>
+      <CopilotPanel key={data.screenId + data.vesselId} ask={data.screenId === 'poseidon-copilot'} vessel={data.vesselId} language={language} onNavigate={onNavigate}/></>}
+    {data.screenId === 'safety-culture-pulse' && <SafetyCulturePanel language={language} onNavigate={onNavigate}/>}
+    {data.screenId === 'customer-value' && <CustomerValuePanel language={language} onNavigate={onNavigate}/>}
     {queued && <p className="command-open" data-testid="command-open-tasks">{c.openTasks}: <strong>{data.openTasks.value === null ? t.unknown
       : data.openTasks.partial ? fill(t.atLeast, { value: data.openTasks.value }) : data.openTasks.value}</strong></p>}
     {data.indicators.length > 0 && <Indicators data={data} t={t} c={c} onNavigate={onNavigate}/>}
@@ -186,12 +190,10 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
   </>
 }
 
-// 17.01 §32-33 and 60.03: the limits of machine assistance, and a question field that stays closed while no model is approved. Nothing is sent or stored.
-function MachineBoundaries({ ask, f }: { ask: boolean; f: (typeof followUp)['en'] }) {
+// 17.01 §32-33 and 60.03: the limits of machine assistance.
+function MachineBoundaries({ f }: { f: (typeof followUp)['en'] }) {
   return <section className="technical-panel" aria-labelledby="machine-limits" data-testid="machine-limits"><h2 id="machine-limits">{f.limits}</h2>
-    <ul>{[f.limitOwn, f.limitSource, f.limitAct, f.limitHuman].map(text => <li key={text}>{text}</li>)}</ul>
-    {ask && <EnterpriseField label={f.question} htmlFor="copilot-question"><textarea id="copilot-question" rows={3} disabled aria-describedby="copilot-closed"/></EnterpriseField>}
-    <p id="copilot-closed" role="status" data-state="NOT_CONFIGURED">{f.answersClosed}</p></section>
+    <ul>{[f.limitOwn, f.limitSource, f.limitAct, f.limitHuman].map(text => <li key={text}>{text}</li>)}</ul></section>
 }
 
 function SectionPanel({ section: s, folded, ...view }: ViewProps & { section: CommandSection; folded: boolean }) {

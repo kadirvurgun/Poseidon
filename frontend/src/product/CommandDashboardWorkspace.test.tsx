@@ -211,15 +211,12 @@ it('shows crew terms and duty records without a person and the MLC records that 
   expect(document.querySelector('[data-section="onboard_complaints"]')).toHaveTextContent('not configured. The state is unknown')
 })
 
-it('shows the limits of the assistant with a closed question field and no answer', async () => {
-  open('/app/poseidon-copilot', dashboard('poseidon-copilot', { vesselId: null, vessels, sections: [missing('copilot_answers', 'NOT_CONFIGURED', { kind: 'RECORD' })] }))
-  const limits = await screen.findByTestId('machine-limits')
-  expect(limits.querySelector('textarea')).toBeDisabled(); expect(limits).toHaveTextContent('Answers are closed because no model'); expect(limits.querySelector('button')).toBeNull()
-  expect(document.querySelector('[data-section="copilot_answers"]')).toHaveTextContent('not configured. The state is unknown')
+it('shows the limits of the assistant and opens the panels of the screens that have their own records', async () => {
+  open('/app/poseidon-copilot', dashboard('poseidon-copilot', { vesselId: null, vessels, sections: [] }))
+  const limits = await screen.findByTestId('machine-limits'); expect(limits).toHaveTextContent('A machine never approves'); expect(limits.querySelector('button, textarea')).toBeNull(); expect(screen.getByTestId('copilot')).toBeInTheDocument()
+  expect(screen.queryByLabelText('Question')).toBeNull()
 })
 
-it('shows the three culture measures as unknown without a number', async () => {
-  open('/app/safety-culture-pulse', dashboard('safety-culture-pulse', { vesselId: null, vessels, sections: ['culture_observations', 'culture_learning_cards', 'culture_followup'].map(key => missing(key, 'NOT_CONFIGURED', { kind: 'RECORD' })) }))
-  const first = await waitFor(() => { const found = document.querySelectorAll('[data-section^="culture_"]'); expect(found).toHaveLength(3); return found[0] })
-  expect(first).toHaveTextContent('Quality of safety observations'); expect(first).not.toHaveTextContent(/\d/); expect(screen.queryByTestId('machine-limits')).toBeNull()
+it.each([['safety-culture-pulse', 'culture-measures'], ['customer-value', 'customer-value']])('opens %s without a number of its own', async (id, panel) => {
+  open('/app/' + id, dashboard(id, { vesselId: null, vessels, sections: [] })); expect(await screen.findByTestId(panel)).toBeInTheDocument(); expect(screen.queryByTestId('machine-limits')).toBeNull()
 })

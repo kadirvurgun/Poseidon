@@ -2,32 +2,39 @@
 key: customer-value
 title: Ölçülen değer
 roles: [Product Owner, Tenant Admin]
-permissions: [pilot.program.read]
+permissions: [value.dashboard.read, pilot.program.read]
 related: [pilot-mode, pilot-program, pilot-gate, production-readiness]
 screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Pilotlarda gerçekten ölçülen sonuçları ve değer hesabı için eksik olanları gösterir. Ürün paketleri ve fiyatlar için ayrı sayfa yoktur; `commercial-packages` adresi de bu sayfayı açar.
+Başlangıç değerini, aynı yöntemle ölçülen sonraki değerle karşılaştırır. Pilot kayıtlarını da gösterir. Paket ve fiyat için ayrı sayfa yoktur; `commercial-packages` adresi de bu sayfayı açar.
 
 ## Kim kullanır
-- **Product Owner, Tenant Admin:** pilot ölçümlerini ve kararlarını okur.
+- **Product Owner, Tenant Admin:** ölçümleri kaydeder, doğrular ve karşılaştırmayı okur.
 
 ## Başlamadan önce
-- Pilot programlarını okuma yetkiniz olmalıdır.
+- Ölçülen değeri veya pilot programlarını okuma yetkiniz olmalıdır. Kaydetme ve doğrulama ayrı iki yetkidir.
+- **Parametreler ve sistem tanımları** sayfasının **Şirket kuralları** sekmesinde onaylı bir şirket yöntemi olmalıdır. Yöntem hangi ölçümlerin kullanıldığını, dönemin uzunluğunu ve kaç durum gerektiğini söyler.
 
 ## Adım adım
-1. Pilot programlarını ve son ölçümleri okuyun.
-2. Hafta kapanışlarını ve kararları denetleyin.
-3. Yapılandırılmamış başlıkları not edin: başlangıç değerleri, ölçüm yöntemi, paketler ve fiyatlar.
+1. Bir ölçüm seçin. Tanımını okuyun.
+2. Biten bir dönem için başlangıç değerini girin: sayılan adetler veya tek tek süreler ve bunların nereden geldiği.
+3. Başka bir kişi sayıları denetler; doğrular veya reddeder.
+4. Daha sonra sonraki değeri aynı şekilde girin ve doğrulatın.
+5. Karşılaştırmayı okuyun.
 
 ## Durumlar ne anlama gelir
-- **Kaynak yapılandırılmadı:** üzerinde anlaşılan başlangıç değeri, yöntem veya onaylı fiyat yoktur. Tasarruf hesaplanamaz.
-- **Henüz kayıt yok:** pilot başlamadı veya ölçüm girilmedi.
+- **Karşılaştırılabilir:** iki taraf da doğrulanmıştır, aynı yöntemi ve iş sayısını kullanır ve yeterli durum vardır.
+- **Karşılaştırılamaz:** yöntem, iş sayısı veya dönemlerin sırası farklıdır.
+- **Henüz ölçülmedi:** bir taraf eksiktir. Eksik değer sıfır değildir.
+- **Durum sayısı az:** fark gösterilmez.
 
 ## Yapamazsınız / dikkat
 - Sayfa tasarruf, yatırım getirisi, fiyat veya müşteri adı göstermez ve tahmin etmez.
-- Pilot ölçümünü başka bir şirkete veya gemiye genellemeyin.
+- Fark, nedenin bu ürün olduğunu kanıtlamaz.
+- Kendi sayılarınızı doğrulayamazsınız.
+- Kişi adı yazmayın.
 
 ## Sorun olursa
 - **Veriler okunamadı:** bağlantıyı denetleyin ve **Yeniden dene** düğmesine basın.
