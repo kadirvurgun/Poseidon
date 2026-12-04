@@ -460,3 +460,4 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - 05.12 01:27: dalga 8 = 3b9a4493; son QA ACCEPT-WITH-NOTES; diag/wave8-check2 koşuyor (T1 testi + Wave8MigrationTests). Yeşilse push + taslak PR. Copilot P2 dalga 9'a.
 - 05.12 01:55: DALGA 8 PUSH EDİLDİ (8c212dc7), taslak PR taban dalga 7; CI bekleniyor, yeşilse UAT (dep7.sh kalıbı, Copilot__Enabled=true, Copilot__Provider=TEST_EXTRACT; yeni deploy.sh henüz hostta değil).
 - 05.12 02:04: open-cyber-crew 1a7a384e bitti (S1 488/474/499; S1SecurityContract sınırı 512 işlem, kalan 24). PG diag/cyber-check, QA başladı (screens-mgmt-review'a dokunma). D paketi: feature/ship-record-books (screens-moc, taban 8c212dc7).
+- 05.12 02:13: open-cyber-crew QA REJECT (1 yüksek, 8 orta); PG'de 3 test hatası. Yazar screens-mgmt-review'da düzeltiyor; sonra yeniden PG + QA.
