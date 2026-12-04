@@ -100,6 +100,6 @@ public sealed class IntegrationStorageGuardTests
         using var db = Context(); var model = db.GetService<IDesignTimeModel>().Model; var run = model.FindEntityType(typeof(IntegrationRun))!; var checks = string.Join("\n", run.GetCheckConstraints().Select(c => c.Sql));
         Assert.Contains("\"ReviewedBy\"<>\"StartedBy\"", checks); Assert.Contains("(\"State\"='ACCEPTED')=(\"ImportBatchId\" IS NOT NULL)", checks);
         Assert.Contains(run.GetIndexes(), i => i.IsUnique && i.GetFilter() == "\"EndedAt\" IS NULL" && i.Properties.Any(p => p.Name == "ActivationId"));
-        Assert.Contains(model.FindEntityType(typeof(IntegrationActivation))!.GetIndexes(), i => i.IsUnique && i.GetFilter() == "\"State\"<>'ENDED'");
+        Assert.Contains(model.FindEntityType(typeof(IntegrationActivation))!.GetIndexes(), i => i.IsUnique && i.GetFilter() == "\"State\" <> 'ENDED'");
     }
 }
