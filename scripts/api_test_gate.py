@@ -8,6 +8,7 @@ import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from http import HTTPStatus
 import hashlib
 import json
 import os
@@ -113,6 +114,31 @@ def failure_locations(output, root):
     return [{'file': name, 'line': line} for name, line in sorted(locations)][:100]
 
 
+def assertion_values(output, discovered, root):
+    """Expected/actual of a failed assertion, only when both are HTTP status names or listed result codes."""
+    statuses = {re.sub(r'[^A-Za-z]', '', s.phrase).lower() for s in HTTPStatus} | {'unprocessableentity', 'requestentitytoolarge'}
+    source = (root / 'backend/Poseidon.Persistence/SecurityEventCodes.cs').read_text(encoding='utf-8')
+    codes = set(re.findall(r'"([a-z][a-z0-9_]{2,79})"', source))
+    names = {name.split('.')[-1] for name in discovered}
+
+    def closed(value):
+        value = value.strip()
+        if value.lower() in statuses:
+            return value
+        return value[1:-1] if value[:1] == value[-1:] == '"' and value[1:-1] in codes else 'UNLISTED'
+    found, test, expected = [], None, None
+    for line in normalized(output).splitlines():
+        if re.match(r'\s*failed\b', line, re.I):
+            test = next((word for word in re.findall(r'[A-Za-z0-9_]+', line) if word in names), None)
+            expected = None
+        elif match := re.match(r'\s*Expected:(.*)$', line):
+            expected = closed(match[1])
+        elif (match := re.match(r'\s*Actual:(.*)$', line)) and expected is not None:
+            found.append({'test': test, 'expected': expected, 'actual': closed(match[1])})
+            expected = None
+    return found[:100]
+
+
 def command(scope):
     args = [root_tool('dotnet'), 'test', '--project', 'tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj',
             '--configuration', 'Release', '--no-build']
@@ -166,6 +192,7 @@ def execution_evidence(execution, discovered, root):
               'output_sha256': hashlib.sha256(execution.stdout).hexdigest()}
     if execution.returncode:
         report['failure_source_locations'] = failure_locations(execution.stdout, root)
+        report['failure_assertion_values'] = assertion_values(execution.stdout, discovered, root)
     static_names = {name.split('.')[-1] for name in discovered}
     failed_lines = [line for line in normalized(execution.stdout).splitlines()
                     if re.match(r'\s*(?:failed\b|\[FAIL\])', line, re.I)]
@@ -178,7 +205,7 @@ def execution_evidence(execution, discovered, root):
 
 def run(scope, root=ROOT, timeout=3000, shards=1):
     if (scope not in ('all', 'unit', 'integration') or type(timeout) is not int or not 1 <= timeout <= 3000
-            or type(shards) is not int or not 1 <= shards <= 4 or (shards != 1 and scope != 'integration')):
+            or type(shards) is not int or not 1 <= shards <= 5 or (shards != 1 and scope != 'integration')):
         raise ValueError('invalid-gate-input')
     args = command(scope)
     evidence = {'scope': scope, 'status': 'FAILED_OR_UNPROVEN', 'raw_output_persisted': False,
@@ -324,6 +351,7 @@ def run(scope, root=ROOT, timeout=3000, shards=1):
         return 2, evidence
     except Exception:
         evidence['status'] = 'GATE_EXECUTION_FAILED'
+        evidence['interrupted_stage'] = stage
         return 2, evidence
     finally:
         evidence['elapsed_seconds'] = round(time.monotonic() - started, 3)
@@ -333,7 +361,7 @@ def run(scope, root=ROOT, timeout=3000, shards=1):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--scope', choices=('all', 'unit', 'integration'), required=True)
-    parser.add_argument('--shards', type=int, choices=range(1, 5), default=None)
+    parser.add_argument('--shards', type=int, choices=range(1, 6), default=None)
     args = parser.parse_args()
     shards = args.shards if args.shards is not None else int(os.environ.get('POSEIDON_API_GATE_SHARDS', '1')) if args.scope == 'integration' else 1
     code, evidence = run(args.scope, shards=shards)

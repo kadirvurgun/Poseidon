@@ -31,3 +31,19 @@ Rota envanteri: 196 ekranın 181'i rotalı, 15'i yok.
 ## Açık
 
 Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan incelemesi, PO kabulü.
+
+## Bağımsız QA, `68f47a40`: REJECT (04.12.2026)
+
+- Engel, dalga 4'ten gelir: `FoundationModelParityTests` PostgreSQL'in `IN` yazımını tanımıyordu. Düzeltme dalga 4'ten (`c5a3519e`) alındı. Dalga 5 ürün kodunda engel bulunmadı.
+- Düşük, kapatıldı: bağlayıcı kodu ve kaynak alan adı da gizli bilgi biçimine karşı denetlenir; gizli bildirim testi doğru denetim tablosuna bakar.
+- Düşük, açık: içerik özeti (`ContentHash`) düz okuyucuya da gider; adres ve gizli kayıt adı için yapılan bir tahmin kuramsal olarak doğrulanabilir.
+- Yeni uç için yeniden QA ve PostgreSQL kanıtı (CI) bekleniyor.
+
+## Yeniden QA, `8d94f198` (04.12.2026): ACCEPT-WITH-NOTES, yeşil CI şartıyla
+
+Aynı denetimde dalga 3 `3521c26a` ve dalga 4 `7ed9a26d` de aynı şartla kabul edildi. Şart gerçektir: yönetim gözden geçirmesi testinin nedeni bilinmiyor ve üç dalgada da var. Sunucu okuyucuya düzenleyici seçeneklerini veriyorsa bu bir erişim hatasıdır ve üç dalgayı da durdurur.
+Açık, düşük: rastgele büyük harfli bir anahtar kod alanından geçebilir; denetim güvence değil, emniyet ağıdır. Bağlayıcı kodu için API testi eklendi (PostgreSQL, CI).
+
+## CI, `24aad5da` (04.12.2026): kırmızı
+
+Arayüz, Windows ve kurulum işleri yeşil; gizli tarama 0 bulgu; kalıcılık testleri 144/144. API kapısı dalga 4'teki komut uzunluğu sınırında durdu, hiçbir API PostgreSQL testi koşmadı. Beş gruplu kapı dalga 4'ten (`0a3173a0`) alındı.

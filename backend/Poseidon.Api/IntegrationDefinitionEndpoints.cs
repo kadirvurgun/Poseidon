@@ -191,6 +191,7 @@ public static class IntegrationDefinitionEndpoints
     private static async Task<RiskOutcome> CreateConnector(RiskContext<ConnectorCreateCommand> c, HttpContext h)
     {
         var cmd = c.Command; if (cmd.Id == Guid.Empty || !IntegrationPolicy.Code(cmd.Code)) return RiskOutcome.Fail(400, "invalid_request");
+        if (SecretText.Looks(cmd.Code)) return Refused("secret_material_not_allowed");
         if (!await Companies(c.Db, c.Actor).AnyAsync(x => x.Id == cmd.CompanyId, c.Ct)) return RiskOutcome.Fail(422, "company_unavailable");
         var (pin, failure) = ConnectorPin(h, c.Actor.TenantId, cmd.CompanyId, cmd.Content, null);
         return failure ?? await Create(c, Connector, cmd.Id, cmd.CompanyId, null, cmd.Code, Json(cmd.Content), pin);
@@ -205,6 +206,7 @@ public static class IntegrationDefinitionEndpoints
     private static async Task<RiskOutcome> CreateMapping(RiskContext<MappingCreateCommand> c)
     {
         var cmd = c.Command; if (cmd.Id == Guid.Empty || !IntegrationPolicy.Code(cmd.Code)) return RiskOutcome.Fail(400, "invalid_request");
+        if (SecretText.Looks(cmd.Code)) return Refused("secret_material_not_allowed");
         if (CheckMapping(cmd.Content) is { } refused) return Refused(refused);
         var company = await Visible(c.Db, c.Actor, Connector).Where(d => d.Id == cmd.ConnectorId && d.State != IntegrationPolicy.Retired).Select(d => (Guid?)d.CompanyId).SingleOrDefaultAsync(c.Ct);
         return company == null ? RiskOutcome.Fail(422, "linked_resource_unavailable") : await Create(c, Mapping, cmd.Id, company.Value, cmd.ConnectorId, cmd.Code, Json(cmd.Content), TargetPin(cmd.Content.TargetSchema));

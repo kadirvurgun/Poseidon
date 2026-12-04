@@ -81,6 +81,17 @@ public sealed class IntegrationPolicyTests
     }
 
     [Theory]
+    [InlineData("/MainEngineCylinder1Temperature", null)]
+    [InlineData("/Equipment/SerialNumber2", null)]
+    [InlineData("/AKIAFICTIONAL0EXAMPLE", "secret_material_not_allowed")]
+    [InlineData("/data/abcdef0123456789abcdef0123456789", "secret_material_not_allowed")]
+    public void A_source_field_name_is_refused_only_when_it_has_the_shape_of_a_key(string path, string? expected)
+    {
+        var map = Map(Entry("record_key", "/id"));
+        Assert.Equal(expected, IntegrationPolicy.CheckMapping(map with { SourceFields = [.. map.SourceFields, new(path, "STRING", false)] }, Equipment()));
+    }
+
+    [Theory]
     [InlineData("Ask the security team for the secret store entry.")]
     [InlineData("The token is rotated every 90 days by the operator.")]
     [InlineData("Record 11111111-1111-4111-8111-111111111111, order 20261204-0001")]

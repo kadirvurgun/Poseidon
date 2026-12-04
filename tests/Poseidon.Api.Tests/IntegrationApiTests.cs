@@ -118,6 +118,7 @@ public sealed partial class DirectoryWorkspaceTests
             using var refused = await Send(c, ConnectorRoute, NewConnector(content)); Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
             var body = await refused.Content.ReadAsStringAsync(Ct); Assert.Contains("secret_material_not_allowed", body); Assert.DoesNotContain(value, body);
         }
+        await AssertCode(await Send(c, ConnectorRoute, NewConnector(FileConnector(owner)) with { Code = "ABCDEF0123456789" + "ABCDEF0123456789" }), HttpStatusCode.UnprocessableEntity, "secret_material_not_allowed");
         // An unknown member such as a password is not ignored, it is refused.
         await AssertCode(await Send(c, ConnectorRoute, new { id = Guid.NewGuid(), companyId = SeedVessel.CompanyId, code = "FICTIONAL-X", content = new { domainCodes = Array.Empty<string>(), password = value } }), HttpStatusCode.BadRequest, "invalid_request");
         await AssertCode(await Send(c, ConnectorRoute, NewConnector(FileConnector(owner) with { Protocol = "SFTP_MANIFEST" })), HttpStatusCode.UnprocessableEntity, "protocol_unsupported");

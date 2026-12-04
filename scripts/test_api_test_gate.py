@@ -25,6 +25,17 @@ class ApiTestGateTests(unittest.TestCase):
         self.assertNotIn('private', json.dumps(result))
         self.assertNotIn('secret', json.dumps(result))
 
+    def test_assertion_values_only_emit_http_status_names_and_listed_codes(self):
+        raw = (b'failed Poseidon.Api.Tests.X.Reader_is_refused (1s)\n  Assert.Equal() Failure: Values differ\n'
+               b'  Expected: Forbidden\n  Actual:   OK\n'
+               b'failed Poseidon.Api.Tests.X.Reader_is_refused (1s)\n  Expected: "permission_denied"\n  Actual:   "invalid_query"\n'
+               b'failed Poseidon.Api.Tests.X.Private_body(value: "hidden") (1s)\n  Expected: "private person"\n  Actual:   secret-text\n')
+        result = gate.assertion_values(raw, ['Poseidon.Api.Tests.X.Reader_is_refused'], gate.ROOT)
+        self.assertEqual([
+            {'test': 'Reader_is_refused', 'expected': 'Forbidden', 'actual': 'OK'},
+            {'test': 'Reader_is_refused', 'expected': 'permission_denied', 'actual': 'invalid_query'},
+            {'test': None, 'expected': 'UNLISTED', 'actual': 'UNLISTED'}], result)
+
     def test_every_gate_scope_excludes_opt_in_performance_measurement(self):
         # DEV-067: Category=Performance runs only through scripts/perf_baseline.py.
         with patch.object(gate, 'root_tool', return_value='dotnet'):
@@ -352,7 +363,7 @@ class ApiShardGateTests(unittest.TestCase):
 
     def test_invalid_shard_config_cannot_launch_or_weaken_scope(self):
         with patch.object(gate, 'capture') as capture:
-            for scope, shards in (('unit', 2), ('all', 4), ('integration', 0), ('integration', 5), ('integration', True)):
+            for scope, shards in (('unit', 2), ('all', 4), ('integration', 0), ('integration', 6), ('integration', True)):
                 with self.assertRaises(ValueError): gate.run(scope, shards=shards)
             capture.assert_not_called()
 
@@ -365,9 +376,9 @@ class ApiShardGateTests(unittest.TestCase):
         self.assertEqual(2, code); self.assertEqual('INTERRUPTED_DEADLINE', report['status'])
         self.assertEqual(1, capture.call_count)
 
-    def test_ci_uses_four_integration_shards_and_executes_new_node_fixture_unit_gate(self):
+    def test_ci_uses_five_integration_shards_and_executes_new_node_fixture_unit_gate(self):
         workflow = (gate.ROOT / '.github/workflows/backend-foundation.yml').read_text(encoding='utf-8')
-        self.assertIn('POSEIDON_API_GATE_SHARDS: 4', workflow)
+        self.assertIn('POSEIDON_API_GATE_SHARDS: 5', workflow)
         self.assertIn('node --test tests/Poseidon.Browser.Tests/lab/register-lane-fixture.test.ts', workflow)
         self.assertIn('tests/Poseidon.Browser.Tests/lab/observation-fixture.test.ts', workflow)
         self.assertIn('python3 -m unittest discover -s scripts -p test_bundle_observation_fixture.py', workflow)

@@ -145,6 +145,7 @@ public static partial class IntegrationPolicy
                 !ErrorPolicies.Contains(e.ErrorPolicy, StringComparer.Ordinal) || e.Separator is { Length: > 10 } || e.Separator?.Any(char.IsControl) == true || e.Separator != null && e.SourcePaths.Length < 2 ||
                 !Fixed(e.Literal) || !Fixed(e.DefaultValue) || e.DefaultValue != null && e.SourcePaths.Length == 0 || !Long(e.Notes) || e.Steps.Any(s => !Step(s))) ||
             !Unique(c.Entries.Select(e => e.TargetField)) || !Unique(c.IdentityPaths)) return "invalid_request";
+        if (c.SourceFields.Any(f => SecretText.LooksName(f.Path))) return "secret_material_not_allowed";
         if (target == null || !TargetSchemas.Contains(c.TargetSchema, StringComparer.Ordinal)) return "target_schema_unsupported";
         var fields = target.Fields.ToDictionary(f => f.Key, StringComparer.Ordinal); var paths = c.SourceFields.ToDictionary(f => f.Path, StringComparer.Ordinal);
         foreach (var e in c.Entries)
@@ -273,6 +274,8 @@ public static partial class SecretText
     [GeneratedRegex(@"[A-Za-z0-9+/_=]{20,}", RegexOptions.CultureInvariant)] private static partial Regex Run();
 
     public static bool Looks(string? text) => text != null && (KnownShape().IsMatch(text) || Assignment().IsMatch(text) || Run().Matches(text).Any(m => Random(m.Value)));
+    // Field names such as "/MainEngineCylinder1Temperature" mix case and digits, so only known key shapes and hexadecimal runs count here.
+    public static bool LooksName(string path) => KnownShape().IsMatch(path) || path.Split('/').Any(s => s.Length >= 32 && s.All(char.IsAsciiHexDigit));
     // Long unbroken runs of hexadecimal characters, or of upper case, lower case and digits together.
     private static bool Random(string run) => run.Any(char.IsAsciiDigit) && (run.Length >= 32 && run.All(char.IsAsciiHexDigit) || run.Any(char.IsAsciiLetterUpper) && run.Any(char.IsAsciiLetterLower));
     // A path of at least two lower case names, for example "vault/erp-feed/client", and a version number or date.
