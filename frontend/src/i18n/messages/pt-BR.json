@@ -6151,7 +6151,8 @@
       "privacyNotice": "Aviso de privacidade",
       "procedure": "Procedimento de relato",
       "drafts": "Esta página não lista relatos. Seus rascunhos e relatos estão em:",
-      "notConfigured": "Não configurado"
+      "notConfigured": "Não configurado",
+      "shownBelow": "Mostrado abaixo"
     },
     "Integration_tsx_copy": {
       "noticeConnector": "Uma definição de conector descreve como outro sistema poderia ser conectado. A aprovação cobre apenas o texto. Ela não abre uma conexão.",
@@ -6721,7 +6722,13 @@
       "ap_CARGO_CLASSIFICATION": "Confirmar uma classificação",
       "ap_CARGO_PASS": "Aceitar uma verificação como aprovada",
       "ap_CARGO_NOT_APPLICABLE": "Aceitar \"não aplicável\"",
-      "mi_measures": "Falta uma medida ou ela está definida duas vezes"
+      "mi_measures": "Falta uma medida ou ela está definida duas vezes",
+      "kind_CONFIDENTIAL_REPORTING_RULE": "Textos para relatos confidenciais",
+      "ar_PRIVACY_NOTICE": "Aviso de privacidade",
+      "ar_REPORTING_PROCEDURE": "Procedimento de relato",
+      "texts": "Textos",
+      "textLine": "Texto",
+      "addText": "Adicionar texto"
     },
     "RuleMeasures_tsx_copy": {
       "ar_ORDINARY_OBSERVATION_SUBMISSIONS": "Observações comuns enviadas",

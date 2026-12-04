@@ -6151,7 +6151,8 @@
       "privacyNotice": "Aviso de privacidad",
       "procedure": "Procedimiento de notificación",
       "drafts": "Esta página no muestra una lista de notificaciones. Sus borradores y notificaciones están en:",
-      "notConfigured": "No configurado"
+      "notConfigured": "No configurado",
+      "shownBelow": "Se muestra abajo"
     },
     "Integration_tsx_copy": {
       "noticeConnector": "Una definición de conector describe cómo se podría conectar otro sistema. La aprobación cubre solo el texto. No abre ninguna conexión.",
@@ -6721,7 +6722,13 @@
       "ap_CARGO_CLASSIFICATION": "Confirmar una clasificación",
       "ap_CARGO_PASS": "Aceptar una comprobación como superada",
       "ap_CARGO_NOT_APPLICABLE": "Aceptar «no aplicable»",
-      "mi_measures": "Falta una medida o está definida dos veces"
+      "mi_measures": "Falta una medida o está definida dos veces",
+      "kind_CONFIDENTIAL_REPORTING_RULE": "Textos para informes confidenciales",
+      "ar_PRIVACY_NOTICE": "Aviso de privacidad",
+      "ar_REPORTING_PROCEDURE": "Procedimiento de notificación",
+      "texts": "Textos",
+      "textLine": "Texto",
+      "addText": "Añadir texto"
     },
     "RuleMeasures_tsx_copy": {
       "ar_ORDINARY_OBSERVATION_SUBMISSIONS": "Observaciones ordinarias enviadas",

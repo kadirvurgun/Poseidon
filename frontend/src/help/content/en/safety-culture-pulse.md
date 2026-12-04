@@ -2,7 +2,7 @@
 key: safety-culture-pulse
 title: Safety culture measures
 roles: [DPA / HSEQ, Shore Operations]
-permissions: [culture.snapshot.read, culture.learning.read]
+permissions: [incident.culture.read, incident.learning.read]
 related: [confidential-reporting, safety-events, fleet-learning, recognition-review]
 screenshots: []
 reviewed: false

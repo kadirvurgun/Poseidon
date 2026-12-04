@@ -131,3 +131,12 @@ Not production mail operations, bounce handling, Data Protection key management 
   protection at rest beyond that and key rotation operations are not built.
 Not production mail operations, an approved quota, DDoS protection or GDPR/KVKK acceptance.
 [Phase report](phases/INVITE-RATELIMIT-FOLLOWUPS-20261123.md).
+
+## OPEN-KNOWLEDGE — assistant with an external AI service (authored; PG tests deferred to CI)
+
+- Closed by default. It needs the server setting `Copilot:*` and an approved company rule that names the service and the record groups.
+- The key is read from the environment variable that `Copilot:ApiKeyReference` names. It is never in the database, a log, an audit row or a response.
+- Only records that the asking person may read are sent, as list data. Safety reports, crew, health and security records are never sent.
+- Records are data, not instructions. The request has no tools, so an answer cannot write or decide. A sentence without a verified quotation is left out.
+- Question and answer are not stored and not logged. The audit holds person, time, result and a reason code.
+- **Open for the company before real use:** processing agreement, transfer assessment and retention of the external service (GDPR/KVKK). The product does not decide this.

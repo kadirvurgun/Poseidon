@@ -217,6 +217,6 @@ it('shows the limits of the assistant and opens the panels of the screens that h
   expect(screen.queryByLabelText('Question')).toBeNull()
 })
 
-it.each([['safety-culture-pulse', 'culture-measures'], ['customer-value', 'customer-value']])('opens %s without a number of its own', async (id, panel) => {
+it.each([['safety-culture-pulse', 'culture-measures'], ['customer-value', 'customer-value']] as const)('opens %s without a number of its own', async (id, panel) => {
   open('/app/' + id, dashboard(id, { vesselId: null, vessels, sections: [] })); expect(await screen.findByTestId(panel)).toBeInTheDocument(); expect(screen.queryByTestId('machine-limits')).toBeNull()
 })

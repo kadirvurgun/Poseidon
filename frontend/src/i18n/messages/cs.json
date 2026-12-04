@@ -6151,7 +6151,8 @@
       "privacyNotice": "Oznámení o ochraně soukromí",
       "procedure": "Postup hlášení",
       "drafts": "Tato stránka hlášení nevypisuje. Vaše vlastní koncepty a hlášení najdete zde:",
-      "notConfigured": "Nenakonfigurováno"
+      "notConfigured": "Nenakonfigurováno",
+      "shownBelow": "Zobrazeno níže"
     },
     "Integration_tsx_copy": {
       "noticeConnector": "Definice konektoru popisuje, jak by se dal připojit jiný systém. Schválení se týká jen textu. Neotevírá žádné připojení.",
@@ -6721,7 +6722,13 @@
       "ap_CARGO_CLASSIFICATION": "Potvrdit klasifikaci",
       "ap_CARGO_PASS": "Přijmout kontrolu jako splněnou",
       "ap_CARGO_NOT_APPLICABLE": "Přijmout „nepoužije se“",
-      "mi_measures": "Ukazatel chybí nebo je definován dvakrát"
+      "mi_measures": "Ukazatel chybí nebo je definován dvakrát",
+      "kind_CONFIDENTIAL_REPORTING_RULE": "Texty pro důvěrná hlášení",
+      "ar_PRIVACY_NOTICE": "Oznámení o soukromí",
+      "ar_REPORTING_PROCEDURE": "Postup hlášení",
+      "texts": "Texty",
+      "textLine": "Řádek textu",
+      "addText": "Přidat text"
     },
     "RuleMeasures_tsx_copy": {
       "ar_ORDINARY_OBSERVATION_SUBMISSIONS": "Podaná běžná pozorování",

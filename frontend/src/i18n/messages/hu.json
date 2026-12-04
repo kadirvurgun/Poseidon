@@ -6151,7 +6151,8 @@
       "privacyNotice": "Adatvédelmi tájékoztató",
       "procedure": "Bejelentési eljárás",
       "drafts": "Ez az oldal nem sorolja fel a bejelentéseket. Saját vázlatai és bejelentései itt találhatók:",
-      "notConfigured": "Nincs beállítva"
+      "notConfigured": "Nincs beállítva",
+      "shownBelow": "Lent látható"
     },
     "Integration_tsx_copy": {
       "noticeConnector": "A csatlakozó meghatározása leírja, hogyan lehetne egy másik rendszert csatlakoztatni. A jóváhagyás csak a szövegre vonatkozik. Nem nyit kapcsolatot.",
@@ -6721,7 +6722,13 @@
       "ap_CARGO_CLASSIFICATION": "Besorolás megerősítése",
       "ap_CARGO_PASS": "Ellenőrzés elfogadása teljesítettként",
       "ap_CARGO_NOT_APPLICABLE": "A „nem alkalmazható” elfogadása",
-      "mi_measures": "Egy mutató hiányzik vagy kétszer van meghatározva"
+      "mi_measures": "Egy mutató hiányzik vagy kétszer van meghatározva",
+      "kind_CONFIDENTIAL_REPORTING_RULE": "Szövegek a bizalmas jelentésekhez",
+      "ar_PRIVACY_NOTICE": "Adatvédelmi tájékoztató",
+      "ar_REPORTING_PROCEDURE": "Jelentési eljárás",
+      "texts": "Szövegek",
+      "textLine": "Szöveg",
+      "addText": "Szöveg hozzáadása"
     },
     "RuleMeasures_tsx_copy": {
       "ar_ORDINARY_OBSERVATION_SUBMISSIONS": "Benyújtott szokásos megfigyelések",

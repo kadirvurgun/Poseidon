@@ -6151,7 +6151,8 @@
       "privacyNotice": "Datenschutzhinweis",
       "procedure": "Meldeverfahren",
       "drafts": "Diese Seite listet keine Meldungen auf. Ihre eigenen Entwürfe und Meldungen finden Sie unter:",
-      "notConfigured": "Nicht konfiguriert"
+      "notConfigured": "Nicht konfiguriert",
+      "shownBelow": "Unten angezeigt"
     },
     "Integration_tsx_copy": {
       "noticeConnector": "Eine Konnektordefinition beschreibt, wie ein anderes System angebunden werden könnte. Die Freigabe gilt nur für den Text. Sie öffnet keine Verbindung.",
@@ -6721,7 +6722,13 @@
       "ap_CARGO_CLASSIFICATION": "Klassifizierung bestätigen",
       "ap_CARGO_PASS": "Prüfung als bestanden annehmen",
       "ap_CARGO_NOT_APPLICABLE": "„Nicht zutreffend“ annehmen",
-      "mi_measures": "Eine Kennzahl fehlt oder ist doppelt definiert"
+      "mi_measures": "Eine Kennzahl fehlt oder ist doppelt definiert",
+      "kind_CONFIDENTIAL_REPORTING_RULE": "Texte für vertrauliche Meldungen",
+      "ar_PRIVACY_NOTICE": "Datenschutzhinweis",
+      "ar_REPORTING_PROCEDURE": "Meldeverfahren",
+      "texts": "Textzeilen",
+      "textLine": "Textzeile",
+      "addText": "Text hinzufügen"
     },
     "RuleMeasures_tsx_copy": {
       "ar_ORDINARY_OBSERVATION_SUBMISSIONS": "Eingereichte gewöhnliche Beobachtungen",

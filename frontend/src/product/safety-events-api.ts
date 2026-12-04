@@ -1,3 +1,4 @@
+import { reportingAreas, ruleRef, type RuleRef } from './company-rule-api'
 import { ApiError, request } from './api'
 import { isGuid } from './identifiers'
 import type { Command } from './tug-readiness-api'
@@ -144,11 +145,12 @@ export function missingFields(f: DraftFields): string[] {
 
 // 61.01 §41: facts about the protected channel. The shape is closed: an extra member (for example a list or a count) is refused.
 export type ConfidentialChannel = { schemaVersion: 'INCIDENT_CHANNEL_V1'; vesselId: string; state: 'AVAILABLE' | 'UNAVAILABLE'; supportedIdentityModes: string[]; submitRouteKeys: string[]
-  contactPreferences: string[]; anonymousChannel: 'UNAVAILABLE'; privacyNotice: 'NOT_CONFIGURED'; procedure: 'NOT_CONFIGURED' }
+  contactPreferences: string[]; anonymousChannel: 'UNAVAILABLE'; privacyNotice: 'AVAILABLE' | 'NOT_CONFIGURED'; procedure: 'AVAILABLE' | 'NOT_CONFIGURED'; rule: RuleRef | null }
 export function decodeChannel(v: unknown, vessel: string): ConfidentialChannel {
   const only = (list: unknown, allowed: string[]) => Array.isArray(list) && list.length === allowed.length && allowed.every(x => list.includes(x))
-  if (!object(v) || Object.keys(v).length !== 9 || v.schemaVersion !== 'INCIDENT_CHANNEL_V1' || v.vesselId !== vessel || !oneOf(v.state, ['AVAILABLE', 'UNAVAILABLE']) ||
-    v.anonymousChannel !== 'UNAVAILABLE' || v.privacyNotice !== 'NOT_CONFIGURED' || v.procedure !== 'NOT_CONFIGURED') fail()
+  if (!object(v) || Object.keys(v).length !== 10 || v.schemaVersion !== 'INCIDENT_CHANNEL_V1' || v.vesselId !== vessel || !oneOf(v.state, ['AVAILABLE', 'UNAVAILABLE']) ||
+    v.anonymousChannel !== 'UNAVAILABLE' || v.privacyNotice !== (v.rule === null ? 'NOT_CONFIGURED' : 'AVAILABLE') || v.procedure !== v.privacyNotice ||
+    v.rule !== null && !(ruleRef(v.rule) && v.rule.kind === 'CONFIDENTIAL_REPORTING_RULE' && reportingAreas.every(a => (v.rule as RuleRef).items.some(i => i.area === a && i.text !== null)))) fail()
   const open = v.state === 'AVAILABLE'
   if (!only(v.supportedIdentityModes, open ? ['CONFIDENTIAL'] : []) || !only(v.submitRouteKeys, open ? ['AUTHENTICATED_PROTECTED'] : []) || !only(v.contactPreferences, open ? ['IN_APP_FOLLOW_UP', 'NONE'] : [])) fail()
   return v as unknown as ConfidentialChannel

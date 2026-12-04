@@ -58,6 +58,7 @@ Kullanıcı tercihi: yeni geliştirmelerde güncel **kararlı** ve karşılıkl�
 | Playwright | 1.64.1 | Desktop/mobile Chromium smoke, exact pin |
 | axe-core / @axe-core/playwright | 4.14.0 / 4.14.0 | tests/Poseidon.Browser.Tests exact pin + npm lock; DEV025-AC-12 WCAG A/AA axe gate (`specs/s2-axe.spec.ts`); sürümler birlikte güncellenir |
 | ASP.NET Core OpenAPI / Mvc.Testing | 10.0.14 | Gerçek API host ve contract testleri |
+| Anthropic (.NET SDK) | 13.17.0 | Yardımcının isteğe bağlı cevap servisi (resmi SDK, Apache-2.0); exact pin + lock. Geçişli: `Microsoft.Extensions.AI.Abstractions` 10.5.1. Testler gerçek servisi çağırmaz |
 | xUnit v3 | 4.0.2 | Backend test projesi |
 | Microsoft.NET.Test.Sdk | 18.11.0 | Backend test projesi |
 | Testcontainers.PostgreSql | 4.16.0 | Gerçek PostgreSQL integration testleri |

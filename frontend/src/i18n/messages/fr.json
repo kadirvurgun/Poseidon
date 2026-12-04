@@ -6151,7 +6151,8 @@
       "privacyNotice": "Avis de confidentialité",
       "procedure": "Procédure de signalement",
       "drafts": "Cette page n'affiche pas la liste des signalements. Vos brouillons et vos signalements se trouvent sous :",
-      "notConfigured": "Non configuré"
+      "notConfigured": "Non configuré",
+      "shownBelow": "Affiché ci-dessous"
     },
     "Integration_tsx_copy": {
       "noticeConnector": "Une définition de connecteur décrit comment un autre système pourrait être relié. L’approbation porte uniquement sur le texte. Elle n’ouvre aucune connexion.",
@@ -6721,7 +6722,13 @@
       "ap_CARGO_CLASSIFICATION": "Confirmer une classification",
       "ap_CARGO_PASS": "Accepter un contrôle comme réussi",
       "ap_CARGO_NOT_APPLICABLE": "Accepter « sans objet »",
-      "mi_measures": "Une mesure manque ou est définie deux fois"
+      "mi_measures": "Une mesure manque ou est définie deux fois",
+      "kind_CONFIDENTIAL_REPORTING_RULE": "Textes pour les rapports confidentiels",
+      "ar_PRIVACY_NOTICE": "Avis de confidentialité",
+      "ar_REPORTING_PROCEDURE": "Procédure de signalement",
+      "texts": "Textes",
+      "textLine": "Texte",
+      "addText": "Ajouter un texte"
     },
     "RuleMeasures_tsx_copy": {
       "ar_ORDINARY_OBSERVATION_SUBMISSIONS": "Observations ordinaires envoyées",

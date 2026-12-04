@@ -172,4 +172,15 @@ public sealed partial class DirectoryWorkspaceTests
         using var c = Client(host); await KnowledgeActor(c, host.Services, Guid.NewGuid(), "Human", CopilotPolicy.ReadPermission); var rule = await OpenRule(c, host.Services, CompanyRulePolicy.Copilot); CopilotQuestionCommand ask = new("FICTIONAL question", rule.Id, null);
         await RiskOk<CopilotAnswerDto>(await Send(c, "copilot/answers", ask)); var limited = await Send(c, "copilot/answers", ask); Assert.Equal((HttpStatusCode)429, limited.StatusCode); Assert.NotNull(limited.Headers.RetryAfter);
     }
+
+    [Fact]
+    [Trait("Requirement", "OPEN-KNOWLEDGE")]
+    public async Task The_confidential_channel_shows_the_texts_of_the_approved_rule_with_its_version()
+    {
+        await using var host = Host(); using var c = Client(host); ReportingActor(host.Services, SafetyEventPolicy.ReportPermission); await Token(c); var path = "confidential-reporting?vesselId=" + SeedVessel.Id;
+        var before = await Read<ConfidentialReportingChannelDto>(c, path); Assert.Null(before.Rule); Assert.Equal("NOT_CONFIGURED", before.PrivacyNotice);
+        var rule = await OpenRule(c, host.Services, CompanyRulePolicy.Reporting); var after = await Read<ConfidentialReportingChannelDto>(c, path);
+        Assert.Equal((rule.Id, "AVAILABLE", "AVAILABLE", "UNAVAILABLE"), (after.Rule!.Id, after.PrivacyNotice, after.Procedure, after.AnonymousChannel));
+        Assert.All(CompanyRulePolicy.ReportingAreas, a => Assert.Contains(after.Rule.Items, i => i.Area == a));
+    }
 }

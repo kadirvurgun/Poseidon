@@ -6151,7 +6151,8 @@
       "privacyNotice": "गोपनीयता सूचना",
       "procedure": "रिपोर्टिंग प्रक्रिया",
       "drafts": "यह पेज रिपोर्टों की सूची नहीं दिखाता। आपके अपने ड्राफ़्ट और रिपोर्ट यहाँ हैं:",
-      "notConfigured": "कॉन्फ़िगर नहीं"
+      "notConfigured": "कॉन्फ़िगर नहीं",
+      "shownBelow": "नीचे दिखाया गया है"
     },
     "Integration_tsx_copy": {
       "noticeConnector": "कनेक्टर परिभाषा बताती है कि दूसरी प्रणाली को कैसे जोड़ा जा सकता है। अनुमोदन केवल पाठ के लिए है। इससे कोई कनेक्शन नहीं खुलता।",
@@ -6721,7 +6722,13 @@
       "ap_CARGO_CLASSIFICATION": "वर्गीकरण की पुष्टि करना",
       "ap_CARGO_PASS": "जाँच को उत्तीर्ण स्वीकार करना",
       "ap_CARGO_NOT_APPLICABLE": "\"लागू नहीं\" स्वीकार करना",
-      "mi_measures": "कोई माप नहीं है या दो बार परिभाषित है"
+      "mi_measures": "कोई माप नहीं है या दो बार परिभाषित है",
+      "kind_CONFIDENTIAL_REPORTING_RULE": "गोपनीय रिपोर्ट के पाठ",
+      "ar_PRIVACY_NOTICE": "गोपनीयता सूचना",
+      "ar_REPORTING_PROCEDURE": "रिपोर्ट करने की प्रक्रिया",
+      "texts": "पाठ सूची",
+      "textLine": "पाठ",
+      "addText": "पाठ जोड़ें"
     },
     "RuleMeasures_tsx_copy": {
       "ar_ORDINARY_OBSERVATION_SUBMISSIONS": "भेजे गए सामान्य अवलोकन",

@@ -6151,7 +6151,8 @@
       "privacyNotice": "Informativa sulla privacy",
       "procedure": "Procedura di segnalazione",
       "drafts": "Questa pagina non elenca le segnalazioni. Le tue bozze e segnalazioni si trovano in:",
-      "notConfigured": "Non configurato"
+      "notConfigured": "Non configurato",
+      "shownBelow": "Mostrato sotto"
     },
     "Integration_tsx_copy": {
       "noticeConnector": "Una definizione di connettore descrive come si potrebbe collegare un altro sistema. L’approvazione riguarda solo il testo. Non apre alcuna connessione.",
@@ -6721,7 +6722,13 @@
       "ap_CARGO_CLASSIFICATION": "Confermare una classificazione",
       "ap_CARGO_PASS": "Accettare un controllo come superato",
       "ap_CARGO_NOT_APPLICABLE": "Accettare «non applicabile»",
-      "mi_measures": "Una misura manca o è definita due volte"
+      "mi_measures": "Una misura manca o è definita due volte",
+      "kind_CONFIDENTIAL_REPORTING_RULE": "Testi per le segnalazioni riservate",
+      "ar_PRIVACY_NOTICE": "Informativa sulla privacy",
+      "ar_REPORTING_PROCEDURE": "Procedura di segnalazione",
+      "texts": "Testi",
+      "textLine": "Testo",
+      "addText": "Aggiungi testo"
     },
     "RuleMeasures_tsx_copy": {
       "ar_ORDINARY_OBSERVATION_SUBMISSIONS": "Osservazioni ordinarie inviate",

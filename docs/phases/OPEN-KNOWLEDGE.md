@@ -1,0 +1,69 @@
+# OPEN-KNOWLEDGE — yük, emniyet kültürü, müşteri değeri ve yardımcının kapalı adımları
+
+**Durum:** AUTHORED_UNVERIFIED. Yerel hedefli kontroller geçti; PostgreSQL testleri DEFERRED (yalnız CI). Kabul edilmedi.
+Dal `feature/open-knowledge`, taban `7787b9c4`. Dayanak: 04.12.2026 akşam kullanıcı kararı; 62.03 §4-7, 61.01 §14 ve §41-44, 63.05 §5-8, 17.01 §32-34.
+Kurallar OPEN-GOVERNANCE'taki şirket kuralıdır: bir kişi girer, başka bir kişi onaylar, sonuç kullandığı sürümü saklar ve gösterir.
+
+| Kural | Açtığı adım |
+|---|---|
+| `CARGO_RULE_SET` | Sınıflandırma onayı, gözlemin geçti sayılması, uygulanmaz beyanı, hazır sonucu. İnceleyen kişi yetkili olmalı ve kuralda o adım için yazılmalıdır |
+| `SAFETY_CULTURE_METHOD` | Biten dönemin üç ölçümü. En az 10 farklı bildiren; üç değer birlikte görünür veya hiç görünmez |
+| `CUSTOMER_VALUE_METHOD` | Başlangıç ve sonraki değerin kaydı, ikinci kişinin doğrulaması, karşılaştırma |
+| `COPILOT_USE_RULE` | Yardımcı: izinli kayıt grupları ve izinli cevap servisi |
+| `CONFIDENTIAL_REPORTING_RULE` | Gizli bildirim sayfasındaki gizlilik bildirimi ve prosedür metni |
+
+Kural istemeyen yeni kayıt: öğrenme kartı (yaz, gönder, içerik ve gizlilik için iki farklı kişi, yayımla, etki kontrolü). `approved_lessons` listeleri artık bu kartları gösterir.
+
+## Uçlar (`DirectoryRead`)
+
+| Uç | İşlem | Yetki |
+|---|---|---|
+| `GET /api/v1/safety-culture-pulse`, `POST .../refresh` | SafetyCulturePulse, SafetyCultureRefresh | `incident.culture.read`, `incident.culture.refresh` |
+| `GET /api/v1/learning-cards`, `POST`, `POST .../{id}/steps` | LearningCardList, LearningCardSave, LearningCardStepRecord | `incident.learning.read`, `.update`, `.approve`, `.publish`, `.verify` |
+| `GET /api/v1/customer-value`, `POST .../measurements`, `POST .../measurements/{id}/review` | CustomerValue, ValueMeasurementRecord, ValueMeasurementReview | `value.dashboard.read`, `value.measurement.write`, `value.measurement.verify` |
+| `GET /api/v1/copilot`, `POST /api/v1/copilot/answers` | CopilotStatus, CopilotAsk | `ai.copilot.read` |
+
+Değişen yanıtlar: yük uçları (`rule`, yanıtlar, hazır sonucu), `confidential-reporting` (`rule`).
+Migration'lar: `CargoRuleDecisions`, `SafetyCultureMeasures`, `CustomerValueMeasurements`, `ConfidentialReportingRule`.
+
+## Yardımcının sunucu ayarı
+
+| Ayar (ortam değişkeni) | Değer |
+|---|---|
+| `Copilot__Enabled` | `true` |
+| `Copilot__Provider` | `TEST_EXTRACT` (yapay zekâ yok, dışarıya veri gitmez) veya `ANTHROPIC` |
+| `Copilot__ApiKeyReference` | Yalnız `ANTHROPIC`: anahtarı tutan ortam değişkeninin **adı** |
+| `Copilot__Model`, `Copilot__TimeoutSeconds`, `Copilot__MaxOutputTokens`, `Copilot__QuestionsPerHour` | İsteğe bağlı; varsayılan `claude-opus-5-5`, 90, 16000, 30 |
+
+Eksik ayarın adı ekranda yazar. Soru ve yanıt saklanmaz, günlüğe yazılmaz. Güvenlik sınırları: `docs/security-baseline.md`.
+
+## Kaynaktan sapmalar ve sınırlar
+
+- **Emniyet kültürü:** anket yok; 61.01 §43 anketi, duygu ölçümünü ve gizli bildirimi dışlar. Yayımlanan kart değiştirilemez, geri çekilip yeniden yazılır. Kartın olayla bağlantısı yok.
+- **Müşteri değeri:** para, tasarruf veya neden hesabı yok. Sayıları kişi girer; pilot telemetrisi karıştırılmaz. Paket ve fiyat listesi (`package_catalogue`) kapalıdır: ticari karar ve sözleşme kaydı ister.
+- **Yardımcı:** belgelerin tam metnini değil liste verisini kullanır (her listeden en yeni 25, toplam 40 kayıt). Emniyet olayı, mürettebat, sağlık ve güvenlik kayıtları kapsam dışıdır. `ai_suggestions` kapalıdır, çünkü saklanan makine önerisi yoktur.
+- **Yük:** kural seti bir yayının (IMDG vb.) yerine geçmez; EmS/MFAG metni üründe yoktur.
+- Anonim bildirim kanalı açılmadı: oturumsuz giriş kapısı ayrı bir güvenlik tasarımı ister.
+
+## Yalnız kural eksikliğinden kapalı kalan, bu pakete sığmayan adımlar
+
+| Ekran | Kapalı adım | Gerekenler |
+|---|---|---|
+| Siber olay | Önem derecesi (`severity_policy_missing`) | Önem ölçeği kuralı, olayda sürüm sabitleme, `CK` değişikliği |
+| Siber olay | "Sınırlandırma gerekmez" ve sınırlandırma onayı (`containment_runbook_missing`, `operational_authorization_missing`) | Müdahale yöntemi kuralı; OT için gemideki yetkilinin onay kaydı; yeni durumlar |
+| Siber olay | Kapatma (`closure_sources_missing`) | Kapatma kuralı ile etki, geri yükleme, izleme ve kişisel veri kararı kayıtları |
+| Siber hazırlık | PASS sonucu | Gerekli kontrol kümesi, kurtarma hedefi ve geri yükleme testi kaydı |
+| Sertifika hazırlığı, kanıt kalitesi | Kapsama oranı | Gemi başına gerekli sertifika, kontrol başına gerekli kanıt listesi |
+| Rotasyon planı | Onay ve uygulama | Devir teslim kuralı yanında sürüm geçmişi, donatım bağlantısı, önerilen gemideki uygunluk ve seyahat kaynağı |
+
+## Birleştirme notu
+
+`CompanyRulePolicy.Kinds` ve `CK_CompanyRule_State` her yeni kural türünde değişir. Paralel dallar birleşince kısıt, model anlık görüntüsü ve S1 sayıları tek migration ile yeniden üretilmelidir. OpenAPI, `api.d.ts` ve rota anlık görüntüsü entegrasyonda üretilecek.
+
+## Yerel sonuçlar
+
+- Release derleme: 0 uyarı, 0 hata. Integration dışı testler: Domain 2058/2058, Persistence 257/257, Api 643/643.
+- EF: bekleyen model değişikliği yok. Frontend typecheck ve lint: çıkış kodu 0. Gizli bilgi taraması: bu paketin dosyalarında bulgu yok.
+- Vitest (tam): 3609 geçti, 9 kaldı. Kalanların hepsi `scripts/offline-shell-build.test.ts` içinde; yerel Node 22 için bilinen durum, CI'da doğrulanmalı.
+- PostgreSQL testleri (`OpenKnowledgeApiTests`, güncellenen `CargoRecordTests` ve diğerleri): DEFERRED, yerelde çalıştırılmadı.
+- Gerçek yapay zekâ servisi hiç çağrılmadı; istek ve yanıt sahte bir HTTP işleyicisiyle sınandı.

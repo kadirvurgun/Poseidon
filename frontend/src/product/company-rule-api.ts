@@ -4,7 +4,7 @@ import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check, 
 // Rules the sources leave to the company (50.01 §14-15, 60.01 paragraph 239 and 281, 63.04 §23). Closed wire decoding: a rule that calls itself
 // approved without the person and the time of its approval is rejected. Nothing here is an expert approval or a legal text.
 export const ruleKinds = ['MOC_IMPACT_METHOD', 'ARRIVAL_CHECKLIST', 'VOYAGE_CLOSURE_RULE', 'GOVERNANCE_REVIEW_POLICY', 'GOVERNANCE_MANDATE_POLICY', 'GOVERNANCE_INDEPENDENCE_POLICY',
-  'CARGO_RULE_SET', 'SAFETY_CULTURE_METHOD', 'CUSTOMER_VALUE_METHOD', 'COPILOT_USE_RULE'] as const
+  'CARGO_RULE_SET', 'SAFETY_CULTURE_METHOD', 'CUSTOMER_VALUE_METHOD', 'COPILOT_USE_RULE', 'CONFIDENTIAL_REPORTING_RULE'] as const
 export type RuleKind = typeof ruleKinds[number]
 const ruleStates = ['DRAFT', 'APPROVED', 'SUPERSEDED', 'WITHDRAWN'] as const
 export const mocAreas = ['PERMITS', 'OPERATIONS', 'BARRIERS', 'ISOLATIONS', 'PEOPLE', 'EQUIPMENT', 'TRAINING', 'REGULATORY'] as const
@@ -21,6 +21,7 @@ export const cultureMeasures = ['ORDINARY_OBSERVATION_SUBMISSIONS', 'PUBLISHED_L
 const cultureReports = ['OBSERVATION', 'NEAR_MISS'] as const
 export const valueMeasures = ['TASK_SUCCESS', 'EVIDENCE_SEARCH_TIME', 'DUPLICATE_ENTRY', 'EVIDENCE_COMPLETENESS', 'READINESS_ACCURACY', 'OFFLINE_SUCCESS', 'AI_CORRECTION', 'ADOPTION'] as const
 export const copilotGroups = ['DOCUMENTS', 'CERTIFICATES', 'MAINTENANCE', 'VOYAGES', 'CARGO', 'LEARNING'] as const, answerServices = ['ANTHROPIC', 'TEST_EXTRACT'] as const
+export const reportingAreas = ['PRIVACY_NOTICE', 'REPORTING_PROCEDURE'] as const
 export const periods = [1, 3, 6, 12] as const
 type Choices = { areas?: readonly string[]; covered?: readonly string[]; inputs?: readonly string[]; approvals?: readonly string[]; validity?: number; minimum?: number; measured?: true; required?: true; notApplicable?: true }
 // What each kind asks for. A list that is not named here stays empty for that kind.
@@ -29,7 +30,7 @@ export const ruleShape: Record<RuleKind, Choices> = {
   GOVERNANCE_REVIEW_POLICY: { inputs: ruleInputs, minimum: 1 }, GOVERNANCE_MANDATE_POLICY: { approvals: ruleApprovals }, GOVERNANCE_INDEPENDENCE_POLICY: {},
   CARGO_RULE_SET: { areas: cargoAreas, covered: cargoForms, inputs: cargoPapers, approvals: cargoApprovals, validity: 129600, required: true, notApplicable: true },
   SAFETY_CULTURE_METHOD: { areas: cultureMeasures, covered: cultureReports, minimum: 10, measured: true }, CUSTOMER_VALUE_METHOD: { areas: valueMeasures, minimum: 1, measured: true },
-  COPILOT_USE_RULE: { covered: copilotGroups, inputs: answerServices },
+  COPILOT_USE_RULE: { covered: copilotGroups, inputs: answerServices }, CONFIDENTIAL_REPORTING_RULE: { areas: reportingAreas },
 }
 export const everyHolder = 'PERMISSION_HOLDER'
 export const checkAnswers = ['YES', 'NO', 'UNKNOWN', 'NOT_APPLICABLE'] as const
@@ -41,7 +42,7 @@ const long: Check<string> = (v): v is string => typeof v === 'string' && v.lengt
 const key: Check<string> = (v): v is string => typeof v === 'string' && /^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(v)
 const hash: Check<string> = (v): v is string => typeof v === 'string' && /^[A-Fa-f0-9]{64}$/.test(v)
 export type RuleItem = { key: string; text: string | null; area: string | null; required: boolean | null; allowNotApplicable: boolean | null }
-const item = rec<RuleItem>({ key, text: nul(text), area: nul(one([...mocAreas, ...arrivalAreas, ...cargoAreas, ...cultureMeasures, ...valueMeasures])), required: nul(bool), allowNotApplicable: nul(bool) })
+const item = rec<RuleItem>({ key, text: nul(text), area: nul(one([...mocAreas, ...arrivalAreas, ...cargoAreas, ...cultureMeasures, ...valueMeasures, ...reportingAreas])), required: nul(bool), allowNotApplicable: nul(bool) })
 export type RuleMandate = { role: string | null; personId: string | null; approvals: string[] }
 const mandate = rec<RuleMandate>({ role: nul(text), personId: nul(guid), approvals: arr(one([...ruleApprovals, ...cargoApprovals]), 20) })
 export type RuleContent = { title: string | null; basis: string | null; items: RuleItem[]; acceptableAreas: string[]; validityMinutes: number | null; requireDeparture: boolean | null; minimumPresent: number | null

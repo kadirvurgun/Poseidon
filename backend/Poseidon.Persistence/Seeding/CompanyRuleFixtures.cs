@@ -51,6 +51,11 @@ public static class CompanyRuleFixtures
         ] },
         // The example allows only the test service, which sends nothing to an AI. Allowing the real one is a decision of the company.
         CompanyRulePolicy.Copilot => CompanyRuleContent.Empty with { Title = "FICTIONAL assistant rule", Basis = Basis, AcceptableAreas = [CopilotPolicy.Documents, CopilotPolicy.Certificates, CopilotPolicy.Maintenance, CopilotPolicy.Voyages], RequiredInputs = [CopilotPolicy.TestExtract] },
+        CompanyRulePolicy.Reporting => CompanyRuleContent.Empty with { Title = "FICTIONAL rule for confidential reports", Basis = Basis, Items =
+        [
+            new("NOTICE-1", "FICTIONAL notice: your name is kept apart from the report", CompanyRulePolicy.PrivacyNotice, null, null), new("NOTICE-2", "FICTIONAL notice: every reading of your name needs a purpose and is recorded", CompanyRulePolicy.PrivacyNotice, null, null),
+            new("STEP-1", "FICTIONAL step: write what happened without names", CompanyRulePolicy.ReportingProcedure, null, null), new("STEP-2", "FICTIONAL step: keep the follow-up code to read the answer", CompanyRulePolicy.ReportingProcedure, null, null)
+        ] },
         CompanyRulePolicy.Independence => CompanyRuleContent.Empty with { Title = "FICTIONAL independence rule", Basis = Basis, ChairMayApproveMinutes = false, ParticipantMayDecide = false, VerifierMayEvaluate = true },
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };

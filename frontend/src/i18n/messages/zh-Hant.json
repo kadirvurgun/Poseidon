@@ -6151,7 +6151,8 @@
       "privacyNotice": "隱私聲明",
       "procedure": "報告程序",
       "drafts": "本頁面不列出報告。您自己的草稿和報告位於：",
-      "notConfigured": "未設定"
+      "notConfigured": "未設定",
+      "shownBelow": "顯示在下方"
     },
     "Integration_tsx_copy": {
       "noticeConnector": "連接器定義說明如何連接另一個系統。核准只涵蓋文字，不會開啟連線。",
@@ -6721,7 +6722,13 @@
       "ap_CARGO_CLASSIFICATION": "確認分類",
       "ap_CARGO_PASS": "將檢查接受為通過",
       "ap_CARGO_NOT_APPLICABLE": "接受「不適用」",
-      "mi_measures": "某項指標缺失或被定義了兩次"
+      "mi_measures": "某項指標缺失或被定義了兩次",
+      "kind_CONFIDENTIAL_REPORTING_RULE": "保密報告的文本",
+      "ar_PRIVACY_NOTICE": "隱私聲明",
+      "ar_REPORTING_PROCEDURE": "報告程序",
+      "texts": "文本列表",
+      "textLine": "文本",
+      "addText": "新增文本"
     },
     "RuleMeasures_tsx_copy": {
       "ar_ORDINARY_OBSERVATION_SUBMISSIONS": "提交的一般觀察",

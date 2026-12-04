@@ -6151,7 +6151,8 @@
       "privacyNotice": "Privacy notice",
       "procedure": "Reporting procedure",
       "drafts": "This page does not list reports. Your own saved drafts and reports are under:",
-      "notConfigured": "Not configured"
+      "notConfigured": "Not configured",
+      "shownBelow": "Shown below"
     },
     "Integration_tsx_copy": {
       "noticeConnector": "A connector definition describes how another system could be connected. Approval covers only the text. It does not open a connection.",
@@ -6721,7 +6722,13 @@
       "ap_CARGO_CLASSIFICATION": "Confirm a classification",
       "ap_CARGO_PASS": "Accept a check as passed",
       "ap_CARGO_NOT_APPLICABLE": "Accept \"not applicable\"",
-      "mi_measures": "A measure is missing or defined twice"
+      "mi_measures": "A measure is missing or defined twice",
+      "kind_CONFIDENTIAL_REPORTING_RULE": "Texts for confidential reports",
+      "ar_PRIVACY_NOTICE": "Privacy notice",
+      "ar_REPORTING_PROCEDURE": "Reporting procedure",
+      "texts": "Texts",
+      "textLine": "Text",
+      "addText": "Add text"
     },
     "RuleMeasures_tsx_copy": {
       "ar_ORDINARY_OBSERVATION_SUBMISSIONS": "Ordinary observations submitted",

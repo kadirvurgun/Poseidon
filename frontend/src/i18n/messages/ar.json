@@ -6151,7 +6151,8 @@
       "privacyNotice": "إشعار الخصوصية",
       "procedure": "إجراء الإبلاغ",
       "drafts": "لا تعرض هذه الصفحة قائمة بالبلاغات. مسوداتك وبلاغاتك موجودة في:",
-      "notConfigured": "غير مضبوطة"
+      "notConfigured": "غير مضبوطة",
+      "shownBelow": "معروض أدناه"
     },
     "Integration_tsx_copy": {
       "noticeConnector": "يصف تعريف الموصل كيف يمكن ربط نظام آخر. يشمل الاعتماد النص فقط. ولا يفتح أي اتصال.",
@@ -6721,7 +6722,13 @@
       "ap_CARGO_CLASSIFICATION": "تأكيد التصنيف",
       "ap_CARGO_PASS": "قبول الفحص كناجح",
       "ap_CARGO_NOT_APPLICABLE": "قبول «لا ينطبق»",
-      "mi_measures": "أحد المقاييس مفقود أو معرّف مرتين"
+      "mi_measures": "أحد المقاييس مفقود أو معرّف مرتين",
+      "kind_CONFIDENTIAL_REPORTING_RULE": "نصوص البلاغات السرية",
+      "ar_PRIVACY_NOTICE": "إشعار الخصوصية",
+      "ar_REPORTING_PROCEDURE": "إجراء الإبلاغ",
+      "texts": "النصوص",
+      "textLine": "النص",
+      "addText": "إضافة نص"
     },
     "RuleMeasures_tsx_copy": {
       "ar_ORDINARY_OBSERVATION_SUBMISSIONS": "الملاحظات العادية المقدمة",

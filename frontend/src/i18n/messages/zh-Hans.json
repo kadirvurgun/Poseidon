@@ -6151,7 +6151,8 @@
       "privacyNotice": "隐私声明",
       "procedure": "报告程序",
       "drafts": "本页面不列出报告。您自己的草稿和报告位于：",
-      "notConfigured": "未配置"
+      "notConfigured": "未配置",
+      "shownBelow": "显示在下方"
     },
     "Integration_tsx_copy": {
       "noticeConnector": "连接器定义说明如何连接另一个系统。批准只涵盖文本，不会打开连接。",
@@ -6721,7 +6722,13 @@
       "ap_CARGO_CLASSIFICATION": "确认分类",
       "ap_CARGO_PASS": "将检查接受为通过",
       "ap_CARGO_NOT_APPLICABLE": "接受“不适用”",
-      "mi_measures": "某项指标缺失或被定义了两次"
+      "mi_measures": "某项指标缺失或被定义了两次",
+      "kind_CONFIDENTIAL_REPORTING_RULE": "保密报告的文本",
+      "ar_PRIVACY_NOTICE": "隐私声明",
+      "ar_REPORTING_PROCEDURE": "报告程序",
+      "texts": "文本列表",
+      "textLine": "文本",
+      "addText": "添加文本"
     },
     "RuleMeasures_tsx_copy": {
       "ar_ORDINARY_OBSERVATION_SUBMISSIONS": "提交的一般观察",

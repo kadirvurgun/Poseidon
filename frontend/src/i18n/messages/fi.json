@@ -6151,7 +6151,8 @@
       "privacyNotice": "Tietosuojailmoitus",
       "procedure": "Ilmoitusmenettely",
       "drafts": "Tämä sivu ei luettele ilmoituksia. Omat luonnoksesi ja ilmoituksesi ovat täällä:",
-      "notConfigured": "Ei määritetty"
+      "notConfigured": "Ei määritetty",
+      "shownBelow": "Näkyy alla"
     },
     "Integration_tsx_copy": {
       "noticeConnector": "Liittimen määrittely kuvaa, miten toinen järjestelmä voitaisiin yhdistää. Hyväksyntä koskee vain tekstiä. Se ei avaa yhteyttä.",
@@ -6721,7 +6722,13 @@
       "ap_CARGO_CLASSIFICATION": "Vahvista luokitus",
       "ap_CARGO_PASS": "Hyväksy tarkastus läpäistyksi",
       "ap_CARGO_NOT_APPLICABLE": "Hyväksy ”ei sovellu”",
-      "mi_measures": "Mittari puuttuu tai on määritelty kahdesti"
+      "mi_measures": "Mittari puuttuu tai on määritelty kahdesti",
+      "kind_CONFIDENTIAL_REPORTING_RULE": "Luottamuksellisten ilmoitusten tekstit",
+      "ar_PRIVACY_NOTICE": "Tietosuojailmoitus",
+      "ar_REPORTING_PROCEDURE": "Ilmoitusmenettely",
+      "texts": "Tekstit",
+      "textLine": "Teksti",
+      "addText": "Lisää teksti"
     },
     "RuleMeasures_tsx_copy": {
       "ar_ORDINARY_OBSERVATION_SUBMISSIONS": "Lähetetyt tavalliset havainnot",

@@ -6151,7 +6151,8 @@
       "privacyNotice": "Gizlilik bildirimi",
       "procedure": "Bildirim prosedürü",
       "drafts": "Bu sayfa bildirimleri listelemez. Kaydettiğiniz taslaklar ve size ait bildirimler şurada:",
-      "notConfigured": "Yapılandırılmadı"
+      "notConfigured": "Yapılandırılmadı",
+      "shownBelow": "Aşağıda gösteriliyor"
     },
     "Integration_tsx_copy": {
       "noticeConnector": "Bağlantı tanımı, başka bir sistemin nasıl bağlanabileceğini anlatır. Onay yalnız metni kapsar. Bağlantı açmaz.",
@@ -6721,7 +6722,13 @@
       "ap_CARGO_CLASSIFICATION": "Sınıflandırmayı onaylama",
       "ap_CARGO_PASS": "Kontrolü geçti olarak kabul etme",
       "ap_CARGO_NOT_APPLICABLE": "\"Uygulanmaz\" beyanını kabul etme",
-      "mi_measures": "Bir ölçü eksik veya iki kez tanımlanmış"
+      "mi_measures": "Bir ölçü eksik veya iki kez tanımlanmış",
+      "kind_CONFIDENTIAL_REPORTING_RULE": "Gizli bildirim metinleri",
+      "ar_PRIVACY_NOTICE": "Gizlilik bildirimi",
+      "ar_REPORTING_PROCEDURE": "Bildirim prosedürü",
+      "texts": "Metinler",
+      "textLine": "Metin",
+      "addText": "Metin ekle"
     },
     "RuleMeasures_tsx_copy": {
       "ar_ORDINARY_OBSERVATION_SUBMISSIONS": "Gönderilen olağan gözlemler",

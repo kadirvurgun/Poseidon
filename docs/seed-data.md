@@ -399,3 +399,9 @@ audit totals are unchanged.
 title and basis says FICTIONAL, the provenance is `SyntheticUnverified`, and the rules tab shows "Fictional example for testing". No approval is
 seeded: a person approves the draft, and only then the step it belongs to opens. The import adds missing rows only and never overwrites a rule of
 the company. Impact assessments, steps, closings, releases and approvals get no seed rows, because each of them is a record of a person.
+
+## OPEN-KNOWLEDGE — five more rule kinds, opt-in
+
+`CompanyRuleFixtures` also adds one FICTIONAL **DRAFT** for `CARGO_RULE_SET`, `SAFETY_CULTURE_METHOD`, `CUSTOMER_VALUE_METHOD`, `COPILOT_USE_RULE` and
+`CONFIDENTIAL_REPORTING_RULE`. The assistant draft allows only the test service without AI. Learning cards, published measures, measured values, cargo
+reviews and answers get no seed rows: each of them is a record or a decision of a person, and answers are never stored.
