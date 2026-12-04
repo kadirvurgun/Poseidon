@@ -2,7 +2,7 @@
 key: masters-command
 title: Kaptan komuta ekranı
 roles: [Master]
-permissions: [hse.safety_event.read, hse.safety_event.report, hse.risk.read, defect.read, departure.readiness.read]
+permissions: [hse.safety_event.read, hse.safety_event.report, hse.risk.read, hse.moc.read, defect.read, departure.readiness.read]
 related: [safety-inbox, departure-signoff, high-risk-work]
 screenshots: []
 reviewed: false
@@ -31,7 +31,6 @@ Gemide yapılacak açık emniyet adımlarını ve kayıtlı kalkış kararların
 - Kalkış kararı bu sayfada verilmez.
 - Operasyona etki ve kara desteği bu üründe tutulmaz.
 - Bu sayfa kaptanın mesleki değerlendirmesinin yerini almaz.
-- Değişiklik yönetimi (MOC) kayıtları bu ürün sürümünde tutulmaz. **Bu üründe tutulmayanlar** bölümünde yazması, değişiklik olmadığı anlamına gelmez.
 - Gizli bildirimler bu sayfada gösterilmez ve sayılmaz. Onları yalnız **Olaylar ve ramak kala** sayfasında yetkili kişiler görür.
 
 ## Sorun olursa

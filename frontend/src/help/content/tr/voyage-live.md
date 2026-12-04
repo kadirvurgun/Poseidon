@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Sefer merkezi seçili gemi için öğle raporu, güverte jurnali, liman olayı, kalkış kararı ve duruş kayıtlarını bir araya getirir. Konum, sürat, kalan mesafe ve ETA yalnız **kayda yazıldığı hâliyle** görünür.
+Sefer merkezinde seçili geminin **sefer kaydı** elle tutulur: limanlar, planlanan ve gerçekleşen saatler ve durum. Sayfa ayrıca öğle raporu, güverte jurnali, liman olayı, kalkış kararı ve duruş kayıtlarını bir araya getirir. Konum, sürat, kalan mesafe ve ETA yalnız **kayda yazıldığı hâliyle** görünür.
 
 ## Kim kullanır
 - **Master ve Chief Officer:** sefer kayıtlarını sırayla gözden geçirmek için.
@@ -17,22 +17,28 @@ Sefer merkezi seçili gemi için öğle raporu, güverte jurnali, liman olayı, 
 ## Başlamadan önce
 - Dizin okuma yetkisi (`directory.read`) ve bu sayfadaki en az bir temel listenin modül okuma yetkisi gerekir. Yetkiniz olmayan listeler sayfada yer almaz.
 - Sayfa yalnız gemileri kapsar; römorkörler listelenmez.
+- Sefer kaydını görmek için `operations.voyage.read`, yazmak için `operations.voyage.write` yetkisi gerekir. Yazmak için gemi düzenleme kapsamınızda olmalıdır.
 
 ## Adım adım
 1. Sayfayı açın ve listeden bir gemi seçin. Gemi otomatik seçilmez.
-2. **Öğle raporları** bölümünde en üstteki kaydın **Kayıt zamanı** değerine bakın.
-3. Seyir değerlerini güverte jurnali kayıtlarıyla karşılaştırın.
-4. Bir kaydın adına basıp sahibi olan ekranı açın; işi orada yapın.
-5. Sayfaya dönüp **Yenile** düğmesine basın.
+2. **Yeni sefer** bölümünü açın; sefer numarasını, limanları ve planlanan saatleri yazıp **Kaydet** düğmesine basın. Saatler UTC'dir.
+3. Eksik alan kalmayınca **Planlandı olarak işaretle** düğmesine basın.
+4. Gemi kalkınca **Gerçekleşen kalkışı kaydet**, varınca **Gerçekleşen varışı kaydet** bölümünü kullanın. Kayıtlı bir saati değiştirmek için gerekçe yazın.
+5. Plan değişirse **Yeni taslak aç** düğmesini kullanın. Başlamamış bir sefer iptal edilebilir.
+6. Altta öğle raporu ve güverte jurnali değerlerini okuyun; **Kayıt zamanı** değerine bakın.
 
 ## Durumlar ne anlama gelir
+- **Planlandı:** plan tamamlandı. Kalkış onayı değildir.
+- **Kalkış kaydedildi, varış yok:** bir kişi kalkış saatini yazdı; varış saati yok.
+- **İptal edildi, ancak gerçekleşen saat kayıtlı:** kayıt çelişkilidir; kontrol edin.
 - **Beyan edildi:** değer bir jurnal veya kayda yazılmıştır; doğrulanmamıştır.
 - **Bu bilginin kaynağı yapılandırılmadı:** üründe bu bilgi için kayıt yoktur. Durum bilinmiyor.
 
 ## Yapamazsınız / dikkat
 - Sayfa canlı konum göstermez ve varış zamanı hesaplamaz. Üründe AIS veya sensör bağlantısı yoktur.
-- Sefer ve gemi konumu bölümleri bu nedenle "yapılandırılmadı" der.
-- Sayfa yalnız okur. Hiçbir kaydı değiştirmez ve yetki vermez.
+- Gemi konumu bölümü bu nedenle "yapılandırılmadı" der. Sefer durumu yalnız elle yazılan saatlerden gelir.
+- Plan kalkışı onaylamaz; gerçekleşen saat de onay alındığını kanıtlamaz.
+- Onaylı bir kapatma kuralı olmadığı için sefer kapatılamaz.
 
 ## Sorun olursa
 - **Veriler okunamadı:** bağlantıyı kontrol edip **Yeniden dene** düğmesine basın.

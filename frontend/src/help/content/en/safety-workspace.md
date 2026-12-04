@@ -2,7 +2,7 @@
 key: safety-workspace
 title: Safety workspace
 roles: [Master, DPA / HSEQ]
-permissions: [hse.safety_event.read, hse.safety_event.report, hse.risk.read, defect.read]
+permissions: [hse.safety_event.read, hse.safety_event.report, hse.risk.read, hse.moc.read, defect.read]
 related: [safety-inbox, safety-command, safety-events, risk-assessment, high-risk-work]
 screenshots: []
 reviewed: false
@@ -29,7 +29,6 @@ Shows the safety sources of the vessel as separate boxes and opens the page of e
 
 ## What you cannot do / caution
 - The sources are not merged into one readiness result and no record count is shown.
-- Management of change records are not held in this product version. Their entry under **Not held in this product** does not mean that there is no change.
 - Confidential reports are neither shown nor counted on this page. Only authorised people see them, on **Safety events & near misses**.
 
 ## If something goes wrong

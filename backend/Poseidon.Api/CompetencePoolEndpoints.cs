@@ -45,7 +45,7 @@ public static class CompetencePoolEndpoints
                           orderby d.Code
                           select new { Head = d, Current = r }).Take(501).ToArrayAsync(ct);
         await Audit(h, ReadAction, "Success", null);
-        return Results.Ok(new CompetencePool(rows.Take(500).Select(x => Dto(x.Head, x.Current)).ToArray(), rows.Length > 500, Edits(actor), Publishes(actor),
+        return Results.Ok(new CompetencePool(rows.Take(500).Select(x => Dto(x.Head, x.Current)).ToArray(), rows.Length > 500, Edits(actor), Publishes(actor) && CertificateRenewalEndpoints.Human(h, actor!),
             CompetenceDefinitionPolicy.EvidenceTypes, ["OPERATOR_DECLARED_CATALOG", "PUBLISHED_REVISION_IS_IMMUTABLE", "DEFINITION_IS_NOT_A_COMPETENT_PERSON"]));
     }
 
@@ -66,15 +66,33 @@ public static class CompetencePoolEndpoints
         await Audit(h, ReadAction, "Success", id);
         return Results.Ok(new CompetenceDefinitionView(Dto(head, current),
             history.Select(r => new CompetenceDefinitionRevisionDto(r.Revision, r.State, r.Action, r.Reason, r.ActorId == actor.Id, r.SavedAt, Content(r))).ToArray(),
-            usage.Select(x => new CompetenceUsageDto(x.Id, x.Name, x.Count)).ToArray(), await Prepared(db, head, actor.Id, ct), Edits(actor), Publishes(actor)));
+            usage.Select(x => new CompetenceUsageDto(x.Id, x.Name, x.Count)).ToArray(), await Prepared(db, head, actor.Id, ct), Edits(actor), Publishes(actor) && CertificateRenewalEndpoints.Human(h, actor)));
     }
 
-    // Whoever prepared or submitted any content since the last publication is not an independent publisher.
-    private static Task<bool> Prepared(PoseidonDbContext db, CompetenceDefinition d, Guid actor, CancellationToken ct)
+    private static async Task<bool> Prepared(PoseidonDbContext db, CompetenceDefinition d, Guid actor, CancellationToken ct) =>
+        Authored(await db.CompetenceDefinitionRevisions.AsNoTracking().Where(r => r.DefinitionId == d.Id).ToArrayAsync(ct), actor);
+
+    // The content being published is the current revision, whoever wrote its parts and whenever. A person is its author with any of these:
+    // - a save, submission or revision since the last publication;
+    // - a change of the title or the statement at any time, because a later text builds on the earlier one;
+    // - a change of another field to the value that is still in the current revision.
+    // A person whose value was replaced, or who only submitted or published an earlier version, wrote nothing of it.
+    // The database trigger crew.guard_competence_definition_review applies the same rule.
+    internal static bool Authored(IReadOnlyCollection<CompetenceDefinitionRevision> history, Guid actor)
     {
-        var since = d.PublishedRevision ?? 0;
-        return db.CompetenceDefinitionRevisions.AsNoTracking().AnyAsync(r => r.DefinitionId == d.Id && r.Revision > since && r.ActorId == actor &&
-            (r.Action == "SAVE" || r.Action == "SUBMIT" || r.Action == "REVISE"), ct);
+        if (history.MaxBy(r => r.Revision) is not { } current) return false;
+        var published = history.Where(r => r.Action == "PUBLISH").Max(r => (long?)r.Revision) ?? 0; var byRevision = history.ToDictionary(r => r.Revision);
+        return history.Where(r => r.ActorId == actor).Any(r => {
+            if (r.Revision > published && r.Action is "SAVE" or "SUBMIT" or "REVISE") return true;
+            if (r.Action != "SAVE") return false;
+            var before = byRevision.GetValueOrDefault(r.Revision - 1);
+            bool Kept<T>(Func<CompetenceDefinitionRevision, T?> field) {
+                var value = field(r); var old = before == null ? default : field(before);
+                return !EqualityComparer<T?>.Default.Equals(value, old) && EqualityComparer<T?>.Default.Equals(value, field(current));
+            }
+            return r.Title != before?.Title || r.Statement != before?.Statement || Kept(x => x.Family) || Kept(x => x.Critical) || Kept(x => x.VesselTypeScope) || Kept(x => x.EvidenceType) ||
+                Kept(x => x.SourceReference) || Kept(x => x.RegulatoryReference) || Kept(x => x.ValidityMonths) || Kept(x => x.Scale);
+        });
     }
 
     private static bool Valid(CompetenceDefinitionContent? c) => c != null && Text(c.Title, 200, true) && c.Title.Trim() == c.Title && c.Title.Length >= 3 && Code(c.Family, 100) &&
@@ -110,7 +128,10 @@ public static class CompetencePoolEndpoints
             c => CompetenceDefinitionPolicy.Actions.Contains(c.Action) && ReasonGiven(c.Action, c.Reason),
             async (actor, command) => {
                 var ct = h.RequestAborted;
-                if (!(command.Action is "SUBMIT" or "REVISE" ? Edits(actor) : Publishes(actor))) return new(await Fail(h, WriteAction, 403, "permission_denied"));
+                var decision = command.Action is not ("SUBMIT" or "REVISE");
+                if (!(decision ? Publishes(actor) : Edits(actor))) return new(await Fail(h, WriteAction, 403, "permission_denied"));
+                // A publication, a return and a retirement are the act of one person.
+                if (decision && !CertificateRenewalEndpoints.Human(h, actor)) return new(await Fail(h, WriteAction, 403, "human_actor_required"));
                 var head = await db.CompetenceDefinitions.SingleOrDefaultAsync(d => d.Id == id, ct);
                 if (head == null) return new(await Fail(h, WriteAction, 404, "resource_not_found"));
                 if (head.Version != command.ExpectedVersion) return new(await Fail(h, WriteAction, 409, "version_conflict"));

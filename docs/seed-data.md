@@ -14,6 +14,10 @@
 
 `SafetyEventFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import (default seed and audit totals unchanged). Per seeded vessel it adds one FICTIONAL incomplete NEAR_MISS draft (no occurrence time, context, narrative or immediate action) reported NAMED by a deterministic synthetic actor id without membership, with one `SYNTHETIC_INCOMPLETE_DRAFT` revision. No submission, triage, severity, investigation, action, verification, effectiveness, closure, identity vault entry or receipt is seeded; DB CHECKs reject a synthetic non-DRAFT event. Add-missing; operator edits are preserved. Real-PostgreSQL test `Safety_event_fixture_is_opt_in_idempotent_fictional_and_seeds_no_submission_or_decision` is AUTHORED, execution DEFERRED to CI.
 
+`MocFixtures.AddMissingAsync` is an explicit administrative fixture in the same way (not wired into normal startup/seed import; default seed and audit totals unchanged). Per seeded vessel it adds one FICTIONAL incomplete management of change draft with one `SYNTHETIC_INCOMPLETE_DRAFT` revision and its vessel link: no type, period, risk link, submission, review, approval or receipt. DB CHECKs reject a synthetic change outside DRAFT or CANCELLED. Add-missing; operator edits are preserved. Real-PostgreSQL test `Change_fixture_is_opt_in_idempotent_fictional_and_seeds_no_decision` is AUTHORED, execution DEFERRED.
+
+`ManagementReviewFixtures.AddMissingAsync` is an explicit administrative fixture in the same way (not wired into normal startup/seed import; default seed and audit totals unchanged). Per seeded company it adds one FICTIONAL management review draft with one `SYNTHETIC_INCOMPLETE_DRAFT` event: no plan, meeting, attendance, minutes, decision, commitment or receipt. DB CHECKs reject a synthetic review outside DRAFT or CANCELLED. Add-missing; operator edits are preserved. Real-PostgreSQL test `Management_review_fixture_is_opt_in_idempotent_fictional_and_holds_no_meeting` is AUTHORED, execution DEFERRED.
+
 ## S9-WPC DEV-062 — voice event draft fixture (optional)
 
 `VoiceEventDraftFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import (default seed and audit totals unchanged). Per vessel it adds one FICTIONAL typed voice-event DRAFT whose candidate comes from the real deterministic extractor, with one CREATE revision. No speech provenance, audio, confirmation, rejection, correction record, evidence pin, receipt or safety event is seeded; DB CHECKs reject a synthetic non-DRAFT draft and any retained audio. Add-missing; operator edits are preserved. Real-PostgreSQL test `Voice_draft_fixture_is_opt_in_idempotent_fictional_and_seeds_no_confirmation` is AUTHORED, execution DEFERRED to CI.
@@ -322,6 +326,13 @@ seed and audit totals unchanged). Per tenant it adds one incomplete FICTIONAL co
 assignment it adds one unverified work/rest draft for 2026-01-01 (4 h of work, the remaining 20 h are not recorded), one vacant
 emergency duty and one incomplete rotation plan. Nothing is submitted, verified, published or acknowledged. Add-missing; operator
 edits are preserved. Real-PostgreSQL test `Crew_planning_fixture_is_add_missing_and_seeds_only_drafts` is AUTHORED, execution DEFERRED.
+
+## SCREENS-VOYAGE — voyage record fixture (optional)
+
+`VoyageRecordFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import (default
+seed and audit totals unchanged). Per synthetic ship it adds one incomplete FICTIONAL watch handover draft and one incomplete
+FICTIONAL voyage draft (`FICTIONAL-V001`). Nothing is offered, accepted, planned, assessed or decided. Add-missing; operator edits
+are preserved. Real-PostgreSQL test `Voyage_fixture_is_add_missing_and_seeds_only_drafts` is AUTHORED, execution DEFERRED.
 
 ## PILOT-KIT DEV-076..079/095/096/121 — pilot program fixture (optional)
 

@@ -64,7 +64,7 @@ public static class CrewWorkRestEndpoints
         }).ToArray();
         await Audit(h, ReadAction, "Success", vessel);
         return Results.Ok(new WorkRestView(vessel, from, to, now, rows, ledgers.Take(500).Select(Dto).ToArray(), crew.Truncated || ledgers.Length > 500, CrewWorkRestPolicy.StatedMinimums, "REVIEW",
-            CrewWorkRestPolicy.WorkCategories, Writes(actor, vessel), Verifies(actor),
+            CrewWorkRestPolicy.WorkCategories, Writes(actor, vessel), Verifies(actor) && CertificateRenewalEndpoints.Human(h, actor!),
             ["MISSING_TIME_IS_NOT_REST", "ONLY_VERIFIED_RECORDS_COUNT", "RULE_PACK_NOT_APPROVED", "PERSON_ATTESTATION_NOT_RECORDED", "NO_FATIGUE_SCORE_AND_NO_MEDICAL_RESULT"]));
     }
 
@@ -82,16 +82,13 @@ public static class CrewWorkRestEndpoints
         await Audit(h, ReadAction, "Success", id);
         return Results.Ok(new DutyLedgerView(Dto(ledger), segments, (long)(ledger.CoverageEnd - ledger.CoverageStart).TotalSeconds - recorded,
             history.Select(r => new DutyLedgerRevisionDto(r.Revision, r.State, r.Action, r.Reason, r.Origin, r.SourceReference, r.ActorId == actor!.Id, r.SavedAt)).ToArray(),
-            await Prepared(db, id, actor!.Id, ct), Writes(actor, vessel), Verifies(actor)));
+            await Prepared(db, id, actor!.Id, ct), Writes(actor, vessel), Verifies(actor) && CertificateRenewalEndpoints.Human(h, actor)));
     }
 
-    // Whoever recorded, submitted or reopened the record since its last verification cannot verify it.
-    private static async Task<bool> Prepared(PoseidonDbContext db, Guid ledger, Guid actor, CancellationToken ct)
-    {
-        var since = await db.CrewDutyLedgerRevisions.AsNoTracking().Where(r => r.LedgerId == ledger && r.Action == "VERIFY").MaxAsync(r => (long?)r.Revision, ct) ?? 0;
-        return await db.CrewDutyLedgerRevisions.AsNoTracking().AnyAsync(r => r.LedgerId == ledger && r.Revision > since && r.ActorId == actor &&
-            (r.Action == "SAVE" || r.Action == "SUBMIT" || r.Action == "REOPEN"), ct);
-    }
+    // The append-only history names every author, also for records that were verified before this rule.
+    private static async Task<bool> Prepared(PoseidonDbContext db, Guid ledger, Guid actor, CancellationToken ct) =>
+        !CrewWorkRestPolicy.Independent((await db.CrewDutyLedgerRevisions.AsNoTracking().Where(r => r.LedgerId == ledger && r.ActorId == actor).Select(r => r.Action).Distinct().ToArrayAsync(ct))
+            .Select(action => (actor, action)), actor);
 
     private static CrewDutyLedgerRevision Snapshot(CrewDutyLedger l, string action, string segments, string? source, string? reason, Guid actor, DateTimeOffset now) => new() {
         TenantId = l.TenantId, LedgerId = l.Id, VesselId = l.VesselId, Revision = l.Revision, State = l.State, Action = action, CoverageStart = l.CoverageStart, CoverageEnd = l.CoverageEnd,
@@ -131,6 +128,7 @@ public static class CrewWorkRestEndpoints
             async (actor, command) => {
                 var ct = h.RequestAborted; var review = CrewWorkRestPolicy.Reviewer(command.Action);
                 if (!(review ? Verifies(actor) : Writes(actor, vessel))) return new(await Fail(h, WriteAction, 403, "permission_denied"));
+                if (review && !CertificateRenewalEndpoints.Human(h, actor)) return new(await Fail(h, WriteAction, 403, "human_actor_required"));
                 var ledger = await db.CrewDutyLedgers.SingleOrDefaultAsync(l => l.VesselId == vessel && l.Id == id, ct);
                 if (ledger == null) return new(await Fail(h, WriteAction, 404, "resource_not_found"));
                 if (ledger.Version != command.ExpectedVersion) return new(await Fail(h, WriteAction, 409, "version_conflict"));

@@ -1,6 +1,6 @@
 # SCREENS-WAVE-2 — eksik analiz ekranları, ikinci dalga (yalnız okuma)
 
-**Durum:** LOCALLY_VALIDATED_QA_AND_CI_PENDING, kabul edilmedi. Canonical sayım değişmez (114/121 iş, 932/970 SP).
+**Durum:** CI_GREEN_UAT_DEPLOYED, kabul edilmedi. Canonical sayım değişmez (114/121 iş, 932/970 SP).
 
 Dal `integration/full-screens-2-20261204` (taban: dalga 1, PR #61). "Açıldı" = rota, sunucu yetkisi, gerçek kayıt ve kılavuz var; alan bütünlüğü ve PO kabulü değil. Çoğu kısmi ekran, kaynağı olmayan bölümü "yapılandırılmadı" gösterir.
 
@@ -37,3 +37,9 @@ Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan inceleme
 - QA sonrası düzeltildi (yeniden kontrol `3c6acab6`: ACCEPT-WITH-NOTES, yeşil CI şartıyla): kusur bildirimi incelemeden sonra değişmişse eski "etkili" sonucu gösterilmez, "bekliyor" olur; okunamayan tek kayıt emniyet bariyeri, filo ve kişisel katkı okumalarını düşürmez, ilgili kaynak "bilinmiyor" olur. API 558 geçti.
 - Açık: kontrol durumu okumasında okunamayan tek kayıt o sayfayı 500 yapar (ortak projeksiyon, mevcut kalıp; olası tetik eski sürüme dönüş); aksiyon numarası sorgusunda üst sınır yok; kontrol durumu okumasının gerçek veriyle süresi ölçülmedi; gemi seçici yalnız ilk 25 gemiyi gösterir (mevcut kalıp); kaptan kararındaki saklı durum gizli olaylardan etkilenebilir, aynı bilgi kalkış onayı ekranında aynı yetkiyle zaten görünür.
 - QA'nın yerelde kırmızı gördüğü denemeler: `offline-shell-build.test.ts` 9, `test_bundle_object_root` 2, beş Node betik paketi. Aynı dosyalar CI koşusu 47236882663 içinde (`57747649`, Linux, Node 26) geçti; yerel neden ortam farkı, kesin sebep tek tek doğrulanmadı.
+
+## CI `34329baa` kırmızı, `de111e58` yeşil (04.12.2026)
+
+- `34329baa`: iki yeni PostgreSQL testi iki koşuda da düştü; testler yanlıştı (belge, zorunlu zincir kaydı olmadan ekleniyordu; seed'de bulunan taslak kontroller yok sayılıyordu). Ürün kodu değişmedi.
+- `de111e58`: push 47296828743 ve PR 47296835394 dört işte yeşil. UAT'ye dağıtıldı (`UAT-DEPLOY-01.md`).
+- Açık: birleştirme öncesi `de111e58` için QA kararı (son karar `3c6acab6`; sonrası belge, birleştirme ve test düzeltmesi), PO kabulü.

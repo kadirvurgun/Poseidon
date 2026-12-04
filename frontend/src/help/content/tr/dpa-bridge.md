@@ -2,7 +2,7 @@
 key: dpa-bridge
 title: DPA köprüsü
 roles: [DPA / HSEQ]
-permissions: [hse.safety_event.read, hse.risk.read]
+permissions: [hse.safety_event.read, hse.risk.read, hse.moc.read]
 related: [safety-command, masters-command, departure-signoff]
 screenshots: []
 reviewed: false
@@ -31,7 +31,6 @@ Bağımsız bir kişi veya karada karar bekleyen emniyet adımlarını, kaptanı
 ## Yapamazsınız / dikkat
 - Bu sayfa kaptanın kararını değiştirmez ve DPA adına onay kaydetmez.
 - Kara desteği ve gemi mevkii bağlı bir kaynaktan gelmez.
-- Değişiklik yönetimi (MOC) kayıtları bu ürün sürümünde tutulmaz. **Bu üründe tutulmayanlar** bölümünde yazması, değişiklik olmadığı anlamına gelmez.
 - Gizli bildirimler bu sayfada gösterilmez ve sayılmaz. Onları yalnız **Olaylar ve ramak kala** sayfasında yetkili kişiler görür.
 
 ## Sorun olursa

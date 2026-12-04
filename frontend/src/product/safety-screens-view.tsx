@@ -14,7 +14,7 @@ export const safetyCopyOf = (language: Locale) => {
   const base = copyOf(language), o = safetyCopy[language], e = eventCopy[language], r = riskCopy[language], d = departureCopy[language]
   return { ...base, s: { ...base.s, ...o, f_EFFECTIVENESS: e.effectiveness, f_RESPONSIBLE_ROLE: base.s.responsible, f_COMMUNICATION: o.communication,
     f_REQUIREMENT_REF: localizedText(language, 'pairs.m_397eb5dca109db14') }, o, e, r, d,
-    events: localizedText(language, 'pairs.m_8a32195b2423b0ae'), risks: localizedText(language, 'pairs.m_2ba46e791f65fb5f'),
+    events: localizedText(language, 'pairs.m_8a32195b2423b0ae'), risks: localizedText(language, 'pairs.m_2ba46e791f65fb5f'), changes: localizedText(language, 'pairs.m_1305000000000106'),
     defects: localizedText(language, 'pairs.m_e3d6ff22743649dc'), highRisk: localizedText(language, 'pairs.m_04076d4cdaa5ec7d'), departure: localizedText(language, 'pairs.m_9d2a4c6e8f0b1d35'),
     requirements: localizedText(language, 'pairs.m_397eb5dca109db14'), effectivenessTitle: localizedText(language, 'pairs.m_130500000000010f'), barriersTitle: localizedText(language, 'pairs.m_1305000000000108'),
     time: { UNKNOWN: localizedText(language, 'pairs.m_659bf073a81a53fb'), SUPERSEDED: localizedText(language, 'pairs.m_5f273650148d18d2'), DECLARED_EXPIRED: localizedText(language, 'pairs.m_49c1d92f2ba3c44a'),
@@ -23,15 +23,17 @@ export const safetyCopyOf = (language: Locale) => {
 export type SafetyCopy = ReturnType<typeof safetyCopyOf>
 export type SafetyScreenProps = { x: SafetyCopy; go: Go }
 
-export const ownerName = (owner: WorkSource['owner'], x: SafetyCopy) => ({ SAFETY_EVENT: x.events, SAFETY_ACTION: x.e.actionsHeading, RISK_ASSESSMENT: x.risks, DEFECT: x.defects, DEPARTURE_DECISION: x.d.decisions })[owner]
+export const ownerName = (owner: WorkSource['owner'], x: SafetyCopy) => ({ SAFETY_EVENT: x.events, SAFETY_ACTION: x.e.actionsHeading, RISK_ASSESSMENT: x.risks, CHANGE: x.changes, DEFECT: x.defects, DEPARTURE_DECISION: x.d.decisions })[owner]
 export const stepName = (step: WorkStep, x: SafetyCopy) => ({ COMPLETE_REPORT: x.r.edit, TRIAGE: x.e.triageHeading, CLOSE_EVENT: x.e.close, TRACK_ACTIONS: x.e.s_ACTION_TRACKING, REVIEW_INVESTIGATION: x.e.reviewHeading,
   INVESTIGATE: x.e.investigationHeading, COMPLETE_ACTION: x.e.sk_COMPLETE, VERIFY_ACTION: x.e.sk_VERIFY, ADD_FOLLOW_UP: x.e.f_NOT_EFFECTIVE_WITHOUT_FOLLOW_UP, REVIEW_EFFECTIVENESS: x.e.sk_EFFECTIVENESS,
-  RESOLVE_DISPUTE: x.r.ack_DISPUTED, ACKNOWLEDGE_RISK: x.r.acknowledge, REVIEW_RISK: x.e.reviewHeading, PREPARE_RISK: x.r.edit, CONTINUE_DEFECT: x.t.lcTitle })[step]
+  RESOLVE_DISPUTE: x.r.ack_DISPUTED, ACKNOWLEDGE_RISK: x.r.acknowledge, REVIEW_RISK: x.e.reviewHeading, PREPARE_RISK: x.r.edit, PREPARE_CHANGE: x.r.edit, REVIEW_CHANGE: x.e.reviewHeading,
+  APPROVE_CHANGE: x.o.finalApproval, AWAIT_IMPACT: x.o.impactMissing, CONTINUE_DEFECT: x.t.lcTitle })[step]
+export const changeState = (state: string, x: SafetyCopy) => state === 'CANCELLED' ? x.o.cancelled : state === 'REJECTED' ? x.e.is_REJECTED : word(x.r, 'st_', state)
 export const workState = (owner: WorkOwner, state: string, x: SafetyCopy) => owner === 'SAFETY_EVENT' ? word(x.e, 's_', state) : owner === 'SAFETY_ACTION' ? word(x.e, 'as_', state) :
-  owner === 'RISK_ASSESSMENT' ? word(x.r, 'st_', state) : word(x.t, 'st_', state)
+  owner === 'RISK_ASSESSMENT' ? word(x.r, 'st_', state) : owner === 'CHANGE' ? changeState(state, x) : word(x.t, 'st_', state)
 export const effectName = (value: string, x: SafetyCopy) => value === 'UNKNOWN' ? x.t.unknown : word(x.e, 'e_', value)
 export const ownerHref = (owner: WorkOwner, vessel: string, id: string) => owner === 'SAFETY_EVENT' || owner === 'SAFETY_ACTION' ? `/app/safety-events?vessel=${vessel}&event=${id}` :
-  owner === 'RISK_ASSESSMENT' ? `/app/risk-assessment/${vessel}?id=${id}` : `/app/defects/${vessel}?id=${id}`
+  owner === 'RISK_ASSESSMENT' ? `/app/risk-assessment/${vessel}?id=${id}` : owner === 'CHANGE' ? `/app/management-of-change/${vessel}?id=${id}` : `/app/defects/${vessel}?id=${id}`
 
 // Language-independent UTC text: the same instant reads the same on every ship.
 export const utc = (instant: string | null) => instant === null ? null : new Date(instant).toISOString().slice(0, 16).replace('T', ' ') + 'Z'

@@ -2,13 +2,13 @@
 key: safety-command
 title: Emniyet komuta
 roles: [DPA / HSEQ, Master]
-permissions: [hse.safety_event.read, hse.safety_event.report, hse.risk.read, defect.read]
+permissions: [hse.safety_event.read, hse.safety_event.report, hse.risk.read, hse.moc.read, defect.read]
 related: [safety-inbox, dpa-bridge, masters-command]
 screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Geminin **bütün açık** emniyet olaylarını, aksiyonlarını, risk değerlendirmelerini ve arızalarını sonraki adımlarıyla listeler.
+Geminin **bütün açık** emniyet olaylarını, aksiyonlarını, risk değerlendirmelerini, değişikliklerini ve arızalarını sonraki adımlarıyla listeler.
 
 ## Kim kullanır
 - **DPA / HSEQ ve kaptan:** açık konuların tamamını görmek için.
@@ -28,9 +28,9 @@ Geminin **bütün açık** emniyet olaylarını, aksiyonlarını, risk değerlen
 - **Bu üründe tutulmayanlar:** kaydı veya bağlı kaynağı olmayan alanlar. Değerleri bilinmiyor; boş veya sıfır değildir.
 
 ## Yapamazsınız / dikkat
+- Tek eksiği etki hesabı olan hazır değişiklik bu hesabı bekler; kimsenin sonraki adımı değildir.
 - Okunamayan bir kaynak varken liste eksiktir.
 - Bu sayfada karar verilmez ve kayıt değiştirilmez.
-- Değişiklik yönetimi (MOC) kayıtları bu ürün sürümünde tutulmaz. **Bu üründe tutulmayanlar** bölümünde yazması, değişiklik olmadığı anlamına gelmez.
 - Gizli bildirimler bu sayfada gösterilmez ve sayılmaz. Onları yalnız **Olaylar ve ramak kala** sayfasında yetkili kişiler görür.
 
 ## Sorun olursa

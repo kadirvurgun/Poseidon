@@ -76,3 +76,11 @@ EF migration dosyası araçla üretildi; veritabanına uygulanmadı.
 
 - Decided: `HrDepartments` Down stops when department decisions exist; append-only history is not discarded (same rule as `Hr5201QaFollowUp`).
 - Partly checked: the UAT Caddyfile configures no access log and the API disables hosting request diagnostics. Caddy can still write the request URI to its error log when the API is unreachable, so the `q` search text may appear there. Open before real personal data: filter the query in that log or move the search text to a request body.
+
+## Independent QA follow-up (wave 3, 2026-12-04)
+
+- F2: `hr.Departments` keeps every author of a draft in `Authors`. Activation and `CK_HrDepartment_State` refuse all of them, not only the creator and the last editor. Migration `20261204092035_CumulativeDecisionAuthors` fills existing rows from `CreatedBy` and `PreparedBy`.
+- Known limit: an editor of an existing UAT draft whose name was already overwritten is in neither column. The migration cannot add that person; they are an author again as soon as they save the draft.
+- F3: person verification and the approvals of employment, assignment and department need exactly one human membership (403 `human_actor_required`). The workspace flags follow the same rule.
+- Every approver account needs `ActorKind` = `Human` in its membership. The UAT configuration (`infra/uat/manage.py`) already sets it.
+- PostgreSQL tests are written and DEFERRED.

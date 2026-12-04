@@ -109,6 +109,35 @@ public sealed partial class DirectoryWorkspaceTests
         history.ContentJson = "{}"; await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
     }
 
+    // B submits without an edit. Neither the edit nor the amendment, which clear the current cycle, makes A, B or C an independent reviewer.
+    [Fact]
+    [Trait("Requirement", "DEV-105")]
+    public async Task Earlier_authors_and_submitters_of_a_risk_assessment_do_not_review_it_in_a_later_cycle()
+    {
+        await using var host = Host(); using var c = Client(host); Guid a = Guid.NewGuid(), b = Guid.NewGuid(), later = Guid.NewGuid(), reviewer = Guid.NewGuid(); const string why = "FICTIONAL recorded reason";
+        async Task As(Guid actor) { RiskActor(host.Services, actor, RiskPermissions); await Token(c); }
+        var method = await PublishedRiskMethod(c, host.Services, Guid.NewGuid(), Guid.NewGuid());
+        var hazard = new RiskHazard(Guid.NewGuid(), "Rig staging", "FICTIONAL fall from height", ["Injury"], new("L2", "S2", "FICTIONAL rationale"),
+            [new(Guid.NewGuid(), "FICTIONAL harness", "EXISTING", "Bosun", true, ["BAR-1"])], ["BAR-1"], new("L1", "S2", "FICTIONAL rationale"));
+        var content = new RiskAssessmentContent("FICTIONAL mast work", "FICTIONAL port maintenance", "MAINTENANCE", "FICTIONAL scope", method.Id, [hazard], true,
+            [new(Guid.NewGuid(), "FICTIONAL wind above limit")], [new(a, "PREPARER")]);
+        async Task<RiskAssessmentDto> Submit(RiskAssessmentDto r) => await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath($"/{r.Id}/submit"), new RiskAssessmentSubmitCommand(r.Version, r.Hash)));
+        Task<HttpResponseMessage> Review(RiskAssessmentDto r, string decision) => Send(c, RiskPath($"/{r.Id}/review"), new RiskAssessmentReviewCommand(r.Version, r.Hash, decision, why));
+        async Task Excluded(RiskAssessmentDto r, params Guid[] people) {
+            foreach (var person in people) {
+                await As(person); Assert.False((await c.GetFromJsonAsync<RiskAssessmentDto>("/api/v1/" + RiskPath($"/{r.Id}"), Ct))!.CanReview);
+                await AssertCode(await Review(r, "APPROVE"), HttpStatusCode.Forbidden, "separation_of_duties");
+            }
+        }
+        await As(a); var current = await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath(), new RiskAssessmentCreateCommand(Guid.NewGuid(), "FICTIONAL-RA-" + Guid.NewGuid().ToString("N")[..6], content, [])));
+        await As(b); current = await Submit(current); await As(reviewer); current = await RiskOk<RiskAssessmentDto>(await Review(current, "RETURN"));
+        await As(a); current = await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath($"/{current.Id}"), new RiskAssessmentUpdateCommand(current.Version, content, []), update: true)); current = await Submit(current);
+        await Excluded(current, a, b); await As(reviewer); current = await RiskOk<RiskAssessmentDto>(await Review(current, "APPROVE"));
+        await As(later); current = await Submit(await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath($"/{current.Id}/amend"), new RiskAssessmentAmendCommand(current.Version, why))));
+        await Excluded(current, a, b, later); await As(reviewer);
+        Assert.True((await c.GetFromJsonAsync<RiskAssessmentDto>("/api/v1/" + RiskPath($"/{current.Id}"), Ct))!.CanReview); Assert.Equal("APPROVED", (await RiskOk<RiskAssessmentDto>(await Review(current, "APPROVE"))).State);
+    }
+
     [Fact]
     [Trait("Requirement", "DEV-106")]
     public async Task Risk_template_publication_is_a_separate_HSEQ_record_supersedes_by_revision_and_applies_only_as_a_copy()

@@ -74,6 +74,35 @@ public sealed class HrPersistenceTests(HrPostgresFixture fixture) : IClassFixtur
         Assert.Empty(await db.Employments.ToArrayAsync(Ct));
     }
 
+    // Departments existed before the author list. Creator and last editor become the authors; no other value changes.
+    [Fact]
+    public async Task Migration_gives_existing_departments_their_recorded_authors()
+    {
+        await using var postgres = new PostgreSqlBuilder("postgres:18.6").Build(); await postgres.StartAsync(Ct);
+        await using var db = new PoseidonDbContext(SeedImporter.Options(postgres.GetConnectionString()), Guid.Empty, ActorContext.SeedImport(), true);
+        var migrator = db.GetService<IMigrator>(); await migrator.MigrateAsync("20261204082014_ManagementReview", Ct);
+        var (tenant, company) = (Guid.NewGuid(), Guid.NewGuid());
+        await using (var connection = new NpgsqlConnection(postgres.GetConnectionString()))
+        {
+            await connection.OpenAsync(Ct);
+            // Rows of the previous schema (controlled migration fixture, not a business write).
+            await using var insert = new NpgsqlCommand($"""
+                INSERT INTO core."Tenants" ("Id","Code","Name") VALUES ('{tenant}','LEGACY-T','Legacy tenant');
+                INSERT INTO core."Companies" ("TenantId","Id","Code","Name") VALUES ('{tenant}','{company}','LEGACY-CO','Legacy display name');
+                INSERT INTO hr."Departments" ("TenantId","Id","LegalEntityId","Code","Name","State","EffectiveFrom","CreatedBy","CreatedAt","PreparedBy","ApprovedBy","ApprovedAt","Revision") VALUES
+                  ('{tenant}',gen_random_uuid(),'{company}','ONE','FICTIONAL one','Draft',NULL,'a',now(),'a',NULL,NULL,1),
+                  ('{tenant}',gen_random_uuid(),'{company}','TWO','FICTIONAL two','Active',now(),'a',now(),'b','c',now(),3);
+                """, connection);
+            await insert.ExecuteNonQueryAsync(Ct);
+        }
+        await migrator.MigrateAsync(null, Ct); db.ChangeTracker.Clear();
+        var rows = await db.HrDepartments.AsNoTracking().Where(x => x.TenantId == tenant).OrderBy(x => x.Code).ToArrayAsync(Ct);
+        Assert.Equal(["a"], rows[0].Authors); Assert.Equal(["a", "b"], rows[1].Authors); Assert.Equal(("Active", "c", 3L), (rows[1].State, rows[1].ApprovedBy, rows[1].Revision));
+        // Down and up again keep the rows and the handover rule.
+        await migrator.MigrateAsync("20261204082014_ManagementReview", Ct); await migrator.MigrateAsync(null, Ct);
+        Assert.Equal(2, await db.HrDepartments.AsNoTracking().CountAsync(x => x.TenantId == tenant, Ct));
+    }
+
     [Fact]
     public async Task Active_legal_entity_requires_complete_values_at_database_level()
     {
@@ -100,6 +129,11 @@ public sealed class HrPersistenceTests(HrPostgresFixture fixture) : IClassFixtur
         Assert.All(await db.LegalEntityRoles.ToArrayAsync(Ct), r => Assert.Equal("Unverified", r.VerificationState));
         Assert.All(await db.Persons.ToArrayAsync(Ct), p => Assert.NotEqual("Verified", p.MasterState));
         Assert.Empty(await db.HrActualEvents.Where(x => x.SourceSystem.StartsWith("SYN")).ToArrayAsync(Ct));
+        // SCREENS-HR-LEAVE: only drafts are seeded; no submitted or approved leave, no balance and no absence.
+        Assert.All(await db.HrLeaveTypes.Where(x => x.Code.StartsWith("SYN")).ToArrayAsync(Ct), x => Assert.Equal("Draft", x.State));
+        var leave = await db.HrLeaveRequests.Where(x => ids.Contains(x.EmploymentId)).ToArrayAsync(Ct);
+        Assert.Equal(fixture.Data.Vessels.Length, leave.Length); Assert.All(leave, x => Assert.Equal("Draft", x.State));
+        Assert.False(await db.HrLeaveBalanceEntries.AnyAsync(x => ids.Contains(x.EmploymentId), Ct)); Assert.False(await db.HrAbsences.AnyAsync(x => ids.Contains(x.EmploymentId), Ct));
     }
 
     [Fact]
@@ -347,7 +381,7 @@ public sealed class HrPersistenceTests(HrPostgresFixture fixture) : IClassFixtur
     {
         await using var db = fixture.Db();
         HrDepartment Unit(string code, Guid? parent = null, Guid? entity = null) => new() { TenantId = SeedCompany.TenantId, Id = Guid.NewGuid(), LegalEntityId = entity ?? SeedCompany.Id,
-            Code = code, Name = "FICTIONAL " + code, ParentId = parent, CreatedBy = "synthetic-hr-author", PreparedBy = "synthetic-hr-author", CreatedAt = T0 };
+            Code = code, Name = "FICTIONAL " + code, ParentId = parent, CreatedBy = "synthetic-hr-author", PreparedBy = "synthetic-hr-author", Authors = ["synthetic-hr-author"], CreatedAt = T0 };
         var root = Unit("QA-ROOT"); db.HrDepartments.Add(root); await db.SaveChangesAsync(Ct);
         root.Name = "FICTIONAL renamed draft"; await db.SaveChangesAsync(Ct);
         root.Code = "OTHER"; await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct)); db.ChangeTracker.Clear();
@@ -365,10 +399,72 @@ public sealed class HrPersistenceTests(HrPostgresFixture fixture) : IClassFixtur
         var row = await db.HrDepartments.SingleAsync(x => x.Id == root.Id, Ct);
         (row.State, row.EffectiveFrom, row.ApprovedBy, row.ApprovedAt) = ("Active", T0, row.CreatedBy, T0);
         Assert.Equal("23514", PostgresFailure.Provider(await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct)))?.SqlState); db.ChangeTracker.Clear();
+        row = await db.HrDepartments.SingleAsync(x => x.Id == root.Id, Ct); row.Authors = [.. row.Authors, "synthetic-earlier-editor"]; await db.SaveChangesAsync(Ct);
+        (row.State, row.EffectiveFrom, row.ApprovedBy, row.ApprovedAt) = ("Active", T0, "synthetic-earlier-editor", T0);
+        Assert.Equal("23514", PostgresFailure.Provider(await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct)))?.SqlState); db.ChangeTracker.Clear();
         row = await db.HrDepartments.SingleAsync(x => x.Id == root.Id, Ct);
         (row.State, row.EffectiveFrom, row.ApprovedBy, row.ApprovedAt) = ("Active", T0, "synthetic-hr-approver", T0); await db.SaveChangesAsync(Ct);
         row.Name = "FICTIONAL in-place rename"; await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
         db.ChangeTracker.Clear();
         Assert.DoesNotContain(await db.AuditEvents.ToArrayAsync(Ct), x => x.ChangeSummary?.Contains("FICTIONAL QA-ROOT", StringComparison.Ordinal) == true);
+    }
+
+    // SCREENS-HR-LEAVE: overlaps, separation of duties, company keys, fixed values and retention hold below the API.
+    [Fact]
+    public async Task Leave_and_absence_guards_hold_below_the_api()
+    {
+        await using var db = fixture.Db();
+        var tenant = SeedCompany.TenantId; var start = T0.AddYears(8);
+        var company = new Company { TenantId = tenant, Id = Guid.NewGuid(), Code = "HR-LV-" + Guid.NewGuid().ToString("N")[..6], Name = "FICTIONAL leave company" };
+        var employment = new Employment { TenantId = tenant, Id = Guid.NewGuid(), PersonId = SeedVessel.Id, LegalEntityId = company.Id, EmployeeNo = "LV-" + Guid.NewGuid().ToString("N")[..8],
+            EmploymentType = "Employee", StartAt = start, CreatedBy = "creator", CreatedAt = T0 };
+        HrLeaveType Type(Guid entity) => new() { TenantId = tenant, Id = Guid.NewGuid(), LegalEntityId = entity, Code = "QA-LV", Name = "FICTIONAL leave type", BalanceMode = "CompanyLedger", CreatedBy = "creator", CreatedAt = T0 };
+        var type = Type(company.Id); var foreign = Type(SeedCompany.Id);
+        db.Companies.Add(company); await db.SaveChangesAsync(Ct);
+        db.Employments.Add(employment); db.HrLeaveTypes.AddRange(type, foreign); await db.SaveChangesAsync(Ct);
+        HrLeaveRequest Request(int from, int to, string state = "Submitted", Guid? typeId = null) => new() { TenantId = tenant, Id = Guid.NewGuid(), EmploymentId = employment.Id,
+            PersonId = employment.PersonId, LegalEntityId = company.Id, LeaveTypeId = typeId ?? type.Id, FromAt = start.AddDays(from), ToAt = start.AddDays(to), ZoneId = "UTC", State = state,
+            CreatedBy = "creator", CreatedAt = T0, PreparedBy = "creator", Authors = ["creator", "earlier-editor"], SubmittedBy = state == "Draft" ? null : "creator", SubmittedAt = state == "Draft" ? null : T0 };
+        async Task Refused(string sqlState, object row)
+        {
+            db.Add(row);
+            Assert.Equal(sqlState, PostgresFailure.Provider(await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct)))?.SqlState);
+            db.ChangeTracker.Clear();
+        }
+        async Task Blocked() { await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct)); db.ChangeTracker.Clear(); }
+
+        var request = Request(0, 10); db.HrLeaveRequests.Add(request);
+        db.HrLeaveRequests.Add(Request(5, 6, "Draft")); db.HrLeaveRequests.Add(Request(10, 12)); // a draft holds nothing and periods may touch
+        await db.SaveChangesAsync(Ct); db.ChangeTracker.Clear();
+        await Refused("23P01", Request(9, 11));
+        await Refused("23503", Request(20, 21, typeId: foreign.Id));
+        var self = Request(30, 31, "Approved"); (self.DecidedBy, self.DecidedAt) = ("creator", T0);
+        await Refused("23514", self);
+        // Somebody who edited the draft earlier is refused as well, and the authors always hold the creator.
+        var earlier = Request(30, 31, "Approved"); (earlier.DecidedBy, earlier.DecidedAt) = ("earlier-editor", T0);
+        await Refused("23514", earlier);
+        var lost = Request(30, 31, "Draft"); lost.Authors = ["earlier-editor"]; await Refused("23514", lost);
+        await Refused("23505", Type(company.Id));
+        (await db.HrLeaveRequests.SingleAsync(x => x.Id == request.Id, Ct)).ToAt = start.AddDays(9); await Blocked();
+        db.HrLeaveRequests.Remove(await db.HrLeaveRequests.SingleAsync(x => x.Id == request.Id, Ct)); await Blocked();
+
+        HrLeaveBalanceEntry Opening(string decidedBy) => new() { TenantId = tenant, Id = Guid.NewGuid(), EmploymentId = employment.Id, PersonId = employment.PersonId, LegalEntityId = company.Id,
+            LeaveTypeId = type.Id, Kind = "Opening", Minutes = 0, AsOf = start, SourceKind = "Document", SourceRef = "REG-1", State = "Approved", ProposedBy = "creator", ProposedAt = T0,
+            DecidedBy = decidedBy, DecidedAt = T0 };
+        await Refused("23514", Opening("creator"));
+        db.HrLeaveBalanceEntries.Add(Opening("approver")); await db.SaveChangesAsync(Ct); db.ChangeTracker.Clear();
+        await Refused("23505", Opening("approver"));
+
+        HrAbsence Absence(int from, int? to, string verifiedBy = "verifier") => new() { TenantId = tenant, Id = Guid.NewGuid(), EmploymentId = employment.Id, PersonId = employment.PersonId,
+            LegalEntityId = company.Id, ActualFrom = start.AddDays(from), ActualTo = to is { } d ? start.AddDays(d) : null, ZoneId = "UTC", ReasonCategory = "NotProvided", SourceKind = "UserDeclared",
+            SourceRef = "REG-2", State = "Verified", RecordedBy = "recorder", RecordedAt = T0, VerifiedBy = verifiedBy, VerifiedAt = T0 };
+        await Refused("23514", Absence(0, 1, "recorder"));
+        var open = Absence(0, null); db.HrAbsences.Add(open); await db.SaveChangesAsync(Ct); db.ChangeTracker.Clear();
+        await Refused("23P01", Absence(400, 401)); // an open absence has no end
+        (await db.HrAbsences.SingleAsync(x => x.Id == open.Id, Ct)).ActualFrom = start.AddDays(1); await Blocked();
+
+        await using var other = fixture.Db(fixture.Data.Tenants[1].Id);
+        Assert.False(await other.HrLeaveRequests.AnyAsync(x => x.Id == request.Id, Ct));
+        Assert.False(await other.HrAbsences.AnyAsync(x => x.Id == open.Id, Ct));
     }
 }

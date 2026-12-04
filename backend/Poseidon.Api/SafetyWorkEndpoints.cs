@@ -5,9 +5,10 @@ using Poseidon.Persistence;
 
 namespace Poseidon.Api;
 
-// Owner: SAFETY_EVENT | SAFETY_ACTION | RISK_ASSESSMENT | DEFECT. Id opens the owning record (an action opens its event).
+// Owner: SAFETY_EVENT | SAFETY_ACTION | RISK_ASSESSMENT | CHANGE | DEFECT. Id opens the owning record on VesselId (an action opens its event).
+// VesselId is the vessel of this read, except for a change that is led by another vessel and also affects this one.
 // Mine = the next step is open to the current person under the owning module's own rules. No person identity is returned.
-public sealed record SafetyWorkRow(string Owner, Guid Key, Guid Id, string? Reference, string? Title, string State, string? Severity, DateOnly? DueDate, bool Overdue,
+public sealed record SafetyWorkRow(string Owner, Guid Key, Guid Id, Guid VesselId, string? Reference, string? Title, string State, string? Severity, DateOnly? DueDate, bool Overdue,
     string NextAction, bool Mine, DateTimeOffset RecordedAt);
 public sealed record SafetyWorkSource(string Owner, string State, string? Reason);
 public sealed record SafetyMasterDecision(Guid Id, string Decision, string AssessedState, DateOnly WindowFrom, DateOnly WindowTo, DateTimeOffset RecordedAt);
@@ -21,11 +22,10 @@ public static class SafetyWorkEndpoints
 {
     private const string Read = "SafetyWorkRead", Available = "AVAILABLE", Unknown = "UNKNOWN", AccessRequired = "ACCESS_REQUIRED";
     private const int Limit = 500;
-    // 61.03 command screen fields that no record of this product holds. Management of change (50.01 Rev3 §14-15) has no record in this
-    // product version, so its absence is named here and is never shown as an empty source or as zero.
-    private static readonly string[] NotRecorded = ["MANAGEMENT_OF_CHANGE", "VESSEL_IMO", "REQUIREMENT_REF", "RESPONSIBLE_ROLE", "VERIFIER", "POSITION", "VOYAGE", "OPERATIONAL_IMPACT", "SHORE_SUPPORT", "DPA_ACK"];
+    // 61.03 command screen fields that no record of this product holds.
+    private static readonly string[] NotRecorded = ["VESSEL_IMO", "REQUIREMENT_REF", "RESPONSIBLE_ROLE", "VERIFIER", "POSITION", "VOYAGE", "OPERATIONAL_IMPACT", "SHORE_SUPPORT", "DPA_ACK"];
 
-    internal static bool CanRead(TrustedActor? a) => SafetyEventAccess.Any(a) || RiskAssessmentEndpoints.CanRead(a) || DefectEndpoints.CanRead(a);
+    internal static bool CanRead(TrustedActor? a) => SafetyEventAccess.Any(a) || RiskAssessmentEndpoints.CanRead(a) || MocEndpoints.CanRead(a) || DefectEndpoints.CanRead(a);
 
     public static void MapSafetyWork(this IEndpointRouteBuilder app) =>
         app.MapGroup("/api/v1/hse").RequireAuthorization("DirectoryRead")
@@ -55,6 +55,7 @@ public static class SafetyWorkEndpoints
         await Add("SAFETY_EVENT", SafetyEventAccess.Any(a), () => Events(db, a, vessel, human, ct), SafetyEventAccess.Reader(a) ? null : "OWN_RECORDS_ONLY");
         await Add("SAFETY_ACTION", SafetyEventAccess.Reader(a), () => Actions(db, a, vessel, human, today, ct));
         await Add("RISK_ASSESSMENT", RiskAssessmentEndpoints.CanRead(a), () => Risks(db, a, vessel, ct));
+        await Add("CHANGE", MocEndpoints.CanRead(a), () => Changes(db, a, vessel, human, MocEndpoints.Impact(h), ct));
         await Add("DEFECT", DefectEndpoints.CanRead(a), () => Defects(db, vessel, ct));
         var departures = DepartureAuthorities.CanRead(a);
         sources.Add(new("DEPARTURE_DECISION", departures ? Available : AccessRequired, null));
@@ -92,7 +93,7 @@ public static class SafetyWorkEndpoints
                     SafetyEventPolicy.ReviewInvestigation(v.State, "APPROVE", a.Id, SafetyEventCommands.Ids(v.AuthorsJson), v.SubmittedBy, own).Ok),
                 _ => ("INVESTIGATE", SafetyEventAccess.Investigator(a) && human && !own)
             };
-            return new SafetyWorkRow("SAFETY_EVENT", e.Id, e.Id, e.EventNo, SafetyEventReader.Fields(e.ContentJson).Summary, e.State, reader ? e.Severity : null, null, false, next, mine, e.SavedAt);
+            return new SafetyWorkRow("SAFETY_EVENT", e.Id, e.Id, vessel, e.EventNo, SafetyEventReader.Fields(e.ContentJson).Summary, e.State, reader ? e.Severity : null, null, false, next, mine, e.SavedAt);
         }).ToArray();
     }
 
@@ -113,7 +114,7 @@ public static class SafetyWorkEndpoints
                 _ when x.Effectiveness == "NOT_EFFECTIVE" => ("ADD_FOLLOW_UP", human && SafetyEventAccess.ActionWriter(a)),
                 _ => ("REVIEW_EFFECTIVENESS", human && SafetyEventPolicy.Step(view, "EFFECTIVENESS", "EFFECTIVE", a.Id, permissions).Ok)
             };
-            return new SafetyWorkRow("SAFETY_ACTION", x.Id, x.EventId, numbers.GetValueOrDefault(x.EventId), x.Title, x.State, null, x.DueDate, x.State == "OPEN" && x.DueDate < today, next, mine, x.CreatedAt);
+            return new SafetyWorkRow("SAFETY_ACTION", x.Id, x.EventId, vessel, numbers.GetValueOrDefault(x.EventId), x.Title, x.State, null, x.DueDate, x.State == "OPEN" && x.DueDate < today, next, mine, x.CreatedAt);
         }).ToArray();
     }
 
@@ -124,6 +125,7 @@ public static class SafetyWorkEndpoints
         var ids = risks.Where(r => r.State == RiskPolicy.Approved).Select(r => r.Id).ToArray();
         var acks = (await db.RiskAssessmentAcknowledgements.AsNoTracking().Where(k => k.VesselId == vessel && ids.Contains(k.AssessmentId))
             .Select(k => new { k.AssessmentId, k.Revision, k.ActorId, k.Choice }).ToArrayAsync(ct)).ToLookup(k => (k.AssessmentId, k.Revision));
+        var everAuthors = await RiskAssessmentEndpoints.Authors(db, risks.Where(r => r.State == RiskPolicy.InReview).Select(r => r.Id).ToArray(), ct);
         var rows = new List<SafetyWorkRow>();
         foreach (var r in risks)
         {
@@ -138,9 +140,42 @@ public static class SafetyWorkEndpoints
                 mine = acknowledged == "DISPUTED" ? RiskAssessmentEndpoints.CanWrite(a, vessel) && authors.Contains(a.Id)
                     : RiskAssessmentEndpoints.CanAcknowledge(a) && content.Participants.Any(p => p.ActorId == a.Id) && current.All(k => k.ActorId != a.Id);
             }
-            else if (r.State == RiskPolicy.InReview) { next = "REVIEW_RISK"; mine = RiskAssessmentEndpoints.CanApprove(a) && !authors.Contains(a.Id) && r.SubmittedBy != a.Id; }
+            else if (r.State == RiskPolicy.InReview) { next = "REVIEW_RISK"; mine = RiskAssessmentEndpoints.CanApprove(a) && !authors.Contains(a.Id) && !everAuthors[r.Id].Contains(a.Id) && r.SubmittedBy != a.Id; }
             else { next = "PREPARE_RISK"; mine = RiskAssessmentEndpoints.CanWrite(a, vessel) && (authors.Contains(a.Id) || r.CreatedBy == a.Id); }
-            rows.Add(new("RISK_ASSESSMENT", r.Id, r.Id, r.AssessmentNo, content.Title, state, null, null, false, next, mine, r.SavedAt));
+            rows.Add(new("RISK_ASSESSMENT", r.Id, r.Id, vessel, r.AssessmentNo, content.Title, state, null, null, false, next, mine, r.SavedAt));
+        }
+        return [.. rows];
+    }
+
+    private static async Task<SafetyWorkRow[]?> Changes(PoseidonDbContext db, TrustedActor a, Guid vessel, bool human, IMocImpactSource source, CancellationToken ct)
+    {
+        // The same rule as the change list: every change that affects this vessel and whose lead vessel the reader may open.
+        var scope = a.Scope(db.Vessels.AsNoTracking());
+        var changes = await db.MocRecords.AsNoTracking().Where(r => db.MocVessels.Any(v => v.MocId == r.Id && v.VesselId == vessel) && scope.Any(v => v.Id == r.VesselId) &&
+                (r.State == MocPolicy.Draft || r.State == MocPolicy.Returned || r.State == MocPolicy.InReview))
+            .OrderBy(r => r.SavedAt).ThenBy(r => r.Id).Take(Limit + 1).ToArrayAsync(ct);
+        if (changes.Length > Limit) return null;
+        var ids = changes.Select(r => r.Id).ToArray();
+        // Nobody can act on a change whose affected vessels they do not all see, so it is never their own step.
+        var partial = (await db.MocVessels.AsNoTracking().Where(v => ids.Contains(v.MocId) && !scope.Any(s => s.Id == v.VesselId)).Select(v => v.MocId).Distinct().ToArrayAsync(ct)).ToHashSet();
+        var decisions = (await db.MocDecisions.AsNoTracking().Where(d => ids.Contains(d.MocId) && d.ReviewType != "APPROVAL").ToArrayAsync(ct))
+            .ToLookup(d => (d.MocId, d.SubmittedRevision), d => new MocReview(d.ReviewType, d.Decision, d.ActorId, d.ContentHash));
+        var contents = changes.ToDictionary(r => r.Id, r => MocEndpoints.Content(r.ContentJson)); var links = contents.Values.Select(x => x.RiskAssessmentId).OfType<Guid>().ToArray();
+        var approved = (await db.RiskAssessments.AsNoTracking().Where(x => links.Contains(x.Id) && x.State == RiskPolicy.Approved).Select(x => new { x.VesselId, x.Id }).ToArrayAsync(ct)).Select(x => (x.VesselId, x.Id)).ToHashSet();
+        var rows = new List<SafetyWorkRow>();
+        foreach (var r in changes)
+        {
+            var authors = RiskCommands.AuthorIds(r.AuthorsJson); var content = contents[r.Id]; var impact = await source.StateAsync(db, r, ct);
+            MocReview[] reviews = [.. decisions[(r.Id, r.SubmittedRevision ?? 0)]]; var independent = human && !authors.Contains(a.Id) && r.SubmittedBy != a.Id && reviews.All(x => x.ActorId != a.Id);
+            var next = MocPolicy.NextStep(r.State, MocPolicy.SubmitMissing(content, content.RiskAssessmentId is { } risk && approved.Contains((r.VesselId, risk)), impact), MocPolicy.PendingReviews(reviews).Length > 0, impact);
+            var mine = !partial.Contains(r.Id) && next switch
+            {
+                "PREPARE_CHANGE" => MocEndpoints.CanWrite(a, r.VesselId) && (authors.Contains(a.Id) || r.CreatedBy == a.Id),
+                "REVIEW_CHANGE" => independent && MocEndpoints.CanReview(a),
+                "APPROVE_CHANGE" => independent && MocEndpoints.CanApprove(a),
+                _ => false
+            };
+            rows.Add(new("CHANGE", r.Id, r.Id, r.VesselId, r.MocNo, content.Title, r.State, null, null, false, next, mine, r.SavedAt));
         }
         return [.. rows];
     }
@@ -159,7 +194,7 @@ public static class SafetyWorkEndpoints
         {
             var f = DefectPolicy.ReadFields(d.FieldsJson); string? Value(string key) => f.TryGetValue(key, out var x) && x.State == "Known" ? x.Value : null;
             var stage = stages.GetValueOrDefault(d.Id);
-            return new SafetyWorkRow("DEFECT", d.Id, d.Id, Value("defect_no"), Value("failure_consequence"), stage?.Stage ?? DefectLifecyclePolicy.Detect, stage?.AssessedCriticality, null, false,
+            return new SafetyWorkRow("DEFECT", d.Id, d.Id, vessel, Value("defect_no"), Value("failure_consequence"), stage?.Stage ?? DefectLifecyclePolicy.Detect, stage?.AssessedCriticality, null, false,
                 "CONTINUE_DEFECT", false, d.SavedAt);
         }).ToArray();
     }

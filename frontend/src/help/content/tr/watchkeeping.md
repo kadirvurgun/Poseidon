@@ -36,7 +36,7 @@ Mürettebatın gerçekleşen çalışma ve dinlenme sürelerini kaydeder ve baş
 
 ## Yapamazsınız / dikkat
 - Eksik süreyi dinlenme olarak doldurmayın; yalnız gerçekte olanı yazın.
-- Kendi hazırladığınız kaydı doğrulayamazsınız.
+- Herhangi bir zamanda girdiğiniz, gönderdiğiniz veya yeniden açtığınız kaydı, önceki bir doğrulamadan önce olsa da doğrulayamazsınız.
 - Aynı kişi için aynı saatlerde iki kayıt olamaz, başka bir gemide bile.
 - Sağlık bilgisi veya hastalık nedeni yazmayın.
 - İlgili kişinin kendi teyidi henüz kaydedilmiyor. Gemideki resmî çizelge ve imza yükümlülükleriniz sürer.

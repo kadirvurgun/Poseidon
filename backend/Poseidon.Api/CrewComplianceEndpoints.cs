@@ -150,7 +150,7 @@ public static class CrewComplianceEndpoints
     // committed resource; the receipt binds the key to the exact request fingerprint.
     // A null vessel is a tenant-level resource: the permitted predicate carries the tenant-wide check.
     internal static async Task<IResult> Command<T>(HttpContext h, PoseidonDbContext db, string auditAction, string receiptAction, Guid? vessel,
-        Func<TrustedActor?, bool> permitted, object scope, Func<T, bool> valid, Func<TrustedActor, T, Task<Applied>> apply) where T : class
+        Func<TrustedActor?, bool> permitted, object scope, Func<T, bool> valid, Func<TrustedActor, T, Task<Applied>> apply, Func<TrustedActor, T, Task>? prepare = null) where T : class
     {
         h.Response.Headers.CacheControl = "no-store";
         var ct = h.RequestAborted; var actor = Actor(h);
@@ -175,6 +175,8 @@ public static class CrewComplianceEndpoints
             return Results.Ok(new CrewCommandOutcome(receipt.ResourceId, receipt.RegisterRevision ?? 0, receipt.RegisterVersion ?? 0, true));
         }
         await Audit(h, auditAction, "Attempted", vessel);
+        // Reads of other modules that bring their own transaction; the write rechecks the version they belong to.
+        if (prepare != null) await prepare(actor!, command);
         IDbContextTransaction? tx = null;
         try {
             tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);

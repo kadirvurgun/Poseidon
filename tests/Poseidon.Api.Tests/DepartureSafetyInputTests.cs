@@ -18,7 +18,7 @@ public sealed class DepartureSafetyInputTests
     private sealed class FixedSource(SafetyEventBlockerSnapshot snapshot) : ISafetyEventBlockerSource
     {
         public int Calls { get; private set; }
-        public Task<SafetyEventBlockerSnapshot> ForVessel(PoseidonDbContext db, TrustedActor actor, Guid vessel, DateTimeOffset now, CancellationToken ct)
+        public Task<SafetyEventBlockerSnapshot> ForVessel(PoseidonDbContext db, TrustedActor actor, Guid vessel, DateTimeOffset now, CancellationToken ct, bool confidential = true)
         { Calls++; Assert.Equal(Vessel, vessel); return Task.FromResult(snapshot); }
     }
 

@@ -17,10 +17,11 @@ import { profileFields } from './profile-contract'
 import { surveyCopy } from './PreSurveyChecklistPanel'
 import { shipOpsOptionLabel } from './ship-operation-copy'
 import { shipOpsFields } from './ship-operation-fields'
+import { ownSection, VoyageRecordsPanel, voyageCopy, voyageFact, voyageWord, type RecordScreen } from './VoyageRecordsPanel'
 import { lensLabels } from './workspace-lens-api'
 import { searchWorkspace, type SearchItem } from './workspace-search-api'
 
-// SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126, and the read-only screens of SCREENS-READONLY-A, SCREENS-READONLY-B and SCREENS-COMPLIANCE-2, over one server read. The server chooses the sections of each role;
+// SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126, the record screens of SCREENS-VOYAGE, and the read-only screens of SCREENS-READONLY-A, SCREENS-READONLY-B and SCREENS-COMPLIANCE-2, over one server read. The server chooses the sections of each role;
 // this file only lays them out. Colour marks a due date in the past or a declared critical severity, never "safe".
 const commandCopy = localizedCopy('CommandDashboard_tsx_copy')
 type CommandCopy = (typeof commandCopy)['en']
@@ -61,6 +62,7 @@ export function rowStateText(language: Locale, row: CommandRow): string {
     : row.kind === 'PilotMeasurement' ? pick(pilot[language], 'measurement_' + s)
     : row.kind === 'CertificateRenewal' && Object.hasOwn(RENEWAL_STATES, s) ? localizedText(language, RENEWAL_STATES[s as keyof typeof RENEWAL_STATES])
     : row.kind === 'PreSurveyChecklist' ? pick(surveyCopy[language], 'readiness' + s)
+    : row.kind === 'WatchHandover' || row.kind === 'Voyage' || row.kind === 'ArrivalAssessment' ? voyageWord(language, 'st_' + s)
     : row.kind === 'PortActivity' ? pick(safety[language], 's_' + s) : undefined
   return own ?? pick(commandCopy[language], 'row_' + s) ?? (s === 'UNKNOWN' ? analytics[language].unknown : s === 'WITHHELD' ? analytics[language].withheld : s === 'UNREADABLE' ? commandCopy[language].unreadable : undefined) ?? pick(analytics[language], 'val_' + s) ?? s
 }
@@ -69,6 +71,7 @@ const severityText = (language: Locale, row: CommandRow) => (row.kind.startsWith
 const typeScreens: Record<string, CommandScreenId> = { TYPE_TANKER: 'tanker-workspace', TYPE_OIL_TANKER: 'oil-tanker-workspace', TYPE_CHEMICAL_TANKER: 'chemical-tanker-workspace',
   TYPE_GAS_TANKER: 'gas-tanker-workspace', TYPE_BULK: 'bulk-workspace', TYPE_CONTAINER: 'container-workspace' }
 const reasonText = (language: Locale, code: string) => pick(commandCopy[language], 'why_' + code) ??
+  (code.startsWith('PHASE_') ? pick(voyageCopy[language], code) : code.startsWith('MODE_') ? pick(departure[language], 'mode_' + code.slice(5)) : code === 'ASSESSMENT_OUTDATED' ? voyageCopy[language].outdated : undefined) ??
   (Object.hasOwn(typeScreens, code) ? localizedText(language, commandTitles[typeScreens[code]]) : code === 'FIELDS_UNREADABLE' ? commandCopy[language].unreadable : undefined) ??
   (code.startsWith('EVIDENCE_') ? pick(trust[language], 'fresh_' + code.slice(9)) : code.startsWith('SOURCE_FRESHNESS_') ? pick(technical[language], 'fr_' + code.slice(17)) : code === 'OVERDUE' ? analytics[language].val_OVERDUE : pick(technical[language], 'al_' + code)) ?? code
 // Certificate fields keep the labels of the certificate form; a recorded assertion keeps the words of the certificate report.
@@ -82,6 +85,7 @@ function certificateFact(language: Locale, { key, value }: { key: string; value:
 // Recorded values keep the field names and the code labels of the owning module; the value itself is never converted.
 export function factText(language: Locale, kind: string, fact: { key: string; value: string }): { label: string; value: string } {
   if (['Certificate', 'AuditPack', 'PreSurveyChecklist'].includes(kind)) return certificateFact(language, fact)
+  if (kind === 'Voyage' || kind === 'WatchHandover') return { label: voyageFact(language, fact.key), value: fact.value }
   const daily = kind.endsWith('DailyLog') ? kind.slice(0, -8) as DailyKind : null, ship = kind === 'PortActivity' ? 'Port' : kind === 'FuelRecord' ? 'Fuel' : null
   const fields: readonly { key: string; en: string; tr: string }[] = daily ? dailyFields(daily) : ship ? shipOpsFields(ship) : kind === 'Downtime' ? downtimeFieldInfo() : []
   const option = daily ? (dailyFields(daily).some(f => f.key === fact.key && f.kind === 'enum') ? dailyOptionLabel(fact.value, language) : fact.value) : ship && ['activity_type', 'record_type', 'fuel_type'].includes(fact.key) ? shipOpsOptionLabel(fact.value, language === 'en')
@@ -96,7 +100,8 @@ const sectionNotes: Record<string, 'note_types' | 'note_position' | 'note_handov
   ballast_certificates: 'note_certificate_words', loadline_certificates: 'note_certificate_words', marpol_certificates: 'note_certificate_words', audit_packs: 'note_packs', draught_records: 'note_draught' }
 const titleText = (language: Locale, row: CommandRow) => row.kind === 'SafetyEvent' && row.title ? pick(safety[language], 'cat_' + row.title) ?? row.title
   // The title of an offline row is the source code of the conflict screen.
-  : row.kind.startsWith('Offline') && row.title ? pick(conflicts[language].sources, row.title) ?? (row.title === 'safetyEvent' ? linkText(language, 'safety-events') : row.title) : row.title
+  : row.kind.startsWith('Offline') && row.title ? pick(conflicts[language].sources, row.title) ?? (row.title === 'safetyEvent' ? linkText(language, 'safety-events') : row.title)
+  : row.kind === 'WatchHandover' ? voyageWord(language, 'dep_' + row.title) ?? row.title : row.title
 const sectionText = (language: Locale, key: string) => pick(commandCopy[language], 'sec_' + key) ?? pick(technical[language], 'sec_' + key) ?? key
 const utilityLabels: Record<string, string> = { 'system-health': 'pairs.m_4e40e458d82d0a06', 'notification-escalation': 'pairs.m_11fcfe7e5ea66ca5', 'offline-conflict-center': 'pairs.m_494839deca172186' }
 const linkText = (language: Locale, key: string) => Object.hasOwn(lensLabels, key) ? localizedTuple(lensLabels[key], language, 1) : utilityLabels[key] ? localizedText(language, utilityLabels[key]) : key
@@ -111,7 +116,7 @@ export const commandTitles: Record<CommandScreenId, string> = {
   'bulk-workspace': 'pairs.m_5c0a1d3e7b9f250a', 'container-workspace': 'pairs.m_5c0a1d3e7b9f250b', 'special-ship-profile': 'pairs.m_5c0a1d3e7b9f250c',
   'voyage-live': 'pairs.m_5c0a1d3e7b9f250d', 'arrival-readiness': 'pairs.m_5c0a1d3e7b9f250e', 'environmental-ops': 'pairs.m_5c0a1d3e7b9f250f',
   'colreg-navigation': 'pairs.m_5c0a1d3e7b9f2510', 'watch-handover': 'pairs.m_5c0a1d3e7b9f2511',
-  'controlled-knowledge': 'pairs.m_5c0a1d3e7b9f2601', 'evidence-quality': 'pairs.m_5c0a1d3e7b9f2602', 'integration-hub': 'pairs.m_5c0a1d3e7b9f2603', 'decision-center': 'pairs.m_5c0a1d3e7b9f2604', 'mobile-operations': 'pairs.m_5c0a1d3e7b9f2605', 'management-review': 'pairs.m_5c0a1d3e7b9f2606', 'pilot-mode': 'pairs.m_5c0a1d3e7b9f2607', 'production-readiness': 'pairs.m_5c0a1d3e7b9f2608', 'cyber-incident': 'pairs.m_5c0a1d3e7b9f2609',
+  'controlled-knowledge': 'pairs.m_5c0a1d3e7b9f2601', 'evidence-quality': 'pairs.m_5c0a1d3e7b9f2602', 'integration-hub': 'pairs.m_5c0a1d3e7b9f2603', 'decision-center': 'pairs.m_5c0a1d3e7b9f2604', 'mobile-operations': 'pairs.m_5c0a1d3e7b9f2605', 'pilot-mode': 'pairs.m_5c0a1d3e7b9f2607', 'production-readiness': 'pairs.m_5c0a1d3e7b9f2608', 'cyber-incident': 'pairs.m_5c0a1d3e7b9f2609',
   'psc-readiness-2026': 'pairs.m_5c0a1d3e7b9f2701', 'statutory-readiness': 'pairs.m_5c0a1d3e7b9f2702', 'cert-document-register': 'pairs.m_5c0a1d3e7b9f2703', 'inspection-memory': 'pairs.m_5c0a1d3e7b9f2704', 'assurance-review': 'pairs.m_5c0a1d3e7b9f2705', 'auditor-mode': 'pairs.m_5c0a1d3e7b9f2706', 'ism-certification': 'pairs.m_5c0a1d3e7b9f2707', 'mlc-certification': 'pairs.m_5c0a1d3e7b9f2708', 'isps-security': 'pairs.m_5c0a1d3e7b9f2709', 'bwm-compliance': 'pairs.m_5c0a1d3e7b9f270a', 'loadline-control': 'pairs.m_5c0a1d3e7b9f270b', 'environmental-records': 'pairs.m_5c0a1d3e7b9f270c',
 }
 
@@ -133,6 +138,8 @@ const queueScreens: readonly CommandScreenId[] = ['command-center', 'production-
 type ViewProps = { data: CommandDashboard; t: AnalyticsCopy; c: CommandCopy; language: Locale; onNavigate: (href: string) => void }
 function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
   const path = '/app/' + data.screenId, scope = commandScopes[data.screenId], queued = queueScreens.includes(data.screenId)
+  // The record screens write their own record in the panel; the caller's read right decides whether that section exists.
+  const own = data.sections.some(s => s.key === ownSection(data.screenId)) ? data.screenId as RecordScreen : null
   if (scope === 'VESSEL_REQUIRED' && !data.vesselId) return <section className="technical-panel"><p>{c.chooseVessel}</p>
     {!data.vessels.length ? <p role="status">{t.noVessels}</p> : <ul className="technical-list">{data.vessels.map(v =>
       <li key={v.id}><Button variant="link" onClick={() => onNavigate(`${path}?vessel=${v.id}`)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
@@ -142,7 +149,7 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
       : scope === 'VESSEL_OPTIONAL' && <EnterpriseField label={t.vessel} htmlFor="command-vessel"><select id="command-vessel" value="" onChange={e => onNavigate(`${path}?vessel=${e.target.value}`)}>
           <option value="">{t.allVessels}</option>{data.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></EnterpriseField>}
     <p className="technical-note">{t.asOf}: <time dateTime={data.asOf}>{data.asOf}</time> · {t.basis}</p>
-    <p className="technical-banner">{c.notice}</p>
+    <p className="technical-banner">{own ? voyageCopy[language].notice : c.notice}</p>
     {data.context.length > 0 && <dl className="command-facts">{data.context.map(f => <div key={f.key} data-state={f.state}><dt>{contextText(language, f.key)}</dt>
       <dd>{f.value ?? (f.state === 'WITHHELD' ? t.withheld : f.state === 'UNREADABLE' ? c.unreadable : t.val_NOT_RECORDED)}</dd></div>)}</dl>}
     {data.screenId === 'command-center' && data.canSearch && <CommandSearch language={language} onNavigate={onNavigate}/>}
@@ -151,7 +158,8 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
     {data.indicators.length > 0 && <Indicators data={data} t={t} c={c} onNavigate={onNavigate}/>}
     {queued && <section className="technical-panel" aria-labelledby="command-queue" data-testid="command-queue"><h2 id="command-queue">{c.queueTitle}</h2><p className="technical-note">{c.queueNote}</p>
       {data.queue.length ? <RowTable rows={data.queue} data={data} t={t} c={c} language={language} onNavigate={onNavigate} withSection/> : <p role="status">{c.emptyList}</p>}</section>}
-    {sectionGroups.map(group => { const sections = data.sections.filter(s => s.group === group); return sections.length > 0 &&
+    {own && data.vesselId && <VoyageRecordsPanel key={own + data.vesselId} screen={own} vessel={data.vesselId} language={language}/>}
+    {sectionGroups.map(group => { const sections = data.sections.filter(s => s.group === group && s.key !== ownSection(data.screenId)); return sections.length > 0 &&
       <section key={group} aria-labelledby={'command-' + group} data-group={group}><h2 id={'command-' + group}>{pick(c, 'group_' + group)}</h2>
         {sections.map(s => <SectionPanel key={s.key} section={s} folded={queued} data={data} t={t} c={c} language={language} onNavigate={onNavigate}/>)}</section> })}
     {data.links.length > 0 && <nav className="technical-panel" aria-label={c.related}><h2>{c.related}</h2><ul className="command-links">{data.links.map(l =>

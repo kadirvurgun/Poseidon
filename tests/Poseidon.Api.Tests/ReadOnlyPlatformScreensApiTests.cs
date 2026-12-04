@@ -20,7 +20,7 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task Pilot_and_go_live_screens_need_their_own_permission_and_never_turn_a_missing_record_into_zero()
     {
         await using var host = Host(); using var client = Client(host); await Token(client);
-        foreach (var screen in new[] { "pilot-mode", "production-readiness", "controlled-knowledge", "integration-hub", "decision-center", "mobile-operations", "management-review", "cyber-incident" })
+        foreach (var screen in new[] { "pilot-mode", "production-readiness", "controlled-knowledge", "integration-hub", "decision-center", "mobile-operations", "cyber-incident" })
             await AssertCode(await client.GetAsync(CommandPath + screen, Ct), HttpStatusCode.Forbidden, "permission_denied");
         await AssertCode(await client.GetAsync($"{CommandPath}evidence-quality?vesselId={SeedVessel.Id}", Ct), HttpStatusCode.Forbidden, "permission_denied");
 
@@ -84,8 +84,6 @@ public sealed partial class DirectoryWorkspaceTests
         var screen = await Command(client, "cyber-incident", SeedVessel.Id);
         Assert.Equal(cyber.Id, Assert.Single(PlatformSection(screen, "cyber_events").Rows).SourceId);
         Assert.Equal((CommandDashboards.NotConfigured, (int?)null), (PlatformSection(screen, "cyber_case").State, PlatformSection(screen, "cyber_case").Total));
-        // Reading events does not open the review preparation screen of the safety team.
-        await AssertCode(await client.GetAsync(CommandPath + "management-review", Ct), HttpStatusCode.Forbidden, "permission_denied");
     }
 
     [Fact]

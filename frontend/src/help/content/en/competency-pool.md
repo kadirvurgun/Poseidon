@@ -35,7 +35,7 @@ Holds the competence definitions of your organization: what a person must be abl
 - **Retired:** no longer used; its history is kept.
 
 ## What you cannot do / caution
-- You cannot publish a definition that you prepared.
+- You cannot publish a definition that you prepared, and you cannot publish a later version that still contains something you wrote. If you ever changed the title or the statement, this is permanent.
 - A code is given once and cannot be changed later.
 - A definition used by an active position requirement cannot be retired.
 - Do not write personal or health information.

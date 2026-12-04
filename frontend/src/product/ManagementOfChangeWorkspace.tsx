@@ -1,0 +1,185 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useAppLanguage, type Locale } from '../i18n'
+import { localizedText } from '../i18n/messages'
+import { Button } from '../components/ui/button'
+import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseChrome } from './EnterpriseChrome'
+import { ApiError, session as readSession, vessels as readVessels, type Session, type Vessel } from './api'
+import { isGuid } from './identifiers'
+import { decodeMoc, emptyMoc, mocApi, mocPath, mocTypes, type Moc, type MocContent, type MocPage, type MocUse } from './moc-api'
+import { failureKind, freezeRiskCommand, sendRiskCommand, splitList, textOrNull, type RiskAttempt } from './risk-api'
+import { RiskBanner, RiskField, RiskReason, RiskTriState, reasonValid, type RiskIssue } from './RiskWorkspaceParts'
+import { changeState, safetyCopyOf, utc, type SafetyCopy } from './safety-screens-view'
+import { name, word } from './technical-screens-view'
+import './risk-workspace.css'
+
+// 13.05 management-of-change; 50.01 Rev3 §14-15 up to APPROVED. The server decides every state and every allowed step.
+// Approval here is a human record of the plan. Applying, verifying, closing and rolling back a change are not offered.
+export type MocRoute = { vessel: string | null; id: string | null; invalid: boolean }
+export function readMocRoute(location: { pathname: string; search: string }): MocRoute {
+  const match = /^\/app\/management-of-change(?:\/([^/]+))?\/?$/.exec(location.pathname), params = new URLSearchParams(location.search)
+  const vessel = match?.[1]?.toLowerCase() ?? null, id = params.get('id')?.toLowerCase() ?? null
+  const invalid = !match || vessel !== null && !isGuid(vessel) || [...params.keys()].some(k => k !== 'id') || params.getAll('id').length > 1 || id !== null && (!vessel || !isGuid(id))
+  return invalid ? { vessel: null, id: null, invalid } : { vessel, id, invalid }
+}
+const href = (vessel: string, id?: string) => `/app/management-of-change/${vessel}${id ? '?id=' + id : ''}`
+type Loaded = { user: Session; vessels?: Vessel[]; page?: MocPage; record?: Moc }
+type Editor = { id: string; mocNo: string; content: MocContent; record: Moc | null }
+type Issue = { kind: RiskIssue; code: string | null }
+const noIssue: Issue = { kind: null, code: null }
+
+export function ManagementOfChangeWorkspace() {
+  const [language, setLanguage] = useAppLanguage()
+  const [route, setRoute] = useState(() => readMocRoute(window.location))
+  useEffect(() => { const pop = () => setRoute(readMocRoute(window.location)); window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop) }, [])
+  const navigate = useCallback((target: string) => {
+    if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
+    if (/^\/app\/management-of-change(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readMocRoute(window.location)) }
+    else window.location.assign(target)
+  }, [])
+  return <Surface key={route.vessel ?? 'fleet'} route={route} language={language} onLanguage={setLanguage} go={navigate}/>
+}
+
+function Surface({ route, language, onLanguage, go }: { route: MocRoute; language: Locale; onLanguage: (value: Locale) => void; go: (href: string) => void }) {
+  const { vessel, id, invalid } = route, x = safetyCopyOf(language), t = x.r, title = localizedText(language, 'pairs.m_1305000000000106')
+  const [loaded, setLoaded] = useState<Loaded | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0), [offset, setOffset] = useState(0)
+  const [editor, setEditor] = useState<Editor | null>(null), [issue, setIssue] = useState<Issue>(noIssue), [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState<RiskAttempt | null>(null), [offline, setOffline] = useState(() => navigator.onLine === false)
+  useEffect(() => { const on = () => setOffline(false), off = () => setOffline(true); window.addEventListener('online', on); window.addEventListener('offline', off)
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) } }, [])
+  useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
+  useEffect(() => {
+    const controller = new AbortController(), signal = controller.signal
+    ;(async (): Promise<Loaded> => {
+      const user = await readSession(signal)
+      if (!vessel) return { user, vessels: (await readVessels(0, '', signal)).items }
+      const [page, record] = await Promise.all([mocApi.list(vessel, offset, signal), id ? mocApi.read(vessel, id, signal) : undefined])
+      return { user, page, record }
+    })().then(value => { if (!signal.aborted) { setFailed(null); setLoaded(value) } })
+      .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
+    return () => controller.abort()
+  }, [vessel, id, offset, attempt])
+  const reload = () => { setFailed(null); setIssue(noIssue); setPending(null); setEditor(null); setAttempt(n => n + 1) }
+
+  const execute = async (frozen: RiskAttempt) => {
+    if (!loaded?.user.csrfToken || !vessel) return
+    setBusy(true); setPending(frozen); setIssue(noIssue)
+    try {
+      const saved = decodeMoc(await sendRiskCommand<unknown>(frozen, loaded.user.csrfToken, new AbortController().signal), vessel)
+      setPending(null); setEditor(null)
+      // Receipt confirmed: keep the canonical resource identity in the URL before any re-read.
+      setLoaded(current => current ? { ...current, record: saved } : current); go(href(vessel, saved.id)); setAttempt(n => n + 1)
+    } catch (error) {
+      const kind = failureKind(error); setIssue({ kind, code: error instanceof ApiError ? error.code : null })
+      // The same key and body are kept only while the outcome is unknown (offline or transport failure).
+      if (kind !== 'offline') setPending(null)
+    } finally { setBusy(false) }
+  }
+  const command = (method: 'POST' | 'PUT', suffix: string, body: unknown) => { if (vessel) void execute(freezeRiskCommand(method, mocPath(vessel, suffix), body, vessel)) }
+  const record = loaded?.record?.id === id ? loaded?.record : undefined, page = loaded?.page
+  // A refusal that another person, another scope or a newer risk revision has to resolve says so by name.
+  const reasons: Readonly<Record<string, string>> = { scope_incomplete: x.o.scopeIncomplete, moc_reviews_incomplete: x.o.pendingReviews, risk_assessment_changed: x.o.riskChanged, duplicate_code: x.o.duplicateNo, linked_resource_unavailable: t.linkUnavailable }
+  const why = issue.code && Object.hasOwn(reasons, issue.code) ? [reasons[issue.code]] : undefined
+
+  return <>
+    <EnterpriseChrome session={loaded?.user ?? null} vessel={vessel} language={language} onLanguageChange={onLanguage} onNavigate={go} title={title} mainId="moc-main"/>
+    <main id="moc-main" tabIndex={-1} className="risk-workspace" data-testid="management-of-change">
+      <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span className="risk-gate-notice">{x.o['notice_management-of-change']}</span>} actions={vessel && page?.canWrite && !editor && !offline ?
+        <Button onClick={() => setEditor({ id: crypto.randomUUID(), mocNo: '', content: emptyMoc(vessel), record: null })}>{x.o.newChange}</Button> : undefined}/>
+      {offline && <RiskBanner issue="offline" t={t}/>}
+      {pending && issue.kind === 'offline' && <Button variant="outline" disabled={busy || offline} onClick={() => void execute(pending)}>{t.retry}</Button>}
+      <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload} missing={why}/>
+      {invalid ? <p role="alert">{x.t.invalidRoute}</p>
+        : failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? t.offline : t.error}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
+        : !loaded ? <p role="status">{t.loading}</p>
+        : !vessel ? <section className="risk-panel"><p>{x.t.chooseVessel}</p>{!loaded.vessels?.length ? <p role="status">{x.t.noVessels}</p> :
+            <ul className="risk-list">{loaded.vessels.map(v => <li key={v.id}><Button variant="link" onClick={() => go(href(v.id))}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
+        : editor && page ? <MocEditor key={editor.id} editor={editor} page={page} x={x} busy={busy || offline} lead={vessel} onCancel={() => setEditor(null)} onSave={next => next.record
+            ? command('PUT', `/${next.record.id}/draft`, { expectedVersion: next.record.version, content: next.content }) : command('POST', '', { id: next.id, mocNo: next.mocNo, content: next.content })}/>
+        : <div className="risk-layout">
+            <section className="risk-panel" aria-label={x.s.list}>{!page?.items.length ? <p role="status">{t.empty}</p> : <ul className="risk-list">{page.items.map(i => <li key={i.id} aria-current={i.id === id ? 'true' : undefined}>
+              <Button variant="link" onClick={() => go(href(i.vesselId, i.id))}>{name(i.mocNo, i.title)}</Button> <State state={i.state} x={x}/> <Use use={i.currentUse} x={x}/></li>)}</ul>}
+              {page && (offset > 0 || page.hasMore) && <EnterpriseActions><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - page.limit))}>{x.c.previous}</Button>
+                <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></EnterpriseActions>}</section>
+            {record && <MocDetail key={`${record.id}:${record.version}`} record={record} x={x} busy={busy || offline} go={go} onCommand={command}
+              onEdit={() => setEditor({ id: record.id, mocNo: record.mocNo, content: structuredClone(record.content), record })}/>}
+          </div>}
+    </main>
+  </>
+}
+
+// Approved is a recorded human decision, never a success colour: nothing has been applied.
+const State = ({ state, x }: { state: Moc['state']; x: SafetyCopy }) => <span className={`risk-badge risk-badge-${state === 'APPROVED' ? 'recorded' : ['RETURNED', 'REJECTED', 'CANCELLED'].includes(state) ? 'muted' : 'open'}`} data-state={state}>{changeState(state, x)}</span>
+const Use = ({ use, x }: { use: MocUse; x: SafetyCopy }) => use === 'NOT_APPROVED' ? null : <span className="risk-badge risk-badge-open" data-use={use}>{use === 'REVIEW_REQUIRED' ? x.t.rs_REVIEW_REQUIRED : x.o.notApplied}</span>
+const typeName = (type: string | null, x: SafetyCopy) => type === null ? x.t.notSet : type === 'EQUIPMENT' ? x.e.fc_EQUIPMENT : type === 'PROCEDURE' ? x.e.fc_PROCEDURE : word(x.o, 'ty_', type)
+const reviewName = (type: string, x: SafetyCopy) => type === 'APPROVAL' ? x.o.finalApproval : word(x.o, 'rt_', type)
+const missingName = (code: string, x: SafetyCopy) => { const names: Readonly<Record<string, string>> = { type: x.e.actionKind, title: x.r.fieldTitle, description: x.e.actionDescription, justification: x.o.justification, owner_role: x.s.responsible,
+  change_sources: x.o.changeSources, proposed_window: x.o.window, temporary: x.o.temporary, expiry_at: x.t.expiresAt, baseline_refs: x.o.baseline, target_refs: x.o.target, risk_assessment: x.risks, risk_assessment_not_approved: x.o.riskNotApproved,
+  rollback_plan: x.o.rollback, verification_criteria: x.o.criteria, communication_plan: x.o.communication, impact_snapshot: x.o.impactMissing }; return Object.hasOwn(names, code) ? names[code] : code }
+
+function MocDetail({ record, x, busy, go, onEdit, onCommand }: { record: Moc; x: SafetyCopy; busy: boolean; go: (href: string) => void; onEdit: () => void; onCommand: (method: 'POST' | 'PUT', suffix: string, body: unknown) => void }) {
+  const [reason, setReason] = useState(''), c = record.content, risk = record.risk, t = x.r, ready = !busy && reasonValid(reason), bound = { contentHash: record.hash }
+  const step = (suffix: string, extra: Record<string, unknown> = {}) => onCommand('POST', `/${record.id}/${suffix}`, { expectedVersion: record.version, ...extra, reason: reason.trim() })
+  const lines = (items: string[]) => items.length ? <ul>{items.map(i => <li key={i}>{i}</li>)}</ul> : x.t.notSet
+  return <section className="risk-panel risk-detail" aria-labelledby="moc-detail-title">
+    <h2 id="moc-detail-title">{name(record.mocNo, c.title)}</h2>
+    <p><State state={record.state} x={x}/> <Use use={record.currentUse} x={x}/> {t.revision} {record.revision}{record.provenance === 'SyntheticUnverified' && <> · <code>{record.provenance}</code></>}</p>
+    {record.scopeState === 'SCOPE_INCOMPLETE' && <p className="risk-banner" role="status" data-state="SCOPE_INCOMPLETE">{x.o.scopeIncomplete}</p>}
+    {risk?.currency === 'STALE' && <p className="risk-banner" role="status" data-state="STALE">{x.o.riskChanged}</p>}
+    <dl className="risk-facts">
+      <dt>{x.e.actionKind}</dt><dd>{typeName(c.type, x)}</dd><dt>{x.e.actionDescription}</dt><dd>{c.description ?? x.t.notSet}</dd><dt>{x.o.justification}</dt><dd>{c.justification ?? x.t.notSet}</dd>
+      <dt>{x.s.responsible}</dt><dd>{c.ownerRole ?? x.t.notSet}</dd><dt>{x.o.affectedVessels}</dt><dd>{record.vessels.map(v => name(v.code, v.name)).join(', ')}</dd><dt>{x.o.affectedResources}</dt><dd>{lines(c.affectedResources)}</dd>
+      <dt>{x.o.changeSources}</dt><dd>{lines(c.changeSources)}</dd><dt>{x.o.window}</dt><dd>{c.windowFrom || c.windowTo ? `${utc(c.windowFrom) ?? x.t.notSet} – ${utc(c.windowTo) ?? x.t.notSet}` : x.t.notSet}</dd>
+      <dt>{x.o.temporary}</dt><dd>{c.temporary === null ? t.unknown : c.temporary ? t.yes : t.no}</dd>{c.temporary === true && <><dt>{x.t.expiresAt}</dt><dd>{utc(c.expiryAt) ?? x.t.notSet}</dd></>}
+      <dt>{x.o.baseline}</dt><dd>{lines(c.baselineRefs)}</dd><dt>{x.o.target}</dt><dd>{lines(c.targetRefs)}</dd>
+      <dt>{x.risks}</dt><dd>{risk ? <Button variant="link" onClick={() => go(`/app/risk-assessment/${record.vesselId}?id=${risk.id}`)}>{name(risk.assessmentNo, risk.title)}</Button> : c.riskAssessmentId ? x.t.sst_ACCESS_REQUIRED : x.t.notSet}</dd>
+      <dt>{x.o.rollback}</dt><dd>{c.rollbackPlan ?? x.t.notSet}</dd><dt>{x.o.criteria}</dt><dd>{lines(c.verificationCriteria)}</dd><dt>{x.o.communication}</dt><dd>{c.communicationPlan ?? x.t.notSet}</dd><dt>{x.o.training}</dt><dd>{lines(c.trainingRequirements)}</dd>
+    </dl>
+    <p className="risk-note" data-state={record.impactState}>{x.o.impactNote}</p>
+    {record.missing.length > 0 && <><h3>{t.blockers}</h3><ul>{record.missing.map(m => <li key={m} data-missing={m}>{missingName(m, x)}</li>)}</ul></>}
+    {record.pendingReviews.length > 0 && <><h3>{x.o.pendingReviews}</h3><ul>{record.pendingReviews.map(r => <li key={r}>{reviewName(r, x)}</li>)}</ul></>}
+    {record.canEdit && <EnterpriseActions><Button variant="outline" disabled={busy} onClick={onEdit}>{t.edit}</Button></EnterpriseActions>}
+    {(record.canSubmit || record.canReview || record.canApprove || record.canCancel || record.canRevise) && <div className="risk-decision"><RiskReason value={reason} onChange={setReason} t={t}/>
+      {record.canSubmit && <EnterpriseActions><Button disabled={!ready} onClick={() => step('submit', bound)}>{t.submit}</Button></EnterpriseActions>}
+      {record.reviewTypes.map(type => <fieldset key={type} className="risk-rating"><legend>{reviewName(type, x)}</legend><EnterpriseActions>
+        <Button disabled={!ready} onClick={() => step('reviews', { ...bound, reviewType: type, decision: 'APPROVE' })}>{x.e.rd_APPROVE}</Button>
+        <Button variant="outline" disabled={!ready} onClick={() => step('reviews', { ...bound, reviewType: type, decision: 'RETURN' })}>{x.e.rd_RETURN}</Button>
+        <Button variant="outline" disabled={!ready} onClick={() => step('reviews', { ...bound, reviewType: type, decision: 'REJECT' })}>{x.e.rd_REJECT}</Button></EnterpriseActions></fieldset>)}
+      <EnterpriseActions>{record.canApprove && <Button disabled={!ready} onClick={() => step('approve', bound)}>{x.o.finalApproval}</Button>}
+        {record.canRevise && <Button variant="outline" disabled={!ready} onClick={() => step('revise')}>{t.revise}</Button>}
+        {record.canCancel && <Button variant="outline" disabled={!ready} onClick={() => step('cancel')}>{x.o.cancelChange}</Button>}</EnterpriseActions></div>}
+    {record.decisions.length > 0 && <><h3>{t.decisions}</h3><ul>{record.decisions.map(d => <li key={d.id} data-current={d.current}>{reviewName(d.reviewType, x)} · {word(x.e, 'rd_', d.decision)} · {t.revision} {d.submittedRevision}{!d.current && <> · {x.o.earlierCycle}</>} · {d.actorId} · {utc(d.decidedAt)}<br/>{d.reason}</li>)}</ul></>}
+    <details><summary>{t.revisions}</summary><ul>{record.revisions.map(r => <li key={r.revision}>{r.revision} · {changeState(r.state, x)} · {utc(r.savedAt)}{r.reason && <> · {r.reason}</>}</li>)}</ul></details>
+  </section>
+}
+
+const local = (instant: string | null) => instant === null ? '' : new Date(instant).toISOString().slice(0, 16)
+const tidy = (value: string | null) => value === null ? null : textOrNull(value.trim())
+function MocEditor({ editor, page, x, busy, lead, onCancel, onSave }: { editor: Editor; page: MocPage; x: SafetyCopy; busy: boolean; lead: string; onCancel: () => void; onSave: (editor: Editor) => void }) {
+  const [mocNo, setMocNo] = useState(editor.mocNo), [c, setContent] = useState(editor.content), t = x.r
+  const set = (patch: Partial<MocContent>) => setContent(current => ({ ...current, ...patch }))
+  const short = (label: string, key: 'title' | 'ownerRole') => <RiskField label={label}><input value={c[key] ?? ''} maxLength={200} onChange={e => set({ [key]: textOrNull(e.target.value) })}/></RiskField>
+  const long = (label: string, key: 'description' | 'justification' | 'rollbackPlan' | 'communicationPlan') => <RiskField label={label}><textarea rows={3} value={c[key] ?? ''} maxLength={4000} onChange={e => set({ [key]: textOrNull(e.target.value) })}/></RiskField>
+  const many = (label: string, key: 'affectedResources' | 'changeSources' | 'baselineRefs' | 'targetRefs' | 'verificationCriteria' | 'trainingRequirements') =>
+    <RiskField label={label} hint={x.o.perLine}><textarea rows={3} defaultValue={c[key].join('\n')} onChange={e => set({ [key]: [...new Set(splitList(e.target.value))] })}/></RiskField>
+  const when = (label: string, key: 'windowFrom' | 'windowTo' | 'expiryAt') => <RiskField label={`${label} (UTC)`}><input type="datetime-local" value={local(c[key])} onChange={e => set({ [key]: e.target.value ? `${e.target.value.slice(0, 16)}:00Z` : null })}/></RiskField>
+  const ordered = !c.windowFrom || !c.windowTo || Date.parse(c.windowFrom) < Date.parse(c.windowTo), expiry = !c.expiryAt || !c.windowFrom || Date.parse(c.expiryAt) > Date.parse(c.windowFrom)
+  const risks = page.approvedRisks, stored = c.riskAssessmentId !== null && !risks.some(r => r.id === c.riskAssessmentId) ? c.riskAssessmentId : null
+  const save = () => onSave({ ...editor, mocNo: mocNo.trim(), content: { ...c, title: tidy(c.title), ownerRole: tidy(c.ownerRole), description: tidy(c.description), justification: tidy(c.justification), rollbackPlan: tidy(c.rollbackPlan), communicationPlan: tidy(c.communicationPlan) } })
+  return <section className="risk-panel risk-editor" aria-label={editor.record ? t.edit : x.o.newChange}>
+    {!editor.record && <RiskField label={x.o.changeNo}><input value={mocNo} maxLength={50} required onChange={e => setMocNo(e.target.value)}/></RiskField>}
+    <RiskField label={x.e.actionKind}><select value={c.type ?? ''} onChange={e => set({ type: textOrNull(e.target.value) })}><option value="">{x.t.notSet}</option>{mocTypes.map(v => <option key={v} value={v}>{typeName(v, x)}</option>)}</select></RiskField>
+    {short(t.fieldTitle, 'title')}{long(x.e.actionDescription, 'description')}{long(x.o.justification, 'justification')}{short(x.s.responsible, 'ownerRole')}
+    <fieldset className="risk-rating"><legend>{x.o.affectedVessels}</legend>{page.vessels.map(v => <label key={v.id} className="risk-check"><input type="checkbox" checked={c.vesselIds.includes(v.id)} disabled={v.id === lead}
+      onChange={e => set({ vesselIds: e.target.checked ? [...c.vesselIds, v.id] : c.vesselIds.filter(other => other !== v.id) })}/>{name(v.code, v.name)}</label>)}</fieldset>
+    {many(x.o.affectedResources, 'affectedResources')}{many(x.o.changeSources, 'changeSources')}{when(`${x.o.window} · ${x.s.periodFrom}`, 'windowFrom')}{when(`${x.o.window} · ${x.s.periodTo}`, 'windowTo')}
+    <RiskTriState label={x.o.temporary} value={c.temporary} t={t} onChange={temporary => set(temporary === true ? { temporary } : { temporary, expiryAt: null })}/>
+    {c.temporary === true && when(x.t.expiresAt, 'expiryAt')}
+    {many(x.o.baseline, 'baselineRefs')}{many(x.o.target, 'targetRefs')}
+    <RiskField label={x.risks} hint={risks.length ? undefined : x.o.riskNotApproved}><select value={c.riskAssessmentId ?? ''} onChange={e => set({ riskAssessmentId: textOrNull(e.target.value) })}><option value="">{x.t.notSet}</option>
+      {stored && <option value={stored}>{editor.record?.risk?.id === stored ? name(editor.record.risk.assessmentNo, editor.record.risk.title) : stored}</option>}{risks.map(r => <option key={r.id} value={r.id}>{name(r.assessmentNo, r.title)}</option>)}</select></RiskField>
+    {long(x.o.rollback, 'rollbackPlan')}{many(x.o.criteria, 'verificationCriteria')}{long(x.o.communication, 'communicationPlan')}{many(x.o.training, 'trainingRequirements')}
+    {(!ordered || !expiry) && <p role="alert">{x.o.windowInvalid}</p>}
+    <EnterpriseActions><Button variant="outline" disabled={busy} onClick={onCancel}>{t.cancel}</Button><Button disabled={busy || !mocNo.trim() || !ordered || !expiry} onClick={save}>{t.save}</Button></EnterpriseActions>
+  </section>
+}

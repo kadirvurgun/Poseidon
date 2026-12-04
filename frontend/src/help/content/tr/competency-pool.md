@@ -35,7 +35,7 @@ Kuruluşunuzun yetkinlik tanımlarını tutar: kişinin ne yapabilmesi gerektiğ
 - **Kullanımdan kalktı:** artık kullanılmaz, geçmişi saklanır.
 
 ## Yapamazsınız / dikkat
-- Kendi hazırladığınız tanımı yayımlayamazsınız.
+- Kendi hazırladığınız tanımı ve içinde hâlâ sizin yazdığınız bir bilgi bulunan sonraki sürümü yayımlayamazsınız. Başlığı veya tanım metnini bir kez değiştirdiyseniz bu kalıcıdır.
 - Kod bir kez verilir ve sonradan değiştirilemez.
 - Etkin bir pozisyon gereksiniminde kullanılan tanım kullanımdan kaldırılamaz.
 - Kişilere ait bilgi veya sağlık bilgisi yazmayın.

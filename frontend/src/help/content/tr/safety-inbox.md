@@ -2,13 +2,13 @@
 key: safety-inbox
 title: Emniyet gelen kutum
 roles: [Master, DPA / HSEQ, Crew / OOW / Engineer]
-permissions: [hse.safety_event.read, hse.safety_event.report, hse.risk.read, defect.read]
+permissions: [hse.safety_event.read, hse.safety_event.report, hse.risk.read, hse.moc.read, defect.read]
 related: [safety-workspace, safety-command, safety-events]
 screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Seçtiğiniz gemideki emniyet kayıtlarında **sizin atabileceğiniz sonraki adımları** tek listede toplar: olay, düzeltici aksiyon ve risk değerlendirmesi.
+Seçtiğiniz gemideki emniyet kayıtlarında **sizin atabileceğiniz sonraki adımları** tek listede toplar: olay, düzeltici aksiyon, risk değerlendirmesi ve değişiklik.
 
 ## Kim kullanır
 - **Kaptan, DPA / HSEQ ve mürettebat:** kendisini bekleyen adımı bulmak için.
@@ -29,10 +29,10 @@ Seçtiğiniz gemideki emniyet kayıtlarında **sizin atabileceğiniz sonraki ad�
 - **Yalnız kendi kayıtlarınız gösteriliyor:** yalnız bildirim yetkiniz var.
 
 ## Yapamazsınız / dikkat
+- Tek eksiği etki hesabı olan hazır değişiklik bu hesabı bekler; kimsenin sonraki adımı değildir.
 - Boş liste, gemide açık emniyet konusu olmadığı anlamına gelmez.
 - Arızalar belirli bir kişiye atanmadığı için burada yer almaz; **Emniyet komuta** sayfasına bakın.
 - Bu sayfada karar verilmez.
-- Değişiklik yönetimi (MOC) kayıtları bu ürün sürümünde tutulmaz. **Bu üründe tutulmayanlar** bölümünde yazması, değişiklik olmadığı anlamına gelmez.
 - Gizli bildirimler bu sayfada gösterilmez ve sayılmaz. Onları yalnız **Olaylar ve ramak kala** sayfasında yetkili kişiler görür.
 
 ## Sorun olursa

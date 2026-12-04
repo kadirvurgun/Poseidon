@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 315,
-  "criticalRouteTemplates": 305,
-  "criticalOperations": 330,
+  "mutationRouteTemplates": 345,
+  "criticalRouteTemplates": 335,
+  "criticalOperations": 360,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "MeasurementPointSave", "method": "POST", "routePattern": "/api/v1/equipment-hierarchy/{vessel:guid}/measurement-points", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MeasurementCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -47,6 +47,13 @@
     {"operationId": "CrewEmergencyDutySave", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/emergency-roles", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "CrewEmergencyRoleCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "CrewRotationPlanSave", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/rotation-plans", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "CrewRotationCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "CrewRotationPlanState", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/rotation-plans/{id:guid}/state", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "CrewRotationCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "WatchHandoverSave", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/watch-handovers", "family": "ShipOperations", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "WatchHandoverCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "WatchHandoverState", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/watch-handovers/{id:guid}/state", "family": "ShipOperations", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "WatchHandoverCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "VoyageSave", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/voyages", "family": "ShipOperations", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "VoyageCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "VoyageState", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/voyages/{id:guid}/state", "family": "ShipOperations", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "VoyageCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "VoyageActualRecord", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/voyages/{id:guid}/actuals", "family": "ShipOperations", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "VoyageCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "ArrivalAssessmentRecord", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/voyages/{id:guid}/arrival-assessments", "family": "ShipOperations", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "ArrivalAssessmentCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "ArrivalDecisionRecord", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/arrival-assessments/{id:guid}/decisions", "family": "ShipOperations", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "ArrivalAssessmentCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "CrewDutyLedgerSave", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/work-rest/ledgers", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "CrewWorkRestCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "CrewDutyLedgerState", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/work-rest/ledgers/{id:guid}/state", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "CrewWorkRestCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "SafeManningDecisionRecord", "method": "POST", "routePattern": "/api/v1/vessels/{id:guid}/safe-manning/decisions", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "SafeManningCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -1974,6 +1981,210 @@
       ]
     },
     {
+      "operationId": "HrCreateAbsence",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/absences",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrDecideAbsence",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/absences/{id:guid}/decision",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrChangeAbsenceStatus",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/absences/{id:guid}/status",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrCreateLeaveBalanceEntry",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/leave-balance-entries",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrDecideLeaveBalanceEntry",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/leave-balance-entries/{id:guid}/decision",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrCreateLeaveRequest",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/leave-requests",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrUpdateLeaveRequest",
+      "method": "PUT",
+      "routePattern": "/api/v1/hr/leave-requests/{id:guid}",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrDecideLeaveCancellation",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/leave-requests/{id:guid}/cancellation",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrDecideLeaveRequest",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/leave-requests/{id:guid}/decision",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrChangeLeaveRequestStatus",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/leave-requests/{id:guid}/status",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrCreateLeaveType",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/leave-types",
+      "family": "Hr",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrChangeLeaveTypeStatus",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/leave-types/{id:guid}/status",
+      "family": "Hr",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
       "operationId": "HrCreateEmployment",
       "method": "POST",
       "routePattern": "/api/v1/hr/employments",
@@ -2088,6 +2299,17 @@
     { "operationId": "RiskAssessmentReview", "method": "POST", "routePattern": "/api/v1/hse/risk-assessments/{id:guid}/review", "family": "Risk", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "RiskAssessmentCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "RiskAssessmentAmend", "method": "POST", "routePattern": "/api/v1/hse/risk-assessments/{id:guid}/amend", "family": "Risk", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "RiskAssessmentCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "RiskAssessmentAcknowledge", "method": "POST", "routePattern": "/api/v1/hse/risk-assessments/{id:guid}/acknowledgements", "family": "Risk", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "RiskAssessmentCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "ManagementReviewCreate", "method": "POST", "routePattern": "/api/v1/governance/reviews", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "ManagementReviewCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "ManagementReviewDraftSave", "method": "PUT", "routePattern": "/api/v1/governance/reviews/{id:guid}/draft", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "ManagementReviewCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "ManagementReviewFactRecord", "method": "POST", "routePattern": "/api/v1/governance/reviews/{id:guid}/facts", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "ManagementReviewCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "ManagementReviewCancel", "method": "POST", "routePattern": "/api/v1/governance/reviews/{id:guid}/cancel", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "ManagementReviewCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "MocCreate", "method": "POST", "routePattern": "/api/v1/hse/mocs", "family": "Risk", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MocCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "MocUpdate", "method": "PUT", "routePattern": "/api/v1/hse/mocs/{id:guid}/draft", "family": "Risk", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MocCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "MocSubmit", "method": "POST", "routePattern": "/api/v1/hse/mocs/{id:guid}/submit", "family": "Risk", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "MocCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "MocReview", "method": "POST", "routePattern": "/api/v1/hse/mocs/{id:guid}/reviews", "family": "Risk", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "MocCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "MocApprove", "method": "POST", "routePattern": "/api/v1/hse/mocs/{id:guid}/approve", "family": "Risk", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "MocCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "MocCancel", "method": "POST", "routePattern": "/api/v1/hse/mocs/{id:guid}/cancel", "family": "Risk", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "MocCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "MocRevise", "method": "POST", "routePattern": "/api/v1/hse/mocs/{id:guid}/revise", "family": "Risk", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "MocCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "RiskTemplateCreate", "method": "POST", "routePattern": "/api/v1/hse/risk-templates", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "RiskTemplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "RiskTemplateUpdate", "method": "PUT", "routePattern": "/api/v1/hse/risk-templates/{id:guid}", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "RiskTemplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "RiskTemplateSubmit", "method": "POST", "routePattern": "/api/v1/hse/risk-templates/{id:guid}/submit", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "RiskTemplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },

@@ -41,10 +41,10 @@ export type PersonLabel = { id: string; displayName: string | null; nameState: t
 // A name is present only when the server says it is visible; nothing else may carry one.
 const named = (v: { displayName: string | null; nameState: string | null }) => (v.nameState === 'Visible') === (v.displayName !== null)
 const label0 = rec<PersonLabel>({ id: guid, displayName: nul(text), nameState: one(nameStates) })
-const label: Check<PersonLabel> = (v): v is PersonLabel => label0(v) && named(v)
+export const labelShape: Check<PersonLabel> = (v): v is PersonLabel => label0(v) && named(v)
 
 export type StateChange = { subjectKind: string; subjectId: string; fromState: string; toState: string; reason: string; actorId: string; recordedAt: string }
-const change = rec<StateChange>({ subjectKind: text, subjectId: guid, fromState: text, toState: text, reason: text, actorId: text, recordedAt: time })
+export const changeShape = rec<StateChange>({ subjectKind: text, subjectId: guid, fromState: text, toState: text, reason: text, actorId: text, recordedAt: time })
 export type FieldRevision = { revision: number; field: string; value: string | null; sourceKind: typeof anySource[number]; sourceRef: string | null; reason: string | null; actorId: string; recordedAt: string }
 const fieldRevision = rec<FieldRevision>({ revision: int, field: text, value: nul(text), sourceKind: one(anySource), sourceRef: nul(text), reason: nul(text), actorId: text, recordedAt: time })
 
@@ -54,7 +54,9 @@ export type Capabilities = { legalEntityRead: boolean; legalEntityWrite: boolean
 export type CompanyOption = { id: string; code: string; name: string; status: typeof companyStates[number]; hrTimeZone: string | null }
 export type VesselOption = { id: string; code: string; name: string }
 export type PositionOption = { id: string; vesselId: string; code: string; rank: string | null; capacity: string | null; department: string | null; provenance: string }
-export type HrWorkspace = { capabilities: Capabilities; legalEntities: CompanyOption[]; vessels: VesselOption[]; positions: PositionOption[]; truncated: boolean }
+export type LeaveCapabilities = { read: boolean; write: boolean; approve: boolean; cancelApprove: boolean; typeWrite: boolean; balanceWrite: boolean; balanceApprove: boolean
+  calendarRead: boolean; absenceRead: boolean; absenceCapture: boolean; absenceVerify: boolean }
+export type HrWorkspace = { capabilities: Capabilities; legalEntities: CompanyOption[]; vessels: VesselOption[]; positions: PositionOption[]; truncated: boolean; leave: LeaveCapabilities }
 export const workspaceShape = rec<HrWorkspace>({
   capabilities: rec<Capabilities>({ legalEntityRead: bool, legalEntityWrite: bool, personRead: bool, personWrite: bool, personVerify: bool, identityWrite: bool,
     employmentRead: bool, employmentWrite: bool, employmentApprove: bool, organizationRead: bool, organizationWrite: bool, organizationApprove: bool,
@@ -63,6 +65,8 @@ export const workspaceShape = rec<HrWorkspace>({
   vessels: arr(rec<VesselOption>({ id: guid, code: text, name: text }), 500),
   positions: arr(rec<PositionOption>({ id: guid, vesselId: guid, code: text, rank: nul(text), capacity: nul(text), department: nul(text), provenance: text })),
   truncated: bool,
+  leave: rec<LeaveCapabilities>({ read: bool, write: bool, approve: bool, cancelApprove: bool, typeWrite: bool, balanceWrite: bool, balanceApprove: bool, calendarRead: bool, absenceRead: bool,
+    absenceCapture: bool, absenceVerify: bool }),
 })
 
 export type PersonItem = PersonLabel & { personType: typeof personTypes[number]; masterState: typeof masterStates[number]
@@ -83,7 +87,7 @@ export const personShape = rec<PersonDetail>({ id: guid, personType: one(personT
 export type Employment = { id: string; personId: string; legalEntityId: string; employeeNo: string; employmentType: typeof employmentTypes[number]; startAt: string; endAt: string | null
   state: typeof employmentStates[number]; activatedAt: string | null; revision: number; version: number; stateChanges: StateChange[] | null; person: PersonLabel | null }
 export const employmentShape = rec<Employment>({ id: guid, personId: guid, legalEntityId: guid, employeeNo: text, employmentType: one(employmentTypes), startAt: time, endAt: nul(time),
-  state: one(employmentStates), activatedAt: nul(time), revision: int, version: int, stateChanges: nul(arr(change)), person: nul(label) })
+  state: one(employmentStates), activatedAt: nul(time), revision: int, version: int, stateChanges: nul(arr(changeShape)), person: nul(labelShape) })
 
 export type ActualEvent = { id: string; kind: typeof eventKinds[number]; occurredAt: string; originZoneId: string; origin: 'Self' | 'SupervisorReported'; quality: 'Valid' | 'Suspect'
   disposition: 'Accepted' | 'PendingReconciliation'; recordedAt: string }
@@ -98,7 +102,7 @@ export const assignmentShape = rec<Assignment>({ id: guid, employmentId: guid, p
     sessions: arr(rec<Assignment['actual']['sessions'][number]>({ actualFrom: time, actualTo: nul(time) })),
     events: arr(rec<ActualEvent>({ id: guid, kind: one(eventKinds), occurredAt: time, originZoneId: text, origin: one(['Self', 'SupervisorReported']), quality: one(['Valid', 'Suspect']),
       disposition: one(['Accepted', 'PendingReconciliation']), recordedAt: time })) }),
-  revision: int, version: int, stateChanges: nul(arr(change)), person: nul(label) })
+  revision: int, version: int, stateChanges: nul(arr(changeShape)), person: nul(labelShape) })
 
 export type Identifier = { id: string; type: typeof identifierTypes[number]; issuer: string; value: string | null; maskedValue: string; sourceKind: typeof anySource[number]; createdAt: string
   retiredAt: string | null; version: number }
@@ -112,15 +116,15 @@ export const legalEntityShape = rec<LegalEntity>({ id: guid, code: text, name: t
   identifiers: arr(rec<Identifier>({ id: guid, type: one(identifierTypes), issuer: text, value: nul(text), maskedValue: text, sourceKind: one(anySource), createdAt: time, retiredAt: nul(time), version: int })),
   roles: arr(rec<CompanyRole>({ id: guid, role: one(companyRoles), vesselId: nul(guid), effectiveFrom: time, effectiveTo: nul(time), verificationState: text, state: one(['Recorded', 'Cancelled']),
     sourceKind: one(anySource), version: int })),
-  canEdit: bool, stateChanges: nul(arr(change)) })
+  canEdit: bool, stateChanges: nul(arr(changeShape)) })
 
 export type Department = { id: string; legalEntityId: string; code: string; name: string; parentId: string | null; state: 'Draft' | 'Active' | 'Retired' | 'Cancelled'; effectiveFrom: string | null
   effectiveTo: string | null; approvedAt: string | null; revision: number; version: number; stateChanges: StateChange[] | null }
 export const departmentShape = rec<Department>({ id: guid, legalEntityId: guid, code: text, name: text, parentId: nul(guid), state: one(['Draft', 'Active', 'Retired', 'Cancelled']),
-  effectiveFrom: nul(time), effectiveTo: nul(time), approvedAt: nul(time), revision: int, version: int, stateChanges: nul(arr(change)) })
+  effectiveFrom: nul(time), effectiveTo: nul(time), approvedAt: nul(time), revision: int, version: int, stateChanges: nul(arr(changeShape)) })
 
 export type Listed<T> = { items: T[]; truncated: boolean }
-const listed = <T,>(c: Check<T>) => rec<Listed<T>>({ items: arr(c, 500), truncated: bool })
+export const listed = <T,>(c: Check<T>) => rec<Listed<T>>({ items: arr(c, 500), truncated: bool })
 const revisions = async (path: string, signal: AbortSignal): Promise<FieldRevision[]> => decodeHr(listed(fieldRevision), await request<unknown>(path, signal)).items
 const same = (id: string) => (x: { id: string }) => x.id.toLowerCase() === id.toLowerCase()
 

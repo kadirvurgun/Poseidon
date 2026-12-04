@@ -15,13 +15,15 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         var scopeKind = metadata.VesselId is { } vessel && vessel != Guid.Empty ? "Vessel" : entry.Entity switch
         {
             Person or CrewIdentityRevision or CrewPersonalProfile or CrewPersonalProfileRevision => "TenantPerson",
-            PersonFieldRevision or Employment or HrAssignment or HrActualEvent => "TenantPerson",
-            LegalEntityFieldRevision or LegalEntityIdentifier or LegalEntityRole or HrDepartment => "Tenant",
-            HrStateChange s when s.SubjectKind is "Employment" or "PlannedAssignment" => "TenantPerson",
+            PersonFieldRevision or Employment or HrAssignment or HrActualEvent or HrLeaveRequest or HrLeaveBalanceEntry or HrAbsence => "TenantPerson",
+            LegalEntityFieldRevision or LegalEntityIdentifier or LegalEntityRole or HrDepartment or HrLeaveType => "Tenant",
+            HrStateChange s when s.SubjectKind is "Employment" or "PlannedAssignment" or "LeaveRequest" or "LeaveBalanceEntry" or "Absence" => "TenantPerson",
             HrStateChange => "Tenant",
-            CommandReceipt r when r.Action is "HrPersonCreate" or "HrPersonUpdate" or "HrPersonVerify" or "HrEmploymentCreate" or "HrEmploymentStatus" or "HrAssignmentCreate" or "HrAssignmentStatus" or "HrActualEventRecord" => "TenantPerson",
+            CommandReceipt r when r.Action is "HrPersonCreate" or "HrPersonUpdate" or "HrPersonVerify" or "HrEmploymentCreate" or "HrEmploymentStatus" or "HrAssignmentCreate" or "HrAssignmentStatus" or "HrActualEventRecord" or
+                "HrLeaveRequestCreate" or "HrLeaveRequestUpdate" or "HrLeaveRequestStatus" or "HrLeaveRequestDecision" or "HrLeaveRequestCancellation" or
+                "HrLeaveBalanceCreate" or "HrLeaveBalanceDecision" or "HrAbsenceCreate" or "HrAbsenceStatus" or "HrAbsenceDecision" => "TenantPerson",
             CommandReceipt r when r.Action is "HrLegalEntityUpdate" or "HrLegalEntityStatus" or "HrIdentifierAdd" or "HrIdentifierRetire" or "HrRoleAdd" or "HrRoleEnd" or "HrRoleCancel" or
-                "HrDepartmentCreate" or "HrDepartmentUpdate" or "HrDepartmentStatus" => "Tenant",
+                "HrDepartmentCreate" or "HrDepartmentUpdate" or "HrDepartmentStatus" or "HrLeaveTypeCreate" or "HrLeaveTypeStatus" => "Tenant",
             CommandReceipt r when r.Action is "CrewPersonSave" or "CrewIdentityConvert" or "CrewProfileSave" or "CrewPhotoSave" => "TenantPerson",
             UserAccount or AccountMembership or AccountMembershipVesselGrant or MembershipDelegation or DelegationVesselScope or TenantAccessRecovery or MembershipCommandReceipt => "Tenant",
             MembershipGrantRevision or MembershipGrantVessel or MembershipInvitation or InvitationDelivery or TenantInvitationSettings => "Tenant",
@@ -32,6 +34,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             CompetenceDefinition or CompetenceDefinitionRevision => "Tenant",
             CommandReceipt r when r.Action is "CompetenceDefinitionSave" or "CompetenceDefinitionState" => "Tenant",
             RiskTemplate or RiskTemplateRevision or RiskTemplateDecision or RiskTemplateSuggestion or RiskMethod => "Tenant",
+            ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent => "Tenant",
             RiskCommandReceipt { VesselId: null } => "Tenant",
             // S10 WP-A DEV-113: an import mapping is tenant configuration (no vessel); its receipt carries no vessel either.
             AssuranceImportMapping or AssuranceReceipt { VesselId: null } => "Tenant",
@@ -262,6 +265,31 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Status",entry.State==EntityState.Added?null:Closed((string)entry.Property("Status").OriginalValue!,Poseidon.Domain.EmergencyRolePolicy.Statuses),Closed(emergencyDuty.Status,Poseidon.Domain.EmergencyRolePolicy.Statuses)),
                 Field("PrimaryAssigned",null,emergencyDuty.PrimaryAssignmentId!=null?"true":"false"),Field("SubstituteAssigned",null,emergencyDuty.SubstituteAssignmentId!=null?"true":"false"),
                 Field("Duty",null,null,"ValuesWithheld"),Field("Binding",null,"DeclaredUnverified")));
+        if (entry.Entity is WatchHandover handover)
+            return new(handover.VesselId, handover.Id, "WatchHandover", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, handover.Revision, Fields(
+                Field("State", entry.State == EntityState.Added ? null : Closed((string)entry.Property("State").OriginalValue!, WatchHandoverPolicy.States), Closed(handover.State, WatchHandoverPolicy.States)),
+                Field("Department", null, Closed(handover.Department, WatchHandoverPolicy.Departments)), Field("AcceptedRevision", null, handover.AcceptedRevision is { } accepted ? Number(accepted) : null)));
+        if (entry.Entity is WatchHandoverRevision handoverRevision)
+            return new(handoverRevision.VesselId, handoverRevision.HandoverId, "WatchHandoverRevision", null, handoverRevision.Revision, Fields(
+                Field("State", null, Closed(handoverRevision.State, WatchHandoverPolicy.States)), Field("Content", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld"),
+                Field("Binding", null, "DeclaredUnverified")));
+        if (entry.Entity is Voyage voyage)
+            return new(voyage.VesselId, voyage.Id, "Voyage", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, voyage.Revision, Fields(
+                Field("State", entry.State == EntityState.Added ? null : Closed((string)entry.Property("State").OriginalValue!, VoyagePolicy.States), Closed(voyage.State, VoyagePolicy.States)),
+                Field("DepartureRecorded", null, voyage.ActualDepartureAt != null ? "true" : "false"), Field("ArrivalRecorded", null, voyage.ActualArrivalAt != null ? "true" : "false"),
+                Field("Content", null, null, "ValuesWithheld")));
+        if (entry.Entity is VoyageRevision voyageRevision)
+            return new(voyageRevision.VesselId, voyageRevision.VoyageId, "VoyageRevision", null, voyageRevision.Revision, Fields(
+                Field("State", null, Closed(voyageRevision.State, VoyagePolicy.States)), Field("Content", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld"),
+                Field("Binding", null, "DeclaredUnverified")));
+        if (entry.Entity is ArrivalAssessment arrivalAssessment)
+            return new(arrivalAssessment.VesselId, arrivalAssessment.Id, "ArrivalAssessment", null, arrivalAssessment.Sequence, Fields(
+                Field("AssessedState", null, Closed(arrivalAssessment.State, ArrivalAssessmentPolicy.States)), Field("AssessmentMode", null, Closed(arrivalAssessment.Mode, ArrivalAssessmentPolicy.Modes)),
+                Field("VoyageRevision", null, Number(arrivalAssessment.VoyageRevision)), Field("Binding", null, "OwnerReference")));
+        if (entry.Entity is ArrivalDecision arrivalDecision)
+            return new(arrivalDecision.VesselId, arrivalDecision.Id, "ArrivalDecision", null, arrivalDecision.Sequence, Fields(
+                Field("Decision", null, Closed(arrivalDecision.Decision, ArrivalAssessmentPolicy.AllowedDecisions)), Field("Duty", null, Closed(arrivalDecision.Duty, ArrivalAssessmentPolicy.Duties)),
+                Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference")));
         if(entry.Entity is CrewRotationPlan rotationPlan)
             return new(rotationPlan.VesselId,rotationPlan.Id,"CrewRotationPlan",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,rotationPlan.Revision,Fields(
                 Field("State",entry.State==EntityState.Added?null:Closed((string)entry.Property("State").OriginalValue!,Poseidon.Domain.CrewRotationPolicy.States),Closed(rotationPlan.State,Poseidon.Domain.CrewRotationPolicy.States)),
@@ -885,6 +913,28 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             RiskMethod m => new(null, m.Id, "RiskMethod", entry.State == EntityState.Added ? null : m.Revision, m.Revision, Fields(
                 Field("Status", BeforeState("Status", Poseidon.Domain.RiskPolicy.MethodStates), Closed(m.Status, Poseidon.Domain.RiskPolicy.MethodStates)),
                 Field("Revision", entry.State == EntityState.Added ? null : Number(m.Revision), Number(m.Revision)), Field("ContentJson", null, null, "RevisionReference"))),
+            // 50.01 Rev3 §14-15: closed state/decision codes and revisions only; change text, plans and reasons are never copied.
+            MocRecord m => new(m.VesselId, m.Id, "MocRecord", Before("Revision"), m.Revision, Fields(
+                Field("Revision", Before("Revision") is { } r ? Number(r) : null, Number(m.Revision)),
+                Field("State", BeforeState("State", Poseidon.Domain.MocPolicy.States), Closed(m.State, Poseidon.Domain.MocPolicy.States)), Field("ContentJson", null, null, "RevisionReference"))),
+            MocRevision r => new(r.VesselId, r.MocId, "MocRevision", null, r.Revision, Fields(
+                Field("Revision", null, Number(r.Revision)), Field("State", null, Closed(r.State, Poseidon.Domain.MocPolicy.States)),
+                Field("ReasonCode", null, Closed(r.ReasonCode, Poseidon.Domain.MocPolicy.ReasonCodes)), Field("ContentJson", null, null, "RevisionReference"))),
+            MocDecision d => new(d.VesselId, d.MocId, "MocDecision", null, d.SubmittedRevision, Fields(
+                Field("ReviewType", null, Closed(d.ReviewType, "TECHNICAL", "SAFETY", "OPERATIONS", "APPROVAL")), Field("Decision", null, Closed(d.Decision, Poseidon.Domain.MocPolicy.ReviewDecisions)),
+                Field("Revision", null, Number(d.SubmittedRevision)), Field("Reason", null, null, "ValuesWithheld"))),
+            MocVessel v => new(v.LeadVesselId, v.MocId, "MocVessel", null, null, Fields(
+                Field("VesselId", entry.State == EntityState.Deleted ? v.VesselId.ToString("D") : null, entry.State == EntityState.Deleted ? null : v.VesselId.ToString("D")), Field("Binding", entry.State == EntityState.Deleted ? "OwnerReference" : null, "OwnerReference"))),
+            // 63.04: closed codes and revisions only; names, meeting text, minutes, decisions and reasons are never copied.
+            ManagementReview m => new(null, m.Id, "ManagementReview", Before("Revision"), m.Revision, Fields(
+                Field("Revision", Before("Revision") is { } r ? Number(r) : null, Number(m.Revision)),
+                Field("State", BeforeState("State", Poseidon.Domain.ManagementReviewPolicy.States), Closed(m.State, Poseidon.Domain.ManagementReviewPolicy.States)), Field("Kind", null, Closed(m.Kind, Poseidon.Domain.ManagementReviewPolicy.Kinds)))),
+            ManagementReviewItem i => new(null, i.ReviewId, "ManagementReviewItem", null, i.ItemRevision, Fields(
+                Field("Kind", null, Closed(i.Kind, Poseidon.Domain.ManagementReviewPolicy.ItemKinds)), Field("Revision", null, Number(i.ItemRevision)), Field("ContentJson", null, null, "RevisionReference"))),
+            ManagementReviewFact f => new(null, f.ReviewId, "ManagementReviewFact", null, null, Fields(
+                Field("Kind", null, Closed(f.Kind, Poseidon.Domain.ManagementReviewPolicy.FactKinds)), Field("Text", null, null, "ValuesWithheld"), Field("Person", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            ManagementReviewEvent v => new(null, v.ReviewId, "ManagementReviewEvent", null, v.Revision, Fields(
+                Field("Revision", null, Number(v.Revision)), Field("State", null, Closed(v.State, Poseidon.Domain.ManagementReviewPolicy.States)), Field("ReasonCode", null, Closed(v.ReasonCode, Poseidon.Domain.ManagementReviewPolicy.ReasonCodes)))),
             RiskCommandReceipt c => new(c.VesselId, c.ResourceId, "RiskCommandReceipt", null, c.Revision, Fields(
                 Field("Operation", null, Closed(c.Action, RiskOperations)), Field("Revision", null, Number(c.Revision)), Field("Binding", null, "CommittedResource"))),
             _ => null
@@ -1321,7 +1371,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     }
     internal static readonly string[] RiskOperations = ["RiskAssessmentCreate", "RiskAssessmentUpdate", "RiskAssessmentSubmit", "RiskAssessmentReview",
         "RiskAssessmentAmend", "RiskAssessmentAcknowledge", "RiskTemplateCreate", "RiskTemplateUpdate", "RiskTemplateSubmit", "RiskTemplateReview",
-        "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodPublish"];
+        "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodPublish",
+        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise",
+        "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord", "ManagementReviewCancel"];
 
     // PLAN-1511-5201: closed HR audit summaries. Names, legal names, registration values, employee numbers,
     // source references and reasons are never copied into audit summaries.
@@ -1371,6 +1423,19 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 State(entry, "State", Poseidon.Domain.HrDepartmentPolicy.States), Field("LegalEntityId", null, d.LegalEntityId.ToString("D")),
                 Field("ParentId", entry.State == EntityState.Added ? null : ((Guid?)entry.Property("ParentId").OriginalValue)?.ToString("D"), d.ParentId?.ToString("D")),
                 Field("Name", null, null, "ValuesWithheld"))),
+            // A leave type, a period or a category can reveal health or family circumstances: only the lifecycle is audited here.
+            HrLeaveType l => new(null, l.Id, "HrLeaveType", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, l.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrLeavePolicy.TypeStates), Field("BalanceMode", null, Closed(l.BalanceMode, Poseidon.Domain.HrLeavePolicy.BalanceModes)),
+                Field("LegalEntityId", null, l.LegalEntityId.ToString("D")), Field("Name", null, null, "ValuesWithheld"))),
+            HrLeaveRequest l => new(null, l.Id, "HrLeaveRequest", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, l.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrLeavePolicy.RequestStates), Field("PersonInformed", null, Flag(l.PersonInformed)),
+                Field("LeaveTypeId", null, null, "ValuesWithheld"), Field("Period", null, null, "ValuesWithheld"), Field("Plan", null, "PlannedOnly"))),
+            HrLeaveBalanceEntry l => new(null, l.Id, "HrLeaveBalanceEntry", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, l.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrLeaveBalancePolicy.States), Field("Kind", null, Closed(l.Kind, Poseidon.Domain.HrLeaveBalancePolicy.Kinds)),
+                Field("SourceKind", null, Closed(l.SourceKind, Poseidon.Domain.HrSourcePolicy.SourceKinds)), Field("Minutes", null, null, "ValuesWithheld"))),
+            HrAbsence a => new(null, a.Id, "HrAbsence", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, a.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrAbsencePolicy.States), Field("SourceKind", null, Closed(a.SourceKind, Poseidon.Domain.HrSourcePolicy.SourceKinds)),
+                Field("ReasonCategory", null, null, "ValuesWithheld"), Field("Period", null, null, "ValuesWithheld"))),
             HrAssignment a => new(a.VesselId, a.Id, "HrAssignment", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, a.Revision, Fields(
                 State(entry, "State", Poseidon.Domain.HrAssignmentPolicy.States), Field("Kind", null, Closed(a.Kind, Poseidon.Domain.HrAssignmentPolicy.Kinds)),
                 Field("Plan", null, "PlannedOnly"))),

@@ -11,8 +11,8 @@ import { EmergencyReadinessScreen, SafetyWorkScreen } from './SafetyWorkScreens'
 import { safetyCopyOf } from './safety-screens-view'
 import { word, type Go } from './technical-screens-view'
 
-// 13.05 "Emniyet, Risk ve Acil Durum" screens. Each opens at its 13.05 Screen ID: /app/<screen-id>[/<vessel>]. All of them are
-// read-only. control-effectiveness is a detail screen (13.05 "Menüde: Hayır") opened from the barrier screen.
+// 13.05 "Emniyet, Risk ve Acil Durum" screens. Each opens at its 13.05 Screen ID: /app/<screen-id>[/<vessel>]. Management of change writes
+// records and has its own workspace. control-effectiveness is a detail screen (13.05 "Menüde: Hayır") opened from the barrier screen.
 const titles = { 'safety-inbox': 'pairs.m_1305000000000101', 'safety-workspace': 'pairs.m_1305000000000102', 'safety-command': 'pairs.m_1305000000000103', 'dpa-bridge': 'pairs.m_1305000000000104',
   'masters-command': 'pairs.m_1305000000000105', 'emergency-readiness': 'pairs.m_1305000000000107', 'safety-barrier-health': 'pairs.m_1305000000000108', 'safety-intelligence': 'pairs.m_1305000000000109',
   'safety-performance': 'pairs.m_130500000000010a', 'fleet-control-tower': 'pairs.m_130500000000010b', 'fleet-risk-clusters': 'pairs.m_130500000000010c', 'fleet-learning': 'pairs.m_130500000000010d',

@@ -2,22 +2,24 @@
 key: people-workspace
 title: People and organization
 roles: [Shore Operations, Tenant Admin]
-permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read]
+permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read, hr.leave.read, hr.absence.read, hr.leave.calendar.read]
 related: [crew-assignments, companies, user-admin]
 screenshots: []
 reviewed: false
 ---
 ## What this page is for
-This page keeps the basic HR records: people, employment, companies, departments and the positions declared on each vessel. It answers: "Who works for which company, since when, and in which unit?" There is one record per person. A seafarer on a vessel's crew roster and the person on this page are the same record.
+This page keeps the basic HR records: people, employment, companies, departments and the positions declared on each vessel. The **Leave** section adds leave requests, leave balance and actual absence. The page answers: "Who works for which company, since when, and in which unit?" There is one record per person. A seafarer on a vessel's crew roster and the person on this page are the same record.
 
 ## Who uses it
 - **HR:** adds people, employment and department drafts and corrects company details.
 - **An approver other than the preparer:** verifies people and approves employment and departments.
+- **HR and a second authorized person:** one prepares a leave request, a balance entry or an absence, the other decides.
 - Other authorized users only read.
 
 ## Before you start
 - HR information belongs to the whole company, so you need tenant-wide access in addition to the HR permissions.
 - What you see depends on your permissions. A section you may not read says "Not visible with your permissions."
+- Leave has its own permissions. Seeing employment does not let you see leave, and seeing who is away does not show the leave type or the reason.
 - Names are stored encrypted and appear only with the crew identity permission. Without it you see "Name hidden".
 - Pages can be changed only with a live server connection.
 
@@ -31,28 +33,49 @@ This page keeps the basic HR records: people, employment, companies, departments
 7. In **Organization** open a company. Complete its details, registration identifiers and company roles. **Missing before activation** lists what is still needed.
 8. Under **Departments** press **Add department**, enter a code and a name and, if needed, the parent department. Another authorized person approves the draft.
 9. In **Positions** see the positions declared on each vessel. They are changed on the crew roster.
+10. Open **Leave**, then **Leave types**. Press **Add leave type** and choose the company, a code, a name and whether a balance is kept. Another authorized person approves it.
+11. For a leave type with **Company balance**, open the employment and press **Leave balance**. Press **Enter balance**, choose **Opening balance** and enter the minutes, the date and a document number. Another authorized person approves it.
+12. In **Leave requests** press **New leave request**. Choose the company and the person, then the leave type, the start and the end. Enter **Working minutes** if a balance is kept. Press **Save draft**.
+13. Open the draft and press **Submit for approval**. Another authorized person opens the request and presses **Approve**, or **Reject** with a reason.
+14. To cancel approved leave that has not started, press **Request cancellation**. Another authorized person approves or refuses it.
+15. When somebody was really absent, open **Absences** and press **Record absence**. Enter the real times. Link the approved leave if there is one. Another authorized person presses **Verify absence**.
+16. If the end was left empty, press **Record return** when the person is back. Another authorized person presses **Verify return**.
+17. In **Who is away** choose a company and a week. Each day shows approved leave as **Plan** and recorded absence as **Actual**.
 
 ## What the states mean
 - **Draft:** prepared but not verified or approved.
 - **Verified:** a second person checked the person record. Changing the person type returns it to Draft.
 - **Active / Ended / Cancelled:** the approved employment runs, has finished, or was withdrawn as a draft.
 - **Retired:** the department or identifier is no longer used. Its history and code stay.
+- **Waiting for approval:** a leave request or a balance entry was sent and a second person has not decided yet. The minutes of a waiting request are already held back from the balance.
+- **Cancellation requested:** the leave is still valid until a second person approves the cancellation.
+- **Balance not configured:** no approved opening balance exists. It means neither zero nor unlimited.
+- **Recorded, not verified / Return not verified:** one person entered the absence or the return, and a second person has not checked it.
 - **Not recorded:** nobody has entered this information. It is not a negative answer.
 - **Name hidden / Name not recorded / Name cannot be read:** you may not see the name, no name was entered, or the protected storage cannot open it.
 
 ## What you cannot do / caution
-- You cannot approve or verify a record you prepared yourself.
+- You cannot approve or verify a record you prepared yourself. A department or leave draft that you edited once stays yours, even if somebody else saved it later.
+- Only an account that belongs to a person can approve, reject or verify.
 - An approved department is not edited or moved here. That needs an approved organization change, which is not available yet.
 - A department gives no access rights. Access is granted on the Users and permissions page.
 - Do not write health, identity document or other personal details in reasons or source references.
 - Records are not deleted. A mistaken record is cancelled, ended or retired and stays in the history.
-- Contracts, pay, leave and shifts are not kept on this page.
+- POSEIDON does not calculate legal leave entitlement, working days or public holidays. Balances and working minutes are entered by people.
+- Leave that has started cannot be cancelled. A submitted request is not edited: withdraw it and make a new one.
+- An approved leave plan does not prove an absence, and an absence does not change the plan or the balance.
+- Approving leave does not change crew duty, assignments or vessel readiness. Change the crew plan separately.
+- Never enter an illness, a diagnosis or a medical document. References are short document numbers without spaces.
+- Contracts, pay and shifts are not kept on this page.
 
 ## If something goes wrong
 - **The person record is not verified:** employment can be approved only after the person is verified.
 - **The company has no employer role for the whole period:** add the employer role to the company first.
 - **This department code was already used:** choose another code; codes are never reused.
 - **The start date is in the future:** approve the department on or after that date.
+- **The person already has leave in this period:** withdraw or cancel the other request, or choose other dates.
+- **No approved opening balance exists for this leave type:** enter the opening balance and have it approved first.
+- **The balance is not enough for this request:** check **Leave balance**; waiting and approved requests are already deducted.
 - **The record changed meanwhile:** press **Refresh** and make the change again.
 - **The outcome is unknown:** press **Try again**. The same request is not recorded twice.
 

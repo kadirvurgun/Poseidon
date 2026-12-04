@@ -7,6 +7,7 @@ import { decodeControlStatus, decodeFleetSafety, decodeSafetyControls, decodeSaf
 import { patterns } from './SafetyInsightScreens'
 import { readSafetyScreenRoute, SafetyScreensWorkspace } from './SafetyScreensWorkspace'
 import { onboardSteps, shoreSteps } from './SafetyWorkScreens'
+import { ownerHref } from './safety-screens-view'
 import { techActor, techTenant, techVessel } from './technical-records-test-fixtures'
 import { vesselContextHref } from './WorkspaceVesselSwitcher'
 import { lensHref } from './workspace-lens-api'
@@ -18,7 +19,7 @@ const fleetScreens = ['safety-performance', 'fleet-control-tower', 'fleet-risk-c
 const id = (n: number) => `44444444-4444-4444-8444-${String(n).padStart(12, '0')}`
 const at = '2026-11-20T08:00:00Z', otherVessel = id(900)
 
-const row = (n: number, over = {}) => ({ owner: 'SAFETY_EVENT', key: id(n), id: id(n), reference: `FICTIONAL-${n}`, title: 'FICTIONAL line parted', state: 'SUBMITTED', severity: null, dueDate: null, overdue: false, nextAction: 'TRIAGE', mine: false, recordedAt: at, ...over })
+const row = (n: number, over = {}) => ({ owner: 'SAFETY_EVENT', key: id(n), id: id(n), vesselId: techVessel, reference: `FICTIONAL-${n}`, title: 'FICTIONAL line parted', state: 'SUBMITTED', severity: null, dueDate: null, overdue: false, nextAction: 'TRIAGE', mine: false, recordedAt: at, ...over })
 const sources = (over: Record<string, { state: string; reason?: string }> = {}) => [...workOwners, 'DEPARTURE_DECISION'].map(owner => ({ owner, state: over[owner]?.state ?? 'AVAILABLE', reason: over[owner]?.reason ?? null }))
 const work = (over = {}) => ({ vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug', asOf: at, sources: sources(), masterDuty: 'UNCONFIRMED', notRecorded: ['DPA_ACK'],
   items: [row(1), row(2, { owner: 'DEFECT', state: 'DETECT', nextAction: 'CONTINUE_DEFECT' }), row(3, { owner: 'SAFETY_ACTION', key: id(33), state: 'OPEN', nextAction: 'COMPLETE_ACTION', mine: true, dueDate: '2026-11-01', overdue: true })],
@@ -53,7 +54,7 @@ beforeEach(async () => { vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(tr
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('navigation and routes', () => {
-  it.each([...vesselScreens, ...fleetScreens])('%s opens at its 13.05 screen id in every navigation list', key => {
+  it.each([...vesselScreens, ...fleetScreens, 'management-of-change'])('%s opens at its 13.05 screen id in every navigation list', key => {
     expect(enterpriseDestinationKeys).toContain(key)
     expect(decodeEnterpriseNavigation({ destinations: [{ key, href: '/app/' + key }], canSearch: false, canWriteRegulatory: false }).destinations).toHaveLength(1)
     expect(isSeparateWorkspaceDestination('/app/' + key)).toBe(true)
@@ -122,20 +123,21 @@ describe('screens', () => {
     expect(screen.getByText(/Confidential reports are never shown or counted here/)).toBeInTheDocument()
   })
   it('says what an inbox without own steps does not mean and names the sources that were not read', async () => {
-    open(`/app/safety-inbox/${techVessel}`, { 'hse/safety-work': work({ items: [row(1)], sources: sources({ DEFECT: { state: 'UNKNOWN', reason: 'PROJECTION_UNAVAILABLE' }, RISK_ASSESSMENT: { state: 'ACCESS_REQUIRED' } }) }) })
+    open(`/app/safety-inbox/${techVessel}`, { 'hse/safety-work': work({ items: [row(1)], sources: sources({ DEFECT: { state: 'UNKNOWN', reason: 'PROJECTION_UNAVAILABLE' }, CHANGE: { state: 'ACCESS_REQUIRED' } }) }) })
     expect(await screen.findByText(/This does not mean the ship has no open safety matter/)).toBeInTheDocument()
-    expect(screen.getByText(/Risk assessment: Access required/)).toBeInTheDocument(); expect(screen.getByText(/Source unavailable: unknown, not zero/)).toBeInTheDocument()
+    expect(screen.getByText(/Management of change: Access required/)).toBeInTheDocument(); expect(screen.getByText(/Source unavailable: unknown, not zero/)).toBeInTheDocument()
   })
-  it.each(['safety-inbox', 'safety-workspace', 'safety-command', 'dpa-bridge', 'masters-command'])('%s says that change management records are not held, without a list, a zero or a link', async key => {
-    open(`/app/${key}/${techVessel}`, { 'hse/safety-work': work({ notRecorded: ['MANAGEMENT_OF_CHANGE'] }) })
-    const region = await screen.findByRole('region', { name: 'Not held in this product' })
-    expect(within(region).getByText(/^Management of change:/)).toHaveTextContent('Management of change: Unknown')
-    expect(screen.getAllByText(/Management of change/)).toHaveLength(1); expect(screen.queryByRole('button', { name: /Management of change/ })).toBeNull()
+  it('shows a finished change as waiting for the impact calculation and never as an own step', async () => {
+    open(`/app/safety-command/${techVessel}`, { 'hse/safety-work': work({ items: [row(8, { owner: 'CHANGE', state: 'DRAFT', nextAction: 'AWAIT_IMPACT' })] }) })
+    expect(await screen.findByText('Impact calculation is not available yet')).toBeInTheDocument(); expect(screen.queryByText('Your step')).toBeNull()
+    expect(() => decodeSafetyWork(work({ items: [row(8, { owner: 'CHANGE', nextAction: 'AWAIT_IMPACT', mine: true })] }), techVessel)).toThrow()
   })
-  it('refuses a change source: this product version has no change record to read', () => {
-    expect(() => decodeSafetyWork(work({ sources: [...sources(), { owner: 'CHANGE', state: 'AVAILABLE', reason: null }] }), techVessel)).toThrow()
-    expect(() => decodeSafetyWork(work({ items: [row(1, { owner: 'CHANGE', nextAction: 'REVIEW_CHANGE' })] }), techVessel)).toThrow()
-    expect(enterpriseDestinationKeys).not.toContain('management-of-change'); expect(readSafetyScreenRoute('/app/management-of-change')).toBeNull()
+  it('shows a change with its next step and opens it on its lead vessel', async () => {
+    const lead = id(90), change = row(7, { owner: 'CHANGE', vesselId: lead, state: 'IN_REVIEW', nextAction: 'APPROVE_CHANGE' })
+    open(`/app/dpa-bridge/${techVessel}`, { 'hse/safety-work': work({ items: [change] }) })
+    expect(await screen.findByRole('button', { name: 'FICTIONAL-7' })).toBeInTheDocument(); expect(ownerHref('CHANGE', lead, id(7))).toBe(`/app/management-of-change/${lead}?id=${id(7)}`); expect(screen.getByText('Final approval')).toBeInTheDocument()
+    expect(screen.queryByText(/Management of change: Unknown/)).toBeNull()
+    expect(() => decodeSafetyWork(work({ items: [row(1, { vesselId: lead })] }), techVessel)).toThrow()
   })
   it('lists every open record in safety command without a record counter', async () => {
     open(`/app/safety-command/${techVessel}`, { 'hse/safety-work': work() })

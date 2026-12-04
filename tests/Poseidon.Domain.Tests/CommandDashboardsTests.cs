@@ -14,7 +14,7 @@ public sealed class CommandDashboardsTests
     [Fact]
     public void Registry_names_only_known_sections_metrics_and_screens()
     {
-        Assert.Equal(50, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
+        Assert.Equal(49, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
         Assert.Equal(CommandDashboards.Sections.Length, CommandDashboards.Sections.Select(s => s.Key).Distinct().Count());
         Assert.All(CommandDashboards.Screens, screen => {
             Assert.Equal(screen.Sections.Length, screen.Sections.Distinct().Count());
@@ -44,10 +44,10 @@ public sealed class CommandDashboardsTests
     public void Vessel_and_operation_screens_cover_one_kind_and_name_their_missing_sources()
     {
         string[] missing(string id) => CommandDashboards.Find(id)!.Sections.Where(k => !CommandDashboards.Section(k).Configured).ToArray();
-        Assert.Equal(["voyage", "vessel_position"], missing("voyage-live"));
-        Assert.Equal(["arrival_assessment"], missing("arrival-readiness"));
+        Assert.Equal(["vessel_position"], missing("voyage-live"));
+        Assert.Empty(missing("arrival-readiness"));
         Assert.Equal(["navigation_observation", "vessel_position"], missing("colreg-navigation"));
-        Assert.Equal(["handover"], missing("watch-handover"));
+        Assert.Empty(missing("watch-handover"));
         Assert.Equal(["environmental_record_book"], missing("environmental-ops"));
         Assert.Equal(["operation_plan"], missing("ship-operations"));
         Assert.Equal(CommandDashboards.TugMode, CommandDashboards.Find("tug-workspace")!.Mode);
@@ -68,7 +68,6 @@ public sealed class CommandDashboardsTests
         Assert.Equal(["connector_records"], missing("integration-hub"));
         Assert.Equal(["workflow_tasks", "ai_suggestions"], missing("decision-center"));
         Assert.Equal(["device_queue", "equipment_labels"], missing("mobile-operations"));
-        Assert.Equal(["management_meeting"], missing("management-review"));
         Assert.Equal(["release_records"], missing("production-readiness"));
         Assert.Equal(["cyber_case"], missing("cyber-incident"));
         Assert.All(new[] { "pilot-mode", "production-readiness" }, id => Assert.All(CommandDashboards.Find(id)!.Sections, key => Assert.Equal("ADMINISTRATION", CommandDashboards.Section(key).Group)));

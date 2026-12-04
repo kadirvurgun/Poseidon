@@ -2,13 +2,13 @@
 key: safety-command
 title: Safety command
 roles: [DPA / HSEQ, Master]
-permissions: [hse.safety_event.read, hse.safety_event.report, hse.risk.read, defect.read]
+permissions: [hse.safety_event.read, hse.safety_event.report, hse.risk.read, hse.moc.read, defect.read]
 related: [safety-inbox, dpa-bridge, masters-command]
 screenshots: []
 reviewed: false
 ---
 ## What this page is for
-Lists **all open** safety events, actions, risk assessments and defects of the vessel with their next step.
+Lists **all open** safety events, actions, risk assessments, changes and defects of the vessel with their next step.
 
 ## Who uses it
 - **DPA / HSEQ and Master:** to see every open matter.
@@ -28,9 +28,9 @@ Lists **all open** safety events, actions, risk assessments and defects of the v
 - **Not held in this product:** fields without a record or connected source. They are unknown, not empty or zero.
 
 ## What you cannot do / caution
+- A prepared change whose only open item is the impact calculation waits for that calculation. It is nobody's next step.
 - The list is incomplete while a source cannot be read.
 - No decision is taken and no record is changed on this page.
-- Management of change records are not held in this product version. Their entry under **Not held in this product** does not mean that there is no change.
 - Confidential reports are neither shown nor counted on this page. Only authorised people see them, on **Safety events & near misses**.
 
 ## If something goes wrong

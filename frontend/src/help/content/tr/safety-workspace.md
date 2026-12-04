@@ -2,7 +2,7 @@
 key: safety-workspace
 title: Emniyet çalışma alanı
 roles: [Master, DPA / HSEQ]
-permissions: [hse.safety_event.read, hse.safety_event.report, hse.risk.read, defect.read]
+permissions: [hse.safety_event.read, hse.safety_event.report, hse.risk.read, hse.moc.read, defect.read]
 related: [safety-inbox, safety-command, safety-events, risk-assessment, high-risk-work]
 screenshots: []
 reviewed: false
@@ -29,7 +29,6 @@ Geminin emniyet kaynaklarını ayrı kutular olarak gösterir ve her birinin say
 
 ## Yapamazsınız / dikkat
 - Kaynaklar tek bir hazırlık sonucunda birleştirilmez ve kayıt sayısı gösterilmez.
-- Değişiklik yönetimi (MOC) kayıtları bu ürün sürümünde tutulmaz. **Bu üründe tutulmayanlar** bölümünde yazması, değişiklik olmadığı anlamına gelmez.
 - Gizli bildirimler bu sayfada gösterilmez ve sayılmaz. Onları yalnız **Olaylar ve ramak kala** sayfasında yetkili kişiler görür.
 
 ## Sorun olursa

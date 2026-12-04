@@ -32,7 +32,7 @@ public static class CommandDashboards
     public const string Available = "AVAILABLE", NotCollected = "NOT_COLLECTED", NotConfigured = "NOT_CONFIGURED", Unavailable = "UNAVAILABLE", NeedsVessel = "VESSEL_REQUIRED";
     public const string Overdue = "OVERDUE", WindowPassed = "WINDOW_PASSED", CurrentUseNotChecked = "CURRENT_USE_NOT_CHECKED", EvidenceNotLinked = "EVIDENCE_NOT_LINKED", NotExpired = "NOT_EXPIRED", DateNotRecorded = "DATE_NOT_RECORDED";
     public const string ShipMode = "SHIP", TugMode = "TUG";
-    public const string Declared = "DECLARED", TypeNotMatched = "TYPE_NOT_MATCHED", TextShortened = "TEXT_SHORTENED", FieldsUnreadable = "FIELDS_UNREADABLE";
+    public const string Declared = "DECLARED", TypeNotMatched = "TYPE_NOT_MATCHED", TextShortened = "TEXT_SHORTENED", AssessmentOutdated = "ASSESSMENT_OUTDATED", FieldsUnreadable = "FIELDS_UNREADABLE";
     public const string CertificateFileNotLinked = "CERTIFICATE_FILE_NOT_LINKED", Compiled = "COMPILED", PackIncomplete = "PACK_INCOMPLETE";
     public const int MaxRows = 25;
 
@@ -126,9 +126,11 @@ public static class CommandDashboards
         new("invitation_deliveries_failed", "ADMINISTRATION", Exception, "user-admin"),
         new("parameter_decisions_pending", "ADMINISTRATION", Task, "tenant-configuration"),
         new("notification_dispatch", "ADMINISTRATION", Exception, "system-health"),
+        // SCREENS-VOYAGE: manually entered voyages, signed watch handovers and arrival assessments of ships.
+        new("voyage", "OPERATIONS", Record, "voyage-live"),
+        new("handover", "OPERATIONS", Record, "watch-handover"),
+        new("arrival_assessment", "OPERATIONS", Record, "arrival-readiness"),
         // Asked for by 61.03 but without a record source in this product: shown as not configured, never as empty.
-        new("voyage", "OPERATIONS", Record, null, Configured: false),
-        new("handover", "OPERATIONS", Record, null, Configured: false),
         new("coordination_case", "OPERATIONS", Record, null, Configured: false),
         new("shore_support", "OPERATIONS", Task, null, Configured: false),
         new("vessel_position", "OPERATIONS", Record, null, Configured: false),
@@ -137,14 +139,12 @@ public static class CommandDashboards
         new("cargo_profile", "OPERATIONS", Record, null, Configured: false),
         new("cargo_conditions", "OPERATIONS", Record, null, Configured: false),
         new("operation_plan", "OPERATIONS", Record, null, Configured: false),
-        new("arrival_assessment", "OPERATIONS", Record, null, Configured: false),
         new("navigation_observation", "OPERATIONS", Record, null, Configured: false),
         new("environmental_record_book", "OPERATIONS", Record, null, Configured: false),
         new("dpa_receipts", "ASSURANCE", Task, null, Configured: false),
         new("knowledge_review", "ASSURANCE", Task, null, Configured: false),
         new("evidence_set", "ASSURANCE", Record, null, Configured: false),
         new("cyber_case", "ASSURANCE", Record, null, Configured: false),
-        new("management_meeting", "ASSURANCE", Record, null, Configured: false),
         new("required_certificates", "ASSURANCE", Record, null, Configured: false),
         new("authority_inspections", "ASSURANCE", Record, null, Configured: false),
         new("approved_lessons", "ASSURANCE", Record, null, Configured: false),
@@ -238,15 +238,15 @@ public static class CommandDashboards
         TypeScreen("bulk-workspace", VesselTypeWorkspaces.Bulk, ["cargo_profile"]),
         TypeScreen("container-workspace", VesselTypeWorkspaces.Container, ["cargo_profile"]),
         new("special-ship-profile", VesselOptional, ["vessel_types_other", "vessel_types_missing", "code_profiles", "type_profile"], ["vessel_types_other"], [], ["vessel-type-hub", "fleet"]) { Mode = ShipMode, Facts = TypeFacts },
-        new("voyage-live", VesselRequired, ["noon_reports", "deck_navigation", "port_events", "departure_decisions", "downtime_open", "voyage", "vessel_position"], ["noon_reports", "deck_navigation"], [],
+        new("voyage-live", VesselRequired, ["noon_reports", "deck_navigation", "port_events", "departure_decisions", "downtime_open", "voyage", "vessel_position"], ["noon_reports", "deck_navigation", "voyage"], [],
             ["operations-workspace", "noon-report", "deck-daily-log", "port-activity-sof", "departure-signoff"]) { Mode = ShipMode },
-        new("arrival-readiness", VesselRequired, ["noon_reports", "certificates", "critical_overdue_jobs", "condition_alerts", "risk_reviews", "safety_actions", "port_events", "arrival_assessment"], ["noon_reports", "port_events"], [],
+        new("arrival-readiness", VesselRequired, ["noon_reports", "certificates", "critical_overdue_jobs", "condition_alerts", "risk_reviews", "safety_actions", "port_events", "arrival_assessment"], ["noon_reports", "port_events", "arrival_assessment"], [],
             ["operations-workspace", "voyage-live", "certificate-command-center", "pms-command-center", "port-activity-sof", "safety-events"]) { Mode = ShipMode },
         new("environmental-ops", VesselRequired, ["environment_engine", "environment_deck", "fuel_records", "environmental_events", "environmental_record_book"], ["environment_engine", "environment_deck", "fuel_records"], [],
             ["operations-workspace", "engine-daily-log", "deck-daily-log", "fuel-bunker-log", "safety-events"]) { Mode = ShipMode },
         new("colreg-navigation", VesselRequired, ["deck_navigation", "safety_events_open", "navigation_observation", "vessel_position"], ["deck_navigation"], [],
             ["operations-workspace", "watch-handover", "deck-daily-log", "safety-events"]) { Mode = ShipMode },
-        new("watch-handover", VesselRequired, ["deck_handover_notes", "engine_handover_notes", "handover"], ["deck_handover_notes", "engine_handover_notes"], [],
+        new("watch-handover", VesselRequired, ["deck_handover_notes", "engine_handover_notes", "handover"], ["deck_handover_notes", "engine_handover_notes", "handover"], [],
             ["operations-workspace", "colreg-navigation", "deck-daily-log", "engine-daily-log", "watchkeeping"]) { Mode = ShipMode },
         // SCREENS-READONLY-B (13.05 screens 26, 42, 54, 64, 65, 96, 122, 137 and 166; 17.01, 58.02, 63.02-63.06, 65.01).
         // None of them computes a score, a readiness or a go-live verdict, approves a decision or reports an integration health.
@@ -263,9 +263,6 @@ public static class CommandDashboards
             ["command-center", "departure-signoff", "tug-readiness", "towage-plan", "safe-manning", "risk-assessment", "maintenance", "tenant-configuration"], Queue: true),
         new("mobile-operations", Self, ["offline_conflicts", "offline_permissions", "device_queue", "equipment_labels"], ["offline_conflicts"], [],
             ["today", "crew-dashboard", "offline-conflict-center", "tug-operations-offline", "voice-event-draft"]),
-        new("management-review", VesselOptional,
-            ["assurance_inspections", "assurance_findings", "safety_investigations_review", "safety_events_open", "safety_actions", "regulatory_reviews", "certificates", "management_meeting"],
-            ["assurance_inspections", "safety_investigations_review"], MetricRegistry.Operational, ["analytics-reports", "executive-dashboard", "auditor-dashboard", "dpa-dashboard", "audit-ready"]),
         new("pilot-mode", Tenant, ["pilot_issues_open", "pilot_programs", "pilot_week_closes", "pilot_measurements", "pilot_decisions"], ["pilot_programs"], [], ["pilot-program", "pilot-gate", "role-uat", "production-readiness"]),
         new("production-readiness", Tenant, ["uat_findings_open", "uat_runs_submitted", "support_items_open", "pilot_gate_decisions", "notification_dispatch", "release_records"],
             ["uat_findings_open", "support_items_open"], [], ["role-uat", "pilot-gate", "pilot-mode", "system-health", "data-reconciliation"]),

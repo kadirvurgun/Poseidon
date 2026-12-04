@@ -2,7 +2,7 @@
 key: dpa-bridge
 title: DPA bridge
 roles: [DPA / HSEQ]
-permissions: [hse.safety_event.read, hse.risk.read]
+permissions: [hse.safety_event.read, hse.risk.read, hse.moc.read]
 related: [safety-command, masters-command, departure-signoff]
 screenshots: []
 reviewed: false
@@ -31,7 +31,6 @@ Shows the safety steps that need an independent person or a decision ashore, wit
 ## What you cannot do / caution
 - This page does not change a decision of the Master and records no approval for the DPA.
 - Shore support and the position of the ship come from no connected source.
-- Management of change records are not held in this product version. Their entry under **Not held in this product** does not mean that there is no change.
 - Confidential reports are neither shown nor counted on this page. Only authorised people see them, on **Safety events & near misses**.
 
 ## If something goes wrong

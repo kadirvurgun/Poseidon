@@ -5,12 +5,12 @@ import { isGuid } from './identifiers'
 // Strict client contract for the read-only 13.05 "Emniyet, Risk ve Acil Durum" projections under /api/v1/hse.
 // An unexpected shape is an error, never a partly rendered list: a missing row here would look like a safe ship.
 export type SourceState = 'AVAILABLE' | 'UNKNOWN' | 'ACCESS_REQUIRED'
-export const workOwners = ['SAFETY_EVENT', 'SAFETY_ACTION', 'RISK_ASSESSMENT', 'DEFECT'] as const
+export const workOwners = ['SAFETY_EVENT', 'SAFETY_ACTION', 'RISK_ASSESSMENT', 'CHANGE', 'DEFECT'] as const
 export type WorkOwner = typeof workOwners[number]
 export const workSteps = ['COMPLETE_REPORT', 'TRIAGE', 'CLOSE_EVENT', 'TRACK_ACTIONS', 'REVIEW_INVESTIGATION', 'INVESTIGATE', 'COMPLETE_ACTION', 'VERIFY_ACTION', 'ADD_FOLLOW_UP', 'REVIEW_EFFECTIVENESS',
-  'RESOLVE_DISPUTE', 'ACKNOWLEDGE_RISK', 'REVIEW_RISK', 'PREPARE_RISK', 'CONTINUE_DEFECT'] as const
+  'RESOLVE_DISPUTE', 'ACKNOWLEDGE_RISK', 'REVIEW_RISK', 'PREPARE_RISK', 'PREPARE_CHANGE', 'REVIEW_CHANGE', 'APPROVE_CHANGE', 'AWAIT_IMPACT', 'CONTINUE_DEFECT'] as const
 export type WorkStep = typeof workSteps[number]
-export type WorkRow = { owner: WorkOwner; key: string; id: string; reference: string | null; title: string | null; state: string; severity: string | null; dueDate: string | null; overdue: boolean
+export type WorkRow = { owner: WorkOwner; key: string; id: string; vesselId: string; reference: string | null; title: string | null; state: string; severity: string | null; dueDate: string | null; overdue: boolean
   nextAction: WorkStep; mine: boolean; recordedAt: string }
 export type WorkSource = { owner: WorkOwner | 'DEPARTURE_DECISION'; state: SourceState; reason: string | null }
 export type MasterDecision = { id: string; decision: 'RELEASE' | 'HOLD' | 'DENY'; assessedState: string; windowFrom: string; windowTo: string; recordedAt: string }
@@ -56,8 +56,8 @@ export function decodeSafetyWork(v: unknown, vessel: string): SafetyWork {
   if (!exact(v, ['vesselId', 'vesselCode', 'vesselName', 'asOf', 'sources', 'items', 'masterDuty', 'masterDecisions', 'notRecorded']) || v.vesselId !== vessel || !filled(v.vesselCode) || !filled(v.vesselName) ||
     !timestamp(v.asOf) || !one(v.masterDuty, ['CONFIRMED', 'UNCONFIRMED']) || !list(v.notRecorded, code) ||
     !list(v.sources, s => exact(s, ['owner', 'state', 'reason']) && one(s.owner, [...workOwners, 'DEPARTURE_DECISION']) && one(s.state, sources) && text(s.reason)) ||
-    !list(v.items, r => exact(r, ['owner', 'key', 'id', 'reference', 'title', 'state', 'severity', 'dueDate', 'overdue', 'nextAction', 'mine', 'recordedAt']) && one(r.owner, workOwners) && isGuid(r.key) && isGuid(r.id) &&
-      text(r.reference) && text(r.title) && filled(r.state) && text(r.severity) && (r.dueDate === null || day(r.dueDate)) && flag(r.overdue) && one(r.nextAction, workSteps) && flag(r.mine) && timestamp(r.recordedAt)) ||
+    !list(v.items, r => exact(r, ['owner', 'key', 'id', 'vesselId', 'reference', 'title', 'state', 'severity', 'dueDate', 'overdue', 'nextAction', 'mine', 'recordedAt']) && one(r.owner, workOwners) && isGuid(r.key) && isGuid(r.id) && isGuid(r.vesselId) && (r.owner === 'CHANGE' || r.vesselId === vessel) &&
+      text(r.reference) && text(r.title) && filled(r.state) && text(r.severity) && (r.dueDate === null || day(r.dueDate)) && flag(r.overdue) && one(r.nextAction, workSteps) && flag(r.mine) && !(r.mine && r.nextAction === 'AWAIT_IMPACT') && timestamp(r.recordedAt)) ||
     !list(v.masterDecisions, d => exact(d, ['id', 'decision', 'assessedState', 'windowFrom', 'windowTo', 'recordedAt']) && isGuid(d.id) && one(d.decision, ['RELEASE', 'HOLD', 'DENY']) && filled(d.assessedState) &&
       day(d.windowFrom) && day(d.windowTo) && timestamp(d.recordedAt))) fail()
   const work = v as unknown as SafetyWork, state = new Map(work.sources.map(s => [s.owner, s.state]))

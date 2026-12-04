@@ -128,4 +128,15 @@ public sealed class CrewPlanningPolicyTests
         Assert.Equal(59, DeclaredServicePolicy.Days([(new(2026, 1, 1), new(2026, 2, 1)), (new(2026, 1, 15), null)], asOf));
         Assert.Equal(0, DeclaredServicePolicy.Days([(new(2026, 4, 1), null)], asOf));
     }
+
+    // A records, B verifies, C reopens and submits. A and C stay excluded for good; B never wrote anything.
+    [Fact]
+    public void A_reopened_work_rest_record_is_never_verified_by_anybody_who_wrote_it()
+    {
+        Guid a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid();
+        (Guid, string)[] steps = [(a, "SAVE"), (a, "SUBMIT"), (b, "VERIFY"), (c, "REOPEN"), (c, "SUBMIT")];
+        Assert.False(CrewWorkRestPolicy.Independent(steps, a)); Assert.False(CrewWorkRestPolicy.Independent(steps, c)); Assert.True(CrewWorkRestPolicy.Independent(steps, b));
+        foreach (var action in new[] { "SAVE", "SUBMIT", "REOPEN" }) Assert.False(CrewWorkRestPolicy.Independent([(a, action), (b, "VERIFY")], a));
+        foreach (var action in new[] { "RETURN", "VERIFY" }) Assert.True(CrewWorkRestPolicy.Independent([(b, action)], b));
+    }
 }
