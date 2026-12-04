@@ -71,23 +71,30 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task Welfare_screen_shows_dates_and_record_states_without_a_person()
     {
         await using var host = Host(crewRead: true, crewWrite: true); using var client = Client(host); CrewPlanningActor(host.Services, actorId, "crew.work_rest.write"); await Token(client);
+        // The seeded person shares its id with the vessel, so a person with an id of their own shows whether the screen names people.
+        Guid person = Guid.NewGuid(), duty = Guid.NewGuid();
+        await using (var arrange = Db())
+        {
+            arrange.Persons.Add(new() { TenantId = SeedVessel.TenantId, Id = person, Provenance = "SyntheticUnverified" }); await arrange.SaveChangesAsync(Ct);
+            var other = new CrewAssignment { TenantId = SeedVessel.TenantId, Id = duty, VesselId = SeedVessel.Id, PersonId = person, PositionId = SeedVessel.Id, Provenance = "SyntheticUnverified" };
+            arrange.CrewAssignments.Add(other); arrange.CrewAssignmentRevisions.Add(other.Snapshot(DateTimeOffset.UtcNow)); await arrange.SaveChangesAsync(Ct);
+        }
         // Duty records need their own permission; without it the list is left out.
         var terms = await Command(client, "seafarer-welfare", SeedVessel.Id);
         Assert.Contains("crew_terms", terms.Sections.Select(s => s.Key)); Assert.DoesNotContain("rest_records", terms.Sections.Select(s => s.Key));
         CrewPlanningActor(host.Services, actorId, "crew.work_rest.read", "crew.work_rest.write");
         var end = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero); var start = end.AddDays(-1);
-        var ledger = new DutyLedgerCommand(Guid.NewGuid(), null, SeedVessel.Id, start, end, [new(start, end, "REST")], "FICTIONAL-SHEET");
+        var ledger = new DutyLedgerCommand(Guid.NewGuid(), null, duty, start, end, [new(start, end, "REST")], "FICTIONAL-SHEET");
         await Accepted(client, CrewBase + "/work-rest/ledgers", ledger);
 
         var screen = await Command(client, "seafarer-welfare", SeedVessel.Id);
         var row = Assert.Single(PlatformSection(screen, "rest_records").Rows, r => r.SourceId == ledger.Id);
         Assert.Equal(("DRAFT", $"/app/watchkeeping/{SeedVessel.Id}", (string?)null), (row.State, row.Href, row.Title));
-        var assignment = Assert.Single(PlatformSection(screen, "crew_terms").Rows, r => r.SourceId == SeedVessel.Id);
+        var assignment = Assert.Single(PlatformSection(screen, "crew_terms").Rows, r => r.SourceId == duty);
         Assert.Equal((CommandDashboards.Declared, $"/app/crew-roster/{SeedVessel.Id}"), (assignment.State, assignment.Href));
         Assert.All(new[] { "employment_agreements", "wage_repatriation", "onboard_complaints", "welfare_inspections", "medical_access", "dmlc_records" },
             key => Assert.Equal((CommandDashboards.NotConfigured, (int?)null), (PlatformSection(screen, key).State, PlatformSection(screen, key).Total)));
-        await using var db = Db(); var body = JsonSerializer.Serialize(screen);
-        foreach (var person in await db.CrewAssignments.Where(a => a.VesselId == SeedVessel.Id).Select(a => a.PersonId).ToArrayAsync(Ct)) Assert.DoesNotContain(person.ToString()!, body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(person.ToString(), JsonSerializer.Serialize(screen), StringComparison.OrdinalIgnoreCase);
         Assert.Empty(screen.Queue);
     }
 
