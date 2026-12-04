@@ -67,7 +67,7 @@ jobs:
           PY
       - name: PostgreSQL integration tests
         env:
-          POSEIDON_API_GATE_SHARDS: 4
+          POSEIDON_API_GATE_SHARDS: 5
         run: |
           dotnet test --project tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-build --filter-trait "Category=Integration"
           python3 scripts/s3_gate.py --image "$(cat .runtime/s3-gate-image-id)" --child-timeout 3180 -- python3 scripts/api_test_gate.py --scope integration
