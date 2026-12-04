@@ -85,6 +85,30 @@ Göç: `20261204073953_HrLeave`. Tablolar: `hr.LeaveTypes`, `hr.LeaveRequests`, 
 - `S1ScopeCoverageTests` ve uç profillerinin gerçek sunucu üzerindeki denetimi. Sayılar yalnız sözleşme dosyasından hesaplandı.
 - Tarayıcı (Playwright) yolculuğu ve ekran görüntüsü.
 
+## Kritik yazmaların başarılı HTTP testi
+
+Kapı, her kritik yazma için `DirectoryWorkspaceTests` sunucusundan en az bir başarılı (2xx) istek ister. Testler bu sınıfın parçasıdır (`HrLeaveApiTests.cs`) ve **DEFERRED** durumundadır; kapsama CI'da ölçülecek. Denetimdeki komut adı, diğer `Hr*` yazmalarındaki gibi uç adından gelir ve `operationId` ile aynıdır.
+
+1. `Hr_leave_request_is_submitted_decided_and_cancelled_by_two_people_without_touching_crew_duty`
+2. `Hr_leave_started_leave_is_not_cancelled_and_type_rules_hold`
+3. `Hr_leave_balance_exists_only_from_approved_company_entries`
+4. `Hr_absence_is_a_separate_verified_fact_and_the_away_list_hides_type_and_reason`
+
+| operationId | Test | Başarılı adım |
+|---|---|---|
+| HrCreateLeaveType | 1, 2, 3, 4 | tür oluşturma (`HrActiveLeaveType`) |
+| HrChangeLeaveTypeStatus | 1, 2, 3, 4 | Active; 2 ayrıca Retired |
+| HrCreateLeaveRequest | 1, 2, 3, 4 | taslak |
+| HrUpdateLeaveRequest | 1, 3 | taslak düzenleme (PUT) |
+| HrChangeLeaveRequestStatus | 1, 2, 3, 4 | Submit; 1 ve 3 ayrıca RequestCancel |
+| HrDecideLeaveRequest | 1, 2, 3, 4 | Approve |
+| HrDecideLeaveCancellation | 1, 3 | ApproveCancel; 1 ayrıca RefuseCancel |
+| HrCreateLeaveBalanceEntry | 3 | Opening ve Adjustment |
+| HrDecideLeaveBalanceEntry | 3 | Approve ve Reject |
+| HrCreateAbsence | 4 | izne bağlı ve bağsız kayıt |
+| HrChangeAbsenceStatus | 4 | RecordReturn |
+| HrDecideAbsence | 4 | Verify ve VerifyReturn |
+
 ## HR09 içinde yapılmayanlar
 
 - Kendi izin talebini açma (`hr.leave.self`). Hesap ile kişi arasında bağ yok. Aynı nedenle "izne çıkan kişi kendi iznini onaylayamaz" kuralı denetlenemez; yalnız kaydı hazırlayan kişi engellenir.
