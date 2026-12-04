@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
-This page lists what the product recorded about incoming and outgoing data: import files, reconciliation reports, inspection imports, offline changes and invitation e-mails.
+This page lists what the product recorded about incoming and outgoing data. It shows import files, reconciliation reports, inspection imports, offline changes and invitation e-mails.
 
 **These are records of the owning modules, not events of a connection.** No connection exists, so the list **Events of connections** says that its source is not configured.
 
