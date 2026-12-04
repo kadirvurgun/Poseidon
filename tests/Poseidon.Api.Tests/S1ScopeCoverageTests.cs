@@ -84,10 +84,11 @@ public sealed partial class DirectoryWorkspaceTests
         // attendance create/update/decision).
         // SCREENS-CYBER adds 11 (vessel and company inventory save/state, control save/state/review, case save/decision, containment proposal/review).
         // SCREENS-INTEGRATION adds 12 (63.02 s3-7 connector and mapping create/draft save/submit/decide/revise/retire) and one observation (mapping dry run).
-        Assert.Equal(397, observed.Count);
-        Assert.Equal(386, observed.Count(x => x.IsCritical));
-        Assert.Equal(411, S1SecurityContract.CriticalOperationIds.Count);
-        Assert.Equal(11, observed.Count(x => !x.IsCritical));
+        // SCREENS-WORKFLOW adds 6 definition commands (create, draft, submit, decide, revise, retire) and 1 observation (simulation).
+        Assert.Equal(404, observed.Count);
+        Assert.Equal(392, observed.Count(x => x.IsCritical));
+        Assert.Equal(417, S1SecurityContract.CriticalOperationIds.Count);
+        Assert.Equal(12, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");
         Assert.Throws<InvalidOperationException>(() => S1SecurityContract.ValidateEndpointInventory(endpoints.Append(extra)));

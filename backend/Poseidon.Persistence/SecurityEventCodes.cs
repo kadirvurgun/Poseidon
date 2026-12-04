@@ -41,7 +41,7 @@ public static class SecurityEventCodes
         "ControlLifecycleRead", "ControlLifecycleCommand", "ControlLifecycleReplay", "ControlSupportingEvidenceRead", "HumanReviewRead",
         "DailyEngineReferenceRead", "DailyEngineReferenceCommand",
         "TugLifecycle",
-        "RiskAssessmentRead", "RiskAssessmentCommand", "RiskTemplateRead", "RiskTemplateCommand", "SafetyWorkRead", "SafetyControlsRead", "FleetSafetyRead", "ControlStatusRead", "SafetyImpactRead", "MocRead", "MocCommand", "ManagementReviewRead", "ManagementReviewCommand", "IntegrationDefinitionRead", "IntegrationDefinitionCommand",
+        "RiskAssessmentRead", "RiskAssessmentCommand", "RiskTemplateRead", "RiskTemplateCommand", "SafetyWorkRead", "SafetyControlsRead", "FleetSafetyRead", "ControlStatusRead", "SafetyImpactRead", "MocRead", "MocCommand", "ManagementReviewRead", "ManagementReviewCommand", "IntegrationDefinitionRead", "IntegrationDefinitionCommand", "WorkflowDefinitionRead", "WorkflowDefinitionCommand",
         "DefectLifecycleRead", "DefectLifecycleCommand", "ServiceReportRead", "ServiceReportCommand", "PmsCommandCenterRead", "MaintenanceHistoryRead", "AssetReliabilityRead", "ReliabilityAnalyticsRead",
         "PreSurveyRead", "PreSurveyCommand", "SurveyPlannerRead",
         "WorkOrderExecutionRead", "WorkOrderExecutionCommand", "WorkOrderOfflineRead", "WorkOrderOfflineRequest",
@@ -171,6 +171,8 @@ public static class SecurityEventCodes
         // 63.02 integration definitions.
         "protocol_unsupported", "endpoint_not_allowed", "secret_material_not_allowed", "target_schema_unsupported", "protected_target_field", "default_not_allowed",
         "source_path_invalid", "identity_source_invalid", "integration_definition_incomplete", "definition_in_use",
+        // 54.03 workflow definitions.
+        "workflow_incomplete", "workflow_node_unsupported", "workflow_condition_invalid",
         // 50.01 Rev3 §14-15 management of change.
         "moc_incomplete", "moc_reviews_incomplete", "review_exists", "risk_assessment_changed", "scope_incomplete",
         // QA S9/S10 notes hardening (N7 late voice hand-off).

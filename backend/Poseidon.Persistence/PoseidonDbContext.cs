@@ -74,6 +74,9 @@ public sealed class PoseidonDbContext(
     public DbSet<IntegrationDefinition> IntegrationDefinitions => Set<IntegrationDefinition>();
     public DbSet<IntegrationDefinitionRevision> IntegrationDefinitionRevisions => Set<IntegrationDefinitionRevision>();
     public DbSet<IntegrationDefinitionDecision> IntegrationDefinitionDecisions => Set<IntegrationDefinitionDecision>();
+    public DbSet<WorkflowDefinition> WorkflowDefinitions => Set<WorkflowDefinition>();
+    public DbSet<WorkflowDefinitionRevision> WorkflowDefinitionRevisions => Set<WorkflowDefinitionRevision>();
+    public DbSet<WorkflowDefinitionDecision> WorkflowDefinitionDecisions => Set<WorkflowDefinitionDecision>();
     public DbSet<MocRevision> MocRevisions => Set<MocRevision>();
     public DbSet<MocDecision> MocDecisions => Set<MocDecision>();
     public DbSet<ShipOpsLifecycleEvent> ShipOpsLifecycleEvents => Set<ShipOpsLifecycleEvent>();
@@ -676,6 +679,7 @@ public sealed class PoseidonDbContext(
         MocStorage.Configure(model);
         ManagementReviewStorage.Configure(model);
         IntegrationStorage.Configure(model);
+        WorkflowStorage.Configure(model);
         model.Entity<MocRecord>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<MocVessel>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<ManagementReview>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
@@ -685,6 +689,9 @@ public sealed class PoseidonDbContext(
         model.Entity<IntegrationDefinition>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<IntegrationDefinitionRevision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<IntegrationDefinitionDecision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<WorkflowDefinition>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<WorkflowDefinitionRevision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<WorkflowDefinitionDecision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<MocRevision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<MocDecision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         ShipOpsLifecycleStorage.Configure(model);
@@ -1088,6 +1095,7 @@ public sealed class PoseidonDbContext(
         ManagementReviewStorage.Guard(changes);
         HrShiftStorage.Guard(changes);
         IntegrationStorage.Guard(changes);
+        WorkflowStorage.Guard(changes);
         PmsStorage.Guard(changes);
         WorkOrderExecutionStorage.Guard(changes);
         TechnicalRecordStorage.Guard(changes);

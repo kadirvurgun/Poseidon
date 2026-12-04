@@ -84,6 +84,7 @@ internal static class WorkspaceDestinationLabels
         ["management-governance"] = ["Yönetim kararları ve takip", "Management decisions and follow-up"],
         ["connector-catalog"] = ["Bağlantı tanımları", "Connector definitions"],
         ["integration-mapping"] = ["Alan eşlemeleri", "Field mappings"],
+        ["workflow-engine"] = ["İş akışı ve onaylar", "Workflow and approvals"],
         ["integration-events"] = ["Veri alışverişi kayıtları", "Data exchange records"],
         ["pilot-mode"] = ["Pilot genel görünümü", "Pilot overview"],
         ["production-readiness"] = ["Canlı kullanıma geçiş kontrolü", "Go-live check"],
