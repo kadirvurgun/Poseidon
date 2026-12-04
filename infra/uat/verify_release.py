@@ -3,9 +3,10 @@
 Both ways into the UAT deploy workflow pass through here:
   1. the commit is on main (an ancestor of origin/main),
   2. backend-foundation.yml ("Application foundation") finished successfully for exactly this SHA, as a push run on main,
-  3. its deploy files know the staged upload (incoming/), so that a failed deploy can put the old files back.
+  3. its deploy.sh installs a staged upload under the lock, so that a failed deploy can put the old files back.
 Usage (repository root, full history; GH_TOKEN with actions:read):
     python3 infra/uat/verify_release.py <main|40-hex-sha> --repo owner/name
+    python3 infra/uat/verify_release.py <40-hex-sha> --deployed <sha|''>      # automatic runs: never back to an older commit
 """
 import argparse
 import json
@@ -42,16 +43,31 @@ def verify(ref: str, repo: str) -> tuple[str, str]:
                and r.get('status') == 'completed' and r.get('conclusion') == 'success' for r in runs):
         return '', 'no_successful_push_run_on_main'
     script = run('git', 'show', f'{sha}:infra/uat/deploy.sh')
-    if script.returncode != 0 or 'install_incoming' not in script.stdout:
+    if script.returncode != 0 or 'state/deploying' not in script.stdout:
         return '', 'predates_staged_upload: see "Geri dönüş" in docs/operations/uat-deployment.md'
     return sha, ''
+
+
+def downgrade(sha: str, deployed: str) -> bool:
+    """True when sha is older than the deployed commit. A commit Git does not know (deployed by hand) decides nothing."""
+    found = run('git', 'rev-parse', '--verify', '--quiet', deployed + '^{commit}') if re.fullmatch(r'[0-9a-f]{7,40}', deployed) else None
+    if found is None or found.returncode != 0:
+        return False
+    return found.stdout.strip() != sha and run('git', 'merge-base', '--is-ancestor', sha, found.stdout.strip()).returncode == 0
 
 
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument('ref')
-    p.add_argument('--repo', required=True)
+    what = p.add_mutually_exclusive_group(required=True)
+    what.add_argument('--repo')
+    what.add_argument('--deployed')
     a = p.parse_args()
+    if a.deployed is not None:
+        if not re.fullmatch(r'[0-9a-f]{40}', a.ref) or downgrade(a.ref, a.deployed):
+            print('deploy refused: older_than_deployed: an automatic run never goes back; start the workflow by hand for that', file=sys.stderr)
+            return 1
+        return 0
     sha, reason = verify(a.ref, a.repo)
     if not sha:
         print(f'deploy refused: {reason}', file=sys.stderr)

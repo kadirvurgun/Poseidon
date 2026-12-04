@@ -123,15 +123,30 @@ jobs:
           install -d -m 700 ~/.ssh
           printf '%s\n' "$KEY" > ~/.ssh/uat && chmod 600 ~/.ssh/uat
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Read the deployed commit
+        id: live
+        env:
+          HOST: ${{ vars.UAT_HOST }}
+        run: |
+          set -euo pipefail
+          prev="$(ssh -i ~/.ssh/uat -o BatchMode=yes "deploy@$HOST" 'cat /opt/poseidon-uat/deployed-sha 2>/dev/null || true')"
+          [[ "$prev" =~ ^[0-9a-f]{7,40}$ ]] || prev=''
+          echo "prev=$prev" >> "$GITHUB_OUTPUT"
+      - name: Refuse an automatic downgrade
+        if: github.event_name == 'workflow_run'   # a re-run of an older green main run
+        env:
+          PREV: ${{ steps.live.outputs.prev }}
+          SHA: ${{ needs.build.outputs.sha }}
+        run: python3 infra/uat/verify_release.py "$SHA" --deployed "$PREV"
       - name: Upload deploy files
         env:
           HOST: ${{ vars.UAT_HOST }}
         run: |
           set -euo pipefail
-          # Into incoming/, never over the live files: deploy.sh installs them and can put the old ones back.
-          dir=/opt/poseidon-uat/incoming
+          # Into a directory of this run, never over the live files and never into the upload of a deploy that still runs.
+          dir="/opt/poseidon-uat/incoming-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           python3 infra/uat/extract_capabilities.py > capabilities.json
-          ssh -i ~/.ssh/uat -o BatchMode=yes "deploy@$HOST" "rm -rf $dir && mkdir -p $dir/keycloak/themes"
+          ssh -i ~/.ssh/uat -o BatchMode=yes "deploy@$HOST" "mkdir -p $dir/keycloak/themes"
           scp -i ~/.ssh/uat -o BatchMode=yes -r \
             infra/uat/compose.uat.yaml infra/uat/deploy.sh infra/uat/backup.sh infra/uat/restore.sh infra/uat/manage.py \
             infra/uat/postgres-init capabilities.json "deploy@$HOST:$dir/"
@@ -146,10 +161,8 @@ jobs:
         run: |
           set -euo pipefail
           ssh_uat() { ssh -i ~/.ssh/uat -o BatchMode=yes "deploy@$HOST" "$@"; }
-          prev="$(ssh_uat 'cat /opt/poseidon-uat/deployed-sha 2>/dev/null || true')"
-          echo "prev=$prev" >> "$GITHUB_OUTPUT"
           echo "$GH_TOKEN" | ssh_uat "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin >/dev/null"
-          ssh_uat "bash /opt/poseidon-uat/incoming/deploy.sh '$TAG' '$SHA'"
+          ssh_uat "bash /opt/poseidon-uat/incoming-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/deploy.sh '$TAG' '$SHA'"
       - name: Log the host out of GHCR
         if: always() && steps.deploy.outcome != 'skipped'
         env:
@@ -159,7 +172,7 @@ jobs:
         if: success() && vars.UAT_FEEDBACK_REPO != ''
         env:
           GH_TOKEN: ${{ secrets.UAT_FEEDBACK_TOKEN }}
-          PREV: ${{ steps.deploy.outputs.prev }}
+          PREV: ${{ steps.live.outputs.prev }}
           SHA: ${{ needs.build.outputs.sha }}
           TAG: ${{ needs.build.outputs.tag }}
           FEEDBACK_REPO: ${{ vars.UAT_FEEDBACK_REPO }}

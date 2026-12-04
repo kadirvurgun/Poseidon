@@ -30,7 +30,9 @@ shift 3
 cmd="$1"; shift
 broken() { [[ " ${BROKEN_TAGS:-} " == *" $POSEIDON_TAG "* ]]; }
 case "$cmd" in
-  pull) [[ ! -f "$S/fail-pull" ]] ;;
+  pull)
+    for signal in KILL TERM; do if [[ -f "$S/signal-$signal" ]]; then rm "$S/signal-$signal"; kill "-$signal" "$PPID"; fi; done
+    [[ ! -f "$S/fail-pull" ]] ;;
   run) echo "LEAK"; [[ ! -f "$S/fail-migrate" ]] ;;
   logs) echo "LEAK" ;;
   ps) if [[ "$1" == -q ]]; then if [[ -f "$S/running-$2" ]]; then echo "$2"; fi; elif [[ "$*" == *format* ]]; then echo "api exited  139"; else echo "LEAK"; fi ;;
@@ -70,6 +72,8 @@ if [[ "$2" == render ]]; then
   echo "profiles of $(cat capabilities.json)" > state/profiles.json
 fi
 '''.replace('LEAK', LEAK)
+# Windows test machines have no flock. The real lock is tested below where the system has one.
+FLOCK = '#!/usr/bin/env bash\n[[ "$3" == 9 && ! -f "$POSEIDON_UAT_HOME/stub/locked" ]]\n'
 CRONTAB = '#!/usr/bin/env bash\nif [[ "$1" == -l ]]; then exit 1; fi\ncat > "$POSEIDON_UAT_HOME/stub/cron"\n'
 
 
@@ -87,7 +91,7 @@ class HostTest(unittest.TestCase):
         self.home, self.bin = Path(tmp.name) / 'home', Path(tmp.name) / 'bin'
         (self.home / 'stub').mkdir(parents=True)
         self.bin.mkdir()
-        for name, text in (('docker', DOCKER), ('curl', CURL), ('python3', PYTHON), ('crontab', CRONTAB)):
+        for name, text in (('docker', DOCKER), ('curl', CURL), ('python3', PYTHON), ('crontab', CRONTAB), ('flock', FLOCK)):
             self.write(self.bin / name, text)
             (self.bin / name).chmod(0o755)
         self.write(self.home / '.env', 'UAT_DOMAIN=uat.example.invalid\n')
@@ -117,17 +121,17 @@ class HostTest(unittest.TestCase):
         self.write(self.home / 'stub/running-web', f'registry/poseidon-web:{OLD}\n')
         self.files(self.home / 'incoming', 'new')
 
-    def run_script(self, script: str, *args: str, broken: str = '') -> subprocess.CompletedProcess:
+    def run_script(self, script: str, *args: str, broken: str = '', tail: str = '') -> subprocess.CompletedProcess:
         env = dict(os.environ, POSEIDON_UAT_HOME=self.home.as_posix(), BROKEN_TAGS=broken, UAT_UP_LIMIT='20',
                    UAT_HEALTH_LIMIT='0', UAT_HEALTH_PAUSE='0', STUB_BIN=self.bin.as_posix())
         # cygpath exists only in Git Bash, where PATH needs /c/... entries.
-        path = 'export PATH="$(cygpath "$STUB_BIN" 2>/dev/null || echo "$STUB_BIN"):$PATH"; exec bash "$0" "$@"'
+        path = 'export PATH="$(cygpath "$STUB_BIN" 2>/dev/null || echo "$STUB_BIN"):$PATH"; ' + (f'bash "$0" "$@" {tail}' if tail else 'exec bash "$0" "$@"')
         return subprocess.run([BASH, '-c', path, (self.home / script).as_posix(), *args], env=env, cwd=self.home,
                               stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding='utf-8', timeout=120)
 
-    def deploy(self, broken: str = '') -> subprocess.CompletedProcess:
+    def deploy(self, broken: str = '', tail: str = '') -> subprocess.CompletedProcess:
         script = 'incoming/deploy.sh' if (self.home / 'incoming').exists() else 'deploy.sh'
-        result = self.run_script(script, NEW, SHA, broken=broken)
+        result = self.run_script(script, NEW, SHA, broken=broken, tail=tail)
         self.assertNotIn(LEAK, result.stdout + result.stderr, 'container output must not reach the public log')
         return result
 
@@ -226,6 +230,70 @@ class DeployTests(HostTest):
                 self.assert_set('old')
                 self.assertNotIn('--force-recreate', self.text('stub/calls'))
 
+    def without_reader(self, tail: str):
+        self.deployed()
+        result = self.deploy(broken=NEW, tail=tail)
+        self.assertEqual(result.returncode, 1, self.text('deploy-history.log'))
+        self.assertIn('ROLLBACK OK', self.text('deploy-history.log').splitlines()[-1])
+        self.assert_set('old')
+        self.assertIn(OLD, self.text('stub/running-api'))
+        self.deployed()
+        self.assertEqual(self.deploy(tail=tail).returncode, 0, self.text('deploy-history.log'))
+        self.assert_set('new')
+
+    def test_a_reader_that_is_gone_never_stops_a_rollback(self):   # what is left of a lost SSH session
+        self.without_reader('2>&1 | true; exit "${PIPESTATUS[0]}"')
+
+    def test_closed_descriptors_never_stop_a_rollback(self):
+        self.without_reader('>&- 2>&-')
+
+    def test_the_set_that_worked_survives_an_interrupted_deploy(self):
+        self.deployed()
+        self.write(self.home / 'stub/signal-KILL', '')
+        self.assertNotIn(self.deploy().returncode, (0, 1, 2, 3))
+        self.assertEqual(self.text('capabilities.json'), 'new', 'the interruption must fall after the installation')
+        self.assertTrue((self.home / 'state/deploying').exists())
+        # Started from the live directory there is nothing complete to install.
+        self.assertEqual(self.run_script('deploy.sh', NEW, SHA).returncode, 2)
+        self.files(self.home / 'incoming-2-1', 'new')
+        result = self.run_script('incoming-2-1/deploy.sh', NEW, SHA, broken=NEW)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn('was interrupted', result.stdout)
+        self.assertIn('ROLLBACK OK', result.stdout)
+        self.assert_set('old')
+        self.assertFalse((self.home / 'state/deploying').exists())
+        self.deployed()
+        self.assertEqual(self.deploy().returncode, 0)
+        self.assertFalse((self.home / 'state/deploying').exists())
+        self.assertEqual(self.text('previous/capabilities.json'), 'old')
+
+    def test_a_marker_left_after_a_complete_deploy_does_not_keep_an_outdated_set(self):
+        self.deployed()
+        self.assertEqual(self.deploy().returncode, 0)
+        self.write(self.home / 'state/deploying', f'{NEW} {OLD}\n')
+        later = 'uat-20261205-ccccccc'
+        self.files(self.home / 'incoming', 'old')
+        result = self.run_script('incoming/deploy.sh', later, SHA, broken=later)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assert_set('new')
+
+    def test_a_terminated_deploy_rolls_back(self):
+        self.deployed()
+        self.write(self.home / 'stub/signal-TERM', '')
+        self.deploy()
+        self.assertIn('ROLLBACK OK', self.text('deploy-history.log').splitlines()[-1])
+        self.assert_set('old')
+
+    def test_nothing_starts_while_the_lock_is_held(self):
+        self.deployed()
+        self.write(self.home / 'backups/poseidon-1-manual.dump', 'DUMP poseidon\n')
+        self.write(self.home / 'stub/locked', '')
+        self.assertEqual(self.deploy().returncode, 2)
+        self.assertEqual(self.run_script('restore.sh', 'poseidon', 'backups/poseidon-1-manual.dump', '--swap').returncode, 2)
+        self.assertFalse((self.home / 'stub/calls').exists())
+        self.assertTrue((self.home / 'incoming').exists())
+        self.assert_set('old')
+
     def test_an_incomplete_upload_is_refused_without_a_change(self):
         self.deployed()
         (self.home / 'incoming/restore.sh').unlink()
@@ -323,10 +391,19 @@ class WorkflowTests(unittest.TestCase):
 
     def test_files_are_staged_and_never_copied_over_the_live_ones(self):
         upload = step(job('deploy'), 'Upload deploy files')
-        self.assertNotRegex(upload, r'deploy@\$HOST:/opt')
+        self.assertNotRegex(upload, r'deploy@\$HOST:/opt|rm -rf')
+        run = '/opt/poseidon-uat/incoming-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT'
+        self.assertIn(f'dir="{run}"', upload)
         for name in re.search(r'SET_FILES=\((.*?)\)', (UAT / 'deploy.sh').read_text(encoding='utf-8')).group(1).split():
             self.assertIn(name, upload)
-        self.assertIn('/opt/poseidon-uat/incoming/deploy.sh', step(job('deploy'), 'Deploy') if 'name: Deploy\n' in job('deploy') else '')
+        self.assertIn(f'bash {run}/deploy.sh', step(job('deploy'), 'Deploy'))
+
+    def test_only_an_automatic_run_is_refused_for_an_older_commit_and_before_the_upload(self):
+        block = job('deploy')
+        check = step(block, 'Refuse an automatic downgrade')
+        self.assertIn("if: github.event_name == 'workflow_run'", check)
+        self.assertIn('--deployed "$PREV"', check)
+        self.assertLess(block.index('Refuse an automatic downgrade'), block.index('Upload deploy files'))
 
 
 class CaddyTests(unittest.TestCase):
@@ -342,7 +419,7 @@ class CaddyTests(unittest.TestCase):
 class ReleaseGateTests(unittest.TestCase):
     GOOD = {'head_sha': SHA, 'event': 'push', 'head_branch': 'main', 'status': 'completed', 'conclusion': 'success'}
 
-    def verify(self, ref=SHA, on_main=True, runs=None, gh=0, script='install_incoming() {'):
+    def verify(self, ref=SHA, on_main=True, runs=None, gh=0, script='echo > state/deploying'):
         gate, calls = load('verify_release'), []
 
         def run(*cmd):
@@ -372,6 +449,44 @@ class ReleaseGateTests(unittest.TestCase):
                        {'head_sha': 'c' * 40}, {'conclusion': 'failure'}, {'status': 'in_progress', 'conclusion': None}):
             self.assertEqual(self.verify(runs=[{**self.GOOD, **change}])[:2], ('', 'no_successful_push_run_on_main'), change)
         self.assertEqual(self.verify(runs=[])[0], '')
+
+    def test_an_older_commit_than_the_deployed_one_is_a_downgrade(self):
+        gate = load('verify_release')
+        with tempfile.TemporaryDirectory() as repo:
+            def git(*args):
+                return subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', *args], cwd=repo, check=True,
+                                      capture_output=True, text=True).stdout.strip()
+            git('init', '-q')
+            shas = []
+            for message in ('one', 'two'):
+                git('commit', '-q', '--allow-empty', '-m', message)
+                shas.append(git('rev-parse', 'HEAD'))
+            run = lambda *cmd: subprocess.run(cmd, cwd=repo, capture_output=True, text=True)
+            with mock.patch.object(gate, 'run', run):
+                self.assertTrue(gate.downgrade(shas[0], shas[1]))
+                self.assertTrue(gate.downgrade(shas[0], shas[1][:7]))
+                self.assertFalse(gate.downgrade(shas[1], shas[0]))
+                self.assertFalse(gate.downgrade(shas[1], shas[1]), 'the same commit may be deployed again')
+                for unknown in ('', 'f' * 40, 'main; rm'):   # first deploy, or a commit that was never pushed
+                    self.assertFalse(gate.downgrade(shas[0], unknown))
+
+
+@unittest.skipIf(os.name == 'nt', 'POSIX file locks')
+class RealLockTests(unittest.TestCase):
+    """flock and fcntl as on the host: a child of the holder passes, everybody else waits and gives up."""
+    def test_nested_manage_passes_and_a_second_one_is_refused(self):
+        with tempfile.TemporaryDirectory() as home:
+            shutil.copy(UAT / 'manage.py', home)
+            (Path(home) / 'state').mkdir()
+            call = 'python3 -c "import manage; manage.take_lock(0); print(1)"'
+            script = f'''exec 9<> state/lock; flock -w 1 9 || exit 9
+POSEIDON_LOCK_FD=9 {call} || exit 8
+if {call} 9<&- 2>/dev/null; then exit 7; fi
+if POSEIDON_LOCK_FD=9 {call} 9</dev/null 2>/dev/null; then exit 6; fi
+if bash -c 'exec 8<> state/lock; flock -n 8'; then exit 5; fi
+flock -u 9; {call}'''
+            done = subprocess.run([BASH, '-c', script], cwd=home, capture_output=True, text=True, timeout=60)
+            self.assertEqual(done.returncode, 0, done.stderr)
 
 
 if __name__ == '__main__':

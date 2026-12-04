@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # POSEIDON UAT deploy, run on the VPS as 'deploy' by the UAT deploy workflow:
-#   bash /opt/poseidon-uat/incoming/deploy.sh <image-tag> <git-sha>
-# The workflow uploads the deploy files of the new build to incoming/, never over the live ones.
-# Steps: keep a copy of the live files -> install incoming/ -> pull exact images -> render config ->
+#   bash /opt/poseidon-uat/incoming-<run>/deploy.sh <image-tag> <git-sha>
+# The workflow uploads the deploy files of the new build to a directory of its own, never over the live ones; the script
+# installs the directory it was started from when its name begins with 'incoming'.
+# Steps: take the lock -> keep a copy of the live files -> install the upload -> pull exact images -> render config ->
 # pre-migration backup -> migrate (forward-only) -> first-run synthetic seed -> start -> health check.
 # Any failure puts the old files and the previous images back and checks their health again.
 # The database is NOT rolled back: it stays at the new schema (restore.sh, runbook).
@@ -11,6 +12,11 @@
 # The caller prints our output in a PUBLIC Actions log: container output goes to a 0600 file here, never to stdout.
 set -euo pipefail
 trap '' HUP PIPE   # a lost SSH session must not stop a rollback half-way
+say() { echo "$@" 2>/dev/null || true; }   # nor may output that nobody reads any more
+# A closed standard descriptor would be given to the next opened file: point it at /dev/null.
+{ true >&1; } 2>/dev/null || exec > /dev/null
+{ true >&2; } 2>/dev/null || exec 2> /dev/null
+SOURCE="$(basename "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)")"
 cd "${POSEIDON_UAT_HOME:-/opt/poseidon-uat}"
 
 TAG="${1:?image tag required}"
@@ -18,6 +24,13 @@ SHA="${2:?git sha required}"
 [[ "$TAG" =~ ^[a-z0-9][a-z0-9._-]{0,127}$ ]] || { echo "invalid tag" >&2; exit 2; }
 [[ "$SHA" =~ ^[0-9a-f]{7,40}$ ]] || { echo "invalid sha" >&2; exit 2; }
 [[ -f state/initialized ]] || { echo "run: python3 manage.py init ... first" >&2; exit 2; }
+
+# One change at a time: deploy.sh, restore.sh and the changing manage.py commands share this lock. 'manage.py' started from
+# here inherits descriptor 9, and with it the lock (POSEIDON_LOCK_FD).
+( umask 077; : >> state/lock )
+exec 9<> state/lock
+flock -w "${UAT_LOCK_WAIT:-600}" 9 || { echo "refused: another deploy, restore or manage.py command holds the lock" >&2; exit 2; }
+export POSEIDON_LOCK_FD=9
 
 PREV="$(cat deployed-tag 2>/dev/null || true)"
 DOMAIN="$(grep '^UAT_DOMAIN=' .env | cut -d= -f2)"
@@ -34,7 +47,7 @@ mkdir -p logs && chmod 700 logs
 RUN_LOG="logs/deploy-$(date -u +%Y%m%dT%H%M%SZ)-${TAG}.log"
 ( umask 077; : >> "$RUN_LOG" )
 
-log() { local line; line="$(date -u +%FT%TZ) $*"; echo "$line" >> deploy-history.log; echo "$line" || true; }
+log() { local line; line="$(date -u +%FT%TZ) $*"; { echo "$line" >> deploy-history.log; } 2>/dev/null || true; say "$line"; }
 dc() { POSEIDON_TAG="$1" docker compose -f compose.uat.yaml "${@:2}"; }
 quiet() { "$@" >> "$RUN_LOG" 2>&1 < /dev/null; }
 up() { POSEIDON_TAG="$1" quiet timeout -k 30 "$UP_LIMIT" docker compose -f compose.uat.yaml up -d "${@:2}"; }
@@ -52,13 +65,14 @@ theme_hash() { find keycloak/themes -type f -print0 2>/dev/null | sort -z | xarg
 
 save_live_set() {
   local p
-  rm -rf previous && ( umask 077; mkdir previous ) || return 1
+  rm -rf previous.new && ( umask 077; mkdir previous.new ) || return 1
   for p in "${SET_FILES[@]}" "${RENDERED[@]}"; do
-    if [[ -f "$p" ]]; then copy_file "$p" "previous/$p" || return 1; fi
+    if [[ -f "$p" ]]; then copy_file "$p" "previous.new/$p" || return 1; fi
   done
   for p in "${SET_DIRS[@]}"; do
-    if [[ -d "$p" ]]; then sync_dir "$p" "previous/$p" || return 1; fi
+    if [[ -d "$p" ]]; then sync_dir "$p" "previous.new/$p" || return 1; fi
   done
+  rm -rf previous && mv previous.new previous
 }
 restore_live_set() {
   local p ok=0
@@ -72,9 +86,9 @@ restore_live_set() {
 }
 install_incoming() {
   local p
-  for p in "${SET_FILES[@]}"; do copy_file "incoming/$p" "$p" || return 1; done
-  for p in "${SET_DIRS[@]}"; do sync_dir "incoming/$p" "$p" || return 1; done
-  rm -rf incoming
+  for p in "${SET_FILES[@]}"; do copy_file "$SOURCE/$p" "$p" || return 1; done
+  for p in "${SET_DIRS[@]}"; do sync_dir "$SOURCE/$p" "$p" || return 1; done
+  rm -rf "$SOURCE"
 }
 
 probe() { curl -sS --max-time 10 --resolve "${DOMAIN}:443:127.0.0.1" "$@" "https://${DOMAIN}${URL}" 2>/dev/null; }
@@ -87,6 +101,7 @@ healthy() {
   while :; do
     # /health/live says only that the process runs. The product has no readiness endpoint, but it must store an
     # audit record before it refuses an anonymous read: 401 = the database accepted a write, 503 = it did not.
+    # Each such request leaves two audit events (the refused read and the refused access).
     if runs_image api "$1" && runs_image web "$1" \
        && [[ "$(URL=/health/live probe -f)" == *alive* ]] \
        && URL=/auth/realms/poseidon/.well-known/openid-configuration probe -f -o /dev/null \
@@ -98,16 +113,21 @@ healthy() {
   done
 }
 
-STARTED=0 THEME_CHANGED=0
+STARTED=0 THEME_CHANGED=0 ACTIVE=0
+# state/deploying says: the live files may be a mixture and previous/ holds the last set that worked. It is written before
+# the first live file changes and removed only when one complete set is live again.
 failed() {
   local recreate=()
+  ACTIVE=0
+  set +e   # every step below must be tried, whatever happens to the one before
   log "deploy FAILED tag=$TAG step=$1"
   { echo "--- containers"; dc "$TAG" ps -a || true
     echo "--- logs"; dc "$TAG" logs --tail 300 api keycloak web || true; } >> "$RUN_LOG" 2>&1 < /dev/null
-  echo "container states (service state health exit-code):"
-  dc "$TAG" ps -a --format '{{.Service}} {{.State}} {{.Health}} {{.ExitCode}}' 2>/dev/null || true
-  echo "details (on the host only, mode 0600): $PWD/$RUN_LOG"
+  say "container states (service state health exit-code):"
+  say "$(dc "$TAG" ps -a --format '{{.Service}} {{.State}} {{.Health}} {{.ExitCode}}' 2>/dev/null < /dev/null)"
+  say "details (on the host only, mode 0600): $PWD/$RUN_LOG"
   if [[ -z "$PREV" ]]; then
+    rm -f state/deploying   # there is no earlier set to protect
     log "ROLLBACK not possible: there is no previous version. Nothing healthy is running; act by hand."
     exit 3
   fi
@@ -115,6 +135,7 @@ failed() {
   local files=0 images=0
   restore_live_set >> "$RUN_LOG" 2>&1 || files=1
   if (( STARTED )); then recreate=(--force-recreate); fi   # new containers must read the restored configuration
+  if (( ! files )); then rm -f state/deploying; fi
   up "$PREV" --remove-orphans postgres keycloak || images=1
   if (( THEME_CHANGED )); then up "$PREV" --force-recreate --no-deps keycloak || images=1; fi
   up "$PREV" "${recreate[@]+"${recreate[@]}"}" --no-deps api web || images=1
@@ -132,24 +153,41 @@ failed() {
 }
 
 INCOMING=0
-if [[ -d incoming ]]; then
-  for p in "${SET_FILES[@]}"; do [[ -f "incoming/$p" ]] || { echo "incoming/ is incomplete: $p" >&2; exit 2; }; done
-  for p in "${SET_DIRS[@]}"; do [[ -d "incoming/$p" ]] || { echo "incoming/ is incomplete: $p" >&2; exit 2; }; done
+if [[ "$SOURCE" == incoming* ]]; then
+  for p in "${SET_FILES[@]}"; do [[ -f "$SOURCE/$p" ]] || { echo "$SOURCE/ is incomplete: $p" >&2; exit 2; }; done
+  for p in "${SET_DIRS[@]}"; do [[ -d "$SOURCE/$p" ]] || { echo "$SOURCE/ is incomplete: $p" >&2; exit 2; }; done
   INCOMING=1
 fi
 
 log "deploy start tag=$TAG sha=$SHA prev=${PREV:-none}"
-save_live_set || { log "deploy REFUSED: the live files could not be copied to previous/"; exit 2; }
+INTERRUPTED=0
+if [[ -f state/deploying ]]; then
+  read -r was_tag was_prev < state/deploying || true
+  # A deploy that ended after it recorded its version was complete, only its marker is left.
+  if [[ "${was_tag:-}" != "$PREV" || "${was_prev:-}" == "${was_tag:-}" ]]; then INTERRUPTED=1; fi
+fi
+if (( INTERRUPTED )); then
+  [[ -d previous ]] || { log "deploy REFUSED: an earlier deploy was interrupted and previous/ is missing; compare the files by hand"; exit 2; }
+  (( INCOMING )) || { log "deploy REFUSED: an earlier deploy was interrupted; upload the files again and start the uploaded deploy.sh"; exit 2; }
+  log "WARN an earlier deploy (tag=${was_tag:-unknown}) was interrupted: previous/ keeps the last set that worked"
+  STARTED=1 THEME_CHANGED=1   # its containers may be running: a rollback must recreate them
+else
+  save_live_set || { log "deploy REFUSED: the live files could not be copied to previous/"; exit 2; }
+fi
+echo "$TAG ${PREV:-none}" > state/deploying.new && mv -f state/deploying.new state/deploying
+ACTIVE=1
+trap 'code=$?; if (( ACTIVE )); then failed "unexpected end (exit $code)"; fi' EXIT
 if (( INCOMING )); then
   install_incoming || failed "install files"
 else
-  log "WARN no incoming/ directory: files copied over the live ones by hand cannot be rolled back"
+  log "WARN not started from an incoming directory: files copied over the live ones by hand cannot be rolled back"
 fi
 # SKIP_PULL=1: images were built locally on this host (first bring-up before the workflow is on main).
 if [[ "${SKIP_PULL:-0}" != 1 ]]; then
   quiet dc "$TAG" --profile ops pull web api migrator || failed "pull"
 fi
-python3 manage.py render 2>> "$RUN_LOG" || failed "render"
+RENDER="$(python3 manage.py render 2>> "$RUN_LOG" < /dev/null)" || failed "render"
+say "$RENDER"
 
 up "$TAG" postgres || failed "start postgres"
 if [[ -n "$PREV" ]]; then
@@ -186,13 +224,16 @@ fi
 healthy "$TAG" || failed "health check"
 
 echo "$THEME_HASH" > state/theme-hash
-echo "$TAG" > deployed-tag
 echo "$SHA" > deployed-sha
+echo "$TAG" > deployed-tag
+ACTIVE=0
+rm -f state/deploying
 log "deploy ok tag=$TAG"
 # The version is live: nothing below may turn the deploy red.
 quiet python3 manage.py branding || log "WARN realm branding not applied"
 quiet docker image prune -af --filter "until=168h" || true
 find logs -name 'deploy-*.log' -mtime +30 -delete || true
+find . -maxdepth 1 -type d -name 'incoming*' -mtime +1 -exec rm -rf {} + || true   # uploads that were never installed
 # Nightly backup at 02:30 UTC (idempotent). Result and errors go to backup.log.
 # (crontab -l fails when no crontab exists yet; grep -v fails on empty input.)
 { crontab -l 2>/dev/null | grep -v 'poseidon-uat/backup.sh' || true
