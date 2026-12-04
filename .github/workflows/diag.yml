@@ -1,0 +1,45 @@
+# Diagnostic branch only; never merged. The complete gate of "Application foundation" stays required.
+name: Diagnostic new PostgreSQL tests
+on:
+  push:
+    branches: ['diag/**']
+permissions:
+  contents: read
+jobs:
+  new-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        methods:
+          - "*.A_change_is_assessed_approved_applied_verified_and_closed_with_the_company_method *.An_arrival_is_released_by_another_master_and_the_voyage_is_closed_by_a_person_who_wrote_none_of_it *.Change_fixture_is_opt_in_idempotent_fictional_and_seeds_no_decision *.Every_mapped_endpoint_has_exactly_one_registered_profile_and_matching_host_metadata *.Handover_signatures_need_a_human_membership *.Safety_reads_gate_each_source_by_its_own_permission_and_never_claim_a_result *.Without_an_approved_method_submission_stays_closed_and_no_request_can_open_it"
+          - "*.A_company_rule_is_approved_by_another_person_and_a_new_version_replaces_it *.An_earlier_submitter_of_a_change_does_not_review_it_in_a_later_cycle *.Confidential_reports_change_no_shared_read_not_even_for_their_reporter_or_as_a_single_record *.Fleet_read_returns_only_the_vessels_of_the_reader *.Management_of_change_needs_three_reviewers_and_an_approver_other_than_the_preparer *.Safety_work_lists_a_change_for_every_affected_vessel_and_only_to_readers_of_its_lead_vessel"
+          - "*.A_management_review_is_approved_followed_up_closed_and_reopened_under_the_three_company_rules *.Arrival_assessment_belongs_to_one_voyage_revision_and_release_stays_closed *.Current_mutation_routes_are_exhaustively_classified_and_authorized_in_the_actual_host *.Handover_after_a_correction_is_not_accepted_by_anybody_who_wrote_the_text *.OpenApi_operations_expose_their_registered_profile *.Voyage_fixture_is_add_missing_and_seeds_only_drafts"
+          - "*.A_synthetic_change_draft_can_be_cancelled_and_stays_labelled_synthetic *.Arrival_assessment_shows_a_component_only_with_its_source_right_and_never_counts_a_confidential_report *.Database_rejects_a_relieving_signature_of_the_preparing_account *.Handover_before_the_watch_start_and_unknown_officers_are_refused *.Registered_command_and_read_profiles_are_enforced_by_the_actual_host *.Voyage_keeps_plan_and_actual_times_apart_and_reports_no_live_position"
+          - "*.All_current_mutation_routes_deny_anonymous_or_forged_IdP_privileges_without_business_effects *.Change_approval_refuses_a_risk_revision_that_moved_and_an_actor_without_the_whole_vessel_scope *.Every_current_critical_write_requires_a_real_server_role_even_when_read_scope_is_valid *.Handover_is_accepted_only_by_another_account_and_is_corrected_by_a_new_revision *.Safety_menu_follows_the_read_permission_of_each_screen *.Voyage_records_are_denied_without_permission_vessel_or_for_a_tug"
+    name: group ${{ strategy.job-index }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-restore
+      - name: New tests
+        env:
+          METHODS: ${{ matrix.methods }}
+        run: |
+          set -f
+          dotnet test --project tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-build --filter-method $METHODS --output Detailed
+  persistence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-restore
+      - run: dotnet test --project tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-build --filter-trait "Category=Integration" --output Detailed
