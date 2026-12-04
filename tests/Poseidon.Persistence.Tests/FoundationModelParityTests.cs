@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -104,7 +105,30 @@ public sealed class FoundationModelParityTests
 
     // pg_get_expr deparses varchar comparisons with implicit casts and grouping parentheses:
     // "PublicationState" = 'EFFECTIVE' -> (("PublicationState")::text = 'EFFECTIVE'::text).
+    // An IN list comes back as = ANY ((ARRAY['a'::character varying, 'b'::character varying])::text[]).
     // Only those deparse artifacts are removed; identifiers, operators and literals must still match.
-    private static string Predicate(string sql) => System.Text.RegularExpressions.Regex.Replace(
-        System.Text.RegularExpressions.Regex.Replace(sql, @"::(text|character varying)\b", ""), @"[()\s]+", " ").Trim();
+    internal static string Predicate(string sql)
+    {
+        sql = Regex.Replace(sql, @"::(text|character varying)(\[\])?(?!\w)", "");
+        sql = Regex.Replace(sql, @"=\s*ANY\s*\(+\s*ARRAY\[([^\]]*)\]\s*\)+", "IN ($1)");
+        return Regex.Replace(Regex.Replace(sql, @"\s*,\s*", ","), @"[()\s]+", " ").Trim();
+    }
+}
+
+public sealed class IndexPredicateTests
+{
+    [Theory]
+    [InlineData("\"State\" IN ('Draft','InReview')", "((\"State\")::text = ANY ((ARRAY['Draft'::character varying, 'InReview'::character varying])::text[]))")]
+    [InlineData("\"State\" = 'OPEN' OR \"State\" = 'IN_REVIEW'", "(((\"State\")::text = 'OPEN'::text) OR ((\"State\")::text = 'IN_REVIEW'::text))")]
+    [InlineData("\"PreviousId\" IS NOT NULL AND \"State\" <> 'Cancelled'", "((\"PreviousId\" IS NOT NULL) AND ((\"State\")::text <> 'Cancelled'::text))")]
+    public void The_text_postgres_returns_equals_the_model_filter(string model, string database) =>
+        Assert.Equal(FoundationModelParityTests.Predicate(model), FoundationModelParityTests.Predicate(database));
+
+    [Theory]
+    [InlineData("((\"State\")::text = ANY ((ARRAY['Draft'::character varying])::text[]))")]
+    [InlineData("((\"State\")::text = ANY ((ARRAY['Draft'::character varying, 'Closed'::character varying])::text[]))")]
+    [InlineData("((\"Other\")::text = ANY ((ARRAY['Draft'::character varying, 'InReview'::character varying])::text[]))")]
+    [InlineData("((\"State\")::text <> ALL ((ARRAY['Draft'::character varying, 'InReview'::character varying])::text[]))")]
+    public void Another_column_operator_or_value_is_still_a_difference(string database) =>
+        Assert.NotEqual(FoundationModelParityTests.Predicate("\"State\" IN ('Draft','InReview')"), FoundationModelParityTests.Predicate(database));
 }
