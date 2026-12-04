@@ -79,6 +79,10 @@ export const lensLabels: Record<string, readonly [
     'regulatory-versioning': [sourceText("tr", "pairs.m_7c1d2e9a4b6f3015"), sourceText("en", "pairs.m_7c1d2e9a4b6f3015")],
     'regulatory-impact': [sourceText("tr", "pairs.m_7c1d2e9a4b6f3016"), sourceText("en", "pairs.m_7c1d2e9a4b6f3016")],
     'regulatory-change-radar': [sourceText("tr", "pairs.m_7c1d2e9a4b6f3017"), sourceText("en", "pairs.m_7c1d2e9a4b6f3017")],
+    'why-engine': [sourceText("tr", "pairs.m_7c1d2e9a4b6f3101"), sourceText("en", "pairs.m_7c1d2e9a4b6f3101")],
+    'operational-control-library': [sourceText("tr", "pairs.m_7c1d2e9a4b6f3102"), sourceText("en", "pairs.m_7c1d2e9a4b6f3102")],
+    'verification-gates': [sourceText("tr", "pairs.m_7c1d2e9a4b6f3103"), sourceText("en", "pairs.m_7c1d2e9a4b6f3103")],
+    'applicability-rule-builder': [sourceText("tr", "pairs.m_7c1d2e9a4b6f3104"), sourceText("en", "pairs.m_7c1d2e9a4b6f3104")],
     'my-vessel': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2501"), sourceText("en", "pairs.m_5c0a1d3e7b9f2501")],
     'tug-workspace': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2502"), sourceText("en", "pairs.m_5c0a1d3e7b9f2502")],
     'operations-workspace': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2503"), sourceText("en", "pairs.m_5c0a1d3e7b9f2503")],
@@ -105,6 +109,18 @@ export const lensLabels: Record<string, readonly [
     'pilot-mode': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2607"), sourceText("en", "pairs.m_5c0a1d3e7b9f2607")],
     'production-readiness': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2608"), sourceText("en", "pairs.m_5c0a1d3e7b9f2608")],
     'cyber-incident': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2609"), sourceText("en", "pairs.m_5c0a1d3e7b9f2609")],
+    'psc-readiness-2026': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2701"), sourceText("en", "pairs.m_5c0a1d3e7b9f2701")],
+    'statutory-readiness': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2702"), sourceText("en", "pairs.m_5c0a1d3e7b9f2702")],
+    'cert-document-register': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2703"), sourceText("en", "pairs.m_5c0a1d3e7b9f2703")],
+    'inspection-memory': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2704"), sourceText("en", "pairs.m_5c0a1d3e7b9f2704")],
+    'assurance-review': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2705"), sourceText("en", "pairs.m_5c0a1d3e7b9f2705")],
+    'auditor-mode': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2706"), sourceText("en", "pairs.m_5c0a1d3e7b9f2706")],
+    'ism-certification': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2707"), sourceText("en", "pairs.m_5c0a1d3e7b9f2707")],
+    'mlc-certification': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2708"), sourceText("en", "pairs.m_5c0a1d3e7b9f2708")],
+    'isps-security': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2709"), sourceText("en", "pairs.m_5c0a1d3e7b9f2709")],
+    'bwm-compliance': [sourceText("tr", "pairs.m_5c0a1d3e7b9f270a"), sourceText("en", "pairs.m_5c0a1d3e7b9f270a")],
+    'loadline-control': [sourceText("tr", "pairs.m_5c0a1d3e7b9f270b"), sourceText("en", "pairs.m_5c0a1d3e7b9f270b")],
+    'environmental-records': [sourceText("tr", "pairs.m_5c0a1d3e7b9f270c"), sourceText("en", "pairs.m_5c0a1d3e7b9f270c")],
     'executive-dashboard': [sourceText("tr", "pairs.m_7e51a0c3d9b84f10"), sourceText("en", "pairs.m_7e51a0c3d9b84f10")],
     'analytics-reports': [sourceText("tr", "pairs.m_7e51a0c3d9b84f11"), sourceText("en", "pairs.m_7e51a0c3d9b84f11")],
     'metric-catalog': [sourceText("tr", "pairs.m_7e51a0c3d9b84f12"), sourceText("en", "pairs.m_7e51a0c3d9b84f12")],
@@ -156,11 +172,13 @@ export const lensLabels: Record<string, readonly [
 };
 const root: Record<string, string> = { crew: 'crew-roster', 'crew-certificates': 'crew-certificates', 'crew-competence': 'training-position-matrix', 'safe-manning': 'safe-manning', equipment: 'equipment-hierarchy', maintenance: 'maintenance-plan', import: 'excel-migration', 'data-reconciliation': 'data-reconciliation' };
 // Same set as RegulatoryScreens.Screens on the server; every one takes an optional vessel.
-export const regulatoryScreenKeys = ['regulatory-library', 'compliance-workspace', 'regulatory-control', 'unified-regulatory', 'regulatory-coverage-matrix', 'requirement-master', 'regulatory-trace', 'applicability', 'regulatory-source-governance', 'ism-requirements', 'ism-atomic', 'ism-complete-map', 'solas-control', 'solas-chapters', 'stcw-control', 'mlc-control', 'marpol-control', 'regulatory-corpus', 'regulatory-schema', 'regulatory-change-register', 'regulatory-versioning', 'regulatory-impact', 'regulatory-change-radar'] as const;
+export const regulatoryScreenKeys = ['regulatory-library', 'compliance-workspace', 'regulatory-control', 'unified-regulatory', 'regulatory-coverage-matrix', 'requirement-master', 'regulatory-trace', 'applicability', 'regulatory-source-governance', 'ism-requirements', 'ism-atomic', 'ism-complete-map', 'solas-control', 'solas-chapters', 'stcw-control', 'mlc-control', 'marpol-control', 'regulatory-corpus', 'regulatory-schema', 'regulatory-change-register', 'regulatory-versioning', 'regulatory-impact', 'regulatory-change-radar',
+    'why-engine', 'operational-control-library', 'verification-gates', 'applicability-rule-builder'] as const;
 // Same set as CommandDashboards.VesselHref on the server, plus the regulatory screens.
 const vesselQueryKeys: readonly string[] = [...regulatoryScreenKeys, 'command-center', 'production-home', 'command-bridge', 'vessel-dashboard', 'master-dashboard', 'dpa-dashboard', 'chief-engineer-dashboard', 'chief-officer-dashboard', 'auditor-dashboard',
     'my-vessel', 'operations-workspace', 'ship-operations', 'vessel-type-hub', 'tanker-workspace', 'oil-tanker-workspace', 'chemical-tanker-workspace', 'gas-tanker-workspace', 'bulk-workspace', 'container-workspace', 'special-ship-profile', 'voyage-live', 'arrival-readiness', 'environmental-ops', 'colreg-navigation', 'watch-handover',
-    'controlled-knowledge', 'evidence-quality', 'integration-hub', 'decision-center', 'management-review', 'cyber-incident'];
+    'controlled-knowledge', 'evidence-quality', 'integration-hub', 'decision-center', 'management-review', 'cyber-incident',
+    'psc-readiness-2026', 'statutory-readiness', 'cert-document-register', 'inspection-memory', 'assurance-review', 'auditor-mode', 'ism-certification', 'mlc-certification', 'isps-security', 'bwm-compliance', 'loadline-control', 'environmental-records'];
 export function lensHref(key: string, vessel: string | null) {
     if (!Object.hasOwn(lensLabels, key))
         return null;

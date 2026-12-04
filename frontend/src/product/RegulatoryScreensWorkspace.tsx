@@ -5,8 +5,8 @@ import { useAppLanguage, type Locale } from '../i18n'
 import { localizedCopy, localizedText, localizedTuple } from '../i18n/messages'
 import { AnalyticsShell, fill, useAnalyticsLocation, type AnalyticsCopy } from './AnalyticsShell'
 import { EnterpriseField, EnterprisePagination } from './EnterprisePatterns'
-import { familyFilters, readRegulatoryRoute, readRegulatoryScreen, regulatoryHref, regulatoryScreens, type Assessment, type Change, type Control, type Count, type Coverage, type Declared, type Fact, type Impact,
-  type Page, type PlanSource, type Radar, type RegulatoryRoute, type RegulatoryScreen, type Requirement, type SchemaField, type SourceRow, type Summary } from './regulatory-screens-api'
+import { familyFilters, readRegulatoryRoute, readRegulatoryScreen, regulatoryHref, regulatoryScreens, type Assessment, type Change, type Control, type Count, type Coverage, type Criterion, type Declared, type Fact, type Gate, type Impact,
+  type Page, type PlanSource, type Radar, type Reason, type RegulatoryRoute, type RegulatoryScreen, type Requirement, type RuleRow, type SchemaField, type SourceRow, type Summary } from './regulatory-screens-api'
 import { lensLabels } from './workspace-lens-api'
 
 // SCREENS-COMPLIANCE-1: the 13.05 compliance, code library and change screens over one server read. A code library is the
@@ -36,7 +36,8 @@ const lifecycleText = (language: Locale, state: string) => qualificationTerm[sta
 const declaredText = ({ t, language }: Pick<View, 't' | 'language'>, value: Declared) => value.state === 'Known' ? value.value : value.state === 'Unknown' ? t.unknown : say(language, 'missing')
 
 // The last section names the purpose of the screen.
-const description: Record<string, keyof Copy> = { REQUIREMENTS: 'desc_requirements', PLAN: 'desc_sources', COVERAGE: 'desc_coverage', SOURCES: 'desc_sources', SCHEMA: 'desc_schema', CHANGES: 'desc_changes', IMPACT: 'desc_impact', RADAR: 'desc_radar' }
+const description: Record<string, keyof Copy> = { REQUIREMENTS: 'desc_requirements', PLAN: 'desc_sources', COVERAGE: 'desc_coverage', SOURCES: 'desc_sources', SCHEMA: 'desc_schema', CHANGES: 'desc_changes', IMPACT: 'desc_impact', RADAR: 'desc_radar',
+  REASONS: 'desc_reasons', CONTROLS: 'desc_controls', GATES: 'desc_gates', RULES: 'desc_rules' }
 
 export function RegulatoryScreensWorkspace() {
   const [language] = useAppLanguage()
@@ -51,12 +52,12 @@ export function RegulatoryScreensWorkspace() {
   </AnalyticsShell>
 }
 
-// The menu keys pairs.m_7c1d2e9a4b6f3001-17 in registry order, as in lensLabels.
-export const regulatoryTitles = Object.fromEntries(Object.keys(regulatoryScreens).map((key, index) => [key, 'pairs.m_7c1d2e9a4b6f30' + (index + 1).toString(16).padStart(2, '0')])) as Record<keyof typeof regulatoryScreens, string>
+// The menu keys pairs.m_7c1d2e9a4b6f3001-17 and 3101-04 in registry order, as in lensLabels.
+export const regulatoryTitles = Object.fromEntries(Object.keys(regulatoryScreens).map((key, index) => [key, 'pairs.m_7c1d2e9a4b6f' + (index < 23 ? 0x3001 + index : 0x3101 + index - 23).toString(16)])) as Record<keyof typeof regulatoryScreens, string>
 
 function Screen(view: View) {
   const { data, route, t, c, language, onNavigate } = view, sections = regulatoryScreens[data.screenId].sections
-  const vesselScreen = sections.some(s => ['SUMMARY', 'COVERAGE', 'REQUIREMENTS', 'IMPACT'].includes(s))
+  const vesselScreen = sections.some(s => ['SUMMARY', 'COVERAGE', 'REQUIREMENTS', 'IMPACT', 'REASONS', 'CONTROLS', 'GATES'].includes(s))
   return <>
     <p className="technical-note">{t.asOf}: <time dateTime={data.asOf}>{data.asOf}</time></p>
     <p className="technical-banner">{c.notice}</p>
@@ -79,6 +80,14 @@ function Screen(view: View) {
       <PageOf page={data.impact} {...view}>{items => items.map(x => <ImpactItem key={x.kind + x.id + x.upstreamKind + x.upstreamId + x.pinnedRevision} row={x} {...view}/>)}</PageOf></section>}
     {data.radar && <section className="technical-panel" aria-labelledby="regulatory-radar"><h2 id="regulatory-radar">{c.record}</h2><p className="technical-note">{c.radarNote}</p>
       <PageOf page={data.radar} {...view}>{items => items.map(x => <RadarItem key={x.kind + x.id} row={x} {...view}/>)}</PageOf></section>}
+    {data.reasons && <section className="technical-panel" aria-labelledby="regulatory-reasons"><h2 id="regulatory-reasons">{say(language, 'APPLICABILITY')}</h2>
+      <PageOf page={data.reasons} {...view}>{items => items.map(x => <ReasonItem key={x.ruleId + x.revision} row={x} {...view}/>)}</PageOf></section>}
+    {data.controls && <section className="technical-panel" aria-labelledby="regulatory-controls"><h2 id="regulatory-controls">{say(language, 'CONTROL')}</h2>
+      <PageOf page={data.controls} {...view}>{items => items.map(x => <li key={x.id}><ControlFacts control={x} {...view}/></li>)}</PageOf></section>}
+    {data.gates && <section className="technical-panel" aria-labelledby="regulatory-gates"><h2 id="regulatory-gates">{c.openSteps}</h2><p className="technical-note">{c.gateNote}</p>
+      <PageOf page={data.gates} {...view}>{items => items.map(x => <GateItem key={x.requirementId + (x.control?.id ?? '')} row={x} {...view}/>)}</PageOf></section>}
+    {sections.includes('RULES') && <section className="technical-panel" aria-labelledby="regulatory-rules"><h2 id="regulatory-rules">{c.kind_RULE}</h2>
+      {!data.rules ? <p role="status">{c.rulesWithheld}</p> : <PageOf page={data.rules} {...view}>{items => items.map(x => <RuleItem key={x.id} row={x} {...view}/>)}</PageOf>}</section>}
   </>
 }
 
@@ -255,6 +264,48 @@ function RadarItem({ row: x, c, language, onNavigate }: View & { row: Radar }) {
     {x.state && <div className="technical-status"><Badge tone="neutral">{lifecycleText(language, x.state)}</Badge></div>}
     {x.effectiveDate && <p>{say(language, 'effectiveDate')}: <time dateTime={x.effectiveDate}>{x.effectiveDate}</time></p>}
     <p className="technical-note">{c.savedAt}: <time dateTime={x.savedAt}>{x.savedAt}</time></p></li>
+}
+
+// The compared fields of the recorded evaluation. The value of a vessel fact stays on the vessel profile.
+function ReasonItem({ row: x, ...view }: View & { row: Reason }) {
+  const { c, t, language, onNavigate } = view, href = x.href, label = x.label ?? c.kind_RULE
+  return <li data-testid="regulatory-reason" data-result={x.result}>
+    {href ? <Button variant="link" onClick={() => onNavigate(href)}>{label}</Button> : <strong>{label}</strong>}
+    <div className="technical-status"><Badge tone={x.result === 'REVIEW_REQUIRED' ? 'warning' : 'neutral'}>{stateText(view, x.result)}</Badge></div>
+    <p className="technical-note">{fill(c.revision, { number: x.revision })} · <code>{x.ruleId}</code></p>
+    {x.factors.length > 0 && <div className="analytics-table" tabIndex={0} role="region" aria-label={c.criteria}><table>
+      <thead><tr><th scope="col">{say(language, 'field')}</th><th scope="col">{c.operator}</th><th scope="col">{t.status}</th></tr></thead>
+      <tbody>{x.factors.map((f, index) => <tr key={f.path + index} data-truth={f.truth}><th scope="row"><code>{f.field}</code></th><td><code>{f.operator ?? '—'}</code></td>
+        <td>{f.truth === 'UNKNOWN' ? t.unknown : c[`truth_${f.truth}`]} · <code>{f.reason}</code></td></tr>)}</tbody></table></div>}
+    {x.blockers.length > 0 && <ul className="technical-note">{x.blockers.map(b => <li key={b}><code>{b}</code></li>)}</ul>}
+  </li>
+}
+
+function GateItem({ row: x, ...view }: View & { row: Gate }) {
+  const { c, language, onNavigate } = view
+  return <li data-testid="regulatory-gate" data-steps={x.openSteps.length}>
+    <Button variant="link" onClick={() => onNavigate(x.href)}>{x.label ?? say(language, 'REQUIREMENT')}</Button>
+    <p className="technical-note">{familyText(c, x.family)} · {c.clause}: {x.clause ?? c.clauseUnknown} · {stateText(view, x.applicability)}</p>
+    {!x.openSteps.length ? <p>{c.noOpenStep}</p> : <ul>{x.openSteps.map(s => <li key={s}><Badge tone="warning" data-state={s}>{c[`step_${s}`]}</Badge></li>)}</ul>}
+    {x.control && <details><summary>{say(language, 'CONTROL')}: {x.control.title ?? say(language, 'missing')}</summary><ControlFacts control={x.control} {...view}/></details>}
+  </li>
+}
+
+// Saved criteria as codes and values. Changing, reviewing or testing a rule is the work of the owning screens.
+function RuleItem({ row: x, ...view }: View & { row: RuleRow }) {
+  const { c, language, onNavigate } = view, href = x.href, title = language === 'tr' ? x.titleTr ?? x.titleEn : x.titleEn ?? x.titleTr, label = [title, x.label].filter(Boolean).join(' · ') || c.kind_RULE
+  const table = (name: string, rows: Criterion[]) => rows.length > 0 && <div className="analytics-table" tabIndex={0} role="region" aria-label={name}><table><caption>{name}</caption>
+    <thead><tr><th scope="col">{say(language, 'field')}</th><th scope="col">{c.operator}</th><th scope="col">{c.declared}</th></tr></thead>
+    <tbody>{rows.map((r, index) => <tr key={r.path + index}><th scope="row"><code>{[r.path, r.field].filter(Boolean).join(' · ')}</code></th><td><code>{r.operator}</code></td><td>{r.value ?? '—'}</td></tr>)}</tbody></table></div>
+  return <li data-testid="regulatory-rule" data-state={x.state}>
+    {href ? <Button variant="link" onClick={() => onNavigate(href)}>{label}</Button> : <strong>{label}</strong>}
+    <div className="technical-status"><Badge tone="neutral">{x.qualification ? lifecycleText(language, x.qualification) : c.gap_QUALIFICATION_NOT_RECORDED}</Badge>{x.exampleOnly && <Badge tone="warning">{c.exampleOnly}</Badge>}
+      {x.reviewStatus === 'BLOCKED_SOURCE_ADMISSION' && <Badge tone="warning">{c.review_BLOCKED_SOURCE_ADMISSION}</Badge>}</div>
+    {x.state !== 'READABLE' ? <p role="status">{c[`rule_${x.state}`]}</p> : <>
+      <p className="technical-note">{say(language, 'effectiveDate')}: {x.effectiveFrom} → {x.effectiveTo ?? '—'} · {c.ruleResult}: {stateText(view, x.result!)}</p>
+      {table(c.scope, x.scope)}{table(c.criteria, x.criteria)}</>}
+    <Saved row={x} c={c}/>
+  </li>
 }
 
 function SchemaTable({ rows, c, t, language }: View & { rows: SchemaField[] }) {

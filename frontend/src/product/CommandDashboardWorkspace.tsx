@@ -6,18 +6,21 @@ import { localizedCopy, localizedLabel, localizedText, localizedTuple } from '..
 import type { Indicator } from './analytics-api'
 import { AnalyticsShell, fill, useAnalyticsLocation, type AnalyticsCopy } from './AnalyticsShell'
 import { readCommandDashboard, readCommandRoute, sectionGroups, commandScopes, type CommandDashboard, type CommandRow, type CommandScreenId, type CommandSection } from './command-dashboard-api'
+import { RENEWAL_STATES } from './CertificateRenewalWorkflowPanel'
+import { declarationLabels } from './certificate-metadata'
 import { dailyFields, type DailyKind } from './daily-report-fields'
 import { dailyOptionLabel } from './DailyReportFields'
 import { downtimeCodeLabel, downtimeFieldInfo } from './downtime-fields'
 import { Breakdown, Matrix, Tile } from './ExecutiveDashboardWorkspace'
 import { EnterpriseField } from './EnterprisePatterns'
 import { profileFields } from './profile-contract'
+import { surveyCopy } from './PreSurveyChecklistPanel'
 import { shipOpsOptionLabel } from './ship-operation-copy'
 import { shipOpsFields } from './ship-operation-fields'
 import { lensLabels } from './workspace-lens-api'
 import { searchWorkspace, type SearchItem } from './workspace-search-api'
 
-// SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126, and the read-only screens of SCREENS-READONLY-A and SCREENS-READONLY-B, over one server read. The server chooses the sections of each role;
+// SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126, and the read-only screens of SCREENS-READONLY-A, SCREENS-READONLY-B and SCREENS-COMPLIANCE-2, over one server read. The server chooses the sections of each role;
 // this file only lays them out. Colour marks a due date in the past or a declared critical severity, never "safe".
 const commandCopy = localizedCopy('CommandDashboard_tsx_copy')
 type CommandCopy = (typeof commandCopy)['en']
@@ -56,6 +59,8 @@ export function rowStateText(language: Locale, row: CommandRow): string {
     : row.kind === 'PilotWeekClose' ? pick(pilot[language], 'outcome_' + s)
     : row.kind === 'PilotDecision' ? pick(pilot[language], 'decision_' + s)
     : row.kind === 'PilotMeasurement' ? pick(pilot[language], 'measurement_' + s)
+    : row.kind === 'CertificateRenewal' && Object.hasOwn(RENEWAL_STATES, s) ? localizedText(language, RENEWAL_STATES[s as keyof typeof RENEWAL_STATES])
+    : row.kind === 'PreSurveyChecklist' ? pick(surveyCopy[language], 'readiness' + s)
     : row.kind === 'PortActivity' ? pick(safety[language], 's_' + s) : undefined
   return own ?? pick(commandCopy[language], 'row_' + s) ?? (s === 'UNKNOWN' ? analytics[language].unknown : s === 'WITHHELD' ? analytics[language].withheld : s === 'UNREADABLE' ? commandCopy[language].unreadable : undefined) ?? pick(analytics[language], 'val_' + s) ?? s
 }
@@ -66,8 +71,17 @@ const typeScreens: Record<string, CommandScreenId> = { TYPE_TANKER: 'tanker-work
 const reasonText = (language: Locale, code: string) => pick(commandCopy[language], 'why_' + code) ??
   (Object.hasOwn(typeScreens, code) ? localizedText(language, commandTitles[typeScreens[code]]) : code === 'FIELDS_UNREADABLE' ? commandCopy[language].unreadable : undefined) ??
   (code.startsWith('EVIDENCE_') ? pick(trust[language], 'fresh_' + code.slice(9)) : code.startsWith('SOURCE_FRESHNESS_') ? pick(technical[language], 'fr_' + code.slice(17)) : code === 'OVERDUE' ? analytics[language].val_OVERDUE : pick(technical[language], 'al_' + code)) ?? code
+// Certificate fields keep the labels of the certificate form; a recorded assertion keeps the words of the certificate report.
+const certificateFacts: Record<string, string> = { regulatory_basis: 'pairs.m_9bfd71e78b494846', declared_flag: 'pairs.m_59684b2de6555add', survey_window_start: 'pairs.m_628e6b3597efbb09', survey_window_end: 'pairs.m_1b853a028343f20e', availability: 'pairs.m_f5f657ff5920e9f4' }
+const availabilityText: Record<string, string> = { Available: 'pairs.m_234d28f884ac32b6', Missing: 'pairs.m_64db0f6687a1b350', Review: 'pairs.m_5c7e52f1cd883154' }
+function certificateFact(language: Locale, { key, value }: { key: string; value: string }) {
+  const label = key === 'certificate_number' ? localizedTuple(declarationLabels.certificateNumber, language, 0) : key === 'issuer' ? localizedTuple(declarationLabels.issuer, language, 0)
+    : key === 'issue_date' ? localizedTuple(declarationLabels.issueDate, language, 0) : certificateFacts[key] ? localizedText(language, certificateFacts[key]) : pick(commandCopy[language], 'fact_' + key) ?? key
+  return { label, value: key === 'verification' ? pick(analytics[language], 'val_' + value) ?? value : key === 'availability' && availabilityText[value] ? localizedText(language, availabilityText[value]) : value }
+}
 // Recorded values keep the field names and the code labels of the owning module; the value itself is never converted.
 export function factText(language: Locale, kind: string, fact: { key: string; value: string }): { label: string; value: string } {
+  if (['Certificate', 'AuditPack', 'PreSurveyChecklist'].includes(kind)) return certificateFact(language, fact)
   const daily = kind.endsWith('DailyLog') ? kind.slice(0, -8) as DailyKind : null, ship = kind === 'PortActivity' ? 'Port' : kind === 'FuelRecord' ? 'Fuel' : null
   const fields: readonly { key: string; en: string; tr: string }[] = daily ? dailyFields(daily) : ship ? shipOpsFields(ship) : kind === 'Downtime' ? downtimeFieldInfo() : []
   const option = daily ? (dailyFields(daily).some(f => f.key === fact.key && f.kind === 'enum') ? dailyOptionLabel(fact.value, language) : fact.value) : ship && ['activity_type', 'record_type', 'fuel_type'].includes(fact.key) ? shipOpsOptionLabel(fact.value, language === 'en')
@@ -76,8 +90,10 @@ export function factText(language: Locale, kind: string, fact: { key: string; va
 }
 const contextText = (language: Locale, key: string) => { const info = profileFields.find(f => f[0] === key); return key === 'company' ? commandCopy[language].company : info ? localizedLabel({ tr: info[2], en: info[3] }, language) : key }
 // What a list does not say. The same sentence stands next to every list of that source.
-const sectionNotes: Record<string, 'note_types' | 'note_position' | 'note_handover' | 'note_evidence' | 'note_offline'> = { vessel_types: 'note_types', vessel_types_other: 'note_types', noon_reports: 'note_position', deck_navigation: 'note_position',
-  deck_handover_notes: 'note_handover', engine_handover_notes: 'note_handover', evidence_verified: 'note_evidence', offline_permissions: 'note_offline' }
+const sectionNotes: Record<string, 'note_types' | 'note_position' | 'note_handover' | 'note_evidence' | 'note_offline' | 'note_certificates' | 'note_certificate_words' | 'note_packs' | 'note_draught'> = { vessel_types: 'note_types', vessel_types_other: 'note_types', noon_reports: 'note_position', deck_navigation: 'note_position',
+  deck_handover_notes: 'note_handover', engine_handover_notes: 'note_handover', evidence_verified: 'note_evidence', offline_permissions: 'note_offline',
+  certificate_register: 'note_certificates', survey_certificates: 'note_certificates', ism_certificates: 'note_certificate_words', mlc_certificates: 'note_certificate_words', security_certificates: 'note_certificate_words',
+  ballast_certificates: 'note_certificate_words', loadline_certificates: 'note_certificate_words', marpol_certificates: 'note_certificate_words', audit_packs: 'note_packs', draught_records: 'note_draught' }
 const titleText = (language: Locale, row: CommandRow) => row.kind === 'SafetyEvent' && row.title ? pick(safety[language], 'cat_' + row.title) ?? row.title
   // The title of an offline row is the source code of the conflict screen.
   : row.kind.startsWith('Offline') && row.title ? pick(conflicts[language].sources, row.title) ?? (row.title === 'safetyEvent' ? linkText(language, 'safety-events') : row.title) : row.title
@@ -96,6 +112,7 @@ export const commandTitles: Record<CommandScreenId, string> = {
   'voyage-live': 'pairs.m_5c0a1d3e7b9f250d', 'arrival-readiness': 'pairs.m_5c0a1d3e7b9f250e', 'environmental-ops': 'pairs.m_5c0a1d3e7b9f250f',
   'colreg-navigation': 'pairs.m_5c0a1d3e7b9f2510', 'watch-handover': 'pairs.m_5c0a1d3e7b9f2511',
   'controlled-knowledge': 'pairs.m_5c0a1d3e7b9f2601', 'evidence-quality': 'pairs.m_5c0a1d3e7b9f2602', 'integration-hub': 'pairs.m_5c0a1d3e7b9f2603', 'decision-center': 'pairs.m_5c0a1d3e7b9f2604', 'mobile-operations': 'pairs.m_5c0a1d3e7b9f2605', 'management-review': 'pairs.m_5c0a1d3e7b9f2606', 'pilot-mode': 'pairs.m_5c0a1d3e7b9f2607', 'production-readiness': 'pairs.m_5c0a1d3e7b9f2608', 'cyber-incident': 'pairs.m_5c0a1d3e7b9f2609',
+  'psc-readiness-2026': 'pairs.m_5c0a1d3e7b9f2701', 'statutory-readiness': 'pairs.m_5c0a1d3e7b9f2702', 'cert-document-register': 'pairs.m_5c0a1d3e7b9f2703', 'inspection-memory': 'pairs.m_5c0a1d3e7b9f2704', 'assurance-review': 'pairs.m_5c0a1d3e7b9f2705', 'auditor-mode': 'pairs.m_5c0a1d3e7b9f2706', 'ism-certification': 'pairs.m_5c0a1d3e7b9f2707', 'mlc-certification': 'pairs.m_5c0a1d3e7b9f2708', 'isps-security': 'pairs.m_5c0a1d3e7b9f2709', 'bwm-compliance': 'pairs.m_5c0a1d3e7b9f270a', 'loadline-control': 'pairs.m_5c0a1d3e7b9f270b', 'environmental-records': 'pairs.m_5c0a1d3e7b9f270c',
 }
 
 export function CommandDashboardWorkspace() {
