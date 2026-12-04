@@ -96,4 +96,9 @@ Hepsi `DirectoryRead` politikasındadır. GET profili NATIVE-READ-1, POST profil
 ## Independent QA follow-up (wave 3, 2026-12-04)
 
 - F3: reviews of rotation plans and duty ledgers, and the publish, return and retire steps of a competence definition, need exactly one human membership (403 `human_actor_required`). The `canReview`, `canVerify` and `canPublish` flags follow the same rule. PostgreSQL tests are written and DEFERRED.
-- Open: the duty ledger and the competence definition still count their authors only since the last verification or publication.
+- Fixed, duty ledger: everybody who ever recorded, submitted or reopened a record stays excluded from verifying or returning it, also after an earlier verification.
+- Fixed, competence definition: the content being published is the current revision, whoever wrote its parts and whenever. A person is excluded after a save, submission or revision since the last publication; after any change of the title or the statement, because a later text builds on the earlier one; and as long as another field still has a value that this person set. A person whose value was replaced, or who only submitted or published an earlier version, wrote nothing of it and can publish. So three people are always enough when one of them never wrote.
+- Both rules read the existing append-only history, so they also cover older records. Migration `20261204094324_CumulativeCrewAuthors` replaces only the two trigger functions `crew.guard_duty_ledger_review()` and `crew.guard_competence_definition_review()`.
+- Risk assessment (same finding, DEV-105): authors and submitters come from the revision history, so an edit or an amendment does not make them independent reviewers. The safety work queue follows the same rule.
+- Tests without a database: `CrewPlanningPolicyTests`, `RiskPolicyTests`, `DecisionActorPolicyTests`. PostgreSQL tests with three people in `CrewPlanningTests` and `RiskAssessmentApiTests` are written and DEFERRED.
+- Open: a rotation plan still remembers only its last preparer and submitter (see above); its approval step is closed.

@@ -36,7 +36,7 @@ Records the work and rest periods of the crew as they happened and has another p
 
 ## What you cannot do / caution
 - Never fill missing time with rest; write only what happened.
-- You cannot verify a record that you prepared.
+- You cannot verify a record that you recorded, submitted or reopened at any time, even before an earlier verification.
 - One person cannot have two records for the same time, not even on another vessel.
 - Do not write health information or the reason for an illness.
 - Confirmation by the person concerned is not recorded yet. Your duty to keep and sign the official record on board remains.

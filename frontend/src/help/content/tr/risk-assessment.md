@@ -38,7 +38,7 @@ Risk değerlendirmesi sayfası, bir gemideki iş veya operasyon için tehlikeler
 - **Sabitlendikten sonra değişti / Kullanılamıyor:** bağlı kayıt sabitlendiği revizyondan sonra değişti veya artık erişilemiyor; yeniden inceleyin.
 
 ## Yapamazsınız / dikkat
-- İnceleme döngüsünün yazarı veya gönderen kişi aynı değerlendirmeyi onaylayamaz (görev ayrılığı).
+- Değerlendirmeyi herhangi bir zamanda yazan, gönderen veya değişikliğe açan kişi, sonraki incelemelerde de onu onaylayamaz ve iade edemez (görev ayrılığı).
 - Herkes yalnız kendi adına ve tam onaylanan revizyon için teyit verir.
 - Buradaki onay çalışma izni, uzman risk kabulü veya HSE kapısı değildir. İşe başlama ve işi durdurma kararı Master veya Tug Master'dadır.
 - Şablondan başlatılan taslağa derecelendirme, imza, katılımcı teyidi veya onay taşınmaz.

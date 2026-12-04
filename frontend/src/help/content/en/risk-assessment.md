@@ -38,7 +38,7 @@ The Risk assessment page records the hazards, potential consequences, control me
 - **Changed since pinned / Unavailable:** a linked record changed after the pinned revision or can no longer be read; review it again.
 
 ## What you cannot do / caution
-- An author or the submitter of the review cycle cannot approve the same assessment (separation of duties).
+- Everybody who wrote, submitted or amended the assessment at any time cannot approve or return it, also not in a later review (separation of duties).
 - Everyone acknowledges only for themselves and only the exact approved revision.
 - An approval here is not a permit, an expert risk acceptance or an HSE gate. The decision to start or stop work stays with the Master or Tug Master.
 - A draft started from a template carries no rating, signature, participant confirmation or approval.
