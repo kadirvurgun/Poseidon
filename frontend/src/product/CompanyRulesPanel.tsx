@@ -3,7 +3,7 @@ import type { Locale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import type { Session } from './api'
-import { companyRuleApi, companyRuleCommand, emptyRule, everyHolder, listKinds, periods, ruleKey, ruleKinds, ruleShape, type CompanyRule, type CompanyRules, type RuleContent, type RuleItem, type RuleKind, type RuleMandate } from './company-rule-api'
+import { companyRuleApi, companyRuleCommand, emptyRule, everyHolder, listKinds, maxIntervalDays, periods, ruleKey, ruleKinds, ruleShape, type CompanyRule, type CompanyRules, type RuleContent, type RuleItem, type RuleKind, type RuleMandate } from './company-rule-api'
 import { ruleCopyOf, ruleWord, type RuleCopy } from './CompanyRuleParts'
 import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
 import { HrNotice, HrState, useHrCommand, useHrData } from './hr-shared'
@@ -60,8 +60,8 @@ const inputName = (kind: RuleKind, input: string, language: Locale) => kind === 
 // The same four fields mean something else in some kinds; the label says what.
 const labelsOf = (kind: RuleKind, c: RuleCopy) => ({ covered: kind === 'CARGO_RULE_SET' ? c.coveredCargo : kind === 'SAFETY_CULTURE_METHOD' ? c.coveredReports : kind === 'COPILOT_USE_RULE' ? c.coveredRecords : c.acceptable,
   inputs: kind === 'CARGO_RULE_SET' ? c.requiredPapers : kind === 'COPILOT_USE_RULE' ? c.answerServices : c.requiredInputs, minimum: kind === 'SAFETY_CULTURE_METHOD' ? c.minimumGroup : kind === 'CUSTOMER_VALUE_METHOD' ? c.minimumSample : c.minimumPresent,
-  validity: kind === 'CARGO_RULE_SET' ? c.cargoValidity : c.validity, items: kind === 'GOVERNANCE_REVIEW_POLICY' ? c.m.requiredAgenda : ruleShape[kind].measured ? c.definitions : kind === 'CONFIDENTIAL_REPORTING_RULE' ? c.texts : c.items,
-  item: kind === 'GOVERNANCE_REVIEW_POLICY' ? c.r.fieldTitle : ruleShape[kind].measured ? c.definition : kind === 'CONFIDENTIAL_REPORTING_RULE' ? c.textLine : c.question, area: ruleShape[kind].measured ? c.measure : c.area })
+  validity: kind === 'CARGO_RULE_SET' ? c.cargoValidity : c.validity, items: kind === 'GOVERNANCE_REVIEW_POLICY' ? c.m.requiredAgenda : ruleShape[kind].measured ? c.definitions : kind === 'CONFIDENTIAL_REPORTING_RULE' ? c.texts : kind === 'DRILL_INTERVAL_RULE' ? c.intervals : c.items,
+  item: kind === 'GOVERNANCE_REVIEW_POLICY' ? c.r.fieldTitle : ruleShape[kind].measured ? c.definition : kind === 'CONFIDENTIAL_REPORTING_RULE' ? c.textLine : kind === 'DRILL_INTERVAL_RULE' ? c.intervalReason : c.question, area: ruleShape[kind].measured ? c.measure : kind === 'DRILL_INTERVAL_RULE' ? c.scenario : c.area })
 const independence = [['chairMayApproveMinutes', 'chairMay'], ['participantMayDecide', 'participantMay'], ['verifierMayEvaluate', 'verifierMay']] as const
 const mandateName = (m: RuleMandate, ctx: Ctx) => m.personId ? personName(m.personId, ctx.list.people, reviewCopyOf(ctx.language)) : m.role === everyHolder ? ctx.c.holder : m.role ? roleName(m.role, ctx.c) : ctx.c.p.notRecorded
 const roleName = (role: string, c: RuleCopy) => (c.roles as Readonly<Record<string, string>>)['bundle_' + role] ?? role
@@ -77,7 +77,7 @@ function Content({ kind, content: v, ctx }: { kind: RuleKind; content: RuleConte
   if (shape.inputs) facts.push([l.inputs, v.requiredInputs.map(i => inputName(kind, i, language)).join(', ') || c.p.none])
   if (kind === 'GOVERNANCE_INDEPENDENCE_POLICY') facts.push(...independence.map(([key, label]): [string, ReactNode] => [c[label], yes(v[key])]))
   return <><dl className="hr-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    {v.items.length > 0 && <><h5>{listKinds.includes(kind) ? c.entries : l.items}</h5><ol>{v.items.map(i => <li key={i.key}><code>{i.key}</code> {i.text ?? none}<small>{i.area && <> · {ruleWord(c, 'ar_' + i.area)}</>}{i.required !== null && <> · {i.required ? c.r.required : c.optional}</>}{i.allowNotApplicable && <> · {c.allowNa}</>}</small></li>)}</ol></>}
+    {v.items.length > 0 && <><h5>{listKinds.includes(kind) ? c.entries : l.items}</h5><ol>{v.items.map(i => <li key={i.key}><code>{i.key}</code> {i.text ?? none}<small>{i.area && <> · {ruleWord(c, 'ar_' + i.area)}</>}{i.required !== null && <> · {i.required ? c.r.required : c.optional}</>}{i.allowNotApplicable && <> · {c.allowNa}</>}{i.intervalDays != null && <> · {c.intervalDays}: {i.intervalDays}</>}</small></li>)}</ol></>}
     {v.mandates.length > 0 && <><h5>{c.mandates}</h5><ul>{v.mandates.map((m, n) => <li key={n}>{mandateName(m, ctx)}: {m.approvals.map(a => approvalName(a, c)).join(', ') || none}</li>)}</ul></>}</>
 }
 
@@ -105,7 +105,7 @@ function Editor({ kind, content, rule, ctx }: { kind: RuleKind; content: RuleCon
     onChange={e => change(e.target.checked ? [...chosen, a] : chosen.filter(x => x !== a))}/>{label(a)}</label>)}</fieldset>
   const item = (key: string, patch: Partial<RuleItem>) => set({ items: v.items.map(i => i.key === key ? { ...i, ...patch } : i) }), mandate = (n: number, patch: Partial<RuleMandate>) => set({ mandates: v.mandates.map((m, i) => i === n ? { ...m, ...patch } : m) })
   const ranged = (value: number | null, min: number, max: number) => value === null || Number.isInteger(value) && value >= min && value <= max, x = reviewCopyOf(language)
-  const holders = v.mandates.map(m => m.personId ?? m.role).filter(Boolean), valid = ranged(v.validityMinutes, 5, shape.validity ?? 0) && ranged(v.minimumPresent, shape.minimum ?? 1, 200) && new Set(holders).size === holders.length && (!listKinds.includes(kind) || codesValid(v.items))
+  const holders = v.mandates.map(m => m.personId ?? m.role).filter(Boolean), valid = ranged(v.validityMinutes, 5, shape.validity ?? 0) && ranged(v.minimumPresent, shape.minimum ?? 1, 200) && new Set(holders).size === holders.length && (!listKinds.includes(kind) || codesValid(v.items)) && v.items.every(i => ranged(i.intervalDays ?? null, 1, maxIntervalDays))
   const save = () => void run(companyRuleCommand('', { id, kind, expectedVersion: rule?.version ?? null, content: { ...v, title: v.title?.trim() || null, basis: v.basis?.trim() || null, items: v.items.map(i => ({ ...i, text: i.text?.trim() || null })) } }))
   return <form className="parameter-form" aria-label={`${rule ? c.r.edit : c.newDraft}: ${ruleWord(c, 'kind_' + kind)}`} noValidate onSubmit={e => { e.preventDefault(); if (valid && !disabled) save() }}>
     <EnterpriseField label={c.r.fieldTitle} htmlFor={id + '-title'}><input id={id + '-title'} maxLength={200} value={v.title ?? ''} onChange={e => set({ title: tidy(e.target.value) })}/></EnterpriseField>
@@ -121,9 +121,10 @@ function Editor({ kind, content, rule, ctx }: { kind: RuleKind; content: RuleCon
     {items && <><h5>{l.items}</h5>{v.items.map(i => <fieldset key={i.key}><legend>{i.key}</legend>
       <EnterpriseField label={l.item} htmlFor={`${id}-${i.key}`}><input id={`${id}-${i.key}`} maxLength={200} value={i.text ?? ''} onChange={e => item(i.key, { text: tidy(e.target.value) })}/></EnterpriseField>
       {areas && <EnterpriseField label={l.area} htmlFor={`${id}-${i.key}-area`}><select id={`${id}-${i.key}-area`} value={i.area ?? ''} onChange={e => item(i.key, { area: tidy(e.target.value) })}><option value="">{c.p.choose}</option>{areas.map(a => <option key={a} value={a}>{ruleWord(c, 'ar_' + a)}</option>)}</select></EnterpriseField>}
+      {kind === 'DRILL_INTERVAL_RULE' && <EnterpriseField label={c.intervalDays} htmlFor={`${id}-${i.key}-days`}><input id={`${id}-${i.key}-days`} type="number" min={1} max={maxIntervalDays} step={1} value={i.intervalDays ?? ''} onChange={e => item(i.key, { intervalDays: e.target.value === '' ? null : Number(e.target.value) })}/></EnterpriseField>}
       {shape.required && tri(i.key + '-required', c.r.required, i.required, required => item(i.key, { required }))}{notApplicable && tri(i.key + '-na', c.allowNa, i.allowNotApplicable, allowNotApplicable => item(i.key, { allowNotApplicable }))}
       <Button type="button" variant="outline" size="sm" onClick={() => set({ items: v.items.filter(o => o.key !== i.key) })}>{c.r.remove}: {i.key}</Button></fieldset>)}
-      {v.items.length < 100 && <EnterpriseActions><Button type="button" variant="outline" onClick={() => set({ items: [...v.items, { key: nextKey('Q', [...content.items, ...v.items].map(i => i.key)), text: null, area: null, required: null, allowNotApplicable: null }] })}>{review ? c.m.addAgenda : shape.measured ? c.addMeasure : kind === 'CONFIDENTIAL_REPORTING_RULE' ? c.addText : c.addItem}</Button></EnterpriseActions>}</>}
+      {v.items.length < 100 && <EnterpriseActions><Button type="button" variant="outline" onClick={() => set({ items: [...v.items, { key: nextKey('Q', [...content.items, ...v.items].map(i => i.key)), text: null, area: null, required: null, allowNotApplicable: null }] })}>{review ? c.m.addAgenda : shape.measured ? c.addMeasure : kind === 'CONFIDENTIAL_REPORTING_RULE' ? c.addText : kind === 'DRILL_INTERVAL_RULE' ? c.addInterval : c.addItem}</Button></EnterpriseActions>}</>}
     {listKinds.includes(kind) && <Entries id={id} items={v.items} c={c} change={items => set({ items })}/>}
     {shape.approvals && <><h5>{c.mandates}</h5><p><small>{c.m.personNote}</small></p>{v.mandates.map((m, n) => <fieldset key={n}><legend>{c.mandates} {n + 1}</legend>
       <EnterpriseField label={c.holderLabel} htmlFor={`${id}-m${n}`}><select id={`${id}-m${n}`} value={m.personId ?? m.role ?? ''} onChange={e => { const value = e.target.value; mandate(n, list.people.some(p => p.id === value) ? { personId: value, role: null } : { personId: null, role: value || null }) }}>

@@ -310,7 +310,7 @@ function InvestigationPanel({ t, vessel, event, people, busy, run }: { t: Copy; 
   const [content, setContent] = useState<InvestigationContent>(inv?.content ?? emptyInvestigation()), [reason, setReason] = useState('');
   const set = (patch: Partial<InvestigationContent>) => setContent({ ...content, ...patch });
   // An empty remark is left out, as in the stored text.
-  const remark = (key: 'requirementReference' | 'fleetChange' | 'notes', value: string) => setContent(({ [key]: _, ...rest }) => value ? { ...rest, [key]: value } as InvestigationContent : rest as InvestigationContent);
+  const remark = (key: 'requirementReference' | 'fleetChange' | 'notes', value: string) => setContent(old => { const next = { ...old }; if (value) next[key] = value; else delete next[key]; return next });
   const dirty = JSON.stringify(content) !== JSON.stringify(inv?.content ?? emptyInvestigation());
   return <section aria-label={t.investigationHeading}><h3>{t.investigationHeading} {inv && <Badge tone={inv.state === 'APPROVED' ? 'info' : 'warning'}>{label(t, 'is_' + inv.state)}</Badge>}</h3>
     <p><small>{t.rootCauseHint}</small></p>

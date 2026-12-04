@@ -150,7 +150,8 @@ describe('screens', () => {
     open(`/app/dpa-bridge/${techVessel}`, { 'hse/safety-work': work() })
     const table = await screen.findByRole('table')
     expect(table).toHaveTextContent('FICTIONAL-1'); expect(table).not.toHaveTextContent('FICTIONAL-3')
-    expect(screen.getByRole('region', { name: 'Master decisions' })).toHaveTextContent('2026-11-20 – 2026-11-21'); expect(screen.getByText(/DPA acknowledgement:/)).toHaveTextContent('Unknown')
+    expect(screen.getByRole('region', { name: 'Master decisions' })).toHaveTextContent('2026-11-20 – 2026-11-21'); // Without an answer of the emergency records nothing claims an acknowledgement.
+    expect(await screen.findByTestId('shore-support')).toBeInTheDocument(); expect(screen.queryByText('Acknowledged')).toBeNull()
   })
   it('does not confirm a Master duty without a recorded appointment', async () => {
     open(`/app/masters-command/${techVessel}`, { 'hse/safety-work': work() })

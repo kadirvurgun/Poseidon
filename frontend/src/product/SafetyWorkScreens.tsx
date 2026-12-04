@@ -3,6 +3,7 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { safetyScreensApi, workOwners, type SafetyWork, type WorkOwner, type WorkRow, type WorkSource, type WorkStep } from './safety-screens-api'
 import { Open, ownerHref, ownerName, SourceBadge, stepName, utc, workState, type SafetyCopy, type SafetyScreenProps } from './safety-screens-view'
+import { SafetyRecords, SafetySupport } from './SafetyRecords'
 import { technicalScreensApi } from './technical-screens-api'
 import { Grid, Missing, name, Panel, Read, Unavailable, word, type Column, type Go } from './technical-screens-view'
 
@@ -37,15 +38,15 @@ export function SafetyWorkScreen({ vessel, screen, x, go }: SafetyScreenProps & 
   const load = useCallback((signal: AbortSignal) => safetyScreensApi.work(vessel, signal), [vessel])
   return <Read load={load} x={x}>{work => {
     const table = (rows: WorkRow[]): ReactNode => <Panel title={x.s.list}><Gaps work={work} x={x}/><Rows rows={rows} x={x} go={go}/></Panel>
-    const missing = (fields: readonly string[]) => <Missing fields={fields} x={x}/>
+    const support = <SafetySupport vessel={vessel} go={go}/>
     if (screen === 'safety-workspace') return <Sources work={work} x={x} go={go}/>
     if (screen === 'safety-inbox') { const mine = work.items.filter(r => r.mine)
       return mine.length ? table(mine) : <Panel title={x.s.list}><Gaps work={work} x={x}/><p role="status" data-state="NO_OWN_STEP">{x.o.noOwnStep}</p></Panel> }
-    if (screen === 'dpa-bridge') return <>{table(work.items.filter(r => shoreSteps.includes(r.nextAction)))}<Decisions work={work} x={x} go={go}/>{missing(['DPA_ACK', 'SHORE_SUPPORT', 'RESPONSIBLE_ROLE', 'POSITION', 'VOYAGE'])}</>
+    if (screen === 'dpa-bridge') return <>{table(work.items.filter(r => shoreSteps.includes(r.nextAction)))}<Decisions work={work} x={x} go={go}/>{support}</>
     if (screen === 'masters-command') return <><p className={work.masterDuty === 'CONFIRMED' ? 'technical-note' : 'technical-banner'} role="status" data-state={work.masterDuty}>{work.masterDuty === 'CONFIRMED' ? x.o.dutyConfirmed : x.o.dutyUnconfirmed}</p>
       <Decisions work={work} x={x} go={go}/>{table(work.items.filter(r => onboardSteps.includes(r.nextAction)))}
-      <Panel title={x.highRisk}><Button variant="outline" onClick={() => go('/app/high-risk-work')}>{x.t.openSource}</Button></Panel>{missing(['OPERATIONAL_IMPACT', 'SHORE_SUPPORT', 'POSITION', 'VOYAGE'])}</>
-    return <>{table(work.items)}{missing(work.notRecorded)}</>
+      <Panel title={x.highRisk}><Button variant="outline" onClick={() => go('/app/high-risk-work')}>{x.t.openSource}</Button></Panel>{support}</>
+    return <>{table(work.items)}{support}{work.notRecorded.length > 0 && <Missing fields={work.notRecorded} x={x}/>}</>
   }}</Read>
 }
 
@@ -59,8 +60,8 @@ function Sources({ work, x, go }: { work: SafetyWork; x: SafetyCopy; go: Go }) {
     <section className="technical-panel" aria-label={x.highRisk}><h2>{x.highRisk}</h2><Button variant="outline" onClick={() => go('/app/high-risk-work')}>{x.t.openSource}</Button></section></div></>
 }
 
-// 13.05 emergency-readiness; 61.02 Rev3. Only the recorded critical equipment exists here: no scenario, muster, drill or communication
-// record does, so the screen never states that a ship is ready.
+// 13.05 emergency-readiness; 61.02 Rev3 §6-13 and §25: the critical equipment, the muster lists, the drills and the shore support.
+// The state is read from these records; the screen never states that a ship is ready.
 export function EmergencyReadinessScreen({ vessel, x, go }: SafetyScreenProps & { vessel: string }) {
   const load = useCallback((signal: AbortSignal) => technicalScreensApi.assets(vessel, signal), [vessel])
   return <><Read load={load} x={x}>{view => {
@@ -70,5 +71,5 @@ export function EmergencyReadinessScreen({ vessel, x, go }: SafetyScreenProps & 
       [x.s.openDefects, a => gated(view.defectState, a.openDefects?.length ? <ul>{a.openDefects.map(d => <li key={d.defectId}><Open href={`/app/defects/${vessel}?id=${d.defectId}`} text={d.defectNo ?? x.t.defectLink} go={go}/> {d.failureConsequence}</li>)}</ul> : x.s.empty)]]
     return <Panel title={x.o.criticalEquipment}>{view.state !== 'AVAILABLE' ? <Unavailable reason={view.reason} x={x}/> : <>{undecided && <p className="technical-banner" role="status">{x.o.criticalityGap}</p>}
       <Grid rows={critical} id={a => a.assetId} columns={columns} search={a => name(a.code, a.name)} caption={x.o.criticalEquipment} x={x}/></>}</Panel>
-  }}</Read><Missing fields={['SCENARIO', 'MUSTER', 'DRILL', 'COMMUNICATION', 'SHORE_SUPPORT']} x={x}/></>
+  }}</Read><SafetyRecords vessel={vessel} area="emergency"/></>
 }
