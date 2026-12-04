@@ -131,3 +131,16 @@ Not production mail operations, bounce handling, Data Protection key management 
   protection at rest beyond that and key rotation operations are not built.
 Not production mail operations, an approved quota, DDoS protection or GDPR/KVKK acceptance.
 [Phase report](phases/INVITE-RATELIMIT-FOLLOWUPS-20261123.md).
+
+## OPEN-KNOWLEDGE — assistant with an external AI service (authored; PG tests deferred to CI)
+
+- Closed by default. It needs the server setting `Copilot:*` and an approved company rule that names the service and the record groups.
+- The key is read from the environment variable that `Copilot:ApiKeyReference` names. It is never in the database, a log, an audit row or a response.
+- Only records that the asking person may read are sent, as list data. There is no list with safety reports, crew or health data. ISPS-restricted documents are taken out for every person, whatever the right. Titles of the sent records are not searched for personal data.
+- Only three headers leave the server: the key, the API version and `Accept`. Headers from `ANTHROPIC_CUSTOM_HEADERS` and facts about the runtime are removed.
+- Records are data, not instructions. The request has no tools, so an answer cannot write or decide. A paragraph is shown only when every sentence in it has a quotation that stands in the record; the quoted words are shown next to it. This proves the quotation, not that the answer draws the right conclusion.
+- Before anything is sent, the audit gets an `Attempted` entry with the rule and one `CopilotSend` entry for each group with the service; without them nothing is sent. The outcome is written with its own time limit, also after a cancellation. A process that stops in between leaves only the first entries.
+- After the service answered, the membership, the rule and the quoted records are read from the database again. A changed right gives 403, a changed rule 409, and a changed or withdrawn record takes its paragraphs away. What was already sent cannot be taken back.
+- Limits: questions per person and hour, questions per company and hour (both shared by all API processes), and questions at the same time per company (counted by each process).
+- Question and answer are not stored and not logged. A failure of the service is one closed code in the log (key refused, request refused, outage); the person always sees the same message.
+- **Open for the company before real use:** processing agreement, transfer assessment and retention of the external service (GDPR/KVKK). The product does not decide this.

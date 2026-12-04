@@ -23,7 +23,7 @@ public static class CommandDashboardEndpoints
 
     internal static bool CanOpen(TrustedActor? actor, CommandScreen? screen) => actor?.CanRead == true && screen != null &&
         (screen.Mode != CommandDashboards.ShipMode || actor.CanSeeShip) && (screen.Mode != CommandDashboards.TugMode || actor.CanReadTug) &&
-        (screen.Anchors.Length == 0 ? ExecutiveDashboardEndpoints.CanRead(actor) : screen.Anchors.Any(key => CommandDashboardReader.CanRead(actor, key)));
+        (screen.Rights.Any(actor.Permissions.Contains) || (screen.Anchors.Length == 0 ? ExecutiveDashboardEndpoints.CanRead(actor) : screen.Anchors.Any(key => CommandDashboardReader.CanRead(actor, key))));
 
     public static void MapCommandDashboards(this IEndpointRouteBuilder app) =>
         app.MapGet("/api/v1/command-dashboards/{screen}", (string screen, HttpContext h, PoseidonDbContext db, [FromQuery] string? vesselId) => Read(screen, h, db)).RequireAuthorization("DirectoryRead")

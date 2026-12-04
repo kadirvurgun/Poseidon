@@ -30,7 +30,8 @@ It lets you report a safety concern without showing your name to the readers. Th
 ## What the states mean
 - **The protected channel is open:** you can send a confidential report in this session.
 - **Anonymous channel — Unavailable:** there is no channel that accepts reports without sign-in.
-- **Privacy notice / Reporting procedure — Not configured:** your organization has not linked a controlled text to the channel.
+- **Privacy notice / Reporting procedure — Not configured:** the company has no approved rule with these texts yet. One person enters it on the **Company rules** tab of **Parameters and system definitions**, and another person approves it. You can still report.
+- **Shown below:** the texts of the approved company rule are on this page, with the version.
 - **Draft / Submitted:** a draft has not reached the team; only a submitted report is handled.
 
 ## What you cannot do / caution

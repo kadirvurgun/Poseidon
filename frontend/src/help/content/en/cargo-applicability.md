@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
-This page shows all **cargo files** of one ship. Each file keeps the declaration of one cargo, its papers, its voyage and its history. The page does not decide which cargo rule applies; the result stays **Not determined**.
+This page shows all **cargo files** of one ship. Each file keeps the declaration of one cargo, its papers, its voyage and its history. The result follows from the cargo rule set that the company approved and from the reviews of people. The page itself decides nothing.
 
 ## Who uses it
 - **Master and ship officers:** to record what the cargo papers say and what they saw on board.
@@ -20,6 +20,7 @@ This page shows all **cargo files** of one ship. Each file keeps the declaration
 - To write, you need `cargo.case.write` together with these three, and the ship must be in your editing scope.
 - To record observations you need `cargo.observation.record`. The reviews need `cargo.classification.verify`, `cargo.observation.review` or `cargo.retraction.verify`.
 - No ready-made role contains these permissions; the tenant administrator grants them.
+- For a positive result the company needs an approved **Cargo rule set** on the **Company rules** tab of **Parameters and system definitions**, and the rule must name the reviewer for the step.
 
 ## Step by step
 1. Open the page and choose a ship. The recorded type and the IMO number of the ship are shown above.
@@ -29,17 +30,23 @@ This page shows all **cargo files** of one ship. Each file keeps the declaration
 5. When the declaration is complete, press **Submit**. An incomplete file can be submitted too, but what is missing stays visible.
 6. To correct it, write a reason in **Start a correction**. A new version opens and the old one stays in the history.
 7. If the file was opened by mistake, choose the cause in **Request withdrawal**. A person who did not write the file decides.
+8. For a ready result, link an open voyage, record the required papers, and let named people confirm the classification and accept every required check. The steps are described on **IMDG cargo control**.
 
 ## What the states mean
 - **Draft:** the file can be edited and may be incomplete.
 - **Submitted:** the text is locked; observations and reviews are possible.
 - **Withdrawal requested:** another person has to decide.
 - **Withdrawn** and closed files stay in the history; nothing is deleted.
-- **Unknown:** a source needed for a positive result is missing. It never means ready or not applicable.
+- **Unknown:** something is open. The reasons are listed in the file. It never means ready or not applicable.
+- **Ready:** the file meets the cargo rule set of the company until the shown time. It releases no cargo operation and no voyage.
 - **Not ready:** a review ended with a negative result.
 
 ## What you cannot do / caution
-- No positive result can be given: the product has no cargo rule set approved by an expert, no IMDG or IMSBC content and no segregation table.
+- The product holds no IMDG or IMSBC content and no segregation table. Check these in the publications on board; the rule set of the company is not an expert approval.
+- After a new version of the rule set, or when the time is over, the file is **Unknown** again until people decided again.
+- A failed check stays **Not ready**, also after a correction, until the same check was accepted. A review with **Unknown** clears nothing. A rejected classification stays until the new version was reviewed.
+- Every recorded check that nobody accepted stops **Ready**, also when the rule set does not require it.
+- A required paper needs an end date, or **Has no end date** when the paper says so. A linked document counts only while it is in force.
 - A person who wrote or submitted a version, or observed for the file, cannot review its observations.
 - Leave an unknown value empty; do not write zero or a guess.
 - A file cannot be closed while the linked voyage is under way.

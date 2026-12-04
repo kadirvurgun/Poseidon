@@ -3,6 +3,8 @@ import { localizedCopy, localizedText } from '../i18n/messages'
 import { useAppLanguage } from '../i18n'
 import { Button } from '../components/ui/button'
 import { ApiError, session, vessels as listVessels, type Session, type Vessel } from './api'
+import { reportingAreas } from './company-rule-api'
+import { RuleLine } from './CompanyRuleParts'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { isGuid } from './identifiers'
 import { CaptureForm, EventDetail, FollowUpPanel, label, safetyCopy, sendCommand, type Failure } from './SafetyEventsWorkspace'
@@ -70,7 +72,9 @@ export function ConfidentialReportingWorkspace() {
         <ul>{loaded.vessels.map(v => <li key={v.id}><Button type="button" variant="link" onClick={() => choose(v.id)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>}
       {channel && <>
         <section aria-label={c.channel} data-state={channel.state}><h2>{c.channel}</h2><p>{open ? c.open : c.closed}</p>
-          <ul>{(['anonymousChannel', 'privacyNotice', 'procedure'] as const).map(k => <li key={k} data-field={k}>{c[k]}: <strong>{channel[k] === 'UNAVAILABLE' ? t.b_UNAVAILABLE : c.notConfigured}</strong></li>)}</ul></section>
+          <ul>{(['anonymousChannel', 'privacyNotice', 'procedure'] as const).map(k => <li key={k} data-field={k}>{c[k]}: <strong>{channel[k] === 'UNAVAILABLE' ? t.b_UNAVAILABLE : channel[k] === 'AVAILABLE' ? c.shownBelow : c.notConfigured}</strong></li>)}</ul>
+          <RuleLine rule={channel.rule} kind="CONFIDENTIAL_REPORTING_RULE" language={lang} go={h => window.location.assign(h)}/>
+          {channel.rule && reportingAreas.map(a => <section key={a} data-text={a}><h3>{a === 'PRIVACY_NOTICE' ? c.privacyNotice : c.procedure}</h3><ul>{channel.rule!.items.filter(i => i.area === a).map(i => <li key={i.key}><bdi>{i.text}</bdi></li>)}</ul></section>)}</section>
         {failure && <div role="alert" data-code={failure.code}><p>{failure.status === 409 ? t.conflict : [401, 403].includes(failure.status) ? t.forbidden : failure.status === 422 ? t.blocked : failure.status === 0 ? t.uncertain : t.failed} <code>{failure.code}</code></p>
           {failure.missing.length > 0 && <ul aria-label={t.missingHeading}>{failure.missing.map(m => <li key={m}>{label(t, 'f_' + m)}</li>)}</ul>}
           {failure.status === 0 && pending && <Button type="button" variant="outline" disabled={busy || offline} onClick={() => void run(pending)}>{t.retryExact}</Button>}</div>}

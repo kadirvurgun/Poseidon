@@ -48,19 +48,19 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains("separation_of_duties", await Refused(client, $"{item}/observations/{first.Id}/review", review("FAIL"), HttpStatusCode.Forbidden));
 
         await As(reviewer); var check = $"{item}/observations/{first.Id}/review";
-        // The steps without a source in the product are refused for the right person as well and leave the file unknown.
-        Assert.Contains("classification_source_unavailable", await Refused(client, item + "/classification-review", review("VERIFIED"), HttpStatusCode.UnprocessableEntity));
-        Assert.Contains("control_rule_unavailable", await Refused(client, check, review("PASS"), HttpStatusCode.UnprocessableEntity));
-        Assert.Contains("applicability_source_unavailable", await Refused(client, check, review("NOT_APPLICABLE"), HttpStatusCode.UnprocessableEntity));
+        // Without a rule set of the company the positive steps are refused for the right person as well and leave the file unknown.
+        CargoReviewCommand good(string result) => review(result) with { RuleId = Guid.NewGuid(), Answers = [new("FICTIONAL", "YES", null)] };
+        foreach (var (step, result, code) in new[] { (item + "/classification-review", "VERIFIED", "rule_not_approved"), (check, "PASS", "rule_not_approved"), (check, "NOT_APPLICABLE", "cargo_observation_not_met") })
+            Assert.Contains(code, await Refused(client, step, good(result), HttpStatusCode.UnprocessableEntity));
         saved = await Accepted(client, item + "/classification-review", review("INCONCLUSIVE")); Assert.Equal("UNKNOWN", (await Read<CargoCaseView>(client, item)).Case.Result);
         Assert.Contains("invalid_transition", await Refused(client, item + "/classification-review", review("REJECTED"), HttpStatusCode.Conflict));
         saved = await Accepted(client, check, review("FAIL")); var failed = await Read<CargoCaseView>(client, item); Assert.Equal("NOT_READY", failed.Case.Result); Assert.Contains("CONTROL_FAILED", failed.Case.Reasons);
 
-        // A correction of the observation cannot write the failure away; a corrected declaration leaves the old checks behind.
+        // Neither a correction of the observation nor a corrected declaration by its author writes the failure away.
         await As(observer); saved = await Accepted(client, item + "/observations", first with { Id = Guid.NewGuid(), ExpectedVersion = saved.Version, Supersedes = first.Id }); Assert.Equal("NOT_READY", (await Read<CargoCaseView>(client, item)).Case.Result);
         Assert.Contains("invalid_transition", await Refused(client, item + "/observations", first with { Id = Guid.NewGuid(), ExpectedVersion = saved.Version, Supersedes = first.Id }, HttpStatusCode.Conflict));
         await As(writer); saved = await Accepted(client, item + "/state", act("CORRECT")); saved = await Accepted(client, path, draft with { ExpectedVersion = saved.Version }); saved = await Accepted(client, item + "/state", act("SUBMIT"));
-        var corrected = await Read<CargoCaseView>(client, item); Assert.Equal((2L, "UNKNOWN", (string?)null), (corrected.Case.VersionNo, corrected.Case.Result, corrected.Case.Classification)); Assert.Equal(2, corrected.Observations!.Length);
+        var corrected = await Read<CargoCaseView>(client, item); Assert.Equal((2L, "NOT_READY", (string?)null), (corrected.Case.VersionNo, corrected.Case.Result, corrected.Case.Classification)); Assert.Equal(2, corrected.Observations!.Length);
         Assert.Contains("separation_of_duties", await Refused(client, item + "/classification-review", review("REJECTED"), HttpStatusCode.Forbidden));
         await using var audit = Db(); Assert.DoesNotContain("FICTIONAL", JsonSerializer.Serialize(await audit.AuditEvents.Where(e => e.ResourceId == draft.Id).ToArrayAsync(Ct)));
     }
@@ -125,6 +125,86 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains("cargo_operation_active", await Refused(client, item + "/state", close, HttpStatusCode.Conflict)); await Accepted(client, $"{root}/voyages/{voyage.Id}/actuals", new VoyageActualCommand(sailing.Version, "ARRIVAL", start.AddHours(9), null));
         saved = await Accepted(client, item + "/state", close); Assert.Equal("UNKNOWN", (await Read<CargoCaseView>(client, item)).Case.Result); Assert.Empty((await Read<DangerousGoodsResponseView>(client, root + "/dangerous-goods-response")).Items);
         await Accepted(client, item + "/state", new CargoStateCommand(saved.Version, "REOPEN", null, "FICTIONAL second part of the cargo"));
+    }
+
+    [Fact]
+    [Trait("Requirement", "OPEN-KNOWLEDGE")]
+    public async Task Cargo_file_becomes_ready_with_the_company_rule_and_named_people_and_unknown_again_with_a_new_rule()
+    {
+        await using var host = Host(); using var client = Client(host); Guid writer = Guid.NewGuid(), observer = Guid.NewGuid(), reviewer = Guid.NewGuid(); string[] all = [.. CargoAll, .. VoyageAll];
+        async Task As(Guid actor, string[]? permissions = null) { CargoActor(host.Services, actor, "Human", permissions ?? all); await Token(client); }
+        await As(writer); var root = VesselPath(SeedVessel.Id); var path = root + "/cargo-cases"; var start = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero).AddDays(1);
+        var voyage = new VoyageCommand(Guid.NewGuid(), null, new("FICTIONAL-CR", "FICTIONAL port A", "FICTIONAL port B", start, start.AddDays(5), null)); await Accepted(client, root + "/voyages", voyage);
+        var ends = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(10); CargoDocument paper(string purpose) => new(purpose, "FICTIONAL-" + purpose, null, null, null, ends, null, null, null, null, null, null);
+        var plain = Cargo1("FICTIONAL-R1", voyage.Id); var complete = plain with { DeclaredAt = DateTimeOffset.UtcNow.AddHours(-3), Details = plain.Details with { UnNumber = "0000", ProperShippingName = "FICTIONAL NAME", ClassCode = "FICTIONAL", PackingGroup = "NOT_ASSIGNED",
+            MarinePollutant = "NO", HazardCategory = "FICTIONAL", ResponsibleRole = "FICTIONAL role", Packages = [new("FICTIONAL package", 2)], Documents = [.. new[] { "DECLARATION", "CLASSIFICATION", "PACKING_CERTIFICATE", "MANIFEST", "STOWAGE_PLAN", "EMS", "MFAG" }.Select(paper)] } };
+        var example = CompanyRuleFixtures.Example(CompanyRulePolicy.Cargo); var small = example with { Items = [.. example.Items.Select(i => i with { Required = i.Area is CompanyRulePolicy.CargoClassification or "SEGREGATION" or "EQUIPMENT" })] };
+        RuleAnswer[] answers(string area, string answer = "YES") => [.. small.Items.Where(i => i.Area == area).Select(i => new RuleAnswer(i.Key, answer, answer == "YES" ? null : "FICTIONAL explanation"))];
+        var draft = new CargoCaseCommand(Guid.NewGuid(), null, complete); var item = $"{path}/{draft.Id}"; var saved = await Accepted(client, path, draft); saved = await Accepted(client, item + "/state", new CargoStateCommand(saved.Version, "SUBMIT", null, null));
+        Assert.Equal((0, "UNKNOWN"), ((await Read<CargoCaseView>(client, item)).Case.MissingFields.Length, (await Read<CargoCaseView>(client, item)).Case.Result));
+
+        var rule = await OpenRule(client, host.Services, CompanyRulePolicy.Cargo, small); var listed = await Read<CargoCaseList>(client, path); Assert.Equal(rule.Id, listed.Rule!.Id); Assert.DoesNotContain("CARGO_RULE_SET_MISSING", listed.MissingSources);
+        Assert.Equal(["UNKNOWN", "ATTENTION", "FAIL", "PASS"], listed.Outcomes.Single(o => o.Kind == "EQUIPMENT").Outcomes);
+        CargoReviewCommand positive(string result, string area, string answer = "YES") => new(saved.Version, result, "FICTIONAL review reason", rule.Id, answers(area, answer));
+        await As(observer); var checks = new Dictionary<string, Guid>();
+        foreach (var kind in new[] { "SEGREGATION", "EQUIPMENT" }) { checks[kind] = Guid.NewGuid(); saved = await Accepted(client, item + "/observations", new CargoObservationCommand(checks[kind], saved.Version, kind, kind == "EQUIPMENT" ? "PASS" : "NOT_APPLICABLE", "FICTIONAL check on board", DateTimeOffset.UtcNow.AddHours(-1), null)); }
+        Assert.Contains("separation_of_duties", await Refused(client, $"{item}/observations/{checks["EQUIPMENT"]}/review", positive("PASS", "EQUIPMENT"), HttpStatusCode.Forbidden));
+
+        await As(reviewer); string classify = item + "/classification-review", equipment = $"{item}/observations/{checks["EQUIPMENT"]}/review", segregation = $"{item}/observations/{checks["SEGREGATION"]}/review";
+        Assert.Contains("rule_changed", await Refused(client, classify, positive("VERIFIED", CompanyRulePolicy.CargoClassification) with { RuleId = Guid.NewGuid() }, HttpStatusCode.Conflict));
+        Assert.Contains("cargo_questions_open", await Refused(client, classify, positive("VERIFIED", CompanyRulePolicy.CargoClassification, "UNKNOWN"), HttpStatusCode.UnprocessableEntity));
+        Assert.Contains("cargo_observation_not_met", await Refused(client, segregation, positive("PASS", "SEGREGATION"), HttpStatusCode.UnprocessableEntity));
+        saved = await Accepted(client, classify, positive("VERIFIED", CompanyRulePolicy.CargoClassification)); saved = await Accepted(client, equipment, positive("PASS", "EQUIPMENT")); Assert.Equal("UNKNOWN", (await Read<CargoCaseView>(client, item)).Case.Result);
+        saved = await Accepted(client, segregation, positive("NOT_APPLICABLE", "SEGREGATION", "NOT_APPLICABLE")); var ready = await Read<CargoCaseView>(client, item);
+        Assert.Equal(("READY", "APPLICABLE", "VERIFIED"), (ready.Case.Result, ready.Case.Applicability, ready.Case.Classification)); Assert.Empty(ready.Case.Reasons); Assert.NotNull(ready.Case.ValidUntil); Assert.Equal(rule.Id, Assert.Single(ready.ClassificationReviews!).Rule!.Id);
+        Assert.Contains("invalid_transition", await Refused(client, classify, positive("VERIFIED", CompanyRulePolicy.CargoClassification), HttpStatusCode.Conflict));
+        // An acceptance can be taken back by a reviewer, and the earlier decision stays visible. It is not given a second time: a new check is needed.
+        saved = await Accepted(client, equipment, new CargoReviewCommand(saved.Version, "FAIL", "FICTIONAL extinguisher was empty")); var back = await Read<CargoCaseView>(client, item); Assert.Equal("NOT_READY", back.Case.Result); Assert.Contains("CONTROL_FAILED", back.Case.Reasons);
+        var taken = back.Observations!.Single(o => o.Id == checks["EQUIPMENT"]); Assert.Equal(("FAIL", "PASS"), (taken.Review!.Result, Assert.Single(taken.EarlierReviews).Result)); Assert.Contains("invalid_transition", await Refused(client, equipment, positive("PASS", "EQUIPMENT"), HttpStatusCode.Conflict));
+        await As(observer); var again = Guid.NewGuid(); saved = await Accepted(client, item + "/observations", new CargoObservationCommand(again, saved.Version, "EQUIPMENT", "PASS", "FICTIONAL extinguisher was replaced", DateTimeOffset.UtcNow.AddMinutes(-1), checks["EQUIPMENT"]));
+        await As(reviewer); Assert.Equal("NOT_READY", (await Read<CargoCaseView>(client, item)).Case.Result); saved = await Accepted(client, $"{item}/observations/{again}/review", positive("PASS", "EQUIPMENT")); Assert.Equal("READY", (await Read<CargoCaseView>(client, item)).Case.Result);
+        // A reader without voyage rights cannot tell whether the voyage is open, so the result stays unknown for that reader.
+        await As(Guid.NewGuid(), CargoAll); Assert.Equal(("UNKNOWN", "VOYAGE_NOT_CONFIRMED"), ((await Read<CargoCaseView>(client, item)).Case.Result, Assert.Single((await Read<CargoCaseView>(client, item)).Case.Reasons)));
+
+        // A new version of the rule set takes the result away until people decided again, and it can name other people.
+        var named = small with { Title = "FICTIONAL second rule set", Mandates = [new(CompanyRulePolicy.PermissionHolder, null, [CompanyRulePolicy.AcceptPass, CompanyRulePolicy.AcceptNotApplicable]), new("master", null, [CompanyRulePolicy.ConfirmClassification])] };
+        await As(reviewer); rule = await OpenRule(client, host.Services, CompanyRulePolicy.Cargo, named); var later = (await Read<CargoCaseView>(client, item)).Case; Assert.Equal("UNKNOWN", later.Result); Assert.Contains("CARGO_RULE_CHANGED", later.Reasons);
+        Assert.Contains("cargo_mandate_required", await Refused(client, classify, positive("VERIFIED", CompanyRulePolicy.CargoClassification), HttpStatusCode.Forbidden)); Assert.False((await Read<CargoCaseList>(client, path)).Rights.ConfirmClassification);
+        saved = await Accepted(client, classify, new CargoReviewCommand(saved.Version, "REJECTED", "FICTIONAL review reason")); Assert.Equal("NOT_READY", (await Read<CargoCaseView>(client, item)).Case.Result);
+
+        // Raw SQL on purpose: the database refuses a positive review on a replaced rule without the application.
+        await using var db = Db(); var id = draft.Id; var old = listed.Rule.Id;
+        Assert.Contains("not approved", (await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""
+            INSERT INTO cargo."CargoReviews" ("TenantId","CaseId","Revision","VesselId","VersionNo","Result","Reason","ActorId","SavedAt","RuleId","RuleRevision","AnswersJson")
+            SELECT "TenantId","Id",99,"VesselId",1,'VERIFIED','FICTIONAL reason text',{Guid.NewGuid()},"SavedAt",{old},1,'[]' FROM cargo."CargoCases" WHERE "Id"={id}
+            """, Ct))).Message);
+        // The same for the current rule with the number of another version.
+        var current = rule.Id; Assert.Contains("not approved", (await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""
+            INSERT INTO cargo."CargoReviews" ("TenantId","CaseId","Revision","VesselId","VersionNo","Result","Reason","ActorId","SavedAt","RuleId","RuleRevision","AnswersJson")
+            SELECT "TenantId","Id",99,"VesselId",1,'VERIFIED','FICTIONAL reason text',{Guid.NewGuid()},"SavedAt",{current},999,'[]' FROM cargo."CargoCases" WHERE "Id"={id}
+            """, Ct))).Message);
+        Assert.DoesNotContain("FICTIONAL", JsonSerializer.Serialize(await db.AuditEvents.Where(e => e.ResourceId == id).ToArrayAsync(Ct)));
+    }
+
+    // 62.03 paragraph 154. A linked document counts while it is in force; withdrawn, superseded and unpublished ones do not.
+    [Fact]
+    [Trait("Requirement", "OPEN-KNOWLEDGE")]
+    public async Task Required_papers_need_a_known_end_and_a_linked_document_in_force()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "poseidon-cargo-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
+        try
+        {
+            using var peer = new ScanPeer("stream: OK\0"); await using var host = FileHost(root, peer.Port); using var client = Client(host); var writer = Guid.NewGuid(); var day = DateOnly.FromDateTime(DateTime.UtcNow); var path = VesselPath(SeedVessel.Id) + "/cargo-cases";
+            await OpenRule(client, host.Services, CompanyRulePolicy.Cargo); var published = await PublishedDocument(client, host.Services, "FICTIONAL declaration"); CdActor(host.Services, Guid.NewGuid()); await Token(client); var unpublished = (await CdCreate(client)).Id;
+            CargoActor(host.Services, writer, "Human", [.. CargoAll, "file.read"]); await Token(client); CargoDocument dated = new("DECLARATION", "FICTIONAL-DGD", null, null, null, day.AddDays(10), null, null, null, null, null, null), other = dated with { Purpose = "CLASSIFICATION" };
+            CargoCaseCommand draft(string code, params CargoDocument[] papers) { var c = Cargo1(code); return new(Guid.NewGuid(), null, c with { Details = c.Details with { Documents = papers } }); }
+            async Task<string[]> Reasons(string code, params CargoDocument[] papers) { var d = draft(code, papers); await Accepted(client, path, d); return [.. (await Read<CargoCaseView>(client, $"{path}/{d.Id}")).Case.Reasons.Where(r => r.StartsWith("REQUIRED_PAPER", StringComparison.Ordinal))]; }
+            Assert.Empty(await Reasons("FICTIONAL-P1", dated, other)); Assert.Equal(["REQUIRED_PAPER_DATE_UNKNOWN"], await Reasons("FICTIONAL-P2", dated, other with { ValidUntil = null })); Assert.Empty(await Reasons("FICTIONAL-P3", dated, other with { ValidUntil = null, NoExpiry = true }));
+            Assert.Equal(["REQUIRED_PAPER_NOT_CURRENT"], await Reasons("FICTIONAL-P4", dated with { DocumentId = unpublished }, other)); Assert.Empty(await Reasons("FICTIONAL-P5", dated with { DocumentId = published }, other));
+            // A paper cannot be issued in the future, and it cannot have an end date and none.
+            foreach (var wrong in new[] { dated with { IssuedOn = day.AddDays(2) }, dated with { NoExpiry = true } }) Assert.Contains("validation_failed", await Refused(client, path, draft("FICTIONAL-P6", wrong, other), HttpStatusCode.BadRequest));
+        }
+        finally { Directory.Delete(root, true); }
     }
 
     [Fact]

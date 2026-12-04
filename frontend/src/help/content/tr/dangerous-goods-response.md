@@ -28,7 +28,8 @@ Bu sayfa açık yük dosyalarında **kayıtlı acil durum belgelerini** tek yerd
 
 ## Durumlar ne anlama gelir
 - **Kayıtlı değil:** kimse bu belgeyi dosyaya yazmadı. Belge yok anlamına gelmez.
-- **Bilinmiyor:** dosya doğrulanmamış bir beyandır.
+- **Bilinmiyor:** dosyanın incelemesi henüz tamamlanmadı.
+- **Hazır:** dosya şirketin yük kural setini karşılıyor. Acil durum hakkında bir şey söylemez.
 - **Hazır değil:** dosyadaki bir inceleme olumsuz bitti.
 
 ## Yapamazsınız / dikkat

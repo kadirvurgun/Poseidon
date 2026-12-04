@@ -30,7 +30,8 @@ Bir emniyet konusunu adınızı okuyuculara göstermeden bildirmenizi sağlar. B
 ## Durumlar ne anlama gelir
 - **Korumalı kanal açık:** bu oturumdan gizli bildirim gönderebilirsiniz.
 - **Anonim kanal — Kullanılamıyor:** giriş yapmadan bildirim alan bir kanal yoktur.
-- **Gizlilik bildirimi / Bildirim prosedürü — Yapılandırılmadı:** kuruluşunuz kanala henüz kontrollü bir metin bağlamamıştır.
+- **Gizlilik bildirimi / Bildirim prosedürü — Yapılandırılmadı:** şirketin bu metinler için onaylı kuralı henüz yoktur. Bir kişi kuralı **Parametreler ve sistem tanımları** sayfasının **Şirket kuralları** sekmesinde girer, başka bir kişi onaylar. Siz yine de bildirim yapabilirsiniz.
+- **Aşağıda gösteriliyor:** onaylı şirket kuralının metinleri, sürümüyle birlikte bu sayfadadır.
 - **Taslak / Gönderildi:** taslak ekibe ulaşmamıştır; yalnız gönderilen bildirim ele alınır.
 
 ## Yapamazsınız / dikkat

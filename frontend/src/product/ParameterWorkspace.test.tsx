@@ -34,7 +34,7 @@ const effective = (patch: Record<string, unknown> = {}) => ({ requestedKey: key,
   applicabilityHash: 'd'.repeat(64), ...unconfigured, ...patch })
 
 const content = { title: 'Synthetic closing rule', basis: 'Synthetic company document', items: [{ key: 'Q-1', text: 'Synthetic question', area: null, required: true, allowNotApplicable: false }], acceptableAreas: [], validityMinutes: null, requireDeparture: true, minimumPresent: null,
-  requiredInputs: [], mandates: [], chairMayApproveMinutes: null, participantMayDecide: null, verifierMayEvaluate: null }
+  requiredInputs: [], mandates: [], chairMayApproveMinutes: null, participantMayDecide: null, verifierMayEvaluate: null, periodMonths: null }
 const companyRule = (patch: Record<string, unknown> = {}) => ({ id: changeId, kind: 'VOYAGE_CLOSURE_RULE', revision: 1, version: 5, state: 'DRAFT', content, hash: 'E'.repeat(64), missing: [], actorId: otherId, savedAt: at, provenance: 'SyntheticUnverified',
   approvedBy: null, approvedAt: null, approvalReason: null, endedAt: null, endReason: null, canEdit: true, canApprove: true, canWithdraw: true, ...patch })
 const ruleList = (item: unknown) => ({ items: [item], people: [], roles: ['master'], canDraft: true, canApprove: true })
@@ -263,4 +263,13 @@ it('lets nobody approve the own version, names the open points and saves an unan
 it('refuses a company rule that calls itself approved by its own author', async () => {
   rules = ruleList(companyRule({ state: 'APPROVED', approvedBy: otherId, approvedAt: at, approvalReason: 'Synthetic', canEdit: false, canApprove: false })); open('/rules')
   expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0); expect(screen.queryByText('Synthetic closing rule')).toBeNull()
+})
+
+it('asks a measuring method for its own fields only and sends the chosen period', async () => {
+  rules = { items: [], people: [], roles: [], canDraft: true, canApprove: false }; open('/rules'); const user = userEvent.setup()
+  const card = within(await screen.findByRole('region', { name: 'Method for the safety culture measures' })); await user.click(card.getByText('Enter a new version')); const form = card.getByRole('form')
+  expect(within(form).queryByLabelText(/Required/)).toBeNull(); expect(within(form).getByText(/At least 10/)).toBeInTheDocument(); expect(within(form).queryByLabelText('External')).toBeNull()
+  await user.type(within(form).getByLabelText('Fewest different reporters for a result'), '9'); expect(within(form).getByRole('button', { name: /^Save/ })).toBeDisabled()
+  await user.clear(within(form).getByLabelText('Fewest different reporters for a result')); await user.type(within(form).getByLabelText('Fewest different reporters for a result'), '12')
+  await user.selectOptions(within(form).getByLabelText('Length of a period (months)'), '3'); await user.click(within(form).getByLabelText('Near miss')); expect(within(form).getByRole('button', { name: /^Save/ })).toBeEnabled()
 })

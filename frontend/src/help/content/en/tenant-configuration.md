@@ -32,7 +32,7 @@ This page answers two questions: "Which fields are configurable?" and "Where are
 8. To return to an earlier value press **Propose this value again** in the **History** of the record. This is a new proposal and needs a new decision.
 9. The **System definitions** tab counts definitions by owner document. The **Usage health** tab shows which definitions have a registered owner check.
 
-10. Use the **Company rules** tab for rules that the sources leave to the company: impact method, arrival checklist, voyage closing and three rules for management reviews. Press **Enter a new version**, name the basis and fill in the questions.
+10. Use the **Company rules** tab for rules that the sources leave to the company: impact method, arrival checklist, voyage closing, three rules for management reviews, the cargo rule set, the methods for safety culture and customer value, the rule for using the assistant, and the texts for confidential reports. Press **Enter a new version**, name the basis and fill in the questions.
 11. Another person writes a reason and presses **Approve as company rule**. The steps that need this rule then open. Records keep the version they were made with.
 
 ## What the states mean

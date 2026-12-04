@@ -22,11 +22,12 @@ It shows where AI may help in regulatory work, where it may not, and the reviews
 3. Check the waiting reviews and open one to continue on its own page.
 
 ## What the states mean
-- **The source is not configured:** there is no approved AI use case or model, so the product makes no machine suggestion.
+- **Missing server setting or company rule:** the assistant is closed. The page names what is missing.
+- **The source is not configured:** there are no machine suggestions, so there is nothing to review.
 - **Waits for a decision or approval:** a person must review it.
 
 ## What you cannot do / caution
-- No model or use case can be approved on this page. That needs a separate human decision.
+- The use of the assistant cannot be approved on this page. The company approves it on the **Company rules** tab of **Parameters and system definitions**.
 - A machine never interprets, approves or activates a rule.
 
 ## If something goes wrong

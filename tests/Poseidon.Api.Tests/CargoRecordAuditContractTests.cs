@@ -56,6 +56,7 @@ public sealed class CargoRecordAuditContractTests
     {
         Check(new CargoObservation { TenantId = Tenant, VesselId = Vessel, Id = Guid.NewGuid(), CaseId = Record, VersionNo = 1, Revision = 3, Description = "FICTIONAL description", ActorId = Guid.NewGuid() }, "CargoObservationRecord");
         Check(new CargoReview { TenantId = Tenant, VesselId = Vessel, CaseId = Record, VersionNo = 1, Revision = 3, Result = CargoClassificationPolicy.Rejected, Reason = "FICTIONAL reason", ActorId = Guid.NewGuid() }, "CargoClassificationReview");
+        Check(new CargoReview { TenantId = Tenant, VesselId = Vessel, CaseId = Record, VersionNo = 1, Revision = 3, Result = CargoClassificationPolicy.Verified, Reason = "FICTIONAL reason", ActorId = Guid.NewGuid(), RuleId = Guid.NewGuid(), RuleRevision = 2, AnswersJson = "[{\"note\":\"FICTIONAL note\"}]" }, "CargoClassificationReview");
         Check(new CargoReview { TenantId = Tenant, VesselId = Vessel, CaseId = Record, VersionNo = 1, Revision = 3, ObservationId = Guid.NewGuid(), Result = CargoObservationPolicy.Fail, Reason = "FICTIONAL reason", ActorId = Guid.NewGuid() }, "CargoObservationReview");
     }
 }

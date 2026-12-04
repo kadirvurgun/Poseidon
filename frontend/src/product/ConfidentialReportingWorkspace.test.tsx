@@ -9,7 +9,10 @@ import { changeAppLanguage } from '../i18n'
 const vessel = '11111111-1111-4111-8111-111111111111', eventId = '22222222-2222-4222-8222-222222222222', other = '33333333-3333-4333-8333-333333333333'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const channel = (patch: object = {}) => ({ schemaVersion: 'INCIDENT_CHANNEL_V1', vesselId: vessel, state: 'AVAILABLE', supportedIdentityModes: ['CONFIDENTIAL'], submitRouteKeys: ['AUTHENTICATED_PROTECTED'],
-  contactPreferences: ['IN_APP_FOLLOW_UP', 'NONE'], anonymousChannel: 'UNAVAILABLE', privacyNotice: 'NOT_CONFIGURED', procedure: 'NOT_CONFIGURED', ...patch })
+  contactPreferences: ['IN_APP_FOLLOW_UP', 'NONE'], anonymousChannel: 'UNAVAILABLE', privacyNotice: 'NOT_CONFIGURED', procedure: 'NOT_CONFIGURED', rule: null, ...patch })
+const line = (key: string, area: string, text = 'FICTIONAL ' + key) => ({ key, text, area, required: null, allowNotApplicable: null })
+const texts = (patch: object = {}) => ({ id: eventId, kind: 'CONFIDENTIAL_REPORTING_RULE', revision: 2, state: 'APPROVED', title: 'FICTIONAL rule', basis: 'FICTIONAL', items: [line('N1', 'PRIVACY_NOTICE', '<i>FICTIONAL notice</i>'), line('P1', 'REPORTING_PROCEDURE')],
+  acceptableAreas: [], validityMinutes: null, requireDeparture: null, approvedAt: '2026-12-04T08:00:00+00:00', ...patch })
 const closed = { state: 'UNAVAILABLE', supportedIdentityModes: [], submitRouteKeys: [], contactPreferences: [] }
 const can = { edit: false, submit: false, withdraw: false, triage: false, readIdentity: false, message: false, investigate: false, reviewInvestigation: false, createAction: false, close: false }
 const report = (patch: object = {}) => ({ id: eventId, vesselId: vessel, eventNo: 'SE-FICTIONAL-1', revision: 1, version: 7, state: 'DRAFT', reportingMode: 'CONFIDENTIAL', fields: { ...emptyDraft(), category: 'FATIGUE' }, hash: 'A'.repeat(64),
@@ -42,7 +45,7 @@ it('takes only a vessel in the address, never a report or a code', () => {
 
 it('refuses channel facts that hold a count, an anonymous mode or an invented notice', () => {
   expect(decodeChannel(channel(), vessel).state).toBe('AVAILABLE'); expect(decodeChannel(channel(closed), vessel).state).toBe('UNAVAILABLE')
-  for (const bad of [channel({ openReports: 3 }), channel({ vesselId: other }), channel({ supportedIdentityModes: ['CONFIDENTIAL', 'ANONYMOUS'] }), channel({ privacyNotice: 'REV-1' }), channel({ ...closed, submitRouteKeys: ['AUTHENTICATED_PROTECTED'] })])
+  for (const bad of [channel({ openReports: 3 }), channel({ vesselId: other }), channel({ supportedIdentityModes: ['CONFIDENTIAL', 'ANONYMOUS'] }), channel({ privacyNotice: 'REV-1' }), channel({ privacyNotice: 'AVAILABLE', procedure: 'AVAILABLE' }), channel({ privacyNotice: 'AVAILABLE', procedure: 'AVAILABLE', rule: texts({ items: [line('N1', 'PRIVACY_NOTICE')] }) }), channel({ ...closed, submitRouteKeys: ['AUTHENTICATED_PROTECTED'] })])
     expect(() => decodeChannel(bad, vessel)).toThrow()
 })
 
@@ -74,6 +77,13 @@ it('keeps an uncertain command for an exact retry', async () => {
   await user.click(await screen.findByRole('button', { name: 'Retry the same command' }))
   await screen.findByRole('button', { name: 'Submit report' })
   expect(writes[1].init.body).toBe(writes[0].init.body); expect(new Headers(writes[1].init.headers).get('Idempotency-Key')).toBe(new Headers(writes[0].init.headers).get('Idempotency-Key'))
+})
+
+it('shows the texts of the approved company rule with the version, and names the missing rule', async () => {
+  const first = open(); expect(await screen.findByRole('button', { name: 'Open company rules' })).toBeTruthy(); first.unmount()
+  answer = channel({ privacyNotice: 'AVAILABLE', procedure: 'AVAILABLE', rule: texts() }); open()
+  expect((await screen.findByText('<i>FICTIONAL notice</i>')).closest('[data-text]')?.getAttribute('data-text')).toBe('PRIVACY_NOTICE'); expect(screen.getByText('FICTIONAL P1')).toBeTruthy()
+  expect(document.querySelector('[data-rule-revision="2"]')).not.toBeNull(); expect(screen.queryByText('Not configured')).toBeNull()
 })
 
 it('offers no form while the channel is closed or its answer is not valid', async () => {

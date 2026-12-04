@@ -31,7 +31,33 @@ public static class CompanyRuleFixtures
         CompanyRulePolicy.Review => CompanyRuleContent.Empty with { Title = "FICTIONAL review rule", Basis = Basis, MinimumPresent = 2, Items =
             [new("SAFETY", "Safety performance", null, null, null), new("AUDITS", "Results of audits and inspections", null, null, null)] },
         CompanyRulePolicy.Mandate => CompanyRuleContent.Empty with { Title = "FICTIONAL approval rule", Basis = Basis, Mandates = [new(CompanyRulePolicy.PermissionHolder, null, CompanyRulePolicy.Approvals)] },
-        _ => CompanyRuleContent.Empty with { Title = "FICTIONAL independence rule", Basis = Basis, ChairMayApproveMinutes = false, ParticipantMayDecide = false, VerifierMayEvaluate = true }
+        CompanyRulePolicy.Cargo => CompanyRuleContent.Empty with { Title = "FICTIONAL cargo rule set", Basis = Basis, ValidityMinutes = 43200, AcceptableAreas = ["PACKAGED", "SOLID_BULK"], RequiredInputs = ["DECLARATION", "CLASSIFICATION"],
+            Mandates = [new(CompanyRulePolicy.PermissionHolder, null, CompanyRulePolicy.CargoApprovals)], Items =
+        [
+            Check("CLASS-PAPER", "The classification paper was compared with the publication on board", CompanyRulePolicy.CargoClassification, false), Check("SEGREGATION", "The stowage was compared with the segregation table in the publication on board", "SEGREGATION", true),
+            Check("MARKS", "Marks, labels and placards agree with the declaration", "MARKING", true), Check("COMPATIBLE", "The cargo is compatible with the cargo next to it", "COMPATIBILITY", true),
+            Check("PAPERS", "All papers of the file were seen", "EVIDENCE_COMPLETENESS", false), Check("CREW", "The crew on duty knows the procedure for this cargo", "CREW_COMPETENCE", false), Check("EQUIPMENT", "The protective and fire equipment for this cargo is in place", "EQUIPMENT", false),
+            Check("BULK-STATE", "The condition of the bulk cargo agrees with the laboratory paper", "BULK_CONDITION", true), Check("GRAIN", "The grain plan of the ship is in order", "GRAIN_PLAN", true)
+        ] },
+        CompanyRulePolicy.Culture => CompanyRuleContent.Empty with { Title = "FICTIONAL safety culture method", Basis = Basis, MinimumPresent = SafetyCulturePolicy.MinimumGroup, PeriodMonths = 1, AcceptableAreas = ["OBSERVATION", "NEAR_MISS"], Items =
+        [
+            new("REPORTS", "Submitted ordinary observations and near misses with a named writer", SafetyCulturePolicy.Submissions, null, null), new("CARDS", "Learning cards published in the period and not withdrawn", SafetyCulturePolicy.Published, null, null),
+            new("FOLLOW-UP", "Learning cards with a check due in the period whose effect another person verified", SafetyCulturePolicy.FollowUp, null, null)
+        ] },
+        CompanyRulePolicy.Value => CompanyRuleContent.Empty with { Title = "FICTIONAL value method", Basis = Basis, MinimumPresent = 5, PeriodMonths = 1, Items =
+        [
+            new("TASKS", "Finished departure checks of all started departure checks", CustomerValuePolicy.TaskSuccess, null, null), new("SEARCH", "Seconds from the request for a certificate until it is open", CustomerValuePolicy.SearchTime, null, null),
+            new("TWICE", "How often the same value was entered again in ten departure checks", CustomerValuePolicy.DuplicateEntry, null, null)
+        ] },
+        // The example allows only the test service, which sends nothing to an AI. Allowing the real one is a decision of the company.
+        CompanyRulePolicy.Copilot => CompanyRuleContent.Empty with { Title = "FICTIONAL assistant rule", Basis = Basis, AcceptableAreas = [CopilotPolicy.Documents, CopilotPolicy.Certificates, CopilotPolicy.Maintenance, CopilotPolicy.Voyages], RequiredInputs = [CopilotPolicy.TestExtract] },
+        CompanyRulePolicy.Reporting => CompanyRuleContent.Empty with { Title = "FICTIONAL rule for confidential reports", Basis = Basis, Items =
+        [
+            new("NOTICE-1", "FICTIONAL notice: your name is kept apart from the report", CompanyRulePolicy.PrivacyNotice, null, null), new("NOTICE-2", "FICTIONAL notice: every reading of your name needs a purpose and is recorded", CompanyRulePolicy.PrivacyNotice, null, null),
+            new("STEP-1", "FICTIONAL step: write what happened without names", CompanyRulePolicy.ReportingProcedure, null, null), new("STEP-2", "FICTIONAL step: keep the follow-up code to read the answer", CompanyRulePolicy.ReportingProcedure, null, null)
+        ] },
+        CompanyRulePolicy.Independence => CompanyRuleContent.Empty with { Title = "FICTIONAL independence rule", Basis = Basis, ChairMayApproveMinutes = false, ParticipantMayDecide = false, VerifierMayEvaluate = true },
+        _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
     public static async Task AddMissingAsync(PoseidonDbContext db, IEnumerable<Tenant> tenants, CancellationToken ct = default)
