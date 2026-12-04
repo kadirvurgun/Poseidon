@@ -203,7 +203,7 @@ public static class ManagementReviewEndpoints
         h.Response.Headers.CacheControl = "no-store";
         if (!RiskCommands.Query(h, false, out _, extra)) return (null, await RiskCommands.Fail(h, Read, 400, "invalid_query"));
         var actor = RiskCommands.Actor(h);
-        return (write ? CanWrite(actor) : CanRead(actor)) && db.TenantId == actor!.TenantId ? (actor, null) : (null, await RiskCommands.Fail(h, Read, 403, "permission_denied"));
+        return (write ? actor != null && Writer(h, actor) : CanRead(actor)) && db.TenantId == actor!.TenantId ? (actor, null) : (null, await RiskCommands.Fail(h, Read, 403, "permission_denied"));
     }
 
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
