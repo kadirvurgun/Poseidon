@@ -22,7 +22,7 @@ public static class WorkflowFixtures
             var now = db.Clock.GetUtcNow(); var hash = RegisterStorage.Hash(string.Join(':', id, "1", "RISK_ASSESSMENT", Draft));
             db.WorkflowDefinitions.Add(new() { TenantId = company.TenantId, CompanyId = company.Id, Id = id, SubjectType = "RISK_ASSESSMENT", Code = "FICTIONAL_" + id.ToString("N")[..8].ToUpperInvariant(), ContentJson = Draft, Hash = hash, SavedAt = now, Provenance = "SyntheticUnverified" });
             await db.SaveChangesAsync(ct);
-            db.WorkflowDefinitionRevisions.Add(new() { TenantId = company.TenantId, DefinitionId = id, Revision = 1, ReasonCode = "SYNTHETIC_INCOMPLETE_DRAFT", ContentJson = Draft, Hash = hash, SavedAt = now });
+            db.WorkflowDefinitionRevisions.Add(new() { TenantId = company.TenantId, DefinitionId = id, Revision = 1, VersionNo = 1, ReasonCode = "SYNTHETIC_INCOMPLETE_DRAFT", ContentJson = Draft, Hash = hash, SavedAt = now });
             await db.SaveChangesAsync(ct);
         }
         // Caller commits.
