@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { changeAppLanguage } from '../i18n'
 import { CommandDashboardWorkspace, commandTitles, factText, rowStateText } from './CommandDashboardWorkspace'
 import { commandScopes, decodeCommandDashboard, readCommandRoute, type CommandRow } from './command-dashboard-api'
@@ -145,6 +145,34 @@ it('keeps a recorded value unchanged and refuses a fact that is not a closed pai
   expect(factText('tr', 'DeckDailyLog', { key: 'weather', value: 'Other' }).value).toBe('Other')
   for (const facts of [[{ key: 'speed', value: 12 }], [{ key: 'speed', value: '' }], [{ key: 'speed', value: '1', safe: true }], [{ key: 'speed', value: '1' }, { key: 'speed', value: '2' }]])
     expect(() => decodeCommandDashboard(dashboard('master-dashboard', { sections: [section({ rows: [{ ...row(), facts }] })] }), 'master-dashboard', ship)).toThrow()
+})
+
+it('names the rows of the document, decision, pilot and offline screens with the words of their modules', () => {
+  expect(rowStateText('en', row({ kind: 'ControlledDocument', state: 'QUARANTINED' }))).toBe('Quarantined')
+  expect(rowStateText('en', row({ kind: 'ControlEvidence', state: 'UNVERIFIED' }))).toBe('Not verified')
+  expect(rowStateText('en', row({ kind: 'ManningDecision', state: 'MANNING_NOT_ACCEPTED' }))).toBe('Manning not accepted')
+  expect(rowStateText('en', row({ kind: 'PilotGateDecision', state: 'NO_GO' }))).toBe('NO-GO')
+  expect(rowStateText('en', row({ kind: 'PilotDecision', state: 'STOP' }))).toBe('Stop')
+  for (const kind of ['RiskDecision', 'TowageDecision', 'ReconciliationReport', 'AssuranceImport', 'SupportCheck', 'UatRun'])
+    expect(rowStateText('en', row({ kind, state: ({ ReconciliationReport: 'AWAITING_SIGN_OFF', AssuranceImport: 'PENDING_REVIEW', SupportCheck: 'NOT_READY', UatRun: 'SUBMITTED' } as Record<string, string>)[kind] ?? 'RETURN' })), kind).not.toMatch(/^[A-Z_]+$/)
+})
+
+it('shows own offline permissions by their source and says that the device is not visible', async () => {
+  const permission = row({ section: 'offline_permissions', kind: 'OfflinePermission', reference: null, title: 'crewAssignment', state: 'NOT_EXPIRED', dueDate: '2026-12-20', reasons: [], href: null })
+  open('/app/mobile-operations', dashboard('mobile-operations', { vesselId: null, vessels, sections: [section({ key: 'offline_permissions', group: 'OWN', kind: 'RECORD', rows: [permission] }),
+    missing('device_queue', 'NOT_CONFIGURED', { group: 'OWN', kind: 'RECORD' })] }))
+  const list = await waitFor(() => { const found = document.querySelector<HTMLElement>('[data-section="offline_permissions"]'); expect(found).not.toBeNull(); return found! })
+  expect(list).toHaveTextContent('Crew assignment'); expect(list).toHaveTextContent('Not expired'); expect(list).toHaveTextContent('It does not show whether the data is still on a device')
+  expect(document.querySelector('[data-section="device_queue"]')).toHaveTextContent('not configured. The state is unknown')
+})
+
+it('keeps a company screen without a vessel and a decision without a success colour', async () => {
+  for (const id of ['pilot-mode', 'production-readiness', 'mobile-operations']) expect(readCommandRoute(`/app/${id}?vessel=${ship}`).invalid, id).toBe(true)
+  const gate = row({ section: 'pilot_gate_decisions', kind: 'PilotGateDecision', vesselId: null, reference: '#1', title: null, state: 'GO', dueDate: null, reasons: ['CURRENT_USE_NOT_CHECKED'], href: '/app/pilot-gate' })
+  open('/app/production-readiness', dashboard('production-readiness', { vesselId: null, vessels, sections: [section({ key: 'pilot_gate_decisions', group: 'ADMINISTRATION', kind: 'RECORD', readVessels: 0, expectedVessels: 0, rows: [gate] })] }))
+  expect(await screen.findByRole('button', { name: '#1' })).toBeVisible()
+  expect(document.querySelector('[data-state="GO"]')).toHaveAttribute('data-tone', 'neutral')
+  expect(document.querySelector('[data-section="pilot_gate_decisions"]')).toHaveTextContent('Current validity is not checked here')
 })
 
 it('names states with the words of the owning module and keeps an unknown code visible', () => {

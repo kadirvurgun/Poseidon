@@ -12,7 +12,7 @@ public sealed record CommandSectionDto(string Key, string Group, string Kind, st
 
 // SCREENS-COMMAND: every section reuses the owning module's read predicate, states and route. The caller has applied
 // tenant and vessel scope and runs the reader inside one read-only snapshot.
-internal sealed class CommandDashboardReader(HttpContext http, PoseidonDbContext db, TrustedActor actor, MetricVessel[] vessels, Guid? selected, DateTimeOffset now, CancellationToken ct)
+internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonDbContext db, TrustedActor actor, MetricVessel[] vessels, Guid? selected, DateTimeOffset now, CancellationToken ct)
 {
     private const int MaxOwnDocuments = 500, MaxLogs = 200, MaxFactLength = 500;
     private sealed record TechnicalSource(PmsSection[] Sections, Dictionary<Guid, DateOnly?> Due, Dictionary<Guid, (string? Reference, string? Title)> Names);
@@ -30,6 +30,19 @@ internal sealed class CommandDashboardReader(HttpContext http, PoseidonDbContext
 
     internal static bool CanRead(TrustedActor a, string section) => a.CanRead && section switch
     {
+        "documents_effective" or "documents_unpublished" => ControlledDocumentEndpoints.CanReadDocuments(a),
+        "controls_without_evidence" or "evidence_to_review" or "evidence_verified" => DataTrustSignalSource.CanRead(a),
+        "reconciliations_open" => ImportReconciliationEndpoints.CanRead(a),
+        "assurance_imports_pending" or "assurance_mappings" or "assurance_inspections" => AssuranceAccess.Reader(a),
+        "cyber_events" or "cyber_actions" => SafetyEventAccess.Reader(a),
+        "risk_decisions" => RiskAssessmentEndpoints.CanRead(a),
+        "towage_decisions" => a.CanReadTug,
+        "manning_decisions" => CrewComplianceEndpoints.ManningRead(a),
+        "postponement_decisions" => MaintenancePostponementEndpoints.CanRead(a),
+        "pilot_programs" or "pilot_issues_open" or "pilot_week_closes" or "pilot_decisions" or "pilot_measurements" => PilotProgramAccess.Read(a),
+        "uat_findings_open" or "uat_runs_submitted" => PilotAccess.UatRead(a),
+        "support_items_open" or "pilot_gate_decisions" => PilotAccess.GateRead(a),
+        "offline_permissions" or "offline_conflicts" => SyncConflictCenterEndpoints.CanOpen(a),
         "departure_decisions" => DepartureAuthorities.CanRead(a),
         "tug_decisions" or "tug_assignments_pending" or "towage_plans_in_review" or "tug_jobs_open" => a.CanReadTug,
         "deck_log_reviews" or "deck_navigation" or "deck_handover_notes" or "environment_deck" => a.CanSeeShip && DailyOperationsEndpoints.CanRead(a, "Deck"),
@@ -89,6 +102,30 @@ internal sealed class CommandDashboardReader(HttpContext http, PoseidonDbContext
             "fuel_records" => ShipRecords(d, "Fuel", "fuel-bunker-log", ["record_type", "fuel_type", "bdn_no", "quantity_received_mt", "quantity_consumed_mt", "rob_after_mt"]),
             "downtime_open" => Downtimes(d),
             "environmental_events" => SafetyEvents(d, metrics.VisibleEvents(all).Where(e => e.State != SafetyEventPolicy.Closed && e.Category == "ENVIRONMENTAL")),
+            "documents_effective" => Documents(d, effective: true),
+            "documents_unpublished" => Documents(d, effective: false),
+            "controls_without_evidence" or "evidence_to_review" or "evidence_verified" => Evidence(d),
+            "reconciliations_open" => Reconciliations(d),
+            "assurance_imports_pending" => AssuranceImports(d),
+            "assurance_mappings" => AssuranceMappings(d),
+            "assurance_inspections" => Inspections(d),
+            "cyber_events" => SafetyEvents(d, metrics.VisibleEvents(all).Where(e => e.State != SafetyEventPolicy.Closed && e.Category == "CYBER")),
+            "cyber_actions" => Actions(d, null, "CYBER"),
+            "risk_decisions" => RiskDecisions(d),
+            "towage_decisions" => TowageDecisions(d),
+            "manning_decisions" => ManningDecisions(d),
+            "postponement_decisions" => PostponementDecisions(d),
+            "pilot_programs" => PilotPrograms(d),
+            "pilot_issues_open" => PilotIssues(d),
+            "pilot_week_closes" => PilotWeekCloses(d),
+            "pilot_decisions" => PilotDecisions(d),
+            "pilot_measurements" => PilotMeasurements(d),
+            "uat_findings_open" => UatFindings(d),
+            "uat_runs_submitted" => UatRuns(d),
+            "support_items_open" => SupportItems(d),
+            "pilot_gate_decisions" => PilotGateDecisions(d),
+            "offline_permissions" => OfflinePermissions(d),
+            "offline_conflicts" => OfflineConflicts(d),
             "service_reports_submitted" => ServiceReports(d),
             "postponements_requested" => Postponements(d),
             "risk_reviews" => RiskReviews(d),
@@ -306,11 +343,11 @@ internal sealed class CommandDashboardReader(HttpContext http, PoseidonDbContext
             x => new(d.Key, "SafetyInvestigation", x.Id, x.VesselId, x.EventNo, null, x.State, x.Severity, null, x.SavedAt, [], SafetyHref(x.VesselId, x.Id)));
     }
 
-    private Task<CommandSectionDto> Actions(CommandSectionDefinition d, Guid? owner)
+    private Task<CommandSectionDto> Actions(CommandSectionDefinition d, Guid? owner, string? category = null)
     {
         var events = metrics.VisibleEvents(all);
         return Rows(d, all, events.Select(e => e.VesselId), db.SafetyActions.AsNoTracking().Where(a => a.State == "OPEN" && (owner == null || a.OwnerId == owner))
-                .Join(events, a => new { a.VesselId, Id = a.EventId }, e => new { e.VesselId, e.Id }, (a, e) => new { a.Id, a.VesselId, a.EventId, e.EventNo, a.Title, a.State, a.DueDate, a.CreatedAt })
+                .Join(category == null ? events : events.Where(e => e.Category == category), a => new { a.VesselId, Id = a.EventId }, e => new { e.VesselId, e.Id }, (a, e) => new { a.Id, a.VesselId, a.EventId, e.EventNo, a.Title, a.State, a.DueDate, a.CreatedAt })
                 .OrderBy(x => x.DueDate).ThenBy(x => x.CreatedAt).ThenBy(x => x.Id),
             x => new(d.Key, "SafetyAction", x.Id, x.VesselId, x.EventNo, x.Title, x.State, null, x.DueDate, x.CreatedAt, CommandDashboards.DueReasons(x.DueDate, today), SafetyHref(x.VesselId, x.EventId)));
     }
