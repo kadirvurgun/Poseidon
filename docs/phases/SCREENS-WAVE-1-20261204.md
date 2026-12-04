@@ -1,6 +1,6 @@
 # SCREENS-WAVE-1 — eksik analiz ekranları, birinci dalga
 
-**Durum:** LOCALLY_VALIDATED_CI_PENDING, kabul edilmedi. Canonical sayım değişmez (114/121 iş, 932/970 SP); bu ekranlar pilot iş listesine SP eklemez.
+**Durum:** CI_GREEN_UAT_DEPLOYED, kabul edilmedi. Canonical sayım değişmez (114/121 iş, 932/970 SP); bu ekranlar pilot iş listesine SP eklemez.
 
 Dal `integration/full-screens-20261203` (taban `12248ef0`, PR #60 dalı). Kaynak liste: `docs/reports/screen-inventory-20261203.md`.
 
@@ -50,3 +50,9 @@ CI (push ve pull_request), UAT dağıtımı, TR/EN dışındaki dillerin ve kıl
 ## Bağımsız QA, düzeltme `57747649`: REJECT (düzeltme eksikti)
 
 `hr_department_parent_inactive` ve `hr_effective_in_future` politikadan değişkenle geçiyordu; ilk tarama görmedi, aynı CI testi bu yüzden düzeltmenin ardından da geçemezdi. İki kod eklendi. `Every_refusal_code_returned_by_a_domain_policy_is_registered` politika ret kodlarını tarar; kodlar eklenmeden önce düştüğü, eklendikten sonra geçtiği yerelde görüldü. PostgreSQL testinin kendisi CI gerektirir.
+
+## CI `230d47d8` kırmızı, `51452a14` yeşil (04.12.2026)
+
+- `230d47d8`: 1231/1231 test geçti; S1 kapısı `HrUpdateDepartment` için başarılı bir HTTP gözlemi bulamadı (329/330). Yalnız ret yolları test edilmişti; başarılı güncelleme testi eklendi, kapı değişmedi.
+- `51452a14`: push 47295242525 ve PR 47295250674 dört işte yeşil. UAT'ye dağıtıldı (`UAT-DEPLOY-01.md`).
+- Açık: `51452a14` için birleştirme öncesi bağımsız QA kaydı (son QA kararı `230d47d8` içindir; aradaki fark tek test), PO kabulü.

@@ -44,6 +44,13 @@ Dal: `feature/uat-deploy-20261127` (taban `main` ea52ed3f).
 - **Keycloak teması:** `keycloak.v2` üzerine yalnız CSS'ten oluşan `poseidon` teması (TR/EN, mobil).
 - Doğrulama (Node 26.13.0 konteyner): typecheck PASS, lint PASS, vitest **236/236 dosya** PASS; akış düzeltmesi sonrası hedefli 12/12 dosya PASS. Giriş ekranı ve Keycloak teması UAT host'ta headless Chromium ile 1400px/504px, TR/EN ekran görüntüsüyle kontrol edildi. CI (`cc3c2d6`): 4/4 iş PASS.
 
+## Dağıtım 04.12.2026: ekran dalgası 1 (`51452a14`, `uat-20261204-51452a1`)
+- CI: push 47295242525 ve PR 47295250674 yeşil (PR #61). Birleştirilmedi; UAT dalı doğrudan bu commit'ten derlendi.
+- Migration öncesi yedek alındı; `HrDepartments` ve `CrewPlanning` uygulandı. `deploy.sh` sağlık denetimi geçti.
+- `state/profiles.json` yedeklendi ve koddan yeniden üretildi (elle değişiklik yoktu): yetki 210 → 224, menü 55 → 91. Üç üyelikte yeni yetkiler yapılandırmada görüldü.
+- Dışarıdan: `/app` ve yeni rotalar 200, yeni API uçları oturumsuz 401, API günlüğünde hata satırı yok.
+- Yapılmadı: oturum açarak ekran gezintisi. Kişi adları bu ortamda kapalıdır (`CrewIdentityPolicy` tanımlı değil); şirketler taslak durumdadır, İK onaylarından önce etkinleştirilmelidir.
+
 ## Bilinen sınırlar / açık
 Dosya özellikleri (S3+ClamAV yok), içe aktarma commit'i (Development dışında 503), `CrewProfilePolicy` anahtarı, Tug gemisinin 2. kiracıda olması, davet e-postası. Gizli repo için self-hosted runner geçişi ayrı PR.
 

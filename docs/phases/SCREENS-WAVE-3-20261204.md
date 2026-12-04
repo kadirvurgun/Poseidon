@@ -1,0 +1,40 @@
+# SCREENS-WAVE-3 — eksik analiz ekranları, üçüncü dalga (kayıt girilen ekranlar)
+
+**Durum:** LOCALLY_VALIDATED_QA_AND_CI_PENDING, kabul edilmedi. Canonical sayım değişmez (114/121 iş, 932/970 SP).
+
+Dal `integration/full-screens-3-20261204` (taban: dalga 2, PR #62). "Açıldı" = rota, sunucu yetkisi, gerçek kayıt, yazma akışı ve kılavuz var; alan bütünlüğü ve PO kabulü değil.
+
+| Paket | Ekran | Rapor |
+|---|---|---|
+| Değişiklik yönetimi (50.01 §14-15) | `management-of-change` | `SCREENS-MOC.md` |
+| İK izin ve devamsızlık (52.01 HR09) | `people-workspace` içinde bölüm | `SCREENS-HR-LEAVE.md` |
+| Vardiya devri, sefer, varış değerlendirmesi (60.01) | `watch-handover`, `voyage-live`, `arrival-readiness` | `SCREENS-VOYAGE.md` |
+| Yönetimin gözden geçirmesi (63.04) | `management-review`, `management-governance` | `SCREENS-MGMT-REVIEW.md` |
+
+S1 yazma kapsamı kullanıcının açık onayıyla (04.12.2026) 30 işlem genişledi: 345 yazma rotası, 335 kritik rota, 360 kritik işlem. Mevcut kayıt veya denetim gevşetilmedi. Dört yeni migration, yeni yetkiler hiçbir rol paketinde yok.
+
+## Kaynak gereği kapalı kalan adımlar
+
+- Değişiklik yönetimi: etki hesabı olmadığı için gönderme, inceleme ve onay kapalı (50.01 §14). Taslak, düzenleme ve iptal açık.
+- Varış değerlendirmesi: uzman onaylı kontrol listesi olmadığı için serbest bırakma yok; yalnız bekletme veya ret.
+- Yönetimin gözden geçirmesi: yönetişim politikası parametreleri olmadığı için onay, taahhüt açma, etkinlik ve kapatma yok (63.04 §23).
+- İzin: yasal hak hesabı yok; bakiye, ikinci kişinin onayladığı şirket girişi olmadan "yapılandırılmadı".
+
+Davranış değişikliği: `management-review` artık salt okunur pano değil, bu kaydın ekranıdır. Yalnız denetim veya emniyet yetkisi olan kullanıcı bu menüyü görmez; aynı listeler kendi ekranlarında durur.
+
+## Doğrulama (yerel, 04.12.2026, Windows, Docker kapalı)
+
+| Kontrol | Sonuç |
+|---|---|
+| Release build | 0 hata, 0 uyarı |
+| EF bekleyen model farkı | yok |
+| Domain / Persistence / API (Integration hariç) | 1837 / 214 / 570 geçti |
+| Typecheck, lint, OpenAPI ve rota dışa aktarımı | temiz (573 yol) |
+| PostgreSQL testleri, migration'ların gerçek veritabanına uygulanması, S1 kritik yazma gözlemi | DEFERRED, CI |
+| Tarayıcı yolculuğu, üretim derlemesi | DEFERRED, CI |
+
+Rota envanteri (`regression_inventory.py`): 196 ekranın 161'i rotalı, 5'i yalnız API, 30'u yok.
+
+## Açık
+
+Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan incelemesi, PO kabulü. Paketlerin eksikleri kendi raporlarında.
