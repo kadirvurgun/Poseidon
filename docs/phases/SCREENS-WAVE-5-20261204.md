@@ -38,3 +38,8 @@ Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan inceleme
 - Düşük, kapatıldı: bağlayıcı kodu ve kaynak alan adı da gizli bilgi biçimine karşı denetlenir; gizli bildirim testi doğru denetim tablosuna bakar.
 - Düşük, açık: içerik özeti (`ContentHash`) düz okuyucuya da gider; adres ve gizli kayıt adı için yapılan bir tahmin kuramsal olarak doğrulanabilir.
 - Yeni uç için yeniden QA ve PostgreSQL kanıtı (CI) bekleniyor.
+
+## Yeniden QA, `8d94f198` (04.12.2026): ACCEPT-WITH-NOTES, yeşil CI şartıyla
+
+Aynı denetimde dalga 3 `3521c26a` ve dalga 4 `7ed9a26d` de aynı şartla kabul edildi. Şart gerçektir: yönetim gözden geçirmesi testinin nedeni bilinmiyor ve üç dalgada da var. Sunucu okuyucuya düzenleyici seçeneklerini veriyorsa bu bir erişim hatasıdır ve üç dalgayı da durdurur.
+Açık, düşük: rastgele büyük harfli bir anahtar kod alanından geçebilir; denetim güvence değil, emniyet ağıdır. Bağlayıcı kodu için API testi eklendi (PostgreSQL, CI).
