@@ -76,7 +76,7 @@ S1 sayıları: 404 yazma rotası, 392 kritik rota, 417 kritik işlem, 12 gözlem
 | Vitest, kendi ve etkilenen 35 dosya (1385 test) | İlk koşuda 1384 geçti, 1 kaldı (aşağıda) |
 | `manual.test.ts` (`--experimental-strip-types`) | 14 geçti |
 | `test_endpoint_profiles`, `test_s1_audit_contract`, `test_critical_write_coverage`, `test_i18n_untranslated`, `test_regression_inventory` | 6, 1, 31, 4, 15 geçti |
-| `secret_scan.py` denetimi, yalnız bu paketin 61 dosyası | Bulgu yok. Bütün depo taraması uzun sürdüğü için tamamlanmadı |
+| `secret_scan.py --mode repository` | Tamamlandı: 5738 dosya, 172 bulgu; hiçbiri bu paketin 61 dosyasında değil (dosyalar ayrıca tek tek tarandı, bulgu yok) |
 
 Kalan vitest testi `HelpPanel.test.tsx` içinde 5 saniye süre aşımıdır (paralel yük altında). Dosya tek başına yeniden koştu: 16 test geçti.
 
