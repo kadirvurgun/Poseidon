@@ -14,7 +14,7 @@ public static class CopilotPolicy
     public static readonly string[] Statuses = [Answer, Abstain, Blocked];
     public const int MaxQuestion = 2000, MaxRecords = 40, MaxRecordText = 1500, MaxClaims = 40, MaxClaim = 4000;
 
-    public sealed record Record(string Group, string Kind, Guid Id, Guid? VesselId, string Title, string Text, DateTimeOffset RecordedAt, string Href);
+    public sealed record Record(string Group, string Kind, Guid Id, Guid? VesselId, string Title, string Text, DateTimeOffset? RecordedAt, string Href);
     // Sources are positions in the list of records the server sent. Anything else a service returns is ignored.
     public sealed record Claim(string Text, int[] Sources);
 

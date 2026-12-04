@@ -41,7 +41,7 @@ public static class SafetyCultureEndpoints
         var g = app.MapGroup("/api/v1").RequireAuthorization("DirectoryRead");
         g.MapGet("/safety-culture-pulse", (HttpContext h, PoseidonDbContext db) => Pulse(h, db)).WithName("SafetyCulturePulse").Produces<CulturePulseDto>();
         g.MapPost("/safety-culture-pulse/refresh", (HttpContext h, PoseidonDbContext db) => RiskCommands.Run<CultureRefreshCommand>(h, db, "SafetyCultureRefresh", Command, false, null, null, (a, _) => MayRefresh(h, a), c => c.Id, Refresh,
-            async (d, a, _, _, ct) => await Dto(h, d, a, ct))).WithName("SafetyCultureRefresh").Accepts<CultureRefreshCommand>("application/json").Produces<CulturePulseDto>();
+            async (d, a, _, id, ct) => (await Dto(h, d, a, ct)).Snapshots.SingleOrDefault(s => s.Id == id))).WithName("SafetyCultureRefresh").Accepts<CultureRefreshCommand>("application/json").Produces<CultureSnapshotDto>();
         g.MapGet("/learning-cards", (HttpContext h, PoseidonDbContext db) => Cards(h, db)).WithName("LearningCardList").Produces<LearningCardList>();
         g.MapPost("/learning-cards", (HttpContext h, PoseidonDbContext db) => RiskCommands.Run<LearningCardCommand>(h, db, "LearningCardSave", CardCommand, false, null, null, (a, _) => May(h, a, LearningCardPolicy.WritePermission), c => c.Id, Save, Fresh(h)))
             .WithName("LearningCardSave").Accepts<LearningCardCommand>("application/json").Produces<LearningCardDto>();
@@ -74,7 +74,7 @@ public static class SafetyCultureEndpoints
     private static Task<bool> Overlaps(PoseidonDbContext db, DateOnly start, DateOnly end, CancellationToken ct) =>
         db.SafetyCultureSnapshots.AsNoTracking().AnyAsync(s => s.State == SafetyCulturePolicy.Available && s.PeriodStart < end && s.PeriodEnd > start, ct);
 
-    private static async Task<object?> Dto(HttpContext h, PoseidonDbContext db, TrustedActor a, CancellationToken ct)
+    private static async Task<CulturePulseDto> Dto(HttpContext h, PoseidonDbContext db, TrustedActor a, CancellationToken ct)
     {
         var rule = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Culture, ct); var content = rule == null ? null : CompanyRuleEndpoints.Content(rule);
         (DateOnly Start, DateOnly End)? next = content == null ? null : SafetyCulturePolicy.LastPeriod(content.PeriodMonths!.Value, Day(RiskCommands.Now(h)));

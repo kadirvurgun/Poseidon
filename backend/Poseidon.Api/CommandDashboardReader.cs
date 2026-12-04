@@ -86,6 +86,7 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
         "own_documents" => ControlledDocumentEndpoints.CanReadDocuments(a) && a.HasWriteAttribution && a.Permissions.Contains(ControlledDocumentSecurityPolicy.AcknowledgePermission),
         "assurance_findings" => AssuranceAccess.Reader(a),
         "regulatory_reviews" => RegulatoryReviewAccess.CanRead(a),
+        "approved_lessons" => SafetyCultureEndpoints.ReadsCards(a),
         "invitations_pending" or "invitation_deliveries_failed" or "invitation_deliveries" => MembershipEndpoints.ShowsUserAdministration(a),
         "parameter_decisions_pending" => ParameterEndpoints.Can(a, "config.read"),
         "notification_dispatch" => SystemHealthEndpoints.Permitted(a),
@@ -186,6 +187,7 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
             "own_actions" => Actions(d, actor.Id),
             "own_reports" => OwnReports(d),
             "own_documents" => OwnDocuments(d),
+            "approved_lessons" => Lessons(d),
             "assurance_findings" => Findings(d),
             "regulatory_reviews" => RegulatoryReviews(d),
             "invitations_pending" => Invitations(d),
@@ -490,6 +492,13 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
 
     // EFFECTIVE documents the caller may open and has not acknowledged for the current revision. The product holds no
     // distribution list, so this is not a claim that the caller is obliged to acknowledge them.
+    // Published learning cards of the company. They name no vessel and no person.
+    private async Task<CommandSectionDto> Lessons(CommandSectionDefinition d)
+    {
+        var cards = db.LearningCards.AsNoTracking().Where(c => c.State == LearningCardPolicy.Published); var total = await cards.CountAsync(ct);
+        var rows = await cards.OrderByDescending(c => c.PublishedAt).ThenBy(c => c.Id).Take(CommandDashboards.MaxRows).Select(c => new { c.Id, c.Title, c.State, c.PublishedAt }).ToArrayAsync(ct);
+        return new(d.Key, d.Group, d.Kind, CommandDashboards.Available, null, 0, 0, total, false, [.. rows.Select(c => new CommandRow(d.Key, "LearningCard", c.Id, null, null, c.Title, c.State, null, null, c.PublishedAt, [], "/app/safety-culture-pulse"))]);
+    }
     private async Task<CommandSectionDto> OwnDocuments(CommandSectionDefinition d)
     {
         bool isps = ControlledDocumentEndpoints.Isps(actor), restricted = ControlledDocumentEndpoints.RestrictedContent(actor);

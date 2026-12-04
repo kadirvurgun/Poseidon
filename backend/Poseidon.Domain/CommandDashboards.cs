@@ -19,6 +19,8 @@ public sealed record CommandScreen(string Id, string Scope, string[] Sections, s
     public string? Mode { get; init; }
     // Type workspace (VesselTypeWorkspaces code): the work lists hold only vessels whose recorded ship type matches.
     public string? VesselType { get; init; }
+    // A screen with a panel of its own also opens for an account that may read that panel but none of the lists.
+    public string[] Rights { get; init; } = [];
     // Declared profile fields shown for the selected vessel, next to the company.
     public string[] Facts { get; init; } = ["imo"];
 }
@@ -165,7 +167,7 @@ public static class CommandDashboards
         new("cyber_requirements", "ASSURANCE", Record, null, Configured: false),
         new("required_certificates", "ASSURANCE", Record, null, Configured: false),
         new("authority_inspections", "ASSURANCE", Record, null, Configured: false),
-        new("approved_lessons", "ASSURANCE", Record, null, Configured: false),
+        new("approved_lessons", "ASSURANCE", Record, "safety-culture-pulse"),
         new("audit_programme", "ASSURANCE", Record, null, Configured: false),
         new("auditor_assignment", "ASSURANCE", Record, null, Configured: false),
         new("ism_company_records", "ASSURANCE", Record, null, Configured: false),
@@ -195,14 +197,6 @@ public static class CommandDashboards
         new("welfare_inspections", "CREW", Record, null, Configured: false),
         new("medical_access", "CREW", Record, null, Configured: false),
         // SCREENS-REMAINING-B: sources the remaining screens ask for and nobody records or has approved.
-        new("ai_use_cases", "ASSURANCE", Record, null, Configured: false),
-        new("ai_models", "ASSURANCE", Record, null, Configured: false),
-        new("copilot_answers", "ASSURANCE", Record, null, Configured: false),
-        new("culture_observations", "ASSURANCE", Record, null, Configured: false),
-        new("culture_learning_cards", "ASSURANCE", Record, null, Configured: false),
-        new("culture_followup", "ASSURANCE", Record, null, Configured: false),
-        new("value_baseline", "ADMINISTRATION", Record, null, Configured: false),
-        new("value_measurement", "ADMINISTRATION", Record, null, Configured: false),
         new("package_catalogue", "ADMINISTRATION", Record, null, Configured: false),
         new("crew_duty", "OWN", Record, null, Configured: false),
         new("crew_training", "OWN", Task, null, Configured: false)
@@ -373,16 +367,16 @@ public static class CommandDashboards
             ["departure_decisions", "tug_decisions", "risk_reviews", "safety_events_open"], [],
             ["vessel-dashboard", "command-bridge", "safety-events", "risk-assessment", "evidence-quality", "departure-signoff", "tug-readiness"]) { Facts = ["imo", "flag", "shipType", "tradingArea"] },
         // 60.03: the boundaries of machine assistance in regulatory work. Review results belong to people; no AI use case is approved.
-        new("regulatory-ai-governance", VesselOptional, ["regulatory_reviews", "ai_use_cases", "ai_models", "ai_suggestions"], ["regulatory_reviews"], [],
+        new("regulatory-ai-governance", VesselOptional, ["regulatory_reviews", "ai_suggestions"], ["regulatory_reviews"], [],
             ["regulatory-review", "regulatory-source-governance", "verification-gates", "why-engine", "poseidon-copilot"]),
         // 61.01 §43-44: the three metrics are published together or not at all. Their definitions are not approved, so no number is shown.
-        new("safety-culture-pulse", Tenant, ["culture_observations", "culture_learning_cards", "culture_followup"], [], [], ["confidential-reporting", "safety-events", "fleet-learning", "recognition-review", "my-safety-impact"]),
+        new("safety-culture-pulse", Tenant, [], [], [], ["confidential-reporting", "safety-events", "fleet-learning", "recognition-review", "my-safety-impact"]) { Rights = [SafetyCulturePolicy.ReadPermission, LearningCardPolicy.ReadPermission] },
         // 63.05: what was really measured in a pilot. No saving, price or customer is calculated or shown.
-        new("customer-value", Tenant, ["pilot_programs", "pilot_measurements", "pilot_week_closes", "pilot_decisions", "value_baseline", "value_measurement", "package_catalogue"], ["pilot_programs"], [],
-            ["pilot-mode", "pilot-program", "pilot-gate", "production-readiness"]),
+        new("customer-value", Tenant, ["pilot_programs", "pilot_measurements", "pilot_week_closes", "pilot_decisions", "package_catalogue"], ["pilot_programs"], [],
+            ["pilot-mode", "pilot-program", "pilot-gate", "production-readiness"]) { Rights = [CustomerValuePolicy.ReadPermission] },
         // 17.01 §32-33: the reader's own sources and the boundaries. Nothing answers a question: no model or provider is approved.
-        new("poseidon-copilot", VesselOptional, ["documents_effective", "copilot_answers", "ai_suggestions"], ["documents_effective"], [],
-            ["document-compare", "controlled-knowledge", "recommendation-inbox", "why-engine", "regulatory-ai-governance"]) { Facts = ["imo", "shipType"] }
+        new("poseidon-copilot", VesselOptional, ["documents_effective"], ["documents_effective"], [],
+            ["document-compare", "controlled-knowledge", "recommendation-inbox", "why-engine", "regulatory-ai-governance"]) { Facts = ["imo", "shipType"], Rights = [CopilotPolicy.ReadPermission] }
     ];
 
     public static CommandScreen? Find(string? id) => Screens.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.Ordinal));
