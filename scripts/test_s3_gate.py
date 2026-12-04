@@ -20,7 +20,7 @@ class OwnedS3GateTests(unittest.TestCase):
 
     def test_invalid_child_deadlines_cannot_inspect_or_start_a_provider(self):
         with patch('s3_gate.docker') as docker:
-            for deadline in [0, -1, 3601, 1.5, '900', True, False]:
+            for deadline in [0, -1, 4501, 1.5, '900', True, False]:
                 with self.assertRaisesRegex(RuntimeError, 'invalid_child_deadline'):
                     s3_gate.run('sha256:' + 'a' * 64, ['test'], deadline)
             docker.assert_not_called()

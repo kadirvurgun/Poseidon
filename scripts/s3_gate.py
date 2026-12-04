@@ -229,7 +229,7 @@ def run(image, command, child_timeout=900, evidence=None):
     evidence = evidence if evidence is not None else {}
     evidence.update(stage="owned_s3_setup", child_status="NOT_STARTED", child_exit_code=None,
                     child_tree_status="NOT_STARTED", provider_cleanup="NOT_STARTED", config_cleanup="NOT_STARTED")
-    if type(child_timeout) is not int or not 1 <= child_timeout <= 3600:
+    if type(child_timeout) is not int or not 1 <= child_timeout <= 4500:
         raise RuntimeError('invalid_child_deadline')
     if (not isinstance(image,str) or not re.fullmatch(r'sha256:[0-9a-f]{64}', image)
             or not isinstance(command,(list,tuple)) or not command
@@ -300,7 +300,7 @@ def run(image, command, child_timeout=900, evidence=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--image', required=True)
-    parser.add_argument('--child-timeout', type=int, default=900, help='Explicit bounded child deadline, 1..3600 seconds; the full API bundle needs more than 15 minutes.')
+    parser.add_argument('--child-timeout', type=int, default=900, help='Explicit bounded child deadline, 1..4500 seconds; the full API bundle needs more than 15 minutes.')
     parser.add_argument('command', nargs=argparse.REMAINDER)
     args = parser.parse_args()
     evidence = {}

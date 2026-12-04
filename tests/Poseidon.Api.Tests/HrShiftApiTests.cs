@@ -71,7 +71,7 @@ public sealed partial class DirectoryWorkspaceTests
     {
         await using var authorHost = HrHost(extra: HrShift); await using var editorHost = HrHost(approver: true, extra: HrShift); await using var thirdHost = HrThirdHost("Human", HrShift);
         using var a = Client(authorHost); using var b = Client(editorHost); using var third = Client(thirdHost); await Token(a); await Token(b); await Token(third);
-        var company = await HrActiveCompany(a); var code = "SH-" + Guid.NewGuid().ToString("N")[..6];
+        var company = await HrActiveCompany(a); var code = "SH-" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
         var row = await HrJson(await HrSend(a, "hr/shift-templates", HrShiftNew(company, code)));
         var id = row.GetProperty("id").GetGuid(); var path = $"shift-templates/{id}";
         Assert.Equal("hr_shift_template_code_duplicate", await HrRefused(a, "shift-templates", HrShiftNew(company, code), HttpStatusCode.Conflict));
