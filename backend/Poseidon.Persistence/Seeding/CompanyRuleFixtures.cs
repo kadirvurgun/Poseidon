@@ -19,7 +19,7 @@ public static class CompanyRuleFixtures
     {
         CompanyRulePolicy.MocImpact => CompanyRuleContent.Empty with { Title = "FICTIONAL impact questions", Basis = Basis, Items =
             [.. CompanyRulePolicy.MocAreas.Select(a => new RuleItem(a, "Does the change affect this area: " + a.ToLowerInvariant() + "?", a, true, null))] },
-        CompanyRulePolicy.Arrival => CompanyRuleContent.Empty with { Title = "FICTIONAL arrival checklist", Basis = Basis, ValidityMinutes = 240, AcceptableAreas = ["weather", "cargo"], Items =
+        CompanyRulePolicy.Arrival => CompanyRuleContent.Empty with { Title = "FICTIONAL arrival checklist", Basis = Basis, ValidityMinutes = 240, AcceptableAreas = ["crew", "technical", "statutory", "cargo", "weather"], Items =
         [
             Check("DRILLS", "Safety equipment and drills are in order for the arrival", "safety", false), Check("MUSTER", "Emergency duties are assigned for the arrival", "emergency", false),
             Check("WATCH", "The watch and rest plan for the arrival is set", "duty", false), Check("PORT-INFO", "Port information and the berth are confirmed", "port", false),

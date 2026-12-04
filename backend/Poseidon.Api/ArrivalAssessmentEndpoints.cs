@@ -125,7 +125,7 @@ public static class ArrivalAssessmentEndpoints
                 var to = DateOnly.FromDateTime(read.PlannedArrivalAt!.Value.UtcDateTime); if (to < today) to = today;
                 if (!DepartureReadinessEngine.ValidWindow(today, to, today)) return;
                 checks = await Sources(h, db, actor, vessel, today, to, now, ct);
-            });
+            }, VoyageAccess.AnswerBytes);
     }
 
     private static Task<IResult> Decide(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db)
@@ -175,6 +175,6 @@ public static class ArrivalAssessmentEndpoints
                 if (voyage?.PlannedArrivalAt is not { } planned) return;
                 var to = DateOnly.FromDateTime(planned.UtcDateTime); if (to < today) to = today;
                 if (DepartureReadinessEngine.ValidWindow(today, to, today)) again = await Sources(h, db, actor, vessel, today, to, now, ct);
-            });
+            }, VoyageAccess.AnswerBytes);
     }
 }

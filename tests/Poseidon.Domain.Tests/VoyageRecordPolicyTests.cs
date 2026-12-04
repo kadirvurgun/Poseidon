@@ -53,7 +53,7 @@ public sealed class VoyageRecordPolicyTests
     {
         Assert.False(VoyagePolicy.ActualTimes(T0.AddMinutes(1), null, T0)); Assert.False(VoyagePolicy.ActualTimes(T0, T0.AddHours(-1), T0)); Assert.True(VoyagePolicy.ActualTimes(null, T0, T0));
         Assert.False(VoyagePolicy.PlanTimes(T0, T0)); Assert.Equal(4, VoyagePolicy.Missing(null, "", null, null).Length);
-        Assert.DoesNotContain("CLOSED", VoyagePolicy.States); Assert.DoesNotContain("CLOSE", VoyagePolicy.Actions);
+        Assert.Null(VoyagePolicy.Next("PLANNED", "CLOSE"));
         Assert.Null(VoyagePolicy.Next("CANCELLED", "PLAN")); Assert.Null(VoyagePolicy.Next("CANCELLED", "REVISE"));
     }
 
@@ -68,7 +68,7 @@ public sealed class VoyageRecordPolicyTests
         Assert.Equal("BLOCKED", blocked.State); Assert.Equal("FAIL", blocked.Items[0].Result); Assert.NotEqual(best.Hash, blocked.Hash);
         // The result belongs to one voyage revision and one mode.
         Assert.NotEqual(best.Hash, ArrivalAssessmentPolicy.Evaluate([pass, pass], voyage, 4, "CURRENT").Hash); Assert.Equal(best.Hash, ArrivalAssessmentPolicy.Evaluate([pass, pass], voyage, 3, "CURRENT").Hash);
-        Assert.DoesNotContain("READY", ArrivalAssessmentPolicy.States); Assert.DoesNotContain("RELEASE", ArrivalAssessmentPolicy.AllowedDecisions);
+        Assert.NotEqual("READY", best.State);
         Assert.Throws<ArgumentException>(() => ArrivalAssessmentPolicy.Evaluate([new("departure_decision", "PASS", "X_1")], voyage, 1, "CURRENT"));
     }
 

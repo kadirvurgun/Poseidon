@@ -78,7 +78,7 @@ public static class VoyageEndpoints
                 db.VoyageClosures.Add(new() { TenantId = head.TenantId, VoyageId = id, VesselId = vessel, Revision = head.Revision, RuleId = rule.Id, RuleRevision = rule.Revision,
                     AnswersJson = JsonSerializer.Serialize(command.Answers, RiskCommands.Json), ActorId = actor.Id, RecordedAt = Now(h) });
                 return await Commit(h, db, head, VoyagePolicy.Close, command.Reason, actor.Id);
-            });
+            }, maxBytes: VoyageAccess.AnswerBytes);
 
     private static VoyageRevision Snapshot(Voyage v, string action, string? reason, Guid actor) => new() {
         TenantId = v.TenantId, VoyageId = v.Id, VesselId = v.VesselId, Revision = v.Revision, State = v.State, Action = action, Code = v.Code, FromPort = v.FromPort, ToPort = v.ToPort,

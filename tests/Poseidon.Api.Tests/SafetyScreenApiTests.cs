@@ -185,7 +185,7 @@ public sealed partial class DirectoryWorkspaceTests
     private MocContent MocPlan(Guid? risk) => new("EQUIPMENT", "FICTIONAL pump change", "FICTIONAL description", "FICTIONAL justification", "Chief Engineer", [SeedVessel.Id], [], ["FICTIONAL-SRC-1"],
         new DateTimeOffset(2026, 12, 10, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 12, 8, 0, 0, TimeSpan.Zero), false, null, ["FICTIONAL-BASE-1"], ["FICTIONAL-TARGET-1"], risk, "FICTIONAL rollback",
         ["FICTIONAL flow test"], "FICTIONAL toolbox talk", []);
-    // The product has no impact resolver. Only this test host replaces the source, to exercise the review and approval code behind it.
+    // This test host replaces the source to exercise the review and approval code behind it; OpenGovernanceApiTests use the real one.
     private sealed class SyntheticMocImpact : IMocImpactSource
     {
         internal MocImpact Value { get; set; } = MocImpact.Complete;
@@ -283,10 +283,10 @@ public sealed partial class DirectoryWorkspaceTests
 
     [Fact]
     [Trait("Requirement", "SCREENS-MOC")]
-    public async Task The_product_registration_keeps_submission_closed_and_no_request_can_open_it()
+    public async Task Without_an_approved_method_submission_stays_closed_and_no_request_can_open_it()
     {
         await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); const string why = "FICTIONAL recorded reason";
-        Assert.IsType<UnavailableMocImpactSource>(host.Services.GetRequiredService<IMocImpactSource>());
+        Assert.IsType<RecordedMocImpactSource>(host.Services.GetRequiredService<IMocImpactSource>());
         var (risk, _) = await ApprovedRisk(c, host.Services, Guid.NewGuid(), Guid.NewGuid());
         HseActor(host.Services, author, [.. RiskPermissions, .. MocPermissions]); await Token(c);
         var draft = await RiskOk<MocDto>(await Send(c, MocPath(), new MocCreateCommand(Guid.NewGuid(), MocNumber(), MocPlan(risk.Id))));
