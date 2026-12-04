@@ -359,3 +359,5 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - PR #61 CI koşuları 47216404673 (push) ve 47216413488 (PR) sürüyor.
 - 04.12 ~03:40: PR #61 CI turu 1 kırmızıydı (İK ret kodları denetim listesinde yoktu; kılavuzlarda bilinmeyen roller). Düzeltme 57747649 push edildi, tur 2 bekleniyor. Aynı adım yine kırmızı olursa bu 1. düzeltme denemesidir (sınır 2). Düzeltmenin bağımsız yeniden kontrolü yapılmadı.
 - screens-readonly-b alt-ajanı ağ kesintisinden sonra 14a5b0af'tan sürdürüldü.
+- 04.12 ~03:45: readonly-b (9 ekran) dalga 2'ye birleşti. Yerel: build 0/0, Domain 1764, Persistence 199, Api 551, vitest src 3300, kılavuz 14/14. PG DEFERRED.
+- Çalışan alt-ajan: screens-compliance-2 (Uyum 2. kısım, salt okunur). Bitince birleştir, sonra dalga 2 için tek bağımsız QA ve tek PR (PR #61 yeşil/birleşmiş olduktan sonra).
