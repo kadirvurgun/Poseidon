@@ -445,3 +445,4 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - 04.12 22:01: fields-work QA d48fd033 REJECT (H1 yanlış kod listesi -> 503, H2 boş ekipman adı seçimi bozuyor, M1-M6); yazar aynı dalda düzeltiyor.
 - 04.12 22:10: open-knowledge 982809c4 (QA bulguları düzeldi), PG teşhis diag/knowledge-check2 ve fark QA'sı başladı.
 - 04.12 22:19: knowledge-check2: persistence 144/144, API 37/38. Düşen ISPS testi test hatası: OpenKnowledgeApiTests ScanPeer tek bağlantı yanıtlıyor, iki belge yükleniyor -> 'repeat: true' ekle (full-screens'te QA bitince), sonra yalnız bu testi yeniden koştur.
+- 04.12 22:22: open-knowledge QA ACCEPT-WITH-NOTES; N2 ve test düzeldi (80d492ef), PG diag/knowledge-check3 koşuyor. N1 (Copilot çıkarılan satır) ANTHROPIC açılmadan düzeltilecek: yazar a79aa908.
