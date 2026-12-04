@@ -60,8 +60,10 @@ public static partial class HrEndpoints
 {
     private const string ReadAction = "HrRead", CommandAction = "HrCommand";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { MaxDepth = 4 };
-    // The fingerprint wraps a command that may itself use the full four levels.
-    private static readonly JsonSerializerOptions FingerprintJson = new(JsonSerializerDefaults.Web) { MaxDepth = 5 };
+    // The request body is limited to four levels. The fingerprint wraps it, and the writer also counts the innermost values.
+    private static readonly JsonSerializerOptions FingerprintJson = new(JsonSerializerDefaults.Web) { MaxDepth = 8 };
+    internal static string Fingerprint<TCommand>(string action, Guid? routeId, Guid? childId, TCommand command) =>
+        Hash(JsonSerializer.Serialize(new { action, routeId, childId, command }, FingerprintJson));
 
     internal sealed record Ctx(HttpContext Http, TrustedActor Actor, PoseidonDbContext Db, DateTimeOffset Now, CancellationToken Ct)
     {
@@ -202,7 +204,7 @@ public static partial class HrEndpoints
             command = document.RootElement.Deserialize<TCommand>(Json) ?? throw new JsonException();
         }
         catch (Exception error) when (error is JsonException or InvalidDataException) { return await Fail(h, CommandAction, 400, "invalid_request", routeId); }
-        var fingerprint = Hash(JsonSerializer.Serialize(new { action, routeId, childId, command }, FingerprintJson));
+        var fingerprint = Fingerprint(action, routeId, childId, command);
         var db = h.RequestServices.GetRequiredService<PoseidonDbContext>();
         var ctx = new Ctx(h, actor, db, h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow(), h.RequestAborted);
 
