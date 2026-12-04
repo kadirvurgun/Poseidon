@@ -65,3 +65,7 @@ Aynı 3 test düştü (1293'ün 1290'ı geçti; push 47324189522, pull_request 4
 - Teşhis dalı `diag/review-options-20261204` (koşu 47346127459, yalnız bu test, sentetik veri): "okuyucu" hesabın tüm yönetişim yetkileri duruyordu. Test projesinde aynı adlı iki `ReviewActor` var; tek yetkiyle çağrılınca C# hesap türü alan öbürünü seçer. **Test hatası; okuyucuya erişim açılmamıştı.** Yardımcı `GovernanceActor` oldu, iddialar aynı.
 - Aynı koşunun gösterdiği ürün tutarsızlığı düzeltildi: düzenleme yetkisi olan ama insan olmayan hesap kaydı açamıyor, düzenleyici seçeneklerini okuyabiliyordu. Artık ikisi de aynı kuralı kullanır, test eklendi.
 - Süre bütçesi: kapı 3000 -> 4200 sn, çocuk süreç 3180 -> 4380 sn, iş 70 -> 95 dk; 5 test grubu (dalga 4'ten). Test kümesi ve iddialar değişmedi.
+
+## Dördüncü CI koşusu, `43110ff1` (04.12.2026): testler geçti, son kapı kırmızı
+
+1293 PostgreSQL testinin hepsi geçti, 360 kritik işlemin hepsi gözlendi (push 47352202578, pull_request 47352215812). 18.799 denetim satırının 14'ü kuralı karşılamadı: değişiklik kaydının gemi satırı (`MocVessel`) ve yönetim toplantısı olgusu (`ManagementReviewFact`) denetim özetinde sahip kayda bağını yazmıyordu. Diğer satır kayıtlarındaki `Binding: OwnerReference` alanı eklendi; kişi ve metin yine yazılmaz. Kapı değişmedi.
