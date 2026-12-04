@@ -275,6 +275,7 @@ public static class FoundationIdentity
 
     public static void AddFoundationIdentity(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
+        FictionalAppointments.Refuse(configuration, environment);
         var settings = configuration.GetSection("Authentication:Oidc").Get<FederationSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new();
         settings.ClientSecret = OperatorSecretReferences.Oidc(settings, environment);
         var localCa = configuration["DevelopmentLab:OidcCaPath"];
