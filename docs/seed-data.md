@@ -409,3 +409,9 @@ the company. Impact assessments, steps, closings, releases and approvals get no 
 `CompanyRuleFixtures` also adds one FICTIONAL **DRAFT** for `CARGO_RULE_SET`, `SAFETY_CULTURE_METHOD`, `CUSTOMER_VALUE_METHOD`, `COPILOT_USE_RULE` and
 `CONFIDENTIAL_REPORTING_RULE`. The assistant draft allows only the test service without AI. Learning cards, published measures, measured values, cargo
 reviews and answers get no seed rows: each of them is a record or a decision of a person, and answers are never stored.
+
+## OPEN-CYBER-CREW — seven more rule kinds, opt-in
+
+`CompanyRuleFixtures` also adds one FICTIONAL **DRAFT** for `CYBER_SEVERITY_SCALE`, `CYBER_RESPONSE_METHOD`, `CYBER_CLOSURE_RULE`, `CYBER_REQUIRED_CONTROLS`,
+`CREW_HANDOVER_RULE`, `REQUIRED_CERTIFICATES` and `REQUIRED_EVIDENCE`. The synthetic rotation draft gets its first history row with it. Cyber steps, restore
+tests, authorisations and approvals get no seed rows: each of them is a record or a decision of a person.

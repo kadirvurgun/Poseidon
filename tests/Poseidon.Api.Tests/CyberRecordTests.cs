@@ -14,7 +14,7 @@ namespace Poseidon.Api.Tests;
 public sealed partial class DirectoryWorkspaceTests
 {
     private static readonly string[] CyberAll = ["cyber.asset.read", "cyber.asset.write", "cyber.control.read", "cyber.control.write", "cyber.control.approve", "cyber.incident.read", "cyber.incident.write",
-        "cyber.incident.decide", "cyber.readiness.read"];
+        "cyber.incident.decide", "cyber.ot.authorize", "cyber.readiness.read"];
     private void CyberActor(IServiceProvider services, Guid actor, params string[] permissions) {
         var settings = services.GetRequiredService<FederationSettings>(); settings.Issuer ??= settings.Memberships[0].Issuer; var m = settings.Memberships[0];
         settings.Memberships[0] = m with { ActorId = actor, ActorKind = "Human", Permissions = [.. m.Permissions.Except(CyberAll).Except(["equipment.read", SafetyEventPolicy.ReadPermission]).Except(GraphPermissions.Where(p => !p.StartsWith("directory.", StringComparison.Ordinal))), .. permissions] };
@@ -92,10 +92,10 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains("validation_failed", await Refused(client, item + "/review", act("APPROVE"), HttpStatusCode.BadRequest));
         saved = await Accepted(client, item + "/review", act("APPROVE", "FICTIONAL content is complete"));
         var view = await Read<CyberControlView>(client, item); Assert.Equal(("APPROVED", view.Control.Revision), (view.Control.State, view.Control.ReviewedRevision)); Assert.False(view.CanWrite);
-        Assert.Contains("REQUIRED_CONTROLS_NOT_DEFINED", (await Read<CyberControlList>(client, path)).PublicationMissing);
-        // A reviewed control that is not implemented fails the vessel; the missing sources stay listed and there is no score.
+        Assert.Null((await Read<CyberControlList>(client, path)).Required);
+        // A reviewed control that is not implemented fails the vessel; the missing list stays named and there is no score.
         var row = Assert.Single((await Command(client, "cyber-readiness", SeedVessel.Id)).Sections.Single(s => s.Key == "cyber_readiness").Rows);
-        Assert.Equal("FAIL", row.State); Assert.Contains("CONTROL_NOT_IMPLEMENTED", row.Reasons); Assert.Contains("INCIDENTS_WITHHELD", row.Reasons); Assert.All(CyberReadinessPolicy.AlwaysMissing, code => Assert.Contains(code, row.Reasons));
+        Assert.Equal("FAIL", row.State); Assert.Contains("CONTROL_NOT_IMPLEMENTED", row.Reasons); Assert.Contains("INCIDENTS_WITHHELD", row.Reasons); Assert.All(CyberReadinessPolicy.ListMissing, code => Assert.Contains(code, row.Reasons));
         Assert.Contains((await Command(client, "cyber-readiness-dashboard")).Sections.Single(s => s.Key == "cyber_readiness").Rows, r => r.VesselId == SeedVessel.Id && r.State == "FAIL");
         Assert.DoesNotContain((await Command(client, "cyber-readiness-dashboard")).Sections.SelectMany(s => s.Rows), r => r.State is "PASS" or "READY");
         // The old authors stay excluded after a new version was started.
@@ -134,7 +134,7 @@ public sealed partial class DirectoryWorkspaceTests
     }
 
     [Fact]
-    public async Task Cyber_case_links_one_named_event_is_triaged_by_another_person_and_cannot_be_closed()
+    public async Task Cyber_case_links_one_named_event_is_triaged_by_another_person_and_needs_the_rules_for_every_step()
     {
         await using var host = Host(); using var client = Client(host); string[] safety = [SafetyEventPolicy.ReadPermission, SafetyEventPolicy.ReportPermission];
         CyberActor(host.Services, actorId, [.. CyberAll, .. safety]); await Token(client); var fields = NearMiss(DateTimeOffset.UtcNow.AddHours(-3)) with { Category = "CYBER" };
@@ -163,8 +163,9 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains("severity_policy_missing", await Refused(client, item + "/decision", triage("HIGH"), HttpStatusCode.Conflict));
         Assert.Contains("required_evidence_missing", await Refused(client, item + "/decision", triage(impact: "NONE_IDENTIFIED"), HttpStatusCode.Conflict));
         saved = await Accepted(client, item + "/decision", triage());
-        foreach (var (action, code) in new[] { ("REQUEST_CLOSURE", "closure_sources_missing"), ("NO_CONTAINMENT", "containment_runbook_missing") })
+        foreach (var (action, code) in new[] { ("CLOSE", "closure_sources_missing"), ("NO_CONTAINMENT", "containment_runbook_missing") })
             Assert.Contains(code, await Refused(client, item + "/decision", new CyberIncidentDecisionCommand(saved.Version, action, null, null, null, "FICTIONAL decision reason"), HttpStatusCode.Conflict));
+        foreach (var action in CyberIncidentPolicy.Steps) Assert.Contains("closure_sources_missing", await Refused(client, item + "/step", new CyberIncidentStepCommand(saved.Version, action, Guid.NewGuid(), [], action == "REQUEST_CLOSURE" ? CyberIncidentPolicy.PrivacyDecisions[0] : null, "FICTIONAL step reason"), HttpStatusCode.Conflict));
         Assert.Contains("INCIDENT_SAFETY_IMPACT_ACTUAL", Assert.Single((await Command(client, "cyber-readiness", SeedVessel.Id)).Sections.Single(s => s.Key == "cyber_readiness").Rows).Reasons);
 
         CyberActor(host.Services, actorId, [.. CyberAll, .. safety]); await Token(client); var proposed = await Accepted(client, item + "/containment", proposal with { ExpectedVersion = saved.Version });
@@ -173,7 +174,7 @@ public sealed partial class DirectoryWorkspaceTests
         CyberActor(host.Services, lead, CyberAll); await Token(client);
         Assert.Contains("operational_authorization_missing", await Refused(client, review, decide("AUTHORIZE"), HttpStatusCode.Conflict)); await Accepted(client, review, decide("RETURN"));
         var view = await Read<CyberIncidentView>(client, item); var row = Assert.Single(view.Containments);
-        Assert.Equal(("CONTAINMENT_COORDINATION", "RETURNED", "NOT_SENT", "NOT_OBSERVED"), (view.Incident.State, row.State, row.Delivery, row.EffectState)); Assert.Equal(CyberIncidentPolicy.ClosureMissing, view.ClosureMissing);
+        Assert.Equal(("CONTAINMENT_COORDINATION", "RETURNED", "NOT_SENT", "NOT_OBSERVED"), (view.Incident.State, row.State, row.Delivery, row.EffectState)); Assert.Null((await Read<CyberIncidentList>(client, path)).ClosureRule);
 
         // A correction withdraws the triage, keeps the old text in the history and never drops the event link.
         CyberActor(host.Services, actorId, CyberAll); await Token(client);
@@ -228,7 +229,7 @@ public sealed partial class DirectoryWorkspaceTests
         }
         var full = await Result([.. CyberAll, .. graph, .. safety]); Assert.StartsWith("FAIL:CONTROL_NOT_IMPLEMENTED", full, StringComparison.Ordinal); Assert.Contains("EVIDENCE_NOT_VERIFIED", full);
         var noEvidence = await Result(CyberAll); Assert.Contains("EVIDENCE_WITHHELD", noEvidence); Assert.DoesNotContain("EVIDENCE_NOT_VERIFIED", noEvidence);
-        var noSource = await Result("cyber.readiness.read"); Assert.Equal("UNKNOWN:" + string.Join(",", ["ASSETS_WITHHELD", "CONTROLS_WITHHELD", "INCIDENTS_WITHHELD", .. CyberReadinessPolicy.AlwaysMissing]), noSource);
+        var noSource = await Result("cyber.readiness.read"); Assert.Equal("UNKNOWN:" + string.Join(",", ["ASSETS_WITHHELD", "CONTROLS_WITHHELD", "INCIDENTS_WITHHELD", .. CyberReadinessPolicy.ListMissing, "RESTORE_TESTS_WITHHELD"]), noSource);
         CyberActor(host.Services, actorId, [.. CyberAll, .. graph, .. safety]); await Token(client);
         var report = await RiskOk<SafetyEventDto>(await Send(client, SafetyPath(), new SafetyEventCreateCommand(Guid.NewGuid(), SafetyEventPolicy.Confidential, NearMiss(DateTimeOffset.UtcNow.AddHours(-2)) with { Category = "CYBER" }, "IN_APP_FOLLOW_UP")));
         await RiskOk<SafetyEventDto>(await Send(client, SafetyPath($"/{report.Id}/submit"), new SafetyEventSubmitCommand(report.Version, report.Hash)));

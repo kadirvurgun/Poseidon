@@ -511,6 +511,14 @@ namespace Poseidon.Persistence.Migrations
                   THEN RAISE EXCEPTION 'A containment proposal is decided once per step and never edited' USING ERRCODE='55000'; END IF;
                   RETURN NEW;
                 END; $$;
+                CREATE FUNCTION cyber.check_incident_step() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                  IF NOT EXISTS (SELECT 1 FROM cyber."CyberRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."Kind"='INCIDENT' AND r."RecordId"=NEW."Id" AND r."Revision"=NEW."Revision" AND r."State"=NEW."State")
+                  THEN RAISE EXCEPTION 'A cyber case changes only together with its history' USING ERRCODE='23514'; END IF;
+                  RETURN NULL;
+                END; $$;
+                CREATE CONSTRAINT TRIGGER cyber_incident_step_recorded AFTER INSERT OR UPDATE ON cyber."CyberIncidents" DEFERRABLE INITIALLY DEFERRED
+                FOR EACH ROW EXECUTE FUNCTION cyber.check_incident_step();
                 CREATE FUNCTION cyber.guard_restore_test() RETURNS trigger LANGUAGE plpgsql AS $$
                 BEGIN
                   IF TG_OP<>'UPDATE' OR OLD."State"<>'RECORDED' OR (NEW."TenantId",NEW."Id",NEW."VesselId",NEW."AssetId",NEW."CompletedAt",NEW."ContentJson",NEW."ActorId",NEW."RecordedAt")
@@ -540,6 +548,7 @@ namespace Poseidon.Persistence.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.Sql("""
+                DROP TRIGGER cyber_incident_step_recorded ON cyber."CyberIncidents"; DROP FUNCTION cyber.check_incident_step();
                 DROP TRIGGER rotation_step_recorded ON crew."RotationPlans"; DROP TRIGGER rotation_plan_guard ON crew."RotationPlans"; DROP FUNCTION crew.check_rotation_step(); DROP FUNCTION crew.guard_rotation_plan();
                 CREATE OR REPLACE FUNCTION cyber.guard_containment() RETURNS trigger LANGUAGE plpgsql AS $$
                 BEGIN
