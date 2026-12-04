@@ -32,6 +32,7 @@ public sealed class MembershipGrantPolicyTests
         Assert.True(MembershipRoleBundles.IsDecisionAuthority("departure.decide"));
         Assert.True(MembershipRoleBundles.IsDecisionAuthority("membership.security.suspend"));
         Assert.True(MembershipRoleBundles.IsDecisionAuthority("human.verify"));
+        Assert.True(MembershipRoleBundles.IsDecisionAuthority("reward.program.publish"));
         Assert.False(MembershipRoleBundles.IsDecisionAuthority("human.review.read"));
         Assert.Contains("membership.manage", MembershipRoleBundles.Find("tenant-admin")!.Permissions);
         Assert.DoesNotContain(MembershipRoleBundles.All.Where(b => b.Code != "tenant-admin"), b => b.Permissions.Any(p => p.StartsWith("membership.", StringComparison.Ordinal)));

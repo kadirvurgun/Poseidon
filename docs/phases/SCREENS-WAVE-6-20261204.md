@@ -38,3 +38,14 @@ Parametre değişikliği kararı artık tam bir insan üyeliği ister; yetkisi o
 ## Açık
 
 Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan incelemesi, PO kabulü.
+
+## Bağımsız QA, `2d4d9523` (04.12.2026): REJECT
+
+İnsan kararı, görev ayrılığı, gizlilik ve UNKNOWN kurallarında ihlal bulunmadı. Kapatılanlar:
+
+- Yüksek: `CommandDashboardApiTests` menü beklentisi yeni `regulatory-ai-governance` ekranını içermiyordu.
+- Orta: iş akışı migration'ının geri alması entegrasyon tablosunun şirket anahtarını düşürüyordu. Satır silindi; `MigrationRollbackTests` her migration'da geri almanın yalnız kendi yabancı anahtarlarını düşürdüğünü denetler (kasıtlı geri alınamaz olanlar hariç).
+- Düşük: iptal edilen öneri yeniden açılabilir (17.01 paragraph:871, `CLOSED/CANCELLED→OPEN`). `reward.program.publish` karar yetkisi sayılır. Parametre kararında insan üyeliği commit öncesi yeniden denetlenir.
+- Dalga 3 ve 4'ten gelen iki test hatası kendi dallarında düzeltildi.
+
+Açık, düşük: yük dosyası yazarı düzeltip yeniden göndererek NOT_READY'yi UNKNOWN yapabilir (hazır olamaz); `cargo_operation_active` gizli bir seferin sürdüğünü sezdirir; takdir edilen kişi sürüm numarasını görür.

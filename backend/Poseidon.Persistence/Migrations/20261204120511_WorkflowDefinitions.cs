@@ -130,11 +130,6 @@ namespace Poseidon.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropForeignKey(
-                name: "FK_Definitions_Companies_TenantId_CompanyId",
-                schema: "integration",
-                table: "Definitions");
-
             migrationBuilder.DropTable(
                 name: "DefinitionDecisions",
                 schema: "workflow");

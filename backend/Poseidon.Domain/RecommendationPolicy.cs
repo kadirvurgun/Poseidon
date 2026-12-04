@@ -42,7 +42,8 @@ public static class RecommendationPolicy
             ("DEFER", InReview) => RecommendationMove.To(Deferred),
             ("CLOSE", InReview) => RecommendationMove.To(Closed),
             ("CANCEL", Open or InReview or Deferred) => RecommendationMove.To(Cancelled),
-            ("REOPEN", Closed) => RecommendationMove.To(Open),
+            // The source revision can be followed only once, so a mistaken cancellation must not end it for good.
+            ("REOPEN", Closed or Cancelled) => RecommendationMove.To(Open),
             _ => RecommendationMove.No("invalid_state")
         };
     }

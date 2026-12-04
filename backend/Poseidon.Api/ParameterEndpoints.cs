@@ -308,7 +308,7 @@ public static partial class ParameterEndpoints
             return await Fail(http, "ParameterCommand", 404, "resource_not_found", resource: id);
         var now = ParameterValuePolicy.Micro(http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow());
         var result = await ParameterWriter.DecideAsync(db, actor.Id, key!, id, command.ExpectedVersion.Value, revision, approve, reason, now,
-            Revalidate(http, actor, permission), ct);
+            async () => await Revalidate(http, actor, permission)() && HumanMembership.Is(http, actor), ct);
         return await Outcome(http, result);
     }
 }

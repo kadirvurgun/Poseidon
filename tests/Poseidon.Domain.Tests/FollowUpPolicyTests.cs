@@ -20,7 +20,7 @@ public sealed class FollowUpPolicyTests
     [InlineData("CLOSED", "REOPEN", "OPEN")]
     [InlineData("OPEN", "CLOSE", null)]
     [InlineData("DEFERRED", "CLOSE", null)]
-    [InlineData("CANCELLED", "REOPEN", null)]
+    [InlineData("CANCELLED", "REOPEN", "OPEN")]
     [InlineData("CLOSED", "CANCEL", null)]
     [InlineData("CLOSED", "BEGIN", null)]
     public void A_recommendation_moves_only_along_the_source_steps(string from, string step, string? to)

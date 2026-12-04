@@ -32,7 +32,7 @@ public sealed partial class DirectoryWorkspaceTests
             await AssertCode(await client.GetAsync(CommandPath + screen.Id, Ct), HttpStatusCode.Forbidden, "permission_denied");
 
         ReportingActor(host.Services, "regulatory.review.read");
-        string[] withReview = ["auditor-dashboard", .. directory];
+        string[] withReview = ["auditor-dashboard", .. directory, "regulatory-ai-governance"];
         Assert.Equal(withReview, Offered((await client.GetFromJsonAsync<WorkspaceDto>("/api/v1/workspace", Ct))!));
         await AssertCode(await client.GetAsync(CommandPath + "master-dashboard", Ct), HttpStatusCode.Forbidden, "permission_denied");
         var auditor = await Command(client, "auditor-dashboard");

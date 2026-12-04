@@ -80,7 +80,7 @@ public static class MembershipRoleBundles
         permission.EndsWith(".effectiveness", StringComparison.Ordinal) || permission.EndsWith(".finalize", StringComparison.Ordinal) ||
         permission is "membership.security.suspend" or "certificate.verify.record" or "regulatory.qualify" or "regulatory.facts.attest" or
             "crew.catalog.govern" or "uat.attest" or "import.reconciliation.sign" or "record.purge.approve" or "workorder.close" or
-            "defect.close" or "workorder.release" or "certificate.renewal.complete" or "document.publish" or "hse.risk_template.publish" or "competence.catalog.publish" or "operations.watch.accept" or "cargo.observation.review" or
+            "defect.close" or "workorder.release" or "certificate.renewal.complete" or "document.publish" or "reward.program.publish" or "hse.risk_template.publish" or "competence.catalog.publish" or "operations.watch.accept" or "cargo.observation.review" or
             "hse.risk_method.publish" or "hse.moc.review" or "applicability.override.approve" or "applicability.override.revoke" or "rules.review" or "config.approve";
 
     // Module grouping for display: the segment before the first '.'.
