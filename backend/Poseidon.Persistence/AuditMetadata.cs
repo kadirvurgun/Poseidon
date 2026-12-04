@@ -45,7 +45,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             CommandReceipt r when r.Action is "CyberCompanyAssetSave" or "CyberCompanyAssetState" => "Tenant",
             CommandReceipt r when r.Action is "CompetenceDefinitionSave" or "CompetenceDefinitionState" => "Tenant",
             RiskTemplate or RiskTemplateRevision or RiskTemplateDecision or RiskTemplateSuggestion or RiskMethod => "Tenant",
-            ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent or IntegrationDefinition or IntegrationDefinitionRevision or IntegrationDefinitionDecision or WorkflowDefinition or WorkflowDefinitionRevision or WorkflowDefinitionDecision or RecognitionRecord or RecognitionEvent or RecognitionDecision => "Tenant",
+            ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent or IntegrationDefinition or IntegrationDefinitionRevision or IntegrationDefinitionDecision or WorkflowDefinition or WorkflowDefinitionRevision or WorkflowDefinitionDecision or WorkflowSetting or WorkflowSettingRevision or WorkflowSettingDecision or WorkflowPublication or WorkflowInstance or WorkflowTask or WorkflowInstanceEvent or RecognitionRecord or RecognitionEvent or RecognitionDecision => "Tenant",
             RiskCommandReceipt { VesselId: null } => "Tenant",
             // S10 WP-A DEV-113: an import mapping is tenant configuration (no vessel); its receipt carries no vessel either.
             AssuranceImportMapping or AssuranceReceipt { VesselId: null } => "Tenant",
@@ -1009,6 +1009,22 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Revision", null, Number(x.Revision)), Field("State", null, Closed(x.State, Poseidon.Domain.IntegrationPolicy.States)), Field("ReasonCode", null, Closed(x.ReasonCode, Poseidon.Domain.IntegrationPolicy.ReasonCodes)), Field("ContentJson", null, null, "RevisionReference"))),
             WorkflowDefinitionDecision x => new(null, x.DefinitionId, "WorkflowDefinitionDecision", null, x.Revision, Fields(
                 Field("Decision", null, Closed(x.Decision, Poseidon.Domain.IntegrationPolicy.Decisions)), Field("Revision", null, Number(x.Revision)), Field("Reason", null, null, "ValuesWithheld"))),
+            WorkflowSetting x => new(null, x.Id, "WorkflowSetting", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } was ? Number(was) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.IntegrationPolicy.States), Closed(x.State, Poseidon.Domain.IntegrationPolicy.States)),
+                Field("Kind", null, Closed(x.Kind, Poseidon.Domain.WorkflowSettingPolicy.Kinds)), Field("VersionNo", null, Number(x.VersionNo)))),
+            WorkflowSettingRevision x => new(null, x.SettingId, "WorkflowSettingRevision", null, x.Revision, Fields(
+                Field("Revision", null, Number(x.Revision)), Field("State", null, Closed(x.State, Poseidon.Domain.IntegrationPolicy.States)), Field("ReasonCode", null, Closed(x.ReasonCode, Poseidon.Domain.IntegrationPolicy.ReasonCodes)), Field("ContentJson", null, null, "RevisionReference"))),
+            WorkflowSettingDecision x => new(null, x.SettingId, "WorkflowSettingDecision", null, x.Revision, Fields(
+                Field("Decision", null, Closed(x.Decision, Poseidon.Domain.IntegrationPolicy.Decisions)), Field("Revision", null, Number(x.Revision)), Field("Reason", null, null, "ValuesWithheld"))),
+            WorkflowPublication x => new(null, x.Id, "WorkflowPublication", null, x.DefinitionRevision, Fields(
+                Field("SubjectType", null, Closed(x.SubjectType, Poseidon.Domain.WorkflowCatalog.DefinableCodes)), Field("VersionNo", null, Number(x.VersionNo)), Field("State", null, x.EndedAt == null ? "PUBLISHED" : "ENDED"), Field("Reason", null, null, "ValuesWithheld"))),
+            WorkflowInstance x => new(null, x.Id, "WorkflowInstance", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } was ? Number(was) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.WorkflowRuntime.States), Closed(x.State, Poseidon.Domain.WorkflowRuntime.States)),
+                Field("SubjectType", null, Closed(x.SubjectType, Poseidon.Domain.WorkflowCatalog.DefinableCodes)), Field("VersionNo", null, Number(x.VersionNo)))),
+            WorkflowTask x => new(null, x.Id, "WorkflowTask", null, null, Fields(
+                Field("State", BeforeState("State", Poseidon.Domain.WorkflowRuntime.TaskStates), Closed(x.State, Poseidon.Domain.WorkflowRuntime.TaskStates)), Field("Outcome", null, x.Outcome == null ? null : Closed(x.Outcome, Poseidon.Domain.WorkflowRuntime.Votes)), Field("Reason", null, null, "ValuesWithheld"))),
+            WorkflowInstanceEvent x => new(null, x.InstanceId, "WorkflowInstanceEvent", null, x.Revision, Fields(
+                Field("Kind", null, Closed(x.Kind, Poseidon.Domain.WorkflowRuntime.EventKinds)), Field("Revision", null, Number(x.Revision)), Field("Reason", null, null, "ValuesWithheld"))),
             // 63.02: closed codes and revisions only; addresses, secret references, field names, notes and reasons are never copied.
             IntegrationDefinition x => new(null, x.Id, "IntegrationDefinition", Before("Revision"), x.Revision, Fields(
                 Field("Revision", Before("Revision") is { } was ? Number(was) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.IntegrationPolicy.States), Closed(x.State, Poseidon.Domain.IntegrationPolicy.States)),
@@ -1458,7 +1474,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord", "ManagementReviewCancel",
         "ConnectorCreate", "ConnectorDraftSave", "ConnectorSubmit", "ConnectorDecide", "ConnectorRevise", "ConnectorRetire", "IntegrationMappingCreate", "IntegrationMappingDraftSave", "IntegrationMappingSubmit", "IntegrationMappingDecide", "IntegrationMappingRevise", "IntegrationMappingRetire",
         "RecommendationCreate", "RecommendationPlan", "RecommendationStep", "RecognitionProgramSave", "RecognitionProgramSubmit", "RecognitionProgramDecide", "RecognitionProgramClose", "RecognitionNominationSave", "RecognitionNominationSubmit", "RecognitionNominationDecide", "RecognitionNominationWithdraw",
-        "WorkflowDefinitionCreate", "WorkflowDefinitionDraftSave", "WorkflowDefinitionSubmit", "WorkflowDefinitionDecide", "WorkflowDefinitionRevise", "WorkflowDefinitionRetire"];
+        "WorkflowDefinitionCreate", "WorkflowDefinitionDraftSave", "WorkflowDefinitionSubmit", "WorkflowDefinitionDecide", "WorkflowDefinitionRevise", "WorkflowDefinitionRetire",
+        "WorkflowDefinitionPublish", "WorkflowDefinitionUnpublish", "WorkflowSettingCreate", "WorkflowSettingDraftSave", "WorkflowSettingSubmit", "WorkflowSettingDecide", "WorkflowSettingRevise", "WorkflowSettingRetire",
+        "WorkflowInstanceStart", "WorkflowInstanceAdvance", "WorkflowInstanceCancel", "WorkflowInstanceAssign", "WorkflowTaskVote", "WorkflowTaskReassign"];
 
     // PLAN-1511-5201: closed HR audit summaries. Names, legal names, registration values, employee numbers,
     // source references and reasons are never copied into audit summaries.

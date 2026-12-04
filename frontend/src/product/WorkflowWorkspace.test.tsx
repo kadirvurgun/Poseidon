@@ -16,18 +16,18 @@ const content: Content = { name: 'FICTIONAL risk steps', risk: 'HIGH', ownerId: 
   nodes: [emptyNode('start', 'START'), emptyNode('check', 'VALIDATE'), emptyNode('step_decision', 'APPROVAL', 'DECISION'), { ...emptyNode('approved', 'END'), result: 'APPROVED' }, emptyNode('back', 'RETURN')],
   edges: [edge('start', 'check', 'NEXT'), edge('check', 'back', 'FAIL'), edge('check', 'step_decision', 'PASS'), edge('step_decision', 'back', 'RETURN'), edge('step_decision', 'approved', 'APPROVE')] }
 const fields = [{ key: 'work_type', type: 'ENUM', values: ['HOT_WORK', 'OTHER'] }, { key: 'stop_work_required', type: 'BOOLEAN', values: [] }]
-const blockers = ['module_rules', 'instance_engine', 'approver_mapping', 'business_calendar', 'notifications']
-const definition = (over = {}) => ({ id: definitionId, company, subjectType: 'RISK_ASSESSMENT', code: 'FICTIONAL_RISK', versionNo: 2, revision: 5, version: 9, state: 'DRAFT', contentHash: hash, approvedVersionNo: 1, runtimeState: 'NOT_RUNNING', missing: [],
+const blockers = ['business_calendar', 'approver_mapping']
+const definition = (over = {}) => ({ id: definitionId, company, subjectType: 'RISK_ASSESSMENT', code: 'FICTIONAL_RISK', versionNo: 2, revision: 5, version: 9, state: 'DRAFT', contentHash: hash, approvedVersionNo: 1, publishedVersionNo: null, runtimeState: 'NOT_PUBLISHED', openRuns: 0, missing: [],
   activationBlockers: blockers, content, moduleSteps: [decision], fields, history: [{ revision: 1, versionNo: 1, state: 'DRAFT', reasonCode: 'CREATE', reason: null, savedAt: at, actorId: owner }], people: [{ id: owner, roles: ['master'] }],
-  otherVersions: [{ versionNo: 1, state: 'APPROVED', savedAt: at, content }], canEdit: true, canSubmit: false, canDecide: false, canRevise: false, canRetire: false, canSimulate: true, provenance: 'UserDeclaredUnverified', savedAt: at, sourceVersion: '54.03-rev4:s2-s11', ...over })
-const row = { id: definitionId, company, subjectType: 'RISK_ASSESSMENT', code: 'FICTIONAL_RISK', name: 'FICTIONAL risk steps', risk: 'HIGH', versionNo: 2, approvedVersionNo: 1, state: 'APPROVED', runtimeState: 'NOT_RUNNING', savedAt: at }
+  otherVersions: [{ versionNo: 1, state: 'APPROVED', savedAt: at, content }], canEdit: true, canSubmit: false, canDecide: false, canRevise: false, canRetire: false, canSimulate: true, canPublish: false, canUnpublish: false, provenance: 'UserDeclaredUnverified', savedAt: at, sourceVersion: '54.03-rev4:s2-s11', ...over })
+const row = { id: definitionId, company, subjectType: 'RISK_ASSESSMENT', code: 'FICTIONAL_RISK', name: 'FICTIONAL risk steps', risk: 'HIGH', versionNo: 2, approvedVersionNo: 1, publishedVersionNo: null, state: 'APPROVED', runtimeState: 'NOT_PUBLISHED', savedAt: at }
 const page = (over = {}) => ({ items: [row], offset: 0, limit: 25, hasMore: false, canWrite: true, ...over })
 const none = (state: string) => ({ state, total: null, partial: false, rows: [] as unknown[] })
 const subject = (code: string, waiting: unknown, over = {}) => ({ code, group: 'SAFETY', href: '/app/risk-assessment', waitingStates: ['IN_REVIEW'], steps: [decision], waiting, ...over })
 const steps = (over = {}) => ({ asOf: at, subjects: [subject('RISK_ASSESSMENT', { state: 'AVAILABLE', total: 12, partial: true, rows: [{ id: id(7), reference: 'FICTIONAL-RA-1', title: null, state: 'IN_REVIEW', at, href: `/app/risk-assessment/${techVessel}?id=${id(7)}` }] }, { steps: [{ ...decision, held: true }] }),
   subject('RISK_TEMPLATE', none('UNAVAILABLE')), subject('MANAGEMENT_OF_CHANGE', none('NOT_COLLECTED')), subject('TUG_DAILY_LOG', none('OWNER_SCREEN'), { group: 'OPERATIONS', steps: [{ ...decision, permission: null, appointment: true }] }),
   subject('PARAMETER_CHANGE', { state: 'AVAILABLE', total: 0, partial: false, rows: [] }, { group: 'ADMINISTRATION', steps: [{ ...decision, humanOnly: false }] })],
-  settings: [{ key: 'delegation', state: 'OTHER_SCREEN', href: '/app/user-admin' }, { key: 'deadline', state: 'NOT_CONFIGURED', href: null }, { key: 'workflow.reminder_hours', state: 'NOT_IMPLEMENTED', href: null }, { key: 'workflow.escalation_hours', state: 'NOT_IMPLEMENTED', href: null }],
+  settings: [{ key: 'delegation', state: 'OTHER_SCREEN', href: '/app/user-admin' }, { key: 'deadline', state: 'THIS_SCREEN', href: null }, { key: 'reminder', state: 'THIS_SCREEN', href: null }, { key: 'escalation', state: 'THIS_SCREEN', href: null }],
   canReadDefinitions: true, sourceVersion: '54.03-rev4:s2-s11', ...over })
 
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
@@ -51,12 +51,13 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('route and contract', () => {
   it('accepts the page with one definition and refuses everything else', () => {
-    expect(readWorkflowRoute({ pathname: '/app/workflow-engine', search: `?id=${definitionId}` })).toEqual({ id: definitionId, invalid: false })
-    for (const [pathname, search] of [['/app/workflow-engine', '?id=x'], ['/app/workflow-engine', '?vessel=' + techVessel], [`/app/workflow-engine/${definitionId}`, ''], ['/app/workflow-engine', `?id=${definitionId}&id=${definitionId}`]]) expect(readWorkflowRoute({ pathname, search }).invalid).toBe(true)
+    expect(readWorkflowRoute({ pathname: '/app/workflow-engine', search: `?id=${definitionId}` })).toEqual({ tab: null, id: definitionId, invalid: false })
+    expect(readWorkflowRoute({ pathname: '/app/workflow-engine', search: '?tab=tasks' })).toEqual({ tab: 'tasks', id: null, invalid: false }); expect(readWorkflowRoute({ pathname: '/app/workflow-engine', search: `?run=${definitionId}` })).toEqual({ tab: 'runs', id: definitionId, invalid: false })
+    for (const [pathname, search] of [['/app/workflow-engine', '?id=x'], ['/app/workflow-engine', '?tab=other'], ['/app/workflow-engine', `?tab=runs&run=${definitionId}`], ['/app/workflow-engine', '?vessel=' + techVessel], [`/app/workflow-engine/${definitionId}`, ''], ['/app/workflow-engine', `?id=${definitionId}&id=${definitionId}`]]) expect(readWorkflowRoute({ pathname, search }).invalid).toBe(true)
   })
-  it('refuses a running, published or activatable definition', () => {
+  it('refuses an unknown use and a publication without its version', () => {
     expect(decodeDefinition(definition(), definitionId).code).toBe('FICTIONAL_RISK')
-    for (const over of [{ runtimeState: 'ACTIVE' }, { activationBlockers: [] }, { activationBlockers: ['none'] }, { state: 'PUBLISHED' }, { instances: 1 }]) expect(() => decodeDefinition(definition(over))).toThrow()
+    for (const over of [{ runtimeState: 'ACTIVE' }, { runtimeState: 'PUBLISHED' }, { publishedVersionNo: 1 }, { canPublish: true, activationBlockers: blockers }, { state: 'PUBLISHED' }, { instances: 1 }]) expect(() => decodeDefinition(definition(over))).toThrow()
     expect(() => decodeDefinition(definition(), second)).toThrow(); expect(() => decodePage(page({ items: [{ ...row, runtimeState: 'ACTIVE' }] }))).toThrow()
     expect(() => decodeDefinition(definition({ content: { ...content, nodes: [{ ...content.nodes[0], kind: 'COMMAND' }] } }))).toThrow()
   })
@@ -96,9 +97,9 @@ describe('steps that exist today', () => {
     expect(one('RISK_TEMPLATE').querySelector('summary')).not.toHaveTextContent('0'); expect(one('MANAGEMENT_OF_CHANGE')).toHaveTextContent('No such record exists'); expect(one('TUG_DAILY_LOG')).toHaveTextContent('A duty appointment on the vessel is needed')
     expect(one('PARAMETER_CHANGE')).toHaveTextContent('Waiting: 0'); expect(one('PARAMETER_CHANGE')).toHaveTextContent('The module does not refuse an automation account'); expect(region).toHaveTextContent('Confidential safety reports and their investigation are left out on purpose.')
   })
-  it('shows no setting that looks configured', async () => {
+  it('links every setting to the place where it is entered', async () => {
     open(); const region = await screen.findByRole('region', { name: 'Deadlines, reminders and delegation' })
-    expect([...region.querySelectorAll('[data-setting]')].map(e => [e.getAttribute('data-setting'), e.textContent])).toEqual([['delegation', 'Managed on its owner page'], ['deadline', 'Not configured'], ['workflow.reminder_hours', 'Not implemented yet'], ['workflow.escalation_hours', 'Not implemented yet']])
+    expect([...region.querySelectorAll('[data-setting]')].map(e => [e.getAttribute('data-setting'), e.textContent])).toEqual([['delegation', 'Managed on its owner page'], ['deadline', 'Working calendar and approvers'], ['reminder', 'Working calendar and approvers'], ['escalation', 'Working calendar and approvers']])
     expect(within(region).queryByRole('textbox')).toBeNull()
   })
   it('does not ask for definitions when the reader may not see them', async () => {
@@ -108,10 +109,15 @@ describe('steps that exist today', () => {
 })
 
 describe('workflow definitions', () => {
-  it('never shows an approved definition as active and offers no control that starts one', async () => {
+  it('never shows an approved definition as published and says what is missing', async () => {
     open({ record: definition({ state: 'APPROVED', canEdit: false, canRevise: true, canRetire: true, canSimulate: false }) }); const detail = within(await screen.findByRole('region', { name: 'FICTIONAL_RISK' }))
-    expect(screen.getByText(/^No definition runs\./)).toBeInTheDocument(); expect(detail.getByText('Text approved')).toHaveClass('risk-badge-open'); expect(detail.getByText('Use').nextSibling).toHaveTextContent('Does not run')
-    expect([...document.querySelectorAll('[data-blocker]')].map(e => e.getAttribute('data-blocker'))).toEqual(blockers); expect(screen.queryByRole('button', { name: /activate|publish|assign|\brun\b|start the workflow/i })).toBeNull()
+    expect(screen.getByText(/^A workflow assigns people/)).toBeInTheDocument(); expect(detail.getByText('Text approved')).toHaveClass('risk-badge-open'); expect(detail.getByText('Use').nextSibling).toHaveTextContent('Not published')
+    expect([...document.querySelectorAll('[data-blocker]')].map(e => e.getAttribute('data-blocker'))).toEqual(blockers); expect(screen.queryByRole('button', { name: /^publish/i })).toBeNull(); expect(document.querySelector('[data-blocker="business_calendar"]')).toHaveTextContent('No approved working calendar')
+  })
+  it('publishes an approved version only with a reason and shows the version in use', async () => {
+    const { writes } = open({ record: definition({ state: 'APPROVED', canEdit: false, canSimulate: false, activationBlockers: [], canPublish: true, canUnpublish: true, publishedVersionNo: 1, runtimeState: 'PUBLISHED', openRuns: 3 }) }), user = userEvent.setup(), publish = await screen.findByRole('button', { name: 'Publish the approved version' })
+    expect(publish).toBeDisabled(); expect(screen.getByText('Use').nextSibling).toHaveTextContent('Published: Version 1'); expect(screen.getByText('Open runs').nextSibling).toHaveTextContent('3'); await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL put into use'); await user.click(publish)
+    expect(writes()[0].url).toMatch(/\/publish$/); expect(writes()[0].body).toEqual({ expectedVersion: 9, reason: 'FICTIONAL put into use' })
   })
   it('creates a definition with the closed code form and lets the server fill the steps', async () => {
     const { writes } = open({ write: () => json(definition()) }), user = userEvent.setup(); await user.click(await screen.findByRole('button', { name: 'New workflow definition' })); const save = screen.getByRole('button', { name: 'Save draft' })

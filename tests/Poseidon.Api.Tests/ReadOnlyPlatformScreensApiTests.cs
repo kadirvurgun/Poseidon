@@ -144,8 +144,9 @@ public sealed partial class DirectoryWorkspaceTests
     {
         await using var host = Host(); using var client = Client(host); ReportingActor(host.Services, "hse.risk.read");
         var screen = await Command(client, "decision-center", SeedVessel.Id);
-        Assert.Equal(["risk_reviews", "risk_decisions", "workflow_tasks", "ai_suggestions"], screen.Sections.Select(s => s.Key));
-        Assert.All(screen.Sections.Where(s => s.Key is "workflow_tasks" or "ai_suggestions"), s => Assert.Equal((CommandDashboards.NotConfigured, (int?)null), (s.State, s.Total)));
+        // The tasks of workflow runs need the right for the workflow screen as well.
+        Assert.Equal(["risk_reviews", "risk_decisions", "ai_suggestions"], screen.Sections.Select(s => s.Key));
+        Assert.All(screen.Sections.Where(s => s.Key == "ai_suggestions"), s => Assert.Equal((CommandDashboards.NotConfigured, (int?)null), (s.State, s.Total)));
         Assert.DoesNotContain(screen.Queue, r => CommandDashboards.Section(r.Section).Kind == CommandDashboards.Record);
         // Nothing was read: the number of waiting decisions is unknown, not zero.
         Assert.Null(screen.OpenTasks.Value);

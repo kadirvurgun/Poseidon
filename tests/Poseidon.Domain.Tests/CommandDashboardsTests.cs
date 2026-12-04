@@ -68,7 +68,7 @@ public sealed class CommandDashboardsTests
         // Definitions are maintained on their own screens; the hub and the exchange list hold records only and no definition list as a queue.
         Assert.False(CommandDashboards.Find("integration-events")!.Queue);
         Assert.All(new[] { "import_batches", "reconciliations", "assurance_imports", "offline_receipts", "invitation_deliveries" }, key => Assert.Equal(CommandDashboards.Record, CommandDashboards.Section(key).Kind));
-        Assert.Equal(["workflow_tasks", "ai_suggestions"], missing("decision-center"));
+        Assert.Equal(["ai_suggestions"], missing("decision-center"));
         Assert.Equal(["device_queue", "equipment_labels"], missing("mobile-operations"));
         Assert.Equal(["release_records"], missing("production-readiness"));
         Assert.Empty(missing("cyber-incident"));

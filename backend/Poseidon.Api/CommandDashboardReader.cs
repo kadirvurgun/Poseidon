@@ -89,6 +89,7 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
         "invitations_pending" or "invitation_deliveries_failed" or "invitation_deliveries" => MembershipEndpoints.ShowsUserAdministration(a),
         "parameter_decisions_pending" => ParameterEndpoints.Can(a, "config.read"),
         "notification_dispatch" => SystemHealthEndpoints.Permitted(a),
+        "workflow_tasks" or "own_workflow_tasks" => WorkflowEndpoints.CanReadTasks(a),
         _ => false
     };
 
@@ -192,6 +193,7 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
             "invitation_deliveries_failed" => Deliveries(d),
             "parameter_decisions_pending" => Parameters(d),
             "notification_dispatch" => Dispatch(d),
+            "workflow_tasks" or "own_workflow_tasks" => WorkflowTasks(d, key == "own_workflow_tasks"),
             _ => throw new ArgumentOutOfRangeException(nameof(key))
         });
     }
@@ -519,6 +521,18 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
                 .OrderBy(x => x.CreatedAt).ThenBy(x => x.Id).Select(x => new { x.Id, x.MembershipId, x.State, x.LastErrorCode, x.CreatedAt }),
             x => new(d.Key, "InvitationDelivery", x.Id, null, Short(x.MembershipId), null, x.State, null, null, x.CreatedAt,
                 x.LastErrorCode == null ? [] : [x.LastErrorCode.ToUpperInvariant()], $"/app/user-admin/{x.MembershipId}"));
+
+    // A task is shown to its person; the number of the record only to a reader of the owning module.
+    private Task<CommandSectionDto> WorkflowTasks(CommandSectionDefinition d, bool own)
+    {
+        var readable = WorkflowEndpoints.VisibleRuns(db, actor); var tasks = own ? WorkflowEndpoints.OwnTasks(db, actor.Id, now) : db.WorkflowTasks.Where(t => t.State == WorkflowRuntime.Open && readable.Any(r => r.Id == t.InstanceId));
+        var recorded = own ? db.WorkflowTasks.Where(t => t.AssigneeId == actor.Id || t.EscalationId == actor.Id) : db.WorkflowTasks.Where(t => readable.Any(r => r.Id == t.InstanceId));
+        return Rows(d, [], recorded.Select(t => t.Id),
+            tasks.Join(db.WorkflowInstances.Where(i => selected == null || i.VesselId == selected), t => t.InstanceId, i => i.Id, (t, i) => new { Task = t, i.SubjectType, i.VesselId, i.Reference, Readable = readable.Any(r => r.Id == i.Id) })
+                .OrderBy(x => x.Task.DueAt).ThenBy(x => x.Task.Id).AsNoTracking(),
+            x => new(d.Key, "WorkflowTask", x.Task.Id, x.Readable ? x.VesselId : null, x.Readable ? x.Reference : null, null, WorkflowEndpoints.Phase(x.Task, now), null, DateOnly.FromDateTime(x.Task.DueAt.UtcDateTime), x.Task.OpenedAt,
+                ["WORKFLOW_" + x.SubjectType], x.Readable ? $"/app/workflow-engine?run={x.Task.InstanceId}" : "/app/workflow-engine?tab=tasks"));
+    }
 
     private Task<CommandSectionDto> Parameters(CommandSectionDefinition d) =>
         Rows(d, [], db.ParameterRoots.AsNoTracking().Select(r => r.Id), db.ParameterRoots.AsNoTracking().Where(r => r.PendingRevisionId != null)

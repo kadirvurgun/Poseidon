@@ -22,6 +22,7 @@ import { shipOpsOptionLabel } from './ship-operation-copy'
 import { shipOpsFields } from './ship-operation-fields'
 import { ownSection, VoyageRecordsPanel, voyageCopy, voyageFact, voyageWord, type RecordScreen } from './VoyageRecordsPanel'
 import { lensLabels } from './workspace-lens-api'
+import { subjectName, workflowCopyOf } from './workflow-view'
 import { searchWorkspace, type SearchItem } from './workspace-search-api'
 
 // SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126, the record screens of SCREENS-VOYAGE and SCREENS-CYBER, and the read-only screens of SCREENS-READONLY-A, SCREENS-READONLY-B and SCREENS-COMPLIANCE-2, over one server read. The server chooses the sections of each role;
@@ -32,7 +33,7 @@ const technical = localizedCopy('TechnicalRecords_tsx_copy'), safety = localized
   field = localizedCopy('FieldOps_tsx_copy'), risk = localizedCopy('RiskWorkspace_tsx_copy'), towage = localizedCopy('Towage_tsx_copy'), regulatory = localizedCopy('RegulatoryReview_tsx_copy'),
   pms = localizedCopy('PmsWorkspace_tsx_copy'), workOrder = localizedCopy('WorkOrderExecution_tsx_copy'), users = localizedCopy('UserAdmin_tsx_copy'),
   documents = localizedCopy('S9Wpc_tsx_copy'), trust = localizedCopy('DataTrust_tsx_copy'), reconciliation = localizedCopy('DataReconciliation_tsx_copy'), assurance = localizedCopy('IndustryAssurance_tsx_copy'),
-  manning = localizedCopy('CrewCompliance_tsx_copy'), uat = localizedCopy('UatPilotGate_tsx_copy'), pilot = localizedCopy('PilotProgram_tsx_copy'), conflicts = localizedCopy('ConflictCenter_tsx_copy'), integration = localizedCopy('Integration_tsx_copy')
+  manning = localizedCopy('CrewCompliance_tsx_copy'), uat = localizedCopy('UatPilotGate_tsx_copy'), pilot = localizedCopy('PilotProgram_tsx_copy'), conflicts = localizedCopy('ConflictCenter_tsx_copy'), integration = localizedCopy('Integration_tsx_copy'), workflow = localizedCopy('Workflow_tsx_copy')
 const pick = (copy: object, name: string): string | undefined => { const value = (copy as Record<string, unknown>)[name]; return typeof value === 'string' ? value : undefined }
 
 // A state is named with the words of its owning module; an unknown code stays visible as the code.
@@ -49,6 +50,7 @@ export function rowStateText(language: Locale, row: CommandRow): string {
     : row.kind === 'MaintenancePostponement' ? pick(pms[language], 'st_' + s)
     : row.kind === 'WorkOrder' ? pick(workOrder[language], 'state' + s)
     : row.kind === 'IntegrationDefinition' ? pick(integration[language], 'st_' + s) ?? pick(risk[language], 'st_' + s)
+    : row.kind === 'WorkflowTask' ? pick(workflow[language], 'ph_' + s)
     : row.kind === 'InvitationDelivery' ? pick(users[language], 'delivery_' + s)
     : row.kind === 'ControlledDocument' ? pick(documents[language], 'ps_' + s) ?? pick(documents[language], 'is_' + s)
     : row.kind === 'ControlEvidence' ? pick(trust[language], 'ver_' + s)
@@ -77,7 +79,7 @@ const severityText = (language: Locale, row: CommandRow) => (row.kind.startsWith
 // The type workspaces that list a vessel are named by their own titles.
 const typeScreens: Record<string, CommandScreenId> = { TYPE_TANKER: 'tanker-workspace', TYPE_OIL_TANKER: 'oil-tanker-workspace', TYPE_CHEMICAL_TANKER: 'chemical-tanker-workspace',
   TYPE_GAS_TANKER: 'gas-tanker-workspace', TYPE_BULK: 'bulk-workspace', TYPE_CONTAINER: 'container-workspace' }
-const reasonText = (language: Locale, code: string) => pick(commandCopy[language], 'why_' + code) ?? cyberWord(language, 'why_' + code) ?? cargoWord(language, 'why_' + code) ??
+const reasonText = (language: Locale, code: string) => (code.startsWith('WORKFLOW_') ? subjectName(code.slice(9), workflowCopyOf(language)) : undefined) ?? pick(commandCopy[language], 'why_' + code) ?? cyberWord(language, 'why_' + code) ?? cargoWord(language, 'why_' + code) ??
   (code.startsWith('PHASE_') ? pick(voyageCopy[language], code) : code.startsWith('MODE_') ? pick(departure[language], 'mode_' + code.slice(5)) : code === 'ASSESSMENT_OUTDATED' ? voyageCopy[language].outdated : undefined) ??
   (Object.hasOwn(typeScreens, code) ? localizedText(language, commandTitles[typeScreens[code]]) : code === 'FIELDS_UNREADABLE' ? commandCopy[language].unreadable : undefined) ??
   (code.startsWith('EVIDENCE_') ? pick(trust[language], 'fresh_' + code.slice(9)) : code.startsWith('SOURCE_FRESHNESS_') ? pick(technical[language], 'fr_' + code.slice(17)) : code === 'OVERDUE' ? analytics[language].val_OVERDUE : pick(technical[language], 'al_' + code)) ?? code

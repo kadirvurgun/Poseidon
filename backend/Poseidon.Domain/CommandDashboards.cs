@@ -183,7 +183,10 @@ public static class CommandDashboards
         new("assurance_imports", "ASSURANCE", Record, "industry-assurance"),
         new("offline_receipts", "ASSURANCE", Record, "offline-conflict-center"),
         new("invitation_deliveries", "ADMINISTRATION", Record, "user-admin"),
-        new("workflow_tasks", "ADMINISTRATION", Task, null, Configured: false),
+        // 54.03: open tasks of the runs that the reader may see. The decision on the record is given in its module.
+        new("workflow_tasks", "ADMINISTRATION", Task, "workflow-engine"),
+        // Only the tasks of the reader, and tasks of others whose escalation names the reader.
+        new("own_workflow_tasks", "OWN", Task, "workflow-engine"),
         new("ai_suggestions", "ADMINISTRATION", Record, null, Configured: false),
         new("release_records", "ADMINISTRATION", Record, null, Configured: false),
         new("device_queue", "OWN", Record, null, Configured: false),
@@ -360,7 +363,7 @@ public static class CommandDashboards
         new("environmental-records", VesselRequired, ["marpol_certificates", "environment_engine", "fuel_records", "environmental_history", "environmental_record_book"], ["marpol_certificates", "environmental_history"], [],
             ["environmental-ops", "marpol-control", "fuel-bunker-log", "engine-daily-log", "safety-events"]) { Facts = ["imo", "flag", "gt", "mainPropulsionKw"] },
         // SCREENS-REMAINING-A. 63.03 §13: one list of the caller's own work; nothing is started, completed or approved here.
-        new("mobile-task-center", Self, ["own_documents", "own_actions", "own_reports", "offline_conflicts", "offline_permissions", "assigned_work_orders", "crew_training", "device_queue"],
+        new("mobile-task-center", Self, ["own_documents", "own_actions", "own_reports", "own_workflow_tasks", "offline_conflicts", "offline_permissions", "assigned_work_orders", "crew_training", "device_queue"],
             ["own_documents", "own_actions", "own_reports", "offline_conflicts"], [], ["today", "mobile-operations", "offline-conflict-center", "document-compare", "safety-events", "voice-event-draft"], Queue: true),
         // 14.02 rows 929-951: MLC record points of one ship. It decides nothing about a seafarer, an agreement or compliance.
         new("seafarer-welfare", VesselRequired, ["mlc_certificates", "crew_terms", "rest_records", "employment_agreements", "wage_repatriation", "onboard_complaints", "welfare_inspections", "medical_access", "dmlc_records"],

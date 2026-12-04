@@ -32,8 +32,8 @@ export function workflowCopyOf(language: Locale) {
   const open = g.row_PENDING, ends: Words = { APPROVED: x.p.st_APPROVED, REJECTED: x.p.st_REJECTED, RETURNED: x.r.st_RETURNED, WAITING: open, BLOCKED: k.st_BLOCKED, CONDITION_UNRESOLVED: w.rc_CONDITION_UNRESOLVED, SEPARATION_OF_DUTIES: w.rc_SEPARATION_OF_DUTIES }
   const waits: Words = { IN_REVIEW: open, REQUESTED: open, SUBMITTED: open, Submitted: open, InReview: open, CancelRequested: open, PENDING: open, REVIEW_NOT_RECORDED: g.row_REVIEW_NOT_RECORDED, PartlyApproved: h.v_PartlyApproved,
     ISSUED_UNVERIFIED: w.ws_ISSUED_UNVERIFIED, VERIFIED: w.ws_VERIFIED }
-  const settings: Words = { delegation: admin[language].delegations, deadline: pair('m_733947d770c88830'), 'workflow.reminder_hours': w.reminder, 'workflow.escalation_hours': w.escalation }
-  const settingStates: Words = { OTHER_SCREEN: p.status_OWNER_SCREEN, NOT_IMPLEMENTED: p.status_NOT_IMPLEMENTED, NOT_CONFIGURED: x.i.notConfigured }
+  const settings: Words = { delegation: admin[language].delegations, deadline: pair('m_733947d770c88830'), reminder: w.reminder, escalation: w.escalation }
+  const settingStates: Words = { OTHER_SCREEN: p.status_OWNER_SCREEN, THIS_SCREEN: w.settingsTab }
   return { ...x, w, decision, atLeast: planning[language].minimum, person: pair('m_f04dc1ac65b41999'), title: pair('m_1305000000000171'), condition: pair('m_6867907ad1d51eb8'), priority: pair('m_9077f204711545d1'), unavailable: g.state_UNAVAILABLE, subjects, groups, steps, fields, values, riskLevels, ways, ends, waits, settings, settingStates }
 }
 export type WorkflowCopy = ReturnType<typeof workflowCopyOf>
@@ -58,11 +58,16 @@ export const testText = (t: Test, x: WorkflowCopy) => [fieldName(t.field, x), wo
 export const conditionText = (c: Condition, x: WorkflowCopy) => (c.tests.length > 1 ? `${word(x.w, 'm_', c.match)}: ` : '') + c.tests.map(t => testText(t, x)).join('; ')
 export const fieldValues = (f: Field, x: WorkflowCopy): [string, string][] => f.type === 'BOOLEAN' ? [['true', x.r.yes], ['false', x.r.no]] : f.values.map(v => [v, valueName(f.key, v, x)])
 export const missingText = (code: string, nodes: readonly Node[], x: WorkflowCopy) => {
-  const [kind, at] = code.split(':'), names: Words = { name: x.i.name, risk: x.w.risk, owner: x.e.owner, owner_account: x.m.personUnavailable, named_account: x.m.personUnavailable }, text = Object.hasOwn(names, kind) ? names[kind] : word(x.w, 'mi_', kind)
+  const [kind, at] = code.split(':'), names: Words = { name: x.i.name, risk: x.w.risk, owner: x.e.owner, owner_account: x.m.personUnavailable, named_account: x.m.personUnavailable,
+    time_zone: x.w.timeZone, working_days: x.w.workingHours, additional_duration: x.w.additional, escalation_account: x.m.personUnavailable }, text = Object.hasOwn(names, kind) ? names[kind] : word(x.w, 'mi_', kind)
   return at === undefined ? text : `${text}: ${kind.startsWith('step_') && kind !== 'step_late' ? stepName(at, x) : nodeById(at, nodes, x)}`
 }
+// What keeps an approved text from being published: a setting of the company, or a step of the text that nobody could take today.
+export const blockerText = (code: string, nodes: readonly Node[], x: WorkflowCopy) => Object.hasOwn(x.w, 'ab_' + code) ? word(x.w, 'ab_', code) : missingText(code, nodes, x)
 // What a person can correct is said in words; every other refusal keeps the general text.
 export const refusalText = (code: string | null, x: WorkflowCopy) => {
-  const names: Words = { workflow_incomplete: x.i.re_incomplete, workflow_node_unsupported: x.w.re_node, workflow_condition_invalid: x.w.re_condition, company_unavailable: x.r.linkUnavailable, separation_of_duties: x.i.independent }
+  const names: Words = { workflow_incomplete: x.i.re_incomplete, workflow_node_unsupported: x.w.re_node, workflow_condition_invalid: x.w.re_condition, company_unavailable: x.r.linkUnavailable, separation_of_duties: x.i.independent, workflow_setting_exists: x.w.re_exists, workflow_source_not_waiting: x.w.src_MOVED_ON,
+    source_changed: x.w.bc_SOURCE_CHANGED, workflow_running: x.w.re_running, workflow_already_finished: x.w.re_finished, workflow_not_published: x.w.re_notPublished, workflow_module_decision: x.w.decideInModule, workflow_task_closed: x.w.re_taskClosed,
+    workflow_already_assigned: x.w.re_assigned, workflow_due_unresolved: x.w.bc_DUE_UNRESOLVED }
   return code !== null && Object.hasOwn(names, code) ? names[code] : definitionRefusal(code, x)
 }

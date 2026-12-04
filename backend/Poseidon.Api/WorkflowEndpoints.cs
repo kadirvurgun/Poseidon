@@ -26,21 +26,21 @@ public sealed record WorkflowSubjectDto(string Code, string Group, string? Href,
 public sealed record WorkflowSettingDto(string Key, string State, string? Href);
 public sealed record WorkflowStepsDto(DateTimeOffset AsOf, WorkflowSubjectDto[] Subjects, WorkflowSettingDto[] Settings, bool CanReadDefinitions, string SourceVersion);
 
-public sealed record WorkflowRowDto(Guid Id, ReviewCompanyDto Company, string SubjectType, string Code, string? Name, string? Risk, int VersionNo, int? ApprovedVersionNo, string State, string RuntimeState, DateTimeOffset SavedAt);
+public sealed record WorkflowRowDto(Guid Id, ReviewCompanyDto Company, string SubjectType, string Code, string? Name, string? Risk, int VersionNo, int? ApprovedVersionNo, int? PublishedVersionNo, string State, string RuntimeState, DateTimeOffset SavedAt);
 public sealed record WorkflowPageDto(WorkflowRowDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite);
 public sealed record WorkflowOptionsDto(ReviewCompanyDto[] Companies, ReviewPersonDto[] People, string[] SubjectTypes);
 public sealed record WorkflowVersionDto(int VersionNo, string State, DateTimeOffset SavedAt, WorkflowContent Content);
-// RuntimeState is always NOT_RUNNING and ActivationBlockers is never empty: no part of the product runs a definition.
-public sealed record WorkflowDefinitionDto(Guid Id, ReviewCompanyDto Company, string SubjectType, string Code, int VersionNo, long Revision, uint Version, string State, string ContentHash, int? ApprovedVersionNo, string RuntimeState,
+// RuntimeState: NOT_PUBLISHED or PUBLISHED. ActivationBlockers: what is still missing before a person can publish the approved version. OpenRuns: runs of any version.
+public sealed record WorkflowDefinitionDto(Guid Id, ReviewCompanyDto Company, string SubjectType, string Code, int VersionNo, long Revision, uint Version, string State, string ContentHash, int? ApprovedVersionNo, int? PublishedVersionNo, string RuntimeState, int OpenRuns,
     string[] Missing, string[] ActivationBlockers, WorkflowContent Content, WorkflowStepDto[] ModuleSteps, WorkflowField[] Fields, DefinitionEventDto[] History, ReviewPersonDto[] People, WorkflowVersionDto[] OtherVersions,
-    bool CanEdit, bool CanSubmit, bool CanDecide, bool CanRevise, bool CanRetire, bool CanSimulate, string Provenance, DateTimeOffset SavedAt, string SourceVersion);
+    bool CanEdit, bool CanSubmit, bool CanDecide, bool CanRevise, bool CanRetire, bool CanSimulate, bool CanPublish, bool CanUnpublish, string Provenance, DateTimeOffset SavedAt, string SourceVersion);
 
 // 13.02 paragraph:111 "Workflow & Approval Engine"; 54.03 Rev4. Part 1 reads the approval steps the modules really have. Part 2 keeps versioned
-// texts about them. There is no route that publishes, starts, assigns, escalates or decides: the modules own their rules, and no definition
-// can loosen, replace or bypass one. A confidential safety report is in neither part.
-public static class WorkflowEndpoints
+// texts about them and publishes an approved one. WorkflowSettingEndpoints holds the company calendar and the approver mapping, WorkflowRunEndpoints
+// the runs. The modules own their rules, and no definition can loosen, replace or bypass one. A confidential safety report is in none of them.
+public static partial class WorkflowEndpoints
 {
-    private const string Read = "WorkflowDefinitionRead", Command = "WorkflowDefinitionCommand", Runtime = "NOT_RUNNING", Incomplete = "workflow_incomplete";
+    private const string Read = "WorkflowDefinitionRead", Command = "WorkflowDefinitionCommand", Incomplete = "workflow_incomplete", Published = "PUBLISHED", NotPublished = "NOT_PUBLISHED";
     private const int Page = 25, WaitingRows = 10;
 
     internal static bool CanRead(TrustedActor? a) => a?.CanRead == true && a.Permissions.Contains(WorkflowPolicy.ReadPermission);
@@ -48,7 +48,9 @@ public static class WorkflowEndpoints
     internal static bool CanReadDefinitions(TrustedActor? a) => CanRead(a) && (a!.TenantWideRead || a.TenantWideManage);
     internal static bool CanWrite(TrustedActor? a) => CanReadDefinitions(a) && a!.HasWriteAttribution && a.Permissions.Contains(WorkflowPolicy.DraftPermission);
     internal static bool CanApprove(TrustedActor? a) => CanReadDefinitions(a) && a!.HasWriteAttribution && a.Permissions.Contains(WorkflowPolicy.ApprovePermission);
+    internal static bool CanPublish(TrustedActor? a) => CanReadDefinitions(a) && a!.HasWriteAttribution && a.Permissions.Contains(WorkflowPolicy.PublishPermission);
     // Every step is an attributed act of exactly one human membership: an automation or AI principal is refused.
+    private static bool Publisher(HttpContext h, TrustedActor a) => CanPublish(a) && CertificateRenewalEndpoints.Human(h, a);
     private static bool Writer(HttpContext h, TrustedActor a) => CanWrite(a) && CertificateRenewalEndpoints.Human(h, a);
     private static bool Approver(HttpContext h, TrustedActor a) => CanApprove(a) && CertificateRenewalEndpoints.Human(h, a);
 
@@ -77,6 +79,13 @@ public static class WorkflowEndpoints
         g.MapPost("/definitions/{id:guid}/retire", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<DefinitionReasonCommand>(h, db, "WorkflowDefinitionRetire", Command, false, id, null,
                 (a, _) => Writer(h, a), _ => id, Retire, Fresh(h)))
             .WithName("WorkflowDefinitionRetire").Accepts<DefinitionReasonCommand>("application/json").Produces<WorkflowDefinitionDto>();
+        g.MapPost("/definitions/{id:guid}/publish", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<DefinitionReasonCommand>(h, db, "WorkflowDefinitionPublish", Command, false, id, null,
+                (a, _) => Publisher(h, a), _ => id, c => Publish(c, h), Fresh(h)))
+            .WithName("WorkflowDefinitionPublish").Accepts<DefinitionReasonCommand>("application/json").Produces<WorkflowDefinitionDto>().Produces<RiskFailure>(422);
+        g.MapPost("/definitions/{id:guid}/unpublish", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<DefinitionReasonCommand>(h, db, "WorkflowDefinitionUnpublish", Command, false, id, null,
+                (a, _) => Publisher(h, a), _ => id, Unpublish, Fresh(h)))
+            .WithName("WorkflowDefinitionUnpublish").Accepts<DefinitionReasonCommand>("application/json").Produces<WorkflowDefinitionDto>();
+        MapSettings(g); MapRuns(g);
         // Not a write: values a person typed in are evaluated and returned to that person only. Nothing is stored, sent or started.
         g.MapPost("/definitions/{id:guid}/simulate", (Guid id, HttpContext h, PoseidonDbContext db) => Simulate(id, h, db))
             .WithName("WorkflowDefinitionSimulate").Accepts<WorkflowSimulateCommand>("application/json").Produces<WorkflowRun>();
@@ -129,10 +138,9 @@ public static class WorkflowEndpoints
         // A permission or grant withdrawn while the lists were read denies the answer.
         if (RiskCommands.Actor(h) is not { } live || MetricEndpoints.AccessHash(live) != access) return await RiskCommands.Fail(h, Read, 403, "permission_denied");
         await RiskCommands.Audit(h, Read, "Success");
-        // 54.03 §9: a delegation is a record of the user administration and always ends; the delegate acts and is refused as that person. Reminder and
-        // escalation hours are registered settings without an implementation, and a deadline needs a business calendar that does not exist.
-        WorkflowSettingDto[] settings = [new("delegation", "OTHER_SCREEN", links.GetValueOrDefault("user-admin")), new("deadline", "NOT_CONFIGURED", null),
-            new("workflow.reminder_hours", "NOT_IMPLEMENTED", null), new("workflow.escalation_hours", "NOT_IMPLEMENTED", null)];
+        // 54.03 §9: a delegation is a record of the user administration and always ends; the delegate acts and is refused as that person. Times come from
+        // the approved calendar and the approver mapping of the company, which are entered on this screen.
+        WorkflowSettingDto[] settings = [new("delegation", "OTHER_SCREEN", links.GetValueOrDefault("user-admin")), new("deadline", "THIS_SCREEN", null), new("reminder", "THIS_SCREEN", null), new("escalation", "THIS_SCREEN", null)];
         return Results.Json(new WorkflowStepsDto(now, [.. rows], settings, CanReadDefinitions(a), WorkflowPolicy.SourceVersion), RiskCommands.Json);
     }
 
@@ -270,9 +278,48 @@ public static class WorkflowEndpoints
     private static async Task<RiskOutcome> Retire(RiskContext<DefinitionReasonCommand> c)
     {
         var (d, failure) = await Tracked(c, c.Command.ExpectedVersion); if (failure != null) return failure;
-        // Nothing can use a definition, so nothing keeps one from being retired.
+        // Open runs keep their pinned version, so they do not hold a definition back. New runs stop with the publication.
         var step = IntegrationPolicy.Retire(d!.State, c.Command.Reason, false); if (step.ToState == null) return Failed(step);
-        return SecretText.Looks(c.Command.Reason) ? Refused("secret_material_not_allowed") : await Save(c, d, step.ToState, "RETIRE", c.Command.Reason);
+        if (SecretText.Looks(c.Command.Reason)) return Refused("secret_material_not_allowed");
+        if (await c.Db.WorkflowPublications.SingleOrDefaultAsync(p => p.DefinitionId == d.Id && p.EndedAt == null, c.Ct) is { } open) (open.EndedBy, open.EndedAt) = (c.Actor.Id, c.Now);
+        return await Save(c, d, step.ToState, "RETIRE", c.Command.Reason);
+    }
+
+    // ---- Publication -------------------------------------------------------------------
+    private static async Task<string?> ApprovedText(PoseidonDbContext db, WorkflowDefinition d, CancellationToken ct) => d.ApprovedRevision is { } r && d.State != IntegrationPolicy.Retired ?
+        await db.WorkflowDefinitionRevisions.AsNoTracking().Where(x => x.DefinitionId == d.Id && x.Revision == r).Select(x => x.ContentJson).SingleAsync(ct) : null;
+    private static async Task<string[]> PublishBlockers(HttpContext h, PoseidonDbContext db, WorkflowDefinition d, CancellationToken ct)
+    {
+        var text = await ApprovedText(db, d, ct); var ready = WorkflowPolicy.PublishBlockers(text != null, await Approved(db, d.CompanyId, WorkflowSettingPolicy.Calendar, "", ct) != null, await Approved(db, d.CompanyId, WorkflowSettingPolicy.Approvers, d.SubjectType, ct) != null);
+        if (text == null) return ready;
+        // The approved text is checked again against the module's current steps and the current accounts: a run needs people who can act.
+        var content = Content(text); var settings = h.RequestServices.GetRequiredService<FederationSettings>();
+        return [.. ready, .. WorkflowPolicy.Issues(content, Subject(d.SubjectType)),
+            .. content.Nodes.Where(n => n is { Kind: WorkflowPolicy.Approval, Step: null } && n.Named.Count(p => WorkflowPeople.Holds(settings, d.TenantId, p, null)) < WorkflowRuntime.Needed(n)).Select(n => "named_permission:" + n.Id)];
+    }
+    private static async Task<RiskOutcome> Publish(RiskContext<DefinitionReasonCommand> c, HttpContext h)
+    {
+        var (d, failure) = await Tracked(c, c.Command.ExpectedVersion); if (failure != null) return failure;
+        if (!RiskPolicy.Reason(c.Command.Reason)) return RiskOutcome.Fail(400, "invalid_request");
+        if (SecretText.Looks(c.Command.Reason)) return Refused("secret_material_not_allowed");
+        // Whoever wrote or submitted a version does not put it into use.
+        if (RiskCommands.AuthorIds(d!.AuthorsJson).Contains(c.Actor.Id)) return RiskOutcome.Fail(403, "separation_of_duties");
+        if (await PublishBlockers(h, c.Db, d, c.Ct) is { Length: > 0 } blockers) return RiskOutcome.Fail(422, Incomplete, blockers);
+        var open = await c.Db.WorkflowPublications.SingleOrDefaultAsync(p => p.CompanyId == d.CompanyId && p.SubjectType == d.SubjectType && p.EndedAt == null, c.Ct);
+        if (open != null && open.DefinitionId == d.Id && open.DefinitionRevision == d.ApprovedRevision) return RiskOutcome.Fail(409, "invalid_state");
+        if (open != null) { (open.EndedBy, open.EndedAt) = (c.Actor.Id, c.Now); await c.Db.SaveChangesAsync(c.Ct); }
+        c.Db.WorkflowPublications.Add(new() { TenantId = d.TenantId, CompanyId = d.CompanyId, Id = Guid.NewGuid(), SubjectType = d.SubjectType, DefinitionId = d.Id, DefinitionRevision = d.ApprovedRevision!.Value, VersionNo = d.ApprovedVersionNo!.Value,
+            PublishedBy = c.Actor.Id, PublishedAt = c.Now, Reason = c.Command.Reason });
+        await c.Db.SaveChangesAsync(c.Ct);
+        return RiskOutcome.Ok(d.Id, d.Revision);
+    }
+    private static async Task<RiskOutcome> Unpublish(RiskContext<DefinitionReasonCommand> c)
+    {
+        var (d, failure) = await Tracked(c, c.Command.ExpectedVersion); if (failure != null) return failure;
+        if (!RiskPolicy.Reason(c.Command.Reason)) return RiskOutcome.Fail(400, "invalid_request");
+        if (await c.Db.WorkflowPublications.SingleOrDefaultAsync(p => p.DefinitionId == d!.Id && p.EndedAt == null, c.Ct) is not { } open) return RiskOutcome.Fail(409, "invalid_state");
+        (open.EndedBy, open.EndedAt) = (c.Actor.Id, c.Now); await c.Db.SaveChangesAsync(c.Ct);
+        return RiskOutcome.Ok(d!.Id, d.Revision);
     }
 
     private static async Task<IResult> Simulate(Guid id, HttpContext h, PoseidonDbContext db)
@@ -310,9 +357,10 @@ public static class WorkflowEndpoints
         if (h.Request.Query.ContainsKey("offset") && (!int.TryParse(h.Request.Query["offset"], NumberStyles.None, CultureInfo.InvariantCulture, out offset) || offset > 100000)) return await RiskCommands.Fail(h, Read, 400, "invalid_query");
         var companies = (await CompanyRows(db, a, h.RequestAborted)).ToDictionary(c => c.Id);
         var rows = await Visible(db, a).AsNoTracking().OrderByDescending(d => d.SavedAt).ThenBy(d => d.Id).Skip(offset).Take(Page + 1).ToArrayAsync(h.RequestAborted);
+        var ids = rows.Select(d => d.Id).ToArray(); var published = await db.WorkflowPublications.AsNoTracking().Where(p => ids.Contains(p.DefinitionId) && p.EndedAt == null).ToDictionaryAsync(p => p.DefinitionId, p => p.VersionNo, h.RequestAborted);
         var items = rows.Take(Page).Select(d =>
         {
-            var c = Content(d.ContentJson); return new WorkflowRowDto(d.Id, companies[d.CompanyId], d.SubjectType, d.Code, c.Name, c.Risk, d.VersionNo, d.ApprovedVersionNo, d.State, Runtime, d.SavedAt);
+            var c = Content(d.ContentJson); return new WorkflowRowDto(d.Id, companies[d.CompanyId], d.SubjectType, d.Code, c.Name, c.Risk, d.VersionNo, d.ApprovedVersionNo, published.TryGetValue(d.Id, out var v) ? v : null, d.State, published.ContainsKey(d.Id) ? Published : NotPublished, d.SavedAt);
         }).ToArray();
         await RiskCommands.Audit(h, Read, "Success");
         return Results.Json(new WorkflowPageDto(items, offset, Page, rows.Length > Page, Writer(h, a)), RiskCommands.Json);
@@ -342,10 +390,12 @@ public static class WorkflowEndpoints
         var versions = (await revisions.Where(r => r.VersionNo < d.VersionNo && !revisions.Any(n => n.VersionNo == r.VersionNo && n.Revision > r.Revision)).OrderByDescending(r => r.VersionNo).Take(20).ToArrayAsync(ct))
             .Select(v => new WorkflowVersionDto(v.VersionNo, v.State, v.SavedAt, Content(v.ContentJson))).ToArray();
         var content = Content(d.ContentJson); var subject = Subject(d.SubjectType); var missing = Missing(h, d, content); var write = Writer(h, a); var why = new string('x', 10);
+        var publication = await db.WorkflowPublications.AsNoTracking().SingleOrDefaultAsync(p => p.DefinitionId == id && p.EndedAt == null, ct); var blockers = await PublishBlockers(h, db, d, ct); var runs = await db.WorkflowInstances.CountAsync(i => i.DefinitionId == id && i.EndedAt == null, ct);
         var named = history.Select(e => e.ActorId).Concat(PeopleIn(content)).Concat(versions.SelectMany(v => PeopleIn(v.Content))).ToHashSet();
-        return new(d.Id, company, d.SubjectType, d.Code, d.VersionNo, d.Revision, d.Version, d.State, d.Hash, d.ApprovedVersionNo, Runtime, missing, WorkflowPolicy.ActivationBlockers, content, StepRows(a, subject), subject.Fields, history,
+        return new(d.Id, company, d.SubjectType, d.Code, d.VersionNo, d.Revision, d.Version, d.State, d.Hash, d.ApprovedVersionNo, publication?.VersionNo, publication == null ? NotPublished : Published, runs, missing, blockers, content, StepRows(a, subject), subject.Fields, history,
             [.. ManagementReviewEndpoints.People(h, a.TenantId).Where(p => named.Contains(p.Id))], versions, write && IntegrationPolicy.Edit(d.State).ToState != null, write && IntegrationPolicy.Submit(d.State, missing).ToState != null,
             Approver(h, a) && IntegrationPolicy.Decide(d.State, "RETURN", why, a.Id, RiskCommands.AuthorIds(d.AuthorsJson), d.SubmittedBy).ToState != null, write && IntegrationPolicy.Revise(d.State, why).ToState != null,
-            write && IntegrationPolicy.Retire(d.State, why, false).ToState != null, (CanWrite(a) || CanApprove(a)) && WorkflowPolicy.Issues(content, subject).Length == 0, d.Provenance, d.SavedAt, WorkflowPolicy.SourceVersion);
+            write && IntegrationPolicy.Retire(d.State, why, false).ToState != null, (CanWrite(a) || CanApprove(a)) && WorkflowPolicy.Issues(content, subject).Length == 0,
+            Publisher(h, a) && blockers.Length == 0 && publication?.DefinitionRevision != d.ApprovedRevision && !RiskCommands.AuthorIds(d.AuthorsJson).Contains(a.Id), Publisher(h, a) && publication != null, d.Provenance, d.SavedAt, WorkflowPolicy.SourceVersion);
     }
 }

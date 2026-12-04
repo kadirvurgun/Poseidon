@@ -73,6 +73,10 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddSingleton<InvitationPayloadProtection>();
         services.AddSingleton<InvitationDeliveryDispatcher>();
         services.AddHostedService(sp => sp.GetRequiredService<InvitationDeliveryDispatcher>());
+        // 54.03: moves open workflow runs to the decisions their modules recorded. It gives no decision itself.
+        services.AddSingleton(configuration.GetSection("Workflow").Get<WorkflowRuntimeSettings>() ?? new());
+        services.AddSingleton<WorkflowRunWorker>();
+        services.AddHostedService(sp => sp.GetRequiredService<WorkflowRunWorker>());
         services.AddSingleton(configuration.GetSection("OfflineApplication").Get<OfflineApplicationPolicy>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         services.AddSingleton(configuration.GetSection("CrewPositionPolicy").Get<CrewPositionPolicy>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         services.AddSingleton(configuration.GetSection("CrewIdentityPolicy").Get<CrewIdentityPolicy>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
@@ -301,7 +305,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapIntegrationDefinitions(); // 63.02 s3-7
             endpoints.MapRecommendations(); // 17.01 s34
             endpoints.MapRecognition(); // 57.01
-            endpoints.MapWorkflows(); // 54.03: steps and texts; nothing runs
+            endpoints.MapWorkflows(); // 54.03: steps, texts, company settings and runs
             endpoints.MapSafetyInsight();
             endpoints.MapDepartureReadiness(); // S9 WP-A DEV-058/059
             endpoints.MapRegulatoryReviews(); // S11 WP-C DEV-073/093
