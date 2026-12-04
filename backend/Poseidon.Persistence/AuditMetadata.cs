@@ -15,15 +15,19 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         var scopeKind = metadata.VesselId is { } vessel && vessel != Guid.Empty ? "Vessel" : entry.Entity switch
         {
             Person or CrewIdentityRevision or CrewPersonalProfile or CrewPersonalProfileRevision => "TenantPerson",
-            PersonFieldRevision or Employment or HrAssignment or HrActualEvent or HrLeaveRequest or HrLeaveBalanceEntry or HrAbsence => "TenantPerson",
-            LegalEntityFieldRevision or LegalEntityIdentifier or LegalEntityRole or HrDepartment or HrLeaveType => "Tenant",
-            HrStateChange s when s.SubjectKind is "Employment" or "PlannedAssignment" or "LeaveRequest" or "LeaveBalanceEntry" or "Absence" => "TenantPerson",
+            PersonFieldRevision or Employment or HrAssignment or HrActualEvent or HrLeaveRequest or HrLeaveBalanceEntry or HrAbsence or HrContract or HrExitPlan or HrTransfer => "TenantPerson",
+            LegalEntityFieldRevision or LegalEntityIdentifier or LegalEntityRole or HrDepartment or HrLeaveType or HrContractType => "Tenant",
+            HrStateChange s when s.SubjectKind is "Employment" or "PlannedAssignment" or "LeaveRequest" or "LeaveBalanceEntry" or "Absence" or "Contract" or "ContractEvidence" or "ExitPlan" or "Transfer" => "TenantPerson",
             HrStateChange => "Tenant",
             CommandReceipt r when r.Action is "HrPersonCreate" or "HrPersonUpdate" or "HrPersonVerify" or "HrEmploymentCreate" or "HrEmploymentStatus" or "HrAssignmentCreate" or "HrAssignmentStatus" or "HrActualEventRecord" or
                 "HrLeaveRequestCreate" or "HrLeaveRequestUpdate" or "HrLeaveRequestStatus" or "HrLeaveRequestDecision" or "HrLeaveRequestCancellation" or
-                "HrLeaveBalanceCreate" or "HrLeaveBalanceDecision" or "HrAbsenceCreate" or "HrAbsenceStatus" or "HrAbsenceDecision" => "TenantPerson",
+                "HrLeaveBalanceCreate" or "HrLeaveBalanceDecision" or "HrAbsenceCreate" or "HrAbsenceStatus" or "HrAbsenceDecision" or
+                "HrContractCreate" or "HrContractUpdate" or "HrContractStatus" or "HrContractEvidence" or "HrContractDecision" or "HrContractEnd" or
+                "HrExitPlanCreate" or "HrExitPlanUpdate" or "HrExitPlanStatus" or "HrExitPlanDecision" or
+                "HrTransferCreate" or "HrTransferUpdate" or "HrTransferStatus" or "HrTransferDecision" => "TenantPerson",
             CommandReceipt r when r.Action is "HrLegalEntityUpdate" or "HrLegalEntityStatus" or "HrIdentifierAdd" or "HrIdentifierRetire" or "HrRoleAdd" or "HrRoleEnd" or "HrRoleCancel" or
-                "HrDepartmentCreate" or "HrDepartmentUpdate" or "HrDepartmentStatus" or "HrLeaveTypeCreate" or "HrLeaveTypeStatus" => "Tenant",
+                "HrDepartmentCreate" or "HrDepartmentUpdate" or "HrDepartmentStatus" or "HrLeaveTypeCreate" or "HrLeaveTypeStatus" or
+                "HrContractTypeCreate" or "HrContractTypeStatus" => "Tenant",
             CommandReceipt r when r.Action is "CrewPersonSave" or "CrewIdentityConvert" or "CrewProfileSave" or "CrewPhotoSave" => "TenantPerson",
             UserAccount or AccountMembership or AccountMembershipVesselGrant or MembershipDelegation or DelegationVesselScope or TenantAccessRecovery or MembershipCommandReceipt => "Tenant",
             MembershipGrantRevision or MembershipGrantVessel or MembershipInvitation or InvitationDelivery or TenantInvitationSettings => "Tenant",
@@ -1424,6 +1428,16 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             HrAbsence a => new(null, a.Id, "HrAbsence", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, a.Revision, Fields(
                 State(entry, "State", Poseidon.Domain.HrAbsencePolicy.States), Field("SourceKind", null, Closed(a.SourceKind, Poseidon.Domain.HrSourcePolicy.SourceKinds)),
                 Field("ReasonCategory", null, null, "ValuesWithheld"), Field("Period", null, null, "ValuesWithheld"))),
+            HrContractType c => new(null, c.Id, "HrContractType", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, c.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrContractPolicy.TypeStates), Field("LegalEntityId", null, c.LegalEntityId.ToString("D")), Field("Name", null, null, "ValuesWithheld"))),
+            HrContract c => new(null, c.Id, "HrContract", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, c.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrContractPolicy.States), State(entry, "EvidenceState", Poseidon.Domain.HrContractPolicy.EvidenceStates),
+                Field("Kind", null, Closed(c.Kind, Poseidon.Domain.HrContractPolicy.Kinds)), Field("Code", null, null, "ValuesWithheld"), Field("Period", null, null, "ValuesWithheld"))),
+            HrExitPlan x => new(null, x.Id, "HrExitPlan", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, x.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrMovementPolicy.ExitStates), Field("ReasonCode", null, null, "ValuesWithheld"), Field("EndAt", null, null, "ValuesWithheld"))),
+            HrTransfer x => new(null, x.Id, "HrTransfer", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, x.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrMovementPolicy.TransferStates), Field("SourceLegalEntityId", null, x.SourceLegalEntityId.ToString("D")),
+                Field("TargetLegalEntityId", null, x.TargetLegalEntityId.ToString("D")), Field("ReasonCode", null, null, "ValuesWithheld"))),
             HrAssignment a => new(a.VesselId, a.Id, "HrAssignment", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, a.Revision, Fields(
                 State(entry, "State", Poseidon.Domain.HrAssignmentPolicy.States), Field("Kind", null, Closed(a.Kind, Poseidon.Domain.HrAssignmentPolicy.Kinds)),
                 Field("Plan", null, "PlannedOnly"))),

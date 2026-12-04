@@ -21,7 +21,6 @@ public static partial class HrLeavePolicy
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9._/#:\\-]{0,63}$", RegexOptions.CultureInvariant)] private static partial Regex Reference();
     // A register or document number. Spaces are refused so that the field cannot become a free description of a health reason.
     public static bool ValidReference(string? value) => value is not null && Reference().IsMatch(value);
-    public static bool ValidReasonCode(string? code) => code is not null && ReasonCodes.Contains(code, StringComparer.Ordinal);
     // paragraph:1403: leave boundaries are whole UTC minutes; nothing is rounded silently.
     public static bool WholeMinute(DateTimeOffset value) => value.Ticks % TimeSpan.TicksPerMinute == 0;
 

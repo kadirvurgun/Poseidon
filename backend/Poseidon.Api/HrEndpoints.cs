@@ -127,6 +127,8 @@ public static partial class HrEndpoints
             Run<HrActualEventCommand>(h, "HrActualEventRecord", "hr.actual.record", id, null, RecordActual, ActualRepresentation, SameActualEvent)), "HrRecordActualEvent");
         MapWorkspaceScreens(g);
         MapLeave(g);
+        MapContracts(g);
+        MapMovements(g);
     }
 
     private static void Command<TCommand, TResult>(RouteHandlerBuilder route, string name) where TCommand : notnull where TResult : notnull => route.WithName(name)
@@ -247,10 +249,12 @@ public static partial class HrEndpoints
                 "23P01" => action switch
                 {
                     "HrRoleAdd" => "hr_role_overlap", "HrEmploymentCreate" => "hr_employee_no_overlap",
-                    "HrAssignmentStatus" => "hr_assignment_overlap", "HrLeaveRequestStatus" => "hr_leave_overlap", "HrAbsenceDecision" => "hr_absence_overlap", _ => "version_conflict"
+                    "HrAssignmentStatus" => "hr_assignment_overlap", "HrLeaveRequestStatus" => "hr_leave_overlap", "HrAbsenceDecision" => "hr_absence_overlap", "HrContractDecision" => "hr_contract_overlap", _ => "version_conflict"
                 },
                 "23505" => action switch { "HrIdentifierAdd" => "hr_identifier_duplicate", "HrDepartmentCreate" => "hr_department_code_duplicate", "HrActualEventRecord" => "hr_event_conflict",
-                    "HrLeaveTypeCreate" => "hr_leave_type_code_duplicate", "HrLeaveBalanceDecision" => "hr_leave_opening_exists", _ => "version_conflict" },
+                    "HrLeaveTypeCreate" => "hr_leave_type_code_duplicate", "HrLeaveBalanceDecision" => "hr_leave_opening_exists",
+                    "HrContractTypeCreate" => "hr_contract_type_code_duplicate", "HrContractCreate" => "hr_contract_successor_open", "HrExitPlanCreate" => "hr_exit_plan_open",
+                    "HrTransferStatus" => "hr_transfer_reserved", _ => "version_conflict" },
                 _ => "version_conflict"
             };
             return await Fail(h, CommandAction, 409, code, routeId);
@@ -522,32 +526,31 @@ public static partial class HrEndpoints
             return Outcome.Fail(400, "validation_failed", Errors(("targetState", "closed_state_expected_version_and_reason_required")));
         if (!Cas(c, row, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
         if (!HrEmploymentPolicy.CanTransition(row.State, cmd.TargetState)) return Outcome.Fail(409, "invalid_transition");
+        // 52.01 paragraph:974/1372: one person never ends an employment; only an independently approved exit plan or transfer does.
+        if (cmd.TargetState == "Ended") return Reject("hr_exit_plan_required");
+        // The new employment of an open transfer starts with that transfer only.
+        if (await TransferReserved(c, row.Id)) return Reject("hr_transfer_reserved");
         if (cmd.TargetState == "Active")
         {
             if (!c.Actor.Permissions.Contains("hr.employment.approve")) return Outcome.Fail(403, "permission_denied");
-            var person = await c.Db.Persons.AsNoTracking().SingleAsync(x => x.Id == row.PersonId, c.Ct);
-            var entity = await c.Db.Companies.AsNoTracking().SingleAsync(x => x.Id == row.LegalEntityId, c.Ct);
-            var employer = await c.Db.LegalEntityRoles.AsNoTracking().Where(x => x.LegalEntityId == row.LegalEntityId && x.Role == "Employer" && x.State == "Recorded")
-                .Select(x => new { x.EffectiveFrom, x.EffectiveTo }).ToArrayAsync(c.Ct);
-            var rejected = HrEmploymentPolicy.ActivationRejection(person.MasterState, entity.LegalEntityStatus,
-                entity.EffectiveFrom is { } from ? new HrPeriod(from, entity.EffectiveTo) : null, employer.Select(x => new HrPeriod(x.EffectiveFrom, x.EffectiveTo)),
-                new HrPeriod(row.StartAt, row.EndAt), row.CreatedBy, c.ActorId);
-            if (rejected != null) return Outcome.Fail(rejected == "separation_of_duties" ? 403 : 409, rejected);
+            if (await ActivationRejection(c, row, c.ActorId) is { } rejected) return Reject(rejected);
             (row.ActivatedBy, row.ActivatedAt) = (c.ActorId, c.Now);
-        }
-        if (cmd.TargetState == "Ended")
-        {
-            var end = cmd.EndAt ?? row.EndAt;
-            if (end is null || end <= row.StartAt || end > c.Now) return Outcome.Fail(400, "validation_failed", Errors(("endAt", "past_end_after_start_required")));
-            // Ending employment never fabricates a physical sign-off; an approved plan beyond the end must be resolved first.
-            if (await c.Db.HrAssignments.AnyAsync(x => x.EmploymentId == row.Id && x.State == "Approved" && x.PlannedTo > end, c.Ct))
-                return Outcome.Fail(409, "hr_active_assignment_at_exit");
-            row.EndAt = end;
         }
         StateChange(c, row.LegalEntityId, "Employment", row.Id, row.State, cmd.TargetState, cmd.Reason!);
         row.State = cmd.TargetState;
         row.Revision = checked(row.Revision + 1);
         return Outcome.Ok(row.Id);
+    }
+
+    private static async Task<string?> ActivationRejection(Ctx c, Employment row, string approver)
+    {
+        var person = await c.Db.Persons.AsNoTracking().SingleAsync(x => x.Id == row.PersonId, c.Ct);
+        var entity = await c.Db.Companies.AsNoTracking().SingleAsync(x => x.Id == row.LegalEntityId, c.Ct);
+        var employer = await c.Db.LegalEntityRoles.AsNoTracking().Where(x => x.LegalEntityId == row.LegalEntityId && x.Role == "Employer" && x.State == "Recorded")
+            .Select(x => new { x.EffectiveFrom, x.EffectiveTo }).ToArrayAsync(c.Ct);
+        return HrEmploymentPolicy.ActivationRejection(person.MasterState, entity.LegalEntityStatus,
+            entity.EffectiveFrom is { } from ? new HrPeriod(from, entity.EffectiveTo) : null, employer.Select(x => new HrPeriod(x.EffectiveFrom, x.EffectiveTo)),
+            new HrPeriod(row.StartAt, row.EndAt), row.CreatedBy, approver);
     }
 
     // ---------- Planned assignment and actual facts ----------
