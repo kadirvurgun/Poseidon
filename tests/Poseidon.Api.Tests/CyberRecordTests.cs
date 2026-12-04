@@ -123,7 +123,7 @@ public sealed partial class DirectoryWorkspaceTests
         saved = await Accepted(client, path, command with { ExpectedVersion = saved.Version, Content = command.Content with { EvidenceIds = [evidence.Id] } });
         Assert.Equal((evidence.Id, 1L, true), (await Read<CyberControlView>(client, item)).Control.Evidence.Select(e => (e.Id, e.Revision, e.Current)).Single());
         // An editor without the evidence right sees a number only, and saving does not drop the link.
-        CyberActor(host.Services, Guid.NewGuid(), CyberAll); await Token(client); var hidden = (await Read<CyberControlView>(client, item)).Control; Assert.Empty(hidden.Evidence); Assert.Equal(1, hidden.EvidenceWithheld);
+        CyberActor(host.Services, Guid.NewGuid(), CyberAll); await Token(client); var hidden = (await Read<CyberControlView>(client, item)).Control; Assert.Empty(hidden.Evidence); Assert.True(hidden.EvidenceWithheld);
         saved = await Accepted(client, path, command with { ExpectedVersion = saved.Version }); saved = await Accepted(client, item + "/state", new CyberStateCommand(saved.Version, "SUBMIT", null));
         CyberActor(host.Services, Guid.NewGuid(), CyberAll); await Token(client);
         Assert.Contains("linked_resource_unavailable", await Refused(client, item + "/review", new CyberStateCommand(saved.Version, "APPROVE", "FICTIONAL review reason"), HttpStatusCode.Conflict));
@@ -184,6 +184,55 @@ public sealed partial class DirectoryWorkspaceTests
         await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""UPDATE cyber."CyberContainments" SET "Rationale"='FICTIONAL rewritten text' WHERE "Id"={proposal.Id}""", Ct));
         await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""UPDATE cyber."CyberIncidents" SET "State"='CLOSED' WHERE "Id"={command.Id}""", Ct));
         Assert.DoesNotContain("FICTIONAL", JsonSerializer.Serialize(await db.AuditEvents.Where(e => e.ResourceId == command.Id || e.ResourceId == proposal.Id).ToArrayAsync(Ct)));
+    }
+
+    // Independent QA of wave 3: a permission with write attribution is not a person.
+    [Theory]
+    [InlineData("AI")]
+    [InlineData("Service")]
+    public async Task Cyber_reviews_decisions_and_submissions_need_exactly_one_human_membership(string kind)
+    {
+        await using var host = Host(); using var client = Client(host); CyberActor(host.Services, actorId, CyberAll); await Token(client); var system = await CyberSystem(client); var root = VesselPath(SeedVessel.Id);
+        var control = new CyberControlCommand(Guid.NewGuid(), null, Control1([system])); var draft = new CyberControlCommand(Guid.NewGuid(), null, Control1([system], "FICTIONAL-C2"));
+        var saved = await Accepted(client, root + "/cyber-controls", control); saved = await Accepted(client, $"{root}/cyber-controls/{control.Id}/state", new CyberStateCommand(saved.Version, "SUBMIT", null)); var open = await Accepted(client, root + "/cyber-controls", draft);
+        var incident = new CyberIncidentCommand(Guid.NewGuid(), null, null, null, Case1()); var reported = await Accepted(client, root + "/cyber-incidents", incident);
+        var triage = new CyberIncidentDecisionCommand(reported.Version, "TRIAGE", "UNASSESSED", "UNKNOWN", "UNKNOWN", "FICTIONAL triage reason"); var review = new CyberStateCommand(saved.Version, "APPROVE", "FICTIONAL review reason");
+        var settings = host.Services.GetRequiredService<FederationSettings>(); var reviewer = Guid.NewGuid(); CyberActor(host.Services, reviewer, CyberAll); var human = settings.Memberships[0];
+        async Task Closed() {
+            Assert.Contains("permission_denied", await Refused(client, $"{root}/cyber-controls/{control.Id}/review", review, HttpStatusCode.Forbidden));
+            Assert.Contains("permission_denied", await Refused(client, $"{root}/cyber-controls/{draft.Id}/state", new CyberStateCommand(open.Version, "SUBMIT", null), HttpStatusCode.Forbidden));
+            Assert.Contains("permission_denied", await Refused(client, $"{root}/cyber-incidents/{incident.Id}/decision", triage, HttpStatusCode.Forbidden));
+            Assert.Contains("permission_denied", await Refused(client, $"{root}/cyber-incidents/{incident.Id}/containment", new CyberContainmentCommand(Guid.NewGuid(), reported.Version, system, "MANUAL_OT_TASK", "ISOLATE_MANUALLY", "FICTIONAL rationale"), HttpStatusCode.Forbidden));
+            Assert.False((await Read<CyberControlList>(client, root + "/cyber-controls")).CanReview); Assert.False((await Read<CyberIncidentList>(client, root + "/cyber-incidents")).CanDecide);
+        }
+        settings.Memberships[0] = human with { ActorKind = kind }; await Token(client); await Closed();
+        settings.Memberships[0] = human; await Token(client); await Accepted(client, $"{root}/cyber-controls/{control.Id}/review", review);
+        var triaged = await Accepted(client, $"{root}/cyber-incidents/{incident.Id}/decision", triage);
+        CyberActor(host.Services, actorId, CyberAll); await Token(client); var proposal = new CyberContainmentCommand(Guid.NewGuid(), triaged.Version, system, "MANUAL_OT_TASK", "ISOLATE_MANUALLY", "FICTIONAL rationale");
+        var proposed = await Accepted(client, $"{root}/cyber-incidents/{incident.Id}/containment", proposal); var path = $"{root}/cyber-incidents/{incident.Id}/containment/{proposal.Id}/review";
+        settings.Memberships[0] = human with { ActorKind = kind }; await Token(client); Assert.Contains("permission_denied", await Refused(client, path, new CyberStateCommand(proposed.Version, "REJECT", "FICTIONAL review reason"), HttpStatusCode.Forbidden));
+        settings.Memberships[0] = human; await Token(client); await Accepted(client, path, new CyberStateCommand(proposed.Version, "REJECT", "FICTIONAL review reason"));
+    }
+
+    // Independent QA of wave 3: the result is computed for the reader of the page, and a confidential report changes nothing in it.
+    [Fact]
+    public async Task Readiness_is_computed_with_the_rights_of_each_reader_and_ignores_confidential_reports()
+    {
+        await using var host = Host(); using var client = Client(host); string[] graph = [.. GraphPermissions.Where(p => !p.StartsWith("directory.", StringComparison.Ordinal))]; string[] safety = [SafetyEventPolicy.ReadPermission, SafetyEventPolicy.ReportPermission];
+        CyberActor(host.Services, actorId, [.. CyberAll, .. graph, .. safety]); await Token(client); var system = await CyberSystem(client); var evidence = await GraphSave(client, "evidence", GraphCommand()); var root = VesselPath(SeedVessel.Id) + "/cyber-controls";
+        var control = new CyberControlCommand(Guid.NewGuid(), null, Control1([system]) with { EvidenceIds = [evidence.Id] }); var saved = await Accepted(client, root, control); saved = await Accepted(client, $"{root}/{control.Id}/state", new CyberStateCommand(saved.Version, "SUBMIT", null));
+        CyberActor(host.Services, Guid.NewGuid(), [.. CyberAll, .. graph]); await Token(client); await Accepted(client, $"{root}/{control.Id}/review", new CyberStateCommand(saved.Version, "APPROVE", "FICTIONAL review reason"));
+        async Task<string> Result(params string[] permissions) {
+            CyberActor(host.Services, actorId, permissions); await Token(client);
+            var row = Assert.Single((await Command(client, "cyber-readiness", SeedVessel.Id)).Sections.Single(s => s.Key == "cyber_readiness").Rows); return row.State + ":" + string.Join(",", row.Reasons);
+        }
+        var full = await Result([.. CyberAll, .. graph, .. safety]); Assert.StartsWith("FAIL:CONTROL_NOT_IMPLEMENTED", full, StringComparison.Ordinal); Assert.Contains("EVIDENCE_NOT_VERIFIED", full);
+        var noEvidence = await Result(CyberAll); Assert.Contains("EVIDENCE_WITHHELD", noEvidence); Assert.DoesNotContain("EVIDENCE_NOT_VERIFIED", noEvidence);
+        var noSource = await Result("cyber.readiness.read"); Assert.Equal("UNKNOWN:" + string.Join(",", ["ASSETS_WITHHELD", "CONTROLS_WITHHELD", "INCIDENTS_WITHHELD", .. CyberReadinessPolicy.AlwaysMissing]), noSource);
+        CyberActor(host.Services, actorId, [.. CyberAll, .. graph, .. safety]); await Token(client);
+        var report = await RiskOk<SafetyEventDto>(await Send(client, SafetyPath(), new SafetyEventCreateCommand(Guid.NewGuid(), SafetyEventPolicy.Confidential, NearMiss(DateTimeOffset.UtcNow.AddHours(-2)) with { Category = "CYBER" }, "IN_APP_FOLLOW_UP")));
+        await RiskOk<SafetyEventDto>(await Send(client, SafetyPath($"/{report.Id}/submit"), new SafetyEventSubmitCommand(report.Version, report.Hash)));
+        Assert.Equal(full, await Result([.. CyberAll, .. graph, .. safety])); Assert.Equal(noSource, await Result("cyber.readiness.read"));
     }
 
     [Fact]

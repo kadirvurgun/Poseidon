@@ -139,7 +139,7 @@ public static class CyberContainmentPolicy
     public static readonly string[] Decisions = [Authorize, Return, Reject];
     public static readonly string[] Targets = ["ACCOUNT_REQUEST", "GRANT_REQUEST", "AI_KILL_REQUEST", "MANUAL_OT_TASK"];
     public static readonly string[] Effects = ["RESTRICT_ACCESS", "REVOKE_ACCESS", "DISABLE_AI_ROUTE", "ISOLATE_MANUALLY", "RESTORE_MANUALLY"];
-    public const string NotSent = "NOT_SENT", NotObserved = "NOT_OBSERVED", Blocked = "BLOCKED_ADAPTER";
+    public const string NotSent = "NOT_SENT", NotObserved = "NOT_OBSERVED";
 
     public static string? Next(string state, string decision) => (state, decision) switch { (Submitted, Return) => Returned, (Submitted, Reject) => Rejected, _ => null };
     public static string AuthorizationRefusal(string target, string? itOt) => target == "MANUAL_OT_TASK" || itOt != CyberAssetPolicy.It ? "operational_authorization_missing" : "containment_runbook_missing";

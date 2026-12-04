@@ -27,7 +27,8 @@ public static class CyberIncidentEndpoints
     }
 
     private static bool Writes(TrustedActor? a, Guid vessel) => CyberAccess.ReadsIncidents(a) && a!.HasWriteAttribution && a.Permissions.Contains(CyberIncidentPolicy.WritePermission) && a.CanEditVessel(vessel);
-    private static bool Decides(TrustedActor? a) => CyberAccess.ReadsIncidents(a) && a!.HasWriteAttribution && a.Permissions.Contains(CyberIncidentPolicy.DecidePermission);
+    // A decision, a submission and a proposal are steps of one person: exactly one Human membership. An AI or Service account with the same permissions may only write drafts.
+    private static bool Decides(HttpContext h, TrustedActor? a) => CyberAccess.ReadsIncidents(a) && a!.HasWriteAttribution && CertificateRenewalEndpoints.Human(h, a) && a.Permissions.Contains(CyberIncidentPolicy.DecidePermission);
     private static string CaseNo(Guid id, DateTimeOffset now) => "CYB-" + now.UtcDateTime.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + "-" + id.ToString("N")[..8].ToUpperInvariant();
 
     // Safety events that may be named here: NAMED, submitted and of this vessel. The same rule filters every later read.
@@ -45,7 +46,7 @@ public static class CyberIncidentEndpoints
     private static CyberIncidentDto Dto(CyberIncident x, CyberRevision r, DataTrustItemDto[]? readable, Dictionary<Guid, CyberSafetyEventLink>? links, bool prepared)
     {
         var pins = CyberAccess.Pins(r); var evidence = CyberAccess.Evidence(pins, readable);
-        return new(x.Id, x.CaseNo, x.State, x.Severity, x.SafetyImpact, x.PrivacyImpact, x.Revision, x.Version, Shown(CyberAccess.Content<CyberIncidentContent>(r), evidence), prepared, Link(x, links), evidence, pins.Length - evidence.Length, x.SavedAt);
+        return new(x.Id, x.CaseNo, x.State, x.Severity, x.SafetyImpact, x.PrivacyImpact, x.Revision, x.Version, Shown(CyberAccess.Content<CyberIncidentContent>(r), evidence), prepared, Link(x, links), evidence, readable == null || pins.Length > evidence.Length, x.SavedAt);
     }
 
     private static async Task<IResult> List(Guid vessel, HttpContext h, PoseidonDbContext db)
@@ -60,7 +61,7 @@ public static class CyberIncidentEndpoints
             .Select(e => new CyberOption(e.Id, e.EventNo)).ToArrayAsync(ct);
         await Audit(h, ReadAction, "Success", vessel);
         return Results.Ok(new CyberIncidentList(vessel, shown.Select(x => Dto(x, current[x.Id], readable, links, prepared.Contains(x.Id))).ToArray(), rows.Length > shown.Length, assets, readable == null ? "WITHHELD" : "AVAILABLE",
-            CyberAccess.Options(readable), links == null ? "WITHHELD" : "AVAILABLE", events, Writes(actor, vessel), Decides(actor), CyberIncidentPolicy.ClosureMissing));
+            CyberAccess.Options(readable), links == null ? "WITHHELD" : "AVAILABLE", events, Writes(actor, vessel), Decides(h, actor), CyberIncidentPolicy.ClosureMissing));
     }
 
     private static async Task<IResult> Detail(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db)
@@ -79,7 +80,7 @@ public static class CyberIncidentEndpoints
                 CyberContainmentPolicy.AuthorizationRefusal(x.TargetKind, x.AssetId is { } asset ? classes.GetValueOrDefault(asset) : null), x.ProposedBy == actor.Id, x.ProposedAt, x.DecisionReason, x.DecidedAt, x.Version)).ToArray(),
             history.Take(CyberAccess.Limit).Select(r => new CyberIncidentRevisionDto(r.Revision, r.State, r.Action, r.Reason, r.ActorId, r.ActorId == actor.Id, r.SavedAt,
                 Shown(CyberAccess.Content<CyberIncidentContent>(r), CyberAccess.Evidence(CyberAccess.Pins(r), readable)))).ToArray(),
-            history.Length > CyberAccess.Limit, Writes(actor, vessel), Decides(actor), CyberIncidentPolicy.ClosureMissing));
+            history.Length > CyberAccess.Limit, Writes(actor, vessel), Decides(h, actor), CyberIncidentPolicy.ClosureMissing));
     }
 
     private static bool Valid(CyberIncidentContent? c, DateTimeOffset now) => c != null && CyberAccess.Line(c.Summary, 500, true, 10) && Text(c.InitialObservation, 4000, true) && c.InitialObservation?.Trim().Length >= 10 &&
@@ -115,14 +116,13 @@ public static class CyberIncidentEndpoints
             });
 
     private static Task<IResult> Decide(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db) =>
-        Command<CyberIncidentDecisionCommand>(h, db, WriteAction, "CyberIncidentDecision", vessel, Decides, new { id },
+        Command<CyberIncidentDecisionCommand>(h, db, WriteAction, "CyberIncidentDecision", vessel, a => Decides(h, a), new { id },
             c => CyberIncidentPolicy.Decisions.Contains(c.Action) && CyberAccess.Reason(c.Reason, true) && (c.Action == CyberIncidentPolicy.Triage
                 ? CyberIncidentPolicy.Severities.Contains(c.Severity) && CyberControlPolicy.Impacts.Contains(c.SafetyImpact) && CyberIncidentPolicy.PrivacyImpacts.Contains(c.PrivacyImpact)
                 : c.Severity == null && c.SafetyImpact == null && c.PrivacyImpact == null),
             async (actor, command) => {
                 var ct = h.RequestAborted;
                 if (CyberTextPolicy.Refusal(command.Reason) is { } refused) return new(await Fail(h, WriteAction, 422, refused));
-                if (!CertificateRenewalEndpoints.Human(h, actor)) return new(await Fail(h, WriteAction, 403, "human_actor_required"));
                 var head = await db.CyberIncidents.SingleOrDefaultAsync(x => x.VesselId == vessel && x.Id == id, ct);
                 if (head == null) return new(await Fail(h, WriteAction, 404, "resource_not_found"));
                 if (head.Version != command.ExpectedVersion) return new(await Fail(h, WriteAction, 409, "version_conflict"));
@@ -139,7 +139,7 @@ public static class CyberIncidentEndpoints
             });
 
     private static Task<IResult> Propose(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db) =>
-        Command<CyberContainmentCommand>(h, db, WriteAction, "CyberContainmentPropose", vessel, a => Writes(a, vessel), new { id },
+        Command<CyberContainmentCommand>(h, db, WriteAction, "CyberContainmentPropose", vessel, a => Writes(a, vessel) && CertificateRenewalEndpoints.Human(h, a!), new { id },
             c => c.Id != Guid.Empty && c.AssetId != Guid.Empty && CyberContainmentPolicy.Targets.Contains(c.TargetKind) && CyberContainmentPolicy.Effects.Contains(c.Effect) && CyberAccess.Reason(c.Rationale, true),
             async (actor, command) => {
                 var ct = h.RequestAborted; var now = Now(h);
@@ -160,11 +160,10 @@ public static class CyberIncidentEndpoints
             });
 
     private static Task<IResult> Review(Guid vessel, Guid id, Guid proposal, HttpContext h, PoseidonDbContext db) =>
-        Command<CyberStateCommand>(h, db, WriteAction, "CyberContainmentReview", vessel, Decides, new { id, proposal }, c => CyberContainmentPolicy.Decisions.Contains(c.Action) && CyberAccess.Reason(c.Reason, true),
+        Command<CyberStateCommand>(h, db, WriteAction, "CyberContainmentReview", vessel, a => Decides(h, a), new { id, proposal }, c => CyberContainmentPolicy.Decisions.Contains(c.Action) && CyberAccess.Reason(c.Reason, true),
             async (actor, command) => {
                 var ct = h.RequestAborted;
                 if (CyberTextPolicy.Refusal(command.Reason) is { } refused) return new(await Fail(h, WriteAction, 422, refused));
-                if (!CertificateRenewalEndpoints.Human(h, actor)) return new(await Fail(h, WriteAction, 403, "human_actor_required"));
                 var row = await db.CyberContainments.SingleOrDefaultAsync(x => x.VesselId == vessel && x.IncidentId == id && x.Id == proposal, ct);
                 if (row == null) return new(await Fail(h, WriteAction, 404, "resource_not_found"));
                 if (row.Version != command.ExpectedVersion) return new(await Fail(h, WriteAction, 409, "version_conflict"));

@@ -64,7 +64,7 @@ internal sealed partial class CommandDashboardReader
             var result = CyberReadinessPolicy.Assess(
                 mayAssets ? assets.Where(a => a.VesselId == v.Id).Select(a => new CyberReadinessPolicy.Asset(a.ItOt, a.Criticality)).ToArray() : null,
                 mayControls ? controls.Where(c => c.VesselId == v.Id).Select(c => new CyberReadinessPolicy.Control(reviewed.TryGetValue(c.Id, out var r) ? CyberAccess.Content<CyberControlContent>(r) : null,
-                    c.State != CyberControlPolicy.Approved, pins.GetValueOrDefault(c.Id) is not { Length: > 0 } linked ? true : !mayEvidence ? null : linked.All(verified.Contains))).ToArray() : null,
+                    c.State != CyberControlPolicy.Approved, !mayEvidence ? null : pins.GetValueOrDefault(c.Id, []).All(verified.Contains))).ToArray() : null,
                 mayIncidents ? incidents.Where(i => i.VesselId == v.Id).Select(i => new CyberReadinessPolicy.Incident(i.State, i.SafetyImpact)).ToArray() : null);
             return new CommandRow(d.Key, "CyberReadiness", v.Id, v.Id, null, null, result.Result, null, null, null, result.Reasons, $"/app/cyber-readiness?vessel={v.Id}");
         }).OrderBy(r => r.State == CyberReadinessPolicy.Fail ? 0 : 1).ThenBy(r => r.SourceId).ToArray();

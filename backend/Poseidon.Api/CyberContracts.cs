@@ -19,6 +19,8 @@ public sealed record CyberCompanyAssetList(CyberOption[] Companies, CyberAssetDt
 public sealed record CyberAssetRevisionDto(long Revision, string State, string Action, string? Reason, Guid ActorId, bool ActorIsYou, DateTimeOffset SavedAt, CyberAssetContent Content);
 public sealed record CyberAssetHistory(Guid Id, CyberAssetRevisionDto[] History, bool HistoryTruncated);
 
+// EvidenceWithheld says only that links may exist which this reader cannot open. Without the evidence right it is always true, so that it
+// tells neither a number nor whether there is a link.
 // Verification: the word of the evidence owner. Current: the linked revision is still the latest one.
 public sealed record CyberEvidenceDto(Guid Id, long Revision, string? Title, string Verification, bool Current);
 public sealed record CyberAssetOption(Guid Id, string Code, string Name, string? ItOt, string State);
@@ -27,7 +29,7 @@ public sealed record CyberAssetOption(Guid Id, string Code, string Name, string?
 public sealed record CyberControlCommand([property: JsonRequired] Guid Id, uint? ExpectedVersion, [property: JsonRequired] CyberControlContent Content);
 // PreparedByYou: this account wrote any version of the content and therefore can never decide its review.
 public sealed record CyberControlDto(Guid Id, string State, long Revision, long? ReviewedRevision, uint Version, CyberControlContent Content, string[] MissingFields, bool PreparedByYou,
-    CyberEvidenceDto[] Evidence, int EvidenceWithheld, DateTimeOffset SavedAt);
+    CyberEvidenceDto[] Evidence, bool EvidenceWithheld, DateTimeOffset SavedAt);
 public sealed record CyberControlList(Guid VesselId, CyberControlDto[] Items, bool Truncated, CyberAssetOption[] Assets, string EvidenceState, CyberOption[] Evidence, bool CanWrite, bool CanReview,
     string[] PublicationMissing);
 public sealed record CyberControlRevisionDto(long Revision, string State, string Action, string? Reason, Guid ActorId, bool ActorIsYou, DateTimeOffset SavedAt, CyberControlContent Content);
@@ -45,7 +47,7 @@ public sealed record CyberContainmentCommand([property: JsonRequired] Guid Id, [
 // State: NOT_LINKED, LINKED or WITHHELD. A reader without the safety event right always gets WITHHELD, linked or not.
 public sealed record CyberSafetyEventLink(string State, Guid? Id, string? EventNo, string? EventState);
 public sealed record CyberIncidentDto(Guid Id, string CaseNo, string State, string Severity, string SafetyImpact, string PrivacyImpact, long Revision, uint Version, CyberIncidentContent Content, bool PreparedByYou,
-    CyberSafetyEventLink SafetyEvent, CyberEvidenceDto[] Evidence, int EvidenceWithheld, DateTimeOffset SavedAt);
+    CyberSafetyEventLink SafetyEvent, CyberEvidenceDto[] Evidence, bool EvidenceWithheld, DateTimeOffset SavedAt);
 public sealed record CyberIncidentList(Guid VesselId, CyberIncidentDto[] Items, bool Truncated, CyberAssetOption[] Assets, string EvidenceState, CyberOption[] Evidence, string SafetyEventState, CyberOption[] SafetyEvents,
     bool CanWrite, bool CanDecide, string[] ClosureMissing);
 public sealed record CyberIncidentRevisionDto(long Revision, string State, string Action, string? Reason, Guid ActorId, bool ActorIsYou, DateTimeOffset SavedAt, CyberIncidentContent Content);
