@@ -77,12 +77,15 @@ public sealed partial class DirectoryWorkspaceTests
 
         await As(worker); await AssertCode(await Step(m, "APPLY"), HttpStatusCode.UnprocessableEntity, "moc_incomplete");
         m = await RiskOk<MocDto>(await Step(m, "APPLY", MocStepDetail.Empty with { PlanRef = "FICTIONAL-WO-1" })); Assert.Equal(("IMPLEMENTING", "APPLIED_NOT_VERIFIED"), (m.State, m.CurrentUse));
+        // Work that nobody recorded is never verified; the change goes back and the work is recorded.
+        m = await RiskOk<MocDto>(await Step(m, "SUBMIT_VERIFICATION", MocStepDetail.Empty with { Targets = ["FICTIONAL-TARGET-1"], Deviations = "FICTIONAL not recorded", Criteria = [new("C1", "YES", null)] }));
+        await As(checker); await AssertCode(await Step(m, "VERIFY_PASS"), HttpStatusCode.UnprocessableEntity, "moc_incomplete"); m = await RiskOk<MocDto>(await Step(m, "VERIFY_FAIL")); await As(worker);
         m = await RiskOk<MocDto>(await Step(m, "FACT", MocStepDetail.Empty with { ObservedAt = now.AddMinutes(-1), Targets = ["FICTIONAL-TARGET-1"], EvidenceRefs = ["FICTIONAL-PHOTO-1"] }));
         m = await RiskOk<MocDto>(await Step(m, "SUBMIT_VERIFICATION", MocStepDetail.Empty with { Criteria = [new("C1", "YES", null)] })); Assert.DoesNotContain("VERIFY_PASS", m.StepActions);
         await AssertCode(await Step(m, "VERIFY_PASS"), HttpStatusCode.Forbidden, "separation_of_duties");
         var row = (await c.GetFromJsonAsync<SafetyWorkView>(HsePath("safety-work"), Ct))!.Items.Single(i => i.Owner == "CHANGE" && i.Id == m.Id); Assert.Equal(("VERIFY_CHANGE", false), (row.NextAction, row.Mine));
         await As(checker); Assert.Contains("VERIFY_PASS", (await c.GetFromJsonAsync<MocDto>("/api/v1/" + MocPath($"/{m.Id}"), Ct))!.StepActions);
-        m = await RiskOk<MocDto>(await Step(m, "VERIFY_PASS")); m = await RiskOk<MocDto>(await Step(m, "CLOSE", MocStepDetail.Empty with { Communication = "FICTIONAL talk held" })); Assert.Equal(("CLOSED", "VERIFIED", 5), (m.State, m.CurrentUse, m.Steps.Length));
+        m = await RiskOk<MocDto>(await Step(m, "VERIFY_PASS")); m = await RiskOk<MocDto>(await Step(m, "CLOSE", MocStepDetail.Empty with { Communication = "FICTIONAL talk held" })); Assert.Equal(("CLOSED", "VERIFIED", 7), (m.State, m.CurrentUse, m.Steps.Length));
 
         // Going back is a decision of its own with its own assessment.
         await As(worker); m = await RiskOk<MocDto>(await Step(m, "ROLLBACK_REQUEST")); Assert.Equal("REVIEW_REQUIRED", m.CurrentUse);
@@ -127,6 +130,10 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains("arrival_conditions_open", await Refused(c, decisions, release(appointment), HttpStatusCode.UnprocessableEntity));
         await Accepted(c, decisions, release(appointment, row.ReleaseConditions)); row = await Row(); Assert.Equal(("RELEASE", true, row.ReleaseConditions.Length), (row.Decisions[0].Decision, row.Decisions[0].Current, row.Decisions[0].Conditions.Length));
 
+        // A source that opened after the assessment needs a new one, also when its component was accepted before.
+        await using (var add = Db()) { add.Defects.Add(new() { TenantId = SeedVessel.TenantId, VesselId = ship, Id = Guid.NewGuid(), SourceVersion = DefectPolicy.SourceVersion, Hash = new string('0', 64), SavedAt = now }); await add.SaveChangesAsync(Ct); }
+        Assert.Contains("assessment_stale", await Refused(c, decisions, release(appointment, row.ReleaseConditions) with { ExpectedSequence = 1 }, HttpStatusCode.Conflict));
+
         RuleAnswer[] done = [.. closure.Content.Items.Select(i => new RuleAnswer(i.Key, "YES", null))]; VoyageCloseCommand close() => new(saved.Version, closure.Id, done, OpenWhy);
         await As(closer); Assert.Contains("voyage_not_arrived", await Refused(c, item + "/closure", close(), HttpStatusCode.UnprocessableEntity));
         await As(writer); saved = await Accepted(c, item + "/actuals", new VoyageActualCommand(saved.Version, "ARRIVAL", now.AddMinutes(-2), null)); Assert.Contains("separation_of_duties", await Refused(c, item + "/closure", close(), HttpStatusCode.Forbidden)); Assert.False((await Read<VoyageView>(c, item)).CanClose);
@@ -163,18 +170,22 @@ public sealed partial class DirectoryWorkspaceTests
         await As1(approver); r = await ReviewView(c, r.Id); Assert.Equal("REVIEW", Assert.Single(r.Plan!.Actions).Action); r = await Ok(Step(r, "PLAN", "REVIEW", "APPROVED", hash: r.Plan.Hash)); Assert.Equal("PLANNED", r.State);
 
         await As1(writer); r = await Ok(RecordReview(c, r, session, "SESSION_START", now.AddHours(-3), OpenWhy)); r = await Ok(RecordReview(c, r, session, "ATTENDANCE", now.AddHours(-2), null, "PRESENT_REPORTED", guest));
-        r = await Ok(RecordReview(c, r, session, "ATTENDANCE", now.AddHours(-2), null, "PRESENT_REPORTED", owner)); r = await Ok(RecordReview(c, r, session, "SESSION_FINISH", now.AddHours(-1), OpenWhy, "COMPLETED_REPORTED"));
+        await As1(evaluator); r = await Ok(RecordReview(c, r, session, "ATTENDANCE", now.AddHours(-2), null, "PRESENT_REPORTED", owner)); await As1(writer); r = await Ok(RecordReview(c, r, session, "SESSION_FINISH", now.AddHours(-1), OpenWhy, "COMPLETED_REPORTED"));
         var commitment = new ReviewCommitmentSpec("C-1", "RESOURCE_REVIEW", "FICTIONAL deliverable", owner, today, "FICTIONAL criterion", evaluator, today.AddDays(-10), today.AddDays(-1));
         r = await Ok(SaveReview(c, r, key: "D-1", decision: new("GOVERNANCE_DIRECTIVE", "SAFETY", "FICTIONAL decision", [commitment]))); r = await Ok(Step(r, "DECISION", "SUBMIT", key: "D-1", hash: r.Decisions[0].Hash));
         r = await Ok(SaveReview(c, r, minutes: new("GAPS_IDENTIFIED", "FICTIONAL summary", null, null))); Assert.Empty(r.Minutes!.Missing); r = await Ok(Step(r, "MINUTES", "SUBMIT", hash: r.Minutes.Hash)); Assert.Equal("RECORD_REVIEW", r.State);
-        await As1(approver); r = await Ok(Step(r, "DECISION", "REVIEW", "APPROVED", "D-1", hash: r.Decisions[0].Hash)); r = await Ok(Step(r, "MINUTES", "REVIEW", "APPROVED", hash: r.Minutes!.Hash)); Assert.Equal(("FOLLOW_UP", "APPROVED_RECORD"), (r.State, r.CurrentUse));
+        await As1(approver); r = await Ok(Step(r, "DECISION", "REVIEW", "APPROVED", "D-1", hash: r.Decisions[0].Hash));
+        // Who recorded the attendance does not approve the minutes that rest on it.
+        await As1(evaluator); await AssertCode(await Step(r, "MINUTES", "REVIEW", "APPROVED", hash: r.Minutes!.Hash), HttpStatusCode.Forbidden, "separation_of_duties"); await As1(approver); r = await Ok(Step(r, "MINUTES", "REVIEW", "APPROVED", hash: r.Minutes!.Hash)); Assert.Equal(("FOLLOW_UP", "APPROVED_RECORD"), (r.State, r.CurrentUse));
         await AssertCode(await Step(r, "REVIEW", "CLOSE"), HttpStatusCode.UnprocessableEntity, "management_review_incomplete");
 
+        // The owner cannot make the own work disappear, also not with every right.
+        await As1(owner); await AssertCode(await Step(r, "COMMITMENT", "CANCEL", key: "D-1", commitment: "C-1"), HttpStatusCode.Forbidden, "separation_of_duties");
         // The owner and the evaluator need no governance right beyond reading.
         await As(owner, ManagementReviewPolicy.ReadPermission); r = await ReviewView(c, r.Id); Assert.Equal(["ACCEPT", "DECLINE"], Assert.Single(r.Commitments).Actions.Select(a => a.Action)); r = await Ok(Step(r, "COMMITMENT", "ACCEPT", key: "D-1", commitment: "C-1"));
         r = await Ok(Step(r, "COMMITMENT", "COMPLETE", key: "D-1", commitment: "C-1")); await AssertCode(await Step(r, "COMMITMENT", "VERIFY", "VALID", "D-1", "C-1"), HttpStatusCode.Forbidden, "permission_denied");
         await As1(approver); r = await Ok(Step(r, "COMMITMENT", "VERIFY", "VALID", "D-1", "C-1")); await As(evaluator, ManagementReviewPolicy.ReadPermission); r = await Ok(Step(r, "COMMITMENT", "EVALUATE", "EFFECTIVE", "D-1", "C-1"));
-        await As1(approver); r = await Ok(Step(r, "COMMITMENT", "CLOSE", key: "D-1", commitment: "C-1")); r = await Ok(Step(r, "REVIEW", "CLOSE")); Assert.Equal("CLOSED", r.State);
+        await As1(approver); r = await Ok(Step(r, "COMMITMENT", "CLOSE", key: "D-1", commitment: "C-1")); await As1(writer); await AssertCode(await Step(r, "REVIEW", "CLOSE"), HttpStatusCode.Forbidden, "separation_of_duties"); await As1(approver); r = await Ok(Step(r, "REVIEW", "CLOSE")); Assert.Equal("CLOSED", r.State);
         r = await Ok(Step(r, "REVIEW", "REOPEN", "NEW_EVIDENCE")); Assert.Equal(("IN_PROGRESS", 2, "UNASSESSED"), (r.State, r.CycleNo, r.CurrentUse));
 
         await using var db = Db(); var id = r.Id; Assert.Equal(r.Steps.Length, await db.ManagementReviewSteps.CountAsync(s => s.ReviewId == id, Ct)); Assert.DoesNotContain("FICTIONAL", JsonSerializer.Serialize(await db.AuditEvents.Where(e => e.ResourceId == id).ToArrayAsync(Ct)));
@@ -183,5 +194,11 @@ public sealed partial class DirectoryWorkspaceTests
             INSERT INTO governance."ManagementReviewSteps" ("TenantId","ReviewId","Revision","CycleNo","Target","ItemKey","ItemRevision","CommitmentKey","Action","Outcome","ContentHash","ActorId","RecordedAt")
             SELECT "TenantId","ReviewId",1,"CycleNo","Target","ItemKey","ItemRevision","CommitmentKey","Action","Outcome","ContentHash",{writer},"RecordedAt" FROM governance."ManagementReviewSteps" WHERE "ReviewId"={id} AND "Target"='PLAN' AND "Action"='REVIEW'
             """, Ct));
+        // The same for the cancellation of own work, the closing by a person who sent a text and the minutes of a recorded attendance. The revision is free, so only the guard can refuse.
+        foreach (var (target, action, step, person) in new[] { ("COMMITMENT", "CLOSE", "CANCEL", owner), ("REVIEW", "CLOSE", "CLOSE", writer), ("MINUTES", "REVIEW", "REVIEW", evaluator) })
+            Assert.Equal("23514", (await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""
+                INSERT INTO governance."ManagementReviewSteps" ("TenantId","ReviewId","Revision","CycleNo","Target","ItemKey","ItemRevision","CommitmentKey","Action","Outcome","ContentHash","ActorId","RecordedAt")
+                SELECT "TenantId","ReviewId",1,"CycleNo","Target","ItemKey","ItemRevision","CommitmentKey",{step},"Outcome","ContentHash",{person},"RecordedAt" FROM governance."ManagementReviewSteps" WHERE "ReviewId"={id} AND "Target"={target} AND "Action"={action}
+                """, Ct))).SqlState);
     }
 }

@@ -170,6 +170,11 @@ public static class ArrivalAssessmentPolicy
         return open.Any(c => !rule.AcceptableAreas.Contains(c) || !safeguards.ContainsKey(c)) || safeguards.Keys.Any(k => !open.Contains(k)) ? "arrival_conditions_open" : null;
     }
 
+    // Right before a release the sources are read again. Every open point or failure that the assessment does not contain needs a new assessment, and
+    // so does a reading that did not take place. The answers of the checklist are the stored ones, so only the sources are compared.
+    public static bool Outdated(IReadOnlyCollection<ArrivalItem> stored, IEnumerable<DepartureCheck>? again, Guid voyage, long revision, string mode, CompanyRuleContent? checklist, RuleAnswer[]? answers) =>
+        again == null || Evaluate(again, voyage, revision, mode, checklist, answers).Items.Any(i => i.Result != Pass && !stored.Any(s => s.Component == i.Component && s.Result == i.Result && s.Reason == i.Reason && s.Count >= i.Count));
+
     public static string Mode(string phase) => phase == VoyagePolicy.Underway ? Current : Forecast;
     // Why a voyage cannot be assessed, or null.
     public static string? Refusal(string state, string phase) =>

@@ -61,6 +61,9 @@ public static class CompanyRuleEndpoints
             // A second open draft of the same kind would hide the first one.
             if (await c.Db.CompanyRules.AnyAsync(r => r.Kind == cmd.Kind && r.State == CompanyRulePolicy.Draft, c.Ct)) return RiskOutcome.Fail(409, "version_conflict");
             row = new() { TenantId = c.Actor.TenantId, Id = cmd.Id, Kind = cmd.Kind, Revision = (await c.Db.CompanyRules.Where(r => r.Kind == cmd.Kind).MaxAsync(r => (long?)r.Revision, c.Ct) ?? 0) + 1 };
+            // Whoever wrote an earlier or a withdrawn version of this rule does not approve a later one that may repeat the same text.
+            var earlier = await c.Db.CompanyRules.AsNoTracking().Where(r => r.Kind == cmd.Kind).Select(r => r.AuthorsJson).ToArrayAsync(c.Ct);
+            row.AuthorsJson = JsonSerializer.Serialize(earlier.SelectMany(RiskCommands.AuthorIds).Distinct().Order().ToArray(), RiskCommands.Json);
             c.Db.CompanyRules.Add(row);
         }
         row.ContentJson = JsonSerializer.Serialize(cmd.Content, RiskCommands.Json); row.AuthorsJson = RiskCommands.WithAuthor(row.AuthorsJson, c.Actor.Id);

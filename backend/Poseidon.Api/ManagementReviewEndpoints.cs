@@ -134,7 +134,8 @@ public static class ManagementReviewEndpoints
         return (new(r.State, r.CycleNo, heads, i => content[(i.Kind, i.Key, i.Revision)], steps, await Facts(db, r.Id, ct),
             rules.Length == RuleKinds.Length ? new(CompanyRuleEndpoints.Content(Rule(rules, RuleKinds[0])!), CompanyRuleEndpoints.Content(Rule(rules, RuleKinds[1])!), CompanyRuleEndpoints.Content(Rule(rules, RuleKinds[2])!)) : null,
             kinds, a.Id, People(h, a.TenantId).SingleOrDefault(p => p.Id == a.Id)?.Roles ?? [], Writer(h, a), Steps(h, a) && a.Permissions.Contains(ManagementReviewPolicy.ApprovePermission),
-            DateOnly.FromDateTime(h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime)), texts, rules);
+            DateOnly.FromDateTime(h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime))
+            { AttendanceRecorders = await db.ManagementReviewFacts.AsNoTracking().Where(f => f.ReviewId == r.Id && f.Kind == ManagementReviewPolicy.Attendance).Select(f => f.ActorId).Distinct().ToArrayAsync(ct) }, texts, rules);
     }
 
     private static async Task<RiskOutcome> RecordStep(RiskContext<ManagementReviewStepCommand> c, HttpContext h)

@@ -97,6 +97,18 @@ public sealed class CompanyRulePolicyTests
         Assert.Equal("arrival_release_closed", ArrivalAssessmentPolicy.ReleaseRefusal("REVIEW_REQUIRED", "CURRENT", null, null, open.Items, safeguards, master, [], Now));
     }
 
+    [Fact]
+    public void A_source_that_opened_after_the_assessment_and_a_reading_that_did_not_take_place_make_it_stale()
+    {
+        var stored = ArrivalAssessmentPolicy.Evaluate([Sources[0], new("technical", "UNKNOWN", "X_OPEN"), Sources[2]], Guid.Empty, 1, "CURRENT", Arrival, Answers("UNKNOWN"));
+        bool outdated(params DepartureCheck[] again) => ArrivalAssessmentPolicy.Outdated(stored.Items, again, Guid.Empty, 1, "CURRENT", Arrival, Answers("UNKNOWN"));
+        Assert.False(outdated(Sources[0], new("technical", "UNKNOWN", "X_OPEN"), Sources[2])); Assert.False(outdated(Sources)); // the same open point, and one that was settled meanwhile
+        Assert.True(outdated(new("crew", "UNKNOWN", "X_CREW"), new("technical", "UNKNOWN", "X_OPEN"), Sources[2])); // open now, and the assessment does not know it
+        Assert.True(outdated(Sources[0], new("technical", "UNKNOWN", "X_OTHER"), Sources[2])); Assert.True(outdated(Sources[0], new("technical", "FAIL", "X_OPEN"), Sources[2]));
+        Assert.True(outdated(Sources[0], new("technical", "UNKNOWN", "X_OPEN"), new("technical", "UNKNOWN", "X_OPEN"), Sources[2])); // a second point of the same kind
+        Assert.True(ArrivalAssessmentPolicy.Outdated(stored.Items, null, Guid.Empty, 1, "CURRENT", Arrival, Answers("UNKNOWN")));
+    }
+
     // ---- Change steps ------------------------------------------------------------------
     private static readonly Guid Author = Guid.NewGuid(), Worker = Guid.NewGuid(), Checker = Guid.NewGuid();
     private static readonly MocContent Change = new("EQUIPMENT", "FICTIONAL pump change", "FICTIONAL description", "FICTIONAL justification", "Chief Engineer", [Guid.NewGuid()], [], ["FICTIONAL-SRC-1"], Now.AddDays(-1), Now.AddDays(1), false, null,
@@ -124,20 +136,36 @@ public sealed class CompanyRulePolicyTests
     public void A_criterion_that_is_not_met_is_never_verified_and_a_rollback_needs_its_own_impact()
     {
         var d = MocStepDetail.Empty; MocStepRecord[] unknown = [new(5, "SUBMIT_VERIFICATION", d with { Criteria = [new("C1", "UNKNOWN", null)] }, Worker)];
-        Assert.Equal(["criteria_not_met"], Step("VERIFYING", "VERIFY_PASS", d, Checker, unknown).Missing); Assert.Equal("IMPLEMENTING", Step("VERIFYING", "VERIFY_FAIL", d, Checker, unknown).ToState);
+        Assert.Equal(["criteria_not_met", "recorded_fact"], Step("VERIFYING", "VERIFY_PASS", d, Checker, unknown).Missing); Assert.Equal("IMPLEMENTING", Step("VERIFYING", "VERIFY_FAIL", d, Checker, unknown).ToState);
         Assert.Equal("ROLLBACK_PENDING", Step("IMPLEMENTING", "ROLLBACK_REQUEST", d, Worker).ToState); Assert.Equal(["rollback_impact"], Step("ROLLBACK_PENDING", "ROLLBACK_APPROVE", d, Checker, from: "IMPLEMENTING").Missing);
         Assert.Equal("ROLLBACK_AUTHORIZED", Step("ROLLBACK_PENDING", "ROLLBACK_APPROVE", d, Checker, rollback: MocImpact.Complete, from: "IMPLEMENTING").ToState); Assert.Equal("IMPLEMENTING", Step("ROLLBACK_PENDING", "ROLLBACK_REJECT", d, Checker, from: "IMPLEMENTING").ToState);
         Assert.Equal("REVIEW_REQUIRED", MocPolicy.CurrentUse("IMPLEMENTING", Change, true, Now, true)); Assert.Equal("APPLIED_NOT_VERIFIED", MocPolicy.CurrentUse("IMPLEMENTING", Change, true, Now)); Assert.Equal("ROLLED_BACK", MocPolicy.CurrentUse("ROLLED_BACK", Change, true, Now));
         Assert.Equal("PREPARE_CHANGE", MocPolicy.NextStep("DRAFT", ["impact_snapshot"], true, MocImpact.Unknown, true)); Assert.Equal("AWAIT_IMPACT", MocPolicy.NextStep("DRAFT", ["impact_snapshot"], true, MocImpact.Unknown));
     }
 
+    [Fact]
+    public void A_change_without_a_recorded_fact_with_an_outdated_risk_or_an_expired_period_is_neither_verified_nor_closed()
+    {
+        var d = MocStepDetail.Empty; var closing = d with { Communication = "FICTIONAL talk held", TrainingDone = ["FICTIONAL course"] };
+        MocStepRecord[] bare = [new(5, "APPLY", d with { PlanRef = "FICTIONAL-WO-1" }, Worker), new(7, "SUBMIT_VERIFICATION", d with { Criteria = [new("C1", "YES", null)] }, Worker)], full = [bare[0], new(6, "FACT", d with { Targets = ["T-1"] }, Worker), bare[1]];
+        Assert.Equal(["recorded_fact"], Step("VERIFYING", "VERIFY_PASS", d, Checker, bare).Missing); Assert.Equal("VERIFIED", Step("VERIFYING", "VERIFY_PASS", d, Checker, full).ToState);
+        Assert.Equal("risk_assessment_changed", Step("VERIFYING", "VERIFY_PASS", d, Checker, full, risk: false).Failure); Assert.Equal("risk_assessment_changed", Step("VERIFIED", "CLOSE", closing, Checker, full, risk: false).Failure);
+        MocTransition temporary(string state, string action, MocStepDetail detail, DateTimeOffset expiry) =>
+            MocPolicy.Step(state, null, Change with { Temporary = true, ExpiryAt = expiry }, action, detail, Why, Checker, [Author], Author, full, true, MocImpact.Unknown, Now);
+        var ended = closing with { TemporaryResolution = "FICTIONAL restored" };
+        Assert.Equal("temporary_change_expired", temporary("VERIFYING", "VERIFY_PASS", d, Now).Failure); Assert.Equal("temporary_change_expired", temporary("VERIFIED", "CLOSE", ended, Now).Failure);
+        Assert.Equal("VERIFIED", temporary("VERIFYING", "VERIFY_PASS", d, Now.AddHours(1)).ToState); Assert.Equal("CLOSED", temporary("VERIFIED", "CLOSE", ended, Now.AddHours(1)).ToState);
+        // The way out stays open: the change is rolled back.
+        Assert.Equal("ROLLBACK_PENDING", Step("VERIFIED", "ROLLBACK_REQUEST", d, Worker, full, risk: false).ToState);
+    }
+
     // ---- Governance steps --------------------------------------------------------------
     private sealed class Book
     {
         internal readonly Dictionary<(string, string, long), object> Texts = []; internal readonly List<ReviewItemHead> Items = []; internal readonly List<ReviewStepRecord> Steps = []; internal ReviewFact[] Facts = [];
-        internal string State = "DRAFT"; internal int Cycle = 1; internal ReviewRules? Rules = new(Review, Mandate, Independence); internal DateOnly Today = new(2026, 12, 4);
+        internal Guid[] Recorders = []; internal string State = "DRAFT"; internal int Cycle = 1; internal ReviewRules? Rules = new(Review, Mandate, Independence); internal DateOnly Today = new(2026, 12, 4);
         internal void Text(string kind, string key, object content, Guid author) { var r = Items.Count(i => i.Kind == kind && i.Key == key) + 1; Items.Add(new(kind, key, r, "h" + Items.Count, author)); Texts[(kind, key, r)] = content; }
-        internal ReviewStanding For(Guid actor, bool write = true, bool approve = true) => new(State, Cycle, Items, i => Texts[(i.Kind, i.Key, i.Revision)], Steps, Facts, Rules, ["RISK"], actor, [], write, approve, Today);
+        internal ReviewStanding For(Guid actor, bool write = true, bool approve = true) => new(State, Cycle, Items, i => Texts[(i.Kind, i.Key, i.Revision)], Steps, Facts, Rules, ["RISK"], actor, [], write, approve, Today) { AttendanceRecorders = Recorders };
         internal ReviewStep Try(Guid actor, string target, string action, string? outcome = null, string key = "", string commitment = "", bool approve = true) =>
             ManagementReviewPolicy.Take(For(actor, approve: approve), new(target, key, commitment, action, outcome, action == "COMPLETE" ? "FICTIONAL evidence" : null, Why));
         internal void Do(Guid actor, string target, string action, string? outcome = null, string key = "", string commitment = "")
@@ -167,6 +195,21 @@ public sealed class CompanyRulePolicyTests
         Assert.Equal("permission_denied", commit(approver, "EVALUATE", "EFFECTIVE").Failure); act(evaluator, "EVALUATE", "EFFECTIVE"); act(approver, "CLOSE"); Assert.Equal("APPROVED", b.State);
         Assert.Equal("separation_of_duties", b.Try(writer, "REVIEW", "CLOSE").Failure); b.Do(approver, "REVIEW", "CLOSE"); Assert.Equal("CLOSED", b.State);
         Assert.Equal("IN_PROGRESS", b.Try(approver, "REVIEW", "REOPEN", "NEW_EVIDENCE").ToState);
+    }
+
+    [Fact]
+    public void Nobody_cancels_own_work_closes_a_review_they_sent_or_approves_minutes_of_an_attendance_they_recorded()
+    {
+        Guid writer = Guid.NewGuid(), sender = Guid.NewGuid(), approver = Guid.NewGuid(), owner = Guid.NewGuid(), session = Guid.NewGuid(); var b = new Book { State = "IN_PROGRESS", Today = new(2027, 1, 1) };
+        b.Facts = [new(Guid.NewGuid(), session, "SESSION_START", Now.AddHours(-3), null, null, null), new(Guid.NewGuid(), session, "ATTENDANCE", Now.AddHours(-2), Guid.NewGuid(), "PRESENT_REPORTED", null), new(Guid.NewGuid(), session, "SESSION_FINISH", Now.AddHours(-1), null, "COMPLETED_REPORTED", null)];
+        b.Text("PLAN", "", new ReviewPlanContent(Now, Now.AddHours(2), Guid.NewGuid(), [Guid.NewGuid()], [new("A-1", "FICTIONAL item", owner, "FICTIONAL output", [new("RISK", Guid.NewGuid())])]), writer); b.Steps.Add(new(1, "PLAN", "", 1, "", "SUBMIT", null, 1, writer)); b.Steps.Add(new(2, "PLAN", "", 1, "", "REVIEW", "APPROVED", 1, approver));
+        b.Text("DECISION", "D-1", new ReviewDecisionContent("GOVERNANCE_DIRECTIVE", "A-1", "FICTIONAL decision", [new("C-1", "RESOURCE_REVIEW", "FICTIONAL deliverable", owner, new(2026, 12, 20), "FICTIONAL criterion", Guid.NewGuid(), new(2026, 12, 21), new(2026, 12, 31))]), writer);
+        b.Do(sender, "DECISION", "SUBMIT", key: "D-1"); b.Do(approver, "DECISION", "REVIEW", "APPROVED", "D-1");
+        b.Text("MINUTES", "", new ReviewMinutesContent("GAPS_IDENTIFIED", "FICTIONAL summary", null, null), writer); b.Do(sender, "MINUTES", "SUBMIT");
+        b.Recorders = [approver]; Assert.Equal("separation_of_duties", b.Try(approver, "MINUTES", "REVIEW", "APPROVED").Failure); b.Recorders = [writer]; b.Do(approver, "MINUTES", "REVIEW", "APPROVED"); Assert.Equal("FOLLOW_UP", b.State);
+        // The owner cannot make the open work disappear and then close the review.
+        Assert.Equal("separation_of_duties", b.Try(owner, "COMMITMENT", "CANCEL", key: "D-1", commitment: "C-1").Failure); b.Do(approver, "COMMITMENT", "CANCEL", key: "D-1", commitment: "C-1");
+        Assert.Equal("separation_of_duties", b.Try(sender, "REVIEW", "CLOSE").Failure); Assert.Equal("CLOSED", b.Try(approver, "REVIEW", "CLOSE").ToState);
     }
 
     [Fact]

@@ -41,7 +41,11 @@ public sealed record ReviewRules(CompanyRuleContent Review, CompanyRuleContent M
 public sealed record ReviewCommitment(string DecisionKey, long DecisionRevision, ReviewCommitmentSpec Spec, string State);
 // Everything a step is judged by. Items holds every revision of every text (the authors), Contents only the newest one and the approved ones.
 public sealed record ReviewStanding(string State, int CycleNo, IReadOnlyCollection<ReviewItemHead> Items, Func<ReviewItemHead, object> Content, IReadOnlyList<ReviewStepRecord> Steps, IReadOnlyCollection<ReviewFact> Facts,
-    ReviewRules? Rules, string[] AgendaInputKinds, Guid Actor, IReadOnlyCollection<string> Roles, bool CanWrite, bool CanApprove, DateOnly Today);
+    ReviewRules? Rules, string[] AgendaInputKinds, Guid Actor, IReadOnlyCollection<string> Roles, bool CanWrite, bool CanApprove, DateOnly Today)
+{
+    // Everybody who ever recorded or corrected who was present.
+    public IReadOnlyCollection<Guid> AttendanceRecorders { get; init; } = [];
+}
 
 // Plan, what happened, minutes, decisions and commitments. 63.04 §23 keeps submission, approval, commitments and closing disabled until the
 // company has a governance policy. The company enters it as three approved rules (review, mandate, independence); without all three
@@ -214,7 +218,8 @@ public static partial class ManagementReviewPolicy
         if (status != "SUBMITTED") return ReviewStep.Fail("invalid_state");
         var rule = s.Rules!.Independence; var plan = ApprovedItem(s, Plan, "") is { } approved ? (ReviewPlanContent)s.Content(approved) : null;
         var mandate = x.Target; var blocked = Wrote(s, x.Target, x.ItemKey);
-        if (x.Target == Minutes) blocked |= rule.ChairMayApproveMinutes != true && plan?.ChairId == s.Actor;
+        // The minutes confirm who was present, so the person who recorded the attendance does not approve them.
+        if (x.Target == Minutes) blocked |= s.AttendanceRecorders.Contains(s.Actor) || rule.ChairMayApproveMinutes != true && plan?.ChairId == s.Actor;
         if (x.Target == Decision)
         {
             var decision = (ReviewDecisionContent)s.Content(item); mandate = decision.Kind!;
@@ -248,9 +253,9 @@ public static partial class ManagementReviewPolicy
                 if (worked || s.Rules!.Independence.VerifierMayEvaluate != true && steps.Any(p => p.Action == "VERIFY" && p.ActorId == s.Actor)) return ReviewStep.Fail("separation_of_duties");
                 // The effect is judged after the observation period has ended, not before (§13).
                 return c.Spec.EffectiveTo is { } end && s.Today > end ? ReviewStep.To(s.State) : ReviewStep.Fail("management_review_incomplete", "observation_period");
-            case "CANCEL": return Mandated(s, "CLOSE") ? ReviewStep.To(s.State) : ReviewStep.Fail("permission_denied");
             default:
                 if (!Mandated(s, x.Action == "VERIFY" ? "COMPLETION" : "CLOSE")) return ReviewStep.Fail("permission_denied");
+                // A cancellation ends the work like a closing does, so the owner and everybody who worked on it are excluded from both.
                 return worked && x.Action != "REOPEN" ? ReviewStep.Fail("separation_of_duties") : ReviewStep.To(s.State);
         }
     }
@@ -261,7 +266,8 @@ public static partial class ManagementReviewPolicy
         if (x.Action == "REOPEN") return s.State is not (Approved or FollowUp or Closed) ? ReviewStep.Fail("invalid_state") : Mandated(s, "CLOSE") ? ReviewStep.To(InProgress) : ReviewStep.Fail("permission_denied");
         if (s.State is not (Approved or FollowUp)) return ReviewStep.Fail("invalid_state");
         if (!Mandated(s, "CLOSE")) return ReviewStep.Fail("permission_denied");
-        if (s.Items.Any(i => i.ActorId == s.Actor)) return ReviewStep.Fail("separation_of_duties");
+        // Neither an author nor a person who sent the plan, the minutes or a decision closes the review.
+        if (s.Items.Any(i => i.ActorId == s.Actor) || s.Steps.Any(p => p.Action == "SUBMIT" && p.ActorId == s.Actor)) return ReviewStep.Fail("separation_of_duties");
         var missing = new List<string>();
         if (s.Items.Where(i => i.Kind == Decision).Select(i => i.Key).Distinct().Any(k => Status(s.Steps, Newest(s, Decision, k)!) is Draft or "SUBMITTED")) missing.Add("open_decisions");
         if (Commitments(s).Any(c => c.State is not ("CLOSED" or "CANCELLED"))) missing.Add("open_commitments");

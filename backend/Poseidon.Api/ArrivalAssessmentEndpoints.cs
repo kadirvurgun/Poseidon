@@ -130,8 +130,8 @@ public static class ArrivalAssessmentEndpoints
 
     private static Task<IResult> Decide(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db)
     {
-        // The sources are read again right before a release. A failure that the assessment does not know needs a new assessment.
-        DepartureCheck[] again = [];
+        // The sources are read again right before a release. A failure or an open point that the assessment does not contain needs a new assessment. Null: not read.
+        DepartureCheck[]? again = null;
         return Command<ArrivalDecisionCommand>(h, db, WriteAction, "ArrivalDecisionRecord", vessel, a => Decides(a, vessel), new { id },
             c => c.AuthorityId != Guid.Empty && c.ExpectedSequence >= 0 && ArrivalAssessmentPolicy.Decisions.Contains(c.Decision) && ArrivalAssessmentPolicy.ValidReason(c.Reason) &&
                 (c.Decision == ArrivalAssessmentPolicy.Release ? c.Conditions is { Length: <= 10 } list && list.All(x => x != null && CompanyRulePolicy.ArrivalComponents.Contains(x.Component) && ArrivalAssessmentPolicy.ValidReason(x.Safeguard)) &&
@@ -156,7 +156,9 @@ public static class ArrivalAssessmentEndpoints
                     var refusal = ArrivalAssessmentPolicy.ReleaseRefusal(assessment.State, assessment.Mode, assessment.ValidUntil, rule == null ? null : CompanyRuleEndpoints.Content(rule), items,
                         command.Conditions!.ToDictionary(c => c.Component, c => c.Safeguard), actor.Id, await Assessors(db, assessment.VoyageId, ct), Now(h));
                     if (refusal != null) return new(await Fail(h, WriteAction, refusal switch { "separation_of_duties" => 403, "assessment_stale" => 409, _ => 422 }, refusal));
-                    if (again.Any(c => c.Result == ArrivalAssessmentPolicy.Fail)) return new(await Fail(h, WriteAction, 409, "assessment_stale"));
+                    // The policy above has refused an assessment without a checklist, so the rule and its answers exist here.
+                    if (ArrivalAssessmentPolicy.Outdated(items, again, assessment.VoyageId, assessment.VoyageRevision, assessment.Mode, CompanyRuleEndpoints.Content(rule!),
+                        JsonSerializer.Deserialize<RuleAnswer[]>(assessment.AnswersJson!, RiskCommands.Json))) return new(await Fail(h, WriteAction, 409, "assessment_stale"));
                     conditions = JsonSerializer.Serialize(command.Conditions, RiskCommands.Json);
                 }
                 var sequence = await db.ArrivalDecisions.Where(d => d.VoyageId == assessment.VoyageId).MaxAsync(d => (long?)d.Sequence, ct) ?? 0;

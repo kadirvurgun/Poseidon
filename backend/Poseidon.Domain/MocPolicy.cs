@@ -195,8 +195,12 @@ public static class MocPolicy
             case "VERIFY_PASS":
                 // A criterion that is not met or not known is never a pass.
                 if (steps.LastOrDefault(s => s.Action == "SUBMIT_VERIFICATION")?.Detail.Criteria is not { Length: > 0 } results || results.Any(r => r.Answer != "YES")) missing.Add("criteria_not_met");
+                // A change of which nothing was recorded on board has nothing to verify.
+                if (!steps.Any(s => s.Action == "FACT" && s.Revision > applied)) missing.Add("recorded_fact");
+                if (Outdated() is { } changed) return changed;
                 break;
             case "CLOSE":
+                if (Outdated() is { } late) return late;
                 if (d.Communication == null) missing.Add("communication");
                 if (c.TrainingRequirements.Except(d.TrainingDone).Any() || d.TrainingDone.Except(c.TrainingRequirements).Any()) missing.Add("training");
                 if (c.Temporary == true && d.TemporaryResolution == null) missing.Add("temporary_resolution");
@@ -205,6 +209,8 @@ public static class MocPolicy
             case "ROLLBACK_PASS" when steps.LastOrDefault()?.Action is not ("ROLLBACK_RECORD" or "ROLLBACK_INCONCLUSIVE"): missing.Add("new_rollback_record"); break;
         }
         return missing.Count > 0 ? MocTransition.Fail("moc_incomplete", [.. missing]) : MocTransition.To(to);
+        // §15: a change under another risk revision and an expired temporary change need a new review; neither is verified or closed as it is.
+        MocTransition? Outdated() => !riskCurrent ? MocTransition.Fail("risk_assessment_changed") : c.Temporary == true && c.ExpiryAt <= now ? MocTransition.Fail("temporary_change_expired") : null;
     }
     // The verification criteria of the plan as items C1, C2, ... so that a result names its criterion by position.
     public static RuleItem[] CriterionItems(MocContent c) => [.. c.VerificationCriteria.Select((_, i) => new RuleItem("C" + (i + 1), null, null, true, false))];

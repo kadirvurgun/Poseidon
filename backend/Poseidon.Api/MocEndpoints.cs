@@ -338,7 +338,7 @@ public static class MocEndpoints
         var reasons = (await db.MocRevisions.AsNoTracking().Where(x => x.MocId == id && db.MocSteps.Any(s => s.MocId == id && s.Revision == x.Revision)).Select(x => new { x.Revision, x.Reason, x.SavedAt }).ToArrayAsync(ct)).ToDictionary(x => x.Revision);
         // A step is offered when the right, the state and the independence are given; its own fields are checked when it is recorded.
         string[] actions = !human || !complete ? [] : [.. MocPolicy.Actions.Where(x => CanStep(a, vessel, x) && MocPolicy.Step(r.State, r.RollbackFrom, stored, x, MocStepDetail.Empty, reason, a.Id, authors, r.SubmittedBy, steps, riskCurrent, rollbackImpact, now)
-            is { ToState: not null } or { Failure: "moc_incomplete", Missing: not (["criteria_not_met"] or ["rollback_impact"] or ["new_rollback_record"]) })];
+            is { ToState: not null } or { Failure: "moc_incomplete", Missing: not (["criteria_not_met", ..] or ["rollback_impact"] or ["new_rollback_record"]) })];
         return new(r.Id, r.VesselId, r.MocNo, r.Revision, r.Version, r.State, content, r.Hash, vessels, complete ? "COMPLETE" : "SCOPE_INCOMPLETE", risk,
             MocPolicy.Editable(r.State) ? missing : r.State == MocPolicy.InReview && impact != MocImpact.Complete ? [MocPolicy.ImpactMissing] : [], r.State == MocPolicy.InReview ? MocPolicy.PendingReviews(reviews) : [],
             impact == MocImpact.Complete ? "COMPLETE" : "UNKNOWN", MocPolicy.CurrentUse(r.State, stored, riskCurrent, now, r.RollbackFrom != null), decisions, revisions, types,
