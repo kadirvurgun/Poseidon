@@ -49,3 +49,11 @@ Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan inceleme
 - Dalga 3 ve 4'ten gelen iki test hatası kendi dallarında düzeltildi.
 
 Açık, düşük: yük dosyası yazarı düzeltip yeniden göndererek NOT_READY'yi UNKNOWN yapabilir (hazır olamaz); `cargo_operation_active` gizli bir seferin sürdüğünü sezdirir; takdir edilen kişi sürüm numarasını görür.
+
+## Yeni testler gerçek PostgreSQL'de (04.12.2026, teşhis dalı, birleştirilmez)
+
+Koşu 47348090040: 113 testin 15'i düştü, Persistence 144/144 geçti. Bu dalgada bulunanlar:
+
+- **Ürün hatası, yüksek:** takdir programı ve adaylık düzenlemesi "kaydedildi" dönüyor ama yazılmıyordu. Şirket alt sorgusundaki `AsNoTracking` bütün sorguya uygulanıyordu. Düzeltildi; aynı desen diğer uçlarda tarandı, başka örnek bulunmadı. Yerel kapı ve kod incelemesi bunu yakalamamıştı.
+- **Ürün hatası:** isteğe bağlı kurgusal iş akışı verisi sürüm numarası yazmıyordu. Düzeltildi.
+- Test hataları: insan işareti olmayan test hesabı; iptalden sonra yeniden açma beklentisi; refah ekranı testinde gemiyle aynı kimliği taşıyan kurgusal kişi (artık kendi kimliği olan bir kişiyle denetlenir).
