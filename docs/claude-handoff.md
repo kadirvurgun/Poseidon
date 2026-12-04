@@ -446,3 +446,4 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - 04.12 22:10: open-knowledge 982809c4 (QA bulguları düzeldi), PG teşhis diag/knowledge-check2 ve fark QA'sı başladı.
 - 04.12 22:19: knowledge-check2: persistence 144/144, API 37/38. Düşen ISPS testi test hatası: OpenKnowledgeApiTests ScanPeer tek bağlantı yanıtlıyor, iki belge yükleniyor -> 'repeat: true' ekle (full-screens'te QA bitince), sonra yalnız bu testi yeniden koştur.
 - 04.12 22:22: open-knowledge QA ACCEPT-WITH-NOTES; N2 ve test düzeldi (80d492ef), PG diag/knowledge-check3 koşuyor. N1 (Copilot çıkarılan satır) ANTHROPIC açılmadan düzeltilecek: yazar a79aa908.
+- 04.12 22:32: diag/knowledge-check3 TAMAMEN YEŞİL (80d492ef: persistence 144/144, API 38/38, ISPS testi dahil). open-knowledge dalga 8'e hazır. Kota %94: yeni iş yok, 00:30'da dalga 8 birleştirme.
