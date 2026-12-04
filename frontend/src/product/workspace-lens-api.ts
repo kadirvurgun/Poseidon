@@ -36,6 +36,7 @@ export const lensLabels: Record<string, readonly [
     'safety-command': [sourceText("tr", "pairs.m_1305000000000103"), sourceText("en", "pairs.m_1305000000000103")],
     'dpa-bridge': [sourceText("tr", "pairs.m_1305000000000104"), sourceText("en", "pairs.m_1305000000000104")],
     'masters-command': [sourceText("tr", "pairs.m_1305000000000105"), sourceText("en", "pairs.m_1305000000000105")],
+    'management-of-change': [sourceText("tr", "pairs.m_1305000000000106"), sourceText("en", "pairs.m_1305000000000106")],
     'emergency-readiness': [sourceText("tr", "pairs.m_1305000000000107"), sourceText("en", "pairs.m_1305000000000107")],
     'safety-barrier-health': [sourceText("tr", "pairs.m_1305000000000108"), sourceText("en", "pairs.m_1305000000000108")],
     'safety-intelligence': [sourceText("tr", "pairs.m_1305000000000109"), sourceText("en", "pairs.m_1305000000000109")],
@@ -195,7 +196,7 @@ const vesselQueryKeys: readonly string[] = [...regulatoryScreenKeys, 'command-ce
 export function lensHref(key: string, vessel: string | null) {
     if (!Object.hasOwn(lensLabels, key))
         return null;
-    if (['safety-inbox', 'safety-workspace', 'safety-command', 'dpa-bridge', 'masters-command', 'emergency-readiness', 'safety-barrier-health', 'safety-intelligence',
+    if (['safety-inbox', 'safety-workspace', 'safety-command', 'dpa-bridge', 'masters-command', 'management-of-change', 'emergency-readiness', 'safety-barrier-health', 'safety-intelligence',
         'competency-management', 'watchkeeping', 'emergency-role-readiness', 'crew-eligibility', 'crew-rotation-planner', 'ocimf-crew-matrix', 'fatigue-intelligence', 'audit-ready', 'operational-downtime', 'risk-assessment', 'pms-command-center', 'technical-workspace', 'asset-reliability', 'job-pool', 'maintenance-history', 'running-hours-meter', 'condition-monitoring', 'reliability-analytics', 'spare-parts-catalog', 'inventory-stock', 'supplier-order-tracking', 'departure-signoff', 'regulatory-review', 'service-engineer-report', 'voice-event-draft', 'document-compare', 'work-order-center', 'defects', 'fuel-bunker-log', 'port-activity-sof', 'noon-report', 'deck-daily-log', 'engine-daily-log', 'certificate-command-center', 'renewal-workflow', 'pre-survey-checklist'].includes(key))
         return vessel ? `/app/${key}/${vessel}` : `/app/${key}`;
     if (Object.hasOwn(root, key))
@@ -209,7 +210,7 @@ const lensesKeys = ['tenantId', 'actorId', 'vesselId', 'mode', 'state', 'version
 // Must equal the server's "review" set (WorkspaceLensPolicy.Available plus the vessel-scoped review
 // items). A key missing here made every lens response invalid ("Menü kullanılamıyor") once a role
 // mapped data-trust-center, industry-assurance or regulatory-review.
-export const reviewKeys: readonly string[] = ['safety-barrier-health', 'safety-intelligence', 'safety-performance', 'fleet-control-tower', 'fleet-risk-clusters', 'fleet-learning',
+export const reviewKeys: readonly string[] = ['management-of-change', 'safety-barrier-health', 'safety-intelligence', 'safety-performance', 'fleet-control-tower', 'fleet-risk-clusters', 'fleet-learning',
     'audit', 'audit-ready', 'sources', 'requirements', 'import', 'data-reconciliation', 'certificate-command-center', 'renewal-workflow',
     'risk-template-library', 'high-risk-work', 'crew-certificates', 'pre-survey-checklist', 'crew-competence', 'survey-planner', 'safe-manning', 'data-trust-center',
     'industry-assurance', 'regulatory-review', 'analytics-reports', 'metric-catalog', 'auditor-dashboard', 'competency-pool', 'competency-management', 'crew-eligibility',

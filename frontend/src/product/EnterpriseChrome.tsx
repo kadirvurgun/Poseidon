@@ -38,6 +38,7 @@ const labels: Record<string, {
     'safety-command': { tr: sourceText("tr", "pairs.m_1305000000000103"), en: sourceText("en", "pairs.m_1305000000000103"), icon: ShieldCheck, group: 'assurance' },
     'dpa-bridge': { tr: sourceText("tr", "pairs.m_1305000000000104"), en: sourceText("en", "pairs.m_1305000000000104"), icon: ShieldCheck, group: 'assurance' },
     'masters-command': { tr: sourceText("tr", "pairs.m_1305000000000105"), en: sourceText("en", "pairs.m_1305000000000105"), icon: ShieldCheck, group: 'assurance' },
+    'management-of-change': { tr: sourceText("tr", "pairs.m_1305000000000106"), en: sourceText("en", "pairs.m_1305000000000106"), icon: ShieldCheck, group: 'assurance' },
     'emergency-readiness': { tr: sourceText("tr", "pairs.m_1305000000000107"), en: sourceText("en", "pairs.m_1305000000000107"), icon: ShieldCheck, group: 'assurance' },
     'safety-barrier-health': { tr: sourceText("tr", "pairs.m_1305000000000108"), en: sourceText("en", "pairs.m_1305000000000108"), icon: ShieldCheck, group: 'assurance' },
     'safety-intelligence': { tr: sourceText("tr", "pairs.m_1305000000000109"), en: sourceText("en", "pairs.m_1305000000000109"), icon: ShieldCheck, group: 'assurance' },

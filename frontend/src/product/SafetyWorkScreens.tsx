@@ -7,13 +7,13 @@ import { technicalScreensApi } from './technical-screens-api'
 import { Grid, Missing, name, Panel, Read, Unavailable, word, type Column, type Go } from './technical-screens-view'
 
 // 61.03 Rev3 §36-38: steps that need a person other than the one who did the work, or a decision ashore.
-export const shoreSteps: readonly WorkStep[] = ['TRIAGE', 'INVESTIGATE', 'REVIEW_INVESTIGATION', 'CLOSE_EVENT', 'ADD_FOLLOW_UP', 'VERIFY_ACTION', 'REVIEW_EFFECTIVENESS', 'REVIEW_RISK']
+export const shoreSteps: readonly WorkStep[] = ['TRIAGE', 'INVESTIGATE', 'REVIEW_INVESTIGATION', 'CLOSE_EVENT', 'ADD_FOLLOW_UP', 'VERIFY_ACTION', 'REVIEW_EFFECTIVENESS', 'REVIEW_RISK', 'REVIEW_CHANGE', 'APPROVE_CHANGE']
 // Steps that are done on board.
-export const onboardSteps: readonly WorkStep[] = ['COMPLETE_REPORT', 'COMPLETE_ACTION', 'TRACK_ACTIONS', 'PREPARE_RISK', 'ACKNOWLEDGE_RISK', 'RESOLVE_DISPUTE', 'CONTINUE_DEFECT']
+export const onboardSteps: readonly WorkStep[] = ['COMPLETE_REPORT', 'COMPLETE_ACTION', 'TRACK_ACTIONS', 'PREPARE_RISK', 'ACKNOWLEDGE_RISK', 'RESOLVE_DISPUTE', 'PREPARE_CHANGE', 'CONTINUE_DEFECT']
 
-function Rows({ work, rows, x, go }: { work: SafetyWork; rows: WorkRow[]; x: SafetyCopy; go: Go }) {
+function Rows({ rows, x, go }: { rows: WorkRow[]; x: SafetyCopy; go: Go }) {
   const [owner, setOwner] = useState<WorkOwner | ''>(''), shown = owner ? rows.filter(r => r.owner === owner) : rows
-  const columns: Column<WorkRow>[] = [[x.o.reference, r => <Open href={ownerHref(r.owner, work.vesselId, r.id)} text={r.reference ?? x.t.openSource} go={go}/>], [x.o.source, r => ownerName(r.owner, x)],
+  const columns: Column<WorkRow>[] = [[x.o.reference, r => <Open href={ownerHref(r.owner, r.vesselId, r.id)} text={r.reference ?? x.t.openSource} go={go}/>], [x.o.source, r => ownerName(r.owner, x)],
     [x.r.fieldTitle, r => r.title], [x.e.colState, r => workState(r.owner, r.state, x)],
     [x.o.nextStep, r => <>{stepName(r.nextAction, x)}{r.mine && <> <Badge tone="neutral">{x.o.yourStep}</Badge></>}</>],
     [x.e.colSeverity, r => r.severity === null ? x.t.unknown : r.owner === 'DEFECT' ? word(x.t, 'cr_', r.severity) : word(x.e, 'sev_', r.severity)],
@@ -36,16 +36,15 @@ export type WorkScreen = 'safety-inbox' | 'safety-workspace' | 'safety-command' 
 export function SafetyWorkScreen({ vessel, screen, x, go }: SafetyScreenProps & { vessel: string; screen: WorkScreen }) {
   const load = useCallback((signal: AbortSignal) => safetyScreensApi.work(vessel, signal), [vessel])
   return <Read load={load} x={x}>{work => {
-    const table = (rows: WorkRow[]): ReactNode => <Panel title={x.s.list}><Gaps work={work} x={x}/><Rows work={work} rows={rows} x={x} go={go}/></Panel>
-    // Change management has no record in this product version: every one of the five screens says so.
+    const table = (rows: WorkRow[]): ReactNode => <Panel title={x.s.list}><Gaps work={work} x={x}/><Rows rows={rows} x={x} go={go}/></Panel>
     const missing = (fields: readonly string[]) => <Missing fields={fields} x={x}/>
-    if (screen === 'safety-workspace') return <><Sources work={work} x={x} go={go}/>{missing(['MANAGEMENT_OF_CHANGE'])}</>
+    if (screen === 'safety-workspace') return <Sources work={work} x={x} go={go}/>
     if (screen === 'safety-inbox') { const mine = work.items.filter(r => r.mine)
-      return <>{mine.length ? table(mine) : <Panel title={x.s.list}><Gaps work={work} x={x}/><p role="status" data-state="NO_OWN_STEP">{x.o.noOwnStep}</p></Panel>}{missing(['MANAGEMENT_OF_CHANGE'])}</> }
-    if (screen === 'dpa-bridge') return <>{table(work.items.filter(r => shoreSteps.includes(r.nextAction)))}<Decisions work={work} x={x} go={go}/>{missing(['MANAGEMENT_OF_CHANGE', 'DPA_ACK', 'SHORE_SUPPORT', 'RESPONSIBLE_ROLE', 'POSITION', 'VOYAGE'])}</>
+      return mine.length ? table(mine) : <Panel title={x.s.list}><Gaps work={work} x={x}/><p role="status" data-state="NO_OWN_STEP">{x.o.noOwnStep}</p></Panel> }
+    if (screen === 'dpa-bridge') return <>{table(work.items.filter(r => shoreSteps.includes(r.nextAction)))}<Decisions work={work} x={x} go={go}/>{missing(['DPA_ACK', 'SHORE_SUPPORT', 'RESPONSIBLE_ROLE', 'POSITION', 'VOYAGE'])}</>
     if (screen === 'masters-command') return <><p className={work.masterDuty === 'CONFIRMED' ? 'technical-note' : 'technical-banner'} role="status" data-state={work.masterDuty}>{work.masterDuty === 'CONFIRMED' ? x.o.dutyConfirmed : x.o.dutyUnconfirmed}</p>
       <Decisions work={work} x={x} go={go}/>{table(work.items.filter(r => onboardSteps.includes(r.nextAction)))}
-      <Panel title={x.highRisk}><Button variant="outline" onClick={() => go('/app/high-risk-work')}>{x.t.openSource}</Button></Panel>{missing(['MANAGEMENT_OF_CHANGE', 'OPERATIONAL_IMPACT', 'SHORE_SUPPORT', 'POSITION', 'VOYAGE'])}</>
+      <Panel title={x.highRisk}><Button variant="outline" onClick={() => go('/app/high-risk-work')}>{x.t.openSource}</Button></Panel>{missing(['OPERATIONAL_IMPACT', 'SHORE_SUPPORT', 'POSITION', 'VOYAGE'])}</>
     return <>{table(work.items)}{missing(work.notRecorded)}</>
   }}</Read>
 }
@@ -53,7 +52,7 @@ export function SafetyWorkScreen({ vessel, screen, x, go }: SafetyScreenProps & 
 // 61.03 safety-workspace: separate sources with their own state. No row count and no combined readiness.
 function Sources({ work, x, go }: { work: SafetyWork; x: SafetyCopy; go: Go }) {
   const href = (owner: WorkSource['owner']) => ({ SAFETY_EVENT: `/app/safety-events?vessel=${work.vesselId}`, SAFETY_ACTION: `/app/safety-events?vessel=${work.vesselId}`, RISK_ASSESSMENT: `/app/risk-assessment/${work.vesselId}`,
-    DEFECT: `/app/defects/${work.vesselId}`, DEPARTURE_DECISION: `/app/departure-signoff/${work.vesselId}` })[owner]
+    CHANGE: `/app/management-of-change/${work.vesselId}`, DEFECT: `/app/defects/${work.vesselId}`, DEPARTURE_DECISION: `/app/departure-signoff/${work.vesselId}` })[owner]
   return <><p className="technical-note">{x.o.confidentialNote}</p><div className="technical-sections">{work.sources.map(s => <section key={s.owner} className="technical-panel technical-section" data-state={s.state} aria-label={ownerName(s.owner, x)}>
     <h2>{ownerName(s.owner, x)}</h2><p><SourceBadge state={s.state} x={x}/>{s.reason === 'OWN_RECORDS_ONLY' && <> {x.o.ownOnly}</>}</p>
     {s.state !== 'ACCESS_REQUIRED' && <Button variant="outline" onClick={() => go(href(s.owner))}>{x.t.openSource}</Button>}</section>)}

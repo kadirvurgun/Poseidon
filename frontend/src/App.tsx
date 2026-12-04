@@ -32,6 +32,7 @@ import { WorkOrderWorkspace } from './product/WorkOrderWorkspace';
 import { DowntimeWorkspace } from './product/DowntimeWorkspace';
 import { RiskAssessmentWorkspace } from './product/RiskAssessmentWorkspace';
 import { SafetyScreensWorkspace } from './product/SafetyScreensWorkspace';
+import { ManagementOfChangeWorkspace } from './product/ManagementOfChangeWorkspace';
 import { TechnicalScreensWorkspace } from './product/TechnicalScreensWorkspace';
 import { PmsCommandCenterWorkspace } from './product/PmsCommandCenterWorkspace';
 import { DepartureReadinessWorkspace } from './product/DepartureReadinessWorkspace';
@@ -148,6 +149,8 @@ function AppRoutes() {
         return <RegulatoryReviewWorkspace />;
     if (/^\/app\/(safety-inbox|safety-workspace|safety-command|dpa-bridge|masters-command|emergency-readiness|safety-barrier-health|safety-intelligence|safety-performance|fleet-control-tower|fleet-risk-clusters|fleet-learning|my-safety-impact|control-effectiveness)(?:\/|$)/.test(window.location.pathname))
         return <SafetyScreensWorkspace />;
+    if (/^\/app\/management-of-change(?:\/|$)/.test(window.location.pathname))
+        return <ManagementOfChangeWorkspace />;
     if (/^\/app\/(technical-workspace|asset-reliability|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|equipment-component-profile)(?:\/|$)/.test(window.location.pathname))
         return <TechnicalScreensWorkspace />;
     if (/^\/app\/pms-command-center(?:\/|$)/.test(window.location.pathname))
