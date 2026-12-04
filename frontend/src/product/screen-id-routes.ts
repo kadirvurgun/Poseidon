@@ -6,6 +6,8 @@ const same: Record<string, string> = {
   'poseidon-today': '/app/today', 'fleet-vessels': '/app/fleet', 'departure-readiness': '/app/departure-signoff', 'events-learning': '/app/safety-events',
   // 58.02 CK-T16: the evidence graph is opened on the regulatory trace; there is no second graph.
   'evidence-graph': '/app/regulatory-trace',
+  // SCREENS-REMAINING-B: no package or price is approved, so the measured value page names the missing catalogue; the demo is the existing synthetic journey.
+  'commercial-packages': '/app/customer-value', 'seven-minute-demo': '/app/ship-demo',
 }
 // Detail screens (13.05 "Menüde: Hayır"). Without a record the list that holds the record is opened.
 export function screenIdTarget(pathname: string, search = ''): string | null {

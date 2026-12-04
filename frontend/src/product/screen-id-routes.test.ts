@@ -35,6 +35,10 @@ describe('13.05 Screen IDs that open an existing page', () => {
     expect(readSparesLocation(spares.pathname, spares.search)).toEqual({ vessel: v, tab: 'requisitions', invalid: false })
   })
 
+  it('opens the measured value page for packages and the synthetic ship journey for the demo', () => {
+    expect(go('/app/commercial-packages')).toBe('/app/customer-value'); expect(go('/app/seven-minute-demo')).toBe('/app/ship-demo')
+  })
+
   it('leaves every other address alone', () => {
     for (const path of ['/app/today', '/app/crew-competence', '/app', '/agents', '/app/toString']) expect(screenIdTarget(path)).toBeNull()
   })

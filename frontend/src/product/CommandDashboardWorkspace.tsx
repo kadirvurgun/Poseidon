@@ -25,7 +25,7 @@ import { searchWorkspace, type SearchItem } from './workspace-search-api'
 
 // SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126, the record screens of SCREENS-VOYAGE and SCREENS-CYBER, and the read-only screens of SCREENS-READONLY-A, SCREENS-READONLY-B and SCREENS-COMPLIANCE-2, over one server read. The server chooses the sections of each role;
 // this file only lays them out. Colour marks a due date in the past or a declared critical severity, never "safe".
-const commandCopy = localizedCopy('CommandDashboard_tsx_copy')
+const commandCopy = localizedCopy('CommandDashboard_tsx_copy'), followUp = localizedCopy('FollowUp_tsx_copy')
 type CommandCopy = (typeof commandCopy)['en']
 const technical = localizedCopy('TechnicalRecords_tsx_copy'), safety = localizedCopy('SafetyEvents_tsx_copy'), analytics = localizedCopy('Analytics_tsx_copy'), departure = localizedCopy('DepartureReadiness_tsx_copy'),
   field = localizedCopy('FieldOps_tsx_copy'), risk = localizedCopy('RiskWorkspace_tsx_copy'), towage = localizedCopy('Towage_tsx_copy'), regulatory = localizedCopy('RegulatoryReview_tsx_copy'),
@@ -127,6 +127,7 @@ export const commandTitles: Record<CommandScreenId, string> = {
   'colreg-navigation': 'pairs.m_5c0a1d3e7b9f2510', 'watch-handover': 'pairs.m_5c0a1d3e7b9f2511',
   'controlled-knowledge': 'pairs.m_5c0a1d3e7b9f2601', 'evidence-quality': 'pairs.m_5c0a1d3e7b9f2602', 'integration-hub': 'pairs.m_5c0a1d3e7b9f2603', 'integration-events': 'pairs.m_1305000000000163', 'decision-center': 'pairs.m_5c0a1d3e7b9f2604', 'mobile-operations': 'pairs.m_5c0a1d3e7b9f2605', 'mobile-task-center': 'pairs.m_13a0000000000001', 'seafarer-welfare': 'pairs.m_13a0000000000002', 'pilot-mode': 'pairs.m_5c0a1d3e7b9f2607', 'production-readiness': 'pairs.m_5c0a1d3e7b9f2608', 'cyber-incident': 'pairs.m_5c0a1d3e7b9f2609',
   'cyber-control': 'pairs.m_5c0a1d3e7b9f260a', 'cyber-readiness': 'pairs.m_5c0a1d3e7b9f260b', 'cyber-readiness-dashboard': 'pairs.m_5c0a1d3e7b9f260c',
+  'safety-digital-twin': 'pairs.m_13b0000000000002', 'regulatory-ai-governance': 'pairs.m_13b0000000000004', 'safety-culture-pulse': 'pairs.m_13b0000000000006', 'customer-value': 'pairs.m_13b0000000000007', 'poseidon-copilot': 'pairs.m_13b0000000000008',
   'psc-readiness-2026': 'pairs.m_5c0a1d3e7b9f2701', 'statutory-readiness': 'pairs.m_5c0a1d3e7b9f2702', 'cert-document-register': 'pairs.m_5c0a1d3e7b9f2703', 'inspection-memory': 'pairs.m_5c0a1d3e7b9f2704', 'assurance-review': 'pairs.m_5c0a1d3e7b9f2705', 'auditor-mode': 'pairs.m_5c0a1d3e7b9f2706', 'ism-certification': 'pairs.m_5c0a1d3e7b9f2707', 'mlc-certification': 'pairs.m_5c0a1d3e7b9f2708', 'isps-security': 'pairs.m_5c0a1d3e7b9f2709', 'bwm-compliance': 'pairs.m_5c0a1d3e7b9f270a', 'loadline-control': 'pairs.m_5c0a1d3e7b9f270b', 'environmental-records': 'pairs.m_5c0a1d3e7b9f270c',
 }
 
@@ -164,6 +165,7 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
     {data.context.length > 0 && <dl className="command-facts">{data.context.map(f => <div key={f.key} data-state={f.state}><dt>{contextText(language, f.key)}</dt>
       <dd>{f.value ?? (f.state === 'WITHHELD' ? t.withheld : f.state === 'UNREADABLE' ? c.unreadable : t.val_NOT_RECORDED)}</dd></div>)}</dl>}
     {data.screenId === 'command-center' && data.canSearch && <CommandSearch language={language} onNavigate={onNavigate}/>}
+    {(data.screenId === 'poseidon-copilot' || data.screenId === 'regulatory-ai-governance') && <MachineBoundaries ask={data.screenId === 'poseidon-copilot'} f={followUp[language]}/>}
     {queued && <p className="command-open" data-testid="command-open-tasks">{c.openTasks}: <strong>{data.openTasks.value === null ? t.unknown
       : data.openTasks.partial ? fill(t.atLeast, { value: data.openTasks.value }) : data.openTasks.value}</strong></p>}
     {data.indicators.length > 0 && <Indicators data={data} t={t} c={c} onNavigate={onNavigate}/>}
@@ -177,6 +179,14 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
     {data.links.length > 0 && <nav className="technical-panel" aria-label={c.related}><h2>{c.related}</h2><ul className="command-links">{data.links.map(l =>
       <li key={l.key}><Button variant="link" onClick={() => onNavigate(l.href)}>{linkText(language, l.key)}</Button></li>)}</ul></nav>}
   </>
+}
+
+// 17.01 §32-33 and 60.03: the limits of machine assistance, and a question field that stays closed while no model is approved. Nothing is sent or stored.
+function MachineBoundaries({ ask, f }: { ask: boolean; f: (typeof followUp)['en'] }) {
+  return <section className="technical-panel" aria-labelledby="machine-limits" data-testid="machine-limits"><h2 id="machine-limits">{f.limits}</h2>
+    <ul>{[f.limitOwn, f.limitSource, f.limitAct, f.limitHuman].map(text => <li key={text}>{text}</li>)}</ul>
+    {ask && <EnterpriseField label={f.question} htmlFor="copilot-question"><textarea id="copilot-question" rows={3} disabled aria-describedby="copilot-closed"/></EnterpriseField>}
+    <p id="copilot-closed" role="status" data-state="NOT_CONFIGURED">{f.answersClosed}</p></section>
 }
 
 function SectionPanel({ section: s, folded, ...view }: ViewProps & { section: CommandSection; folded: boolean }) {

@@ -55,18 +55,19 @@ export type SampleValue = { path: string; state: typeof sampleStates[number]; va
 export type DryRun = { outcome: string; codes: string[]; results: { targetField: string; state: string; value: string | null; code: string | null; defaultApplied: boolean }[] }
 
 type Fields = Record<string, (value: unknown) => boolean>
-const text = (v: unknown): v is string => typeof v === 'string'
-const filled = (v: unknown) => text(v) && v.length > 0
-const flag = (v: unknown) => typeof v === 'boolean'
-const whole = (min: number) => (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= min
-const one = (set: readonly string[]) => (v: unknown) => text(v) && set.includes(v)
-const maybe = (valid: (v: unknown) => boolean) => (v: unknown) => v === null || valid(v)
-const list = (valid: (v: unknown) => boolean) => (v: unknown) => Array.isArray(v) && v.every(item => valid(item))
-const guid = (v: unknown) => isGuid(v)
+export const text = (v: unknown): v is string => typeof v === 'string'
+export const filled = (v: unknown) => text(v) && v.length > 0
+export const flag = (v: unknown) => typeof v === 'boolean'
+export const whole = (min: number) => (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= min
+export const one = (set: readonly string[]) => (v: unknown) => text(v) && set.includes(v)
+export const maybe = (valid: (v: unknown) => boolean) => (v: unknown) => v === null || valid(v)
+export const list = (valid: (v: unknown) => boolean) => (v: unknown) => Array.isArray(v) && v.every(item => valid(item))
+export const guid = (v: unknown) => isGuid(v)
 // Every named field and no other one.
-const shape = (fields: Fields) => (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === Object.keys(fields).length && Object.entries(fields).every(([key, valid]) => Object.hasOwn(v, key) && valid((v as Record<string, unknown>)[key]))
+export const shape = (fields: Fields) => (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === Object.keys(fields).length && Object.entries(fields).every(([key, valid]) => Object.hasOwn(v, key) && valid((v as Record<string, unknown>)[key]))
 
-const state = one(definitionStates), version = whole(1), company = shape({ id: guid, code: filled, name: filled }), person = shape({ id: guid, roles: list(filled) }), allowList = one(['CONFIGURED', 'NOT_CONFIGURED'])
+export const company = shape({ id: guid, code: filled, name: filled }), person = shape({ id: guid, roles: list(filled) })
+const state = one(definitionStates), version = whole(1), allowList = one(['CONFIGURED', 'NOT_CONFIGURED'])
 const head = shape({ id: guid, company, code: filled, versionNo: version, revision: version, version: whole(0), state, contentHash: filled, approvedVersionNo: maybe(version), runtimeState: one(['NOT_CONFIGURED']), healthState: one(['UNKNOWN']), missing: list(filled),
   // A definition without a blocker would claim that it can be activated.
   activationBlockers: v => list(filled)(v) && (v as unknown[]).length > 0,
