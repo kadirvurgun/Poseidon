@@ -286,6 +286,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapVoiceEventDrafts();
             endpoints.MapPmsCommandCenter();
             endpoints.MapTechnicalScreens();
+            endpoints.MapSafetyWork(); // 13.05 safety, risk and emergency screens (read-only)
+            endpoints.MapSafetyInsight();
             endpoints.MapDepartureReadiness(); // S9 WP-A DEV-058/059
             endpoints.MapRegulatoryReviews(); // S11 WP-C DEV-073/093
             endpoints.MapMaintenanceObservations();

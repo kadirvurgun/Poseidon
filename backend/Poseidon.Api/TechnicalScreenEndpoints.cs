@@ -127,7 +127,7 @@ public static class TechnicalScreenEndpoints
     }
 
     // Closed = the recorded return-to-service decision covers the current declaration revision.
-    private static IQueryable<Guid> Released(PoseidonDbContext db, Guid vessel) => db.Defects.AsNoTracking().Where(d => d.VesselId == vessel &&
+    internal static IQueryable<Guid> Released(PoseidonDbContext db, Guid vessel) => db.Defects.AsNoTracking().Where(d => d.VesselId == vessel &&
         db.DefectLifecycles.Any(l => l.VesselId == vessel && l.DefectId == d.Id && l.Stage == DefectLifecyclePolicy.Closed) &&
         db.DefectLifecycleRecords.Any(r => r.VesselId == vessel && r.DefectId == d.Id && r.Kind == "CLOSE" && r.DefectRevision == d.Revision)).Select(d => d.Id);
 

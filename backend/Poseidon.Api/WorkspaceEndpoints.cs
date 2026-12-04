@@ -71,6 +71,15 @@ public static class WorkspaceEndpoints
         // S10 WP-A DEV-065 / DEV-113: same server predicates as GET /api/v1/data-trust and GET /api/v1/industry-assurance.
         if (DataTrustSignalSource.CanRead(actor)) destinations = [.. destinations, new("data-trust-center", "/app/data-trust-center")];
         if (AssuranceAccess.Reader(actor)) destinations = [.. destinations, new("industry-assurance", "/app/industry-assurance")];
+        // SCREENS-SAFETY (13.05 "Emniyet, Risk ve Acil Durum"): the same predicates as the reads behind each screen.
+        if (SafetyWorkEndpoints.CanRead(actor)) destinations = [.. destinations, new("safety-inbox", "/app/safety-inbox"), new("safety-workspace", "/app/safety-workspace"),
+            new("safety-command", "/app/safety-command"), new("dpa-bridge", "/app/dpa-bridge"), new("masters-command", "/app/masters-command")];
+        if (TechnicalScreenEndpoints.CanReadAssets(actor)) destinations = [.. destinations, new("emergency-readiness", "/app/emergency-readiness")];
+        if (SafetyInsightEndpoints.CanReadControls(actor)) destinations = [.. destinations, new("safety-barrier-health", "/app/safety-barrier-health")];
+        if (SafetyInsightEndpoints.CanReadFleet(actor)) destinations = [.. destinations, new("safety-performance", "/app/safety-performance"),
+            new("fleet-risk-clusters", "/app/fleet-risk-clusters"), new("fleet-learning", "/app/fleet-learning")];
+        if (SafetyInsightEndpoints.CanReadStatus(actor)) destinations = [.. destinations, new("fleet-control-tower", "/app/fleet-control-tower"), new("safety-intelligence", "/app/safety-intelligence")];
+        if (SafetyInsightEndpoints.CanReadImpact(actor)) destinations = [.. destinations, new("my-safety-impact", "/app/my-safety-impact")];
         // SCREENS-REPORTS: executive-dashboard endpoint predicate; the report library and metric catalog open with it.
         if (ExecutiveDashboardEndpoints.CanRead(actor)) destinations = [.. destinations, new("executive-dashboard", "/app/executive-dashboard"),
             new("analytics-reports", "/app/analytics-reports"), new("metric-catalog", "/app/metric-catalog")];

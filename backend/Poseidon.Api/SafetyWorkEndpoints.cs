@@ -1,0 +1,166 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Poseidon.Domain;
+using Poseidon.Persistence;
+
+namespace Poseidon.Api;
+
+// Owner: SAFETY_EVENT | SAFETY_ACTION | RISK_ASSESSMENT | DEFECT. Id opens the owning record (an action opens its event).
+// Mine = the next step is open to the current person under the owning module's own rules. No person identity is returned.
+public sealed record SafetyWorkRow(string Owner, Guid Key, Guid Id, string? Reference, string? Title, string State, string? Severity, DateOnly? DueDate, bool Overdue,
+    string NextAction, bool Mine, DateTimeOffset RecordedAt);
+public sealed record SafetyWorkSource(string Owner, string State, string? Reason);
+public sealed record SafetyMasterDecision(Guid Id, string Decision, string AssessedState, DateOnly WindowFrom, DateOnly WindowTo, DateTimeOffset RecordedAt);
+public sealed record SafetyWorkView(Guid VesselId, string VesselCode, string VesselName, DateTimeOffset AsOf, SafetyWorkSource[] Sources, SafetyWorkRow[] Items,
+    string MasterDuty, SafetyMasterDecision[] MasterDecisions, string[] NotRecorded);
+
+// 13.05 "Emniyet, Risk ve Acil Durum": one read behind safety-inbox, safety-workspace, safety-command, dpa-bridge and
+// masters-command (61.03 Rev3 §36-38). The five screens differ only by which rows of this read they show.
+// Read-only: decisions are taken on the owning screens. Nothing is scored, merged into a readiness value or counted as zero.
+public static class SafetyWorkEndpoints
+{
+    private const string Read = "SafetyWorkRead", Available = "AVAILABLE", Unknown = "UNKNOWN", AccessRequired = "ACCESS_REQUIRED";
+    private const int Limit = 500;
+    // 61.03 command screen fields that no record of this product holds. Management of change (50.01 Rev3 §14-15) has no record in this
+    // product version, so its absence is named here and is never shown as an empty source or as zero.
+    private static readonly string[] NotRecorded = ["MANAGEMENT_OF_CHANGE", "VESSEL_IMO", "REQUIREMENT_REF", "RESPONSIBLE_ROLE", "VERIFIER", "POSITION", "VOYAGE", "OPERATIONAL_IMPACT", "SHORE_SUPPORT", "DPA_ACK"];
+
+    internal static bool CanRead(TrustedActor? a) => SafetyEventAccess.Any(a) || RiskAssessmentEndpoints.CanRead(a) || DefectEndpoints.CanRead(a);
+
+    public static void MapSafetyWork(this IEndpointRouteBuilder app) =>
+        app.MapGroup("/api/v1/hse").RequireAuthorization("DirectoryRead")
+            .MapGet("/safety-work", (HttpContext h, PoseidonDbContext db) => Work(h, db)).WithName("SafetyWorkRead").Produces<SafetyWorkView>();
+
+    // Protected reports never reach a shared list, queue or count (61.03: confidential sources stay in their own screen).
+    // Every read of this screen group starts here, so a confidential report changes no response, not even its size.
+    // The rule has no exception for the reporter, an action owner or a holder of the identity permission.
+    internal static IQueryable<SafetyEvent> SharedEvents(PoseidonDbContext db) =>
+        db.SafetyEvents.AsNoTracking().Where(e => e.ReportingMode == SafetyEventPolicy.Named && e.State != SafetyEventPolicy.Draft && e.State != SafetyEventPolicy.Withdrawn);
+
+    private static async Task<IResult> Work(HttpContext h, PoseidonDbContext db)
+    {
+        var (found, vessel, failure) = await TechnicalRecordCommands.ReadGate(h, db, Read, CanRead); if (failure != null) return failure;
+        var a = found!; var ct = h.RequestAborted; var now = TechnicalRecordCommands.Now(h); var today = DateOnly.FromDateTime(now.UtcDateTime);
+        var head = await TechnicalRecordCommands.Vessels(db, a, vessel).Select(v => new { v.Code, v.Name }).SingleAsync(ct);
+        var human = CertificateRenewalEndpoints.Human(h, a);
+        var rows = new List<SafetyWorkRow>(); var sources = new List<SafetyWorkSource>();
+        async Task Add(string owner, bool permitted, Func<Task<SafetyWorkRow[]?>> load, string? scope = null)
+        {
+            if (!permitted) { sources.Add(new(owner, AccessRequired, null)); return; }
+            SafetyWorkRow[]? result;
+            try { result = await load(); } catch (Exception ex) when (ex is InvalidDataException or JsonException) { result = null; }
+            sources.Add(result == null ? new(owner, Unknown, "PROJECTION_UNAVAILABLE") : new(owner, Available, scope));
+            if (result != null) rows.AddRange(result);
+        }
+        await Add("SAFETY_EVENT", SafetyEventAccess.Any(a), () => Events(db, a, vessel, human, ct), SafetyEventAccess.Reader(a) ? null : "OWN_RECORDS_ONLY");
+        await Add("SAFETY_ACTION", SafetyEventAccess.Reader(a), () => Actions(db, a, vessel, human, today, ct));
+        await Add("RISK_ASSESSMENT", RiskAssessmentEndpoints.CanRead(a), () => Risks(db, a, vessel, ct));
+        await Add("DEFECT", DefectEndpoints.CanRead(a), () => Defects(db, vessel, ct));
+        var departures = DepartureAuthorities.CanRead(a);
+        sources.Add(new("DEPARTURE_DECISION", departures ? Available : AccessRequired, null));
+        var decisions = departures ? await db.DepartureDecisions.AsNoTracking().Where(d => d.VesselId == vessel).OrderByDescending(d => d.Sequence).Take(20)
+            .Select(d => new SafetyMasterDecision(d.Id, d.Decision, d.AssessedState, d.WindowFrom, d.WindowTo, d.RecordedAt)).ToArrayAsync(ct) : [];
+        // A title typed in a profile is not a Master appointment: only the current exact appointment confirms the duty.
+        var duty = DepartureAuthorities.Resolve(h.RequestServices.GetRequiredService<FederationSettings>(), a, vessel, now).Length > 0 ? "CONFIRMED" : "UNCONFIRMED";
+        await TechnicalRecordCommands.Audit(h, Read, "Success", vessel);
+        // Deterministic order: overdue first, then the earliest due date, then the oldest record. No severity weighting.
+        return Results.Json(new SafetyWorkView(vessel, head.Code, head.Name, now, [.. sources],
+            [.. rows.OrderByDescending(r => r.Overdue).ThenBy(r => r.DueDate ?? DateOnly.MaxValue).ThenBy(r => r.RecordedAt).ThenBy(r => r.Key)],
+            duty, decisions, NotRecorded), TechnicalRecordCommands.Json);
+    }
+
+    private static async Task<SafetyWorkRow[]?> Events(PoseidonDbContext db, TrustedActor a, Guid vessel, bool human, CancellationToken ct)
+    {
+        var reader = SafetyEventAccess.Reader(a);
+        var events = await db.SafetyEvents.AsNoTracking().Where(e => e.VesselId == vessel && e.ReportingMode == SafetyEventPolicy.Named && e.State != SafetyEventPolicy.Closed &&
+                e.State != SafetyEventPolicy.Withdrawn && (e.ReportedBy == a.Id || reader && e.State != SafetyEventPolicy.Draft))
+            .OrderBy(e => e.SavedAt).ThenBy(e => e.Id).Take(Limit + 1).ToArrayAsync(ct);
+        if (events.Length > Limit) return null;
+        var ids = events.Select(e => e.Id).ToArray();
+        var investigations = reader ? (await db.SafetyInvestigations.AsNoTracking().Where(v => v.VesselId == vessel && ids.Contains(v.EventId)).ToArrayAsync(ct)).ToDictionary(v => v.EventId) : [];
+        return events.Select(e =>
+        {
+            var own = e.ReportedBy == a.Id; var v = investigations.GetValueOrDefault(e.Id);
+            var (next, mine) = e.State switch
+            {
+                SafetyEventPolicy.Draft or SafetyEventPolicy.Returned => ("COMPLETE_REPORT", own && SafetyEventAccess.Reporter(a)),
+                SafetyEventPolicy.Submitted => ("TRIAGE", SafetyEventAccess.Triager(a) && human && !own),
+                SafetyEventPolicy.Triaged when e.InvestigationRequired == "NO" => ("CLOSE_EVENT", SafetyEventAccess.Reviewer(a) && human && !own),
+                SafetyEventPolicy.Triaged when e.InvestigationRequired == "UNKNOWN" => ("TRIAGE", SafetyEventAccess.Triager(a) && human && !own),
+                SafetyEventPolicy.ActionTracking => ("TRACK_ACTIONS", false),
+                _ when v?.State == "SUBMITTED" => ("REVIEW_INVESTIGATION", SafetyEventAccess.Reviewer(a) && human &&
+                    SafetyEventPolicy.ReviewInvestigation(v.State, "APPROVE", a.Id, SafetyEventCommands.Ids(v.AuthorsJson), v.SubmittedBy, own).Ok),
+                _ => ("INVESTIGATE", SafetyEventAccess.Investigator(a) && human && !own)
+            };
+            return new SafetyWorkRow("SAFETY_EVENT", e.Id, e.Id, e.EventNo, SafetyEventReader.Fields(e.ContentJson).Summary, e.State, reader ? e.Severity : null, null, false, next, mine, e.SavedAt);
+        }).ToArray();
+    }
+
+    private static async Task<SafetyWorkRow[]?> Actions(PoseidonDbContext db, TrustedActor a, Guid vessel, bool human, DateOnly today, CancellationToken ct)
+    {
+        var tracked = SharedEvents(db).Where(e => e.VesselId == vessel && e.State == SafetyEventPolicy.ActionTracking);
+        var actions = await db.SafetyActions.AsNoTracking().Where(x => x.VesselId == vessel && tracked.Any(e => e.Id == x.EventId)).OrderBy(x => x.DueDate).ThenBy(x => x.Id).Take(Limit + 1).ToArrayAsync(ct);
+        if (actions.Length > Limit) return null;
+        var numbers = await tracked.Select(e => new { e.Id, e.EventNo }).ToDictionaryAsync(e => e.Id, e => e.EventNo, ct);
+        var followed = actions.Where(x => x.FollowUpOf != null).Select(x => x.FollowUpOf!.Value).ToHashSet(); var permissions = a.Permissions.ToHashSet(StringComparer.Ordinal);
+        return actions.Where(x => x.Effectiveness != "EFFECTIVE" && !(x.Effectiveness == "NOT_EFFECTIVE" && followed.Contains(x.Id))).Select(x =>
+        {
+            var view = SafetyEventReader.View(x);
+            var (next, mine) = x.State switch
+            {
+                "OPEN" => ("COMPLETE_ACTION", SafetyEventPolicy.Step(view, "COMPLETE", null, a.Id, permissions).Ok),
+                "COMPLETED" => ("VERIFY_ACTION", human && SafetyEventPolicy.Step(view, "VERIFY", "VERIFIED", a.Id, permissions).Ok),
+                _ when x.Effectiveness == "NOT_EFFECTIVE" => ("ADD_FOLLOW_UP", human && SafetyEventAccess.ActionWriter(a)),
+                _ => ("REVIEW_EFFECTIVENESS", human && SafetyEventPolicy.Step(view, "EFFECTIVENESS", "EFFECTIVE", a.Id, permissions).Ok)
+            };
+            return new SafetyWorkRow("SAFETY_ACTION", x.Id, x.EventId, numbers.GetValueOrDefault(x.EventId), x.Title, x.State, null, x.DueDate, x.State == "OPEN" && x.DueDate < today, next, mine, x.CreatedAt);
+        }).ToArray();
+    }
+
+    private static async Task<SafetyWorkRow[]?> Risks(PoseidonDbContext db, TrustedActor a, Guid vessel, CancellationToken ct)
+    {
+        var risks = await db.RiskAssessments.AsNoTracking().Where(r => r.VesselId == vessel).OrderBy(r => r.SavedAt).ThenBy(r => r.Id).Take(Limit + 1).ToArrayAsync(ct);
+        if (risks.Length > Limit) return null;
+        var ids = risks.Where(r => r.State == RiskPolicy.Approved).Select(r => r.Id).ToArray();
+        var acks = (await db.RiskAssessmentAcknowledgements.AsNoTracking().Where(k => k.VesselId == vessel && ids.Contains(k.AssessmentId))
+            .Select(k => new { k.AssessmentId, k.Revision, k.ActorId, k.Choice }).ToArrayAsync(ct)).ToLookup(k => (k.AssessmentId, k.Revision));
+        var rows = new List<SafetyWorkRow>();
+        foreach (var r in risks)
+        {
+            var content = JsonSerializer.Deserialize<RiskAssessmentContent>(r.ContentJson, RiskCommands.Json) ?? throw new InvalidDataException("risk_content_unavailable");
+            var authors = RiskCommands.AuthorIds(r.AuthorsJson); string next, state = r.State; bool mine;
+            if (r.State == RiskPolicy.Approved)
+            {
+                var current = acks[(r.Id, r.ApprovedRevision ?? 0)].Select(k => (k.ActorId, k.Choice)).ToArray();
+                var acknowledged = RiskPolicy.AcknowledgementState(r.State, content, current);
+                if (acknowledged == "COMPLETE" || content.Participants.Length == 0) continue;
+                next = acknowledged == "DISPUTED" ? "RESOLVE_DISPUTE" : "ACKNOWLEDGE_RISK";
+                mine = acknowledged == "DISPUTED" ? RiskAssessmentEndpoints.CanWrite(a, vessel) && authors.Contains(a.Id)
+                    : RiskAssessmentEndpoints.CanAcknowledge(a) && content.Participants.Any(p => p.ActorId == a.Id) && current.All(k => k.ActorId != a.Id);
+            }
+            else if (r.State == RiskPolicy.InReview) { next = "REVIEW_RISK"; mine = RiskAssessmentEndpoints.CanApprove(a) && !authors.Contains(a.Id) && r.SubmittedBy != a.Id; }
+            else { next = "PREPARE_RISK"; mine = RiskAssessmentEndpoints.CanWrite(a, vessel) && (authors.Contains(a.Id) || r.CreatedBy == a.Id); }
+            rows.Add(new("RISK_ASSESSMENT", r.Id, r.Id, r.AssessmentNo, content.Title, state, null, null, false, next, mine, r.SavedAt));
+        }
+        return [.. rows];
+    }
+
+    // A defect has no assigned person in this product, so it is never placed in a personal inbox.
+    private static async Task<SafetyWorkRow[]?> Defects(PoseidonDbContext db, Guid vessel, CancellationToken ct)
+    {
+        var released = TechnicalScreenEndpoints.Released(db, vessel);
+        var defects = await db.Defects.AsNoTracking().Where(d => d.VesselId == vessel && !released.Contains(d.Id)).OrderBy(d => d.SavedAt).ThenBy(d => d.Id).Take(Limit + 1)
+            .Select(d => new { d.Id, d.FieldsJson, d.SavedAt }).ToArrayAsync(ct);
+        if (defects.Length > Limit) return null;
+        var ids = defects.Select(d => d.Id).ToArray();
+        var stages = (await db.DefectLifecycles.AsNoTracking().Where(l => l.VesselId == vessel && ids.Contains(l.DefectId)).Select(l => new { l.DefectId, l.Stage, l.AssessedCriticality }).ToArrayAsync(ct))
+            .ToDictionary(l => l.DefectId);
+        return defects.Select(d =>
+        {
+            var f = DefectPolicy.ReadFields(d.FieldsJson); string? Value(string key) => f.TryGetValue(key, out var x) && x.State == "Known" ? x.Value : null;
+            var stage = stages.GetValueOrDefault(d.Id);
+            return new SafetyWorkRow("DEFECT", d.Id, d.Id, Value("defect_no"), Value("failure_consequence"), stage?.Stage ?? DefectLifecyclePolicy.Detect, stage?.AssessedCriticality, null, false,
+                "CONTINUE_DEFECT", false, d.SavedAt);
+        }).ToArray();
+    }
+}
