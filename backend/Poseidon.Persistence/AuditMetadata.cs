@@ -1294,6 +1294,13 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             SafetyActionStep s => new(s.VesselId, s.ActionId, "SafetyActionStep", null, s.ActionRevision, Fields(
                 Field("Step", null, Closed(s.Kind, Poseidon.Domain.SafetyEventPolicy.StepKinds)), Field("Revision", null, Number(s.ActionRevision)),
                 Field("StepOutcome", null, s.Outcome == null ? null : Closed(s.Outcome, outcomes)), Field("Text", null, null, "ValuesWithheld"))),
+            // Only closed kinds, states, actions and revisions. Duties, findings, notes and reasons stay in the record.
+            SafetyRecord r => new(r.VesselId, r.Id, "SafetyRecord", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, r.Revision, Fields(
+                Field("Kind", null, Closed(r.Kind, Poseidon.Domain.SafetyRecordPolicy.Kinds)), Field("Revision", null, Number(r.Revision)),
+                Field("State", BeforeState("State", Poseidon.Domain.SafetyRecordPolicy.States), Closed(r.State, Poseidon.Domain.SafetyRecordPolicy.States)), Field("ContentJson", null, null, "RevisionReference"))),
+            SafetyRecordRevision r => new(r.VesselId, r.RecordId, "SafetyRecordRevision", null, r.Revision, Fields(
+                Field("Action", null, Closed(r.Action, Poseidon.Domain.SafetyRecordPolicy.Actions)), Field("Revision", null, Number(r.Revision)), Field("State", null, Closed(r.State, Poseidon.Domain.SafetyRecordPolicy.States)),
+                Field("Reason", null, null, "ValuesWithheld"), Field("ContentJson", null, null, "RevisionReference"))),
             // A report file is audited against its own id, never the event id.
             SafetyEventFile f => new(f.VesselId, f.Purpose == SafetyEventFile.Report ? f.Id : f.EventId, "SafetyEventFile", null, null, Fields(
                 Field("State", BeforeState("State", SafetyEventFile.States), Closed(f.State, SafetyEventFile.States)), Field("Purpose", null, Closed(f.Purpose, SafetyEventFile.Purposes)),
@@ -1532,7 +1539,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         "RecommendationCreate", "RecommendationPlan", "RecommendationStep", "RecognitionProgramSave", "RecognitionProgramSubmit", "RecognitionProgramDecide", "RecognitionProgramClose", "RecognitionNominationSave", "RecognitionNominationSubmit", "RecognitionNominationDecide", "RecognitionNominationWithdraw",
         "WorkflowDefinitionCreate", "WorkflowDefinitionDraftSave", "WorkflowDefinitionSubmit", "WorkflowDefinitionDecide", "WorkflowDefinitionRevise", "WorkflowDefinitionRetire",
         "WorkflowDefinitionPublish", "WorkflowDefinitionUnpublish", "WorkflowSettingCreate", "WorkflowSettingDraftSave", "WorkflowSettingSubmit", "WorkflowSettingDecide", "WorkflowSettingRevise", "WorkflowSettingRetire",
-        "WorkflowInstanceStart", "WorkflowInstanceAdvance", "WorkflowInstanceCancel", "WorkflowInstanceAssign", "WorkflowTaskVote", "IntegrationActivationCreate", "IntegrationActivationState", "IntegrationRunStart", "IntegrationRunFile", "IntegrationRunReview", "IntegrationRunCancel", "IntegrationRunReplay", "WorkflowTaskReassign"];
+        "WorkflowInstanceStart", "WorkflowInstanceAdvance", "WorkflowInstanceCancel", "WorkflowInstanceAssign", "WorkflowTaskVote", "IntegrationActivationCreate", "IntegrationActivationState", "IntegrationRunStart", "IntegrationRunFile", "IntegrationRunReview", "IntegrationRunCancel", "IntegrationRunReplay", "WorkflowTaskReassign", "SafetyRecordCreate", "SafetyRecordSave", "SafetyRecordStep"];
 
     // PLAN-1511-5201: closed HR audit summaries. Names, legal names, registration values, employee numbers,
     // source references and reasons are never copied into audit summaries.

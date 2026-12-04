@@ -45,7 +45,7 @@ internal sealed class VoyageReferenceReader : IDailyReferenceReader
 {
     private const string Qualification = "MANUAL_VOYAGE_RECORD_NO_LIVE_POSITION";
     public string Source => "voyage";
-    public bool Supports(string kind, string field) => field == "voyage_id" && kind is "Noon" or "Fuel" or "Port" or "Downtime";
+    public bool Supports(string kind, string field) => field == "voyage_id" && kind is "Noon" or "Fuel" or "Port" or "Downtime" or RecordReferences.SafetyRecord;
     public bool Available(TrustedActor actor) => VoyageEndpoints.Reads(actor);
     private static string Text(Voyage v) => ReferenceText.Join(v.Code, v.FromPort == null && v.ToPort == null ? null : (v.FromPort ?? "?") + " - " + (v.ToPort ?? "?"), ReferenceText.Day(v.ActualDepartureAt ?? v.PlannedDepartureAt));
     public async Task<DailyReferenceCheck> Resolve(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct)
@@ -134,7 +134,7 @@ internal sealed class EquipmentReferenceReader : IDailyReferenceReader
 {
     private const string Qualification = "DECLARED_EQUIPMENT_UNVERIFIED";
     public string Source => "equipment";
-    public bool Supports(string kind, string field) => (kind, field) is ("Fuel", "tank_id") or ("WorkOrder", "equipment_id") or ("Job", "equipment_scope");
+    public bool Supports(string kind, string field) => (kind, field) is ("Fuel", "tank_id") or ("WorkOrder", "equipment_id") or ("Job", "equipment_scope") or (RecordReferences.SafetyRecord, "equipment");
     public bool Available(TrustedActor actor) => actor.CanRead && actor.Permissions.Contains("equipment.read");
     private static string Text(Asset a) => ReferenceText.Join(a.Code, a.Name, a.Location);
     private static bool Retired(Asset a) => a.Details?.Status == AssetDetails.Retired;
@@ -194,7 +194,7 @@ internal sealed class SafetyEventReferenceReader : IDailyReferenceReader
 {
     private const string Qualification = "DECLARED_EVENT_UNVERIFIED";
     public string Source => "safety-event";
-    public bool Supports(string kind, string field) => (kind, field) is ("Downtime", "linked_event");
+    public bool Supports(string kind, string field) => (kind, field) is ("Downtime", "linked_event") or (RecordReferences.SafetyRecord, "safety_event");
     public bool Available(TrustedActor actor) => SafetyEventAccess.Reader(actor);
     private static IQueryable<SafetyEvent> Open(DailyReferenceContext c) => c.Db.SafetyEvents.AsNoTracking().Where(e => e.VesselId == c.VesselId && e.ReportingMode == SafetyEventPolicy.Named &&
         e.State != SafetyEventPolicy.Draft && e.State != SafetyEventPolicy.Withdrawn);

@@ -43,12 +43,12 @@ public static class SafetyEventFileEndpoints
     }
 
     // Every person with one account of this company is listed, independent of any event, so the list says nothing about a reporter.
-    internal static SafetyPersonDto[] Accounts(HttpContext h, Guid tenant, Vessel vessel) => [.. h.RequestServices.GetRequiredService<FederationSettings>().Memberships
+    internal static SafetyPersonDto[] Accounts(HttpContext h, Guid tenant, Vessel vessel, Func<TrustedActor, bool> own) => [.. h.RequestServices.GetRequiredService<FederationSettings>().Memberships
         .Where(m => m.TenantId == tenant && m.ActorKind == "Human" && ActorResolver.TrustedRoleContext(m.RoleReferences) != null).GroupBy(m => m.ActorId).Where(m => m.Count() == 1).Select(m => m.Single())
-        .Select(m => new SafetyPersonDto(m.ActorId, [.. MembershipRoleBundles.All.Where(b => m.RoleReferences!.Contains(b.RoleId.ToString("D"), StringComparer.OrdinalIgnoreCase)).Select(b => b.Code)], MayOwn(m, vessel)))
+        .Select(m => new SafetyPersonDto(m.ActorId, [.. MembershipRoleBundles.All.Where(b => m.RoleReferences!.Contains(b.RoleId.ToString("D"), StringComparer.OrdinalIgnoreCase)).Select(b => b.Code)], Opens(m, vessel) is { } a && own(a)))
         .OrderBy(p => string.Join(',', p.Roles), StringComparer.Ordinal).ThenBy(p => p.Id)];
-    // The owner has to be able to open this vessel and to complete the action.
-    private static bool MayOwn(Membership m, Vessel vessel) => Opens(m, vessel) is { } a && SafetyEventAccess.ActionActor(a);
+    // The owner of an action has to be able to open this vessel and to complete the action.
+    internal static SafetyPersonDto[] Accounts(HttpContext h, Guid tenant, Vessel vessel) => Accounts(h, tenant, vessel, SafetyEventAccess.ActionActor);
     internal static TrustedActor? Opens(Membership m, Vessel vessel)
     {
         var actor = new TrustedActor(m.ActorId, m.TenantId, ActorResolver.TrustedPermissions(m.Permissions), m.TenantWideRead, m.TenantWideManage, m.VesselGrants ?? []) { RoleContext = ActorResolver.TrustedRoleContext(m.RoleReferences) };

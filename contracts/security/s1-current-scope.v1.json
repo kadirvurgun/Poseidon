@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 485,
-  "criticalRouteTemplates": 470,
-  "criticalOperations": 495,
+  "mutationRouteTemplates": 488,
+  "criticalRouteTemplates": 473,
+  "criticalOperations": 498,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "MeasurementPointSave", "method": "POST", "routePattern": "/api/v1/equipment-hierarchy/{vessel:guid}/measurement-points", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MeasurementCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -3312,6 +3312,9 @@
     { "operationId": "SafetyEventFileStage", "method": "POST", "routePattern": "/api/v1/safety-events/{id:guid}/files", "family": "SafetyEvent", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "SafetyEventCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "SafetyEventFileWithdraw", "method": "POST", "routePattern": "/api/v1/safety-events/{id:guid}/files/{file:guid}/withdraw", "family": "SafetyEvent", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "SafetyEventCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "SafetyEventFileUpload", "method": "PUT", "routePattern": "/api/v1/safety-events/{id:guid}/files/{file:guid}/bytes", "family": "SafetyEvent", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "SafetyEventCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
-    { "operationId": "SafetyEventFileAccess", "method": "POST", "routePattern": "/api/v1/safety-events/{id:guid}/files/{file:guid}/access", "family": "SafetyEvent", "scope": "CommandVessel", "kind": "SecurityObservation", "reasonCode": null, "denialAction": "SafetyEventCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] }
+    { "operationId": "SafetyEventFileAccess", "method": "POST", "routePattern": "/api/v1/safety-events/{id:guid}/files/{file:guid}/access", "family": "SafetyEvent", "scope": "CommandVessel", "kind": "SecurityObservation", "reasonCode": null, "denialAction": "SafetyEventCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "SafetyRecordCreate", "method": "POST", "routePattern": "/api/v1/safety-records", "family": "SafetyRecord", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "SafetyRecordCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "SafetyRecordSave", "method": "PUT", "routePattern": "/api/v1/safety-records/{id:guid}", "family": "SafetyRecord", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "SafetyRecordCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "SafetyRecordStep", "method": "POST", "routePattern": "/api/v1/safety-records/{id:guid}/steps", "family": "SafetyRecord", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "SafetyRecordCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] }
   ]
 }

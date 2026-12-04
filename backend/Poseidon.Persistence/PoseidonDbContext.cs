@@ -283,6 +283,8 @@ public sealed class PoseidonDbContext(
     public DbSet<SafetyActionStep> SafetyActionSteps => Set<SafetyActionStep>();
     public DbSet<SafetyEventReceipt> SafetyEventReceipts => Set<SafetyEventReceipt>();
     public DbSet<SafetyEventFile> SafetyEventFiles => Set<SafetyEventFile>();
+    public DbSet<SafetyRecord> SafetyRecords => Set<SafetyRecord>();
+    public DbSet<SafetyRecordRevision> SafetyRecordRevisions => Set<SafetyRecordRevision>();
     public DbSet<SafetyEventOfflineEnrollment> SafetyEventOfflineEnrollments => Set<SafetyEventOfflineEnrollment>();
     public DbSet<SafetyEventOfflineLifecycle> SafetyEventOfflineLifecycles => Set<SafetyEventOfflineLifecycle>();
     public DbSet<SafetyEventOfflineOutcome> SafetyEventOfflineOutcomes => Set<SafetyEventOfflineOutcome>();
@@ -618,7 +620,10 @@ public sealed class PoseidonDbContext(
         // S9 WP-B (DEV-060/061): safety events.
         SafetyEventStorage.Configure(model);
         SafetyEventFileStorage.Configure(model);
+        SafetyRecordStorage.Configure(model);
         model.Entity<SafetyEventFile>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<SafetyRecord>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<SafetyRecordRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SafetyEvent>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SafetyEventRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SafetyEventIdentity>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -1223,6 +1228,7 @@ public sealed class PoseidonDbContext(
         TowageStorage.Guard(changes);
         SafetyEventStorage.Guard(changes);
         SafetyEventFileStorage.Guard(changes);
+        SafetyRecordStorage.Guard(changes);
         FieldOperationsStorage.Guard(changes);
         if(changes.Any(e=>e.Entity is ShipOpsLifecycleEvent && e.State!=EntityState.Added))
             throw new InvalidOperationException("Ship operations lifecycle events are immutable.");

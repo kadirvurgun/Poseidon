@@ -38,14 +38,25 @@ public sealed class MigrationRollbackTests
         Assert.DoesNotContain("DROP FUNCTION governance", down, StringComparison.Ordinal); Assert.DoesNotContain("DROP FUNCTION config", down, StringComparison.Ordinal); Assert.Contains("CREATE OR REPLACE FUNCTION governance.guard_review_step()", down, StringComparison.Ordinal);
     }
 
-    // Both packages of wave 8 replaced the list of rule kinds. The last migration must hold every kind, and going back must keep the rows.
+    // Both packages of wave 8 replaced the list of rule kinds. Going back must keep the rows.
     [Fact]
     public void The_joined_rule_kinds_are_complete_and_their_rollback_keeps_the_rows()
     {
         var migration = new Migrations.Wave8CompanyRuleKinds { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
-        var up = Assert.Single(migration.UpOperations.OfType<AddCheckConstraintOperation>()).Sql; Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
+        Assert.Single(migration.UpOperations.OfType<AddCheckConstraintOperation>());
         Assert.DoesNotContain(migration.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
         Assert.EndsWith("NOT VALID;", Assert.Single(migration.DownOperations.OfType<SqlOperation>()).Sql);
+    }
+
+    // The last migration that replaces the list must hold every kind.
+    [Fact]
+    public void The_drill_rule_joins_the_other_kinds_and_the_rollback_keeps_rules_and_receipts()
+    {
+        var migration = new Migrations.FieldsSafety { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
+        var up = Assert.Single(migration.UpOperations.OfType<AddCheckConstraintOperation>(), o => o.Table == "CompanyRules").Sql; Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
+        Assert.DoesNotContain(migration.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
+        Assert.Equal(2, migration.DownOperations.OfType<SqlOperation>().Count(o => o.Sql.EndsWith("NOT VALID;", StringComparison.Ordinal)));
+        Assert.Contains(migration.UpOperations.OfType<SqlOperation>(), o => o.Sql.Contains("OR TRUNCATE ON hse.\"SafetyRecordRevisions\"", StringComparison.Ordinal));
     }
 
     // FIELDS-WORK QA L6: approved port and supplier lists exist by then. The older rule must not be checked against them, or the rollback stops halfway.

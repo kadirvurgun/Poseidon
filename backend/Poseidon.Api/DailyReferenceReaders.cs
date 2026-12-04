@@ -112,6 +112,9 @@ public static class DailyReferenceRegistration
         services.AddScoped<IDailyReferenceReader, SpareReferenceReader>();
         services.AddScoped<IDailyReferenceReader, CrewPositionReferenceReader>();
         services.AddScoped<IDailyReferenceReader, CompetenceReferenceReader>();
+        services.AddScoped<IDailyReferenceReader, MusterListReferenceReader>();
+        services.AddScoped<IDailyReferenceReader, RiskAssessmentReferenceReader>();
+        services.AddScoped<IDailyReferenceReader, WeatherLogReferenceReader>();
         services.AddScoped<DailyReferenceRegistry>();
         return services;
     }
@@ -129,7 +132,7 @@ public static class DailyReferenceRegistration
 internal sealed class DailyCrewAssignmentReferenceReader(CrewAssignmentPolicy assignments, CrewPositionPolicy positions, FederationSettings settings, IServiceProvider? services = null) : IDailyReferenceReader
 {
     public string Source => "crew-assignment";
-    public bool Supports(string kind, string field) => (kind, field) is ("Deck", "officer_of_watch") or ("Engine", "watch_engineer") or ("WorkOrder", "assigned_to");
+    public bool Supports(string kind, string field) => (kind, field) is ("Deck", "officer_of_watch") or ("Engine", "watch_engineer") or ("WorkOrder", "assigned_to") or (RecordReferences.SafetyRecord, "crew_member");
     // Effectiveness is checked on the log's own log_date.
     public IReadOnlyCollection<string> DependsOn => ["log_date"];
     public bool Available(TrustedActor actor) => actor.Permissions.Contains("crew.read");
