@@ -8,6 +8,7 @@ import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from http import HTTPStatus
 import hashlib
 import json
 import os
@@ -113,6 +114,31 @@ def failure_locations(output, root):
     return [{'file': name, 'line': line} for name, line in sorted(locations)][:100]
 
 
+def assertion_values(output, discovered, root):
+    """Expected/actual of a failed assertion, only when both are HTTP status names or listed result codes."""
+    statuses = {re.sub(r'[^A-Za-z]', '', s.phrase).lower() for s in HTTPStatus} | {'unprocessableentity', 'requestentitytoolarge'}
+    source = (root / 'backend/Poseidon.Persistence/SecurityEventCodes.cs').read_text(encoding='utf-8')
+    codes = set(re.findall(r'"([a-z][a-z0-9_]{2,79})"', source))
+    names = {name.split('.')[-1] for name in discovered}
+
+    def closed(value):
+        value = value.strip()
+        if value.lower() in statuses:
+            return value
+        return value[1:-1] if value[:1] == value[-1:] == '"' and value[1:-1] in codes else 'UNLISTED'
+    found, test, expected = [], None, None
+    for line in normalized(output).splitlines():
+        if re.match(r'\s*failed\b', line, re.I):
+            test = next((word for word in re.findall(r'[A-Za-z0-9_]+', line) if word in names), None)
+            expected = None
+        elif match := re.match(r'\s*Expected:(.*)$', line):
+            expected = closed(match[1])
+        elif (match := re.match(r'\s*Actual:(.*)$', line)) and expected is not None:
+            found.append({'test': test, 'expected': expected, 'actual': closed(match[1])})
+            expected = None
+    return found[:100]
+
+
 def command(scope):
     args = [root_tool('dotnet'), 'test', '--project', 'tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj',
             '--configuration', 'Release', '--no-build']
@@ -166,6 +192,7 @@ def execution_evidence(execution, discovered, root):
               'output_sha256': hashlib.sha256(execution.stdout).hexdigest()}
     if execution.returncode:
         report['failure_source_locations'] = failure_locations(execution.stdout, root)
+        report['failure_assertion_values'] = assertion_values(execution.stdout, discovered, root)
     static_names = {name.split('.')[-1] for name in discovered}
     failed_lines = [line for line in normalized(execution.stdout).splitlines()
                     if re.match(r'\s*(?:failed\b|\[FAIL\])', line, re.I)]
