@@ -48,3 +48,7 @@ Migration: `20261204152144_CompanyRulesAndSteps`. S1 kapsamı 427 rota / 415 kri
 
 ## Yerel sonuçlar
 
+- Release derleme: 0 uyarı, 0 hata. Integration dışı testler: Domain 2033/2033, Persistence 254/254, Api 635/635.
+- EF: bekleyen model değişikliği yok. Frontend typecheck ve lint: çıkış kodu 0.
+- Vitest (tam): 3594 geçti, 9 kaldı. Kalanların hepsi `scripts/offline-shell-build.test.ts` içinde; yerel Node 22 için bilinen durum, CI'da doğrulanmalı.
+- PostgreSQL testleri (`OpenGovernanceApiTests`, güncellenen `VoyageRecordTests` ve diğerleri): DEFERRED, yerelde çalıştırılmadı.
