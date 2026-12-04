@@ -1,0 +1,202 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useAppLanguage, type Locale } from '../i18n'
+import { localizedText } from '../i18n/messages'
+import { Button } from '../components/ui/button'
+import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseChrome } from './EnterpriseChrome'
+import { ApiError, session as readSession, type Session } from './api'
+import { isGuid } from './identifiers'
+import { decodeReview, emptyDecision, emptyMinutes, emptyPlan, nextKey, reviewApi, reviewPath, type Review, type ReviewFact, type ReviewOptions, type ReviewPage } from './management-review-api'
+import { DecisionEditor, FactForm, MinutesEditor, PlanEditor, ReviewCreate, type FactDraft } from './ManagementReviewForms'
+import { agendaName, missingName, personName, reviewCopyOf, stateName, type ReviewCopy } from './management-review-view'
+import { failureKind, freezeRiskCommand, sendRiskCommand, type RiskAttempt } from './risk-api'
+import { RiskBanner, RiskReason, reasonValid, type RiskIssue } from './RiskWorkspaceParts'
+import { utc } from './safety-screens-view'
+import { name, word } from './technical-screens-view'
+import './risk-workspace.css'
+
+// 13.05 management-review and management-governance; 63.04 §4-14. Two views of one company record: the first shows plan, meeting and minutes,
+// the second decisions and commitments. The server decides every state. Approval, follow-up and closing are not offered.
+export type ReviewScreen = 'management-review' | 'management-governance'
+export type ReviewRoute = { screen: ReviewScreen; id: string | null; invalid: boolean }
+export function readReviewRoute(location: { pathname: string; search: string }): ReviewRoute {
+  const match = /^\/app\/(management-review|management-governance)(\/.*)?$/.exec(location.pathname), params = new URLSearchParams(location.search), id = params.get('id')?.toLowerCase() ?? null
+  const invalid = !match || !!match[2] && match[2] !== '/' || [...params.keys()].some(k => k !== 'id') || params.getAll('id').length > 1 || id !== null && !isGuid(id)
+  return { screen: (match?.[1] ?? 'management-review') as ReviewScreen, id: invalid ? null : id, invalid }
+}
+const screenTitle = (screen: ReviewScreen, language: Locale) => localizedText(language, screen === 'management-review' ? 'pairs.m_5c0a1d3e7b9f2606' : 'pairs.m_1305000000000151')
+type Loaded = { user: Session; page?: ReviewPage; record?: Review; options?: ReviewOptions }
+// The one form that is open. A fact draft carries the fact that it corrects.
+type Form = { kind: 'create' } | { kind: 'plan' } | { kind: 'minutes' } | { kind: 'decision'; key: string } | { kind: 'fact'; draft: FactDraft }
+type Issue = { kind: RiskIssue; code: string | null; missing: string[] }
+const noIssue: Issue = { kind: null, code: null, missing: [] }
+
+export function ManagementReviewWorkspace() {
+  const [language, setLanguage] = useAppLanguage()
+  const [route, setRoute] = useState(() => readReviewRoute(window.location))
+  useEffect(() => { const pop = () => setRoute(readReviewRoute(window.location)); window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop) }, [])
+  const navigate = useCallback((target: string) => {
+    if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
+    if (/^\/app\/management-(review|governance)(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readReviewRoute(window.location)) }
+    else window.location.assign(target)
+  }, [])
+  return <Surface key={`${route.screen}:${route.id ?? ''}`} route={route} language={language} onLanguage={setLanguage} go={navigate}/>
+}
+
+function Surface({ route, language, onLanguage, go }: { route: ReviewRoute; language: Locale; onLanguage: (value: Locale) => void; go: (href: string) => void }) {
+  const { screen, id, invalid } = route, x = reviewCopyOf(language), { r: t, m } = x, title = screenTitle(screen, language), href = (record?: string) => `/app/${screen}${record ? '?id=' + record : ''}`
+  const [loaded, setLoaded] = useState<Loaded | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0), [offset, setOffset] = useState(0)
+  const [form, setForm] = useState<Form | null>(null), [issue, setIssue] = useState<Issue>(noIssue), [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState<RiskAttempt | null>(null), [offline, setOffline] = useState(() => navigator.onLine === false)
+  useEffect(() => { const on = () => setOffline(false), off = () => setOffline(true); window.addEventListener('online', on); window.addEventListener('offline', off)
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) } }, [])
+  useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
+  useEffect(() => {
+    if (invalid) return
+    const controller = new AbortController(), signal = controller.signal
+    ;(async (): Promise<Loaded> => {
+      const user = await readSession(signal)
+      const [page, record] = await Promise.all([reviewApi.list(offset, signal), id ? reviewApi.read(id, signal) : undefined])
+      return { user, page, record, options: page.canWrite ? await reviewApi.options(signal) : undefined }
+    })().then(value => { if (!signal.aborted) { setFailed(null); setLoaded(value) } })
+      .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
+    return () => controller.abort()
+  }, [id, invalid, offset, attempt])
+  const reload = () => { setFailed(null); setIssue(noIssue); setPending(null); setForm(null); setAttempt(n => n + 1) }
+
+  const execute = async (frozen: RiskAttempt) => {
+    if (!loaded?.user.csrfToken) return
+    setBusy(true); setPending(frozen); setIssue(noIssue)
+    try {
+      const saved = decodeReview(await sendRiskCommand<unknown>(frozen, loaded.user.csrfToken, new AbortController().signal))
+      setPending(null); setForm(null)
+      // Receipt confirmed: keep the canonical resource identity in the URL before any re-read.
+      setLoaded(current => current ? { ...current, record: saved } : current); if (saved.id === id) setAttempt(n => n + 1); else go(href(saved.id))
+    } catch (error) {
+      const kind = failureKind(error), missing = error instanceof ApiError && error.code === 'management_review_incomplete' ? [missingName('finished_session', x)] : []
+      setIssue({ kind, code: error instanceof ApiError ? error.code : null, missing })
+      // The same key and body are kept only while the outcome is unknown (offline or transport failure).
+      if (kind !== 'offline') setPending(null)
+    } finally { setBusy(false) }
+  }
+  const command = (method: 'POST' | 'PUT', suffix: string, body: unknown) => void execute(freezeRiskCommand(method, reviewPath + suffix, body, id ?? ''))
+  const record = loaded?.record?.id === id ? loaded?.record : undefined, page = loaded?.page, options = loaded?.options, locked = busy || offline
+  const draft = (body: Record<string, unknown>) => { if (record) command('PUT', `/${record.id}/draft`, { expectedVersion: record.version, plan: null, minutes: null, decisionKey: null, decision: null, ...body }) }
+  // A refusal says by name what is wrong when a person can resolve it.
+  const reasons: Readonly<Record<string, string>> = { duplicate_code: m.duplicateNo, person_unavailable: m.personUnavailable, linked_resource_unavailable: t.linkUnavailable, scope_incomplete: m.agendaLocked, fact_clock_invalid: m.clockInvalid, record_limit_reached: m.limitReached }
+  const why = issue.code && Object.hasOwn(reasons, issue.code) ? [reasons[issue.code]] : issue.missing.length ? issue.missing : undefined
+  const close = () => setForm(null)
+
+  return <>
+    <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={onLanguage} onNavigate={go} title={title} mainId="review-main"/>
+    <main id="review-main" tabIndex={-1} className="risk-workspace" data-testid={screen}>
+      <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span className="risk-gate-notice">{screen === 'management-review' ? m.noticeReview : m.noticeGovernance}</span>} actions={options && !form && !offline ?
+        <Button onClick={() => setForm({ kind: 'create' })}>{m.newReview}</Button> : undefined}/>
+      <p className="risk-banner" role="note" data-state="POLICY_UNAVAILABLE">{m.approvalClosed}</p>
+      {offline && <RiskBanner issue="offline" t={t}/>}
+      {pending && issue.kind === 'offline' && <Button variant="outline" disabled={locked} onClick={() => void execute(pending)}>{t.retry}</Button>}
+      <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload} missing={why}/>
+      {invalid ? <p role="alert">{x.t.invalidRoute}</p>
+        : failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? t.offline : t.error}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
+        : !loaded ? <p role="status">{t.loading}</p>
+        : form?.kind === 'create' && options ? <ReviewCreate options={options} x={x} busy={locked} onCancel={close} onSave={body => command('POST', '', body)}/>
+        : form && form.kind !== 'create' && record ? <section className="risk-panel risk-editor" aria-label={name(record.reviewNo, record.title)}><h2>{name(record.reviewNo, record.title)}</h2>
+            {form.kind === 'fact' ? <FactForm draft={form.draft} record={record} options={options} x={x} busy={locked} onCancel={close} onSave={body => command('POST', `/${record.id}/facts`, { expectedVersion: record.version, ...body })}/>
+              : form.kind === 'plan' ? <PlanEditor content={record.plan?.content ?? emptyPlan()} record={record} options={options} x={x} busy={locked} onCancel={close} onSave={plan => draft({ plan })}/>
+              : form.kind === 'minutes' ? <MinutesEditor content={record.minutes?.content ?? emptyMinutes()} x={x} busy={locked} onCancel={close} onSave={minutes => draft({ minutes })}/>
+              : <DecisionEditor decisionKey={form.key} content={record.decisions.find(d => d.key === form.key)?.content ?? emptyDecision()} record={record} options={options} x={x} busy={locked} onCancel={close}
+                  onSave={decision => draft({ decisionKey: form.key, decision })}/>}</section>
+        : <div className="risk-layout">
+            <section className="risk-panel" aria-label={x.s.list}>{!page?.items.length ? <p role="status">{t.empty}</p> : <ul className="risk-list">{page.items.map(i => <li key={i.id} aria-current={i.id === id ? 'true' : undefined}>
+              <Button variant="link" onClick={() => go(href(i.id))}>{name(i.reviewNo, i.title)}</Button> <State state={i.state} x={x}/><br/>
+              <small>{i.periodFrom} – {i.periodTo} · {screen === 'management-review' ? `${m.meetings}: ${i.meetings}` : `${m.decisions}: ${i.decisions} · ${m.commitments}: ${i.commitments} · ${m.earliestDue}: ${i.earliestDue ?? x.t.notSet}`}</small></li>)}</ul>}
+              {page && (offset > 0 || page.hasMore) && <EnterpriseActions><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - page.limit))}>{x.c.previous}</Button>
+                <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></EnterpriseActions>}</section>
+            {record && <Detail key={`${record.id}:${record.version}`} screen={screen} record={record} language={language} x={x} busy={locked} go={go} open={setForm} onCancel={reason => command('POST', `/${record.id}/cancel`, { expectedVersion: record.version, reason })}/>}
+          </div>}
+    </main>
+  </>
+}
+
+const State = ({ state, x }: { state: Review['state']; x: ReviewCopy }) => <span className={`risk-badge risk-badge-${state === 'CANCELLED' ? 'muted' : 'open'}`} data-state={state}>{stateName(state, x)}</span>
+const Missing = ({ codes, x }: { codes: string[]; x: ReviewCopy }) => <><h4>{x.r.blockers}</h4><ul>{codes.map(code => <li key={code} data-missing={code}>{missingName(code, x)}</li>)}</ul></>
+
+type DetailProps = { record: Review; x: ReviewCopy; busy: boolean; go: (href: string) => void; open: (form: Form) => void }
+function Detail({ screen, language, onCancel, ...props }: DetailProps & { screen: ReviewScreen; language: Locale; onCancel: (reason: string) => void }) {
+  const { record, x, busy, go } = props, { m, r: t } = x, [reason, setReason] = useState(''), other: ReviewScreen = screen === 'management-review' ? 'management-governance' : 'management-review'
+  const events: Readonly<Record<string, string>> = { CREATE: m.newReview, PLAN_SAVE: m.plan, MINUTES_SAVE: m.minutes, DECISION_SAVE: m.decisions, FACT: m.meetings, FACT_CORRECTION: m.corrected, CANCEL: m.cancelReview }
+  return <section className="risk-panel risk-detail" aria-labelledby="review-detail-title">
+    <h2 id="review-detail-title">{name(record.reviewNo, record.title)}</h2>
+    <p><State state={record.state} x={x}/> {t.revision} {record.revision}{record.provenance === 'SyntheticUnverified' && <> · <code>{record.provenance}</code></>}</p>
+    <dl className="risk-facts"><dt>{m.company}</dt><dd>{name(record.company.code, record.company.name)}</dd><dt>{x.e.actionKind}</dt><dd>{word(m, 'k_', record.kind)}</dd>
+      <dt>{x.s.periodFrom}</dt><dd>{record.periodFrom}</dd><dt>{x.s.periodTo}</dt><dd>{record.periodTo}</dd></dl>
+    <EnterpriseActions><Button variant="outline" onClick={() => go(`/app/${other}?id=${record.id}`)}>{screenTitle(other, language)}</Button></EnterpriseActions>
+    {screen === 'management-review' ? <><Plan {...props}/><Meetings {...props}/><Minutes {...props}/></> : <Decisions {...props}/>}
+    {screen === 'management-review' && record.canCancel && <div className="risk-decision"><RiskReason value={reason} onChange={setReason} t={t}/>
+      <EnterpriseActions><Button variant="outline" disabled={busy || !reasonValid(reason)} onClick={() => onCancel(reason.trim())}>{m.cancelReview}</Button></EnterpriseActions></div>}
+    <details><summary>{t.revisions}</summary><ul>{record.history.map(e => <li key={e.revision}>{e.revision} · {events[e.reasonCode] ?? e.reasonCode} · {stateName(e.state, x)} · {personName(e.actorId, record.people, x)} · {utc(e.savedAt)}{e.reason && <> · {e.reason}</>}</li>)}</ul></details>
+  </section>
+}
+
+function Plan({ record, x, busy, go, open }: DetailProps) {
+  const { m, r: t } = x, plan = record.plan, who = (id: string | null) => id === null ? x.t.notSet : personName(id, record.people, x)
+  return <section aria-labelledby="review-plan"><h3 id="review-plan">{m.plan}</h3>
+    {!plan ? <p role="status">{t.empty}</p> : <>
+      <dl className="risk-facts"><dt>{m.meetingFrom}</dt><dd>{utc(plan.content.meetingFrom) ?? x.t.notSet}</dd><dt>{m.meetingTo}</dt><dd>{utc(plan.content.meetingTo) ?? x.t.notSet}</dd><dt>{m.chair}</dt><dd>{who(plan.content.chairId)}</dd>
+        <dt>{m.participants}</dt><dd>{plan.content.participantIds.length ? <ul>{plan.content.participantIds.map(p => <li key={p}>{who(p)}</li>)}</ul> : x.t.notSet}</dd></dl>
+      <h4>{m.agenda}</h4>
+      {!plan.content.agenda.length ? <p role="status">{t.empty}</p> : <ol>{plan.content.agenda.map(a => <li key={a.key}><strong>{name(a.key, a.title)}</strong>
+        <dl className="risk-facts"><dt>{x.e.owner}</dt><dd>{who(a.ownerId)}</dd><dt>{m.expectedOutput}</dt><dd>{a.expectedOutput ?? x.t.notSet}</dd>
+          {a.inputs.length > 0 && <><dt>{m.inputs}</dt><dd><ul>{record.inputs.filter(i => a.inputs.some(l => l.kind === i.kind && l.id === i.id)).map(i => <li key={i.kind + i.id}>{x.input[i.kind]} · <Button variant="link" onClick={() => go(i.href)}>{name(i.label, i.title)}</Button></li>)}</ul></dd></>}</dl></li>)}</ol>}
+      {!plan.inputsComplete && <p className="risk-banner" role="status" data-state="INPUTS_HIDDEN">{m.inputsHidden}</p>}
+      <p className="risk-note">{t.revision} {plan.revision} · {who(plan.actorId)} · {utc(plan.savedAt)}</p>
+      <Missing codes={plan.missing} x={x}/></>}
+    <p className="risk-note">{m.noSafety}</p>
+    {record.canSavePlan && <EnterpriseActions><Button variant="outline" disabled={busy} onClick={() => open({ kind: 'plan' })}>{t.edit}: {m.plan}</Button></EnterpriseActions>}
+  </section>
+}
+
+function Meetings({ record, x, busy, open }: DetailProps) {
+  const { m, r: t } = x, start = (kind: ReviewFact['kind'], sessionId: string, corrects: ReviewFact | null = null) => open({ kind: 'fact', draft: { kind, sessionId, corrects } }), last = record.facts.filter(f => f.kind === 'SESSION_START').at(-1)?.sessionId
+  return <section aria-labelledby="review-meetings"><h3 id="review-meetings">{m.meetings}</h3>
+    {!record.facts.length ? <p role="status">{t.empty}</p> : <ul>{record.facts.map(f => <li key={f.id} data-fact={f.kind} data-current={f.current}>
+      <strong>{word(m, 'fk_', f.kind)}</strong>{f.disposition && <> · {word(m, 'fd_', f.disposition)}</>}{(f.personId || f.personName) && <> · {f.personName ?? personName(f.personId!, record.people, x)}</>} · {utc(f.occurredAt) ?? m.timeUnknown}
+      {f.agendaKey && <> · {agendaName(f.agendaKey, record)}</>}{f.text && <><br/>{f.text}</>}{f.correctionReason && <><br/>{m.correct}: {f.correctionReason}</>}{!f.current && <> · <em>{m.corrected}</em></>}
+      <br/><small>{personName(f.actorId, record.people, x)} · {utc(f.recordedAt)}</small>
+      {f.current && (f.kind === 'ATTENDANCE' ? record.canRecordAttendance : record.canRecordFact) && <> <Button variant="outline" size="sm" disabled={busy} onClick={() => start(f.kind, f.sessionId, f)}>{m.correct}</Button></>}</li>)}</ul>}
+    {record.attendanceState === 'ACCESS_REQUIRED' && <p className="risk-banner" role="status" data-state="ACCESS_REQUIRED">{m.attendanceHidden}</p>}
+    <EnterpriseActions>{record.canStartSession && <Button variant="outline" disabled={busy} onClick={() => start('SESSION_START', crypto.randomUUID())}>{m.startMeeting}</Button>}
+      {record.canRecordAttendance && last && <Button variant="outline" disabled={busy} onClick={() => start('ATTENDANCE', last)}>{m.addAttendance}</Button>}
+      {record.canRecordFact && last && <Button variant="outline" disabled={busy} onClick={() => start('GENERAL', last)}>{m.addNote}</Button>}
+      {record.canRecordFact && record.openSessionId && <Button variant="outline" disabled={busy} onClick={() => start('SESSION_FINISH', record.openSessionId!)}>{m.finishMeeting}</Button>}</EnterpriseActions>
+  </section>
+}
+
+function Minutes({ record, x, busy, open }: DetailProps) {
+  const { m, r: t } = x, minutes = record.minutes
+  return <section aria-labelledby="review-minutes"><h3 id="review-minutes">{m.minutes}</h3>
+    {!minutes ? <p role="status">{t.empty}</p> : <>
+      <dl className="risk-facts"><dt>{m.conclusion}</dt><dd>{minutes.content.conclusion ? word(m, 'cl_', minutes.content.conclusion) : x.t.notSet}</dd><dt>{m.summary}</dt><dd>{minutes.content.summary ?? x.t.notSet}</dd>
+        <dt>{m.limitations}</dt><dd>{minutes.content.limitations ?? x.t.notSet}</dd><dt>{m.noDecisionReason}</dt><dd>{minutes.content.noDecisionReason ?? x.t.notSet}</dd></dl>
+      <p className="risk-note">{m.proposal} · {t.revision} {minutes.revision} · {personName(minutes.actorId, record.people, x)} · {utc(minutes.savedAt)}</p>
+      <Missing codes={minutes.missing} x={x}/></>}
+    {record.canSaveMinutes ? <EnterpriseActions><Button variant="outline" disabled={busy} onClick={() => open({ kind: 'minutes' })}>{t.edit}: {m.minutes}</Button></EnterpriseActions>
+      : !minutes && <p className="risk-note">{missingName('finished_session', x)}</p>}
+  </section>
+}
+
+function Decisions({ record, x, busy, open }: DetailProps) {
+  const { m, r: t } = x, who = (id: string | null) => id === null ? x.t.notSet : personName(id, record.people, x)
+  return <section aria-labelledby="review-decisions"><h3 id="review-decisions">{m.decisions}</h3>
+    {!record.decisions.length ? <p role="status">{t.empty}</p> : record.decisions.map(d => <article key={d.key} className="risk-rating" aria-label={d.key}>
+      <h4>{d.key} · {d.content.kind ? word(m, 'dk_', d.content.kind) : x.t.notSet} <span className="risk-badge risk-badge-open" data-state="PROPOSAL">{m.proposal}</span></h4>
+      <dl className="risk-facts"><dt>{m.agendaItem}</dt><dd>{d.content.agendaKey ? agendaName(d.content.agendaKey, record) : x.t.notSet}</dd><dt>{m.statement}</dt><dd>{d.content.statement ?? x.t.notSet}</dd></dl>
+      {d.content.commitments.length > 0 && <><h5>{m.commitments}</h5><ul>{d.content.commitments.map(s => <li key={s.key}><strong>{s.key}</strong> · {s.category ? word(m, 'cat_', s.category) : x.t.notSet}
+        <dl className="risk-facts"><dt>{m.deliverable}</dt><dd>{s.deliverable ?? x.t.notSet}</dd><dt>{x.e.owner}</dt><dd>{who(s.ownerId)}</dd><dt>{x.e.due}</dt><dd>{s.dueDate ?? x.t.notSet}</dd><dt>{m.criterion}</dt><dd>{s.criterion ?? x.t.notSet}</dd>
+          <dt>{m.evaluator}</dt><dd>{who(s.evaluatorId)}</dd><dt>{m.effectFrom}</dt><dd>{s.effectiveFrom ?? x.t.notSet}</dd><dt>{m.effectTo}</dt><dd>{s.effectiveTo ?? x.t.notSet}</dd></dl></li>)}</ul></>}
+      <p className="risk-note">{t.revision} {d.revision} · {who(d.actorId)} · {utc(d.savedAt)}</p>
+      <Missing codes={d.missing} x={x}/>
+      {record.canSaveDecision && <EnterpriseActions><Button variant="outline" disabled={busy} onClick={() => open({ kind: 'decision', key: d.key })}>{t.edit}: {d.key}</Button></EnterpriseActions>}</article>)}
+    {record.canSaveDecision && <EnterpriseActions><Button disabled={busy} onClick={() => open({ kind: 'decision', key: nextKey('D', record.decisions.map(d => d.key)) })}>{m.newDecision}</Button></EnterpriseActions>}
+  </section>
+}

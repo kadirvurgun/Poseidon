@@ -2,43 +2,50 @@
 key: management-review
 title: Yönetim gözden geçirmesi
 roles: [DPA, Regulatory / Assurance, Technical Superintendent]
-permissions: [assurance.inspection.read, hse.safety_event.read]
-related: [analytics-reports, auditor-dashboard, dpa-dashboard]
+permissions: [governance.read, governance.attendance.read, governance.review.write]
+related: [management-governance, management-of-change, industry-assurance]
 screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Bu sayfa, yönetim gözden geçirmesinden önce okunacak kayıtları bir araya getirir: denetimler, bulgular, emniyet olayları, aksiyonlar, mevzuat incelemeleri ve sertifikalar. **Toplantının kendisi bu üründe kayıtlı değildir.**
+Şirketin yönetim gözden geçirmesini planlamak ve toplantıda **gerçekten olanları** kaydetmek için kullanılır: gündem, bağlı kayıtlar, katılım ve tutanak.
+
+**Bu sürümde onay ve kapatma kapalıdır.** Onaylı bir yönetişim politikası gerekir; üründe böyle bir politika yoktur. Kararlar ve taahhütler **Yönetim kararları ve takip** sayfasındadır. İki sayfa aynı kaydı gösterir.
 
 ## Kim kullanır
-- **DPA:** gözden geçirmeyi hazırlamak için.
-- **Regulatory / Assurance ve Technical Superintendent:** kendi alanlarındaki açık konuları kontrol etmek için.
+- **DPA:** gözden geçirmeyi hazırlar ve toplantıyı kaydeder (`governance.review.write`).
+- **Regulatory / Assurance ve Technical Superintendent:** planı ve tutanağı okur (`governance.read`).
+- Katılanları görmek ve kaydetmek için ayrı yetki gerekir (`governance.attendance.read`).
 
 ## Başlamadan önce
-- Denetim okuma yetkisi veya emniyet ekibi üyeliği gerekir. Yetkiniz olmayan listeler sayfada yer almaz.
-- Sayfa yalnız, sahibi olan modülde zaten okuyabildiğiniz kayıtları gösterir.
+- Yetkiniz şirketin bütün gemilerini kapsamalıdır. Yalnız bir gemiye yetkili hesap bu sayfayı açamaz.
+- Gündeme yalnız kendi ekranında okuyabildiğiniz doküman, denetim, bulgu, risk değerlendirmesi ve değişiklik kayıtlarını bağlayabilirsiniz.
 
 ## Adım adım
-1. Sayfayı açın. Bir gemi seçin veya tüm gemilerde bırakın.
-2. Gösterge kutularını okuyun; bilinmeyenleri not edin.
-3. **Denetimler** bölümünde son denetimlere ve bulgularına bakın.
-4. **Açık emniyet aksiyonları** bölümünde terminlere bakın.
-5. Toplantı için tablo gerekiyorsa **İlgili ekranlar** altındaki **Raporlar** bağlantısını kullanın.
-6. Bir kaydın adına basıp sahibi olan ekranı açın; işi orada yapın.
-7. Sayfaya dönüp **Yenile** düğmesine basın.
+1. **Yeni gözden geçirme** düğmesine basın. Şirketi, numarayı, türü, başlığı ve dönemi girin. Olağanüstü gözden geçirme için gerekçe de yazın.
+2. Plan bölümünde **Taslağı düzenle** düğmesine basın. Toplantı zamanını, başkanı, katılımcıları ve gündem maddelerini girin.
+3. Her gündem maddesine sorumlu kişiyi, beklenen çıktıyı ve ilgili kayıtları ekleyin. Bilmediğiniz alanı boş bırakabilirsiniz.
+4. Toplantı başlayınca **Toplantıyı başlat** düğmesine basın. Gerçek saati, yeri ve nedeni yazın.
+5. **Katılım ekle** ve **Not ekle** ile katılanları ve görüşmeleri kaydedin.
+6. **Toplantıyı bitir** düğmesine basın ve sonucu seçin.
+7. Tutanak bölümünü doldurun. Tutanak yalnız biten bir toplantıdan sonra açılır.
 
 ## Durumlar ne anlama gelir
-- **Bu modülde henüz kayıt yok:** durum bilinmiyor. Sıfır değildir.
-- **Gecikmiş:** termin geçmiştir.
-- **Bu bilginin kaynağı yapılandırılmadı:** üründe bu bilgi için kayıt yoktur. Durum bilinmiyor.
+- **Taslak:** toplantı kaydı yoktur. Kayıt bir gerekçe ile iptal edilebilir.
+- **Sürüyor:** en az bir toplantı kaydedildi. Kayıt artık iptal edilemez.
+- **İptal edildi:** plan bırakıldı. Plan yeniden hazırlanabilir; iptal kaydı geçmişte kalır.
+- **Öneri, yürürlükte değil:** metin kaydedildi, kimse onaylamadı.
+- **Kesin saat bilinmiyor:** saat boş bırakıldı. Sistem yerine kayıt saatini yazmaz.
 
 ## Yapamazsınız / dikkat
-- Toplantının gündemini, kararlarını ve taahhütlerini şirketinizin kendi kayıtlarında tutun. Bu sayfa onları saklayamaz.
-- Sayfa yalnız okur. Hiçbir kaydı değiştirmez ve yetki vermez.
+- Toplantı kaydı silinemez ve değiştirilemez. **Düzelt** yeni bir kayıt ekler; özgün kayıt görünür kalır.
+- Emniyet raporları, soruşturmalar ve aksiyonları buraya bağlanamaz ve sayılmaz.
+- Yetkinizin dışındaki bağlı kayıtlar gösterilmez. Bu kayıtların bulunduğu gündem maddesini kaldıramazsınız.
+- Tutanak bir onay değildir ve hiçbir işi başlatmaz.
 
 ## Sorun olursa
-- **Veriler okunamadı:** bağlantıyı kontrol edip **Yeniden dene** düğmesine basın.
-- **Bu veri için yetkiniz yok:** rolünüzü kontrol edin; gerekirse kiracı yöneticisine başvurun (13.03 §10).
-- **Beklediğiniz kayıt listede yok:** her liste en çok 25 kayıt gösterir. Kaydı sahibi olan ekranda arayın.
+- **Bu kayıt başka yerde değişti:** **Yeniden yükle** düğmesine basın, sonra değişikliğinizi tekrar girin.
+- **Saat, toplantının başlangıcı ile bitişi arasına uymuyor:** girdiğiniz saatin UTC olduğunu kontrol edin.
+- **Yetkiniz yok:** rolünüzü kontrol edin; gerekirse kiracı yöneticisine başvurun.
 
 ## İlgili sayfalar
