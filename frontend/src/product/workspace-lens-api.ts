@@ -123,6 +123,9 @@ export const lensLabels: Record<string, readonly [
     'pilot-mode': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2607"), sourceText("en", "pairs.m_5c0a1d3e7b9f2607")],
     'production-readiness': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2608"), sourceText("en", "pairs.m_5c0a1d3e7b9f2608")],
     'cyber-incident': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2609"), sourceText("en", "pairs.m_5c0a1d3e7b9f2609")],
+    'cyber-control': [sourceText("tr", "pairs.m_5c0a1d3e7b9f260a"), sourceText("en", "pairs.m_5c0a1d3e7b9f260a")],
+    'cyber-readiness': [sourceText("tr", "pairs.m_5c0a1d3e7b9f260b"), sourceText("en", "pairs.m_5c0a1d3e7b9f260b")],
+    'cyber-readiness-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f260c"), sourceText("en", "pairs.m_5c0a1d3e7b9f260c")],
     'psc-readiness-2026': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2701"), sourceText("en", "pairs.m_5c0a1d3e7b9f2701")],
     'statutory-readiness': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2702"), sourceText("en", "pairs.m_5c0a1d3e7b9f2702")],
     'cert-document-register': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2703"), sourceText("en", "pairs.m_5c0a1d3e7b9f2703")],
@@ -191,7 +194,7 @@ export const regulatoryScreenKeys = ['regulatory-library', 'compliance-workspace
 // Same set as CommandDashboards.VesselHref on the server, plus the regulatory screens.
 const vesselQueryKeys: readonly string[] = [...regulatoryScreenKeys, 'command-center', 'production-home', 'command-bridge', 'vessel-dashboard', 'master-dashboard', 'dpa-dashboard', 'chief-engineer-dashboard', 'chief-officer-dashboard', 'auditor-dashboard',
     'my-vessel', 'operations-workspace', 'ship-operations', 'vessel-type-hub', 'tanker-workspace', 'oil-tanker-workspace', 'chemical-tanker-workspace', 'gas-tanker-workspace', 'bulk-workspace', 'container-workspace', 'special-ship-profile', 'voyage-live', 'arrival-readiness', 'environmental-ops', 'colreg-navigation', 'watch-handover',
-    'controlled-knowledge', 'evidence-quality', 'integration-hub', 'decision-center', 'management-review', 'cyber-incident',
+    'controlled-knowledge', 'evidence-quality', 'integration-hub', 'decision-center', 'management-review', 'cyber-incident', 'cyber-control', 'cyber-readiness', 'cyber-readiness-dashboard',
     'psc-readiness-2026', 'statutory-readiness', 'cert-document-register', 'inspection-memory', 'assurance-review', 'auditor-mode', 'ism-certification', 'mlc-certification', 'isps-security', 'bwm-compliance', 'loadline-control', 'environmental-records'];
 export function lensHref(key: string, vessel: string | null) {
     if (!Object.hasOwn(lensLabels, key))
