@@ -40,20 +40,24 @@ internal sealed partial class CommandDashboardReader
     private Task<CommandSectionDto> CyberCases(CommandSectionDefinition d)
     {
         var rows = db.CyberIncidents.AsNoTracking().Where(c => all.Contains(c.VesselId));
-        return Rows(d, all, rows.Select(c => c.VesselId), rows.OrderBy(c => c.SavedAt).ThenBy(c => c.Id).Select(c => new { c.Id, c.VesselId, c.CaseNo, c.State, c.SavedAt }),
+        return Rows(d, all, rows.Select(c => c.VesselId), rows.Where(c => c.State != CyberIncidentPolicy.Closed).OrderBy(c => c.SavedAt).ThenBy(c => c.Id).Select(c => new { c.Id, c.VesselId, c.CaseNo, c.State, c.SavedAt }),
             c => new(d.Key, "CyberIncident", c.Id, c.VesselId, c.CaseNo, null, c.State, null, null, c.SavedAt, [], $"/app/cyber-incident?vessel={c.VesselId}"));
     }
 
     // CYP-008: one row for every visible vessel, also without any record. A source this reader may not open is named as withheld and
-    // can only leave the result unknown. There is no number and no positive result.
+    // can only leave the result unknown. A positive result needs the approved company list, and it is computed again at every read.
     private async Task<CommandSectionDto> CyberReadiness(CommandSectionDefinition d)
     {
         var mayAssets = CyberAccess.ReadsAssets(actor); var mayControls = CyberAccess.ReadsControls(actor); var mayIncidents = CyberAccess.ReadsIncidents(actor); var mayEvidence = DataTrustSignalSource.CanRead(actor);
         var assets = !mayAssets ? [] : await db.CyberAssets.AsNoTracking().Where(a => a.VesselId != null && all.Contains(a.VesselId.Value) && a.State == CyberAssetPolicy.Declared)
-            .Select(a => new { VesselId = a.VesselId!.Value, a.ItOt, a.Criticality }).ToArrayAsync(ct);
+            .Select(a => new { VesselId = a.VesselId!.Value, a.Id, a.ItOt, a.Criticality }).ToArrayAsync(ct);
         var incidents = !mayIncidents ? [] : await db.CyberIncidents.AsNoTracking().Where(i => all.Contains(i.VesselId)).Select(i => new { i.VesselId, i.State, i.SafetyImpact }).ToArrayAsync(ct);
         var controls = !mayControls ? [] : await db.CyberControls.AsNoTracking().Where(c => all.Contains(c.VesselId) && c.State != CyberControlPolicy.Retired)
-            .Select(c => new { c.Id, c.VesselId, c.State, c.ReviewedRevision }).ToArrayAsync(ct);
+            .Select(c => new { c.Id, c.VesselId, c.Code, c.State, c.ReviewedRevision }).ToArrayAsync(ct);
+        // Restore tests belong to the controls and carry the same right. The newest test of each system decides.
+        var tests = !mayControls ? [] : await db.CyberRestoreTests.AsNoTracking().Where(t => all.Contains(t.VesselId) && t.State != CyberRestorePolicy.Returned &&
+            !db.CyberRestoreTests.Any(n => n.AssetId == t.AssetId && n.State != CyberRestorePolicy.Returned && n.CompletedAt > t.CompletedAt)).ToArrayAsync(ct);
+        var rule = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.CyberControls, ct); var list = CyberReadinessPolicy.From(rule == null ? null : CompanyRuleEndpoints.Content(rule));
         var reviewed = await CyberAccess.Current(db, CyberControlPolicy.Kind, controls.Where(c => c.ReviewedRevision != null).ToDictionary(c => c.Id, c => c.ReviewedRevision!.Value), ct);
         var pins = reviewed.ToDictionary(r => r.Key, r => CyberAccess.Pins(r.Value)); var evidence = !mayEvidence ? [] : pins.Values.SelectMany(p => p).Select(p => p.Id).Distinct().ToArray();
         var verified = evidence.Length == 0 ? [] : (await db.HumanReviewEvents.AsNoTracking().Where(e => e.Kind == "Verification" && e.State == "VERIFIED" && e.ValidUntil > now && evidence.Contains(e.EvidenceId) &&
@@ -62,12 +66,13 @@ internal sealed partial class CommandDashboardReader
             .Select(e => new { e.EvidenceId, e.EvidenceRevision }).ToArrayAsync(ct)).Select(e => new CyberEvidencePin(e.EvidenceId, e.EvidenceRevision)).ToHashSet();
         var rows = vessels.Select(v => {
             var result = CyberReadinessPolicy.Assess(
-                mayAssets ? assets.Where(a => a.VesselId == v.Id).Select(a => new CyberReadinessPolicy.Asset(a.ItOt, a.Criticality)).ToArray() : null,
-                mayControls ? controls.Where(c => c.VesselId == v.Id).Select(c => new CyberReadinessPolicy.Control(reviewed.TryGetValue(c.Id, out var r) ? CyberAccess.Content<CyberControlContent>(r) : null,
+                mayAssets ? assets.Where(a => a.VesselId == v.Id).Select(a => new CyberReadinessPolicy.Asset(a.Id, a.ItOt, a.Criticality)).ToArray() : null,
+                mayControls ? controls.Where(c => c.VesselId == v.Id).Select(c => new CyberReadinessPolicy.Control(c.Code, reviewed.TryGetValue(c.Id, out var r) ? CyberAccess.Content<CyberControlContent>(r) with { EvidenceIds = [.. pins[c.Id].Select(p => p.Id)] } : null,
                     c.State != CyberControlPolicy.Approved, !mayEvidence ? null : pins.GetValueOrDefault(c.Id, []).All(verified.Contains))).ToArray() : null,
-                mayIncidents ? incidents.Where(i => i.VesselId == v.Id).Select(i => new CyberReadinessPolicy.Incident(i.State, i.SafetyImpact)).ToArray() : null);
+                mayIncidents ? incidents.Where(i => i.VesselId == v.Id).Select(i => new CyberReadinessPolicy.Incident(i.State, i.SafetyImpact)).ToArray() : null,
+                mayControls ? tests.Where(t => t.VesselId == v.Id).Select(t => new CyberReadinessPolicy.Test(t.AssetId, t.State, CyberRestoreEndpoints.Content(t))).ToArray() : null, list, now);
             return new CommandRow(d.Key, "CyberReadiness", v.Id, v.Id, null, null, result.Result, null, null, null, result.Reasons, $"/app/cyber-readiness?vessel={v.Id}");
-        }).OrderBy(r => r.State == CyberReadinessPolicy.Fail ? 0 : 1).ThenBy(r => r.SourceId).ToArray();
+        }).OrderBy(r => r.State switch { CyberReadinessPolicy.Fail => 0, CyberReadinessPolicy.Unknown => 1, _ => 2 }).ThenBy(r => r.SourceId).ToArray();
         return InMemory(d, all.Length, all.Length, rows, !(mayAssets && mayControls && mayIncidents && mayEvidence));
     }
 }

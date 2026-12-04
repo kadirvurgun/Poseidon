@@ -10,7 +10,6 @@ namespace Poseidon.Api;
 public static class CyberControlEndpoints
 {
     private const string ReadAction = "CyberControlRead", WriteAction = "CyberControlCommand";
-    private static readonly string[] PublicationMissing = ["REQUIRED_CONTROLS_NOT_DEFINED", "RECOVERY_OBJECTIVE_MISSING", "RESTORE_TEST_MISSING"];
 
     public static void MapCyberControls(this IEndpointRouteBuilder app)
     {
@@ -45,9 +44,10 @@ public static class CyberControlEndpoints
         var shown = rows.Take(CyberAccess.Limit).ToArray(); var current = await CyberAccess.Current(db, CyberControlPolicy.Kind, shown.ToDictionary(x => x.Id, x => x.Revision), ct);
         var prepared = await CyberAccess.Prepared(db, CyberControlPolicy.Kind, shown.Select(x => x.Id).ToArray(), actor!.Id, ct);
         var assets = await CyberAccess.Assets(db, vessel, ct); var readable = await CyberAccess.Evidence(h, db, actor, vessel);
+        var required = CyberRequiredListDto.From(await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.CyberControls, ct));
         await Audit(h, ReadAction, "Success", vessel);
         return Results.Ok(new CyberControlList(vessel, shown.Select(x => Dto(x, current[x.Id], assets, readable, prepared.Contains(x.Id))).ToArray(), rows.Length > shown.Length, assets,
-            readable == null ? "WITHHELD" : "AVAILABLE", CyberAccess.Options(readable), Writes(actor, vessel), Reviews(h, actor), PublicationMissing));
+            readable == null ? "WITHHELD" : "AVAILABLE", CyberAccess.Options(readable), Writes(actor, vessel), Reviews(h, actor), required));
     }
 
     private static async Task<IResult> Detail(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db)

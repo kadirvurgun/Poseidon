@@ -43,10 +43,26 @@ internal static class CyberAccess
             .Where(r => heads[r.RecordId] == r.Revision).ToDictionary(r => r.RecordId);
     }
     // Separation of duties: every account that wrote any version of the content, over the whole history, not only the last editor.
-    internal static async Task<HashSet<Guid>> Prepared(PoseidonDbContext db, string kind, Guid[] ids, Guid actor, CancellationToken ct) =>
-        (await db.CyberRevisions.AsNoTracking().Where(r => r.Kind == kind && ids.Contains(r.RecordId) && r.ActorId == actor &&
-            (r.Action == CyberControlPolicy.Save || r.Action == CyberControlPolicy.Submit || r.Action == CyberControlPolicy.Revise || r.Action == CyberIncidentPolicy.Correct))
+    private static readonly string[] Preparing = [CyberControlPolicy.Submit, CyberControlPolicy.Revise, .. CyberIncidentPolicy.Prepares];
+    internal static async Task<HashSet<Guid>> Prepared(PoseidonDbContext db, string kind, Guid[] ids, Guid actor, CancellationToken ct)
+    {
+        var prepared = (await db.CyberRevisions.AsNoTracking().Where(r => r.Kind == kind && ids.Contains(r.RecordId) && r.ActorId == actor && Preparing.Contains(r.Action))
             .Select(r => r.RecordId).Distinct().ToArrayAsync(ct)).ToHashSet();
+        // Whoever carried out a containment does not judge the case either.
+        if (kind == CyberIncidentPolicy.Kind) prepared.UnionWith(await db.CyberContainments.AsNoTracking().Where(c => ids.Contains(c.IncidentId) && c.PerformedBy == actor).Select(c => c.IncidentId).Distinct().ToArrayAsync(ct));
+        return prepared;
+    }
+    // Who may approve is a list of the company rule; the permission alone is not enough.
+    internal static bool Mandated(HttpContext h, TrustedActor a, CompanyRule? rule, string approval) => rule != null &&
+        CompanyRulePolicy.Mandated(CompanyRuleEndpoints.Content(rule), approval, a.Id, ManagementReviewEndpoints.People(h, a.TenantId).SingleOrDefault(p => p.Id == a.Id)?.Roles ?? []);
+    internal static RuleItem[] Items(CompanyRule rule, params string[] areas) => [.. CompanyRuleEndpoints.Content(rule).Items.Where(i => i.Area != null && areas.Contains(i.Area))];
+    internal static string Answers(RuleAnswer[] answers) => JsonSerializer.Serialize(answers, Json);
+    internal static RuleAnswer[]? Answers(string? json) => json == null ? null : JsonSerializer.Deserialize<RuleAnswer[]>(json, Json);
+    // The answers of one step: all questions of its part of the rule, and no required question with "no" or "unknown".
+    internal static string? AnswersRefusal(RuleItem[] items, RuleAnswer[]? answers) => !CompanyRulePolicy.ValidAnswers(items, answers, CompanyRulePolicy.CheckAnswers) ? "validation_failed" :
+        CyberTextPolicy.Refusal(answers!.Select(a => a.Note)) ?? (CompanyRulePolicy.Open(items, answers!).Length > 0 ? "cyber_questions_open" : null);
+    internal static int Status(string refusal) => refusal switch { "separation_of_duties" or "cyber_mandate_required" or "permission_denied" => 403, "validation_failed" => 400,
+        CyberTextPolicy.Secret or CyberTextPolicy.Network or CyberTextPolicy.Exploit or "cyber_questions_open" => 422, _ => 409 };
 
     internal static Task<CyberAssetOption[]> Assets(PoseidonDbContext db, Guid vessel, CancellationToken ct) => db.CyberAssets.AsNoTracking().Where(a => a.VesselId == vessel)
         .OrderBy(a => a.Code).Take(500).Select(a => new CyberAssetOption(a.Id, a.Code, a.Name, a.ItOt, a.State)).ToArrayAsync(ct);

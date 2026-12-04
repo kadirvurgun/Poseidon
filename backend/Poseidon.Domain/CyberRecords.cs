@@ -113,58 +113,185 @@ public static class CyberControlPolicy
 public static class CyberIncidentPolicy
 {
     public const string Kind = "INCIDENT", ReadPermission = "cyber.incident.read", WritePermission = "cyber.incident.write", DecidePermission = "cyber.incident.decide";
-    public const string Reported = "REPORTED", Triaged = "TRIAGED", Coordination = "CONTAINMENT_COORDINATION";
-    // RECOVERY_REVIEW, MONITORING, CLOSURE_REVIEW and CLOSED need a verified effect, a published runbook, monitoring evidence, a privacy
-    // decision and a retention binding. The product has none of these sources, so these states cannot be stored.
-    public static readonly string[] States = [Reported, Triaged, Coordination];
-    public const string Save = "SAVE", Correct = "CORRECT", Triage = "TRIAGE", NoContainment = "NO_CONTAINMENT", Close = "REQUEST_CLOSURE", Propose = "PROPOSE_CONTAINMENT";
-    public static readonly string[] Decisions = [Triage, NoContainment, Close];
+    public const string Reported = "REPORTED", Triaged = "TRIAGED", Coordination = "CONTAINMENT_COORDINATION", Recovery = "RECOVERY_REVIEW", Monitoring = "MONITORING", ClosureReview = "CLOSURE_REVIEW", Closed = "CLOSED";
+    public static readonly string[] States = [Reported, Triaged, Coordination, Recovery, Monitoring, ClosureReview, Closed];
+    public const string Save = "SAVE", Correct = "CORRECT", Triage = "TRIAGE", NoContainment = "NO_CONTAINMENT", Close = "REQUEST_CLOSURE", Propose = "PROPOSE_CONTAINMENT",
+        Restoration = "RECORD_RESTORATION", AcceptRestoration = "ACCEPT_RESTORATION", Return = "RETURN", Confirm = "CLOSE", Reopen = "REOPEN";
+    // Steps prepare; decisions belong to a person who prepared nothing in this case.
+    public static readonly string[] Steps = [Restoration, Close], Decisions = [Triage, NoContainment, AcceptRestoration, Return, Confirm, Reopen];
+    public static readonly string[] Prepares = [Save, Correct, Propose, Restoration, Close];
+    public static readonly string[] Causes = ["NEW_EVIDENCE", "SOURCE_INVALIDATED", "RESTORE_REGRESSION", "WRONG_CLOSURE"];
     public const string Exact = "EXACT", Unknown = "UNKNOWN", Unassessed = "UNASSESSED";
     public static readonly string[] Precisions = [Unknown, Exact], Severities = [Unassessed, "LOW", "MEDIUM", "HIGH", "CRITICAL"], PrivacyImpacts = [Unknown, "POSSIBLE", "CONFIRMED", "NONE_IDENTIFIED"];
-    public static readonly string[] ClosureMissing = ["CONTAINMENT_EFFECT_NOT_VERIFIED", "RESTORATION_NOT_VERIFIED", "MONITORING_PLAN_MISSING", "PRIVACY_DECISION_MISSING", "RETENTION_BINDING_MISSING"];
+    // A case never closes while the question about personal data is open.
+    public static readonly string[] PrivacyDecisions = ["CONFIRMED", "NONE_IDENTIFIED"];
 
     public static bool Time(string precision, DateTimeOffset? at, string? uncertainty) => precision == Exact ? at != null && uncertainty == null : precision == Unknown && uncertainty is { Length: >= 10 };
-    // CYP-010 asks for a published severity policy and none exists: every value except UNASSESSED would be an invented scale.
-    public static bool SeverityAvailable(string severity) => severity == Unassessed;
-    public static string? Refusal(string decision) => decision switch { NoContainment => "containment_runbook_missing", Close => "closure_sources_missing", _ => null };
+    public static string? Next(string state, string action) => (state, action) switch {
+        (Closed, Reopen) => Triaged,
+        (Closed, _) => null,
+        (_, Triage) => Triaged,
+        (Triaged or Coordination, NoContainment or Propose) => Coordination,
+        (Triaged or Coordination, Restoration) => Recovery,
+        (Recovery, AcceptRestoration) => Monitoring,
+        (Monitoring, Close) => ClosureReview,
+        (ClosureReview, Confirm) => Closed,
+        (Recovery or Monitoring, Return) => Coordination,
+        (ClosureReview, Return) => Monitoring,
+        _ => null
+    };
+    // The answers a step asks for; a decision about recorded answers asks for none.
+    public static string[] Areas(string action) => action switch { NoContainment => [CompanyRulePolicy.NoContainment], Restoration => CompanyRulePolicy.RestorationAreas, Close => CompanyRulePolicy.ClosingAreas, _ => [] };
+    public static string? RuleKind(string action) => action switch { NoContainment => CompanyRulePolicy.CyberResponse, Restoration or AcceptRestoration or Close or Confirm => CompanyRulePolicy.CyberClosure, _ => null };
+    public static string? Approval(string action) => action switch { NoContainment => CompanyRulePolicy.ApproveNoContainment, AcceptRestoration => CompanyRulePolicy.ApproveRestoration, Confirm => CompanyRulePolicy.ApproveClosure, _ => null };
+
+    public sealed record Step(long Revision, string Action, Guid? RuleId, DateTimeOffset At);
+    public sealed record Proposal(string State, long? CaseRevision);
+    // Everything a step depends on, read again in the transaction of the step.
+    public sealed record Facts(string State, string Severity, Guid? SeverityRuleId, string SafetyImpact, Step[] Steps, Proposal[] Proposals)
+    {
+        private long Last(params string[] actions) => Steps.Where(s => actions.Contains(s.Action)).Select(s => s.Revision).DefaultIfEmpty().Max();
+        // A correction or a reopening starts again: older containments and answers belong to older facts.
+        public long Since => Last(Save, Correct, Reopen);
+        public bool Open => Proposals.Any(p => CyberContainmentPolicy.Open(p.State));
+        public bool Contained => Proposals.Any(p => p.State == CyberContainmentPolicy.Verified && p.CaseRevision >= Since);
+        public Step? Latest(string action) => Steps.Where(s => s.Action == action && s.Revision > Since).MaxBy(s => s.Revision);
+        public Step? NotNeeded => Latest(NoContainment) is { } s && s.Revision > Last(Triage) ? s : null;
+    }
+    // Rule: the approved company rule of today. Null: the company has not approved one.
+    public sealed record Rules(Guid? Severity, Guid? Response, Guid? Closure, int? MonitoringMinutes);
+
+    // The one place that says why a step of a case is not possible yet. The screen and the command both ask here.
+    public static string? Refusal(string action, Facts c, Rules rules, DateTimeOffset now)
+    {
+        if (action == NoContainment && rules.Response == null) return "containment_runbook_missing";
+        if (RuleKind(action) == CompanyRulePolicy.CyberClosure && rules.Closure == null) return "closure_sources_missing";
+        if (Next(c.State, action) == null) return "invalid_transition";
+        switch (action) {
+            case NoContainment: return c.Open ? "containment_open" : c.SafetyImpact == Unknown ? "safety_impact_unknown" : null;
+            case Restoration:
+                if (c.Severity == Unassessed) return "severity_not_assessed";
+                if (c.SeverityRuleId != rules.Severity) return "severity_rule_changed";
+                if (c.SafetyImpact == Unknown) return "safety_impact_unknown";
+                if (c.Open) return "containment_open";
+                return c.Contained || c.NotNeeded is { } n && n.RuleId == rules.Response ? null : "containment_missing";
+            case AcceptRestoration: return c.Latest(Restoration)?.RuleId == rules.Closure ? null : "rule_changed";
+            case Close: return c.Latest(AcceptRestoration) is not { } accepted || accepted.RuleId != rules.Closure ? "rule_changed" :
+                rules.MonitoringMinutes is not { } minutes || accepted.At.AddMinutes(minutes) > now ? "monitoring_period_open" : null;
+            case Confirm: return c.Latest(Close)?.RuleId == rules.Closure ? null : "rule_changed";
+            default: return null;
+        }
+    }
 }
 
-// CYP-011. A proposal is paper: request, delivery and effect are three separate facts and this product records only the request.
+// CYP-011. Request, delivery and effect are three separate facts. The product sends nothing to a system; a person carries the measure out,
+// declares what was seen, and another person checks it.
 public static class CyberContainmentPolicy
 {
-    public const string Submitted = "SUBMITTED", Returned = "RETURNED", Rejected = "REJECTED";
-    // AUTHORIZED is not a storable value: it needs a published runbook and, for OT, an operational authorization (60.01).
-    public static readonly string[] States = [Submitted, Returned, Rejected];
-    public const string Authorize = "AUTHORIZE", Return = "RETURN", Reject = "REJECT";
-    public static readonly string[] Decisions = [Authorize, Return, Reject];
+    public const string OtPermission = "cyber.ot.authorize";
+    public const string Submitted = "SUBMITTED", Returned = "RETURNED", Rejected = "REJECTED", Authorized = "AUTHORIZED", CarriedOut = "CARRIED_OUT", Verified = "VERIFIED", NotEffective = "NOT_EFFECTIVE", Cancelled = "CANCELLED";
+    public static readonly string[] States = [Submitted, Returned, Rejected, Authorized, CarriedOut, Verified, NotEffective, Cancelled];
+    public const string Authorize = "AUTHORIZE", Return = "RETURN", Reject = "REJECT", Confirm = "CONFIRM_EFFECT", Deny = "DENY_EFFECT", Cancel = "CANCEL", AuthorizeOt = "AUTHORIZE_OT", CarryOut = "CARRY_OUT";
+    public static readonly string[] Decisions = [Authorize, Return, Reject, Confirm, Deny, Cancel];
     public static readonly string[] Targets = ["ACCOUNT_REQUEST", "GRANT_REQUEST", "AI_KILL_REQUEST", "MANUAL_OT_TASK"];
     public static readonly string[] Effects = ["RESTRICT_ACCESS", "REVOKE_ACCESS", "DISABLE_AI_ROUTE", "ISOLATE_MANUALLY", "RESTORE_MANUALLY"];
-    public const string NotSent = "NOT_SENT", NotObserved = "NOT_OBSERVED";
+    public const string NotSent = "NOT_SENT", NotObserved = "NOT_OBSERVED", Observed = "OBSERVED", Unknown = "UNKNOWN";
+    // What the person saw after the measure. Unknown stays unknown and can never be confirmed as an effect.
+    public static readonly string[] Observations = [Observed, NotObserved, Unknown];
 
-    public static string? Next(string state, string decision) => (state, decision) switch { (Submitted, Return) => Returned, (Submitted, Reject) => Rejected, _ => null };
-    public static string AuthorizationRefusal(string target, string? itOt) => target == "MANUAL_OT_TASK" || itOt != CyberAssetPolicy.It ? "operational_authorization_missing" : "containment_runbook_missing";
+    public static bool Open(string state) => state is Submitted or Authorized or CarriedOut;
+    public static string? Next(string state, string action) => (state, action) switch {
+        (Submitted, AuthorizeOt) => Submitted,
+        (Submitted, Authorize) => Authorized,
+        (Submitted, Return) => Returned,
+        (Submitted, Reject) => Rejected,
+        (Authorized, CarryOut) => CarriedOut,
+        (Authorized, Cancel) => Cancelled,
+        (CarriedOut, Confirm) => Verified,
+        (CarriedOut, Deny) => NotEffective,
+        _ => null
+    };
+    // Every system that is not clearly IT needs the authorisation of the responsible person on board.
+    public static bool NeedsOt(string target, string? itOt) => target == "MANUAL_OT_TASK" || itOt != CyberAssetPolicy.It;
+
+    public sealed record Facts(string State, string EffectState, bool NeedsOt, long? CaseRevision, long CaseSince, Guid ProposedBy, Guid? OtBy, Guid? OtRuleId, Guid? PerformedBy);
+    // Rule: the approved response method of today.
+    public static string? Refusal(string action, Facts p, Guid? rule, Guid actor)
+    {
+        if (action == Authorize && rule == null) return p.NeedsOt ? "operational_authorization_missing" : "containment_runbook_missing";
+        if (action == AuthorizeOt && rule == null) return "containment_runbook_missing";
+        if (Next(p.State, action) == null || action == AuthorizeOt && (!p.NeedsOt || p.OtBy != null)) return "invalid_transition";
+        if (action is not (CarryOut or Cancel) && p.ProposedBy == actor || action is Confirm or Deny && p.PerformedBy == actor || action == Authorize && p.OtBy == actor) return "separation_of_duties";
+        if (action is Authorize or AuthorizeOt && !(p.CaseRevision >= p.CaseSince)) return "containment_case_corrected";
+        // A system that was classified as OT after the authorisation is not touched with the old one.
+        if (action is Authorize or CarryOut && p.NeedsOt && p.OtBy == null) return "operational_authorization_missing";
+        if (action == Authorize && p.NeedsOt && p.OtRuleId != rule) return "rule_changed";
+        return action == Confirm && p.EffectState != Observed ? "containment_effect_not_observed" : null;
+    }
+    // A measure counts only inside the time it was authorised for, and only while the method it was authorised with was in use.
+    public static bool InTime(DateTimeOffset performed, DateTimeOffset authorized, DateTimeOffset validUntil, DateTimeOffset? ruleEnded, DateTimeOffset now) =>
+        performed >= authorized && performed <= now && performed <= validUntil && (ruleEnded == null || performed <= ruleEnded);
 }
 
-// CYP-008 and CYP-009. FAIL > UNKNOWN > PASS. PASS needs the authoritative set of required controls, an approved recovery objective, a
-// restore test and a source fence. None exists in the product, so the result type has no PASS and there is no percentage.
+// CYP-006. One restore test of one system, declared by a person and checked by another one. The times are facts; the targets belong to the
+// company rule, so the same test is judged again when the rule changes. Unknown data loss stays unknown and is never zero.
+public sealed record CyberRestoreContent(string Summary, DateTimeOffset BackupCapturedAt, DateTimeOffset FailureAt, DateTimeOffset StartedAt, DateTimeOffset CompletedAt, DateTimeOffset? DataRestoredThrough, string? DataUnknownReason,
+    string Integrity, string Coverage);
+
+public static class CyberRestorePolicy
+{
+    public const string Recorded = "RECORDED", Verified = "VERIFIED", Returned = "RETURNED";
+    public static readonly string[] States = [Recorded, Verified, Returned];
+    public const string Verify = "VERIFY", Return = "RETURN";
+    public static readonly string[] Decisions = [Verify, Return];
+    public const string Pass = "PASS", Fail = "FAIL", Unknown = "UNKNOWN", Complete = "COMPLETE";
+    public static readonly string[] Integrities = [Unknown, Pass, Fail], Coverages = [Unknown, Complete, "PARTIAL"];
+
+    public static string? Next(string state, string action) => (state, action) switch { (Recorded, Verify) => Verified, (Recorded, Return) => Returned, _ => null };
+    // The order of events: data until, failure, start, end, now; and the backup is older than the restore.
+    public static bool Times(CyberRestoreContent c, DateTimeOffset now) => c.FailureAt <= c.StartedAt && c.StartedAt <= c.CompletedAt && c.CompletedAt <= now && c.BackupCapturedAt <= c.StartedAt &&
+        (c.DataRestoredThrough == null ? c.DataUnknownReason is { Length: >= 10 } : c.DataUnknownReason == null && c.DataRestoredThrough <= c.FailureAt);
+    public static double RecoveryMinutes(CyberRestoreContent c) => (c.CompletedAt - c.FailureAt).TotalMinutes;
+    public static double? DataLossMinutes(CyberRestoreContent c) => c.DataRestoredThrough is { } until ? (c.FailureAt - until).TotalMinutes : null;
+
+    public sealed record Targets(int RecoveryMinutes, int DataLossMinutes, int MaxAgeMonths);
+    // A known failure stays a failure, also before the check by another person. Without targets nothing can pass.
+    public static string Outcome(string state, CyberRestoreContent c, Targets? targets, DateTimeOffset now)
+    {
+        if (state == Returned) return Unknown;
+        if (c.Integrity == Fail || targets != null && (RecoveryMinutes(c) > targets.RecoveryMinutes || DataLossMinutes(c) > targets.DataLossMinutes)) return Fail;
+        return targets != null && state == Verified && c.Integrity == Pass && c.Coverage == Complete && DataLossMinutes(c) != null && c.CompletedAt.AddMonths(targets.MaxAgeMonths) >= now ? Pass : Unknown;
+    }
+}
+
+// CYP-008 and CYP-009. FAIL > UNKNOWN > PASS. PASS needs the approved company list of required controls with its recovery targets, and a
+// current answer for every point of it. There is no percentage, and a company list is no class or flag approval.
 public static class CyberReadinessPolicy
 {
     public const string ReadPermission = "cyber.readiness.read";
-    public const string Fail = "FAIL", Unknown = "UNKNOWN";
-    public static readonly string[] Results = [Fail, Unknown];
-    public static readonly string[] AlwaysMissing = ["REQUIRED_CONTROLS_NOT_DEFINED", "RECOVERY_OBJECTIVE_MISSING", "RESTORE_TEST_MISSING", "ACCESS_REVIEW_MISSING"];
+    public const string Pass = "PASS", Fail = "FAIL", Unknown = "UNKNOWN";
+    public static readonly string[] Results = [Fail, Unknown, Pass];
+    // Without an approved list these sources do not exist, and the result cannot be positive.
+    public static readonly string[] ListMissing = ["REQUIRED_CONTROLS_NOT_DEFINED", "RECOVERY_OBJECTIVE_MISSING"];
 
-    public sealed record Asset(string? ItOt, string Criticality);
+    // Code: the code of the control record, which the company list names.
+    public sealed record Asset(Guid Id, string? ItOt, string Criticality);
     // Reviewed: the approved version. null: no version of this control was approved yet.
-    public sealed record Control(CyberControlContent? Reviewed, bool NewerVersionOpen, bool? EvidenceVerified);
+    public sealed record Control(string Code, CyberControlContent? Reviewed, bool NewerVersionOpen, bool? EvidenceVerified);
     public sealed record Incident(string State, string SafetyImpact);
+    public sealed record Test(Guid AssetId, string State, CyberRestoreContent Content);
+    public sealed record Required(string Code, string Area);
+    public sealed record List(Required[] Controls, string[] Criticalities, CyberRestorePolicy.Targets Targets);
     public sealed record Outcome(string Result, string[] Reasons);
 
-    // A null list is a source this reader may not open. It can only make the result less certain, never better.
-    public static Outcome Assess(IReadOnlyCollection<Asset>? assets, IReadOnlyCollection<Control>? controls, IReadOnlyCollection<Incident>? incidents)
+    public static List? From(CompanyRuleContent? c) => c is not { RecoveryMinutes: { } recovery, DataLossMinutes: { } loss, PeriodMonths: { } months } ? null :
+        new([.. c.Items.Select(i => new Required(i.Key, i.Area!))], c.AcceptableAreas, new(recovery, loss, months));
+
+    // A null collection is a source this reader may not open. It can only make the result less certain, never better.
+    public static Outcome Assess(IReadOnlyCollection<Asset>? assets, IReadOnlyCollection<Control>? controls, IReadOnlyCollection<Incident>? incidents, IReadOnlyCollection<Test>? tests, List? list, DateTimeOffset now)
     {
         var fail = new List<string>(); var unknown = new List<string>();
-        void Add(List<string> list, bool when, string code) { if (when) list.Add(code); }
+        void Add(List<string> codes, bool when, string code) { if (when) codes.Add(code); }
         if (assets == null) unknown.Add("ASSETS_WITHHELD");
         else {
             Add(unknown, assets.Count == 0, "NO_ASSETS_RECORDED");
@@ -183,9 +310,32 @@ public static class CyberReadinessPolicy
         }
         if (incidents == null) unknown.Add("INCIDENTS_WITHHELD");
         else {
-            Add(fail, incidents.Any(i => i.State != CyberIncidentPolicy.Reported && i.SafetyImpact == CyberControlPolicy.Actual), "INCIDENT_SAFETY_IMPACT_ACTUAL");
-            Add(unknown, incidents.Count > 0, "INCIDENT_OPEN");
+            var open = incidents.Where(i => i.State != CyberIncidentPolicy.Closed).ToArray();
+            Add(fail, open.Any(i => i.State != CyberIncidentPolicy.Reported && i.SafetyImpact == CyberControlPolicy.Actual), "INCIDENT_SAFETY_IMPACT_ACTUAL");
+            Add(unknown, open.Length > 0, "INCIDENT_OPEN");
         }
-        return new(fail.Count > 0 ? Fail : Unknown, [.. fail, .. unknown, .. AlwaysMissing]);
+        if (list == null) unknown.AddRange(ListMissing);
+        else if (controls != null) {
+            // An access review is a control with its own code; its age counts like the age of every other observation.
+            Control? Of(Required r) => controls.SingleOrDefault(c => c.Code == r.Code && c.Reviewed != null);
+            bool Old(Control c) => c.Reviewed!.ObservedAt is not { } at || at.AddMonths(list.Targets.MaxAgeMonths) < now;
+            foreach (var (area, missing, old) in new[] { (CompanyRulePolicy.ControlArea, "REQUIRED_CONTROL_MISSING", "CONTROL_OBSERVATION_OLD"), (CompanyRulePolicy.AccessReview, "ACCESS_REVIEW_MISSING", "ACCESS_REVIEW_OLD") }) {
+                var required = list.Controls.Where(r => r.Area == area).ToArray();
+                Add(unknown, required.Any(r => Of(r) == null), missing);
+                Add(unknown, required.Any(r => Of(r) is { } c && Old(c)), old);
+            }
+            // A control that is not linked to evidence proves nothing.
+            Add(unknown, list.Controls.Any(r => Of(r) is { Reviewed.EvidenceIds.Length: 0 }), "REQUIRED_EVIDENCE_MISSING");
+        }
+        if (tests == null) unknown.Add("RESTORE_TESTS_WITHHELD");
+        else if (assets != null) {
+            // The newest test of a system counts, also when an older one was better.
+            string? Latest(Guid asset) => tests.Where(t => t.AssetId == asset && t.State != CyberRestorePolicy.Returned).OrderByDescending(t => t.Content.CompletedAt).Select(t => CyberRestorePolicy.Outcome(t.State, t.Content, list?.Targets, now)).FirstOrDefault();
+            var results = assets.Where(a => list == null || list.Criticalities.Contains(a.Criticality)).Select(a => Latest(a.Id)).ToArray();
+            Add(fail, results.Contains(CyberRestorePolicy.Fail), "RESTORE_TEST_FAILED");
+            Add(unknown, list == null ? results.All(r => r == null) : results.Contains(null), "RESTORE_TEST_MISSING");
+            Add(unknown, list != null && results.Contains(CyberRestorePolicy.Unknown), "RESTORE_TEST_NOT_CONFIRMED");
+        }
+        return new(fail.Count > 0 ? Fail : unknown.Count > 0 ? Unknown : Pass, [.. fail, .. unknown]);
     }
 }
