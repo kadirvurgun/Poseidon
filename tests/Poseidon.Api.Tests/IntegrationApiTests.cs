@@ -63,7 +63,7 @@ public sealed partial class DirectoryWorkspaceTests
         await DefinitionActor(host, c, third, DefinitionEverything); Assert.True((await c.GetFromJsonAsync<ConnectorDto>($"/api/v1/{ConnectorRoute}/{draft.Head.Id}", Ct))!.Head.CanDecide);
         var approved = await RiskOk<ConnectorDto>(await Decide(c, ConnectorRoute, sent.Head, "APPROVE"));
         Assert.Equal(("APPROVED", (int?)1, "NOT_CONFIGURED", "UNKNOWN"), (approved.Head.State, approved.Head.ApprovedVersionNo, approved.Head.RuntimeState, approved.Head.HealthState));
-        Assert.Equal(["source_system", "adapter", "secret_broker", "worker"], approved.Head.ActivationBlockers);
+        Assert.Equal(["token_address", "secret_broker", "approved_mapping"], approved.Head.ActivationBlockers);
 
         // The approver opens version 2 and is an author from then on. The approved text stays readable.
         var second = await RiskOk<ConnectorDto>(await Step(c, ConnectorRoute, approved.Head, "revise")); Assert.Equal(("DRAFT", 2, (int?)1), (second.Head.State, second.Head.VersionNo, second.Head.ApprovedVersionNo));
@@ -91,7 +91,7 @@ public sealed partial class DirectoryWorkspaceTests
         await using var host = Host(); using var c = Client(host); Guid writer = Guid.NewGuid(), owner = Guid.NewGuid(); SafetyMember(host.Services, owner); await DefinitionActor(host, c, writer, DefinitionEverything);
         await AssertCode(await Send(c, ConnectorRoute, NewConnector(PullConnector(owner))), HttpStatusCode.UnprocessableEntity, "endpoint_not_allowed");
         var draft = await RiskOk<ConnectorDto>(await Send(c, ConnectorRoute, NewConnector(PullConnector(owner) with { EndpointPolicyCode = null })));
-        Assert.Equal("NOT_CONFIGURED", draft.AllowList); Assert.Equal(["endpoint"], draft.Head.Missing); Assert.Contains("endpoint_allow_list", draft.Head.ActivationBlockers);
+        Assert.Equal("NOT_CONFIGURED", draft.AllowList); Assert.Equal(["endpoint"], draft.Head.Missing); Assert.Equal(["approved_version"], draft.Head.ActivationBlockers);
         await AssertCode(await Submit(c, ConnectorRoute, draft.Head), HttpStatusCode.UnprocessableEntity, "integration_definition_incomplete");
 
         // The operator changes the listed address after the submission: the pinned address no longer matches, so nobody can approve it.
@@ -195,7 +195,7 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task The_hub_and_the_exchange_list_show_stored_records_and_never_a_connection()
     {
         await using var host = Host(); using var c = Client(host); Guid writer = Guid.NewGuid(), owner = Guid.NewGuid(); SafetyMember(host.Services, owner); await DefinitionActor(host, c, writer, DefinitionWriter);
-        var hub = await Command(c, "integration-hub"); Assert.Equal((CommandDashboards.NotConfigured, (int?)null), (PlatformSection(hub, "connector_events").State, PlatformSection(hub, "connector_events").Total));
+        var hub = await Command(c, "integration-hub"); Assert.DoesNotContain("connector_events", hub.Sections.Select(s => s.Key));
         Assert.Equal((CommandDashboards.NotCollected, (int?)null), (PlatformSection(hub, "connector_records").State, PlatformSection(hub, "connector_records").Total));
         // The lists of other owners need the right of that owner.
         Assert.DoesNotContain("reconciliations_open", hub.Sections.Select(s => s.Key)); await AssertCode(await c.GetAsync(CommandPath + "integration-events", Ct), HttpStatusCode.Forbidden, "permission_denied");
@@ -204,7 +204,7 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(["CONNECTION_NOT_CONFIGURED"], row.Reasons);
 
         var me = Guid.NewGuid(); await DefinitionActor(host, c, me, []); ReportingActor(host.Services, "import.read"); await Token(c);
-        var events = await Command(c, "integration-events"); Assert.Equal(CommandDashboards.NotConfigured, PlatformSection(events, "connector_events").State);
+        var events = await Command(c, "integration-events"); Assert.DoesNotContain("connector_events", events.Sections.Select(s => s.Key));
         Assert.Equal((CommandDashboards.NotCollected, (int?)null), (PlatformSection(events, "import_batches").State, PlatformSection(events, "import_batches").Total));
         Assert.DoesNotContain("assurance_imports", events.Sections.Select(s => s.Key)); Assert.DoesNotContain("invitation_deliveries", events.Sections.Select(s => s.Key));
         Assert.DoesNotContain("connector_records", (await Command(c, "integration-hub")).Sections.Select(s => s.Key));

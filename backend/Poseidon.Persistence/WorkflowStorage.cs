@@ -6,7 +6,7 @@ using Poseidon.Domain;
 namespace Poseidon.Persistence;
 
 // 54.03 §6: one workflow text of a company. Mutable head (xmin, one revision per command) with append-only revisions and decisions.
-// There is no table for a running workflow, a task or a vote: nothing in the product runs from this text.
+// The runs of a published version are in WorkflowRunStorage; a later change of this text never changes them.
 public sealed class WorkflowDefinition : ITenantEntity
 {
     public Guid TenantId { get; set; }

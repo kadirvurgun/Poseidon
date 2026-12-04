@@ -3,8 +3,8 @@ using System.Text.RegularExpressions;
 namespace Poseidon.Domain;
 
 // SCREENS-HR-LEAVE / 52.01 Rev6 HR09 (paragraph:345-401, 1403-1422, 1454-1545). Closed vocabularies and pure rules only.
-// No statutory entitlement, accrual, seniority or standard-day rule exists here (paragraph:8, 346, 347): a balance exists
-// only from company-entered entries approved by a second person, and working time is declared by a person, never calculated.
+// No statutory entitlement, accrual, seniority or standard-day rule is built in (paragraph:8, 346, 347): a balance exists only
+// from entries approved by a second person, either entered by the company or calculated from its own approved setting (HrLeaveRulePolicy).
 // No diagnosis and no free medical text: decisions carry a closed reason code and evidence is a short reference code.
 public static partial class HrLeavePolicy
 {
@@ -88,13 +88,15 @@ public static partial class HrLeavePolicy
 // Company-entered balance entries. An opening may be zero, which is a recorded answer and differs from "not configured".
 public static class HrLeaveBalancePolicy
 {
-    public static readonly string[] Kinds = ["Opening", "Adjustment"];
+    public static readonly string[] Kinds = ["Opening", "Adjustment", "Accrual"];
+    // An accrual is only ever written by the calculation, never typed in.
+    public static readonly string[] EnteredKinds = ["Opening", "Adjustment"];
     public static readonly string[] States = ["Proposed", "Approved", "Rejected"];
 
     public static Dictionary<string, string[]> Validate(string? kind, int? minutes, DateTimeOffset? asOf, string? sourceKind, string? sourceRef, DateTimeOffset now)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
-        if (kind is null || !Kinds.Contains(kind, StringComparer.Ordinal)) errors["kind"] = ["closed_kind_required"];
+        if (kind is null || !EnteredKinds.Contains(kind, StringComparer.Ordinal)) errors["kind"] = ["closed_kind_required"];
         if (minutes is not { } m || Math.Abs((long)m) > HrLeavePolicy.MaxMinutes || kind == "Opening" && m < 0 || kind == "Adjustment" && m == 0) errors["minutes"] = ["bounded_minutes_required"];
         if (asOf is not { } at || !HrLeavePolicy.WholeMinute(at) || at > now) errors["asOf"] = ["past_whole_minute_instant_required"];
         if (!HrSourcePolicy.ValidSourceKind(sourceKind)) errors["sourceKind"] = ["closed_source_kind_required"];
@@ -103,11 +105,13 @@ public static class HrLeaveBalancePolicy
     }
 
     // One approved opening per employment and leave type; an adjustment corrects an existing opening.
-    public static string? ApprovalRejection(string kind, bool hasOpening)
+    // An opening states everything credited before it, so it cannot arrive after a calculated credit.
+    public static string? ApprovalRejection(string kind, bool hasOpening, bool hasAccrual = false) => kind switch
     {
-        if (kind == "Opening") return hasOpening ? "hr_leave_opening_exists" : null;
-        return hasOpening ? null : "hr_leave_balance_not_configured";
-    }
+        "Opening" => hasOpening ? "hr_leave_opening_exists" : hasAccrual ? "hr_leave_opening_after_accrual" : null,
+        "Accrual" => null,
+        _ => hasOpening || hasAccrual ? null : "hr_leave_balance_not_configured"
+    };
 }
 
 // Actual (fiilî) absence, paragraph:1515-1545: a fact about the past, never derived from the leave calendar.

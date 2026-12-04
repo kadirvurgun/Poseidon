@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions } from './EnterprisePatterns'
-import { attendanceDispositions, commitmentCategories, conclusions, decisionKinds, emptyCommitment, finishDispositions, inputKinds, nextKey, reviewKinds, type AgendaItem, type Commitment, type DecisionContent, type InputRef,
+import { attendanceDispositions, commitmentCategories, conclusions, decisionKinds, emptyCommitment, finishDispositions, inputKinds, nextKey, reviewKinds, type ReviewAction, type AgendaItem, type Commitment, type DecisionContent, type InputRef,
   type MinutesContent, type Person, type PlanContent, type Review, type ReviewFact, type ReviewOptions } from './management-review-api'
-import { agendaName, personName, type ReviewCopy } from './management-review-view'
+import { actionName, agendaName, outcomeName, personName, type ReviewCopy } from './management-review-view'
 import { textOrNull } from './risk-api'
 import { RiskField, RiskReason, reasonValid } from './RiskWorkspaceParts'
 import { name, word } from './technical-screens-view'
@@ -47,6 +47,8 @@ export function PlanEditor({ content, record, options, x, busy, onCancel, onSave
   const people = peopleOf(options, record, x, content.chairId, ...content.participantIds, ...content.agenda.map(a => a.ownerId)), ordered = !c.meetingFrom || !c.meetingTo || Date.parse(c.meetingFrom) < Date.parse(c.meetingTo)
   const item = (key: string, patch: Partial<AgendaItem>) => set({ agenda: c.agenda.map(a => a.key === key ? { ...a, ...patch } : a) })
   const offered = [...(options?.inputs ?? []), ...record.inputs.filter(i => !options?.inputs.some(o => o.kind === i.kind && o.id === i.id))]
+  // The agenda items the company rule asks for are added with their own code, so that the plan can be submitted.
+  const wanted = (record.rules.find(v => v.kind === 'GOVERNANCE_REVIEW_POLICY')?.items ?? []).filter(i => c.agenda.every(a => a.key !== i.key))
   const same = (a: InputRef, b: InputRef) => a.kind === b.kind && a.id === b.id
   return <><h3>{m.plan}</h3><p className="risk-note">{m.personNote}</p>
     <RiskField label={`${m.meetingFrom} (UTC)`}><input type="datetime-local" value={local(c.meetingFrom)} onChange={e => set({ meetingFrom: instant(e.target.value) })}/></RiskField>
@@ -65,6 +67,7 @@ export function PlanEditor({ content, record, options, x, busy, onCancel, onSave
         <option value="">{x.t.notSet}</option>{inputKinds.map(kind => { const rows = offered.filter(i => i.kind === kind && !a.inputs.some(l => same(l, i)))
           return rows.length > 0 && <optgroup key={kind} label={x.input[kind]}>{rows.map(i => <option key={i.id} value={kind + ':' + i.id}>{name(i.label, i.title)}</option>)}</optgroup> })}</select></RiskField>
       <Button variant="outline" size="sm" onClick={() => set({ agenda: c.agenda.filter(v => v.key !== a.key) })}>{x.r.remove}: {a.key}</Button></fieldset>)}
+    {c.agenda.length < 100 && wanted.length > 0 && <EnterpriseActions aria-label={x.m.requiredAgenda}>{wanted.map(i => <Button key={i.key} variant="outline" onClick={() => set({ agenda: [...c.agenda, { key: i.key, title: i.text, ownerId: null, expectedOutput: null, inputs: [] }] })}>{x.m.requiredAgenda}: {i.text ?? i.key}</Button>)}</EnterpriseActions>}
     {c.agenda.length < 100 && <EnterpriseActions><Button variant="outline" onClick={() => set({ agenda: [...c.agenda, { key: nextKey('A', [...content.agenda, ...c.agenda].map(a => a.key)), title: null, ownerId: null, expectedOutput: null, inputs: [] }] })}>{m.addAgenda}</Button></EnterpriseActions>}
     {!ordered && <p role="alert">{x.o.windowInvalid}</p>}
     <Save x={x} busy={busy} ready={ordered} onCancel={onCancel} onSave={() => onSave({ ...c, agenda: c.agenda.map(a => ({ ...a, title: tidy(a.title), expectedOutput: tidy(a.expectedOutput) })) })}/></>
@@ -99,6 +102,16 @@ export function DecisionEditor({ decisionKey, content, record, options, x, busy,
       {c.commitments.length < 100 && <EnterpriseActions><Button variant="outline" onClick={() => set({ commitments: [...c.commitments, emptyCommitment(nextKey('C', [...content.commitments, ...c.commitments].map(s => s.key)))] })}>{m.addCommitment}</Button></EnterpriseActions>}</>}
     {!ordered && <p role="alert">{x.o.windowInvalid}</p>}
     <Save x={x} busy={busy} ready={ordered} onCancel={onCancel} onSave={() => onSave({ ...c, statement: tidy(c.statement), commitments: c.commitments.map(s => ({ ...s, deliverable: tidy(s.deliverable), criterion: tidy(s.criterion) })) })}/></>
+}
+
+// One step of a person on one text, one commitment or the review itself. Only steps the server would accept are listed; nothing is preselected.
+export function StepForm({ label, actions, x, busy, onSend }: { label: string; actions: ReviewAction[]; x: ReviewCopy; busy: boolean; onSend: (body: { action: string; outcome: string | null; evidence: string | null; reason: string }) => void }) {
+  const [choice, setChoice] = useState<string | null>(null), [evidence, setEvidence] = useState(''), [reason, setReason] = useState(''), [action, outcome = null] = choice?.split(':') ?? ['']
+  if (!actions.length) return null
+  const options = actions.flatMap<readonly [string, string]>(a => a.outcomes.length ? a.outcomes.map(o => [`${a.action}:${o}`, `${actionName(a.action, x)}: ${outcomeName(o, x)}`] as const) : [[a.action, actionName(a.action, x)]]), complete = action === 'COMPLETE'
+  return <fieldset className="risk-decision"><legend>{label}</legend><Choice label={x.o.nextStep} value={choice} x={x} options={options} onChange={setChoice}/>
+    {complete && <RiskField label={x.o.evidence}><textarea rows={2} maxLength={4000} value={evidence} onChange={e => setEvidence(e.target.value)}/></RiskField>}<RiskReason value={reason} onChange={setReason} t={x.r}/>
+    <EnterpriseActions><Button disabled={busy || !choice || !reasonValid(reason) || complete && !evidence.trim()} onClick={() => onSend({ action, outcome, evidence: complete ? evidence.trim() : null, reason: reason.trim() })}>{x.d.record}</Button></EnterpriseActions></fieldset>
 }
 
 export type FactDraft = { kind: ReviewFact['kind']; sessionId: string; corrects: ReviewFact | null }

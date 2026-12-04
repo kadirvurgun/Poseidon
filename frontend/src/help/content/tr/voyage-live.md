@@ -2,8 +2,8 @@
 key: voyage-live
 title: Sefer merkezi
 roles: [Master, Crew / OOW, Shore Operations]
-permissions: [directory.read]
-related: [operations-workspace, noon-report, deck-daily-log, port-activity-sof]
+permissions: [directory.read, operations.voyage.read, operations.voyage.write, operations.voyage.close]
+related: [tenant-configuration, operations-workspace, noon-report, deck-daily-log, port-activity-sof]
 screenshots: []
 reviewed: false
 ---
@@ -18,6 +18,7 @@ Sefer merkezinde seçili geminin **sefer kaydı** elle tutulur: limanlar, planla
 - Dizin okuma yetkisi (`directory.read`) ve bu sayfadaki en az bir temel listenin modül okuma yetkisi gerekir. Yetkiniz olmayan listeler sayfada yer almaz.
 - Sayfa yalnız gemileri kapsar; römorkörler listelenmez.
 - Sefer kaydını görmek için `operations.voyage.read`, yazmak için `operations.voyage.write` yetkisi gerekir. Yazmak için gemi düzenleme kapsamınızda olmalıdır.
+- Seferi kapatmak için `operations.voyage.close` yetkisi gerekir. Şirketin, **Parametreler ve sistem tanımları** sayfasının **Şirket kuralları** sekmesinde onaylı bir **Sefer kapatma kuralı** olmalıdır.
 
 ## Adım adım
 1. Sayfayı açın ve listeden bir gemi seçin. Gemi otomatik seçilmez.
@@ -25,12 +26,14 @@ Sefer merkezinde seçili geminin **sefer kaydı** elle tutulur: limanlar, planla
 3. Eksik alan kalmayınca **Planlandı olarak işaretle** düğmesine basın.
 4. Gemi kalkınca **Gerçekleşen kalkışı kaydet**, varınca **Gerçekleşen varışı kaydet** bölümünü kullanın. Kayıtlı bir saati değiştirmek için gerekçe yazın.
 5. Plan değişirse **Yeni taslak aç** düğmesini kullanın. Başlamamış bir sefer iptal edilebilir.
-6. Altta öğle raporu ve güverte jurnali değerlerini okuyun; **Kayıt zamanı** değerine bakın.
+6. Varıştan sonra, bu sefer kaydını hiç yazmamış bir kişi **Seferi kapat** bölümünü açar, şirket kuralındaki soruları yanıtlar ve gerekçe yazar.
+7. Altta öğle raporu ve güverte jurnali değerlerini okuyun; **Kayıt zamanı** değerine bakın.
 
 ## Durumlar ne anlama gelir
 - **Planlandı:** plan tamamlandı. Kalkış onayı değildir.
 - **Kalkış kaydedildi, varış yok:** bir kişi kalkış saatini yazdı; varış saati yok.
-- **İptal edildi, ancak gerçekleşen saat kayıtlı:** kayıt çelişkilidir; kontrol edin.
+- **Kapatıldı:** bir kişi seferi kapattı. **Kapatmalar** bölümü yanıtları ve kuralın sürümünü gösterir.
+- **İptal edildi veya kapatıldı, ancak kayıtlı bir saat uymuyor:** kayıt çelişkilidir; kontrol edin. Kapatıldıktan sonra saati düzeltilen sefer yeniden kapatılabilir.
 - **Beyan edildi:** değer bir jurnal veya kayda yazılmıştır; doğrulanmamıştır.
 - **Bu bilginin kaynağı yapılandırılmadı:** üründe bu bilgi için kayıt yoktur. Durum bilinmiyor.
 
@@ -38,7 +41,8 @@ Sefer merkezinde seçili geminin **sefer kaydı** elle tutulur: limanlar, planla
 - Sayfa canlı konum göstermez ve varış zamanı hesaplamaz. Üründe AIS veya sensör bağlantısı yoktur.
 - Gemi konumu bölümü bu nedenle "yapılandırılmadı" der. Sefer durumu yalnız elle yazılan saatlerden gelir.
 - Plan kalkışı onaylamaz; gerçekleşen saat de onay alındığını kanıtlamaz.
-- Onaylı bir kapatma kuralı olmadığı için sefer kapatılamaz.
+- Onaylı kapatma kuralı yoksa sefer açık kalır. Yanıtı bilinmiyor veya hayır olan zorunlu bir soru da seferi açık tutar.
+- Kapatılan sefer yeniden açılamaz.
 
 ## Sorun olursa
 - **Veriler okunamadı:** bağlantıyı kontrol edip **Yeniden dene** düğmesine basın.

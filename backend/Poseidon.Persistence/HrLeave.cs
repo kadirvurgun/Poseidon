@@ -69,6 +69,12 @@ public sealed class HrLeaveBalanceEntry : ITenantEntity
     public DateTimeOffset AsOf { get; set; }
     public required string SourceKind { get; set; }
     public required string SourceRef { get; set; }
+    // Only for Kind "Accrual": the pinned setting version, the covered days and the two parts of Minutes.
+    public Guid? RuleSetId { get; set; }
+    public DateOnly? PeriodFrom { get; set; }
+    public DateOnly? PeriodTo { get; set; }
+    public int? CreditedMinutes { get; set; }
+    public int? LapsedMinutes { get; set; }
     public string State { get; set; } = "Proposed";
     public required string ProposedBy { get; set; }
     public DateTimeOffset ProposedAt { get; set; }
@@ -111,7 +117,8 @@ internal static class HrLeaveStorage
     internal static readonly string[] TypeFixed = ["LegalEntityId", "Code", "Name", "BalanceMode", "CreatedBy", "CreatedAt"];
     internal static readonly string[] RequestFixed = ["EmploymentId", "PersonId", "LegalEntityId", "LeaveTypeId", "CreatedBy", "CreatedAt"];
     internal static readonly string[] RequestPlan = ["FromAt", "ToAt", "ZoneId", "DeclaredMinutes", "PersonInformed", "PreparedBy", "Authors"];
-    internal static readonly string[] BalanceFixed = ["EmploymentId", "PersonId", "LegalEntityId", "LeaveTypeId", "Kind", "Minutes", "AsOf", "SourceKind", "SourceRef", "ProposedBy", "ProposedAt"];
+    internal static readonly string[] BalanceFixed = ["EmploymentId", "PersonId", "LegalEntityId", "LeaveTypeId", "Kind", "Minutes", "AsOf", "SourceKind", "SourceRef", "ProposedBy", "ProposedAt",
+        "RuleSetId", "PeriodFrom", "PeriodTo", "CreditedMinutes", "LapsedMinutes"];
     internal static readonly string[] AbsenceFixed = ["EmploymentId", "PersonId", "LegalEntityId", "LeaveRequestId", "ActualFrom", "ZoneId", "ReasonCategory", "SourceKind", "SourceRef", "RecordedBy", "RecordedAt"];
 
     private static string In(IEnumerable<string> values) => string.Join(',', values.Select(x => $"'{x}'"));
@@ -154,7 +161,9 @@ internal static class HrLeaveStorage
         });
         model.Entity<HrLeaveBalanceEntry>(b => {
             b.ToTable("LeaveBalanceEntries", HrStorage.Schema, t => t.HasCheckConstraint("CK_HrLeaveBalanceEntry",
-                $"\"Kind\" IN ({In(HrLeaveBalancePolicy.Kinds)}) AND ((\"Kind\" = 'Opening' AND \"Minutes\" >= 0) OR (\"Kind\" = 'Adjustment' AND \"Minutes\" <> 0)) AND \"State\" IN ({In(HrLeaveBalancePolicy.States)}) AND " +
+                $"\"Kind\" IN ({In(HrLeaveBalancePolicy.Kinds)}) AND ((\"Kind\" = 'Opening' AND \"Minutes\" >= 0) OR (\"Kind\" = 'Adjustment' AND \"Minutes\" <> 0) OR \"Kind\" = 'Accrual') AND num_nonnulls(\"RuleSetId\", \"PeriodFrom\", \"PeriodTo\", \"CreditedMinutes\", \"LapsedMinutes\") = CASE WHEN \"Kind\" = 'Accrual' THEN 5 ELSE 0 END AND " +
+                "(\"Kind\" <> 'Accrual' OR (\"PeriodTo\" >= \"PeriodFrom\" AND \"CreditedMinutes\" >= 0 AND \"LapsedMinutes\" >= 0 AND \"Minutes\" = \"CreditedMinutes\" - \"LapsedMinutes\")) AND " +
+                $"\"State\" IN ({In(HrLeaveBalancePolicy.States)}) AND " +
                 "((\"State\" = 'Proposed') = (\"DecidedBy\" IS NULL)) AND (\"DecidedBy\" IS NULL) = (\"DecidedAt\" IS NULL) AND (\"DecidedBy\" IS NULL OR \"DecidedBy\" <> \"ProposedBy\")"));
             b.HasKey(x => new { x.TenantId, x.Id });
             b.HasOne<Employment>().WithMany().HasForeignKey(x => new { x.TenantId, x.EmploymentId, x.PersonId, x.LegalEntityId })
@@ -162,6 +171,10 @@ internal static class HrLeaveStorage
             b.HasOne<HrLeaveType>().WithMany().HasForeignKey(x => new { x.TenantId, x.LeaveTypeId, x.LegalEntityId })
                 .HasPrincipalKey(x => new { x.TenantId, x.Id, x.LegalEntityId }).OnDelete(DeleteBehavior.Restrict);
             b.HasIndex(x => new { x.TenantId, x.EmploymentId, x.LeaveTypeId }).IsUnique().HasFilter("\"Kind\" = 'Opening' AND \"State\" = 'Approved'");
+            // One open or approved calculation per first day; a rejected one can be calculated again.
+            b.HasIndex(x => new { x.TenantId, x.EmploymentId, x.LeaveTypeId, x.PeriodFrom }).IsUnique().HasFilter("\"Kind\" = 'Accrual' AND \"State\" <> 'Rejected'");
+            b.HasOne<HrRuleSet>().WithMany().HasForeignKey(x => new { x.TenantId, x.RuleSetId, x.LegalEntityId })
+                .HasPrincipalKey(x => new { x.TenantId, x.Id, x.LegalEntityId }).OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.Kind).HasMaxLength(16); b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.SourceKind).HasMaxLength(32); b.Property(x => x.SourceRef).HasMaxLength(64);
             b.Property(x => x.ProposedBy).HasMaxLength(200); b.Property(x => x.DecidedBy).HasMaxLength(200);
             b.Property(x => x.Version).IsRowVersion();

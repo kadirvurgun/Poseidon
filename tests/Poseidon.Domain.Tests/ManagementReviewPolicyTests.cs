@@ -37,8 +37,6 @@ public sealed class ManagementReviewPolicyTests
         Assert.Equal([ManagementReviewPolicy.PolicyMissing], ManagementReviewPolicy.PlanMissing(Plan()));
         Assert.Equal([ManagementReviewPolicy.PolicyMissing], ManagementReviewPolicy.DecisionMissing(new("GOVERNANCE_DIRECTIVE", "A-1", "FICTIONAL decision", [Commitment()])));
         Assert.Equal([ManagementReviewPolicy.PolicyMissing], ManagementReviewPolicy.MinutesMissing(new("GAPS_IDENTIFIED", "FICTIONAL summary", null, null), [Start(), Present(), Finish()], true, true));
-        // No state of the record stands for an approved or a closed review.
-        Assert.Equal(["DRAFT", "IN_PROGRESS", "CANCELLED"], ManagementReviewPolicy.States);
     }
 
     [Fact]

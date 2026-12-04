@@ -1,0 +1,93 @@
+using System.Text.Json.Serialization;
+
+namespace Poseidon.Domain;
+
+// Rules the source documents leave to the company: which questions an assessment asks, who may approve, when a record may close.
+// A rule is entered by one person and approved by another one. It says "defined by the company"; it is no expert approval and no legal text.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record RuleItem([property: JsonRequired] string Key, string? Text, string? Area, bool? Required, bool? AllowNotApplicable)
+{ public override string ToString() => nameof(RuleItem); }
+// Exactly one of Role (a role bundle code, or PERMISSION_HOLDER for everybody with the approval permission) and PersonId.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record RuleMandate(string? Role, Guid? PersonId, [property: JsonRequired] string[] Approvals);
+// One shape for every kind; a field that the kind does not use stays empty.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CompanyRuleContent(string? Title, string? Basis, [property: JsonRequired] RuleItem[] Items, [property: JsonRequired] string[] AcceptableAreas, int? ValidityMinutes, bool? RequireDeparture,
+    int? MinimumPresent, [property: JsonRequired] string[] RequiredInputs, [property: JsonRequired] RuleMandate[] Mandates, bool? ChairMayApproveMinutes, bool? ParticipantMayDecide, bool? VerifierMayEvaluate)
+{
+    public static readonly CompanyRuleContent Empty = new(null, null, [], [], null, null, null, [], [], null, null, null);
+    public override string ToString() => nameof(CompanyRuleContent);
+}
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record RuleAnswer([property: JsonRequired] string Key, [property: JsonRequired] string Answer, string? Note)
+{ public override string ToString() => nameof(RuleAnswer); }
+
+public static class CompanyRulePolicy
+{
+    public const string MocImpact = "MOC_IMPACT_METHOD", Arrival = "ARRIVAL_CHECKLIST", VoyageClosure = "VOYAGE_CLOSURE_RULE",
+        Review = "GOVERNANCE_REVIEW_POLICY", Mandate = "GOVERNANCE_MANDATE_POLICY", Independence = "GOVERNANCE_INDEPENDENCE_POLICY";
+    public static readonly string[] Kinds = [MocImpact, Arrival, VoyageClosure, Review, Mandate, Independence];
+    public const string Draft = "DRAFT", Approved = "APPROVED", Superseded = "SUPERSEDED", Withdrawn = "WITHDRAWN";
+    public static readonly string[] States = [Draft, Approved, Superseded, Withdrawn];
+    public const string ReadPermission = "config.read", DraftPermission = "config.draft", ApprovePermission = "config.approve";
+    public const string PermissionHolder = "PERMISSION_HOLDER";
+    public const int MaxItems = 100, MaxMandates = 200, MaxValidityMinutes = 7 * 24 * 60;
+
+    // 50.01 §14 (180): the effects a change is assessed for.
+    public static readonly string[] MocAreas = ["PERMITS", "OPERATIONS", "BARRIERS", "ISOLATIONS", "PEOPLE", "EQUIPMENT", "TRAINING", "REGULATORY"];
+    // 60.01 paragraph 238-245: the points an arrival needs and for which this product has no record of its own.
+    public static readonly string[] ArrivalAreas = ["safety", "emergency", "duty", "port", "pilotage", "cargo", "weather"];
+    public static readonly string[] ArrivalComponents = ["crew", "technical", "statutory", .. ArrivalAreas];
+    public static readonly string[] Approvals = ["PLAN", "MINUTES", .. ManagementReviewPolicy.DecisionKinds, "COMPLETION", "CLOSE"];
+    public static readonly string[] CheckAnswers = ["YES", "NO", "UNKNOWN", "NOT_APPLICABLE"], ImpactAnswers = ["AFFECTED", "NOT_AFFECTED", "UNKNOWN"];
+
+    // The areas an item of this kind may name. Null: the kind has no areas.
+    public static string[]? Areas(string kind) => kind switch { MocImpact => MocAreas, Arrival => ArrivalComponents, _ => null };
+    private static bool HasItems(string kind) => kind is MocImpact or Arrival or VoyageClosure or Review;
+    private static bool Unique<T>(IEnumerable<T> values) { var all = values.ToArray(); return all.Distinct().Count() == all.Length; }
+
+    public static bool ValidDraft(string kind, CompanyRuleContent? c) => Kinds.Contains(kind) && c is { Items: not null, AcceptableAreas: not null, RequiredInputs: not null, Mandates: not null } &&
+        (c.Title == null || RiskPolicy.TextShort(c.Title)) && (c.Basis == null || RiskPolicy.TextLong(c.Basis)) &&
+        c.Items.Length <= (HasItems(kind) ? MaxItems : 0) && c.Items.All(i => i != null && ManagementReviewPolicy.Key(i.Key) && (i.Text == null || RiskPolicy.TextShort(i.Text)) &&
+            (i.Area == null || Areas(kind)?.Contains(i.Area) == true) && (i.AllowNotApplicable == null || kind is Arrival or VoyageClosure) && (i.Required == null || kind != Review)) && Unique(c.Items.Select(i => i.Key)) &&
+        c.AcceptableAreas.Length <= (kind == Arrival ? ArrivalComponents.Length : 0) && c.AcceptableAreas.All(ArrivalComponents.Contains) && Unique(c.AcceptableAreas) &&
+        (c.ValidityMinutes == null || kind == Arrival && c.ValidityMinutes is >= 5 and <= MaxValidityMinutes) && (c.RequireDeparture == null || kind == VoyageClosure) &&
+        (c.MinimumPresent == null || kind == Review && c.MinimumPresent is >= 1 and <= ManagementReviewPolicy.MaxPeople) &&
+        c.RequiredInputs.Length <= (kind == Review ? ManagementReviewPolicy.InputKinds.Length : 0) && c.RequiredInputs.All(ManagementReviewPolicy.InputKinds.Contains) && Unique(c.RequiredInputs) &&
+        c.Mandates.Length <= (kind == Mandate ? MaxMandates : 0) && c.Mandates.All(m => m is { Approvals: not null } && m.PersonId != Guid.Empty && (m.Role == null || m.PersonId == null) &&
+            (m.Role == null || m.Role == PermissionHolder || MembershipRoleBundles.Codes.Contains(m.Role)) && m.Approvals.Length <= Approvals.Length && m.Approvals.All(Approvals.Contains) && Unique(m.Approvals)) &&
+        Unique(c.Mandates.Where(m => m.Role != null || m.PersonId != null).Select(m => (m.Role, m.PersonId))) &&
+        (kind == Independence || c.ChairMayApproveMinutes == null && c.ParticipantMayDecide == null && c.VerifierMayEvaluate == null);
+
+    // What an approval still needs. An unanswered question stays unanswered; nothing has a default.
+    public static string[] Missing(string kind, CompanyRuleContent c)
+    {
+        var missing = new List<string>();
+        if (c.Title == null) missing.Add("title");
+        if (c.Basis == null) missing.Add("basis");
+        if (HasItems(kind) && c.Items.Length == 0) missing.Add("items");
+        if (c.Items.Any(i => i.Text == null || Areas(kind) != null && i.Area == null || kind != Review && i.Required == null || kind is Arrival or VoyageClosure && i.AllowNotApplicable == null)) missing.Add("item_incomplete");
+        if (kind != Review && c.Items.Length > 0 && c.Items.All(i => i.Required != true)) missing.Add("required_item");
+        if (kind == MocImpact && MocAreas.Any(a => c.Items.All(i => i.Area != a))) missing.Add("areas");
+        if (kind == Arrival && ArrivalAreas.Any(a => c.Items.All(i => i.Area != a))) missing.Add("areas");
+        if (kind == Arrival && c.ValidityMinutes == null) missing.Add("validity");
+        if (kind == VoyageClosure && c.RequireDeparture == null) missing.Add("require_departure");
+        if (kind == Review && c.MinimumPresent == null) missing.Add("minimum_present");
+        if (kind == Mandate && (c.Mandates.Length == 0 || c.Mandates.Any(m => m.Role == null && m.PersonId == null || m.Approvals.Length == 0))) missing.Add("mandates");
+        if (kind == Mandate && Approvals.Any(a => c.Mandates.All(m => !m.Approvals.Contains(a)))) missing.Add("mandate_coverage");
+        if (kind == Independence && (c.ChairMayApproveMinutes == null || c.ParticipantMayDecide == null || c.VerifierMayEvaluate == null)) missing.Add("independence_answers");
+        return [.. missing];
+    }
+
+    // The person who approves never wrote the draft. A withdrawn rule closes its step again; records keep the version they used.
+    public static string? Decide(string state, string decision, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, string[] missing) =>
+        decision is not ("APPROVE" or "WITHDRAW") || !RiskPolicy.Reason(reason) ? "invalid_request" : decision == "WITHDRAW" ? state is Draft or Approved ? null : "invalid_state" :
+        state != Draft ? "invalid_state" : actor == Guid.Empty || authors.Contains(actor) ? "separation_of_duties" : missing.Length > 0 ? "rule_incomplete" : null;
+
+    // Exactly one answer for every item. A "no", an effect and "not applicable" are explained; "not applicable" only where the rule allows it.
+    public static bool ValidAnswers(RuleItem[] items, RuleAnswer[]? answers, string[] allowed) => answers != null && answers.Length == items.Length && answers.All(a => a != null && allowed.Contains(a.Answer) &&
+        (a.Note == null || RiskPolicy.TextLong(a.Note)) && (a.Note != null || a.Answer is "YES" or "NOT_AFFECTED" or "UNKNOWN") && items.Any(i => i.Key == a.Key && (a.Answer != "NOT_APPLICABLE" || i.AllowNotApplicable == true))) &&
+        Unique(answers.Select(a => a.Key));
+    // Required items that still stop the step: unknown for an effect, anything but yes or an allowed "not applicable" for a check.
+    public static string[] Open(RuleItem[] items, RuleAnswer[] answers) => [.. items.Where(i => i.Required == true && answers.Single(a => a.Key == i.Key).Answer is "NO" or "UNKNOWN").Select(i => i.Key)];
+}

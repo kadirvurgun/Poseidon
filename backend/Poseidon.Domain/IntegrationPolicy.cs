@@ -42,9 +42,8 @@ public sealed record DefinitionStep(string? ToState, string? Failure, string[] M
     internal static DefinitionStep Fail(string code, params string[] missing) => new(null, code, missing);
 }
 
-// Connector and mapping definitions: draft, independent decision on the text, new version, retirement. Nothing here opens a connection.
-// Activation, pause, polling, dispatch and health need an adapter, a source system register, a secret broker and a worker (§3-5, §18).
-// The product has none of them, so those steps have no operation and every definition stays NOT_CONFIGURED with health UNKNOWN.
+// Connector and mapping definitions: draft, independent decision on the text, new version, retirement. An approval puts nothing into use;
+// IntegrationRuntime holds the activation and the runs of an approved version.
 public static partial class IntegrationPolicy
 {
     public const string SourceVersion = "63.02-rev3:s3-s7";
@@ -63,7 +62,7 @@ public static partial class IntegrationPolicy
     public static readonly string[] AuthTypes = ["MTLS", "OAUTH2_CLIENT", "SIGNED_WEBHOOK", "NONE"];
     public static readonly string[] ScheduleModes = ["MANUAL", "INTERVAL", "WEBHOOK"];
     public static readonly string[] Criticalities = ["STANDARD", "CRITICAL"];
-    // The registered targets are the import templates of the product. There is no outbound target.
+    // The registered targets are the import templates of the product. An outbound connector sends the fixed export format and has no mapping.
     public static readonly string[] TargetSchemas = ["vessel", "crew", "certificate", "equipment"];
     public static readonly string[] SourceTypes = ["STRING", "BOOLEAN", "INT64", "DATE"];
     public static readonly string[] Operations = ["TRIM", "CASE", "PARSE_DATE", "PARSE_INT64"];
@@ -119,22 +118,17 @@ public static partial class IntegrationPolicy
         if (c.Protocol == HttpsJson && !endpointListed) missing.Add("endpoint");
         if (c.Protocol == HttpsJson && c.SecretRef == null) missing.Add("secret_ref");
         if (c.Protocol == ControlledFile && (c.EndpointPolicyCode != null || c.SecretRef != null) ||
-            c.Protocol != null && c.ConnectorType != null && (c.Protocol == ControlledFile) != (c.ConnectorType == "FILE_IMPORT")) missing.Add("protocol_rule");
+            c.Protocol != null && c.ConnectorType != null && !(c.ConnectorType switch { "FILE_IMPORT" => c.Protocol == ControlledFile, "OUTBOUND_COMMAND" => true, _ => c.Protocol == HttpsJson })) missing.Add("protocol_rule");
         if (c.Protocol != null && c.AuthType != null && (c.Protocol == ControlledFile) != (c.AuthType == "NONE") ||
             c.ConnectorType != null && c.AuthType is "MTLS" or "OAUTH2_CLIENT" or "SIGNED_WEBHOOK" && (c.AuthType == "SIGNED_WEBHOOK") != (c.ConnectorType == "PUSH_WEBHOOK")) missing.Add("auth_rule");
         if (c.ConnectorType != null && c.Schedule != null && !(c.ConnectorType switch { "PULL_API" => c.Schedule.Mode is "MANUAL" or "INTERVAL", "PUSH_WEBHOOK" => c.Schedule.Mode == "WEBHOOK", _ => c.Schedule.Mode == "MANUAL" })) missing.Add("schedule_rule");
         if (c.ConnectorType != null && c.Direction is "INBOUND" or "OUTBOUND" && (c.ConnectorType == "OUTBOUND_COMMAND") != (c.Direction == "OUTBOUND")) missing.Add("direction_rule");
-        // Two directions need one mapping set each (§3); an outbound mapping has no registered target here.
+        // Records of people never leave through a connector.
+        if (c.Direction == "OUTBOUND" && c.DomainCodes.Any(d => !IntegrationRuntime.ExportDomains.Contains(d, StringComparer.Ordinal))) missing.Add("outbound_domain");
+        // Two directions need one definition each (§3).
         if (c.Direction == "BIDIRECTIONAL") missing.Add("outbound_mapping");
         return [.. missing];
     }
-
-    // What an activation needs and the product does not have. Never empty.
-    public static string[] ActivationBlockers(ConnectorContent c, bool allowListConfigured, bool endpointListed) =>
-    [
-        .. c.Protocol == ControlledFile ? Array.Empty<string>() : !allowListConfigured ? ["endpoint_allow_list"] : endpointListed ? [] : ["endpoint_not_listed"],
-        "source_system", "adapter", .. c.Protocol == ControlledFile ? Array.Empty<string>() : ["secret_broker"], "worker"
-    ];
 
     // ---- Mapping -----------------------------------------------------------------------
     public static string? CheckMapping(MappingContent? c, ImportTemplateDefinition? target)
@@ -284,7 +278,7 @@ public static partial class SecretText
 }
 
 // 63.02 §5: an address is an entry of the operator's allow-list, never a text of the user. These are the checks that need no network;
-// DNS, TLS and redirect rules belong to a worker that does not exist here.
+// IntegrationTransport checks every resolved address, TLS and redirects again at each connection.
 public static class EndpointAddress
 {
     public static string? Canonical(string? value)

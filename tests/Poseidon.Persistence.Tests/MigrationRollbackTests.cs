@@ -26,4 +26,15 @@ public sealed class MigrationRollbackTests
         }
         Assert.Empty(foreign);
     }
+
+    [Fact]
+    public void The_guards_of_wave_7_exist_in_the_database_and_a_rollback_keeps_the_earlier_ones()
+    {
+        var migration = new Migrations.Wave7QaGuards { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
+        static string Sql(IEnumerable<MigrationOperation> operations) => string.Join(Environment.NewLine, operations.OfType<SqlOperation>().Select(o => o.Sql)); string up = Sql(migration.UpOperations), down = Sql(migration.DownOperations);
+        foreach (var table in new[] { "workflow.\"InstanceEvents\"", "integration.\"RunEvents\"", "workflow.\"Tasks\"" }) Assert.Contains("ON " + table, up, StringComparison.Ordinal);
+        // Votes, the cancellation of own work, the closing by a sender and the minutes of a recorded attendance.
+        foreach (var rule in new[] { "OLD.\"State\"<>'OPEN'", "IN ('CLOSE','CANCEL')", "s.\"Action\"='SUBMIT' AND s.\"ActorId\"=NEW.\"ActorId\"", "f.\"Kind\"='ATTENDANCE'" }) Assert.Contains(rule, up, StringComparison.Ordinal);
+        Assert.DoesNotContain("DROP FUNCTION governance", down, StringComparison.Ordinal); Assert.DoesNotContain("DROP FUNCTION config", down, StringComparison.Ordinal); Assert.Contains("CREATE OR REPLACE FUNCTION governance.guard_review_step()", down, StringComparison.Ordinal);
+    }
 }

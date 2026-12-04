@@ -31,11 +31,12 @@ public sealed record WorkflowSample([property: JsonRequired] WorkflowSampleValue
 public sealed record WorkflowTrace(string NodeId, string Kind, string Result);
 public sealed record WorkflowRun(string Outcome, string? Code, WorkflowTrace[] Trace);
 
-// 54.03 Rev4 as a controlled text: draft, independent decision, new version, retirement. Nothing starts, assigns, decides or changes a record
-// from a definition. The owning modules keep their rules, and a text that leaves one of them out cannot be submitted or approved.
+// 54.03 Rev4 as a controlled text: draft, independent decision, new version, publication, retirement. A published text coordinates people
+// (WorkflowRuntime) and never changes a record. The owning modules keep their rules, and a text that leaves one out cannot be approved.
 public static partial class WorkflowPolicy
 {
-    public const string SourceVersion = "54.03-rev4:s2-s11", ReadPermission = "workflow.read", DraftPermission = "workflow.draft", ApprovePermission = "workflow.approve";
+    public const string SourceVersion = "54.03-rev4:s2-s11", ReadPermission = "workflow.read", DraftPermission = "workflow.draft", ApprovePermission = "workflow.approve",
+        PublishPermission = "workflow.publish", StartPermission = "workflow.start", OperatePermission = "workflow.operate", TaskPermission = "workflow.task.decide";
     public const string Start = "START", Validate = "VALIDATE", Route = "ROUTE", Approval = "APPROVAL", Fork = "FORK", Join = "JOIN", Return = "RETURN", End = "END";
     public const string All = "ALL", Quorum = "QUORUM", Approved = "APPROVED", Rejected = "REJECTED", Returned = "RETURNED", Blocked = "BLOCKED", Waiting = "WAITING";
     public const int MaxNodes = 100, MaxEdges = 300, MaxBytes = 256 * 1024, MaxPeople = 16, MaxTests = 10;
@@ -44,8 +45,9 @@ public static partial class WorkflowPolicy
     public static readonly string[] NodeKinds = [Start, Validate, Route, Approval, Fork, Join, Return, End], UnsupportedKinds = ["COMMAND", "NOTIFY"];
     public static readonly string[] Outcomes = ["NEXT", "PASS", "FAIL", "APPROVE", "REJECT", "RETURN", "IF", "ELSE", "BRANCH"];
     public static readonly string[] SampleStates = ["VALUE", "NULL", "UNREADABLE"];
-    // §23: none of these exists in the product, so this list never becomes empty and an approved text never runs.
-    public static readonly string[] ActivationBlockers = ["module_rules", "instance_engine", "approver_mapping", "business_calendar", "notifications"];
+    // §23: what has to exist before a text can be published. Each entry is entered and approved by people of the company on the same screen.
+    public static string[] PublishBlockers(bool approvedVersion, bool calendar, bool approvers) =>
+        [.. new[] { approvedVersion ? null : "approved_version", calendar ? null : "business_calendar", approvers ? null : "approver_mapping" }.OfType<string>()];
     private static readonly string[] Refusing = ["FAIL", "REJECT", "RETURN"];
 
     [GeneratedRegex(@"\A[a-z][a-z0-9_]{0,39}\z", RegexOptions.CultureInvariant)] private static partial Regex NodeIdPattern();

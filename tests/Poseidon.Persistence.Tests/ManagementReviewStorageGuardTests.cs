@@ -41,11 +41,12 @@ public sealed class ManagementReviewStorageGuardTests
     }
 
     [Fact]
-    public void The_model_knows_no_approved_or_closed_review()
+    public void The_model_ties_an_approved_or_closed_review_to_the_company_rules()
     {
         using var db = Context(); var model = db.GetService<IDesignTimeModel>().Model;
         string Checks<T>() => string.Join("\n", model.FindEntityType(typeof(T))!.GetCheckConstraints().Select(c => c.Sql));
-        Assert.Contains("\"State\" IN ('DRAFT','IN_PROGRESS','CANCELLED')", Checks<ManagementReview>());
+        Assert.Contains("\"State\" NOT IN ('PLANNED','RECORD_REVIEW','APPROVED','FOLLOW_UP','CLOSED') OR \"ReviewRuleId\" IS NOT NULL", Checks<ManagementReview>());
+        Assert.Contains("(\"Action\"='COMPLETE')=(\"Evidence\" IS NOT NULL)", Checks<ManagementReviewStep>());
         Assert.Contains("\"Provenance\"<>'SyntheticUnverified' OR \"State\" IN ('DRAFT','CANCELLED')", Checks<ManagementReview>());
         Assert.Contains("(\"SupersedesId\" IS NULL)=(\"CorrectionReason\" IS NULL)", Checks<ManagementReviewFact>());
         Assert.Contains("\"OccurredAt\"<=\"RecordedAt\"", Checks<ManagementReviewFact>());

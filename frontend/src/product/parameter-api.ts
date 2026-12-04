@@ -78,7 +78,7 @@ function item(v: unknown): InventoryItem {
   if (!exact(v, itemKeys) || !int(v.ordinal, 1) || !parameterKey(v.key) || !oneOf(v.classification, classifications) || !short(v.ownerDomain) || !orNull(v.ownerDocument, short) ||
     !short(v.sourceLocator) || !orNull(v.risk, (x): x is typeof risks[number] => oneOf(x, risks)) || !orNull(v.valueType, short) || !orNull(v.unit, short) ||
     !orNull(v.minimum, short) || !orNull(v.maximum, short) || !short(v.fallback) || !orNull(v.sourceDefault, short) || !oneOf(v.status, inventoryStatuses) || !bool(v.writable) ||
-    !orNull(v.managedAt, (x): x is '/app/user-admin' => x === '/app/user-admin') || !oneOf(v.effectiveState, effectiveStates)) fail()
+    !orNull(v.managedAt, (x): x is string => x === '/app/user-admin' || x === '/app/tenant-configuration/rules') || !oneOf(v.effectiveState, effectiveStates)) fail()
   const effective = v.effective === null ? null : exact(v.effective, ['status', 'value', 'sourceScope', 'sourceVersion', 'selectedFrom', 'fallbackUsed', 'positiveUseAllowed', 'reasonCodes'])
     ? summaryOf(v.effective) : fail()
   // A definition without an implementation is never writable and never shows a value.

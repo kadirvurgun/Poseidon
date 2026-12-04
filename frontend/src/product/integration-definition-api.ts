@@ -3,8 +3,8 @@ import { timestamp } from './date-validation'
 import { isGuid } from './identifiers'
 import type { Company, Person } from './management-review-api'
 
-// 63.02 §3-7 connector and mapping definitions. Closed wire decoding: a connected, healthy or activatable definition is rejected instead of
-// being rendered, because the product has no adapter, secret broker or worker that could make it true.
+// 63.02 §3-7 connector and mapping definitions. Closed wire decoding: a definition in use without an approved version and a healthy definition
+// that is not in use are refused instead of being rendered.
 export const definitionStates = ['DRAFT', 'IN_REVIEW', 'RETURNED', 'REJECTED', 'APPROVED', 'RETIRED'] as const
 export const connectorTypes = ['PULL_API', 'PUSH_WEBHOOK', 'FILE_IMPORT', 'OUTBOUND_COMMAND'] as const
 export const directions = ['INBOUND', 'OUTBOUND', 'BIDIRECTIONAL'] as const
@@ -16,6 +16,8 @@ export const targetSchemas = ['vessel', 'crew', 'certificate', 'equipment'] as c
 export const sourceTypes = ['STRING', 'BOOLEAN', 'INT64', 'DATE'] as const
 export const errorPolicies = ['REJECT_ROW', 'QUARANTINE_ROW', 'STOP_RUN'] as const
 export const sampleStates = ['VALUE', 'NULL', 'MISSING'] as const
+export const runtimeStates = ['NOT_CONFIGURED', 'READY', 'ACTIVE', 'PAUSED'] as const
+export const healthStates = ['UNKNOWN', 'HEALTHY', 'DEGRADED', 'UNAVAILABLE', 'STALE', 'BLOCKED'] as const
 export const dateFormats = { ISO_DATE: 'yyyy-MM-dd', BASIC_DATE: 'yyyyMMdd', DMY_DOT: 'dd.MM.yyyy', DMY_SLASH: 'dd/MM/yyyy', MDY_SLASH: 'MM/dd/yyyy' } as const
 // The closed list of conversion steps as one choice per step. No expression or code is accepted.
 export type Step = { op: string; mode: string | null; locale: string | null; format: string | null }
@@ -30,7 +32,7 @@ export const limits = { sourceFields: 200, entries: 100, joined: 10, steps: 5, i
 
 export type DefinitionState = typeof definitionStates[number]
 export type DefinitionEvent = { revision: number; versionNo: number; state: DefinitionState; reasonCode: string; reason: string | null; savedAt: string; actorId: string }
-export type Head = { id: string; company: Company; code: string; versionNo: number; revision: number; version: number; state: DefinitionState; contentHash: string; approvedVersionNo: number | null; runtimeState: 'NOT_CONFIGURED'; healthState: 'UNKNOWN'
+export type Head = { id: string; company: Company; code: string; versionNo: number; revision: number; version: number; state: DefinitionState; contentHash: string; approvedVersionNo: number | null; runtimeState: typeof runtimeStates[number]; healthState: typeof healthStates[number]
   missing: string[]; activationBlockers: string[]; history: DefinitionEvent[]; people: Person[]; canEdit: boolean; canSubmit: boolean; canDecide: boolean; canRevise: boolean; canRetire: boolean; provenance: string; savedAt: string; sourceVersion: string }
 export type ConnectorContent = { name: string | null; connectorType: string | null; direction: string | null; protocol: string | null; authType: string | null; endpointPolicyCode: string | null; secretRef: { secretId: string; versionRef: string } | null
   domainCodes: string[]; schedule: { mode: string; intervalSeconds: number | null } | null; criticality: string | null; ownerId: string | null; notes: string | null }
@@ -69,9 +71,7 @@ export const shape = (fields: Fields) => (v: unknown) => !!v && typeof v === 'ob
 export const state = one(definitionStates), version = whole(1), company = shape({ id: guid, code: filled, name: filled }), person = shape({ id: guid, roles: list(filled) })
 const allowList = one(['CONFIGURED', 'NOT_CONFIGURED'])
 export const history = list(shape({ revision: version, versionNo: version, state, reasonCode: filled, reason: maybe(filled), savedAt: timestamp, actorId: guid }))
-const head = shape({ id: guid, company, code: filled, versionNo: version, revision: version, version: whole(0), state, contentHash: filled, approvedVersionNo: maybe(version), runtimeState: one(['NOT_CONFIGURED']), healthState: one(['UNKNOWN']), missing: list(filled),
-  // A definition without a blocker would claim that it can be activated.
-  activationBlockers: v => list(filled)(v) && (v as unknown[]).length > 0,
+const head = shape({ id: guid, company, code: filled, versionNo: version, revision: version, version: whole(0), state, contentHash: filled, approvedVersionNo: maybe(version), runtimeState: one(runtimeStates), healthState: one(healthStates), missing: list(filled), activationBlockers: list(filled),
   history, people: list(person),
   canEdit: flag, canSubmit: flag, canDecide: flag, canRevise: flag, canRetire: flag, provenance: filled, savedAt: timestamp, sourceVersion: filled })
 const connectorContent = shape({ name: maybe(filled), connectorType: maybe(one(connectorTypes)), direction: maybe(one(directions)), protocol: maybe(one(protocols)), authType: maybe(one(authTypes)), endpointPolicyCode: maybe(filled),
@@ -85,27 +85,30 @@ const mappingContent = shape({ targetSchema: one(targetSchemas), sourceFields: l
     defaultValue: maybe(text), errorPolicy: one(errorPolicies), notes: maybe(filled) })) })
 const target = shape({ code: one(targetSchemas), templateVersion: filled, fingerprint: filled, fields: list(shape({ key: filled, type: one(sourceTypes), required: flag, writable: flag, defaultable: flag })) })
 const mapping = shape({ head, connector: connectorRef, content: mappingContent, target, canDryRun: flag, otherVersions: others(mappingContent) })
-const paged = { offset: whole(0), limit: version, hasMore: flag, canWrite: flag }, row = { id: guid, code: filled, versionNo: version, approvedVersionNo: maybe(version), state, runtimeState: one(['NOT_CONFIGURED']), savedAt: timestamp }
-const connectorPage = shape({ ...paged, allowList, items: list(shape({ ...row, company, name: maybe(filled), connectorType: maybe(one(connectorTypes)), direction: maybe(one(directions)), healthState: one(['UNKNOWN']) })) })
+const paged = { offset: whole(0), limit: version, hasMore: flag, canWrite: flag }, row = { id: guid, code: filled, versionNo: version, approvedVersionNo: maybe(version), state, runtimeState: one(runtimeStates), savedAt: timestamp }
+const connectorPage = shape({ ...paged, allowList, items: list(shape({ ...row, company, name: maybe(filled), connectorType: maybe(one(connectorTypes)), direction: maybe(one(directions)), healthState: one(healthStates) })) })
 const mappingPage = shape({ ...paged, items: list(shape({ ...row, connector: connectorRef, targetSchema: one(targetSchemas), entries: whole(0) })) })
 const connectorOptions = shape({ companies: list(company), people: list(person), endpoints: list(shape({ companyId: guid, code: filled, address: filled })) })
 const mappingOptions = shape({ connectors: list(connectorRef), targets: list(target) })
 const dryRun = shape({ outcome: one(['MAPPED', ...errorPolicies]), codes: list(filled), results: list(shape({ targetField: filled, state: one([...sampleStates, 'ERROR']), value: maybe(text), code: maybe(filled), defaultApplied: flag })) })
 
 function decoded<T>(valid: (v: unknown) => boolean, v: unknown): T { if (!valid(v)) throw new ApiError(502, 'invalid_integration_contract'); return v as T }
+type Use = { approvedVersionNo: number | null; runtimeState: string; healthState?: string }
+const honest = (v: Use) => (v.approvedVersionNo !== null || v.runtimeState === 'NOT_CONFIGURED') && (v.healthState !== 'HEALTHY' || v.runtimeState === 'ACTIVE' || v.runtimeState === 'PAUSED')
 export function decodeConnector(v: unknown, id?: string): Connector {
   const value = decoded<Connector>(connector, v)
   const hidden = value.securityFields === 'ACCESS_REQUIRED' && (value.endpoint !== null || [value.content, ...value.otherVersions.map(o => o.content)].some(c => c.endpointPolicyCode !== null || c.secretRef !== null))
-  if (hidden || id !== undefined && value.head.id !== id) throw new ApiError(502, 'invalid_integration_contract')
+  if (hidden || !honest(value.head) || id !== undefined && value.head.id !== id) throw new ApiError(502, 'invalid_integration_contract')
   return value
 }
 export function decodeMapping(v: unknown, id?: string): Mapping {
   const value = decoded<Mapping>(mapping, v)
-  if (value.target.code !== value.content.targetSchema || id !== undefined && value.head.id !== id) throw new ApiError(502, 'invalid_integration_contract')
+  if (!honest(value.head) || value.target.code !== value.content.targetSchema || id !== undefined && value.head.id !== id) throw new ApiError(502, 'invalid_integration_contract')
   return value
 }
-export const decodeConnectorPage = (v: unknown) => decoded<ConnectorPage>(connectorPage, v)
-export const decodeMappingPage = (v: unknown) => decoded<MappingPage>(mappingPage, v)
+function rows<T extends { items: Use[] }>(value: T): T { if (!value.items.every(honest)) throw new ApiError(502, 'invalid_integration_contract'); return value }
+export const decodeConnectorPage = (v: unknown) => rows(decoded<ConnectorPage>(connectorPage, v))
+export const decodeMappingPage = (v: unknown) => rows(decoded<MappingPage>(mappingPage, v))
 export const decodeConnectorOptions = (v: unknown) => decoded<ConnectorOptions>(connectorOptions, v)
 export const decodeMappingOptions = (v: unknown) => decoded<MappingOptions>(mappingOptions, v)
 export function decodeDryRun(v: unknown): DryRun {

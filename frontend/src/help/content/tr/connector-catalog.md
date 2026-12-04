@@ -2,50 +2,56 @@
 key: connector-catalog
 title: Bağlantı tanımları
 roles: [Tenant Admin, Support / Engineering]
-permissions: [integration.connector.read, integration.connector.write, integration.connector.approve]
+permissions: [integration.connector.read, integration.connector.write, integration.connector.approve, integration.run.read, integration.run.start, integration.run.review, integration.run.activate]
 related: [integration-mapping, integration-events, integration-hub]
 screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Başka bir sistemin nasıl bağlanabileceğini yazmak ve metni başka bir kişiye onaylatmak için kullanılır.
+Başka bir sistemin nasıl bağlandığını yazmak, onaylı bağlantıyı bir gemi için kullanıma almak ve her çalışmayı incelemek için bu sayfayı kullanın.
 
-**Bu sayfa hiçbir şeyi bağlamaz.** Kurulumda bağdaştırıcı, gizli bilgi deposu ve çalışan görev yoktur. Bağlantı her zaman **Yapılandırılmadı**, sağlık durumu her zaman **Bilinmiyor** görünür; onaydan sonra da böyledir.
+Gelen satırlar hiçbir zaman doğrudan kayıtlara girmez. Önce bir kişi inceler, sonra bir içe aktarmayı tamamlar.
 
 ## Kim kullanır
-- **Support / Engineering:** tanımı yazar (`integration.connector.write`).
-- **Tenant Admin:** metni okur ve karar verir (`integration.connector.approve`).
+- **Support / Engineering:** tanımı yazar (`integration.connector.write`) ve çalışma başlatır (`integration.run.start`).
+- **Tenant Admin:** tanımı onaylar (`integration.connector.approve`), kullanıma alır (`integration.run.activate`) ve çalışmaları inceler (`integration.run.review`).
+- Çalışmaları kullanan herkesin ayrıca `integration.run.read` iznine ihtiyacı vardır.
 
 ## Başlamadan önce
-- Yetkiniz şirketin bütün gemilerini kapsamalıdır.
-- İzin verilen adres listesini kurulumu işleten kişi belirler. Liste yoksa arayüz bağlantısı için taslak kaydedebilirsiniz, ancak incelemeye gönderemezsiniz.
-- Gizli bilgi deposundaki kaydın adı gerekir. Parola veya anahtar gerekmez ve buraya yazılmamalıdır.
+- Erişiminiz şirketin bütün gemilerini kapsamalıdır.
+- Gelen veri bağlantısı için başka bir kişi bir alan eşlemesini onaylamalıdır.
+- Arayüz bağlantısı için izin verilen adres listesini ve gizli bilgi deposu kaydını kurulumu işleten kişi ayarlar. Kontrollü dosya bağlantısı bunlara ihtiyaç duymaz.
 
 ## Adım adım
-1. **Yeni bağlantı tanımı** düğmesine basın. Kısa kodu ve adı girin, **Taslağı kaydet** düğmesine basın.
-2. **Taslağı düzenle** düğmesine basın. Türü, yönü, protokolü, oturum açma yöntemini, veri alanlarını, çalışmanın başlamasını, önemi ve sorumluyu girin.
-3. **İzin verilen adres** alanından seçim yapın. Adres elle yazılamaz.
-4. Gizli bilgi deposundaki kaydın adını ve sürümünü girin, örneğin `erp/feed-key` ve `1`.
-5. **Taslağı kaydet** düğmesine basın ve **Engelleyen maddeler** listesini tamamlayın.
-6. **İncelemeye gönder** düğmesine basın.
-7. Başka bir kişi tanımı açar, gerekçe yazar ve **Metni onayla**, **İade et** veya **Reddet** düğmesine basar.
+1. **Yeni bağlantı tanımı** düğmesine, sonra **Taslağı düzenle** düğmesine basın. **Engelleyen maddeler** listesindeki eksikleri tamamlayın ve **İncelemeye gönder** düğmesine basın.
+2. Başka bir kişi gerekçe yazar ve **Metni onayla** düğmesine basar.
+3. **Kullanıma al** bölümünde gemiyi ve onaylı alan eşlemesini, giden veri için veri alanını seçin. Gerekçe yazın ve **Kullanıma al** düğmesine basın.
+4. **Gemilerde kullanım** bölümünde bir dosya seçip **Dosyayı oku** düğmesine basın veya **Çalışma başlat** düğmesine basın. İlk çalışmada **Yalnız denetle, kaydetme** seçeneğini açık bırakın.
+5. Çalışmayı açın. Kullanılamayan satırları okuyun ve diğer sistemde düzeltin.
+6. Çalışmayı **Yalnız denetle, kaydetme** seçeneği olmadan yeniden başlatın.
+7. Başka bir kişi **Çalışmalar** listesini açar, içeriği denetler, gerekçe yazar ve **Kabul et** veya **Reddet** düğmesine basar.
+8. Gelen içerik için **İçe aktarmaya devam et** düğmesine basın ve içe aktarmayı aynı tarayıcı oturumunda tamamlayın. Giden dosya için **Dosyayı indir** düğmesine basın.
 
 ## Durumlar ne anlama gelir
-- **Metin onaylandı:** ikinci bir kişi metni uygun buldu. Bağlantı açılmadı.
-- **İade edildi:** metin düzeltilip yeniden gönderilmelidir.
-- **Kullanımdan kaldırıldı:** tanım artık kullanılmaz. Okunabilir kalır.
-- **Etkinleştirmeyi engelleyenler:** bu kurulumda eksik olan parçalardır. Bu liste hiçbir zaman boş olmaz.
+- **Kullanıma alınmaya hazır:** metin onaylıdır ve eksik yoktur. Henüz veri taşınmaz.
+- **Alındı, inceleme bekliyor** ve **Hazırlandı, inceleme bekliyor:** bir kişi karar vermelidir.
+- **Kabul edildi, içe aktarma açıldı:** kayıtlar yalnız içe aktarma tamamlanınca değişir.
+- **Sonraki denemeyi bekliyor:** sunucu 1, 5 ve 15 dakika sonra yeniden dener.
+- **Başarısız, otomatik deneme kalmadı:** nedeni düzeltin, sonra **Yinele** düğmesine basın.
+- **Gönderildi, sonuç bilinmiyor:** önce diğer sisteme sorun. Sunucu, bir kişi istemeden yeniden göndermez.
+- **Sağlık durumu** yalnız gerçek çalışmalardan gelir. **Bilinmiyor**, henüz biten bir çalışma olmadığını gösterir.
 
 ## Yapamazsınız / dikkat
-- Bağlantı etkinleştirilemez, denenemez, duraklatılamaz ve başlatılamaz.
+- Tanımı veya eşlemeyi yazan kişi onu onaylayamaz ve kullanıma alamaz. Çalışmayı başlatan kişi onu inceleyemez. Önceki bir çalışmayı tekrarlayan çalışma için de böyledir. Zamanlanmış çalışmayı, tanımı yazmamış ve kullanıma almamış bir kişi kabul eder.
 - Hiçbir alana parola, anahtar veya belirteç yazmayın. Bunlara benzeyen metin reddedilir ve kaydedilmez.
-- Tanımın herhangi bir sürümünü yazan kişi, sonraki sürümler dahil karar veremez.
-- Onaylı metin değişmez. Değiştirmek için **Yeni sürüm başlat** düğmesine basın.
-- Bir alan eşlemesi kullandığı sürece bağlantı tanımı kullanımdan kaldırılamaz.
+- Yeni sürüm, kullanımdaki bağlantıyı değiştirmez. Kullanımı sonlandırın ve yeni sürümü kullanıma alın.
+- Giden veri gemi ve ekipmanla sınırlıdır. Başka bir sistemden mesaj alma kullanılamaz.
+- **FICTIONAL** işaretli dosyalar yalnız test içindir.
 
 ## Sorun olursa
-- **Adres, izin verilen adres listesinde değil:** kurulumu işleten kişi listeyi değiştirmiştir. Başka bir adres seçin veya o kişiye başvurun.
-- **Adresi ve gizli bilgi deposundaki kaydın adını görme izniniz yok:** bunları yalnız tanım yazan veya onaylayan kişi görür.
-- **Bu kayıt başka yerde değişti:** **Yeniden yükle** düğmesine basın, sonra değişikliğinizi tekrar girin.
+- **Çalışma için eksik olan var:** bu sayfadaki liste her eksiği adıyla gösterir. Adres listesini ve gizli bilgi deposu kaydını kurulumu işleten kişi ayarlar.
+- **Başka bir çalışma hâlâ açık:** onu açın, sonra inceleyin veya sonlandırın.
+- **Güncel hedefe uyan onaylı alan eşlemesi yok:** eşlemeyi açın, yeniden kaydedin ve onaylatın.
+- **Bu kayıt başka yerde değişti:** **Yeniden yükle** düğmesine basın, sonra değişikliğinizi yeniden girin.
 
 ## İlgili sayfalar

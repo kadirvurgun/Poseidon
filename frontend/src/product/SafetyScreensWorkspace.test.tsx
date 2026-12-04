@@ -127,9 +127,9 @@ describe('screens', () => {
     expect(await screen.findByText(/This does not mean the ship has no open safety matter/)).toBeInTheDocument()
     expect(screen.getByText(/Management of change: Access required/)).toBeInTheDocument(); expect(screen.getByText(/Source unavailable: unknown, not zero/)).toBeInTheDocument()
   })
-  it('shows a finished change as waiting for the impact calculation and never as an own step', async () => {
+  it('shows a finished change as waiting for the impact assessment and never as an own step', async () => {
     open(`/app/safety-command/${techVessel}`, { 'hse/safety-work': work({ items: [row(8, { owner: 'CHANGE', state: 'DRAFT', nextAction: 'AWAIT_IMPACT' })] }) })
-    expect(await screen.findByText('Impact calculation is not available yet')).toBeInTheDocument(); expect(screen.queryByText('Your step')).toBeNull()
+    expect(await screen.findByText('The impact assessment is missing or not complete')).toBeInTheDocument(); expect(screen.queryByText('Your step')).toBeNull()
     expect(() => decodeSafetyWork(work({ items: [row(8, { owner: 'CHANGE', nextAction: 'AWAIT_IMPACT', mine: true })] }), techVessel)).toThrow()
   })
   it('shows a change with its next step and opens it on its lead vessel', async () => {

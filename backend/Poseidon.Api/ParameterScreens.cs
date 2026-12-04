@@ -34,8 +34,13 @@ public static partial class ParameterEndpoints
     });
 
     // Definitions whose tenant value is owned and edited by an existing domain screen (52.02 paragraph:277, USER-ADMIN-03).
-    private static string? ManagedAt(string key, TrustedActor actor) =>
-        key == "account.invite_hours" && MembershipEndpoints.ShowsUserAdministration(actor) ? "/app/user-admin" : null;
+    // The governance and voyage closing references name a company rule; its versions are entered and approved on the rules tab.
+    private static string? ManagedAt(string key, TrustedActor actor) => key switch
+    {
+        "account.invite_hours" when MembershipEndpoints.ShowsUserAdministration(actor) => "/app/user-admin",
+        "governance.review.policy_ref" or "governance.mandate.policy_ref" or "governance.independence.policy_ref" or "ops.voyage.closure_policy_ref" => "/app/tenant-configuration/rules",
+        _ => null
+    };
 
     private static void MapScreens(RouteGroupBuilder g)
     {

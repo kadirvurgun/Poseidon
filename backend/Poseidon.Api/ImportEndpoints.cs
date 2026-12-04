@@ -88,6 +88,21 @@ public static class ImportEndpoints
         return Enum.GetValues<CrewPersonalField>().Where(f => bindings.Any(c => c.TargetField == CrewPersonalData.Key(f)))
             .All(f => policy.Rule(f, policy.ImportPurpose, Actor(h).Permissions, write) != null);
     }
+    // 63.02 s14: the same field rules for rows that a connector staged. write: the caller turns them into an own import.
+    internal static bool Allowed(HttpContext h, string category, string[] fields, bool write) =>
+        (category != "crew" || h.RequestServices.GetRequiredService<CrewIdentityPolicy>().Allows(Actor(h), write) && AllowedProfileBindings(new() { BindingsJson = Bindings(fields) }, h, write)) &&
+        (category != "certificate" || !fields.Contains("document_ref") || CanReadPersonDocuments(h));
+    private static string Bindings(string[] fields) => JsonSerializer.Serialize(fields.Select((f, i) => new ImportColumnBinding(i, f)), Json);
+    // An import of the accepting person and session with complete bindings; preview and commit stay the steps of that person. null: people data cannot be protected.
+    internal static ImportBatch? Staged(HttpContext h, Guid vessel, string category, Guid? assignment, string sourceHash, ImportTable table, DateTimeOffset now) {
+        var t = ImportTemplates.Describe(category); var a = Actor(h);
+        var b = new ImportBatch { TenantId = a.TenantId, ActorId = a.Id, SessionHash = Session(h), VesselId = vessel, Id = Guid.NewGuid(), AssignmentId = assignment, Category = category, TemplateVersion = t.Version, TemplateFingerprint = t.Fingerprint,
+            SourceName = "integration-run", SourceLocator = "63.02/s9-s14", SourceHash = sourceHash, TableJson = JsonSerializer.Serialize(table, Json), BindingsJson = Bindings(table.Headers), State = "MappingDraft", RowCount = table.Rows.Length, CreatedAt = now };
+        if (category != "crew") return b;
+        var protection = h.RequestServices.GetRequiredService<CrewProfileProtection>(); if (!protection.Available) return null;
+        b.CrewIdentityPolicyVersion = h.RequestServices.GetRequiredService<CrewIdentityPolicy>().Version; b.TableJson = protection.EncryptImport(b.TenantId, b.Id, b.TableJson);
+        return b;
+    }
     private static ImportTable Table(ImportBatch b, HttpContext h) => JsonSerializer.Deserialize<ImportTable>(
         b.Category == "crew" ? h.RequestServices.GetRequiredService<CrewProfileProtection>().DecryptImport(b.TenantId, b.Id, b.TableJson) : b.TableJson, Json)!;
     private static ImportBatchDto Dto(ImportBatch b, HttpContext h) => new(b.Id, b.Category, b.Revision, b.Version, b.State, ImportTemplates.Describe(b.Category),
@@ -378,7 +393,9 @@ public static class ImportEndpoints
         // 18.03 paragraphs34–36/44: trial authoring is available without inventing
         // DEV-070 owner sign-off or a production rollback/hold approval.
         var environment = h.RequestServices.GetRequiredService<IHostEnvironment>();
-        if (!environment.IsDevelopment() && !environment.IsEnvironment("Test")) return await Fail(h, 503, "service_unavailable");
+        // Import:TrialCommitEnabled opens the same trial in a staging installation with invented data; never in Production.
+        var trial = !environment.IsProduction() && h.RequestServices.GetRequiredService<IConfiguration>().GetValue("Import:TrialCommitEnabled", false);
+        if (!environment.IsDevelopment() && !environment.IsEnvironment("Test") && !trial) return await Fail(h, 503, "service_unavailable");
         var originalKey = h.Request.Headers["Idempotency-Key"];
         if (!Guid.TryParseExact(originalKey.ToString(), "D", out _)) return await Fail(h, 400, "invalid_idempotency_key");
         var fingerprint = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { batch, command }, Json)));

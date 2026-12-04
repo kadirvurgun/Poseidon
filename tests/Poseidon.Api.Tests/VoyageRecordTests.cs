@@ -145,18 +145,19 @@ public sealed partial class DirectoryWorkspaceTests
         var root = VesselPath(SeedVessel.Id); var start = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero);
         var voyage = new VoyageCommand(Guid.NewGuid(), null, new("FICTIONAL-V2", "FICTIONAL port A", "FICTIONAL port B", start, start.AddDays(3), null)); var saved = await Accepted(client, root + "/voyages", voyage);
         var assess = $"{root}/voyages/{voyage.Id}/arrival-assessments";
-        Assert.Contains("voyage_not_planned", await Refused(client, assess, new ArrivalAssessmentCommand(saved.Version), HttpStatusCode.Conflict));
+        Assert.Contains("voyage_not_planned", await Refused(client, assess, new ArrivalAssessmentCommand(saved.Version, null, null), HttpStatusCode.Conflict));
         saved = await Accepted(client, $"{root}/voyages/{voyage.Id}/state", new VoyageStateCommand(saved.Version, "PLAN", null));
-        var first = await Accepted(client, assess, new ArrivalAssessmentCommand(saved.Version));
+        var first = await Accepted(client, assess, new ArrivalAssessmentCommand(saved.Version, null, null));
         var row = Assert.Single((await Read<ArrivalReadinessView>(client, root + "/arrival-assessments")).Voyages); var assessment = Assert.Single(row.Assessments);
         Assert.True(assessment.Current); Assert.Equal("FORECAST", assessment.Mode); Assert.Contains(assessment.State, ArrivalAssessmentPolicy.States); Assert.Contains(assessment.Items, i => i is { Reason: "ARRIVAL_CHECKLIST_NOT_APPROVED", Result: "UNKNOWN" });
         // The permission alone is not an appointment, and a departure appointment does not open the arrival.
-        ArrivalDecisionCommand decide(string decision, Guid authority, long sequence = 0) => new(sequence, decision, "FICTIONAL reason for the record", authority); var decisions = $"{root}/arrival-assessments/{first.Id}/decisions";
+        ArrivalDecisionCommand decide(string decision, Guid authority, long sequence = 0) => new(sequence, decision, "FICTIONAL reason for the record", authority, decision == "RELEASE" ? [] : null); var decisions = $"{root}/arrival-assessments/{first.Id}/decisions";
         Assert.Contains("arrival_authority_required", await Refused(client, decisions, decide("HOLD", Guid.NewGuid()), HttpStatusCode.Forbidden));
         var departure = OpsAppointment(host.Services, "DepartureDecision", "Master"); await Token(client);
         Assert.Contains("arrival_authority_required", await Refused(client, decisions, decide("HOLD", departure.Id), HttpStatusCode.Forbidden));
         var master = OpsAppointment(host.Services, ArrivalAssessmentPolicy.Scope, "Master"); await Token(client);
-        Assert.Contains("arrival_release_closed", await Refused(client, decisions, decide("RELEASE", master.Id), HttpStatusCode.UnprocessableEntity));
+        // This Master may not read every source behind the assessment, so a release is refused before any rule is looked at.
+        Assert.Contains("arrival_sources_unreadable", await Refused(client, decisions, decide("RELEASE", master.Id), HttpStatusCode.Forbidden));
         await Accepted(client, decisions, decide("HOLD", master.Id));
         Assert.Contains("decision_sequence_conflict", await Refused(client, decisions, decide("DENY", master.Id), HttpStatusCode.Conflict));
         // A later voyage fact makes the assessment and its decision outdated.
@@ -194,7 +195,7 @@ public sealed partial class DirectoryWorkspaceTests
         // Assess again, then read as everybody. Only the identity and the time of the new assessment may differ between two snapshots.
         async Task<string[]> Snapshot()
         {
-            await As(recorder, everything); var command = await Send(client, $"{root}/voyages/{voyage.Id}/arrival-assessments", new ArrivalAssessmentCommand(saved.Version)); Assert.Equal(HttpStatusCode.OK, command.StatusCode);
+            await As(recorder, everything); var command = await Send(client, $"{root}/voyages/{voyage.Id}/arrival-assessments", new ArrivalAssessmentCommand(saved.Version, null, null)); Assert.Equal(HttpStatusCode.OK, command.StatusCode);
             var answer = await command.Content.ReadAsStringAsync(Ct); Assert.DoesNotContain("items", answer, StringComparison.OrdinalIgnoreCase);
             var bodies = new List<string>();
             foreach (var (actor, rights, readable) in readers)

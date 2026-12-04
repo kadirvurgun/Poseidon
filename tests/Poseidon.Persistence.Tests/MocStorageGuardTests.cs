@@ -34,6 +34,11 @@ public sealed class MocStorageGuardTests
         var link = new MocVessel { TenantId = Tenant, MocId = Guid.NewGuid(), VesselId = Guid.NewGuid(), LeadVesselId = Guid.NewGuid() };
         db.Attach(link); link.LeadVesselId = Guid.NewGuid();
         Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+        db.ChangeTracker.Clear();
+        foreach (var row in new object[] { new MocStep { TenantId = Tenant, VesselId = Guid.NewGuid(), MocId = Guid.NewGuid(), Revision = 3, Action = "APPLY" }, new MocImpactAssessment { TenantId = Tenant, VesselId = Guid.NewGuid(), Id = Guid.NewGuid(), MocId = Guid.NewGuid() } })
+        {
+            db.Entry(row).State = EntityState.Deleted; Assert.Throws<InvalidOperationException>(() => db.SaveChanges()); db.ChangeTracker.Clear();
+        }
         Assert.Empty(db.ChangeTracker.Entries<AuditEvent>());
     }
 

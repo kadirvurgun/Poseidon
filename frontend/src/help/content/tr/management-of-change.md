@@ -2,20 +2,22 @@
 key: management-of-change
 title: Değişiklik yönetimi
 roles: [DPA / HSEQ, Technical Superintendent, Master]
-permissions: [hse.moc.read, hse.moc.write, hse.moc.review, hse.moc.approve, hse.risk.read]
-related: [risk-assessment, safety-command, safety-inbox]
+permissions: [hse.moc.read, hse.moc.write, hse.moc.review, hse.moc.approve, hse.moc.implement, hse.moc.verify, hse.risk.read]
+related: [tenant-configuration, risk-assessment, safety-command, safety-inbox]
 screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Bir değişikliği uygulamadan **önce** hazırlamak için kullanılır: ekipman, prosedür, mevzuat, yazılım veya mürettebat düzeni.
+Bir değişikliği ilk taslaktan sonuna kadar yürütmek için kullanılır: ekipman, prosedür, mevzuat, yazılım veya mürettebat düzeni. Değişikliği siz hazırlarsınız, başka kişiler inceler ve onaylar; gemide yapılan her adım sonradan kaydedilir.
 
-**Bu sürümde gönderme ve onay kapalıdır.** Sistemin önce izinlere, operasyonlara, izolasyonlara, kişilere ve bariyerlere etkiyi hesaplaması gerekir. Bu hesap henüz kullanılamıyor. Taslak oluşturabilir, düzenleyebilir, listeleyebilir ve iptal edebilirsiniz.
+**Etkinin nasıl değerlendirileceğini şirket belirler.** Yöntem, **Parametreler ve sistem tanımları** sayfasının **Şirket kuralları** sekmesinde duran bir şirket kuralıdır. Onaylı yöntem yoksa değişiklik taslak kalır.
 
 ## Kim kullanır
-- **Hazırlayan:** değişikliği yazar ve incelemeye gönderir (`hse.moc.write`).
+- **Hazırlayan:** değişikliği yazar, etkisini değerlendirir ve incelemeye gönderir (`hse.moc.write`).
 - **Teknik, emniyet ve operasyon inceleyenleri:** üç ayrı kişidir (`hse.moc.review`).
-- **Onaylayan:** hazırlayan, gönderen ve inceleyenler dışında bir kişidir (`hse.moc.approve`).
+- **Onaylayan:** başka bir kişidir; değişikliği kapatır ve geri dönüşe de karar verir (`hse.moc.approve`).
+- **Uygulayan:** yapılan işi kaydeder (`hse.moc.implement`).
+- **Doğrulayan:** sonucu kontrol eder; hazırlayan, gönderen veya uygulayan olamaz (`hse.moc.verify`).
 
 ## Başlamadan önce
 - Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
@@ -25,25 +27,29 @@ Bir değişikliği uygulamadan **önce** hazırlamak için kullanılır: ekipman
 ## Adım adım
 1. **Yeni değişiklik** düğmesine basın ve bir değişiklik numarası yazın.
 2. Alanları doldurun. Bilmediğiniz alanı boş bırakıp **Taslağı kaydet** diyebilirsiniz.
-3. Engelleyen maddeler listesindeki eksikleri tamamlayın. **Etki hesabı henüz kullanılamıyor** maddesi listede kalır; kimse kaldıramaz.
-4. Taslağı saklayın. Hesap yokken gönderme düğmesi görünmez.
-5. Taslaktan vazgeçerseniz bir gerekçe yazıp **Değişikliği iptal et** düğmesine basın.
-6. Gönderme açıldığında önce üç inceleyen karar verir, sonra başka bir kişi **Son onay** verir.
+3. **Etki değerlendirmesini kaydet** bölümünü açın ve şirket yöntemindeki her soruyu yanıtlayın. Bilinmiyor yanıtı verebilirsiniz; değerlendirme o zaman tamamlanmamış sayılır.
+4. Engelleyen maddeleri tamamlayıp **İncelemeye gönder** düğmesine basın. Önce üç inceleyen karar verir, sonra başka bir kişi **Son onay** verir.
+5. Onaylanan süre başlayınca **Kaydedilen adımlar** bölümünde **Uygulamayı başlat** adımını seçin; iş emrini veya planı yazın.
+6. Her sonuç için **Yapılan işi kaydet** adımını kullanın: saat, hedef durumlar ve kanıt referansları.
+7. **Doğrulamaya gönder** adımını seçin ve her ölçütü yanıtlayın.
+8. Doğrulayan sonucu kaydeder. Sonuç olumluysa onaylayan **Değişikliği kapat** adımını seçer.
+9. Geri dönmek için **Geri dönüş iste** adımını seçin ve etkiyi yeniden değerlendirin. Onaylayan karar verir, iş kaydedilir, doğrulayan önceki durumu kontrol eder.
 
 ## Durumlar ne anlama gelir
-- **Taslak / İade edildi:** düzenlenebilir. Düzenleme önceki incelemeleri geçersiz kılar.
-- **Etki hesabı henüz kullanılamıyor:** etki bilinmiyor. Kimse gönderemez ve onaylayamaz; bu sayfadaki hiçbir seçim bunu değiştirmez.
+- **Taslak / İade edildi:** düzenlenebilir. Düzenleme önceki incelemeleri ve etki değerlendirmesini geçersiz kılar.
+- **Etki değerlendirmesi yok veya tamamlanmamış:** etki bilinmiyor. Kimse gönderemez ve onaylayamaz.
 - **Onaylandı, uygulanmadı:** plan onaylandı. Hiçbir şey değiştirilmedi.
-- **Bağlı risk değerlendirmesi değişti:** incelemedeki değişiklik artık onaylanamaz. İncelemesini henüz yapmamış inceleyen iade eder; üç inceleme de yapıldıysa değişikliği iptal edip yenisini kaydedin.
-- **İnceleme gerekli:** bağlı risk değerlendirmesi değişti veya geçici değişikliğin süresi doldu.
+- **Uygulandı, doğrulanmadı:** iş kaydedildi; sonucu henüz kimse doğrulamadı.
+- **İnceleme gerekli:** bağlı risk değerlendirmesi değişti, geçici değişikliğin süresi doldu veya geri dönüş istendi.
 - **Kapsamınızın dışında:** etkilenen gemilerin tamamını göremediğiniz için işlem yapamazsınız.
 
 ## Yapamazsınız / dikkat
-- Değişikliği herhangi bir zamanda hazırlayan veya gönderen kişi, sonraki turlarda da inceleme yapamaz ve onay veremez.
-- Onay, iş izni değildir ve değişikliği uygulamaz.
-- Uygulama, doğrulama, kapatma ve geri alma adımları bu üründe açık değildir.
-- İzinlere, izolasyonlara, kişilere ve bariyerlere etkisi hesaplanmaz.
-- Süresi dolan geçici değişiklik kendiliğinden uzatılmaz veya geri alınmaz.
+- "Şirketçe tanımlı" ifadesi uzman onayı, klas kuruluşu veya bayrak devleti kabulü değildir.
+- Değişikliği herhangi bir zamanda hazırlayan veya gönderen kişi onu inceleyemez, onaylayamaz ve doğrulayamaz.
+- Onay, iş izni değildir. Ürün adımları kaydeder; gemide hiçbir şeyi değiştirmez.
+- Karşılanmayan veya bilinmeyen bir ölçüt, karşılandı olarak doğrulanamaz. Yapılan işi kaydedilmemiş bir değişiklik de doğrulanamaz.
+- Bağlı risk değerlendirmesi gönderimden sonra değişirse değişiklik artık onaylanamaz ve başlatılamaz.
+- Süresi dolan geçici değişiklik kendiliğinden uzatılmaz veya geri alınmaz. Artık doğrulanamaz ve kapatılamaz; **Geri dönüş iste**'yi seçin. Bağlı risk değerlendirmesi değiştiğinde de aynısı geçerlidir.
 
 ## Sorun olursa
 - **Kayıt yüklenemedi:** bağlantıyı kontrol edip **Yeniden yükle** düğmesini kullanın.

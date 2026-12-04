@@ -64,11 +64,11 @@ public sealed class CommandDashboardsTests
         string[] missing(string id) => CommandDashboards.Find(id)!.Sections.Where(k => !CommandDashboards.Section(k).Configured).ToArray();
         Assert.Equal(["knowledge_review"], missing("controlled-knowledge"));
         Assert.Equal(["evidence_set"], missing("evidence-quality"));
-        Assert.Equal(["connector_events"], missing("integration-hub")); Assert.Equal(["connector_events"], missing("integration-events"));
+        Assert.Empty(missing("integration-hub")); Assert.Empty(missing("integration-events"));
         // Definitions are maintained on their own screens; the hub and the exchange list hold records only and no definition list as a queue.
         Assert.False(CommandDashboards.Find("integration-events")!.Queue);
         Assert.All(new[] { "import_batches", "reconciliations", "assurance_imports", "offline_receipts", "invitation_deliveries" }, key => Assert.Equal(CommandDashboards.Record, CommandDashboards.Section(key).Kind));
-        Assert.Equal(["workflow_tasks", "ai_suggestions"], missing("decision-center"));
+        Assert.Equal(["ai_suggestions"], missing("decision-center"));
         Assert.Equal(["device_queue", "equipment_labels"], missing("mobile-operations"));
         Assert.Equal(["release_records"], missing("production-readiness"));
         Assert.Empty(missing("cyber-incident"));

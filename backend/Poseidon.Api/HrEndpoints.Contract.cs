@@ -14,7 +14,7 @@ public sealed record HrContractTypeDto(Guid Id, Guid LegalEntityId, string Code,
 public sealed record HrContractDto(Guid Id, Guid EmploymentId, Guid PersonId, Guid LegalEntityId, Guid ContractTypeId, string ContractTypeCode, string ContractTypeName, Guid? PreviousContractId,
     Guid? ReplacedById, string Kind, string Code, string Rank, DateOnly ValidFrom, DateOnly? LastDay, DateOnly? EffectiveLastDay, string ZoneId, string? SourceKind, string? SourceRef,
     string EvidenceState, string State, string? Phase, string? Attention, DateOnly? EndLastDay, string? EndSourceRef, string? EndReasonCode, DateTimeOffset? SubmittedAt, DateTimeOffset? ActivatedAt,
-    long Revision, uint Version, string[] AllowedActions, HrPersonLabelDto? Person = null, HrStateChangeDto[]? StateChanges = null);
+    Guid? DocumentFileId, long Revision, uint Version, string[] AllowedActions, HrPersonLabelDto? Person = null, HrStateChangeDto[]? StateChanges = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record HrContractTypeCreateCommand(Guid? LegalEntityId, string? Code, string? Name, int? NoticeDays);
@@ -300,7 +300,7 @@ public static partial class HrEndpoints
             var ends = activate && x.State == "EndRequested" && !asked.Contains(x.Id);
             return new HrContractDto(x.Id, x.EmploymentId, x.PersonId, x.LegalEntityId, x.ContractTypeId, type.Code, type.Name, x.PreviousContractId, successor, x.Kind, x.Code, x.Rank, x.ValidFrom, x.LastDay,
                 x.EffectiveLastDay, x.ZoneId, x.SourceKind, x.SourceRef, x.EvidenceState, x.State, HrContractPolicy.Phase(x.State, effective, today),
-                HrContractPolicy.Attention(x.State, effective, type.NoticeDays, today), x.EndLastDay, x.EndSourceRef, x.EndReasonCode, x.SubmittedAt, x.ActivatedAt, x.Revision, x.Version,
+                HrContractPolicy.Attention(x.State, effective, type.NoticeDays, today), x.EndLastDay, x.EndSourceRef, x.EndReasonCode, x.SubmittedAt, x.ActivatedAt, x.DocumentFileId, x.Revision, x.Version,
                 Actions((draft, "Edit"), (draft, "Submit"), (draft, "Cancel"), (checks, "VerifyEvidence"), (checks, "RejectEvidence"), (decides && x.EvidenceState == "Verified", "Activate"),
                     (decides, "Return"), (decides, "Reject"), (active && successor == null, "Renew"), (active && successor == null, "Correct"), (active, "RequestEnd"), (ends, "ApproveEnd"), (ends, "RefuseEnd")));
         }).ToArray();

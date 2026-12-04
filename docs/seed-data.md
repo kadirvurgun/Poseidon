@@ -20,8 +20,12 @@
 
 `IntegrationFixtures.AddMissingAsync` is an explicit administrative fixture in the same way (not wired into normal startup/seed import; default seed and audit totals unchanged). Per seeded company it adds one FICTIONAL connector draft and one FICTIONAL field mapping draft, each with one `SYNTHETIC_INCOMPLETE_DRAFT` revision: no address, secret reference, owner, source field, submission, decision, delivery or connection state. DB CHECKs reject a synthetic definition outside DRAFT or RETIRED. Add-missing; operator edits are preserved. Real-PostgreSQL test `Integration_fixture_is_opt_in_idempotent_fictional_and_stays_a_draft` is AUTHORED, execution DEFERRED.
 
+`IntegrationFixtures.AddMissingSamplesAsync` is part of the opt-in `--demo-fixtures` command. Per seeded company it adds five FICTIONAL drafts: an equipment file import, an HTTPS source at the address `https://fictional-partner.invalid/feed`, an equipment export file, and one field mapping for each of the two sources. The address is answered only inside the process and only with `Integration:TestPartner:Enabled=true`, which stops the startup in Production. The drafts have no owner, author, submission, decision or activation, and the secret reference is a name without a value. A person must save each draft before it can be sent for review. Add-missing; operator edits are preserved. Real-PostgreSQL test `Integration_samples_are_opt_in_idempotent_drafts_without_a_person` is AUTHORED, execution DEFERRED.
+
 `FollowUpFixtures.AddMissingAsync` is an explicit administrative fixture in the same way (not wired into normal startup/seed import; default seed and audit totals unchanged). Per seeded company it adds one FICTIONAL recognition programme draft without a period or criteria, and per seeded vessel one FICTIONAL open recommendation without an owner or date. It adds no nomination, person, submission, decision or publication. Add-missing; operator edits are preserved. Real-PostgreSQL test `Follow_up_fixture_is_opt_in_idempotent_and_holds_no_person_or_decision` is AUTHORED, execution DEFERRED.
 `WorkflowFixtures.AddMissingAsync` is an explicit administrative fixture in the same way (not wired into normal startup/seed import; default seed and audit totals unchanged). Per seeded company it adds one FICTIONAL workflow draft for the risk assessment type with one `SYNTHETIC_INCOMPLETE_DRAFT` revision: no step, owner, submission or decision. DB CHECKs reject a synthetic definition outside DRAFT or RETIRED. Add-missing; operator edits are preserved. Real-PostgreSQL test `Workflow_fixture_is_opt_in_idempotent_fictional_and_stays_a_draft` is AUTHORED, execution DEFERRED.
+
+`WorkflowFixtures.AddMissingSettingsAsync` is part of the opt-in `--demo-fixtures` command. Per seeded company it adds two FICTIONAL setting drafts: a working calendar (Monday to Friday, Europe/Istanbul, one invented holiday) and an approver mapping for the risk assessment type with durations and without people. Nothing is submitted or approved: a person completes the mapping, submits both, and a second account approves them on the workflow page. DB CHECKs reject a synthetic setting outside DRAFT or RETIRED. A setting that a company already made is kept.
 
 ## S9-WPC DEV-062 — voice event draft fixture (optional)
 
@@ -392,3 +396,10 @@ terminal row claims a delivery outcome (`SENT`) that never happened. `identity.T
 either: a tenant lifetime is an attributed administrator setting; without a row the 24 h 54.01 source default applies.
 No SMTP host, user or password is seeded or committed (operator secret reference only). Default seed import and its
 audit totals are unchanged.
+
+## OPEN-GOVERNANCE — company rules (`config.CompanyRules`), opt-in
+
+`CompanyRuleFixtures` is loaded only with `--demo-fixtures`. It adds one complete **DRAFT** per tenant and rule kind that has no rule yet. Every
+title and basis says FICTIONAL, the provenance is `SyntheticUnverified`, and the rules tab shows "Fictional example for testing". No approval is
+seeded: a person approves the draft, and only then the step it belongs to opens. The import adds missing rows only and never overwrites a rule of
+the company. Impact assessments, steps, closings, releases and approvals get no seed rows, because each of them is a record of a person.

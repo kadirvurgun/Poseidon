@@ -32,6 +32,9 @@ Bu sayfa iki soruyu cevaplar: "Hangi alan parametrik?" ve "Sistem tanımları ne
 8. Eski bir değere dönmek için kaydın **Tarihçe** bölümünde **Bu değeri yeniden öner** düğmesine basın. Bu yeni bir öneridir ve yeniden karar ister.
 9. **Sistem tanımları** sekmesi tanımları sahibi olan belgeye göre sayar. **Kullanım sağlığı** sekmesi hangi tanımın sahip denetiminin kayıtlı olduğunu gösterir.
 
+10. **Şirket kuralları** sekmesi, kaynakların şirkete bıraktığı kurallar içindir: etki yöntemi, varış kontrol listesi, sefer kapatma ve yönetim gözden geçirmesinin üç kuralı. **Yeni sürüm gir** bölümünü açın, dayanağı yazın ve soruları doldurun.
+11. Başka bir kişi gerekçe yazıp **Şirket kuralı olarak onayla** düğmesine basar. Bu kurala bağlı adımlar o zaman açılır. Kayıtlar, yapıldıkları sürümü saklar.
+
 ## Durumlar ne anlama gelir
 - **Uygulandı:** tanım üründe kayıtlıdır. Etkin bir değeri olduğu anlamına gelmez.
 - **Sahibinin sayfasında yönetilir:** değer başka bir sayfada düzenlenir; bağlantıyı kullanın.
@@ -47,7 +50,9 @@ Bu sayfa iki soruyu cevaplar: "Hangi alan parametrik?" ve "Sistem tanımları ne
 - Kayıtlar silinmez ve değiştirilmez. Geçmiş değer bugün için izin vermez.
 - Onay, kimseye gemi veya römorkör operasyonu yetkisi vermez.
 - Etki analizi, çoklu onay, takvim iptali, etkinleştirme ve kullanım bildirimi henüz yoktur. Sayfa bunları bilinmiyor veya yapılandırılmadı olarak gösterir.
-- Kurgusal örnek öneriler onaylanamaz.
+- Kurgusal örnek öneriler onaylanamaz. Kurgusal örnek şirket kuralları deneme için onaylanabilir; gerçek kullanımdan önce değiştirin.
+- Üzerinde çalıştığınız bir şirket kuralı sürümünü onaylayamazsınız. Onaylı sürüm değiştirilemez; yeni sürüm girin. Aynı kuralın önceki ve geri çekilen sürümleri de buna dahildir.
+- Şirket kuralı, uzman onayı veya mevzuata uygunluk kanıtı değildir.
 
 ## Sorun olursa
 - **Aynı kapsam için bekleyen bir öneri zaten var:** kaydı açın ve önce ona karar verilmesini isteyin.

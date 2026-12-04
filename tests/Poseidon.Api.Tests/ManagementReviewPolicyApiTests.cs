@@ -53,6 +53,6 @@ public sealed class ManagementReviewPolicyApiTests
         await using var app = builder.Build(); app.MapManagementReviews();
         var writes = ((IEndpointRouteBuilder)app).DataSources.SelectMany(s => s.Endpoints).Where(e => !e.Metadata.GetMetadata<IHttpMethodMetadata>()!.HttpMethods.Contains("GET"))
             .Select(e => e.Metadata.GetMetadata<IEndpointNameMetadata>()!.EndpointName).Order(StringComparer.Ordinal);
-        Assert.Equal(["ManagementReviewCancel", "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord"], writes);
+        Assert.Equal(["ManagementReviewCancel", "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord", "ManagementReviewStepRecord"], writes);
     }
 }

@@ -74,11 +74,11 @@ public sealed class SafetyScreenPolicyTests
     // 50.01 Rev3 §14-15 (180, 191, 195). No database: the real host registration and the real policy.
     [Fact]
     [Trait("Requirement", "SCREENS-MOC")]
-    public async Task The_product_registers_only_an_unknown_impact_and_a_finished_change_is_refused_with_it()
+    public async Task A_finished_change_without_a_recorded_impact_assessment_is_refused()
     {
         await using var host = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b.UseEnvironment("Test"));
-        var source = Assert.IsType<UnavailableMocImpactSource>(Assert.Single(host.Services.GetServices<IMocImpactSource>()));
-        Assert.Equal(typeof(UnavailableMocImpactSource), Assert.Single(typeof(Startup).Assembly.GetTypes(), t => t.IsClass && typeof(IMocImpactSource).IsAssignableFrom(t)));
+        var source = Assert.IsType<RecordedMocImpactSource>(Assert.Single(host.Services.GetServices<IMocImpactSource>()));
+        Assert.Equal(typeof(RecordedMocImpactSource), Assert.Single(typeof(Startup).Assembly.GetTypes(), t => t.IsClass && typeof(IMocImpactSource).IsAssignableFrom(t)));
         var vessel = Guid.NewGuid(); var start = new DateTimeOffset(2026, 12, 10, 8, 0, 0, TimeSpan.Zero);
         var content = new MocContent("EQUIPMENT", "FICTIONAL pump change", "FICTIONAL description", "FICTIONAL justification", "Chief Engineer", [vessel], [], ["FICTIONAL-SRC-1"], start, start.AddDays(2), false, null,
             ["FICTIONAL-BASE-1"], ["FICTIONAL-TARGET-1"], Guid.NewGuid(), "FICTIONAL rollback", ["FICTIONAL flow test"], "FICTIONAL toolbox talk", []);

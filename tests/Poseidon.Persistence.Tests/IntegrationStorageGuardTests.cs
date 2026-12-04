@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Poseidon.Domain;
 using Poseidon.Persistence.Seeding;
 using Xunit;
 
@@ -68,5 +69,37 @@ public sealed class IntegrationStorageGuardTests
     {
         using var db = Context();
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => IntegrationFixtures.AddMissingAsync(db, [], "test|pin", TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => IntegrationFixtures.AddMissingSamplesAsync(db, [], TestContext.Current.CancellationToken));
+    }
+
+    // OPEN-AUTOMATION; 63.02 §9-14.
+    private static IntegrationActivation Use(string state = "ACTIVE") => new() { TenantId = Tenant, CompanyId = Guid.NewGuid(), Id = Guid.NewGuid(), ConnectorId = Guid.NewGuid(), ConnectorRevision = 3, ConnectorVersionNo = 1, MappingId = Guid.NewGuid(), MappingRevision = 4, MappingVersionNo = 1,
+        VesselId = Guid.NewGuid(), Category = "equipment", State = state, ActivatedBy = Guid.NewGuid(), Reason = "FICTIONAL reason", EndedAt = state == "ENDED" ? DateTimeOffset.UnixEpoch : null };
+    private static IntegrationRun Run(string state = "STAGED") => new() { TenantId = Tenant, CompanyId = Guid.NewGuid(), Id = Guid.NewGuid(), ActivationId = Guid.NewGuid(), VesselId = Guid.NewGuid(), State = state, Revision = 2, RemoteKey = Guid.NewGuid(), StagedJson = "{\"rows\":1}",
+        EndedAt = IntegrationRuntime.OpenStates.Contains(state) ? null : DateTimeOffset.UnixEpoch };
+
+    [Fact]
+    public void An_activation_keeps_its_pinned_versions_and_ends_once()
+    {
+        var version = Use(); Refused(version, () => version.ConnectorRevision = 5); var mapping = Use(); Refused(mapping, () => mapping.MappingRevision = 5); var vessel = Use(); Refused(vessel, () => vessel.VesselId = Guid.NewGuid());
+        var person = Use(); Refused(person, () => person.ActivatedBy = Guid.NewGuid()); var ended = Use("ENDED"); Refused(ended, () => { ended.State = "ACTIVE"; ended.EndedAt = null; });
+    }
+
+    [Fact]
+    public void A_run_keeps_its_origin_its_staged_rows_and_its_end()
+    {
+        var silent = Run(); Refused(silent, () => silent.State = "ACCEPTED"); var origin = Run(); Refused(origin, () => { origin.Revision = 3; origin.StartedBy = Guid.NewGuid(); }); var number = Run(); Refused(number, () => { number.Revision = 3; number.RemoteKey = Guid.NewGuid(); });
+        var exchanged = Run(); Refused(exchanged, () => { exchanged.Revision = 3; exchanged.StagedJson = "{\"rows\":2}"; });
+        foreach (var state in IntegrationRuntime.RunStates.Except(IntegrationRuntime.OpenStates)) { var ended = Run(state); Refused(ended, () => { ended.Revision = 3; ended.State = "QUEUED"; ended.EndedAt = null; }); }
+        var step = new IntegrationRunEvent { TenantId = Tenant, RunId = Guid.NewGuid(), Revision = 1, State = "QUEUED" }; Refused(step, () => step.State = "ACCEPTED");
+    }
+
+    [Fact]
+    public void The_database_refuses_the_starter_as_reviewer_and_a_second_open_run()
+    {
+        using var db = Context(); var model = db.GetService<IDesignTimeModel>().Model; var run = model.FindEntityType(typeof(IntegrationRun))!; var checks = string.Join("\n", run.GetCheckConstraints().Select(c => c.Sql));
+        Assert.Contains("\"ReviewedBy\"<>\"StartedBy\"", checks); Assert.Contains("(\"State\"='ACCEPTED')=(\"ImportBatchId\" IS NOT NULL)", checks);
+        Assert.Contains(run.GetIndexes(), i => i.IsUnique && i.GetFilter() == "\"EndedAt\" IS NULL" && i.Properties.Any(p => p.Name == "ActivationId"));
+        Assert.Contains(model.FindEntityType(typeof(IntegrationActivation))!.GetIndexes(), i => i.IsUnique && i.GetFilter() == "\"State\" <> 'ENDED'");
     }
 }

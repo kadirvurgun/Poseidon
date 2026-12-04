@@ -105,6 +105,6 @@ public sealed class MocPolicyTests
         Assert.Equal("REVIEW_REQUIRED", MocPolicy.CurrentUse("APPROVED", temporary, true, Start.AddDays(1)));
         Assert.Equal("DRAFT", MocPolicy.Revise("APPROVED", Reason).ToState); Assert.Equal("invalid_state", MocPolicy.Revise("DRAFT", Reason).Failure);
         Assert.Equal("CANCELLED", MocPolicy.Cancel("APPROVED", Reason).ToState); Assert.Equal("invalid_state", MocPolicy.Cancel("REJECTED", Reason).Failure);
-        Assert.DoesNotContain("APPLIED", MocPolicy.States); Assert.DoesNotContain("CLOSED", MocPolicy.States);
+        Assert.DoesNotContain("APPLIED", MocPolicy.States);
     }
 }

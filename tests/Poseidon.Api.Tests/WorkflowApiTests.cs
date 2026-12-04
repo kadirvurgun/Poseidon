@@ -29,15 +29,15 @@ public sealed partial class DirectoryWorkspaceTests
     private Task<HttpResponseMessage> DecideWorkflow(HttpClient c, WorkflowDefinitionDto d, string decision) => Send(c, $"{WorkflowRoute}/{d.Id}/decision", new DefinitionDecisionCommand(d.Version, d.ContentHash, decision, "FICTIONAL recorded reason"));
     private Task<HttpResponseMessage> StepWorkflow(HttpClient c, WorkflowDefinitionDto d, string step) => Send(c, $"{WorkflowRoute}/{d.Id}/{step}", new DefinitionReasonCommand(d.Version, "FICTIONAL recorded reason"));
 
-    // Writer, submitter and approver are three people. Whoever opens a new version joins the authors for good. An approved text still runs nothing.
+    // Writer, submitter and approver are three people. Whoever opens a new version joins the authors for good. An approval puts nothing into use.
     [Fact]
     [Trait("Requirement", "SCREENS-WORKFLOW")]
-    public async Task A_workflow_text_is_approved_by_a_third_person_and_still_runs_nothing()
+    public async Task A_workflow_text_is_approved_by_a_third_person_and_is_not_published_by_that()
     {
         await using var host = Host(); using var c = Client(host); Guid writer = Guid.NewGuid(), submitter = Guid.NewGuid(), third = Guid.NewGuid(), owner = Guid.NewGuid(); var key = Guid.NewGuid().ToString();
         SafetyMember(host.Services, owner); await WorkflowActor(host, c, writer, WorkflowEverything);
         var create = NewWorkflow(); var draft = await RiskOk<WorkflowDefinitionDto>(await Send(c, WorkflowRoute, create, key));
-        Assert.Equal(("DRAFT", 1L, "NOT_RUNNING"), (draft.State, draft.Revision, draft.RuntimeState)); Assert.Equal(["risk", "owner"], draft.Missing); Assert.Contains(draft.Content.Nodes, n => n.Step == "DECISION");
+        Assert.Equal(("DRAFT", 1L, "NOT_PUBLISHED"), (draft.State, draft.Revision, draft.RuntimeState)); Assert.Equal(["risk", "owner"], draft.Missing); Assert.Contains(draft.Content.Nodes, n => n.Step == "DECISION");
         Assert.Equal(1L, (await RiskOk<WorkflowDefinitionDto>(await Send(c, WorkflowRoute, create, key))).Revision);
         await AssertCode(await Send(c, WorkflowRoute, create with { Id = Guid.NewGuid() }), HttpStatusCode.Conflict, "duplicate_code");
         await AssertCode(await SubmitWorkflow(c, draft), HttpStatusCode.UnprocessableEntity, "workflow_incomplete");
@@ -53,8 +53,9 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(("AVAILABLE", (int?)1), (own.Waiting.State, own.Waiting.Total)); Assert.Equal($"/app/workflow-engine?id={draft.Id}", Assert.Single(own.Waiting.Rows).Href);
 
         await WorkflowActor(host, c, third, WorkflowEverything); Assert.True((await c.GetFromJsonAsync<WorkflowDefinitionDto>($"/api/v1/{WorkflowRoute}/{draft.Id}", Ct))!.CanDecide);
-        var approved = await RiskOk<WorkflowDefinitionDto>(await DecideWorkflow(c, sent, "APPROVE")); Assert.Equal(("APPROVED", (int?)1, "NOT_RUNNING"), (approved.State, approved.ApprovedVersionNo, approved.RuntimeState)); Assert.Equal(WorkflowPolicy.ActivationBlockers, approved.ActivationBlockers);
-        foreach (var missing in new[] { "publish", "start", "activate" }) Assert.Equal(HttpStatusCode.NotFound, (await Send(c, $"{WorkflowRoute}/{draft.Id}/{missing}", new DefinitionReasonCommand(approved.Version, "FICTIONAL recorded reason"))).StatusCode);
+        var approved = await RiskOk<WorkflowDefinitionDto>(await DecideWorkflow(c, sent, "APPROVE")); Assert.Equal(("APPROVED", (int?)1, "NOT_PUBLISHED"), (approved.State, approved.ApprovedVersionNo, approved.RuntimeState)); Assert.Equal(["business_calendar", "approver_mapping"], approved.ActivationBlockers); Assert.False(approved.CanPublish);
+        await AssertCode(await StepWorkflow(c, approved, "publish"), HttpStatusCode.Forbidden, "permission_denied");
+        foreach (var missing in new[] { "start", "activate" }) Assert.Equal(HttpStatusCode.NotFound, (await Send(c, $"{WorkflowRoute}/{draft.Id}/{missing}", new DefinitionReasonCommand(approved.Version, "FICTIONAL recorded reason"))).StatusCode);
 
         var second = await RiskOk<WorkflowDefinitionDto>(await StepWorkflow(c, approved, "revise")); Assert.Equal(("DRAFT", 2, (int?)1), (second.State, second.VersionNo, second.ApprovedVersionNo)); Assert.Equal((1, "APPROVED"), (Assert.Single(second.OtherVersions).VersionNo, second.OtherVersions[0].State));
         await WorkflowActor(host, c, writer, WorkflowEverything); var again = await RiskOk<WorkflowDefinitionDto>(await SubmitWorkflow(c, second));
@@ -126,7 +127,7 @@ public sealed partial class DirectoryWorkspaceTests
     {
         await using var host = Host(); using var c = Client(host); await WorkflowActor(host, c, Guid.NewGuid(), [WorkflowPolicy.ReadPermission]); var settings = host.Services.GetRequiredService<FederationSettings>();
         async Task<WorkflowStepsDto> Steps(params string[] extra) { settings.Memberships[0] = settings.Memberships[0] with { Permissions = ["directory.read", WorkflowPolicy.ReadPermission, .. extra] }; return (await c.GetFromJsonAsync<WorkflowStepsDto>("/api/v1/workflows/steps", Ct))!; }
-        var none = await Steps(); Assert.Equal([WorkflowCatalog.Definition], none.Subjects.Select(s => s.Code)); Assert.Equal(["OTHER_SCREEN", "NOT_CONFIGURED", "NOT_IMPLEMENTED", "NOT_IMPLEMENTED"], none.Settings.Select(s => s.State));
+        var none = await Steps(); Assert.Equal([WorkflowCatalog.Definition], none.Subjects.Select(s => s.Code)); Assert.Equal(["OTHER_SCREEN", "THIS_SCREEN", "THIS_SCREEN", "THIS_SCREEN"], none.Settings.Select(s => s.State));
         var change = Assert.Single((await Steps("hse.moc.read", "hse.moc.review")).Subjects, s => s.Code == "MANAGEMENT_OF_CHANGE"); Assert.Equal(("NOT_COLLECTED", (int?)null), (change.Waiting.State, change.Waiting.Total)); Assert.Equal([true, true, true, false], change.Steps.Select(s => s.Held));
         await using (var db = Db())
         {

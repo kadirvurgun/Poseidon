@@ -9,14 +9,18 @@ import { techActor, techTenant, techVessel } from './technical-records-test-fixt
 // 13.05 management-review and management-governance; 63.04 §4-14. Synthetic FICTIONAL data only.
 const id = (n: number) => `66666666-6666-4666-8666-${String(n).padStart(12, '0')}`
 const review = id(1), session = id(2), chair = id(3), at = '2026-11-20T08:00:00Z', company = { id: id(4), code: 'FICTIONAL-C1', name: 'Synthetic Company' }
-const people = [{ id: chair, roles: ['master'] }, { id: id(5), roles: ['dpa-hseq'] }], policy = 'governance_policy'
-const saved = (missing: string[] = []) => ({ revision: 1, missing: [...missing, policy], savedAt: at, actorId: chair })
+const hash = 'A'.repeat(64), people = [{ id: chair, roles: ['master'] }, { id: id(5), roles: ['dpa-hseq'] }], policy = 'governance_policy'
+const saved = (missing: string[] = []) => ({ revision: 1, missing: [...missing, policy], savedAt: at, actorId: chair, status: 'DRAFT', hash, actions: [] as unknown[] })
 const input = { kind: 'RISK', id: id(6), vesselId: techVessel, label: 'FICTIONAL-RA-1', title: 'FICTIONAL mooring risk', state: 'APPROVED', revision: 3, href: `/app/risk-assessment/${techVessel}?id=${id(6)}` }
 const plan = (over = {}) => ({ ...saved(['meeting_window']), inputsComplete: true, content: { ...emptyPlan(), chairId: chair, agenda: [{ key: 'A-1', title: 'FICTIONAL resources', ownerId: chair, expectedOutput: null, inputs: [{ kind: 'RISK', id: id(6) }] }] }, ...over })
 const fact = (n: number, kind: string, over = {}) => ({ id: id(100 + n), sessionId: session, kind, disposition: null, agendaKey: null, occurredAt: at, personId: null, personName: null, text: 'FICTIONAL explanation', supersedesId: null, correctionReason: null, current: true, recordedAt: at, actorId: chair, ...over })
 const record = (over = {}) => ({ id: review, company, reviewNo: 'FICTIONAL-MR-1', kind: 'PERIODIC', title: 'FICTIONAL yearly review', periodFrom: '2026-01-01', periodTo: '2026-12-31', state: 'DRAFT', revision: 2, version: 7, plan: plan(), minutes: null, decisions: [],
   facts: [], attendanceState: 'AVAILABLE', openSessionId: null, inputs: [input], people, history: [{ revision: 1, state: 'DRAFT', reasonCode: 'CREATE', reason: null, savedAt: at, actorId: chair }], approvalState: 'POLICY_UNAVAILABLE',
-  currentUse: 'UNASSESSED', canSavePlan: true, canSaveMinutes: false, canSaveDecision: true, canRecordFact: false, canStartSession: true, canRecordAttendance: false, canCancel: true, provenance: 'UserDeclaredUnverified', savedAt: at, sourceVersion: '63.04-1.0:s4-s10', ...over })
+  currentUse: 'UNASSESSED', canSavePlan: true, canSaveMinutes: false, canSaveDecision: true, canRecordFact: false, canStartSession: true, canRecordAttendance: false, canCancel: true, provenance: 'UserDeclaredUnverified', savedAt: at, sourceVersion: '63.04-1.0:s4-s10', cycleNo: 1, rules: [] as unknown[], commitments: [] as unknown[], steps: [] as unknown[], actions: [] as unknown[], ...over })
+const rule = (n: number, kind: string, items: unknown[] = []) => ({ id: id(20 + n), kind, revision: n, state: 'APPROVED', title: 'FICTIONAL rule ' + n, basis: 'FICTIONAL basis', items, acceptableAreas: [], validityMinutes: null, requireDeparture: null, approvedAt: at })
+const agendaRule = [{ key: 'R-1', text: 'FICTIONAL required item', area: null, required: null, allowNotApplicable: null }], rules = [rule(1, 'GOVERNANCE_REVIEW_POLICY', agendaRule), rule(2, 'GOVERNANCE_MANDATE_POLICY'), rule(3, 'GOVERNANCE_INDEPENDENCE_POLICY')]
+const ready = (over = {}) => record({ approvalState: 'READY', rules, plan: plan({ missing: [] }), ...over })
+const step = (over = {}) => ({ revision: 3, cycleNo: 1, target: 'DECISION', itemKey: 'D-1', itemRevision: 1, commitmentKey: '', action: 'REVIEW', outcome: 'APPROVED', evidence: null, reason: 'FICTIONAL approval reason', actorId: id(5), recordedAt: at, ...over })
 const held = (over = {}) => record({ state: 'IN_PROGRESS', openSessionId: session, facts: [fact(1, 'SESSION_START')], canRecordFact: true, canStartSession: false, canRecordAttendance: true, canCancel: false, ...over })
 const commitment = { key: 'C-1', category: 'RESOURCE_REVIEW', deliverable: 'FICTIONAL crew plan', ownerId: chair, dueDate: '2027-03-31', criterion: 'FICTIONAL criterion', evaluatorId: id(5), effectiveFrom: '2027-04-01', effectiveTo: '2027-06-30' }
 const decision = { key: 'D-1', ...saved(), content: { kind: 'GOVERNANCE_DIRECTIVE', agendaKey: 'A-1', statement: 'FICTIONAL decision', commitments: [commitment] } }
@@ -47,9 +51,11 @@ describe('routes and contracts', () => {
     for (const [pathname, search] of [['/app/management-review', '?id=x'], ['/app/management-review', '?vessel=' + techVessel], [`/app/management-review/${review}`, ''], ['/app/management-review', `?id=${review}&id=${review}`]])
       expect(readReviewRoute({ pathname, search }).invalid).toBe(true)
   })
-  it('refuses an approved, closed or effective review and a text that claims to need nothing', () => {
+  it('refuses an approval without its step of another person and a text that claims to need nothing without the company rules', () => {
     expect(decodeReview(record({ decisions: [decision] }), review).decisions).toHaveLength(1)
-    for (const over of [{ approvalState: 'APPROVED' }, { currentUse: 'EFFECTIVE' }, { state: 'APPROVED' }, { plan: plan({ missing: [] }) }, { decisions: [{ ...decision, missing: ['statement'] }] }]) expect(() => decodeReview(record(over))).toThrow()
+    for (const over of [{ approvalState: 'APPROVED' }, { currentUse: 'EFFECTIVE' }, { state: 'APPROVED' }, { approvalState: 'READY' }, { rules }, { actions: [{ action: 'CLOSE', outcomes: [] }] }, { plan: plan({ missing: [] }) }, { decisions: [{ ...decision, missing: ['statement'] }] }]) expect(() => decodeReview(record(over))).toThrow()
+    const decided = { ...decision, missing: [], status: 'APPROVED' }; expect(() => decodeReview(ready({ decisions: [decided] }))).toThrow(); expect(() => decodeReview(ready({ decisions: [decided], steps: [step({ actorId: chair })] }))).toThrow()
+    expect(decodeReview(ready({ decisions: [decided], steps: [step()] })).decisions[0].status).toBe('APPROVED'); expect(() => decodeReview(ready({ state: 'FOLLOW_UP', currentUse: 'APPROVED_RECORD' }))).toThrow()
     expect(() => decodeReview(record(), techTenant)).toThrow()
   })
   it('refuses safety records as input and people who may not be shown', () => {
@@ -66,10 +72,10 @@ describe('routes and contracts', () => {
 })
 
 describe('workspace', () => {
-  it('says why approval is closed on both screens and offers no approval', async () => {
+  it('says why approval is closed, leads to the company rules and offers no approval', async () => {
     open(record({ decisions: [decision] }), { path: 'management-governance' })
-    expect(await screen.findByText(/Approval, closing and follow-up are closed because no approved governance policy is available/)).toBeInTheDocument()
-    expect(await screen.findByText('Proposal, not in force')).toBeInTheDocument(); expect(document.querySelector(`[data-missing="${policy}"]`)).toHaveTextContent('No approved governance policy is available')
+    expect(await screen.findByText(/at least one of the three company rules for management reviews is not approved/)).toBeInTheDocument()
+    expect(await screen.findByText('Proposal, not in force')).toBeInTheDocument(); expect(document.querySelector(`[data-missing="${policy}"]`)).toHaveTextContent('A company rule for management reviews is not approved'); expect(screen.getAllByRole('button', { name: 'Open company rules' })).toHaveLength(3)
     expect(screen.getByText('2027-03-31')).toBeInTheDocument(); expect(screen.getByText('FICTIONAL crew plan')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /approve|close|submit/i })).toBeNull()
   })
@@ -127,6 +133,26 @@ describe('workspace', () => {
     open(record(), { write: () => json({ code: 'scope_incomplete' }, 422) }); const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Edit draft: Plan and agenda' })); await user.click(screen.getByRole('button', { name: 'Save draft' }))
     expect(await screen.findByText('An agenda item with linked records outside your access cannot be removed.')).toBeInTheDocument()
+  })
+  it('decides an exact text with a named outcome and a reason', async () => {
+    const writes = open(ready({ decisions: [{ ...decision, missing: [], status: 'SUBMITTED', actions: [{ action: 'REVIEW', outcomes: ['APPROVED', 'REJECTED', 'DEFERRED'] }] }] }), { path: 'management-governance' }), user = userEvent.setup()
+    await screen.findByText(/Defined by the company: FICTIONAL rule 1, version 1/); expect(document.querySelector('[data-state="POLICY_UNAVAILABLE"]')).toBeNull()
+    const save = screen.getByRole('button', { name: 'Record' }); await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL approval reason'); expect(save).toBeDisabled()
+    await user.selectOptions(screen.getByLabelText('Next step'), 'REVIEW:APPROVED'); await user.click(save)
+    expect(writes()[0].url).toMatch(new RegExp(`governance/reviews/${review}/steps$`))
+    expect(writes()[0].body).toEqual({ expectedVersion: 7, target: 'DECISION', itemKey: 'D-1', commitmentKey: null, action: 'REVIEW', outcome: 'APPROVED', contentHash: hash, evidence: null, reason: 'FICTIONAL approval reason' })
+  })
+  it('completes a commitment only with evidence and shows the approved decision with its step', async () => {
+    const writes = open(ready({ decisions: [{ ...decision, missing: [], status: 'APPROVED' }], steps: [step()], commitments: [{ decisionKey: 'D-1', decisionRevision: 1, spec: commitment, state: 'IN_PROGRESS', actions: [{ action: 'COMPLETE', outcomes: [] }] }] }), { path: 'management-governance' }), user = userEvent.setup()
+    expect(await screen.findByText('FICTIONAL approval reason')).toBeInTheDocument(); expect(screen.queryByText('Proposal, not in force')).toBeNull()
+    await user.selectOptions(screen.getByLabelText('Next step'), 'COMPLETE'); await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL work finished'); const save = screen.getByRole('button', { name: 'Record' }); expect(save).toBeDisabled()
+    await user.type(screen.getByLabelText('Evidence references'), 'FICTIONAL-E1'); await user.click(save)
+    expect(writes()[0].body).toMatchObject({ target: 'COMMITMENT', itemKey: 'D-1', commitmentKey: 'C-1', action: 'COMPLETE', outcome: null, contentHash: null, evidence: 'FICTIONAL-E1' })
+  })
+  it('adds the agenda item of the company rule with its own code', async () => {
+    const writes = open(ready()), user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Edit draft: Plan and agenda' })); await user.click(screen.getByRole('button', { name: 'Required agenda item: FICTIONAL required item' })); expect(screen.queryByRole('button', { name: /^Required agenda item:/ })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Save draft' })); expect(writes()[0].body).toMatchObject({ plan: { agenda: [{ key: 'A-1' }, { key: 'R-1', title: 'FICTIONAL required item' }] } })
   })
   it('shows a reader the record without any action', async () => {
     open(record({ canSavePlan: false, canSaveDecision: false, canStartSession: false, canCancel: false }), { canWrite: false })

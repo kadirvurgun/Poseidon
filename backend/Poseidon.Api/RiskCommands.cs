@@ -118,7 +118,10 @@ internal static class RiskCommands
                 {
                     db.RiskCommandReceipts.Add(new() { TenantId = actor.TenantId, ActorId = actor.Id, Key = key, Action = operation, Fingerprint = fingerprint,
                         VesselId = vessel, ResourceId = outcome.ResourceId, Revision = Math.Max(1, outcome.Revision), SavedAt = Now(h) });
-                    await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); committed = outcome.ResourceId;
+                    await db.SaveChangesAsync(ct);
+                    // Fresh rights fence: membership and permission must still exist when the work is committed.
+                    if (Actor(h) is { HasWriteAttribution: true } live && live.Id == actor.Id && live.TenantId == actor.TenantId && allowed(live, vessel)) { await tx.CommitAsync(ct); committed = outcome.ResourceId; }
+                    else { await tx.RollbackAsync(CancellationToken.None); db.ChangeTracker.Clear(); failure = RiskOutcome.Fail(403, "permission_denied"); }
                 }
             }
             catch (DbUpdateConcurrencyException)

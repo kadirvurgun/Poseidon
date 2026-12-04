@@ -41,22 +41,23 @@ public sealed class WorkflowPolicyApiTests
     [Fact]
     public void Every_step_names_a_permission_the_product_knows()
     {
-        Assert.All(WorkflowCatalog.Subjects.SelectMany(s => s.Steps).Select(s => s.Permission).OfType<string>().Concat(["workflow.read", "workflow.draft", "workflow.approve"]), p => Assert.Contains(p, ActorResolver.KnownPermissions));
+        Assert.All(WorkflowCatalog.Subjects.SelectMany(s => s.Steps).Select(s => s.Permission).OfType<string>().Concat(["workflow.read", "workflow.draft", "workflow.approve", "workflow.publish", "workflow.start", "workflow.operate", "workflow.task.decide"]), p => Assert.Contains(p, ActorResolver.KnownPermissions));
         // Every decision route of these modules asks for a human membership.
         Assert.DoesNotContain(WorkflowCatalog.Subjects, s => s.Steps.Any(x => !x.HumanOnly));
         Assert.Subset(HrEndpoints.DecisionPermissions.Append("hr.shift.roster.approve").ToHashSet(), WorkflowCatalog.Subjects.Where(s => s.Group == "PEOPLE").SelectMany(s => s.Steps).Select(s => s.Permission!).ToHashSet());
     }
 
-    // An operation that can never succeed here does not exist, so nothing can open it by accident.
+    // No route of the workflow writes a record of a module: the module decision has no operation here, and an automation has none at all.
     [Fact]
-    public async Task No_route_publishes_starts_assigns_or_decides_a_record()
+    public async Task The_only_writes_are_definitions_settings_and_runs()
     {
         var builder = WebApplication.CreateSlimBuilder(); builder.Services.AddAuthorization();
         builder.Services.AddScoped<PoseidonDbContext>(_ => throw new InvalidOperationException("no database in this test"));
         await using var app = builder.Build(); app.MapWorkflows();
         var writes = ((IEndpointRouteBuilder)app).DataSources.SelectMany(s => s.Endpoints).Where(e => !e.Metadata.GetMetadata<IHttpMethodMetadata>()!.HttpMethods.Contains("GET"))
             .Select(e => e.Metadata.GetMetadata<IEndpointNameMetadata>()!.EndpointName!).Order(StringComparer.Ordinal).ToArray();
-        Assert.Equal([.. new[] { "Create", "Decide", "DraftSave", "Retire", "Revise", "Simulate", "Submit" }.Select(s => "WorkflowDefinition" + s)], writes);
-        Assert.NotEmpty(WorkflowPolicy.ActivationBlockers);
+        string[] expected = [.. new[] { "Create", "Decide", "DraftSave", "Publish", "Retire", "Revise", "Simulate", "Submit", "Unpublish" }.Select(s => "WorkflowDefinition" + s), .. new[] { "Advance", "Assign", "Cancel", "Start" }.Select(s => "WorkflowInstance" + s),
+            .. new[] { "Create", "Decide", "DraftSave", "Retire", "Revise", "Submit" }.Select(s => "WorkflowSetting" + s), "WorkflowTaskReassign", "WorkflowTaskVote"];
+        Assert.Equal(expected, writes);
     }
 }

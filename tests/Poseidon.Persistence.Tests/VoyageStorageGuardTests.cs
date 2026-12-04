@@ -40,12 +40,12 @@ public sealed class VoyageStorageGuardTests
     }
 
     [Fact]
-    public void Model_has_no_ready_arrival_and_no_release()
+    public void Model_ties_a_ready_arrival_to_a_checklist_and_a_release_to_its_conditions()
     {
         using var db = Context(); var model = db.GetService<IDesignTimeModel>().Model;
         string checks(Type type) => string.Join(" ", model.FindEntityType(type)!.GetCheckConstraints().Select(c => c.Sql));
-        Assert.Contains("\"Decision\" IN ('HOLD','DENY')", checks(typeof(ArrivalDecision)), StringComparison.Ordinal);
-        Assert.Contains("\"State\" IN ('BLOCKED','REVIEW_REQUIRED')", checks(typeof(ArrivalAssessment)), StringComparison.Ordinal);
+        Assert.Contains("(\"Decision\"='RELEASE')=(\"ConditionsJson\" IS NOT NULL)", checks(typeof(ArrivalDecision)), StringComparison.Ordinal);
+        Assert.Contains("\"State\"<>'READY' OR \"RuleId\" IS NOT NULL", checks(typeof(ArrivalAssessment)), StringComparison.Ordinal);
         Assert.Contains("(\"Action\"='ACCEPT')=\"StandingOrdersAcknowledged\"", checks(typeof(WatchHandoverRevision)), StringComparison.Ordinal);
     }
 }

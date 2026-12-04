@@ -53,6 +53,7 @@ public sealed class VoyageRecordAuditContractTests
     [InlineData("VoyageSave", "DRAFT", "SAVE")]
     [InlineData("VoyageState", "PLANNED", "PLAN")]
     [InlineData("VoyageActualRecord", "PLANNED", "DEPARTURE")]
+    [InlineData("VoyageClose", "CLOSED", "CLOSE")]
     public void Voyage_rows_prove_before_and_after(string command, string state, string action)
     {
         Voyage head() => new() { TenantId = Tenant, VesselId = Vessel, Id = Record, Code = "FICTIONAL-V1", Revision = 2, Version = 17 };
@@ -62,10 +63,14 @@ public sealed class VoyageRecordAuditContractTests
     }
 
     [Fact]
+    public void A_closure_row_proves_before_and_after() =>
+        Check(new VoyageClosure { TenantId = Tenant, VesselId = Vessel, VoyageId = Record, Revision = 3, RuleId = Guid.NewGuid(), RuleRevision = 1, AnswersJson = "FICTIONAL", ActorId = Guid.NewGuid() }, "VoyageClose");
+
+    [Fact]
     public void Arrival_rows_prove_before_and_after()
     {
         Check(new ArrivalAssessment { TenantId = Tenant, VesselId = Vessel, Id = Guid.NewGuid(), VoyageId = Record, VoyageRevision = 3, Sequence = 1, State = "REVIEW_REQUIRED", Mode = "CURRENT" }, "ArrivalAssessmentRecord");
-        foreach (var decision in ArrivalAssessmentPolicy.AllowedDecisions)
+        foreach (var decision in ArrivalAssessmentPolicy.Decisions)
             Check(new ArrivalDecision { TenantId = Tenant, VesselId = Vessel, Id = Guid.NewGuid(), VoyageId = Record, AssessmentId = Guid.NewGuid(), Sequence = 1, Decision = decision, Duty = "Master", Reason = "FICTIONAL reason" }, "ArrivalDecisionRecord");
     }
 }

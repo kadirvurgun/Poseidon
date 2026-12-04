@@ -60,6 +60,10 @@ public static partial class HrEndpoints
 {
     private const string ReadAction = "HrRead", CommandAction = "HrCommand";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { MaxDepth = 4 };
+    // The request body is limited to four levels. The fingerprint wraps it, and the writer also counts the innermost values.
+    private static readonly JsonSerializerOptions FingerprintJson = new(JsonSerializerDefaults.Web) { MaxDepth = 8 };
+    internal static string Fingerprint<TCommand>(string action, Guid? routeId, Guid? childId, TCommand command) =>
+        Hash(JsonSerializer.Serialize(new { action, routeId, childId, command }, FingerprintJson));
 
     internal sealed record Ctx(HttpContext Http, TrustedActor Actor, PoseidonDbContext Db, DateTimeOffset Now, CancellationToken Ct)
     {
@@ -73,12 +77,13 @@ public static partial class HrEndpoints
 
     // HR is tenant/company data: vessel-only grants confer nothing. Company-scoped HR grants follow 52.02/54.02.
     internal static bool Allowed(TrustedActor? a, string permission) =>
-        a != null && a.CanRead && (a.TenantWideRead || a.TenantWideManage) && a.Permissions.Contains(permission);
+        // Own shifts are bound to the one linked person, so they need no tenant-wide reading right.
+        a != null && a.CanRead && (a.TenantWideRead || a.TenantWideManage || permission == OwnShifts) && a.Permissions.Contains(permission);
 
     // An approval, a decision or an independent check is the act of one person: the caller's account has exactly one membership and it is
     // a human one. These permissions open a decision route of their own; DecisionDenied covers decisions inside a status route.
     internal static readonly string[] DecisionPermissions = ["hr.person.verify", "hr.leave.approve", "hr.leave.cancel.approve", "hr.leave.balance.approve", "hr.absence.verify",
-        "hr.contract.verify", "hr.contract.activate", "hr.employment.approve", "hr.transfer.approve"];
+        "hr.contract.verify", "hr.contract.activate", "hr.employment.approve", "hr.transfer.approve", "hr.rule.approve", "hr.person.account.approve"];
     internal static bool Decides(HttpContext h, TrustedActor a, string permission) => a.HasWriteAttribution && Allowed(a, permission) && CertificateRenewalEndpoints.Human(h, a);
     private static Outcome? DecisionDenied(Ctx c, string permission) => !c.Actor.Permissions.Contains(permission) ? Outcome.Fail(403, "permission_denied") :
         CertificateRenewalEndpoints.Human(c.Http, c.Actor) ? null : Outcome.Fail(403, "human_actor_required");
@@ -138,6 +143,10 @@ public static partial class HrEndpoints
         MapContracts(g);
         MapMovements(g);
         MapShifts(g);
+        MapContractFiles(g);
+        MapShiftCases(g);
+        MapPlacements(g);
+        MapRules(g);
     }
 
     private static void Command<TCommand, TResult>(RouteHandlerBuilder route, string name) where TCommand : notnull where TResult : notnull => route.WithName(name)
@@ -173,7 +182,7 @@ public static partial class HrEndpoints
     // transaction -> receipt replay -> domain change -> audited SaveChanges -> receipt -> commit.
     private static async Task<IResult> Run<TCommand>(HttpContext h, string action, string permission, Guid? routeId, Guid? childId,
         Func<Ctx, Guid?, Guid?, TCommand, Task<Outcome>> execute, Func<Ctx, Guid, Task<object?>> represent,
-        Func<Ctx, Guid?, TCommand, Task<Outcome?>>? convergent = null) where TCommand : class
+        Func<Ctx, Guid?, TCommand, Task<Outcome?>>? convergent = null, int maxBytes = 8192) where TCommand : class
     {
         var actor = h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User);
         if (actor == null || !actor.HasWriteAttribution || !Allowed(actor, permission)) return await Fail(h, CommandAction, 403, "permission_denied", routeId);
@@ -189,13 +198,13 @@ public static partial class HrEndpoints
         try
         {
             using var buffer = new MemoryStream();
-            await SecureFilePolicy.CopyAsync(h.Request.Body, buffer, 8192, h.RequestAborted);
+            await SecureFilePolicy.CopyAsync(h.Request.Body, buffer, maxBytes, h.RequestAborted);
             using var document = JsonDocument.Parse(buffer.ToArray(), new JsonDocumentOptions { MaxDepth = 4 });
             if (document.RootElement.ValueKind != JsonValueKind.Object || !UniqueMembers(document.RootElement)) throw new JsonException();
             command = document.RootElement.Deserialize<TCommand>(Json) ?? throw new JsonException();
         }
         catch (Exception error) when (error is JsonException or InvalidDataException) { return await Fail(h, CommandAction, 400, "invalid_request", routeId); }
-        var fingerprint = Hash(JsonSerializer.Serialize(new { action, routeId, childId, command }, Json));
+        var fingerprint = Fingerprint(action, routeId, childId, command);
         var db = h.RequestServices.GetRequiredService<PoseidonDbContext>();
         var ctx = new Ctx(h, actor, db, h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow(), h.RequestAborted);
 
@@ -225,6 +234,12 @@ public static partial class HrEndpoints
             db.CommandReceipts.Add(new CommandReceipt { TenantId = actor.TenantId, ActorId = actor.Id, Key = key, Action = action,
                 Fingerprint = fingerprint, ResourceId = resource, CommittedAt = ctx.Now });
             await db.SaveChangesAsync(ctx.Ct);
+            // Fresh rights fence: membership and permission must still exist when the work is committed.
+            if (h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User) is not { HasWriteAttribution: true } live || live.Id != actor.Id || live.TenantId != actor.TenantId || !Allowed(live, permission))
+            {
+                await tx.RollbackAsync(CancellationToken.None); db.ChangeTracker.Clear();
+                return await Fail(h, CommandAction, 403, "permission_denied", routeId);
+            }
             await tx.CommitAsync(ctx.Ct);
             return Results.Ok(await represent(ctx, resource));
         }
@@ -263,9 +278,10 @@ public static partial class HrEndpoints
                     "HrShiftAttendanceDecision" => "hr_attendance_conflict", _ => "version_conflict"
                 },
                 "23505" => action switch { "HrIdentifierAdd" => "hr_identifier_duplicate", "HrDepartmentCreate" => "hr_department_code_duplicate", "HrActualEventRecord" => "hr_event_conflict",
-                    "HrLeaveTypeCreate" => "hr_leave_type_code_duplicate", "HrLeaveBalanceDecision" => "hr_leave_opening_exists",
+                    "HrLeaveTypeCreate" => "hr_leave_type_code_duplicate", "HrLeaveBalanceDecision" => "hr_leave_opening_exists", "HrLeaveBalanceAccrue" => "hr_leave_accrual_open",
+                    "HrRuleSetCreate" => command is HrRuleSetCreateCommand { RevisionOfId: null } ? "hr_rule_code_duplicate" : "hr_rule_revision_open",
                     "HrContractTypeCreate" => "hr_contract_type_code_duplicate", "HrContractCreate" => "hr_contract_successor_open", "HrExitPlanCreate" => "hr_exit_plan_open",
-                    "HrTransferStatus" => "hr_transfer_reserved",
+                    "HrTransferStatus" => "hr_transfer_reserved", "HrPlacementCreate" => "hr_placement_open", "HrChecklistStart" => "hr_checklist_exists",
                     "HrShiftTemplateCreate" => command is HrShiftTemplateCreateCommand { RevisionOfId: null } ? "hr_shift_template_code_duplicate" : "hr_shift_revision_open",
                     "HrShiftRosterRevise" => "hr_shift_revision_open", "HrShiftRosterAmend" => "hr_shift_duplicate", "HrShiftAttendanceCreate" => "hr_attendance_exists", _ => "version_conflict" },
                 _ => "version_conflict"

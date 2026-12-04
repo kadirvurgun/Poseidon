@@ -9,6 +9,8 @@ namespace Poseidon.Api;
 internal static class VoyageAccess
 {
     internal const int Limit = 50;
+    // 100 answers with notes, as RiskCommands allows for the other company rules.
+    internal const int AnswerBytes = 524288;
     internal static bool Has(TrustedActor? a, string permission) => a != null && a.CanRead && a.CanSeeShip && a.Permissions.Contains(permission);
     // The write permission is never enough: the vessel itself has to be in the caller's edit scope.
     internal static bool Writes(TrustedActor? a, string read, string write, Guid vessel) => Has(a, read) && a!.HasWriteAttribution && a.Permissions.Contains(write) && a.CanEditVessel(vessel);

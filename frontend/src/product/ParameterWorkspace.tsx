@@ -9,6 +9,7 @@ import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
 import { useAdminCommand } from './UserAdminWorkspace'
+import { CompanyRulesPanel } from './CompanyRulesPanel'
 import { ChangeDetail, DefinitionDetail, DraftForm } from './ParameterPanels'
 import { EffectiveView, RevisionBadge, RiskBadge, ScopeView, StatusBadge, ValueView, When, parameterCopy, word, type Copy } from './parameter-view'
 import { classifications, inventoryStatuses, parameterApi, parameterKey, risks, sendParameter, type Change, type ChangePage, type ChangeSummary, type Definition, type Inventory,
@@ -24,8 +25,8 @@ export type InventoryQuery = { q: string; owner: string; risk: string; kind: str
 const emptyQuery: InventoryQuery = { q: '', owner: '', risk: '', kind: '', status: '', offset: 0 }
 export type ParameterRoute = { invalid: boolean } & (
   { view: 'inventory'; query: InventoryQuery } | { view: 'definition'; key: string } | { view: 'new'; key: string; change: string | null; revision: string | null } |
-  { view: 'changes'; all: boolean; offset: number } | { view: 'change'; id: string } | { view: 'schedule'; offset: number } | { view: 'registry' } | { view: 'consumers' })
-const tabs = ['inventory', 'changes', 'schedule', 'registry', 'consumers'] as const
+  { view: 'changes'; all: boolean; offset: number } | { view: 'change'; id: string } | { view: 'schedule'; offset: number } | { view: 'registry' } | { view: 'consumers' } | { view: 'rules' })
+const tabs = ['inventory', 'changes', 'schedule', 'registry', 'consumers', 'rules'] as const
 const tabHref = (tab: typeof tabs[number]) => tab === 'inventory' ? base : `${base}/${tab}`
 
 export function readParameterRoute(href: string): ParameterRoute {
@@ -50,7 +51,7 @@ export function readParameterRoute(href: string): ParameterRoute {
   if (section === 'changes' && id === undefined && only('all', 'offset') && [null, '1'].includes(p.get('all'))) return { view: 'changes', all: p.get('all') === '1', offset, invalid: false }
   if (section === 'changes' && isGuid(id) && only()) return { view: 'change', id: id.toLowerCase(), invalid: false }
   if (section === 'schedule' && id === undefined && only('offset')) return { view: 'schedule', offset, invalid: false }
-  if ((section === 'registry' || section === 'consumers') && id === undefined && only()) return { view: section, invalid: false }
+  if ((section === 'registry' || section === 'consumers' || section === 'rules') && id === undefined && only()) return { view: section, invalid: false }
   return invalid
 }
 export function inventoryHref(q: InventoryQuery) {
@@ -157,6 +158,7 @@ export function ParameterWorkspace() {
         {data.change && route.view === 'change' && <ChangeDetail t={t} lang={lang} change={data.change} summary={data.summary} item={changeItem ?? null} inventory={data.inventory}
           actorId={user?.actorId ?? null} disabled={disabled} run={cmd.run} move={move}/>}
         {route.view === 'registry' && <Registry t={t} inventory={data.inventory} move={move}/>}
+        {route.view === 'rules' && <CompanyRulesPanel language={lang} user={user} offline={offline}/>}
         {route.view === 'consumers' && <Consumers t={t} inventory={data.inventory} definitions={data.definitions} move={move}/>}
       </>}
     </main>

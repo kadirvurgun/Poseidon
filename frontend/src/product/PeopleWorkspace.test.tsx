@@ -35,7 +35,7 @@ beforeEach(async () => {
       leave: { read: false, write: false, approve: false, cancelApprove: false, typeWrite: false, balanceWrite: false, balanceApprove: false,
         calendarRead: false, absenceRead: false, absenceCapture: false, absenceVerify: false }, contracts: { read: false, write: false, verify: false, activate: false, typeWrite: false, transferRead: false, transferWrite: false, transferApprove: false },
       shifts: { templateRead: false, templateWrite: false, templateApprove: false, rosterRead: false, rosterWrite: false, rosterApprove: false,
-        attendanceRead: false, attendanceCapture: false, attendanceVerify: false } }) : json({ code: 'permission_denied' }, status)
+        attendanceRead: false, attendanceCapture: false, attendanceVerify: false, self: false, accountWrite: false, accountApprove: false }, rules: { read: false, write: false, approve: false } }) : json({ code: 'permission_denied' }, status)
     if (url.includes('hr/people?')) return json({ items, offset: 0, hasMore: false, windowTruncated: false, searchAvailable: true })
     if (url.endsWith(`hr/people/${personId}`)) return json(detail)
     if (url.includes('hr/departments?')) return json({ items: [department], truncated: false })
@@ -119,7 +119,8 @@ it('shows departments without company details when only the organization may be 
   history.replaceState(null, '', `/app/people-workspace/organization/${companyId}`)
   render(<PeopleWorkspace/>)
   expect(await screen.findByText('FICTIONAL Operations')).toBeTruthy()
-  expect(screen.getByText('Not visible with your permissions.')).toBeTruthy()
+  expect(screen.getAllByText('Not visible with your permissions.')).toHaveLength(2) // company details and the people of each department
+  expect(reads('hr/placements')).toHaveLength(0)
   expect(reads('hr/legal-entities')).toHaveLength(0)
   expect(screen.queryByText('Approve')).toBeNull()
 })
