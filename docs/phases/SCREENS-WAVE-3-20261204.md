@@ -58,3 +58,10 @@ Aynı 3 test düştü (1293'ün 1290'ı geçti; push 47324189522, pull_request 4
 
 - Mürettebat testi (AI ve Service, `CrewPlanningTests.cs:203`): ilk düzeltme doğruydu ama yetmedi. Yeterlilik tanımının açıklaması 19 karakterdi, kural en az 20 ister (`CrewPlanning.cs:33`). Test metni düzeltildi.
 - Yönetim gözden geçirmesi: düşen kural artık `A_review_reader_neither_creates_nor_gets_the_choices_of_the_editor` (`:117`). **Neden bilinmiyor**, iddia gevşetilmedi. Kanıt yalnız satır taşıdığı için kapıya beklenen ve gelen değer eklendi: yalnız HTTP durum adları ve `SecurityEventCodes` içindeki kodlar yazılır, başka her değer `UNLISTED` olur.
+
+## Üçüncü CI koşusu, `3521c26a` (04.12.2026): kırmızı; neden bulundu
+
+- pull_request 47333068516: 1293 testin 1292'si geçti, yalnız yönetim gözden geçirmesi testi düştü (beklenen Forbidden, gelen OK). push 47333058096: veritabanı testleri 3000 sn süre sınırına takıldı (aynı testler önceki koşuda 2146 sn sürmüştü; koşucu hızı değişken).
+- Teşhis dalı `diag/review-options-20261204` (koşu 47346127459, yalnız bu test, sentetik veri): "okuyucu" hesabın tüm yönetişim yetkileri duruyordu. Test projesinde aynı adlı iki `ReviewActor` var; tek yetkiyle çağrılınca C# hesap türü alan öbürünü seçer. **Test hatası; okuyucuya erişim açılmamıştı.** Yardımcı `GovernanceActor` oldu, iddialar aynı.
+- Aynı koşunun gösterdiği ürün tutarsızlığı düzeltildi: düzenleme yetkisi olan ama insan olmayan hesap kaydı açamıyor, düzenleyici seçeneklerini okuyabiliyordu. Artık ikisi de aynı kuralı kullanır, test eklendi.
+- Süre bütçesi: kapı 3000 -> 4200 sn, çocuk süreç 3180 -> 4380 sn, iş 70 -> 95 dk; 5 test grubu (dalga 4'ten). Test kümesi ve iddialar değişmedi.
