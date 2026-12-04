@@ -56,7 +56,7 @@ export function MemberHead({ t, m, children }: { t: PlanCopy; m: Member; childre
 }
 
 export function RecordState({ t, state }: { t: PlanCopy; state: string }) {
-  return <Badge tone={['PUBLISHED', 'VERIFIED', 'ACTIVE'].includes(state) ? 'info' : ['REJECTED', 'CANCELLED', 'RETIRED', 'WITHDRAWN'].includes(state) ? 'neutral' : 'warning'} data-status={state}>{say(t, 'st_' + state)}</Badge>
+  return <Badge tone={['PUBLISHED', 'VERIFIED', 'ACTIVE', 'ACCEPTED', 'PLANNED'].includes(state) ? 'info' : ['REJECTED', 'CANCELLED', 'RETIRED', 'WITHDRAWN'].includes(state) ? 'neutral' : 'warning'} data-status={state}>{say(t, 'st_' + state)}</Badge>
 }
 export function GapBadge({ t, state }: { t: PlanCopy; state: string }) {
   return <Badge tone={state === 'SATISFIED' ? 'info' : state === 'GAP' ? 'danger' : state === 'NOT_APPLICABLE' ? 'neutral' : 'warning'} data-gap={state}>{say(t, 'g_' + state)}</Badge>
@@ -72,7 +72,7 @@ export function Steps({ ctx, id, path, version, actions }: { ctx: Ctx; id: strin
       : <Confirm key={action} t={t} label={label} disabled={disabled} onConfirm={() => send(null)} strong={action !== 'SUBMIT'}/> })}</>
 }
 // Publishing and verifying are a person's own decision, so the button stays closed until that person confirms the review.
-function Confirm({ t, label, disabled, strong, onConfirm }: { t: PlanCopy; label: string; disabled: boolean; strong: boolean; onConfirm: () => void }) {
+export function Confirm({ t, label, disabled, strong, onConfirm }: { t: PlanCopy; label: string; disabled: boolean; strong: boolean; onConfirm: () => void }) {
   const [checked, setChecked] = useState(false)
   return <p>{strong && <label><input type="checkbox" checked={checked} onChange={e => setChecked(e.target.checked)}/> {t.reviewed} </label>}
     <Button type="button" disabled={disabled || strong && !checked} onClick={onConfirm}>{label}</Button></p>
