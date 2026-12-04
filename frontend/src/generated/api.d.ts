@@ -7796,6 +7796,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hse/safety-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyWorkRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/safety-controls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyControlsRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/fleet-safety": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FleetSafetyRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/control-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ControlStatusRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/my-safety-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyImpactRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/departure-readiness": {
         parameters: {
             query?: never;
@@ -10404,6 +10484,36 @@ export interface components {
             metadataStatus: string;
             revisionHref: null | string;
         };
+        BarrierAssessmentRef: {
+            /** Format: uuid */
+            id: string;
+            assessmentNo: string;
+            title: null | string;
+            state: string;
+        };
+        BarrierControlRef: {
+            description: string;
+            kind: string;
+            owner: null | string;
+            required: boolean;
+        };
+        BarrierObservation: {
+            /** Format: uuid */
+            eventId: string;
+            eventNo: string;
+            name: string;
+            function: string;
+            performance: string;
+            /** Format: date-time */
+            approvedAt: string;
+        };
+        BarrierRow: {
+            reference: string;
+            condition: string;
+            assessments: components["schemas"]["BarrierAssessmentRef"][];
+            controls: components["schemas"]["BarrierControlRef"][];
+            observations: components["schemas"]["BarrierObservation"][];
+        };
         CargoPlanReference: {
             planReference?: null | string;
             packagedDangerousGoods?: null | boolean;
@@ -11517,6 +11627,51 @@ export interface components {
             successorPending: boolean;
             effectiveness: string;
             event: components["schemas"]["ControlLifecycleEventDto"];
+        };
+        ControlRequirementLabel: {
+            instrument: null | string;
+            clause: null | string;
+            edition: null | string;
+            effectiveDate: null | string;
+            authority: null | string;
+            sourceTitle: null | string;
+        };
+        ControlStatusRow: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uuid */
+            controlId: string;
+            /** Format: int64 */
+            revision: number;
+            title: null | string;
+            definitionState: string;
+            critical: null | boolean;
+            ownerAssigned: boolean;
+            frequency: null | string;
+            evidencePolicy: null | string;
+            verificationPolicy: null | string;
+            verificationState: string;
+            timeState: string;
+            effectiveness: string;
+            requirements: components["schemas"]["ControlRequirementLabel"][];
+            missing: string[];
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        ControlStatusView: {
+            /** Format: uuid */
+            vesselId: null | string;
+            /** Format: date-time */
+            asOf: string;
+            items: components["schemas"]["ControlStatusRow"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+            notRecorded: string[];
         };
         CredentialDeclaration: {
             certificateTypeReference?: null | string;
@@ -13635,6 +13790,20 @@ export interface components {
             vesselGrants: components["schemas"]["VesselGrant"][];
             tenantWide?: boolean;
         };
+        EffectivenessRow: {
+            owner: string;
+            /** Format: uuid */
+            key: string;
+            /** Format: uuid */
+            id: string;
+            reference: null | string;
+            title: null | string;
+            state: string;
+            effectiveness: string;
+            /** Format: date-time */
+            reviewedAt: null | string;
+            followedUp: boolean;
+        };
         EffectiveParameterDto: {
             requestedKey: string;
             key: string;
@@ -13906,6 +14075,62 @@ export interface components {
             /** Format: int64 */
             maxBytes: number;
             allowedTypes: string[];
+        };
+        FleetAction: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            kind: string;
+            state: string;
+            effectiveness: string;
+            /** Format: date */
+            dueDate: string;
+            overdue: boolean;
+        };
+        FleetBarrier: {
+            name: string;
+            performance: string;
+            reference: null | string;
+        };
+        FleetCause: {
+            statement: string;
+            verification: string;
+        };
+        FleetEvent: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uuid */
+            eventId: string;
+            eventNo: string;
+            category: null | string;
+            summary: null | string;
+            operationContext: null | string;
+            state: string;
+            severity: null | string;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: date-time */
+            closedAt: null | string;
+            investigationApproved: boolean;
+            causes: components["schemas"]["FleetCause"][];
+            uncertainties: string[];
+            barriers: components["schemas"]["FleetBarrier"][];
+            actions: components["schemas"]["FleetAction"][];
+        };
+        FleetSafetyView: {
+            state: string;
+            reason: null | string;
+            /** Format: date-time */
+            periodFrom: string;
+            /** Format: date-time */
+            periodTo: string;
+            /** Format: date-time */
+            asOf: string;
+            items: components["schemas"]["FleetEvent"][];
+            metricState: string;
+            notRecorded: string[];
         };
         FreshnessPolicyDto: {
             status: string;
@@ -19042,6 +19267,32 @@ export interface components {
             performance: string;
             riskBarrierRef?: null | string;
         };
+        SafetyContribution: {
+            kind: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            title: null | string;
+            state: string;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        SafetyControlsView: {
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: date-time */
+            asOf: string;
+            riskState: string;
+            eventState: string;
+            defectState: string;
+            barriers: components["schemas"]["BarrierRow"][];
+            unlinked: components["schemas"]["BarrierObservation"][];
+            effectiveness: components["schemas"]["EffectivenessRow"][];
+            notRecorded: string[];
+        };
         SafetyEventBlocker: {
             /** Format: uuid */
             eventId: string;
@@ -19334,6 +19585,18 @@ export interface components {
             missing: string[];
             correlationId: string;
         };
+        SafetyImpactView: {
+            /** Format: date-time */
+            periodFrom: string;
+            /** Format: date-time */
+            periodTo: string;
+            /** Format: date-time */
+            asOf: string;
+            eventState: string;
+            riskState: string;
+            items: components["schemas"]["SafetyContribution"][];
+            notRecorded: string[];
+        };
         SafetyInvestigationContent: {
             scope: null | string;
             factors: components["schemas"]["SafetyFactor"][];
@@ -19388,12 +19651,60 @@ export interface components {
             expectedVersion: number;
             contentHash: string;
         };
+        SafetyMasterDecision: {
+            /** Format: uuid */
+            id: string;
+            decision: string;
+            assessedState: string;
+            /** Format: date */
+            windowFrom: string;
+            /** Format: date */
+            windowTo: string;
+            /** Format: date-time */
+            recordedAt: string;
+        };
         SafetyRootCause: {
             /** Format: uuid */
             id: string;
             statement: string;
             factorIds: string[];
             verification: string;
+        };
+        SafetyWorkRow: {
+            owner: string;
+            /** Format: uuid */
+            key: string;
+            /** Format: uuid */
+            id: string;
+            reference: null | string;
+            title: null | string;
+            state: string;
+            severity: null | string;
+            /** Format: date */
+            dueDate: null | string;
+            overdue: boolean;
+            nextAction: string;
+            mine: boolean;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        SafetyWorkSource: {
+            owner: string;
+            state: string;
+            reason: null | string;
+        };
+        SafetyWorkView: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: date-time */
+            asOf: string;
+            sources: components["schemas"]["SafetyWorkSource"][];
+            items: components["schemas"]["SafetyWorkRow"][];
+            masterDuty: string;
+            masterDecisions: components["schemas"]["SafetyMasterDecision"][];
+            notRecorded: string[];
         };
         SaveRegulatoryDraft: {
             /** Format: uint32 */
@@ -35929,6 +36240,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReliabilityAnalyticsView"];
+                };
+            };
+        };
+    };
+    SafetyWorkRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyWorkView"];
+                };
+            };
+        };
+    };
+    SafetyControlsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyControlsView"];
+                };
+            };
+        };
+    };
+    FleetSafetyRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetSafetyView"];
+                };
+            };
+        };
+    };
+    ControlStatusRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlStatusView"];
+                };
+            };
+        };
+    };
+    SafetyImpactRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyImpactView"];
                 };
             };
         };

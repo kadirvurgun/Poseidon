@@ -19730,6 +19730,111 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/hse/safety-work": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "SafetyWorkRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyWorkView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/hse/safety-controls": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "SafetyControlsRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyControlsView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/hse/fleet-safety": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "FleetSafetyRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetSafetyView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/hse/control-status": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ControlStatusRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlStatusView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/hse/my-safety-impact": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "SafetyImpactRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyImpactView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/departure-readiness": {
       "get": {
         "tags": [
@@ -29171,6 +29276,128 @@
           }
         }
       },
+      "BarrierAssessmentRef": {
+        "required": [
+          "id",
+          "assessmentNo",
+          "title",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessmentNo": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
+      "BarrierControlRef": {
+        "required": [
+          "description",
+          "kind",
+          "owner",
+          "required"
+        ],
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "owner": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BarrierObservation": {
+        "required": [
+          "eventId",
+          "eventNo",
+          "name",
+          "function",
+          "performance",
+          "approvedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventNo": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "function": {
+            "type": "string"
+          },
+          "performance": {
+            "type": "string"
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BarrierRow": {
+        "required": [
+          "reference",
+          "condition",
+          "assessments",
+          "controls",
+          "observations"
+        ],
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string"
+          },
+          "assessments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BarrierAssessmentRef"
+            }
+          },
+          "controls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BarrierControlRef"
+            }
+          },
+          "observations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BarrierObservation"
+            }
+          }
+        }
+      },
       "CargoPlanReference": {
         "type": "object",
         "properties": {
@@ -33460,6 +33687,207 @@
           },
           "event": {
             "$ref": "#/components/schemas/ControlLifecycleEventDto"
+          }
+        }
+      },
+      "ControlRequirementLabel": {
+        "required": [
+          "instrument",
+          "clause",
+          "edition",
+          "effectiveDate",
+          "authority",
+          "sourceTitle"
+        ],
+        "type": "object",
+        "properties": {
+          "instrument": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clause": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "edition": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "effectiveDate": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "authority": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ControlStatusRow": {
+        "required": [
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "controlId",
+          "revision",
+          "title",
+          "definitionState",
+          "critical",
+          "ownerAssigned",
+          "frequency",
+          "evidencePolicy",
+          "verificationPolicy",
+          "verificationState",
+          "timeState",
+          "effectiveness",
+          "requirements",
+          "missing",
+          "recordedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "controlId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "definitionState": {
+            "type": "string"
+          },
+          "critical": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "ownerAssigned": {
+            "type": "boolean"
+          },
+          "frequency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "evidencePolicy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verificationPolicy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verificationState": {
+            "type": "string"
+          },
+          "timeState": {
+            "type": "string"
+          },
+          "effectiveness": {
+            "type": "string"
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ControlRequirementLabel"
+            }
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ControlStatusView": {
+        "required": [
+          "vesselId",
+          "asOf",
+          "items",
+          "offset",
+          "limit",
+          "hasMore",
+          "notRecorded"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ControlStatusRow"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "notRecorded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -41368,6 +41796,61 @@
           }
         }
       },
+      "EffectivenessRow": {
+        "required": [
+          "owner",
+          "key",
+          "id",
+          "reference",
+          "title",
+          "state",
+          "effectiveness",
+          "reviewedAt",
+          "followedUp"
+        ],
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "effectiveness": {
+            "type": "string"
+          },
+          "reviewedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "followedUp": {
+            "type": "boolean"
+          }
+        }
+      },
       "EffectiveParameterDto": {
         "required": [
           "requestedKey",
@@ -42414,6 +42897,237 @@
             "format": "int64"
           },
           "allowedTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "FleetAction": {
+        "required": [
+          "id",
+          "title",
+          "kind",
+          "state",
+          "effectiveness",
+          "dueDate",
+          "overdue"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "effectiveness": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "overdue": {
+            "type": "boolean"
+          }
+        }
+      },
+      "FleetBarrier": {
+        "required": [
+          "name",
+          "performance",
+          "reference"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "performance": {
+            "type": "string"
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "FleetCause": {
+        "required": [
+          "statement",
+          "verification"
+        ],
+        "type": "object",
+        "properties": {
+          "statement": {
+            "type": "string"
+          },
+          "verification": {
+            "type": "string"
+          }
+        }
+      },
+      "FleetEvent": {
+        "required": [
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "eventId",
+          "eventNo",
+          "category",
+          "summary",
+          "operationContext",
+          "state",
+          "severity",
+          "submittedAt",
+          "closedAt",
+          "investigationApproved",
+          "causes",
+          "uncertainties",
+          "barriers",
+          "actions"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventNo": {
+            "type": "string"
+          },
+          "category": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "summary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "operationContext": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "severity": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "investigationApproved": {
+            "type": "boolean"
+          },
+          "causes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FleetCause"
+            }
+          },
+          "uncertainties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "barriers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FleetBarrier"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FleetAction"
+            }
+          }
+        }
+      },
+      "FleetSafetyView": {
+        "required": [
+          "state",
+          "reason",
+          "periodFrom",
+          "periodTo",
+          "asOf",
+          "items",
+          "metricState",
+          "notRecorded"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "periodFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FleetEvent"
+            }
+          },
+          "metricState": {
+            "type": "string"
+          },
+          "notRecorded": {
             "type": "array",
             "items": {
               "type": "string"
@@ -62261,6 +62975,108 @@
         },
         "additionalProperties": false
       },
+      "SafetyContribution": {
+        "required": [
+          "kind",
+          "vesselId",
+          "vesselCode",
+          "id",
+          "reference",
+          "title",
+          "state",
+          "recordedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SafetyControlsView": {
+        "required": [
+          "vesselId",
+          "asOf",
+          "riskState",
+          "eventState",
+          "defectState",
+          "barriers",
+          "unlinked",
+          "effectiveness",
+          "notRecorded"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "riskState": {
+            "type": "string"
+          },
+          "eventState": {
+            "type": "string"
+          },
+          "defectState": {
+            "type": "string"
+          },
+          "barriers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BarrierRow"
+            }
+          },
+          "unlinked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BarrierObservation"
+            }
+          },
+          "effectiveness": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EffectivenessRow"
+            }
+          },
+          "notRecorded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SafetyEventBlocker": {
         "required": [
           "eventId",
@@ -63407,6 +64223,50 @@
           }
         }
       },
+      "SafetyImpactView": {
+        "required": [
+          "periodFrom",
+          "periodTo",
+          "asOf",
+          "eventState",
+          "riskState",
+          "items",
+          "notRecorded"
+        ],
+        "type": "object",
+        "properties": {
+          "periodFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "periodTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "eventState": {
+            "type": "string"
+          },
+          "riskState": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SafetyContribution"
+            }
+          },
+          "notRecorded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SafetyInvestigationContent": {
         "required": [
           "scope",
@@ -63622,6 +64482,41 @@
         },
         "additionalProperties": false
       },
+      "SafetyMasterDecision": {
+        "required": [
+          "id",
+          "decision",
+          "assessedState",
+          "windowFrom",
+          "windowTo",
+          "recordedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "assessedState": {
+            "type": "string"
+          },
+          "windowFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "windowTo": {
+            "type": "string",
+            "format": "date"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "SafetyRootCause": {
         "required": [
           "id",
@@ -63650,6 +64545,156 @@
           }
         },
         "additionalProperties": false
+      },
+      "SafetyWorkRow": {
+        "required": [
+          "owner",
+          "key",
+          "id",
+          "reference",
+          "title",
+          "state",
+          "severity",
+          "dueDate",
+          "overdue",
+          "nextAction",
+          "mine",
+          "recordedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "severity": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dueDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "nextAction": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SafetyWorkSource": {
+        "required": [
+          "owner",
+          "state",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "owner": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SafetyWorkView": {
+        "required": [
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "asOf",
+          "sources",
+          "items",
+          "masterDuty",
+          "masterDecisions",
+          "notRecorded"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SafetyWorkSource"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SafetyWorkRow"
+            }
+          },
+          "masterDuty": {
+            "type": "string"
+          },
+          "masterDecisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SafetyMasterDecision"
+            }
+          },
+          "notRecorded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       },
       "SaveRegulatoryDraft": {
         "required": [
