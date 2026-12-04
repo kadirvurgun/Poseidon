@@ -25,4 +25,4 @@ Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan inceleme
 
 - Düzeltildi: LPG gemisinin petrol tankeri sayılması; imhası onaylanmış belgenin yürürlükte veya açık iş görünmesi; kural revizyonu ve nitelendirme satırlarının `applicability.read` olmadan görünmesi (artık listelenmez, ekranda söylenir); tip ekranlarında eşleşmeyen gemi varken sayıların kesin görünmesi; gerekçe satırında ölçüt yolunun eksikliği. Son ikisinin kendi testi yok.
 - Açık: pano okumaları tek `CommandDashboardRead` koduyla denetlenir, ekran adı yazılmaz; sertifika kısaltmaları (ör. SMC) kod ekranlarına eşleşmez; gereksinim sayfası ve yenileme okumalarının gerçek veriyle süresi ölçülmedi; gemiyle sınırlı kullanıcının şirket geneli ekranlarda reddi test edilmiyor.
-- Düzeltmelerin bağımsız yeniden kontrolü ve PostgreSQL testleri bekliyor.
+- Bağımsız yeniden kontrol: dalga 2 `03507744` ACCEPT, dalga 1 düzeltmesi `230d47d8` ACCEPT; ikisi de yeşil CI şartıyla. PostgreSQL testleri bekliyor.
