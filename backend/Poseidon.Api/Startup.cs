@@ -259,6 +259,9 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapCompetencePool();
             endpoints.MapCrewPlanning();
             endpoints.MapCrewWorkRest();
+            endpoints.MapWatchHandovers(); // SCREENS-VOYAGE
+            endpoints.MapVoyages();
+            endpoints.MapArrivalAssessments();
             endpoints.MapImports();
             endpoints.MapLegacyCrewImports();
             endpoints.MapTechnical();
