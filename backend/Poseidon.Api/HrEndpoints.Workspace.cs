@@ -99,6 +99,7 @@ public static partial class HrEndpoints
         var (db, ct) = (h.RequestServices.GetRequiredService<PoseidonDbContext>(), h.RequestAborted);
         bool Can(string permission) => Allowed(a, permission);
         bool Write(string permission) => a.HasWriteAttribution && Allowed(a, permission);
+        bool Decide(string permission) => Decides(h, a, permission);
         var companies = await db.Companies.AsNoTracking().OrderBy(x => x.Code).Take(501)
             .Select(x => new HrCompanyOptionDto(x.Id, x.Code, x.Name, x.LegalEntityStatus, x.HrTimeZone)).ToArrayAsync(ct);
         var vessels = await a.Scope(db.Vessels.AsNoTracking()).OrderBy(x => x.Code).Take(501).Select(x => new HrVesselOptionDto(x.Id, x.Code, x.Name)).ToArrayAsync(ct);
@@ -111,13 +112,13 @@ public static partial class HrEndpoints
         }
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, ReadAction, "Success");
         return Results.Ok(new HrWorkspaceDto(
-            new(Can("hr.legal_entity.read"), Write("hr.legal_entity.write"), Can("hr.person.read"), Write("hr.person.write"), Write("hr.person.verify"),
+            new(Can("hr.legal_entity.read"), Write("hr.legal_entity.write"), Can("hr.person.read"), Write("hr.person.write"), Decide("hr.person.verify"),
                 Write("hr.person.write") && h.RequestServices.GetRequiredService<CrewIdentityPolicy>().Allows(a, true),
-                Can("hr.employment.read"), Write("hr.employment.write"), Write("hr.employment.approve"),
-                Can("hr.organization.read"), Write("hr.organization.write"), Write("hr.organization.approve"),
-                Can("hr.assignment.read"), Write("hr.assignment.write"), Write("hr.assignment.approve"), Write("hr.actual.record")),
+                Can("hr.employment.read"), Write("hr.employment.write"), Decide("hr.employment.approve"),
+                Can("hr.organization.read"), Write("hr.organization.write"), Decide("hr.organization.approve"),
+                Can("hr.assignment.read"), Write("hr.assignment.write"), Decide("hr.assignment.approve"), Write("hr.actual.record")),
             companies.Take(500).ToArray(), vessels.Take(500).ToArray(), positions.Take(2000).ToArray(),
-            companies.Length > 500 || vessels.Length > 500 || positions.Length > 2000, LeaveCapabilities(a)));
+            companies.Length > 500 || vessels.Length > 500 || positions.Length > 2000, LeaveCapabilities(h, a)));
     }
 
     private sealed record PeopleQuery(string? Text, string? PersonType, string? MasterState, Guid? LegalEntityId, int Offset);
@@ -189,7 +190,7 @@ public static partial class HrEndpoints
     private static async Task<HrPersonDto?> PersonDetail(HttpContext h, TrustedActor a, Guid id)
     {
         var (db, ct) = (h.RequestServices.GetRequiredService<PoseidonDbContext>(), h.RequestAborted);
-        if (await Person(db, a, id, ct) is not { } dto) return null;
+        if (await Person(h, db, a, id, ct) is not { } dto) return null;
         var label = Label(h, a, await db.Persons.AsNoTracking().SingleAsync(x => x.Id == id, ct));
         HrCrewRecordDto[]? crew = null;
         // Links to the existing crew cards of the same person, inside the reader's crew permission and vessel scope only.
@@ -271,7 +272,7 @@ public static partial class HrEndpoints
         var code = HrDepartmentPolicy.NormalizeCode(cmd.Code!);
         if (await c.Db.HrDepartments.AnyAsync(x => x.LegalEntityId == entity && x.Code == code, c.Ct)) return Outcome.Fail(409, "hr_department_code_duplicate");
         var row = new HrDepartment { TenantId = c.Actor.TenantId, Id = Guid.NewGuid(), LegalEntityId = entity, Code = code, Name = cmd.Name!.Trim(), ParentId = cmd.ParentId,
-            EffectiveFrom = cmd.EffectiveFrom?.ToUniversalTime(), CreatedBy = c.ActorId, PreparedBy = c.ActorId, CreatedAt = c.Now };
+            EffectiveFrom = cmd.EffectiveFrom?.ToUniversalTime(), CreatedBy = c.ActorId, PreparedBy = c.ActorId, Authors = [c.ActorId], CreatedAt = c.Now };
         c.Db.HrDepartments.Add(row);
         return Outcome.Ok(row.Id);
     }
@@ -292,7 +293,8 @@ public static partial class HrEndpoints
             var nodes = await c.Db.HrDepartments.AsNoTracking().Where(x => x.LegalEntityId == row.LegalEntityId).Select(x => new { x.Id, x.ParentId }).ToArrayAsync(c.Ct);
             if (HrDepartmentPolicy.CreatesCycle(row.Id, parent, nodes.Select(x => new HrDepartmentPolicy.Node(x.Id, x.ParentId)))) return Outcome.Fail(409, "hr_department_cycle");
         }
-        (row.Name, row.ParentId, row.EffectiveFrom, row.PreparedBy) = (cmd.Name!.Trim(), cmd.ParentId, cmd.EffectiveFrom?.ToUniversalTime(), c.ActorId);
+        (row.Name, row.ParentId, row.EffectiveFrom, row.PreparedBy, row.Authors) =
+            (cmd.Name!.Trim(), cmd.ParentId, cmd.EffectiveFrom?.ToUniversalTime(), c.ActorId, HrAuthorship.Add(row.Authors, c.ActorId));
         row.Revision = checked(row.Revision + 1);
         return Outcome.Ok(row.Id);
     }
@@ -306,14 +308,14 @@ public static partial class HrEndpoints
             return Outcome.Fail(400, "validation_failed", Errors(("targetState", "closed_state_expected_version_and_reason_required")));
         if (!Cas(c, row, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
         if (!HrDepartmentPolicy.CanTransition(row.State, cmd.TargetState)) return Outcome.Fail(409, "invalid_transition");
-        if (cmd.TargetState is "Active" or "Retired" && !c.Actor.Permissions.Contains("hr.organization.approve")) return Outcome.Fail(403, "permission_denied");
+        if (cmd.TargetState is "Active" or "Retired" && DecisionDenied(c, "hr.organization.approve") is { } denied) return denied;
         if (cmd.TargetState == "Active")
         {
             var entity = await c.Db.Companies.AsNoTracking().SingleAsync(x => x.Id == row.LegalEntityId, c.Ct);
             var parent = row.ParentId is { } parentId ? await c.Db.HrDepartments.AsNoTracking().SingleAsync(x => x.Id == parentId, c.Ct) : null;
             var rejected = HrDepartmentPolicy.ActivationRejection(row.EffectiveFrom, entity.LegalEntityStatus,
                 entity.EffectiveFrom is { } from ? new HrPeriod(from, entity.EffectiveTo) : null, row.ParentId != null, parent?.State, parent?.EffectiveFrom,
-                row.CreatedBy, row.PreparedBy, c.ActorId, c.Now);
+                row.Authors, c.ActorId, c.Now);
             if (rejected != null) return Outcome.Fail(rejected switch { "separation_of_duties" => 403, "hr_reference_incomplete" => 422, _ => 409 }, rejected,
                 rejected == "hr_reference_incomplete" ? Errors(("effectiveFrom", "required")) : null);
             (row.ApprovedBy, row.ApprovedAt) = (c.ActorId, c.Now);

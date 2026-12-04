@@ -74,8 +74,8 @@ internal static class DepartureReadinessAssessor
 
     // S9 integration: DEV-060 open safety events through the WP-B read contract (hse.safety_event.read + vessel scope
     // are enforced by the source; an unreadable source is UNAVAILABLE -> UNKNOWN, never PASS).
-    internal static async Task<DepartureCheck[]> Safety(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, DateTimeOffset now, CancellationToken ct) {
-        var snapshot = await h.RequestServices.GetRequiredService<ISafetyEventBlockerSource>().ForVessel(db, a, vessel, now, ct);
+    internal static async Task<DepartureCheck[]> Safety(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, DateTimeOffset now, CancellationToken ct, bool confidential = true) {
+        var snapshot = await h.RequestServices.GetRequiredService<ISafetyEventBlockerSource>().ForVessel(db, a, vessel, now, ct, confidential);
         return DepartureReadinessEngine.SafetyChecks(snapshot.State, snapshot.Items.Select(i => new DepartureSafetyItem(i.EventId, i.Reason, i.Blocking)), snapshot.Coverage);
     }
 

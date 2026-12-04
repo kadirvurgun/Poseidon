@@ -172,8 +172,9 @@ public sealed class HrDepartment : ITenantEntity
     public DateTimeOffset? EffectiveTo { get; set; }
     public required string CreatedBy { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
-    // Last person who prepared the draft; the approver must differ from both.
+    // Last person who prepared the draft. Authors keeps everybody who ever did; the approver is none of them.
     public required string PreparedBy { get; set; }
+    public required string[] Authors { get; set; }
     public string? ApprovedBy { get; set; }
     public DateTimeOffset? ApprovedAt { get; set; }
     public long Revision { get; set; } = 1;
@@ -183,6 +184,8 @@ public sealed class HrDepartment : ITenantEntity
 internal static class HrStorage
 {
     internal const string Schema = "hr";
+    // The creator and the last editor are always among the authors of a draft.
+    internal const string Authored = "array_position(\"Authors\", NULL) IS NULL AND \"CreatedBy\" = ANY (\"Authors\") AND \"PreparedBy\" = ANY (\"Authors\")";
 
     internal static void ConfigureCompany(EntityTypeBuilder<Company> b)
     {
@@ -276,7 +279,8 @@ internal static class HrStorage
         model.Entity<HrDepartment>(b => {
             b.ToTable("Departments", Schema, t => {
                 t.HasCheckConstraint("CK_HrDepartment_Period", "\"EffectiveTo\" IS NULL OR (\"EffectiveFrom\" IS NOT NULL AND \"EffectiveTo\" > \"EffectiveFrom\")");
-                t.HasCheckConstraint("CK_HrDepartment_State", "\"State\" IN ('Draft','Active','Retired','Cancelled') AND (\"ParentId\" IS NULL OR \"ParentId\" <> \"Id\") AND (\"State\" NOT IN ('Active','Retired') OR (\"EffectiveFrom\" IS NOT NULL AND \"ApprovedBy\" IS NOT NULL AND \"ApprovedAt\" IS NOT NULL AND \"ApprovedBy\" <> \"CreatedBy\" AND \"ApprovedBy\" <> \"PreparedBy\")) AND ((\"State\" = 'Retired') = (\"EffectiveTo\" IS NOT NULL))");
+                t.HasCheckConstraint("CK_HrDepartment_Authors", HrStorage.Authored);
+                t.HasCheckConstraint("CK_HrDepartment_State", "\"State\" IN ('Draft','Active','Retired','Cancelled') AND (\"ParentId\" IS NULL OR \"ParentId\" <> \"Id\") AND (\"State\" NOT IN ('Active','Retired') OR (\"EffectiveFrom\" IS NOT NULL AND \"ApprovedBy\" IS NOT NULL AND \"ApprovedAt\" IS NOT NULL AND \"ApprovedBy\" <> ALL (\"Authors\"))) AND ((\"State\" = 'Retired') = (\"EffectiveTo\" IS NOT NULL))");
             });
             b.HasKey(x => new { x.TenantId, x.Id });
             b.HasAlternateKey(x => new { x.TenantId, x.Id, x.LegalEntityId });

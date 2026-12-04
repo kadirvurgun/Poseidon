@@ -34,6 +34,10 @@ public static class WatchHandoverPolicy
     public static bool Editable(string state) => state is Draft or Returned;
     public static bool Relieving(string action) => action is Accept or Return;
     public static bool NeedsReason(string action) => action is Return or Correct;
+    // Everybody who ever saved, offered or corrected this handover wrote part of the text being signed, also before an earlier
+    // acceptance: a correction starts from the accepted text. The database trigger applies the same rule.
+    public static bool Authored(string action) => action is Save or Offer or Correct;
+    public static bool Independent(IEnumerable<(Guid Actor, string Action)> steps, Guid actor) => !steps.Any(s => s.Actor == actor && Authored(s.Action));
 
     public static bool Window(DateTimeOffset? start, DateTimeOffset? end) => start == null || end == null || end > start;
     // The relieving officer may state when the watch was really taken over. Without that statement the time stays unknown.
@@ -92,6 +96,8 @@ public static class VoyagePolicy
 
 // One kind of open or read point of an arrival assessment; Count joins equal observations. No record id, name or free text.
 public sealed record ArrivalItem(string Component, string Result, string Reason, int Count);
+// The same item for one reader: with AccessRequired the other values are null.
+public sealed record ArrivalItemView(string Component, bool AccessRequired, string? Result, string? Reason, int? Count);
 public sealed record ArrivalOutcome(string State, ArrivalItem[] Items, string Hash);
 
 // 60.01 paragraph:238-245 and 279-281. The arrival has its own assessment and its own human decision; a departure decision is
@@ -115,8 +121,14 @@ public static class ArrivalAssessmentPolicy
     public static readonly string[] Components = ["crew", "technical", "statutory", "safety", "emergency", "duty", "port", "pilotage", "cargo", "weather", "checklist"];
     public const int ReasonMin = 10, ReasonMax = 2000, MaxItems = 512;
 
-    // Points the source asks for that have no record in this product. They are open in every assessment.
+    // Components read from a module with its own read right. The stored items carry facts of that module.
+    public static readonly string[] SourceComponents = ["crew", "technical", "statutory", "safety"];
+    private const string LimitReason = "ASSESSMENT_ITEM_LIMIT_EXCEEDED";
+
+    // Points the source asks for that have no record in this product. They are open in every assessment. Confidential safety reports
+    // are never read here: this line is the same with and without such reports, and the safety component is never positive.
     public static readonly ArrivalItem[] OpenPoints = [
+        new("safety", Unknown, "CONFIDENTIAL_REPORTS_NOT_INCLUDED", 1),
         new("emergency", Unknown, "EMERGENCY_SOURCE_UNAVAILABLE", 1),
         new("duty", Unknown, "DUTY_AND_REST_ASSESSMENT_UNAVAILABLE", 1),
         new("port", Unknown, "PORT_REQUIREMENTS_SOURCE_UNAVAILABLE", 1),
@@ -132,16 +144,26 @@ public static class ArrivalAssessmentPolicy
     public static bool ValidReason(string? reason) => reason != null && reason.Trim() == reason && reason.Length is >= ReasonMin and <= ReasonMax &&
         !reason.Any(c => char.IsControl(c) && c is not ('\r' or '\n' or '\t'));
 
+    // What one reader may see now. A component whose source this reader may not read is named once, without result, reason or
+    // number. Its place in the list depends on its name only, and the total of all items is left out with it.
+    public static ArrivalItemView[] Visible(IEnumerable<ArrivalItem> items, IReadOnlySet<string> readable)
+    {
+        var withheld = SourceComponents.Where(c => !readable.Contains(c)).ToArray();
+        var shown = withheld.Length == 0 ? items : items.Where(i => !withheld.Contains(i.Component) && i.Reason != LimitReason).Concat(OpenPoints.Where(p => !withheld.Contains(p.Component))).Distinct();
+        return [.. shown.Select(i => new ArrivalItemView(i.Component, false, i.Result, i.Reason, i.Count)), .. withheld.Select(c => new ArrivalItemView(c, true, null, null, null))];
+    }
+
     // Any known failure blocks; everything else still needs the review of a person. Nothing is averaged.
     public static ArrivalOutcome Evaluate(IEnumerable<DepartureCheck> checks, Guid voyage, long revision, string mode)
     {
-        var input = checks.ToArray();
+        // The absence of open reports is no positive safety result: confidential reports are not part of it.
+        var input = checks.Where(c => c.Category != "safety" || c.Result != Pass).ToArray();
         if (!Modes.Contains(mode, StringComparer.Ordinal) || input.Any(c => !Components.Contains(c.Category, StringComparer.Ordinal) || !Results.Contains(c.Result, StringComparer.Ordinal) ||
             !DepartureReadinessEngine.ValidReasonCode(c.Reason))) throw new ArgumentException("invalid_arrival_check");
         var items = input.GroupBy(c => (c.Category, c.Result, c.Reason)).Select(g => new ArrivalItem(g.Key.Category, g.Key.Result, g.Key.Reason, g.Count())).Concat(OpenPoints)
             .OrderBy(i => Array.IndexOf(Results, i.Result)).ThenBy(i => Array.IndexOf(Components, i.Component)).ThenBy(i => i.Reason, StringComparer.Ordinal).ToArray();
-        // The most severe points come first, so a cut never hides a failure behind a pass. The hash covers every observation.
-        var shown = items.Length <= MaxItems ? items : [.. items.Take(MaxItems - 1), new ArrivalItem("checklist", Unknown, "ASSESSMENT_ITEM_LIMIT_EXCEEDED", items.Length - MaxItems + 1)];
+        // The most severe points come first and the fixed open points always stay, so a cut never hides a failure behind a pass. The hash covers every observation.
+        var shown = items.Length <= MaxItems ? items : [.. items.Except(OpenPoints).Take(MaxItems - 1 - OpenPoints.Length), .. OpenPoints, new ArrivalItem("checklist", Unknown, LimitReason, items.Length - MaxItems + 1)];
         var text = $"poseidon.arrival-assessment.v1\n{voyage:D}|{revision.ToString(CultureInfo.InvariantCulture)}|{mode}\n" + string.Join('\n', input
             .Select(c => string.Join('|', c.Category, c.Result, c.Reason, c.SourceKind ?? "-", c.SourceId?.ToString("D") ?? "-", c.SourceRevision?.ToString(CultureInfo.InvariantCulture) ?? "-"))
             .Order(StringComparer.Ordinal));

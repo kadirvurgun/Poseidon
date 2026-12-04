@@ -45,7 +45,7 @@ public static class CompetencePoolEndpoints
                           orderby d.Code
                           select new { Head = d, Current = r }).Take(501).ToArrayAsync(ct);
         await Audit(h, ReadAction, "Success", null);
-        return Results.Ok(new CompetencePool(rows.Take(500).Select(x => Dto(x.Head, x.Current)).ToArray(), rows.Length > 500, Edits(actor), Publishes(actor),
+        return Results.Ok(new CompetencePool(rows.Take(500).Select(x => Dto(x.Head, x.Current)).ToArray(), rows.Length > 500, Edits(actor), Publishes(actor) && CertificateRenewalEndpoints.Human(h, actor!),
             CompetenceDefinitionPolicy.EvidenceTypes, ["OPERATOR_DECLARED_CATALOG", "PUBLISHED_REVISION_IS_IMMUTABLE", "DEFINITION_IS_NOT_A_COMPETENT_PERSON"]));
     }
 
@@ -66,7 +66,7 @@ public static class CompetencePoolEndpoints
         await Audit(h, ReadAction, "Success", id);
         return Results.Ok(new CompetenceDefinitionView(Dto(head, current),
             history.Select(r => new CompetenceDefinitionRevisionDto(r.Revision, r.State, r.Action, r.Reason, r.ActorId == actor.Id, r.SavedAt, Content(r))).ToArray(),
-            usage.Select(x => new CompetenceUsageDto(x.Id, x.Name, x.Count)).ToArray(), await Prepared(db, head, actor.Id, ct), Edits(actor), Publishes(actor)));
+            usage.Select(x => new CompetenceUsageDto(x.Id, x.Name, x.Count)).ToArray(), await Prepared(db, head, actor.Id, ct), Edits(actor), Publishes(actor) && CertificateRenewalEndpoints.Human(h, actor)));
     }
 
     // Whoever prepared or submitted any content since the last publication is not an independent publisher.
@@ -110,7 +110,10 @@ public static class CompetencePoolEndpoints
             c => CompetenceDefinitionPolicy.Actions.Contains(c.Action) && ReasonGiven(c.Action, c.Reason),
             async (actor, command) => {
                 var ct = h.RequestAborted;
-                if (!(command.Action is "SUBMIT" or "REVISE" ? Edits(actor) : Publishes(actor))) return new(await Fail(h, WriteAction, 403, "permission_denied"));
+                var decision = command.Action is not ("SUBMIT" or "REVISE");
+                if (!(decision ? Publishes(actor) : Edits(actor))) return new(await Fail(h, WriteAction, 403, "permission_denied"));
+                // A publication, a return and a retirement are the act of one person.
+                if (decision && !CertificateRenewalEndpoints.Human(h, actor)) return new(await Fail(h, WriteAction, 403, "human_actor_required"));
                 var head = await db.CompetenceDefinitions.SingleOrDefaultAsync(d => d.Id == id, ct);
                 if (head == null) return new(await Fail(h, WriteAction, 404, "resource_not_found"));
                 if (head.Version != command.ExpectedVersion) return new(await Fail(h, WriteAction, 409, "version_conflict"));

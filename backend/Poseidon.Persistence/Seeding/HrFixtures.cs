@@ -30,7 +30,7 @@ internal static class HrFixtures
             var department = Id(company.Id, "department");
             if (await db.HrDepartments.FindAsync([company.TenantId, department], ct) == null)
                 db.HrDepartments.Add(new() { TenantId = company.TenantId, Id = department, LegalEntityId = company.Id, Code = "SYN-OPS",
-                    Name = "Synthetic operations", CreatedBy = actor, PreparedBy = actor, CreatedAt = SyntheticStart });
+                    Name = "Synthetic operations", CreatedBy = actor, PreparedBy = actor, Authors = [actor], CreatedAt = SyntheticStart });
             // One draft leave type without a balance; no entitlement, approval or balance entry is ever seeded.
             var leaveType = Id(company.Id, "leave-type");
             if (await db.HrLeaveTypes.FindAsync([company.TenantId, leaveType], ct) == null)
@@ -55,7 +55,7 @@ internal static class HrFixtures
             if (await db.HrLeaveRequests.FindAsync([vessel.TenantId, leave], ct) == null)
                 db.HrLeaveRequests.Add(new() { TenantId = vessel.TenantId, Id = leave, EmploymentId = employment, PersonId = vessel.Id, LegalEntityId = vessel.CompanyId,
                     LeaveTypeId = Id(vessel.CompanyId, "leave-type"), FromAt = SyntheticStart.AddMonths(5), ToAt = SyntheticStart.AddMonths(5).AddDays(7), ZoneId = "UTC",
-                    CreatedBy = actor, PreparedBy = actor, CreatedAt = SyntheticStart });
+                    CreatedBy = actor, PreparedBy = actor, Authors = [actor], CreatedAt = SyntheticStart });
         }
     }
 }

@@ -60,6 +60,50 @@ public sealed partial class DirectoryWorkspaceTests
         await using var audit = Db(); Assert.DoesNotContain("FICTIONAL", JsonSerializer.Serialize(await audit.AuditEvents.Where(e => e.ResourceId == draft.Id).ToArrayAsync(Ct)));
     }
 
+    // F4 with three people: A writes and offers, B accepts, C corrects and offers the same text. A and C never sign it, B may.
+    [Fact]
+    public async Task Handover_after_a_correction_is_not_accepted_by_anybody_who_wrote_the_text()
+    {
+        await using var host = Host(); using var client = Client(host); Guid a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid();
+        async Task As(Guid actor) { VoyageActor(host.Services, actor, VoyageAll); await Token(client); }
+        var path = VesselPath(SeedVessel.Id) + "/watch-handovers"; var draft = new WatchHandoverCommand(Guid.NewGuid(), null, Handover(new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero).AddDays(-1)));
+        var state = $"{path}/{draft.Id}/state"; CrewCommandOutcome saved = null!; WatchHandoverStateCommand act(string action, string? reason = null) => new(saved.Version, action, reason, action == "ACCEPT", null);
+        await As(a); saved = await Accepted(client, path, draft); saved = await Accepted(client, state, act("OFFER"));
+        await As(b); saved = await Accepted(client, state, act("ACCEPT"));
+        await As(c); saved = await Accepted(client, state, act("CORRECT", "FICTIONAL reason")); saved = await Accepted(client, state, act("OFFER"));
+        await using var db = Db();
+        foreach (var author in new[] { a, c }) {
+            await As(author); Assert.True((await Read<WatchHandoverView>(client, $"{path}/{draft.Id}")).Handover.PreparedByYou);
+            Assert.Contains("separation_of_duties", await Refused(client, state, act("ACCEPT"), HttpStatusCode.Forbidden)); Assert.Contains("separation_of_duties", await Refused(client, state, act("RETURN", "FICTIONAL reason"), HttpStatusCode.Forbidden));
+            // Raw SQL on purpose: the trigger refuses the same signature without the application.
+            FormattableString sql = $"""
+                INSERT INTO ship."WatchHandoverRevisions" ("TenantId","HandoverId","VesselId","Revision","State","Action","Department","StandingOrdersAcknowledged","ActorId","SavedAt")
+                SELECT "TenantId","HandoverId","VesselId",99,'ACCEPTED','ACCEPT',"Department",true,{author},"SavedAt" FROM ship."WatchHandoverRevisions" WHERE "HandoverId"={draft.Id} AND "Revision"=1
+                """;
+            Assert.Contains("prepared this handover", (await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync(sql, Ct))).Message);
+        }
+        await As(b); await Accepted(client, state, act("ACCEPT"));
+    }
+
+    // F3: an AI or a service may keep a draft; it neither offers, accepts, returns nor corrects, and no signature is offered to it.
+    [Theory]
+    [InlineData("AI")]
+    [InlineData("Service")]
+    public async Task Handover_signatures_need_a_human_membership(string kind)
+    {
+        await using var host = Host(); using var client = Client(host); var settings = host.Services.GetRequiredService<FederationSettings>();
+        async Task As(Guid actor, string actorKind) { VoyageActor(host.Services, actor, VoyageAll); settings.Memberships[0] = settings.Memberships[0] with { ActorKind = actorKind }; await Token(client); }
+        var path = VesselPath(SeedVessel.Id) + "/watch-handovers"; var draft = new WatchHandoverCommand(Guid.NewGuid(), null, Handover(new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero).AddDays(-1)));
+        var state = $"{path}/{draft.Id}/state"; CrewCommandOutcome saved = null!; WatchHandoverStateCommand act(string action) => new(saved.Version, action, action is "RETURN" or "CORRECT" ? "FICTIONAL reason" : null, action == "ACCEPT", null);
+        var machine = Guid.NewGuid(); await As(machine, kind); saved = await Accepted(client, path, draft);
+        Assert.Contains("human_actor_required", await Refused(client, state, act("OFFER"), HttpStatusCode.Forbidden));
+        var list = await Read<WatchHandoverList>(client, path); Assert.Equal((true, false, false), (list.CanPrepare, list.CanSign, list.CanAccept));
+        await As(Guid.NewGuid(), "Human"); saved = await Accepted(client, state, act("OFFER"));
+        await As(Guid.NewGuid(), kind); foreach (var action in new[] { "ACCEPT", "RETURN" }) Assert.Contains("human_actor_required", await Refused(client, state, act(action), HttpStatusCode.Forbidden));
+        await As(Guid.NewGuid(), "Human"); saved = await Accepted(client, state, act("ACCEPT"));
+        await As(machine, kind); Assert.Contains("human_actor_required", await Refused(client, state, act("CORRECT"), HttpStatusCode.Forbidden));
+    }
+
     [Fact]
     public async Task Handover_before_the_watch_start_and_unknown_officers_are_refused()
     {
@@ -129,6 +173,56 @@ public sealed partial class DirectoryWorkspaceTests
             INSERT INTO ship."ArrivalDecisions" ("TenantId","Id","VesselId","VoyageId","AssessmentId","Sequence","Decision","AssessmentHash","Reason","ActorId","AuthorityId","RoleId","Duty","AuthorityHash","RecordedAt")
             SELECT "TenantId",gen_random_uuid(),"VesselId","VoyageId","AssessmentId",99,'RELEASE',"AssessmentHash","Reason","ActorId","AuthorityId","RoleId","Duty","AuthorityHash","RecordedAt" FROM ship."ArrivalDecisions" WHERE "VoyageId"={voyage.Id}
             """);
+    }
+
+    // F1: the whole answer of every reader before and after a confidential report, as in the shared safety reads.
+    [Fact]
+    public async Task Arrival_assessment_shows_a_component_only_with_its_source_right_and_never_counts_a_confidential_report()
+    {
+        await using var host = Host(); using var client = Client(host); var settings = host.Services.GetRequiredService<FederationSettings>();
+        string[] arrival = ["operations.arrival.read", "operations.voyage.read"], technical = ["equipment.read", "maintenance.read", "workorder.read", "defect.read", "spare.read"],
+            statutory = ["certificate.read", .. ControlStatusPermissions], crew = ["crew.read", "crew.eligibility.read"], safety = [SafetyEventPolicy.ReadPermission];
+        string[] modules = ["hse.", "defect.", "equipment.", "maintenance.", "workorder.", "spare.", "crew.", "certificate.", "regulatory.", "control.", "evidence.", "file.", "applicability.", "operations."];
+        var plain = settings.Memberships[0]; plain = plain with { ActorKind = "Human", Permissions = [.. plain.Permissions.Where(p => !modules.Any(m => p.StartsWith(m, StringComparison.Ordinal)))] };
+        async Task As(Guid actor, params string[] permissions) { settings.Memberships = [plain with { ActorId = actor, Permissions = [.. plain.Permissions, .. permissions] }]; await Token(client); }
+        var recorder = Guid.NewGuid(); string[] everything = [.. VoyageAll, .. technical, .. statutory, .. crew, .. safety];
+        (Guid Actor, string[] Rights, string[] Readable)[] readers = [(Guid.NewGuid(), arrival, []), (Guid.NewGuid(), [.. arrival, .. crew], ["crew"]), (Guid.NewGuid(), [.. arrival, .. technical], ["technical"]),
+            (Guid.NewGuid(), [.. arrival, .. statutory], ["statutory"]), (Guid.NewGuid(), [.. arrival, .. safety], ["safety"]), (Guid.NewGuid(), [.. arrival, "certificate.read", "equipment.read"], []), (Guid.NewGuid(), everything, ArrivalAssessmentPolicy.SourceComponents)];
+        var root = VesselPath(SeedVessel.Id); var start = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero);
+        await As(recorder, everything); var voyage = new VoyageCommand(Guid.NewGuid(), null, new("FICTIONAL-F1", "FICTIONAL port A", "FICTIONAL port B", start, start.AddDays(3), null)); var saved = await Accepted(client, root + "/voyages", voyage);
+        saved = await Accepted(client, $"{root}/voyages/{voyage.Id}/state", new VoyageStateCommand(saved.Version, "PLAN", null));
+        // Assess again, then read as everybody. Only the identity and the time of the new assessment may differ between two snapshots.
+        async Task<string[]> Snapshot()
+        {
+            await As(recorder, everything); var command = await Send(client, $"{root}/voyages/{voyage.Id}/arrival-assessments", new ArrivalAssessmentCommand(saved.Version)); Assert.Equal(HttpStatusCode.OK, command.StatusCode);
+            var answer = await command.Content.ReadAsStringAsync(Ct); Assert.DoesNotContain("items", answer, StringComparison.OrdinalIgnoreCase);
+            var bodies = new List<string>();
+            foreach (var (actor, rights, readable) in readers)
+            {
+                await As(actor, rights); var body = System.Text.Json.Nodes.JsonNode.Parse(await client.GetStringAsync($"/api/v1/{root}/arrival-assessments", Ct))!.AsObject();
+                var assessments = Assert.Single(body["voyages"]!.AsArray())!["assessments"]!.AsArray(); var latest = assessments[0]!.AsObject();
+                foreach (var field in new[] { "id", "sequence", "recordedAt" }) Assert.True(latest.Remove(field));
+                Assert.False(latest.ContainsKey("hash")); while (assessments.Count > 1) assessments.RemoveAt(1);
+                var items = latest["items"]!.Deserialize<ArrivalItemView[]>(JsonSerializerOptions.Web)!;
+                Assert.Equal(ArrivalAssessmentPolicy.SourceComponents.Except(readable).ToArray(), items.Where(i => i.AccessRequired).Select(i => i.Component).ToArray());
+                Assert.All(items, i => Assert.Equal(i.AccessRequired, i is { Result: null, Reason: null, Count: null }));
+                Assert.Equal(readable.Order(StringComparer.Ordinal).ToArray(), items.Where(i => !i.AccessRequired).Select(i => i.Component).Intersect(ArrivalAssessmentPolicy.SourceComponents).Order(StringComparer.Ordinal).ToArray());
+                if (readable.Contains("safety")) { Assert.Contains(items, i => i is { Component: "safety", Result: "UNKNOWN", Reason: "CONFIDENTIAL_REPORTS_NOT_INCLUDED", Count: 1 }); Assert.DoesNotContain(items, i => i is { Component: "safety", Result: "PASS" }); }
+                bodies.Add(body.ToJsonString());
+            }
+            return [.. bodies];
+        }
+        Guid reporter = Guid.NewGuid(), lead = Guid.NewGuid(), reviewer = Guid.NewGuid(), owner = Guid.NewGuid();
+        async Task Report(string mode) { await As(reporter); await TrackedSafetyEvent(client, host.Services, mode, reporter, lead, reviewer, owner); }
+        var before = await Snapshot(); await Report(SafetyEventPolicy.Confidential); Assert.Equal(before, await Snapshot());
+        // The same steps on a NAMED report do appear, only for a reader of the safety source.
+        await Report(SafetyEventPolicy.Named); var named = await Snapshot(); Assert.Contains("SAFETY_EVENT:", named[4]);
+        foreach (var other in named.Where((_, i) => i is not (4 or 6))) Assert.DoesNotContain("SAFETY_EVENT", other);
+        await Report(SafetyEventPolicy.Confidential); Assert.Equal(named, await Snapshot());
+        // The stored facts and their hash are the same as well.
+        await using var db = Db(); var rows = await db.ArrivalAssessments.Where(a => a.VoyageId == voyage.Id).OrderBy(a => a.Sequence).ToArrayAsync(Ct); Assert.Equal(4, rows.Length);
+        Assert.Equal((rows[0].ItemsJson, rows[0].Hash, rows[0].State), (rows[1].ItemsJson, rows[1].Hash, rows[1].State)); Assert.Equal((rows[2].ItemsJson, rows[2].Hash, rows[2].State), (rows[3].ItemsJson, rows[3].Hash, rows[3].State));
+        Assert.NotEqual(rows[1].Hash, rows[2].Hash);
     }
 
     [Fact]

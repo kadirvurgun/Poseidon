@@ -64,7 +64,7 @@ public static class CrewWorkRestEndpoints
         }).ToArray();
         await Audit(h, ReadAction, "Success", vessel);
         return Results.Ok(new WorkRestView(vessel, from, to, now, rows, ledgers.Take(500).Select(Dto).ToArray(), crew.Truncated || ledgers.Length > 500, CrewWorkRestPolicy.StatedMinimums, "REVIEW",
-            CrewWorkRestPolicy.WorkCategories, Writes(actor, vessel), Verifies(actor),
+            CrewWorkRestPolicy.WorkCategories, Writes(actor, vessel), Verifies(actor) && CertificateRenewalEndpoints.Human(h, actor!),
             ["MISSING_TIME_IS_NOT_REST", "ONLY_VERIFIED_RECORDS_COUNT", "RULE_PACK_NOT_APPROVED", "PERSON_ATTESTATION_NOT_RECORDED", "NO_FATIGUE_SCORE_AND_NO_MEDICAL_RESULT"]));
     }
 
@@ -82,7 +82,7 @@ public static class CrewWorkRestEndpoints
         await Audit(h, ReadAction, "Success", id);
         return Results.Ok(new DutyLedgerView(Dto(ledger), segments, (long)(ledger.CoverageEnd - ledger.CoverageStart).TotalSeconds - recorded,
             history.Select(r => new DutyLedgerRevisionDto(r.Revision, r.State, r.Action, r.Reason, r.Origin, r.SourceReference, r.ActorId == actor!.Id, r.SavedAt)).ToArray(),
-            await Prepared(db, id, actor!.Id, ct), Writes(actor, vessel), Verifies(actor)));
+            await Prepared(db, id, actor!.Id, ct), Writes(actor, vessel), Verifies(actor) && CertificateRenewalEndpoints.Human(h, actor)));
     }
 
     // Whoever recorded, submitted or reopened the record since its last verification cannot verify it.
@@ -131,6 +131,7 @@ public static class CrewWorkRestEndpoints
             async (actor, command) => {
                 var ct = h.RequestAborted; var review = CrewWorkRestPolicy.Reviewer(command.Action);
                 if (!(review ? Verifies(actor) : Writes(actor, vessel))) return new(await Fail(h, WriteAction, 403, "permission_denied"));
+                if (review && !CertificateRenewalEndpoints.Human(h, actor)) return new(await Fail(h, WriteAction, 403, "human_actor_required"));
                 var ledger = await db.CrewDutyLedgers.SingleOrDefaultAsync(l => l.VesselId == vessel && l.Id == id, ct);
                 if (ledger == null) return new(await Fail(h, WriteAction, 404, "resource_not_found"));
                 if (ledger.Version != command.ExpectedVersion) return new(await Fail(h, WriteAction, 409, "version_conflict"));

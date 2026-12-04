@@ -127,6 +127,11 @@ public static class MocEndpoints
     private static async Task<bool> RiskVisible(PoseidonDbContext db, TrustedActor a, Guid vessel, Guid? id, Guid? stored, CancellationToken ct) => id == null || id == stored ||
         RiskAssessmentEndpoints.CanRead(a) && await db.RiskAssessments.AsNoTracking().AnyAsync(x => x.VesselId == vessel && x.Id == id, ct);
 
+    // A submitter stands behind the content like an author. The name stays in the excluded set when an edit, a revision or another
+    // submission replaces the current submitter, so nobody reviews in a later cycle what they submitted before.
+    internal static void Submitted(MocRecord r, Guid actor, long? risk) { r.SubmittedBy = actor; r.AuthorsJson = RiskCommands.WithAuthor(r.AuthorsJson, actor); r.RiskRevision = risk; }
+    internal static void Reopened(MocRecord r) { r.SubmittedBy = null; r.SubmittedRevision = null; r.RiskRevision = null; }
+
     private static async Task<RiskOutcome> Update(RiskContext<MocUpdateCommand> c)
     {
         var vessel = c.Vessel!.Value; var r = await Tracked(c.Db, vessel, c.RouteId!.Value, c.Ct);
@@ -142,7 +147,7 @@ public static class MocEndpoints
         c.Db.MocVessels.AddRange(wanted.Except(links.Select(l => l.VesselId)).Select(v => new MocVessel { TenantId = r.TenantId, MocId = r.Id, VesselId = v, LeadVesselId = vessel }));
         r.ContentJson = JsonSerializer.Serialize(c.Command.Content, RiskCommands.Json); r.AuthorsJson = RiskCommands.WithAuthor(r.AuthorsJson, c.Actor.Id);
         // A person has now declared this content; a synthetic draft is no longer synthetic once it is edited.
-        r.Provenance = "UserDeclaredUnverified"; r.SubmittedBy = null; r.SubmittedRevision = null; r.RiskRevision = null;
+        r.Provenance = "UserDeclaredUnverified"; Reopened(r);
         return await Save(c, r, MocPolicy.Draft, "EDIT", null);
     }
 
@@ -155,7 +160,7 @@ public static class MocEndpoints
         var content = Content(r.ContentJson); var risk = await ApprovedRisk(c.Db, vessel, content.RiskAssessmentId, c.Ct);
         var t = MocPolicy.Submit(r.State, MocPolicy.SubmitMissing(content, risk != null, await impact.StateAsync(c.Db, r, c.Ct))); if (t.ToState == null) return Failed(t);
         if (!await FullScope(c.Db, c.Actor, content.VesselIds, c.Ct)) return RiskOutcome.Fail(422, "scope_incomplete");
-        r.SubmittedBy = c.Actor.Id; r.RiskRevision = risk;
+        Submitted(r, c.Actor.Id, risk);
         return await Save(c, r, t.ToState, "SUBMIT", c.Command.Reason);
     }
 
@@ -198,7 +203,7 @@ public static class MocEndpoints
         var t = policy(r.State, c.Command.Reason); if (t.ToState == null) return Failed(t);
         if (!await FullScope(c.Db, c.Actor, Content(r.ContentJson).VesselIds, c.Ct)) return RiskOutcome.Fail(422, "scope_incomplete");
         // The content is carried over, so its earlier authors stay preparers and cannot review their own text in the next cycle.
-        if (code == "REVISE") { r.AuthorsJson = RiskCommands.WithAuthor(r.AuthorsJson, c.Actor.Id); r.SubmittedBy = null; r.SubmittedRevision = null; r.RiskRevision = null; r.ApprovedRevision = null; }
+        if (code == "REVISE") { r.AuthorsJson = RiskCommands.WithAuthor(r.AuthorsJson, c.Actor.Id); Reopened(r); r.ApprovedRevision = null; }
         return await Save(c, r, t.ToState, code, c.Command.Reason);
     }
 

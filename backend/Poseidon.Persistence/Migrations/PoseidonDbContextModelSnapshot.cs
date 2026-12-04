@@ -6781,6 +6781,10 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.PrimitiveCollection<string[]>("Authors")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -6839,9 +6843,11 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("Departments", "hr", t =>
                         {
+                            t.HasCheckConstraint("CK_HrDepartment_Authors", "array_position(\"Authors\", NULL) IS NULL AND \"CreatedBy\" = ANY (\"Authors\") AND \"PreparedBy\" = ANY (\"Authors\")");
+
                             t.HasCheckConstraint("CK_HrDepartment_Period", "\"EffectiveTo\" IS NULL OR (\"EffectiveFrom\" IS NOT NULL AND \"EffectiveTo\" > \"EffectiveFrom\")");
 
-                            t.HasCheckConstraint("CK_HrDepartment_State", "\"State\" IN ('Draft','Active','Retired','Cancelled') AND (\"ParentId\" IS NULL OR \"ParentId\" <> \"Id\") AND (\"State\" NOT IN ('Active','Retired') OR (\"EffectiveFrom\" IS NOT NULL AND \"ApprovedBy\" IS NOT NULL AND \"ApprovedAt\" IS NOT NULL AND \"ApprovedBy\" <> \"CreatedBy\" AND \"ApprovedBy\" <> \"PreparedBy\")) AND ((\"State\" = 'Retired') = (\"EffectiveTo\" IS NOT NULL))");
+                            t.HasCheckConstraint("CK_HrDepartment_State", "\"State\" IN ('Draft','Active','Retired','Cancelled') AND (\"ParentId\" IS NULL OR \"ParentId\" <> \"Id\") AND (\"State\" NOT IN ('Active','Retired') OR (\"EffectiveFrom\" IS NOT NULL AND \"ApprovedBy\" IS NOT NULL AND \"ApprovedAt\" IS NOT NULL AND \"ApprovedBy\" <> ALL (\"Authors\"))) AND ((\"State\" = 'Retired') = (\"EffectiveTo\" IS NOT NULL))");
                         });
                 });
 
@@ -6939,6 +6945,10 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.PrimitiveCollection<string[]>("Authors")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
                     b.Property<string>("CancelDecidedBy")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
@@ -7029,9 +7039,11 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("LeaveRequests", "hr", t =>
                         {
+                            t.HasCheckConstraint("CK_HrLeaveRequest_Authors", "array_position(\"Authors\", NULL) IS NULL AND \"CreatedBy\" = ANY (\"Authors\") AND \"PreparedBy\" = ANY (\"Authors\")");
+
                             t.HasCheckConstraint("CK_HrLeaveRequest_Period", "\"ToAt\" > \"FromAt\" AND (\"DeclaredMinutes\" IS NULL OR \"DeclaredMinutes\" > 0)");
 
-                            t.HasCheckConstraint("CK_HrLeaveRequest_State", "\"State\" IN ('Draft','Submitted','Approved','CancelRequested','Rejected','Cancelled') AND (\"State\" IN ('Draft','Cancelled') OR (\"SubmittedBy\" IS NOT NULL AND \"SubmittedAt\" IS NOT NULL)) AND (\"State\" NOT IN ('Approved','CancelRequested','Rejected') OR \"DecidedBy\" IS NOT NULL) AND (\"DecidedBy\" IS NULL) = (\"DecidedAt\" IS NULL) AND (\"DecidedBy\" IS NULL OR (\"DecidedBy\" <> \"CreatedBy\" AND \"DecidedBy\" <> \"PreparedBy\" AND \"SubmittedBy\" IS NOT NULL AND \"DecidedBy\" <> \"SubmittedBy\")) AND (\"State\" <> 'CancelRequested' OR \"CancelRequestedBy\" IS NOT NULL) AND (\"CancelDecidedBy\" IS NULL OR (\"State\" = 'Cancelled' AND \"CancelRequestedBy\" IS NOT NULL AND \"CancelDecidedBy\" <> \"CancelRequestedBy\")) AND (\"State\" <> 'Cancelled' OR \"DecidedBy\" IS NULL OR \"CancelDecidedBy\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_HrLeaveRequest_State", "\"State\" IN ('Draft','Submitted','Approved','CancelRequested','Rejected','Cancelled') AND (\"State\" IN ('Draft','Cancelled') OR (\"SubmittedBy\" IS NOT NULL AND \"SubmittedAt\" IS NOT NULL)) AND (\"State\" NOT IN ('Approved','CancelRequested','Rejected') OR \"DecidedBy\" IS NOT NULL) AND (\"DecidedBy\" IS NULL) = (\"DecidedAt\" IS NULL) AND (\"DecidedBy\" IS NULL OR (\"DecidedBy\" <> ALL (\"Authors\") AND \"SubmittedBy\" IS NOT NULL AND \"DecidedBy\" <> \"SubmittedBy\")) AND (\"State\" <> 'CancelRequested' OR \"CancelRequestedBy\" IS NOT NULL) AND (\"CancelDecidedBy\" IS NULL OR (\"State\" = 'Cancelled' AND \"CancelRequestedBy\" IS NOT NULL AND \"CancelDecidedBy\" <> \"CancelRequestedBy\")) AND (\"State\" <> 'Cancelled' OR \"DecidedBy\" IS NULL OR \"CancelDecidedBy\" IS NOT NULL)");
                         });
                 });
 

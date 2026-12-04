@@ -199,10 +199,11 @@ public sealed class HrFoundationPolicyTests
     public void Department_activation_needs_an_independent_approver_and_valid_references()
     {
         string? Reject(DateTimeOffset? from, string entity = "Active", bool parent = false, string? parentState = null, DateTimeOffset? parentFrom = null, string approver = "approver") =>
-            HrDepartmentPolicy.ActivationRejection(from, entity, P(0, 100), parent, parentState, parentFrom, "creator", "editor", approver, T0.AddDays(50));
+            HrDepartmentPolicy.ActivationRejection(from, entity, P(0, 100), parent, parentState, parentFrom, ["creator", "earlier-editor", "editor"], approver, T0.AddDays(50));
         Assert.Null(Reject(T0.AddDays(10)));
         Assert.Equal("separation_of_duties", Reject(T0.AddDays(10), approver: "creator"));
         Assert.Equal("separation_of_duties", Reject(T0.AddDays(10), approver: "editor"));
+        Assert.Equal("separation_of_duties", Reject(T0.AddDays(10), approver: "earlier-editor"));
         Assert.Equal("hr_reference_incomplete", Reject(null));
         Assert.Equal("hr_effective_in_future", Reject(T0.AddDays(60)));
         Assert.Equal("hr_legal_entity_inactive", Reject(T0.AddDays(10), "Draft"));
@@ -210,6 +211,18 @@ public sealed class HrFoundationPolicyTests
         Assert.Equal("hr_department_parent_inactive", Reject(T0.AddDays(10), parent: true, parentState: "Draft"));
         Assert.Equal("hr_department_parent_inactive", Reject(T0.AddDays(10), parent: true, parentState: "Active", parentFrom: T0.AddDays(11)));
         Assert.Null(Reject(T0.AddDays(10), parent: true, parentState: "Active", parentFrom: T0.AddDays(10)));
+    }
+
+    // F2: A creates, B edits, A saves again. B stays an author; only a third person decides.
+    [Fact]
+    public void Every_author_of_a_draft_stays_excluded_after_somebody_else_saves_it()
+    {
+        string[] authors = HrAuthorship.Add(HrAuthorship.Add(HrAuthorship.Add([], "a"), "b"), "a");
+        Assert.Equal(["a", "b"], authors);
+        Assert.False(HrAuthorship.Independent(authors, "a")); Assert.False(HrAuthorship.Independent(authors, "b")); Assert.True(HrAuthorship.Independent(authors, "c"));
+        Assert.False(HrAuthorship.Independent(authors, "c", submitter: "c"));
+        Assert.False(HrAuthorship.Independent([], "c")); // a damaged record is free for nobody
+        Assert.True(HrAuthorship.Kept(["a"], authors)); Assert.False(HrAuthorship.Kept(authors, ["a"]));
     }
 
     [Theory]

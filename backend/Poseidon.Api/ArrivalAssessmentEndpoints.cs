@@ -26,6 +26,17 @@ public static class ArrivalAssessmentEndpoints
 
     // The assessment belongs to a voyage, so both records have to be readable.
     internal static bool Reads(TrustedActor? a) => VoyageAccess.Has(a, ArrivalAssessmentPolicy.ReadPermission) && VoyageEndpoints.Reads(a);
+    // The stored items were read with the rights of the person who recorded them. Every reader needs the right to each source behind a
+    // component to see its items; the vessel itself is already in the reader's scope.
+    internal static HashSet<string> Readable(TrustedActor a)
+    {
+        var readable = new HashSet<string>(StringComparer.Ordinal);
+        if (CrewEligibilityEvaluator.CanEvaluate(a)) readable.Add("crew");
+        if (PmsCommandCenterEndpoints.CanRead(a) && WorkOrderEndpoints.CanRead(a) && DefectEndpoints.CanRead(a) && CriticalSpareEndpoints.CanRead(a)) readable.Add("technical");
+        if (CertificateReader.Read(a) && DataTrustSignalSource.CanRead(a)) readable.Add("statutory");
+        if (SafetyEventAccess.Reader(a)) readable.Add("safety");
+        return readable;
+    }
     private static bool Assesses(TrustedActor? a, Guid vessel) => Reads(a) && VoyageAccess.Writes(a, ArrivalAssessmentPolicy.ReadPermission, ArrivalAssessmentPolicy.AssessPermission, vessel);
     private static bool Decides(TrustedActor? a, Guid vessel) => Reads(a) && VoyageAccess.Writes(a, ArrivalAssessmentPolicy.ReadPermission, ArrivalAssessmentPolicy.DecidePermission, vessel);
 
@@ -36,14 +47,15 @@ public static class ArrivalAssessmentEndpoints
         // Voyages that can still arrive first, then the latest others, so a running voyage is never pushed off the list.
         var voyages = await db.Voyages.AsNoTracking().Where(v => v.VesselId == vessel && v.State != VoyagePolicy.Cancelled)
             .OrderByDescending(v => v.State == VoyagePolicy.Planned && v.ActualArrivalAt == null).ThenByDescending(v => v.SavedAt).ThenBy(v => v.Id).Take(Voyages + 1).ToArrayAsync(ct);
-        var rows = new List<ArrivalVoyageRow>();
+        var rows = new List<ArrivalVoyageRow>(); var readable = Readable(actor!);
         foreach (var v in voyages.Take(Voyages))
         {
             var assessments = await db.ArrivalAssessments.AsNoTracking().Where(a => a.VoyageId == v.Id).OrderByDescending(a => a.Sequence).Take(PerVoyage).ToArrayAsync(ct);
             var decisions = await db.ArrivalDecisions.AsNoTracking().Where(d => d.VoyageId == v.Id).OrderByDescending(d => d.Sequence).Take(PerVoyage).ToArrayAsync(ct);
             var current = assessments.FirstOrDefault() is { } latest && latest.VoyageRevision == v.Revision ? latest.Id : (Guid?)null;
             rows.Add(new(VoyageEndpoints.Dto(v), ArrivalAssessmentPolicy.Refusal(v.State, VoyageEndpoints.Phase(v)),
-                assessments.Select(a => new ArrivalAssessmentDto(a.Id, a.VoyageId, a.VoyageRevision, a.Sequence, a.Mode, a.State, JsonSerializer.Deserialize<ArrivalItem[]>(a.ItemsJson, JsonSerializerOptions.Web) ?? [], a.Hash,
+                assessments.Select(a => new ArrivalAssessmentDto(a.Id, a.VoyageId, a.VoyageRevision, a.Sequence, a.Mode, a.State, 
+                    ArrivalAssessmentPolicy.Visible(JsonSerializer.Deserialize<ArrivalItem[]>(a.ItemsJson, JsonSerializerOptions.Web) ?? [], readable),
                     a.Id == current, a.ActorId, a.ActorId == actor!.Id, a.RecordedAt)).ToArray(),
                 decisions.Select((d, i) => new ArrivalDecisionDto(d.Id, d.VoyageId, d.AssessmentId, d.Sequence, d.Decision, d.Reason, d.Duty, i == 0 && d.AssessmentId == current, d.ActorId, d.ActorId == actor!.Id, d.RecordedAt)).ToArray(),
                 decisions.FirstOrDefault()?.Sequence ?? 0));
@@ -55,10 +67,10 @@ public static class ArrivalAssessmentEndpoints
     }
 
     // The same owning readers as the departure gate, read again for this voyage up to its planned arrival. Without the caller's read
-    // right a source is UNKNOWN. The departure assessment, its decisions and its Master appointment are not used.
+    // right a source is UNKNOWN. The result is stored for other readers, so confidential safety reports are not read at all. The departure assessment, its decisions and its Master appointment are not used.
     private static async Task<DepartureCheck[]> Sources(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, DateOnly from, DateOnly to, DateTimeOffset now, CancellationToken ct) => [
         .. await DepartureReadinessAssessor.Crew(h, db, a, vessel, from, to, ct), .. await DepartureReadinessAssessor.Technical(h, db, a, vessel, now, ct),
-        .. await DepartureReadinessAssessor.Statutory(h, db, a, vessel, to, ct), .. await DepartureReadinessAssessor.Safety(h, db, a, vessel, now, ct),
+        .. await DepartureReadinessAssessor.Statutory(h, db, a, vessel, to, ct), .. await DepartureReadinessAssessor.Safety(h, db, a, vessel, now, ct, confidential: false),
         .. await DepartureReadinessAssessor.DataTrust(h, db, a, vessel, now, ct)];
 
     private static Task<IResult> Record(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db)

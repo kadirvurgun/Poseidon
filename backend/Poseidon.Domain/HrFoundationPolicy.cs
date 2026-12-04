@@ -186,15 +186,25 @@ public static partial class HrDepartmentPolicy
     // paragraph:1014-1016: independent approval; every reference must be valid for the whole start. There is no scheduled
     // activation yet, so a future start stays a draft instead of becoming active early.
     public static string? ActivationRejection(DateTimeOffset? effectiveFrom, string legalEntityStatus, HrPeriod? legalEntity,
-        bool hasParent, string? parentState, DateTimeOffset? parentFrom, string creator, string preparer, string approver, DateTimeOffset now)
+        bool hasParent, string? parentState, DateTimeOffset? parentFrom, IReadOnlyCollection<string> authors, string approver, DateTimeOffset now)
     {
-        if (approver == creator || approver == preparer) return "separation_of_duties";
+        if (!HrAuthorship.Independent(authors, approver)) return "separation_of_duties";
         if (effectiveFrom is not { } from) return "hr_reference_incomplete";
         if (from > now) return "hr_effective_in_future";
         if (legalEntityStatus != "Active" || legalEntity is not { } entity || !entity.Contains(from)) return "hr_legal_entity_inactive";
         if (hasParent && (parentState != "Active" || parentFrom is not { } parent || parent > from)) return "hr_department_parent_inactive";
         return null;
     }
+}
+
+// Every account that created or edited a draft stays an author of it, also after somebody else saved it again. No author decides.
+public static class HrAuthorship
+{
+    public static string[] Add(IEnumerable<string> authors, string actor) => [.. authors.Append(actor).Distinct(StringComparer.Ordinal)];
+    // A record without authors is damaged, never free for everybody.
+    public static bool Independent(IReadOnlyCollection<string> authors, string actor, string? submitter = null) =>
+        authors.Count > 0 && !authors.Contains(actor, StringComparer.Ordinal) && actor != submitter;
+    public static bool Kept(IEnumerable<string> before, IEnumerable<string> after) => !before.Except(after, StringComparer.Ordinal).Any();
 }
 
 public static class HrEmploymentPolicy

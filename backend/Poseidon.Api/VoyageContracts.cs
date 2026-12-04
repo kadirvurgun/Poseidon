@@ -10,13 +10,13 @@ public sealed record WatchHandoverContent([property: JsonRequired] string Depart
 public sealed record WatchHandoverCommand([property: JsonRequired] Guid Id, uint? ExpectedVersion, [property: JsonRequired] WatchHandoverContent Content);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record WatchHandoverStateCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Action, string? Reason, bool StandingOrdersAcknowledged, DateTimeOffset? TakenOverAt);
-// PreparedByYou: this account wrote, corrected or offered the content since the last acceptance and therefore cannot accept or return it.
+// PreparedByYou: this account wrote, corrected or offered this handover at any time, also before an earlier acceptance, and therefore cannot accept or return it.
 public sealed record WatchHandoverDto(Guid Id, string State, long Revision, long? AcceptedRevision, uint Version, WatchHandoverContent Content, string[] MissingFields, bool PreparedByYou, DateTimeOffset SavedAt);
 public sealed record WatchHandoverRevisionDto(long Revision, string State, string Action, string? Reason, bool StandingOrdersAcknowledged, DateTimeOffset? TakenOverAt, Guid ActorId, bool ActorIsYou,
     DateTimeOffset SavedAt, WatchHandoverContent Content);
-public sealed record WatchHandoverList(Guid VesselId, WatchHandoverDto[] Items, bool Truncated, string CrewState, CrewMemberLabel[] Crew, bool CanPrepare, bool CanAccept,
+public sealed record WatchHandoverList(Guid VesselId, WatchHandoverDto[] Items, bool Truncated, string CrewState, CrewMemberLabel[] Crew, bool CanPrepare, bool CanSign, bool CanAccept,
     string[] Departments, string[] NavigationStates, string[] UnprovenSources);
-public sealed record WatchHandoverView(WatchHandoverDto Handover, WatchHandoverRevisionDto[] History, bool HistoryTruncated, bool CanPrepare, bool CanAccept);
+public sealed record WatchHandoverView(WatchHandoverDto Handover, WatchHandoverRevisionDto[] History, bool HistoryTruncated, bool CanPrepare, bool CanSign, bool CanAccept);
 
 public sealed record VoyageContent([property: JsonRequired] string Code, string? FromPort, string? ToPort, DateTimeOffset? PlannedDepartureAt, DateTimeOffset? PlannedArrivalAt, string? Notes);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -37,8 +37,9 @@ public sealed record VoyageView(VoyageDto Voyage, VoyageRevisionDto[] History, b
 public sealed record ArrivalAssessmentCommand([property: JsonRequired] uint ExpectedVersion);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ArrivalDecisionCommand([property: JsonRequired] long ExpectedSequence, [property: JsonRequired] string Decision, [property: JsonRequired] string Reason, [property: JsonRequired] Guid AuthorityId);
+// Items: what this reader may read now. The hash covers the facts of every source and is not returned.
 // Current: the latest assessment of the voyage and the voyage record has not changed since.
-public sealed record ArrivalAssessmentDto(Guid Id, Guid VoyageId, long VoyageRevision, long Sequence, string Mode, string State, ArrivalItem[] Items, string Hash, bool Current,
+public sealed record ArrivalAssessmentDto(Guid Id, Guid VoyageId, long VoyageRevision, long Sequence, string Mode, string State, ArrivalItemView[] Items, bool Current,
     Guid ActorId, bool ActorIsYou, DateTimeOffset RecordedAt);
 public sealed record ArrivalDecisionDto(Guid Id, Guid VoyageId, Guid AssessmentId, long Sequence, string Decision, string Reason, string Duty, bool Current, Guid ActorId, bool ActorIsYou, DateTimeOffset RecordedAt);
 public sealed record ArrivalVoyageRow(VoyageDto Voyage, string? Refusal, ArrivalAssessmentDto[] Assessments, ArrivalDecisionDto[] Decisions, long DecisionSequence);

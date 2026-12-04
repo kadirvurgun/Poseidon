@@ -260,6 +260,27 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.NotEmpty(audit); Assert.DoesNotContain(audit, e => e.ChangeSummary?.Contains("FICTIONAL", StringComparison.Ordinal) == true);
     }
 
+    // F5: A writes, B submits without an edit, a reviewer returns it, A edits and C submits. B still cannot review; a further person can.
+    [Fact]
+    [Trait("Requirement", "SCREENS-MOC")]
+    public async Task An_earlier_submitter_of_a_change_does_not_review_it_in_a_later_cycle()
+    {
+        await using var host = MocHost(new()); using var c = Client(host); string[] permissions = [.. RiskPermissions, .. MocPermissions]; const string why = "FICTIONAL recorded reason";
+        var (risk, _) = await ApprovedRisk(c, host.Services, Guid.NewGuid(), Guid.NewGuid()); Guid a = Guid.NewGuid(), b = Guid.NewGuid(), later = Guid.NewGuid();
+        async Task As(Guid actor) { HseActor(host.Services, actor, permissions); await Token(c); }
+        Task<HttpResponseMessage> Submit(MocDto m) => Send(c, MocPath($"/{m.Id}/submit"), new MocSubmitCommand(m.Version, m.Hash, why));
+        Task<HttpResponseMessage> Review(MocDto m, string decision) => Send(c, MocPath($"/{m.Id}/reviews"), new MocReviewCommand(m.Version, m.Hash, "SAFETY", decision, why));
+        await As(a); var current = await RiskOk<MocDto>(await Send(c, MocPath(), new MocCreateCommand(Guid.NewGuid(), MocNumber(), MocPlan(risk.Id))));
+        await As(b); current = await RiskOk<MocDto>(await Submit(current)); await As(Guid.NewGuid()); current = await RiskOk<MocDto>(await Review(current, "RETURN"));
+        await As(a); current = await RiskOk<MocDto>(await Send(c, MocPath($"/{current.Id}/draft"), new MocUpdateCommand(current.Version, MocPlan(risk.Id)), update: true));
+        await As(later); current = await RiskOk<MocDto>(await Submit(current));
+        foreach (var excluded in new[] { a, b, later }) {
+            await As(excluded); Assert.False((await c.GetFromJsonAsync<MocDto>("/api/v1/" + MocPath($"/{current.Id}"), Ct))!.CanReview);
+            await AssertCode(await Review(current, "APPROVE"), HttpStatusCode.Forbidden, "separation_of_duties");
+        }
+        await As(Guid.NewGuid()); Assert.Equal("IN_REVIEW", (await RiskOk<MocDto>(await Review(current, "APPROVE"))).State);
+    }
+
     [Fact]
     [Trait("Requirement", "SCREENS-MOC")]
     public async Task The_product_registration_keeps_submission_closed_and_no_request_can_open_it()

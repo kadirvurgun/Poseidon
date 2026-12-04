@@ -1265,11 +1265,12 @@ public sealed class PoseidonDbContext(
             e.Entity is LegalEntityRole && (string?)e.Property("State").OriginalValue == "Cancelled" ||
             e.Entity is HrDepartment && (new[] { "LegalEntityId", "Code", "CreatedBy", "CreatedAt" }.Any(n => e.Property(n).IsModified) ||
                 (string?)e.Property("State").OriginalValue is "Retired" or "Cancelled" ||
-                (string?)e.Property("State").OriginalValue != "Draft" && new[] { "Name", "ParentId", "EffectiveFrom", "PreparedBy", "ApprovedBy", "ApprovedAt" }.Any(n => e.Property(n).IsModified)) ||
+                (string?)e.Property("State").OriginalValue != "Draft" && new[] { "Name", "ParentId", "EffectiveFrom", "PreparedBy", "Authors", "ApprovedBy", "ApprovedAt" }.Any(n => e.Property(n).IsModified)) ||
             e.Entity is HrLeaveType && (HrLeaveStorage.TypeFixed.Any(n => e.Property(n).IsModified) || (string?)e.Property("State").OriginalValue is "Retired" or "Cancelled") ||
             e.Entity is HrLeaveRequest && (HrLeaveStorage.RequestFixed.Any(n => e.Property(n).IsModified) || (string?)e.Property("State").OriginalValue is "Rejected" or "Cancelled" ||
                 (string?)e.Property("State").OriginalValue != "Draft" && HrLeaveStorage.RequestPlan.Any(n => e.Property(n).IsModified)) ||
             e.Entity is HrLeaveBalanceEntry && (HrLeaveStorage.BalanceFixed.Any(n => e.Property(n).IsModified) || (string?)e.Property("State").OriginalValue != "Proposed") ||
+            e.Entity is HrDepartment or HrLeaveRequest && !Poseidon.Domain.HrAuthorship.Kept((string[])e.Property("Authors").OriginalValue!, (string[])e.Property("Authors").CurrentValue!) ||
             // An end is written once; a recorded fact is annulled, never rewritten.
             e.Entity is HrAbsence && (HrLeaveStorage.AbsenceFixed.Any(n => e.Property(n).IsModified) || (string?)e.Property("State").OriginalValue == "Cancelled" ||
                 e.Property("ActualTo").IsModified && e.Property("ActualTo").OriginalValue != null) ||

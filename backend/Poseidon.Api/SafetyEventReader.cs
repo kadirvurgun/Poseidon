@@ -143,17 +143,19 @@ public sealed record SafetyEventBlocker(Guid EventId, string EventNo, string? Ca
 public sealed record SafetyEventBlockerSnapshot(Guid VesselId, string State, SafetyEventBlocker[] Items, string[] Coverage, DateTimeOffset EvaluatedAt);
 public interface ISafetyEventBlockerSource
 {
-    Task<SafetyEventBlockerSnapshot> ForVessel(PoseidonDbContext db, TrustedActor actor, Guid vessel, DateTimeOffset now, CancellationToken ct);
+    // confidential: false leaves every report that is not NAMED out of the rows, the limit and the state. A result that is stored or shown
+    // to other readers has to use it.
+    Task<SafetyEventBlockerSnapshot> ForVessel(PoseidonDbContext db, TrustedActor actor, Guid vessel, DateTimeOffset now, CancellationToken ct, bool confidential = true);
 }
 internal sealed class SafetyEventBlockerSource : ISafetyEventBlockerSource
 {
     private const int MaxRows = 200;
-    public async Task<SafetyEventBlockerSnapshot> ForVessel(PoseidonDbContext db, TrustedActor actor, Guid vessel, DateTimeOffset now, CancellationToken ct)
+    public async Task<SafetyEventBlockerSnapshot> ForVessel(PoseidonDbContext db, TrustedActor actor, Guid vessel, DateTimeOffset now, CancellationToken ct, bool confidential = true)
     {
         if (!SafetyEventAccess.Reader(actor) || !await SafetyEventCommands.Vessels(db, actor, vessel).AnyAsync(ct))
             return new(vessel, "UNAVAILABLE", [], ["SafetyEventReadRequired"], now);
         string[] open = [SafetyEventPolicy.Submitted, SafetyEventPolicy.Returned, SafetyEventPolicy.Triaged, SafetyEventPolicy.Investigating, SafetyEventPolicy.ActionTracking];
-        var rows = await db.SafetyEvents.AsNoTracking().Where(e => e.VesselId == vessel && open.Contains(e.State)).OrderByDescending(e => e.SubmittedAt).ThenBy(e => e.Id)
+        var rows = await db.SafetyEvents.AsNoTracking().Where(e => e.VesselId == vessel && open.Contains(e.State) && (confidential || e.ReportingMode == SafetyEventPolicy.Named)).OrderByDescending(e => e.SubmittedAt).ThenBy(e => e.Id)
             .Take(MaxRows + 1).Select(e => new { e.Id, e.EventNo, e.Category, e.Severity, e.State }).ToArrayAsync(ct);
         var coverage = new List<string> { "SeverityPolicyUnconfigured" };
         if (rows.Length > MaxRows) coverage.Add("SafetyEventSourceLimitExceeded");

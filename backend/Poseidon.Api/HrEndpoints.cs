@@ -75,6 +75,13 @@ public static partial class HrEndpoints
     internal static bool Allowed(TrustedActor? a, string permission) =>
         a != null && a.CanRead && (a.TenantWideRead || a.TenantWideManage) && a.Permissions.Contains(permission);
 
+    // An approval, a decision or an independent check is the act of one person: the caller's account has exactly one membership and it is
+    // a human one. These permissions open a decision route of their own; DecisionDenied covers decisions inside a status route.
+    internal static readonly string[] DecisionPermissions = ["hr.person.verify", "hr.leave.approve", "hr.leave.cancel.approve", "hr.leave.balance.approve", "hr.absence.verify"];
+    internal static bool Decides(HttpContext h, TrustedActor a, string permission) => a.HasWriteAttribution && Allowed(a, permission) && CertificateRenewalEndpoints.Human(h, a);
+    private static Outcome? DecisionDenied(Ctx c, string permission) => !c.Actor.Permissions.Contains(permission) ? Outcome.Fail(403, "permission_denied") :
+        CertificateRenewalEndpoints.Human(c.Http, c.Actor) ? null : Outcome.Fail(403, "human_actor_required");
+
     public static void MapHr(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/v1/hr").RequireAuthorization("DirectoryRead");
@@ -166,6 +173,7 @@ public static partial class HrEndpoints
     {
         var actor = h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User);
         if (actor == null || !actor.HasWriteAttribution || !Allowed(actor, permission)) return await Fail(h, CommandAction, 403, "permission_denied", routeId);
+        if (DecisionPermissions.Contains(permission, StringComparer.Ordinal) && !CertificateRenewalEndpoints.Human(h, actor)) return await Fail(h, CommandAction, 403, "human_actor_required", routeId);
         try { await h.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(h); }
         catch (AntiforgeryValidationException) { return await Fail(h, CommandAction, 403, "csrf_invalid", routeId); }
         var keys = h.Request.Headers["Idempotency-Key"];
@@ -524,7 +532,7 @@ public static partial class HrEndpoints
         if (!HrEmploymentPolicy.CanTransition(row.State, cmd.TargetState)) return Outcome.Fail(409, "invalid_transition");
         if (cmd.TargetState == "Active")
         {
-            if (!c.Actor.Permissions.Contains("hr.employment.approve")) return Outcome.Fail(403, "permission_denied");
+            if (DecisionDenied(c, "hr.employment.approve") is { } denied) return denied;
             var person = await c.Db.Persons.AsNoTracking().SingleAsync(x => x.Id == row.PersonId, c.Ct);
             var entity = await c.Db.Companies.AsNoTracking().SingleAsync(x => x.Id == row.LegalEntityId, c.Ct);
             var employer = await c.Db.LegalEntityRoles.AsNoTracking().Where(x => x.LegalEntityId == row.LegalEntityId && x.Role == "Employer" && x.State == "Recorded")
@@ -581,7 +589,7 @@ public static partial class HrEndpoints
         if (!HrAssignmentPolicy.CanTransition(row.State, cmd.TargetState)) return Outcome.Fail(409, "invalid_transition");
         if (cmd.TargetState == "Approved")
         {
-            if (!c.Actor.Permissions.Contains("hr.assignment.approve")) return Outcome.Fail(403, "permission_denied");
+            if (DecisionDenied(c, "hr.assignment.approve") is { } denied) return denied;
             var employment = await c.Db.Employments.AsNoTracking().SingleAsync(x => x.Id == row.EmploymentId, c.Ct);
             var operators = row.VesselId is { } vessel ? await c.Db.LegalEntityRoles.AsNoTracking()
                 .Where(x => x.LegalEntityId == row.LegalEntityId && x.VesselId == vessel && x.Role == "Operator" && x.State == "Recorded")
@@ -682,11 +690,11 @@ public static partial class HrEndpoints
     private static async Task<object?> RoleRepresentation(Ctx c, Guid id) =>
         await c.Db.LegalEntityRoles.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row &&
             (row.VesselId is not { } vessel || await c.Actor.Scope(c.Db.Vessels).AnyAsync(x => x.Id == vessel, c.Ct)) ? RoleDto(row) : null;
-    private static async Task<object?> PersonRepresentation(Ctx c, Guid id) => await Person(c.Db, c.Actor, id, c.Ct);
-    private static async Task<HrPersonDto?> Person(PoseidonDbContext db, TrustedActor a, Guid id, CancellationToken ct) =>
+    private static async Task<object?> PersonRepresentation(Ctx c, Guid id) => await Person(c.Http, c.Db, c.Actor, id, c.Ct);
+    private static async Task<HrPersonDto?> Person(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid id, CancellationToken ct) =>
         await db.Persons.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct) is { } p
             ? new(p.Id, p.PersonType, p.MasterState, p.MasterRevision, p.Version, a.HasWriteAttribution && Allowed(a, "hr.person.write"),
-                a.HasWriteAttribution && Allowed(a, "hr.person.verify")) : null;
+                Decides(h, a, "hr.person.verify")) : null;
     private static HrEmploymentDto EmploymentDto(Employment x) => new(x.Id, x.PersonId, x.LegalEntityId, x.EmployeeNo, x.EmploymentType, x.StartAt, x.EndAt, x.State, x.ActivatedAt, x.Revision, x.Version);
     private static async Task<object?> EmploymentRepresentation(Ctx c, Guid id) =>
         await c.Db.Employments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row ? EmploymentDto(row) : null;

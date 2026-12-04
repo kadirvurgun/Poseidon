@@ -18,7 +18,7 @@ public sealed partial class DirectoryWorkspaceTests
         "crew.work_rest.verify", "crew.eligibility.read", "crew.emergency_role.read", "crew.emergency_role.write", "crew.rotation.read", "crew.rotation.write", "crew.rotation.review"];
     private void CrewPlanningActor(IServiceProvider services, Guid actor, params string[] permissions) {
         var settings = services.GetRequiredService<FederationSettings>(); var m = settings.Memberships[0];
-        settings.Memberships[0] = m with { ActorId = actor, Permissions = [.. m.Permissions.Except(CrewPlanningAll), .. permissions] };
+        settings.Memberships[0] = m with { ActorId = actor, ActorKind = "Human", Permissions = [.. m.Permissions.Except(CrewPlanningAll), .. permissions] };
     }
     private async Task<T> Read<T>(HttpClient client, string path) => (await client.GetFromJsonAsync<T>("/api/v1/" + path, Ct))!;
     private async Task<string> Refused(HttpClient client, string path, object body, HttpStatusCode status) {
@@ -136,6 +136,28 @@ public sealed partial class DirectoryWorkspaceTests
         await Accepted(client, $"{path}/{plan.Id}/state", new CrewPlanningStateCommand(saved.Version, "RETURN", "FICTIONAL reason"));
         var view = await Read<RotationPlanView>(client, path); Assert.Equal("RETURNED", Assert.Single(view.Plans, p => p.Id == plan.Id).State); Assert.NotEmpty(view.ApprovalBlockers);
         await using var after = Db(); Assert.Equal(count, await after.CrewAssignments.CountAsync(Ct));
+    }
+
+    // F3: the review permission in the hands of an AI or a service opens and offers nothing; preparing a draft stays possible.
+    [Theory]
+    [InlineData("AI")]
+    [InlineData("Service")]
+    public async Task Crew_planning_reviews_need_a_human_membership(string kind)
+    {
+        await using var host = Host(crewRead: true, crewWrite: true); using var client = Client(host); CrewPlanningActor(host.Services, actorId, CrewPlanningAll); await Token(client);
+        var end = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero); var ledger = new DutyLedgerCommand(Guid.NewGuid(), null, SeedVessel.Id, end.AddDays(-1), end, [new(end.AddDays(-1), end, "REST")], "FICTIONAL-SHEET");
+        var plan = new RotationPlanCommand(Guid.NewGuid(), null, SeedVessel.Id, SeedVessel.Id, SeedVessel.Id, null, "TRANSFER", new(2027, 1, 10), new(2027, 1, 10), new(2027, 5, 10), null, null);
+        var definition = new CompetenceDefinitionCommand(Guid.NewGuid(), null, "FICTIONAL-F3", new("FICTIONAL use", "FICTIONAL", "FICTIONAL statement", true, "ALL", "SIMULATOR", "FICTIONAL-SOURCE", null, null, "FICTIONAL-1-4"));
+        (string Save, string State, object Body, string Review)[] records = [(CrewBase + "/work-rest/ledgers", $"{CrewBase}/work-rest/ledgers/{ledger.Id}/state", ledger, "VERIFY"),
+            (CrewBase + "/rotation-plans", $"{CrewBase}/rotation-plans/{plan.Id}/state", plan, "RETURN"), ("competency-pool", $"competency-pool/{definition.Id}/state", definition, "PUBLISH")];
+        var submitted = new List<uint>();
+        foreach (var r in records) submitted.Add((await Accepted(client, r.State, new CrewPlanningStateCommand((await Accepted(client, r.Save, r.Body)).Version, "SUBMIT", null))).Version);
+        CrewPlanningActor(host.Services, Guid.NewGuid(), CrewPlanningAll); var settings = host.Services.GetRequiredService<FederationSettings>(); var human = settings.Memberships[0];
+        settings.Memberships[0] = human with { ActorKind = kind }; await Token(client);
+        foreach (var (r, version) in records.Zip(submitted)) Assert.Contains("human_actor_required", await Refused(client, r.State, new CrewPlanningStateCommand(version, r.Review, "FICTIONAL reason"), HttpStatusCode.Forbidden));
+        Assert.False((await Read<WorkRestView>(client, CrewBase + "/work-rest")).CanVerify); Assert.False((await Read<RotationPlanView>(client, CrewBase + "/rotation-plans")).CanReview); Assert.False((await Read<CompetencePool>(client, "competency-pool")).CanPublish);
+        settings.Memberships[0] = human; await Token(client);
+        foreach (var (r, version) in records.Zip(submitted)) await Accepted(client, r.State, new CrewPlanningStateCommand(version, r.Review, "FICTIONAL reason"));
     }
 
     [Fact]

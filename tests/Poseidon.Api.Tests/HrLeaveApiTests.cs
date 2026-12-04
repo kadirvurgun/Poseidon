@@ -108,6 +108,69 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.DoesNotContain(audits, x => (x.ChangeSummary ?? "").Contains(type.ToString(), StringComparison.OrdinalIgnoreCase) || (x.ChangeSummary ?? "").Contains(HrDay(11).ToString("yyyy-MM-dd"), StringComparison.Ordinal));
     }
 
+    // F2: A creates, B edits, A saves and submits. B wrote the same plan and cannot decide it; a third person can.
+    [Fact]
+    [Trait("Requirement", "PLAN-1511-5201")]
+    public async Task Hr_leave_and_department_are_decided_by_nobody_who_ever_edited_the_draft()
+    {
+        string[] extra = [.. HrLeave, .. HrOrganization];
+        await using var firstHost = HrHost(extra: extra); await using var secondHost = HrHost(approver: true, extra: extra); await using var thirdHost = HrHost(editor: true, extra: extra);
+        using var a = Client(firstHost); using var b = Client(secondHost); using var c = Client(thirdHost); await Token(a); await Token(b); await Token(c);
+        var (company, employment, _) = await HrActiveEmployment(a, b); var type = await HrActiveLeaveType(a, b, company, "None");
+        var row = await HrJson(await HrSend(a, "hr/leave-requests", HrLeaveDraft(employment, type, 40, 45))); var path = $"leave-requests/{row.GetProperty("id").GetGuid()}";
+        row = await HrJson(await HrSend(b, "hr/" + path, HrLeaveEdit(row, 41, 46), put: true)); row = await HrJson(await HrSend(a, "hr/" + path, HrLeaveEdit(row, 41, 46), put: true));
+        row = await HrStep(a, path + "/status", row, "Submit");
+        foreach (var author in new[] { a, b }) {
+            Assert.Equal(["Withdraw"], HrActions(await HrGet(author, "hr/" + path)));
+            Assert.Equal("separation_of_duties", await HrStepRefused(author, path + "/decision", row, "Approve", HttpStatusCode.Forbidden));
+        }
+        Assert.Contains("Approve", HrActions(await HrGet(c, "hr/" + path)));
+        Assert.Equal("Approved", (await HrStep(c, path + "/decision", row, "Approve")).GetProperty("state").GetString());
+
+        var from = new DateTimeOffset(2021, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var unit = await HrJson(await HrSend(a, "hr/departments", new { legalEntityId = company, code = "FICTIONAL-UNIT", name = "FICTIONAL unit", parentId = (Guid?)null, effectiveFrom = from }));
+        var department = $"departments/{unit.GetProperty("id").GetGuid()}";
+        foreach (var author in new[] { b, a })
+            unit = await HrJson(await HrSend(author, "hr/" + department, new { expectedVersion = HrVersion(unit), name = "FICTIONAL unit renamed", parentId = (Guid?)null, effectiveFrom = from }, put: true));
+        var activate = new { expectedVersion = HrVersion(unit), targetState = "Active", reason = "Synthetic approval" };
+        foreach (var author in new[] { a, b }) Assert.Equal("separation_of_duties", await HrRefused(author, department + "/status", activate, HttpStatusCode.Forbidden));
+        Assert.Equal("Active", (await HrJson(await HrSend(c, $"hr/{department}/status", activate))).GetProperty("state").GetString());
+    }
+
+    // F3: the permission of a decision in the hands of an AI or a service opens and offers nothing. Preparing a draft stays possible.
+    [Theory]
+    [InlineData("AI")]
+    [InlineData("Service")]
+    [Trait("Requirement", "PLAN-1511-5201")]
+    public async Task Hr_decisions_need_a_human_membership(string kind)
+    {
+        string[] extra = [.. HrLeave, .. HrOrganization];
+        await using var authorHost = HrHost(extra: extra); await using var humanHost = HrHost(approver: true, extra: extra); await using var machineHost = HrHost(editor: true, extra: extra, kind: kind);
+        using var author = Client(authorHost); using var human = Client(humanHost); using var machine = Client(machineHost); await Token(author); await Token(human); await Token(machine);
+        var (company, employment, person) = await HrActiveEmployment(author, human); var type = await HrActiveLeaveType(author, human, company, "CompanyLedger");
+        const string refused = "human_actor_required"; const HttpStatusCode denied = HttpStatusCode.Forbidden;
+
+        var draftType = await HrJson(await HrSend(author, "hr/leave-types", new { legalEntityId = company, code = "SYN-F3", name = "FICTIONAL leave", balanceMode = "None" }));
+        Assert.Equal(refused, await HrRefused(machine, $"leave-types/{draftType.GetProperty("id").GetGuid()}/status", new { expectedVersion = HrVersion(draftType), targetState = "Active", reason = "Synthetic approval" }, denied));
+        var entry = await HrJson(await HrSend(author, "hr/leave-balance-entries", new { employmentId = employment, leaveTypeId = type, kind = "Opening", minutes = 6000, asOf = HrDay(-30), sourceKind = "Document", sourceRef = "REG-1" }));
+        Assert.Equal(refused, await HrStepRefused(machine, $"leave-balance-entries/{entry.GetProperty("id").GetGuid()}/decision", entry, "Approve", denied));
+        await HrStep(human, $"leave-balance-entries/{entry.GetProperty("id").GetGuid()}/decision", entry, "Approve");
+        var leave = await HrJson(await HrSend(machine, "hr/leave-requests", HrLeaveDraft(employment, type, 10, 15))); var path = $"leave-requests/{leave.GetProperty("id").GetGuid()}";
+        leave = await HrJson(await HrSend(author, "hr/" + path, HrLeaveEdit(leave, 10, 15, 2400), put: true)); leave = await HrStep(author, path + "/status", leave, "Submit");
+        Assert.Equal(refused, await HrStepRefused(machine, path + "/decision", leave, "Approve", denied));
+        Assert.DoesNotContain("Approve", HrActions(await HrGet(machine, "hr/" + path)));
+        leave = await HrStep(human, path + "/decision", leave, "Approve"); leave = await HrStep(author, path + "/status", leave, "RequestCancel", "DatesChanged");
+        Assert.Equal(refused, await HrStepRefused(machine, path + "/cancellation", leave, "ApproveCancel", denied));
+        var absence = await HrJson(await HrSend(author, "hr/absences", new { employmentId = employment, leaveRequestId = (Guid?)null, actualFrom = HrDay(-3), actualTo = (DateTimeOffset?)null, zoneId = "UTC",
+            reasonCategory = "NotProvided", sourceKind = "Document", sourceRef = "REG-2" }));
+        Assert.Equal(refused, await HrStepRefused(machine, $"absences/{absence.GetProperty("id").GetGuid()}/decision", absence, "Verify", denied));
+        Assert.Equal(refused, await HrRefused(machine, $"people/{person}/verify", new { expectedVersion = 1u, reason = "Synthetic verification" }, denied));
+
+        var workspace = await HrGet(machine, "hr/workspace"); var leaveRights = workspace.GetProperty("leave");
+        foreach (var right in new[] { "approve", "cancelApprove", "balanceApprove", "absenceVerify" }) Assert.False(leaveRights.GetProperty(right).GetBoolean());
+        Assert.True(leaveRights.GetProperty("write").GetBoolean());
+    }
+
     [Fact]
     [Trait("Requirement", "PLAN-1511-5201")]
     public async Task Hr_leave_started_leave_is_not_cancelled_and_type_rules_hold()

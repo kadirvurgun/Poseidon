@@ -42,7 +42,9 @@ public sealed class HrLeaveRequest : ITenantEntity
     public string State { get; set; } = "Draft";
     public required string CreatedBy { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
+    // Last person who saved the draft. Authors keeps everybody who ever did; none of them decides.
     public required string PreparedBy { get; set; }
+    public required string[] Authors { get; set; }
     public string? SubmittedBy { get; set; }
     public DateTimeOffset? SubmittedAt { get; set; }
     public string? DecidedBy { get; set; }
@@ -108,7 +110,7 @@ internal static class HrLeaveStorage
     // Values fixed at creation. A draft request may still change its period; everything else is a new record.
     internal static readonly string[] TypeFixed = ["LegalEntityId", "Code", "Name", "BalanceMode", "CreatedBy", "CreatedAt"];
     internal static readonly string[] RequestFixed = ["EmploymentId", "PersonId", "LegalEntityId", "LeaveTypeId", "CreatedBy", "CreatedAt"];
-    internal static readonly string[] RequestPlan = ["FromAt", "ToAt", "ZoneId", "DeclaredMinutes", "PersonInformed", "PreparedBy"];
+    internal static readonly string[] RequestPlan = ["FromAt", "ToAt", "ZoneId", "DeclaredMinutes", "PersonInformed", "PreparedBy", "Authors"];
     internal static readonly string[] BalanceFixed = ["EmploymentId", "PersonId", "LegalEntityId", "LeaveTypeId", "Kind", "Minutes", "AsOf", "SourceKind", "SourceRef", "ProposedBy", "ProposedAt"];
     internal static readonly string[] AbsenceFixed = ["EmploymentId", "PersonId", "LegalEntityId", "LeaveRequestId", "ActualFrom", "ZoneId", "ReasonCategory", "SourceKind", "SourceRef", "RecordedBy", "RecordedAt"];
 
@@ -130,9 +132,10 @@ internal static class HrLeaveStorage
         model.Entity<HrLeaveRequest>(b => {
             b.ToTable("LeaveRequests", HrStorage.Schema, t => {
                 t.HasCheckConstraint("CK_HrLeaveRequest_Period", "\"ToAt\" > \"FromAt\" AND (\"DeclaredMinutes\" IS NULL OR \"DeclaredMinutes\" > 0)");
+                t.HasCheckConstraint("CK_HrLeaveRequest_Authors", HrStorage.Authored);
                 t.HasCheckConstraint("CK_HrLeaveRequest_State", $"\"State\" IN ({In(HrLeavePolicy.RequestStates)}) AND (\"State\" IN ('Draft','Cancelled') OR (\"SubmittedBy\" IS NOT NULL AND \"SubmittedAt\" IS NOT NULL)) AND " +
                     "(\"State\" NOT IN ('Approved','CancelRequested','Rejected') OR \"DecidedBy\" IS NOT NULL) AND (\"DecidedBy\" IS NULL) = (\"DecidedAt\" IS NULL) AND " +
-                    "(\"DecidedBy\" IS NULL OR (\"DecidedBy\" <> \"CreatedBy\" AND \"DecidedBy\" <> \"PreparedBy\" AND \"SubmittedBy\" IS NOT NULL AND \"DecidedBy\" <> \"SubmittedBy\")) AND " +
+                    "(\"DecidedBy\" IS NULL OR (\"DecidedBy\" <> ALL (\"Authors\") AND \"SubmittedBy\" IS NOT NULL AND \"DecidedBy\" <> \"SubmittedBy\")) AND " +
                     "(\"State\" <> 'CancelRequested' OR \"CancelRequestedBy\" IS NOT NULL) AND (\"CancelDecidedBy\" IS NULL OR (\"State\" = 'Cancelled' AND \"CancelRequestedBy\" IS NOT NULL AND \"CancelDecidedBy\" <> \"CancelRequestedBy\")) AND " +
                     "(\"State\" <> 'Cancelled' OR \"DecidedBy\" IS NULL OR \"CancelDecidedBy\" IS NOT NULL)");
             });

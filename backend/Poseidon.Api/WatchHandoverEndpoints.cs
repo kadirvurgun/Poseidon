@@ -44,6 +44,8 @@ public static class WatchHandoverEndpoints
 
     internal static bool Reads(TrustedActor? a) => VoyageAccess.Has(a, WatchHandoverPolicy.ReadPermission);
     private static bool Prepares(TrustedActor? a, Guid vessel) => VoyageAccess.Writes(a, WatchHandoverPolicy.ReadPermission, WatchHandoverPolicy.PreparePermission, vessel);
+    // A signature needs exactly one human membership; an AI or a service may keep a draft but never offer, accept, return or correct.
+    internal static bool Signs(HttpContext h, TrustedActor? a) => a != null && CertificateRenewalEndpoints.Human(h, a);
     private static bool Accepts(TrustedActor? a, Guid vessel) => VoyageAccess.Writes(a, WatchHandoverPolicy.ReadPermission, WatchHandoverPolicy.AcceptPermission, vessel);
 
     private static WatchHandoverContent Content(WatchHandoverRevision r) => new(r.Department, r.WatchStart, r.WatchEnd, r.OutgoingAssignmentId, r.IncomingAssignmentId, r.NavigationState,
@@ -51,12 +53,10 @@ public static class WatchHandoverEndpoints
     private static string[] Missing(WatchHandoverRevision r) => WatchHandoverPolicy.Missing(r.WatchStart, r.WatchEnd, r.NavigationState, r.Machinery, r.OpenOperations, r.StandingOrders);
     private static WatchHandoverDto Dto(WatchHandover w, WatchHandoverRevision r, bool prepared) => new(w.Id, w.State, w.Revision, w.AcceptedRevision, w.Version, Content(r), Missing(r), prepared, w.SavedAt);
 
-    // Handovers whose content this account wrote, corrected or offered after the last acceptance.
+    // Handovers whose text this account ever wrote, offered or corrected, also before an earlier acceptance.
     private static async Task<HashSet<Guid>> Prepared(PoseidonDbContext db, Guid[] ids, Guid actor, CancellationToken ct) =>
-        (await db.WatchHandoverRevisions.AsNoTracking().Where(r => ids.Contains(r.HandoverId) && r.ActorId == actor &&
-            (r.Action == WatchHandoverPolicy.Save || r.Action == WatchHandoverPolicy.Offer || r.Action == WatchHandoverPolicy.Correct) &&
-            !db.WatchHandoverRevisions.Any(a => a.HandoverId == r.HandoverId && a.Action == WatchHandoverPolicy.Accept && a.Revision > r.Revision))
-            .Select(r => r.HandoverId).Distinct().ToArrayAsync(ct)).ToHashSet();
+        (await db.WatchHandoverRevisions.AsNoTracking().Where(r => ids.Contains(r.HandoverId) && r.ActorId == actor).Select(r => new { r.HandoverId, r.Action }).Distinct().ToArrayAsync(ct))
+            .GroupBy(r => r.HandoverId).Where(g => !WatchHandoverPolicy.Independent(g.Select(r => (actor, r.Action)), actor)).Select(g => g.Key).ToHashSet();
 
     private static async Task<IResult> Overview(Guid vessel, HttpContext h, PoseidonDbContext db)
     {
@@ -73,7 +73,7 @@ public static class WatchHandoverEndpoints
         var members = crew ? (await CrewPlanningEndpoints.Members(h, db, actor, vessel, new(today.AddDays(-30), today.AddDays(1)), ct)).Members : [];
         await Audit(h, ReadAction, "Success", vessel);
         return Results.Ok(new WatchHandoverList(vessel, shown.Select(x => Dto(x.Head, x.Current, prepared.Contains(x.Head.Id))).ToArray(), rows.Length > shown.Length, crew ? "AVAILABLE" : "WITHHELD", members,
-            Prepares(actor, vessel), Accepts(actor, vessel), WatchHandoverPolicy.Departments, WatchHandoverPolicy.NavigationStates, WatchHandoverPolicy.UnprovenSources));
+            Prepares(actor, vessel), Prepares(actor, vessel) && Signs(h, actor), Accepts(actor, vessel) && Signs(h, actor), WatchHandoverPolicy.Departments, WatchHandoverPolicy.NavigationStates, WatchHandoverPolicy.UnprovenSources));
     }
 
     private static async Task<IResult> Detail(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db)
@@ -86,7 +86,8 @@ public static class WatchHandoverEndpoints
         var prepared = await Prepared(db, [id], actor!.Id, ct);
         await Audit(h, ReadAction, "Success", id);
         return Results.Ok(new WatchHandoverView(Dto(head, history[0], prepared.Contains(id)), history.Take(VoyageAccess.Limit).Select(r => new WatchHandoverRevisionDto(r.Revision, r.State, r.Action, r.Reason,
-            r.StandingOrdersAcknowledged, r.TakenOverAt, r.ActorId, r.ActorId == actor.Id, r.SavedAt, Content(r))).ToArray(), history.Length > VoyageAccess.Limit, Prepares(actor, vessel), Accepts(actor, vessel)));
+            r.StandingOrdersAcknowledged, r.TakenOverAt, r.ActorId, r.ActorId == actor.Id, r.SavedAt, Content(r))).ToArray(), history.Length > VoyageAccess.Limit,
+            Prepares(actor, vessel), Prepares(actor, vessel) && Signs(h, actor), Accepts(actor, vessel) && Signs(h, actor)));
     }
 
     private static bool Valid(WatchHandoverContent c) => WatchHandoverPolicy.Departments.Contains(c.Department) && VoyageAccess.Utc(c.WatchStart, c.WatchEnd) && WatchHandoverPolicy.Window(c.WatchStart, c.WatchEnd) &&
@@ -132,6 +133,7 @@ public static class WatchHandoverEndpoints
             async (actor, command) => {
                 var ct = h.RequestAborted; var relieving = WatchHandoverPolicy.Relieving(command.Action); var now = Now(h);
                 if (!(relieving ? Accepts(actor, vessel) : Prepares(actor, vessel))) return new(await Fail(h, WriteAction, 403, "permission_denied"));
+                if (!Signs(h, actor)) return new(await Fail(h, WriteAction, 403, "human_actor_required"));
                 var head = await db.WatchHandovers.SingleOrDefaultAsync(w => w.VesselId == vessel && w.Id == id, ct);
                 if (head == null || !await VoyageAccess.Ship(db, actor, vessel, ct)) return new(await Fail(h, WriteAction, 404, "resource_not_found"));
                 if (head.Version != command.ExpectedVersion) return new(await Fail(h, WriteAction, 409, "version_conflict"));

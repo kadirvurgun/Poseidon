@@ -39,6 +39,8 @@ public static class CrewPlanningEndpoints
     internal static bool Writes(TrustedActor? a, string read, string write, Guid vessel) => Has(a, read) && a!.HasWriteAttribution && a.Permissions.Contains(write) && a.CanEditCrew(vessel);
     // Independent review needs its own permission and the vessel scope, not crew editing rights.
     internal static bool Reviews(TrustedActor? a, string read, string review) => Has(a, read) && a!.HasWriteAttribution && a.Permissions.Contains(review);
+    // A review is the act of one person: the permission without exactly one human membership offers and opens nothing.
+    internal static bool Decides(HttpContext h, TrustedActor? a, string read, string review) => Reviews(a, read, review) && CertificateRenewalEndpoints.Human(h, a!);
 
     internal static async Task<IResult?> Denied(HttpContext h, PoseidonDbContext db, string action, Guid vessel, bool permitted)
     {
@@ -238,7 +240,7 @@ public static class CrewPlanningEndpoints
             return new RotationAssignmentOption(a.Assignment.Id, a.Assignment.PersonId, a.Assignment.VesselId, a.Name, name?.DisplayName, name?.NameState ?? "Unavailable",
                 a.Assignment.PositionId is { } id ? codes.GetValueOrDefault(id) : null, a.Assignment.From, a.Assignment.To, a.Assignment.ContractEndDate);
         }).ToArray(), positions, plans.Length > 200 || assignments.Length > 500, Writes(actor, "crew.rotation.read", "crew.rotation.write", vessel),
-            Reviews(actor, "crew.rotation.read", "crew.rotation.review"), CrewRotationPolicy.Reasons, CrewRotationPolicy.ApprovalBlockers,
+            Decides(h, actor, "crew.rotation.read", "crew.rotation.review"), CrewRotationPolicy.Reasons, CrewRotationPolicy.ApprovalBlockers,
             ["PLAN_IS_NOT_AN_ASSIGNMENT_OR_SIGN_ON", "PLAN_NEVER_CHANGES_SAFE_MANNING", "APPROVAL_CLOSED_WHILE_SOURCES_ARE_UNKNOWN"]));
     }
 
@@ -278,12 +280,13 @@ public static class CrewPlanningEndpoints
     {
         const string audit = "CrewRotationCommand";
         bool Prepares(TrustedActor? a) => Writes(a, "crew.rotation.read", "crew.rotation.write", vessel);
-        bool Decides(TrustedActor? a) => Reviews(a, "crew.rotation.read", "crew.rotation.review");
-        return Command<CrewPlanningStateCommand>(h, db, audit, "CrewRotationPlanState", vessel, a => Prepares(a) || Decides(a), new { id },
+        bool Permitted(TrustedActor? a) => Reviews(a, "crew.rotation.read", "crew.rotation.review");
+        return Command<CrewPlanningStateCommand>(h, db, audit, "CrewRotationPlanState", vessel, a => Prepares(a) || Permitted(a), new { id },
             c => CrewRotationPolicy.Actions.Contains(c.Action) && CompetencePoolEndpoints.ReasonGiven(c.Action, c.Reason),
             async (actor, command) => {
                 var ct = h.RequestAborted; var review = CrewRotationPolicy.Reviewer(command.Action);
-                if (!(review ? Decides(actor) : Prepares(actor))) return new(await Fail(h, audit, 403, "permission_denied"));
+                if (!(review ? Permitted(actor) : Prepares(actor))) return new(await Fail(h, audit, 403, "permission_denied"));
+                if (review && !CertificateRenewalEndpoints.Human(h, actor)) return new(await Fail(h, audit, 403, "human_actor_required"));
                 var plan = await db.CrewRotationPlans.SingleOrDefaultAsync(p => p.VesselId == vessel && p.Id == id, ct);
                 if (plan == null) return new(await Fail(h, audit, 404, "resource_not_found"));
                 if (plan.Version != command.ExpectedVersion) return new(await Fail(h, audit, 409, "version_conflict"));
