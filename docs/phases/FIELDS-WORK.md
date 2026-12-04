@@ -86,3 +86,9 @@ changed. S1 counts are unchanged.
 Verification after the fixes (04.12.2026, local): Release build 0 errors and 0 warnings; EF no pending model changes; non-Integration tests
 Domain 2038, Persistence 257, Api 637 passed; script tests 38 passed; frontend: typecheck and lint clean, full vitest 3616 passed and the same 9 failed as before (`scripts/offline-shell-build.test.ts`, local Node 22); `daily-offline` ran again after its last change, 30 passed. The PostgreSQL tests were compiled
 and not run (no Docker): they are DEFERRED to CI.
+
+### QA'da belgelenen sınırlar (d48fd033 denetimi)
+
+- L2: eski bir bağın etiketi, bağlanan revizyondaki adı değil bugünkü adı gösterir.
+- L4: yeni isteğe bağlı alanlar komut parmak izini değiştirir. Kurulumdan önce gönderilip sonra yinelenen bir komut 409 `idempotency_key_reused` alır; kayıt iki kez oluşmaz.
+- L7: iş emrindeki kişi rolleri yalnız yapılandırmadaki üyeliklerden okunur ve bugünkü roldür. Veritabanından açılan hesaplar rolsüz görünebilir (denetçinin varsayımı, denenmedi).
