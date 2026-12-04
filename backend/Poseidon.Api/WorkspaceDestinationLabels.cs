@@ -83,7 +83,7 @@ internal static class WorkspaceDestinationLabels
         ["recognition-review"] = ["Takdir önerileri", "Recognition"],
         ["safety-culture-pulse"] = ["Emniyet kültürü ölçümleri", "Safety culture measures"],
         ["customer-value"] = ["Ölçülen değer", "Measured value"],
-        ["poseidon-copilot"] = ["POSEIDON Copilot", "POSEIDON Copilot"],
+        ["poseidon-copilot"] = ["POSEIDON Copilot"],
         ["seafarer-welfare"] = ["Denizci refahı ve MLC kayıtları", "Seafarer welfare and MLC records"],
         ["confidential-reporting"] = ["Gizli bildirim", "Confidential reporting"],
         ["qr-asset-scan"] = ["Ekipman kodu tara", "Scan equipment code"],
