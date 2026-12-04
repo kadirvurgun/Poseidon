@@ -3,7 +3,7 @@ key: my-vessel
 title: My vessel
 roles: [Master, Chief Engineer, Crew]
 permissions: [directory.read]
-related: [fleet, vessel-dashboard, crew-assignments, equipment]
+related: [fleet, vessel-dashboard, crew-assignments, technical-workspace]
 screenshots: []
 reviewed: false
 ---
