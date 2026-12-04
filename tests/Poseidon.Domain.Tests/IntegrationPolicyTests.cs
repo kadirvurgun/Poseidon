@@ -51,13 +51,12 @@ public sealed class IntegrationPolicyTests
     }
 
     [Fact]
-    public void Nothing_makes_a_connector_ready_to_run()
+    public void A_definition_has_no_running_state_and_data_of_people_never_goes_out()
     {
-        Assert.Equal(["endpoint_allow_list", "source_system", "adapter", "secret_broker", "worker"], IntegrationPolicy.ActivationBlockers(Pull, false, false));
-        Assert.Equal(["endpoint_not_listed", "source_system", "adapter", "secret_broker", "worker"], IntegrationPolicy.ActivationBlockers(Pull, true, false));
-        Assert.Equal(["source_system", "adapter", "secret_broker", "worker"], IntegrationPolicy.ActivationBlockers(Pull, true, true));
-        Assert.Equal(["source_system", "adapter", "worker"], IntegrationPolicy.ActivationBlockers(File, true, true));
         Assert.DoesNotContain("ACTIVE", IntegrationPolicy.States);
+        var export = File with { ConnectorType = "OUTBOUND_COMMAND", Direction = "OUTBOUND" };
+        Assert.Contains("outbound_domain", IntegrationPolicy.ConnectorMissing(export, false)); Assert.Contains("outbound_domain", IntegrationPolicy.ConnectorMissing(export with { DomainCodes = ["equipment", "certificate"] }, false));
+        Assert.Empty(IntegrationPolicy.ConnectorMissing(export with { DomainCodes = ["vessel", "equipment"] }, false));
     }
 
     [Theory]

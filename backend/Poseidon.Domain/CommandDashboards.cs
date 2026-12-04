@@ -175,15 +175,19 @@ public static class CommandDashboards
         new("loadline_measurement", "OPERATIONS", Record, null, Configured: false),
         new("connector_records", "ADMINISTRATION", Record, "connector-catalog"),
         new("mapping_records", "ADMINISTRATION", Record, "integration-mapping"),
-        // 63.02 §9: needs an intake, a worker with a lease and an owner command adapter. The product has none of them.
-        new("connector_events", "ADMINISTRATION", Record, null, Configured: false),
+        // 63.02 §9-14: every run of an approved connector, and the runs that wait for a person.
+        new("connector_events", "ADMINISTRATION", Record, "connector-catalog"),
+        new("connector_reviews", "ADMINISTRATION", Task, "connector-catalog"),
         // Every recorded exchange with its own state and error, open or closed; the hub shows only what waits for a person.
         new("import_batches", "ASSURANCE", Record, "import"),
         new("reconciliations", "ASSURANCE", Record, "data-reconciliation"),
         new("assurance_imports", "ASSURANCE", Record, "industry-assurance"),
         new("offline_receipts", "ASSURANCE", Record, "offline-conflict-center"),
         new("invitation_deliveries", "ADMINISTRATION", Record, "user-admin"),
-        new("workflow_tasks", "ADMINISTRATION", Task, null, Configured: false),
+        // 54.03: open tasks of the runs that the reader may see. The decision on the record is given in its module.
+        new("workflow_tasks", "ADMINISTRATION", Task, "workflow-engine"),
+        // Only the tasks of the reader, and tasks of others whose escalation names the reader.
+        new("own_workflow_tasks", "OWN", Task, "workflow-engine"),
         new("ai_suggestions", "ADMINISTRATION", Record, null, Configured: false),
         new("release_records", "ADMINISTRATION", Record, null, Configured: false),
         new("device_queue", "OWN", Record, null, Configured: false),
@@ -297,14 +301,14 @@ public static class CommandDashboards
             ["document-compare", "audit-ready", "data-trust-center", "regulatory-review", "crew-dashboard"]),
         new("evidence-quality", VesselRequired, ["controls_without_evidence", "evidence_to_review", "evidence_verified", "evidence_set"], ["evidence_to_review"], [],
             ["data-trust-center", "requirements", "regulatory-review", "audit-ready", "controlled-knowledge"]),
-        new("integration-hub", VesselOptional, ["reconciliations_open", "assurance_imports_pending", "assurance_mappings", "invitation_deliveries_failed", "notification_dispatch", "connector_records", "mapping_records", "connector_events"],
-            ["reconciliations_open", "assurance_imports_pending", "notification_dispatch", "connector_records"], [],
+        new("integration-hub", VesselOptional, ["reconciliations_open", "assurance_imports_pending", "assurance_mappings", "invitation_deliveries_failed", "notification_dispatch", "connector_records", "mapping_records", "connector_reviews", "connector_events"],
+            ["reconciliations_open", "assurance_imports_pending", "notification_dispatch", "connector_records", "connector_reviews"], [],
             ["connector-catalog", "integration-mapping", "integration-events", "import", "data-reconciliation", "industry-assurance", "user-admin", "system-health"]),
         new("integration-events", VesselOptional, ["import_batches", "reconciliations", "assurance_imports", "offline_receipts", "invitation_deliveries", "notification_dispatch", "connector_events"],
-            ["import_batches", "reconciliations", "assurance_imports", "notification_dispatch"], [], ["integration-hub", "import", "data-reconciliation", "industry-assurance", "offline-conflict-center", "user-admin", "system-health"]),
+            ["import_batches", "reconciliations", "assurance_imports", "connector_events"], [], ["integration-hub", "import", "data-reconciliation", "industry-assurance", "offline-conflict-center", "user-admin", "system-health"]),
         new("decision-center", VesselOptional,
             ["tug_assignments_pending", "towage_plans_in_review", "postponements_requested", "risk_reviews", "safety_investigations_review", "assurance_imports_pending", "reconciliations_open",
-                "parameter_decisions_pending", "departure_decisions", "tug_decisions", "towage_decisions", "manning_decisions", "postponement_decisions", "risk_decisions", "workflow_tasks", "ai_suggestions"],
+                "parameter_decisions_pending", "departure_decisions", "tug_decisions", "towage_decisions", "manning_decisions", "postponement_decisions", "risk_decisions", "workflow_tasks", "connector_reviews", "ai_suggestions"],
             ["tug_assignments_pending", "postponements_requested", "risk_reviews", "safety_investigations_review", "parameter_decisions_pending", "departure_decisions", "manning_decisions"], [],
             ["command-center", "departure-signoff", "tug-readiness", "towage-plan", "safe-manning", "risk-assessment", "maintenance", "tenant-configuration"], Queue: true),
         new("mobile-operations", Self, ["offline_conflicts", "offline_permissions", "device_queue", "equipment_labels"], ["offline_conflicts"], [],
@@ -360,7 +364,7 @@ public static class CommandDashboards
         new("environmental-records", VesselRequired, ["marpol_certificates", "environment_engine", "fuel_records", "environmental_history", "environmental_record_book"], ["marpol_certificates", "environmental_history"], [],
             ["environmental-ops", "marpol-control", "fuel-bunker-log", "engine-daily-log", "safety-events"]) { Facts = ["imo", "flag", "gt", "mainPropulsionKw"] },
         // SCREENS-REMAINING-A. 63.03 §13: one list of the caller's own work; nothing is started, completed or approved here.
-        new("mobile-task-center", Self, ["own_documents", "own_actions", "own_reports", "offline_conflicts", "offline_permissions", "assigned_work_orders", "crew_training", "device_queue"],
+        new("mobile-task-center", Self, ["own_documents", "own_actions", "own_reports", "own_workflow_tasks", "offline_conflicts", "offline_permissions", "assigned_work_orders", "crew_training", "device_queue"],
             ["own_documents", "own_actions", "own_reports", "offline_conflicts"], [], ["today", "mobile-operations", "offline-conflict-center", "document-compare", "safety-events", "voice-event-draft"], Queue: true),
         // 14.02 rows 929-951: MLC record points of one ship. It decides nothing about a seafarer, an agreement or compliance.
         new("seafarer-welfare", VesselRequired, ["mlc_certificates", "crew_terms", "rest_records", "employment_agreements", "wage_repatriation", "onboard_complaints", "welfare_inspections", "medical_access", "dmlc_records"],

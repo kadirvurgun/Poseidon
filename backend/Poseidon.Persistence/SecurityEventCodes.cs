@@ -42,7 +42,7 @@ public static class SecurityEventCodes
         "DailyEngineReferenceRead", "DailyEngineReferenceCommand",
         "TugLifecycle",
         "RiskAssessmentRead", "RiskAssessmentCommand", "RiskTemplateRead", "RiskTemplateCommand", "SafetyWorkRead", "CompanyRuleRead", "CompanyRuleCommand", "SafetyControlsRead", "FleetSafetyRead", "ControlStatusRead", "SafetyImpactRead", "MocRead", "MocCommand", "ManagementReviewRead", "ManagementReviewCommand", "IntegrationDefinitionRead", "IntegrationDefinitionCommand", "RecommendationRead", "RecommendationCommand", "RecognitionRead", "RecognitionCommand",
-        "WorkflowDefinitionRead", "WorkflowDefinitionCommand",
+        "WorkflowDefinitionRead", "WorkflowDefinitionCommand", "WorkflowRunRead", "WorkflowRunCommand", "IntegrationRunRead", "IntegrationRunCommand",
         "DefectLifecycleRead", "DefectLifecycleCommand", "ServiceReportRead", "ServiceReportCommand", "PmsCommandCenterRead", "MaintenanceHistoryRead", "AssetReliabilityRead", "ReliabilityAnalyticsRead",
         "PreSurveyRead", "PreSurveyCommand", "SurveyPlannerRead",
         "WorkOrderExecutionRead", "WorkOrderExecutionCommand", "WorkOrderOfflineRead", "WorkOrderOfflineRequest",
@@ -176,7 +176,8 @@ public static class SecurityEventCodes
         "protocol_unsupported", "endpoint_not_allowed", "secret_material_not_allowed", "target_schema_unsupported", "protected_target_field", "default_not_allowed",
         "source_path_invalid", "identity_source_invalid", "integration_definition_incomplete", "definition_in_use",
         // 54.03 workflow definitions.
-        "workflow_incomplete", "workflow_node_unsupported", "workflow_condition_invalid",
+        "workflow_incomplete", "workflow_node_unsupported", "workflow_condition_invalid", "workflow_setting_exists", "workflow_source_not_waiting", "workflow_running", "workflow_already_finished",
+        "workflow_not_published", "workflow_module_decision", "workflow_task_closed", "workflow_already_assigned", "workflow_due_unresolved", "integration_not_ready", "integration_already_active", "integration_run_open", "integration_export_empty", "integration_export_too_large",
         // 50.01 Rev3 §14-15 management of change.
         "moc_incomplete", "moc_reviews_incomplete", "review_exists", "risk_assessment_changed", "scope_incomplete",
         // QA S9/S10 notes hardening (N7 late voice hand-off).

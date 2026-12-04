@@ -11,12 +11,23 @@ internal sealed partial class CommandDashboardReader
 {
     private static CommandRowFact Number(string key, long value) => new(key, value.ToString(CultureInfo.InvariantCulture));
 
-    // Definitions belong to a company, so the vessel filter does not apply. The reason says that no connection exists.
+    // Definitions belong to a company, so the vessel filter does not apply. The reason says that the definition is not in use.
     private Task<CommandSectionDto> Definitions(CommandSectionDefinition d, string kind, string path)
     {
         var rows = IntegrationDefinitionEndpoints.Visible(db, actor, kind).AsNoTracking();
-        return Rows(d, [], rows.Select(x => x.Id), rows.OrderByDescending(x => x.SavedAt).ThenBy(x => x.Id).Select(x => new { x.Id, x.Code, x.VersionNo, x.State, x.SavedAt }),
-            x => new(d.Key, "IntegrationDefinition", x.Id, null, string.Create(CultureInfo.InvariantCulture, $"{x.Code} v{x.VersionNo}"), null, x.State, null, null, x.SavedAt, ["CONNECTION_NOT_CONFIGURED"], $"{path}?id={x.Id}"));
+        return Rows(d, [], rows.Select(x => x.Id), rows.OrderByDescending(x => x.SavedAt).ThenBy(x => x.Id).Select(x => new { x.Id, x.Code, x.VersionNo, x.State, x.SavedAt, Active = db.IntegrationActivations.Any(a => (a.ConnectorId == x.Id || a.MappingId == x.Id) && a.State == IntegrationRuntime.Active) }),
+            x => new(d.Key, "IntegrationDefinition", x.Id, null, string.Create(CultureInfo.InvariantCulture, $"{x.Code} v{x.VersionNo}"), null, x.State, null, null, x.SavedAt, x.Active ? [] : ["CONNECTION_NOT_CONFIGURED"], $"{path}?id={x.Id}"));
+    }
+
+    // Runs of approved connectors. waiting: staged or prepared data, an export with an unknown result, or a failed run that nobody repeated.
+    private Task<CommandSectionDto> ConnectorRuns(CommandSectionDefinition d, bool waiting)
+    {
+        string[] open = [IntegrationRuntime.Staged, IntegrationRuntime.Prepared, IntegrationRuntime.Unknown]; var runs = IntegrationRunEndpoints.Runs(db, actor).Where(r => selected == null || r.VesselId == selected);
+        var shown = waiting ? runs.Where(r => open.Contains(r.State) || r.State == IntegrationRuntime.DeadLetter && !r.DryRun && !db.IntegrationRuns.Any(n => n.ActivationId == r.ActivationId && n.CreatedAt > r.CreatedAt)) : runs;
+        return Rows(d, [], runs.Select(r => r.Id), shown.Join(db.IntegrationActivations, r => r.ActivationId, a => a.Id, (r, a) => new { r.Id, r.VesselId, a.ConnectorId, a.Category, r.State, r.ErrorCode, r.CreatedAt, r.TotalRows, r.MappedRows, r.Attempts })
+                .Join(db.IntegrationDefinitions, x => x.ConnectorId, c => c.Id, (x, c) => new { Run = x, c.Code }).OrderByDescending(x => x.Run.CreatedAt).ThenBy(x => x.Run.Id).AsNoTracking(),
+            x => new(d.Key, "IntegrationRun", x.Run.Id, x.Run.VesselId, x.Code, x.Run.Category, x.Run.State, null, null, x.Run.CreatedAt, x.Run.ErrorCode == null ? [] : ["INTEGRATION_" + x.Run.ErrorCode], $"/app/connector-catalog?run={x.Run.Id}")
+            { Facts = [Number("row_count", x.Run.TotalRows), Number("attempts", x.Run.Attempts)] });
     }
 
     // Files the caller uploaded in this session; the import screen shows the same list for one vessel.

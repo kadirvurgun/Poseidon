@@ -67,5 +67,27 @@ public sealed class WorkflowStorageGuardTests
     {
         using var db = Context();
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => WorkflowFixtures.AddMissingAsync(db, [], TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => WorkflowFixtures.AddMissingSettingsAsync(db, [], TestContext.Current.CancellationToken));
+    }
+
+    // OPEN-AUTOMATION: a run keeps the versions it started with, and a task keeps its person, its times and its one decision.
+    [Fact]
+    public void Settings_publications_runs_and_tasks_keep_what_people_relied_on()
+    {
+        Guid person = Guid.Parse("11111111-1111-4111-8111-111111111111"), other = Guid.NewGuid(); var now = DateTimeOffset.UtcNow;
+        WorkflowSetting Setting(string state = "DRAFT") => new() { TenantId = Tenant, CompanyId = Guid.NewGuid(), Id = Guid.NewGuid(), Revision = 2, State = state, AuthorsJson = $"[\"{person}\"]" };
+        var kind = Setting(); Refused(kind, () => { kind.Revision = 3; kind.Kind = "APPROVERS"; }); var forgotten = Setting(); Refused(forgotten, () => { forgotten.Revision = 3; forgotten.AuthorsJson = "[]"; });
+        foreach (var state in new[] { "IN_REVIEW", "APPROVED", "REJECTED", "RETIRED" }) { var text = Setting(state); Refused(text, () => { text.Revision = 3; text.ContentJson = "{\"name\":\"FICTIONAL\"}"; }); }
+        var revision = new WorkflowSettingRevision { TenantId = Tenant, SettingId = Guid.NewGuid(), Revision = 1, ReasonCode = "CREATE" }; Refused(revision, () => revision.ContentJson = "{\"tampered\":true}");
+        var decision = new WorkflowSettingDecision { TenantId = Tenant, Id = Guid.NewGuid(), Revision = 1, Decision = "RETURN" }; Refused(decision, () => decision.Decision = "APPROVE");
+        var entry = new WorkflowInstanceEvent { TenantId = Tenant, InstanceId = Guid.NewGuid(), Revision = 1, Kind = "VOTED" }; Refused(entry, () => entry.Code = "APPROVE");
+
+        var publication = new WorkflowPublication { TenantId = Tenant, Id = Guid.NewGuid(), VersionNo = 1 }; Refused(publication, () => publication.VersionNo = 2);
+        var ended = new WorkflowPublication { TenantId = Tenant, Id = Guid.NewGuid(), EndedAt = now, EndedBy = person }; Refused(ended, () => (ended.EndedAt, ended.EndedBy) = (null, null));
+        WorkflowInstance Run(DateTimeOffset? end = null) => new() { TenantId = Tenant, Id = Guid.NewGuid(), Revision = 2, VersionNo = 1, EndedAt = end, State = end == null ? "RUNNING" : "REJECTED" };
+        foreach (var change in new Action<WorkflowInstance>[] { r => r.VersionNo = 2, r => r.DefinitionRevision = 9, r => r.CalendarRevision = 9, r => r.ApproversRevision = 9, r => r.AuthorsJson = "[\"x\"]", r => r.Cycle = "9", r => r.FactsJson = "{\"a\":null}" }) { var run = Run(); Refused(run, () => { run.Revision = 3; change(run); }); }
+        var over = Run(now); Refused(over, () => { over.Revision = 3; over.State = "APPROVED"; }); var silent = Run(); Refused(silent, () => silent.State = "BLOCKED");
+        WorkflowTask Task(string state = "OPEN") => new() { TenantId = Tenant, Id = Guid.NewGuid(), State = state, AssigneeId = person, DueAt = now };
+        var handed = Task(); Refused(handed, () => handed.AssigneeId = other); var late = Task(); Refused(late, () => late.DueAt = now.AddDays(1)); var done = Task("DONE"); Refused(done, () => done.Outcome = "APPROVE");
     }
 }

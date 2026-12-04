@@ -92,9 +92,11 @@ public sealed partial class DirectoryWorkspaceTests
         // OPEN-HR: contract document stage, upload and access (access is an observation).
         // OPEN-HR adds ten shift follow-up writes: own answers, swap and absence cases, attendance import and the person-account link.
         // OPEN-HR: places, company checklist.
-        Assert.Equal(451, observed.Count);
-        Assert.Equal(438, observed.Count(x => x.IsCritical));
-        Assert.Equal(463, S1SecurityContract.CriticalOperationIds.Count);
+        // OPEN-AUTOMATION workflow adds 14 (definition publish/unpublish; setting create/draft/submit/decide/revise/retire; run start/advance/cancel/assign; task vote/reassign).
+        // OPEN-AUTOMATION integration adds 7 (activation create/state; run start/file/review/cancel/replay).
+        Assert.Equal(472, observed.Count);
+        Assert.Equal(459, observed.Count(x => x.IsCritical));
+        Assert.Equal(484, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(12, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");

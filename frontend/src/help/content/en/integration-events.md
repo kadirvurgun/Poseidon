@@ -2,22 +2,22 @@
 key: integration-events
 title: Data exchange records
 roles: [Tenant Admin, Support / Engineering, Regulatory / Assurance]
-permissions: [import.read, assurance.inspection.read, audit.read]
+permissions: [import.read, assurance.inspection.read, audit.read, integration.run.read]
 related: [integration-hub, connector-catalog, system-health]
 screenshots: []
 reviewed: false
 ---
 ## What this page is for
-This page lists what the product recorded about incoming and outgoing data. It shows import files, reconciliation reports, inspection imports, offline changes and invitation e-mails.
+This page lists what the product recorded about incoming and outgoing data. It shows import files, reconciliation reports, inspection imports, offline changes, invitation e-mails and runs of connections.
 
-**These are records of the owning modules, not events of a connection.** No connection exists, so the list **Events of connections** says that its source is not configured.
+The list **Runs of connections** shows each run of an approved connection with its state, its cause of failure and its number of attempts.
 
 ## Who uses it
 - **Tenant Admin and Support / Engineering:** to find a file or message that did not complete.
 - **Regulatory / Assurance:** to see the state of inspection imports and reconciliation reports.
 
 ## Before you start
-- You need the read permission of at least one owning module.
+- You need the read permission of at least one owning module. The runs of connections need `integration.run.read` and access to all vessels of the company.
 - Each list shows only what you may read in that module.
 
 ## Step by step
@@ -35,7 +35,7 @@ This page lists what the product recorded about incoming and outgoing data. It s
 - **This module has no record yet:** the state is unknown, not zero.
 
 ## What you cannot do / caution
-- You cannot send, repeat or delete anything on this page.
+- You cannot send, repeat or delete anything on this page. Open the run to repeat it.
 - **Your import files of this session** shows only your own files since you signed in. The files of other people are not shown.
 - **Answers to your offline changes** shows only your own changes. Safety reports made offline are not in this list.
 - An empty list does not prove that another system sent nothing.

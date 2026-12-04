@@ -10,7 +10,7 @@ reviewed: false
 ## What this page is for
 Use this page to say which field of another system fills which field of POSEIDON, and to have this approved by another person.
 
-**This page does not move data.** You can check the mapping with sample values that you type in. No file or message of another system is read.
+**This page does not move data.** You can check the mapping with sample values that you type in. Runs use the approved version and start on the page **Connector definitions**.
 
 ## Who uses it
 - **Support / Engineering:** writes the mapping and checks it (`integration.mapping.write`).
@@ -34,14 +34,14 @@ Use this page to say which field of another system fills which field of POSEIDON
 - **All sample values could be assigned:** the mapping can convert these values. It does not prove that real data is correct.
 - **Refuse the row, Hold the row for review, Stop the run:** what the mapping says should happen with such a row.
 - **Sent empty** and **Not present:** two different cases. The value for a missing field is used only when the field is not present.
-- **Text approved:** a second person agreed with the mapping. No data was moved.
+- **Text approved:** a second person agreed with the mapping. Runs use this version when the connector is put into use with it.
 
 ## What you cannot do / caution
 - Use only made-up sample values. Do not enter real names, document numbers or passwords.
 - The sample check does not check links to existing records. The target module checks them during an import.
 - Fields that only POSEIDON sets, for example a verification status, cannot be a target.
 - You cannot write a formula or a program. Only the listed conversion steps exist.
-- A person who wrote any version cannot decide. An approved mapping does not change; start a new version.
+- A person who wrote any version cannot decide. An approved mapping does not change; start a new version. A connection in use keeps its version until its use ends.
 
 ## If something goes wrong
 - **The fields of the target changed after the last save:** open the draft, check the assignments and save again.

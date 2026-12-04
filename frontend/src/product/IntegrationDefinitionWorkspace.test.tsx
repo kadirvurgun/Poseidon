@@ -12,7 +12,7 @@ import { techActor, techTenant, techVessel } from './technical-records-test-fixt
 const id = (n: number) => `77777777-7777-4777-8777-${String(n).padStart(12, '0')}`
 const connectorId = id(1), mappingId = id(2), owner = id(3), at = '2026-12-04T08:00:00Z', company = { id: id(4), code: 'FICTIONAL-C1', name: 'Synthetic Company' }, hash = 'a'.repeat(64)
 const head = (over = {}) => ({ id: connectorId, company, code: 'FICTIONAL-ERP', versionNo: 2, revision: 5, version: 9, state: 'DRAFT', contentHash: hash, approvedVersionNo: 1, runtimeState: 'NOT_CONFIGURED', healthState: 'UNKNOWN', missing: ['endpoint', 'secret_ref'],
-  activationBlockers: ['endpoint_allow_list', 'source_system', 'adapter', 'secret_broker', 'worker'], history: [{ revision: 1, versionNo: 1, state: 'DRAFT', reasonCode: 'CREATE', reason: null, savedAt: at, actorId: owner }], people: [{ id: owner, roles: ['master'] }],
+  activationBlockers: ['endpoint_allow_list', 'secret_broker', 'worker'], history: [{ revision: 1, versionNo: 1, state: 'DRAFT', reasonCode: 'CREATE', reason: null, savedAt: at, actorId: owner }], people: [{ id: owner, roles: ['master'] }],
   canEdit: true, canSubmit: false, canDecide: false, canRevise: false, canRetire: false, provenance: 'UserDeclaredUnverified', savedAt: at, sourceVersion: '63.02-rev3:s3-s7', ...over })
 const content = { ...emptyConnector(), name: 'FICTIONAL ERP feed', connectorType: 'PULL_API', direction: 'INBOUND', protocol: 'HTTPS_JSON', domainCodes: ['vessel'], ownerId: owner }
 const connector = (over = {}, headOver = {}) => ({ head: head(headOver), content, endpoint: null, securityFields: 'AVAILABLE', allowList: 'NOT_CONFIGURED', otherVersions: [{ versionNo: 1, state: 'APPROVED', savedAt: at, content }], ...over })
@@ -49,14 +49,14 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('routes and contracts', () => {
   it('accepts both screens with one definition and refuses everything else', () => {
-    expect(readDefinitionRoute({ pathname: '/app/integration-mapping', search: `?id=${mappingId}` })).toEqual({ screen: 'integration-mapping', id: mappingId, invalid: false })
-    expect(readDefinitionRoute({ pathname: '/app/connector-catalog/', search: '' })).toEqual({ screen: 'connector-catalog', id: null, invalid: false })
+    expect(readDefinitionRoute({ pathname: '/app/integration-mapping', search: `?id=${mappingId}` })).toEqual({ screen: 'integration-mapping', id: mappingId, run: null, runs: false, invalid: false })
+    expect(readDefinitionRoute({ pathname: '/app/connector-catalog/', search: '' })).toEqual({ screen: 'connector-catalog', id: null, run: null, runs: false, invalid: false })
     for (const [pathname, search] of [['/app/connector-catalog', '?id=x'], ['/app/connector-catalog', '?vessel=' + techVessel], [`/app/connector-catalog/${connectorId}`, ''], ['/app/integration-mapping', `?id=${mappingId}&id=${mappingId}`]])
       expect(readDefinitionRoute({ pathname, search }).invalid).toBe(true)
   })
-  it('refuses a connected, healthy or activatable definition', () => {
+  it('refuses a definition in use without an approved version and a healthy one that is not in use', () => {
     expect(decodeConnector(connector(), connectorId).head.code).toBe('FICTIONAL-ERP'); expect(decodeConnectorPage(page()).items).toHaveLength(1)
-    for (const over of [{ runtimeState: 'ACTIVE' }, { healthState: 'HEALTHY' }, { activationBlockers: [] }, { state: 'ACTIVE' }]) { expect(() => decodeConnector(connector({}, over))).toThrow(); expect(() => decodeMapping(mapping({}, over))).toThrow() }
+    for (const over of [{ runtimeState: 'ACTIVE', approvedVersionNo: null }, { runtimeState: 'RUNNING' }, { healthState: 'HEALTHY' }, { healthState: 'GOOD' }, { state: 'ACTIVE' }]) { expect(() => decodeConnector(connector({}, over))).toThrow(); expect(() => decodeMapping(mapping({}, over))).toThrow() }
     expect(() => decodeConnectorPage(page({ items: [{ ...row, healthState: 'HEALTHY' }] }))).toThrow()
   })
   it('refuses a secret value and security fields that the reader may not see', () => {
@@ -76,11 +76,11 @@ describe('routes and contracts', () => {
 })
 
 describe('connector definitions', () => {
-  it('says that no connection exists and why activation is blocked, and offers no connection control', async () => {
+  it('says what blocks activation and offers no control of a connection before it is in use', async () => {
     open('connector-catalog', connector({}, { state: 'APPROVED', missing: [], canEdit: false, canRevise: true, canRetire: true }))
-    expect(await screen.findByText(/^No connection exists\./)).toBeInTheDocument(); expect(await screen.findByText(/An address cannot be chosen and activation is blocked/)).toBeInTheDocument()
+    expect(await screen.findByText(/An address cannot be chosen and activation is blocked/)).toBeInTheDocument()
     const detail = within(screen.getByRole('region', { name: 'FICTIONAL-ERP' })); expect(detail.getByText('Text approved')).toBeInTheDocument(); expect(detail.getByText('Health').nextSibling).toHaveTextContent('Unknown')
-    expect([...document.querySelectorAll('[data-blocker]')].map(e => e.getAttribute('data-blocker'))).toEqual(['endpoint_allow_list', 'source_system', 'adapter', 'secret_broker', 'worker'])
+    expect([...document.querySelectorAll('[data-blocker]')].map(e => e.getAttribute('data-blocker'))).toEqual(['endpoint_allow_list', 'secret_broker', 'worker'])
     expect(screen.queryByRole('button', { name: /activate|connect$|test|pause|start the connection/i })).toBeNull()
   })
   it('saves a draft with the name of a store entry and the listed address of the company only', async () => {

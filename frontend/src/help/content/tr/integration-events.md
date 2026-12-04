@@ -2,22 +2,22 @@
 key: integration-events
 title: Veri alışverişi kayıtları
 roles: [Tenant Admin, Support / Engineering, Regulatory / Assurance]
-permissions: [import.read, assurance.inspection.read, audit.read]
+permissions: [import.read, assurance.inspection.read, audit.read, integration.run.read]
 related: [integration-hub, connector-catalog, system-health]
 screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Bu sayfa, ürünün gelen ve giden veriyle ilgili kaydettiklerini listeler: içe aktarma dosyaları, mutabakat raporları, denetim içe aktarmaları, çevrimdışı değişiklikler ve davet e-postaları.
+Bu sayfa, ürünün gelen ve giden veriyle ilgili kaydettiklerini listeler: içe aktarma dosyaları, mutabakat raporları, denetim içe aktarmaları, çevrimdışı değişiklikler, davet e-postaları ve bağlantı çalışmaları.
 
-**Bunlar sahibi olan modüllerin kayıtlarıdır, bir bağlantının olayları değildir.** Bağlantı yoktur; bu nedenle **Bağlantı olayları** listesi kaynağının yapılandırılmadığını yazar.
+**Bağlantı çalışmaları** listesi, onaylı bir bağlantının her çalışmasını durumu, hata nedeni ve deneme sayısıyla gösterir.
 
 ## Kim kullanır
 - **Tenant Admin ve Support / Engineering:** tamamlanmayan dosyayı veya iletiyi bulmak için.
 - **Regulatory / Assurance:** denetim içe aktarmalarının ve mutabakat raporlarının durumunu görmek için.
 
 ## Başlamadan önce
-- Sahibi olan modüllerden en az birinin okuma yetkisi gerekir.
+- Sahibi olan modüllerden en az birinin okuma yetkisi gerekir. Bağlantı çalışmaları için `integration.run.read` izni ve şirketin bütün gemilerine erişim gerekir.
 - Her liste yalnız o modülde okuyabildiğiniz kayıtları gösterir.
 
 ## Adım adım
@@ -35,7 +35,7 @@ Bu sayfa, ürünün gelen ve giden veriyle ilgili kaydettiklerini listeler: içe
 - **Bu modülde henüz kayıt yok:** durum bilinmiyor; sıfır değildir.
 
 ## Yapamazsınız / dikkat
-- Bu sayfadan hiçbir şey gönderilemez, yinelenemez ve silinemez.
+- Bu sayfadan hiçbir şey gönderilemez, yinelenemez ve silinemez. Bir çalışmayı yinelemek için onu açın.
 - **Bu oturumdaki içe aktarma dosyalarınız** listesi, yalnız oturum açtığınızdan beri kendi yüklediğiniz dosyaları gösterir. Başkalarının dosyaları görünmez.
 - **Çevrimdışı değişikliklerinize verilen yanıtlar** yalnız sizin değişikliklerinizi gösterir. Çevrimdışı emniyet raporları bu listede yoktur.
 - Boş liste, başka bir sistemin hiçbir şey göndermediğini kanıtlamaz.

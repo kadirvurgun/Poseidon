@@ -29,7 +29,7 @@ public sealed record MappingDryRunCommand([property: JsonRequired] long Expected
 { public override string ToString() => nameof(MappingDryRunCommand); }
 
 public sealed record DefinitionEventDto(long Revision, int VersionNo, string State, string ReasonCode, string? Reason, DateTimeOffset SavedAt, Guid ActorId);
-// RuntimeState is always NOT_CONFIGURED and HealthState always UNKNOWN: no connection exists that could be anything else.
+// RuntimeState: NOT_CONFIGURED, READY, ACTIVE or PAUSED. HealthState comes only from real runs and the current configuration; without a run it is UNKNOWN.
 public sealed record DefinitionHeadDto(Guid Id, ReviewCompanyDto Company, string Code, int VersionNo, long Revision, uint Version, string State, string ContentHash, int? ApprovedVersionNo, string RuntimeState, string HealthState,
     string[] Missing, string[] ActivationBlockers, DefinitionEventDto[] History, ReviewPersonDto[] People, bool CanEdit, bool CanSubmit, bool CanDecide, bool CanRevise, bool CanRetire, string Provenance, DateTimeOffset SavedAt, string SourceVersion);
 // Address is the allow-listed address that was pinned when the draft was saved. State: LISTED or NOT_LISTED today.
@@ -52,29 +52,29 @@ public sealed record MappingPageDto(MappingRowDto[] Items, int Offset, int Limit
 public sealed record MappingOptionsDto(MappingConnectorDto[] Connectors, MappingTargetDto[] Targets);
 
 // 63.02 §5: the allow-list is operator configuration (Integration:EndpointPolicies), never a record a user can write. An entry that breaks an
-// address rule stops startup with a code and without the address. Nothing in this product opens a connection to an entry.
-public sealed class IntegrationEndpointPolicies(IEnumerable<IntegrationEndpointPolicies.Entry> configured)
+// address rule stops startup with a code and without the address. TokenUrl is the address of the OAuth 2.0 client login, under the same rules.
+public sealed class IntegrationEndpointPolicies(IEnumerable<IntegrationEndpointPolicies.Entry> configured, bool testPartner = false)
 {
-    public sealed record Entry(Guid TenantId, Guid CompanyId, string Code, string Address);
-    private sealed class Option { public Guid TenantId { get; set; } public Guid CompanyId { get; set; } public string? Code { get; set; } public string? BaseUrl { get; set; } }
+    public sealed record Entry(Guid TenantId, Guid CompanyId, string Code, string Address, string? TokenAddress = null);
+    private sealed class Option { public Guid TenantId { get; set; } public Guid CompanyId { get; set; } public string? Code { get; set; } public string? BaseUrl { get; set; } public string? TokenUrl { get; set; } }
     private readonly Entry[] entries = [.. configured];
-    public static IntegrationEndpointPolicies Load(IConfiguration configuration)
+    public static IntegrationEndpointPolicies Load(IConfiguration configuration, bool testPartner = false)
     {
         Entry[] loaded = [.. (configuration.GetSection("Integration:EndpointPolicies").Get<Option[]>() ?? []).Select(o => o.TenantId == Guid.Empty || o.CompanyId == Guid.Empty || !IntegrationPolicy.Code(o.Code) ||
-            EndpointAddress.Canonical(o.BaseUrl) is not { } address ? throw new InvalidOperationException("integration_endpoint_policy_invalid") : new Entry(o.TenantId, o.CompanyId, o.Code!, address))];
-        return loaded.Select(e => (e.TenantId, e.CompanyId, e.Code)).Distinct().Count() == loaded.Length ? new(loaded) : throw new InvalidOperationException("integration_endpoint_policy_duplicate");
+            EndpointAddress.Canonical(o.BaseUrl) is not { } address || o.TokenUrl != null && EndpointAddress.Canonical(o.TokenUrl) == null || testPartner && o.Code is IntegrationTestPartner.Code or IntegrationTestPartner.DownCode ? throw new InvalidOperationException("integration_endpoint_policy_invalid") : new Entry(o.TenantId, o.CompanyId, o.Code!, address, EndpointAddress.Canonical(o.TokenUrl)))];
+        return loaded.Select(e => (e.TenantId, e.CompanyId, e.Code)).Distinct().Count() == loaded.Length ? new(loaded, testPartner) : throw new InvalidOperationException("integration_endpoint_policy_duplicate");
     }
-    public Entry[] For(Guid tenant, Guid company) => [.. entries.Where(e => e.TenantId == tenant && e.CompanyId == company)];
+    public Entry[] For(Guid tenant, Guid company) => [.. entries.Where(e => e.TenantId == tenant && e.CompanyId == company),
+        .. testPartner ? new Entry[] { new(tenant, company, IntegrationTestPartner.Code, IntegrationTestPartner.Address), new(tenant, company, IntegrationTestPartner.DownCode, IntegrationTestPartner.DownAddress) } : []];
     public string? Address(Guid tenant, Guid company, string? code) => For(tenant, company).SingleOrDefault(e => e.Code == code)?.Address;
 }
 
 // 13.05 connector-catalog and integration-mapping; 63.02 §3-7. Two kinds of one versioned definition. An approval covers the text of the
-// definition; it selects nothing for use. Activation, pause, polling, import runs and dispatch have no operation, because the adapter,
-// source system, secret broker and worker they need do not exist. No code here opens a connection or resolves a secret.
+// definition; it selects nothing for use. IntegrationRunEndpoints puts an approved version into use. No code here opens a connection or
+// resolves a secret.
 public static class IntegrationDefinitionEndpoints
 {
     private const string Read = "IntegrationDefinitionRead", Command = "IntegrationDefinitionCommand", Connector = IntegrationPolicy.Connector, Mapping = IntegrationPolicy.Mapping;
-    private const string Runtime = "NOT_CONFIGURED", Health = "UNKNOWN";
     private const int Page = 25;
 
     // Definitions belong to a company, so a vessel-only grant opens neither screen. A mapping names its connector and needs that right as well.
@@ -130,7 +130,7 @@ public static class IntegrationDefinitionEndpoints
             .WithName(name + "Retire").Accepts<DefinitionReasonCommand>("application/json").Produces<TDto>();
     }
 
-    private static T Content<T>(string json) => JsonSerializer.Deserialize<T>(json, RiskCommands.Json) ?? throw new InvalidDataException("integration_definition_content_unavailable");
+    internal static T Content<T>(string json) => JsonSerializer.Deserialize<T>(json, RiskCommands.Json) ?? throw new InvalidDataException("integration_definition_content_unavailable");
     private static string Json<T>(T content) => JsonSerializer.Serialize(content, RiskCommands.Json);
     private static string Hash(Guid id, int version, string json, string? pin) => RegisterStorage.Hash(string.Join(':', id, version.ToString(CultureInfo.InvariantCulture), pin, json));
     private static RiskOutcome Failed(DefinitionStep s) => RiskOutcome.Fail(s.Failure switch { "invalid_request" => 400, "integration_definition_incomplete" => 422, "separation_of_duties" => 403, _ => 409 }, s.Failure!, s.Missing.Length == 0 ? null : s.Missing);
@@ -143,7 +143,7 @@ public static class IntegrationDefinitionEndpoints
     }
     private static IQueryable<Company> Companies(PoseidonDbContext db, TrustedActor a) => a.ActiveCompanyId is { } company ? db.Companies.AsNoTracking().Where(c => c.Id == company) : db.Companies.AsNoTracking();
     private static IntegrationEndpointPolicies Endpoints(HttpContext h) => h.RequestServices.GetRequiredService<IntegrationEndpointPolicies>();
-    private static string TargetPin(string schema) { var t = ImportTemplates.Describe(schema); return t.Version + "|" + t.Fingerprint; }
+    internal static string TargetPin(string schema) { var t = ImportTemplates.Describe(schema); return t.Version + "|" + t.Fingerprint; }
 
     // ---- Commands ----------------------------------------------------------------------
     private static async Task<(IntegrationDefinition? Row, RiskOutcome? Failure)> Tracked<T>(RiskContext<T> c, string kind, uint version, string? hash = null)
@@ -268,7 +268,8 @@ public static class IntegrationDefinitionEndpoints
         var step = IntegrationPolicy.Retire(d!.State, c.Command.Reason, await InUse(c.Db, d, c.Ct)); if (step.ToState == null) return Failed(step);
         return SecretText.Looks(c.Command.Reason) ? Refused("secret_material_not_allowed") : await Save(c, d, step.ToState, "RETIRE", c.Command.Reason);
     }
-    private static Task<bool> InUse(PoseidonDbContext db, IntegrationDefinition d, CancellationToken ct) => db.IntegrationDefinitions.AnyAsync(x => x.ConnectorId == d.Id && x.State != IntegrationPolicy.Retired, ct);
+    private static Task<bool> InUse(PoseidonDbContext db, IntegrationDefinition d, CancellationToken ct) => db.IntegrationDefinitions.Where(x => x.ConnectorId == d.Id && x.State != IntegrationPolicy.Retired).Select(x => x.Id)
+        .Concat(db.IntegrationActivations.Where(a => (a.ConnectorId == d.Id || a.MappingId == d.Id) && a.State != IntegrationRuntime.Ended).Select(a => a.Id)).AnyAsync(ct);
 
     private static async Task<IResult> DryRun(Guid id, HttpContext h, PoseidonDbContext db)
     {
@@ -316,13 +317,14 @@ public static class IntegrationDefinitionEndpoints
         var a = found!; if (!Offset(h, out var offset)) return await RiskCommands.Fail(h, Read, 400, "invalid_query");
         var companies = (await CompanyRows(db, a, h.RequestAborted)).ToDictionary(c => c.Id);
         var rows = await Visible(db, a, Connector).AsNoTracking().OrderByDescending(d => d.SavedAt).ThenBy(d => d.Id).Skip(offset).Take(Page + 1).ToArrayAsync(h.RequestAborted);
-        var items = rows.Take(Page).Select(d =>
+        var items = new List<ConnectorRowDto>();
+        foreach (var d in rows.Take(Page))
         {
-            var c = Content<ConnectorContent>(d.ContentJson);
-            return new ConnectorRowDto(d.Id, companies[d.CompanyId], d.Code, c.Name, c.ConnectorType, c.Direction, d.VersionNo, d.ApprovedVersionNo, d.State, Runtime, Health, d.SavedAt);
-        }).ToArray();
+            var c = Content<ConnectorContent>(d.ContentJson); var (use, _) = await Use(h, db, d, d, h.RequestAborted);
+            items.Add(new(d.Id, companies[d.CompanyId], d.Code, c.Name, c.ConnectorType, c.Direction, d.VersionNo, d.ApprovedVersionNo, d.State, use.State, use.Health, d.SavedAt));
+        }
         await RiskCommands.Audit(h, Read, "Success");
-        return Results.Json(new ConnectorPageDto(items, offset, Page, rows.Length > Page, Writer(h, a, Connector), AllowList(h, a.TenantId, companies.Keys)), RiskCommands.Json);
+        return Results.Json(new ConnectorPageDto([.. items], offset, Page, rows.Length > Page, Writer(h, a, Connector), AllowList(h, a.TenantId, companies.Keys)), RiskCommands.Json);
     }
     private static async Task<IResult> MappingList(HttpContext h, PoseidonDbContext db)
     {
@@ -330,14 +332,15 @@ public static class IntegrationDefinitionEndpoints
         var a = found!; if (!Offset(h, out var offset)) return await RiskCommands.Fail(h, Read, 400, "invalid_query");
         var rows = await Visible(db, a, Mapping).AsNoTracking().OrderByDescending(d => d.SavedAt).ThenBy(d => d.Id).Skip(offset).Take(Page + 1).ToArrayAsync(h.RequestAborted);
         var ids = rows.Select(d => d.ConnectorId!.Value).Distinct().ToArray();
-        var connectors = (await db.IntegrationDefinitions.AsNoTracking().Where(d => ids.Contains(d.Id)).ToArrayAsync(h.RequestAborted)).ToDictionary(d => d.Id, Named);
-        var items = rows.Take(Page).Select(d =>
+        var connectors = (await db.IntegrationDefinitions.AsNoTracking().Where(d => ids.Contains(d.Id)).ToArrayAsync(h.RequestAborted)).ToDictionary(d => d.Id);
+        var items = new List<MappingRowDto>();
+        foreach (var d in rows.Take(Page))
         {
-            var c = Content<MappingContent>(d.ContentJson);
-            return new MappingRowDto(d.Id, connectors[d.ConnectorId!.Value], d.Code, c.TargetSchema, c.Entries.Length, d.VersionNo, d.ApprovedVersionNo, d.State, Runtime, d.SavedAt);
-        }).ToArray();
+            var c = Content<MappingContent>(d.ContentJson); var connector = connectors[d.ConnectorId!.Value]; var (use, _) = await Use(h, db, d, connector, h.RequestAborted);
+            items.Add(new(d.Id, Named(connector), d.Code, c.TargetSchema, c.Entries.Length, d.VersionNo, d.ApprovedVersionNo, d.State, use.State, d.SavedAt));
+        }
         await RiskCommands.Audit(h, Read, "Success");
-        return Results.Json(new MappingPageDto(items, offset, Page, rows.Length > Page, Writer(h, a, Mapping)), RiskCommands.Json);
+        return Results.Json(new MappingPageDto([.. items], offset, Page, rows.Length > Page, Writer(h, a, Mapping)), RiskCommands.Json);
     }
     private static async Task<IResult> ConnectorOptions(HttpContext h, PoseidonDbContext db)
     {
@@ -364,6 +367,16 @@ public static class IntegrationDefinitionEndpoints
     }
     private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> Fresh(HttpContext h, string kind) => (db, actor, _, id, ct) => Describe(h, db, actor, kind, id, ct);
 
+    // What the approved version of a definition still needs, and whether it is in use. A draft changes neither.
+    private static async Task<(IntegrationRunEndpoints.Activity Activity, string[] Blockers)> Use(HttpContext h, PoseidonDbContext db, IntegrationDefinition d, IntegrationDefinition connector, CancellationToken ct)
+    {
+        if (d.State == IntegrationPolicy.Retired || connector.State == IntegrationPolicy.Retired) return (new("NOT_CONFIGURED", "UNKNOWN"), ["retired"]);
+        var approved = connector.ApprovedRevision == null ? null : await db.IntegrationDefinitionRevisions.AsNoTracking().SingleAsync(r => r.DefinitionId == connector.Id && r.Revision == connector.ApprovedRevision, ct);
+        var mappings = await IntegrationRunEndpoints.Mappings(db, connector, ct); var usable = mappings.Any(m => d.Kind == Connector || m.Row.Id == d.Id);
+        var blockers = h.RequestServices.GetRequiredService<IntegrationGate>().Blockers(d.TenantId, d.CompanyId, approved == null ? null : Content<ConnectorContent>(approved.ContentJson), approved?.Pin, usable);
+        if (d.Kind == Mapping && !usable && !blockers.Contains("approved_mapping")) blockers = [.. blockers, "approved_mapping"];
+        return (await IntegrationRunEndpoints.Of(h, db, d.Id, blockers.Length == 0, ct), blockers);
+    }
     private static async Task<object?> Describe(HttpContext h, PoseidonDbContext db, TrustedActor a, string kind, Guid id, CancellationToken ct)
     {
         var d = await Visible(db, a, kind).AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct); if (d == null) return null;
@@ -374,9 +387,9 @@ public static class IntegrationDefinitionEndpoints
         var versions = await revisions.Where(r => r.VersionNo < d.VersionNo && !revisions.Any(n => n.VersionNo == r.VersionNo && n.Revision > r.Revision)).OrderByDescending(r => r.VersionNo).Take(20).ToArrayAsync(ct);
         var connector = kind == Connector ? d : await db.IntegrationDefinitions.AsNoTracking().SingleAsync(x => x.Id == d.ConnectorId, ct);
         var source = Content<ConnectorContent>(connector.ContentJson); var configured = AllowList(h, d.TenantId, [d.CompanyId]); var listed = Listed(h, connector, source);
-        var missing = await Missing(h, db, d, ct); var write = Writer(h, a, kind); var why = new string('x', 10);
+        var (use, blockers) = await Use(h, db, d, connector, ct); var missing = await Missing(h, db, d, ct); var write = Writer(h, a, kind); var why = new string('x', 10);
         var named = history.Select(e => e.ActorId).ToHashSet(); if (kind == Connector && source.OwnerId is { } owner) named.Add(owner);
-        var head = new DefinitionHeadDto(d.Id, company, d.Code, d.VersionNo, d.Revision, d.Version, d.State, d.Hash, d.ApprovedVersionNo, Runtime, Health, missing, IntegrationPolicy.ActivationBlockers(source, configured == "CONFIGURED", listed), history,
+        var head = new DefinitionHeadDto(d.Id, company, d.Code, d.VersionNo, d.Revision, d.Version, d.State, d.Hash, d.ApprovedVersionNo, use.State, use.Health, missing, blockers, history,
             [.. ManagementReviewEndpoints.People(h, a.TenantId).Where(p => named.Contains(p.Id))], write && IntegrationPolicy.Edit(d.State).ToState != null, write && IntegrationPolicy.Submit(d.State, missing).ToState != null,
             Approver(h, a, kind) && IntegrationPolicy.Decide(d.State, "RETURN", why, a.Id, RiskCommands.AuthorIds(d.AuthorsJson), d.SubmittedBy).ToState != null, write && IntegrationPolicy.Revise(d.State, why).ToState != null,
             write && IntegrationPolicy.Retire(d.State, why, await InUse(db, d, ct)).ToState != null, d.Provenance, d.SavedAt, IntegrationPolicy.SourceVersion);

@@ -7,7 +7,7 @@ namespace Poseidon.Persistence.Seeding;
 // populated but undecided workspace. Never startup, never an HTTP endpoint, never Production.
 // It only composes existing add-missing administrative fixtures (TugDemoFixtures: towage plan DRAFT,
 // briefing DRAFT, tug daily log DRAFT; AccountMembershipFixtures: one grant-less fictional member;
-// CompanyRuleFixtures: one unapproved example draft per company rule kind; HrRuleFixtures: HR setting DRAFTS). No readiness GO, release, execution, acknowledgement, review,
+// CompanyRuleFixtures: one unapproved example draft per company rule kind; HrRuleFixtures: HR setting DRAFTS; WorkflowFixtures: calendar and approver mapping DRAFTS). No readiness GO, release, execution, acknowledgement, review,
 // verification, signature, credential or receipt is seeded; every gate stays UNKNOWN/UNVERIFIED.
 // Writes go through the audited SaveChanges path of an administrative-import context, inside one
 // transaction; a second run adds nothing and operator edits are preserved.
@@ -42,6 +42,10 @@ public static class DemoFixtureCommand
         await CompanyRuleFixtures.AddMissingAsync(db, seed.Tenants, ct);
         // FICTIONAL company-defined HR settings as drafts; a second account approves them (HrRuleFixtures).
         await HrRuleFixtures.AddMissingAsync(db, seed.Companies, ct);
+        // FICTIONAL settings a tester completes and a second account approves: a working calendar and an approver mapping per company.
+        await WorkflowFixtures.AddMissingSettingsAsync(db, seed.Companies, ct);
+        // FICTIONAL connector and mapping drafts for the fictional partner and for files; a tester completes them and a second account approves.
+        await IntegrationFixtures.AddMissingSamplesAsync(db, seed.Companies, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }

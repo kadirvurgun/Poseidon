@@ -2,6 +2,7 @@ import type { Locale } from '../i18n'
 import { localizedCopy, localizedText } from '../i18n/messages'
 import { label as fieldLabel } from './import-api'
 import { dateFormats, type DefinitionState, type Step } from './integration-definition-api'
+import { errorCodes } from './integration-run-api'
 import { missingName as reviewMissing, reviewCopyOf } from './management-review-view'
 import { word } from './technical-screens-view'
 
@@ -27,6 +28,12 @@ export const missingText = (code: string, x: IntegrationCopy) => {
     endpoint: i.endpoint, secret_ref: i.secretId, source_fields: i.sourceFields, identity_paths: i.identity, owner_account: x.m.personUnavailable }
   return Object.hasOwn(names, kind) ? names[kind] : field ? `${word(i, 'mi_', kind)}: ${targetName(field, x)}` : Object.hasOwn(i, 'mi_' + kind) ? word(i, 'mi_', kind) : reviewMissing(kind, x)
 }
+export const runtimeText = (state: string, x: IntegrationCopy) => state === 'NOT_CONFIGURED' ? x.i.notConfigured : word(x.i, 'rt_', state)
+export const healthText = (state: string, x: IntegrationCopy) => state === 'UNKNOWN' ? x.t.unknown : word(x.i, 'hs_', state)
+export const blockerText = (code: string, x: IntegrationCopy) => code === 'connector_domain' ? x.i.mi_connector_domain : word(x.i, 'ab_', code)
+// Two causes of a failed run have the words of the same cause elsewhere. undefined: not a code of a run.
+export const runErrorText = (code: string, i: IntegrationCopy['i']) => code === 'SECRET_UNAVAILABLE' ? i.ab_secret_broker : code === 'MAPPING_LIMIT_EXCEEDED' ? i.rc_MAPPING_LIMIT_EXCEEDED : errorCodes.some(c => c === code) ? word(i, 'er_', code) : undefined
+export const rowCodeText = (code: string, x: IntegrationCopy) => { const at = code.indexOf(':'); return at < 0 ? word(x.i, 'rc_', code) : `${targetName(code.slice(0, at), x)}: ${word(x.i, 'rc_', code.slice(at + 1))}` }
 export const eventName = (code: string, x: IntegrationCopy) => {
   const { r, i } = x, names: Readonly<Record<string, string>> = { CREATE: i.created, EDIT: r.edit, SUBMIT: r.submit, APPROVE: i.approveText, RETURN: r.returnAction, REJECT: r.reject, REVISE: i.revise, RETIRE: i.retire, SYNTHETIC_INCOMPLETE_DRAFT: i.created }
   return names[code] ?? code
@@ -35,6 +42,7 @@ export const eventName = (code: string, x: IntegrationCopy) => {
 export const refusalText = (code: string | null, x: IntegrationCopy) => {
   const { i } = x, names: Readonly<Record<string, string>> = { duplicate_code: i.duplicateCode, person_unavailable: x.m.personUnavailable, linked_resource_unavailable: x.r.linkUnavailable, secret_material_not_allowed: i.re_secret,
     endpoint_not_allowed: i.ab_endpoint_not_listed, protected_target_field: i.re_protected, default_not_allowed: i.re_default, source_path_invalid: i.re_path, identity_source_invalid: i.re_identity, definition_in_use: i.re_inUse,
-    integration_definition_incomplete: i.re_incomplete }
+    integration_definition_incomplete: i.re_incomplete, integration_not_ready: i.re_notReady, integration_already_active: i.re_alreadyActive, integration_run_open: i.re_runOpen, integration_export_empty: i.re_exportEmpty, integration_export_too_large: i.re_exportLarge,
+    separation_of_duties: i.re_ownRun, field_policy_denied: i.contentHidden, protected_storage_unavailable: i.er_PROTECTED_STORAGE_UNAVAILABLE }
   return code !== null && Object.hasOwn(names, code) ? names[code] : null
 }
