@@ -43,3 +43,7 @@ Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan inceleme
 
 Aynı denetimde dalga 3 `3521c26a` ve dalga 4 `7ed9a26d` de aynı şartla kabul edildi. Şart gerçektir: yönetim gözden geçirmesi testinin nedeni bilinmiyor ve üç dalgada da var. Sunucu okuyucuya düzenleyici seçeneklerini veriyorsa bu bir erişim hatasıdır ve üç dalgayı da durdurur.
 Açık, düşük: rastgele büyük harfli bir anahtar kod alanından geçebilir; denetim güvence değil, emniyet ağıdır. Bağlayıcı kodu için API testi eklendi (PostgreSQL, CI).
+
+## CI, `24aad5da` (04.12.2026): kırmızı
+
+Arayüz, Windows ve kurulum işleri yeşil; gizli tarama 0 bulgu; kalıcılık testleri 144/144. API kapısı dalga 4'teki komut uzunluğu sınırında durdu, hiçbir API PostgreSQL testi koşmadı. Beş gruplu kapı dalga 4'ten (`0a3173a0`) alındı.
