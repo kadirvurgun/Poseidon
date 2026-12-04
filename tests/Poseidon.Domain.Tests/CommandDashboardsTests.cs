@@ -14,7 +14,7 @@ public sealed class CommandDashboardsTests
     [Fact]
     public void Registry_names_only_known_sections_metrics_and_screens()
     {
-        Assert.Equal(49, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
+        Assert.Equal(51, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
         Assert.Equal(CommandDashboards.Sections.Length, CommandDashboards.Sections.Select(s => s.Key).Distinct().Count());
         Assert.All(CommandDashboards.Screens, screen => {
             Assert.Equal(screen.Sections.Length, screen.Sections.Distinct().Count());
@@ -36,6 +36,7 @@ public sealed class CommandDashboardsTests
         Assert.All(CommandDashboards.Find("crew-dashboard")!.Sections, key => Assert.Equal("OWN", CommandDashboards.Section(key).Group));
         Assert.All(CommandDashboards.Find("admin-dashboard")!.Sections, key => Assert.Equal("ADMINISTRATION", CommandDashboards.Section(key).Group));
         Assert.All(CommandDashboards.Find("mobile-operations")!.Sections, key => Assert.Equal("OWN", CommandDashboards.Section(key).Group));
+        Assert.All(CommandDashboards.Find("mobile-task-center")!.Sections, key => Assert.Equal("OWN", CommandDashboards.Section(key).Group));
         Assert.DoesNotContain(CommandDashboards.Screens.Where(s => s.Scope != CommandDashboards.Self).SelectMany(s => s.Sections), key => CommandDashboards.Section(key).Group == "OWN");
     }
 
@@ -94,9 +95,23 @@ public sealed class CommandDashboardsTests
         Assert.Equal(["ballast_records"], missing("bwm-compliance"));
         Assert.Equal(["loadline_measurement"], missing("loadline-control"));
         Assert.Equal(["environmental_record_book"], missing("environmental-records"));
-        // Security plans and welfare or complaint records are no source of any screen.
+        // Security plans are no source of any screen.
         Assert.DoesNotContain(CommandDashboards.Find("isps-security")!.Sections, k => k.StartsWith("documents_", StringComparison.Ordinal));
-        Assert.All(new[] { "seafarer-welfare", "bulk-cargo-readiness", "imdg-control", "cargo-applicability" }, id => Assert.Null(CommandDashboards.Find(id)));
+        Assert.All(new[] { "bulk-cargo-readiness", "imdg-control", "cargo-applicability" }, id => Assert.Null(CommandDashboards.Find(id)));
+    }
+
+    // SCREENS-REMAINING-A: agreements, wages, complaints, inspections and medical care have no store, so they are named as missing.
+    [Fact]
+    public void Task_and_welfare_screens_name_the_records_the_product_does_not_hold()
+    {
+        string[] missing(string id) => CommandDashboards.Find(id)!.Sections.Where(k => !CommandDashboards.Section(k).Configured).ToArray();
+        Assert.Equal(["assigned_work_orders", "crew_training", "device_queue"], missing("mobile-task-center"));
+        Assert.Equal(["employment_agreements", "wage_repatriation", "onboard_complaints", "welfare_inspections", "medical_access", "dmlc_records"], missing("seafarer-welfare"));
+        var welfare = CommandDashboards.Find("seafarer-welfare")!;
+        Assert.Equal(CommandDashboards.ShipMode, welfare.Mode); Assert.Empty(welfare.Metrics);
+        // Crew terms and duty records are recorded information: they never enter a work queue or an open task count.
+        Assert.All(new[] { "crew_terms", "rest_records" }, key => Assert.Equal(CommandDashboards.Record, CommandDashboards.Section(key).Kind));
+        Assert.DoesNotContain(welfare.Sections, key => key.StartsWith("safety_", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -181,7 +196,7 @@ public sealed class CommandDashboardsTests
     [Fact]
     public void Vessel_address_rule_covers_vessel_screens_only()
     {
-        Assert.Equal(["fleet-dashboard", "crew-dashboard", "admin-dashboard", "mobile-operations", "pilot-mode", "production-readiness"], CommandDashboards.Screens.Where(s => !CommandDashboards.VesselHref(s.Id)).Select(s => s.Id));
+        Assert.Equal(["fleet-dashboard", "crew-dashboard", "admin-dashboard", "mobile-operations", "pilot-mode", "production-readiness", "mobile-task-center"], CommandDashboards.Screens.Where(s => !CommandDashboards.VesselHref(s.Id)).Select(s => s.Id));
         Assert.False(CommandDashboards.VesselHref("today"));
     }
 }

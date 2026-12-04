@@ -51,7 +51,7 @@ public static class WorkspaceEndpoints
         if (HrEndpoints.Allowed(actor, "hr.assignment.read")) destinations = [.. destinations, new("crew-assignments", "/app/crew-assignments")];
         // SCREENS-CREW: the same server predicates as the endpoints each screen reads first.
         if (CrewComplianceEndpoints.CompetenceRead(actor)) destinations = [.. destinations, new("competency-pool", "/app/competency-pool"),
-            new("competency-management", "/app/competency-management"), new("ocimf-crew-matrix", "/app/ocimf-crew-matrix")];
+            new("competency-management", "/app/competency-management"), new("crew-competence", "/app/crew-competence"), new("ocimf-crew-matrix", "/app/ocimf-crew-matrix")];
         if (CrewPlanningEndpoints.Has(actor, "crew.work_rest.read")) destinations = [.. destinations, new("watchkeeping", "/app/watchkeeping"), new("fatigue-intelligence", "/app/fatigue-intelligence")];
         if (CrewPlanningEndpoints.Has(actor, "crew.emergency_role.read")) destinations = [.. destinations, new("emergency-role-readiness", "/app/emergency-role-readiness")];
         if (CrewPlanningEndpoints.Has(actor, "crew.eligibility.read")) destinations = [.. destinations, new("crew-eligibility", "/app/crew-eligibility")];
@@ -66,6 +66,9 @@ public static class WorkspaceEndpoints
         if (HighRiskWorkEndpoints.CanRead(actor)) destinations = [.. destinations, new("high-risk-work", "/app/high-risk-work")];
         // S9 WP-B DEV-060/061: same server predicate as GET /api/v1/safety-events (read or report permission).
         if (SafetyEventAccess.Any(actor)) destinations = [.. destinations, new("safety-events", "/app/safety-events")];
+        // SCREENS-REMAINING-A: the channel page needs the report permission, the code page the equipment read of the register it searches.
+        if (SafetyEventAccess.Reporter(actor)) destinations = [.. destinations, new("confidential-reporting", "/app/confidential-reporting")];
+        if (TechnicalScreenEndpoints.CanReadAssets(actor)) destinations = [.. destinations, new("qr-asset-scan", "/app/qr-asset-scan")];
         // S9 WP-D DEV-111: same server predicate as /api/v1/drydock-packages.
         if (DrydockEndpoints.CanRead(actor)) destinations = [.. destinations, new("drydock-planning", "/app/drydock-planning")];
         // S10 WP-A DEV-065 / DEV-113: same server predicates as GET /api/v1/data-trust and GET /api/v1/industry-assurance.
