@@ -161,9 +161,9 @@ function Copilot({ p, vessel, ask }: { p: Panel; vessel: string | null; ask: boo
       <p><Button type="submit" disabled={busy || p.disabled || !question.trim()}>{v.ask}</Button>{busy && <> <span role="status">{v.waiting}</span> <Button type="button" variant="outline" onClick={() => { running.current?.abort(); setBusy(false) }}>{v.stop}</Button></>}</p></form>}
     {failed && <p role="alert" data-code={failed}>{failed === 'request_limit' ? fill(v.code_request_limit, { n: x.questionsPerHour }) : failed === 'permission_denied' ? v.forbidden : say(v, 'code_' + failed, v.code_copilot_unavailable)}</p>}
     {reply && <section aria-live="polite" data-answer={reply.status} data-provider={reply.provider}><p><Badge tone="warning">{reply.provider === 'ANTHROPIC' ? fill(v.aiLabel, { model: reply.model ?? '' }) : v.testLabel}</Badge></p><p className="technical-banner">{v.notADecision}</p>
-      {reply.status !== 'ANSWER' && <p role="status">{say(v, 'an_' + reply.status)}</p>}
+      {reply.status !== 'ANSWER' && <p role="status">{reply.omitted ? v.omitted : say(v, 'an_' + reply.status)}</p>}
       {reply.claims.map((c, i) => <div key={i} data-claim><p className="voyage-text"><bdi>{c.text}</bdi></p>
         <ul className="hr-list" aria-label={v.quoted}>{c.quotes.map((q, n) => <li key={n}><small>{v.quoted} [{q.source + 1}]: <q className="voyage-text"><bdi>{q.text}</bdi></q></small></li>)}</ul></div>)}
       {reply.sources.length > 0 && <><h3>{v.sources}</h3><ol>{reply.sources.map((s, i) => <li key={i}><Button type="button" variant="link" onClick={() => p.go(s.href)}><bdi>{s.title}</bdi></Button> · {ruleWord(v.rules, 'ar_' + s.group)}{s.recordedAt && ` · ${showInstant(language, s.recordedAt, v)}`}</li>)}</ol></>}
-      {reply.omitted && <p className="technical-note">{v.omitted}</p>}<p className="technical-note">{fill(v.recordsUsed, { n: reply.recordsUsed })}{reply.recordsLimited && ` ${v.limited}`}</p></section>}</>
+      <p className="technical-note">{fill(v.recordsUsed, { n: reply.recordsUsed })}{reply.recordsLimited && ` ${v.limited}`}</p></section>}</>
 }

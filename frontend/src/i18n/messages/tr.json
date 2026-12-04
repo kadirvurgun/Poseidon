@@ -6814,7 +6814,7 @@
       "an_ABSTAIN": "Kayıtlarınızda kaynağı olan bir yanıt bulunamadı.",
       "an_BLOCKED": "Servis tam bir yanıt vermedi. Soruyu başka şekilde sorun.",
       "sources": "Kaynaklar",
-      "omitted": "Bazı paragraflar gösterilmedi; çünkü bir cümlenin kaynağı yoktu veya bir kayıt bu arada değişti.",
+      "omitted": "Yanıt gösterilmiyor; çünkü bir bölümünün kaynağı yoktu veya bir kayıt bu arada değişti. Yeniden sorun veya kayıtları kendiniz açın.",
       "recordsUsed": "Kullanılan kayıt: {{n}}.",
       "limited": "Her kayda bakılmadı. Daha iyi bir yanıt için bir gemi seçin.",
       "code_copilot_unavailable": "Yanıt servisi cevap vermedi. Daha sonra yeniden deneyin.",

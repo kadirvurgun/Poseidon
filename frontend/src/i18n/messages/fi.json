@@ -6814,7 +6814,7 @@
       "an_ABSTAIN": "Tietueistasi ei löytynyt vastausta, jolla on lähde.",
       "an_BLOCKED": "Palvelu ei antanut täydellistä vastausta. Kysy toisella tavalla.",
       "sources": "Lähteet",
-      "omitted": "Kappaleita jätettiin pois, koska lauseella ei ollut lähdettä tai tietue muuttui sillä välin.",
+      "omitted": "Vastausta ei näytetä, koska osalla siitä ei ollut lähdettä tai tietue muuttui sillä välin. Kysy uudelleen tai avaa tietueet itse.",
       "recordsUsed": "Käytetyt tietueet: {{n}}.",
       "limited": "Kaikkia tietueita ei katsottu. Valitse yksi alus, niin saat paremman vastauksen.",
       "code_copilot_unavailable": "Vastauspalvelu ei vastannut. Yritä myöhemmin uudelleen.",

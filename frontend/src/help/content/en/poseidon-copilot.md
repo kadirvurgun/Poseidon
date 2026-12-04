@@ -28,7 +28,7 @@ You ask a question in your own words. The assistant looks only at records that y
 - **AI answer:** a machine wrote the text. The model is named.
 - **Test service, no AI:** only parts of the found records are shown. Nothing goes to an external service.
 - **No answer with a source was found:** this does not mean that the record does not exist.
-- **Paragraphs were left out:** a sentence had no source, or a record was changed or withdrawn while the assistant worked. A paragraph is shown as a whole or not at all.
+- **The answer is not shown:** a part of it had no source, or a record was changed or withdrawn while the assistant worked. An answer is shown whole or not at all, because a missing line can change the meaning of the rest. Ask again or open the records.
 - **Not every record was looked at:** only the newest records of each list were used.
 
 ## What you cannot do / caution

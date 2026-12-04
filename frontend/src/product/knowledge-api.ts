@@ -57,7 +57,7 @@ const status = rec<CopilotStatus>({ rule: nul(ruleRef), groups: codes, provider:
 const inside: Check<string> = (v): v is string => typeof v === 'string' && /^\/app\/[\w\-/?=&%.]{1,300}$/.test(v)
 const answer = all(rec<CopilotAnswer>({ status: one(['ANSWER', 'ABSTAIN', 'BLOCKED']), provider: one(providers), model: nul(text), claims: arr(rec({ text: long, quotes: arr(rec({ source: int, text: long }), 200) }), 40), recordsUsed: int, recordsLimited: bool, omitted: bool, ruleRevision: int, answeredAt: time,
   sources: arr(rec<CopilotSource>({ group: text, kind: text, title: text, vesselId: nul(guid), recordedAt: nul(time), href: inside }), 40) }),
-  a => (a.claims.length > 0) === (a.status === 'ANSWER') && a.claims.every(c => c.quotes.length > 0 && c.quotes.every(q => q.source < a.sources.length)))
+  a => (a.claims.length > 0) === (a.status === 'ANSWER') && (!a.omitted || a.status === 'ABSTAIN') && a.claims.every(c => c.quotes.length > 0 && c.quotes.every(q => q.source < a.sources.length)))
 
 export const knowledgeApi = {
   pulse: async (signal: AbortSignal) => decodeHr(pulse, await request<unknown>('safety-culture-pulse', signal)),
