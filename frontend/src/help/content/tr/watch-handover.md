@@ -1,7 +1,7 @@
 ---
 key: watch-handover
 title: Vardiya devri
-roles: [Master, Chief Officer, Chief Engineer]
+roles: [Master, Crew / OOW, Chief Engineer]
 permissions: [directory.read]
 related: [operations-workspace, deck-daily-log, engine-daily-log, watchkeeping]
 screenshots: []

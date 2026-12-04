@@ -1,7 +1,7 @@
 ---
 key: regulatory-coverage-matrix
 title: Regulatory coverage matrix
-roles: [Regulatory / Assurance, DPA / HSEQ, Auditor]
+roles: [Regulatory / Assurance, DPA / HSEQ]
 permissions: [regulatory.draft.read]
 related: [regulatory-library, ism-complete-map, solas-chapters]
 screenshots: []

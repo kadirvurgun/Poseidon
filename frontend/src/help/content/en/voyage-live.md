@@ -1,7 +1,7 @@
 ---
 key: voyage-live
 title: Voyage center
-roles: [Master, Chief Officer, Shore Operations]
+roles: [Master, Crew / OOW, Shore Operations]
 permissions: [directory.read]
 related: [operations-workspace, noon-report, deck-daily-log, port-activity-sof]
 screenshots: []

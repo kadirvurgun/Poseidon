@@ -1,7 +1,7 @@
 ---
 key: regulatory-change-register
 title: Mevzuat değişiklik sicili
-roles: [Regulatory / Assurance, DPA / HSEQ, Auditor]
+roles: [Regulatory / Assurance, DPA / HSEQ]
 permissions: [regulatory.draft.read]
 related: [regulatory-versioning, regulatory-impact, audit]
 screenshots: []

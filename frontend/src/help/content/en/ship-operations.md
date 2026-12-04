@@ -1,7 +1,7 @@
 ---
 key: ship-operations
 title: Ship operation records
-roles: [Master, Chief Officer, Chief Engineer]
+roles: [Master, Crew / OOW, Chief Engineer]
 permissions: [directory.read]
 related: [operations-workspace, port-activity-sof, fuel-bunker-log, operational-downtime]
 screenshots: []

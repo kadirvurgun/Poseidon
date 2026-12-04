@@ -1,7 +1,7 @@
 ---
 key: regulatory-trace
 title: Regulatory traceability
-roles: [Regulatory / Assurance, DPA / HSEQ, Auditor]
+roles: [Regulatory / Assurance, DPA / HSEQ]
 permissions: [regulatory.draft.read]
 related: [audit-ready, regulatory-library, regulatory-versioning]
 screenshots: []

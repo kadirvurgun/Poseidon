@@ -1,7 +1,7 @@
 ---
 key: solas-chapters
 title: SOLAS chapter map
-roles: [Regulatory / Assurance, DPA / HSEQ, Auditor]
+roles: [Regulatory / Assurance, DPA / HSEQ]
 permissions: [regulatory.draft.read]
 related: [solas-control, regulatory-coverage-matrix, requirements]
 screenshots: []

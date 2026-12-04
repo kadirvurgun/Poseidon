@@ -1,7 +1,7 @@
 ---
 key: operations-workspace
 title: Operations workspace
-roles: [Master, Shore Operations, Vessel Management]
+roles: [Master, Shore Operations]
 permissions: [directory.read]
 related: [ship-operations, voyage-live, departure-signoff, noon-report]
 screenshots: []

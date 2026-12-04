@@ -1,7 +1,7 @@
 ---
 key: colreg-navigation
 title: COLREG ve seyir kayıtları
-roles: [Master, Chief Officer]
+roles: [Master, Crew / OOW]
 permissions: [directory.read]
 related: [operations-workspace, watch-handover, deck-daily-log, safety-events]
 screenshots: []

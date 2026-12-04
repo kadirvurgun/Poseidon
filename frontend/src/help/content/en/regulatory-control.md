@@ -1,7 +1,7 @@
 ---
 key: regulatory-control
 title: Regulatory control center
-roles: [Regulatory / Assurance, DPA / HSEQ, Auditor]
+roles: [Regulatory / Assurance, DPA / HSEQ]
 permissions: [regulatory.draft.read]
 related: [compliance-workspace, regulatory-coverage-matrix, regulatory-trace]
 screenshots: []

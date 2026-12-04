@@ -1,7 +1,7 @@
 ---
 key: ism-complete-map
 title: ISM complete product map
-roles: [Regulatory / Assurance, DPA / HSEQ, Auditor]
+roles: [Regulatory / Assurance, DPA / HSEQ]
 permissions: [regulatory.draft.read]
 related: [ism-requirements, ism-atomic, regulatory-coverage-matrix]
 screenshots: []

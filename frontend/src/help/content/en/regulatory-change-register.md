@@ -1,7 +1,7 @@
 ---
 key: regulatory-change-register
 title: Regulatory change register
-roles: [Regulatory / Assurance, DPA / HSEQ, Auditor]
+roles: [Regulatory / Assurance, DPA / HSEQ]
 permissions: [regulatory.draft.read]
 related: [regulatory-versioning, regulatory-impact, audit]
 screenshots: []

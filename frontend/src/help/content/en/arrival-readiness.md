@@ -1,7 +1,7 @@
 ---
 key: arrival-readiness
 title: Arrival preparation
-roles: [Master, Chief Officer, Shore Operations]
+roles: [Master, Crew / OOW, Shore Operations]
 permissions: [directory.read]
 related: [operations-workspace, voyage-live, certificate-command-center, pms-command-center]
 screenshots: []

@@ -1,7 +1,7 @@
 ---
 key: regulatory-library
 title: Compliance center
-roles: [Regulatory / Assurance, DPA / HSEQ, Auditor]
+roles: [Regulatory / Assurance, DPA / HSEQ]
 permissions: [regulatory.draft.read]
 related: [requirements, requirement-master, regulatory-coverage-matrix]
 screenshots: []

@@ -1,7 +1,7 @@
 ---
 key: vessel-type-hub
 title: Gemi tipleri
-roles: [Shore Operations, Vessel Management, Technical Superintendent]
+roles: [Shore Operations, Technical Superintendent]
 permissions: [directory.read]
 related: [tanker-workspace, bulk-workspace, container-workspace, special-ship-profile]
 screenshots: []

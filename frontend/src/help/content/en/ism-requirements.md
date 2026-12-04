@@ -1,7 +1,7 @@
 ---
 key: ism-requirements
 title: ISM requirement library
-roles: [Regulatory / Assurance, DPA / HSEQ, Auditor]
+roles: [Regulatory / Assurance, DPA / HSEQ]
 permissions: [regulatory.draft.read]
 related: [ism-atomic, ism-complete-map, requirements]
 screenshots: []
