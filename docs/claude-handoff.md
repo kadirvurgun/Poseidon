@@ -361,3 +361,5 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - screens-readonly-b alt-ajanı ağ kesintisinden sonra 14a5b0af'tan sürdürüldü.
 - 04.12 ~03:45: readonly-b (9 ekran) dalga 2'ye birleşti. Yerel: build 0/0, Domain 1764, Persistence 199, Api 551, vitest src 3300, kılavuz 14/14. PG DEFERRED.
 - Çalışan alt-ajan: screens-compliance-2 (Uyum 2. kısım, salt okunur). Bitince birleştir, sonra dalga 2 için tek bağımsız QA ve tek PR (PR #61 yeşil/birleşmiş olduktan sonra).
+- 04.12 ~04:25: dalga 2 ucu 7684d540 (65 ekran: 23+17+9+16), yerel kontroller geçti, push YOK. Bağımsız QA çalışıyor (A: 57747649 düzeltmesi, B: dalga 2). PR #61 tur 2: arayüz+tarayıcı yeşil, PG işi sürüyor.
+- Sonraki: #61 yeşil + QA A kabul → UAT dağıtımı. Dalga 2: QA bulguları → push → tek PR. Yazma isteyen kalan ekranlar kullanıcı S1 kararını bekliyor.
