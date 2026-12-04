@@ -36,7 +36,7 @@ internal sealed class RegulatoryScreenReader(HttpContext h, PoseidonDbContext db
         var timeline = Uses(RegulatoryScreens.Changes) && (query.Source != null || !Uses(RegulatoryScreens.Sources));
         if (!timeline) await LoadRegisters();
         // The rule body needs the read permission of the rule endpoints, not only the register permission.
-        var ruleBodies = Uses(RegulatoryScreens.Rules) &
+        var ruleBodies = Uses(RegulatoryScreens.Rules) && readsRules;
         // The source list shows only the derived lifecycle, the same projection as the requirement register.
         if (!timeline && (ruleBodies || Uses(RegulatoryScreens.Sources) || readsRules && Uses(RegulatoryScreens.Impact, RegulatoryScreens.Radar))) await LoadRules();
         if (query.Vessel is { } vessel && ControlEvidenceEndpoints.Read(actor) &&

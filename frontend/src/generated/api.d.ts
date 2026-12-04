@@ -18012,6 +18012,7 @@ export interface components {
             controls: null | components["schemas"]["PageDtoOfRegulatoryControlDto"];
             gates: null | components["schemas"]["PageDtoOfRegulatoryGateDto"];
             rules: null | components["schemas"]["PageDtoOfRegulatoryRuleDto"];
+            ruleRowsWithheld: boolean;
         };
         RegulatorySourcePinDto: {
             /** Format: uuid */

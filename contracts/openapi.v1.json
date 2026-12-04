@@ -58126,7 +58126,8 @@
           "reasons",
           "controls",
           "gates",
-          "rules"
+          "rules",
+          "ruleRowsWithheld"
         ],
         "type": "object",
         "properties": {
@@ -58307,6 +58308,9 @@
                 "$ref": "#/components/schemas/PageDtoOfRegulatoryRuleDto"
               }
             ]
+          },
+          "ruleRowsWithheld": {
+            "type": "boolean"
           }
         }
       },
