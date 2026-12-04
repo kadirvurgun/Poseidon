@@ -1,0 +1,130 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { changeAppLanguage } from '../i18n'
+import { cargoSection, CargoRecordsPanel, cargoWord } from './CargoRecordsPanel'
+import { bulkPurposes, causes, controlKinds, forms, outcomes, packingGroups, purposes, qualities, temperatureKinds } from './cargo-records-api'
+import { rowStateText } from './CommandDashboardWorkspace'
+import type { CommandRow } from './command-dashboard-api'
+
+// SCREENS-CARGO UI. Synthetic values only.
+const ship = '11111111-1111-4111-8111-111111111111', actor = '22222222-2222-4222-8222-222222222222', record = '33333333-3333-4333-8333-333333333333', seen = '44444444-4444-4444-8444-444444444444', file = '55555555-5555-4555-8555-555555555555', trip = '66666666-6666-4666-8666-666666666666'
+const at = '2026-12-04T08:00:00+00:00'
+const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
+const paper = (patch: object = {}) => ({ purpose: 'SDS', reference: 'FICTIONAL-SDS', edition: null, issuer: 'FICTIONAL issuer', issuedOn: null, validUntil: null, documentId: file, lot: null, method: null, sampledAt: null, measure: null, measureUnit: null, ...patch })
+const details = (patch: object = {}) => ({ unNumber: null, properShippingName: null, classCode: null, subsidiaryRisks: [], packingGroup: 'UNKNOWN', marinePollutant: 'UNKNOWN', hazardCategory: null, pollutionCategory: null, bulkSchedule: null, grainProfile: null,
+  responsibleRole: null, remarks: null, temperatures: [{ kind: 'FLASH_POINT', value: null, unit: 'CELSIUS', quality: 'MISSING' }], amounts: [], packages: [], documents: [paper()], ...patch })
+const logistics = { voyageId: trip, reportedStowage: null, units: [] }
+const content = (patch: object = {}) => ({ code: 'FICTIONAL-C1', cargoName: 'FICTIONAL cargo', form: 'PACKAGED', declaredBy: 'FICTIONAL shipper', declaredAt: null, details: details(), logistics, ...patch })
+const item = (patch: object = {}) => ({ id: record, state: 'SUBMITTED', retractionCause: null, versionNo: 1, revision: 2, version: 7, content: content(), missingFields: ['unNumber', 'DOCUMENT_MANIFEST'], result: 'UNKNOWN', reasons: ['DECLARATION_INCOMPLETE', 'CARGO_RULE_SET_MISSING'],
+  applicability: 'UNRESOLVED', classification: null, linksWithheld: false, authoredByYou: false, observedByYou: false, canEdit: true, savedAt: at, ...patch })
+const rights = (patch: object = {}) => ({ details: true, logistics: true, write: true, submit: true, observe: true, verifyClassification: true, reviewObservation: true, verifyRetraction: true, ...patch })
+const list = (items: object[], patch: object = {}) => ({ vesselId: ship, items, truncated: false, voyages: [{ id: trip, label: 'FICTIONAL-V1' }], documents: [{ id: file, label: 'FICTIONAL document' }], rights: rights(), missingSources: ['CARGO_RULE_SET_MISSING', 'SEGREGATION_SOURCE_MISSING'], ...patch })
+const observation = (patch: object = {}) => ({ id: seen, versionNo: 1, kind: 'SEGREGATION', outcome: 'PASS', description: 'FICTIONAL observation', observedAt: at, supersedes: null, correctedBy: null, actorId: actor, actorIsYou: false, savedAt: at, review: null, ...patch })
+const view = (head: object = item(), patch: object = {}) => ({ case: head, history: [{ revision: 2, versionNo: 1, state: 'SUBMITTED', action: 'SUBMIT', cause: null, reason: null, actorId: actor, actorIsYou: false, savedAt: at, content: null }], historyTruncated: false,
+  observations: [observation()], classificationReviews: [], rights: rights(), ...patch })
+const response = (items: object[], patch: object = {}) => ({ vesselId: ship, items, truncated: false, documents: [{ id: file, code: 'FICTIONAL-D1', title: 'FICTIONAL plan', currentRevision: 1, href: `/app/document-compare/${ship}?document=${file}` }],
+  detailAccess: true, logisticsAccess: true, documentAccess: true, missingSources: ['EMS_CONTENT_MISSING', 'MFAG_CONTENT_MISSING'], humanCoordinationRequired: true, ...patch })
+
+let replies: Record<string, unknown>, sent: { path: string; body: Record<string, unknown> }[]
+beforeEach(async () => {
+  await changeAppLanguage('en', false); sent = []; replies = {}
+  vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
+    const path = String(input).replace(/^.*\/api\/v1\//, '')
+    if (path === 'auth/session') return json({ authenticated: true, canRead: true, actorId: actor, tenantId: ship, csrfToken: 'synthetic-only' })
+    if (init?.method === 'POST') { sent.push({ path, body: JSON.parse(String(init.body)) }); return json({ id: record, revision: 3, version: 8, replayed: false }) }
+    return Object.hasOwn(replies, path) ? json(replies[path]) : json({ code: 'resource_not_found' }, 404)
+  }))
+})
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
+const base = `vessels/${ship}/`, go = vi.fn()
+const show = (id: string) => render(<CargoRecordsPanel screen={id} vessel={ship} language="en" onNavigate={go}/>)
+const serve = (head: object = item(), patch: object = {}, listPatch: object = {}) => { replies[base + 'cargo-cases'] = list([head], listPatch); replies[`${base}cargo-cases/${record}`] = view(head, patch) }
+const open = async () => fireEvent.click(await screen.findByRole('button', { name: /FICTIONAL-C1/ }))
+const form = (name: string | RegExp) => screen.findByRole('form', { name, hidden: true })
+const put = (root: HTMLElement, label: RegExp, value: string) => fireEvent.change(within(root).getByLabelText(label), { target: { value } })
+const ready = (root: HTMLElement) => waitFor(() => expect(root.querySelector<HTMLButtonElement>('button[type=submit]')?.disabled).toBe(false))
+
+it('keeps the result unknown, names the missing sources and never offers a positive review', async () => {
+  serve(); const shown = show('imdg-control'); await open()
+  expect(shown.container.querySelector('[data-result]')?.textContent).toBe('Unknown'); expect(screen.getAllByText('No cargo rule set approved by an expert').length).toBeGreaterThan(0); expect(screen.getByText('No segregation table')).toBeTruthy()
+  expect(shown.container.querySelector('[data-field=MANIFEST], [data-field=DOCUMENT_MANIFEST]')?.textContent).toBe('Manifest')
+  const review = await form('Review the observation'), options = [...review.querySelectorAll('option')].map(o => o.value); expect(options).toContain('FAIL'); expect(options).not.toContain('PASS'); expect(options).not.toContain('NOT_APPLICABLE')
+  const classification = await form('Review the classification'); expect([...classification.querySelectorAll('option')].map(o => o.value)).not.toContain('VERIFIED')
+  // Seen as correct is what a person saw, not a passed check.
+  expect(screen.getAllByText(/Seen as correct/).length).toBeGreaterThan(0)
+  await ready(classification); put(classification, /Result/, 'REJECTED'); put(classification, /Reason/, 'FICTIONAL review reason'); fireEvent.submit(classification)
+  await waitFor(() => expect(sent).toEqual([{ path: `${base}cargo-cases/${record}/classification-review`, body: { expectedVersion: 7, result: 'REJECTED', reason: 'FICTIONAL review reason' } }]))
+})
+
+it('hides the decisions from a person who wrote or observed for the file', async () => {
+  serve(item({ authoredByYou: true })); const first = show('imdg-control'); await open(); await screen.findByText(/FICTIONAL observation/, { selector: 'bdi' })
+  expect(screen.queryByRole('form', { name: 'Review the classification', hidden: true })).toBeNull(); expect(screen.getAllByText(/another person has to decide/).length).toBe(2); first.unmount()
+  serve(item({ observedByYou: true })); show('imdg-control'); await open(); expect(await screen.findByText(/You wrote an observation for this file/)).toBeTruthy(); expect(screen.queryByRole('form', { name: 'Review the observation', hidden: true })).toBeNull()
+})
+
+it('says that parts are withheld instead of showing them empty', async () => {
+  const closed = item({ content: content({ details: null, logistics: null }), missingFields: [], canEdit: false, linksWithheld: true, state: 'DRAFT', versionNo: 0 })
+  serve(closed, { observations: null, classificationReviews: null }, { rights: rights({ details: false, logistics: false }) }); show('cargo-applicability'); await open()
+  expect(screen.getByText(/You may not see the cargo details/)).toBeTruthy(); expect(screen.getByText(/You may not see the voyage/)).toBeTruthy(); expect(screen.getByText(/so you cannot edit it/)).toBeTruthy()
+  expect(await screen.findByText('You may not see the observations and reviews.')).toBeTruthy()
+})
+
+it('sends a new file with empty cells as unknown and without zero', async () => {
+  replies[base + 'cargo-cases'] = list([]); show('bulk-cargo-readiness'); const root = await form('New cargo file'); await ready(root); expect(screen.getByText(/This does not prove that there is nothing on board/)).toBeTruthy()
+  put(root, /^Code/, 'FICTIONAL-B1'); put(root, /Name of the cargo/, 'FICTIONAL ore'); put(root, /Declared by/, 'FICTIONAL shipper')
+  fireEvent.click(within(root).getByRole('button', { name: 'Add a row: Packages', hidden: true })); put(root, /^Type/, 'FICTIONAL bag')
+  fireEvent.click(within(root).getByRole('button', { name: 'Add a row: Papers and references', hidden: true })); const line = root.querySelector<HTMLElement>('[data-lines^=papers] fieldset')!
+  expect(within(line).queryByLabelText(/Lot/)).toBeNull(); put(line, /^Type/, 'LAB_RESULT'); put(line, /Reference/, 'FICTIONAL-LAB'); put(line, /Lot/, 'FICTIONAL-L1'); put(line, /Sampled at/, '2026-12-01T10:30'); put(line, /Value on the paper/, '1.5'); put(line, /Unit/, '%')
+  fireEvent.click(within(root).getByRole('button', { name: 'Add a row: Cargo units', hidden: true })); fireEvent.submit(root); expect(sent).toEqual([]); expect(within(root).getByLabelText(/Identifier/, { selector: 'input' }).getAttribute('aria-invalid')).toBe('true')
+  fireEvent.click(within(root).getByRole('button', { name: 'Remove: Cargo units 1', hidden: true }))
+  fireEvent.submit(root); await waitFor(() => expect(sent.length).toBe(1)); const body = sent[0].body as { expectedVersion: null; content: ReturnType<typeof content> & { form: string } }
+  expect(sent[0].path).toBe(base + 'cargo-cases'); expect(body.expectedVersion).toBeNull()
+  expect(body.content).toEqual({ code: 'FICTIONAL-B1', cargoName: 'FICTIONAL ore', form: 'SOLID_BULK', declaredBy: 'FICTIONAL shipper', declaredAt: null, logistics: { voyageId: null, reportedStowage: null, units: [] },
+    details: details({ temperatures: [], packages: [{ type: 'FICTIONAL bag', count: null }], documents: [paper({ purpose: 'LAB_RESULT', reference: 'FICTIONAL-LAB', issuer: null, documentId: null, lot: 'FICTIONAL-L1', sampledAt: '2026-12-01T10:30:00.000Z', measure: '1.5', measureUnit: '%' })] }) })
+})
+
+it('keeps every recorded value and link when a draft is saved again', async () => {
+  const hiddenVoyage = '77777777-7777-4777-8777-777777777777', stored = content({ logistics: { voyageId: hiddenVoyage, reportedStowage: 'FICTIONAL hold 1', units: [{ identifierKind: 'OTHER', identifier: 'FICTIONAL-U', seal: null, position: null }] },
+    details: details({ documents: [paper({ purpose: 'SAMPLING', sampledAt: '2026-12-01T10:30:15+00:00', documentId: hiddenVoyage })] }) })
+  serve(item({ state: 'DRAFT', content: stored })); show('imdg-control'); await open(); const root = await form('Edit'); await ready(root); fireEvent.submit(root)
+  await waitFor(() => expect(sent).toEqual([{ path: base + 'cargo-cases', body: { id: record, expectedVersion: 7, content: stored } }]))
+})
+
+it('records an observation and asks for a withdrawal with a cause', async () => {
+  serve(item(), { observations: [] }); show('imdg-control'); await open(); const root = await form('Record an observation: Segregation'); await ready(root)
+  put(root, /Outcome/, 'ATTENTION'); put(root, /Observed at/, '2026-12-04T07:00'); put(root, /Description/, 'FICTIONAL description'); fireEvent.submit(root)
+  await waitFor(() => expect(sent[0]?.body).toMatchObject({ expectedVersion: 7, kind: 'SEGREGATION', outcome: 'ATTENTION', description: 'FICTIONAL description', supersedes: null }))
+  expect(sent[0].path).toBe(`${base}cargo-cases/${record}/observations`); const draw = await form('Request withdrawal'); await ready(draw); put(draw, /Reason for withdrawal/, 'DUPLICATE'); put(draw, /^Reason(?! for)/, 'FICTIONAL duplicate'); fireEvent.submit(draw)
+  await waitFor(() => expect(sent[1]).toEqual({ path: `${base}cargo-cases/${record}/state`, body: { expectedVersion: 7, action: 'REQUEST_RETRACTION', cause: 'DUPLICATE', reason: 'FICTIONAL duplicate' } }))
+})
+
+it('shows recorded emergency papers only, with the missing texts and no form', async () => {
+  replies[base + 'dangerous-goods-response'] = response([item()]); const shown = show('dangerous-goods-response')
+  expect(screen.getByTestId('cargo-emergency').textContent).toMatch(/it gives no advice, and people decide/); expect(await screen.findByText('The product holds no EmS texts')).toBeTruthy(); await open()
+  expect([...shown.container.querySelectorAll('[data-state=missing-papers] [data-field]')].map(x => x.getAttribute('data-field'))).toEqual(['EMS', 'MFAG', 'RESPONSE_PLAN']); expect(shown.container.querySelector('form')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /FICTIONAL-D1/ })); expect(go).toHaveBeenCalledWith(`/app/document-compare/${ship}?document=${file}`); shown.unmount()
+  replies[base + 'dangerous-goods-response'] = response([], { documents: [], documentAccess: false }); show('dangerous-goods-response'); expect(await screen.findByText(/A linked voyage or document may exist/)).toBeTruthy()
+})
+
+it.each([['a ready result', { result: 'READY' }], ['no reason', { reasons: [] }], ['a confirmed class', { classification: 'VERIFIED' }], ['a resolved rule', { applicability: 'NOT_APPLICABLE' }]])('refuses an answer with %s', async (_, patch) => {
+  serve(item(patch)); const shown = show('imdg-control'); await waitFor(() => expect(shown.container.querySelector('[role=alert]')).toBeTruthy()); expect(screen.queryByText(/FICTIONAL-C1/)).toBeNull()
+})
+it('refuses an answer for another ship and a passed review', async () => {
+  replies[base + 'cargo-cases'] = { ...list([item()]), vesselId: actor }; const shown = show('imdg-control'); await waitFor(() => expect(shown.container.querySelector('[role=alert]')).toBeTruthy()); shown.unmount()
+  serve(item(), { observations: [observation({ review: { versionNo: 1, result: 'PASS', reason: 'FICTIONAL reason', actorId: actor, actorIsYou: false, savedAt: at } })] }); const next = show('imdg-control'); await open()
+  await waitFor(() => expect(next.container.querySelector('[role=alert]')).toBeTruthy()); expect(screen.queryByText(/FICTIONAL observation/)).toBeNull()
+})
+
+it('has a word for every code and lists each form on its own screen', async () => {
+  const keys = [...['UNKNOWN', 'NOT_READY', 'UNRESOLVED', 'REJECTED', 'INCONCLUSIVE', 'FAIL', 'YES', 'NO', 'GROSS', 'NET', 'ISO6346', 'CELSIUS', 'KELVIN', ...forms, ...packingGroups, ...temperatureKinds, ...qualities, ...causes].map(x => 'val_' + x), ...purposes.map(x => 'd_' + x), ...controlKinds.map(x => 'k_' + x),
+    ...controlKinds.flatMap(outcomes).map(x => 'o_' + x), ...['DRAFT', 'SUBMITTED', 'CLOSED', 'RETRACTION_REQUESTED', 'RETRACTED'].map(x => 'st_' + x),
+    ...['SAVE', 'SUBMIT', 'CORRECT', 'CLOSE', 'REOPEN', 'REQUEST_RETRACTION', 'ACCEPT_RETRACTION', 'REJECT_RETRACTION', 'REVIEW_CLASSIFICATION', 'OBSERVE', 'REVIEW_OBSERVATION'].map(x => 'a_' + x),
+    ...['CONTROL_FAILED', 'CLASSIFICATION_REJECTED', 'DECLARATION_NOT_SUBMITTED', 'RETRACTION_OPEN', 'DECLARATION_INCOMPLETE', 'CLASSIFICATION_NOT_CONFIRMED', 'CARGO_RULE_SET_MISSING', 'CLASSIFICATION_SOURCE_MISSING', 'MANIFEST_SERVICE_MISSING', 'SEGREGATION_SOURCE_MISSING',
+      'CREW_AND_EQUIPMENT_RULES_MISSING', 'EMS_CONTENT_MISSING', 'MFAG_CONTENT_MISSING', 'APPROVED_RESPONSE_PLAN_MISSING'].map(x => 'why_' + x),
+    ...['code', 'cargoName', 'form', 'declaredBy', 'declaredAt', ...Object.keys(details()), 'voyageId', 'reportedStowage', 'units', 'kind', 'value', 'unit', 'quality', 'basis', 'type', 'count', 'identifierKind', 'identifier', 'seal', 'position', ...Object.keys(paper()), 'outcome', 'observedAt', 'description', 'result', 'reason', 'cause'].map(x => 'f_' + x)]
+  expect(keys.filter(k => !cargoWord('en', k) || !cargoWord('tr', k))).toEqual([]); expect(bulkPurposes.every(p => purposes.includes(p))).toBe(true)
+  expect(['cargo-applicability', 'imdg-control', 'bulk-cargo-readiness', 'dangerous-goods-response', 'fleet'].map(cargoSection)).toEqual(['cargo_cases', 'cargo_packaged', 'cargo_bulk', 'cargo_response', undefined])
+  expect(rowStateText('en', { kind: 'CargoCase', state: 'RETRACTION_REQUESTED' } as CommandRow)).toBe('Withdrawal requested')
+  replies[base + 'cargo-cases'] = list([item(), item({ id: seen, content: content({ code: 'FICTIONAL-B2', form: 'SOLID_BULK' }) }), item({ id: file, content: content({ code: 'FICTIONAL-U3', form: 'UNKNOWN' }) })])
+  show('bulk-cargo-readiness'); expect(await screen.findByText(/FICTIONAL-B2/)).toBeTruthy(); expect(screen.getByText(/FICTIONAL-U3/)).toBeTruthy(); expect(screen.queryByText(/FICTIONAL-C1/)).toBeNull()
+})

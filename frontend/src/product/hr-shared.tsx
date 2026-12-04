@@ -114,8 +114,8 @@ export function Facts({ items }: { items: [string, ReactNode][] }) {
 export type Field = {
   // Stored instant behind `initial`: an untouched time field is sent back exactly, without losing its seconds.
   iso?: string | null; name: string; kind?: 'text' | 'time' | 'zone' | 'select' | 'date' | 'number' | 'area'; options?: readonly (readonly [string, string])[]; required?: boolean; max?: number; min?: number; initial?: string; hint?: string }
-export function HrForm({ t, id, label, submit, fields, zone: fixedZone, disabled, onSubmit, children, open }: {
-  t: HrCopy; id: string; label: string; submit: string; fields: Field[]; zone?: string; disabled: boolean; children?: ReactNode; open?: boolean
+export function HrForm({ t, id, label, submit, fields, zone: fixedZone, disabled, onSubmit, children, after, open }: {
+  t: HrCopy; id: string; label: string; submit: string; fields: Field[]; zone?: string; disabled: boolean; children?: ReactNode; after?: ReactNode; open?: boolean
   // Empty optional values arrive as null; time values arrive as UTC instants.
   onSubmit: (values: Record<string, string | null>) => void }) {
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(fields.map(f => [f.name, f.initial ?? ''])))
@@ -150,6 +150,7 @@ export function HrForm({ t, id, label, submit, fields, zone: fixedZone, disabled
               value={values[f.name] ?? ''} onChange={e => set(e.target.value)}/>}
           {(f.hint || bad) && <small id={fid + '-hint'} data-invalid={bad || undefined}>{bad ? (f.kind === 'time' ? t.badTime : f.kind === 'zone' ? t.badZone : t.required) : f.hint}</small>}
         </EnterpriseField> })}
+      {after}
       {hasTime && <p><small>{t.zoneHint}</small></p>}
       <EnterpriseActions layout="form" aria-label={label}><Button type="submit" disabled={disabled}>{submit}</Button></EnterpriseActions>
     </form>

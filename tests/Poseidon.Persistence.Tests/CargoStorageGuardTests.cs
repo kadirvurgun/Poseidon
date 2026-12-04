@@ -29,11 +29,12 @@ public sealed class CargoStorageGuardTests
     [Fact]
     public void Declarations_are_not_deleted_or_moved()
     {
-        void Refused(Action<PoseidonDbContext, CargoCase> change) {
+        void Refused(string message, Action<PoseidonDbContext, CargoCase> change) {
             using var db = Context(); var row = new CargoCase { TenantId = Tenant, Id = Guid.NewGuid(), VesselId = Guid.NewGuid() }; db.Attach(row); change(db, row);
-            Assert.Contains("immutable", Assert.Throws<InvalidOperationException>(() => db.SaveChanges()).Message, StringComparison.Ordinal);
+            Assert.Contains(message, Assert.Throws<InvalidOperationException>(() => db.SaveChanges()).Message, StringComparison.Ordinal);
         }
-        Refused((db, row) => db.Entry(row).State = EntityState.Deleted); Refused((_, row) => row.VesselId = Guid.NewGuid());
+        // The ship is part of the key, so a file cannot be moved to another one at all.
+        Refused("immutable", (db, row) => db.Entry(row).State = EntityState.Deleted); Refused("part of a key", (_, row) => row.VesselId = Guid.NewGuid());
     }
 
     [Fact]

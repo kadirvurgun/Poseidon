@@ -10,6 +10,7 @@ const destinations: Record<string, string> = { 'regulatory-library': '/app/regul
   'my-vessel': '/app/my-vessel', 'tug-workspace': '/app/tug-workspace', 'operations-workspace': '/app/operations-workspace',
   'ship-operations': '/app/ship-operations', 'vessel-type-hub': '/app/vessel-type-hub', 'tanker-workspace': '/app/tanker-workspace',
   'oil-tanker-workspace': '/app/oil-tanker-workspace', 'chemical-tanker-workspace': '/app/chemical-tanker-workspace', 'gas-tanker-workspace': '/app/gas-tanker-workspace',
+  'cargo-applicability': '/app/cargo-applicability', 'imdg-control': '/app/imdg-control', 'bulk-cargo-readiness': '/app/bulk-cargo-readiness', 'dangerous-goods-response': '/app/dangerous-goods-response',
   'bulk-workspace': '/app/bulk-workspace', 'container-workspace': '/app/container-workspace', 'special-ship-profile': '/app/special-ship-profile',
   'voyage-live': '/app/voyage-live', 'arrival-readiness': '/app/arrival-readiness', 'environmental-ops': '/app/environmental-ops',
   'colreg-navigation': '/app/colreg-navigation', 'watch-handover': '/app/watch-handover',
