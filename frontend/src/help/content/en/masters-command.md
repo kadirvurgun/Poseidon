@@ -2,7 +2,7 @@
 key: masters-command
 title: Master's command
 roles: [Master]
-permissions: [hse.safety_event.read, hse.safety_event.report, hse.risk.read, defect.read, departure.readiness.read]
+permissions: [hse.safety_event.read, hse.safety_event.report, hse.risk.read, hse.moc.read, defect.read, departure.readiness.read]
 related: [safety-inbox, departure-signoff, high-risk-work]
 screenshots: []
 reviewed: false
@@ -31,7 +31,6 @@ Brings the open safety steps on board and the recorded departure decisions toget
 - The departure decision is not taken on this page.
 - Operational impact and shore support are not held in this product.
 - This page does not replace the professional judgement of the Master.
-- Management of change records are not held in this product version. Their entry under **Not held in this product** does not mean that there is no change.
 - Confidential reports are neither shown nor counted on this page. Only authorised people see them, on **Safety events & near misses**.
 
 ## If something goes wrong
