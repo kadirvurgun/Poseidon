@@ -357,3 +357,5 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - 04.12 ~02:05: Dalga 2 dalı `integration/full-screens-2-20261204` (worktree full-screens-2, push YOK): compliance-1 (23 ekran) + readonly-a (17 ekran) birleşti. Yerel: build 0/0, Domain 1763, Persistence 198, Api 551, vitest src 3288'de 1 hata (my-vessel kılavuz bağlantısı, düzeltildi, src/help yeniden koştu). PG testleri DEFERRED. Bağımsız QA yapılmadı.
 - Çalışan alt-ajan: screens-readonly-b (Platform/Yönetim/Sistem/Doküman, taban f0282102). Bitince aynı dala birleştir, sonra Uyum 2. kısım (PSC/ISPS/balast/yük), tek QA, tek PR.
 - PR #61 CI koşuları 47216404673 (push) ve 47216413488 (PR) sürüyor.
+- 04.12 ~03:40: PR #61 CI turu 1 kırmızıydı (İK ret kodları denetim listesinde yoktu; kılavuzlarda bilinmeyen roller). Düzeltme 57747649 push edildi, tur 2 bekleniyor. Aynı adım yine kırmızı olursa bu 1. düzeltme denemesidir (sınır 2). Düzeltmenin bağımsız yeniden kontrolü yapılmadı.
+- screens-readonly-b alt-ajanı ağ kesintisinden sonra 14a5b0af'tan sürdürüldü.
