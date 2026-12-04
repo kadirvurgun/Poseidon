@@ -158,7 +158,7 @@ public sealed partial class DirectoryWorkspaceTests
         await FollowActor(services, c, writer, RecognitionRights); var draft = await RiskOk<RecognitionProgramDto>(await Send(c, route, save, update: true)); Assert.Equal(["criteria"], draft.Missing);
         await AssertCode(await Send(c, $"{RecognitionRoute}/programs/{Guid.NewGuid()}", save, update: true), HttpStatusCode.Conflict, "duplicate_code");
         await AssertCode(await Send(c, route + "/submit", new RecognitionSubmitCommand(draft.Version)), HttpStatusCode.UnprocessableEntity, "recognition_incomplete");
-        draft = await RiskOk<RecognitionProgramDto>(await Send(c, route, save with { ExpectedVersion = draft.Version, Content = ProgramText() }, update: true));
+        draft = await RiskOk<RecognitionProgramDto>(await Send(c, route, save with { ExpectedVersion = draft.Version, Content = ProgramText() }, update: true)); Assert.Equal(2, draft.Content.Criteria.Length);
         await FollowActor(services, c, submitter, RecognitionRights); var sent = await RiskOk<RecognitionProgramDto>(await Send(c, route + "/submit", new RecognitionSubmitCommand(draft.Version))); Assert.False(sent.CanDecide);
         RecognitionDecisionCommand decide(RecognitionProgramDto p, string decision) => new(p.Version, decision, FollowWhy, null, false);
         foreach (var person in new[] { writer, submitter }) { await FollowActor(services, c, person, RecognitionRights); await AssertCode(await Send(c, route + "/decision", decide(sent, "APPROVE")), HttpStatusCode.Forbidden, "separation_of_duties"); }
