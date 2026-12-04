@@ -129,6 +129,15 @@ public sealed partial class DirectoryWorkspaceTests
             .OrderBy(x => x.GetProperty("recordedAt").GetDateTimeOffset()).Select(x => $"{x.GetProperty("fromState").GetString()}>{x.GetProperty("toState").GetString()}"));
 
         var future = await HrJson(await Create("LATER", start: HrNow().AddDays(10)));
+        // S1 critical-write coverage (HrUpdateDepartment): a draft is edited once per version and stays a draft.
+        var edit = new { expectedVersion = future.GetProperty("version").GetUInt32(), name = " FICTIONAL later, renamed ", parentId = (Guid?)null, effectiveFrom = HrNow().AddDays(20) };
+        var before = future;
+        future = await HrJson(await HrSend(author, $"hr/departments/{before.GetProperty("id").GetGuid()}", edit, put: true));
+        Assert.Equal("FICTIONAL later, renamed", future.GetProperty("name").GetString()); Assert.Equal("Draft", future.GetProperty("state").GetString());
+        Assert.Equal("LATER", future.GetProperty("code").GetString());
+        Assert.True(future.GetProperty("effectiveFrom").GetDateTimeOffset() > before.GetProperty("effectiveFrom").GetDateTimeOffset());
+        Assert.NotEqual(before.GetProperty("version").GetUInt32(), future.GetProperty("version").GetUInt32());
+        Assert.Equal("version_conflict", HrCode(await HrJson(await HrSend(author, $"hr/departments/{before.GetProperty("id").GetGuid()}", edit, put: true), HttpStatusCode.Conflict)));
         Assert.Equal("hr_effective_in_future", HrCode(await HrJson(await Status(approver, future, "Active"), HttpStatusCode.Conflict)));
         Assert.Equal(3, (await HrGet(author, $"hr/departments?legalEntityId={company}")).GetProperty("items").GetArrayLength());
         Assert.Equal("invalid_query", HrCode(await HrGet(author, "hr/departments", HttpStatusCode.BadRequest)));
