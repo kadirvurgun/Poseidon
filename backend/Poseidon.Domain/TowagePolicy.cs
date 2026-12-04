@@ -166,7 +166,14 @@ public sealed record TowageParticipant([property: JsonRequired] Guid ActorId, [p
 public sealed record TowageBriefingContent(string? Weather, string? Current, string? Visibility, [property: JsonRequired] TowageItem[] Hazards,
     [property: JsonRequired] TowageItem[] PreventiveBarriers, [property: JsonRequired] TowageItem[] MitigatingBarriers, string? StopWorkAuthority,
     [property: JsonRequired] TowageItem[] StopWorkTriggers, string? EmergencyArrangements, Guid? RiskAssessmentId, [property: JsonRequired] TowageParticipant[] Participants)
-{ public override string ToString() => nameof(TowageBriefingContent); }
+{
+    // 10.01 paragraph 101-102. Left out when empty, so the stored text and the hash of a briefing from before these fields stay the same.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Wind { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? SeaState { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Traffic { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? CommunicationCheck { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Notes { get; init; }
+    public override string ToString() => nameof(TowageBriefingContent); }
 
 public sealed record TowageBriefingFacts(Guid Id, long Revision, string State, long? PlanRevision, long? RiskRevision, TowageBriefingContent Content,
     (Guid Actor, string Choice)[] CurrentAcknowledgements);
@@ -186,7 +193,7 @@ public static class TowageBriefingPolicy
     public static bool ValidDraft(TowageBriefingContent? c) {
         if (c?.Hazards == null || c.PreventiveBarriers == null || c.MitigatingBarriers == null || c.StopWorkTriggers == null || c.Participants == null) return false;
         bool Opt(string? v) => v == null || TowagePlanPolicy.Long(v);
-        if (!Opt(c.Weather) || !Opt(c.Current) || !Opt(c.Visibility) || !Opt(c.StopWorkAuthority) || !Opt(c.EmergencyArrangements) || c.RiskAssessmentId == Guid.Empty) return false;
+        if (!Opt(c.Weather) || !Opt(c.Current) || !Opt(c.Visibility) || !Opt(c.StopWorkAuthority) || !Opt(c.EmergencyArrangements) || !Opt(c.Wind) || !Opt(c.SeaState) || !Opt(c.Traffic) || !Opt(c.CommunicationCheck) || !Opt(c.Notes) || c.RiskAssessmentId == Guid.Empty) return false;
         var lists = new[] { c.Hazards, c.PreventiveBarriers, c.MitigatingBarriers, c.StopWorkTriggers };
         if (lists.Any(l => l.Length > MaxItems) || c.Participants.Length > MaxParticipants) return false;
         var ids = new HashSet<Guid>();

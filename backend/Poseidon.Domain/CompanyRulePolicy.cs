@@ -27,8 +27,8 @@ public static class CompanyRulePolicy
     public const string MocImpact = "MOC_IMPACT_METHOD", Arrival = "ARRIVAL_CHECKLIST", VoyageClosure = "VOYAGE_CLOSURE_RULE",
         Review = "GOVERNANCE_REVIEW_POLICY", Mandate = "GOVERNANCE_MANDATE_POLICY", Independence = "GOVERNANCE_INDEPENDENCE_POLICY",
         Cargo = "CARGO_RULE_SET", Culture = "SAFETY_CULTURE_METHOD", Value = "CUSTOMER_VALUE_METHOD", Copilot = "COPILOT_USE_RULE", Reporting = "CONFIDENTIAL_REPORTING_RULE",
-        Ports = "PORT_LIST", Suppliers = "SUPPLIER_LIST";
-    public static readonly string[] Kinds = [MocImpact, Arrival, VoyageClosure, Review, Mandate, Independence, Cargo, Culture, Value, Copilot, Reporting, Ports, Suppliers];
+        Ports = "PORT_LIST", Suppliers = "SUPPLIER_LIST", TugClosure = "TUG_JOB_CLOSURE_RULE";
+    public static readonly string[] Kinds = [MocImpact, Arrival, VoyageClosure, Review, Mandate, Independence, Cargo, Culture, Value, Copilot, Reporting, Ports, Suppliers, TugClosure];
     // Lists of the company: a code and a name per entry, no question and no answer.
     public static bool IsList(string kind) => kind is Ports or Suppliers;
     public const string Draft = "DRAFT", Approved = "APPROVED", Superseded = "SUPERSEDED", Withdrawn = "WITHDRAWN";
@@ -62,11 +62,11 @@ public static class CompanyRulePolicy
     // Inputs of a review, papers a ready cargo needs, or the answer services the company allows.
     public static string[] Inputs(string kind) => kind switch { Review => ManagementReviewPolicy.InputKinds, Cargo => CargoCasePolicy.Purposes, Copilot => CopilotPolicy.Providers, _ => [] };
     public static string[] ApprovalsOf(string kind) => kind switch { Mandate => Approvals, Cargo => CargoApprovals, _ => [] };
-    private static bool HasItems(string kind) => kind is MocImpact or Arrival or VoyageClosure or Review or Cargo or Culture or Value or Reporting || IsList(kind);
+    private static bool HasItems(string kind) => kind is MocImpact or Arrival or VoyageClosure or Review or Cargo or Culture or Value or Reporting or TugClosure || IsList(kind);
     private static bool Measured(string kind) => kind is Culture or Value;
     // Texts, definitions and list entries are no questions: nobody answers them, so none of them is required.
     private static bool Asked(string kind) => kind != Review && kind != Reporting && !Measured(kind) && !IsList(kind);
-    private static bool MayNotApply(string kind) => kind is Arrival or VoyageClosure or Cargo;
+    private static bool MayNotApply(string kind) => kind is Arrival or VoyageClosure or Cargo or TugClosure;
     private static bool Minimum(string kind, int value) => kind switch { Review or Value => value is >= 1 and <= ManagementReviewPolicy.MaxPeople, Culture => value is >= SafetyCulturePolicy.MinimumGroup and <= ManagementReviewPolicy.MaxPeople, _ => false };
     private static bool Validity(string kind, int value) => value >= 5 && value <= (kind switch { Arrival => MaxValidityMinutes, Cargo => MaxCargoValidityMinutes, _ => 0 });
     // Named by the rule: the person, a role of the person, or everybody who holds the permission of the step.

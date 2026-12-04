@@ -234,7 +234,7 @@ public static class TugReadinessEndpoints
                 return Results.Ok(new TowEquipmentVerificationDto(saved.Id, saved.ItemRevision, saved.Outcome, saved.Reason, saved.Duty, saved.RecordedAt));
             }
             if (item.Version != command.ExpectedVersion || item.Revision != command.ExpectedRevision) return await TugReadinessHttp.Fail(h, EquipmentCommand, 409, "version_conflict", id);
-            if (item.ActorId == a.Id) return await TugReadinessHttp.Fail(h, EquipmentCommand, 403, "separation_of_duties", id);
+            if (item.ActorId == a.Id || await db.TowEquipmentRevisions.AnyAsync(r => r.ItemId == id && r.VesselId == tug && r.ActorId == a.Id, ct)) return await TugReadinessHttp.Fail(h, EquipmentCommand, 403, "separation_of_duties", id);
             var now = TugReadinessHttp.Now(h);
             var verification = new TowEquipmentVerification { TenantId = a.TenantId, VesselId = tug, Id = Guid.NewGuid(), ItemId = item.Id, ItemRevision = item.Revision,
                 Outcome = command.Outcome, Reason = command.Reason, ActorId = a.Id, AuthorityId = grant.Id, Duty = grant.Duty, RecordedAt = now };

@@ -57,6 +57,8 @@ public static class CompanyRuleFixtures
             new("STEP-1", "FICTIONAL step: write what happened without names", CompanyRulePolicy.ReportingProcedure, null, null), new("STEP-2", "FICTIONAL step: keep the follow-up code to read the answer", CompanyRulePolicy.ReportingProcedure, null, null)
         ] },
         CompanyRulePolicy.Independence => CompanyRuleContent.Empty with { Title = "FICTIONAL independence rule", Basis = Basis, ChairMayApproveMinutes = false, ParticipantMayDecide = false, VerifierMayEvaluate = true },
+        CompanyRulePolicy.TugClosure => CompanyRuleContent.Empty with { Title = "FICTIONAL tug job closing list", Basis = Basis, Items =
+            [Check("TIMES", "Start and end times were compared with the logs of the tugs", null, false), Check("EVIDENCE", "Photos and papers of the job are filed", null, true), Check("OPEN-POINTS", "Defects and open points were handed over", null, false)] },
         CompanyRulePolicy.Ports => CompanyRuleContent.Empty with { Title = "FICTIONAL port list", Basis = Basis, Items =
             [new("FIC-NORTH", "FICTIONAL North Harbour", null, null, null), new("FIC-SOUTH", "FICTIONAL South Harbour", null, null, null)] },
         CompanyRulePolicy.Suppliers => CompanyRuleContent.Empty with { Title = "FICTIONAL supplier list", Basis = Basis, Items =
