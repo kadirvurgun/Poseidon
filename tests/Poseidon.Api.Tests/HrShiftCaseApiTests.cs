@@ -218,7 +218,9 @@ public sealed partial class DirectoryWorkspaceTests
         sheet = await HrGet(author, path + "/attendance"); var total = sheet.GetProperty("totals")[0];
         // Nine hours and twice eight hours without half an hour break each. Without a company threshold there is no overtime number.
         Assert.Equal((1410, 0, JsonValueKind.Null), (total.GetProperty("workedMinutes").GetInt32(), total.GetProperty("withoutVerified").GetInt32(), total.GetProperty("overtimeMinutes").ValueKind));
-        roster = await HrRosterStep(approver, roster, "decision", "Reopen", "Other");
+        // Who asked for the closing decides nothing about it, and the reopening is such a decision.
+        Assert.Equal("separation_of_duties", await HrRefused(approver, HrRosterPath(roster, "decision"), HrRosterAction(roster, "Reopen", "Other"), HttpStatusCode.Forbidden));
+        roster = await HrRosterStep(third, roster, "decision", "Reopen", "Other");
         Assert.Equal("Open", roster.GetProperty("roster").GetProperty("closingState").GetString());
     }
 }

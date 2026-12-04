@@ -31,7 +31,7 @@ Bulguların hepsi kodda doğrulandı, yanlış bulgu yoktu. Kapatılanlar:
 - Doğrulanmış gelmeme ile doğrulanmış devam kaydı aynı vardiyada bulunamaz. Yanlış gelmeme kaydını, bildirmeyen bir kişi geri çevirir.
 - Vardiya toplamı: bir vardiyanın devamı veya molası bilinmiyorsa toplam "bilinmiyor" olur, sıfır olmaz.
 - Dışa aktarımda içerik gönderildikten sonra gelen 408, 425, 429 ve 5xx yanıtı bilinmeyen sonuçtur; kendiliğinden tekrarlanmaz.
-- Yetki ve üyelik, `RiskCommands` ve personel komutlarında commit öncesi yeniden denetlenir.
+- `RiskCommands` ve personel komutlarında hesap commit öncesi bir kez daha çözülür. Bu yalnız yapılandırmadaki değişikliği görür: istek sürerken veritabanında askıya alınan üyelik veya kaldırılan yetki ancak sonraki istekte etkili olur (bulgu 13 kısmen kapandı, açık).
 - Değişiklik yönetimi: kaydedilmiş iş olmadan doğrulama yapılamaz. Risk değerlendirmesi değiştiyse veya geçici süre dolduysa doğrulama ve kapatma durur; çıkış yolu geri dönüş istemektir.
 - Vardiya dönemini, o dönemde devam kaydı giren kişi kapatamaz. Doğrulayan kapatabilir: iki hesapta başka kimse kalmaz.
 - Veritabanı: iş akışı oyları ve olayları ile entegrasyon olayları değiştirilemez (`20261204175317_Wave7QaGuards`).
@@ -68,4 +68,12 @@ Bulguların hepsi kodda doğrulandı, yanlış bulgu yoktu. Kapatılanlar:
 - Gelmeme ile devam kaydının çelişmesi veritabanı tetikleyicisiyle değil, komut denetimi ve SERIALIZABLE işlemle engellenir.
 - Entegrasyon işçisinin bekletme listesi bellektedir; sunucu yeniden başlarsa hatalı satır hemen bir kez daha denenir. Bekletmenin kendi testi yoktur.
 - Onaylı metinlerde uygun kişi kalmadıysa iş akışı iptal edilir. Oy da verildiyse karar yalnız modülün sayfasında verilir veya kayıt yeniden gönderilir.
+- Üyelik durumu işlem içinde veritabanından taze okunmuyor (bulgu 13; `CrewComplianceEndpoints` ve parametre kararı da aynı sınırda).
+- Yeni risk revizyonu, yapılmış kalıcı bir değişikliği geri almaya zorlar; "yeni risk revizyonuyla yeniden incele" adımı yok. Süre bitişi nedeni ekranda sürekli görünmüyor.
+- Kaynakları okuyamayan kişinin varış değerlendirmesi, serbest bırakmada sürekli `assessment_stale` verebilir; başka biri değerlendirmelidir.
+- `ownDraft` metni önceki sürümün yazarına da "bu sürümde çalıştınız" diyor. Kontrol listesi taslağının süreci değişince yazarlar, aynı izin türünün yeni kodlu ayarında eski yazarlar taşınmıyor. Sözleşme ve istihdam kararlarında kişinin kendisi denetlenmiyor. İş akışında devretme onaylı listeyle sınırlı değil.
 - Delta QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan incelemesi, PO kabulü.
+
+## Yeniden bağımsız QA, `e02682cc` (04.12.2026): ACCEPT-WITH-NOTES
+
+Zorunlu beş bulgu kapandı. Teşhis koşusu 47399655737: 144 persistence ve 81 API testinin 80'i geçti. Düşen `Hr_past_plan_...` test hatasıydı: kapatmayı isteyen hesap dönemi yeniden açmaya çalışıyordu, sunucu bunu haklı reddetti. Test üçüncü hesapla açar ve reddi ayrıca denetler; sunucu kuralı değişmedi. Kalan notlar "Açık" bölümünde.
