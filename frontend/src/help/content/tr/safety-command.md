@@ -1,0 +1,41 @@
+---
+key: safety-command
+title: Emniyet komuta
+roles: [DPA / HSEQ, Master]
+permissions: [hse.safety_event.read, hse.safety_event.report, hse.risk.read, defect.read]
+related: [safety-inbox, dpa-bridge, masters-command]
+screenshots: []
+reviewed: false
+---
+## Bu sayfa ne işe yarar
+Geminin **bütün açık** emniyet olaylarını, aksiyonlarını, risk değerlendirmelerini ve arızalarını sonraki adımlarıyla listeler.
+
+## Kim kullanır
+- **DPA / HSEQ ve kaptan:** açık konuların tamamını görmek için.
+
+## Başlamadan önce
+- Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
+- Her kayıt türü kendi okuma yetkisine bağlıdır. Yetkiniz olmayan kaynak **Erişim gerekli** yazar.
+
+## Adım adım
+1. Gemiyi seçin.
+2. Listenin üstündeki okunamayan kaynak uyarılarını okuyun.
+3. **Kaynak** filtresi veya **Ara** kutusuyla kaydı bulun.
+4. Referansa basıp kaydı kendi sayfasında açın.
+
+## Durumlar ne anlama gelir
+- **Sıralama:** önce gecikenler, sonra en yakın termin, sonra en eski kayıt. Önem derecesine göre puanlama yoktur.
+- **Bu üründe tutulmayanlar:** kaydı veya bağlı kaynağı olmayan alanlar. Değerleri bilinmiyor; boş veya sıfır değildir.
+
+## Yapamazsınız / dikkat
+- Okunamayan bir kaynak varken liste eksiktir.
+- Bu sayfada karar verilmez ve kayıt değiştirilmez.
+- Değişiklik yönetimi (MOC) kayıtları bu ürün sürümünde tutulmaz. **Bu üründe tutulmayanlar** bölümünde yazması, değişiklik olmadığı anlamına gelmez.
+- Gizli bildirimler bu sayfada gösterilmez ve sayılmaz. Onları yalnız **Olaylar ve ramak kala** sayfasında yetkili kişiler görür.
+
+## Sorun olursa
+- **Kayıt yüklenemedi:** bağlantıyı kontrol edip **Yeniden yükle** düğmesini kullanın.
+- **Bu işlem veya kayıt için sunucu yetkiniz yok:** rol ve gemi bağlamınızı kontrol edin; gerekirse kiracı yöneticisine başvurun.
+- **Uygulama hatası:** Correlation ID, ekran, zaman ve adımlarla destek ekibine bildirin.
+
+## İlgili sayfalar
