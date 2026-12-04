@@ -448,3 +448,4 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - 04.12 22:22: open-knowledge QA ACCEPT-WITH-NOTES; N2 ve test düzeldi (80d492ef), PG diag/knowledge-check3 koşuyor. N1 (Copilot çıkarılan satır) ANTHROPIC açılmadan düzeltilecek: yazar a79aa908.
 - 04.12 22:32: diag/knowledge-check3 TAMAMEN YEŞİL (80d492ef: persistence 144/144, API 38/38, ISPS testi dahil). open-knowledge dalga 8'e hazır. Kota %94: yeni iş yok, 00:30'da dalga 8 birleştirme.
 - 04.12 22:44: fields-work 1efc02b2 QA bulguları düzeldi, PG diag/fields-check3 koşuyor; kota yenilenince fark QA'sı (a3be860582d9eab49, aralık d48fd033..).
+- 04.12 22:57: fields-check3: persistence 144/144, API 56/57; düşen arama testi yetki eksiği (maintenance.read), düzeldi, diag/fields-check4 koşuyor.
