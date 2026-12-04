@@ -308,7 +308,7 @@ KCADM = '/opt/keycloak/bin/kcadm.sh'
 
 def kcadm(script: str, stdin: str = '', capture: bool = False) -> str:
     # kcadm reads KC_CLI_PASSWORD itself, so the administrator password is no argument either.
-    login = (f'KC_CLI_PASSWORD="$KC_BOOTSTRAP_ADMIN_PASSWORD" {KCADM} config credentials --server http://localhost:8080/auth '
+    login = (f'KC_CLI_PASSWORD=$KC_BOOTSTRAP_ADMIN_PASSWORD {KCADM} config credentials --server http://localhost:8080/auth '
              '--realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" >/dev/null </dev/null && ')
     return compose('exec', '-T', 'keycloak', 'bash', '-c', login + script, stdin=stdin, capture=capture)
 

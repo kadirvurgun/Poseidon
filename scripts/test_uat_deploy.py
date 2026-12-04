@@ -312,7 +312,7 @@ class AccountTests(HomeTest):
         arguments = ' '.join(' '.join(cmd) for cmd, _ in self.calls)
         self.assertNotIn(value, arguments)
         self.assertNotRegex(arguments, r'--(new-)?password')
-        self.assertIn('KC_CLI_PASSWORD="$KC_BOOTSTRAP_ADMIN_PASSWORD"', arguments)
+        self.assertIn('KC_CLI_PASSWORD=$KC_BOOTSTRAP_ADMIN_PASSWORD', arguments)
 
     def test_an_interrupted_add_user_can_be_repeated_at_every_step(self):
         for step in ('create users', '--force-recreate', '/reset-password'):
