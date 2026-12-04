@@ -65,6 +65,10 @@ public sealed class PoseidonDbContext(
     public DbSet<RiskTemplateSuggestion> RiskTemplateSuggestions => Set<RiskTemplateSuggestion>();
     public DbSet<RiskMethod> RiskMethods => Set<RiskMethod>();
     public DbSet<RiskCommandReceipt> RiskCommandReceipts => Set<RiskCommandReceipt>();
+    public DbSet<MocRecord> MocRecords => Set<MocRecord>();
+    public DbSet<MocVessel> MocVessels => Set<MocVessel>();
+    public DbSet<MocRevision> MocRevisions => Set<MocRevision>();
+    public DbSet<MocDecision> MocDecisions => Set<MocDecision>();
     public DbSet<ShipOpsLifecycleEvent> ShipOpsLifecycleEvents => Set<ShipOpsLifecycleEvent>();
     public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
     public DbSet<WorkOrderRevision> WorkOrderRevisions => Set<WorkOrderRevision>();
@@ -609,6 +613,11 @@ public sealed class PoseidonDbContext(
         model.Entity<RiskTemplateSuggestion>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<RiskMethod>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<RiskCommandReceipt>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        MocStorage.Configure(model);
+        model.Entity<MocRecord>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<MocVessel>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<MocRevision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<MocDecision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         ShipOpsLifecycleStorage.Configure(model);
         model.Entity<ShipOpsLifecycleEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         WorkOrderStorage.Configure(model);
@@ -967,6 +976,7 @@ public sealed class PoseidonDbContext(
                 (long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue!+1))))
             throw new InvalidOperationException("WorkOrder ownership is immutable; append one revision.");
         RiskStorage.Guard(changes);
+        MocStorage.Guard(changes);
         PmsStorage.Guard(changes);
         WorkOrderExecutionStorage.Guard(changes);
         TechnicalRecordStorage.Guard(changes);

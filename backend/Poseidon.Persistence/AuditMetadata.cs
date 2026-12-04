@@ -885,6 +885,18 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             RiskMethod m => new(null, m.Id, "RiskMethod", entry.State == EntityState.Added ? null : m.Revision, m.Revision, Fields(
                 Field("Status", BeforeState("Status", Poseidon.Domain.RiskPolicy.MethodStates), Closed(m.Status, Poseidon.Domain.RiskPolicy.MethodStates)),
                 Field("Revision", entry.State == EntityState.Added ? null : Number(m.Revision), Number(m.Revision)), Field("ContentJson", null, null, "RevisionReference"))),
+            // 50.01 Rev3 §14-15: closed state/decision codes and revisions only; change text, plans and reasons are never copied.
+            MocRecord m => new(m.VesselId, m.Id, "MocRecord", Before("Revision"), m.Revision, Fields(
+                Field("Revision", Before("Revision") is { } r ? Number(r) : null, Number(m.Revision)),
+                Field("State", BeforeState("State", Poseidon.Domain.MocPolicy.States), Closed(m.State, Poseidon.Domain.MocPolicy.States)), Field("ContentJson", null, null, "RevisionReference"))),
+            MocRevision r => new(r.VesselId, r.MocId, "MocRevision", null, r.Revision, Fields(
+                Field("Revision", null, Number(r.Revision)), Field("State", null, Closed(r.State, Poseidon.Domain.MocPolicy.States)),
+                Field("ReasonCode", null, Closed(r.ReasonCode, Poseidon.Domain.MocPolicy.ReasonCodes)), Field("ContentJson", null, null, "RevisionReference"))),
+            MocDecision d => new(d.VesselId, d.MocId, "MocDecision", null, d.SubmittedRevision, Fields(
+                Field("ReviewType", null, Closed(d.ReviewType, "TECHNICAL", "SAFETY", "OPERATIONS", "APPROVAL")), Field("Decision", null, Closed(d.Decision, Poseidon.Domain.MocPolicy.ReviewDecisions)),
+                Field("Revision", null, Number(d.SubmittedRevision)), Field("Reason", null, null, "ValuesWithheld"))),
+            MocVessel v => new(v.LeadVesselId, v.MocId, "MocVessel", null, null, Fields(
+                Field("VesselId", entry.State == EntityState.Deleted ? v.VesselId.ToString("D") : null, entry.State == EntityState.Deleted ? null : v.VesselId.ToString("D")))),
             RiskCommandReceipt c => new(c.VesselId, c.ResourceId, "RiskCommandReceipt", null, c.Revision, Fields(
                 Field("Operation", null, Closed(c.Action, RiskOperations)), Field("Revision", null, Number(c.Revision)), Field("Binding", null, "CommittedResource"))),
             _ => null
@@ -1321,7 +1333,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     }
     internal static readonly string[] RiskOperations = ["RiskAssessmentCreate", "RiskAssessmentUpdate", "RiskAssessmentSubmit", "RiskAssessmentReview",
         "RiskAssessmentAmend", "RiskAssessmentAcknowledge", "RiskTemplateCreate", "RiskTemplateUpdate", "RiskTemplateSubmit", "RiskTemplateReview",
-        "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodPublish"];
+        "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodPublish",
+        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise"];
 
     // PLAN-1511-5201: closed HR audit summaries. Names, legal names, registration values, employee numbers,
     // source references and reasons are never copied into audit summaries.
