@@ -32,7 +32,8 @@ public sealed class DecisionActorPolicyTests
         Assert.False(HrEndpoints.Decides(h, actor, "hr.leave.type.approve")); // the human membership never replaces the permission
         Assert.Equal(offered, CrewPlanningEndpoints.Decides(h, actor, "crew.rotation.read", "crew.rotation.review"));
         Assert.Equal(offered, WatchHandoverEndpoints.Signs(h, actor)); Assert.False(WatchHandoverEndpoints.Signs(h, null));
-        Assert.Equal(["hr.person.verify", "hr.leave.approve", "hr.leave.cancel.approve", "hr.leave.balance.approve", "hr.absence.verify"], HrEndpoints.DecisionPermissions);
+        Assert.Equal(["hr.person.verify", "hr.leave.approve", "hr.leave.cancel.approve", "hr.leave.balance.approve", "hr.absence.verify",
+            "hr.contract.verify", "hr.contract.activate", "hr.employment.approve", "hr.transfer.approve"], HrEndpoints.DecisionPermissions);
         Assert.True(SecurityEventCodes.Allows("CrewRotationCommand", "human_actor_required"));
     }
 

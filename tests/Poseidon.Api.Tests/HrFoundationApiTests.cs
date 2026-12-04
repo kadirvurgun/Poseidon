@@ -19,13 +19,14 @@ public sealed partial class DirectoryWorkspaceTests
 {
     private static readonly Guid HrApprover = Guid.Parse("5201a0b0-5201-4201-8201-520100000002");
     private static readonly Guid HrEditor = Guid.Parse("5201a0b0-5201-4201-8201-520100000003");
+    private static Guid HrSecondApprover => HrEditor;
     private static readonly string[] HrPermissions = ["directory.read", "directory.write", "mode.tug", "mode.cross",
         "hr.legal_entity.read", "hr.legal_entity.write", "hr.person.read", "hr.person.write", "hr.person.verify",
         "hr.employment.read", "hr.employment.write", "hr.employment.approve", "hr.assignment.read", "hr.assignment.write",
         "hr.assignment.approve", "hr.actual.record"];
 
     // Three genuinely separate synthetic people in the same tenant; HR grants are explicit, no admin fallback.
-    private WebApplicationFactory<Program> HrHost(bool approver = false, bool hr = true, string[]? extra = null, string[]? drop = null, bool editor = false, string kind = "Human") =>
+    private WebApplicationFactory<Program> HrHost(bool approver = false, bool hr = true, string[]? extra = null, string[]? drop = null, bool editor = false, string kind = "Human", bool second = false) =>
         Host().WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) => {
             var config = new Dictionary<string, string?> {
                 ["Authentication:Oidc:Issuer"] = "https://directory-test.example",
@@ -49,7 +50,7 @@ public sealed partial class DirectoryWorkspaceTests
             c.AddInMemoryCollection(config);
         }).ConfigureTestServices(s => s.AddAuthentication(o => {
             o.DefaultAuthenticateScheme = "CatalogSynthetic"; o.DefaultChallengeScheme = "CatalogSynthetic"; o.DefaultForbidScheme = "CatalogSynthetic";
-        }).AddScheme<CatalogAuthenticationOptions, CatalogTestHandler>("CatalogSynthetic", o => o.Subject = editor ? "hr-editor" : approver ? "hr-approver" : "synthetic")));
+        }).AddScheme<CatalogAuthenticationOptions, CatalogTestHandler>("CatalogSynthetic", o => o.Subject = editor || second ? "hr-editor" : approver ? "hr-approver" : "synthetic")));
 
     private static DateTimeOffset HrNow() { var now = DateTimeOffset.UtcNow; return new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, now.Minute, now.Second, TimeSpan.Zero); }
     private async Task<JsonElement> HrJson(HttpResponseMessage response, HttpStatusCode expected = HttpStatusCode.OK)

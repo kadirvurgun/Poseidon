@@ -56,7 +56,9 @@ export type VesselOption = { id: string; code: string; name: string }
 export type PositionOption = { id: string; vesselId: string; code: string; rank: string | null; capacity: string | null; department: string | null; provenance: string }
 export type LeaveCapabilities = { read: boolean; write: boolean; approve: boolean; cancelApprove: boolean; typeWrite: boolean; balanceWrite: boolean; balanceApprove: boolean
   calendarRead: boolean; absenceRead: boolean; absenceCapture: boolean; absenceVerify: boolean }
-export type HrWorkspace = { capabilities: Capabilities; legalEntities: CompanyOption[]; vessels: VesselOption[]; positions: PositionOption[]; truncated: boolean; leave: LeaveCapabilities }
+export type ContractCapabilities = { read: boolean; write: boolean; verify: boolean; activate: boolean; typeWrite: boolean; transferRead: boolean; transferWrite: boolean; transferApprove: boolean }
+export type HrWorkspace = { capabilities: Capabilities; legalEntities: CompanyOption[]; vessels: VesselOption[]; positions: PositionOption[]; truncated: boolean; leave: LeaveCapabilities
+  contracts: ContractCapabilities }
 export const workspaceShape = rec<HrWorkspace>({
   capabilities: rec<Capabilities>({ legalEntityRead: bool, legalEntityWrite: bool, personRead: bool, personWrite: bool, personVerify: bool, identityWrite: bool,
     employmentRead: bool, employmentWrite: bool, employmentApprove: bool, organizationRead: bool, organizationWrite: bool, organizationApprove: bool,
@@ -65,6 +67,7 @@ export const workspaceShape = rec<HrWorkspace>({
   vessels: arr(rec<VesselOption>({ id: guid, code: text, name: text }), 500),
   positions: arr(rec<PositionOption>({ id: guid, vesselId: guid, code: text, rank: nul(text), capacity: nul(text), department: nul(text), provenance: text })),
   truncated: bool,
+  contracts: rec<ContractCapabilities>({ read: bool, write: bool, verify: bool, activate: bool, typeWrite: bool, transferRead: bool, transferWrite: bool, transferApprove: bool }),
   leave: rec<LeaveCapabilities>({ read: bool, write: bool, approve: bool, cancelApprove: bool, typeWrite: bool, balanceWrite: bool, balanceApprove: bool, calendarRead: bool, absenceRead: bool,
     absenceCapture: bool, absenceVerify: bool }),
 })
