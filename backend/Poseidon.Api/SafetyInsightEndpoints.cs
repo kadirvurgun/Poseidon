@@ -17,15 +17,18 @@ public sealed record SafetyControlsView(Guid VesselId, DateTimeOffset AsOf, stri
 
 public sealed record FleetCause(string Statement, string Verification);
 public sealed record FleetBarrier(string Name, string Performance, string? Reference);
-public sealed record FleetAction(Guid Id, string Title, string Kind, string State, string Effectiveness, DateOnly DueDate, bool Overdue);
+public sealed record FleetAction(Guid Id, string Title, string Kind, string State, string Effectiveness, DateOnly DueDate, bool Overdue,
+    string[] OwnerRoles, string[] VerifierRoles, DateTimeOffset? VerifiedAt, DateTimeOffset? ReviewedAt, string? Review);
+// People are shown by their account role only. Requirement, FleetChange and Notes come from the approved investigation.
 public sealed record FleetEvent(Guid VesselId, string VesselCode, string VesselName, Guid EventId, string EventNo, string? Category, string? Summary, string? OperationContext, string State,
-    string? Severity, DateTimeOffset SubmittedAt, DateTimeOffset? ClosedAt, bool InvestigationApproved, FleetCause[] Causes, string[] Uncertainties, FleetBarrier[] Barriers, FleetAction[] Actions);
+    string? Severity, DateTimeOffset SubmittedAt, DateTimeOffset? ClosedAt, bool InvestigationApproved, FleetCause[] Causes, string[] Uncertainties, FleetBarrier[] Barriers, FleetAction[] Actions,
+    DateTimeOffset? OccurredAt, DateOnly? OccurredOn, string? ImmediateAction, bool HasEvidence, string? Requirement, string? FleetChange, string? Notes);
 public sealed record FleetSafetyView(string State, string? Reason, DateTimeOffset PeriodFrom, DateTimeOffset PeriodTo, DateTimeOffset AsOf, FleetEvent[] Items, string MetricState, string[] NotRecorded);
 
 public sealed record ControlRequirementLabel(string? Instrument, string? Clause, string? Edition, string? EffectiveDate, string? Authority, string? SourceTitle);
 public sealed record ControlStatusRow(Guid VesselId, string VesselCode, string VesselName, Guid ControlId, long Revision, string? Title, string DefinitionState, bool? Critical, bool OwnerAssigned,
     string? Frequency, string? EvidencePolicy, string? VerificationPolicy, string VerificationState, string TimeState, string Effectiveness, ControlRequirementLabel[] Requirements, string[] Missing,
-    DateTimeOffset RecordedAt);
+    DateTimeOffset RecordedAt, string[] OwnerRoles, string[] VerifierRoles, DateTimeOffset? LastVerifiedAt);
 public sealed record ControlStatusView(Guid? VesselId, DateTimeOffset AsOf, ControlStatusRow[] Items, int Offset, int Limit, bool HasMore, string[] NotRecorded);
 
 public sealed record SafetyContribution(string Kind, Guid VesselId, string VesselCode, Guid Id, string Reference, string? Title, string State, DateTimeOffset RecordedAt);
@@ -173,6 +176,9 @@ public static class SafetyInsightEndpoints
         var ids = rows.Select(r => r.Event.Id).ToArray();
         var investigations = (await db.SafetyInvestigations.AsNoTracking().Where(v => ids.Contains(v.EventId) && v.State == "APPROVED").Select(v => new { v.EventId, v.ContentJson }).ToArrayAsync(ct)).ToDictionary(v => v.EventId);
         var actions = (await db.SafetyActions.AsNoTracking().Where(x => ids.Contains(x.EventId)).OrderBy(x => x.DueDate).ThenBy(x => x.Id).ToArrayAsync(ct)).ToLookup(x => x.EventId);
+        var steps = (await db.SafetyActionSteps.AsNoTracking().Where(s => ids.Contains(s.EventId) && (s.Kind == "VERIFY" || s.Kind == "EFFECTIVENESS")).Select(s => new { s.ActionId, s.Kind, s.Text, s.RecordedAt }).ToArrayAsync(ct)).ToLookup(s => (s.ActionId, s.Kind));
+        var files = (await db.SafetyEventFiles.AsNoTracking().Where(f => ids.Contains(f.EventId) && f.State == "CleanTransport").Select(f => f.EventId).Distinct().ToArrayAsync(ct)).ToHashSet();
+        string[] Roles(Guid? person) => person is { } id ? WorkOrderExecutionEndpoints.Roles(h, a.TenantId, id) : [];
         var items = Readable(() => rows.Select(r =>
         {
             var e = r.Event; var fields = SafetyEventReader.Fields(e.ContentJson);
@@ -181,7 +187,10 @@ public static class SafetyInsightEndpoints
             return new FleetEvent(e.VesselId, r.Code, r.Name, e.Id, e.EventNo, e.Category, fields.Summary, fields.OperationContext, e.State, e.Severity, e.SubmittedAt!.Value, e.ClosedAt, approved != null,
                 approved?.RootCauses.Select(c => new FleetCause(c.Statement, c.Verification)).ToArray() ?? [], approved?.Uncertainties ?? [],
                 approved?.Barriers.Select(b => new FleetBarrier(b.Name, b.Performance, b.RiskBarrierRef)).ToArray() ?? [],
-                actions[e.Id].Select(x => new FleetAction(x.Id, x.Title, x.Kind, x.State, x.Effectiveness, x.DueDate, x.State == "OPEN" && x.DueDate < today)).ToArray());
+                actions[e.Id].Select(x => new FleetAction(x.Id, x.Title, x.Kind, x.State, x.Effectiveness, x.DueDate, x.State == "OPEN" && x.DueDate < today, Roles(x.OwnerId), Roles(x.VerifiedBy),
+                    x.VerifiedBy == null ? null : steps[(x.Id, "VERIFY")].Select(s => (DateTimeOffset?)s.RecordedAt).Max(), x.EffectivenessBy == null ? null : steps[(x.Id, "EFFECTIVENESS")].Select(s => (DateTimeOffset?)s.RecordedAt).Max(),
+                    x.EffectivenessBy == null ? null : steps[(x.Id, "EFFECTIVENESS")].OrderBy(s => s.RecordedAt).LastOrDefault()?.Text)).ToArray(),
+                fields.OccurredAt, fields.OccurrenceDate, fields.ImmediateActionText, files.Contains(e.Id), approved?.RequirementReference, approved?.FleetChange, approved?.Notes);
         }));
         return items == null ? await Done("PROJECTION_UNAVAILABLE", []) : await Done(null, items);
     }
@@ -221,12 +230,14 @@ public static class SafetyInsightEndpoints
                 labels.Add(new(requirement == null ? null : Known(requirement.Instrument), source == null ? null : Known(source.Locator), requirement == null ? null : Known(requirement.Amendment),
                     requirement == null ? null : Known(requirement.EffectiveDate), source == null ? null : Known(source.Authority), source == null ? null : Known(source.Title)));
             }
+            var verified = await ControlEvidenceEndpoints.LastVerification(db, a, r, now, ct) is { State: "VERIFIED" } last ? last : null;
             items.Add(new(v.Id, v.Code, v.Name, r.Id, r.Revision, current.Content.Title, ControlLifecyclePolicy.State(head.ControlState), current.Content.Critical, current.Content.OwnerId != null, current.Content.Frequency,
-                current.Content.EvidencePolicy, current.Content.VerificationPolicy, current.Verification, current.TimeState, Unknown, [.. labels], current.Blockers, r.SavedAt));
+                current.Content.EvidencePolicy, current.Content.VerificationPolicy, current.Verification, current.TimeState, Unknown, [.. labels], current.Blockers, r.SavedAt,
+                current.Content.OwnerId is { } owner ? WorkOrderExecutionEndpoints.Roles(h, a.TenantId, owner) : [], verified == null ? [] : WorkOrderExecutionEndpoints.Roles(h, a.TenantId, verified.ActorId), verified?.SavedAt));
         }
         await TechnicalRecordCommands.Audit(h, StatusRead, "Success", only);
         return Results.Json(new ControlStatusView(only, now, [.. items], offset, Page, rows.Count > Page,
-            ["VESSEL_IMO", "APPLICABILITY", "BASIS", "PORT_EXPOSURE", "EFFECTIVENESS", "VERIFIER"]), TechnicalRecordCommands.Json);
+            ["VESSEL_IMO", "APPLICABILITY", "BASIS", "PORT_EXPOSURE", "EFFECTIVENESS"]), TechnicalRecordCommands.Json);
     }
     private static async Task<RegisterContent?> Register(PoseidonDbContext db, string kind, Guid id, long revision, CancellationToken ct)
     {

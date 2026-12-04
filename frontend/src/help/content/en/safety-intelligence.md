@@ -27,6 +27,7 @@ Shows the safety controls of one vessel with their requirement, evidence rule an
 - **Verified:** a person recorded a verification and it has not expired.
 - **Review required:** a verification exists but it expired or the source changed.
 - **Unverified:** there is no verification record.
+- **Verified on and Verifier:** the last recorded verification, also when it has to be reviewed again.
 - **Declared validity:** comes from the dates that a user entered.
 
 ## What you cannot do / caution

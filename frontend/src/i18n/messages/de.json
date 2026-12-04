@@ -5742,7 +5742,11 @@
       "temporaryResolution": "Verbleib der befristeten Änderung",
       "temporaryExpired": "Der genehmigte Zeitraum dieser vorübergehenden Änderung ist vorbei.",
       "rollbackNeeded": "Die Änderung kann so nicht mehr bestätigt werden. Beantragen Sie die Rücknahme.",
-      "factMissing": "Für diese Änderung wurde keine ausgeführte Arbeit erfasst. Sie kann nicht geprüft werden."
+      "factMissing": "Für diese Änderung wurde keine ausgeführte Arbeit erfasst. Sie kann nicht geprüft werden.",
+      "details": "Details",
+      "effectReview": "Wirksamkeitsprüfung",
+      "verifiedAt": "Verifiziert am",
+      "hasFile": "Eine Datei ist angehängt."
     },
     "VoyageRecords_tsx_copy": {
       "notice": "Die Datensätze auf dieser Seite sind Angaben ihrer Verfasser. Sie sind keine Bereitschafts-, Sicherheits- oder Eignungsentscheidung und verleihen keine Befugnis.",

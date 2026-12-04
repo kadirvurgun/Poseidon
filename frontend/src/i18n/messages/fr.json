@@ -5742,7 +5742,11 @@
       "temporaryResolution": "Suite donnée au changement temporaire",
       "temporaryExpired": "La période approuvée de cette modification temporaire est terminée.",
       "rollbackNeeded": "La modification ne peut plus être confirmée en l’état. Demandez le retour à l’état antérieur.",
-      "factMissing": "Aucun travail réalisé n’a été enregistré pour cette modification. Elle ne peut pas être vérifiée."
+      "factMissing": "Aucun travail réalisé n’a été enregistré pour cette modification. Elle ne peut pas être vérifiée.",
+      "details": "Détails",
+      "effectReview": "Revue d’efficacité",
+      "verifiedAt": "Vérifié le",
+      "hasFile": "Un fichier est joint."
     },
     "VoyageRecords_tsx_copy": {
       "notice": "Les enregistrements de cette page sont les déclarations de leur auteur. Ils ne sont pas une décision de préparation, de sécurité ou d’aptitude et ne donnent aucune autorité.",

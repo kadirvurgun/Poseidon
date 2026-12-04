@@ -19,9 +19,9 @@ const fleetScreens = ['safety-performance', 'fleet-control-tower', 'fleet-risk-c
 const id = (n: number) => `44444444-4444-4444-8444-${String(n).padStart(12, '0')}`
 const at = '2026-11-20T08:00:00Z', otherVessel = id(900)
 
-const row = (n: number, over = {}) => ({ owner: 'SAFETY_EVENT', key: id(n), id: id(n), vesselId: techVessel, reference: `FICTIONAL-${n}`, title: 'FICTIONAL line parted', state: 'SUBMITTED', severity: null, dueDate: null, overdue: false, nextAction: 'TRIAGE', mine: false, recordedAt: at, ...over })
+const row = (n: number, over = {}) => ({ owner: 'SAFETY_EVENT', key: id(n), id: id(n), vesselId: techVessel, reference: `FICTIONAL-${n}`, title: 'FICTIONAL line parted', state: 'SUBMITTED', severity: null, dueDate: null, overdue: false, nextAction: 'TRIAGE', mine: false, recordedAt: at, ownerRoles: [], verifierRoles: [], requirement: null, hasEvidence: null, ...over })
 const sources = (over: Record<string, { state: string; reason?: string }> = {}) => [...workOwners, 'DEPARTURE_DECISION'].map(owner => ({ owner, state: over[owner]?.state ?? 'AVAILABLE', reason: over[owner]?.reason ?? null }))
-const work = (over = {}) => ({ vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug', asOf: at, sources: sources(), masterDuty: 'UNCONFIRMED', notRecorded: ['DPA_ACK'],
+const work = (over = {}) => ({ vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug', asOf: at, sources: sources(), masterDuty: 'UNCONFIRMED', notRecorded: ['VOYAGE'],
   items: [row(1), row(2, { owner: 'DEFECT', state: 'DETECT', nextAction: 'CONTINUE_DEFECT' }), row(3, { owner: 'SAFETY_ACTION', key: id(33), state: 'OPEN', nextAction: 'COMPLETE_ACTION', mine: true, dueDate: '2026-11-01', overdue: true })],
   masterDecisions: [{ id: id(50), decision: 'HOLD', assessedState: 'REVIEW_REQUIRED', windowFrom: '2026-11-20', windowTo: '2026-11-21', recordedAt: at }], ...over })
 const observation = { eventId: id(1), eventNo: 'FICTIONAL-1', name: 'FICTIONAL mooring inspection', function: 'PREVENTIVE', performance: 'FAILED', approvedAt: at }
@@ -29,12 +29,12 @@ const controls = (over = {}) => ({ vesselId: techVessel, asOf: at, riskState: 'A
   barriers: [{ reference: 'BAR-1', condition: 'UNKNOWN', assessments: [{ id: id(5), assessmentNo: 'FICTIONAL-RA', title: null, state: 'APPROVED' }], controls: [], observations: [observation] }],
   effectiveness: [{ owner: 'SAFETY_ACTION', key: id(33), id: id(1), reference: 'FICTIONAL-1', title: 'FICTIONAL inspect', state: 'VERIFIED', effectiveness: 'PENDING', reviewedAt: null, followedUp: false }], ...over })
 const event = (n: number, over: Partial<FleetEvent> = {}): FleetEvent => ({ vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug', eventId: id(n), eventNo: `FICTIONAL-${n}`, category: 'NEAR_MISS', summary: 'FICTIONAL summary',
-  operationContext: 'MOORING', state: 'CLOSED', severity: null, submittedAt: at, closedAt: at, investigationApproved: false, causes: [], uncertainties: [], barriers: [], actions: [], ...over })
+  operationContext: 'MOORING', state: 'CLOSED', severity: null, submittedAt: at, closedAt: at, investigationApproved: false, causes: [], uncertainties: [], barriers: [], actions: [], occurredAt: at, occurredOn: null, immediateAction: null, hasEvidence: false, requirement: null, fleetChange: null, notes: null, ...over })
 const learned: Partial<FleetEvent> = { investigationApproved: true, causes: [{ statement: 'FICTIONAL interval not followed', verification: 'SUPPORTED' }], uncertainties: ['FICTIONAL load unknown'], barriers: [{ name: 'FICTIONAL inspection', performance: 'FAILED', reference: 'BAR-1' }] }
 const fleet = (items: FleetEvent[], over = {}) => ({ state: 'AVAILABLE', reason: null, periodFrom: at, periodTo: '2026-11-25T00:00:00Z', asOf: at, items, metricState: 'PRIVACY_POLICY_UNCONFIGURED', notRecorded: ['EXPOSURE_HOURS'], ...over })
 const status = (vesselId: string | null, over = {}) => ({ vesselId, asOf: at, offset: 0, limit: 25, hasMore: false, notRecorded: ['APPLICABILITY'], items: [{ vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug', controlId: id(7), revision: 1,
   title: 'FICTIONAL control', definitionState: 'DRAFT', critical: null, ownerAssigned: false, frequency: null, evidencePolicy: null, verificationPolicy: null, verificationState: 'UNVERIFIED', timeState: 'UNKNOWN', effectiveness: 'UNKNOWN',
-  requirements: [], missing: ['verification_missing'], recordedAt: at, ...over }] })
+  requirements: [], missing: ['verification_missing'], recordedAt: at, ownerRoles: [], verifierRoles: [], lastVerifiedAt: null, ...over }] })
 const impact = (over = {}) => ({ periodFrom: at, periodTo: '2026-11-25T00:00:00Z', asOf: at, eventState: 'AVAILABLE', riskState: 'ACCESS_REQUIRED', notRecorded: ['RECOGNITION'],
   items: [{ kind: 'REPORT', vesselId: techVessel, vesselCode: 'FICTIONAL-V1', id: id(1), reference: 'FICTIONAL-1', title: 'FICTIONAL line parted', state: 'TRIAGED', recordedAt: at }], ...over })
 
@@ -182,6 +182,19 @@ describe('screens', () => {
     const panel = await screen.findByRole('region', { name: 'FICTIONAL-2 · FICTIONAL summary' })
     expect(panel).toHaveTextContent('FICTIONAL interval not followed'); expect(panel).toHaveTextContent('FICTIONAL load unknown')
     expect(screen.queryByRole('region', { name: 'FICTIONAL-1 · FICTIONAL summary' })).toBeNull()
+  })
+  it('shows requirement, fleet change, evidence and the people of an action by role', async () => {
+    const action = { id: id(60), title: 'FICTIONAL inspect', kind: 'CORRECTIVE', state: 'VERIFIED', effectiveness: 'EFFECTIVE', dueDate: '2026-11-22', overdue: false, ownerRoles: ['master'], verifierRoles: ['dpa-hseq'], verifiedAt: at, reviewedAt: at, review: 'FICTIONAL no repeat seen' }
+    const one = event(2, { ...learned, immediateAction: 'FICTIONAL area closed', hasEvidence: true, requirement: 'FICTIONAL SMS 7', fleetChange: 'FICTIONAL new interval', notes: 'FICTIONAL note', actions: [action] })
+    open('/app/fleet-learning', { 'hse/fleet-safety': fleet([one]) }); await userEvent.setup().click(await screen.findByRole('button', { name: 'Show' }))
+    const panel = await screen.findByRole('region', { name: 'FICTIONAL-2 · FICTIONAL summary' })
+    for (const text of ['FICTIONAL area closed', 'FICTIONAL SMS 7', 'FICTIONAL new interval', 'FICTIONAL note', 'A file is attached.', 'Owner: Master', 'FICTIONAL no repeat seen']) expect(panel).toHaveTextContent(text)
+    // A person, a text of an unapproved investigation and a verification of an open action are refused.
+    for (const bad of [{ ...one, actions: [{ ...action, ownerRoles: [techActor.toUpperCase()] }] }, event(3, { notes: 'FICTIONAL draft' }), { ...one, actions: [{ ...action, state: 'OPEN' }] }]) expect(() => decodeFleetSafety(fleet([bad]))).toThrow()
+  })
+  it('shows who is responsible for an action and who verified a control, by role', async () => {
+    open(`/app/safety-command/${techVessel}`, { 'hse/safety-work': work({ items: [row(3, { owner: 'SAFETY_ACTION', key: id(33), state: 'COMPLETED', nextAction: 'VERIFY_ACTION', ownerRoles: ['master'], requirement: 'FICTIONAL SMS 7', hasEvidence: true })] }) })
+    const table = await screen.findByRole('table'); expect(table).toHaveTextContent('Master'); expect(table).toHaveTextContent('FICTIONAL SMS 7'); expect(table).toHaveTextContent('A file is attached.')
   })
   it('does not read a missing fleet pattern as a missing risk', async () => {
     open('/app/fleet-risk-clusters', { 'hse/fleet-safety': fleet([event(1)]) })

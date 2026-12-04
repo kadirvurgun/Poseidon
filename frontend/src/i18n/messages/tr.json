@@ -5742,7 +5742,11 @@
       "temporaryResolution": "Geçici değişikliğin sonucu",
       "temporaryExpired": "Bu geçici değişikliğin onaylı süresi doldu.",
       "rollbackNeeded": "Değişiklik bu hâliyle artık doğrulanamaz. Önceki duruma dönüş isteyin.",
-      "factMissing": "Bu değişiklik için yapılmış bir iş kaydedilmedi. Doğrulanamaz."
+      "factMissing": "Bu değişiklik için yapılmış bir iş kaydedilmedi. Doğrulanamaz.",
+      "details": "Ayrıntılar",
+      "effectReview": "Etkinlik değerlendirmesi",
+      "verifiedAt": "Doğrulama tarihi",
+      "hasFile": "Dosya eklendi."
     },
     "VoyageRecords_tsx_copy": {
       "notice": "Bu sayfadaki kayıtlar, yazan kişinin beyanıdır. Hazırlık, emniyet veya göreve uygunluk kararı değildir; yetki de vermez.",

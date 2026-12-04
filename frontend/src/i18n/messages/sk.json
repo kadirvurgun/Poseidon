@@ -5742,7 +5742,11 @@
       "temporaryResolution": "Čo bude s dočasnou zmenou",
       "temporaryExpired": "Schválené obdobie tejto dočasnej zmeny sa skončilo.",
       "rollbackNeeded": "Zmenu už nemožno v tejto podobe potvrdiť. Požiadajte o návrat do predchádzajúceho stavu.",
-      "factMissing": "K tejto zmene nebola zapísaná žiadna vykonaná práca. Nemožno ju overiť."
+      "factMissing": "K tejto zmene nebola zapísaná žiadna vykonaná práca. Nemožno ju overiť.",
+      "details": "Podrobnosti",
+      "effectReview": "Preskúmanie účinnosti",
+      "verifiedAt": "Overené dňa",
+      "hasFile": "Je priložený súbor."
     },
     "VoyageRecords_tsx_copy": {
       "notice": "Záznamy na tejto stránke sú vyhlásením svojho autora. Nie sú rozhodnutím o pripravenosti, bezpečnosti ani spôsobilosti a neudeľujú oprávnenie.",

@@ -8,12 +8,12 @@ import { copyOf, Panel, word, type Go } from './technical-screens-view'
 import type { SourceState, WorkOwner, WorkSource, WorkStep } from './safety-screens-api'
 
 export const safetyCopy = localizedCopy('SafetyScreens_tsx_copy')
-const eventCopy = localizedCopy('SafetyEvents_tsx_copy'), departureCopy = localizedCopy('DepartureReadiness_tsx_copy')
+const fieldsCopy = localizedCopy('SafetyFields_tsx_copy'), eventCopy = localizedCopy('SafetyEvents_tsx_copy'), departureCopy = localizedCopy('DepartureReadiness_tsx_copy')
 // Words of the owning modules are reused so that one state has one name on every screen; only new words live in SafetyScreens_tsx_copy.
 export const safetyCopyOf = (language: Locale) => {
   const base = copyOf(language), o = safetyCopy[language], e = eventCopy[language], r = riskCopy[language], d = departureCopy[language]
   return { ...base, s: { ...base.s, ...o, f_EFFECTIVENESS: e.effectiveness, f_RESPONSIBLE_ROLE: base.s.responsible, f_COMMUNICATION: o.communication,
-    f_REQUIREMENT_REF: localizedText(language, 'pairs.m_397eb5dca109db14') }, o, e, r, d,
+    f_REQUIREMENT_REF: localizedText(language, 'pairs.m_397eb5dca109db14') }, o, e, r, d, ev: fieldsCopy[language],
     events: localizedText(language, 'pairs.m_8a32195b2423b0ae'), risks: localizedText(language, 'pairs.m_2ba46e791f65fb5f'), changes: localizedText(language, 'pairs.m_1305000000000106'),
     defects: localizedText(language, 'pairs.m_e3d6ff22743649dc'), highRisk: localizedText(language, 'pairs.m_04076d4cdaa5ec7d'), departure: localizedText(language, 'pairs.m_9d2a4c6e8f0b1d35'),
     requirements: localizedText(language, 'pairs.m_397eb5dca109db14'), effectivenessTitle: localizedText(language, 'pairs.m_130500000000010f'), barriersTitle: localizedText(language, 'pairs.m_1305000000000108'),

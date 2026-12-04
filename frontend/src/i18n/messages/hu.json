@@ -5742,7 +5742,11 @@
       "temporaryResolution": "Mi történik az ideiglenes változással",
       "temporaryExpired": "Az ideiglenes változtatás jóváhagyott időszaka lejárt.",
       "rollbackNeeded": "A változtatás így már nem erősíthető meg. Kérje a korábbi állapot visszaállítását.",
-      "factMissing": "Ehhez a változtatáshoz nem rögzítettek elvégzett munkát. Nem ellenőrizhető."
+      "factMissing": "Ehhez a változtatáshoz nem rögzítettek elvégzett munkát. Nem ellenőrizhető.",
+      "details": "Részletek",
+      "effectReview": "Hatékonysági értékelés",
+      "verifiedAt": "Ellenőrzés dátuma",
+      "hasFile": "Fájl van csatolva."
     },
     "VoyageRecords_tsx_copy": {
       "notice": "Az oldalon lévő rekordok a szerzőjük nyilatkozatai. Nem készültségi, biztonsági vagy alkalmassági döntések, és nem adnak jogosultságot.",

@@ -5742,7 +5742,11 @@
       "temporaryResolution": "臨時變更的處理結果",
       "temporaryExpired": "此臨時變更的核准期限已過。",
       "rollbackNeeded": "該變更已不能按現狀確認。請申請恢復到先前狀態。",
-      "factMissing": "此變更沒有記錄任何已完成的工作，無法驗證。"
+      "factMissing": "此變更沒有記錄任何已完成的工作，無法驗證。",
+      "details": "詳細資訊",
+      "effectReview": "有效性評審",
+      "verifiedAt": "核實日期",
+      "hasFile": "已附檔案。"
     },
     "VoyageRecords_tsx_copy": {
       "notice": "本頁記錄是填寫者的申報。它們不是準備就緒、安全或適任決定，也不授予任何權限。",

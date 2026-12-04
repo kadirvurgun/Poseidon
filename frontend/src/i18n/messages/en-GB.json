@@ -5742,7 +5742,11 @@
       "temporaryResolution": "What happens to the temporary change",
       "temporaryExpired": "The approved period of this temporary change is over.",
       "rollbackNeeded": "The change can no longer be confirmed as it is. Request going back to the earlier state.",
-      "factMissing": "No completed work was recorded for this change. It cannot be verified."
+      "factMissing": "No completed work was recorded for this change. It cannot be verified.",
+      "details": "Details",
+      "effectReview": "Effectiveness review",
+      "verifiedAt": "Verified on",
+      "hasFile": "A file is attached."
     },
     "VoyageRecords_tsx_copy": {
       "notice": "Records on this page are what their author declared. They are not a readiness, safety or fitness decision, and they grant no authority.",

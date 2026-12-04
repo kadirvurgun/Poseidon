@@ -27,6 +27,7 @@ Bir geminin emniyet kontrollerini, dayandığı gereksinimi, kanıt kuralını v
 - **Doğrulandı:** bir kişi doğrulama kaydetti ve süresi geçmedi.
 - **İnceleme gerekli:** doğrulama var ama süresi doldu veya kaynak değişti.
 - **Doğrulanmadı:** doğrulama kaydı yok.
+- **Doğrulama tarihi ve Doğrulayan:** son kayıtlı doğrulama; yeniden inceleme gerektiğinde de gösterilir.
 - **Beyan edilen geçerlilik:** kullanıcının girdiği tarihlerden gelir.
 
 ## Yapamazsınız / dikkat

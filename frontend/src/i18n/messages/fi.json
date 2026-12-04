@@ -5742,7 +5742,11 @@
       "temporaryResolution": "Mitä väliaikaiselle muutokselle tapahtuu",
       "temporaryExpired": "Tämän väliaikaisen muutoksen hyväksytty jakso on päättynyt.",
       "rollbackNeeded": "Muutosta ei voi enää vahvistaa tällaisenaan. Pyydä paluuta aiempaan tilaan.",
-      "factMissing": "Muutokselle ei ole kirjattu tehtyä työtä. Sitä ei voi todentaa."
+      "factMissing": "Muutokselle ei ole kirjattu tehtyä työtä. Sitä ei voi todentaa.",
+      "details": "Tiedot",
+      "effectReview": "Vaikuttavuuden arviointi",
+      "verifiedAt": "Todennettu",
+      "hasFile": "Tiedosto on liitetty."
     },
     "VoyageRecords_tsx_copy": {
       "notice": "Tämän sivun tietueet ovat kirjoittajansa ilmoituksia. Ne eivät ole valmius-, turvallisuus- tai kelpoisuuspäätöksiä eivätkä anna valtuuksia.",

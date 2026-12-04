@@ -5742,7 +5742,11 @@
       "temporaryResolution": "Qué ocurre con el cambio temporal",
       "temporaryExpired": "El período aprobado de este cambio temporal ha terminado.",
       "rollbackNeeded": "El cambio ya no puede confirmarse tal como está. Solicite volver al estado anterior.",
-      "factMissing": "No se registró ningún trabajo realizado para este cambio. No se puede verificar."
+      "factMissing": "No se registró ningún trabajo realizado para este cambio. No se puede verificar.",
+      "details": "Detalles",
+      "effectReview": "Revisión de la eficacia",
+      "verifiedAt": "Verificado el",
+      "hasFile": "Hay un archivo adjunto."
     },
     "VoyageRecords_tsx_copy": {
       "notice": "Los registros de esta página son lo que declaró su autor. No son una decisión de preparación, seguridad o aptitud y no otorgan autoridad.",
