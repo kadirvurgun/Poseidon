@@ -1,7 +1,7 @@
 ---
 key: competency-pool
 title: Competence pool
-roles: [Competence Coordinator, Publisher, Vessel Management]
+roles: [Shore Operations]
 permissions: [crew.read, crew.competence.read, competence.catalog.edit, competence.catalog.publish]
 related: [competency-management, crew-assignments]
 screenshots: []

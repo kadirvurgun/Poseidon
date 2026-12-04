@@ -1,7 +1,7 @@
 ---
 key: people-workspace
 title: People and organization
-roles: [HR, HR Approver, Tenant Admin]
+roles: [Shore Operations, Tenant Admin]
 permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read]
 related: [crew-assignments, companies, user-admin]
 screenshots: []

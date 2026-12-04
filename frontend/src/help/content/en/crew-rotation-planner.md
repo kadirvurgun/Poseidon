@@ -1,7 +1,7 @@
 ---
 key: crew-rotation-planner
 title: Crew rotation plan
-roles: [Crew Planner, Plan Reviewer, Vessel Management]
+roles: [Shore Operations]
 permissions: [crew.read, crew.rotation.read, crew.rotation.write, crew.rotation.review]
 related: [crew-assignments, crew-eligibility]
 screenshots: []

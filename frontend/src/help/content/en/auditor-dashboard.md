@@ -1,7 +1,7 @@
 ---
 key: auditor-dashboard
 title: Auditor dashboard
-roles: [Auditor, Regulatory / Assurance]
+roles: [Regulatory / Assurance]
 permissions: [directory.read]
 related: [audit-ready, industry-assurance, regulatory-review, audit]
 screenshots: []

@@ -1,7 +1,7 @@
 ---
 key: emergency-role-readiness
 title: Emergency role readiness
-roles: [Master, Safety Officer, Vessel Management]
+roles: [Master, Crew / OOW, Shore Operations]
 permissions: [crew.read, crew.emergency_role.read, crew.emergency_role.write]
 related: [competency-management, crew-eligibility, crew-assignments]
 screenshots: []

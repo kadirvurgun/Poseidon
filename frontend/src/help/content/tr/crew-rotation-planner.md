@@ -1,7 +1,7 @@
 ---
 key: crew-rotation-planner
 title: Mürettebat rotasyon planı
-roles: [Mürettebat Planlama, Plan İnceleyen, Gemi Yönetimi]
+roles: [Shore Operations]
 permissions: [crew.read, crew.rotation.read, crew.rotation.write, crew.rotation.review]
 related: [crew-assignments, crew-eligibility]
 screenshots: []

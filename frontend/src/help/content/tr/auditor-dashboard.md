@@ -1,7 +1,7 @@
 ---
 key: auditor-dashboard
 title: Denetçi panosu
-roles: [Auditor, Regulatory / Assurance]
+roles: [Regulatory / Assurance]
 permissions: [directory.read]
 related: [audit-ready, industry-assurance, regulatory-review, audit]
 screenshots: []

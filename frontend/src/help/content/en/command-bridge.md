@@ -1,7 +1,7 @@
 ---
 key: command-bridge
 title: Command bridge
-roles: [Master, Shore Operations, DPA / HSE]
+roles: [Master, Shore Operations, DPA / HSEQ]
 permissions: [directory.read]
 related: [departure-signoff, safety-events, master-dashboard, dpa-dashboard]
 screenshots: []

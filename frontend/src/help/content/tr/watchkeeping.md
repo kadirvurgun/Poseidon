@@ -1,7 +1,7 @@
 ---
 key: watchkeeping
 title: Vardiya ve dinlenme
-roles: [Kaptan, Zabit, Kayıt Doğrulayan]
+roles: [Master, Crew / OOW, Shore Operations]
 permissions: [crew.read, crew.work_rest.read, crew.work_rest.write, crew.work_rest.verify]
 related: [fatigue-intelligence, crew-eligibility]
 screenshots: []

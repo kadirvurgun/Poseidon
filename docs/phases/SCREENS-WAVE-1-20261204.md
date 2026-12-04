@@ -40,3 +40,9 @@ S1 güvenlik kapsamı 304/294/319 → 315/305/330 (İK 4, mürettebat 7 yazma uc
 ## Açık
 
 CI (push ve pull_request), UAT dağıtımı, TR/EN dışındaki dillerin ve kılavuzların insan incelemesi, PO kabulü. `feature/screens-safety` ve `feature/screens-compliance-1` ikinci dalgadadır.
+
+## CI turu 1 (`2b810738`, push 47216404673 ve PR 47216413488): kırmızı, iki koşuda aynı iki neden
+
+- **PostgreSQL testleri 1230/1231.** `Hr_department_needs_independent_approval_active_parent_and_never_reuses_a_code` (`HrWorkspaceApiTests.cs:105`). Ürün hatası: İK bölüm ret kodlarından dördü `SecurityEventCodes` listesinde yoktu; ret denetimi yazılamadığı için istemci 409 ve nedeni yerine hata alıyordu. Kodlar eklendi; `Every_literal_command_refusal_code_is_registered` aynı boşluğu veritabanısız yakalar.
+- **Kılavuz üretici** (`manual_role_unmapped:command-bridge:DPA / HSE`). 30 kılavuz dosyası el kitabında olmayan rol adı kullanıyordu; adlar 13.03 rol bölümlerine çekildi (İK, mürettebat planlama ve gemi yönetimi "Shore Operations" altında). Yerelde 14/14.
+- Bu adımdan sonraki arayüz adımları (bileşen testleri, üretim derlemesi, tarayıcı testi) o turda koşmadı.

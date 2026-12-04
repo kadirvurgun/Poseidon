@@ -1,7 +1,7 @@
 ---
 key: crew-eligibility
 title: Crew eligibility
-roles: [Master, Vessel Management, Crew Planner]
+roles: [Master, Shore Operations]
 permissions: [crew.read, crew.eligibility.read]
 related: [competency-management, watchkeeping, emergency-role-readiness]
 screenshots: []

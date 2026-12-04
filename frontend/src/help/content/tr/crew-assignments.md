@@ -1,7 +1,7 @@
 ---
 key: crew-assignments
 title: Atama ve giriş/çıkış
-roles: [İK, Mürettebat Planlama, İK Onaylayan]
+roles: [Shore Operations]
 permissions: [hr.assignment.read, hr.assignment.write, hr.assignment.approve, hr.actual.record]
 related: [people-workspace, fleet, companies]
 screenshots: []
