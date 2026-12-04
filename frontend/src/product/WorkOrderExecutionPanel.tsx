@@ -10,6 +10,9 @@ import { CertificateDocumentPicker } from './CertificateDocumentPicker'
 import { criticalSpareApi } from './critical-spares-api'
 import { emptyEvidence, evidenceKinds, freezeEvidence, freezeTransition, lexicalNumber, positiveQuantity, returnReasons, validEvidence, workOrderExecutionApi,
   type Evidence, type EvidenceKind, type Execution, type ExecutionAction, type ExecutionCommand, type ExecutionView, type ReturnReason, type TransitionInput } from './work-order-execution-api'
+import { detailsCopy, roleNames } from './technical-details'
+import { copyOf, word } from './technical-screens-view'
+import { riskCopy } from './RiskWorkspaceParts'
 import { WorkOrderOfflinePanel } from './WorkOrderOfflinePanel'
 
 // DEV-054 / T-S8-003 work-order-detail execution and evidence. The server decides every gate (state,
@@ -98,7 +101,7 @@ export function WorkOrderExecutionPanel({ vessel, workOrder, language }: { vesse
     return () => c.abort()
   }, [vessel, workOrder, reload, online])
 
-  const current = view?.current ?? null, caps = view?.capabilities
+  const d = detailsCopy[language], x = copyOf(language), current = view?.current ?? null, caps = view?.capabilities
   const dirty = !!current && JSON.stringify(evidence) !== JSON.stringify(current.evidence)
   const conflict = failure?.status === 409 && !pending
   const may = online && !!owner && !busy && !conflict
@@ -152,6 +155,12 @@ export function WorkOrderExecutionPanel({ vessel, workOrder, language }: { vesse
     {failure && <p role="alert" data-code={failure.code}>{failure.status === 409 ? t.conflict : [401, 403].includes(failure.status) ? t.denied : failure.status === 422 ? t.gateRejected : failure.status >= 500 || failure.status === 0 ? t.uncertain : t.invalid}
       {failure.code ? <> <code>{failure.code}</code></> : null}</p>}
     {receipt && !failure && <p role="status">{t.recorded} r{receipt.revision}</p>}
+    <dl className="work-order-summary-grid" aria-label={d.context}>
+      <div><dt>{d.executedBy}</dt><dd>{view.context.executedBy.map(r => roleNames(r, language)).join(' · ') || x.t.notSet}</dd></div>
+      <div><dt>{x.s.f_VERIFIER}</dt><dd>{view.context.verifiedBy ? roleNames(view.context.verifiedBy, language) : x.t.notSet}</dd></div>
+      <div><dt>{d.permit}</dt><dd data-state="UNKNOWN">{d.permitUnknown}</dd></div>
+      <div><dt>{d.risks}</dt><dd>{view.context.riskState === 'ACCESS_REQUIRED' ? x.t.sst_ACCESS_REQUIRED : !view.context.risks.length ? d.noRisk : view.context.risks.map(r => <a key={r.id} href={`/app/risk-assessment/${vessel}?id=${r.id}`}>{r.assessmentNo} · {word(riskCopy[language], 'st_', r.state)} </a>)}</dd></div>
+    </dl>
     {!current ? <>
       <p role="status">{t.notReleased}</p>
       {caps.canRelease ? <>{requirementPicker}<EnterpriseActions align="start" aria-label={t.release}>{act('RELEASE', t.release, { requiredEvidence: configured ? required : null }, configured && required.length === 0)}</EnterpriseActions></>
@@ -176,7 +185,7 @@ export function WorkOrderExecutionPanel({ vessel, workOrder, language }: { vesse
           {act('SUBMIT', t.submit, undefined, dirty || current.gate.state === 'MISSING')}
         </EnterpriseActions>
         {dirty && <p className="work-order-hint">{t.saveBeforeSubmit}</p>}
-      </form> : <EvidenceSummary value={current.evidence} t={t}/>}
+      </form> : <EvidenceSummary value={current.evidence} spares={spares} t={t}/>}
       <EnterpriseActions align="start" aria-label={t.actions}>
         {current.state === 'RELEASED' && caps.canExecute && act('START', t.start)}
         {current.state === 'EVIDENCE_SUBMITTED' && caps.canVerify && !current.executedByCurrentActor && <>
@@ -196,11 +205,11 @@ export function WorkOrderExecutionPanel({ vessel, workOrder, language }: { vesse
   </section>
 }
 
-export function EvidenceSummary({ value, t }: { value: Evidence; t: ExecutionCopy }) {
+export function EvidenceSummary({ value, spares, t }: { value: Evidence; spares?: { id: string; label: string }[] | null; t: ExecutionCopy }) {
   return <section className="work-order-evidence-summary" aria-label={t.evidenceHeading}>
     <h3>{t.evidenceHeading}</h3>
     {value.readings.length > 0 && <ul>{value.readings.map(r => <li key={r.code}>{r.code}: {r.value}{r.unit ? ' ' + r.unit : ''}</li>)}</ul>}
-    {value.spares.length > 0 && <ul>{value.spares.map((s, i) => <li key={i}>{s.spareId ? s.spareId.slice(0, 8) : s.description} × {s.quantity}</li>)}</ul>}
+    {value.spares.length > 0 && <ul>{value.spares.map((s, i) => <li key={i}>{s.spareId ? spares?.find(x => x.id === s.spareId)?.label ?? s.description ?? t.sparesCatalogUnavailable : s.description} × {s.quantity}</li>)}</ul>}
     {value.files.length > 0 && <ul>{value.files.map(f => <li key={f.file.id}>{f.kind === 'PHOTO' ? t.photo : t.document} <code>{f.file.id.slice(0, 8)} r{f.file.revision}</code></li>)}</ul>}
     {value.workDone && <p>{t.workDone}: {value.workDone}</p>}
     {value.findings && <p>{t.findings}: {value.findings}</p>}

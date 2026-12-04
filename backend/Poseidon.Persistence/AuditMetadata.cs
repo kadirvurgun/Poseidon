@@ -803,6 +803,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             return new(vessel, resource, "OwnerReference", null, null, Fields(Field("Binding", null, "OwnerReference")));
         if (entry.Entity is CrewPosition)
             return new(vessel, resource, "CrewPosition", null, null, Fields(Field("Binding", null, "PositionReference")));
+        if (entry.Entity is MaintenanceJobRevision jobRevision)
+            return new(jobRevision.VesselId, jobRevision.JobId, "MaintenanceJobRevision", null, jobRevision.Revision, Fields(Field("Action", null, Closed(jobRevision.Action, MaintenanceJobDetails.Actions)),
+                Field("State", null, Closed(jobRevision.State, MaintenanceJobDetails.States)), Field("Content", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference")));
         if (entry.Entity is MaintenanceJob)
             return new(vessel, resource, "MaintenanceJob", null, null, Fields(Field("Binding", null, "JobReference")));
         if (entry.Entity is MaintenanceObservation observation && entry.State == EntityState.Added)

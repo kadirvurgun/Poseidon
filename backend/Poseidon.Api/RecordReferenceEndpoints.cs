@@ -25,11 +25,15 @@ public static class RecordReferenceEndpoints
 
     private static bool CanRead(TrustedActor? a, string kind) => kind switch
     {
-        "Fuel" or "Port" => ShipOperationsEndpoints.CanRead(a, kind), "Downtime" => OperationalDowntimeEndpoints.CanRead(a), _ => DailyOperationsEndpoints.CanRead(a, kind)
+        "Fuel" or "Port" => ShipOperationsEndpoints.CanRead(a, kind), "Downtime" => OperationalDowntimeEndpoints.CanRead(a),
+        "WorkOrder" => WorkOrderEndpoints.CanRead(a), "Job" => MaintenanceJobEndpoints.CanRead(a), "Asset" => a?.CanRead == true && a.Permissions.Contains("equipment.read"), "Spare" => CriticalSpareEndpoints.CanRead(a),
+        _ => DailyOperationsEndpoints.CanRead(a, kind)
     };
     private static bool CanWrite(TrustedActor? a, string kind, Guid vessel) => kind switch
     {
-        "Fuel" or "Port" => ShipOperationsEndpoints.CanWrite(a, kind, vessel), "Downtime" => OperationalDowntimeEndpoints.CanWrite(a, vessel), _ => DailyOperationsEndpoints.CanWrite(a, kind, vessel)
+        "Fuel" or "Port" => ShipOperationsEndpoints.CanWrite(a, kind, vessel), "Downtime" => OperationalDowntimeEndpoints.CanWrite(a, vessel),
+        "WorkOrder" => WorkOrderEndpoints.CanWrite(a, vessel), "Job" => a != null && TechnicalEndpoints.Write(a, vessel, "maintenance"), "Asset" => a != null && TechnicalEndpoints.Write(a, vessel, "equipment"), "Spare" => CriticalSpareEndpoints.CanWrite(a, vessel),
+        _ => DailyOperationsEndpoints.CanWrite(a, kind, vessel)
     };
     private static bool Query(HttpContext h, string[] extra, out Guid vessel, out string kind)
     {

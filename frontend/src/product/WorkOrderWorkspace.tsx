@@ -12,6 +12,7 @@ import { workOrderApi, workOrderInputErrors, freezeWorkOrderCommand, type WorkOr
 import { readWorkOrderLocation, workOrderLocationPath, useWorkOrderLocation, type WorkOrderLocation } from './work-order-location';
 import { WorkOrderFieldsForm } from './WorkOrderFieldsForm';
 import { WorkOrderPlanAside, WorkOrderRecordHistory, WorkOrderRecordList, WorkOrderSourceSummary } from './WorkOrderRecordView';
+import { ReferenceNames } from './RecordReferences';
 import { WorkOrderExecutionPanel } from './WorkOrderExecutionPanel';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { DowntimeSourceLaunch } from './DowntimeSourceLaunch';
@@ -254,7 +255,8 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
     const savedRecord = editor?.record;
     const snapshot = savedRecord && (current?.record?.version === savedRecord.version ? current.record : current?.history?.items.find(record => record.version === savedRecord.version) ?? savedRecord);
     const planContext = current?.planContext && (!editor?.plan || current.planContext.pin.id === editor.plan.id && current.planContext.pin.revision === editor.plan.revision && current.planContext.pin.version === editor.plan.version && current.planContext.pin.hash === editor.plan.hash) ? current.planContext : undefined;
-    return <div className="product-shell enterprise-shell work-order-workspace">
+    const named = [...(editor ? [editor.fields] : []), ...(current?.page?.items ?? []).map(r => r.fields), ...(current?.history?.items ?? []).map(r => r.fields), ...(snapshot ? [snapshot.fields] : [])];
+    return <ReferenceNames vessel={route.vessel} kind="WorkOrder" records={named}><div className="product-shell enterprise-shell work-order-workspace">
     <EnterpriseChrome session={user ?? null} vessel={route.vessel} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="work-order-main"/>
     <main id="work-order-main" tabIndex={-1}>
       <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_c6e0aadc0edded7e")} title={title} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_f628a734e0aadd1a"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={editor ? <Button variant="outline" disabled={busy || !!frozen} onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_8c6e029f02c6250a")}</Button> : route.vessel && current?.caps?.canWrite && owner ? <Button onClick={() => setEditor({ owner, id: draftId, fields: emptyWorkOrderFields(), record: null, plan: null, dirty: false })}>{localizedText(en, "pairs.m_114e006ba548d0d7")}</Button> : undefined}/>
@@ -278,7 +280,7 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
           {!editable && !frozen && <p>{localizedText(en, "pairs.m_4fe3ab054e101b0d")}</p>}
           <form noValidate aria-label={localizedText(en, "pairs.m_b1ebbc9f26d1baea")} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
             <EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_79b34eda155292bd")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_71be3ecd3d59de10")}</Button>{current.caps.canWrite && <Button type="submit" disabled={busy || denied || conflict || !frozen && (!editable || planBlocked)}>{frozen ? (localizedText(en, "pairs.m_7c830d4d474f568e")) : busy ? (localizedText(en, "pairs.m_5b598bccc6931d54")) : (localizedText(en, "pairs.m_8ca7b135ec822147"))}</Button>}</EnterpriseActions>
-            <WorkOrderFieldsForm fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={{ ...failure?.errors, ...fieldErrors }} onChange={change}/>
+            <WorkOrderFieldsForm vessel={route.vessel!} fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={{ ...failure?.errors, ...fieldErrors }} onChange={change}/>
           </form>
           {editor.record && <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_484e1f76cbf8d485")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_83229ffef92bbe4e")}</Button></EnterpriseActions>}
           {current.history && <WorkOrderRecordHistory value={current.history} offset={historyOffset} disabled={busy || !!frozen || editor.dirty} language={language} onOffset={setHistoryOffset}/>}
@@ -286,5 +288,5 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
                                     : current.page ? <WorkOrderRecordList page={current.page} offset={route.offset} language={language} onOffset={offset => onNavigate(workOrderLocationPath({ ...route, offset }))} onOpen={id => onNavigate(workOrderLocationPath({ vessel: route.vessel, id, offset: 0 }))}/>
                                         : <p role="alert">{localizedText(en, "pairs.m_3838a5792fc19535")}</p>}
     </main>
-  </div>;
+  </div></ReferenceNames>;
 }

@@ -1,20 +1,23 @@
 import { ApiError, request } from './api'
 import { calendar, timestamp } from './date-validation'
 import { isGuid } from './identifiers'
+import { validAssetDetails, type AssetDetails } from './technical-details'
 
 // Strict client contract for the read-only 13.05 "Teknik ve PMS" projections (59.04 Rev2 routes under /api/v1/pms).
 // An unexpected shape is an error, never a partly rendered list: a wrong zero here would look like good condition.
 export type HistoryEntry = { workOrderId: string; workOrderRevision: number; state: 'VERIFIED' | 'CLOSED'; workOrderNo: string | null; assetId: string | null; assetCode: string | null; assetName: string | null
   jobId: string | null; jobCode: string | null; jobTitle: string | null; actualFinish: string | null; meterAfter: string | null; executorCount: number; workDone: string | null; findings: string | null
-  partsUsed: { spareId: string | null; quantity: string; description: string | null }[]; evidenceFiles: number; readingCount: number; verifiedAt: string | null; closedAt: string | null; repeatDefect: 'UNKNOWN' }
+  partsUsed: { spareId: string | null; quantity: string; description: string | null }[]; evidenceFiles: number; readingCount: number; verifiedAt: string | null; closedAt: string | null; repeatDefect: 'UNKNOWN'; verifiedBy: string[] | null }
 export type SourceState = 'AVAILABLE' | 'UNKNOWN' | 'ACCESS_REQUIRED'
 type View<T> = { vesselId: string; state: 'AVAILABLE' | 'UNKNOWN'; reason: string | null; asOf: string; items: T[] }
 export type HistoryView = View<HistoryEntry>
 export type NextDue = { state: 'Due' | 'NotDue' | 'ReviewRequired'; reason: string; date: string | null; meter: string | null; planId: string }
 export type AssetEntry = { assetId: string; code: string | null; name: string | null; systemFamily: string | null; maker: string | null; model: string | null; serialNumber: string | null
   criticality: 'CRITICAL' | 'IMPORTANT' | 'STANDARD' | 'UNKNOWN'; status: string; responsibleRoleId: string | null; lastMaintenance: string | null; nextDue: NextDue | null
-  openDefects: { defectId: string; defectNo: string | null; failureConsequence: string | null }[] | null }
-export type AssetView = View<AssetEntry> & { maintenanceState: SourceState; historyState: SourceState; defectState: SourceState; notRecorded: string[] }
+  openDefects: { defectId: string; defectNo: string | null; failureConsequence: string | null }[] | null
+  revision: number; savedAt: string | null; details: AssetDetails | null; notes: string | null; requirements: string[]; condition: string | null; verifiedBy: string[] | null
+  returnToService: { defectId: string; recordedAt: string; decidedBy: string[] } | null }
+export type AssetView = View<AssetEntry> & { maintenanceState: SourceState; historyState: SourceState; defectState: SourceState; conditionState: SourceState }
 export type Metric = { state: 'KNOWN' | 'UNKNOWN' | 'NOT_ESTIMABLE'; value: string | null }
 export type ReliabilityRow = { assetId: string; state: 'PARTIAL' | 'UNKNOWN'; failureCount: number | null; restoredFailureCount: number | null; openFailureCount: number | null; unconfirmedFailures: number
   downtimeHours: Metric; mtbfHours: Metric; mttrHours: Metric; repeatDefectRate: Metric; badActorRank: number | null; missingReasons: string[] }
@@ -30,6 +33,7 @@ const instant = (v: unknown) => v === null || timestamp(v)
 const day = (v: unknown) => v === null || typeof v === 'string' && calendar(v)
 const count = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
 const codes = (v: unknown) => Array.isArray(v) && v.every(c => typeof c === 'string' && /^[A-Z0-9_]{1,80}$/.test(c))
+const roles = (v: unknown) => v === null || Array.isArray(v) && v.length <= 20 && v.every(r => typeof r === 'string' && /^[a-z-]{1,40}$/.test(r))
 const decimal = (v: unknown) => typeof v === 'string' && /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(v)
 const sources = ['AVAILABLE', 'UNKNOWN', 'ACCESS_REQUIRED']
 function fail(): never { throw new ApiError(502, 'invalid_technical_screen_contract') }
@@ -43,22 +47,25 @@ function view(v: unknown, vessel: string, extra: readonly string[], item: (row: 
 }
 export const decodeHistory = (value: unknown, vessel: string) => view(value, vessel, [], e =>
   exact(e, ['workOrderId', 'workOrderRevision', 'state', 'workOrderNo', 'assetId', 'assetCode', 'assetName', 'jobId', 'jobCode', 'jobTitle', 'actualFinish', 'meterAfter', 'executorCount', 'workDone',
-    'findings', 'partsUsed', 'evidenceFiles', 'readingCount', 'verifiedAt', 'closedAt', 'repeatDefect']) && isGuid(e.workOrderId) && count(e.workOrderRevision) && one(e.state, ['VERIFIED', 'CLOSED']) &&
+    'findings', 'partsUsed', 'evidenceFiles', 'readingCount', 'verifiedAt', 'closedAt', 'repeatDefect', 'verifiedBy']) && roles(e.verifiedBy) && isGuid(e.workOrderId) && count(e.workOrderRevision) && one(e.state, ['VERIFIED', 'CLOSED']) &&
   [e.workOrderNo, e.assetCode, e.assetName, e.jobCode, e.jobTitle, e.meterAfter, e.workDone, e.findings].every(text) && guid(e.assetId) && guid(e.jobId) && day(e.actualFinish) &&
   [e.executorCount, e.evidenceFiles, e.readingCount].every(count) && instant(e.verifiedAt) && instant(e.closedAt) && e.repeatDefect === 'UNKNOWN' && Array.isArray(e.partsUsed) &&
   e.partsUsed.every(p => exact(p, ['spareId', 'quantity', 'description']) && guid(p.spareId) && typeof p.quantity === 'string' && text(p.description))) as unknown as HistoryView
 
 export function decodeAssets(value: unknown, vessel: string): AssetView {
-  const v = view(value, vessel, ['maintenanceState', 'historyState', 'defectState', 'notRecorded'], a =>
-    exact(a, ['assetId', 'code', 'name', 'systemFamily', 'maker', 'model', 'serialNumber', 'criticality', 'status', 'responsibleRoleId', 'lastMaintenance', 'nextDue', 'openDefects']) && isGuid(a.assetId) &&
+  const v = view(value, vessel, ['maintenanceState', 'historyState', 'defectState', 'conditionState'], a =>
+    exact(a, ['assetId', 'code', 'name', 'systemFamily', 'maker', 'model', 'serialNumber', 'criticality', 'status', 'responsibleRoleId', 'lastMaintenance', 'nextDue', 'openDefects',
+      'revision', 'savedAt', 'details', 'notes', 'requirements', 'condition', 'verifiedBy', 'returnToService']) && count(a.revision) && instant(a.savedAt) && validAssetDetails(a.details) && text(a.notes) && Array.isArray(a.requirements) &&
+    a.requirements.every(r => typeof r === 'string') && (a.condition === null || one(a.condition, ['NORMAL', 'CAUTION', 'WARNING', 'ALARM', 'UNKNOWN'])) && roles(a.verifiedBy) &&
+    (a.returnToService === null || exact(a.returnToService, ['defectId', 'recordedAt', 'decidedBy']) && isGuid(a.returnToService.defectId) && timestamp(a.returnToService.recordedAt) && Array.isArray(a.returnToService.decidedBy) && roles(a.returnToService.decidedBy)) && isGuid(a.assetId) &&
     [a.code, a.name, a.systemFamily, a.maker, a.model, a.serialNumber].every(text) && one(a.criticality, ['CRITICAL', 'IMPORTANT', 'STANDARD', 'UNKNOWN']) && typeof a.status === 'string' &&
     guid(a.responsibleRoleId) && day(a.lastMaintenance) && (a.nextDue === null || exact(a.nextDue, ['state', 'reason', 'date', 'meter', 'planId']) && one(a.nextDue.state, ['Due', 'NotDue', 'ReviewRequired']) &&
       typeof a.nextDue.reason === 'string' && day(a.nextDue.date) && text(a.nextDue.meter) && isGuid(a.nextDue.planId)) &&
     (a.openDefects === null || Array.isArray(a.openDefects) && a.openDefects.every(d => exact(d, ['defectId', 'defectNo', 'failureConsequence']) && isGuid(d.defectId) && text(d.defectNo) && text(d.failureConsequence))))
-  if (![v.maintenanceState, v.historyState, v.defectState].every(s => one(s, sources)) || !codes(v.notRecorded)) fail()
+  if (![v.maintenanceState, v.historyState, v.defectState, v.conditionState].every(s => one(s, sources))) fail()
   const typed = v as unknown as AssetView
   // An unreadable defect source must never arrive as "no open defects".
-  if (typed.items.some(a => (a.openDefects === null) !== (typed.defectState !== 'AVAILABLE'))) fail()
+  if (typed.items.some(a => (a.openDefects === null) !== (typed.defectState !== 'AVAILABLE') || a.condition !== null && typed.conditionState !== 'AVAILABLE')) fail()
   return typed
 }
 const metric = (m: unknown) => exact(m, ['state', 'value']) && one(m.state, ['KNOWN', 'UNKNOWN', 'NOT_ESTIMABLE']) && (m.state === 'KNOWN' ? decimal(m.value) : m.value === null)

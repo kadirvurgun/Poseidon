@@ -151,7 +151,7 @@ public static class WorkOrderEndpoints
         await Audit(h,"Attempted",command.Id);IDbContextTransaction? tx=null;string? outcome=null;
         try {
             tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);var now=Now(h);
-            var applied=await WorkOrderWriter.Apply(db,actor,vessel,command,routeId==null,now,ct);if(applied.Record==null)return (applied.Status==409?await Replay():null)??await Fail(h,applied.Status,applied.Code!);
+            var applied=await WorkOrderWriter.Apply(db,actor,vessel,command,routeId==null,now,DailyOperationsEndpoints.References(h),ct);if(applied.Record==null)return (applied.Status==409?await Replay():null)??await Fail(h,applied.Status,applied.Code!);
             outcome=JsonSerializer.Serialize(applied.Record,Json);db.WorkOrderReceipts.Add(new(){TenantId=actor.TenantId,VesselId=vessel,ActorId=actor.Id,Key=key,WorkOrderId=command.Id,Revision=applied.Record.Revision,
                 RecordVersion=applied.Record.Version,Fingerprint=fingerprint,OutcomeJson=outcome,SavedAt=now});await db.SaveChangesAsync(ct);
             if(!await Current(h,vessel,rights,previous,true,command.Plan,!unchangedPlan))return await Fail(h,403,"permission_denied");await tx.CommitAsync(ct);

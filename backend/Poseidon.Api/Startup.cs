@@ -296,6 +296,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapVoiceEventDrafts();
             endpoints.MapPmsCommandCenter();
             endpoints.MapTechnicalScreens();
+            endpoints.MapMaintenanceJobs();
             endpoints.MapSafetyWork(); // 13.05 safety, risk and emergency screens (read-only)
             endpoints.MapManagementOfChange(); // 50.01 Rev3 s14-15
             endpoints.MapCompanyRules(); // company rules that open the steps of 50.01 s14, 60.01 s8 and 63.04 s23

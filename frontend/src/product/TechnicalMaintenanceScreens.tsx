@@ -1,12 +1,15 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { ApiError, session } from './api'
 import { isGuid } from './identifiers'
 import { CommandSection } from './PmsCommandCenterWorkspace'
 import { MeasurementPointsPanel, PmsBadge } from './PmsPanels'
 import { readPoints, readReadings, type MeasurementPoint } from './pms-api'
-import { addJob, plans as readPlans, references, snapshot, type Asset, type Plan } from './technical-api'
+import { plans as readPlans, snapshot, type Asset, type OwnerRole, type Plan } from './technical-api'
+import { codeName, detailsCopy, jobApi, ownerRoleName, roleNames, type Job } from './technical-details'
+import { JobDecisionForm, JobForm } from './MaintenanceJobForm'
+import { assetDetailRows, assetLinks, jobDetailRows, jobLinks, missingAnswer } from './TechnicalDetailFields'
+import { ReferenceNames } from './RecordReferences'
 import { technicalApi } from './technical-records-api'
 import { technicalScreensApi, type AssetEntry, type HistoryEntry, type NextDue } from './technical-screens-api'
 import { Facts, Grid, Missing, name, Panel, Read, Unavailable, word, type Column, type Copy, type Go } from './technical-screens-view'
@@ -23,8 +26,8 @@ const interval = (plan: Plan) => [plan.inputs.intervalValue, plan.inputs.interva
 
 // 13.05 asset-reliability: recorded identity, criticality, last maintenance, next due and open defects of every equipment.
 export function AssetReliabilityScreen({ vessel, x, go }: ScreenProps) {
-  const load = useCallback((signal: AbortSignal) => technicalScreensApi.assets(vessel, signal), [vessel])
-  return <Read load={load} x={x}>{view => {
+  const d = detailsCopy[x.language], load = useCallback(async (signal: AbortSignal) => { const [view, equipment] = await Promise.all([technicalScreensApi.assets(vessel, signal), snapshot(vessel, signal)]); return { view, roles: equipment.roles } }, [vessel])
+  return <Read load={load} x={x}>{({ view, roles }) => {
     const gated = (state: string, cell: (a: AssetEntry) => ReactNode) => (a: AssetEntry) => state === 'AVAILABLE' ? cell(a) : word(x.t, 'sst_', state)
     const columns: Column<AssetEntry>[] = [
       [x.equipment, a => <EquipmentLink vessel={vessel} asset={a.assetId} text={name(a.code, a.name)} go={go} x={x}/>], [x.system, a => a.systemFamily],
@@ -32,10 +35,16 @@ export function AssetReliabilityScreen({ vessel, x, go }: ScreenProps) {
       [x.s.lastMaintenance, gated(view.historyState, a => a.lastMaintenance)], [x.s.nextDue, gated(view.maintenanceState, a => <Due due={a.nextDue} x={x}/>)],
       [x.s.openDefects, gated(view.defectState, a => !a.openDefects?.length ? x.p.none : <ul>{a.openDefects.map(d => <li key={d.defectId}>
         <Button variant="link" onClick={() => go(`/app/defects/${vessel}?id=${d.defectId}`)}>{d.defectNo ?? x.t.defectLink}</Button>{d.failureConsequence && <> · {d.failureConsequence}</>}</li>)}</ul>)],
-      [x.s.responsible, a => a.responsibleRoleId && x.s.assigned]]
-    return <><Panel title={x.s.list}>{view.state === 'UNKNOWN' ? <Unavailable reason={view.reason} x={x}/> :
-      <Grid rows={view.items} id={a => a.assetId} columns={columns} search={a => [a.code, a.name, a.systemFamily, a.maker, a.model, a.serialNumber].join(' ')} caption={x.s.list} x={x}/>}</Panel>
-      <Missing fields={view.notRecorded} x={x}/></>
+      [x.s.f_CONDITION, gated(view.conditionState, a => a.condition === null ? x.t.unknown : <PmsBadge state={a.condition} text={word(x.p, 'b_', a.condition)} tone={bandTone(a.condition)}/>)],
+      [x.s.f_REDUNDANCY, a => codeName('rd_', a.details?.redundancy ?? null, x.language)], [x.status, a => codeName('st_', a.details?.status ?? null, x.language)],
+      [x.s.f_VERIFIER, gated(view.historyState, a => a.verifiedBy && roleNames(a.verifiedBy, x.language))],
+      [x.s.f_RTS_VERIFICATION, gated(view.defectState, a => a.returnToService && <><Button variant="link" onClick={() => go(`/app/defects/${vessel}?id=${a.returnToService!.defectId}`)}>
+        <time dateTime={a.returnToService.recordedAt}>{new Date(a.returnToService.recordedAt).toLocaleString(x.language)}</time></Button> {roleNames(a.returnToService.decidedBy, x.language)}</>)],
+      [d.requirement, gated(view.maintenanceState, a => a.requirements.join(', '))], [x.s.responsible, a => ownerRoleName(a.responsibleRoleId, roles, x.language)],
+      [d.evidence, a => assetDetailRows(a.details, x.language).slice(-2).some(([, v]) => v) && <ul>{assetDetailRows(a.details, x.language).slice(-2).map(([label, v]) => v && <li key={label}>{label}: {v}</li>)}</ul>],
+      [x.notes, a => a.notes], [d.recordedAt, a => a.savedAt && <><time dateTime={a.savedAt}>{new Date(a.savedAt).toLocaleString(x.language)}</time> <small>r{a.revision}</small></>]]
+    return <ReferenceNames vessel={vessel} kind="Asset" records={assetLinks(view.items.map(a => a.details))}><Panel title={x.s.list}>{view.state === 'UNKNOWN' ? <Unavailable reason={view.reason} x={x}/> : <>
+      <p className="technical-note">{d.conditionNote}</p><Grid rows={view.items} id={a => a.assetId} columns={columns} search={a => [a.code, a.name, a.systemFamily, a.maker, a.model, a.serialNumber].join(' ')} caption={x.s.list} x={x}/></>}</Panel></ReferenceNames>
   }}</Read>
 }
 
@@ -47,44 +56,29 @@ export function TechnicalReadinessScreen(props: ScreenProps) {
     <AssetReliabilityScreen {...props}/></>
 }
 
-function JobForm({ vessel, x, onSaved }: { vessel: string; x: Copy; onSaved: () => void }) {
-  // The client id stays the same until the server answers, so a retry cannot create a second job.
-  const [draft, setDraft] = useState(() => ({ id: crypto.randomUUID() as string, code: '', title: '' })), [busy, setBusy] = useState(false), [issue, setIssue] = useState<string | null>(null)
-  const save = async () => {
-    setBusy(true); setIssue(null)
-    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 20000)
-    try {
-      const user = await session(controller.signal)
-      await addJob(vessel, { ...draft, code: draft.code.trim(), title: draft.title.trim() }, user.csrfToken, controller.signal)
-      onSaved()
-    } catch (error) {
-      const status = error instanceof ApiError ? error.status : 0
-      setIssue(status === 403 ? x.t.forbidden : status === 409 ? x.p.conflict : status >= 400 && status < 500 ? x.p.e_generic : x.p.unknownOutcome)
-    } finally { clearTimeout(timer); setBusy(false) }
-  }
-  return <form className="pms-form" onSubmit={e => { e.preventDefault(); void save() }}><fieldset disabled={busy}><legend>{x.s.addJob}</legend>
-    <label className="pms-field"><span>{x.p.code}</span><input required maxLength={64} value={draft.code} onChange={e => setDraft({ ...draft, code: e.target.value })}/></label>
-    <label className="pms-field"><span>{x.jobTitle}</span><input required maxLength={200} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })}/></label></fieldset>
-    {issue && <p role="alert">{issue}</p>}<Button type="submit" disabled={busy || !draft.code.trim() || !draft.title.trim()}>{x.s.addJob}</Button></form>
-}
-
-// 13.05 job-pool: declared maintenance jobs and the plans that use them.
+// 13.05 job-pool: the maintenance jobs with their content, and the plans that use them. Another person publishes a job.
 export function JobPoolScreen({ vessel, x, go }: ScreenProps) {
+  const d = detailsCopy[x.language], [open, setOpen] = useState<string | null>(null), [editing, setEditing] = useState(false)
   const load = useCallback(async (signal: AbortSignal) => {
-    const [refs, plans, equipment] = await Promise.all([references(vessel, signal), readPlans(vessel, signal), snapshot(vessel, signal)])
-    if (!Array.isArray(refs?.jobs) || !refs.jobs.every(j => isGuid(j.id) && typeof j.code === 'string' && typeof j.title === 'string' && typeof j.provenance === 'string')) throw new ApiError(502, 'invalid_contract')
-    return { jobs: refs.jobs, plans, assets: new Map(equipment.items.map(a => [a.id, a])) }
+    const [pool, plans, equipment] = await Promise.all([jobApi.pool(vessel, signal), readPlans(vessel, signal), snapshot(vessel, signal)])
+    return { pool, plans, assets: new Map(equipment.items.map(a => [a.id, a])) }
   }, [vessel])
-  return <><Read load={load} x={x}>{({ jobs, plans, assets }, reload) => {
-    type Job = (typeof jobs)[number]
-    const used = (job: Job) => plans.items.filter(p => p.jobId === job.id)
-    const columns: Column<Job>[] = [[x.p.code, j => <code>{j.code}</code>], [x.jobTitle, j => j.title],
+  return <Read load={load} x={x}>{({ pool, plans, assets }, reload) => {
+    const used = (job: Job) => plans.items.filter(p => p.jobId === job.id), selected = pool.items.find(j => j.id === open), done = () => { setEditing(false); reload() }
+    const state = (j: Job) => <Badge tone={j.state === 'PUBLISHED' ? 'info' : 'neutral'} data-state={j.state}>{codeName('st_', j.state, x.language)}</Badge>
+    const columns: Column<Job>[] = [[x.p.code, j => <Button variant="link" aria-expanded={open === j.id} onClick={() => { setEditing(false); setOpen(open === j.id ? null : j.id) }}>{j.code}</Button>], [x.jobTitle, j => j.title],
+      [x.status, j => <>{state(j)} <small>r{j.revision}</small></>], [d.jobType, j => codeName('jt_', j.details.jobType, x.language)], [x.trigger, j => codeName('tr_', j.details.triggerType, x.language)],
       [x.s.plans, j => !used(j).length ? x.s.noPlan : <ul>{used(j).map(p => { const a = assets.get(p.assetId); return <li key={p.id}>
-        <Button variant="link" onClick={() => go(`/app/maintenance-plan/${vessel}?id=${p.id}`)}>{name(a?.code, a?.name) || x.plan}</Button> {[p.inputs.triggerType, interval(p), p.inputs.criticality].filter(Boolean).join(' · ')} <Due due={planDue(p)} x={x}/></li> })}</ul>],
-      [x.s.provenance, j => <code>{j.provenance}</code>]]
-    return <Panel title={x.s.list}><Grid rows={jobs} id={j => j.id} columns={columns} search={j => j.code + ' ' + j.title} caption={x.s.list} x={x}/>
-      {plans.canWrite && <JobForm vessel={vessel} x={x} onSaved={reload}/>}</Panel>
-  }}</Read><Missing fields={['DURATION', 'COMPETENCE', 'PERMIT', 'CHECKLIST']} x={x}/></>
+        <Button variant="link" onClick={() => go(`/app/maintenance-plan/${vessel}?id=${p.id}`)}>{name(a?.code, a?.name) || x.plan}</Button> {[p.inputs.triggerType, interval(p), p.inputs.criticality].filter(Boolean).join(' · ')} <Due due={planDue(p)} x={x}/></li> })}</ul>]]
+    return <><Panel title={x.s.list}><Grid rows={pool.items} id={j => j.id} columns={columns} search={j => j.code + ' ' + j.title} caption={x.s.list} x={x}/></Panel>
+      {selected && <Panel title={name(selected.code, selected.title)}>{state(selected)}
+        <ReferenceNames vessel={vessel} kind="Job" records={jobLinks(selected.details)}><Facts x={x} rows={[...jobDetailRows(selected.details, x.language), [x.s.provenance, <code key="p">{selected.provenance}</code>]]}/></ReferenceNames>
+        {selected.state !== 'PUBLISHED' && selected.missing.length > 0 && <p role="status">{d.missing}: {selected.missing.map(m => missingAnswer(m, x.language)).join(', ')}</p>}
+        {pool.canWrite && selected.state !== 'RETIRED' && !editing && <Button variant="outline" onClick={() => setEditing(true)}>{d.editJob}</Button>}
+        {editing && <JobForm key={`${selected.id}/${selected.revision}`} vessel={vessel} x={x} record={selected} onSaved={done} onCancel={() => setEditing(false)}/>}
+        {selected.canDecide && !editing && <JobDecisionForm key={`${selected.id}/${selected.revision}`} vessel={vessel} x={x} record={selected} onSaved={done}/>}</Panel>}
+      {pool.canWrite && !selected && <JobForm vessel={vessel} x={x} record={null} onSaved={done}/>}</>
+  }}</Read>
 }
 
 // 13.05 maintenance-history: independently verified or closed work only, newest recorded finish first.
@@ -96,7 +90,7 @@ export function MaintenanceHistoryScreen({ vessel, x, go }: ScreenProps) {
     [x.equipment, r => <EquipmentLink vessel={vessel} asset={r.assetId} text={name(r.assetCode, r.assetName)} go={go} x={x}/>], [x.s.job, r => name(r.jobCode, r.jobTitle)],
     [x.s.meter, r => r.meterAfter], [x.s.executors, r => r.executorCount || null], [x.t.work, r => r.workDone], [x.findings, r => r.findings],
     [x.t.parts, r => r.partsUsed.length > 0 && <ul>{r.partsUsed.map((p, i) => <li key={i}>{p.quantity} × {p.description ?? (p.spareId ? x.s.catalogPart : x.t.notSet)}</li>)}</ul>],
-    [x.t.evidence, r => `${r.evidenceFiles} + ${r.readingCount}`], [x.s.verified, r => <>{word(x.t, r.state === 'CLOSED' ? 'st_' : 'ss_', r.state)}<br/>{r.verifiedAt && <time dateTime={r.verifiedAt}>{new Date(r.verifiedAt).toLocaleString(x.language)}</time>}</>],
+    [x.t.evidence, r => `${r.evidenceFiles} + ${r.readingCount}`], [x.s.verified, r => <>{word(x.t, r.state === 'CLOSED' ? 'st_' : 'ss_', r.state)}<br/>{r.verifiedAt && <time dateTime={r.verifiedAt}>{new Date(r.verifiedAt).toLocaleString(x.language)}</time>}{r.verifiedBy && <><br/>{roleNames(r.verifiedBy, x.language)}</>}</>],
     [x.s.repeat, () => x.t.unknown]]
   return <Read load={load} x={x}>{view => <Panel title={x.s.list}>{view.state === 'UNKNOWN' ? <Unavailable reason={view.reason} x={x}/> : <>
     <div className="technical-filters"><label className="pms-field"><span>{x.s.periodFrom}</span><input type="date" value={from} onChange={e => setFrom(e.target.value)}/></label>
@@ -111,26 +105,26 @@ export function EquipmentCardScreen({ vessel, x, go, id }: ScreenProps & { id: s
   const load = useCallback((signal: AbortSignal) => snapshot(vessel, signal), [vessel])
   return <Read load={load} x={x}>{equipment => {
     const asset = id ? equipment.items.find(a => a.id === id) : undefined
-    if (asset) return <EquipmentCard vessel={vessel} x={x} go={go} asset={asset} all={equipment.items}/>
+    if (asset) return <EquipmentCard vessel={vessel} x={x} go={go} asset={asset} all={equipment.items} roles={equipment.roles}/>
     const columns: Column<Asset>[] = [[x.equipment, a => <EquipmentLink vessel={vessel} asset={a.id} text={name(a.code, a.name)} go={go} x={x}/>], [x.system, a => a.systemFamily], [x.maker, a => name(a.maker, a.model)]]
     return <Panel title={x.s.chooseEquipment}>{id && <p role="alert">{x.s.equipmentMissing}</p>}<Grid rows={equipment.items} id={a => a.id} columns={columns}
       search={a => [a.code, a.name, a.systemFamily, a.maker, a.model].join(' ')} caption={x.s.chooseEquipment} x={x}/></Panel>
   }}</Read>
 }
-function EquipmentCard({ vessel, x, go, asset, all }: ScreenProps & { asset: Asset; all: Asset[] }) {
+function EquipmentCard({ vessel, x, go, asset, all, roles }: ScreenProps & { asset: Asset; all: Asset[]; roles: OwnerRole[] | undefined }) {
   const loadPlans = useCallback((signal: AbortSignal) => readPlans(vessel, signal), [vessel])
   const parent = all.find(a => a.id === asset.parentId), children = all.filter(a => a.parentId === asset.id)
   const columns: Column<Plan>[] = [[x.plan, p => <Button variant="link" onClick={() => go(`/app/maintenance-plan/${vessel}?id=${p.id}`)}>{p.inputs.planType ?? x.plan}</Button>],
     [x.trigger, p => p.inputs.triggerType], [x.s.interval, interval], [x.s.lastMaintenance, p => [p.inputs.lastDoneDate, p.inputs.lastDoneMeter].filter(Boolean).join(' · ')], [x.s.nextDue, p => <Due due={planDue(p)} x={x}/>]]
-  return <><Panel title={name(asset.code, asset.name) || x.equipment}><Facts x={x} rows={[[x.system, asset.systemFamily], [x.p.kind, asset.equipmentType],
+  return <><Panel title={name(asset.code, asset.name) || x.equipment}><ReferenceNames vessel={vessel} kind="Asset" records={assetLinks([asset.details])}><Facts x={x} rows={[[x.system, asset.systemFamily], [x.p.kind, asset.equipmentType],
     [x.p.criticality, word(x.p, 'crit_', asset.criticality ?? 'UNKNOWN')], [x.maker, asset.maker], [x.model, asset.model], [x.serial, asset.serialNumber], [x.location, asset.location], [x.commissioned, asset.commissionDate],
-    [x.s.responsible, asset.responsibleRoleId && x.s.assigned], [x.status, asset.status], [x.s.provenance, <code key="p">{asset.provenance}</code>], [x.notes, asset.notes],
+    [x.s.responsible, ownerRoleName(asset.responsibleRoleId, roles, x.language)], ...assetDetailRows(asset.details, x.language), [x.s.provenance, <code key="p">{asset.provenance}</code>], [x.notes, asset.notes],
     [x.s.parent, parent && <EquipmentLink vessel={vessel} asset={parent.id} text={name(parent.code, parent.name)} go={go} x={x}/>],
-    [x.s.components, children.length > 0 && <ul>{children.map(c => <li key={c.id}><EquipmentLink vessel={vessel} asset={c.id} text={name(c.code, c.name)} go={go} x={x}/></li>)}</ul>]]}/>
+    [x.s.components, children.length > 0 && <ul>{children.map(c => <li key={c.id}><EquipmentLink vessel={vessel} asset={c.id} text={name(c.code, c.name)} go={go} x={x}/></li>)}</ul>]]}/></ReferenceNames>
+    <p className="technical-note">{detailsCopy[x.language].assetNote}</p>
     <Button variant="outline" onClick={() => go(`/app/equipment-hierarchy/${vessel}?id=${asset.id}`)}>{x.t.openSource}</Button></Panel>
     <Panel title={x.s.plans}><Read load={loadPlans} x={x}>{plans => <Grid rows={plans.items.filter(p => p.assetId === asset.id)} id={p => p.id} columns={columns} search={p => [p.inputs.planType, p.inputs.triggerType].join(' ')} caption={x.s.plans} x={x}/>}</Read></Panel>
-    <MeasurementPointsPanel vessel={vessel} asset={asset.id} language={x.language}/>
-    <Missing fields={['PART_NUMBER', 'CONSEQUENCE', 'STRATEGY', 'WARRANTY', 'DOCUMENTS']} x={x}/></>
+    <MeasurementPointsPanel vessel={vessel} asset={asset.id} language={x.language}/></>
 }
 
 const bandTone = (band: string) => band === 'ALARM' || band === 'WARNING' ? 'alert' as const : band === 'NORMAL' ? 'recorded' as const : 'muted' as const

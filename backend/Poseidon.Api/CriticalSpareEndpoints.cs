@@ -257,9 +257,17 @@ public static class CriticalSpareEndpoints
             if(head!=null && (head.Version!=command.ExpectedVersion || head.Revision!=command.ExpectedRevision))return (null,0,0,null,await Fail(h,e.AuditAction,409,"version_conflict"));
             if(command.Definition.AssetId is {} asset && !(e.Actor.Permissions.Contains("equipment.read") &&
                 await db.Assets.AsNoTracking().AnyAsync(x=>x.Id==asset && x.VesselId==e.Vessel,h.RequestAborted)))return (null,0,0,null,await Fail(h,e.AuditAction,403,"linked_resource_unavailable"));
+            var stored=head==null?null:await db.CriticalSpareRevisions.AsNoTracking().SingleAsync(r=>r.VesselId==e.Vessel && r.SpareId==head.Id && r.Revision==head.Revision,h.RequestAborted);
+            var before=stored==null?null:Content(stored);var linked=command.Definition.Compatibility?.Except(before?.Definition.Compatibility??[]).ToArray()??[];
+            if(linked.Length>0 && !(e.Actor.Permissions.Contains("equipment.read") &&
+                await db.Assets.AsNoTracking().CountAsync(x=>x.VesselId==e.Vessel && linked.Contains(x.Id),h.RequestAborted)==linked.Length))return (null,0,0,null,await Fail(h,e.AuditAction,403,"linked_resource_unavailable"));
+            if(command.Definition.PreferredSupplier is {} supplier && supplier!=before?.Definition.PreferredSupplier &&
+                (await DailyOperationsEndpoints.References(h).Describe(new(db,e.Actor,e.Vessel,"Spare",now),"preferred_supplier",new("Known",supplier),h.RequestAborted)).State!="Current")return (null,0,0,null,await Fail(h,e.AuditAction,403,"linked_resource_unavailable"));
+            if(command.Definition.ResponsibleRoleId is {} role && role!=before?.Definition.ResponsibleRoleId && !TechnicalEndpoints.EligibleOwners(h,e.Vessel).Contains(role))return (null,0,0,null,await Fail(h,e.AuditAction,403,"linked_resource_unavailable"));
+            var consumption=await Consumption(db,e.Vessel,h.RequestAborted);var count=CriticalSparePolicy.Counted(command.Count,before,consumption==null?null:consumption.GetValueOrDefault(command.Id)??[]);
             if(head==null){head=new(){TenantId=e.Actor.TenantId,VesselId=e.Vessel,Id=command.Id};db.CriticalSpares.Add(head);}else head.Revision++;
             await db.SaveChangesAsync(h.RequestAborted);
-            var json=JsonSerializer.Serialize(new CriticalSpareContent(command.Definition,command.Count),Json);var transition=routeId==null?"CREATE":"UPDATE";
+            var json=JsonSerializer.Serialize(new CriticalSpareContent(command.Definition,count),Json);var transition=routeId==null?"CREATE":"UPDATE";
             var row=new CriticalSpareRevision{TenantId=e.Actor.TenantId,VesselId=e.Vessel,SpareId=head.Id,Revision=head.Revision,RecordVersion=head.Version,Transition=transition,
                 AssetId=command.Definition.AssetId,ContentJson=json,SourceVersion=CriticalSparePolicy.SourceVersion,ActorId=e.Actor.Id,SavedAt=now,
                 Hash=RegisterStorage.Hash(JsonSerializer.Serialize(new{e.Vessel,head.Id,head.Revision,transition,json},Json))};

@@ -8,15 +8,20 @@ namespace Poseidon.Api;
 public sealed record MaintenanceHistoryPart(Guid? SpareId, string Quantity, string? Description);
 public sealed record MaintenanceHistoryEntry(Guid WorkOrderId, long WorkOrderRevision, string State, string? WorkOrderNo, Guid? AssetId, string? AssetCode, string? AssetName,
     Guid? JobId, string? JobCode, string? JobTitle, string? ActualFinish, string? MeterAfter, int ExecutorCount, string? WorkDone, string? Findings,
-    MaintenanceHistoryPart[] PartsUsed, int EvidenceFiles, int ReadingCount, DateTimeOffset? VerifiedAt, DateTimeOffset? ClosedAt, string RepeatDefect);
+    MaintenanceHistoryPart[] PartsUsed, int EvidenceFiles, int ReadingCount, DateTimeOffset? VerifiedAt, DateTimeOffset? ClosedAt, string RepeatDefect,
+    // Roles of the person who verified the work: accounts hold no name.
+    string[]? VerifiedBy = null);
 public sealed record MaintenanceHistoryView(Guid VesselId, string State, string? Reason, DateTimeOffset AsOf, MaintenanceHistoryEntry[] Items);
 
 public sealed record AssetOpenDefect(Guid DefectId, string? DefectNo, string? FailureConsequence);
 public sealed record AssetNextDue(string State, string Reason, string? Date, string? Meter, Guid PlanId);
+// The newest return-to-service decision on a defect of this equipment. It belongs to that defect and releases nothing else.
+public sealed record AssetReturnToService(Guid DefectId, DateTimeOffset RecordedAt, string[] DecidedBy);
 public sealed record AssetReliabilityEntry(Guid AssetId, string? Code, string? Name, string? SystemFamily, string? Maker, string? Model, string? SerialNumber,
-    string Criticality, string Status, Guid? ResponsibleRoleId, string? LastMaintenance, AssetNextDue? NextDue, AssetOpenDefect[]? OpenDefects);
+    string Criticality, string Status, Guid? ResponsibleRoleId, string? LastMaintenance, AssetNextDue? NextDue, AssetOpenDefect[]? OpenDefects,
+    long Revision, DateTimeOffset? SavedAt, AssetDetails? Details, string? Notes, string[] Requirements, string? Condition, string[]? VerifiedBy, AssetReturnToService? ReturnToService);
 public sealed record AssetReliabilityView(Guid VesselId, string State, string? Reason, string MaintenanceState, string HistoryState, string DefectState,
-    DateTimeOffset AsOf, AssetReliabilityEntry[] Items, string[] NotRecorded);
+    DateTimeOffset AsOf, AssetReliabilityEntry[] Items, string ConditionState);
 
 public sealed record ReliabilityAnalyticsRow(string? AssetCode, string? AssetName, ReliabilityRow Result);
 public sealed record ReliabilityAnalyticsView(Guid VesselId, string State, string? Reason, DateTimeOffset PeriodFrom, DateTimeOffset PeriodTo, string Algorithm, string SourceVersion,
@@ -30,8 +35,6 @@ public static class TechnicalScreenEndpoints
     private const string HistoryAction = "MaintenanceHistoryRead", AssetAction = "AssetReliabilityRead", AnalyticsAction = "ReliabilityAnalyticsRead";
     private const string Available = "AVAILABLE", Unknown = "UNKNOWN", AccessRequired = "ACCESS_REQUIRED";
     private const int Limit = 500, MaxPeriodDays = 3660;
-    // 13.05 / 59.04 fields that no record of this product holds. The screen names them instead of hiding them.
-    private static readonly string[] NotRecorded = ["CONDITION", "REDUNDANCY", "RTS_VERIFICATION", "VERIFIER"];
 
     internal static bool CanReadHistory(TrustedActor? a) => WorkOrderEndpoints.CanRead(a);
     internal static bool CanReadAssets(TrustedActor? a) => a?.CanRead == true && a.Permissions.Contains("equipment.read");
@@ -49,9 +52,10 @@ public static class TechnicalScreenEndpoints
     private static string? Value(IReadOnlyDictionary<string, DefectFact> f, string key) => f.TryGetValue(key, out var x) && x.State == "Known" ? x.Value : null;
     private static string? Value(IReadOnlyDictionary<string, DowntimeFact> f, string key) => f.TryGetValue(key, out var x) && x.State == "Known" ? x.Value : null;
 
+    private static Guid? Linked(IReadOnlyDictionary<string, WorkOrderFact> f, string key) => DailyReferencePin.TryParse(Value(f, key), out var pin) ? pin.Id : null;
     // Independently verified or closed executions only: a submitted work order is not maintenance history yet.
     // null = more than the bound, or a stored record that cannot be read.
-    private static async Task<MaintenanceHistoryEntry[]?> HistoryRows(PoseidonDbContext db, Guid vessel, CancellationToken ct)
+    private static async Task<MaintenanceHistoryEntry[]?> HistoryRows(HttpContext h, PoseidonDbContext db, Guid vessel, CancellationToken ct)
     {
         var current = WorkOrderExecutionEndpoints.Current(db, vessel);
         var executions = await current.Where(r => r.State == "VERIFIED" || r.State == "CLOSED")
@@ -74,12 +78,14 @@ public static class TechnicalScreenEndpoints
                 if (!revisions.TryGetValue((e.WorkOrderId, e.WorkOrderRevision), out var order)) return null;
                 var content = WorkOrderExecutionEndpoints.Content(e); var fields = WorkOrderPolicy.ReadFields(order.FieldsJson);
                 var plan = order.PlanId is { } p && order.PlanRevision is { } r ? plans.GetValueOrDefault((p, r)) : null;
-                var asset = plan == null ? null : assets.GetValueOrDefault(plan.AssetId);
-                var job = plan?.JobId is { } j ? jobs.GetValueOrDefault(j) : null;
-                result.Add(new(e.WorkOrderId, e.WorkOrderRevision, e.State, Value(fields, "work_order_no"), plan?.AssetId, asset?.Code, asset?.Name, plan?.JobId, job?.Code, job?.Title,
+                // Without a plan the equipment and the job are the ones chosen in the work order itself.
+                var asset = (plan?.AssetId ?? Linked(fields, "equipment_id")) is { } a ? assets.GetValueOrDefault(a) : null;
+                var job = (plan?.JobId ?? Linked(fields, "job_id")) is { } j ? jobs.GetValueOrDefault(j) : null;
+                result.Add(new(e.WorkOrderId, e.WorkOrderRevision, e.State, Value(fields, "work_order_no"), asset?.Id, asset?.Code, asset?.Name, job?.Id, job?.Code, job?.Title,
                     Value(fields, "actual_finish"), Value(fields, "meter_after"), content.Executors.Length, content.Evidence.WorkDone ?? Value(fields, "work_done"),
                     content.Evidence.Findings ?? Value(fields, "findings"), content.Evidence.Spares.Select(s => new MaintenanceHistoryPart(s.SpareId, s.Quantity, s.Description)).ToArray(),
-                    content.Evidence.Files.Length, content.Evidence.Readings.Length, content.Verification?.RecordedAt, content.Closure?.RecordedAt, Unknown));
+                    content.Evidence.Files.Length, content.Evidence.Readings.Length, content.Verification?.RecordedAt, content.Closure?.RecordedAt, Unknown,
+                    content.Verification == null ? null : WorkOrderExecutionEndpoints.Roles(h, db.TenantId, content.Verification.ActorId)));
             }
         }
         catch (InvalidDataException) { return null; }
@@ -90,7 +96,7 @@ public static class TechnicalScreenEndpoints
     private static async Task<IResult> History(HttpContext h, PoseidonDbContext db)
     {
         var (_, vessel, failure) = await TechnicalRecordCommands.ReadGate(h, db, HistoryAction, CanReadHistory); if (failure != null) return failure;
-        var rows = await HistoryRows(db, vessel, h.RequestAborted);
+        var rows = await HistoryRows(h, db, vessel, h.RequestAborted);
         await TechnicalRecordCommands.Audit(h, HistoryAction, "Success", vessel);
         return Results.Json(new MaintenanceHistoryView(vessel, rows == null ? Unknown : Available, rows == null ? "HISTORY_PROJECTION_UNAVAILABLE" : null,
             TechnicalRecordCommands.Now(h), rows ?? []), TechnicalRecordCommands.Json);
@@ -106,7 +112,7 @@ public static class TechnicalScreenEndpoints
             return Results.Json(view, TechnicalRecordCommands.Json);
         }
         var assets = await db.Assets.AsNoTracking().Where(a => a.VesselId == vessel).OrderBy(a => a.Code).ThenBy(a => a.Id).Take(Limit + 1).ToArrayAsync(ct);
-        if (assets.Length > Limit) return await Done(new(vessel, Unknown, "EQUIPMENT_PROJECTION_LIMIT_EXCEEDED", Unknown, Unknown, Unknown, now, [], NotRecorded));
+        if (assets.Length > Limit) return await Done(new(vessel, Unknown, "EQUIPMENT_PROJECTION_LIMIT_EXCEEDED", Unknown, Unknown, Unknown, now, [], Unknown));
 
         var plans = MaintenanceCurrentReader.Permitted(actor!) ? await MaintenanceCurrentReader.Read(vessel, h, db, actor!, now) : null;
         var maintenanceState = !MaintenanceCurrentReader.Permitted(actor!) ? AccessRequired : plans == null ? Unknown : Available;
@@ -115,15 +121,41 @@ public static class TechnicalScreenEndpoints
             .ThenBy(p => p.Row.Due.NextDueDate ?? DateOnly.MaxValue).ThenBy(p => p.Row.Id).Select(p => new AssetNextDue(p.Row.Due.State, p.Row.Due.Reason,
                 p.Row.Due.NextDueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), p.Row.Due.NextDueMeter, p.Row.Id)).First());
 
-        var history = CanReadHistory(actor) ? await HistoryRows(db, vessel, ct) : null;
+        var history = CanReadHistory(actor) ? await HistoryRows(h, db, vessel, ct) : null;
         var historyState = !CanReadHistory(actor) ? AccessRequired : history == null ? Unknown : Available;
         var last = (history ?? []).Where(x => x.AssetId != null && x.ActualFinish != null).GroupBy(x => x.AssetId!.Value).ToDictionary(g => g.Key, g => g.Select(x => x.ActualFinish).Max(StringComparer.Ordinal));
 
         var defects = DefectEndpoints.CanRead(actor) ? await OpenDefects(db, vessel, ct) : null;
         var defectState = !DefectEndpoints.CanRead(actor) ? AccessRequired : defects == null ? Unknown : Available;
+        var serviced = (history ?? []).Where(x => x.AssetId != null && x.VerifiedAt != null).GroupBy(x => x.AssetId!.Value).ToDictionary(g => g.Key, g => g.MaxBy(x => x.VerifiedAt)!.VerifiedBy);
+        var saved = (await db.AssetRevisions.AsNoTracking().Where(r => r.VesselId == vessel && db.Assets.Any(a => a.VesselId == vessel && a.Id == r.AssetId && a.Revision == r.Revision))
+            .Select(r => new { r.AssetId, r.SavedAt }).ToArrayAsync(ct)).ToDictionary(r => r.AssetId, r => r.SavedAt);
+        var requirements = (plans ?? []).Where(p => p.Row.Inputs.ApplicableRequirement != null).GroupBy(p => p.Row.AssetId).ToDictionary(g => g.Key, g => g.Select(p => p.Row.Inputs.ApplicableRequirement!).Distinct().Order(StringComparer.Ordinal).ToArray());
+        var condition = MeasurementPointEndpoints.CanRead(actor) ? await Condition(h, db, vessel, now, ct) : null;
+        var releases = DefectEndpoints.CanRead(actor) ? await Releases(h, db, vessel, ct) : [];
         return await Done(new(vessel, Available, null, maintenanceState, historyState, defectState, now, assets.Select(a => new AssetReliabilityEntry(a.Id, a.Code, a.Name, a.SystemFamily,
             a.Maker, a.Model, a.SerialNumber, EquipmentCriticality.Of(a.Criticality), a.Status, a.ResponsibleRoleId, last.GetValueOrDefault(a.Id), due.GetValueOrDefault(a.Id),
-            defects == null ? null : defects.GetValueOrDefault(a.Id) ?? [])).ToArray(), NotRecorded));
+            defects == null ? null : defects.GetValueOrDefault(a.Id) ?? [], a.Revision, saved.TryGetValue(a.Id, out var at) ? at : null, a.Details, a.Notes, requirements.GetValueOrDefault(a.Id) ?? [],
+            condition?.GetValueOrDefault(a.Id), serviced.GetValueOrDefault(a.Id), releases.GetValueOrDefault(a.Id))).ToArray(), condition == null ? AccessRequired : Available));
+    }
+
+    // Condition is the worst current band of the measurement points of the equipment. One point without a current band makes the whole unknown, unless another one warns.
+    private static async Task<Dictionary<Guid, string>> Condition(HttpContext h, PoseidonDbContext db, Guid vessel, DateTimeOffset now, CancellationToken ct)
+    {
+        var settings = h.RequestServices.GetRequiredService<MaintenanceObservationSettings>();
+        var points = await db.MeasurementPoints.AsNoTracking().Where(p => p.VesselId == vessel && p.Kind != PmsMeasurementPolicy.RunningHours).Take(Limit * 4).ToArrayAsync(ct); var ids = points.Select(p => p.Id).ToArray();
+        var latest = (await db.MeasurementReadings.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.PointId)).GroupBy(r => r.PointId)
+            .Select(g => g.OrderByDescending(r => r.MeasuredAt).ThenByDescending(r => r.RecordedAt).ThenByDescending(r => r.Id).First()).ToArrayAsync(ct)).ToDictionary(r => r.PointId);
+        return points.GroupBy(p => p.AssetId).ToDictionary(g => g.Key, g => {
+            var bands = g.Select(p => MeasurementPointEndpoints.Project(p, latest.GetValueOrDefault(p.Id), settings, now).Band).ToArray();
+            return new[] { PmsMeasurementPolicy.Alarm, PmsMeasurementPolicy.Warning }.FirstOrDefault(bands.Contains) ?? (bands.Any(b => b is not (PmsMeasurementPolicy.Normal or PmsMeasurementPolicy.Caution)) ? Unknown : bands.Contains(PmsMeasurementPolicy.Caution) ? PmsMeasurementPolicy.Caution : PmsMeasurementPolicy.Normal);
+        });
+    }
+    private static async Task<Dictionary<Guid, AssetReturnToService>> Releases(HttpContext h, PoseidonDbContext db, Guid vessel, CancellationToken ct)
+    {
+        var rows = await (from r in db.DefectLifecycleRecords.AsNoTracking() join d in db.Defects.AsNoTracking() on new { r.VesselId, Id = r.DefectId } equals new { d.VesselId, d.Id }
+                          where r.VesselId == vessel && r.Kind == "CLOSE" && d.AssetId != null orderby r.RecordedAt descending, r.Id select new { AssetId = d.AssetId!.Value, r.DefectId, r.RecordedAt, r.ActorId }).Take(Limit * 4).ToArrayAsync(ct);
+        return rows.GroupBy(r => r.AssetId).ToDictionary(g => g.Key, g => new AssetReturnToService(g.First().DefectId, g.First().RecordedAt, WorkOrderExecutionEndpoints.Roles(h, db.TenantId, g.First().ActorId)));
     }
 
     // Closed = the recorded return-to-service decision covers the current declaration revision.

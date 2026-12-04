@@ -21,8 +21,8 @@ Kritik yedekler ve talepler sayfası, seçili geminin **beyan edilen stokunu, mi
 ## Adım adım
 1. Gemiyi seçin. **Kritik yedekler** görünümü açılır. Üstteki **Düşük stok** ve **İnceleme gerekli** sayılarını okuyun.
 2. Tablodaki her satırda **Yedek kritikliği**, **Ekipman kritikliği**, **Stok durumu**, **Öngörülen**, **Min / maks** ve **Açık iş emirleri** sütunlarını okuyun.
-3. Yeni yedek için **Yeni kritik yedek**, mevcut için **Düzenle** düğmesine basın. **Parça numarası**, **Ad**, **Birim**, **Minimum stok** ve **Maksimum stok** alanlarını girin. Karar verilmediyse eşikleri boş bırakın.
-4. Sayım girmek için **Yeni stok sayımı kaydet** kutusunu işaretleyip **Sayılan miktar** alanını doldurun ve **Kaydet** düğmesine basın.
+3. Yeni yedek için **Yeni kritik yedek**, mevcut için **Düzenle** düğmesine basın. **Parça numarası**, **Ad**, **Birim**, **Minimum stok**, **Maksimum stok** ve **Yeniden sipariş noktası** alanlarını girin. Karar verilmediyse eşikleri boş bırakın. Ekipmanı, tercih edilen tedarikçiyi ve sorumlu rolü adıyla seçin.
+4. Sayım girmek için **Yeni stok sayımı kaydet** kutusunu işaretleyip **Sayılan miktar** alanını doldurun; parçada yazıyorsa parti numarasını ve son kullanma tarihini de girin. **Kaydet** düğmesine basın. Sunucu o anda beklediği miktarı saklar.
 5. **Düşük stok** satırında, açık talep yoksa **Talep öner** düğmesine basın. Önerilen miktarı sunucu hesaplar (maksimum eksi öngörülen stok). Maksimum tanımlı değilse miktar önerilmez ve onaylayan kişi **Onaylanan miktar** alanını girmelidir.
 6. **Teknik talepler** görünümünde öneriyi kendisi yapmamış yetkili kişi **Onaylanan miktar** alanını kontrol edip **ERP dışa aktarımı için onayla** düğmesine basar ya da **Ret nedeni** seçip **Reddet** düğmesine basar.
 7. Onaylanan talebin **ERP dışa aktarım referansı** bölümünü açarak referansı görün.
@@ -38,7 +38,8 @@ Kritik yedekler ve talepler sayfası, seçili geminin **beyan edilen stokunu, mi
 ## Yapamazsınız / dikkat
 - Kendi önerdiğiniz talebe karar veremezsiniz. Sayfa "Bunu siz önerdiniz; başka bir kişi karar vermelidir." diye belirtir.
 - Öneri ve onay ayrı insan işlemleridir. Onay yalnız ERP dışa aktarım referansı oluşturur; satın alma siparişi, tedarikçi veya fiyat burada yönetilmez.
-- Sayfada ayrı bir yeniden sipariş eşiği alanı yoktur; düşük stok minimum stoka göre değerlendirilir.
+- Yeniden sipariş noktası asgari ile azami arasındadır ve sipariş veren kişi için bilgidir. Düşük stok minimum stoka göre değerlendirilir.
+- Tercih edilen tedarikçi, şirketin onaylı tedarikçi listesinden gelir. Onaylı liste yoksa seçim yapılamaz.
 - Çevrimdışıyken veri yenilenemez ve işlem yapılamaz.
 
 ## Sorun olursa

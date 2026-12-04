@@ -8,7 +8,7 @@ namespace Poseidon.Api;
 internal sealed record WorkOrderApply(WorkOrderRecordDto? Record,int Status=200,string? Code=null);
 internal static class WorkOrderWriter
 {
-    internal static async Task<WorkOrderApply> Apply(PoseidonDbContext db,TrustedActor actor,Guid vessel,WorkOrderDraftCommand command,bool create,DateTimeOffset now,CancellationToken ct) {
+    internal static async Task<WorkOrderApply> Apply(PoseidonDbContext db,TrustedActor actor,Guid vessel,WorkOrderDraftCommand command,bool create,DateTimeOffset now,DailyReferenceRegistry references,CancellationToken ct) {
         if(db.Database.CurrentTransaction==null || actor.Id==Guid.Empty || vessel==Guid.Empty || command.Id==Guid.Empty)throw new InvalidOperationException("WorkOrder apply requires an attributed scoped transaction.");
         if(db.TenantId!=actor.TenantId || !WorkOrderEndpoints.CanWrite(actor,vessel))return new(null,403,"permission_denied");
         if(!WorkOrderPolicy.TryNormalize(command.Fields,out var fields,out _))return new(null,400,"invalid_request");
@@ -18,6 +18,12 @@ internal static class WorkOrderWriter
         if(create ? row!=null || command.ExpectedVersion!=0 : row==null)return new(null,create?409:404,create?"version_conflict":"resource_not_found");
         if(row!=null && row.Version!=command.ExpectedVersion)return new(null,409,"version_conflict");
         if(row!=null && row.SourceVersion!=WorkOrderPolicy.SourceVersion)return new(null,409,"source_contract_changed");
+        // Changed references are resolved in this transaction with the caller's own read rights.
+        if(!await references.VerifyChanged(new(db,actor,vessel,"WorkOrder",now,RecordReferences.Values(fields)),RecordReferences.Values(fields),
+            row==null?RecordReferences.None:RecordReferences.Values(WorkOrderPolicy.ReadFields(row.FieldsJson)),ct))return new(null,400,"linked_resource_unavailable");
+        // The equipment of the plan and the equipment of the work order are the same one.
+        if(command.Plan!=null && fields["equipment_id"] is {State:"Known",Value:{} equipment} && DailyReferencePin.TryParse(equipment,out var chosen) &&
+            !await db.MaintenancePlanRevisions.AsNoTracking().AnyAsync(p=>p.VesselId==vessel && p.PlanId==command.Plan.Id && p.Revision==command.Plan.Revision && p.AssetId==chosen.Id,ct))return new(null,422,"equipment_differs_from_plan");
         if(row==null){row=new(){TenantId=actor.TenantId,VesselId=vessel,Id=command.Id};db.WorkOrders.Add(row);}else row.Revision++;
         row.FieldsJson=JsonSerializer.Serialize(fields,WorkOrderEndpoints.Json);row.SourceVersion=WorkOrderPolicy.SourceVersion;row.PlanId=command.Plan?.Id;row.PlanRevision=command.Plan?.Revision;
         row.PlanVersion=command.Plan?.Version;row.PlanHash=command.Plan?.Hash;row.PlanSourceVersion=command.Plan?.SourceVersion;row.Hash=RegisterStorage.Hash(JsonSerializer.Serialize(new{vessel,row.Id,row.Revision,fields,command.Plan,row.SourceVersion},WorkOrderEndpoints.Json));

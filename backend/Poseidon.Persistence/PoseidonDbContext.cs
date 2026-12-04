@@ -219,6 +219,7 @@ public sealed class PoseidonDbContext(
     public DbSet<AssetRevision> AssetRevisions => Set<AssetRevision>();
     public DbSet<TechnicalOwner> TechnicalOwners => Set<TechnicalOwner>();
     public DbSet<MaintenanceJob> MaintenanceJobs => Set<MaintenanceJob>();
+    public DbSet<MaintenanceJobRevision> MaintenanceJobRevisions => Set<MaintenanceJobRevision>();
     public DbSet<MaintenancePlan> MaintenancePlans => Set<MaintenancePlan>();
     public DbSet<MaintenancePlanRevision> MaintenancePlanRevisions => Set<MaintenancePlanRevision>();
     public DbSet<MeasurementPoint> MeasurementPoints => Set<MeasurementPoint>();
@@ -753,6 +754,7 @@ public sealed class PoseidonDbContext(
         model.Entity<AssetRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TechnicalOwner>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MaintenanceJob>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<MaintenanceJobRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MaintenancePlan>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MaintenancePlanRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         CrewPersonalProfileStorage.Configure(model);
@@ -1299,7 +1301,7 @@ public sealed class PoseidonDbContext(
             throw new InvalidOperationException("Tug request identity is immutable.");
         if (changes.Any(e => e.Entity is MaintenanceObservation or MaintenanceObservationRevocation && e.State != EntityState.Added))
             throw new InvalidOperationException("Observation lineage is immutable.");
-        if (changes.Any(e => e.Entity is AssetRevision or MaintenancePlanRevision or TechnicalOwner or MaintenanceJob && e.State != EntityState.Added))
+        if (changes.Any(e => e.Entity is AssetRevision or MaintenancePlanRevision or TechnicalOwner or MaintenanceJob or MaintenanceJobRevision && e.State != EntityState.Added))
             throw new InvalidOperationException("Technical history and references are immutable.");
         if (changes.Any(e => e.Entity is Asset or MaintenancePlan && (e.State == EntityState.Deleted ||
             e.State == EntityState.Modified && e.Property("VesselId").IsModified)))

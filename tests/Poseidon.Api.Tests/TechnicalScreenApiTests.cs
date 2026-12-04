@@ -60,7 +60,7 @@ public sealed partial class DirectoryWorkspaceTests
         var limited = (await c.GetFromJsonAsync<AssetReliabilityView>(PmsPath("asset-reliability"), Ct))!;
         Assert.Equal(("ACCESS_REQUIRED", "ACCESS_REQUIRED", "ACCESS_REQUIRED"), (limited.MaintenanceState, limited.HistoryState, limited.DefectState));
         Assert.NotEmpty(limited.Items); Assert.All(limited.Items, a => { Assert.Null(a.OpenDefects); Assert.Null(a.NextDue); Assert.Null(a.LastMaintenance); });
-        Assert.Contains("CONDITION", limited.NotRecorded);
+        Assert.Equal("ACCESS_REQUIRED", limited.ConditionState); Assert.All(limited.Items, a => { Assert.Null(a.Condition); Assert.Null(a.ReturnToService); Assert.Null(a.VerifiedBy); });
         ScreenActor(host.Services, "equipment.read", "maintenance.read", "workorder.read", "defect.read"); await Token(c);
         var full = (await c.GetFromJsonAsync<AssetReliabilityView>(PmsPath("asset-reliability"), Ct))!;
         Assert.Equal(("AVAILABLE", "AVAILABLE", "AVAILABLE"), (full.MaintenanceState, full.HistoryState, full.DefectState)); Assert.All(full.Items, a => Assert.NotNull(a.OpenDefects));

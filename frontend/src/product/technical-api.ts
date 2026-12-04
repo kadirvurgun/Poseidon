@@ -1,6 +1,7 @@
 import { ApiError, request } from './api'
 import { isGuid } from './identifiers'
 import { calendar, timestamp } from './date-validation'
+import { validAssetDetails, type AssetDetails } from './technical-details'
 
 // Authored DTO adapter; OpenAPI generation/parity is DEFERRED to the bundle gate.
 // Decimal values stay strings throughout transport and forms, never JS numbers.
@@ -10,7 +11,10 @@ export type Asset = {
   maker: string | null; model: string | null; serialNumber: string | null; location: string | null;
   commissionDate: string | null; responsibleRoleId: string | null; notes: string | null;
   status: string; provenance: string; revision: number; version: number;
+  // Null: nothing recorded yet. In a command null leaves the stored facts as they are.
+  details?: AssetDetails | null;
 }
+export type OwnerRole = { id: string; code: string }
 export type Inputs = { triggerType?: string | null; intervalValue?: string | null; intervalUnit?: string | null;
   meterSource?: string | null; lastDoneDate?: string | null; lastDoneMeter?: string | null; currentMeter?: string | null;
   observedAt?: string | null; observationRevision?: string | null; condition?: string | null; timeZone?: string | null;
@@ -19,7 +23,7 @@ export type Inputs = { triggerType?: string | null; intervalValue?: string | nul
 export type Due = { state: string; reason: string; nextDueDate: string | null; nextDueMeter: string | null; algorithm: string }
 export type Plan = { id: string; assetId: string; jobId: string | null; ownerRoleId: string | null; inputs: Inputs;
   due: Due; revision: number; version: number; referenceAt: string; savedAt: string; assetRevision: number; status: string; provenance: string; observationState?: string; observationAssessedAt?: string | null }
-export type Snapshot = { items: Asset[]; complete: boolean; canWrite: boolean; canReadHistory: boolean }
+export type Snapshot = { items: Asset[]; complete: boolean; canWrite: boolean; canReadHistory: boolean; roles?: OwnerRole[] }
 export type Plans = { items: Plan[]; canWrite: boolean; canReadHistory: boolean }
 export type References = { jobs: { id: string; code: string; title: string; provenance: string }[]; owners: string[]; policy: string }
 export type EquipmentCommand = Omit<Asset, 'vesselId' | 'version' | 'revision' | 'status' | 'provenance'> & { baseVersion: number | null }
@@ -30,7 +34,7 @@ export const planPath = (vessel: string) => `maintenance-plan/${encodeURICompone
 export async function snapshot(vessel: string, signal: AbortSignal) {
   const value = await request<Snapshot>(equipmentPath(vessel), signal)
   if (value?.complete !== true || !Array.isArray(value.items) || typeof value.canWrite !== 'boolean' ||
-    value.items.some(x => x.vesselId !== vessel || typeof x.id !== 'string' || typeof x.version !== 'number' || x.version < 1)) throw new ApiError(502, 'invalid_contract')
+    value.items.some(x => x.vesselId !== vessel || typeof x.id !== 'string' || typeof x.version !== 'number' || x.version < 1 || !validAssetDetails(x.details))) throw new ApiError(502, 'invalid_contract')
   return value
 }
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)

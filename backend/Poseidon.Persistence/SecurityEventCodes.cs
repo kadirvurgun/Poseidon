@@ -21,7 +21,7 @@ public static class SecurityEventCodes
         "HumanReview", "HumanReviewCommand", "HumanReviewReplay", "HumanTraceRead",
         "ImportRead", "ImportReport", "ImportSave", "Login",
         "Logout", "MaintenanceObservation", "MaintenanceObservationCapture", "MaintenanceObservationRead",
-        "MaintenanceObservationRevoke", "MaintenanceRead", "MaintenanceSave", "OfflineConflictRead",
+        "MaintenanceObservationRevoke", "MaintenanceJobRead", "MaintenanceJobCommand", "equipment_differs_from_plan", "MaintenanceRead", "MaintenanceSave", "OfflineConflictRead",
         "OfflineHistory", "OfflineInventory", "OfflineRequest", "ProfileHistory",
         "ProfileRead", "ProfileSave", "RegisterHistory", "RegisterList", "RequirementList", "RequirementRead",
         "RegisterRead", "RegisterSave", "RegulatoryQualification", "RegulatoryQualificationRead",

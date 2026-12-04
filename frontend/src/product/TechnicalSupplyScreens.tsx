@@ -2,6 +2,10 @@ import { useCallback, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { criticalSpareApi, type CriticalSpare, type Requisition } from './critical-spares-api'
+import { equipmentName, loadSpareSources, type SpareSources } from './CriticalSparesWorkspace'
+import { codeName, detailsCopy } from './technical-details'
+import { linkFacts } from './TechnicalDetailFields'
+import { factValue, ReferenceNames } from './RecordReferences'
 import { cardHref, type ScreenProps } from './TechnicalMaintenanceScreens'
 import { technicalScreensApi, type Metric, type ReliabilityEntry } from './technical-screens-api'
 import { Grid, Missing, name, Panel, Read, Unavailable, word, type Column, type Copy } from './technical-screens-view'
@@ -15,24 +19,30 @@ const Quantity = ({ value, unit, x }: { value: string | null; unit: string; x: C
 // There is no second stock ledger: counts, use and requisitions are still recorded on /app/critical-spares.
 export function SparesScreen({ vessel, x, go, stock }: ScreenProps & { stock: boolean }) {
   const [offset, setOffset] = useState(0)
-  const load = useCallback((signal: AbortSignal) => criticalSpareApi.list(vessel, offset, signal), [vessel, offset])
+  const d = detailsCopy[x.language], load = useCallback(async (signal: AbortSignal) => { const [page, sources] = await Promise.all([criticalSpareApi.list(vessel, offset, signal), loadSpareSources(vessel, signal)]); return { page, sources } }, [vessel, offset])
   const limit = (value: string | null, unit: string) => value === null ? x.c.unconfigured : `${value} ${unit}`
-  const part: Column<CriticalSpare>[] = [[x.c.partNumber, s => <code>{s.definition.partNumber}</code>], [x.c.name, s => s.definition.name]]
-  const columns: Column<CriticalSpare>[] = stock ? [...part, [x.location, s => s.definition.location],
+  const part: Column<CriticalSpare>[] = [[d.partCode, s => s.definition.partCode], [x.c.partNumber, s => <code>{s.definition.partNumber}</code>], [x.c.name, s => s.definition.name]]
+  const card = (sources: SpareSources, id: string) => <Button key={id} variant="link" onClick={() => go(cardHref(vessel, id))}>{equipmentName(sources, id, x.language)}</Button>
+  const columns = (sources: SpareSources): Column<CriticalSpare>[] => stock ? [...part, [x.location, s => s.definition.location],
     [x.s.counted, s => s.count && <>{s.count.quantity} {s.definition.unit}<br/><time dateTime={s.count.countedAt}>{new Date(s.count.countedAt).toLocaleString(x.language)}</time></>],
     [x.s.consumed, s => <Quantity value={s.stock.consumedSinceCount} unit={s.definition.unit} x={x}/>], [x.c.projected, s => <Quantity value={s.stock.projected} unit={s.definition.unit} x={x}/>],
-    [x.c.minMax, s => `${limit(s.stock.minimum, s.definition.unit)} / ${limit(s.stock.maximum, s.definition.unit)}`], [x.c.demand, s => String(s.openWorkOrderDemand)],
+    [x.c.minMax, s => `${limit(s.stock.minimum, s.definition.unit)} / ${limit(s.stock.maximum, s.definition.unit)}`], [x.s.f_REORDER, s => limit(s.definition.reorderPoint, s.definition.unit)],
+    [d.shortage, s => <Quantity value={s.stock.shortage} unit={s.definition.unit} x={x}/>], [x.s.f_VARIANCE, s => <Quantity value={s.stock.variance} unit={s.definition.unit} x={x}/>],
+    [d.batchNo, s => s.count?.batchNo], [d.expiresOn, s => s.count?.expiresOn], [x.c.criticality, s => word(x.c, 'crit', s.definition.criticality)], [x.c.demand, s => String(s.openWorkOrderDemand)],
     [x.c.stock, s => <Badge tone={s.stock.state === 'LOW_STOCK' ? 'danger' : s.stock.state === 'ABOVE_MINIMUM' ? 'neutral' : 'warning'} data-state={s.stock.state}>{word(x.c, 'stock', s.stock.state)}</Badge>]]
     : [...part, [x.c.unit, s => s.definition.unit], [x.c.criticality, s => word(x.c, 'crit', s.definition.criticality)],
-      [x.equipment, s => s.definition.assetId && <Button variant="link" onClick={() => go(cardHref(vessel, s.definition.assetId!))}>{x.s.openCard}</Button>],
+      [x.equipment, s => s.definition.assetId && card(sources, s.definition.assetId)], [d.compatibility, s => s.definition.compatibility?.map(id => card(sources, id))],
+      [x.s.f_MANUFACTURER, s => s.definition.manufacturer], [x.s.f_REORDER, s => limit(s.definition.reorderPoint, s.definition.unit)], [x.s.f_HAZMAT, s => codeName('hz_', s.definition.hazardState, x.language)],
+      [d.shelfLifeDays, s => s.definition.shelfLifeDays !== null && String(s.definition.shelfLifeDays)], [d.supplier, s => s.definition.preferredSupplier && factValue('preferred_supplier', s.definition.preferredSupplier)],
+      [x.status, s => codeName('st_', s.definition.status, x.language)],
       [x.c.equipmentCriticality, s => word(x.p, 'crit_', s.equipmentCriticality)], [x.c.minMax, s => `${limit(s.definition.minQuantity, s.definition.unit)} / ${limit(s.definition.maxQuantity, s.definition.unit)}`],
       [x.location, s => s.definition.location], [x.s.provenance, s => <code>{s.provenance}</code>]]
   const title = x.s.list
-  return <><Read load={load} x={x}>{page => <Panel title={title}><p className="technical-note">{x.c.qualification}</p>
-    <Grid rows={page.items} id={s => s.id} columns={columns} search={s => [s.definition.partNumber, s.definition.name, s.definition.location].join(' ')} caption={title} x={x}/>
+  return <><Read load={load} x={x}>{({ page, sources }) => <ReferenceNames vessel={vessel} kind="Spare" records={linkFacts(page.items.map(s => ['preferred_supplier', s.definition.preferredSupplier] as const))}><Panel title={title}><p className="technical-note">{x.c.qualification}</p>
+    <Grid rows={page.items} id={s => s.id} columns={columns(sources)} search={s => [s.definition.partCode, s.definition.partNumber, s.definition.name, s.definition.location, s.definition.manufacturer].join(' ')} caption={title} x={x}/>
     <Pages offset={offset} hasMore={page.hasMore} onOffset={setOffset} x={x}/>
-    <Button variant="outline" onClick={() => go(`/app/critical-spares/${vessel}`)}>{page.canWrite ? x.s.editSpares : x.t.openSource}</Button></Panel>}</Read>
-    <Missing fields={stock ? ['RESERVED', 'REORDER', 'LOT', 'VARIANCE'] : ['MANUFACTURER', 'PRICE', 'SUPPLIER', 'SHELF_LIFE', 'HAZMAT']} x={x}/></>
+    <Button variant="outline" onClick={() => go(`/app/critical-spares/${vessel}`)}>{page.canWrite ? x.s.editSpares : x.t.openSource}</Button></Panel></ReferenceNames>}</Read>
+    <Missing fields={stock ? ['RESERVED'] : ['PRICE']} x={x}/></>
 }
 
 // 13.05 supplier-order-tracking. 63.01: purchase orders belong to the ERP only. Until an ERP order feed exists the screen shows

@@ -558,6 +558,10 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<string>("Criticality")
                         .HasColumnType("text");
 
+                    b.Property<string>("Details")
+                        .HasColumnType("text")
+                        .HasColumnName("DetailsJson");
+
                     b.Property<string>("EquipmentType")
                         .HasColumnType("text");
 
@@ -9660,6 +9664,55 @@ namespace Poseidon.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Jobs", "technical");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.MaintenanceJobRevision", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("JobId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("TenantId", "VesselId", "JobId", "Revision");
+
+                    b.ToTable("MaintenanceJobRevisions", "technical", t =>
+                        {
+                            t.HasCheckConstraint("CK_MaintenanceJobRevision_Decision", "\"Revision\" > 1 AND (\"Action\" = 'SAVE' AND \"State\" = 'DRAFT' AND \"ActorId\" = \"AuthorId\" AND \"Reason\" IS NULL OR \"Action\" = 'PUBLISH' AND \"State\" = 'PUBLISHED' AND \"ActorId\" <> \"AuthorId\" AND \"Reason\" IS NOT NULL OR \"Action\" = 'RETIRE' AND \"State\" = 'RETIRED' AND \"ActorId\" <> \"AuthorId\" AND \"Reason\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.MaintenanceObservation", b =>
@@ -23295,6 +23348,15 @@ namespace Poseidon.Persistence.Migrations
                     b.HasOne("Poseidon.Persistence.Vessel", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "VesselId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.MaintenanceJobRevision", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.MaintenanceJob", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId", "JobId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

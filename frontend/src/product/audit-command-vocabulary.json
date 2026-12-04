@@ -252,6 +252,8 @@
     "EquipmentSave": "PREPARATION_COMMAND",
     "MaintenanceSave": "PREPARATION_COMMAND",
     "MaintenanceJobSave": "PREPARATION_COMMAND",
+    "MaintenanceJobContentSave": "PREPARATION_COMMAND",
+    "MaintenanceJobDecision": "HUMAN_REVIEW_WORKFLOW",
     "MaintenanceObservationCapture": "PREPARATION_COMMAND",
     "MaintenanceObservationRevoke": "PREPARATION_COMMAND",
     "TugSave": "PREPARATION_COMMAND",

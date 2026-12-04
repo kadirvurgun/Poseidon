@@ -11,14 +11,18 @@ namespace Poseidon.Api;
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record EquipmentCommand(Guid Id, uint? BaseVersion, Guid? ParentId, string? Code, string? Name,
     string Level, string? SystemFamily, string? EquipmentType, string? Criticality, string? Maker,
-    string? Model, string? SerialNumber, string? Location, DateOnly? CommissionDate, Guid? ResponsibleRoleId, string? Notes);
+    string? Model, string? SerialNumber, string? Location, DateOnly? CommissionDate, Guid? ResponsibleRoleId, string? Notes,
+    // Null leaves the stored facts as they are (imports and older clients); an empty object clears them.
+    AssetDetails? Details = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record MaintenanceCommand(Guid Id, uint? BaseVersion, Guid AssetId, Guid? JobId,
     Guid? OwnerRoleId, MaintenanceInputs Inputs, DateTimeOffset ReferenceAt);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record MaintenanceJobCommand(Guid Id, string Code, string Title);
 public sealed record TechnicalSaved(Guid Id, long Revision, uint Version, bool Replayed);
-public sealed record EquipmentSnapshot(Asset[] Items, bool Complete, bool CanWrite, bool CanReadHistory);
+// Roles: the names of the role references, so that a responsible role is never shown as an id.
+public sealed record OwnerRoleName(Guid Id, string Code);
+public sealed record EquipmentSnapshot(Asset[] Items, bool Complete, bool CanWrite, bool CanReadHistory, OwnerRoleName[]? Roles = null);
 public sealed record EquipmentHistoryRow(long Revision, DateTimeOffset SavedAt, Asset Asset);
 public sealed record MaintenanceRow(Guid Id, Guid AssetId, Guid? JobId, Guid? OwnerRoleId, uint Version, long Revision,
     string Status, string Provenance, MaintenanceInputs Inputs, MaintenanceDue Due, DateTimeOffset ReferenceAt, DateTimeOffset SavedAt, long AssetRevision, string ObservationState = "NotRequested", DateTimeOffset? ObservationAssessedAt = null,
@@ -87,7 +91,8 @@ public static class TechnicalEndpoints
         // Complete snapshot in one statement. Never return a paged forest that silently loses ancestors.
         var rows = await db.Assets.AsNoTracking().Where(x => x.VesselId == vessel).OrderBy(x => x.Code).ThenBy(x => x.Id).ToArrayAsync(h.RequestAborted);
         await Observe(h, vessel);
-        return Results.Ok(new EquipmentSnapshot(rows, true, Write(Actor(h), vessel, "equipment"), Actor(h).Permissions.Contains("equipment.history.read")));
+        return Results.Ok(new EquipmentSnapshot(rows, true, Write(Actor(h), vessel, "equipment"), Actor(h).Permissions.Contains("equipment.history.read"),
+            [.. MembershipRoleBundles.All.Select(b => new OwnerRoleName(b.RoleId, b.Code))]));
     }
     private static async Task<IResult> EquipmentHistory(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db) {
         var failure = await Gate(h, db, vessel, "equipment"); if (failure != null) return failure;
@@ -137,7 +142,7 @@ public static class TechnicalEndpoints
     private static bool Texts(params string?[] values) => values.All(x => x == null || x.Length <= 2000 && !x.Any(char.IsControl));
     internal static bool ValidEquipmentInput(EquipmentCommand command) => command.Id != Guid.Empty && command.ParentId != Guid.Empty &&
         command.Level is "System" or "Equipment" or "Component" && EquipmentCriticality.ValidInput(command.Criticality) && Texts(command.Code, command.Name, command.SystemFamily, command.EquipmentType,
-            command.Criticality, command.Maker, command.Model, command.SerialNumber, command.Location, command.Notes);
+            command.Criticality, command.Maker, command.Model, command.SerialNumber, command.Location, command.Notes) && AssetDetails.Valid(command.Details);
     private static Task<IResult> SaveEquipment(Guid vessel, EquipmentCommand command, HttpContext h, PoseidonDbContext db) => ApplyImport(vessel, command, h, db, false);
     internal static async Task<IResult> ApplyImport(Guid vessel, EquipmentCommand command, HttpContext h, PoseidonDbContext db, bool imported) {
         var failure = await Gate(h, db, vessel, "equipment", true); if (failure != null) return failure;
@@ -159,12 +164,14 @@ public static class TechnicalEndpoints
             var hierarchy = EquipmentHierarchyPolicy.ValidateReparent(db.TenantId, vessel, nodes, command.Id, command.ParentId);
             if (hierarchy != EquipmentHierarchyValidation.Valid)
                 return await Fail(h, 400, hierarchy == EquipmentHierarchyValidation.Cycle ? "hierarchy_cycle" : "validation_failed");
+            var details = command.Details ?? asset.Details; var links = (details ?? new()).References();
+            if (!await DailyOperationsEndpoints.References(h).VerifyChanged(new(db, Actor(h), vessel, "Asset", h.UtcNow(), links), links, (asset.Details ?? new()).References(), ct)) return await Fail(h, 400, "linked_resource_unavailable");
             await EnsureOwner(db, vessel, command.ResponsibleRoleId, ct);
             if (command.BaseVersion != null) asset.Revision = checked(asset.Revision + 1);
             asset.ParentId = command.ParentId; asset.Code = command.Code; asset.Name = command.Name; asset.Level = command.Level;
             asset.SystemFamily = command.SystemFamily; asset.EquipmentType = command.EquipmentType; asset.Criticality = command.Criticality;
             asset.Maker = command.Maker; asset.Model = command.Model; asset.SerialNumber = command.SerialNumber; asset.Location = command.Location;
-            asset.CommissionDate = command.CommissionDate; asset.ResponsibleRoleId = command.ResponsibleRoleId; asset.Notes = command.Notes;
+            asset.CommissionDate = command.CommissionDate; asset.ResponsibleRoleId = command.ResponsibleRoleId; asset.Notes = command.Notes; asset.Details = details;
             asset.Provenance = imported ? "ImportedDeclaredUnverified" : asset.Provenance;
             db.AssetRevisions.Add(asset.Snapshot(h.UtcNow())); await db.SaveChangesAsync(ct);
             await Receipt(db, h, key, fingerprint, "EquipmentSave", asset.Id, asset.Revision, asset.Version);

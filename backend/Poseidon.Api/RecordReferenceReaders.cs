@@ -106,7 +106,7 @@ internal sealed class PortListReferenceReader() : CompanyListReferenceReader(Com
 }
 internal sealed class SupplierListReferenceReader() : CompanyListReferenceReader(CompanyRulePolicy.Suppliers, "supplier-list")
 {
-    public override bool Supports(string kind, string field) => (kind, field) is ("Fuel", "supplier");
+    public override bool Supports(string kind, string field) => (kind, field) is ("Fuel", "supplier") or ("Spare", "preferred_supplier");
 }
 
 // 60.01 paragraph:1555: a tank is an asset of the equipment list of this vessel, not a list of its own.
@@ -114,7 +114,7 @@ internal sealed class EquipmentReferenceReader : IDailyReferenceReader
 {
     private const string Qualification = "DECLARED_EQUIPMENT_UNVERIFIED";
     public string Source => "equipment";
-    public bool Supports(string kind, string field) => (kind, field) is ("Fuel", "tank_id");
+    public bool Supports(string kind, string field) => (kind, field) is ("Fuel", "tank_id") or ("WorkOrder", "equipment_id") or ("Job", "equipment_scope");
     public bool Available(TrustedActor actor) => actor.CanRead && actor.Permissions.Contains("equipment.read");
     private static string Text(Asset a) => ReferenceText.Join(a.Code, a.Name, a.Location);
     public async Task<DailyReferenceCheck> Resolve(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => ReferenceText.Check(
@@ -184,4 +184,72 @@ internal sealed class SafetyEventReferenceReader : IDailyReferenceReader
     public async Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) => ReferenceText.Pick(
         await Open(c).OrderByDescending(e => e.SubmittedAt).ThenBy(e => e.Id).Take(ReferenceText.Window).ToArrayAsync(ct), e => ReferenceText.Option(Source, e.Id, e.Revision, Text(e), Qualification), c.Search, take);
     public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => await Open(c).SingleOrDefaultAsync(e => e.Id == pin.Id, ct) is { } row ? Text(row) : null;
+}
+
+// The declared jobs of this vessel (59.04). A draft can be chosen: the name says so, and a job never releases work.
+internal sealed class MaintenanceJobReferenceReader : IDailyReferenceReader
+{
+    private const string Qualification = "DECLARED_JOB_NO_RELEASE";
+    public string Source => "maintenance-job";
+    public bool Supports(string kind, string field) => (kind, field) is ("WorkOrder", "job_id");
+    public bool Available(TrustedActor actor) => MaintenanceJobEndpoints.CanRead(actor);
+    private static string Text(MaintenanceJobCard j) => ReferenceText.Join(j.Code, j.Title, j.State);
+    private static async Task<MaintenanceJobCard?> Find(DailyReferenceContext c, Guid id, CancellationToken ct) => (await MaintenanceJobEndpoints.Cards(c.Db, c.VesselId, id, ct)).SingleOrDefault();
+    public async Task<DailyReferenceCheck> Resolve(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct)
+    {
+        var job = await Find(c, pin.Id, ct); var check = ReferenceText.Check(job?.Revision, pin.Revision, Qualification);
+        return check.State == "Current" && job!.State == MaintenanceJobDetails.Retired ? new("ReviewRequired", job.Revision, "JOB_RETIRED") : check;
+    }
+    public async Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) => ReferenceText.Pick(
+        (await MaintenanceJobEndpoints.Cards(c.Db, c.VesselId, null, ct)).Where(j => j.State != MaintenanceJobDetails.Retired), j => ReferenceText.Option(Source, j.Id, j.Revision, Text(j), Qualification), c.Search, take);
+    public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => await Find(c, pin.Id, ct) is { } job ? Text(job) : null;
+}
+
+internal sealed class SpareReferenceReader : IDailyReferenceReader
+{
+    private const string Qualification = "DECLARED_SPARE_NO_RESERVATION";
+    public string Source => "critical-spare";
+    public bool Supports(string kind, string field) => (kind, field) is ("Job", "required_spares");
+    public bool Available(TrustedActor actor) => CriticalSpareEndpoints.CanRead(actor);
+    private static string Text(CriticalSpareRevision r) { var d = CriticalSpareEndpoints.Content(r).Definition; return ReferenceText.Join(d.PartNumber, d.Name); }
+    public async Task<DailyReferenceCheck> Resolve(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => ReferenceText.Check(
+        await c.Db.CriticalSpares.AsNoTracking().Where(s => s.VesselId == c.VesselId && s.Id == pin.Id).Select(s => (long?)s.Revision).SingleOrDefaultAsync(ct), pin.Revision, Qualification);
+    public async Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) => ReferenceText.Pick(
+        await CriticalSpareEndpoints.CurrentRevisions(c.Db, c.VesselId).OrderByDescending(r => r.SavedAt).ThenBy(r => r.SpareId).Take(ReferenceText.Window).ToArrayAsync(ct), r => ReferenceText.Option(Source, r.SpareId, r.Revision, Text(r), Qualification), c.Search, take);
+    public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) =>
+        await c.Db.CriticalSpareRevisions.AsNoTracking().SingleOrDefaultAsync(r => r.VesselId == c.VesselId && r.SpareId == pin.Id && r.Revision == pin.Revision, ct) is { } row ? Text(row) : null;
+}
+
+// A position of the crew catalogue of this vessel. Positions are never changed, so there is one revision.
+internal sealed class CrewPositionReferenceReader : IDailyReferenceReader
+{
+    private const string Qualification = "DECLARED_POSITION_NO_QUALIFICATION_DECISION";
+    public string Source => "crew-position";
+    public bool Supports(string kind, string field) => (kind, field) is ("Job", "required_rank");
+    public bool Available(TrustedActor actor) => actor.CanRead && actor.Permissions.Contains("crew.read");
+    private static string Text(CrewPosition p) => ReferenceText.Join(p.Rank, p.Code, p.Department);
+    private static Task<CrewPosition?> Find(DailyReferenceContext c, Guid id, CancellationToken ct) => c.Db.CrewPositions.AsNoTracking().SingleOrDefaultAsync(p => p.VesselId == c.VesselId && p.Id == id, ct);
+    public async Task<DailyReferenceCheck> Resolve(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => ReferenceText.Check(await Find(c, pin.Id, ct) == null ? null : 1, pin.Revision, Qualification);
+    public async Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) => ReferenceText.Pick(
+        await c.Db.CrewPositions.AsNoTracking().Where(p => p.VesselId == c.VesselId).OrderBy(p => p.Code).ThenBy(p => p.Id).Take(ReferenceText.Window).ToArrayAsync(ct), p => ReferenceText.Option(Source, p.Id, 1, Text(p), Qualification), c.Search, take);
+    public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => await Find(c, pin.Id, ct) is { } row ? Text(row) : null;
+}
+
+// Only published competence definitions; the pin keeps the published revision.
+internal sealed class CompetenceReferenceReader : IDailyReferenceReader
+{
+    private const string Qualification = "DEFINITION_IS_NOT_A_COMPETENT_PERSON";
+    public string Source => "competence-definition";
+    public bool Supports(string kind, string field) => (kind, field) is ("Job", "required_competence");
+    public bool Available(TrustedActor actor) => CrewComplianceEndpoints.CompetenceRead(actor);
+    public async Task<DailyReferenceCheck> Resolve(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => ReferenceText.Check(
+        await c.Db.CompetenceDefinitions.AsNoTracking().Where(d => d.Id == pin.Id).Select(d => d.PublishedRevision).SingleOrDefaultAsync(ct), pin.Revision, Qualification);
+    private static IQueryable<DailyReferenceRow> Rows(DailyReferenceContext c) => from d in c.Db.CompetenceDefinitions.AsNoTracking()
+        join r in c.Db.CompetenceDefinitionRevisions.AsNoTracking() on d.Id equals r.DefinitionId
+        select new DailyReferenceRow { Id = d.Id, Code = d.Code, Title = r.Title, Revision = r.Revision, Current = d.PublishedRevision == r.Revision };
+    private sealed class DailyReferenceRow { public Guid Id { get; init; } public string Code { get; init; } = ""; public string Title { get; init; } = ""; public long Revision { get; init; } public bool Current { get; init; } }
+    public async Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) => ReferenceText.Pick(
+        await Rows(c).Where(r => r.Current).OrderBy(r => r.Code).Take(ReferenceText.Window).ToArrayAsync(ct), r => ReferenceText.Option(Source, r.Id, r.Revision, ReferenceText.Join(r.Code, r.Title), Qualification), c.Search, take);
+    public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) =>
+        await Rows(c).SingleOrDefaultAsync(r => r.Id == pin.Id && r.Revision == pin.Revision, ct) is { } row ? ReferenceText.Join(row.Code, row.Title) : null;
 }

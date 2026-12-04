@@ -23,15 +23,18 @@ Her ekipmanın kimliğini, kritikliğini, son doğrulanmış bakımını, sonrak
 3. Ekipman adına basın; ekipman kartı açılır.
 4. Kartta planları, ölçüm noktalarını ve bileşenleri inceleyin.
 5. Düzenlemek için **Kaynak kaydı aç** ile ekipman hiyerarşisine gidin.
+6. Ekipman hiyerarşisinde parça numarası, arıza sonucu, yedeklilik, bakım stratejisi, garanti, yedek parça grubu, çizim ve el kitabını girin. Çizimi, el kitabını ve sorumlu rolü adıyla seçin.
 
 ## Durumlar ne anlama gelir
 - **Son bakım:** bağımsız doğrulanmış en yeni işin beyan edilen bitiş tarihi. Tarih beyan edilmediyse **Kaydedilmedi** yazar.
 - **Kritiklik bilinmiyor:** ekipman kritikliği beyan edilmemiş.
+- **Kondisyon:** ölçüm noktalarının en kötü güncel değeri. Bir değer eksik, eski veya onaylı sınırı yoksa **Bilinmiyor** kalır.
+- **Servise dönüş doğrulaması:** bu ekipmandaki bir arızanın en yeni servise dönüş kararı. Kaydedildiği gibi gösterilir; burada karar verilmez.
 - **Bu üründe tutulmayanlar:** kaynak analizde geçen ama kaydı veya bağlı kaynağı olmayan alanlar. Değerleri bilinmiyor; boş veya sıfır değildir.
 
 ## Yapamazsınız / dikkat
-- Güvenilirlik puanı veya ekipman durumu üretilmez.
-- Kondisyon, yedeklilik ve servise dönüş doğrulaması bu listede tutulmaz.
+- Güvenilirlik puanı üretilmez.
+- Yedeklilik, strateji ve diğer bilgiler bir kişinin beyanıdır. Tam yedeklilik hiçbir engeli kaldırmaz ve ekipmanı serbest bırakmaz.
 
 ## Sorun olursa
 - **Kayıt yüklenemedi:** bağlantıyı kontrol edip **Yeniden yükle** düğmesini kullanın.

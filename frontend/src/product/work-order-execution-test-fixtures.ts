@@ -17,13 +17,15 @@ export const executionFixture = (patch: Partial<Execution> = {}): Execution => (
   currentRevision: true, qualification: 'HUMAN_RECORDED_NOT_RETURN_TO_SERVICE', ...patch })
 export const executionViewFixture = (current: Execution | null = executionFixture(), caps: Partial<ExecutionView['capabilities']> = {}): ExecutionView => ({
   workOrderId: executionWorkOrder, vesselId: executionVessel, workOrderRevision: 1, workOrderVersion: 5, current,
+  context: { executedBy: [['chief-engineer']], verifiedBy: null, permitState: 'UNKNOWN', riskState: 'AVAILABLE', risks: [] },
   capabilities: { canRelease: false, canExecute: true, canVerify: false, canClose: false, evidenceKinds: ['READING', 'SPARES_RECORD', 'PHOTO', 'DOCUMENT', 'WORK_DONE'], fileKinds: ['PHOTO', 'DOCUMENT'],
     returnReasons: ['EVIDENCE_INSUFFICIENT', 'READING_NOT_ACCEPTED', 'WORK_INCOMPLETE', 'OTHER_SEE_FINDINGS'], offline: { supported: false, state: 'UNAVAILABLE_POLICY' }, sourceVersion: 'synthetic',
     qualification: 'HUMAN_RECORDED_NOT_RETURN_TO_SERVICE', ...caps } })
 export const spareFixture = (patch: Partial<CriticalSpare> = {}): CriticalSpare => ({
-  id: spareId, vesselId: executionVessel, revision: 1, version: 3, definition: { partNumber: 'FICT-1', name: 'Fictional seal kit', unit: 'pcs', criticality: 'CRITICAL_DECLARED', assetId: null, minQuantity: '2', maxQuantity: '10', location: null },
-  count: { quantity: '1', countedAt: '2026-11-20T07:00:00Z' }, stock: { state: 'LOW_STOCK', counted: '1', countedAt: '2026-11-20T07:00:00Z', consumedSinceCount: '0', projected: '1', minimum: '2', maximum: '10',
-    proposedQuantity: '9', reasons: ['COUNT_DECLARED_UNVERIFIED'], qualification: 'DECLARED_COUNT_UNVERIFIED_ADVISORY' }, equipmentCriticality: 'UNKNOWN', openWorkOrderDemand: 0, openRequisitionId: null,
+  id: spareId, vesselId: executionVessel, revision: 1, version: 3, definition: { partNumber: 'FICT-1', name: 'Fictional seal kit', unit: 'pcs', criticality: 'CRITICAL_DECLARED', assetId: null, minQuantity: '2', maxQuantity: '10', location: null,
+    partCode: null, manufacturer: null, reorderPoint: null, hazardState: null, shelfLifeDays: null, compatibility: null, preferredSupplier: null, riskImpact: null, responsibleRoleId: null, status: null },
+  count: { quantity: '1', countedAt: '2026-11-20T07:00:00Z', batchNo: null, expiresOn: null, expected: null }, stock: { state: 'LOW_STOCK', counted: '1', countedAt: '2026-11-20T07:00:00Z', consumedSinceCount: '0', projected: '1', minimum: '2', maximum: '10',
+    proposedQuantity: '9', reasons: ['COUNT_DECLARED_UNVERIFIED'], qualification: 'DECLARED_COUNT_UNVERIFIED_ADVISORY', shortage: '1', variance: null }, equipmentCriticality: 'UNKNOWN', openWorkOrderDemand: 0, openRequisitionId: null,
   transition: 'CREATE', sourceVersion: 'synthetic', hash: 'c'.repeat(64), savedAt: '2026-11-20T07:00:00Z', provenance: 'UserDeclaredUnverified', currentRevision: true, canEdit: true, ...patch })
 export const sparePageFixture = (items: CriticalSpare[] = [spareFixture()], patch: Partial<CriticalSparePage> = {}): CriticalSparePage => ({
   items, offset: 0, limit: 25, hasMore: false, lowStock: items.filter(i => i.stock.state === 'LOW_STOCK').length, reviewRequired: items.filter(i => !['LOW_STOCK', 'ABOVE_MINIMUM'].includes(i.stock.state)).length,

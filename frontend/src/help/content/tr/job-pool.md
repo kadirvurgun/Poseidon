@@ -2,35 +2,39 @@
 key: job-pool
 title: Bakım iş havuzu
 roles: [Chief Engineer, Technical Superintendent]
-permissions: [equipment.read, maintenance.read]
+permissions: [equipment.read, maintenance.read, maintenance.write, maintenance.job.approve]
 related: [maintenance-history, work-order-center, running-hours-meter]
 screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Geminin beyan edilmiş bakım işlerini ve her işi kullanan bakım planlarını gösterir. Planın tetikleyicisi, aralığı ve sonraki vadesi işin yanında görünür.
+Geminin bakım işlerini gösterir: işin ne olduğu, ne zaman tekrarlandığı, ne gerektirdiği ve hangi bakım planlarında kullanıldığı. İş taslak olarak başlar. Onu başka bir kişi yayımlar.
 
 ## Kim kullanır
 - **Chief Engineer / Technical Superintendent:** bakım işlerini tanımlamak ve kullanımını görmek için.
 
 ## Başlamadan önce
-- Ekipman ve bakım okuma yetkisi (`equipment.read`, `maintenance.read`) gerekir. İş eklemek için ayrıca bakım yazma yetkisi gerekir.
+- Ekipman ve bakım okuma yetkisi (`equipment.read`, `maintenance.read`) gerekir. İş yazmak için `maintenance.write`, yayımlamak ve kullanımdan kaldırmak için `maintenance.job.approve` gerekir.
 - Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
 
 ## Adım adım
 1. Listeden gemiyi seçin.
 2. İşi koduyla veya başlığıyla arayın.
 3. **Bakım planları** sütunundaki plana basarak planı açın.
-4. Yeni iş için **Kod** ve **Başlık** yazıp **İş ekle** düğmesine basın.
+4. Yeni iş için **Kod** ve **Başlık** yazın, bildiklerinizi doldurun ve **İş ekle** düğmesine basın. Taslak eksik olabilir.
+5. Ekipman, görev, yeterlilik, yedek ve kontrol listesini adıyla seçin. Süreyi saat olarak girin.
+6. Bir işi değiştirmek için açın ve **İş içeriğini düzenle** düğmesine basın. Yayımlanmış işteki değişiklik yeni bir taslaktır.
+7. İşi yazmamış bir kişi işi açar, okur, gerekçe yazar ve **Yayımla** veya **Kullanımdan kaldır** düğmesine basar.
 
 ## Durumlar ne anlama gelir
 - **Plan yok:** iş henüz bir bakım planında kullanılmıyor.
+- **Taslak / Yayımlandı / Kullanım dışı:** iş içeriğinin durumu. **Yayımlamadan önce eksik olanlar** açık kalan cevapları listeler.
 - **Vadesi geldi / Vadesi gelmedi / İnceleme gerekli:** planın sunucuda hesaplanan durumu.
 - **Bu üründe tutulmayanlar:** kaynak analizde geçen ama kaydı veya bağlı kaynağı olmayan alanlar. Değerleri bilinmiyor; boş veya sıfır değildir.
 
 ## Yapamazsınız / dikkat
-- Kaydedilmiş bir iş bu sayfada değiştirilmez veya silinmez.
-- İş eklemek iş emri açmaz ve izin vermez.
+- Yazdığınız veya değiştirdiğiniz işi yayımlayamazsınız. Kaydedilmiş işin kodu ve başlığı değişmez; iş silinmez.
+- Bir işi yayımlamak iş emri açmaz, işi serbest bırakmaz ve izin vermez.
 
 ## Sorun olursa
 - **Kayıt yüklenemedi:** bağlantıyı kontrol edip **Yeniden yükle** düğmesini kullanın.

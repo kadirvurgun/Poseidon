@@ -22,7 +22,11 @@ public sealed record WorkOrderExecutionDto(Guid WorkOrderId,Guid VesselId,long R
     bool ExecutedByCurrentActor,string SourceVersion,string Hash,string Provenance,DateTimeOffset SavedAt,bool CurrentRevision,string Qualification);
 public sealed record WorkOrderExecutionCapabilitiesDto(bool CanRelease,bool CanExecute,bool CanVerify,bool CanClose,string[] EvidenceKinds,string[] FileKinds,string[] ReturnReasons,
     WorkOrderOfflineDto Offline,string SourceVersion,string Qualification);
-public sealed record WorkOrderExecutionViewDto(Guid WorkOrderId,Guid VesselId,long WorkOrderRevision,uint WorkOrderVersion,WorkOrderExecutionCapabilitiesDto Capabilities,WorkOrderExecutionDto? Current);
+public sealed record WorkOrderExecutionViewDto(Guid WorkOrderId,Guid VesselId,long WorkOrderRevision,uint WorkOrderVersion,WorkOrderExecutionCapabilitiesDto Capabilities,WorkOrderExecutionDto? Current,WorkOrderContextDto Context);
+// Accounts hold no name: a person is shown by the roles of the membership. Null: nobody yet.
+public sealed record WorkOrderRiskDto(Guid Id,string AssessmentNo,string State);
+// PermitState: the product holds no permit to work, so it is unknown. RiskState: AVAILABLE | ACCESS_REQUIRED; no linked assessment is an empty list, never "not needed".
+public sealed record WorkOrderContextDto(string[][] ExecutedBy,string[]? VerifiedBy,string PermitState,string RiskState,WorkOrderRiskDto[] Risks);
 public sealed record WorkOrderExecutionHistoryDto(WorkOrderExecutionDto[] Items,int Offset,int Limit,bool HasMore);
 
 // Read-only contracts for other modules (WP-C PMS command center). Each implementation enforces the
@@ -130,7 +134,20 @@ public static class WorkOrderExecutionEndpoints
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h,"WorkOrderExecutionRead","Success",resourceId:id);
         if(!await Fence(h,vessel,rights,records))return await ReadFail(h,403,"permission_denied");
         if(history)return Results.Ok(new WorkOrderExecutionHistoryDto(records,offset,25,rows.Length>25));
-        return Results.Ok(new WorkOrderExecutionViewDto(id,vessel,order.Revision,order.Version,Capabilities(h,a,vessel,id,head?.State),records.FirstOrDefault()));
+        return Results.Ok(new WorkOrderExecutionViewDto(id,vessel,order.Revision,order.Version,Capabilities(h,a,vessel,id,head?.State),records.FirstOrDefault(),
+            await Context(h,db,a,vessel,id,records.Length==0?null:Content(rows[0]))));
+    }
+
+    internal static string[] Roles(HttpContext h,Guid tenant,Guid actor)=>[..h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m=>m.TenantId==tenant && m.ActorId==actor)
+        .SelectMany(m=>MembershipRoleBundles.All.Where(b=>(m.RoleReferences??[]).Contains(b.RoleId.ToString("D"),StringComparer.OrdinalIgnoreCase))).Select(b=>b.Code).Distinct()];
+    private static async Task<WorkOrderContextDto> Context(HttpContext h,PoseidonDbContext db,TrustedActor a,Guid vessel,Guid id,WorkOrderExecutionContent? content) {
+        var risks=new List<WorkOrderRiskDto>();
+        if(RiskAssessmentEndpoints.CanRead(a)) {
+            var key=id.ToString("D");
+            foreach(var r in await db.RiskAssessments.AsNoTracking().Where(r=>r.VesselId==vessel && r.LinksJson.Contains(key)).OrderBy(r=>r.AssessmentNo).Take(20).Select(r=>new{r.Id,r.AssessmentNo,r.State,r.LinksJson}).ToArrayAsync(h.RequestAborted))
+                if((JsonSerializer.Deserialize<RiskLinkPin[]>(r.LinksJson,RiskCommands.Json)??[]).Any(l=>l.Kind=="WorkOrder" && l.Id==id))risks.Add(new(r.Id,r.AssessmentNo,r.State));
+        }
+        return new([..(content?.Executors??[]).Select(x=>Roles(h,a.TenantId,x))],content?.Verification is {} v?Roles(h,a.TenantId,v.ActorId):null,"UNKNOWN",RiskAssessmentEndpoints.CanRead(a)?"AVAILABLE":"ACCESS_REQUIRED",[..risks]);
     }
 
     private sealed record Envelope(TrustedActor Actor,Guid Vessel,string Key,string Rights);

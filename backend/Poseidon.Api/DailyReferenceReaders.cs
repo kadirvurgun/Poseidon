@@ -96,6 +96,10 @@ public static class DailyReferenceRegistration
         services.AddScoped<IDailyReferenceReader, WorkOrderReferenceReader>();
         services.AddScoped<IDailyReferenceReader, DefectReferenceReader>();
         services.AddScoped<IDailyReferenceReader, SafetyEventReferenceReader>();
+        services.AddScoped<IDailyReferenceReader, MaintenanceJobReferenceReader>();
+        services.AddScoped<IDailyReferenceReader, SpareReferenceReader>();
+        services.AddScoped<IDailyReferenceReader, CrewPositionReferenceReader>();
+        services.AddScoped<IDailyReferenceReader, CompetenceReferenceReader>();
         services.AddScoped<DailyReferenceRegistry>();
         return services;
     }
@@ -113,7 +117,7 @@ public static class DailyReferenceRegistration
 internal sealed class DailyCrewAssignmentReferenceReader(CrewAssignmentPolicy assignments, CrewPositionPolicy positions, FederationSettings settings, IServiceProvider? services = null) : IDailyReferenceReader
 {
     public string Source => "crew-assignment";
-    public bool Supports(string kind, string field) => (kind, field) is ("Deck", "officer_of_watch") or ("Engine", "watch_engineer");
+    public bool Supports(string kind, string field) => (kind, field) is ("Deck", "officer_of_watch") or ("Engine", "watch_engineer") or ("WorkOrder", "assigned_to");
     // Effectiveness is checked on the log's own log_date.
     public IReadOnlyCollection<string> DependsOn => ["log_date"];
     public bool Available(TrustedActor actor) => actor.Permissions.Contains("crew.read");
@@ -132,7 +136,10 @@ internal sealed class DailyCrewAssignmentReferenceReader(CrewAssignmentPolicy as
             var existed = await c.Db.CrewAssignmentRevisions.AsNoTracking().AnyAsync(r => r.VesselId == c.VesselId && r.AssignmentId == pin.Id && r.Revision == pin.Revision, ct);
             return existed && pin.Revision < head.Revision ? new("Superseded", head.Revision, "OWNING_REVISION_SUPERSEDED") : new("NotFound", null, "OWNING_REVISION_NOT_FOUND");
         }
-        if (!DailyOfficerAssignment.TryLogDate(c.Fields, out var logDate)) return new("ReviewRequired", head.Revision, "LOG_DATE_REQUIRED_FOR_ASSIGNMENT_CHECK");
+        // A work order has no log date: the person must be on board today.
+        DateOnly logDate;
+        if (c.Kind == "WorkOrder") { if (assignments.ReferenceDate(c.Now) is not { } today) return new("ReviewRequired", head.Revision, "ASSIGNMENT_POLICY_NOT_CONFIGURED"); logDate = today; }
+        else if (!DailyOfficerAssignment.TryLogDate(c.Fields, out logDate)) return new("ReviewRequired", head.Revision, "LOG_DATE_REQUIRED_FOR_ASSIGNMENT_CHECK");
         var position = head.PositionId == null ? null : await c.Db.CrewPositions.AsNoTracking().SingleOrDefaultAsync(p => p.VesselId == c.VesselId && p.Id == head.PositionId, ct);
         return position != null && await EffectiveOn(c, head, position, logDate, ct)
             ? new("Current", head.Revision, "DECLARED_ASSIGNMENT_ON_LOG_DATE_NO_QUALIFICATION_DECISION")
