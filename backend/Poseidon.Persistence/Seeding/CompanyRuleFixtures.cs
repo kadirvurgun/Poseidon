@@ -61,6 +61,8 @@ public static class CompanyRuleFixtures
             [new("FIC-NORTH", "FICTIONAL North Harbour", null, null, null), new("FIC-SOUTH", "FICTIONAL South Harbour", null, null, null)] },
         CompanyRulePolicy.Suppliers => CompanyRuleContent.Empty with { Title = "FICTIONAL supplier list", Basis = Basis, Items =
             [new("FIC-BUNKER", "FICTIONAL Bunker Supply", null, null, null), new("FIC-SPARES", "FICTIONAL Spare Parts Trading", null, null, null)] },
+        CompanyRulePolicy.RecordCodes => CompanyRuleContent.Empty with { Title = "FICTIONAL record book codes", Basis = Basis, Items =
+            [new("FIC-OIL-1", "FICTIONAL transfer of oil residue", ShipRecordPolicy.OilOne, null, null), new("FIC-GARBAGE-1", "FICTIONAL garbage given ashore", ShipRecordPolicy.Garbage, null, null), new("FIC-BALLAST-1", "FICTIONAL ballast uptake", ShipRecordPolicy.Ballast, null, null)] },
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

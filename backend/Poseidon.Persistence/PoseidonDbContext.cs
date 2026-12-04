@@ -209,6 +209,10 @@ public sealed class PoseidonDbContext(
     public DbSet<WatchHandoverRevision> WatchHandoverRevisions => Set<WatchHandoverRevision>();
     public DbSet<Voyage> Voyages => Set<Voyage>();
     public DbSet<VoyageRevision> VoyageRevisions => Set<VoyageRevision>();
+    public DbSet<ShipRecord> ShipRecords => Set<ShipRecord>();
+    public DbSet<ShipRecordRevision> ShipRecordRevisions => Set<ShipRecordRevision>();
+    public DbSet<ShipRecordEntry> ShipRecordEntries => Set<ShipRecordEntry>();
+    public DbSet<ShipRecordPage> ShipRecordPages => Set<ShipRecordPage>();
     public DbSet<ArrivalAssessment> ArrivalAssessments => Set<ArrivalAssessment>();
     public DbSet<CyberAsset> CyberAssets => Set<CyberAsset>();
     public DbSet<CyberControl> CyberControls => Set<CyberControl>();
@@ -550,6 +554,11 @@ public sealed class PoseidonDbContext(
         model.Entity<CrewEmergencyDuty>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CrewRotationPlan>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         VoyageStorage.Configure(model);
+        ShipRecordStorage.Configure(model);
+        model.Entity<ShipRecord>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<ShipRecordRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<ShipRecordEntry>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<ShipRecordPage>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<WatchHandover>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<WatchHandoverRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<Voyage>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -1197,6 +1206,7 @@ public sealed class PoseidonDbContext(
         RiskStorage.Guard(changes);
         MocStorage.Guard(changes);
         CompanyRuleStorage.Guard(changes);
+        ShipRecordStorage.Guard(changes);
         ValueMeasurementStorage.Guard(changes);
         SafetyCultureStorage.Guard(changes);
         ManagementReviewStorage.Guard(changes);

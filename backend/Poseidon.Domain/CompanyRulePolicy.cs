@@ -27,10 +27,10 @@ public static class CompanyRulePolicy
     public const string MocImpact = "MOC_IMPACT_METHOD", Arrival = "ARRIVAL_CHECKLIST", VoyageClosure = "VOYAGE_CLOSURE_RULE",
         Review = "GOVERNANCE_REVIEW_POLICY", Mandate = "GOVERNANCE_MANDATE_POLICY", Independence = "GOVERNANCE_INDEPENDENCE_POLICY",
         Cargo = "CARGO_RULE_SET", Culture = "SAFETY_CULTURE_METHOD", Value = "CUSTOMER_VALUE_METHOD", Copilot = "COPILOT_USE_RULE", Reporting = "CONFIDENTIAL_REPORTING_RULE",
-        Ports = "PORT_LIST", Suppliers = "SUPPLIER_LIST";
-    public static readonly string[] Kinds = [MocImpact, Arrival, VoyageClosure, Review, Mandate, Independence, Cargo, Culture, Value, Copilot, Reporting, Ports, Suppliers];
+        Ports = "PORT_LIST", Suppliers = "SUPPLIER_LIST", RecordCodes = "RECORD_BOOK_CODES";
+    public static readonly string[] Kinds = [MocImpact, Arrival, VoyageClosure, Review, Mandate, Independence, Cargo, Culture, Value, Copilot, Reporting, Ports, Suppliers, RecordCodes];
     // Lists of the company: a code and a name per entry, no question and no answer.
-    public static bool IsList(string kind) => kind is Ports or Suppliers;
+    public static bool IsList(string kind) => kind is Ports or Suppliers or RecordCodes;
     public const string Draft = "DRAFT", Approved = "APPROVED", Superseded = "SUPERSEDED", Withdrawn = "WITHDRAWN";
     public static readonly string[] States = [Draft, Approved, Superseded, Withdrawn];
     public const string ReadPermission = "config.read", DraftPermission = "config.draft", ApprovePermission = "config.approve";
@@ -56,7 +56,9 @@ public static class CompanyRulePolicy
     public static readonly int[] Periods = [1, 3, 6, 12];
 
     // The areas an item of this kind may name. Null: the kind has no areas.
-    public static string[]? Areas(string kind) => kind switch { MocImpact => MocAreas, Arrival => ArrivalComponents, Cargo => CargoAreas, Culture => SafetyCulturePolicy.Measures, Value => CustomerValuePolicy.Measures, Reporting => ReportingAreas, _ => null };
+    public static string[]? Areas(string kind) => kind switch { MocImpact => MocAreas, Arrival => ArrivalComponents, Cargo => CargoAreas, Culture => SafetyCulturePolicy.Measures, Value => CustomerValuePolicy.Measures, Reporting => ReportingAreas,
+        // The source names no codes of the record books (62.02 paragraph:286-306): the company writes the ones of its books.
+        RecordCodes => ShipRecordPolicy.Books, _ => null };
     // What may be listed as covered: components a Master may accept, forms of cargo, counted kinds of reports, or record groups the assistant may use.
     public static string[] Covered(string kind) => kind switch { Arrival => ArrivalComponents, Cargo => CargoForms, Culture => SafetyCulturePolicy.Categories, Copilot => CopilotPolicy.Groups, _ => [] };
     // Inputs of a review, papers a ready cargo needs, or the answer services the company allows.
