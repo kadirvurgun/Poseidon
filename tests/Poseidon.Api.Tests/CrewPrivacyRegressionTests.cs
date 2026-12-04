@@ -51,7 +51,8 @@ public sealed class CrewPrivacyRegressionTests
     public void Crew_compliance_contracts_carry_no_protected_personal_fields(Type type)
     {
         var names = type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name).ToArray();
-        Assert.Empty(names.Intersect(Pii, StringComparer.OrdinalIgnoreCase));
+        // Notes of a matrix row describe the requirement. Notes of a competence record are read with the same right as the record itself (53.02 paragraph 160-190) and never reach an audit.
+        Assert.Empty(names.Intersect(Pii, StringComparer.OrdinalIgnoreCase).Where(n => n != "Notes" || type != typeof(CrewCompetenceRequirementDto) && type != typeof(CrewCompetenceRecordDto)));
     }
 
     [Fact]

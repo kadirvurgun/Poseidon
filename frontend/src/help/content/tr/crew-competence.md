@@ -22,7 +22,7 @@ Bir gemideki her kişinin açık gerekliliklerini, uygunluk gerekçelerini, sert
 1. Gemiyi seçin.
 2. Gerekirse tarih aralığını girip **Uygula** düğmesine basın. Sayfa kullandığı tarihleri her zaman gösterir.
 3. Kişinin altında **Açık gereklilikler** bölümüne bakın; karşılanan gereklilikler sayı olarak gösterilir.
-4. Gerekçeleri, sertifikaları ve çalışma/dinlenme sonucunu okuyun.
+4. Gerekçeleri, sertifikaları, asgari donatım tablosundaki görevi ve çalışma/dinlenme sonucunu okuyun. Göreve uygunluk kararı **Bilinmiyor** olarak kalır; bu kararı yazılım vermez.
 5. Eksik için sayfanın başındaki bağlantılardan sahibi olan ekrana veya **Mürettebat profilini aç** ile kişinin kaydına gidin.
 
 ## Durumlar ne anlama gelir

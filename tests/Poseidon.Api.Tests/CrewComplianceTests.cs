@@ -49,6 +49,30 @@ public sealed partial class DirectoryWorkspaceTests
     }
 
     [Fact]
+    [Trait("Requirement", "FIELDS-TUG-CREW")]
+    public async Task Matrix_and_record_fields_are_kept_and_a_refused_link_names_its_field()
+    {
+        await using var host = Host(crewRead: true, crewWrite: true); using var client = Client(host); CrewCompliancePermissions(host.Services); await Token(client);
+        var competence = new CrewCompetenceRequirementCommand(Guid.NewGuid(), null, SeedVessel.Id, CrewRequirementTypes.Competence, "FICTIONAL-LEVEL", true, 60, null, null, null, null, "ACTIVE")
+            { RequiredLevel = "FICTIONAL level 3", RenewalRule = "FICTIONAL every five years", Owner = "FICTIONAL training office", CompanyStandardReference = "FICTIONAL-STD", EffectiveFrom = new(2026, 1, 1) };
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, CrewBase + "/competence-matrix", competence)).StatusCode);
+        var row = Assert.Single((await client.GetFromJsonAsync<CrewCompetenceMatrix>("/api/v1/" + CrewBase + "/competence-matrix", Ct))!.Items, r => r.Id == competence.Id);
+        Assert.Equal(("FICTIONAL level 3", "FICTIONAL training office", (DateOnly?)new DateOnly(2026, 1, 1), (string?)null), (row.RequiredLevel, row.Owner, row.EffectiveFrom, row.Notes));
+        using var wrongLink = await Send(client, CrewBase + "/competence-matrix", competence with { Id = Guid.NewGuid(), FamiliarizationLinkId = competence.Id });
+        Assert.Equal(HttpStatusCode.BadRequest, wrongLink.StatusCode); Assert.Contains("familiarizationLinkId", await wrongLink.Content.ReadAsStringAsync(Ct));
+        var record = new CrewCompetenceRecordCommand(Guid.NewGuid(), null, competence.Id, CrewCompetenceKinds.CompetenceAssessment, new(2026, 2, 1), null, null)
+            { CurrentLevel = "FICTIONAL level 2", AssessmentMethod = "ORAL", ObjectiveEvidence = "FICTIONAL seen on deck", DevelopmentAction = "FICTIONAL course" };
+        using var missing = await Send(client, $"{CrewBase}/{SeedVessel.Id}/competence", record with { Evidence = new("EVIDENCE", Guid.NewGuid(), 1) });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, missing.StatusCode); Assert.Contains("\"evidence\"", await missing.Content.ReadAsStringAsync(Ct));
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, $"{CrewBase}/{SeedVessel.Id}/competence", record)).StatusCode);
+        var view = (await client.GetFromJsonAsync<CrewCompetenceView>($"/api/v1/{CrewBase}/{SeedVessel.Id}/competence?from={Today}&to={Today}", Ct))!;
+        var stored = Assert.Single(view.Records, r => r.Id == record.Id); Assert.Equal(("FICTIONAL level 2", "ORAL", "FICTIONAL course", (string?)null), (stored.CurrentLevel, stored.AssessmentMethod, stored.DevelopmentAction, stored.AssessorName));
+        // A stated level is no result: without a sign-off by another person the requirement stays open.
+        Assert.Contains(view.Evaluation.Gaps, g => g.RequirementId == competence.Id && g.State != "SATISFIED"); Assert.Contains(view.Requirements, r => r.Id == competence.Id && r.Reference == "FICTIONAL-LEVEL");
+        await using var db = Db(); Assert.DoesNotContain("FICTIONAL seen on deck", JsonSerializer.Serialize(await db.AuditEvents.Where(e => e.ResourceId == record.Id).ToArrayAsync(Ct)));
+    }
+
+    [Fact]
     [Trait("Requirement", "DEV-049")]
     public async Task Competence_sign_off_needs_an_appointment_and_the_recorder_never_signs_off()
     {

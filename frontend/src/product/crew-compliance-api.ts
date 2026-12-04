@@ -12,8 +12,8 @@ export type CredentialStatus = (typeof credentialStatuses)[number]
 export type EligibilityResult = S['CrewEligibilityResult']
 // Fields that the generated contract does not have yet. Each one is checked below before a screen uses it.
 const nameStates = ['Visible', 'NotRecorded', 'Restricted', 'Unavailable'] as const
-type Person = { personId: string; displayName: string | null; nameState: (typeof nameStates)[number]; positionCode: string | null; rank: string | null }
-export type ManningMember = Person & { assignmentId: string }
+type Person = { displayName: string | null; nameState: (typeof nameStates)[number]; positionCode: string | null; rank: string | null }
+export type ManningMember = Person & { assignmentId: string; personId: string }
 export type ManningDocument = { id: string; revision: number; documentReference: string | null; issuerReference: string | null; watchPattern: string | null; validFrom: string | null; validUntil: string | null }
 export type SafeManningView = S['SafeManningView'] & { members?: ManningMember[] | null; positions?: { id: string; code: string; rank: string | null }[] | null; msmd?: ManningDocument | null }
 export type RegisterRow = S['CrewCertificateRegister']['items'][number] & Person & { issueDate: string | null; vesselTypeScope: string | null; syncState: string; assertionDuty: string | null; assertionAt: string | null }
@@ -43,7 +43,7 @@ const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'o
 const maybe = (v: unknown): v is string | null => v === null || typeof v === 'string'
 const texts = (v: Record<string, unknown>, keys: readonly string[]) => keys.every(k => maybe(v[k]))
 // A name may appear only when the server says that it is visible.
-const person = (v: Record<string, unknown>) => isGuid(v.personId) && nameStates.includes(v.nameState as (typeof nameStates)[number]) && texts(v, ['displayName', 'positionCode', 'rank']) && (v.nameState === 'Visible') === (v.displayName !== null)
+const person = (v: Record<string, unknown>) => nameStates.includes(v.nameState as (typeof nameStates)[number]) && texts(v, ['displayName', 'positionCode', 'rank']) && (v.nameState === 'Visible') === (v.displayName !== null)
 const link = (v: unknown): v is EvidenceLink => obj(v) && (v.kind === 'EVIDENCE' || v.kind === 'CONTROLLED_DOCUMENT') && isGuid(v.id) && Number.isSafeInteger(v.revision) && (v.revision as number) > 0
 export function decodeMatrix(v: unknown): CompetenceMatrix {
   if (!obj(v) || !Array.isArray(v.items) || typeof v.canWrite !== 'boolean' || !v.items.every(r => obj(r) && isGuid(r.id) && isGuid(r.positionId) && texts(r, requirementTexts))) throw invalid()
@@ -78,7 +78,7 @@ export function decodeSafeManning(v: unknown): SafeManningView {
     !Array.isArray(e.roles) || e.authority !== 'ADVISORY_ONLY_NOT_A_DECISION') throw invalid()
   e.members.forEach(decodeEligibility)
   if (e.state === 'ELIGIBLE' && e.msmdState !== 'CURRENT') throw invalid()
-  if (v.members != null && !(Array.isArray(v.members) && v.members.every(m => obj(m) && isGuid(m.assignmentId) && person(m)))) throw invalid()
+  if (v.members != null && !(Array.isArray(v.members) && v.members.every(m => obj(m) && isGuid(m.assignmentId) && isGuid(m.personId) && person(m)))) throw invalid()
   if (v.positions != null && !(Array.isArray(v.positions) && v.positions.every(p => obj(p) && isGuid(p.id) && typeof p.code === 'string' && maybe(p.rank)))) throw invalid()
   if (v.msmd != null && !(obj(v.msmd) && isGuid(v.msmd.id) && Number.isSafeInteger(v.msmd.revision) && texts(v.msmd, ['documentReference', 'issuerReference', 'watchPattern', 'validFrom', 'validUntil']))) throw invalid()
   return v as unknown as SafeManningView

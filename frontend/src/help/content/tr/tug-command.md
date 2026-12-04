@@ -26,7 +26,7 @@ Menüde **Römorkör merkezi** olarak görünen bu sayfa, seçili römorkörün 
 3. **Mod görünürlüğü** alanında Gemi Modu ekranlarının açık olup olmadığını görün. **Gemi Modu ekranları** bölümü yalnız size yetkilendirilmiş ekranlara bağlantı verir.
 4. **Römorkör tipi**, **Tip kaynağı / sürümü** ve **Tip kaynak gözlemi / politikası** alanlarından tipin hangi kaynak ve sürümden geldiğini kontrol edin.
 5. **Profil BP (doğrulanmamış)**, **BP kaynağı / sürümü / niteliği** ve **BP güncelliği / gözlemi** alanlarını okuyun. Bu değer beyan edilmiş bir değerdir, ölçülmüş değildir.
-6. **Ekipman bağlamı** bölümünde ekipman beyanlarını, seviyelerini, revizyonlarını ve kaynak niteliklerini görün.
+6. **Ekipman bağlamı** bölümünde ekipman beyanlarını, seviyelerini, revizyonlarını ve kaynak niteliklerini görün. **Kayıtların şu an gösterdiği** bölümü açık işleri, sıradaki işi, son günlük jurnaldeki yakıt kullanımını, gemideki personeli ve römorkörden alınan son kaydı gösterir. Eksik kayıt eksik olarak görünür, sıfır sayılmaz.
 7. Sayfadaki sekmelerden **İş panosu** veya (yazma yetkiniz varsa) **İş talebi** ekranına geçin ya da (yazma yetkiniz varsa) **Yeni talep** düğmesini kullanın.
 
 ## Durumlar ne anlama gelir

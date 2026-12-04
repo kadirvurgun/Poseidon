@@ -66,6 +66,7 @@ public sealed partial class DirectoryWorkspaceTests
             new RiskAssessmentContent("FICTIONAL towage JSA", "FICTIONAL harbour towage", "TOWAGE", "FICTIONAL scope", method.Id, [hazard], true,
                 [new(Guid.NewGuid(), "FICTIONAL limits exceeded")], [new(planner, "PREPARER")]), [new("TugJob", job.Id)])));
         var raSubmitted = await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath($"/{ra.Id}/submit", Tug.Id), new RiskAssessmentSubmitCommand(ra.Version, ra.Hash)));
+        OtherTugReaders(host.Services, crew);
         var briefing = await RiskOk<TowageBriefingDto>(await Send(c, TowagePath("towage-risk-briefings"), new TowageBriefingCreateCommand(Guid.NewGuid(), job.Id, TowageBriefing(ra.Id, crew))));
 
         FieldActor(host.Services, master); await Token(c);
@@ -73,7 +74,7 @@ public sealed partial class DirectoryWorkspaceTests
             new TowagePlanDecisionCommand(submitted.Version, submitted.Hash, "APPROVE", "FICTIONAL Tug Master plan review", TugMasterGrant)));
         await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath($"/{ra.Id}/review", Tug.Id), new RiskAssessmentReviewCommand(raSubmitted.Version, raSubmitted.Hash, "APPROVE", "FICTIONAL HSE review record")));
         var issued = await RiskOk<TowageBriefingDto>(await Send(c, TowagePath("towage-risk-briefings", $"/{briefing.Id}/issue"), new TowageBriefingIssueCommand(briefing.Version, briefing.Hash, TugMasterGrant)));
-        FieldCrew(host.Services, crew); await Token(c);
+        OtherTugReaders(host.Services); FieldCrew(host.Services, crew); await Token(c);
         await RiskOk<TowageBriefingDto>(await Send(c, TowagePath("towage-risk-briefings", $"/{briefing.Id}/acknowledgements"), new TowageBriefingAcknowledgeCommand(issued.Revision, issued.Hash, "ACK")));
 
         // No GO human record yet: the start gate is blocked and the server refuses the start.
@@ -177,6 +178,8 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(("VERIFIED", planner), (verified.Execution.VerificationState, verified.Execution.VerifiedBy!.Value));
         Assert.Equal(["STARTED", "TOWLINE_CONNECTED", "LOAD_OBSERVED", "TOWLINE_RELEASED", "SUSPENDED", "RESUMED", "COMPLETED", "EVIDENCE", "VERIFIED"], verified.Timeline.Select(t => t.Kind));
 
+        await CloseJob(host.Services, c, job.Id, planner, master);
+
         await using var check = Db();
         var ledger = await check.TowageExecutionEvents.Where(e => e.ExecutionId == executionId).OrderBy(e => e.Sequence).ToArrayAsync(Ct);
         Assert.Equal(Enumerable.Range(1, 9).Select(i => (long)i), ledger.Select(e => e.Sequence));
@@ -185,6 +188,41 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.DoesNotContain("FICTIONAL", JsonSerializer.Serialize(audit));
         Assert.Contains(audit, e => e.EntityType == nameof(TowageExecutionEvent) && e.ActorId == crew.ToString());
         ledger[2].PayloadJson = "{}"; await Assert.ThrowsAsync<InvalidOperationException>(() => check.SaveChangesAsync(Ct));
+    }
+
+    // 60.02 paragraph 95-102: a company rule, a request and the answer of a person who took no part; the closed job is final.
+    private async Task CloseJob(IServiceProvider services, HttpClient c, Guid job, Guid planner, Guid master)
+    {
+        const string why = "FICTIONAL recorded reason"; var path = $"tug-jobs/{job}/closure"; var tug = "?vesselId=" + Tug.Id; var other = Guid.NewGuid();
+        Task<TugJobRecordDto> Record() => FieldGet<TugJobRecordDto>(c, $"tug-jobs/{job}/record{tug}");
+        async Task As(Guid actor) { FieldActor(services, actor, TugJobClosurePolicy.ClosePermission); await Token(c); }
+        await As(planner); var record = await Record(); Assert.Empty(record.Blockers); Assert.Equal((Tug.Id, 1, 1), (record.LeadTug, record.Executions.Length, record.Evidence));
+        TugClosureRequestCommand Ask(Guid rule, RuleAnswer[] answers, string outcome = "COMPLETED") => new(record.Version, outcome, why, rule, answers);
+        if (record.Rule == null) await AssertCode(await Send(c, path + tug, Ask(Guid.NewGuid(), [])), (HttpStatusCode)422, "rule_not_approved");
+        var rule = await OpenRule(c, services, CompanyRulePolicy.TugClosure); await As(planner);
+        RuleAnswer[] answers = [.. rule.Content.Items.Select(i => new RuleAnswer(i.Key, "YES", null))];
+        // The outcome follows the records: an aborted end needs an aborted operation.
+        await AssertCode(await Send(c, path + tug, Ask(rule.Id, answers, "ABORTED")), (HttpStatusCode)422, "tug_closure_open_points");
+        record = await RiskOk<TugJobRecordDto>(await Send(c, path + tug, Ask(rule.Id, answers))); Assert.True(record.CanWithdraw); Assert.False(record.CanDecide);
+        await AssertCode(await Send(c, path + tug, Ask(rule.Id, answers)), HttpStatusCode.Conflict, "invalid_state");
+        TugClosureDecisionCommand Answer(string decision) => new(record.Version, record.Steps[^1].Sequence, decision, why);
+        // Neither the author of the job nor the person who led the work decides.
+        foreach (var involved in new[] { planner, master }) { await As(involved); Assert.False((await Record()).CanDecide); await AssertCode(await Send(c, path + "/decision" + tug, Answer("CLOSE")), HttpStatusCode.Forbidden, "separation_of_duties"); }
+        await As(planner); record = await RiskOk<TugJobRecordDto>(await Send(c, path + "/withdrawal" + tug, new TugClosureWithdrawCommand(record.Version, record.Steps[^1].Sequence, why))); Assert.True(record.CanRequest);
+        record = await RiskOk<TugJobRecordDto>(await Send(c, path + tug, Ask(rule.Id, answers)));
+        await As(other); Assert.True((await Record()).CanDecide); record = await RiskOk<TugJobRecordDto>(await Send(c, path + "/decision" + tug, Answer("RETURN"))); Assert.Equal("Submitted", record.Status);
+        await As(planner); record = await RiskOk<TugJobRecordDto>(await Send(c, path + tug, Ask(rule.Id, answers)));
+        await As(other); record = await RiskOk<TugJobRecordDto>(await Send(c, path + "/decision" + tug, Answer("CLOSE")));
+        Assert.Equal(("Closed", false, false, false), (record.Status, record.CanRequest, record.CanDecide, record.CanWithdraw)); Assert.NotNull(record.ClosedAt); Assert.Equal(rule.Id, record.Steps[^1].Rule!.Id);
+        Assert.Equal(["REQUEST", "WITHDRAW", "REQUEST", "RETURN", "REQUEST", "CLOSE"], record.Steps.Select(s => s.Action));
+        await As(planner); Assert.Equal(HttpStatusCode.Conflict, (await Lifecycle(c, job, "cancel", new TugLifecycleCommand(record.Version, why))).StatusCode);
+        Assert.Equal(0, (await FieldGet<TugFactsDto>(c, $"tug-facts{tug}")).Jobs.Open);
+        await using var db = Db();
+        // Raw SQL on purpose: the database refuses to open a closed job again or to change the steps.
+        await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""UPDATE tug."Jobs" SET "Status"='Submitted', "ClosedAt"=NULL WHERE "Id"={job}""", Ct));
+        await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""DELETE FROM tug."JobClosures" WHERE "JobId"={job}""", Ct));
+        await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlRawAsync("""TRUNCATE tug."JobClosures" """, Ct));
+        Assert.DoesNotContain("FICTIONAL", JsonSerializer.Serialize(await db.AuditEvents.Where(e => e.ResourceId == job).ToArrayAsync(Ct)));
     }
 
     [Fact]

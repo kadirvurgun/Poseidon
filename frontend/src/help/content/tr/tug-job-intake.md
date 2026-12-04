@@ -24,12 +24,14 @@ reviewed: false
 3. **Kaynak ihtiyacı ve notlar** bölümünde **Gerekli BP (ton, kesin ondalık)**, **Gerekli römorkör sayısı**, **Özel gereksinimler** ve **Notlar** alanlarını girin.
 4. **Taslağı kaydet** düğmesine basın. Kayıt başarılıysa iş detayı açılır ve "Taslak kaydedildi. Operasyon onayı kullanılamıyor." mesajı görünür.
 5. Vazgeçmek için **Değişiklikleri bırak** düğmesini kullanın.
-6. İş detayında **Talebi gönder** ile talebi planlamaya kaydedin. Zorunlu veri eksikse gönderim engellenir ve eksik alanlar listelenir.
+6. İş detayında **Talebi gönder** ile talebi planlamaya kaydedin. Zorunlu veri eksikse gönderim engellenir ve eksik alanlar listelenir. İş bittikten sonra iş detayında **İş kaydı** bölümünü açın: baş römorkör, plan, brifing, hava ve kayıtlı operasyonlar burada görünür. Sonucu seçin, ne olduğunu yazın, şirket kuralındaki kontrolleri yanıtlayın ve **Kapatmayı iste**'ye basın. Başka bir kişi **Kapat** veya **İade et** düğmesini kullanır.
 
 ## Durumlar ne anlama gelir
 - **Taslak:** talep kaydedildi, düzenlenebilir; henüz gönderilmedi.
 - **Gönderildi:** talep planlama için kaydedildi. Onay, atama veya hazırlık kararı değildir.
 - **İptal edildi:** talep kapandı; yeniden başlatılamaz.
+- **Kapatıldı:** ikinci bir kişi kaydın tam olduğunu onayladı. Bu son durumdur ve emniyet hakkında bir şey söylemez.
+- **Kapatmadan önce açık noktalar:** operasyon kaydı yok veya bitmedi ya da atanmış bir römorkörün operasyon kaydı yok.
 - **Bilinmiyor:** alan için değer seçilmedi. Bilinmiyor bir varsayılan değer değildir ve "Hayır" ya da "Uygulanamaz" yerine geçmez.
 - **Bu değeri kontrol edin.:** sunucu bu alanı reddetti; alanı düzeltip yeniden kaydedin.
 
@@ -38,6 +40,8 @@ reviewed: false
 - Zorunlu veri eksikken talep gönderilemez; eksik taslak ise kaydedilebilir.
 - Gönderilmiş talebin alanları bu formdan değiştirilemez; iptal edilen talep yeniden başlatılamaz, yeni talep oluşturun.
 - Çevrimdışıyken taslak yalnız bu sayfada korunur ve kaydedilemez.
+- İş yalnız onaylı bir **Römorkör işini kapatma kuralı** ile kapatılır (Parametreler ve sistem tanımları, **Şirket kuralları**). Kapatılan iş, kullanılan kural sürümünü saklar.
+- İşi yazan veya gönderen, kapatmayı isteyen ya da operasyonları başlatan veya bitiren kişi işi kapatamaz. İsteği yapan kişi isteğini geri çekebilir.
 
 ## Sorun olursa
 - **"Kaydın sonucu belirsiz" mesajı:** aynı deneme korunur; bağlandıktan sonra **Tekrar dene** ile aynı komutu gönderin. Yerel girdileri bırakmak gönderilmiş bir komutu iptal etmez.

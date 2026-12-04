@@ -102,7 +102,7 @@ function Verification({ t, vessel, assignment, id, onChanged }: { t: Copy; vesse
 function CredentialFacts({ t, vessel, row, language }: { t: Copy; vessel: string; row: RegisterRow; language: AppLocale }) {
     const view = useLoad(signal => api.details(vessel, row.assignmentId, row.credentialId, signal), `details/${vessel}/${row.credentialId}`);
     const said = (x: string | null) => x === null ? t.unknown : <bdi>{x}</bdi>;
-    return <><h3><PersonName t={t} person={{ id: row.personId, displayName: row.displayName, nameState: row.nameState }}/> · <bdi>{row.certificateTypeReference ?? t.unknown}</bdi></h3>
+    return <><h3><PersonName t={t} person={{ id: row.assignmentId, displayName: row.displayName, nameState: row.nameState }}/> · <bdi>{row.certificateTypeReference ?? t.unknown}</bdi></h3>
         <Loading t={t} view={view}>{d => <Facts items={[[t.certificateNumber, said(d.number)], [t.issuer, said(d.issuer)], [importLabel('issuing_country', language), said(d.country)], [importLabel('stcw_reference', language), said(d.stcw)], [importLabel('restriction', language), said(d.limitations)],
             [t.vesselScope, said(row.vesselTypeScope)], [t.verifiedBy, row.assertionDuty === null ? t.notVerified : <><bdi>{row.assertionDuty}</bdi> · {showInstant(language, row.assertionAt, t)}</>]]}/>}</Loading></>;
 }
@@ -112,7 +112,7 @@ function Certificates({ t, vessel, language }: { t: Copy; vessel: string; langua
     return <Loading t={t} view={view}>{v => v.items.length === 0 ? <p>{t.empty}</p> : <>
         {v.truncated && <p role="status">{t.truncated}</p>}
         <table className="crew-compliance-table"><thead><tr><th>{t.crewMember}</th><th>{t.colPosition}</th><th>{t.colType}</th><th>{t.issueDate}</th><th>{t.colExpiry}</th><th>{t.colEndorsement}</th><th>{t.colStatus}</th><th>{t.verifiedBy}</th><th>{t.syncState}</th><th/></tr></thead>
-        <tbody>{v.items.map(r => <tr key={r.credentialId}><td><a href={`/app/crew-roster/${vessel}/crew-profile/${r.assignmentId}`}><PersonName t={t} person={{ id: r.personId, displayName: r.displayName, nameState: r.nameState }}/></a></td>
+        <tbody>{v.items.map(r => <tr key={r.credentialId}><td><a href={`/app/crew-roster/${vessel}/crew-profile/${r.assignmentId}`}><PersonName t={t} person={{ id: r.assignmentId, displayName: r.displayName, nameState: r.nameState }}/></a></td>
             <td>{[r.positionCode, r.rank].filter(Boolean).join(' · ') || t.unknown}</td><td>{r.certificateTypeReference ?? t.unknown}</td><td>{r.issueDate ?? t.unknown}</td><td>{r.expiryDate ?? t.unknown}</td>
             <td>{r.endorsementRequired === false ? t.notRequired : r.endorsementExpiry ?? t.unknown}</td>
             <td><Badge tone={credentialTone(r.status)}>{label(t, 'cert_', r.status)}</Badge></td><td>{r.assertionDuty === null ? t.notVerified : <><bdi>{r.assertionDuty}</bdi> · {showInstant(language, r.assertionAt, t)}</>}</td><td>{r.syncState === 'Unknown' ? t.unknown : r.syncState}</td>

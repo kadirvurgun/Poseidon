@@ -22,7 +22,7 @@ It shows the open requirements, eligibility reasons, certificates and recorded r
 1. Choose the vessel.
 2. If needed, enter the dates and press **Apply**. The page always shows the dates it used.
 3. Under the person, look at **Open requirements**; requirements that are met are shown as a number.
-4. Read the reasons, the certificates and the work and rest result.
+4. Read the reasons, the certificates, the role in the safe manning table and the work and rest result. The decision about fitness for duty stays **Unknown**: the software never makes it.
 5. For a gap, use the links at the top to open the owning screen, or **Open crew profile** for the record of the person.
 
 ## What the states mean

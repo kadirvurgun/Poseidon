@@ -20,7 +20,7 @@ public sealed record CrewCredentialVerificationView(Guid CredentialId, Guid Assi
     bool DocumentAvailable, string[] States, string[] Blockers, string[] Qualifications);
 public sealed record CrewCertificateRegisterRow(Guid CredentialId, Guid AssignmentId, Guid? PositionId, string? CertificateTypeReference,
     DateOnly? ExpiryDate, bool? EndorsementRequired, DateOnly? EndorsementExpiry, long Revision, string? AssertionState, bool AssertionCurrent, string Status,
-    Guid PersonId, string? DisplayName, string NameState, string? PositionCode, string? Rank, DateOnly? IssueDate, string? VesselTypeScope, string SyncState, string? AssertionDuty, DateTimeOffset? AssertionAt);
+    string? DisplayName, string NameState, string? PositionCode, string? Rank, DateOnly? IssueDate, string? VesselTypeScope, string SyncState, string? AssertionDuty, DateTimeOffset? AssertionAt);
 public sealed record CrewCertificateRegister(Guid VesselId, DateOnly ReferenceDate, CrewCertificateRegisterRow[] Items, bool Truncated, string[] Qualifications);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -269,7 +269,7 @@ public static class CrewComplianceEndpoints
             var position = assigned.GetValueOrDefault(c.AssignmentId); var post = position is { } p ? posts.GetValueOrDefault(p) : null; var name = names.GetValueOrDefault(c.PersonId);
             items.Add(new(c.Id, c.AssignmentId, position, c.CertificateTypeReference, c.ExpiryDate, c.EndorsementRequired,
                 c.EndorsementExpiry, c.Revision, latest?.State, current, CrewEligibilityPolicy.CredentialStatus(fact, reference),
-                c.PersonId, name?.DisplayName, name?.NameState ?? "Restricted", post?.Code, post?.Rank, c.IssueDate, c.VesselTypeScope, c.SyncState, latest?.Duty, latest?.SavedAt));
+                name?.DisplayName, name?.NameState ?? "Restricted", post?.Code, post?.Rank, c.IssueDate, c.VesselTypeScope, c.SyncState, latest?.Duty, latest?.SavedAt));
         }
         await Audit(h, "CredentialRead", "Success", vessel);
         return Results.Ok(new CrewCertificateRegister(vessel, reference, items.ToArray(), rows.Length > 200,

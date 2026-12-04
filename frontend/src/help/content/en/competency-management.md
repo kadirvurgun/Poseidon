@@ -23,7 +23,7 @@ Shows, for each person on the vessel, which training, competence and certificate
 2. For another period enter **From** and **To** and press **Apply**.
 3. Read the requirements and reasons under each person.
 4. Tick **Show open items only** to see just the gaps.
-5. To complete a missing record, open the training-position matrix or the crew certificates.
+5. To complete a missing record, open the training-position matrix or the crew certificates. The matrix holds the required level, the renewal rule, the source, the owner and the dates. A competence record holds the present level, the method, the objective evidence and the development action.
 
 ## What the states mean
 - **Met:** there is a valid record and, where needed, an assessor sign-off.
@@ -32,6 +32,7 @@ Shows, for each person on the vessel, which training, competence and certificate
 - **Not applicable:** the requirement is not for this vessel type or cargo.
 
 ## What you cannot do / caution
+- A stated level is not a result. A requirement is met only after another person with an appointment confirms the record.
 - Completed training is not competence; the assessor sign-off is separate.
 - This page does not decide whether someone is fit for duty and gives no score or ranking.
 - A missing record is never shown as positive.
