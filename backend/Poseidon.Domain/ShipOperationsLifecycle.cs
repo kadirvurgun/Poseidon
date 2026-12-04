@@ -49,12 +49,15 @@ public static class ShipOperationsLifecycle
     public static bool Editable(string? stored) => stored is null or Open;
     public static string? Next(string? stored, string action) => (State(stored), action) switch {
         (NotSubmitted or Open, Submit) => InReview,
-        (InReview, Return) => Open,
+        // A verification can turn out wrong before the closure, for example when the linked voyage is cancelled: the record goes back and is verified again.
+        (InReview or Verified, Return) => Open,
         (InReview, Verify) => Verified,
         (Verified, Close) => Closed,
         (NotSubmitted or Open, LinkEvidence or UnlinkEvidence) => stored,
         _ => "INVALID"
     };
+    // Whoever recorded the interruption neither verifies nor closes it, and does not undo the verification of another person.
+    public static bool NeedsOtherPerson(string? stored, string action) => action is Verify or Close || action == Return && stored == Verified;
     public static bool Valid(string? stored, string action) => DowntimeActions.Contains(action) && Next(stored, action) != "INVALID";
     public static string[] Allowed(string? stored) => DowntimeActions.Where(a => Valid(stored, a)).ToArray();
     // Submission and verification need every required fact, including an end:

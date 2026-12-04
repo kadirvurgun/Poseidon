@@ -28,7 +28,7 @@ export function ReferenceNames({ vessel, kind, records, children }: { vessel: st
 function nameText(names: ReadonlyMap<string, ReferenceName> | null, field: string, value: string, language: Locale) {
   if (!names) return '…'
   const name = names.get(referenceNameKey(field, value))
-  return !name || name.label === null ? copy[language].notVisible : name.state === 'CURRENT' ? name.label : `${name.label} (${name.state === 'CHANGED' ? copy[language].changed : copy[language].review})`
+  return !name || name.label === null ? copy[language].notVisible : name.state === 'CURRENT' ? name.label : `${name.label} (${name.state === 'CHANGED' ? copy[language].changed : name.state === 'NOT_ASSIGNED_NOW' ? copy[language].notAssigned : copy[language].review})`
 }
 export function ReferenceText({ field, value }: { field: string; value: string }) {
   const names = useContext(Names), [language] = useAppLanguage()

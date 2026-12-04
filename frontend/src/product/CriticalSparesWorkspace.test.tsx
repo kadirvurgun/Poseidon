@@ -54,10 +54,27 @@ describe('DEV-110 critical spares and requisitions', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: /^Responsible role/ }), role); await user.type(screen.getByLabelText('Reorder point'), '1')
     expect(screen.getByRole('button', { name: t.save })).toBeDisabled()
     await user.clear(screen.getByLabelText('Reorder point')); await user.type(screen.getByLabelText('Reorder point'), '4')
-    await user.click(screen.getByRole('checkbox')); await user.clear(screen.getByLabelText(t.countedQuantity)); await user.type(screen.getByLabelText(t.countedQuantity), '3'); await user.type(screen.getByLabelText('Batch on the part'), 'SYN-LOT')
+    await user.click(screen.getByRole('checkbox', { name: t.recordCount })); await user.clear(screen.getByLabelText(t.countedQuantity)); await user.type(screen.getByLabelText(t.countedQuantity), '3'); await user.type(screen.getByLabelText('Batch on the part'), 'SYN-LOT')
     await user.click(screen.getByRole('button', { name: t.save }))
     await waitFor(() => expect(send).toHaveBeenCalledTimes(1))
     expect(JSON.parse(send.mock.calls[0][0].body)).toMatchObject({ definition: { assetId: pump, compatibility: [pump], preferredSupplier: maker, responsibleRoleId: role, reorderPoint: '4', hazardState: null }, count: { quantity: '3', batchNo: 'SYN-LOT', expected: null } })
+  })
+
+  it('corrects a typing error in a count with the time of that count and keeps a new count apart', async () => {
+    const counted = { ...spareFixture(), count: { quantity: '12', countedAt: '2026-11-20T07:00:00Z', batchNo: 'SYN-LOT', expiresOn: '2027-01-01', expected: '10' } }
+    vi.spyOn(criticalSpareApi, 'list').mockResolvedValue(sparePageFixture([counted])); const send = vi.spyOn(criticalSpareApi, 'send').mockResolvedValue({})
+    render(<SparesView vessel={executionVessel} online t={t}/>); const user = userEvent.setup(); await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    const fresh = screen.getByRole('checkbox', { name: t.recordCount }), correct = screen.getByRole('checkbox', { name: t.correctCount })
+    await user.click(fresh); expect(screen.getByLabelText('Batch on the part')).toHaveValue(''); await user.click(correct); expect(fresh).not.toBeChecked(); expect(screen.getByText(t.correctCountHint)).toBeInTheDocument()
+    // A correction cannot remove the count.
+    await user.clear(screen.getByLabelText(t.countedQuantity)); expect(screen.getByRole('button', { name: t.save })).toBeDisabled()
+    await user.type(screen.getByLabelText(t.countedQuantity), '10'); await user.click(screen.getByRole('button', { name: t.save })); await waitFor(() => expect(send).toHaveBeenCalledTimes(1))
+    expect(JSON.parse(send.mock.calls[0][0].body).count).toEqual({ quantity: '10', countedAt: '2026-11-20T07:00:00Z', batchNo: 'SYN-LOT', expiresOn: '2027-01-01', expected: null })
+  })
+
+  it('proposes no requisition for a retired spare', async () => {
+    const spare = spareFixture(); vi.spyOn(criticalSpareApi, 'list').mockResolvedValue(sparePageFixture([{ ...spare, definition: { ...spare.definition, status: 'RETIRED' } }]))
+    render(<SparesView vessel={executionVessel} online t={t}/>); await screen.findByRole('button', { name: 'Edit' }); expect(screen.queryByRole('button', { name: t.propose })).not.toBeInTheDocument()
   })
 
   it('offers no retired equipment and says which link was refused instead of access denied', async () => {

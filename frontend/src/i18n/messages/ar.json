@@ -1930,7 +1930,9 @@
       "reasonSTOCK_COUNT_DISPUTED": "جرد المخزون متنازع عليه",
       "reasonDEMAND_COVERED_ELSEWHERE": "الطلب مغطّى في مكان آخر",
       "reasonQUANTITY_NOT_ACCEPTED": "الكمية غير مقبولة",
-      "reasonOTHER_SEE_ERP": "أخرى، انظر ERP"
+      "reasonOTHER_SEE_ERP": "أخرى، انظر ERP",
+      "correctCount": "تصحيح هذا الجرد",
+      "correctCountHint": "يبقى وقت الجرد والكمية المتوقعة في ذلك الوقت دون تغيير."
     },
     "PmsWorkspace_tsx_copy": {
       "titlePoints": "نقاط القياس",
@@ -7375,7 +7377,8 @@
       "review": "مسحوب أو ملغى أو خارج الاستخدام",
       "linkRefused": "السجل المرتبط غير متاح لك أو تم سحبه أو أصبح خارج الاستخدام. اختره مرة أخرى.",
       "equipmentDiffers": "المعدة ليست معدة خطة الصيانة المرتبطة. اختر معدة الخطة.",
-      "jobDiffers": "العمل ليس عمل خطة الصيانة المرتبطة. اختر عمل الخطة."
+      "jobDiffers": "العمل ليس عمل خطة الصيانة المرتبطة. اختر عمل الخطة.",
+      "notAssigned": "لا يوجد تعيين على متن السفينة اليوم"
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "نعم",

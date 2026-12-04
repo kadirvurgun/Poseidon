@@ -26,19 +26,29 @@ internal static class ReferenceText
     internal static bool Matches(string label, string? search) => search == null || label.Contains(search, StringComparison.OrdinalIgnoreCase);
     // The other field of the same record. Null: the record does not name one yet.
     internal static DailyReferencePin? Pin(DailyReferenceContext c, string field) => c.Fields?.GetValueOrDefault(field) is { State: "Known", Value: { } text } && DailyReferencePin.TryParse(text, out var pin) ? pin : null;
-    // Most names come from a stored declaration that the database cannot search. The rows are read one by one in their order until enough of them match,
-    // so no record is out of reach of the search. A row that cannot be read or may not be chosen (null) is left out.
-    internal static async Task<DailyReferenceOptionDto[]> Pick<T>(IQueryable<T> rows, Func<T, DailyReferenceOptionDto?> option, string? search, int take, CancellationToken ct)
+    internal const int Batch = 200;
+    // Most names come from a stored declaration that the database cannot search. The rows are read page by page in their order until enough of them match,
+    // so no record is out of reach of the search and an opened list reads one page. A row that cannot be read or may not be chosen (null) is left out.
+    internal static async Task<DailyReferenceOptionDto[]> Pick<T>(Func<int, int, Task<T[]>> page, Func<T, Task<DailyReferenceOptionDto?>> option, string? search, int take)
     {
-        var items = new List<DailyReferenceOptionDto>();
-        await foreach (var row in rows.AsAsyncEnumerable().WithCancellation(ct))
+        var items = new List<DailyReferenceOptionDto>(); var seen = new HashSet<string>();
+        for (var skip = 0; ;)
         {
-            DailyReferenceOptionDto? item; try { item = option(row); } catch (Exception ex) when (ex is InvalidDataException or JsonException) { continue; }
-            if (item != null && Matches(item.Label, search)) items.Add(item);
-            if (items.Count >= take) break;
+            var size = skip == 0 && search == null ? take : Batch; var rows = await page(skip, size);
+            foreach (var row in rows)
+            {
+                DailyReferenceOptionDto? item; try { item = await option(row); } catch (Exception ex) when (ex is InvalidDataException or JsonException) { continue; }
+                // A record saved between two pages can move to the next one.
+                if (item != null && Matches(item.Label, search) && seen.Add(item.Token)) items.Add(item);
+                if (items.Count >= take) return [.. items];
+            }
+            if (rows.Length < size) return [.. items];
+            skip += rows.Length;
         }
-        return [.. items];
     }
+    // The query needs an unambiguous order.
+    internal static Task<DailyReferenceOptionDto[]> Pick<T>(IQueryable<T> rows, Func<T, DailyReferenceOptionDto?> option, string? search, int take, CancellationToken ct) =>
+        Pick((skip, size) => rows.Skip(skip).Take(size).ToArrayAsync(ct), r => Task.FromResult(option(r)), search, take);
 }
 
 internal sealed class VoyageReferenceReader : IDailyReferenceReader
@@ -81,18 +91,16 @@ internal sealed class VoyagePortCallReferenceReader : IDailyReferenceReader
     public async Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct)
     {
         var voyage = ReferenceText.Pin(c, "voyage_id")?.Id;
-        var rows = await (from p in c.Db.VoyagePortCalls.AsNoTracking().Where(p => p.VesselId == c.VesselId && !p.Withdrawn && (voyage == null || p.VoyageId == voyage))
+        var rows = from p in c.Db.VoyagePortCalls.AsNoTracking().Where(p => p.VesselId == c.VesselId && !p.Withdrawn && (voyage == null || p.VoyageId == voyage))
                           join v in c.Db.Voyages.AsNoTracking().Where(v => v.State != VoyagePolicy.Cancelled) on p.VoyageId equals v.Id
-                          orderby v.SavedAt descending, v.Id, p.Sequence select new { Call = p, v.Code }).ToArrayAsync(ct);
-        var lists = new Dictionary<Guid, CompanyRule>(); var items = new List<DailyReferenceOptionDto>();
-        foreach (var row in rows.Where(r => Fits(c, r.Call)))
+                          orderby v.SavedAt descending, v.Id, p.Sequence, p.Id select new { Call = p, v.Code };
+        var lists = new Dictionary<Guid, CompanyRule>();
+        return await ReferenceText.Pick((skip, size) => rows.Skip(skip).Take(size).ToArrayAsync(ct), async row =>
         {
+            if (!Fits(c, row.Call)) return null;
             if (!lists.TryGetValue(row.Call.PortListId, out var list)) lists[row.Call.PortListId] = list = (await CompanyRuleEndpoints.Pinned(c.Db, row.Call.PortListId, ct))!;
-            var item = ReferenceText.Option(Source, row.Call.Id, row.Call.Revision, Text(row.Code, row.Call, list), Qualification);
-            if (ReferenceText.Matches(item.Label, c.Search)) items.Add(item);
-            if (items.Count >= take) break;
-        }
-        return [.. items];
+            return ReferenceText.Option(Source, row.Call.Id, row.Call.Revision, Text(row.Code, row.Call, list), Qualification);
+        }, c.Search, take);
     }
     public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) =>
         await c.Db.VoyagePortCalls.AsNoTracking().SingleOrDefaultAsync(p => p.VesselId == c.VesselId && p.Id == pin.Id, ct) is { } row ?
@@ -222,9 +230,8 @@ internal sealed class MaintenanceJobReferenceReader : IDailyReferenceReader
         var job = await Find(c, pin.Id, ct);
         return ReferenceText.Check(job == null ? null : Offered(job).Revision, pin.Revision, Qualification, job?.State == MaintenanceJobDetails.Retired ? "JOB_RETIRED" : null);
     }
-    public async Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) =>
-        [.. (await MaintenanceJobEndpoints.Cards(c.Db, c.VesselId, null, ct)).Where(j => j.State != MaintenanceJobDetails.Retired)
-            .Select(j => ReferenceText.Option(Source, j.Id, Offered(j).Revision, Text(j), Qualification)).Where(o => ReferenceText.Matches(o.Label, c.Search)).Take(take)];
+    public Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) => ReferenceText.Pick((skip, size) => MaintenanceJobEndpoints.Cards(c.Db, c.VesselId, null, ct, size, skip),
+        j => Task.FromResult(j.State == MaintenanceJobDetails.Retired ? null : ReferenceText.Option(Source, j.Id, Offered(j).Revision, Text(j), Qualification)), c.Search, take);
     public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => await Find(c, pin.Id, ct) is { } job ? Text(job) : null;
 }
 
@@ -276,7 +283,7 @@ internal sealed class CompetenceReferenceReader : IDailyReferenceReader
         select new DailyReferenceRow { Id = d.Id, Code = d.Code, Title = r.Title, Revision = r.Revision, Current = d.PublishedRevision == r.Revision };
     private sealed class DailyReferenceRow { public Guid Id { get; init; } public string Code { get; init; } = ""; public string Title { get; init; } = ""; public long Revision { get; init; } public bool Current { get; init; } }
     public Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) => ReferenceText.Pick(
-        Rows(c).Where(r => r.Current).OrderBy(r => r.Code), r => ReferenceText.Option(Source, r.Id, r.Revision, ReferenceText.Join(r.Code, r.Title), Qualification), c.Search, take, ct);
+        Rows(c).Where(r => r.Current).OrderBy(r => r.Code).ThenBy(r => r.Id), r => ReferenceText.Option(Source, r.Id, r.Revision, ReferenceText.Join(r.Code, r.Title), Qualification), c.Search, take, ct);
     public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) =>
         await Rows(c).SingleOrDefaultAsync(r => r.Id == pin.Id && r.Revision == pin.Revision, ct) is { } row ? ReferenceText.Join(row.Code, row.Title) : null;
 }

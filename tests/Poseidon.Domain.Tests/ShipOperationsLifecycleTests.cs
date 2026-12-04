@@ -49,7 +49,7 @@ public sealed class ShipOperationsLifecycleTests
     [Theory]
     [InlineData(null, "SUBMIT_FOR_REVIEW", "IN_REVIEW")][InlineData("OPEN", "SUBMIT_FOR_REVIEW", "IN_REVIEW")]
     [InlineData("IN_REVIEW", "RETURN_FOR_CORRECTION", "OPEN")][InlineData("IN_REVIEW", "VERIFY", "VERIFIED")]
-    [InlineData("VERIFIED", "CLOSE", "CLOSED")][InlineData(null, "LINK_CLAIM_EVIDENCE", null)]
+    [InlineData("VERIFIED", "CLOSE", "CLOSED")][InlineData("VERIFIED", "RETURN_FOR_CORRECTION", "OPEN")][InlineData(null, "LINK_CLAIM_EVIDENCE", null)]
     public void Downtime_lifecycle_follows_explicit_commands(string? from, string action, string? to) {
         Assert.True(ShipOperationsLifecycle.Valid(from, action)); Assert.Equal(to, ShipOperationsLifecycle.Next(from, action));
     }
@@ -102,4 +102,10 @@ public sealed class ShipOperationsLifecycleTests
         Assert.True(ShipOperationsLifecycle.AppointmentSource("Company appointment letter 2026/14"));
         Assert.False(ShipOperationsLifecycle.AppointmentSource(" ")); Assert.False(ShipOperationsLifecycle.AppointmentSource("x\u0000"));
     }
+
+    [Theory]
+    [InlineData("IN_REVIEW", "VERIFY", true)][InlineData("VERIFIED", "CLOSE", true)][InlineData("VERIFIED", "RETURN_FOR_CORRECTION", true)]
+    [InlineData("IN_REVIEW", "RETURN_FOR_CORRECTION", false)][InlineData(null, "SUBMIT_FOR_REVIEW", false)]
+    public void The_recorder_neither_decides_on_the_interruption_nor_undoes_its_verification(string? from, string action, bool other) =>
+        Assert.Equal(other, ShipOperationsLifecycle.NeedsOtherPerson(from, action));
 }

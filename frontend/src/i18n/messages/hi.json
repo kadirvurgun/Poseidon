@@ -1930,7 +1930,9 @@
       "reasonSTOCK_COUNT_DISPUTED": "स्टॉक गणना विवादित",
       "reasonDEMAND_COVERED_ELSEWHERE": "मांग कहीं और से पूरी",
       "reasonQUANTITY_NOT_ACCEPTED": "मात्रा स्वीकार्य नहीं",
-      "reasonOTHER_SEE_ERP": "अन्य, ERP देखें"
+      "reasonOTHER_SEE_ERP": "अन्य, ERP देखें",
+      "correctCount": "इस गिनती को सुधारें",
+      "correctCountHint": "गिनती का समय और उस समय अपेक्षित मात्रा नहीं बदलते।"
     },
     "PmsWorkspace_tsx_copy": {
       "titlePoints": "माप बिंदु",
@@ -7375,7 +7377,8 @@
       "review": "वापस लिया गया, रद्द या उपयोग से बाहर",
       "linkRefused": "जुड़ा रिकॉर्ड आपके लिए उपलब्ध नहीं है, वापस लिया गया है या उपयोग से बाहर है। इसे फिर से चुनें।",
       "equipmentDiffers": "उपकरण जुड़ी रखरखाव योजना का उपकरण नहीं है। योजना का उपकरण चुनें।",
-      "jobDiffers": "कार्य जुड़ी रखरखाव योजना का कार्य नहीं है। योजना का कार्य चुनें।"
+      "jobDiffers": "कार्य जुड़ी रखरखाव योजना का कार्य नहीं है। योजना का कार्य चुनें।",
+      "notAssigned": "आज जहाज़ पर कोई तैनाती नहीं"
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "हाँ",

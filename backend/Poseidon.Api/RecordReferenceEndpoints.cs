@@ -80,7 +80,10 @@ public static class RecordReferenceEndpoints
             var label = reader?.Source == pin.Source && reader.Available(a) ? await reader.Label(context, pin, ct) : null;
             // The name is read without the log date of the record, so a crew assignment is not judged for that day here.
             var state = label == null ? "UNAVAILABLE" : await reader!.Resolve(context, pin, ct) switch {
-                { State: "NotFound" } => "UNAVAILABLE", { State: "Superseded" } => "CHANGED", { State: "ReviewRequired", Qualification: not "LOG_DATE_REQUIRED_FOR_ASSIGNMENT_CHECK" } => "REVIEW_REQUIRED", _ => "CURRENT" };
+                { State: "NotFound" } => "UNAVAILABLE", { State: "Superseded" } => "CHANGED",
+                { Qualification: "LOG_DATE_REQUIRED_FOR_ASSIGNMENT_CHECK" or "ASSIGNMENT_POLICY_NOT_CONFIGURED" } => "CURRENT",
+                // A person who has left the ship is still the person of an older record: that is a fact about today, not a fault of the link.
+                { Qualification: "ASSIGNMENT_NOT_EFFECTIVE_ON_LOG_DATE" } => "NOT_ASSIGNED_NOW", { State: "ReviewRequired" } => "REVIEW_REQUIRED", _ => "CURRENT" };
             items.Add(new(p[0], p[1], state, state == "UNAVAILABLE" ? null : ReferenceText.Name(label, pin.Revision)));
         }
         await RiskCommands.Audit(h, Action, "Success", vessel);

@@ -201,6 +201,10 @@ public sealed partial class DirectoryWorkspaceTests
         var full = await Seen(); Assert.Contains("FICTIONAL PRIVATE PERSON", full.Option); Assert.Contains("FICTIONAL PRIVATE PERSON", full.Name.Label); Assert.Equal("CURRENT", full.Name.State);
         var settings = host.Services.GetRequiredService<FederationSettings>(); settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions.Except(["crew.identity.read", "crew.profile.identity.read"])] };
         var unnamed = await Seen(); Assert.Equal(full.Token, unnamed.Token); Assert.DoesNotContain("PRIVATE", unnamed.Option + unnamed.Name.Label); Assert.False(string.IsNullOrWhiteSpace(unnamed.Name.Label));
+        // A person who has left the ship stays the person of an older work order. That is said in its own words, and it is no fault of the link.
+        Grant(host.Services, "workorder.read"); var former = declared with { Id = Guid.NewGuid(), FullName = "FICTIONAL FORMER PERSON", From = today.AddDays(-10), To = today.AddDays(-1) }; using (var r = await Send(c, CrewUrl, former)) Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var left = Assert.Single(await Names(c, "WorkOrder", ("assigned_to", new DailyReferencePin("crew-assignment", former.Id, 1).Token))); Assert.Equal("NOT_ASSIGNED_NOW", left.State); Assert.NotNull(left.Label);
+        Assert.Equal("CURRENT", Assert.Single(await Names(c, "WorkOrder", ("assigned_to", full.Token))).State);
         // Searching for the name finds nobody either.
         Assert.Empty((await Choices(c, "Deck", "officer_of_watch", "&search=PRIVATE&date=" + Iso(today))).Items);
     }
@@ -242,5 +246,27 @@ public sealed partial class DirectoryWorkspaceTests
         await Accepted(c, $"{root}/{voyage.Id}/state", new VoyageStateCommand(saved.Version, "CANCEL", "FICTIONAL cancelled")); await Token(c);
         using (var r = await DeliverDaily(c, second, DailyCaptured(second, new("Known", pin)))) { Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode); var body = await r.Content.ReadFromJsonAsync<JsonElement>(Ct); Assert.Equal("linked_resource_unavailable", body.GetProperty("code").GetString()); Assert.True(body.GetProperty("errors").TryGetProperty("voyage_id", out _)); }
         await using var db = Db(); Assert.False(await db.DailyOperations.AnyAsync(r => r.Id == gone, Ct)); Assert.False(await db.DailyOfflineOutcomes.AnyAsync(o => o.RecordId == gone, Ct));
+    }
+
+    [Fact]
+    [Trait("Requirement", "FIELDS-WORK")]
+    public async Task A_verified_downtime_whose_link_breaks_goes_back_for_correction_and_can_then_be_closed()
+    {
+        await using var host = Host(); using var c = Client(host); ShipOpsPermissions(host.Services); DowntimePermissions(host.Services); var plan = await Itinerary(c, host.Services); var root = VesselPath(SeedVessel.Id) + "/voyages";
+        var draft = DowntimeDraft() with { Fields = new(CompleteDowntime) { ["voyage_id"] = new("Known", plan.Voyage) } }; using (var r = await DowntimeSend(c, draft)) Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var grant = OpsAppointment(host.Services, ShipOperationsLifecycle.DowntimeScope, "ChiefEngineer", "operations.downtime.review"); Guid recorder = host.Services.GetRequiredService<FederationSettings>().Memberships[0].ActorId, reviewer = Guid.NewGuid();
+        async Task<DowntimeRecordDto> Now() => (await c.GetFromJsonAsync<DowntimeRecordDto>(DowntimePath(draft.Id), Ct))!;
+        async Task<HttpResponseMessage> Act(string action) => await OpsPost(c, DowntimePath(draft.Id, "/lifecycle"), new DowntimeLifecycleCommand((await Now()).Version, action, OperationalDowntimeEndpoints.LifecycleReason, ShipOperationsLifecycle.ReviewActions.Contains(action) ? grant.Id : null));
+        async Task Done(string action, string state) { using var r = await Act(action); Assert.Equal(HttpStatusCode.OK, r.StatusCode); Assert.Equal(state, (await Now()).Lifecycle!.State); }
+        async Task<string[]> Allowed() => (await c.GetFromJsonAsync<DowntimeLifecycleViewDto>(DowntimePath(draft.Id, "/lifecycle"), Ct))!.AllowedActions;
+        await Done("SUBMIT_FOR_REVIEW", "IN_REVIEW"); OpsSwitchActor(host.Services, reviewer); await Done("VERIFY", "VERIFIED");
+        var voyage = (await Read<VoyageView>(c, $"{root}/{plan.VoyageId}")).Voyage; await Token(c); await Accepted(c, $"{root}/{voyage.Id}/state", new VoyageStateCommand(voyage.Version, "CANCEL", "FICTIONAL cancelled"));
+        await AssertCode(await Act("CLOSE"), HttpStatusCode.UnprocessableEntity, "linked_resource_unavailable"); Assert.Equal("VERIFIED", (await Now()).Lifecycle!.State);
+
+        // The recorder does not undo the verification of another person.
+        OpsSwitchActor(host.Services, recorder); Assert.DoesNotContain("RETURN_FOR_CORRECTION", await Allowed()); await AssertCode(await Act("RETURN_FOR_CORRECTION"), HttpStatusCode.Forbidden, "separation_of_duties");
+        OpsSwitchActor(host.Services, reviewer); Assert.Contains("RETURN_FOR_CORRECTION", await Allowed()); await Done("RETURN_FOR_CORRECTION", "OPEN");
+        OpsSwitchActor(host.Services, recorder); using (var r = await DowntimeSend(c, draft with { ExpectedVersion = (await Now()).Version, Fields = new(CompleteDowntime) }, update: true)) Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        await Done("SUBMIT_FOR_REVIEW", "IN_REVIEW"); OpsSwitchActor(host.Services, reviewer); await Done("VERIFY", "VERIFIED"); await Done("CLOSE", "CLOSED");
     }
 }

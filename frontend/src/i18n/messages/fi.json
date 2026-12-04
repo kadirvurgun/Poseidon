@@ -1930,7 +1930,9 @@
       "reasonSTOCK_COUNT_DISPUTED": "Varastolaskenta kiistetty",
       "reasonDEMAND_COVERED_ELSEWHERE": "Tarve katettu muualta",
       "reasonQUANTITY_NOT_ACCEPTED": "Määrää ei hyväksytty",
-      "reasonOTHER_SEE_ERP": "Muu, katso ERP"
+      "reasonOTHER_SEE_ERP": "Muu, katso ERP",
+      "correctCount": "Korjaa tämä laskenta",
+      "correctCountHint": "Laskennan aika ja silloin odotettu määrä pysyvät ennallaan."
     },
     "PmsWorkspace_tsx_copy": {
       "titlePoints": "Mittauspisteet",
@@ -7375,7 +7377,8 @@
       "review": "peruttu, poistettu tai pois käytöstä",
       "linkRefused": "Linkitetty tietue ei ole käytettävissäsi, se on peruttu tai pois käytöstä. Valitse se uudelleen.",
       "equipmentDiffers": "Laite ei ole linkitetyn huoltosuunnitelman laite. Valitse suunnitelman laite.",
-      "jobDiffers": "Työ ei ole linkitetyn huoltosuunnitelman työ. Valitse suunnitelman työ."
+      "jobDiffers": "Työ ei ole linkitetyn huoltosuunnitelman työ. Valitse suunnitelman työ.",
+      "notAssigned": "ei tehtävää aluksella tänään"
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Kyllä",

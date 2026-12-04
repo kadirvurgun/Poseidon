@@ -1930,7 +1930,9 @@
       "reasonSTOCK_COUNT_DISPUTED": "库存盘点有争议",
       "reasonDEMAND_COVERED_ELSEWHERE": "需求已由其他途径满足",
       "reasonQUANTITY_NOT_ACCEPTED": "数量不被接受",
-      "reasonOTHER_SEE_ERP": "其他，见 ERP"
+      "reasonOTHER_SEE_ERP": "其他，见 ERP",
+      "correctCount": "更正此次盘点",
+      "correctCountHint": "盘点时间和当时的预期数量保持不变。"
     },
     "PmsWorkspace_tsx_copy": {
       "titlePoints": "测量点",
@@ -7375,7 +7377,8 @@
       "review": "已撤回、已取消或已停用",
       "linkRefused": "关联记录对您不可用、已撤回或已停用。请重新选择。",
       "equipmentDiffers": "该设备不是关联维护计划中的设备。请选择计划中的设备。",
-      "jobDiffers": "该作业不是关联维护计划中的作业。请选择计划中的作业。"
+      "jobDiffers": "该作业不是关联维护计划中的作业。请选择计划中的作业。",
+      "notAssigned": "今日无在船任职"
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "是",

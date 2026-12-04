@@ -1930,7 +1930,9 @@
       "reasonSTOCK_COUNT_DISPUTED": "Conteggio di giacenza contestato",
       "reasonDEMAND_COVERED_ELSEWHERE": "Fabbisogno coperto altrove",
       "reasonQUANTITY_NOT_ACCEPTED": "Quantità non accettata",
-      "reasonOTHER_SEE_ERP": "Altro, vedi ERP"
+      "reasonOTHER_SEE_ERP": "Altro, vedi ERP",
+      "correctCount": "Correggi questo conteggio",
+      "correctCountHint": "L’ora del conteggio e la quantità attesa in quel momento restano invariate."
     },
     "PmsWorkspace_tsx_copy": {
       "titlePoints": "Punti di misura",
@@ -7375,7 +7377,8 @@
       "review": "ritirato, annullato o fuori uso",
       "linkRefused": "Il record collegato non è disponibile per te, è stato ritirato o è fuori uso. Sceglilo di nuovo.",
       "equipmentDiffers": "L’attrezzatura non è quella del piano di manutenzione collegato. Scegli l’attrezzatura del piano.",
-      "jobDiffers": "Il lavoro non è quello del piano di manutenzione collegato. Scegli il lavoro del piano."
+      "jobDiffers": "Il lavoro non è quello del piano di manutenzione collegato. Scegli il lavoro del piano.",
+      "notAssigned": "nessun incarico a bordo oggi"
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Sì",

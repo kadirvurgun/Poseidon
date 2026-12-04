@@ -112,4 +112,20 @@ public sealed class DailyReferenceRegistryTests
         // A changed pin that the actor cannot resolve is rejected (never Known by fallback).
         Assert.Equal("officer_of_watch", await registry.RefusedLink(noCrew, fields, new Dictionary<string, DailyValue>(), ct));
     }
+
+    [Fact]
+    [Trait("Requirement", "FIELDS-WORK")]
+    public async Task A_picker_reads_one_page_and_reads_on_only_for_skipped_rows_or_a_search()
+    {
+        var rows = Enumerable.Range(0, 1000).ToArray(); var pages = new List<(int, int)>();
+        Task<int[]> Page(int skip, int size) { pages.Add((skip, size)); return Task.FromResult(rows.Skip(skip).Take(size).ToArray()); }
+        static Task<DailyReferenceOptionDto?> Option(int n) => Task.FromResult<DailyReferenceOptionDto?>(new("t" + n, "test", Guid.NewGuid(), 1, "row " + n, "TEST"));
+        Assert.Equal(51, (await ReferenceText.Pick(Page, Option, null, 51)).Length); Assert.Equal([(0, 51)], pages);
+        // The first 60 rows cannot be chosen or read: the list is still full.
+        pages.Clear(); var later = await ReferenceText.Pick(Page, n => n < 30 ? Task.FromResult<DailyReferenceOptionDto?>(null) : n < 60 ? throw new InvalidDataException() : Option(n), null, 51);
+        Assert.Equal((51, "row 60"), (later.Length, later[0].Label)); Assert.Equal([(0, 51), (51, 200)], pages);
+        pages.Clear(); Assert.Equal("row 950", Assert.Single(await ReferenceText.Pick(Page, Option, "ROW 950", 51)).Label); Assert.All(pages, p => Assert.Equal(200, p.Item2)); Assert.Equal(1000, pages[^1].Item1);
+        // A record that moved to the next page is listed once.
+        rows = [.. Enumerable.Range(0, 200), 199, 200]; Assert.Equal(2, (await ReferenceText.Pick(Page, n => n < 199 ? Task.FromResult<DailyReferenceOptionDto?>(null) : Option(n), null, 51)).Length);
+    }
 }

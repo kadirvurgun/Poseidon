@@ -1,7 +1,9 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Poseidon.Api;
 using Poseidon.Domain;
@@ -14,7 +16,7 @@ namespace Poseidon.Api.Tests;
 // AUTHORED; execution DEFERRED to CI (no local Docker).
 public sealed partial class DirectoryWorkspaceTests
 {
-    private static readonly string[] TechnicalFieldRights = ["equipment.read", "equipment.write", "equipment.history.read", "maintenance.read", "maintenance.write", "workorder.read", "workorder.write", "spare.read", "spare.write", "crew.read"];
+    private static readonly string[] TechnicalFieldRights = ["equipment.read", "equipment.write", "equipment.history.read", "maintenance.read", "maintenance.write", "maintenance.history.read", "workorder.read", "workorder.write", "spare.read", "spare.write", "crew.read"];
     private async Task<Guid> Equipment(string code)
     {
         var id = Guid.NewGuid(); await using var db = Db();
@@ -90,6 +92,9 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal([(6L, "DRAFT"), (5L, "PUBLISHED"), (4L, "DRAFT"), (3L, "SUPERSEDED"), (2L, "DRAFT")], history.Items.Select(i => (i.Revision, i.State)));
         Assert.Equal(("FICTIONAL first text", "FICTIONAL first review"), (history.Items[3].Details.Instructions, history.Items[3].Reason)); var text = JsonSerializer.Serialize(history); Assert.DoesNotContain(writer.ActorId.ToString(), text); Assert.DoesNotContain(reviewer.ActorId.ToString(), text);
         Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync("/api/v1/" + JobsPath($"/{Guid.NewGuid()}/history"), Ct)).StatusCode);
+        Assert.True((await Read<MaintenanceJobPool>(c, JobsPath())).CanReadHistory);
+        // The same right as the history of a maintenance plan.
+        await As(reviewer with { Permissions = [.. reviewer.Permissions.Except(["maintenance.history.read"])] }); Assert.False((await Read<MaintenanceJobPool>(c, JobsPath())).CanReadHistory); Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync("/api/v1/" + JobsPath($"/{job.Id}/history"), Ct)).StatusCode);
         await As(reviewer with { Permissions = [.. reviewer.Permissions.Except(["maintenance.read"])] }); Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync("/api/v1/" + JobsPath($"/{job.Id}/history"), Ct)).StatusCode);
     }
 
@@ -180,6 +185,40 @@ public sealed partial class DirectoryWorkspaceTests
         // What was expected is decided by the server: there was no stock before this first count.
         Assert.Equal(("1", (string?)null, (string?)null, "FIC-LOT"), (saved.Stock.Shortage, saved.Stock.Variance, saved.Count!.Expected, saved.Count.BatchNo));
         using var recount = await Send(c, $"critical-spares/{saved.Id}?vesselId=" + SeedVessel.Id, spare with { ExpectedVersion = saved.Version, ExpectedRevision = saved.Revision, Count = new("4", DateTimeOffset.UtcNow.AddMinutes(-5)) }, update: true);
-        Assert.Equal(HttpStatusCode.OK, recount.StatusCode); Assert.Equal("3", (await recount.Content.ReadFromJsonAsync<CriticalSpareDto>(Ct))!.Stock.Variance);
+        Assert.Equal(HttpStatusCode.OK, recount.StatusCode); var counted = (await recount.Content.ReadFromJsonAsync<CriticalSpareDto>(Ct))!; Assert.Equal("3", counted.Stock.Variance);
+        // A typing error in a count is corrected with the time of that count: the expected quantity stays.
+        using var corrected = await Send(c, $"critical-spares/{saved.Id}?vesselId=" + SeedVessel.Id, spare with { ExpectedVersion = counted.Version, ExpectedRevision = counted.Revision, Count = counted.Count! with { Quantity = "1" } }, update: true);
+        Assert.Equal(HttpStatusCode.OK, corrected.StatusCode); var right = (await corrected.Content.ReadFromJsonAsync<CriticalSpareDto>(Ct))!; Assert.Equal(("1", "1", "0", counted.Count.CountedAt), (right.Count!.Quantity, right.Count.Expected, right.Stock.Variance, right.Count.CountedAt));
+    }
+
+    // Both decisions have read the same head of the job before one of them writes.
+    private sealed class JobDecisionBarrier : DbCommandInterceptor
+    {
+        private readonly TaskCompletionSource both = new(TaskCreationOptions.RunContinuationsAsynchronously); private int readers; public volatile bool Armed;
+        public override async ValueTask<DbDataReader> ReaderExecutedAsync(DbCommand command, CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default)
+        {
+            if (Armed && command.CommandText.StartsWith("SELECT", StringComparison.Ordinal) && command.CommandText.Contains("\"MaintenanceJobRevisions\"", StringComparison.Ordinal))
+            {
+                var count = Interlocked.Increment(ref readers); if (count == 2) both.TrySetResult(); if (count <= 2) await both.Task.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
+            }
+            return result;
+        }
+    }
+
+    [Fact]
+    [Trait("Requirement", "FIELDS-WORK")]
+    public async Task Two_people_who_decide_on_the_same_job_at_the_same_time_leave_one_decision()
+    {
+        // Two hosts over one database: each has its own signed-in person.
+        var barrier = new JobDecisionBarrier(); await using var one = Host(interceptor: barrier); await using var two = Host(interceptor: barrier); using var first = Client(one); using var second = Client(two);
+        foreach (var host in new[] { one, two }) Grant(host.Services, [.. TechnicalFieldRights, MaintenanceJobDetails.ApprovePermission]);
+        await Token(first); await Equipment("FIC-RACE-1"); var scope = (await Choices(first, "Job", "equipment_scope", "&search=FIC-RACE-1")).Items.Single().Token;
+        var job = await JobSaved(first, JobsPath(), new MaintenanceJobSaveCommand(Guid.NewGuid(), null, "FIC-RACE", "FICTIONAL race", new("SERVICE", "PREVENTIVE", "CALENDAR", 6, "MONTH", EstimatedMinutes: 90, PermitRequired: false, RiskAssessmentRequired: true, CriticalJob: false, Instructions: "FICTIONAL text", EquipmentScope: [scope])));
+        foreach (var host in new[] { one, two }) { var members = host.Services.GetRequiredService<FederationSettings>().Memberships; members[0] = members[0] with { ActorId = Guid.NewGuid() }; }
+        await Token(first); await Token(second); barrier.Armed = true; var decision = JobsPath($"/{job.Id}/decision");
+        var results = await Task.WhenAll(Send(first, decision, new MaintenanceJobDecisionCommand(2, "PUBLISH", "FICTIONAL publish")), Send(second, decision, new MaintenanceJobDecisionCommand(2, "RETIRE", "FICTIONAL retire")));
+        barrier.Armed = false; Assert.Single(results, r => r.StatusCode == HttpStatusCode.OK); await AssertCode(results.Single(r => r.StatusCode != HttpStatusCode.OK), HttpStatusCode.Conflict, "version_conflict");
+        await using var db = Db(); var row = Assert.Single(await db.MaintenanceJobRevisions.Where(r => r.JobId == job.Id && r.Action != "SAVE").ToArrayAsync(Ct)); Assert.Equal((3L, results[0].StatusCode == HttpStatusCode.OK ? "PUBLISH" : "RETIRE"), (row.Revision, row.Action));
+        foreach (var r in results) r.Dispose();
     }
 }

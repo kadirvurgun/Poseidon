@@ -91,7 +91,7 @@ export function JobPoolScreen({ vessel, x, go }: ScreenProps) {
         {pool.canWrite && selected.state !== 'RETIRED' && !editing && <Button variant="outline" onClick={() => setEditing(true)}>{d.editJob}</Button>}
         {editing && <JobForm key={`${selected.id}/${selected.revision}`} vessel={vessel} x={x} record={selected} onSaved={done} onCancel={() => setEditing(false)}/>}
         {selected.canDecide && !editing && <JobDecisionForm key={`${selected.id}/${selected.revision}`} vessel={vessel} x={x} record={selected} onSaved={done}/>}
-        <Button variant="outline" aria-expanded={history} onClick={() => setHistory(!history)}>{d.jobHistory}</Button>{history && <JobHistoryPanel key={`${selected.id}/${selected.revision}`} vessel={vessel} job={selected.id} x={x}/>}</Panel>}
+        {pool.canReadHistory && <Button variant="outline" aria-expanded={history} onClick={() => setHistory(!history)}>{d.jobHistory}</Button>}{pool.canReadHistory && history && <JobHistoryPanel key={`${selected.id}/${selected.revision}`} vessel={vessel} job={selected.id} x={x}/>}</Panel>}
       {pool.canWrite && !selected && <JobForm vessel={vessel} x={x} record={null} onSaved={done}/>}</>
   }}</Read>
 }

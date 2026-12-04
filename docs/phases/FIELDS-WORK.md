@@ -1,6 +1,6 @@
 # FIELDS-WORK — Linked fields of the daily records, work orders and technical records
 
-State: **AUTHORED, local checks PASS; PostgreSQL tests DEFERRED to CI; browser journeys not run; QA findings fixed, recheck pending.**
+State: **AUTHORED, local checks PASS; PostgreSQL tests DEFERRED to CI; browser journeys not run; QA accepted with notes at `44fa3fb9`; notes closed afterwards, recheck pending.**
 Branch `feature/fields-work`, from `7787b9c4`. This is a package, not a sprint or a release gate.
 
 ## Package A — daily records (commit `865a58b7`)
@@ -69,11 +69,11 @@ export, `api.d.ts`, browser journeys. S1 counts: 427/415/440 became 430/418/443.
 Other tests the reviewer missed: other vessel and tenant, names without the identity right, more than 300 entries and offline replay with
 new links are in `RecordReferenceApiTests`.
 
-M5 is not a search inside SQL: names in JSON text are stored escaped, so `LIKE` misses non-ASCII letters. The rows are streamed in database
-order without a limit until enough match. A search without a match reads all rows of that source on the vessel.
+M5 is not a search inside SQL: names in JSON text are stored escaped, so `LIKE` misses non-ASCII letters. An opened list reads one page with
+`LIMIT` and reads on only when rows of it cannot be chosen. A search reads pages of 200 until enough match; a search without a match reads all
+pages of that source on the vessel.
 
-L2, L4 and L7 were to be documented, not changed. Their text was not handed over with the findings and no report is in the repository, so
-nothing is written about them here. Known limits of this package:
+Known limits of this package:
 - A link saved before is not checked again when a draft is saved. It is checked at the final step (M1).
 - Daily records have no such final check of their links; the review sees the state of each label.
 - A changed log date does not clear the officer or engineer of the watch; the server refuses a person who is not on board on that date and
@@ -92,3 +92,19 @@ and not run (no Docker): they are DEFERRED to CI.
 - L2: eski bir bağın etiketi, bağlanan revizyondaki adı değil bugünkü adı gösterir.
 - L4: yeni isteğe bağlı alanlar komut parmak izini değiştirir. Kurulumdan önce gönderilip sonra yinelenen bir komut 409 `idempotency_key_reused` alır; kayıt iki kez oluşmaz.
 - L7: iş emrindeki kişi rolleri yalnız yapılandırmadaki üyeliklerden okunur ve bugünkü roldür. Veritabanından açılan hesaplar rolsüz görünebilir (denetçinin varsayımı, denenmedi).
+
+## QA notes (accepted at `44fa3fb9`, closed afterwards)
+| Note | Change | Test |
+| --- | --- | --- |
+| N1 | A verified downtime can be returned for correction (VERIFIED to OPEN) by an appointed person who did not record it. Links are still checked at submission, verification and closure, so no closed record names a cancelled voyage. 60.01 paragraph 1688 names the four states and no way back; this way back is our reading. | `A_verified_downtime_whose_link_breaks_goes_back_for_correction_and_can_then_be_closed`, `ShipOperationsLifecycleTests` |
+| N2 | Pickers read pages with `LIMIT`, also for port calls, crew assignments and jobs. | `A_picker_reads_one_page_and_reads_on_only_for_skipped_rows_or_a_search` |
+| N3 | "Correct this count" keeps the time of the count, its batch and its expiry; the server keeps the expected quantity. | `CriticalSparesWorkspace.test.tsx`, `Equipment_and_spare_facts_are_stored_and_an_older_client_does_not_clear_them` |
+| N4 | The history of a job needs `maintenance.history.read`; the page hides the button without it (`canReadHistory`). | `A_published_job_stays_in_force_until_another_person_publishes_the_new_content`, `TechnicalScreensWorkspace.test.tsx` |
+| N5 | New label state `NOT_ASSIGNED_NOW` with its own text. Without an assignment policy the person is not judged. | `A_crew_assignment_is_named_without_the_person_when_the_identity_right_is_missing`, `RecordReferences.test.tsx` |
+| N6 | Authorship is read for the listed jobs only. | existing job tests |
+| L3 rest | A retired spare gets no requisition proposal (`spare_retired`); the button is hidden. | `WorkOrderExecutionPolicyTests`, `CriticalSparesWorkspace.test.tsx` |
+| Two deciders | No change of the code was needed. | `Two_people_who_decide_on_the_same_job_at_the_same_time_leave_one_decision` |
+
+Verification (05.12.2026, local): Release build 0 errors and 0 warnings; EF no pending model changes; non-Integration tests Domain 2044,
+Persistence 257, Api 638 passed; typecheck and lint clean; vitest files of the changed screens, help and i18n passed. The PostgreSQL tests were
+compiled and not run (no Docker): DEFERRED. OpenAPI, `api.d.ts` and the route snapshot are left to the integration.

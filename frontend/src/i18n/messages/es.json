@@ -1930,7 +1930,9 @@
       "reasonSTOCK_COUNT_DISPUTED": "Recuento de existencias en disputa",
       "reasonDEMAND_COVERED_ELSEWHERE": "Demanda cubierta en otro lugar",
       "reasonQUANTITY_NOT_ACCEPTED": "Cantidad no aceptada",
-      "reasonOTHER_SEE_ERP": "Otro, ver ERP"
+      "reasonOTHER_SEE_ERP": "Otro, ver ERP",
+      "correctCount": "Corregir este recuento",
+      "correctCountHint": "La hora del recuento y la cantidad esperada en ese momento no cambian."
     },
     "PmsWorkspace_tsx_copy": {
       "titlePoints": "Puntos de medición",
@@ -7375,7 +7377,8 @@
       "review": "retirado, cancelado o fuera de uso",
       "linkRefused": "El registro vinculado no está disponible para usted, se retiró o está fuera de uso. Elíjalo de nuevo.",
       "equipmentDiffers": "El equipo no es el del plan de mantenimiento vinculado. Elija el equipo del plan.",
-      "jobDiffers": "El trabajo no es el del plan de mantenimiento vinculado. Elija el trabajo del plan."
+      "jobDiffers": "El trabajo no es el del plan de mantenimiento vinculado. Elija el trabajo del plan.",
+      "notAssigned": "sin asignación a bordo hoy"
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Sí",

@@ -1930,7 +1930,9 @@
       "reasonSTOCK_COUNT_DISPUTED": "Inventaire contesté",
       "reasonDEMAND_COVERED_ELSEWHERE": "Besoin couvert ailleurs",
       "reasonQUANTITY_NOT_ACCEPTED": "Quantité non acceptée",
-      "reasonOTHER_SEE_ERP": "Autre, voir l'ERP"
+      "reasonOTHER_SEE_ERP": "Autre, voir l'ERP",
+      "correctCount": "Corriger ce comptage",
+      "correctCountHint": "L’heure du comptage et la quantité attendue à ce moment restent inchangées."
     },
     "PmsWorkspace_tsx_copy": {
       "titlePoints": "Points de mesure",
@@ -7375,7 +7377,8 @@
       "review": "retiré, annulé ou hors service",
       "linkRefused": "L’enregistrement lié ne vous est pas accessible, a été retiré ou est hors service. Choisissez-le à nouveau.",
       "equipmentDiffers": "L’équipement n’est pas celui du plan de maintenance lié. Choisissez l’équipement du plan.",
-      "jobDiffers": "Le travail n’est pas celui du plan de maintenance lié. Choisissez le travail du plan."
+      "jobDiffers": "Le travail n’est pas celui du plan de maintenance lié. Choisissez le travail du plan.",
+      "notAssigned": "pas d’affectation à bord aujourd’hui"
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Oui",

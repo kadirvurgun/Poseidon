@@ -30,7 +30,7 @@ const equipment = { complete: true, canWrite: true, canReadHistory: true, items:
 const plans = { canWrite: true, canReadHistory: true, items: [{ id: plan, assetId: asset, jobId: job, ownerRoleId: null, inputs: { triggerType: 'Calendar', intervalValue: '30', intervalUnit: 'Day' }, revision: 1, version: 2, assetRevision: 1, status: 'Draft',
   provenance: 'UserDeclaredUnverified', referenceAt: at, savedAt: at, due: { state: 'ReviewRequired', reason: 'IncompletePlanContext', nextDueDate: null, nextDueMeter: null, algorithm: 'planning-v1' } }] }
 const jobRow = { id: job, code: 'FICTIONAL-J1', title: 'Overhaul', revision: 1, state: 'DRAFT', details: emptyJobDetails, missing: ['job_type'], provenance: 'UserDeclaredUnverified', savedAt: at, canDecide: false, inForce: null }
-const pool = (row = {}, over = {}) => ({ vesselId: techVessel, items: [{ ...jobRow, ...row }], canWrite: true, hasMore: false, ...over })
+const pool = (row = {}, over = {}) => ({ vesselId: techVessel, items: [{ ...jobRow, ...row }], canWrite: true, hasMore: false, canReadHistory: true, ...over })
 const measurement = (id: string, code: string, kind: string, unit: string) => ({ id, assetId: asset, code, kind, unit, source: 'MANUAL', precision: 1, rangeMin: null, rangeMax: null, parentPointId: null, revision: 1, version: 5,
   provenance: 'UserDeclaredUnverified', latest: null, band: kind === 'RUNNING_HOURS' ? 'COUNTER' : 'UNCONFIGURED', policyState: 'UNCONFIGURED', policyVersion: null, freshnessMinutes: null, freshness: 'UNCONFIGURED' })
 const points = { items: [measurement(point, 'FICTIONAL-RH', 'RUNNING_HOURS', 'HOUR'), measurement(order, 'FICTIONAL-TEMP', 'TEMPERATURE', 'CEL')], canWrite: false, kinds: [], units: {}, sources: [], sourceVersion: 'synthetic' }
@@ -157,6 +157,11 @@ describe('screens', () => {
     const call = fetch.mock.calls.find(([, init]) => init?.method === 'POST')!
     expect(String(call[0])).toContain(`pms/jobs/${job}/decision`); expect(JSON.parse(String(call[1]!.body))).toEqual({ expectedVersion: 1, action: 'PUBLISH', reason: 'Synthetic check' })
   })
+  it('offers no history of a job without the right to read it', async () => {
+    open(`/app/job-pool/${techVessel}`, { 'pms/jobs': pool({}, { canReadHistory: false }), [`maintenance-plan/${techVessel}`]: plans, [`equipment-hierarchy/${techVessel}`]: equipment })
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'FICTIONAL-J1' })); expect(screen.queryByRole('button', { name: 'History of the job' })).not.toBeInTheDocument()
+  })
+
   it('filters maintenance history by the recorded finish and never claims that a defect is not repeated', async () => {
     open(`/app/maintenance-history/${techVessel}`, { 'pms/maintenance-history': history() })
     const row = (await screen.findByText('FICTIONAL-WO-1')).closest('tr')!

@@ -40,6 +40,13 @@ it('shows the names of stored links with the rights of the reader and never the 
   expect(screen.getByRole('combobox')).toHaveTextContent('FIC-V1'); expect(container).not.toHaveTextContent(id); expect(calls).toHaveLength(1)
 })
 
+it('says that a person has left the ship and does not call the link withdrawn', async () => {
+  const person = `crew-assignment:${ship}@1`
+  reply = () => ({ vesselId: ship, kind: 'Port', items: [{ field: 'port', token: person, state: 'NOT_ASSIGNED_NOW', label: 'FICTIONAL PERSON' }] })
+  const { container } = render(<ReferenceNames vessel={ship} kind="Port" records={[{ port: { state: 'Known', value: person } }]}>{factValue('port', person)}</ReferenceNames>)
+  await waitFor(() => expect(container).toHaveTextContent('FICTIONAL PERSON (no assignment on board today)')); expect(container).not.toHaveTextContent('withdrawn')
+})
+
 it('limits a port call to the voyage and the port of the same record, and refuses answers it did not ask for', async () => {
   const facts = { voyage_id: { state: 'Known', value: token }, port: { state: 'Unknown', value: null }, log_date: { state: 'Known', value: '2026-12-04' } }
   expect(referenceDepends('port_call_id', facts)).toEqual({ voyage: token, port: null }); expect(referenceDepends('watch_engineer', facts)).toEqual({ date: '2026-12-04' }); expect(referenceDepends('voyage_id', facts)).toEqual({})

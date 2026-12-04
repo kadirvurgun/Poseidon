@@ -159,7 +159,7 @@ export function SparesView({ vessel, online, t }: { vessel: string; online: bool
         <td>{ownerRoleName(s.definition.responsibleRoleId, sources?.equipment.roles, language) ?? x.t.notSet}</td>
         <td><EnterpriseActions align="start" aria-label={t.action}>
           {s.canEdit && <Button size="sm" variant="outline" disabled={!online || !!editing} onClick={() => setEditing(s)}>{t.edit}</Button>}
-          {data.canPropose && s.stock.state === 'LOW_STOCK' && !s.openRequisitionId && <Button size="sm" disabled={!online || command.busy} onClick={() => void command.run(() => freezeProposal(vessel, s))}>{t.propose}</Button>}
+          {data.canPropose && s.stock.state === 'LOW_STOCK' && s.definition.status !== 'RETIRED' && !s.openRequisitionId && <Button size="sm" disabled={!online || command.busy} onClick={() => void command.run(() => freezeProposal(vessel, s))}>{t.propose}</Button>}
           {s.openRequisitionId && <span>{t.openRequisition}</span>}
         </EnterpriseActions></td>
       </tr>)}</tbody>
@@ -172,17 +172,20 @@ export function SparesView({ vessel, online, t }: { vessel: string; online: bool
 export function SpareForm({ vessel, sources, record, t, busy, retrying, onSave, onCancel }: { vessel: string; sources: SpareSources; record: CriticalSpare | null; t: SparesCopy; busy: boolean; retrying: boolean
   onSave: (definition: SpareDefinition, count: SpareCount | null) => void; onCancel: () => void }) {
   const [definition, setDefinition] = useState<SpareDefinition>(() => record ? { ...record.definition } : emptyDefinition())
-  const [count, setCount] = useState(record?.count?.quantity ?? ''), [recount, setRecount] = useState(!record?.count)
+  const [count, setCount] = useState(record?.count?.quantity ?? ''), [mode, setMode] = useState<'NEW' | 'CORRECT' | null>(record?.count ? null : 'NEW')
   const [batchNo, setBatchNo] = useState(''), [expiresOn, setExpiresOn] = useState(''), [language] = useAppLanguage(), d = detailsCopy[language], x = copyOf(language)
+  // A correction starts from what was counted and keeps the time of that count, so the server keeps the quantity it expected then.
+  const last = record?.count ?? null
+  const choose = (next: 'NEW' | 'CORRECT' | null) => { setMode(next); setCount(last?.quantity ?? ''); setBatchNo(next === 'CORRECT' ? last?.batchNo ?? '' : ''); setExpiresOn(next === 'CORRECT' ? last?.expiresOn ?? '' : '') }
   const set = (patch: Partial<SpareDefinition>) => setDefinition(d => ({ ...d, ...patch }))
   const number = (v: string) => v === '' || quantity(v)
   const point = definition.reorderPoint && quantity(definition.reorderPoint) ? Number(definition.reorderPoint) : null
   const ordered = point === null || !(definition.minQuantity && point < Number(definition.minQuantity)) && !(definition.maxQuantity && point > Number(definition.maxQuantity))
   // Retired equipment gets no new spare; a link saved before keeps its name.
   const equipment = sources?.equipment.items ?? [], usable = equipment.filter(a => a.details?.status !== 'RETIRED'), chosen = equipment.find(a => a.id === definition.assetId), compatible = definition.compatibility ?? []
-  const valid = definition.partNumber.trim() && definition.name.trim() && definition.unit.trim() && number(definition.minQuantity ?? '') && number(definition.maxQuantity ?? '') && (!recount || number(count)) &&
+  const valid = definition.partNumber.trim() && definition.name.trim() && definition.unit.trim() && number(definition.minQuantity ?? '') && number(definition.maxQuantity ?? '') && (!mode || number(count)) && (mode !== 'CORRECT' || count) &&
     !(definition.minQuantity && definition.maxQuantity && Number(definition.maxQuantity) < Number(definition.minQuantity)) && number(definition.reorderPoint ?? '') && ordered && (definition.shelfLifeDays === null || definition.shelfLifeDays <= 36500)
-  const submit = () => onSave(definition, recount ? (count ? { quantity: count, countedAt: new Date().toISOString(), batchNo: batchNo.trim() || null, expiresOn: expiresOn || null, expected: null } : null) : record?.count ?? null)
+  const submit = () => onSave(definition, mode ? (count ? { quantity: count, countedAt: mode === 'CORRECT' && last ? last.countedAt : new Date().toISOString(), batchNo: batchNo.trim() || null, expiresOn: expiresOn || null, expected: null } : null) : record?.count ?? null)
   return <form className="critical-spares__form" aria-label={record ? t.edit : t.newSpare} onSubmit={e => { e.preventDefault(); if (valid) submit() }}>
     <label>{t.partNumber}<input value={definition.partNumber} maxLength={64} required onChange={e => set({ partNumber: e.target.value })}/></label>
     <label>{t.name}<input value={definition.name} maxLength={200} required onChange={e => set({ name: e.target.value })}/></label>
@@ -210,11 +213,12 @@ export function SpareForm({ vessel, sources, record, t, busy, retrying, onSave, 
     <label>{x.s.responsible}<select value={definition.responsibleRoleId ?? ''} disabled={!sources} onChange={e => set({ responsibleRoleId: e.target.value || null })}><option value="">{x.t.notSet}</option>
       {[...new Set([...(sources?.owners ?? []), ...(definition.responsibleRoleId ? [definition.responsibleRoleId] : [])])].map(id => <option key={id} value={id}>{ownerRoleName(id, sources?.equipment.roles, language)}</option>)}</select></label>
     <CodeSelect label={x.status} prefix="st_" codes={spareStatuses} value={definition.status} language={language} onChange={v => set({ status: v as SpareDefinition['status'] })}/>
-    {record && <label><input type="checkbox" checked={recount} onChange={e => setRecount(e.target.checked)}/>{t.recordCount}</label>}
-    {recount && <label>{t.countedQuantity}<input value={count} inputMode="decimal" aria-invalid={!number(count)} onChange={e => setCount(e.target.value)}/></label>}
-    {recount && count && <><label>{d.batchNo}<input value={batchNo} maxLength={120} onChange={e => setBatchNo(e.target.value)}/></label>
+    {record && <label><input type="checkbox" checked={mode === 'NEW'} onChange={e => choose(e.target.checked ? 'NEW' : null)}/>{t.recordCount}</label>}
+    {last && <label><input type="checkbox" checked={mode === 'CORRECT'} onChange={e => choose(e.target.checked ? 'CORRECT' : null)}/>{t.correctCount}</label>}
+    {mode && <label>{t.countedQuantity}<input value={count} inputMode="decimal" aria-invalid={!number(count)} onChange={e => setCount(e.target.value)}/></label>}
+    {mode && count && <><label>{d.batchNo}<input value={batchNo} maxLength={120} onChange={e => setBatchNo(e.target.value)}/></label>
       <label>{d.expiresOn}<input type="date" value={expiresOn} onChange={e => setExpiresOn(e.target.value)}/></label></>}
-    <p className="work-order-hint">{t.countHint}</p>
+    <p className="work-order-hint">{mode === 'CORRECT' ? t.correctCountHint : t.countHint}</p>
     <EnterpriseActions aria-label={t.save}>
       <Button type="button" variant="outline" disabled={busy && !retrying} onClick={onCancel}>{t.cancel}</Button>
       <Button type="submit" disabled={busy || !valid}>{retrying ? t.retrySame : t.save}</Button>

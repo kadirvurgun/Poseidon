@@ -1930,7 +1930,9 @@
       "reasonSTOCK_COUNT_DISPUTED": "Stock count disputed",
       "reasonDEMAND_COVERED_ELSEWHERE": "Demand covered elsewhere",
       "reasonQUANTITY_NOT_ACCEPTED": "Quantity not accepted",
-      "reasonOTHER_SEE_ERP": "Other, see ERP"
+      "reasonOTHER_SEE_ERP": "Other, see ERP",
+      "correctCount": "Correct this count",
+      "correctCountHint": "The time of the count and the quantity expected at that time stay as they are."
     },
     "PmsWorkspace_tsx_copy": {
       "titlePoints": "Measurement points",
@@ -7375,7 +7377,8 @@
       "review": "withdrawn, cancelled or out of use",
       "linkRefused": "The linked record is not available to you, was withdrawn or is out of use. Choose it again.",
       "equipmentDiffers": "The equipment is not the equipment of the linked maintenance plan. Choose the equipment of the plan.",
-      "jobDiffers": "The job is not the job of the linked maintenance plan. Choose the job of the plan."
+      "jobDiffers": "The job is not the job of the linked maintenance plan. Choose the job of the plan.",
+      "notAssigned": "no assignment on board today"
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Yes",

@@ -14,7 +14,7 @@ public sealed record MaintenanceJobDecisionCommand([property: JsonRequired] long
 // InForce is the published revision that applies now. It stays in force while a newer draft is written, until another person publishes that draft or retires the job.
 public sealed record MaintenanceJobInForce(long Revision, MaintenanceJobDetails Details, DateTimeOffset SavedAt);
 public sealed record MaintenanceJobCard(Guid Id, string Code, string Title, long Revision, string State, MaintenanceJobDetails Details, string[] Missing, string Provenance, DateTimeOffset? SavedAt, bool CanDecide, MaintenanceJobInForce? InForce);
-public sealed record MaintenanceJobPool(Guid VesselId, MaintenanceJobCard[] Items, bool CanWrite, bool HasMore);
+public sealed record MaintenanceJobPool(Guid VesselId, MaintenanceJobCard[] Items, bool CanWrite, bool HasMore, bool CanReadHistory);
 // State: DRAFT | PUBLISHED (in force) | SUPERSEDED (was in force) | RETIRED. By: the roles of the person, never an account id.
 public sealed record MaintenanceJobHistoryEntry(long Revision, string Action, string State, MaintenanceJobDetails Details, string? Reason, string[] By, DateTimeOffset SavedAt);
 public sealed record MaintenanceJobHistory(Guid VesselId, Guid JobId, MaintenanceJobHistoryEntry[] Items, bool HasMore);
@@ -23,7 +23,7 @@ public sealed record MaintenanceJobHistory(Guid VesselId, Guid JobId, Maintenanc
 // A person who did not write the content publishes it. A published job is a template: it releases no work and gives no permit.
 public static class MaintenanceJobEndpoints
 {
-    private const string ReadAction = "MaintenanceJobRead", CommandAction = "MaintenanceJobCommand"; private const int Limit = 2000, HistoryLimit = 200;
+    private const string HistoryPermission = "maintenance.history.read", ReadAction = "MaintenanceJobRead", CommandAction = "MaintenanceJobCommand"; private const int Limit = 2000, HistoryLimit = 200;
     internal static bool CanRead(TrustedActor? a) => a?.CanRead == true && a.Permissions.Contains("maintenance.read") && a.Permissions.Contains("equipment.read");
     private static bool CanWrite(TrustedActor a, Guid vessel) => TechnicalEndpoints.Write(a, vessel, "maintenance");
     private static bool CanDecide(TrustedActor a, Guid vessel) => CanRead(a) && a.HasWriteAttribution && a.CanEditVessel(vessel) && a.Permissions.Contains(MaintenanceJobDetails.ApprovePermission);
@@ -41,10 +41,10 @@ public static class MaintenanceJobEndpoints
 
     private static MaintenanceJobDetails Details(string json) => JsonSerializer.Deserialize<MaintenanceJobDetails>(json, TechnicalRecordCommands.Json) ?? throw new InvalidDataException("maintenance_job_unavailable");
     // Revision 1 is the declared name without content; each later revision is a row.
-    internal static async Task<MaintenanceJobCard[]> Cards(PoseidonDbContext db, Guid vessel, Guid? id, CancellationToken ct, Func<Guid, bool>? decides = null, int? limit = null)
+    internal static async Task<MaintenanceJobCard[]> Cards(PoseidonDbContext db, Guid vessel, Guid? id, CancellationToken ct, int? limit = null, int skip = 0)
     {
         var query = db.MaintenanceJobs.AsNoTracking().Where(j => j.VesselId == vessel && (id == null || j.Id == id)).OrderBy(j => j.Code).ThenBy(j => j.Id);
-        var jobs = await (limit is { } top ? query.Take(top) : query).ToArrayAsync(ct); var ids = jobs.Select(j => j.Id).ToArray();
+        var jobs = await (limit is { } top ? query.Skip(skip).Take(top) : query).ToArrayAsync(ct); var ids = jobs.Select(j => j.Id).ToArray();
         var heads = (await db.MaintenanceJobRevisions.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.JobId) &&
             !db.MaintenanceJobRevisions.Any(n => n.VesselId == r.VesselId && n.JobId == r.JobId && n.Revision > r.Revision)).ToArrayAsync(ct)).ToDictionary(r => r.JobId);
         // The last decision of a job: a publication without a later publication or retirement is in force.
@@ -52,38 +52,38 @@ public static class MaintenanceJobEndpoints
             !db.MaintenanceJobRevisions.Any(n => n.VesselId == r.VesselId && n.JobId == r.JobId && n.Revision > r.Revision && n.State != MaintenanceJobDetails.Draft)).ToArrayAsync(ct)).ToDictionary(r => r.JobId);
         return [.. jobs.Select(j => {
             var head = heads.GetValueOrDefault(j.Id); var details = head == null ? new() : Details(head.ContentJson); var state = head?.State ?? MaintenanceJobDetails.Draft;
-            return new MaintenanceJobCard(j.Id, j.Code, j.Title, head?.Revision ?? 1, state, details, MaintenanceJobDetails.Missing(details), j.Provenance, head?.SavedAt, state != MaintenanceJobDetails.Retired && decides?.Invoke(j.Id) == true,
+            return new MaintenanceJobCard(j.Id, j.Code, j.Title, head?.Revision ?? 1, state, details, MaintenanceJobDetails.Missing(details), j.Provenance, head?.SavedAt, false,
                 published.GetValueOrDefault(j.Id) is { } p ? new(p.Revision, Details(p.ContentJson), p.SavedAt) : null);
         })];
     }
     // The declared name of a job keeps no author. The audit of its creation does, and whoever declared a job is an author of it.
-    private static IQueryable<AuditEvent> Declared(PoseidonDbContext db, Guid vessel, Guid? id) => db.AuditEvents.AsNoTracking().Where(x => x.VesselId == vessel && x.EntityType == nameof(MaintenanceJob) && x.ActorType == "User" && x.ResourceId != null &&
-        (id == null ? db.MaintenanceJobs.Any(j => j.VesselId == vessel && j.Id == x.ResourceId) : x.ResourceId == id));
-    private static async Task<Guid[]> AuthoredBy(PoseidonDbContext db, Guid vessel, Guid actor, Guid? id, CancellationToken ct)
+    private static IQueryable<AuditEvent> Declared(PoseidonDbContext db, Guid vessel, Guid[] jobs) => db.AuditEvents.AsNoTracking().Where(x => x.VesselId == vessel && x.EntityType == nameof(MaintenanceJob) && x.ActorType == "User" && x.ResourceId != null && jobs.Contains(x.ResourceId.Value));
+    private static async Task<Guid[]> AuthoredBy(PoseidonDbContext db, Guid vessel, Guid actor, Guid[] jobs, CancellationToken ct)
     {
         var name = actor.ToString();
-        return [.. await db.MaintenanceJobRevisions.AsNoTracking().Where(r => r.VesselId == vessel && (id == null || r.JobId == id) && r.Action == "SAVE" && r.ActorId == actor).Select(r => r.JobId).Distinct().ToArrayAsync(ct),
-            .. await Declared(db, vessel, id).Where(x => x.ActorId == name).Select(x => x.ResourceId!.Value).ToArrayAsync(ct)];
+        return [.. await db.MaintenanceJobRevisions.AsNoTracking().Where(r => r.VesselId == vessel && jobs.Contains(r.JobId) && r.Action == "SAVE" && r.ActorId == actor).Select(r => r.JobId).Distinct().ToArrayAsync(ct),
+            .. await Declared(db, vessel, jobs).Where(x => x.ActorId == name).Select(x => x.ResourceId!.Value).ToArrayAsync(ct)];
     }
-    private static async Task<Func<Guid, bool>> Decides(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, CancellationToken ct)
+    private static async Task<MaintenanceJobCard[]> Decidable(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, MaintenanceJobCard[] cards, CancellationToken ct)
     {
-        if (!CanDecide(a, vessel) || !CertificateRenewalEndpoints.Human(h, a)) return _ => false;
-        var own = await AuthoredBy(db, vessel, a.Id, null, ct); return id => !own.Contains(id);
+        if (cards.Length == 0 || !CanDecide(a, vessel) || !CertificateRenewalEndpoints.Human(h, a)) return cards;
+        var own = await AuthoredBy(db, vessel, a.Id, [.. cards.Select(j => j.Id)], ct); return [.. cards.Select(j => j with { CanDecide = j.State != MaintenanceJobDetails.Retired && !own.Contains(j.Id) })];
     }
     private static Func<PoseidonDbContext, TrustedActor, Guid, Guid, DateTimeOffset, CancellationToken, Task<object?>> Read(HttpContext h) => async (db, a, vessel, id, _, ct) =>
-        (await Cards(db, vessel, id, ct, await Decides(h, db, a, vessel, ct))).SingleOrDefault();
+        (await Decidable(h, db, a, vessel, await Cards(db, vessel, id, ct), ct)).SingleOrDefault();
 
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
     {
         var (actor, vessel, failure) = await TechnicalRecordCommands.ReadGate(h, db, ReadAction, CanRead); if (failure != null) return failure; var ct = h.RequestAborted;
-        var items = await Cards(db, vessel, null, ct, await Decides(h, db, actor!, vessel, ct), Limit + 1);
+        var all = await Cards(db, vessel, null, ct, Limit + 1); var items = await Decidable(h, db, actor!, vessel, [.. all.Take(Limit)], ct);
         await TechnicalRecordCommands.Audit(h, ReadAction, "Success", vessel);
-        return Results.Json(new MaintenanceJobPool(vessel, [.. items.Take(Limit)], CanWrite(actor!, vessel), items.Length > Limit), TechnicalRecordCommands.Json);
+        return Results.Json(new MaintenanceJobPool(vessel, items, CanWrite(actor!, vessel), all.Length > Limit, actor!.Permissions.Contains(HistoryPermission)), TechnicalRecordCommands.Json);
     }
 
     private static async Task<IResult> History(Guid id, HttpContext h, PoseidonDbContext db)
     {
-        var (_, vessel, failure) = await TechnicalRecordCommands.ReadGate(h, db, ReadAction, CanRead); if (failure != null) return failure; var ct = h.RequestAborted;
+        // The same right as the history of a maintenance plan.
+        var (_, vessel, failure) = await TechnicalRecordCommands.ReadGate(h, db, ReadAction, a => CanRead(a) && a!.Permissions.Contains(HistoryPermission)); if (failure != null) return failure; var ct = h.RequestAborted;
         if (!await db.MaintenanceJobs.AnyAsync(j => j.VesselId == vessel && j.Id == id, ct)) return await TechnicalRecordCommands.Fail(h, ReadAction, 404, "resource_not_found", id);
         var all = db.MaintenanceJobRevisions.AsNoTracking().Where(r => r.VesselId == vessel && r.JobId == id);
         var rows = await all.OrderByDescending(r => r.Revision).Take(HistoryLimit + 1).ToArrayAsync(ct);
@@ -137,12 +137,12 @@ public static class MaintenanceJobEndpoints
         {
             if (!await c.Db.MaintenanceJobs.AnyAsync(j => j.VesselId == c.Vessel && j.Id == c.RouteId, c.Ct)) return TechnicalOutcome.Fail(404, "resource_not_found");
             // A job that was only declared has no content: it cannot be published, but it can be retired. An import has no person as its author.
-            var declarer = await Declared(c.Db, c.Vessel, c.RouteId).OrderBy(x => x.OccurredAt).Select(x => x.ActorId).FirstOrDefaultAsync(c.Ct);
+            var declarer = await Declared(c.Db, c.Vessel, [c.RouteId!.Value]).OrderBy(x => x.OccurredAt).Select(x => x.ActorId).FirstOrDefaultAsync(c.Ct);
             head = new() { TenantId = c.Actor.TenantId, VesselId = c.Vessel, JobId = c.RouteId!.Value, Revision = 1, AuthorId = Guid.TryParse(declarer, out var author) ? author : Guid.Empty };
         }
         if (head.Revision != cmd.ExpectedVersion) return TechnicalOutcome.Fail(409, "version_conflict");
         if (head.State == MaintenanceJobDetails.Retired || cmd.Action == "PUBLISH" && head.State != MaintenanceJobDetails.Draft) return TechnicalOutcome.Fail(409, "invalid_state");
-        if ((await AuthoredBy(c.Db, c.Vessel, c.Actor.Id, head.JobId, c.Ct)).Length > 0) return TechnicalOutcome.Fail(403, "separation_of_duties");
+        if ((await AuthoredBy(c.Db, c.Vessel, c.Actor.Id, [head.JobId], c.Ct)).Length > 0) return TechnicalOutcome.Fail(403, "separation_of_duties");
         if (cmd.Action == "PUBLISH" && MaintenanceJobDetails.Missing(Details(head.ContentJson)) is { Length: > 0 } missing) return TechnicalOutcome.Fail(422, "required_fields_missing", missing);
         // Equipment, spares, ranks and documents may have been retired since the draft was saved. A newer revision of them is accepted.
         if (cmd.Action == "PUBLISH" && await DailyOperationsEndpoints.References(h).BrokenLink(new(c.Db, c.Actor, c.Vessel, "Job", c.Now), Details(head.ContentJson).Links(), c.Ct) is { } broken) return TechnicalOutcome.Fail(422, "linked_resource_unavailable", field: broken);

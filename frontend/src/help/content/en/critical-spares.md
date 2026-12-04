@@ -23,12 +23,13 @@ The critical spares and requisitions page shows the selected vessel's **declared
 2. On each table row, read **Spare criticality**, **Equipment criticality**, **Stock state**, **Projected**, **Min / max** and **Open work orders**.
 3. Press **New critical spare** for a new spare or **Edit** for an existing one. Enter **Part number**, **Name**, **Unit**, **Minimum stock**, **Maximum stock** and **Reorder point**. Leave thresholds empty when not decided. Choose the equipment, the preferred supplier and the responsible role by name.
 4. To enter a count, tick **Record a new stock count**, fill in **Counted quantity** and, if they are written on the part, batch and expiry. Press **Save**. The server keeps the quantity it expected at that moment.
+   If the last count holds a typing error, tick **Correct this count** instead. The time of the count and the quantity expected then do not change.
 5. On a **Low stock** row with no open requisition, press **Propose requisition**. The server computes the proposed quantity (maximum minus projected stock). If no maximum is set, no quantity is proposed and the approver must enter **Approved quantity**.
 6. In the **Technical requisitions** view, an authorised person who did not make the proposal checks **Approved quantity** and presses **Approve for ERP export**, or chooses a **Rejection reason** and presses **Reject**.
 7. Open **ERP export reference** on an approved requisition to see the reference.
 
 ## What the states mean
-- **Low stock:** projected stock (last declared count minus spares recorded on work orders submitted since that count) is at or below the minimum. The requisition proposal is offered on this row.
+- **Low stock:** projected stock (last declared count minus spares recorded on work orders submitted since that count) is at or below the minimum. The requisition proposal is offered on this row, but not for a spare that is out of use.
 - **Above minimum (declared):** projected stock is above the minimum; the count is not verified.
 - **Minimum not configured:** no threshold was entered. An empty threshold is reported as review required, never as healthy.
 - **Stock unknown / Consumption unresolved:** stock could not be calculated. Unknown does not mean "enough stock".

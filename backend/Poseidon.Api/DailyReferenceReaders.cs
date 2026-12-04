@@ -162,19 +162,13 @@ internal sealed class DailyCrewAssignmentReferenceReader(CrewAssignmentPolicy as
         DateOnly date;
         if (c.Fields != null) { if (!DailyOfficerAssignment.TryLogDate(c.Fields, out date)) return []; }
         else if (assignments.ReferenceDate(c.Now) is { } today) date = today; else return [];
-        var rows = await (from a in c.Db.CrewAssignments.AsNoTracking().Where(a => a.VesselId == c.VesselId && a.PositionId != null && a.Status != "Draft" &&
+        var rows = from a in c.Db.CrewAssignments.AsNoTracking().Where(a => a.VesselId == c.VesselId && a.PositionId != null && a.Status != "Draft" &&
                               a.From != null && a.From <= date && (a.To == null || a.To > date))
                           join p in c.Db.CrewPositions.AsNoTracking() on new { a.TenantId, Id = a.PositionId, a.VesselId } equals new { p.TenantId, Id = (Guid?)p.Id, p.VesselId }
                           orderby p.Code, a.From, a.Id
-                          select new { Assignment = a, Position = p }).ToArrayAsync(ct);
-        var result = new List<DailyReferenceOptionDto>();
-        foreach (var row in rows) {
-            if (result.Count >= take) break;
-            if (!await EffectiveOn(c, row.Assignment, row.Position, date, ct)) continue;
-            var item = ReferenceText.Option(Source, row.Assignment.Id, row.Assignment.Revision, await Text(c, row.Assignment, row.Position, ct), "DECLARED_ASSIGNMENT_ON_LOG_DATE_NO_QUALIFICATION_DECISION");
-            if (ReferenceText.Matches(item.Label, c.Search)) result.Add(item);
-        }
-        return result.ToArray();
+                          select new { Assignment = a, Position = p };
+        return await ReferenceText.Pick((skip, size) => rows.Skip(skip).Take(size).ToArrayAsync(ct), async row => !await EffectiveOn(c, row.Assignment, row.Position, date, ct) ? null :
+            ReferenceText.Option(Source, row.Assignment.Id, row.Assignment.Revision, await Text(c, row.Assignment, row.Position, ct), "DECLARED_ASSIGNMENT_ON_LOG_DATE_NO_QUALIFICATION_DECISION"), c.Search, take);
     }
     private async Task<string> Text(DailyReferenceContext c, CrewAssignment a, CrewPosition? p, CancellationToken ct) {
         var person = services == null ? null : await c.Db.Persons.AsNoTracking().SingleOrDefaultAsync(x => x.Id == a.PersonId, ct);
