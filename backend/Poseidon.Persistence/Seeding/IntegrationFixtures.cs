@@ -33,7 +33,7 @@ public static class IntegrationFixtures
         db.IntegrationDefinitions.Add(new() { TenantId = company.TenantId, CompanyId = company.Id, Id = id, Kind = kind, ConnectorId = connector, Code = "FICTIONAL-" + id.ToString("N")[..8].ToUpperInvariant(), ContentJson = json,
             Pin = pin, Hash = hash, SavedAt = now, Provenance = "SyntheticUnverified" });
         await db.SaveChangesAsync(ct);
-        db.IntegrationDefinitionRevisions.Add(new() { TenantId = company.TenantId, DefinitionId = id, Revision = 1, ReasonCode = "SYNTHETIC_INCOMPLETE_DRAFT", ContentJson = json, Pin = pin, Hash = hash, SavedAt = now });
+        db.IntegrationDefinitionRevisions.Add(new() { TenantId = company.TenantId, DefinitionId = id, Revision = 1, VersionNo = 1, ReasonCode = "SYNTHETIC_INCOMPLETE_DRAFT", ContentJson = json, Pin = pin, Hash = hash, SavedAt = now });
         await db.SaveChangesAsync(ct);
     }
 }
