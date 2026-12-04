@@ -21,29 +21,41 @@ public sealed record ManagementReviewFactCommand([property: JsonRequired] uint E
 { public override string ToString() => nameof(ManagementReviewFactCommand); }
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ManagementReviewReasonCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Reason);
+// Target PLAN, MINUTES and DECISION name the exact text by its hash; ItemKey is the decision key and CommitmentKey the commitment of it.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record ManagementReviewStepCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Target, string? ItemKey, string? CommitmentKey, [property: JsonRequired] string Action,
+    string? Outcome, string? ContentHash, string? Evidence, [property: JsonRequired] string Reason)
+{ public override string ToString() => nameof(ManagementReviewStepCommand); }
 
 public sealed record ReviewCompanyDto(Guid Id, string Code, string Name);
 public sealed record ReviewPersonDto(Guid Id, string[] Roles);
 public sealed record ReviewInputDto(string Kind, Guid Id, Guid VesselId, string Label, string? Title, string State, long Revision, string Href);
-public sealed record ReviewPlanDto(long Revision, ReviewPlanContent Content, bool InputsComplete, string[] Missing, DateTimeOffset SavedAt, Guid ActorId);
-public sealed record ReviewMinutesDto(long Revision, ReviewMinutesContent Content, string[] Missing, DateTimeOffset SavedAt, Guid ActorId);
-public sealed record ReviewDecisionDto(string Key, long Revision, ReviewDecisionContent Content, string[] Missing, DateTimeOffset SavedAt, Guid ActorId);
+// What this reader can do now. Outcomes: the results or closed reasons to choose from; empty when the action has none.
+public sealed record ReviewActionDto(string Action, string[] Outcomes);
+public sealed record ReviewPlanDto(long Revision, ReviewPlanContent Content, bool InputsComplete, string[] Missing, DateTimeOffset SavedAt, Guid ActorId, string Status, string Hash, ReviewActionDto[] Actions);
+public sealed record ReviewMinutesDto(long Revision, ReviewMinutesContent Content, string[] Missing, DateTimeOffset SavedAt, Guid ActorId, string Status, string Hash, ReviewActionDto[] Actions);
+public sealed record ReviewDecisionDto(string Key, long Revision, ReviewDecisionContent Content, string[] Missing, DateTimeOffset SavedAt, Guid ActorId, string Status, string Hash, ReviewActionDto[] Actions);
+// A commitment of an approved decision revision with the state its own steps gave it.
+public sealed record ReviewCommitmentDto(string DecisionKey, long DecisionRevision, ReviewCommitmentSpec Spec, string State, ReviewActionDto[] Actions);
+public sealed record ReviewStepDto(long Revision, int CycleNo, string Target, string ItemKey, long ItemRevision, string CommitmentKey, string Action, string? Outcome, string? Evidence, string Reason, Guid ActorId, DateTimeOffset RecordedAt);
 public sealed record ReviewFactDto(Guid Id, Guid SessionId, string Kind, string? Disposition, string? AgendaKey, DateTimeOffset? OccurredAt, Guid? PersonId, string? PersonName, string? Text, Guid? SupersedesId,
     string? CorrectionReason, bool Current, DateTimeOffset RecordedAt, Guid ActorId);
 public sealed record ReviewEventDto(long Revision, string State, string ReasonCode, string? Reason, DateTimeOffset SavedAt, Guid ActorId);
-// ApprovalState is always POLICY_UNAVAILABLE: see ManagementReviewPolicy. CurrentUse is therefore always UNASSESSED.
+// ApprovalState POLICY_UNAVAILABLE: one of the three company rules is not approved, so nothing can be submitted. CurrentUse APPROVED_RECORD: the
+// minutes of this cycle were approved by a person the company rule names; it says nothing about legal compliance. Rules: the versions in force here.
 public sealed record ManagementReviewDto(Guid Id, ReviewCompanyDto Company, string ReviewNo, string Kind, string Title, DateOnly PeriodFrom, DateOnly PeriodTo, string State, long Revision, uint Version,
     ReviewPlanDto? Plan, ReviewMinutesDto? Minutes, ReviewDecisionDto[] Decisions, ReviewFactDto[] Facts, string AttendanceState, Guid? OpenSessionId, ReviewInputDto[] Inputs, ReviewPersonDto[] People, ReviewEventDto[] History,
     string ApprovalState, string CurrentUse, bool CanSavePlan, bool CanSaveMinutes, bool CanSaveDecision, bool CanRecordFact, bool CanStartSession, bool CanRecordAttendance, bool CanCancel,
-    string Provenance, DateTimeOffset SavedAt, string SourceVersion);
+    string Provenance, DateTimeOffset SavedAt, string SourceVersion,
+    int CycleNo, CompanyRuleRefDto[] Rules, ReviewCommitmentDto[] Commitments, ReviewStepDto[] Steps, ReviewActionDto[] Actions);
 public sealed record ManagementReviewRowDto(Guid Id, string ReviewNo, string Kind, string Title, ReviewCompanyDto Company, DateOnly PeriodFrom, DateOnly PeriodTo, string State, int Meetings, int Decisions, int Commitments,
     DateOnly? EarliestDue, DateTimeOffset SavedAt);
 public sealed record ManagementReviewPageDto(ManagementReviewRowDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite);
 public sealed record ManagementReviewOptionsDto(ReviewCompanyDto[] Companies, ReviewPersonDto[] People, ReviewInputDto[] Inputs, bool InputsTruncated);
 
 // 13.05 management-review and management-governance; 63.04 §4-10. One company record with two views. It records the preparation and what
-// really happened; it approves nothing. Submission, approval, commitment opening, effectiveness and closing need the governance policy
-// source of §23, which this product does not have, so no operation exists for them and the record says so.
+// really happened. Submission, approval, commitments, effectiveness, closing and reopening (§9-14) are human steps under the three company
+// rules of §23; while one of them is not approved, none of these steps is possible and the record says so.
 public static class ManagementReviewEndpoints
 {
     private const string Read = "ManagementReviewRead", Command = "ManagementReviewCommand";
@@ -73,11 +85,16 @@ public static class ManagementReviewEndpoints
         g.MapPost("/reviews/{id:guid}/cancel", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<ManagementReviewReasonCommand>(h, db, "ManagementReviewCancel", Command, false, id, null,
                 (a, _) => Writer(h, a), _ => id, Cancel, Fresh(h)))
             .WithName("ManagementReviewCancel").Accepts<ManagementReviewReasonCommand>("application/json").Produces<ManagementReviewDto>();
+        // An owner of a commitment needs no governance right beyond reading; the policy checks the right for the exact step.
+        g.MapPost("/reviews/{id:guid}/steps", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<ManagementReviewStepCommand>(h, db, "ManagementReviewStepRecord", Command, false, id, null,
+                (a, _) => Steps(h, a), _ => id, c => RecordStep(c, h), Fresh(h)))
+            .WithName("ManagementReviewStepRecord").Accepts<ManagementReviewStepCommand>("application/json").Produces<ManagementReviewDto>().Produces<RiskFailure>(422);
     }
 
     private static bool Writer(HttpContext h, TrustedActor a) => CanWrite(a) && CertificateRenewalEndpoints.Human(h, a);
+    private static bool Steps(HttpContext h, TrustedActor a) => CanRead(a) && a.HasWriteAttribution && CertificateRenewalEndpoints.Human(h, a);
     private static T Content<T>(string json) => JsonSerializer.Deserialize<T>(json, RiskCommands.Json) ?? throw new InvalidDataException("management_review_content_unavailable");
-    private static RiskOutcome Failed(ReviewStep s) => RiskOutcome.Fail(s.Failure switch { "invalid_request" => 400, "management_review_incomplete" => 422, _ => 409 }, s.Failure!, s.Missing.Length == 0 ? null : s.Missing);
+    private static RiskOutcome Failed(ReviewStep s) => RiskOutcome.Fail(s.Failure switch { "invalid_request" => 400, "management_review_incomplete" or "linked_resource_unavailable" => 422, "permission_denied" or "separation_of_duties" => 403, _ => 409 }, s.Failure!, s.Missing.Length == 0 ? null : s.Missing);
     // With an active company in the session only that company's reviews exist for the caller.
     private static IQueryable<ManagementReview> Visible(PoseidonDbContext db, TrustedActor a) => a.ActiveCompanyId is { } company ? db.ManagementReviews.Where(r => r.CompanyId == company) : db.ManagementReviews;
     private static IQueryable<Company> Companies(PoseidonDbContext db, TrustedActor a) => a.ActiveCompanyId is { } company ? db.Companies.AsNoTracking().Where(c => c.Id == company) : db.Companies.AsNoTracking();
@@ -91,6 +108,63 @@ public static class ManagementReviewEndpoints
         .Where(i => !db.ManagementReviewItems.Any(n => n.ReviewId == i.ReviewId && n.Kind == i.Kind && n.ItemKey == i.ItemKey && n.ItemRevision > i.ItemRevision));
     private static Task<ReviewFact[]> Facts(PoseidonDbContext db, Guid review, CancellationToken ct) => db.ManagementReviewFacts.AsNoTracking().Where(f => f.ReviewId == review)
         .OrderBy(f => f.RecordedAt).ThenBy(f => f.Id).Select(f => new ReviewFact(f.Id, f.SessionId, f.Kind, f.OccurredAt, f.PersonId, f.Disposition, f.SupersedesId)).ToArrayAsync(ct);
+
+    private static readonly string[] RuleKinds = [CompanyRulePolicy.Review, CompanyRulePolicy.Mandate, CompanyRulePolicy.Independence];
+    // The versions fixed for this cycle, or the approved ones before its first step and after one of the fixed versions was withdrawn.
+    private static async Task<CompanyRule[]> Rules(PoseidonDbContext db, ManagementReview r, CancellationToken ct)
+    {
+        Guid?[] ids = [r.ReviewRuleId, r.MandateRuleId, r.IndependenceRuleId];
+        var pinned = r.ReviewRuleId == null ? [] : await db.CompanyRules.AsNoTracking().Where(x => ids.Contains(x.Id) && x.State != CompanyRulePolicy.Withdrawn).ToArrayAsync(ct);
+        return pinned.Length == RuleKinds.Length ? pinned : await db.CompanyRules.AsNoTracking().Where(x => RuleKinds.Contains(x.Kind) && x.State == CompanyRulePolicy.Approved).ToArrayAsync(ct);
+    }
+    private static CompanyRule? Rule(CompanyRule[] rules, string kind) => rules.SingleOrDefault(x => x.Kind == kind);
+    private static async Task<(ReviewStanding Standing, ManagementReviewItem[] Texts, CompanyRule[] Rules)> Standing(HttpContext h, PoseidonDbContext db, TrustedActor a, ManagementReview r, CancellationToken ct)
+    {
+        var rules = await Rules(db, r, ct);
+        var heads = await db.ManagementReviewItems.AsNoTracking().Where(i => i.ReviewId == r.Id).Select(i => new ReviewItemHead(i.Kind, i.ItemKey, i.ItemRevision, i.Hash, i.ActorId)).ToArrayAsync(ct);
+        var steps = await db.ManagementReviewSteps.AsNoTracking().Where(x => x.ReviewId == r.Id).OrderBy(x => x.Revision)
+            .Select(x => new ReviewStepRecord(x.Revision, x.Target, x.ItemKey, x.ItemRevision, x.CommitmentKey, x.Action, x.Outcome, x.CycleNo, x.ActorId)).ToArrayAsync(ct);
+        // The text is read only of the newest and of the approved revisions.
+        var texts = await db.ManagementReviewItems.AsNoTracking().Where(i => i.ReviewId == r.Id && (!db.ManagementReviewItems.Any(n => n.ReviewId == i.ReviewId && n.Kind == i.Kind && n.ItemKey == i.ItemKey && n.ItemRevision > i.ItemRevision) ||
+            db.ManagementReviewSteps.Any(x => x.ReviewId == i.ReviewId && x.Target == i.Kind && x.ItemKey == i.ItemKey && x.ItemRevision == i.ItemRevision && x.Outcome == ManagementReviewPolicy.Approved))).ToArrayAsync(ct);
+        var content = texts.ToDictionary(i => (i.Kind, i.ItemKey, i.ItemRevision), i => (object)(i.Kind switch
+            { ManagementReviewPolicy.Plan => Content<ReviewPlanContent>(i.ContentJson), ManagementReviewPolicy.Minutes => Content<ReviewMinutesContent>(i.ContentJson), _ => Content<ReviewDecisionContent>(i.ContentJson) }));
+        var plan = heads.Where(i => i.Kind == ManagementReviewPolicy.Plan).MaxBy(i => i.Revision);
+        var kinds = plan == null ? [] : ((ReviewPlanContent)content[(plan.Kind, plan.Key, plan.Revision)]).Agenda.SelectMany(x => x.Inputs).Select(i => i.Kind).Distinct().ToArray();
+        return (new(r.State, r.CycleNo, heads, i => content[(i.Kind, i.Key, i.Revision)], steps, await Facts(db, r.Id, ct),
+            rules.Length == RuleKinds.Length ? new(CompanyRuleEndpoints.Content(Rule(rules, RuleKinds[0])!), CompanyRuleEndpoints.Content(Rule(rules, RuleKinds[1])!), CompanyRuleEndpoints.Content(Rule(rules, RuleKinds[2])!)) : null,
+            kinds, a.Id, People(h, a.TenantId).SingleOrDefault(p => p.Id == a.Id)?.Roles ?? [], Writer(h, a), Steps(h, a) && a.Permissions.Contains(ManagementReviewPolicy.ApprovePermission),
+            DateOnly.FromDateTime(h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime)), texts, rules);
+    }
+
+    private static async Task<RiskOutcome> RecordStep(RiskContext<ManagementReviewStepCommand> c, HttpContext h)
+    {
+        var cmd = c.Command; var (r, failure) = await Tracked(c, cmd.ExpectedVersion); if (failure != null) return failure;
+        var (s, _, rules) = await Standing(h, c.Db, c.Actor, r!, c.Ct);
+        var input = new ReviewStepInput(cmd.Target, cmd.ItemKey ?? "", cmd.CommitmentKey ?? "", cmd.Action, cmd.Outcome, cmd.Evidence, cmd.Reason);
+        var item = ManagementReviewPolicy.ItemKinds.Contains(cmd.Target) ? ManagementReviewPolicy.Newest(s, cmd.Target, input.ItemKey) : null;
+        if (item?.Hash != cmd.ContentHash) return RiskOutcome.Fail(item == null ? 400 : 409, item == null ? "invalid_request" : "version_conflict");
+        var t = ManagementReviewPolicy.Take(s, input); if (t.ToState == null) return Failed(t);
+        var revision = item?.Revision ?? (cmd.Target == ManagementReviewPolicy.Commitment ? ManagementReviewPolicy.Commitments(s).Single(x => x.DecisionKey == input.ItemKey && x.Spec.Key == input.CommitmentKey).DecisionRevision : 0);
+        var step = new ManagementReviewStep { TenantId = r!.TenantId, ReviewId = r.Id, Revision = r.Revision + 1, CycleNo = r.CycleNo, Target = cmd.Target, ItemKey = input.ItemKey, ItemRevision = revision, CommitmentKey = input.CommitmentKey,
+            Action = cmd.Action, Outcome = cmd.Outcome, ContentHash = cmd.ContentHash, Evidence = cmd.Evidence, ActorId = c.Actor.Id, RecordedAt = c.Now };
+        var after = s with { Steps = [.. s.Steps, new(step.Revision, step.Target, step.ItemKey, step.ItemRevision, step.CommitmentKey, step.Action, step.Outcome, step.CycleNo, step.ActorId)] };
+        if (cmd.Target == ManagementReviewPolicy.Root && cmd.Action == "REOPEN") { r.CycleNo++; r.ReviewRuleId = r.MandateRuleId = r.IndependenceRuleId = null; }
+        else { r.ReviewRuleId = Rule(rules, RuleKinds[0])!.Id; r.MandateRuleId = Rule(rules, RuleKinds[1])!.Id; r.IndependenceRuleId = Rule(rules, RuleKinds[2])!.Id; }
+        return await Save(c, r, ManagementReviewPolicy.Follow(after, t.ToState), "STEP", cmd.Reason, step);
+    }
+    // Offered exactly when the policy would accept it; the reason and the evidence are written with the step.
+    private static ReviewActionDto[] Offer(ReviewStanding s, string target, string key = "", string commitment = "")
+    {
+        var reason = new string('x', 10); var result = new List<ReviewActionDto>(); if (s.Rules == null) return [];
+        foreach (var action in ManagementReviewPolicy.Actions)
+        {
+            string?[] outcomes = [null, .. ManagementReviewPolicy.Outcomes];
+            string?[] open = [.. outcomes.Where(o => ManagementReviewPolicy.Take(s, new(target, key, commitment, action, o, action == "COMPLETE" ? reason : null, reason)).ToState != null)];
+            if (open.Length > 0) result.Add(new(action, [.. open.OfType<string>()]));
+        }
+        return [.. result];
+    }
 
     private static async Task<(ManagementReview? Row, RiskOutcome? Failure)> Tracked<T>(RiskContext<T> c, uint version)
     {
@@ -134,8 +208,11 @@ public static class ManagementReviewEndpoints
         var kind = cmd.Plan != null ? ManagementReviewPolicy.Plan : cmd.Minutes != null ? ManagementReviewPolicy.Minutes : ManagementReviewPolicy.Decision;
         if (!(cmd.Plan != null ? ManagementReviewPolicy.ValidPlan(cmd.Plan) : cmd.Minutes != null ? ManagementReviewPolicy.ValidMinutes(cmd.Minutes) : ManagementReviewPolicy.ValidDecision(cmd.Decision)))
             return RiskOutcome.Fail(400, "invalid_request");
-        var step = ManagementReviewPolicy.SaveDraft(r!.State, kind, await Facts(c.Db, r.Id, c.Ct)); if (step.ToState == null) return Failed(step);
-        var key = cmd.DecisionKey ?? ""; var stored = await Latest(c.Db).SingleOrDefaultAsync(i => i.ReviewId == r.Id && i.Kind == kind && i.ItemKey == key, c.Ct);
+        var key = cmd.DecisionKey ?? ""; var steps = await c.Db.ManagementReviewSteps.AsNoTracking().Where(x => x.ReviewId == r!.Id && x.Target == kind && x.ItemKey == key).OrderBy(x => x.Revision)
+            .Select(x => new ReviewStepRecord(x.Revision, x.Target, x.ItemKey, x.ItemRevision, x.CommitmentKey, x.Action, x.Outcome, x.CycleNo, x.ActorId)).ToArrayAsync(c.Ct);
+        var stored = await Latest(c.Db).SingleOrDefaultAsync(i => i.ReviewId == r!.Id && i.Kind == kind && i.ItemKey == key, c.Ct);
+        var step = ManagementReviewPolicy.SaveDraft(r!.State, kind, await Facts(c.Db, r.Id, c.Ct), stored == null ? ManagementReviewPolicy.Draft : ManagementReviewPolicy.Status(steps, new(kind, key, stored.ItemRevision, stored.Hash, stored.ActorId)));
+        if (step.ToState == null) return Failed(step);
         if (kind == ManagementReviewPolicy.Decision && stored == null && await Latest(c.Db).CountAsync(i => i.ReviewId == r.Id && i.Kind == kind, c.Ct) >= ManagementReviewPolicy.MaxDecisions)
             return RiskOutcome.Fail(409, "record_limit_reached");
         object content = cmd.Plan ?? (object?)cmd.Minutes ?? cmd.Decision!; var json = JsonSerializer.Serialize(content, content.GetType(), RiskCommands.Json);
@@ -250,7 +327,9 @@ public static class ManagementReviewEndpoints
     {
         var r = await Visible(db, a).AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct); if (r == null) return null;
         var company = await db.Companies.AsNoTracking().Where(c => c.Id == r.CompanyId).Select(c => new ReviewCompanyDto(c.Id, c.Code, c.Name)).SingleAsync(ct);
-        var items = await Latest(db).Where(i => i.ReviewId == id).OrderBy(i => i.ItemKey).ToArrayAsync(ct);
+        var (s, texts, rules) = await Standing(h, db, a, r, ct);
+        var items = texts.Where(i => s.Items.All(n => n.Kind != i.Kind || n.Key != i.ItemKey || n.Revision <= i.ItemRevision)).OrderBy(i => i.ItemKey, StringComparer.Ordinal).ToArray();
+        string Status(ManagementReviewItem i) => ManagementReviewPolicy.Status(s.Steps, new(i.Kind, i.ItemKey, i.ItemRevision, i.Hash, i.ActorId));
         var stored = await db.ManagementReviewFacts.AsNoTracking().Where(f => f.ReviewId == id).OrderBy(f => f.RecordedAt).ThenBy(f => f.Id).ToArrayAsync(ct);
         var facts = stored.Select(f => new ReviewFact(f.Id, f.SessionId, f.Kind, f.OccurredAt, f.PersonId, f.Disposition, f.SupersedesId)).ToArray();
         var effective = ManagementReviewPolicy.Effective(facts).Select(f => f.Id).ToHashSet();
@@ -261,28 +340,39 @@ public static class ManagementReviewEndpoints
             inputs = await ManagementReviewInputs.Resolve(db, a, links, ct); var seen = inputs.Select(i => new ReviewInputRef(i.Kind, i.Id)).ToHashSet();
             // A linked record outside the reader's access is not returned, not even as an identifier or a number.
             plan = new(planRow.ItemRevision, content with { Agenda = [.. content.Agenda.Select(x => x with { Inputs = [.. x.Inputs.Where(seen.Contains)] })] }, seen.Count == links.Length,
-                ManagementReviewPolicy.PlanMissing(content), planRow.SavedAt, planRow.ActorId);
+                ManagementReviewPolicy.PlanMissing(content, s.Rules, s.AgendaInputKinds), planRow.SavedAt, planRow.ActorId, Status(planRow), planRow.Hash, Offer(s, ManagementReviewPolicy.Plan));
         }
         ReviewDecisionDto[] decisions = [.. items.Where(i => i.Kind == ManagementReviewPolicy.Decision).Select(i =>
-            { var d = Content<ReviewDecisionContent>(i.ContentJson); return new ReviewDecisionDto(i.ItemKey, i.ItemRevision, d, ManagementReviewPolicy.DecisionMissing(d), i.SavedAt, i.ActorId); })];
+            { var d = Content<ReviewDecisionContent>(i.ContentJson); return new ReviewDecisionDto(i.ItemKey, i.ItemRevision, d, ManagementReviewPolicy.DecisionMissing(d, s.Rules), i.SavedAt, i.ActorId, Status(i), i.Hash, Offer(s, i.Kind, i.ItemKey)); })];
         ReviewMinutesDto? minutes = null;
         if (items.SingleOrDefault(i => i.Kind == ManagementReviewPolicy.Minutes) is { } m)
         {
             var content = Content<ReviewMinutesContent>(m.ContentJson);
-            minutes = new(m.ItemRevision, content, ManagementReviewPolicy.MinutesMissing(content, facts, plan?.Missing is [ManagementReviewPolicy.PolicyMissing], decisions.Length > 0), m.SavedAt, m.ActorId);
+            string[] missing = ManagementReviewPolicy.MinutesMissing(content, facts, s.Rules != null || plan?.Missing is [ManagementReviewPolicy.PolicyMissing], decisions.Length > 0, s.Rules);
+            if (s.Rules != null && ManagementReviewPolicy.ApprovedItem(s, ManagementReviewPolicy.Plan, "") == null) missing = [.. missing, "plan_not_approved"];
+            minutes = new(m.ItemRevision, content, missing, m.SavedAt, m.ActorId, Status(m), m.Hash, Offer(s, ManagementReviewPolicy.Minutes));
         }
         var history = await db.ManagementReviewEvents.AsNoTracking().Where(e => e.ReviewId == id).OrderByDescending(e => e.Revision).Take(50)
             .Select(e => new ReviewEventDto(e.Revision, e.State, e.ReasonCode, e.Reason, e.SavedAt, e.ActorId)).ToArrayAsync(ct);
+        var steps = await db.ManagementReviewSteps.AsNoTracking().Where(x => x.ReviewId == id).Join(db.ManagementReviewEvents.AsNoTracking(), x => new { x.ReviewId, x.Revision }, e => new { e.ReviewId, e.Revision }, (x, e) =>
+            new ReviewStepDto(x.Revision, x.CycleNo, x.Target, x.ItemKey, x.ItemRevision, x.CommitmentKey, x.Action, x.Outcome, x.Evidence, e.Reason!, x.ActorId, x.RecordedAt)).ToArrayAsync(ct);
         var names = CanReadAttendance(a); var write = Writer(h, a); var open = ManagementReviewPolicy.OpenSession(facts);
         if (!names) stored = [.. stored.Where(f => f.Kind != ManagementReviewPolicy.Attendance)];
-        var named = items.SelectMany(i => PeopleIn(i.Kind, i.ContentJson)).Concat(stored.Select(f => f.PersonId).OfType<Guid>()).Concat(items.Select(i => i.ActorId)).Concat(stored.Select(f => f.ActorId))
+        var named = texts.SelectMany(i => PeopleIn(i.Kind, i.ContentJson)).Concat(stored.Select(f => f.PersonId).OfType<Guid>()).Concat(items.Select(i => i.ActorId)).Concat(stored.Select(f => f.ActorId)).Concat(steps.Select(x => x.ActorId))
             .Concat(history.Select(e => e.ActorId)).ToHashSet();
         return new(r.Id, company, r.ReviewNo, r.Kind, r.Title, r.PeriodFrom, r.PeriodTo, r.State, r.Revision, r.Version, plan, minutes, decisions,
             [.. stored.Select(f => new ReviewFactDto(f.Id, f.SessionId, f.Kind, f.Disposition, f.AgendaKey, f.OccurredAt, f.PersonId, f.PersonName, f.Text, f.SupersedesId, f.CorrectionReason, effective.Contains(f.Id), f.RecordedAt, f.ActorId))],
-            names ? "AVAILABLE" : "ACCESS_REQUIRED", open, inputs, [.. People(h, a.TenantId).Where(p => named.Contains(p.Id))], history, "POLICY_UNAVAILABLE", "UNASSESSED",
-            write && Saves(ManagementReviewPolicy.Plan), write && Saves(ManagementReviewPolicy.Minutes), write && Saves(ManagementReviewPolicy.Decision), write && r.State == ManagementReviewPolicy.InProgress, write && open == null,
-            write && names && r.State == ManagementReviewPolicy.InProgress, write && ManagementReviewPolicy.Cancel(r.State, new string('x', 10), facts.Length > 0).ToState != null, r.Provenance, r.SavedAt, ManagementReviewPolicy.SourceVersion);
-        bool Saves(string kind) => ManagementReviewPolicy.SaveDraft(r.State, kind, facts).ToState != null;
+            names ? "AVAILABLE" : "ACCESS_REQUIRED", open, inputs, [.. People(h, a.TenantId).Where(p => named.Contains(p.Id))], history,
+            s.Rules == null ? "POLICY_UNAVAILABLE" : "READY", r.State is ManagementReviewPolicy.Approved or ManagementReviewPolicy.FollowUp or ManagementReviewPolicy.Closed ? "APPROVED_RECORD" : "UNASSESSED",
+            write && Saves(ManagementReviewPolicy.Plan), write && Saves(ManagementReviewPolicy.Minutes), write && Saves(ManagementReviewPolicy.Decision), write && r.State == ManagementReviewPolicy.InProgress, write && open == null && r.State is not (ManagementReviewPolicy.RecordReview or ManagementReviewPolicy.Approved or ManagementReviewPolicy.FollowUp or ManagementReviewPolicy.Closed),
+            write && names && r.State == ManagementReviewPolicy.InProgress, write && ManagementReviewPolicy.Cancel(r.State, new string('x', 10), facts.Length > 0).ToState != null, r.Provenance, r.SavedAt, ManagementReviewPolicy.SourceVersion,
+            r.CycleNo, [.. RuleKinds.Select(k => CompanyRuleEndpoints.Ref(Rule(rules, k))).OfType<CompanyRuleRefDto>()],
+            [.. ManagementReviewPolicy.Commitments(s).Select(x => new ReviewCommitmentDto(x.DecisionKey, x.DecisionRevision, x.Spec, x.State, Offer(Only(x.DecisionKey), ManagementReviewPolicy.Commitment, x.DecisionKey, x.Spec.Key)))],
+            [.. steps.OrderBy(x => x.Revision)], Offer(s, ManagementReviewPolicy.Root));
+        // A commitment is judged by its own decision only.
+        ReviewStanding Only(string key) => s with { Items = [.. s.Items.Where(i => i.Key == key)], Steps = [.. s.Steps.Where(x => x.ItemKey == key)] };
+        // A decision is judged by its own status; another decision can always be added.
+        bool Saves(string kind) => ManagementReviewPolicy.SaveDraft(r.State, kind, facts, kind != ManagementReviewPolicy.Decision && items.SingleOrDefault(i => i.Kind == kind) is { } text ? Status(text) : ManagementReviewPolicy.Draft).ToState != null;
     }
 }
 

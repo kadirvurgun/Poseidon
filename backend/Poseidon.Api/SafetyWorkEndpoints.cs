@@ -150,9 +150,9 @@ public static class SafetyWorkEndpoints
     private static async Task<SafetyWorkRow[]?> Changes(PoseidonDbContext db, TrustedActor a, Guid vessel, bool human, IMocImpactSource source, CancellationToken ct)
     {
         // The same rule as the change list: every change that affects this vessel and whose lead vessel the reader may open.
-        var scope = a.Scope(db.Vessels.AsNoTracking());
+        var scope = a.Scope(db.Vessels.AsNoTracking()); string[] open = [.. MocPolicy.States.Except([MocPolicy.Rejected, MocPolicy.Cancelled, MocPolicy.Closed, MocPolicy.RolledBack])];
         var changes = await db.MocRecords.AsNoTracking().Where(r => db.MocVessels.Any(v => v.MocId == r.Id && v.VesselId == vessel) && scope.Any(v => v.Id == r.VesselId) &&
-                (r.State == MocPolicy.Draft || r.State == MocPolicy.Returned || r.State == MocPolicy.InReview))
+                open.Contains(r.State))
             .OrderBy(r => r.SavedAt).ThenBy(r => r.Id).Take(Limit + 1).ToArrayAsync(ct);
         if (changes.Length > Limit) return null;
         var ids = changes.Select(r => r.Id).ToArray();
@@ -162,17 +162,23 @@ public static class SafetyWorkEndpoints
             .ToLookup(d => (d.MocId, d.SubmittedRevision), d => new MocReview(d.ReviewType, d.Decision, d.ActorId, d.ContentHash));
         var contents = changes.ToDictionary(r => r.Id, r => MocEndpoints.Content(r.ContentJson)); var links = contents.Values.Select(x => x.RiskAssessmentId).OfType<Guid>().ToArray();
         var approved = (await db.RiskAssessments.AsNoTracking().Where(x => links.Contains(x.Id) && x.State == RiskPolicy.Approved).Select(x => new { x.VesselId, x.Id }).ToArrayAsync(ct)).Select(x => (x.VesselId, x.Id)).ToHashSet();
+        var method = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.MocImpact, ct) != null;
+        var implementers = (await db.MocSteps.AsNoTracking().Where(s => ids.Contains(s.MocId) && MocPolicy.ImplementActions.Contains(s.Action)).Select(s => new { s.MocId, s.ActorId }).Distinct().ToArrayAsync(ct)).ToLookup(s => s.MocId, s => s.ActorId);
         var rows = new List<SafetyWorkRow>();
         foreach (var r in changes)
         {
             var authors = RiskCommands.AuthorIds(r.AuthorsJson); var content = contents[r.Id]; var impact = await source.StateAsync(db, r, ct);
             MocReview[] reviews = [.. decisions[(r.Id, r.SubmittedRevision ?? 0)]]; var independent = human && !authors.Contains(a.Id) && r.SubmittedBy != a.Id && reviews.All(x => x.ActorId != a.Id);
-            var next = MocPolicy.NextStep(r.State, MocPolicy.SubmitMissing(content, content.RiskAssessmentId is { } risk && approved.Contains((r.VesselId, risk)), impact), MocPolicy.PendingReviews(reviews).Length > 0, impact);
+            var next = MocPolicy.NextStep(r.State, MocPolicy.SubmitMissing(content, content.RiskAssessmentId is { } risk && approved.Contains((r.VesselId, risk)), impact), MocPolicy.PendingReviews(reviews).Length > 0, impact, method);
+            var uninvolved = human && !authors.Contains(a.Id) && r.SubmittedBy != a.Id && !implementers[r.Id].Contains(a.Id);
             var mine = !partial.Contains(r.Id) && next switch
             {
                 "PREPARE_CHANGE" => MocEndpoints.CanWrite(a, r.VesselId) && (authors.Contains(a.Id) || r.CreatedBy == a.Id),
                 "REVIEW_CHANGE" => independent && MocEndpoints.CanReview(a),
                 "APPROVE_CHANGE" => independent && MocEndpoints.CanApprove(a),
+                "IMPLEMENT_CHANGE" => human && MocEndpoints.CanImplement(a, r.VesselId),
+                "VERIFY_CHANGE" => uninvolved && MocEndpoints.CanVerify(a),
+                "CLOSE_CHANGE" or "DECIDE_ROLLBACK" => uninvolved && MocEndpoints.CanApprove(a),
                 _ => false
             };
             rows.Add(new("CHANGE", r.Id, r.Id, r.VesselId, r.MocNo, content.Title, r.State, null, null, false, next, mine, r.SavedAt));

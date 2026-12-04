@@ -26,21 +26,33 @@ public sealed record VoyageStateCommand([property: JsonRequired] uint ExpectedVe
 // A null time removes a wrongly recorded one; the earlier revision keeps it.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record VoyageActualCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Event, DateTimeOffset? OccurredAt, string? Reason);
+// One answer for every item of the named rule version.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record VoyageCloseCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] Guid RuleId, [property: JsonRequired] RuleAnswer[] Answers, [property: JsonRequired] string Reason);
+public sealed record VoyageClosureDto(long Revision, CompanyRuleRefDto Rule, RuleAnswer[] Answers, Guid ActorId, bool ActorIsYou, DateTimeOffset RecordedAt);
+// ClosedRevision lower than Revision: a time was changed after the closing, so the phase is CONFLICT.
 public sealed record VoyageDto(Guid Id, string State, string Phase, long Revision, uint Version, VoyageContent Content, DateTimeOffset? ActualDepartureAt, DateTimeOffset? ActualArrivalAt,
-    string[] MissingFields, DateTimeOffset SavedAt);
+    string[] MissingFields, DateTimeOffset SavedAt, long? ClosedRevision);
 public sealed record VoyageRevisionDto(long Revision, string State, string Action, string? Reason, Guid ActorId, bool ActorIsYou, DateTimeOffset SavedAt, VoyageContent Content,
     DateTimeOffset? ActualDepartureAt, DateTimeOffset? ActualArrivalAt);
-public sealed record VoyageList(Guid VesselId, VoyageDto[] Items, bool Truncated, bool CanWrite, string LivePosition, string ClosureState);
-public sealed record VoyageView(VoyageDto Voyage, VoyageRevisionDto[] History, bool HistoryTruncated, bool CanWrite);
+public sealed record VoyageList(Guid VesselId, VoyageDto[] Items, bool Truncated, bool CanWrite, string LivePosition, CompanyRuleRefDto? ClosureRule);
+public sealed record VoyageView(VoyageDto Voyage, VoyageRevisionDto[] History, bool HistoryTruncated, bool CanWrite, VoyageClosureDto[] Closures, bool CanClose);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record ArrivalAssessmentCommand([property: JsonRequired] uint ExpectedVersion);
+// With an approved company checklist its version and all answers are required; without one both stay empty.
+public sealed record ArrivalAssessmentCommand([property: JsonRequired] uint ExpectedVersion, Guid? RuleId, RuleAnswer[]? Answers);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record ArrivalDecisionCommand([property: JsonRequired] long ExpectedSequence, [property: JsonRequired] string Decision, [property: JsonRequired] string Reason, [property: JsonRequired] Guid AuthorityId);
+public sealed record ArrivalCondition([property: JsonRequired] string Component, [property: JsonRequired] string Safeguard);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record ArrivalDecisionCommand([property: JsonRequired] long ExpectedSequence, [property: JsonRequired] string Decision, [property: JsonRequired] string Reason, [property: JsonRequired] Guid AuthorityId,
+    ArrivalCondition[]? Conditions);
 // Items: what this reader may read now. The hash covers the facts of every source and is not returned.
 // Current: the latest assessment of the voyage and the voyage record has not changed since.
 public sealed record ArrivalAssessmentDto(Guid Id, Guid VoyageId, long VoyageRevision, long Sequence, string Mode, string State, ArrivalItemView[] Items, bool Current,
-    Guid ActorId, bool ActorIsYou, DateTimeOffset RecordedAt);
-public sealed record ArrivalDecisionDto(Guid Id, Guid VoyageId, Guid AssessmentId, long Sequence, string Decision, string Reason, string Duty, bool Current, Guid ActorId, bool ActorIsYou, DateTimeOffset RecordedAt);
-public sealed record ArrivalVoyageRow(VoyageDto Voyage, string? Refusal, ArrivalAssessmentDto[] Assessments, ArrivalDecisionDto[] Decisions, long DecisionSequence);
-public sealed record ArrivalReadinessView(Guid VesselId, ArrivalVoyageRow[] Voyages, bool Truncated, bool CanAssess, bool CanDecide, ShipOpsAuthorityDto[] Authorities, string[] AllowedDecisions, string[] ReleaseBlockers);
+    Guid ActorId, bool ActorIsYou, DateTimeOffset RecordedAt, CompanyRuleRefDto? Rule, RuleAnswer[] Answers, DateTimeOffset? ValidUntil);
+// Conditions: the safeguards of a RELEASE. ValidUntil: end of the assessment the release names; afterwards it is no current release.
+public sealed record ArrivalDecisionDto(Guid Id, Guid VoyageId, Guid AssessmentId, long Sequence, string Decision, string Reason, string Duty, bool Current, Guid ActorId, bool ActorIsYou, DateTimeOffset RecordedAt,
+    ArrivalCondition[] Conditions, DateTimeOffset? ValidUntil);
+// ReleaseRefusal: why this reader cannot release the current assessment now, or null. ReleaseConditions: the components that need a safeguard.
+public sealed record ArrivalVoyageRow(VoyageDto Voyage, string? Refusal, ArrivalAssessmentDto[] Assessments, ArrivalDecisionDto[] Decisions, long DecisionSequence, string? ReleaseRefusal, string[] ReleaseConditions);
+public sealed record ArrivalReadinessView(Guid VesselId, ArrivalVoyageRow[] Voyages, bool Truncated, bool CanAssess, bool CanDecide, ShipOpsAuthorityDto[] Authorities, CompanyRuleRefDto? Checklist);

@@ -59,10 +59,10 @@ public static class WatchHandoverPolicy
 // cancelled plan never removes one. There is no close: no voyage closure policy is published (paragraph:281).
 public static class VoyagePolicy
 {
-    public const string ReadPermission = "operations.voyage.read", WritePermission = "operations.voyage.write";
-    public const string Draft = "DRAFT", Planned = "PLANNED", Cancelled = "CANCELLED";
-    public static readonly string[] States = [Draft, Planned, Cancelled];
-    public const string Save = "SAVE", Plan = "PLAN", Revise = "REVISE", Cancel = "CANCEL", Departure = "DEPARTURE", Arrival = "ARRIVAL";
+    public const string ReadPermission = "operations.voyage.read", WritePermission = "operations.voyage.write", ClosePermission = "operations.voyage.close";
+    public const string Draft = "DRAFT", Planned = "PLANNED", Cancelled = "CANCELLED", Closed = "CLOSED";
+    public static readonly string[] States = [Draft, Planned, Cancelled, Closed];
+    public const string Save = "SAVE", Plan = "PLAN", Revise = "REVISE", Cancel = "CANCEL", Departure = "DEPARTURE", Arrival = "ARRIVAL", Close = "CLOSE";
     public static readonly string[] Actions = [Plan, Revise, Cancel];
     public static readonly string[] Events = [Departure, Arrival];
     public const string NotObserved = "NOT_OBSERVED", Underway = "UNDERWAY", Arrived = "ARRIVED", Conflict = "CONFLICT";
@@ -75,8 +75,18 @@ public static class VoyagePolicy
         _ => null
     };
     public static bool NeedsReason(string action) => action is Revise or Cancel;
-    public static string Phase(string state, DateTimeOffset? departure, DateTimeOffset? arrival) =>
-        state == Cancelled && (departure != null || arrival != null) ? Conflict : arrival != null ? Arrived : departure != null ? Underway : NotObserved;
+    // A time that was changed after the closing contradicts the signed closing; the closing itself stays in the history (60.01 paragraph:302).
+    public static string Phase(string state, DateTimeOffset? departure, DateTimeOffset? arrival, bool changedAfterClosing = false) =>
+        changedAfterClosing || state == Cancelled && (departure != null || arrival != null) ? Conflict : arrival != null ? Arrived : departure != null ? Underway : NotObserved;
+
+    // 60.01 paragraph:281, 298-302. The company rule names the facts; a person who wrote no revision of the voyage closes it. There is no reopening in the source.
+    public static string? CloseRefusal(string state, bool changedAfterClosing, DateTimeOffset? departure, DateTimeOffset? arrival, CompanyRuleContent rule, RuleAnswer[]? answers, Guid actor, IReadOnlyCollection<Guid> writers)
+    {
+        if (!CompanyRulePolicy.ValidAnswers(rule.Items, answers, CompanyRulePolicy.CheckAnswers)) return "validation_failed";
+        if (state != Planned && !(state == Closed && changedAfterClosing)) return "invalid_transition";
+        if (actor == Guid.Empty || writers.Contains(actor)) return "separation_of_duties";
+        return arrival == null || rule.RequireDeparture == true && departure == null ? "voyage_not_arrived" : CompanyRulePolicy.Open(rule.Items, answers!).Length > 0 ? "voyage_closure_open_points" : null;
+    }
 
     public static bool PlanTimes(DateTimeOffset? departure, DateTimeOffset? arrival) => departure == null || arrival == null || arrival > departure;
     // An actual time lies in the past and the arrival is not before the departure. Either may be unknown.
@@ -101,23 +111,21 @@ public sealed record ArrivalItemView(string Component, bool AccessRequired, stri
 public sealed record ArrivalOutcome(string State, ArrivalItem[] Items, string Hash);
 
 // 60.01 paragraph:238-245 and 279-281. The arrival has its own assessment and its own human decision; a departure decision is
-// never an input. The source needs a published arrival policy with its required components. None is approved, so an assessment
-// can be BLOCKED or REVIEW_REQUIRED but never READY, and RELEASE is closed. HOLD and DENY only restrict and stay open.
+// never an input. The source needs a published arrival policy with its required components: the company enters it as its arrival
+// checklist. Without an approved checklist an assessment is never READY and RELEASE is closed. HOLD and DENY only restrict and stay open.
 public static class ArrivalAssessmentPolicy
 {
     public const string ReadPermission = "operations.arrival.read", AssessPermission = "operations.arrival.assess", DecidePermission = "operations.arrival.decide";
     public const string Scope = "ArrivalDecision", MasterDuty = "Master";
     public static readonly string[] Duties = [MasterDuty];
-    public const string Blocked = "BLOCKED", ReviewRequired = "REVIEW_REQUIRED";
-    public static readonly string[] States = [Blocked, ReviewRequired];
+    public const string Blocked = "BLOCKED", ReviewRequired = "REVIEW_REQUIRED", Ready = "READY";
+    public static readonly string[] States = [Blocked, ReviewRequired, Ready];
     public const string Current = "CURRENT", Forecast = "FORECAST";
     public static readonly string[] Modes = [Current, Forecast];
     public const string Pass = "PASS", Fail = "FAIL", Unknown = "UNKNOWN", Condition = "CONDITIONAL";
     public static readonly string[] Results = [Fail, Unknown, Condition, Pass];
     public const string Release = "RELEASE", Hold = "HOLD", Deny = "DENY";
     public static readonly string[] Decisions = [Release, Hold, Deny];
-    public static readonly string[] AllowedDecisions = [Hold, Deny];
-    public static readonly string[] ReleaseBlockers = ["ARRIVAL_CHECKLIST_NOT_APPROVED", "ARRIVAL_POLICY_NOT_PUBLISHED", "RESERVATION_AND_GRANT_NOT_AVAILABLE"];
     public static readonly string[] Components = ["crew", "technical", "statutory", "safety", "emergency", "duty", "port", "pilotage", "cargo", "weather", "checklist"];
     public const int ReasonMin = 10, ReasonMax = 2000, MaxItems = 512;
 
@@ -137,6 +145,31 @@ public static class ArrivalAssessmentPolicy
         new("weather", Unknown, "WEATHER_SOURCE_UNAVAILABLE", 1),
         new("checklist", Unknown, "ARRIVAL_CHECKLIST_NOT_APPROVED", 1)];
 
+    private const string InventoryReason = "CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED";
+    private static ArrivalItem Answered(RuleItem item, RuleAnswer answer) => answer.Answer switch
+    {
+        "YES" => new(item.Area!, Pass, "CHECKLIST:" + item.Key, 1),
+        "NOT_APPLICABLE" => new(item.Area!, Pass, "CHECKLIST_NOT_APPLICABLE:" + item.Key, 1),
+        "NO" => new(item.Area!, item.Required == true ? Fail : Condition, "CHECKLIST:" + item.Key, 1),
+        _ => new(item.Area!, item.Required == true ? Unknown : Condition, "CHECKLIST:" + item.Key, 1)
+    };
+
+    // Components whose open points need an acceptance before a release.
+    public static string[] Conditions(IEnumerable<ArrivalItem> items) => [.. items.Where(i => i.Result is Unknown or Condition).Select(i => i.Component).Distinct(StringComparer.Ordinal)];
+    // 60.01 paragraph:239-245, 280. A known failure is never accepted. An open point is accepted only where the company rule allows it, with a
+    // safeguard written by the Master who signs, and only by a person who recorded no assessment of this voyage.
+    public static string? ReleaseRefusal(string state, string mode, DateTimeOffset? validUntil, CompanyRuleContent? rule, IReadOnlyCollection<ArrivalItem> items, IReadOnlyDictionary<string, string> safeguards,
+        Guid actor, IReadOnlyCollection<Guid> assessors, DateTimeOffset now)
+    {
+        if (rule == null || validUntil == null) return "arrival_release_closed";
+        if (actor == Guid.Empty || assessors.Contains(actor)) return "separation_of_duties";
+        if (state == Blocked || items.Any(i => i.Result == Fail)) return "arrival_blocked";
+        if (mode != Current) return "arrival_not_current";
+        if (validUntil <= now) return "assessment_stale";
+        var open = Conditions(items);
+        return open.Any(c => !rule.AcceptableAreas.Contains(c) || !safeguards.ContainsKey(c)) || safeguards.Keys.Any(k => !open.Contains(k)) ? "arrival_conditions_open" : null;
+    }
+
     public static string Mode(string phase) => phase == VoyagePolicy.Underway ? Current : Forecast;
     // Why a voyage cannot be assessed, or null.
     public static string? Refusal(string state, string phase) =>
@@ -146,27 +179,33 @@ public static class ArrivalAssessmentPolicy
 
     // What one reader may see now. A component whose source this reader may not read is named once, without result, reason or
     // number. Its place in the list depends on its name only, and the total of all items is left out with it.
+    // The fixed points are the ones this assessment itself carries: a checklist answer may have replaced some of them.
     public static ArrivalItemView[] Visible(IEnumerable<ArrivalItem> items, IReadOnlySet<string> readable)
     {
+        items = items.ToArray();
         var withheld = SourceComponents.Where(c => !readable.Contains(c)).ToArray();
-        var shown = withheld.Length == 0 ? items : items.Where(i => !withheld.Contains(i.Component) && i.Reason != LimitReason).Concat(OpenPoints.Where(p => !withheld.Contains(p.Component))).Distinct();
+        var shown = withheld.Length == 0 ? items : items.Where(i => !withheld.Contains(i.Component) && i.Reason != LimitReason).Concat(OpenPoints.Where(p => !withheld.Contains(p.Component) && items.Contains(p))).Distinct();
         return [.. shown.Select(i => new ArrivalItemView(i.Component, false, i.Result, i.Reason, i.Count)), .. withheld.Select(c => new ArrivalItemView(c, true, null, null, null))];
     }
 
     // Any known failure blocks; everything else still needs the review of a person. Nothing is averaged.
-    public static ArrivalOutcome Evaluate(IEnumerable<DepartureCheck> checks, Guid voyage, long revision, string mode)
+    // checklist: the approved company rule and one answer per item. An answered component replaces the fixed open points of that component only.
+    public static ArrivalOutcome Evaluate(IEnumerable<DepartureCheck> checks, Guid voyage, long revision, string mode, CompanyRuleContent? checklist = null, RuleAnswer[]? answers = null)
     {
+        ArrivalItem[] answered = checklist == null ? [] : [.. checklist.Items.Select(i => Answered(i, answers!.Single(a => a.Key == i.Key)))];
+        var covered = answered.Select(i => i.Component).ToHashSet(StringComparer.Ordinal);
+        ArrivalItem[] open = [.. OpenPoints.Where(p => p.Component == "checklist" ? checklist == null : !covered.Contains(p.Component))];
         // The absence of open reports is no positive safety result: confidential reports are not part of it.
-        var input = checks.Where(c => c.Category != "safety" || c.Result != Pass).ToArray();
+        var input = checks.Where(c => (c.Category != "safety" || c.Result != Pass) && !(c.Reason == InventoryReason && covered.Contains(c.Category))).ToArray();
         if (!Modes.Contains(mode, StringComparer.Ordinal) || input.Any(c => !Components.Contains(c.Category, StringComparer.Ordinal) || !Results.Contains(c.Result, StringComparer.Ordinal) ||
             !DepartureReadinessEngine.ValidReasonCode(c.Reason))) throw new ArgumentException("invalid_arrival_check");
-        var items = input.GroupBy(c => (c.Category, c.Result, c.Reason)).Select(g => new ArrivalItem(g.Key.Category, g.Key.Result, g.Key.Reason, g.Count())).Concat(OpenPoints)
+        var items = input.GroupBy(c => (c.Category, c.Result, c.Reason)).Select(g => new ArrivalItem(g.Key.Category, g.Key.Result, g.Key.Reason, g.Count())).Concat(answered).Concat(open)
             .OrderBy(i => Array.IndexOf(Results, i.Result)).ThenBy(i => Array.IndexOf(Components, i.Component)).ThenBy(i => i.Reason, StringComparer.Ordinal).ToArray();
         // The most severe points come first and the fixed open points always stay, so a cut never hides a failure behind a pass. The hash covers every observation.
-        var shown = items.Length <= MaxItems ? items : [.. items.Except(OpenPoints).Take(MaxItems - 1 - OpenPoints.Length), .. OpenPoints, new ArrivalItem("checklist", Unknown, LimitReason, items.Length - MaxItems + 1)];
+        var shown = items.Length <= MaxItems ? items : [.. items.Except(open).Take(MaxItems - 1 - open.Length), .. open, new ArrivalItem("checklist", Unknown, LimitReason, items.Length - MaxItems + 1)];
         var text = $"poseidon.arrival-assessment.v1\n{voyage:D}|{revision.ToString(CultureInfo.InvariantCulture)}|{mode}\n" + string.Join('\n', input
             .Select(c => string.Join('|', c.Category, c.Result, c.Reason, c.SourceKind ?? "-", c.SourceId?.ToString("D") ?? "-", c.SourceRevision?.ToString(CultureInfo.InvariantCulture) ?? "-"))
-            .Order(StringComparer.Ordinal));
-        return new(input.Any(c => c.Result == Fail) ? Blocked : ReviewRequired, shown, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))));
+            .Order(StringComparer.Ordinal)) + (checklist == null ? "" : "\n" + string.Join('\n', answers!.OrderBy(a => a.Key, StringComparer.Ordinal).Select(a => a.Key + "|" + a.Answer + "|" + a.Note)));
+        return new(items.Any(i => i.Result == Fail) ? Blocked : shown.All(i => i.Result == Pass) ? Ready : ReviewRequired, shown, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))));
     }
 }

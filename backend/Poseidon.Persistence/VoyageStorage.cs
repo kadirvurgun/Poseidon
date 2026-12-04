@@ -63,6 +63,8 @@ public sealed class Voyage : ITenantEntity
     public DateTimeOffset? ActualDepartureAt { get; set; }
     public DateTimeOffset? ActualArrivalAt { get; set; }
     public string? Notes { get; set; }
+    // The revision that closed the voyage. A higher current revision means that a time was changed afterwards.
+    public long? ClosedRevision { get; set; }
     public DateTimeOffset SavedAt { get; set; }
     public long Revision { get; set; } = 1;
     public uint Version { get; set; }
@@ -88,7 +90,21 @@ public sealed class VoyageRevision : ITenantEntity
     public DateTimeOffset SavedAt { get; set; }
 }
 
-// An advisory, append-only reading of the sources for one voyage revision. It is never READY.
+// The closing of one voyage revision: the version of the company rule and every answer the closing person gave.
+public sealed class VoyageClosure : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid VoyageId { get; set; }
+    public Guid VesselId { get; set; }
+    public long Revision { get; set; }
+    public Guid RuleId { get; set; }
+    public long RuleRevision { get; set; }
+    public string AnswersJson { get; set; } = "[]";
+    public Guid ActorId { get; set; }
+    public DateTimeOffset RecordedAt { get; set; }
+}
+
+// An append-only reading of the sources and of the company checklist for one voyage revision. Without a checklist it is never READY.
 public sealed class ArrivalAssessment : ITenantEntity
 {
     public Guid TenantId { get; set; }
@@ -101,10 +117,14 @@ public sealed class ArrivalAssessment : ITenantEntity
     public string State { get; set; } = ArrivalAssessmentPolicy.ReviewRequired;
     public string ItemsJson { get; set; } = "[]";
     public string Hash { get; set; } = "";
+    public Guid? RuleId { get; set; }
+    public long? RuleRevision { get; set; }
+    public string? AnswersJson { get; set; }
+    public DateTimeOffset? ValidUntil { get; set; }
     public Guid ActorId { get; set; }
     public DateTimeOffset RecordedAt { get; set; }
 }
-// The Master's own arrival record. It has no link to a departure decision and never grants an arrival.
+// The Master's own arrival record. It has no link to a departure decision, and no external grant or reservation follows from it.
 public sealed class ArrivalDecision : ITenantEntity
 {
     public Guid TenantId { get; set; }
@@ -115,6 +135,8 @@ public sealed class ArrivalDecision : ITenantEntity
     public long Sequence { get; set; }
     public string Decision { get; set; } = ArrivalAssessmentPolicy.Hold;
     public string AssessmentHash { get; set; } = "";
+    // RELEASE only: the safeguard the Master wrote for every component that was accepted with an open point.
+    public string? ConditionsJson { get; set; }
     public string Reason { get; set; } = "";
     public Guid ActorId { get; set; }
     public Guid AuthorityId { get; set; }
@@ -156,7 +178,7 @@ internal static class VoyageStorage
         });
         model.Entity<Voyage>(b => {
             b.ToTable("Voyages", "ship", t => t.HasCheckConstraint("CK_Voyage_Values", In("State", VoyagePolicy.States) + " AND \"Revision\">0 AND length(btrim(\"Code\"))>0" +
-                " AND (\"PlannedArrivalAt\" IS NULL OR \"PlannedDepartureAt\" IS NULL OR \"PlannedArrivalAt\">\"PlannedDepartureAt\") AND (\"ActualArrivalAt\" IS NULL OR \"ActualDepartureAt\" IS NULL OR \"ActualArrivalAt\">=\"ActualDepartureAt\")"));
+                " AND (\"PlannedArrivalAt\" IS NULL OR \"PlannedDepartureAt\" IS NULL OR \"PlannedArrivalAt\">\"PlannedDepartureAt\") AND (\"ActualArrivalAt\" IS NULL OR \"ActualDepartureAt\" IS NULL OR \"ActualArrivalAt\">=\"ActualDepartureAt\") AND (\"State\"='CLOSED')=(\"ClosedRevision\" IS NOT NULL) AND (\"ClosedRevision\" IS NULL OR \"ClosedRevision\"<=\"Revision\")"));
             b.HasKey(x => new { x.TenantId, x.Id });
             b.HasAlternateKey(x => new { x.TenantId, x.Id, x.VesselId });
             b.HasIndex(x => new { x.TenantId, x.VesselId, x.Code }).IsUnique();
@@ -167,15 +189,25 @@ internal static class VoyageStorage
         });
         model.Entity<VoyageRevision>(b => {
             b.ToTable("VoyageRevisions", "ship", t => t.HasCheckConstraint("CK_VoyageRevision_Values", In("State", VoyagePolicy.States) + " AND \"Revision\">0 AND " +
-                In("Action", [VoyagePolicy.Save, .. VoyagePolicy.Actions, .. VoyagePolicy.Events]) + " AND (\"Action\" NOT IN ('REVISE','CANCEL') OR \"Reason\" IS NOT NULL)"));
+                In("Action", [VoyagePolicy.Save, .. VoyagePolicy.Actions, .. VoyagePolicy.Events, VoyagePolicy.Close]) + " AND (\"Action\" NOT IN ('REVISE','CANCEL','CLOSE') OR \"Reason\" IS NOT NULL)"));
             b.HasKey(x => new { x.TenantId, x.VoyageId, x.Revision });
             b.HasOne<Voyage>().WithMany().HasForeignKey(x => new { x.TenantId, x.VoyageId, x.VesselId }).HasPrincipalKey(x => new { x.TenantId, x.Id, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.Code).HasMaxLength(64); b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.Action).HasMaxLength(16); b.Property(x => x.FromPort).HasMaxLength(200);
             b.Property(x => x.ToPort).HasMaxLength(200); b.Property(x => x.Notes).HasMaxLength(2000); b.Property(x => x.Reason).HasMaxLength(1000);
         });
+        model.Entity<VoyageClosure>(b => {
+            b.ToTable("VoyageClosures", "ship", t => t.HasCheckConstraint("CK_VoyageClosure_Values", "\"RuleRevision\">0"));
+            b.HasKey(x => new { x.TenantId, x.VoyageId, x.Revision });
+            b.HasOne<VoyageRevision>().WithMany().HasForeignKey(x => new { x.TenantId, x.VoyageId, x.Revision }).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Voyage>().WithMany().HasForeignKey(x => new { x.TenantId, x.VoyageId, x.VesselId }).HasPrincipalKey(x => new { x.TenantId, x.Id, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<CompanyRule>().WithMany().HasForeignKey(x => new { x.TenantId, x.RuleId }).OnDelete(DeleteBehavior.Restrict);
+            b.Property(x => x.AnswersJson).HasColumnType("text");
+        });
         model.Entity<ArrivalAssessment>(b => {
             b.ToTable("ArrivalAssessments", "ship", t => t.HasCheckConstraint("CK_ArrivalAssessment_Values", In("State", ArrivalAssessmentPolicy.States) + " AND " + In("Mode", ArrivalAssessmentPolicy.Modes) +
-                " AND \"Sequence\">0 AND \"VoyageRevision\">0 AND length(\"Hash\")=64"));
+                " AND \"Sequence\">0 AND \"VoyageRevision\">0 AND length(\"Hash\")=64 AND (\"RuleId\" IS NULL)=(\"RuleRevision\" IS NULL) AND (\"RuleId\" IS NULL)=(\"AnswersJson\" IS NULL) AND (\"RuleId\" IS NULL)=(\"ValidUntil\" IS NULL)" +
+                " AND (\"State\"<>'READY' OR \"RuleId\" IS NOT NULL) AND (\"ValidUntil\" IS NULL OR \"ValidUntil\">\"RecordedAt\")"));
+            b.HasOne<CompanyRule>().WithMany().HasForeignKey(x => new { x.TenantId, x.RuleId }).OnDelete(DeleteBehavior.Restrict); b.Property(x => x.AnswersJson).HasColumnType("text");
             b.HasKey(x => new { x.TenantId, x.Id });
             b.HasAlternateKey(x => new { x.TenantId, x.Id, x.VoyageId, x.VesselId });
             b.HasIndex(x => new { x.TenantId, x.VoyageId, x.Sequence }).IsUnique();
@@ -184,9 +216,9 @@ internal static class VoyageStorage
             b.Property(x => x.Mode).HasMaxLength(16); b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.Hash).HasMaxLength(64); b.Property(x => x.ItemsJson).HasColumnType("text");
         });
         model.Entity<ArrivalDecision>(b => {
-            // RELEASE is not a storable value: no arrival policy is approved (60.01 paragraph:239, 280).
-            b.ToTable("ArrivalDecisions", "ship", t => t.HasCheckConstraint("CK_ArrivalDecision_Values", In("Decision", ArrivalAssessmentPolicy.AllowedDecisions) + " AND " + In("Duty", ArrivalAssessmentPolicy.Duties) +
-                " AND \"Sequence\">0 AND char_length(\"Reason\")>=10 AND length(\"AssessmentHash\")=64"));
+            // The trigger of the migration binds a RELEASE to a current, unexpired assessment with a checklist and to a person who assessed nothing (60.01 paragraph:239, 280).
+            b.ToTable("ArrivalDecisions", "ship", t => t.HasCheckConstraint("CK_ArrivalDecision_Values", In("Decision", ArrivalAssessmentPolicy.Decisions) + " AND " + In("Duty", ArrivalAssessmentPolicy.Duties) +
+                " AND \"Sequence\">0 AND char_length(\"Reason\")>=10 AND length(\"AssessmentHash\")=64 AND (\"Decision\"='RELEASE')=(\"ConditionsJson\" IS NOT NULL)")); b.Property(x => x.ConditionsJson).HasColumnType("text");
             b.HasKey(x => new { x.TenantId, x.Id });
             b.HasIndex(x => new { x.TenantId, x.VoyageId, x.Sequence }).IsUnique();
             b.HasOne<ArrivalAssessment>().WithMany().HasForeignKey(x => new { x.TenantId, x.AssessmentId, x.VoyageId, x.VesselId })

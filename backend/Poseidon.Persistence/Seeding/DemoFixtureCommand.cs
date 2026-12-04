@@ -6,7 +6,8 @@ namespace Poseidon.Persistence.Seeding;
 // fixtures into an already seeded Development/Test database, so documentation screenshots show a
 // populated but undecided workspace. Never startup, never an HTTP endpoint, never Production.
 // It only composes existing add-missing administrative fixtures (TugDemoFixtures: towage plan DRAFT,
-// briefing DRAFT, tug daily log DRAFT; AccountMembershipFixtures: one grant-less fictional member). No readiness GO, release, execution, acknowledgement, review,
+// briefing DRAFT, tug daily log DRAFT; AccountMembershipFixtures: one grant-less fictional member;
+// CompanyRuleFixtures: one unapproved example draft per company rule kind). No readiness GO, release, execution, acknowledgement, review,
 // verification, signature, credential or receipt is seeded; every gate stays UNKNOWN/UNVERIFIED.
 // Writes go through the audited SaveChanges path of an administrative-import context, inside one
 // transaction; a second run adds nothing and operator edits are preserved.
@@ -37,6 +38,8 @@ public static class DemoFixtureCommand
         // One FICTIONAL account/membership per tenant on the reserved ".invalid" issuer: no grant,
         // role, vessel scope, delegation, administrator status or credential (AccountMembershipFixtures).
         await AccountMembershipFixtures.AddMissingAsync(db, seed.Tenants, ct);
+        // One FICTIONAL complete draft per company rule kind; a person approves it before any step opens (CompanyRuleFixtures).
+        await CompanyRuleFixtures.AddMissingAsync(db, seed.Tenants, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }

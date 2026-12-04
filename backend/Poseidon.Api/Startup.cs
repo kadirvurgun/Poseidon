@@ -28,7 +28,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         // Pilot program kit: absent operator retention configuration leaves pilot feedback capture unavailable.
         services.AddSingleton(configuration.GetSection("PilotProgram").Get<PilotProgramSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         services.AddSingleton<IProfileFreshnessPolicySource, UnconfiguredProfileFreshnessPolicy>();
-        services.AddSingleton<IMocImpactSource, UnavailableMocImpactSource>(); // 50.01 Rev3 s14: no owner resolvers; change submission is closed
+        services.AddSingleton<IMocImpactSource, RecordedMocImpactSource>(); // 50.01 Rev3 s14: the recorded assessment with the approved company method
         // DEV-056 x DEV-054/DEV-110 (S8 integration): real WorkOrder state and spare gap sources, registered
         // before the UNKNOWN fallbacks below. A denied/unavailable source still answers UNKNOWN / ACCESS_REQUIRED.
         services.AddSingleton<IPmsWorkOrderStateSource, WorkOrderExecutionPmsSource>();
@@ -297,6 +297,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapTechnicalScreens();
             endpoints.MapSafetyWork(); // 13.05 safety, risk and emergency screens (read-only)
             endpoints.MapManagementOfChange(); // 50.01 Rev3 s14-15
+            endpoints.MapCompanyRules(); // company rules that open the steps of 50.01 s14, 60.01 s8 and 63.04 s23
             endpoints.MapManagementReviews(); // 63.04 s4-10
             endpoints.MapIntegrationDefinitions(); // 63.02 s3-7
             endpoints.MapRecommendations(); // 17.01 s34
