@@ -1,7 +1,9 @@
 name: UAT deploy
 
 # Deploys main to the single UAT VPS after the required "Application foundation" run is green
-# for that exact commit (push event). Manual runs deploy a chosen ref (e.g. a previous tag's sha).
+# for that exact commit (push event). A manual run may choose an older commit of main, but it passes the
+# same check (infra/uat/verify_release.py): on main, with a successful push run of "Application foundation".
+# The environment "uat" must accept deployments from the branch main only: this file can be edited on a branch.
 # Setup: docs/operations/uat-deployment.md (environment "uat" secrets/vars).
 on:
   workflow_run:
@@ -11,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: 'Commit SHA or branch to deploy (default: main)'
+        description: 'main, or the full SHA of an older commit of main with a green push run'
         required: false
         default: main
 
@@ -23,10 +25,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  verify:
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      sha: ${{ steps.release.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - id: release
+        name: Require a commit of main with a green push run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REF: ${{ github.event.workflow_run.head_sha || inputs.ref }}
+        run: |
+          set -euo pipefail
+          sha="$(python3 infra/uat/verify_release.py "$REF" --repo "$GITHUB_REPOSITORY")"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: verify
     runs-on: ${{ vars.UAT_BUILD_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 45
     permissions:
@@ -38,7 +67,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || inputs.ref || 'main' }}
+          ref: ${{ needs.verify.outputs.sha }}
           persist-credentials: false
       - id: meta
         run: |
@@ -46,7 +75,7 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "tag=uat-$(date -u +%Y%m%d)-${sha:0:7}" >> "$GITHUB_OUTPUT"
       - name: Log in to GHCR
-        run: echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and push images
@@ -68,11 +97,14 @@ jobs:
             --cache-from "type=registry,ref=$reg/poseidon-web:buildcache" \
             --cache-to "type=registry,ref=$reg/poseidon-web:buildcache,mode=max" \
             -t "$reg/poseidon-web:$TAG" --push .
+      - name: Log out of GHCR
+        if: always()
+        run: docker logout ghcr.io
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45   # a failed start plus the rollback and both health checks
     environment: uat
     permissions:
       contents: read
@@ -96,12 +128,14 @@ jobs:
           HOST: ${{ vars.UAT_HOST }}
         run: |
           set -euo pipefail
+          # Into incoming/, never over the live files: deploy.sh installs them and can put the old ones back.
+          dir=/opt/poseidon-uat/incoming
           python3 infra/uat/extract_capabilities.py > capabilities.json
+          ssh -i ~/.ssh/uat -o BatchMode=yes "deploy@$HOST" "rm -rf $dir && mkdir -p $dir/keycloak/themes"
           scp -i ~/.ssh/uat -o BatchMode=yes -r \
-            infra/uat/compose.uat.yaml infra/uat/deploy.sh infra/uat/backup.sh infra/uat/manage.py \
-            infra/uat/postgres-init capabilities.json "deploy@$HOST:/opt/poseidon-uat/"
-          ssh -i ~/.ssh/uat -o BatchMode=yes "deploy@$HOST" 'mkdir -p /opt/poseidon-uat/keycloak/themes'
-          scp -i ~/.ssh/uat -o BatchMode=yes -r infra/uat/keycloak/themes/poseidon "deploy@$HOST:/opt/poseidon-uat/keycloak/themes/"
+            infra/uat/compose.uat.yaml infra/uat/deploy.sh infra/uat/backup.sh infra/uat/restore.sh infra/uat/manage.py \
+            infra/uat/postgres-init capabilities.json "deploy@$HOST:$dir/"
+          scp -i ~/.ssh/uat -o BatchMode=yes -r infra/uat/keycloak/themes/poseidon "deploy@$HOST:$dir/keycloak/themes/"
       - name: Deploy
         id: deploy
         env:
@@ -114,9 +148,13 @@ jobs:
           ssh_uat() { ssh -i ~/.ssh/uat -o BatchMode=yes "deploy@$HOST" "$@"; }
           prev="$(ssh_uat 'cat /opt/poseidon-uat/deployed-sha 2>/dev/null || true')"
           echo "prev=$prev" >> "$GITHUB_OUTPUT"
-          echo "$GH_TOKEN" | ssh_uat 'docker login ghcr.io -u "${{ github.actor }}" --password-stdin >/dev/null'
-          ssh_uat "bash /opt/poseidon-uat/deploy.sh '$TAG' '$SHA'"
-          ssh_uat 'docker logout ghcr.io >/dev/null'
+          echo "$GH_TOKEN" | ssh_uat "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin >/dev/null"
+          ssh_uat "bash /opt/poseidon-uat/incoming/deploy.sh '$TAG' '$SHA'"
+      - name: Log the host out of GHCR
+        if: always() && steps.deploy.outcome != 'skipped'
+        env:
+          HOST: ${{ vars.UAT_HOST }}
+        run: ssh -i ~/.ssh/uat -o BatchMode=yes "deploy@$HOST" 'docker logout ghcr.io >/dev/null'
       - name: Announce delivered feedback issues
         if: success() && vars.UAT_FEEDBACK_REPO != ''
         env:

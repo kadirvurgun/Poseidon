@@ -1,0 +1,378 @@
+"""UAT host scripts and release gate: deploy.sh, backup.sh, restore.sh against a stub docker; the workflow file; verify_release.py.
+Nothing here opens a connection or starts a container."""
+import importlib.util
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+UAT = ROOT / 'infra/uat'
+WORKFLOW = (ROOT / '.github/workflows/uat-deploy.yml').read_text(encoding='utf-8')
+BASH = r'C:\Program Files\Git\bin\bash.exe' if os.name == 'nt' else shutil.which('bash')
+OLD, NEW, SHA = 'uat-20261201-aaaaaaa', 'uat-20261204-bbbbbbb', 'b' * 40
+LEAK = 'container-log-line-that-must-stay-on-the-host'
+
+# Keeps what runs in stub/running-<service>. BROKEN_TAGS: their API never starts. Files below stub/ switch single failures.
+DOCKER = r'''#!/usr/bin/env bash
+S="$POSEIDON_UAT_HOME/stub"
+echo "${POSEIDON_TAG:-} $*" >> "$S/calls"
+if [[ "$1" == inspect ]]; then cat "$S/running-${@: -1}"; exit 0; fi
+[[ "$1" == compose ]] || exit 0
+shift 3
+[[ "$1" == --profile ]] && shift 2
+cmd="$1"; shift
+broken() { [[ " ${BROKEN_TAGS:-} " == *" $POSEIDON_TAG "* ]]; }
+case "$cmd" in
+  pull) [[ ! -f "$S/fail-pull" ]] ;;
+  run) echo "LEAK"; [[ ! -f "$S/fail-migrate" ]] ;;
+  logs) echo "LEAK" ;;
+  ps) if [[ "$1" == -q ]]; then if [[ -f "$S/running-$2" ]]; then echo "$2"; fi; elif [[ "$*" == *format* ]]; then echo "api exited  139"; else echo "LEAK"; fi ;;
+  up)
+    if [[ "$*" == *"--force-recreate --no-deps keycloak"* ]]; then [[ ! -f "$S/fail-keycloak-$POSEIDON_TAG" ]]; exit; fi
+    if [[ " $* " == *" api "* ]]; then
+      echo "registry/poseidon-api:$POSEIDON_TAG" > "$S/running-api"
+      echo "registry/poseidon-web:$POSEIDON_TAG" > "$S/running-web"
+      cp config/appsettings.Staging.json "$S/api-config"
+      if broken; then rm "$S/running-web"; exit 1; fi
+    fi ;;
+  exec)
+    shift 2
+    echo "$*" >> "$S/pg"
+    case "$1" in
+      pg_dump) [[ ! -f "$S/fail-dump-$5" ]] || { echo "partial"; exit 1; }; echo "DUMP $5" ;;
+      pg_restore) input="$(cat)"; if [[ "$2" == --list ]]; then [[ "$input" == DUMP* ]]; else [[ ! -f "$S/fail-restore" ]]; fi ;;
+      psql) if [[ "$*" == *pg_tables* ]]; then echo 42; else cat >> "$S/sql"; [[ ! -f "$S/fail-swap" ]]; fi ;;
+    esac ;;
+esac
+'''.replace('LEAK', LEAK)
+CURL = r'''#!/usr/bin/env bash
+S="$POSEIDON_UAT_HOME/stub"
+tag="$(sed 's/.*://' "$S/running-api" 2>/dev/null)"
+[[ -n "$tag" && " ${BROKEN_TAGS:-} " != *" $tag "* ]] || exit 7
+case "${@: -1}" in
+  */health/live) echo alive ;;
+  */api/v1/companies) if [[ -f "$S/database-broken-$tag" ]]; then printf 503; else printf 401; fi ;;
+esac
+'''
+# Stands in for manage.py: 'render' writes what the capabilities say, so a test sees whose set is live.
+PYTHON = r'''#!/usr/bin/env bash
+echo "$*" >> "$POSEIDON_UAT_HOME/stub/manage"
+if [[ "$2" == render ]]; then
+  [[ ! -f "$POSEIDON_UAT_HOME/stub/fail-render" ]] || { echo "LEAK" >&2; exit 1; }
+  mkdir -p config; echo "config of $(cat capabilities.json)" > config/appsettings.Staging.json
+  echo "profiles of $(cat capabilities.json)" > state/profiles.json
+fi
+'''.replace('LEAK', LEAK)
+CRONTAB = '#!/usr/bin/env bash\nif [[ "$1" == -l ]]; then exit 1; fi\ncat > "$POSEIDON_UAT_HOME/stub/cron"\n'
+
+
+def load(name: str):
+    spec = importlib.util.spec_from_file_location('uat_' + name, UAT / f'{name}.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class HostTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home, self.bin = Path(tmp.name) / 'home', Path(tmp.name) / 'bin'
+        (self.home / 'stub').mkdir(parents=True)
+        self.bin.mkdir()
+        for name, text in (('docker', DOCKER), ('curl', CURL), ('python3', PYTHON), ('crontab', CRONTAB)):
+            self.write(self.bin / name, text)
+            (self.bin / name).chmod(0o755)
+        self.write(self.home / '.env', 'UAT_DOMAIN=uat.example.invalid\n')
+        self.write(self.home / 'state/initialized', 'ok\n')
+        self.write(self.home / 'state/seeded', 'ok\n')
+        self.files(self.home, 'old')
+
+    @staticmethod
+    def write(path: Path, text: str):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding='utf-8', newline='\n')
+
+    def files(self, base: Path, mark: str):
+        for name in ('deploy.sh', 'backup.sh', 'restore.sh'):
+            self.write(base / name, (UAT / name).read_text(encoding='utf-8') + f'# {mark}\n')
+        for name in ('compose.uat.yaml', 'manage.py', 'capabilities.json', 'postgres-init/10-keycloak.sh',
+                     'keycloak/themes/poseidon/login/theme.properties', f'keycloak/themes/poseidon/login/only-{mark}.css'):
+            self.write(base / name, mark)
+
+    def deployed(self):
+        """A host with a healthy older version, and the upload of a newer one."""
+        self.write(self.home / 'deployed-tag', OLD + '\n')
+        self.write(self.home / 'deployed-sha', 'a' * 40 + '\n')
+        self.write(self.home / 'config/appsettings.Staging.json', 'config of old\n')
+        self.write(self.home / 'state/profiles.json', 'profiles of old\n')
+        self.write(self.home / 'stub/running-api', f'registry/poseidon-api:{OLD}\n')
+        self.write(self.home / 'stub/running-web', f'registry/poseidon-web:{OLD}\n')
+        self.files(self.home / 'incoming', 'new')
+
+    def run_script(self, script: str, *args: str, broken: str = '') -> subprocess.CompletedProcess:
+        env = dict(os.environ, POSEIDON_UAT_HOME=self.home.as_posix(), BROKEN_TAGS=broken, UAT_UP_LIMIT='20',
+                   UAT_HEALTH_LIMIT='0', UAT_HEALTH_PAUSE='0', STUB_BIN=self.bin.as_posix())
+        # cygpath exists only in Git Bash, where PATH needs /c/... entries.
+        path = 'export PATH="$(cygpath "$STUB_BIN" 2>/dev/null || echo "$STUB_BIN"):$PATH"; exec bash "$0" "$@"'
+        return subprocess.run([BASH, '-c', path, (self.home / script).as_posix(), *args], env=env, cwd=self.home,
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding='utf-8', timeout=120)
+
+    def deploy(self, broken: str = '') -> subprocess.CompletedProcess:
+        script = 'incoming/deploy.sh' if (self.home / 'incoming').exists() else 'deploy.sh'
+        result = self.run_script(script, NEW, SHA, broken=broken)
+        self.assertNotIn(LEAK, result.stdout + result.stderr, 'container output must not reach the public log')
+        return result
+
+    def text(self, name: str) -> str:
+        return (self.home / name).read_text(encoding='utf-8').strip()
+
+    def assert_set(self, mark: str):
+        other = 'old' if mark == 'new' else 'new'
+        for name in ('compose.uat.yaml', 'manage.py', 'capabilities.json', 'keycloak/themes/poseidon/login/theme.properties'):
+            self.assertEqual(self.text(name), mark, name)
+        self.assertTrue(self.text('deploy.sh').endswith('# ' + mark))
+        self.assertTrue((self.home / f'keycloak/themes/poseidon/login/only-{mark}.css').exists())
+        self.assertFalse((self.home / f'keycloak/themes/poseidon/login/only-{other}.css').exists())
+        self.assertEqual(self.text('config/appsettings.Staging.json'), 'config of ' + mark)
+        self.assertEqual(self.text('state/profiles.json'), 'profiles of ' + mark)
+
+
+class DeployTests(HostTest):
+    def test_success_installs_the_new_set_and_records_the_version(self):
+        self.deployed()
+        result = self.deploy()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assert_set('new')
+        self.assertEqual((self.text('deployed-tag'), self.text('deployed-sha')), (NEW, SHA))
+        self.assertFalse((self.home / 'incoming').exists())
+        self.assertIn('backup.log', self.text('stub/cron'))
+        self.assertTrue(list((self.home / 'backups').glob(f'poseidon-*-pre-{NEW}.dump')))
+
+    def test_failed_start_puts_files_and_images_back(self):
+        self.deployed()
+        result = self.deploy(broken=NEW)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(f'ROLLBACK OK: the previous version tag={OLD}', result.stdout)
+        self.assert_set('old')
+        self.assertEqual(self.text('stub/api-config'), 'config of old', 'the old API must start with its own configuration')
+        self.assertIn(OLD, self.text('stub/running-api'))
+        self.assertEqual(self.text('deployed-tag'), OLD)
+        # The public output names the file and the container states only.
+        log = next((self.home / 'logs').glob('deploy-*.log'))
+        self.assertIn(log.name, result.stdout)
+        self.assertIn('api exited', result.stdout)
+        self.assertIn(LEAK, log.read_text(encoding='utf-8'))
+        if os.name != 'nt':
+            self.assertEqual(stat.S_IMODE(log.stat().st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE((self.home / 'previous').stat().st_mode), 0o700)
+
+    def test_failed_rollback_is_reported_as_down(self):
+        self.deployed()
+        result = self.deploy(broken=f'{NEW} {OLD}')
+        self.assertEqual(result.returncode, 3)
+        self.assertIn('ROLLBACK FAILED', result.stdout)
+        self.assertNotIn('ROLLBACK OK', result.stdout)
+        self.assert_set('old')
+
+    def test_first_deploy_has_nothing_to_roll_back_to(self):
+        self.files(self.home / 'incoming', 'new')
+        result = self.deploy(broken=NEW)
+        self.assertEqual(result.returncode, 3)
+        self.assertIn('ROLLBACK not possible', result.stdout)
+        self.assertFalse((self.home / 'deployed-tag').exists())
+        self.assertNotIn('pg_dump', self.text('stub/calls'))
+
+    def test_first_deploy_succeeds_and_seeds_once(self):
+        (self.home / 'state/seeded').unlink()
+        self.files(self.home / 'incoming', 'new')
+        self.assertEqual(self.deploy().returncode, 0)
+        self.assertTrue((self.home / 'state/seeded').exists())
+        self.assertIn('--demo-fixtures', self.text('stub/calls'))
+
+    def test_failed_keycloak_recreation_rolls_back(self):
+        self.deployed()
+        self.write(self.home / f'stub/fail-keycloak-{NEW}', '')
+        result = self.deploy()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('step=recreate keycloak', result.stdout)
+        self.assert_set('old')
+
+    def test_a_live_process_without_a_working_database_is_not_healthy(self):
+        self.deployed()
+        self.write(self.home / f'stub/database-broken-{NEW}', '')
+        result = self.deploy()
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('step=health check', result.stdout)
+        self.assertIn('ROLLBACK OK', result.stdout)
+
+    def test_failures_before_the_start_keep_the_running_containers(self):
+        for name, step in (('fail-pull', 'pull'), ('fail-render', 'render'), ('fail-migrate', 'migrate'), ('fail-dump-poseidon', 'backup')):
+            with self.subTest(step):
+                self.deployed()
+                (self.home / 'stub/calls').unlink(missing_ok=True)
+                self.write(self.home / 'stub' / name, '')
+                result = self.deploy()
+                (self.home / 'stub' / name).unlink()
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn(f'step={step}', result.stdout)
+                self.assert_set('old')
+                self.assertNotIn('--force-recreate', self.text('stub/calls'))
+
+    def test_an_incomplete_upload_is_refused_without_a_change(self):
+        self.deployed()
+        (self.home / 'incoming/restore.sh').unlink()
+        result = self.deploy()
+        self.assertEqual(result.returncode, 2)
+        self.assert_set('old')
+        self.assertFalse((self.home / 'stub/calls').exists())
+
+
+class BackupRestoreTests(HostTest):
+    def dumps(self, pattern='*'):
+        return sorted(p.name for p in (self.home / 'backups').glob(pattern))
+
+    def test_backup_publishes_both_files_only_when_both_are_complete(self):
+        self.deployed()
+        self.assertEqual(self.run_script('backup.sh', 'manual').returncode, 0)
+        self.assertEqual(len(self.dumps('*-manual.dump')), 2)
+        self.write(self.home / 'stub/fail-dump-keycloak', '')
+        result = self.run_script('backup.sh', 'broken')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('backup FAILED', result.stderr)
+        self.assertEqual(self.dumps('*broken*'), [])
+
+    def restore(self, *options):
+        self.deployed()
+        self.write(self.home / 'backups/poseidon-1-manual.dump', 'DUMP poseidon\n')
+        return self.run_script('restore.sh', 'poseidon', 'backups/poseidon-1-manual.dump', *options)
+
+    def test_restore_fills_a_new_database_and_leaves_the_live_one_alone(self):
+        result = self.restore()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertRegex(self.text('stub/pg'), r'createdb -U poseidon -O poseidon -T template0 poseidon_restore_\d+')
+        self.assertRegex(self.text('stub/pg'), r'pg_restore -U poseidon -d poseidon_restore_\d+ --exit-on-error')
+        self.assertFalse((self.home / 'stub/sql').exists())
+        self.assertNotIn(' stop ', self.text('stub/calls'))
+
+    def test_failed_restore_removes_only_the_new_database(self):
+        self.deployed()
+        self.write(self.home / 'stub/fail-restore', '')
+        result = self.restore('--swap')
+        self.assertEqual(result.returncode, 1)
+        self.assertRegex(self.text('stub/pg'), r'dropdb -U poseidon --if-exists poseidon_restore_\d+')
+        self.assertNotIn(' stop ', self.text('stub/calls'))
+
+    def test_swap_renames_in_one_transaction_and_a_failure_starts_the_application_again(self):
+        result = self.restore('--swap')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertRegex(self.text('stub/sql'), r'(?s)BEGIN;.*"poseidon" RENAME TO "poseidon_before_\d+".*RENAME TO "poseidon";.*COMMIT;')
+        self.assertNotRegex(self.text('stub/calls'), r'dropdb| start ')
+        self.write(self.home / 'stub/fail-swap', '')
+        self.assertEqual(self.restore('--swap').returncode, 1)
+        self.assertIn(' start web api', self.text('stub/calls'))
+
+    def test_restore_refuses_the_wrong_file(self):
+        self.deployed()
+        self.write(self.home / 'backups/keycloak-1-manual.dump', 'DUMP keycloak\n')
+        self.assertEqual(self.run_script('restore.sh', 'poseidon', 'backups/keycloak-1-manual.dump').returncode, 2)
+        self.assertEqual(self.run_script('restore.sh', 'postgres', 'backups/keycloak-1-manual.dump').returncode, 2)
+
+
+def job(name: str) -> str:
+    return re.search(rf'(?ms)^  {name}:\n(.*?)(?=^  [a-z]+:\n|\Z)', WORKFLOW[WORKFLOW.index('\njobs:'):]).group(1)
+
+
+def step(block: str, title: str) -> str:
+    return re.search(rf'(?ms)^      - (?:id: \w+\n        )?name: {re.escape(title)}\n(.*?)(?=^      - |\Z)', block).group(1)
+
+
+class WorkflowTests(unittest.TestCase):
+    def test_every_way_passes_the_release_gate_first(self):
+        gate = job('verify')
+        self.assertIn("github.ref == 'refs/heads/main'", gate)
+        for part in ("workflow_run.conclusion == 'success'", "workflow_run.event == 'push'", "workflow_run.head_branch == 'main'"):
+            self.assertIn(part, gate)
+        self.assertIn('verify_release.py "$REF"', gate)
+        self.assertIn('fetch-depth: 0', gate)
+        self.assertIn('needs: verify', job('build'))
+        self.assertIn('needs: build', job('deploy'))
+        self.assertNotIn('if:', job('deploy').split('steps:')[0], 'a condition could run the job after a refused gate')
+        self.assertNotIn('if:', job('build').split('steps:')[0])
+        self.assertIn('ref: ${{ needs.verify.outputs.sha }}', job('build'))
+        self.assertEqual(WORKFLOW.count('inputs.ref'), 1)
+        self.assertNotRegex(WORKFLOW, r'(?i)force|skip_|bypass|continue-on-error')
+
+    def test_untrusted_values_are_never_expanded_inside_a_script(self):
+        for script in re.findall(r'(?m)^        run: \|\n((?:          .*\n|\n)+)', WORKFLOW):
+            for expression in re.findall(r'\$\{\{(.*?)\}\}', script):
+                self.assertIn(expression.strip(), ('needs.build.outputs.tag', 'needs.build.outputs.sha', 'job.status'))
+
+    def test_logout_runs_after_a_failure_too(self):
+        self.assertIn('if: always()', step(job('build'), 'Log out of GHCR'))
+        logout = step(job('deploy'), 'Log the host out of GHCR')
+        self.assertIn("if: always() && steps.deploy.outcome != 'skipped'", logout)
+        self.assertIn('docker logout ghcr.io', logout)
+
+    def test_files_are_staged_and_never_copied_over_the_live_ones(self):
+        upload = step(job('deploy'), 'Upload deploy files')
+        self.assertNotRegex(upload, r'deploy@\$HOST:/opt')
+        for name in re.search(r'SET_FILES=\((.*?)\)', (UAT / 'deploy.sh').read_text(encoding='utf-8')).group(1).split():
+            self.assertIn(name, upload)
+        self.assertIn('/opt/poseidon-uat/incoming/deploy.sh', step(job('deploy'), 'Deploy') if 'name: Deploy\n' in job('deploy') else '')
+
+
+class CaddyTests(unittest.TestCase):
+    def test_only_the_realm_and_the_theme_files_of_keycloak_are_public(self):
+        text = re.sub(r'(?m)^\s*#.*\n', '', (UAT / 'caddy/Caddyfile').read_text(encoding='utf-8'))
+        self.assertNotIn('trusted_proxies', text)
+        self.assertEqual(text.count('reverse_proxy keycloak:8080'), 1)
+        block = text[text.index('handle /auth/* {'):text.index('@api path')]
+        self.assertRegex(block, r'@app path /auth/realms/poseidon/\* /auth/resources/\*\n\s*handle @app \{\n\s*reverse_proxy keycloak:8080\n\s*\}\n'
+                                r'\s*handle \{\n\s*respond 404')
+
+
+class ReleaseGateTests(unittest.TestCase):
+    GOOD = {'head_sha': SHA, 'event': 'push', 'head_branch': 'main', 'status': 'completed', 'conclusion': 'success'}
+
+    def verify(self, ref=SHA, on_main=True, runs=None, gh=0, script='install_incoming() {'):
+        gate, calls = load('verify_release'), []
+
+        def run(*cmd):
+            calls.append(cmd)
+            done = lambda code, out='': subprocess.CompletedProcess(cmd, code, out, '')
+            if cmd[0] == 'gh':
+                return done(gh, json.dumps({'workflow_runs': [self.GOOD] if runs is None else runs}))
+            return {'rev-parse': done(0, SHA + '\n'), 'merge-base': done(0 if on_main else 1), 'show': done(0, script)}[cmd[1]]
+        with mock.patch.object(gate, 'run', run):
+            return (*gate.verify(ref, 'o/r'), calls)
+
+    def test_a_green_commit_of_main_is_allowed(self):
+        for ref in (SHA, 'main'):
+            sha, reason, calls = self.verify(ref)
+            self.assertEqual((sha, reason), (SHA, ''))
+            query = next(c for c in calls if c[0] == 'gh')[2]
+            self.assertIn('/workflows/backend-foundation.yml/runs', query)
+            self.assertIn(f'head_sha={SHA}&event=push&branch=main&status=success', query)
+
+    def test_everything_else_is_refused(self):
+        self.assertEqual(self.verify('feature/x')[:2], ('', 'ref_invalid: use "main" or a full 40-character commit SHA'))
+        self.assertEqual(self.verify('--help')[0], '')
+        self.assertEqual(self.verify(on_main=False)[1], 'not_on_main')
+        self.assertEqual(self.verify(gh=1)[1], 'run_lookup_failed')
+        self.assertTrue(self.verify(script='old')[1].startswith('predates_staged_upload'))
+        for change in ({'event': 'workflow_dispatch'}, {'event': 'pull_request'}, {'head_branch': 'feature/x'},
+                       {'head_sha': 'c' * 40}, {'conclusion': 'failure'}, {'status': 'in_progress', 'conclusion': None}):
+            self.assertEqual(self.verify(runs=[{**self.GOOD, **change}])[:2], ('', 'no_successful_push_run_on_main'), change)
+        self.assertEqual(self.verify(runs=[])[0], '')
+
+
+if __name__ == '__main__':
+    unittest.main()
