@@ -444,3 +444,4 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - 04.12 21:53: uat-hardening 8bd82b08 QA ACCEPT-WITH-NOTES (notlar R1-R6: SIGTERM, iş süresi 90 dk, tam SHA, fuser, etiket). fields-work d48fd033: PG'de bulunan 500 düzeldi, diag/fields-check2 koşuyor, QA başladı (full-screens-2'yi taşıma). open-knowledge yazarı QA düzeltmesinde.
 - 04.12 22:01: fields-work QA d48fd033 REJECT (H1 yanlış kod listesi -> 503, H2 boş ekipman adı seçimi bozuyor, M1-M6); yazar aynı dalda düzeltiyor.
 - 04.12 22:10: open-knowledge 982809c4 (QA bulguları düzeldi), PG teşhis diag/knowledge-check2 ve fark QA'sı başladı.
+- 04.12 22:19: knowledge-check2: persistence 144/144, API 37/38. Düşen ISPS testi test hatası: OpenKnowledgeApiTests ScanPeer tek bağlantı yanıtlıyor, iki belge yükleniyor -> 'repeat: true' ekle (full-screens'te QA bitince), sonra yalnız bu testi yeniden koştur.
