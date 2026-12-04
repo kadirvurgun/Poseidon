@@ -2,8 +2,8 @@
 
 
 ## SCREENS-WAVE-2 — eksik analiz ekranları, ikinci dalga (yalnız okuma); yerel kapı geçti, gönderilmedi, CI bekleniyor (04.12.2026)
-- `integration/full-screens-2-20261204` (taban dalga 1). 65 ekran açıldı, çoğu kısmi. Yeni yazma ucu, migration ve yetki yok. Canonical sayım değişmez: 114/121 iş, 932/970 SP.
-- Bağımsız QA `03507744` ACCEPT, yeşil CI şartıyla. PostgreSQL testleri, üretim derlemesi ve tarayıcı yolculuğu DEFERRED; UAT'ye dağıtılmadı. Ayrıntı: `docs/phases/SCREENS-WAVE-2-20261204.md`.
+- `integration/full-screens-2-20261204` (taban dalga 1). 79 ekran açıldı (65 + emniyet okumaları 14), çoğu kısmi. Yeni yazma ucu, migration ve yetki yok. Canonical sayım değişmez: 114/121 iş, 932/970 SP.
+- Bağımsız QA `03507744` ACCEPT, yeşil CI şartıyla; sonraki ekler (emniyet okumaları, testler) QA bekliyor. PostgreSQL testleri, üretim derlemesi ve tarayıcı yolculuğu DEFERRED; UAT'ye dağıtılmadı. Ayrıntı: `docs/phases/SCREENS-WAVE-2-20261204.md`.
 
 ## SCREENS-WAVE-1 — eksik analiz ekranları, birinci dalga; yerel kapı geçti, bağımsız QA notlarla kabul, CI bekleniyor (04.12.2026)
 - `integration/full-screens-20261203` (taban 12248ef0). 13.05 listesinden 35 ekran kimliği açıldı: parametreler, yönetim panosu ve raporlar, İK, teknik/PMS, komuta panelleri, mürettebat. Canonical sayım değişmez: 114/121 iş, 932/970 SP.

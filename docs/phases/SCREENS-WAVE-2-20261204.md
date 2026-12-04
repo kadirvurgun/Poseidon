@@ -10,8 +10,9 @@ Dal `integration/full-screens-2-20261204` (taban: dalga 1, PR #61). "Açıldı" 
 | Filo ve Operasyonlar | 17 | `SCREENS-READONLY-A.md` |
 | Doküman, Platform, Yönetim, Sistem | 9 | `SCREENS-READONLY-B.md` |
 | Uyum 2 (PSC, ISPS, BWM, sertifikasyon, kontroller) | 16 | `SCREENS-COMPLIANCE-2.md` |
+| Emniyet, Risk ve Acil Durum (yalnız okuma) | 14 | `SCREENS-SAFETY-READONLY.md` |
 
-Yeni yazma ucu, migration, yetki yok; S1 kapsamı dalga 1 ile aynı. Tek yeni uç `GET /api/v1/regulatory-screens/{screen}`.
+Yeni yazma ucu, migration, yetki yok; S1 kapsamı dalga 1 ile aynı. Yeni uçlar yalnız GET: `/api/v1/regulatory-screens/{screen}` ve `/api/v1/hse/` altında 5 okuma.
 
 ## Doğrulama (yerel, 04.12.2026, Windows, Docker kapalı)
 
@@ -19,7 +20,7 @@ Release build 0 hata/0 uyarı; Domain 1783, Persistence 199, API 551 (Integratio
 
 ## Açık
 
-Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan incelemesi, PO kabulü. Kayıt altyapısı olmadığı için açılmayan ekranlar paket raporlarında. `feature/screens-safety` bu dalgada yok: S1 kapsamına 7 işlem eklenmesi kullanıcı kararı bekliyor.
+Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan incelemesi, PO kabulü. Kayıt altyapısı olmadığı için açılmayan ekranlar paket raporlarında. Emniyet paketinin "Değişiklik Yönetimi" ekranı (`feature/screens-safety`) bu dalgada yok: S1 kapsamına 7 işlem eklenmesi kullanıcı kararı bekliyor.
 
 ## Bağımsız QA, `7684d540`: ACCEPT-WITH-NOTES, koşullu (04.12.2026)
 
@@ -27,3 +28,8 @@ Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan inceleme
 - Açık: pano okumaları tek `CommandDashboardRead` koduyla denetlenir, ekran adı yazılmaz; sertifika kısaltmaları (ör. SMC) kod ekranlarına eşleşmez; gereksinim sayfası ve yenileme okumalarının gerçek veriyle süresi ölçülmedi.
 - Bağımsız yeniden kontrol: dalga 2 `03507744` ACCEPT, dalga 1 düzeltmesi `230d47d8` ACCEPT; ikisi de yeşil CI şartıyla. PostgreSQL testleri bekliyor.
 - QA sonrası: `CommandScreenPolicyTests` (gemiyle sınırlı kullanıcı, aynı izinlerle bile şirket geneli üç pano ve mevzuat ekranlarını açamaz; tip ekranı sayıları eşleşmeyen gemi varken kısmi) ve gerekçe yolu doğrulaması eklendi. Kısmi işareti davranış değişmeden `VesselTypeReader.LowerBounds` içine taşındı; bu küçük kod taşıması bağımsız QA görmedi.
+
+## Emniyet okumaları eklendikten sonra (04.12.2026, yerel)
+
+- `Dev022_search_label_map_matches_frontend_tr_en_catalog` bu dalda CI'da düşecekti: pano anahtarları kayıt defterine taşınmıştı, test yalnız düz yazılmış anahtarları okuyordu ve rakamlı anahtarı (`psc-readiness-2026`) tanımıyordu. Test artık kayıt defterini de okur ve veritabanı istemeyen `WorkspaceMenuLabelTests` sınıfında yerelde koşar. Etiketler doğruydu, ürün kodu değişmedi.
+- Release build 0/0; API 556, Domain 1789, Persistence 200 (Integration hariç); vitest `src` 3387. PostgreSQL testleri DEFERRED. Bağımsız QA bu bölüm için bekliyor.
