@@ -101,7 +101,7 @@ internal static class SafetyCultureStorage
             b.ToTable("SafetyCultureSnapshots", "hse", t => t.HasCheckConstraint("CK_SafetyCultureSnapshot_Values", "\"PeriodEnd\">\"PeriodStart\" AND \"State\" IN " + In(SafetyCulturePolicy.States) +
                 " AND (\"State\"='AVAILABLE')=(\"Submissions\" IS NOT NULL) AND (\"Submissions\" IS NULL)=(\"Published\" IS NULL) AND (\"Submissions\" IS NULL)=(\"FollowUpPercent\" IS NULL) AND (\"FollowUpPercent\" IS NULL OR \"FollowUpPercent\" BETWEEN 0 AND 100) AND " +
                 $"(\"Submissions\" IS NULL OR \"Submissions\">={SafetyCulturePolicy.MinimumGroup}) AND (\"Published\" IS NULL OR \"Published\">=0)"));
-            b.HasKey(r => new { r.TenantId, r.Id }); b.HasIndex(r => new { r.TenantId, r.PeriodStart }).IsUnique().HasFilter("\"State\"='AVAILABLE'");
+            b.HasKey(r => new { r.TenantId, r.Id }); b.HasIndex(r => new { r.TenantId, r.PeriodStart }).IsUnique().HasFilter("\"State\" = 'AVAILABLE'");
             b.HasOne<Tenant>().WithMany().HasForeignKey(r => r.TenantId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<CompanyRule>().WithMany().HasForeignKey(r => new { r.TenantId, r.RuleId }).HasConstraintName("FK_SafetyCultureSnapshot_Rule").OnDelete(DeleteBehavior.Restrict);
             b.Property(r => r.State).HasMaxLength(16); b.Property(r => r.FollowUpPercent).HasPrecision(5, 1);

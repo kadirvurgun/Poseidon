@@ -131,7 +131,7 @@ namespace Poseidon.Persistence.Migrations
                 table: "SafetyCultureSnapshots",
                 columns: new[] { "TenantId", "PeriodStart" },
                 unique: true,
-                filter: "\"State\"='AVAILABLE'");
+                filter: "\"State\" = 'AVAILABLE'");
 
             migrationBuilder.CreateIndex(
                 name: "IX_SafetyCultureSnapshots_TenantId_RuleId",

@@ -15505,7 +15505,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasIndex("TenantId", "PeriodStart")
                         .IsUnique()
-                        .HasFilter("\"State\"='AVAILABLE'");
+                        .HasFilter("\"State\" = 'AVAILABLE'");
 
                     b.HasIndex("TenantId", "RuleId");
 
