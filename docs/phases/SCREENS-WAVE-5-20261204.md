@@ -47,3 +47,14 @@ Açık, düşük: rastgele büyük harfli bir anahtar kod alanından geçebilir;
 ## CI, `24aad5da` (04.12.2026): kırmızı
 
 Arayüz, Windows ve kurulum işleri yeşil; gizli tarama 0 bulgu; kalıcılık testleri 144/144. API kapısı dalga 4'teki komut uzunluğu sınırında durdu, hiçbir API PostgreSQL testi koşmadı. Beş gruplu kapı dalga 4'ten (`0a3173a0`) alındı.
+
+## CI, `ecfb1f37` (04.12.2026): kırmızı, süre sınırı
+
+İki koşu da (push 47337134018, pull_request 47337146207) 3000 sn sınırında kesildi; testlerin %85-90'ı başlamıştı, tam süre yaklaşık 3500-3700 sn hesaplandı. Sınır dalga 3'te 4200 sn oldu.
+
+Teşhis dalında (47348090040 ve 47350693064; yalnız yeni veya değişen testler, sentetik veri, birleştirilmez) entegrasyon testleri ilk kez gerçek PostgreSQL'de koştu:
+
+- **Ürün hatası:** isteğe bağlı kurgusal entegrasyon verisi geçmiş satırına sürüm numarası yazmıyordu; veri açılsaydı yükleme `CK_IntegrationDefinitionRevision_State` ile dururdu. Düzeltildi.
+- Test hatası: sorumlu olarak sunulan test hesabı insan olarak işaretli değildi, sunucu onu doğru reddetti. Düzeltmeden sonra entegrasyon testleri geçti.
+
+Tam kapı koşusu bu commit'in CI'ındadır.
