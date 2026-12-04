@@ -263,6 +263,28 @@ public static class CrewEndpoints
     internal static bool ValidInput(CrewSaveCommand command, DateTimeOffset now) => command.Id != Guid.Empty && command.FullName?.Length is not > 200 &&
         command.EmployeeNo?.Length is not > 64 && CrewIdentityData.Valid(command.FullName, command.EmployeeNo) && command.WatchGroup?.Length is not > 64 && CrewPeriod.Valid(command.From, command.To) &&
         !(command.SourceObservedAt > now);
+    // The assignment rules, shared by the crew command, the import and the application of a rotation plan.
+    internal static bool Writes(TrustedActor? a, Guid vessel) => a != null && Write(a, vessel);
+    internal static async Task<bool> PositionAllowed(HttpContext h, PoseidonDbContext db, Guid tenant, Guid vessel, CrewPositionPolicy policy, Guid? position, string? version) => policy.AllowsReference(tenant, vessel, position, version,
+        await db.CrewPositions.AsNoTracking().Where(x => x.VesselId == vessel).ToArrayAsync(h.RequestAborted), h.UtcNow());
+    internal static async Task<bool> Overlaps(PoseidonDbContext db, Guid person, Guid assignment, DateOnly? from, DateOnly? to, CancellationToken ct) => from != null &&
+        await db.CrewAssignments.AnyAsync(x => x.PersonId == person && x.Id != assignment && x.From != null && (x.To == null || from < x.To) && (to == null || x.From < to), ct);
+    internal static void Declare(HttpContext h, PoseidonDbContext db, CrewAssignment assignment, CrewSaveCommand command, CrewAssignmentPolicy assignmentPolicy, CrewPositionPolicy positionPolicy, bool imported, bool preservePositionLineage)
+    {
+        if (command.DeclaredStatus != null) {
+            assignment.Status = command.DeclaredStatus;
+            assignment.AssignmentPolicyVersion = assignmentPolicy.Version;
+            assignment.AssignmentPolicyFingerprint = assignmentPolicy.Fingerprint();
+        }
+        if (!preservePositionLineage) {
+            assignment.PositionPolicyVersion = command.PositionId == null ? null : positionPolicy.Version;
+            assignment.PositionPolicyFingerprint = command.PositionId == null ? null : positionPolicy.Fingerprint();
+        }
+        assignment.PositionId = command.PositionId; assignment.From = command.From; assignment.To = command.To;
+        assignment.ContractEndDate = command.ContractEndDate; assignment.WatchGroup = command.WatchGroup; assignment.SourceObservedAt = command.SourceObservedAt?.ToUniversalTime();
+        assignment.Provenance = imported ? "ImportedDeclaredUnverified" : assignment.Provenance;
+        db.CrewAssignmentRevisions.Add(assignment.Snapshot(h.UtcNow()));
+    }
     private static Task<IResult> Save(Guid vessel, CrewSaveCommand command, HttpContext h, PoseidonDbContext db, IAntiforgery csrf) => ApplyImport(vessel, command, h, db, csrf, false);
     internal static async Task<IResult> ApplyImport(Guid vessel, CrewSaveCommand command, HttpContext h, PoseidonDbContext db, IAntiforgery csrf, bool imported, bool preservePositionLineage = false)
     {
@@ -307,8 +329,7 @@ public static class CrewEndpoints
             if (assignment != null && (command.PersonId != assignment.PersonId || command.FullName != null || command.EmployeeNo != null))
                 return await Fail(h, 400, "invalid_request");
             var positionPolicy = await CrewPositionPolicy.Current(h, db, vessel);
-            if (!positionPolicy.AllowsReference(a.TenantId, vessel, command.PositionId, command.PositionPolicyVersion,
-                await db.CrewPositions.AsNoTracking().Where(x => x.VesselId == vessel).ToArrayAsync(ct), h.UtcNow())) return await Fail(h, 403, "field_policy_denied");
+            if (!await PositionAllowed(h, db, a.TenantId, vessel, positionPolicy, command.PositionId, command.PositionPolicyVersion)) return await Fail(h, 403, "field_policy_denied");
             if (command.PositionId != null && !await db.CrewPositions.AnyAsync(x => x.Id == command.PositionId && x.VesselId == vessel, ct))
                 return await Fail(h, 404, "resource_not_found");
             var personId = assignment?.PersonId ?? command.PersonId ?? Guid.NewGuid();
@@ -316,8 +337,7 @@ public static class CrewEndpoints
                 return await Fail(h, 404, "resource_not_found");
             if (assignment == null && command.PersonId != null && (command.FullName != null || command.EmployeeNo != null)) return await Fail(h, 400, "invalid_request");
             // Do not expose other-vessel identifiers or periods in the conflict response.
-            if (command.From != null && await db.CrewAssignments.AnyAsync(x => x.PersonId == personId && x.Id != command.Id && x.From != null &&
-                (x.To == null || command.From < x.To) && (command.To == null || x.From < command.To), ct)) return await Fail(h, 409, "version_conflict");
+            if (await Overlaps(db, personId, command.Id, command.From, command.To, ct)) return await Fail(h, 409, "version_conflict");
             if (assignment == null) {
                 if (command.PersonId == null) {
                     var person = new Person { TenantId = a.TenantId, Id = personId,
@@ -331,19 +351,7 @@ public static class CrewEndpoints
                 assignment = new() { TenantId = a.TenantId, Id = command.Id, VesselId = vessel, PersonId = personId };
                 db.CrewAssignments.Add(assignment);
             } else assignment.Revision = checked(assignment.Revision + 1);
-            if (command.DeclaredStatus != null) {
-                assignment.Status = command.DeclaredStatus;
-                assignment.AssignmentPolicyVersion = assignmentPolicy.Version;
-                assignment.AssignmentPolicyFingerprint = assignmentPolicy.Fingerprint();
-            }
-            if (!preservePositionLineage) {
-                assignment.PositionPolicyVersion = command.PositionId == null ? null : positionPolicy.Version;
-                assignment.PositionPolicyFingerprint = command.PositionId == null ? null : positionPolicy.Fingerprint();
-            }
-            assignment.PositionId = command.PositionId; assignment.From = command.From; assignment.To = command.To;
-            assignment.ContractEndDate = command.ContractEndDate; assignment.WatchGroup = command.WatchGroup; assignment.SourceObservedAt = command.SourceObservedAt?.ToUniversalTime();
-            assignment.Provenance = imported ? "ImportedDeclaredUnverified" : assignment.Provenance;
-            db.CrewAssignmentRevisions.Add(assignment.Snapshot(h.UtcNow()));
+            Declare(h, db, assignment, command, assignmentPolicy, positionPolicy, imported, preservePositionLineage);
             await db.SaveChangesAsync(ct);
             db.CommandReceipts.Add(new() { TenantId = a.TenantId, ActorId = a.Id, Key = key, Action = "CrewSave", Fingerprint = fingerprint,
                 ResourceId = assignment.Id, RegisterRevision = assignment.Revision, RegisterVersion = assignment.Version, CommittedAt = h.UtcNow() });

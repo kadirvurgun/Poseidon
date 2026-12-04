@@ -361,6 +361,11 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("ReviewResult", null, Closed(cargoReview.Result, cargoReview.ObservationId == null ? CargoClassificationPolicy.Results : CargoObservationPolicy.Reviews)),
                 Field("RuleRevision", null, cargoReview.RuleRevision == null ? null : Number(cargoReview.RuleRevision.Value)), Field("Answers", null, null, "ValuesWithheld"),
                 Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "DeclaredUnverified")));
+        if (entry.Entity is CrewRotationPlanRevision rotationStep)
+            return new(rotationStep.VesselId, rotationStep.PlanId, "CrewRotationPlanRevision", null, rotationStep.Revision, Fields(
+                Field("RecordedAction", null, Closed(rotationStep.Action, Poseidon.Domain.CrewRotationPolicy.HistoryActions)), Field("State", null, Closed(rotationStep.State, Poseidon.Domain.CrewRotationPolicy.States)),
+                Field("RuleRevision", null, rotationStep.RuleRevision is { } handoverRule ? Number(handoverRule) : null), Field("AssignmentLinked", null, rotationStep.AssignmentId != null ? "true" : "false"),
+                Field("Content", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference")));
         if(entry.Entity is CrewRotationPlan rotationPlan)
             return new(rotationPlan.VesselId,rotationPlan.Id,"CrewRotationPlan",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,rotationPlan.Revision,Fields(
                 Field("State",entry.State==EntityState.Added?null:Closed((string)entry.Property("State").OriginalValue!,Poseidon.Domain.CrewRotationPolicy.States),Closed(rotationPlan.State,Poseidon.Domain.CrewRotationPolicy.States)),

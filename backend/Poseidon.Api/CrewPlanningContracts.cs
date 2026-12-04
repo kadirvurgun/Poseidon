@@ -55,11 +55,22 @@ public sealed record RotationPlanCommand([property: JsonRequired] Guid Id, uint?
 public sealed record RotationPlanDto(Guid Id, Guid PersonId, string? DisplayName, string NameState, Guid? CurrentAssignmentId, Guid? OutgoingAssignmentId, Guid? PositionId,
     string PlanningReason, DateOnly? PlannedReliefOn, DateOnly? ProposedFrom, DateOnly? ProposedTo, int? TravelLeadDays, string? Notes, string State, string? StateReason,
     string[] MissingFields, bool PreparedByYou, long Revision, uint Version, DateTimeOffset SavedAt);
+// 52.01 paragraph:1946-1980. The approver answers the handover rule and names every unknown source that is accepted; the reason explains it.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record RotationApprovalCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] Guid RuleId, [property: JsonRequired] RuleAnswer[] Answers, [property: JsonRequired] string[] AcceptedUnknown,
+    [property: JsonRequired] string Reason);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record RotationApplyCommand([property: JsonRequired] uint ExpectedVersion);
+// Refusal: why the step is closed now; null when it is open for this person.
+public sealed record RotationStepDto(string Action, string? Refusal);
+public sealed record RotationRevisionDto(long Revision, string Action, string State, string? Reason, bool ActorIsYou, DateTimeOffset SavedAt, Guid? PositionId, string PlanningReason, DateOnly? PlannedReliefOn, DateOnly? ProposedFrom,
+    DateOnly? ProposedTo, int? TravelLeadDays, string? Notes, CompanyRuleRefDto? Rule, RuleAnswer[]? Answers, CrewRotationPolicy.Source[]? Sources);
+public sealed record RotationPlanDetail(Guid VesselId, RotationPlanDto Plan, CrewRotationPolicy.Source[] Sources, CompanyRuleRefDto? HandoverRule, DateTimeOffset? ApprovalValidUntil, Guid? AssignmentId, RotationStepDto[] Steps, RotationRevisionDto[] History);
 public sealed record RotationAssignmentOption(Guid AssignmentId, Guid PersonId, Guid VesselId, string VesselName, string? DisplayName, string NameState, string? PositionCode,
     DateOnly? From, DateOnly? To, DateOnly? ContractEndDate);
 public sealed record CrewPositionOption(Guid Id, string Code, string? Rank);
 public sealed record RotationPlanView(Guid VesselId, RotationPlanDto[] Plans, RotationAssignmentOption[] Assignments, CrewPositionOption[] Positions, bool Truncated,
-    bool CanWrite, bool CanReview, string[] PlanningReasons, string[] ApprovalBlockers, string[] Qualifications);
+    bool CanWrite, bool CanReview, string[] PlanningReasons, CompanyRuleRefDto? HandoverRule, string[] Qualifications);
 
 public sealed record OcimfCertificateDto(string? TypeReference, string? StcwReference, string? TankerRelevance, DateOnly? ExpiryDate, string Status);
 public sealed record OcimfMatrixRow(CrewMemberLabel Member, int? DeclaredDaysOnVessel, int? DeclaredDaysInScope, string ExperienceState, string? DeclaredSeaServiceMonths,
