@@ -1308,6 +1308,247 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.CargoCase", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<long>("ContentRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Form")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
+                    b.Property<string>("PriorState")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("RetractionCause")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<long>("VersionNo")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "VesselId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("CargoCases", "cargo", t =>
+                        {
+                            t.HasCheckConstraint("CK_CargoCase_Values", "\"State\" IN ('DRAFT','SUBMITTED','CLOSED','RETRACTION_REQUESTED','RETRACTED') AND \"Form\" IN ('UNKNOWN','PACKAGED','SOLID_BULK','LIQUID_BULK','GAS_BULK','OTHER') AND \"Revision\">0 AND \"ContentRevision\">0 AND \"ContentRevision\"<=\"Revision\" AND \"VersionNo\">=0 AND (\"State\" NOT IN ('SUBMITTED','CLOSED') OR \"VersionNo\">0) AND (\"State\"='RETRACTION_REQUESTED')=(\"PriorState\" IS NOT NULL) AND (\"PriorState\" IS NULL OR \"PriorState\" IN ('DRAFT','SUBMITTED')) AND (\"State\" IN ('RETRACTION_REQUESTED','RETRACTED'))=(\"RetractionCause\" IS NOT NULL) AND (\"RetractionCause\" IS NULL OR \"RetractionCause\" IN ('DUPLICATE','WRONG_VESSEL','NOT_OCCURRED','ERRONEOUS_SOURCE')) AND \"Code\" ~ '^[A-Z0-9_-]{2,40}$' AND length(btrim(\"Name\"))>0");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.CargoCaseRevision", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Cause")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("ContentJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<long>("VersionNo")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "CaseId", "Revision");
+
+                    b.HasIndex("TenantId", "CaseId", "VesselId");
+
+                    b.ToTable("CargoCaseRevisions", "cargo", t =>
+                        {
+                            t.HasCheckConstraint("CK_CargoCaseRevision_Values", "\"State\" IN ('DRAFT','SUBMITTED','CLOSED','RETRACTION_REQUESTED','RETRACTED') AND \"Action\" IN ('SAVE','SUBMIT','CORRECT','CLOSE','REOPEN','REQUEST_RETRACTION','ACCEPT_RETRACTION','REJECT_RETRACTION','REVIEW_CLASSIFICATION','OBSERVE','REVIEW_OBSERVATION') AND \"Revision\">0 AND \"VersionNo\">=0 AND (\"Action\"='SAVE')=(\"ContentJson\" IS NOT NULL) AND (\"Action\"='REQUEST_RETRACTION')=(\"Cause\" IS NOT NULL) AND (\"Cause\" IS NULL OR \"Cause\" IN ('DUPLICATE','WRONG_VESSEL','NOT_OCCURRED','ERRONEOUS_SOURCE')) AND (\"Action\" IN ('SAVE','SUBMIT','OBSERVE','REVIEW_OBSERVATION','REVIEW_CLASSIFICATION') OR \"Reason\" IS NOT NULL AND char_length(\"Reason\")>=10) AND (\"Action\"='ACCEPT_RETRACTION')=(\"State\"='RETRACTED')");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.CargoObservation", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("ObservedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("Supersedes")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("VersionNo")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "Supersedes")
+                        .IsUnique()
+                        .HasFilter("\"Supersedes\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "CaseId", "Supersedes");
+
+                    b.HasIndex("TenantId", "CaseId", "VesselId");
+
+                    b.ToTable("CargoObservations", "cargo", t =>
+                        {
+                            t.HasCheckConstraint("CK_CargoObservation_Values", "(\"Kind\"='SEGREGATION' AND \"Outcome\" IN ('UNKNOWN','ATTENTION','FAIL','PASS') OR \"Kind\"='MARKING' AND \"Outcome\" IN ('UNKNOWN','ATTENTION','INCORRECT','CORRECT') OR \"Kind\"='COMPATIBILITY' AND \"Outcome\" IN ('UNKNOWN','REVIEW','FAIL','PASS') OR \"Kind\"='EVIDENCE_COMPLETENESS' AND \"Outcome\" IN ('UNKNOWN') OR \"Kind\"='CREW_COMPETENCE' AND \"Outcome\" IN ('UNKNOWN') OR \"Kind\"='EQUIPMENT' AND \"Outcome\" IN ('UNKNOWN') OR \"Kind\"='BULK_CONDITION' AND \"Outcome\" IN ('UNKNOWN') OR \"Kind\"='GRAIN_PLAN' AND \"Outcome\" IN ('UNKNOWN')) AND \"VersionNo\">0 AND \"Revision\">0 AND char_length(\"Description\")>=10 AND \"Supersedes\" IS DISTINCT FROM \"Id\"");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.CargoReview", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ObservationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("VersionNo")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "CaseId", "Revision");
+
+                    b.HasIndex("TenantId", "ObservationId")
+                        .IsUnique()
+                        .HasFilter("\"ObservationId\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "CaseId", "ObservationId");
+
+                    b.HasIndex("TenantId", "CaseId", "VersionNo")
+                        .IsUnique()
+                        .HasFilter("\"ObservationId\" IS NULL");
+
+                    b.HasIndex("TenantId", "CaseId", "VesselId");
+
+                    b.ToTable("CargoReviews", "cargo", t =>
+                        {
+                            t.HasCheckConstraint("CK_CargoReview_Values", "(\"ObservationId\" IS NULL AND \"Result\" IN ('REJECTED','INCONCLUSIVE') OR \"ObservationId\" IS NOT NULL AND \"Result\" IN ('UNKNOWN','FAIL')) AND \"VersionNo\">0 AND \"Revision\">0 AND char_length(\"Reason\")>=10");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.CertificateAssertionEvent", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -20184,6 +20425,57 @@ namespace Poseidon.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_AuditPackManifests_Vessel");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.CargoCase", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Vessel", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.CargoCaseRevision", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.CargoCase", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CaseId", "VesselId")
+                        .HasPrincipalKey("TenantId", "Id", "VesselId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.CargoObservation", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.CargoObservation", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CaseId", "Supersedes")
+                        .HasPrincipalKey("TenantId", "CaseId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Poseidon.Persistence.CargoCase", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CaseId", "VesselId")
+                        .HasPrincipalKey("TenantId", "Id", "VesselId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.CargoReview", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.CargoObservation", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CaseId", "ObservationId")
+                        .HasPrincipalKey("TenantId", "CaseId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Poseidon.Persistence.CargoCase", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CaseId", "VesselId")
+                        .HasPrincipalKey("TenantId", "Id", "VesselId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.CertificateAssertionEvent", b =>

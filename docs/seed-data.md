@@ -344,6 +344,13 @@ incomplete FICTIONAL control draft (`FICTIONAL-CONTROL`), and per company of the
 Nothing is submitted or reviewed, no evidence is linked and no case is opened. Add-missing; operator edits are preserved.
 Real-PostgreSQL test `Cyber_fixture_is_add_missing_and_seeds_only_drafts` is AUTHORED, execution DEFERRED.
 
+## SCREENS-CARGO — cargo record fixture (optional)
+
+`CargoRecordFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import (default
+seed and audit totals unchanged). Per synthetic ship it adds one incomplete FICTIONAL cargo declaration draft (`FICTIONAL-C001`)
+of unknown form, without a UN number, class, group, quantity or document. Nothing is submitted, observed or reviewed. Add-missing;
+operator edits are preserved. Real-PostgreSQL test `Cargo_fixture_is_add_missing_and_seeds_only_drafts` is AUTHORED, execution DEFERRED.
+
 ## PILOT-KIT DEV-076..079/095/096/121 — pilot program fixture (optional)
 
 `PilotProgramFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import

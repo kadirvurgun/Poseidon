@@ -54,6 +54,7 @@ public static class SecurityEventCodes
         // SCREENS-VOYAGE.
         "WatchHandoverRead", "WatchHandoverCommand", "VoyageRead", "VoyageCommand", "ArrivalAssessmentRead", "ArrivalAssessmentCommand",
         // SCREENS-CYBER.
+        "CargoCaseRead", "CargoCaseCommand", "DangerousGoodsResponseRead",
         "CyberAssetRead", "CyberAssetCommand", "CyberControlRead", "CyberControlCommand", "CyberIncidentRead", "CyberIncidentCommand",
         "RegulatoryReviewRead", "RegulatoryReviewCommand",
         // S9 WP-C DEV-062 / DEV-114.
@@ -181,6 +182,8 @@ public static class SecurityEventCodes
         // SCREENS-CYBER.
         "secret_material_not_allowed", "network_detail_not_allowed", "exploit_detail_not_allowed", "cyber_case_exists", "safety_event_link_immutable", "severity_policy_missing",
         "containment_runbook_missing", "closure_sources_missing", "operational_authorization_missing",
+        // SCREENS-CARGO.
+        "cargo_operation_active", "classification_source_unavailable", "control_rule_unavailable", "applicability_source_unavailable",
     }.ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }
