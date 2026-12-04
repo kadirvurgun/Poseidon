@@ -25,7 +25,9 @@ beforeEach(async () => {
     if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
     if (init?.method === 'POST') { writes.push({ url, init }); return json({ id }) }
     if (url.endsWith('hr/workspace')) return json({ capabilities: can, legalEntities: [{ id: ref, code: 'DEMO', name: 'FICTIONAL company', status: 'Active', hrTimeZone: 'Europe/Istanbul' }],
-      vessels: [{ id: vesselId, code: 'DEMO-SHIP', name: 'FICTIONAL ship' }], positions: [], truncated: false })
+      vessels: [{ id: vesselId, code: 'DEMO-SHIP', name: 'FICTIONAL ship' }], positions: [], truncated: false,
+      leave: { read: false, write: false, approve: false, cancelApprove: false, typeWrite: false, balanceWrite: false, balanceApprove: false,
+        calendarRead: false, absenceRead: false, absenceCapture: false, absenceVerify: false } })
     if (url.includes('hr/assignments?')) return json({ items, truncated: false })
     if (url.endsWith(`hr/assignments/${id}`)) return json(row())
     if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
