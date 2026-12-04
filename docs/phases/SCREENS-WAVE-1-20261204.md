@@ -46,3 +46,7 @@ CI (push ve pull_request), UAT dağıtımı, TR/EN dışındaki dillerin ve kıl
 - **PostgreSQL testleri 1230/1231.** `Hr_department_needs_independent_approval_active_parent_and_never_reuses_a_code` (`HrWorkspaceApiTests.cs:105`). Ürün hatası: İK bölüm ret kodlarından dördü `SecurityEventCodes` listesinde yoktu; ret denetimi yazılamadığı için istemci 409 ve nedeni yerine hata alıyordu. Kodlar eklendi; `Every_literal_command_refusal_code_is_registered` aynı boşluğu veritabanısız yakalar.
 - **Kılavuz üretici** (`manual_role_unmapped:command-bridge:DPA / HSE`). 30 kılavuz dosyası el kitabında olmayan rol adı kullanıyordu; adlar 13.03 rol bölümlerine çekildi (İK, mürettebat planlama ve gemi yönetimi "Shore Operations" altında). Yerelde 14/14.
 - Bu adımdan sonraki arayüz adımları (bileşen testleri, üretim derlemesi, tarayıcı testi) o turda koşmadı.
+
+## Bağımsız QA, düzeltme `57747649`: REJECT (düzeltme eksikti)
+
+`hr_department_parent_inactive` ve `hr_effective_in_future` politikadan değişkenle geçiyordu; ilk tarama görmedi, aynı CI testi bu yüzden düzeltmenin ardından da geçemezdi. İki kod eklendi. `Every_refusal_code_returned_by_a_domain_policy_is_registered` politika ret kodlarını tarar; kodlar eklenmeden önce düştüğü, eklendikten sonra geçtiği yerelde görüldü. PostgreSQL testinin kendisi CI gerektirir.
