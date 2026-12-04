@@ -5783,7 +5783,18 @@
       "code_arrival_sources_unreadable": "Nesmíte číst všechny zdroje tohoto posouzení.",
       "code_arrival_blocked": "Uvolnění brání známá závada.",
       "code_arrival_not_current": "Uvolnění vyžaduje zaznamenaný odjezd a aktuální posouzení.",
-      "code_arrival_conditions_open": "Kontrolní seznam společnosti nedovoluje přijmout jeden z otevřených bodů."
+      "code_arrival_conditions_open": "Kontrolní seznam společnosti nedovoluje přijmout jeden z otevřených bodů.",
+      "portCalls": "Zastávky v přístavech",
+      "portCallNote": "Plánované zastávky této plavby v jejich pořadí. Plánovaná zastávka není povolením přístavu ani příjezdem.",
+      "addPortCall": "Přidat zastávku",
+      "withdrawPortCall": "Stáhnout zastávku",
+      "f_sequence": "Pořadí v plavbě",
+      "f_portCode": "Přístav",
+      "portNotInList": "Již není ve schváleném seznamu přístavů",
+      "code_port_not_in_list": "Tento přístav není ve schváleném seznamu přístavů společnosti.",
+      "code_sequence_already_used": "Jiná zastávka této plavby již má toto pořadové číslo.",
+      "code_record_limit_reached": "Tato plavba již má nejvyšší počet zastávek.",
+      "f_terminal": "Prohlášení o terminálu / umístění"
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "Naplánujte přezkoumání vedením, zaznamenejte schůzi a nechte plán i zápis schválit jinou osobou.",
@@ -6691,7 +6702,27 @@
       "mi_areas": "Některá oblast nemá otázku",
       "mi_mandates": "Údaje o schvalovateli nejsou úplné",
       "mi_mandate_coverage": "Jeden z kroků nemá schvalovatele",
-      "mi_independence_answers": "Otázka o nezávislosti není zodpovězena"
+      "mi_independence_answers": "Otázka o nezávislosti není zodpovězena",
+      "kind_PORT_LIST": "Seznam přístavů",
+      "kind_SUPPLIER_LIST": "Seznam dodavatelů",
+      "entries": "Položky",
+      "addEntry": "Přidat položku",
+      "entryCode": "Kód",
+      "entryName": "Název",
+      "codeHint": "Kód obsahuje velká písmena, číslice, - a _ (nejvýše 40 znaků). Při opravě názvu kód ponechte."
+    },
+    "RecordReferences_tsx_copy": {
+      "search": "Hledat: {{field}}",
+      "loading": "Načítání možností…",
+      "failed": "Možnosti se nepodařilo načíst.",
+      "empty": "Zatím není žádný záznam k výběru. Nejprve jej zadejte na jeho vlastní obrazovce.",
+      "noMatch": "Hledání nic nenašlo.",
+      "more": "Existují další položky. Napište část názvu.",
+      "accessRequired": "Nesmíte číst záznamy, na které toto pole odkazuje.",
+      "changed": "od výběru změněno",
+      "notVisible": "Propojený záznam, název pro vás není viditelný",
+      "choose": "Vyberte…",
+      "retry": "Zkusit znovu"
     }
   },
   "pairs": {
@@ -7596,7 +7627,7 @@
     "m_98a842ec797594b2": "Reference pracovního příkazu",
     "m_899f9fd36ec74bb1": "Reference události",
     "m_ccd42c7271a019cb": "Reference důkazu nároku",
-    "m_06259a1559d7bbff": "Neúplné koncepty lze uložit. Povinné hodnoty a nevyřešené podmínky zdrojů zůstávají překážkami posouzení. Známé odpovědné reference nejsou dostupné. Ztráta nájemného a uzavření zůstávají neznámé.",
+    "m_06259a1559d7bbff": "Neúplný koncept lze uložit. Chybějící povinné údaje brání kontrole. Ztráta nájmu je zde vaše prohlášení, nikoli rozhodnutí o nároku.",
     "m_05c5d3dbc20e638c": "Úplné časové razítko ISO se sekundami a výslovným posunem UTC, například 2026-11-09T15:30:00+03:00.",
     "m_27947dcf8e1c7ebb": "Deklarované desetinné minuty. Tato hodnota se nikdy nenahrazuje výpočtem uplynulého času.",
     "m_a6e667fd999725c3": "Zkontrolujte toto prohlášení nebo zvolte Chybějící / Neznámé.",

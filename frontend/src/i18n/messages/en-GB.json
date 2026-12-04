@@ -5783,7 +5783,18 @@
       "code_arrival_sources_unreadable": "You may not read every source of this assessment.",
       "code_arrival_blocked": "A known failure blocks the release.",
       "code_arrival_not_current": "A release needs a recorded departure and a current assessment.",
-      "code_arrival_conditions_open": "The company checklist does not allow one of the open points to be accepted."
+      "code_arrival_conditions_open": "The company checklist does not allow one of the open points to be accepted.",
+      "portCalls": "Port calls",
+      "portCallNote": "The planned calls of this voyage in their order. A planned call is no port approval and no arrival.",
+      "addPortCall": "Add a port call",
+      "withdrawPortCall": "Withdraw the port call",
+      "f_sequence": "Order in the voyage",
+      "f_portCode": "Port",
+      "portNotInList": "No longer in the approved port list",
+      "code_port_not_in_list": "This port is not in the approved port list of the company.",
+      "code_sequence_already_used": "Another port call of this voyage already has this order number.",
+      "code_record_limit_reached": "This voyage already has the largest number of port calls.",
+      "f_terminal": "Terminal / location declaration"
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "Plan a management review, record the meeting, and have another person approve the plan and the minutes.",
@@ -6691,7 +6702,27 @@
       "mi_areas": "An area has no question",
       "mi_mandates": "An approver is not complete",
       "mi_mandate_coverage": "One of the steps has no approver",
-      "mi_independence_answers": "A question on independence is not answered"
+      "mi_independence_answers": "A question on independence is not answered",
+      "kind_PORT_LIST": "Port list",
+      "kind_SUPPLIER_LIST": "Supplier list",
+      "entries": "Entries",
+      "addEntry": "Add entry",
+      "entryCode": "Code",
+      "entryName": "Name",
+      "codeHint": "A code has capital letters, digits, - and _ (at most 40 characters). Keep the code when you correct a name."
+    },
+    "RecordReferences_tsx_copy": {
+      "search": "Search: {{field}}",
+      "loading": "Loading the choices…",
+      "failed": "The choices could not be loaded.",
+      "empty": "There is no record to choose yet. Enter it in its own screen first.",
+      "noMatch": "Nothing matches the search.",
+      "more": "There are more entries. Type a part of the name.",
+      "accessRequired": "You may not read the records this field links to.",
+      "changed": "changed since it was chosen",
+      "notVisible": "Linked record, no name visible to you",
+      "choose": "Choose…",
+      "retry": "Try again"
     }
   },
   "pairs": {
@@ -7596,7 +7627,7 @@
     "m_98a842ec797594b2": "Work order reference",
     "m_899f9fd36ec74bb1": "Event reference",
     "m_ccd42c7271a019cb": "Claim evidence reference",
-    "m_06259a1559d7bbff": "Incomplete drafts can be saved. Required values and unresolved source conditions remain review blockers. Known owning references are unavailable. Loss of hire and closure remain Unknown.",
+    "m_06259a1559d7bbff": "An incomplete draft can be saved. What is required and still missing blocks the review. Loss of hire is what you state here; it is no claim decision.",
     "m_05c5d3dbc20e638c": "Full ISO timestamp with seconds and explicit UTC offset, for example 2026-11-09T15:30:00+03:00.",
     "m_27947dcf8e1c7ebb": "Declared decimal minutes. This value is never replaced by an elapsed-time calculation.",
     "m_a6e667fd999725c3": "Check this declaration or choose Missing / Unknown.",

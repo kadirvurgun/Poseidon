@@ -25,6 +25,8 @@ public static class VoyageEndpoints
             .WithName("VoyageActualRecord").Accepts<VoyageActualCommand>("application/json").Produces<CrewCommandOutcome>();
         g.MapPost("/{id:guid}/closure", (Guid vessel, Guid id, HttpContext h, PoseidonDbContext db) => Close(vessel, id, h, db))
             .WithName("VoyageClose").Accepts<VoyageCloseCommand>("application/json").Produces<CrewCommandOutcome>().Produces(422);
+        g.MapPost("/{id:guid}/port-calls", (Guid vessel, Guid id, HttpContext h, PoseidonDbContext db) => SavePortCall(vessel, id, h, db))
+            .WithName("VoyagePortCallSave").Accepts<VoyagePortCallCommand>("application/json").Produces<CrewCommandOutcome>().Produces(422);
     }
 
     internal static bool Reads(TrustedActor? a) => VoyageAccess.Has(a, VoyagePolicy.ReadPermission);
@@ -59,7 +61,8 @@ public static class VoyageEndpoints
         var close = Closes(h, actor, vessel) && (head.State == VoyagePolicy.Planned || Changed(head)) && !(await Writers(db, id, ct)).Contains(actor!.Id);
         await Audit(h, ReadAction, "Success", id);
         return Results.Ok(new VoyageView(Dto(head), history.Take(VoyageAccess.Limit).Select(r => new VoyageRevisionDto(r.Revision, r.State, r.Action, r.Reason, r.ActorId, r.ActorId == actor!.Id, r.SavedAt,
-            new(r.Code, r.FromPort, r.ToPort, r.PlannedDepartureAt, r.PlannedArrivalAt, r.Notes), r.ActualDepartureAt, r.ActualArrivalAt)).ToArray(), history.Length > VoyageAccess.Limit, Writes(actor, vessel), [.. closures], close));
+            new(r.Code, r.FromPort, r.ToPort, r.PlannedDepartureAt, r.PlannedArrivalAt, r.Notes), r.ActualDepartureAt, r.ActualArrivalAt)).ToArray(), history.Length > VoyageAccess.Limit, Writes(actor, vessel), [.. closures], close,
+            await PortCalls(db, id, ct), CompanyRuleEndpoints.Ref(await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Ports, ct))));
     }
 
     private static async Task<HashSet<Guid>> Writers(PoseidonDbContext db, Guid id, CancellationToken ct) =>
@@ -79,6 +82,50 @@ public static class VoyageEndpoints
                     AnswersJson = JsonSerializer.Serialize(command.Answers, RiskCommands.Json), ActorId = actor.Id, RecordedAt = Now(h) });
                 return await Commit(h, db, head, VoyagePolicy.Close, command.Reason, actor.Id);
             }, maxBytes: VoyageAccess.AnswerBytes);
+
+    private static async Task<VoyagePortCallDto[]> PortCalls(PoseidonDbContext db, Guid voyage, CancellationToken ct)
+    {
+        var rows = await db.VoyagePortCalls.AsNoTracking().Where(p => p.VoyageId == voyage).OrderBy(p => p.Withdrawn).ThenBy(p => p.Sequence).ThenBy(p => p.Id).Take(VoyageAccess.PortCallLimit * 2).ToArrayAsync(ct);
+        var listIds = rows.Select(r => r.PortListId).Distinct().ToArray(); var current = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Ports, ct);
+        var names = (await db.CompanyRules.AsNoTracking().Where(r => listIds.Contains(r.Id)).ToArrayAsync(ct)).ToDictionary(r => r.Id, r => CompanyRuleEndpoints.Content(r).Items.ToDictionary(i => i.Key, i => i.Text!));
+        var open = current == null ? [] : CompanyRuleEndpoints.Content(current).Items.ToDictionary(i => i.Key, i => i.Text!);
+        return [.. rows.Select(p => new VoyagePortCallDto(p.Id, p.Revision, p.Version, new(p.Sequence, p.PortCode, p.Terminal, p.PlannedArrivalAt, p.PlannedDepartureAt, p.Notes), names[p.PortListId][p.PortCode],
+            open.GetValueOrDefault(p.PortCode) == names[p.PortListId][p.PortCode], p.Withdrawn, p.SavedAt))];
+    }
+
+    private static bool Valid(VoyagePortCallContent c) => c.Sequence is >= 1 and <= 1000 && ManagementReviewPolicy.Key(c.PortCode) && Text(c.Terminal, 200, c.Terminal != null) && Text(c.Notes, 2000, c.Notes != null) &&
+        VoyageAccess.Utc(c.PlannedArrivalAt, c.PlannedDepartureAt) && VoyagePolicy.PlanTimes(c.PlannedArrivalAt, c.PlannedDepartureAt);
+
+    // A port call is planned data of the voyage: it is no port approval, no berth and no arrival.
+    private static Task<IResult> SavePortCall(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db) =>
+        Command<VoyagePortCallCommand>(h, db, WriteAction, "VoyagePortCallSave", vessel, a => Writes(a, vessel), new { id },
+            c => c.Id != Guid.Empty && c.Content != null && Valid(c.Content) && VoyageAccess.Reason(c.Reason, c.Withdraw) && (!c.Withdraw || c.ExpectedVersion != null),
+            async (actor, command) => {
+                var ct = h.RequestAborted; var c = command.Content;
+                var voyage = await db.Voyages.AsNoTracking().SingleOrDefaultAsync(v => v.VesselId == vessel && v.Id == id, ct);
+                if (voyage == null || !await VoyageAccess.Ship(db, actor, vessel, ct)) return new(await Fail(h, WriteAction, 404, "resource_not_found"));
+                var call = await db.VoyagePortCalls.SingleOrDefaultAsync(p => p.Id == command.Id, ct);
+                if (call == null ? command.ExpectedVersion != null : call.VoyageId != id || call.VesselId != vessel || call.Version != command.ExpectedVersion) return new(await Fail(h, WriteAction, 409, "version_conflict"));
+                if (voyage.State is VoyagePolicy.Cancelled or VoyagePolicy.Closed || call?.Withdrawn == true) return new(await Fail(h, WriteAction, 409, "invalid_transition"));
+                // A saved port stays valid for its own call; a new or changed port needs the approved list.
+                if (call == null || !command.Withdraw && call.PortCode != c.PortCode) {
+                    if (await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Ports, ct) is not { } list) return new(await Fail(h, WriteAction, 422, "rule_not_approved"));
+                    if (CompanyRuleEndpoints.Content(list).Items.All(i => i.Key != c.PortCode)) return new(await Fail(h, WriteAction, 422, "port_not_in_list"));
+                    if (call == null) {
+                        if (await db.VoyagePortCalls.CountAsync(p => p.VoyageId == id, ct) >= VoyageAccess.PortCallLimit) return new(await Fail(h, WriteAction, 409, "record_limit_reached"));
+                        call = new() { TenantId = actor.TenantId, Id = command.Id, VesselId = vessel, VoyageId = id, Revision = 0 }; db.VoyagePortCalls.Add(call);
+                    }
+                    call.PortListId = list.Id;
+                }
+                if (!command.Withdraw && await db.VoyagePortCalls.AnyAsync(p => p.VoyageId == id && !p.Withdrawn && p.Sequence == c.Sequence && p.Id != command.Id, ct)) return new(await Fail(h, WriteAction, 409, "sequence_already_used"));
+                call.Revision = checked(call.Revision + 1); call.SavedAt = Now(h); call.Withdrawn = command.Withdraw;
+                // A withdrawal changes nothing else.
+                if (!command.Withdraw) { call.Sequence = c.Sequence; call.PortCode = c.PortCode; call.Terminal = c.Terminal; call.PlannedArrivalAt = c.PlannedArrivalAt; call.PlannedDepartureAt = c.PlannedDepartureAt; call.Notes = c.Notes; }
+                db.VoyagePortCallRevisions.Add(new() { TenantId = call.TenantId, PortCallId = call.Id, VesselId = vessel, VoyageId = id, Revision = call.Revision, Sequence = call.Sequence, PortListId = call.PortListId, PortCode = call.PortCode,
+                    Terminal = call.Terminal, PlannedArrivalAt = call.PlannedArrivalAt, PlannedDepartureAt = call.PlannedDepartureAt, Notes = call.Notes, Withdrawn = call.Withdrawn, Reason = command.Reason, ActorId = actor.Id, SavedAt = call.SavedAt });
+                await db.SaveChangesAsync(ct);
+                return new(null, call.Id, call.Revision, call.Version);
+            });
 
     private static VoyageRevision Snapshot(Voyage v, string action, string? reason, Guid actor) => new() {
         TenantId = v.TenantId, VoyageId = v.Id, VesselId = v.VesselId, Revision = v.Revision, State = v.State, Action = action, Code = v.Code, FromPort = v.FromPort, ToPort = v.ToPort,

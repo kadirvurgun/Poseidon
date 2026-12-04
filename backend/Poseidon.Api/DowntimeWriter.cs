@@ -14,7 +14,7 @@ internal static class DowntimeWriter
         row.ClosureState==null && row.ClaimEvidenceJson==null
             ? JsonSerializer.Serialize(new{vessel,row.Id,row.Revision,fields,origin,row.SourceVersion},OperationalDowntimeEndpoints.Json)
             : JsonSerializer.Serialize(new{vessel,row.Id,row.Revision,fields,origin,row.SourceVersion,closure=row.ClosureState,evidence=row.ClaimEvidenceJson},OperationalDowntimeEndpoints.Json));
-    internal static async Task<DowntimeApply> Apply(PoseidonDbContext db,TrustedActor actor,Guid vessel,DowntimeDraftCommand command,bool create,DateTimeOffset now,CancellationToken ct) {
+    internal static async Task<DowntimeApply> Apply(PoseidonDbContext db,TrustedActor actor,Guid vessel,DowntimeDraftCommand command,bool create,DateTimeOffset now,DailyReferenceRegistry references,CancellationToken ct) {
         if(db.Database.CurrentTransaction==null || actor.Id==Guid.Empty || vessel==Guid.Empty || command.Id==Guid.Empty)throw new InvalidOperationException("Downtime apply requires an attributed scoped transaction.");
         if(db.TenantId!=actor.TenantId || !OperationalDowntimeEndpoints.CanWrite(actor,vessel))return new(null,403,"permission_denied");
         if(!await actor.Scope(db.Vessels.AsNoTracking()).AnyAsync(v=>v.Id==vessel && v.Kind==VesselKind.Ship,ct))return new(null,404,"resource_not_found");
@@ -28,6 +28,9 @@ internal static class DowntimeWriter
         // Submitted, verified or closed content is immutable ("read-only after
         // controlled finalization"); a reviewer returns it before any correction.
         if(row!=null && !ShipOperationsLifecycle.Editable(row.ClosureState))return new(null,409,"downtime_lifecycle_locked");
+        // Changed references are resolved in this transaction with the caller's own read rights.
+        if(!await references.VerifyChanged(new(db,actor,vessel,"Downtime",now,RecordReferences.Values(fields)),RecordReferences.Values(fields),
+            row==null?RecordReferences.None:RecordReferences.Values(DowntimePolicy.ReadFields(vessel,row.FieldsJson)),ct))return new(null,400,"linked_resource_unavailable");
         if(row==null){row=new(){TenantId=actor.TenantId,VesselId=vessel,Id=command.Id};db.Downtimes.Add(row);}else row.Revision++;
         row.FieldsJson=JsonSerializer.Serialize(fields,OperationalDowntimeEndpoints.Json);row.SourceVersion=DowntimePolicy.SourceVersion;
         row.OriginJson=command.Origin==null?null:JsonSerializer.Serialize(command.Origin,OperationalDowntimeEndpoints.Json);

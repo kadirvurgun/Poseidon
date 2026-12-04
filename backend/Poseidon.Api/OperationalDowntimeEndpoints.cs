@@ -56,9 +56,8 @@ public static partial class OperationalDowntimeEndpoints
     private static DowntimeRecordDto Dto(Guid id,Guid vessel,long revision,uint version,string json,DowntimeOriginPin? origin,string source,string hash,string provenance,DateTimeOffset saved,bool current,bool canWrite,DateTimeOffset now,
         string? closure,string? evidenceJson) {
         var fields=DowntimePolicy.ReadFields(vessel,json);var evidence=Evidence(evidenceJson);var candidate=ShipOperationsLifecycle.LossOfHireCandidate(fields);
-        // Server-owned overlays: a computed claim candidate (never YES/NO) and the
-        // explicit human lifecycle state; no implicit OPEN/VERIFIED/CLOSED default.
-        fields["loss_of_hire_flag"]=candidate=="REVIEW_REQUIRED"?new("Known","REVIEW_REQUIRED"):new("Unknown",null);
+        // The field holds only what a person stated; the computed claim candidate stays apart in the lifecycle.
+        // The closure state is server-owned: no implicit OPEN/VERIFIED/CLOSED default.
         fields["closure_state"]=closure is ShipOperationsLifecycle.Open or ShipOperationsLifecycle.Verified or ShipOperationsLifecycle.Closed?new("Known",closure):new("Unknown",null);
         var blockers=ShipOperationsLifecycle.DowntimeBlockers(DowntimePolicy.Blockers(fields),closure,evidence.Length,candidate);if(source!=DowntimePolicy.SourceVersion)blockers=[..blockers,"SOURCE_VERSION_CHANGED"];
         var editable=ShipOperationsLifecycle.Editable(closure);
@@ -161,7 +160,7 @@ public static partial class OperationalDowntimeEndpoints
         await Audit(h,"Attempted",command.Id);IDbContextTransaction? tx=null;string? outcome=null;
         try {
             tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);var now=Now(h);
-            var applied=await DowntimeWriter.Apply(db,actor,vessel,command,routeId==null,now,ct);if(applied.Record==null)return (applied.Status==409?await Replay():null)??await Fail(h,applied.Status,applied.Code!);
+            var applied=await DowntimeWriter.Apply(db,actor,vessel,command,routeId==null,now,DailyOperationsEndpoints.References(h),ct);if(applied.Record==null)return (applied.Status==409?await Replay():null)??await Fail(h,applied.Status,applied.Code!);
             outcome=JsonSerializer.Serialize(applied.Record,Json);db.DowntimeReceipts.Add(new(){TenantId=actor.TenantId,VesselId=vessel,ActorId=actor.Id,Key=key,DowntimeId=command.Id,Revision=applied.Record.Revision,
                 RecordVersion=applied.Record.Version,Fingerprint=fingerprint,OutcomeJson=outcome,SavedAt=now});await db.SaveChangesAsync(ct);
             if(!await Current(h,vessel,rights,previous,true,command.Origin,!unchangedOrigin))return await Fail(h,403,"permission_denied");await tx.CommitAsync(ct);

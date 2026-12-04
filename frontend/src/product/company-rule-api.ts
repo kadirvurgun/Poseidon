@@ -3,7 +3,10 @@ import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check, 
 
 // Rules the sources leave to the company (50.01 §14-15, 60.01 paragraph 239 and 281, 63.04 §23). Closed wire decoding: a rule that calls itself
 // approved without the person and the time of its approval is rejected. Nothing here is an expert approval or a legal text.
-export const ruleKinds = ['MOC_IMPACT_METHOD', 'ARRIVAL_CHECKLIST', 'VOYAGE_CLOSURE_RULE', 'GOVERNANCE_REVIEW_POLICY', 'GOVERNANCE_MANDATE_POLICY', 'GOVERNANCE_INDEPENDENCE_POLICY'] as const
+export const ruleKinds = ['MOC_IMPACT_METHOD', 'ARRIVAL_CHECKLIST', 'VOYAGE_CLOSURE_RULE', 'GOVERNANCE_REVIEW_POLICY', 'GOVERNANCE_MANDATE_POLICY', 'GOVERNANCE_INDEPENDENCE_POLICY', 'PORT_LIST', 'SUPPLIER_LIST'] as const
+// Lists of the company: every entry has a code and a name, and the other screens offer them as a choice.
+export const listKinds: readonly string[] = ['PORT_LIST', 'SUPPLIER_LIST']
+export const ruleKey = /^[A-Z0-9][A-Z0-9_-]{0,39}$/
 export type RuleKind = typeof ruleKinds[number]
 const ruleStates = ['DRAFT', 'APPROVED', 'SUPERSEDED', 'WITHDRAWN'] as const
 export const mocAreas = ['PERMITS', 'OPERATIONS', 'BARRIERS', 'ISOLATIONS', 'PEOPLE', 'EQUIPMENT', 'TRAINING', 'REGULATORY'] as const
@@ -17,7 +20,7 @@ const answers = ['YES', 'NO', 'UNKNOWN', 'NOT_APPLICABLE', 'AFFECTED', 'NOT_AFFE
 export type Answer = typeof answers[number]
 
 const long: Check<string> = (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 4000
-const key: Check<string> = (v): v is string => typeof v === 'string' && /^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(v)
+const key: Check<string> = (v): v is string => typeof v === 'string' && ruleKey.test(v)
 const hash: Check<string> = (v): v is string => typeof v === 'string' && /^[A-Fa-f0-9]{64}$/.test(v)
 export type RuleItem = { key: string; text: string | null; area: string | null; required: boolean | null; allowNotApplicable: boolean | null }
 const item = rec<RuleItem>({ key, text: nul(text), area: nul(one([...mocAreas, ...arrivalAreas])), required: nul(bool), allowNotApplicable: nul(bool) })
@@ -25,7 +28,7 @@ export type RuleMandate = { role: string | null; personId: string | null; approv
 const mandate = rec<RuleMandate>({ role: nul(text), personId: nul(guid), approvals: arr(one(ruleApprovals), 20) })
 export type RuleContent = { title: string | null; basis: string | null; items: RuleItem[]; acceptableAreas: string[]; validityMinutes: number | null; requireDeparture: boolean | null; minimumPresent: number | null
   requiredInputs: string[]; mandates: RuleMandate[]; chairMayApproveMinutes: boolean | null; participantMayDecide: boolean | null; verifierMayEvaluate: boolean | null }
-const content = rec<RuleContent>({ title: nul(text), basis: nul(long), items: arr(item, 100), acceptableAreas: arr(one(arrivalAreas), 10), validityMinutes: nul(int), requireDeparture: nul(bool), minimumPresent: nul(int),
+const content = rec<RuleContent>({ title: nul(text), basis: nul(long), items: arr(item, 500), acceptableAreas: arr(one(arrivalAreas), 10), validityMinutes: nul(int), requireDeparture: nul(bool), minimumPresent: nul(int),
   requiredInputs: arr(one(ruleInputs), 5), mandates: arr(mandate, 200), chairMayApproveMinutes: nul(bool), participantMayDecide: nul(bool), verifierMayEvaluate: nul(bool) })
 // Nothing is preset: an unanswered field stays unanswered until a person answers it.
 export const emptyRule = (): RuleContent => ({ title: null, basis: null, items: [], acceptableAreas: [], validityMinutes: null, requireDeparture: null, minimumPresent: null, requiredInputs: [], mandates: [],
@@ -44,7 +47,7 @@ const oneApproved = (v: CompanyRules) => ruleKinds.every(k => v.items.filter(r =
 
 // The version an operational record works with.
 export type RuleRef = { id: string; kind: RuleKind; revision: number; state: string; title: string; basis: string; items: RuleItem[]; acceptableAreas: string[]; validityMinutes: number | null; requireDeparture: boolean | null; approvedAt: string }
-export const ruleRef = rec<RuleRef>({ id: guid, kind: one(ruleKinds), revision: int, state: one(['APPROVED', 'SUPERSEDED', 'WITHDRAWN']), title: text, basis: long, items: arr(item, 100), acceptableAreas: arr(one(arrivalAreas), 10),
+export const ruleRef = rec<RuleRef>({ id: guid, kind: one(ruleKinds), revision: int, state: one(['APPROVED', 'SUPERSEDED', 'WITHDRAWN']), title: text, basis: long, items: arr(item, 500), acceptableAreas: arr(one(arrivalAreas), 10),
   validityMinutes: nul(int), requireDeparture: nul(bool), approvedAt: time })
 export type RuleAnswer = { key: string; answer: Answer; note: string | null }
 export const ruleAnswers = arr(rec<RuleAnswer>({ key, answer: one(answers), note: nul(long) }), 100)

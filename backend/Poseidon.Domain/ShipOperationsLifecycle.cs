@@ -26,10 +26,9 @@ public static class ShipOperationsLifecycle
     public static readonly string[] DowntimeDuties = ["Master", "ChiefOfficer", "ChiefEngineer", "FleetManager", "DPA"];
     public const string SofScope = "SofFinalize", DowntimeScope = "DowntimeReview";
 
-    // POL-DEFAULT-01: required facts must be Known before finalization. Required
-    // references with no owning lookup module (voyage, port call, port) can
-    // never be Known; they block finalization unless the human finalizer
-    // explicitly acknowledges each one, and the acknowledgement is recorded.
+    // POL-DEFAULT-01: required facts, voyage, port call and port included, must be
+    // Known before finalization. Earlier finalizations keep the acknowledgements
+    // that were recorded while these references had no owning module.
     public static string[] SofMissingRequired(IReadOnlyDictionary<string, ShipOpsFact> fields) => ShipOperationsPolicy.Schema("Port")
         .Where(f => f.Required && !f.ReadOnly && !f.ReferenceUnavailable && fields.GetValueOrDefault(f.Key)?.State != "Known").Select(f => f.Key).ToArray();
     public static string[] SofUnresolvedReferences(IReadOnlyDictionary<string, ShipOpsFact> fields) => ShipOperationsPolicy.Schema("Port")
@@ -62,14 +61,15 @@ public static class ShipOperationsLifecycle
     // an open interruption is never verified or closed against "now".
     public static string[] DowntimeMissingRequired(IReadOnlyDictionary<string, DowntimeFact> fields) => DowntimePolicy.Schema()
         .Where(f => !f.ReadOnly && (f.Required || f.Key == "end_at") && fields.GetValueOrDefault(f.Key)?.State != "Known").Select(f => f.Key).ToArray();
-    // 60.01 1682 / T67: YES/NO/REVIEW_REQUIRED is a claim candidate only. The
-    // computed candidate for any declared interruption period is REVIEW_REQUIRED
-    // for a human; YES/NO, entitlement and amount are never derived here.
+    // 60.01 1682 / T67: YES/NO/REVIEW_REQUIRED is a claim candidate only. A person may
+    // state it; without a statement any declared interruption period is REVIEW_REQUIRED.
+    // Entitlement and amount are never derived here.
     public static string LossOfHireCandidate(IReadOnlyDictionary<string, DowntimeFact> fields) =>
+        fields.GetValueOrDefault("loss_of_hire_flag") is { State: "Known", Value: { } stated } ? stated :
         fields.GetValueOrDefault("start_at") is { State: "Known", Value: { } start } && DowntimePolicy.TryInstant(start, out _) ? "REVIEW_REQUIRED" : "UNKNOWN";
     public static string[] DowntimeBlockers(string[] draftBlockers, string? stored, int evidence, string candidate) {
         var state = State(stored); var result = draftBlockers.ToList();
-        if (candidate == "REVIEW_REQUIRED") { result.Remove("LOSS_OF_HIRE_NOT_ASSESSED"); result.Add("LOSS_OF_HIRE_CANDIDATE_HUMAN_REVIEW_REQUIRED"); }
+        if (candidate != "UNKNOWN") { result.Remove("LOSS_OF_HIRE_NOT_ASSESSED"); result.Add("LOSS_OF_HIRE_CANDIDATE_HUMAN_REVIEW_REQUIRED"); }
         if (evidence > 0) { result.Remove("CLAIM_EVIDENCE_ADOPTION_UNAVAILABLE"); result.Add("CLAIM_EVIDENCE_LINK_IS_NOT_VERIFICATION"); }
         if (state is Verified or Closed) {
             result.RemoveAll(b => b is "HUMAN_VERIFICATION_NOT_RECORDED" or "VERIFIED_CLOSURE_UNAVAILABLE" or "CLOSURE_DEFAULT_UNAVAILABLE");

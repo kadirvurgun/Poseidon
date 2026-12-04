@@ -5783,7 +5783,18 @@
       "code_arrival_sources_unreadable": "Sie dürfen nicht alle Quellen dieser Bewertung lesen.",
       "code_arrival_blocked": "Ein bekannter Mangel verhindert die Freigabe.",
       "code_arrival_not_current": "Eine Freigabe braucht eine erfasste Abfahrt und eine aktuelle Bewertung.",
-      "code_arrival_conditions_open": "Die Checkliste des Unternehmens lässt die Akzeptanz eines offenen Punkts nicht zu."
+      "code_arrival_conditions_open": "Die Checkliste des Unternehmens lässt die Akzeptanz eines offenen Punkts nicht zu.",
+      "portCalls": "Hafenanläufe",
+      "portCallNote": "Die geplanten Anläufe dieser Reise in ihrer Reihenfolge. Ein geplanter Anlauf ist keine Hafengenehmigung und keine Ankunft.",
+      "addPortCall": "Hafenanlauf hinzufügen",
+      "withdrawPortCall": "Hafenanlauf zurückziehen",
+      "f_sequence": "Reihenfolge in der Reise",
+      "f_portCode": "Hafen",
+      "portNotInList": "Nicht mehr in der genehmigten Hafenliste",
+      "code_port_not_in_list": "Dieser Hafen steht nicht in der genehmigten Hafenliste des Unternehmens.",
+      "code_sequence_already_used": "Ein anderer Hafenanlauf dieser Reise hat bereits diese Nummer.",
+      "code_record_limit_reached": "Diese Reise hat bereits die höchste Zahl an Hafenanläufen.",
+      "f_terminal": "Terminal- / Ortsangabe"
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "Planen Sie eine Managementbewertung, erfassen Sie die Sitzung und lassen Sie Plan und Protokoll von einer anderen Person genehmigen.",
@@ -6691,7 +6702,27 @@
       "mi_areas": "Ein Bereich hat keine Frage",
       "mi_mandates": "Eine Angabe zu Genehmigenden ist unvollständig",
       "mi_mandate_coverage": "Für einen Schritt gibt es niemanden, der genehmigen darf",
-      "mi_independence_answers": "Eine Frage zur Unabhängigkeit ist nicht beantwortet"
+      "mi_independence_answers": "Eine Frage zur Unabhängigkeit ist nicht beantwortet",
+      "kind_PORT_LIST": "Hafenliste",
+      "kind_SUPPLIER_LIST": "Lieferantenliste",
+      "entries": "Einträge",
+      "addEntry": "Eintrag hinzufügen",
+      "entryCode": "Code",
+      "entryName": "Name",
+      "codeHint": "Ein Code besteht aus Großbuchstaben, Ziffern, - und _ (höchstens 40 Zeichen). Behalten Sie den Code, wenn Sie einen Namen berichtigen."
+    },
+    "RecordReferences_tsx_copy": {
+      "search": "Suchen: {{field}}",
+      "loading": "Auswahl wird geladen…",
+      "failed": "Die Auswahl konnte nicht geladen werden.",
+      "empty": "Es gibt noch keinen Datensatz zur Auswahl. Erfassen Sie ihn zuerst in seiner eigenen Ansicht.",
+      "noMatch": "Kein Treffer für die Suche.",
+      "more": "Es gibt weitere Einträge. Geben Sie einen Teil des Namens ein.",
+      "accessRequired": "Sie dürfen die Datensätze, auf die dieses Feld verweist, nicht lesen.",
+      "changed": "seit der Auswahl geändert",
+      "notVisible": "Verknüpfter Datensatz, Name für Sie nicht sichtbar",
+      "choose": "Auswählen…",
+      "retry": "Erneut versuchen"
     }
   },
   "pairs": {
@@ -7596,7 +7627,7 @@
     "m_98a842ec797594b2": "Arbeitsauftragsreferenz",
     "m_899f9fd36ec74bb1": "Ereignisreferenz",
     "m_ccd42c7271a019cb": "Referenz des Anspruchsnachweises",
-    "m_06259a1559d7bbff": "Unvollständige Entwürfe können gespeichert werden. Pflichtwerte und ungeklärte Quellenbedingungen bleiben Prüfblockaden. Bekannte Referenzen zuständiger Quellen sind nicht verfügbar. Verdienstausfall und Abschluss bleiben unbekannt.",
+    "m_06259a1559d7bbff": "Ein unvollständiger Entwurf kann gespeichert werden. Fehlende Pflichtangaben verhindern die Prüfung. Der Mietausfall ist hier Ihre Angabe und keine Entscheidung über einen Anspruch.",
     "m_05c5d3dbc20e638c": "Vollständiger ISO-Zeitstempel mit Sekunden und ausdrücklichem UTC-Offset, zum Beispiel 2026-11-09T15:30:00+03:00.",
     "m_27947dcf8e1c7ebb": "Angegebene Dezimalminuten. Dieser Wert wird niemals durch eine Berechnung der verstrichenen Zeit ersetzt.",
     "m_a6e667fd999725c3": "Prüfen Sie diese Angabe oder wählen Sie Fehlend / Unbekannt.",

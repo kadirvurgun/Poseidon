@@ -15,6 +15,8 @@ Yakıt, ikmal ve ROB sayfası, seçili geminin **yakıt ve ikmal beyanlarını**
 - **Kaptan (Master):** yakıt beyanlarını kaptan incelemeli öğle özetleriyle yan yana izlemek için (13.03 §2).
 
 ## Başlamadan önce
+- **Başka bir kayda bağlanan alanlar** (sefer, tedarikçi, ikmal limanı, tank, kanıt) listeden adıyla seçilir. O modülün okuma yetkisi gerekir; yoksa form bunu söyler ve alan Bilinmiyor kalabilir.
+- Tedarikçi ve liman, şirketin **Tedarikçi listesi** ve **Liman listesi** kayıtlarından gelir (**Parametreler ve sistem tanımları**, **Şirket kuralları** sekmesi). Listeleri ikinci bir kişi onaylar. Tank, geminin ekipman kaydıdır.
 - Üst bağlam çubuğunda **doğru şirket ve gemiyi** seçin. Gemi seçili değilse sayfa "Gemi seçin" listesini gösterir.
 - Okumak için `operations.fuel.read` gerekir. Oluşturup kaydetmek için `operations.fuel.write` ve bu gemide düzenleme hakkı gerekir.
 - Zamanlar tarih, saniye ve Z veya açık UTC farkı içermelidir; saat dilimsiz yerel saat kabul edilmez.

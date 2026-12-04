@@ -199,6 +199,7 @@
     "WatchHandoverState": "HUMAN_REVIEW_WORKFLOW",
     "VoyageSave": "PREPARATION_COMMAND",
     "VoyageState": "PREPARATION_COMMAND",
+    "VoyagePortCallSave": "PREPARATION_COMMAND",
     "VoyageActualRecord": "PREPARATION_COMMAND",
     "VoyageClose": "HUMAN_REVIEW_WORKFLOW",
     "ArrivalAssessmentRecord": "PREPARATION_COMMAND",

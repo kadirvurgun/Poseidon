@@ -31,6 +31,10 @@ public static class CompanyRuleFixtures
         CompanyRulePolicy.Review => CompanyRuleContent.Empty with { Title = "FICTIONAL review rule", Basis = Basis, MinimumPresent = 2, Items =
             [new("SAFETY", "Safety performance", null, null, null), new("AUDITS", "Results of audits and inspections", null, null, null)] },
         CompanyRulePolicy.Mandate => CompanyRuleContent.Empty with { Title = "FICTIONAL approval rule", Basis = Basis, Mandates = [new(CompanyRulePolicy.PermissionHolder, null, CompanyRulePolicy.Approvals)] },
+        CompanyRulePolicy.Ports => CompanyRuleContent.Empty with { Title = "FICTIONAL port list", Basis = Basis, Items =
+            [new("FIC-NORTH", "FICTIONAL North Harbour", null, null, null), new("FIC-SOUTH", "FICTIONAL South Harbour", null, null, null)] },
+        CompanyRulePolicy.Suppliers => CompanyRuleContent.Empty with { Title = "FICTIONAL supplier list", Basis = Basis, Items =
+            [new("FIC-BUNKER", "FICTIONAL Bunker Supply", null, null, null), new("FIC-SPARES", "FICTIONAL Spare Parts Trading", null, null, null)] },
         _ => CompanyRuleContent.Empty with { Title = "FICTIONAL independence rule", Basis = Basis, ChairMayApproveMinutes = false, ParticipantMayDecide = false, VerifierMayEvaluate = true }
     };
 

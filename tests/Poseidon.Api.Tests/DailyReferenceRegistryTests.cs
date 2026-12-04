@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Poseidon.Api;
 using Poseidon.Domain;
 using Xunit;
@@ -59,15 +60,14 @@ public sealed class DailyReferenceRegistryTests
     }
 
     [Fact]
-    public void Owning_readers_resolve_only_their_source_fields_and_voyage_stays_unavailable() {
+    public void Owning_readers_resolve_only_their_source_fields() {
         var registry = Registry();
         Assert.True(registry.Resolvable("Deck", "officer_of_watch"));
         Assert.True(registry.Resolvable("Noon", "from_port")); Assert.True(registry.Resolvable("Noon", "to_port"));
         Assert.True(registry.Resolvable("Noon", "evidence_ref")); Assert.True(registry.Resolvable("Deck", "evidence_ref"));
-        // No owning voyage registry exists in this product version.
-        Assert.False(registry.Resolvable("Noon", "voyage_id"));
-        // Engine references belong to the DEV-099 owner; none are registered here.
-        foreach (var key in new[] { "work_orders", "watch_engineer", "evidence_ref" }) Assert.False(registry.Resolvable("Engine", key));
+        Assert.True(registry.Resolvable("Engine", "watch_engineer")); Assert.True(registry.Resolvable("Engine", "evidence_ref"));
+        // Without its own reader a field stays unavailable.
+        Assert.False(registry.Resolvable("Noon", "voyage_id")); Assert.False(registry.Resolvable("Engine", "work_orders"));
         // Server-owned and non-reference keys can never become resolvable.
         Assert.False(registry.Resolvable("Noon", "vessel_id")); Assert.False(registry.Resolvable("Noon", "activity"));
         var noon = registry.Schema("Noon");
@@ -76,6 +76,13 @@ public sealed class DailyReferenceRegistryTests
         Assert.True(noon.Single(f => f.Key == "vessel_id").ReadOnly);
         // Capability projection never changes the source schema hash input.
         Assert.Equal(DailyOperationsPolicy.Schema("Noon").Select(f => f.Key), noon.Select(f => f.Key));
+    }
+
+    [Fact]
+    public void Every_reference_field_of_every_record_family_has_exactly_one_reader() {
+        var services = new ServiceCollection(); services.AddSingleton(new CrewAssignmentPolicy()); services.AddSingleton(new CrewPositionPolicy()); services.AddSingleton(new FederationSettings()); services.AddDailyReferenceReaders();
+        using var provider = services.BuildServiceProvider(); using var scope = provider.CreateScope(); var registry = scope.ServiceProvider.GetRequiredService<DailyReferenceRegistry>();
+        foreach (var kind in RecordReferences.Kinds) foreach (var field in RecordReferences.Fields(kind)) Assert.True(registry.Resolvable(kind, field), kind + "." + field);
     }
 
     [Fact]

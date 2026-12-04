@@ -5783,7 +5783,18 @@
       "code_arrival_sources_unreadable": "Bu değerlendirmenin bütün kaynaklarını okuma yetkiniz yok.",
       "code_arrival_blocked": "Bilinen bir uygunsuzluk serbest bırakmayı engelliyor.",
       "code_arrival_not_current": "Serbest bırakmak için kaydedilmiş kalkış ve güncel değerlendirme gerekir.",
-      "code_arrival_conditions_open": "Şirket kontrol listesi açık konulardan birinin kabul edilmesine izin vermiyor."
+      "code_arrival_conditions_open": "Şirket kontrol listesi açık konulardan birinin kabul edilmesine izin vermiyor.",
+      "portCalls": "Liman uğrakları",
+      "portCallNote": "Bu seferin planlanan uğrakları, sırasıyla. Planlanan uğrak liman onayı ve varış değildir.",
+      "addPortCall": "Liman uğrağı ekle",
+      "withdrawPortCall": "Liman uğrağını geri çek",
+      "f_sequence": "Seferdeki sıra",
+      "f_portCode": "Liman",
+      "portNotInList": "Artık onaylı liman listesinde değil",
+      "code_port_not_in_list": "Bu liman, şirketin onaylı liman listesinde yok.",
+      "code_sequence_already_used": "Bu seferin başka bir liman uğrağı bu sıra numarasını kullanıyor.",
+      "code_record_limit_reached": "Bu sefer en yüksek liman uğrağı sayısına ulaştı.",
+      "f_terminal": "Terminal / konum beyanı"
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "Yönetim gözden geçirmesini planlayın, toplantıyı kaydedin; planı ve tutanağı başka bir kişi onaylasın.",
@@ -6691,7 +6702,27 @@
       "mi_areas": "Bir alan için soru yok",
       "mi_mandates": "Bir onaylayan bilgisi tamamlanmamış",
       "mi_mandate_coverage": "Adımlardan birinin onaylayanı yok",
-      "mi_independence_answers": "Bağımsızlıkla ilgili bir soru yanıtlanmamış"
+      "mi_independence_answers": "Bağımsızlıkla ilgili bir soru yanıtlanmamış",
+      "kind_PORT_LIST": "Liman listesi",
+      "kind_SUPPLIER_LIST": "Tedarikçi listesi",
+      "entries": "Kayıtlar",
+      "addEntry": "Kayıt ekle",
+      "entryCode": "Kod",
+      "entryName": "Ad",
+      "codeHint": "Kodda büyük harf, rakam, - ve _ bulunur (en çok 40 karakter). Adı düzeltirken kodu değiştirmeyin."
+    },
+    "RecordReferences_tsx_copy": {
+      "search": "Ara: {{field}}",
+      "loading": "Seçenekler yükleniyor…",
+      "failed": "Seçenekler yüklenemedi.",
+      "empty": "Henüz seçilecek kayıt yok. Önce kaydı kendi ekranında girin.",
+      "noMatch": "Aramaya uyan kayıt yok.",
+      "more": "Başka kayıtlar da var. Adın bir bölümünü yazın.",
+      "accessRequired": "Bu alanın bağlandığı kayıtları okuma yetkiniz yok.",
+      "changed": "seçildikten sonra değişti",
+      "notVisible": "Bağlı kayıt, adı size görünmüyor",
+      "choose": "Seçin…",
+      "retry": "Yeniden dene"
     }
   },
   "pairs": {
@@ -7596,7 +7627,7 @@
     "m_98a842ec797594b2": "İş emri referansı",
     "m_899f9fd36ec74bb1": "Olay referansı",
     "m_ccd42c7271a019cb": "Talep kanıt referansı",
-    "m_06259a1559d7bbff": "Eksik taslak kaydedilebilir. Zorunlu değerler ve çözümlenmemiş kaynak koşulları inceleme engeli olarak kalır. Bilinen sahip referansları kullanılamıyor. Kira kaybı ve kapanış Bilinmiyor olarak korunur.",
+    "m_06259a1559d7bbff": "Eksik taslak kaydedilebilir. Zorunlu olup eksik kalanlar incelemeyi engeller. Kira kaybı burada sizin beyanınızdır; talep kararı değildir.",
     "m_05c5d3dbc20e638c": "Saniye ve açık UTC farkı içeren tam ISO zaman damgası, örneğin 2026-11-09T15:30:00+03:00.",
     "m_27947dcf8e1c7ebb": "Beyan edilen ondalık dakika. Bu değerin yerine geçen zaman hesabı yazılmaz.",
     "m_a6e667fd999725c3": "Beyanı kontrol edin veya Eksik / Bilinmiyor seçin.",

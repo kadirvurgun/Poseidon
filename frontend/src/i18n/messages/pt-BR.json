@@ -5783,7 +5783,18 @@
       "code_arrival_sources_unreadable": "Você não pode ler todas as fontes desta avaliação.",
       "code_arrival_blocked": "Uma falha conhecida impede a liberação.",
       "code_arrival_not_current": "A liberação precisa de uma partida registrada e de uma avaliação atual.",
-      "code_arrival_conditions_open": "A lista de verificação da empresa não permite aceitar um dos pontos em aberto."
+      "code_arrival_conditions_open": "A lista de verificação da empresa não permite aceitar um dos pontos em aberto.",
+      "portCalls": "Escalas",
+      "portCallNote": "As escalas planejadas desta viagem em sua ordem. Uma escala planejada não é autorização do porto nem chegada.",
+      "addPortCall": "Adicionar uma escala",
+      "withdrawPortCall": "Retirar a escala",
+      "f_sequence": "Ordem na viagem",
+      "f_portCode": "Porto",
+      "portNotInList": "Não está mais na lista de portos aprovada",
+      "code_port_not_in_list": "Este porto não está na lista de portos aprovada da empresa.",
+      "code_sequence_already_used": "Outra escala desta viagem já tem este número de ordem.",
+      "code_record_limit_reached": "Esta viagem já tem o número máximo de escalas.",
+      "f_terminal": "Declaração de terminal / localização"
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "Planeje uma análise crítica pela direção, registre a reunião e peça a outra pessoa que aprove o plano e a ata.",
@@ -6691,7 +6702,27 @@
       "mi_areas": "Uma área não tem pergunta",
       "mi_mandates": "Um aprovador está incompleto",
       "mi_mandate_coverage": "Uma das etapas não tem aprovador",
-      "mi_independence_answers": "Uma pergunta sobre independência está sem resposta"
+      "mi_independence_answers": "Uma pergunta sobre independência está sem resposta",
+      "kind_PORT_LIST": "Lista de portos",
+      "kind_SUPPLIER_LIST": "Lista de fornecedores",
+      "entries": "Entradas",
+      "addEntry": "Adicionar entrada",
+      "entryCode": "Código",
+      "entryName": "Nome",
+      "codeHint": "Um código tem letras maiúsculas, dígitos, - e _ (no máximo 40 caracteres). Mantenha o código ao corrigir um nome."
+    },
+    "RecordReferences_tsx_copy": {
+      "search": "Buscar: {{field}}",
+      "loading": "Carregando as opções…",
+      "failed": "Não foi possível carregar as opções.",
+      "empty": "Ainda não há registro para escolher. Cadastre-o primeiro na tela própria.",
+      "noMatch": "Nada corresponde à busca.",
+      "more": "Há mais registros. Digite uma parte do nome.",
+      "accessRequired": "Você não pode ler os registros aos quais este campo se liga.",
+      "changed": "alterado desde a escolha",
+      "notVisible": "Registro vinculado, nome não visível para você",
+      "choose": "Escolher…",
+      "retry": "Tentar novamente"
     }
   },
   "pairs": {
@@ -7596,7 +7627,7 @@
     "m_98a842ec797594b2": "Referência da ordem de serviço",
     "m_899f9fd36ec74bb1": "Referência do evento",
     "m_ccd42c7271a019cb": "Referência de evidência de reivindicação",
-    "m_06259a1559d7bbff": "Rascunhos incompletos podem ser salvos. Valores obrigatórios e condições de origem não resolvidas continuam bloqueando a revisão. Referências responsáveis conhecidas estão indisponíveis. Perda de receita de afretamento e encerramento permanecem Desconhecidos.",
+    "m_06259a1559d7bbff": "Um rascunho incompleto pode ser salvo. O que é obrigatório e falta bloqueia a revisão. A perda de hire é o que você declara aqui; não é uma decisão sobre a reivindicação.",
     "m_05c5d3dbc20e638c": "Data/hora ISO completa com segundos e deslocamento UTC explícito, por exemplo 2026-11-09T15:30:00+03:00.",
     "m_27947dcf8e1c7ebb": "Minutos decimais declarados. Este valor nunca é substituído por um cálculo de tempo decorrido.",
     "m_a6e667fd999725c3": "Verifique esta declaração ou escolha Ausente / Desconhecido.",

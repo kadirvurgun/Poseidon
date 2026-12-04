@@ -5783,7 +5783,18 @@
       "code_arrival_sources_unreadable": "Et saa lukea kaikkia tämän arvion lähteitä.",
       "code_arrival_blocked": "Tunnettu vika estää vapautuksen.",
       "code_arrival_not_current": "Vapautus vaatii kirjatun lähdön ja ajantasaisen arvion.",
-      "code_arrival_conditions_open": "Yhtiön tarkistuslista ei salli yhden avoimen kohdan hyväksymistä."
+      "code_arrival_conditions_open": "Yhtiön tarkistuslista ei salli yhden avoimen kohdan hyväksymistä.",
+      "portCalls": "Satamakäynnit",
+      "portCallNote": "Tämän matkan suunnitellut käynnit järjestyksessä. Suunniteltu käynti ei ole sataman lupa eikä saapuminen.",
+      "addPortCall": "Lisää satamakäynti",
+      "withdrawPortCall": "Peru satamakäynti",
+      "f_sequence": "Järjestys matkalla",
+      "f_portCode": "Satama",
+      "portNotInList": "Ei enää hyväksytyssä satamaluettelossa",
+      "code_port_not_in_list": "Tämä satama ei ole yhtiön hyväksytyssä satamaluettelossa.",
+      "code_sequence_already_used": "Toisella tämän matkan satamakäynnillä on jo tämä järjestysnumero.",
+      "code_record_limit_reached": "Tällä matkalla on jo enimmäismäärä satamakäyntejä.",
+      "f_terminal": "Terminaali- / sijainti-ilmoitus"
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "Suunnittele johdon katselmus, kirjaa kokous ja anna toisen henkilön hyväksyä suunnitelma ja pöytäkirja.",
@@ -6691,7 +6702,27 @@
       "mi_areas": "Jollakin alueella ei ole kysymystä",
       "mi_mandates": "Hyväksyjän tiedot ovat puutteelliset",
       "mi_mandate_coverage": "Jollakin vaiheella ei ole hyväksyjää",
-      "mi_independence_answers": "Riippumattomuutta koskevaan kysymykseen ei ole vastattu"
+      "mi_independence_answers": "Riippumattomuutta koskevaan kysymykseen ei ole vastattu",
+      "kind_PORT_LIST": "Satamaluettelo",
+      "kind_SUPPLIER_LIST": "Toimittajaluettelo",
+      "entries": "Merkinnät",
+      "addEntry": "Lisää merkintä",
+      "entryCode": "Koodi",
+      "entryName": "Nimi",
+      "codeHint": "Koodissa on isoja kirjaimia, numeroita sekä merkkejä - ja _ (enintään 40 merkkiä). Säilytä koodi, kun korjaat nimeä."
+    },
+    "RecordReferences_tsx_copy": {
+      "search": "Hae: {{field}}",
+      "loading": "Ladataan vaihtoehtoja…",
+      "failed": "Vaihtoehtoja ei voitu ladata.",
+      "empty": "Valittavaa tietuetta ei vielä ole. Syötä se ensin omassa näkymässään.",
+      "noMatch": "Haku ei tuottanut osumia.",
+      "more": "Tietueita on enemmän. Kirjoita osa nimestä.",
+      "accessRequired": "Et saa lukea tietueita, joihin tämä kenttä viittaa.",
+      "changed": "muuttunut valinnan jälkeen",
+      "notVisible": "Linkitetty tietue, nimi ei näy sinulle",
+      "choose": "Valitse…",
+      "retry": "Yritä uudelleen"
     }
   },
   "pairs": {
@@ -7596,7 +7627,7 @@
     "m_98a842ec797594b2": "Työmääräyksen viite",
     "m_899f9fd36ec74bb1": "Tapahtuman viite",
     "m_ccd42c7271a019cb": "Vaatimustodisteen viite",
-    "m_06259a1559d7bbff": "Puutteellisia luonnoksia voi tallentaa. Vaaditut arvot ja ratkaisemattomat lähde-ehdot pysyvät tarkastusesteinä. Tunnetut vastuutahoviitteet eivät ole käytettävissä. Vuokratulon menetys ja sulkeminen pysyvät tuntemattomina.",
+    "m_06259a1559d7bbff": "Keskeneräisen luonnoksen voi tallentaa. Puuttuvat pakolliset tiedot estävät tarkastuksen. Vuokran menetys on tässä oma ilmoituksesi, ei päätös vaateesta.",
     "m_05c5d3dbc20e638c": "Täysi ISO-aikaleima sekunteineen ja nimenomaisella UTC-siirtymällä, esimerkiksi 2026-11-09T15:30:00+03:00.",
     "m_27947dcf8e1c7ebb": "Ilmoitetut desimaaliminuutit. Tätä arvoa ei koskaan korvata kuluneen ajan laskelmalla.",
     "m_a6e667fd999725c3": "Tarkista tämä ilmoitus tai valitse Puuttuu / Tuntematon.",

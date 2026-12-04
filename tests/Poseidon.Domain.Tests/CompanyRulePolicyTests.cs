@@ -39,6 +39,22 @@ public sealed class CompanyRulePolicyTests
     }
 
     [Fact]
+    public void A_company_list_has_only_codes_and_names_and_every_entry_keeps_its_id()
+    {
+        foreach (var list in new[] { CompanyRulePolicy.Ports, CompanyRulePolicy.Suppliers })
+        {
+            var ports = Basic with { Items = [new("FIC-NORTH", "FICTIONAL North", null, null, null), new("FIC-SOUTH", "FICTIONAL South", null, null, null)] };
+            Assert.True(CompanyRulePolicy.ValidDraft(list, ports)); Assert.Empty(CompanyRulePolicy.Missing(list, ports)); Assert.Contains("item_incomplete", CompanyRulePolicy.Missing(list, ports with { Items = [new("FIC-NORTH", null, null, null, null)] }));
+            Assert.False(CompanyRulePolicy.ValidDraft(list, ports with { Items = [new("FIC-NORTH", "FICTIONAL North", null, true, null)] })); Assert.False(CompanyRulePolicy.ValidDraft(list, ports with { Items = [.. ports.Items, ports.Items[0]] }));
+            Assert.True(CompanyRulePolicy.ValidDraft(list, Basic with { Items = [.. Enumerable.Range(0, CompanyRulePolicy.MaxListItems).Select(i => new RuleItem("P-" + i, "FICTIONAL", null, null, null))] }));
+            Assert.False(CompanyRulePolicy.ValidDraft(list, Basic with { Items = [.. Enumerable.Range(0, CompanyRulePolicy.MaxListItems + 1).Select(i => new RuleItem("P-" + i, "FICTIONAL", null, null, null))] }));
+        }
+        Assert.Equal(RecordReferences.ListItemId(CompanyRulePolicy.Ports, "FIC-NORTH"), RecordReferences.ListItemId(CompanyRulePolicy.Ports, "FIC-NORTH"));
+        Assert.NotEqual(RecordReferences.ListItemId(CompanyRulePolicy.Ports, "FIC-NORTH"), RecordReferences.ListItemId(CompanyRulePolicy.Suppliers, "FIC-NORTH"));
+        Assert.Contains("watch_engineer", RecordReferences.Fields("Engine")); Assert.DoesNotContain("vessel_id", RecordReferences.Fields("Downtime")); Assert.Empty(RecordReferences.Fields("Invented"));
+    }
+
+    [Fact]
     public void Nobody_approves_a_draft_they_wrote_and_an_incomplete_one_is_not_approved()
     {
         Guid author = Guid.NewGuid(), other = Guid.NewGuid(); string? decide(string state, string decision, Guid actor, params string[] missing) => CompanyRulePolicy.Decide(state, decision, Why, actor, [author], missing);

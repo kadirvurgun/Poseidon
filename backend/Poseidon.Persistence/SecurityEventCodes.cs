@@ -53,7 +53,7 @@ public static class SecurityEventCodes
         "MeasurementRead", "MeasurementCommand", "MaintenancePostponementRead", "MaintenancePostponementCommand",
         "DepartureReadinessRead", "DepartureSignoffCommand",
         // SCREENS-VOYAGE.
-        "WatchHandoverRead", "WatchHandoverCommand", "VoyageRead", "VoyageCommand", "ArrivalAssessmentRead", "ArrivalAssessmentCommand",
+        "WatchHandoverRead", "WatchHandoverCommand", "VoyageRead", "VoyageCommand", "RecordReferenceRead", "ArrivalAssessmentRead", "ArrivalAssessmentCommand",
         // SCREENS-CYBER.
         "CargoCaseRead", "CargoCaseCommand", "DangerousGoodsResponseRead",
         "CyberAssetRead", "CyberAssetCommand", "CyberControlRead", "CyberControlCommand", "CyberIncidentRead", "CyberIncidentCommand",
@@ -183,7 +183,7 @@ public static class SecurityEventCodes
         "voice_handoff_confirmer_required",
         // SCREENS-VOYAGE.
         "reason_required", "same_person_handover", "watch_not_started", "standing_orders_not_acknowledged", "occurrence_time_invalid", "voyage_already_started",
-        "voyage_already_arrived", "voyage_not_planned", "arrival_release_closed", "arrival_authority_required",
+        "port_not_in_list", "sequence_already_used", "voyage_already_arrived", "voyage_not_planned", "arrival_release_closed", "arrival_authority_required",
         // Company rules and the steps they open.
         "rule_not_approved", "rule_changed", "rule_incomplete", "change_window_closed", "voyage_not_arrived", "voyage_closure_open_points", "arrival_blocked", "arrival_not_current", "arrival_conditions_open", "arrival_sources_unreadable",
         // SCREENS-CYBER.

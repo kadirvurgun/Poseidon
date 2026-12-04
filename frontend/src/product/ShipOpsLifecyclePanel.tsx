@@ -1,12 +1,15 @@
-import { localizedCopy } from "../i18n/messages";
+import { localizedCopy, localizedLabel } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { useEffect, useId, useRef, useState } from 'react';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { ApiError, session as readSession } from './api';
 import { freezeDowntimeLifecycle, freezeSofFinalize, opsLifecycleApi, reviewActions, type DowntimeLifecycleView, type OpsLifecycleAttempt, type SofFinalization } from './ship-ops-lifecycle-api';
+import { downtimeCodeLabel, downtimeFieldInfo } from './downtime-fields';
+import { shipOpsFields } from './ship-operation-fields';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 const copy = localizedCopy('ShipOpsLifecyclePanel_tsx_copy');
+const fieldName = (fields: readonly { key: string; en: string; tr: string }[], key: string, language: AppLocale) => { const field = fields.find(f => f.key === key); return field ? localizedLabel(field, language) : key; };
 type Props = { vessel: string; id: string; revision: number; language: AppLocale; disabled?: boolean; onCommitted: () => void; onSaving?: (value: boolean) => void };
 // Shared command runner: one frozen attempt (exact key/body) per human act; an
 // unknown outcome keeps the same attempt so a retry can only replay it once.
@@ -61,9 +64,9 @@ export function SofFinalizationPanel({ vessel, id, revision, language, disabled,
             : <>
                 <p><Badge tone={view.sofState === 'FINAL' ? 'info' : 'neutral'}>{view.sofState === 'FINAL' ? t.final : t.draft}</Badge> <Badge tone="warning">{t.signature}</Badge></p>
                 {view.sofState === 'DRAFT' && view.finalRevision !== null && <p role="note">{t.amended}</p>}
-                {view.sofState === 'DRAFT' && view.missingRequired.length > 0 && <p role="note">{t.missing.replace('{{fields}}', view.missingRequired.join(', '))}</p>}
+                {view.sofState === 'DRAFT' && view.missingRequired.length > 0 && <p role="note">{t.missing.replace('{{fields}}', view.missingRequired.map(k => fieldName(shipOpsFields('Port'), k, language)).join(', '))}</p>}
                 {view.sofState === 'DRAFT' && view.missingRequired.length === 0 && (view.authorities.length === 0 ? <p>{t.noAuthority}</p> : <fieldset disabled={disabled || command.busy || !!command.frozen}>
-                    <legend>{t.unresolved}</legend>
+                    <legend>{view.unresolvedReferences.length > 0 ? t.unresolved : t.finalize}</legend>
                     {view.unresolvedReferences.map(key => <label key={key}><input type="checkbox" checked={acknowledged.includes(key)} onChange={event => setAcknowledged(previous => event.target.checked ? [...previous, key] : previous.filter(k => k !== key))}/> <code>{key}</code></label>)}
                     <label htmlFor={uid}>{t.authority}</label>
                     <select id={uid} value={authority} onChange={event => setAuthority(event.target.value)}><option value="">—</option>{view.authorities.map(a => <option key={a.id} value={a.id}>{a.duty}</option>)}</select>
@@ -91,9 +94,9 @@ export function DowntimeLifecyclePanel({ vessel, id, revision, language, disable
             : <>
                 <dl className="ship-operations-summary-grid">
                     <div><dt>{t.state}</dt><dd><Badge tone={view.state === 'IN_REVIEW' ? 'warning' : 'neutral'}>{t.states[view.state]}</Badge></dd></div>
-                    <div><dt>{t.loh}</dt><dd><Badge tone={view.lossOfHireCandidate === 'REVIEW_REQUIRED' ? 'warning' : 'neutral'}>{view.lossOfHireCandidate === 'REVIEW_REQUIRED' ? t.lohReview : t.lohUnknown}</Badge></dd></div>
+                    <div><dt>{t.loh}</dt><dd><Badge tone={view.lossOfHireCandidate === 'REVIEW_REQUIRED' ? 'warning' : 'neutral'}>{view.lossOfHireCandidate === 'REVIEW_REQUIRED' ? t.lohReview : view.lossOfHireCandidate === 'UNKNOWN' ? t.lohUnknown : downtimeCodeLabel(view.lossOfHireCandidate, language === 'en')}</Badge></dd></div>
                 </dl>
-                {view.missingRequired.length > 0 && <p role="note">{t.missing.replace('{{fields}}', view.missingRequired.join(', '))}</p>}
+                {view.missingRequired.length > 0 && <p role="note">{t.missing.replace('{{fields}}', view.missingRequired.map(k => fieldName(downtimeFieldInfo(), k, language)).join(', '))}</p>}
                 {view.actorIsRecorder && <p role="note">{t.recorderNote}</p>}
                 <h3>{t.evidence}</h3>
                 {view.claimEvidence.length === 0 ? <p>{t.noEvidence}</p> : <ul>{view.claimEvidence.map(pin => <li key={pin.id}><code>{pin.id}</code> · r{pin.revision}{view.allowedActions.includes('UNLINK_CLAIM_EVIDENCE') && <> <Button variant="outline" disabled={locked} onClick={() => act('UNLINK_CLAIM_EVIDENCE', pin)}>{t.unlink}</Button></>}</li>)}</ul>}

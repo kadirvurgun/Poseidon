@@ -5783,7 +5783,18 @@
       "code_arrival_sources_unreadable": "Non può leggere tutte le fonti di questa valutazione.",
       "code_arrival_blocked": "Un difetto noto blocca l’autorizzazione.",
       "code_arrival_not_current": "L’autorizzazione richiede una partenza registrata e una valutazione attuale.",
-      "code_arrival_conditions_open": "La lista di controllo aziendale non consente di accettare uno dei punti aperti."
+      "code_arrival_conditions_open": "La lista di controllo aziendale non consente di accettare uno dei punti aperti.",
+      "portCalls": "Scali",
+      "portCallNote": "Gli scali pianificati di questo viaggio nel loro ordine. Uno scalo pianificato non è un’autorizzazione del porto né un arrivo.",
+      "addPortCall": "Aggiungi uno scalo",
+      "withdrawPortCall": "Ritira lo scalo",
+      "f_sequence": "Ordine nel viaggio",
+      "f_portCode": "Porto",
+      "portNotInList": "Non più nell’elenco dei porti approvato",
+      "code_port_not_in_list": "Questo porto non è nell’elenco dei porti approvato dalla compagnia.",
+      "code_sequence_already_used": "Un altro scalo di questo viaggio ha già questo numero d’ordine.",
+      "code_record_limit_reached": "Questo viaggio ha già il numero massimo di scali.",
+      "f_terminal": "Dichiarazione del terminal / luogo"
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "Pianificare un riesame della direzione, registrare la riunione e far approvare piano e verbale da un’altra persona.",
@@ -6691,7 +6702,27 @@
       "mi_areas": "Un’area non ha domande",
       "mi_mandates": "Un approvatore è incompleto",
       "mi_mandate_coverage": "Uno dei passaggi non ha un approvatore",
-      "mi_independence_answers": "Una domanda sull’indipendenza è senza risposta"
+      "mi_independence_answers": "Una domanda sull’indipendenza è senza risposta",
+      "kind_PORT_LIST": "Elenco dei porti",
+      "kind_SUPPLIER_LIST": "Elenco dei fornitori",
+      "entries": "Voci",
+      "addEntry": "Aggiungi voce",
+      "entryCode": "Codice",
+      "entryName": "Nome",
+      "codeHint": "Un codice contiene lettere maiuscole, cifre, - e _ (al massimo 40 caratteri). Mantenete il codice quando correggete un nome."
+    },
+    "RecordReferences_tsx_copy": {
+      "search": "Cerca: {{field}}",
+      "loading": "Caricamento delle scelte…",
+      "failed": "Impossibile caricare le scelte.",
+      "empty": "Non c’è ancora nessun record da scegliere. Inseritelo prima nella sua schermata.",
+      "noMatch": "Nessun risultato per la ricerca.",
+      "more": "Ci sono altre voci. Digitate una parte del nome.",
+      "accessRequired": "Non potete leggere i record a cui questo campo è collegato.",
+      "changed": "modificato dopo la scelta",
+      "notVisible": "Record collegato, nome non visibile per voi",
+      "choose": "Scegli…",
+      "retry": "Riprova"
     }
   },
   "pairs": {
@@ -7596,7 +7627,7 @@
     "m_98a842ec797594b2": "Riferimento ordine di lavoro",
     "m_899f9fd36ec74bb1": "Riferimento evento",
     "m_ccd42c7271a019cb": "Riferimento di prova della richiesta di indennizzo",
-    "m_06259a1559d7bbff": "Le bozze incomplete possono essere salvate. I valori richiesti e le condizioni irrisolte delle fonti restano blocchi di revisione. I riferimenti responsabili noti non sono disponibili. Perdita di nolo e chiusura restano sconosciute.",
+    "m_06259a1559d7bbff": "Una bozza incompleta può essere salvata. Ciò che è obbligatorio e manca blocca la revisione. La perdita di nolo è ciò che dichiarate qui; non è una decisione sul reclamo.",
     "m_05c5d3dbc20e638c": "Timestamp ISO completo con secondi e scostamento UTC esplicito, ad esempio 2026-11-09T15:30:00+03:00.",
     "m_27947dcf8e1c7ebb": "Minuti decimali dichiarati. Questo valore non è mai sostituito da un calcolo del tempo trascorso.",
     "m_a6e667fd999725c3": "Verifica questa dichiarazione o scegli Mancante / Sconosciuto.",

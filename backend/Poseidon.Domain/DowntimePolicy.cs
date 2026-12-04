@@ -42,7 +42,7 @@ public static class DowntimePolicy
     private static DowntimeFieldDefinition F(string key, string type, int row, bool required = false,
         string options = "", bool readOnly = false, string? unit = null) =>
         new(key, type, required, options.Length == 0 ? [] : options.Split(';'), readOnly,
-            type == "Reference" && !readOnly, row, unit, required ? null : ConditionalUnresolved);
+            false, row, unit, required ? null : ConditionalUnresolved);
 
     public static DowntimeFieldDefinition[] Schema() => [
         F("vessel_id", "Reference", 2226, required: true, readOnly: true),
@@ -52,7 +52,7 @@ public static class DowntimePolicy
         F("duration_minutes", "Number", 2231, unit: "min"), F("cause", "Narrative", 2232, required: true),
         F("linked_defect", "Reference", 2233), F("linked_work_order", "Reference", 2234), F("linked_event", "Reference", 2235),
         F("operational_impact", "Narrative", 2236, required: true),
-        F("loss_of_hire_flag", "Code", 2237, options: "YES;NO;REVIEW_REQUIRED", readOnly: true),
+        F("loss_of_hire_flag", "Code", 2237, options: "YES;NO;REVIEW_REQUIRED"),
         F("claim_evidence", "Reference", 2238),
         F("closure_state", "Code", 2239, true, "OPEN;VERIFIED;CLOSED", true)
     ];
@@ -73,7 +73,7 @@ public static class DowntimePolicy
                 var text = fact.Value;
                 if (string.IsNullOrWhiteSpace(text) || text.Length > (field.Type == "Narrative" ? 4000 : 512) ||
                     text.Any(c => char.IsControl(c) && !(field.Type == "Narrative" && c is '\r' or '\n' or '\t'))) return false;
-                if (field.ReferenceUnavailable) { error = "downtime_lookup_source_unavailable"; return false; }
+                if (field.Type == "Reference" && !DailyReferencePin.TryParse(text, out _)) { error = "downtime_lookup_source_unavailable"; return false; }
                 if (field.Type == "Code" && !field.Options.Contains(text, StringComparer.Ordinal)) return false;
                 if (field.Type == "Number" && !LexicalNumber(text)) return false;
                 if (field.Type == "Instant" && !TryInstant(text, out _)) return false;
@@ -111,7 +111,6 @@ public static class DowntimePolicy
                 fields["vessel_id"] = new("Known", vessel.ToString("D"));
                 // AO NO_DEFAULT_DECLARED + blank approved transition/evidence
                 // cells: no implicit OPEN, NO or legal REVIEW_REQUIRED decision.
-                fields["loss_of_hire_flag"] = new("Unknown", null);
                 fields["closure_state"] = new("Unknown", null);
                 return fields;
             }

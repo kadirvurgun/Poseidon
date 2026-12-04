@@ -1,0 +1,28 @@
+using System.Security.Cryptography;
+using System.Text;
+
+namespace Poseidon.Domain;
+
+// The reference fields of every record family that stores exact pins (source:id@revision), in one value shape for the shared readers.
+public static class RecordReferences
+{
+    public static readonly IReadOnlyDictionary<string, DailyValue> None = new Dictionary<string, DailyValue>();
+    public static readonly string[] Kinds = [.. DailyOperationsPolicy.Kinds, .. ShipOperationsPolicy.Kinds, "Downtime"];
+
+    // Every field with this name is an exact link to the evidence library.
+    public static readonly string[] Evidence = ["evidence_ref", "letter_of_protest", "claim_evidence"];
+
+    public static string[] Fields(string kind) => kind switch
+    {
+        "Noon" or "Deck" or "Engine" => [.. DailyOperationsPolicy.Schema(kind).Where(f => f.Type == "Reference" && !f.ReadOnly).Select(f => f.Key)],
+        "Fuel" or "Port" => [.. ShipOperationsPolicy.Schema(kind).Where(f => f.Type == "Reference" && !f.ReadOnly).Select(f => f.Key)],
+        "Downtime" => [.. DowntimePolicy.Schema().Where(f => f.Type == "Reference" && !f.ReadOnly).Select(f => f.Key)],
+        _ => []
+    };
+
+    public static Dictionary<string, DailyValue> Values(IReadOnlyDictionary<string, ShipOpsFact> fields) => fields.ToDictionary(f => f.Key, f => new DailyValue(f.Value.State, f.Value.Value));
+    public static Dictionary<string, DailyValue> Values(IReadOnlyDictionary<string, DowntimeFact> fields) => fields.ToDictionary(f => f.Key, f => new DailyValue(f.Value.State, f.Value.Value));
+
+    // An entry of a company list has a code and no id of its own: the id is derived from list and code, so it stays the same in every version of the list.
+    public static Guid ListItemId(string list, string code) => new(SHA256.HashData(Encoding.UTF8.GetBytes("poseidon.company-list.v1:" + list + ":" + code)).AsSpan(0, 16));
+}

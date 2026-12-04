@@ -25,13 +25,16 @@ public sealed record RuleAnswer([property: JsonRequired] string Key, [property: 
 public static class CompanyRulePolicy
 {
     public const string MocImpact = "MOC_IMPACT_METHOD", Arrival = "ARRIVAL_CHECKLIST", VoyageClosure = "VOYAGE_CLOSURE_RULE",
-        Review = "GOVERNANCE_REVIEW_POLICY", Mandate = "GOVERNANCE_MANDATE_POLICY", Independence = "GOVERNANCE_INDEPENDENCE_POLICY";
-    public static readonly string[] Kinds = [MocImpact, Arrival, VoyageClosure, Review, Mandate, Independence];
+        Review = "GOVERNANCE_REVIEW_POLICY", Mandate = "GOVERNANCE_MANDATE_POLICY", Independence = "GOVERNANCE_INDEPENDENCE_POLICY",
+        Ports = "PORT_LIST", Suppliers = "SUPPLIER_LIST";
+    public static readonly string[] Kinds = [MocImpact, Arrival, VoyageClosure, Review, Mandate, Independence, Ports, Suppliers];
+    // Lists of the company: a code and a name per entry, no question and no answer.
+    public static bool IsList(string kind) => kind is Ports or Suppliers;
     public const string Draft = "DRAFT", Approved = "APPROVED", Superseded = "SUPERSEDED", Withdrawn = "WITHDRAWN";
     public static readonly string[] States = [Draft, Approved, Superseded, Withdrawn];
     public const string ReadPermission = "config.read", DraftPermission = "config.draft", ApprovePermission = "config.approve";
     public const string PermissionHolder = "PERMISSION_HOLDER";
-    public const int MaxItems = 100, MaxMandates = 200, MaxValidityMinutes = 7 * 24 * 60;
+    public const int MaxItems = 100, MaxListItems = 500, MaxMandates = 200, MaxValidityMinutes = 7 * 24 * 60;
 
     // 50.01 §14 (180): the effects a change is assessed for.
     public static readonly string[] MocAreas = ["PERMITS", "OPERATIONS", "BARRIERS", "ISOLATIONS", "PEOPLE", "EQUIPMENT", "TRAINING", "REGULATORY"];
@@ -43,13 +46,15 @@ public static class CompanyRulePolicy
 
     // The areas an item of this kind may name. Null: the kind has no areas.
     public static string[]? Areas(string kind) => kind switch { MocImpact => MocAreas, Arrival => ArrivalComponents, _ => null };
-    private static bool HasItems(string kind) => kind is MocImpact or Arrival or VoyageClosure or Review;
+    private static bool HasItems(string kind) => kind is MocImpact or Arrival or VoyageClosure or Review || IsList(kind);
+    // List entries and the subjects of a review are never required one by one.
+    private static bool HasRequired(string kind) => kind != Review && !IsList(kind);
     private static bool Unique<T>(IEnumerable<T> values) { var all = values.ToArray(); return all.Distinct().Count() == all.Length; }
 
     public static bool ValidDraft(string kind, CompanyRuleContent? c) => Kinds.Contains(kind) && c is { Items: not null, AcceptableAreas: not null, RequiredInputs: not null, Mandates: not null } &&
         (c.Title == null || RiskPolicy.TextShort(c.Title)) && (c.Basis == null || RiskPolicy.TextLong(c.Basis)) &&
-        c.Items.Length <= (HasItems(kind) ? MaxItems : 0) && c.Items.All(i => i != null && ManagementReviewPolicy.Key(i.Key) && (i.Text == null || RiskPolicy.TextShort(i.Text)) &&
-            (i.Area == null || Areas(kind)?.Contains(i.Area) == true) && (i.AllowNotApplicable == null || kind is Arrival or VoyageClosure) && (i.Required == null || kind != Review)) && Unique(c.Items.Select(i => i.Key)) &&
+        c.Items.Length <= (IsList(kind) ? MaxListItems : HasItems(kind) ? MaxItems : 0) && c.Items.All(i => i != null && ManagementReviewPolicy.Key(i.Key) && (i.Text == null || RiskPolicy.TextShort(i.Text)) &&
+            (i.Area == null || Areas(kind)?.Contains(i.Area) == true) && (i.AllowNotApplicable == null || kind is Arrival or VoyageClosure) && (i.Required == null || HasRequired(kind))) && Unique(c.Items.Select(i => i.Key)) &&
         c.AcceptableAreas.Length <= (kind == Arrival ? ArrivalComponents.Length : 0) && c.AcceptableAreas.All(ArrivalComponents.Contains) && Unique(c.AcceptableAreas) &&
         (c.ValidityMinutes == null || kind == Arrival && c.ValidityMinutes is >= 5 and <= MaxValidityMinutes) && (c.RequireDeparture == null || kind == VoyageClosure) &&
         (c.MinimumPresent == null || kind == Review && c.MinimumPresent is >= 1 and <= ManagementReviewPolicy.MaxPeople) &&
@@ -66,8 +71,8 @@ public static class CompanyRulePolicy
         if (c.Title == null) missing.Add("title");
         if (c.Basis == null) missing.Add("basis");
         if (HasItems(kind) && c.Items.Length == 0) missing.Add("items");
-        if (c.Items.Any(i => i.Text == null || Areas(kind) != null && i.Area == null || kind != Review && i.Required == null || kind is Arrival or VoyageClosure && i.AllowNotApplicable == null)) missing.Add("item_incomplete");
-        if (kind != Review && c.Items.Length > 0 && c.Items.All(i => i.Required != true)) missing.Add("required_item");
+        if (c.Items.Any(i => i.Text == null || Areas(kind) != null && i.Area == null || HasRequired(kind) && i.Required == null || kind is Arrival or VoyageClosure && i.AllowNotApplicable == null)) missing.Add("item_incomplete");
+        if (HasRequired(kind) && c.Items.Length > 0 && c.Items.All(i => i.Required != true)) missing.Add("required_item");
         if (kind == MocImpact && MocAreas.Any(a => c.Items.All(i => i.Area != a))) missing.Add("areas");
         if (kind == Arrival && ArrivalAreas.Any(a => c.Items.All(i => i.Area != a))) missing.Add("areas");
         if (kind == Arrival && c.ValidityMinutes == null) missing.Add("validity");

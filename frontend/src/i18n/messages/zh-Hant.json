@@ -5783,7 +5783,18 @@
       "code_arrival_sources_unreadable": "您無權讀取此評估的全部來源。",
       "code_arrival_blocked": "已知的不合格阻止放行。",
       "code_arrival_not_current": "放行需要已記錄的離港和目前的評估。",
-      "code_arrival_conditions_open": "公司檢查清單不允許接受其中一個未決事項。"
+      "code_arrival_conditions_open": "公司檢查清單不允許接受其中一個未決事項。",
+      "portCalls": "掛靠港口",
+      "portCallNote": "本航次依順序排列的計畫掛靠。計畫掛靠不是港口核准，也不是到港。",
+      "addPortCall": "新增掛靠港口",
+      "withdrawPortCall": "撤回掛靠港口",
+      "f_sequence": "航次中的順序",
+      "f_portCode": "港口",
+      "portNotInList": "已不在核准的港口清單中",
+      "code_port_not_in_list": "該港口不在公司核准的港口清單中。",
+      "code_sequence_already_used": "本航次的另一個掛靠已使用此順序號。",
+      "code_record_limit_reached": "本航次的掛靠數量已達上限。",
+      "f_terminal": "碼頭 / 位置聲明"
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "規劃管理審查，記錄會議，並由另一人核准計畫和會議紀錄。",
@@ -6691,7 +6702,27 @@
       "mi_areas": "有一個領域沒有問題",
       "mi_mandates": "有一個核准人資料不完整",
       "mi_mandate_coverage": "有一個步驟沒有核准人",
-      "mi_independence_answers": "有一個關於獨立性的問題未回答"
+      "mi_independence_answers": "有一個關於獨立性的問題未回答",
+      "kind_PORT_LIST": "港口清單",
+      "kind_SUPPLIER_LIST": "供應商清單",
+      "entries": "項目",
+      "addEntry": "新增項目",
+      "entryCode": "代碼",
+      "entryName": "名稱",
+      "codeHint": "代碼由大寫字母、數字、- 和 _ 組成（最多 40 個字元）。更正名稱時請保留代碼。"
+    },
+    "RecordReferences_tsx_copy": {
+      "search": "搜尋：{{field}}",
+      "loading": "正在載入選項…",
+      "failed": "無法載入選項。",
+      "empty": "尚無可選擇的紀錄。請先在其自己的頁面中輸入。",
+      "noMatch": "沒有符合的結果。",
+      "more": "還有更多項目。請輸入名稱的一部分。",
+      "accessRequired": "您無權讀取此欄位所連結的紀錄。",
+      "changed": "選擇後已變更",
+      "notVisible": "已連結的紀錄，您看不到其名稱",
+      "choose": "請選擇…",
+      "retry": "重試"
     }
   },
   "pairs": {
@@ -7596,7 +7627,7 @@
     "m_98a842ec797594b2": "工單參考編號",
     "m_899f9fd36ec74bb1": "事件參考編號",
     "m_ccd42c7271a019cb": "索賠證據參考編號",
-    "m_06259a1559d7bbff": "可以儲存不完整草稿。必填值及未解決來源條件仍為審查阻礙。已知所屬引用不可用。租金損失及關閉狀態保持未知。",
+    "m_06259a1559d7bbff": "可以儲存不完整的草稿。缺少的必填內容會阻止審核。租金損失是您在此的聲明，不是索賠決定。",
     "m_05c5d3dbc20e638c": "完整 ISO 時間戳記，須含秒與明確的 UTC 時差，例如 2026-11-09T15:30:00+03:00。",
     "m_27947dcf8e1c7ebb": "聲明的小數分鐘數。此值絕不會被已用時間計算替換。",
     "m_a6e667fd999725c3": "請檢查此聲明或選擇缺漏 / 未知。",

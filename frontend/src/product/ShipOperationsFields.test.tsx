@@ -1,20 +1,21 @@
 import { useState } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ShipOperationsFields } from './ShipOperationsFields'
 import { emptyShipOpsFields, type ShipOpsKind } from './ship-operation-fields'
-import { shipOpsSchemaFixture } from './ship-operation-test-fixtures'
+import { shipOpsSchemaFixture, shipOpsVessel } from './ship-operation-test-fixtures'
 import { changeAppLanguage, type Locale } from '../i18n'
 function Harness({ kind = 'Fuel' }: { kind?: ShipOpsKind }) {
   const [fields, setFields] = useState(() => emptyShipOpsFields(kind))
-  return <><ShipOperationsFields kind={kind} fields={fields} schema={shipOpsSchemaFixture(kind)} language="en" disabled={false} onChange={setFields} /><output aria-label="Declared operational fields">{JSON.stringify(fields)}</output></>
+  return <><ShipOperationsFields kind={kind} vessel={shipOpsVessel} fields={fields} schema={shipOpsSchemaFixture(kind)} language="en" disabled={false} onChange={setFields} /><output aria-label="Declared operational fields">{JSON.stringify(fields)}</output></>
 }
+afterEach(() => { vi.unstubAllGlobals() })
 describe('DEV100/101 source declaration form — authored, not executed', () => {
   it('retains explicit no-discrepancy as Known/NONE across language changes and clears it only on explicit Unknown', async () => {
     function LocalizedFuel({ language }: { language: Locale }) {
       const [fields, setFields] = useState(() => emptyShipOpsFields('Fuel'))
-      return <><ShipOperationsFields kind="Fuel" fields={fields} schema={shipOpsSchemaFixture('Fuel')} language={language} disabled={false} onChange={setFields} />
+      return <><ShipOperationsFields kind="Fuel" vessel={shipOpsVessel} fields={fields} schema={shipOpsSchemaFixture('Fuel')} language={language} disabled={false} onChange={setFields} />
         <output aria-label="Canonical discrepancy">{JSON.stringify(fields.delivery_discrepancy)}</output></>
     }
     const user = userEvent.setup(), { rerender } = render(<LocalizedFuel language="en" />)
@@ -51,10 +52,14 @@ describe('DEV100/101 source declaration form — authored, not executed', () => 
     expect(fields.quantity_received_mt).toEqual({ state: 'Unknown', value: null })
     expect(fields.quantity_consumed_mt).toEqual({ state: 'Missing', value: null })
   })
-  it('allows explicit missing/unknown references without manufacturing catalog entries or editable approval states', async () => {
+  it('chooses a supplier by name from the approved list and stores the exact entry, never typed text', async () => {
     render(<Harness />); const user = userEvent.setup()
     expect(screen.getByLabelText('Supplier reference')).toBeDisabled()
-    expect(screen.getByLabelText('Supplier reference value state').querySelector('option[value="Known"]')).toBeDisabled()
+    const token = 'supplier-list:' + shipOpsVessel + '@3', fetch = vi.fn(async (url: string) => new Response(JSON.stringify({ vesselId: shipOpsVessel, kind: 'Fuel', field: new URL(url, 'http://x').searchParams.get('field'), state: 'AVAILABLE', companyList: 'SUPPLIER_LIST', items: [{ token, source: 'supplier-list', id: shipOpsVessel, revision: 3, label: 'FICTIONAL bunkers (FIC-BUNKER)', qualification: 'DEFINED_BY_THE_COMPANY' }], hasMore: false }), { headers: { 'Content-Type': 'application/json' } }))
+    vi.stubGlobal('fetch', fetch)
+    await user.selectOptions(screen.getByLabelText('Supplier reference value state'), 'Known')
+    await screen.findByRole('option', { name: 'FICTIONAL bunkers (FIC-BUNKER)' }); await user.selectOptions(screen.getByLabelText('Supplier reference'), token)
+    expect(JSON.parse(screen.getByLabelText('Declared operational fields').textContent!).supplier).toEqual({ state: 'Known', value: token })
     await user.selectOptions(screen.getByLabelText('Supplier reference value state'), 'Unknown')
     expect(JSON.parse(screen.getByLabelText('Declared operational fields').textContent!).supplier).toEqual({ state: 'Unknown', value: null })
     expect(screen.queryByLabelText('Compliance review state')).not.toBeInTheDocument()

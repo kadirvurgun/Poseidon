@@ -5783,7 +5783,18 @@
       "code_arrival_sources_unreadable": "您无权读取此评估的全部来源。",
       "code_arrival_blocked": "已知的不合格阻止放行。",
       "code_arrival_not_current": "放行需要已记录的离港和当前的评估。",
-      "code_arrival_conditions_open": "公司检查清单不允许接受其中一个未决事项。"
+      "code_arrival_conditions_open": "公司检查清单不允许接受其中一个未决事项。",
+      "portCalls": "挂靠港口",
+      "portCallNote": "本航次按顺序排列的计划挂靠。计划挂靠不是港口批准，也不是到港。",
+      "addPortCall": "添加挂靠港口",
+      "withdrawPortCall": "撤回挂靠港口",
+      "f_sequence": "航次中的顺序",
+      "f_portCode": "港口",
+      "portNotInList": "已不在批准的港口列表中",
+      "code_port_not_in_list": "该港口不在公司批准的港口列表中。",
+      "code_sequence_already_used": "本航次的另一个挂靠已使用此顺序号。",
+      "code_record_limit_reached": "本航次的挂靠数量已达上限。",
+      "f_terminal": "码头 / 位置声明"
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "计划管理评审，记录会议，并由另一人批准计划和会议纪要。",
@@ -6691,7 +6702,27 @@
       "mi_areas": "有一个领域没有问题",
       "mi_mandates": "有一个批准人信息不完整",
       "mi_mandate_coverage": "有一个步骤没有批准人",
-      "mi_independence_answers": "有一个关于独立性的问题未回答"
+      "mi_independence_answers": "有一个关于独立性的问题未回答",
+      "kind_PORT_LIST": "港口列表",
+      "kind_SUPPLIER_LIST": "供应商列表",
+      "entries": "条目",
+      "addEntry": "添加条目",
+      "entryCode": "代码",
+      "entryName": "名称",
+      "codeHint": "代码由大写字母、数字、- 和 _ 组成（最多 40 个字符）。更正名称时请保留代码。"
+    },
+    "RecordReferences_tsx_copy": {
+      "search": "搜索：{{field}}",
+      "loading": "正在加载选项…",
+      "failed": "无法加载选项。",
+      "empty": "尚无可选择的记录。请先在其自己的页面中录入。",
+      "noMatch": "没有匹配的结果。",
+      "more": "还有更多条目。请输入名称的一部分。",
+      "accessRequired": "您无权读取此字段所链接的记录。",
+      "changed": "选择后已更改",
+      "notVisible": "已链接的记录，您看不到其名称",
+      "choose": "请选择…",
+      "retry": "重试"
     }
   },
   "pairs": {
@@ -7596,7 +7627,7 @@
     "m_98a842ec797594b2": "工单参考编号",
     "m_899f9fd36ec74bb1": "事件参考编号",
     "m_ccd42c7271a019cb": "索赔证据参考编号",
-    "m_06259a1559d7bbff": "可以保存不完整草稿。必填值及未解决来源条件仍为审查阻碍。已知权属引用不可用。租金损失及关闭状态保持未知。",
+    "m_06259a1559d7bbff": "可以保存不完整的草稿。缺少的必填内容会阻止审核。租金损失是您在此的声明，不是索赔决定。",
     "m_05c5d3dbc20e638c": "包含秒及明确 UTC 时差的完整 ISO 时间戳，例如 2026-11-09T15:30:00+03:00。",
     "m_27947dcf8e1c7ebb": "声明的小数分钟数。此值绝不会被已用时间计算替换。",
     "m_a6e667fd999725c3": "请检查此声明或选择缺失 / 未知。",

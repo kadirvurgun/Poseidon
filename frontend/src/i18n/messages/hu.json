@@ -5783,7 +5783,18 @@
       "code_arrival_sources_unreadable": "Ön nem olvashatja az értékelés minden forrását.",
       "code_arrival_blocked": "Ismert hiba akadályozza az engedélyezést.",
       "code_arrival_not_current": "Az engedélyezéshez rögzített indulás és aktuális értékelés kell.",
-      "code_arrival_conditions_open": "A vállalati ellenőrzőlista nem engedi meg az egyik nyitott pont elfogadását."
+      "code_arrival_conditions_open": "A vállalati ellenőrzőlista nem engedi meg az egyik nyitott pont elfogadását.",
+      "portCalls": "Kikötői megállók",
+      "portCallNote": "Az út tervezett megállói sorrendben. A tervezett megálló nem kikötői engedély és nem érkezés.",
+      "addPortCall": "Kikötői megálló hozzáadása",
+      "withdrawPortCall": "Kikötői megálló visszavonása",
+      "f_sequence": "Sorrend az úton",
+      "f_portCode": "Kikötő",
+      "portNotInList": "Már nincs a jóváhagyott kikötőlistában",
+      "code_port_not_in_list": "Ez a kikötő nincs a vállalat jóváhagyott kikötőlistájában.",
+      "code_sequence_already_used": "Az út egy másik megállója már ezt a sorszámot viseli.",
+      "code_record_limit_reached": "Az út már elérte a megállók legnagyobb számát.",
+      "f_terminal": "Terminál- / helynyilatkozat"
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "Tervezzen vezetőségi átvizsgálást, rögzítse az ülést, és hagyassa jóvá a tervet és a jegyzőkönyvet egy másik személlyel.",
@@ -6691,7 +6702,27 @@
       "mi_areas": "Egy területhez nincs kérdés",
       "mi_mandates": "Egy jóváhagyó adatai hiányosak",
       "mi_mandate_coverage": "Az egyik lépésnek nincs jóváhagyója",
-      "mi_independence_answers": "Egy függetlenségi kérdés megválaszolatlan"
+      "mi_independence_answers": "Egy függetlenségi kérdés megválaszolatlan",
+      "kind_PORT_LIST": "Kikötőlista",
+      "kind_SUPPLIER_LIST": "Szállítólista",
+      "entries": "Bejegyzések",
+      "addEntry": "Bejegyzés hozzáadása",
+      "entryCode": "Kód",
+      "entryName": "Név",
+      "codeHint": "A kód nagybetűkből, számjegyekből, - és _ jelből áll (legfeljebb 40 karakter). Név javításakor tartsa meg a kódot."
+    },
+    "RecordReferences_tsx_copy": {
+      "search": "Keresés: {{field}}",
+      "loading": "A lehetőségek betöltése…",
+      "failed": "A lehetőségeket nem sikerült betölteni.",
+      "empty": "Még nincs választható rekord. Először vigye fel a saját képernyőjén.",
+      "noMatch": "A keresésnek nincs találata.",
+      "more": "További bejegyzések is vannak. Írja be a név egy részét.",
+      "accessRequired": "Nem olvashatja azokat a rekordokat, amelyekre ez a mező hivatkozik.",
+      "changed": "a kiválasztás óta módosult",
+      "notVisible": "Kapcsolt rekord, a neve Önnek nem látható",
+      "choose": "Válasszon…",
+      "retry": "Újra"
     }
   },
   "pairs": {
@@ -7596,7 +7627,7 @@
     "m_98a842ec797594b2": "Munkalaphivatkozás",
     "m_899f9fd36ec74bb1": "Eseményhivatkozás",
     "m_ccd42c7271a019cb": "Kárigény-bizonyíték hivatkozása",
-    "m_06259a1559d7bbff": "A hiányos piszkozatok menthetők. A kötelező értékek és tisztázatlan forrásfeltételek felülvizsgálati blokkolók maradnak. Az ismert felelős hivatkozások nem érhetők el. A bérbevételkiesés és lezárás ismeretlen marad.",
+    "m_06259a1559d7bbff": "A hiányos piszkozat menthető. A hiányzó kötelező adatok megakadályozzák a felülvizsgálatot. A bérletidő-kiesés itt az Ön nyilatkozata, nem döntés az igényről.",
     "m_05c5d3dbc20e638c": "Teljes ISO-időbélyeg másodpercekkel és kifejezett UTC-eltolással, például 2026-11-09T15:30:00+03:00.",
     "m_27947dcf8e1c7ebb": "Megadott tizedes percek. Ezt az értéket soha nem helyettesíti elteltidő-számítás.",
     "m_a6e667fd999725c3": "Ellenőrizze ezt a nyilatkozatot, vagy válassza a Hiányzik / Ismeretlen állapotot.",

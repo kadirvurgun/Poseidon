@@ -8,7 +8,7 @@ namespace Poseidon.Api;
 // Rights and parts shared by the three voyage record families. Ships only: a tug answers like a vessel that does not exist.
 internal static class VoyageAccess
 {
-    internal const int Limit = 50;
+    internal const int Limit = 50, PortCallLimit = 50;
     // 100 answers with notes, as RiskCommands allows for the other company rules.
     internal const int AnswerBytes = 524288;
     internal static bool Has(TrustedActor? a, string permission) => a != null && a.CanRead && a.CanSeeShip && a.Permissions.Contains(permission);

@@ -5783,7 +5783,18 @@
       "code_arrival_sources_unreadable": "Vous ne pouvez pas lire toutes les sources de cette évaluation.",
       "code_arrival_blocked": "Un défaut connu bloque l’autorisation.",
       "code_arrival_not_current": "L’autorisation exige un départ enregistré et une évaluation à jour.",
-      "code_arrival_conditions_open": "La liste de contrôle de l’entreprise ne permet pas d’accepter un des points ouverts."
+      "code_arrival_conditions_open": "La liste de contrôle de l’entreprise ne permet pas d’accepter un des points ouverts.",
+      "portCalls": "Escales",
+      "portCallNote": "Les escales prévues de ce voyage, dans leur ordre. Une escale prévue n’est ni une autorisation du port ni une arrivée.",
+      "addPortCall": "Ajouter une escale",
+      "withdrawPortCall": "Retirer l’escale",
+      "f_sequence": "Ordre dans le voyage",
+      "f_portCode": "Port",
+      "portNotInList": "N’est plus dans la liste des ports approuvée",
+      "code_port_not_in_list": "Ce port n’est pas dans la liste des ports approuvée de la compagnie.",
+      "code_sequence_already_used": "Une autre escale de ce voyage porte déjà ce numéro d’ordre.",
+      "code_record_limit_reached": "Ce voyage a déjà le nombre maximal d’escales.",
+      "f_terminal": "Déclaration de terminal / emplacement"
     },
     "ManagementReview_tsx_copy": {
       "noticeReview": "Planifiez une revue de direction, enregistrez la réunion et faites approuver le plan et le compte rendu par une autre personne.",
@@ -6691,7 +6702,27 @@
       "mi_areas": "Un domaine n’a pas de question",
       "mi_mandates": "Un approbateur est incomplet",
       "mi_mandate_coverage": "Une des étapes n’a pas d’approbateur",
-      "mi_independence_answers": "Une question sur l’indépendance est sans réponse"
+      "mi_independence_answers": "Une question sur l’indépendance est sans réponse",
+      "kind_PORT_LIST": "Liste des ports",
+      "kind_SUPPLIER_LIST": "Liste des fournisseurs",
+      "entries": "Entrées",
+      "addEntry": "Ajouter une entrée",
+      "entryCode": "Code",
+      "entryName": "Nom",
+      "codeHint": "Un code contient des majuscules, des chiffres, - et _ (40 caractères au plus). Gardez le code quand vous corrigez un nom."
+    },
+    "RecordReferences_tsx_copy": {
+      "search": "Rechercher : {{field}}",
+      "loading": "Chargement des choix…",
+      "failed": "Les choix n’ont pas pu être chargés.",
+      "empty": "Il n’y a pas encore d’enregistrement à choisir. Saisissez-le d’abord dans son propre écran.",
+      "noMatch": "Aucun résultat pour la recherche.",
+      "more": "Il y a d’autres entrées. Saisissez une partie du nom.",
+      "accessRequired": "Vous n’avez pas le droit de lire les enregistrements liés à ce champ.",
+      "changed": "modifié depuis le choix",
+      "notVisible": "Enregistrement lié, nom non visible pour vous",
+      "choose": "Choisir…",
+      "retry": "Réessayer"
     }
   },
   "pairs": {
@@ -7596,7 +7627,7 @@
     "m_98a842ec797594b2": "Référence de l’ordre de travail",
     "m_899f9fd36ec74bb1": "Référence de l’événement",
     "m_ccd42c7271a019cb": "Référence de preuve de réclamation",
-    "m_06259a1559d7bbff": "Les brouillons incomplets peuvent être enregistrés. Les valeurs obligatoires et les conditions sources non résolues restent des blocages d’examen. Les références responsables connues sont indisponibles. La perte de loyer et la clôture restent inconnues.",
+    "m_06259a1559d7bbff": "Un brouillon incomplet peut être enregistré. Ce qui est obligatoire et manque bloque la revue. La perte de loyer est ce que vous déclarez ici ; ce n’est pas une décision sur la réclamation.",
     "m_05c5d3dbc20e638c": "Horodatage ISO complet avec secondes et décalage UTC explicite, par exemple 2026-11-09T15:30:00+03:00.",
     "m_27947dcf8e1c7ebb": "Minutes décimales déclarées. Cette valeur n’est jamais remplacée par un calcul de temps écoulé.",
     "m_a6e667fd999725c3": "Vérifiez cette déclaration ou choisissez Manquant / Inconnu.",

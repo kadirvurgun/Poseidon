@@ -245,6 +245,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapDailyOffline();
             endpoints.MapDailyReviews();
             endpoints.MapDailyReferences();
+            endpoints.MapRecordReferences();
             endpoints.MapDailyEngineReferences();
             endpoints.MapAuditHistory();
             endpoints.MapSecureFiles();

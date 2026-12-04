@@ -90,6 +90,46 @@ public sealed class VoyageRevision : ITenantEntity
     public DateTimeOffset SavedAt { get; set; }
 }
 
+// 60.01 paragraph:261-266: a port of the voyage in its order. The port comes from the approved port list of the company; the version of the list is kept.
+public sealed class VoyagePortCall : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid Id { get; set; }
+    public Guid VesselId { get; set; }
+    public Guid VoyageId { get; set; }
+    public int Sequence { get; set; }
+    public Guid PortListId { get; set; }
+    public string PortCode { get; set; } = "";
+    public string? Terminal { get; set; }
+    public DateTimeOffset? PlannedArrivalAt { get; set; }
+    public DateTimeOffset? PlannedDepartureAt { get; set; }
+    public string? Notes { get; set; }
+    // A withdrawn call keeps its place in the history and cannot be chosen any more.
+    public bool Withdrawn { get; set; }
+    public DateTimeOffset SavedAt { get; set; }
+    public long Revision { get; set; } = 1;
+    public uint Version { get; set; }
+}
+public sealed class VoyagePortCallRevision : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid PortCallId { get; set; }
+    public Guid VesselId { get; set; }
+    public Guid VoyageId { get; set; }
+    public long Revision { get; set; }
+    public int Sequence { get; set; }
+    public Guid PortListId { get; set; }
+    public string PortCode { get; set; } = "";
+    public string? Terminal { get; set; }
+    public DateTimeOffset? PlannedArrivalAt { get; set; }
+    public DateTimeOffset? PlannedDepartureAt { get; set; }
+    public string? Notes { get; set; }
+    public bool Withdrawn { get; set; }
+    public string? Reason { get; set; }
+    public Guid ActorId { get; set; }
+    public DateTimeOffset SavedAt { get; set; }
+}
+
 // The closing of one voyage revision: the version of the company rule and every answer the closing person gave.
 public sealed class VoyageClosure : ITenantEntity
 {
@@ -194,6 +234,25 @@ internal static class VoyageStorage
             b.HasOne<Voyage>().WithMany().HasForeignKey(x => new { x.TenantId, x.VoyageId, x.VesselId }).HasPrincipalKey(x => new { x.TenantId, x.Id, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.Code).HasMaxLength(64); b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.Action).HasMaxLength(16); b.Property(x => x.FromPort).HasMaxLength(200);
             b.Property(x => x.ToPort).HasMaxLength(200); b.Property(x => x.Notes).HasMaxLength(2000); b.Property(x => x.Reason).HasMaxLength(1000);
+        });
+        const string portCall = " AND \"Sequence\">0 AND length(btrim(\"PortCode\"))>0 AND (\"PlannedArrivalAt\" IS NULL OR \"PlannedDepartureAt\" IS NULL OR \"PlannedDepartureAt\">\"PlannedArrivalAt\")";
+        model.Entity<VoyagePortCall>(b => {
+            b.ToTable("VoyagePortCalls", "ship", t => t.HasCheckConstraint("CK_VoyagePortCall_Values", "\"Revision\">0" + portCall));
+            b.HasKey(x => new { x.TenantId, x.Id });
+            b.HasAlternateKey(x => new { x.TenantId, x.Id, x.VoyageId, x.VesselId });
+            b.HasIndex(x => new { x.TenantId, x.VoyageId, x.Sequence }).IsUnique().HasFilter("NOT \"Withdrawn\"");
+            b.HasIndex(x => new { x.TenantId, x.VesselId, x.SavedAt });
+            b.HasOne<Voyage>().WithMany().HasForeignKey(x => new { x.TenantId, x.VoyageId, x.VesselId }).HasPrincipalKey(x => new { x.TenantId, x.Id, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<CompanyRule>().WithMany().HasForeignKey(x => new { x.TenantId, x.PortListId }).OnDelete(DeleteBehavior.Restrict);
+            b.Property(x => x.PortCode).HasMaxLength(64); b.Property(x => x.Terminal).HasMaxLength(200); b.Property(x => x.Notes).HasMaxLength(2000); b.Property(x => x.Version).IsRowVersion();
+        });
+        model.Entity<VoyagePortCallRevision>(b => {
+            b.ToTable("VoyagePortCallRevisions", "ship", t => t.HasCheckConstraint("CK_VoyagePortCallRevision_Values", "\"Revision\">0 AND (NOT \"Withdrawn\" OR \"Reason\" IS NOT NULL)" + portCall));
+            b.HasKey(x => new { x.TenantId, x.PortCallId, x.Revision });
+            b.HasOne<VoyagePortCall>().WithMany().HasForeignKey(x => new { x.TenantId, x.PortCallId, x.VoyageId, x.VesselId })
+                .HasPrincipalKey(x => new { x.TenantId, x.Id, x.VoyageId, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<CompanyRule>().WithMany().HasForeignKey(x => new { x.TenantId, x.PortListId }).OnDelete(DeleteBehavior.Restrict);
+            b.Property(x => x.PortCode).HasMaxLength(64); b.Property(x => x.Terminal).HasMaxLength(200); b.Property(x => x.Notes).HasMaxLength(2000); b.Property(x => x.Reason).HasMaxLength(1000);
         });
         model.Entity<VoyageClosure>(b => {
             b.ToTable("VoyageClosures", "ship", t => t.HasCheckConstraint("CK_VoyageClosure_Values", "\"RuleRevision\">0"));
