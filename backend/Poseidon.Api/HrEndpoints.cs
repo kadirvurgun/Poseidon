@@ -127,6 +127,7 @@ public static partial class HrEndpoints
             Run<HrActualEventCommand>(h, "HrActualEventRecord", "hr.actual.record", id, null, RecordActual, ActualRepresentation, SameActualEvent)), "HrRecordActualEvent");
         MapWorkspaceScreens(g);
         MapLeave(g);
+        MapShifts(g);
     }
 
     private static void Command<TCommand, TResult>(RouteHandlerBuilder route, string name) where TCommand : notnull where TResult : notnull => route.WithName(name)
@@ -247,10 +248,13 @@ public static partial class HrEndpoints
                 "23P01" => action switch
                 {
                     "HrRoleAdd" => "hr_role_overlap", "HrEmploymentCreate" => "hr_employee_no_overlap",
-                    "HrAssignmentStatus" => "hr_assignment_overlap", "HrLeaveRequestStatus" => "hr_leave_overlap", "HrAbsenceDecision" => "hr_absence_overlap", _ => "version_conflict"
+                    "HrAssignmentStatus" => "hr_assignment_overlap", "HrLeaveRequestStatus" => "hr_leave_overlap", "HrAbsenceDecision" => "hr_absence_overlap",
+                    "HrShiftAttendanceDecision" => "hr_attendance_conflict", _ => "version_conflict"
                 },
                 "23505" => action switch { "HrIdentifierAdd" => "hr_identifier_duplicate", "HrDepartmentCreate" => "hr_department_code_duplicate", "HrActualEventRecord" => "hr_event_conflict",
-                    "HrLeaveTypeCreate" => "hr_leave_type_code_duplicate", "HrLeaveBalanceDecision" => "hr_leave_opening_exists", _ => "version_conflict" },
+                    "HrLeaveTypeCreate" => "hr_leave_type_code_duplicate", "HrLeaveBalanceDecision" => "hr_leave_opening_exists",
+                    "HrShiftTemplateCreate" => command is HrShiftTemplateCreateCommand { RevisionOfId: null } ? "hr_shift_template_code_duplicate" : "hr_shift_revision_open",
+                    "HrShiftRosterRevise" => "hr_shift_revision_open", "HrShiftRosterAmend" => "hr_shift_duplicate", "HrShiftAttendanceCreate" => "hr_attendance_exists", _ => "version_conflict" },
                 _ => "version_conflict"
             };
             return await Fail(h, CommandAction, 409, code, routeId);
