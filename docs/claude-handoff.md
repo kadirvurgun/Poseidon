@@ -440,3 +440,4 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - 04.12 21:33: uat-hardening 8bd82b08 (N1-N7 düzeldi, 55/56 test, gerçek flock testi yalnız Linux CI), ikinci yeniden QA başladı.
 - 04.12 21:37: dalga 7 düzeltildi: e02682cc (yerel testler geçti), PG teşhis diag/wave7-check3 ve fark QA'sı başladı. İki hesapla: hep aynı hesap yazar, öbürü onaylar; zamanlanmış entegrasyon kabulü 3. hesap ister.
 - 04.12 21:41: fields-work 9dbcac68 bitti (A+B paketi; PG teşhis diag/fields-work-20261204). Sonraki alan paketleri C (emniyet/acil durum), E (römorkör/yeterlik), D (kayıt defterleri) ve siber olay; kota yenilenince (00.30).
+- 04.12 21:47: dalga 7 push edildi ac51d171 (QA e02682cc ACCEPT-WITH-NOTES, sonra yalnız test+rapor), taslak PR taban dalga 6; CI bekleniyor. uat-hardening + open-knowledge + fields-work dalga 8'e (taban ac51d171).
