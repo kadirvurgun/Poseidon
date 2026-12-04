@@ -4542,6 +4542,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/record-references/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RecordReferenceOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/record-references/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RecordReferenceLabels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/engine-daily-logs/reference-candidates": {
         parameters: {
             query?: never;
@@ -5983,6 +6015,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["VoyageClose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/voyages/{id}/port-calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VoyagePortCallSave"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8373,6 +8421,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pms/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MaintenanceJobPool"];
+        put?: never;
+        post: operations["MaintenanceJobContentSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pms/jobs/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MaintenanceJobHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pms/jobs/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MaintenanceJobDecision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hse/safety-work": {
         parameters: {
             query?: never;
@@ -8543,6 +8639,150 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["MocStepRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety-culture-pulse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyCulturePulse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety-culture-pulse/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SafetyCultureRefresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LearningCardList"];
+        put?: never;
+        post: operations["LearningCardSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning-cards/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["LearningCardStepRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customer-value": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CustomerValue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customer-value/measurements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ValueMeasurementRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customer-value/measurements/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ValueMeasurementReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/copilot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CopilotStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/copilot/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CopilotAsk"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13391,12 +13631,25 @@ export interface components {
             /** Format: uuid */
             responsibleRoleId?: null | string;
             notes?: null | string;
+            details?: null | components["schemas"]["AssetDetails"];
             status?: string;
             provenance?: string;
             /** Format: int64 */
             revision?: number;
             /** Format: uint32 */
             version?: number;
+        };
+        AssetDetails: {
+            status?: null | string;
+            partNumber?: null | string;
+            failureConsequences?: null | string[];
+            redundancy?: null | string;
+            maintenanceStrategy?: null | string;
+            /** Format: date */
+            warrantyExpiry?: null | string;
+            sparePartGroup?: null | string;
+            drawingRef?: null | string;
+            manualRef?: null | string;
         };
         AssetNextDue: {
             state: string;
@@ -13428,6 +13681,16 @@ export interface components {
             lastMaintenance: null | string;
             nextDue: null | components["schemas"]["AssetNextDue"];
             openDefects: null | components["schemas"]["AssetOpenDefect"][];
+            /** Format: int64 */
+            revision: number;
+            /** Format: date-time */
+            savedAt: null | string;
+            details: null | components["schemas"]["AssetDetails"];
+            notes: null | string;
+            requirements: string[];
+            condition: null | string;
+            verifiedBy: null | string[];
+            returnToService: null | components["schemas"]["AssetReturnToService"];
         };
         AssetReliabilityView: {
             /** Format: uuid */
@@ -13440,7 +13703,14 @@ export interface components {
             /** Format: date-time */
             asOf: string;
             items: components["schemas"]["AssetReliabilityEntry"][];
-            notRecorded: string[];
+            conditionState: string;
+        };
+        AssetReturnToService: {
+            /** Format: uuid */
+            defectId: string;
+            /** Format: date-time */
+            recordedAt: string;
+            decidedBy: string[];
         };
         AssuranceColumnBinding: {
             header: string;
@@ -13863,6 +14133,8 @@ export interface components {
             result: string;
             reasons: string[];
             applicability: string;
+            /** Format: date-time */
+            validUntil: null | string;
             classification: null | string;
             linksWithheld: boolean;
             authoredByYou: boolean;
@@ -13880,6 +14152,9 @@ export interface components {
             documents: components["schemas"]["CargoOption"][];
             rights: components["schemas"]["CargoRights"];
             missingSources: string[];
+            rule: null | components["schemas"]["CompanyRuleRefDto"];
+            requiredPapers: string[];
+            outcomes: components["schemas"]["CargoKindOutcomes"][];
         };
         CargoCaseRevisionDto: {
             /** Format: int64 */
@@ -13960,6 +14235,11 @@ export interface components {
             sampledAt: null | string;
             measure: null | string;
             measureUnit: null | string;
+            noExpiry?: null | boolean;
+        };
+        CargoKindOutcomes: {
+            kind: string;
+            outcomes: string[];
         };
         CargoLinkedDocument: {
             /** Format: uuid */
@@ -14009,6 +14289,7 @@ export interface components {
             /** Format: date-time */
             savedAt: string;
             review: null | components["schemas"]["CargoReviewDto"];
+            earlierReviews: components["schemas"]["CargoReviewDto"][];
         };
         CargoOption: {
             /** Format: uuid */
@@ -14029,6 +14310,9 @@ export interface components {
             expectedVersion: number;
             result: string;
             reason: string;
+            /** Format: uuid */
+            ruleId?: null | string;
+            answers?: null | components["schemas"]["RuleAnswer"][];
         };
         CargoReviewDto: {
             /** Format: int64 */
@@ -14040,6 +14324,8 @@ export interface components {
             actorIsYou: boolean;
             /** Format: date-time */
             savedAt: string;
+            rule: null | components["schemas"]["CompanyRuleRefDto"];
+            answers: null | components["schemas"]["RuleAnswer"][];
         };
         CargoRights: {
             details: boolean;
@@ -14050,6 +14336,9 @@ export interface components {
             verifyClassification: boolean;
             reviewObservation: boolean;
             verifyRetraction: boolean;
+            confirmClassification: boolean;
+            acceptPass: boolean;
+            acceptNotApplicable: boolean;
         };
         CargoStateCommand: {
             /** Format: uint32 */
@@ -14605,6 +14894,8 @@ export interface components {
             chairMayApproveMinutes: null | boolean;
             participantMayDecide: null | boolean;
             verifierMayEvaluate: null | boolean;
+            /** Format: int32 */
+            periodMonths?: null | number;
         };
         CompanyRuleDecisionCommand: {
             /** Format: uint32 */
@@ -14917,6 +15208,7 @@ export interface components {
             anonymousChannel: string;
             privacyNotice: string;
             procedure: string;
+            rule: null | components["schemas"]["CompanyRuleRefDto"];
         };
         ConnectorContent: {
             name: null | string;
@@ -15407,6 +15699,59 @@ export interface components {
             limit: number;
             hasMore: boolean;
             notRecorded: string[];
+        };
+        CopilotAnswerDto: {
+            status: string;
+            provider: string;
+            model: null | string;
+            claims: components["schemas"]["CopilotClaimDto"][];
+            sources: components["schemas"]["CopilotSourceDto"][];
+            /** Format: int32 */
+            recordsUsed: number;
+            recordsLimited: boolean;
+            omitted: boolean;
+            /** Format: int64 */
+            ruleRevision: number;
+            /** Format: date-time */
+            answeredAt: string;
+        };
+        CopilotClaimDto: {
+            text: string;
+            quotes: components["schemas"]["CopilotQuoteDto"][];
+        };
+        CopilotQuestionCommand: {
+            question: string;
+            /** Format: uuid */
+            ruleId: string;
+            /** Format: uuid */
+            vesselId: null | string;
+        };
+        CopilotQuoteDto: {
+            /** Format: int32 */
+            source: number;
+            text: string;
+        };
+        CopilotSourceDto: {
+            group: string;
+            kind: string;
+            title: string;
+            /** Format: uuid */
+            vesselId: null | string;
+            /** Format: date-time */
+            recordedAt: null | string;
+            href: string;
+        };
+        CopilotStatusDto: {
+            rule: null | components["schemas"]["CompanyRuleRefDto"];
+            groups: string[];
+            provider: null | string;
+            model: null | string;
+            missingSetting: null | string;
+            blocker: null | string;
+            /** Format: int32 */
+            questionsPerHour: number;
+            /** Format: int32 */
+            maxQuestion: number;
         };
         CredentialDeclaration: {
             certificateTypeReference?: null | string;
@@ -16079,6 +16424,10 @@ export interface components {
             quantity: string;
             /** Format: date-time */
             countedAt: string;
+            batchNo?: null | string;
+            /** Format: date */
+            expiresOn?: null | string;
+            expected?: null | string;
         };
         CriticalSpareDefinition: {
             partNumber: string;
@@ -16090,6 +16439,18 @@ export interface components {
             minQuantity?: null | string;
             maxQuantity?: null | string;
             location?: null | string;
+            partCode?: null | string;
+            manufacturer?: null | string;
+            reorderPoint?: null | string;
+            hazardState?: null | string;
+            /** Format: int32 */
+            shelfLifeDays?: null | number;
+            compatibility?: null | string[];
+            preferredSupplier?: null | string;
+            riskImpact?: null | string;
+            /** Format: uuid */
+            responsibleRoleId?: null | string;
+            status?: null | string;
         };
         CriticalSpareDto: {
             /** Format: uuid */
@@ -16193,6 +16554,49 @@ export interface components {
             recordedAt: null | string;
             provenance: string;
         };
+        CultureMethodDto: {
+            rule: components["schemas"]["CompanyRuleRefDto"];
+            /** Format: int32 */
+            minimumReporters: number;
+            /** Format: int32 */
+            periodMonths: number;
+        };
+        CulturePulseDto: {
+            method: null | components["schemas"]["CultureMethodDto"];
+            /** Format: date */
+            nextStart: null | string;
+            /** Format: date */
+            nextEnd: null | string;
+            snapshots: components["schemas"]["CultureSnapshotDto"][];
+            canRefresh: boolean;
+            blocker: null | string;
+        };
+        CultureRefreshCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ruleId: string;
+        };
+        CultureSnapshotDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            state: string;
+            /** Format: int32 */
+            submissions: null | number;
+            /** Format: int32 */
+            published: null | number;
+            /** Format: double */
+            followUpPercent: null | number;
+            /** Format: int64 */
+            ruleRevision: number;
+            ruleTitle: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
         CurrentMembershipDto: {
             /** Format: uuid */
             actorId: string;
@@ -16207,6 +16611,15 @@ export interface components {
             /** Format: uuid */
             activeCompanyId: null | string;
             receivedDelegations: components["schemas"]["EffectiveDelegation"][];
+        };
+        CustomerValueDto: {
+            method: null | components["schemas"]["ValueMethodDto"];
+            results: components["schemas"]["ValueResultDto"][];
+            measurements: components["schemas"]["ValueMeasurementDto"][];
+            truncated: boolean;
+            modes: string[];
+            canMeasure: boolean;
+            canReview: boolean;
         };
         CyberAssetCommand: {
             /** Format: uuid */
@@ -18040,6 +18453,7 @@ export interface components {
             /** Format: uuid */
             responsibleRoleId: null | string;
             notes: null | string;
+            details?: null | components["schemas"]["AssetDetails"];
         };
         EquipmentHistoryRow: {
             /** Format: int64 */
@@ -18053,6 +18467,7 @@ export interface components {
             complete: boolean;
             canWrite: boolean;
             canReadHistory: boolean;
+            roles?: null | components["schemas"]["OwnerRoleName"][];
         };
         EvaluateCommand: {
             /** Format: uuid */
@@ -20784,6 +21199,67 @@ export interface components {
             token: null | string;
         };
         JsonElement: unknown;
+        LearningCardCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            content: components["schemas"]["LearningCardContent"];
+        };
+        LearningCardContent: {
+            title: string;
+            lesson: string;
+            change: null | string;
+        };
+        LearningCardDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: int64 */
+            revision: number;
+            state: string;
+            content: components["schemas"]["LearningCardContent"];
+            /** Format: date-time */
+            publishedAt: null | string;
+            followUpText: null | string;
+            /** Format: date */
+            followUpDue: null | string;
+            followUpResult: null | string;
+            contentReviewed: boolean;
+            privacyReviewed: boolean;
+            steps: string[];
+            history: components["schemas"]["LearningCardStepDto"][];
+        };
+        LearningCardList: {
+            items: components["schemas"]["LearningCardDto"][];
+            truncated: boolean;
+            canWrite: boolean;
+        };
+        LearningCardStepCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            action: string;
+            reason: null | string;
+            /** Format: date */
+            followUpDue: null | string;
+            result: null | string;
+        };
+        LearningCardStepDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            reason: null | string;
+            /** Format: date */
+            followUpDue: null | string;
+            result: null | string;
+            /** Format: uuid */
+            actorId: string;
+            actorIsYou: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
         LegacyCrewImportCommand: {
             /** Format: uint32 */
             baseVersion: number;
@@ -20844,6 +21320,7 @@ export interface components {
             /** Format: date-time */
             closedAt: null | string;
             repeatDefect: string;
+            verifiedBy?: null | string[];
         };
         MaintenanceHistoryPart: {
             /** Format: uuid */
@@ -20907,11 +21384,89 @@ export interface components {
             measurementPointId?: null | string;
             triggerOn?: null | string;
         };
+        MaintenanceJobCard: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            title: string;
+            /** Format: int64 */
+            revision: number;
+            state: string;
+            details: components["schemas"]["MaintenanceJobDetails"];
+            missing: string[];
+            provenance: string;
+            /** Format: date-time */
+            savedAt: null | string;
+            canDecide: boolean;
+            inForce: null | components["schemas"]["MaintenanceJobInForce"];
+        };
         MaintenanceJobCommand: {
             /** Format: uuid */
             id: string;
             code: string;
             title: string;
+        };
+        MaintenanceJobDecisionCommand: {
+            /** Format: int64 */
+            expectedVersion: number;
+            action: string;
+            reason: string;
+        };
+        MaintenanceJobDetails: {
+            jobType?: null | string;
+            maintenanceStrategy?: null | string;
+            triggerType?: null | string;
+            /** Format: int32 */
+            calendarInterval?: null | number;
+            calendarUnit?: null | string;
+            meterInterval?: null | string;
+            meterUnit?: null | string;
+            /** Format: int32 */
+            estimatedMinutes?: null | number;
+            permitRequired?: null | boolean;
+            riskAssessmentRequired?: null | boolean;
+            criticalJob?: null | boolean;
+            instructions?: null | string;
+            checklistRef?: null | string;
+            equipmentScope?: null | string[];
+            requiredRanks?: null | string[];
+            requiredCompetences?: null | string[];
+            requiredSpares?: null | string[];
+            requiredTools?: null | string[];
+        };
+        MaintenanceJobHistory: {
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: uuid */
+            jobId: string;
+            items: components["schemas"]["MaintenanceJobHistoryEntry"][];
+            hasMore: boolean;
+        };
+        MaintenanceJobHistoryEntry: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            details: components["schemas"]["MaintenanceJobDetails"];
+            reason: null | string;
+            by: string[];
+            /** Format: date-time */
+            savedAt: string;
+        };
+        MaintenanceJobInForce: {
+            /** Format: int64 */
+            revision: number;
+            details: components["schemas"]["MaintenanceJobDetails"];
+            /** Format: date-time */
+            savedAt: string;
+        };
+        MaintenanceJobPool: {
+            /** Format: uuid */
+            vesselId: string;
+            items: components["schemas"]["MaintenanceJobCard"][];
+            canWrite: boolean;
+            hasMore: boolean;
+            canReadHistory: boolean;
         };
         MaintenanceJobRow: {
             /** Format: uuid */
@@ -20919,6 +21474,15 @@ export interface components {
             code: string;
             title: string;
             provenance: string;
+        };
+        MaintenanceJobSaveCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            expectedVersion: null | number;
+            code: null | string;
+            title: null | string;
+            details: components["schemas"]["MaintenanceJobDetails"];
         };
         MaintenanceObservationCommand: {
             /** Format: uuid */
@@ -22297,6 +22861,11 @@ export interface components {
             serviceAuthorizationId?: null | string;
             /** Format: int64 */
             serviceAuthorizationRevision?: null | number;
+        };
+        OwnerRoleName: {
+            /** Format: uuid */
+            id: string;
+            code: string;
         };
         OwningInputReferences: {
             /** Format: uuid */
@@ -23745,6 +24314,13 @@ export interface components {
             sourceLocator: null | string;
             requireCredential?: null | boolean;
         };
+        Raw: {
+            /** Format: int32 */
+            part: null | number;
+            /** Format: int32 */
+            total: null | number;
+            samples: null | number[];
+        };
         RecognitionDecisionCommand: {
             /** Format: uint32 */
             expectedVersion: number;
@@ -24159,6 +24735,28 @@ export interface components {
             qualification: string;
             /** Format: int64 */
             profileRevision: null | number;
+        };
+        RecordReferenceLabelDto: {
+            field: string;
+            token: string;
+            state: string;
+            label: null | string;
+        };
+        RecordReferenceLabelsDto: {
+            /** Format: uuid */
+            vesselId: string;
+            kind: string;
+            items: components["schemas"]["RecordReferenceLabelDto"][];
+        };
+        RecordReferenceOptionsDto: {
+            /** Format: uuid */
+            vesselId: string;
+            kind: string;
+            field: string;
+            state: string;
+            companyList: null | string;
+            items: components["schemas"]["DailyReferenceOptionDto"][];
+            hasMore: boolean;
         };
         RegisterCommand: {
             /** Format: uint32 */
@@ -26672,6 +27270,8 @@ export interface components {
             proposedQuantity: null | string;
             reasons: string[];
             qualification: string;
+            shortage?: null | string;
+            variance?: null | string;
         };
         SpeechSegment: {
             /** Format: int32 */
@@ -28833,6 +29433,113 @@ export interface components {
             /** Format: date-time */
             recordedAt: string;
         };
+        ValueMeasurementCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ruleId: string;
+            measure: string;
+            mode: string;
+            phase: string;
+            /** Format: date */
+            periodStart: string;
+            raw: components["schemas"]["Raw"];
+            reference: string;
+            note: null | string;
+            /** Format: uuid */
+            replaces?: null | string;
+            replaceReason?: null | string;
+        };
+        ValueMeasurementDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint32 */
+            version: number;
+            measure: string;
+            mode: string;
+            phase: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            raw: components["schemas"]["Raw"];
+            unit: string;
+            /** Format: double */
+            value: null | number;
+            /** Format: int32 */
+            sample: number;
+            reference: string;
+            note: null | string;
+            /** Format: int64 */
+            ruleRevision: number;
+            currentRule: boolean;
+            state: string;
+            /** Format: uuid */
+            actorId: string;
+            actorIsYou: boolean;
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: uuid */
+            reviewedBy: null | string;
+            /** Format: date-time */
+            reviewedAt: null | string;
+            reviewReason: null | string;
+            canReview: boolean;
+            /** Format: uuid */
+            replaces: null | string;
+            replaceReason: null | string;
+        };
+        ValueMethodDto: {
+            rule: components["schemas"]["CompanyRuleRefDto"];
+            /** Format: int32 */
+            minimumSample: number;
+            /** Format: int32 */
+            periodMonths: number;
+        };
+        ValueReplacementDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: double */
+            value: null | number;
+            /** Format: int32 */
+            sample: number;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            reason: string;
+            /** Format: date-time */
+            replacedAt: string;
+        };
+        ValueResultDto: {
+            measure: string;
+            definition: string;
+            mode: string;
+            unit: string;
+            /** Format: uuid */
+            baselineId: null | string;
+            /** Format: double */
+            baseline: null | number;
+            /** Format: int32 */
+            baselineSample: null | number;
+            /** Format: uuid */
+            currentId: null | string;
+            /** Format: double */
+            current: null | number;
+            /** Format: int32 */
+            currentSample: null | number;
+            state: string;
+            /** Format: double */
+            delta: null | number;
+            baselineReplaced: null | components["schemas"]["ValueReplacementDto"];
+            currentReplaced: null | components["schemas"]["ValueReplacementDto"];
+        };
+        ValueReviewCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            result: string;
+            reason: string;
+        };
         VesselCertificateContent: {
             metadata: components["schemas"]["CertificateMetadata"];
             documentName?: null | string;
@@ -29188,6 +29895,40 @@ export interface components {
             livePosition: string;
             closureRule: null | components["schemas"]["CompanyRuleRefDto"];
         };
+        VoyagePortCallCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            content: components["schemas"]["VoyagePortCallContent"];
+            withdraw: boolean;
+            reason: null | string;
+        };
+        VoyagePortCallContent: {
+            /** Format: int32 */
+            sequence: number;
+            portCode: string;
+            terminal: null | string;
+            /** Format: date-time */
+            plannedArrivalAt: null | string;
+            /** Format: date-time */
+            plannedDepartureAt: null | string;
+            notes: null | string;
+        };
+        VoyagePortCallDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            content: components["schemas"]["VoyagePortCallContent"];
+            portName: string;
+            portInList: boolean;
+            withdrawn: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
         VoyageRevisionDto: {
             /** Format: int64 */
             revision: number;
@@ -29218,6 +29959,8 @@ export interface components {
             canWrite: boolean;
             closures: components["schemas"]["VoyageClosureDto"][];
             canClose: boolean;
+            portCalls: components["schemas"]["VoyagePortCallDto"][];
+            portList: null | components["schemas"]["CompanyRuleRefDto"];
         };
         WatchHandoverCommand: {
             /** Format: uuid */
@@ -29876,6 +30619,13 @@ export interface components {
             sourceVersion: string;
             offline: components["schemas"]["WorkOrderOfflineDto"];
         };
+        WorkOrderContextDto: {
+            executedBy: string[][];
+            verifiedBy: null | string[];
+            permitState: string;
+            riskState: string;
+            risks: components["schemas"]["WorkOrderRiskDto"][];
+        };
         WorkOrderDraftCommand: {
             /** Format: uuid */
             id: string;
@@ -30004,6 +30754,7 @@ export interface components {
             workOrderVersion: number;
             capabilities: components["schemas"]["WorkOrderExecutionCapabilitiesDto"];
             current: null | components["schemas"]["WorkOrderExecutionDto"];
+            context: components["schemas"]["WorkOrderContextDto"];
         };
         WorkOrderFact: {
             state: string;
@@ -30161,6 +30912,12 @@ export interface components {
             blockers: string[];
             currentRevision: boolean;
             canEdit: boolean;
+        };
+        WorkOrderRiskDto: {
+            /** Format: uuid */
+            id: string;
+            assessmentNo: string;
+            state: string;
         };
         WorkOrderSpareUse: {
             /** Format: uuid */
@@ -37313,6 +38070,46 @@ export interface operations {
             };
         };
     };
+    RecordReferenceOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordReferenceOptionsDto"];
+                };
+            };
+        };
+    };
+    RecordReferenceLabels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordReferenceLabelsDto"];
+                };
+            };
+        };
+    };
     EngineDailyReferenceCandidates: {
         parameters: {
             query?: never;
@@ -39967,6 +40764,40 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["VoyageCloseCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    VoyagePortCallSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoyagePortCallCommand"];
             };
         };
         responses: {
@@ -44648,6 +45479,116 @@ export interface operations {
             };
         };
     };
+    MaintenanceJobPool: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceJobPool"];
+                };
+            };
+        };
+    };
+    MaintenanceJobContentSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceJobSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceJobCard"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TechnicalRecordFailure"];
+                };
+            };
+        };
+    };
+    MaintenanceJobHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceJobHistory"];
+                };
+            };
+        };
+    };
+    MaintenanceJobDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceJobDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceJobCard"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TechnicalRecordFailure"];
+                };
+            };
+        };
+    };
     SafetyWorkRead: {
         parameters: {
             query?: never;
@@ -44974,6 +45915,234 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SafetyCulturePulse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CulturePulseDto"];
+                };
+            };
+        };
+    };
+    SafetyCultureRefresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CultureRefreshCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CultureSnapshotDto"];
+                };
+            };
+        };
+    };
+    LearningCardList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningCardList"];
+                };
+            };
+        };
+    };
+    LearningCardSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LearningCardCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningCardDto"];
+                };
+            };
+        };
+    };
+    LearningCardStepRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LearningCardStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningCardDto"];
+                };
+            };
+        };
+    };
+    CustomerValue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerValueDto"];
+                };
+            };
+        };
+    };
+    ValueMeasurementRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValueMeasurementCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValueMeasurementDto"];
+                };
+            };
+        };
+    };
+    ValueMeasurementReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValueReviewCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValueMeasurementDto"];
+                };
+            };
+        };
+    };
+    CopilotStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopilotStatusDto"];
+                };
+            };
+        };
+    };
+    CopilotAsk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopilotQuestionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopilotAnswerDto"];
                 };
             };
         };
