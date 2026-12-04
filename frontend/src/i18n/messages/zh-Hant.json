@@ -5211,6 +5211,7 @@
       "exampleOnly": "範例規則",
       "review_BLOCKED_SOURCE_ADMISSION": "審查受阻：來源未被接受",
       "ruleResult": "符合條件時的結果",
+      "ruleRowsWithheld": "未列出規則記錄：您沒有讀取這些記錄的權限。",
       "rulesWithheld": "您沒有讀取規則條件的權限。"
     }
   },

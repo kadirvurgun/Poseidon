@@ -73,6 +73,7 @@ function Screen(view: View) {
       <PageOf page={data.sources} {...view} empty={<EmptyRegister list="sources" {...view}/>}>{items => items.map(s => <SourceItem key={s.id} row={s} {...view}/>)}</PageOf></section>}
     {data.plan && <PlanSources rows={data.plan} {...view}/>}
     {data.schema && <SchemaTable rows={data.schema} {...view}/>}
+    {data.ruleRowsWithheld && <p role="status">{c.ruleRowsWithheld}</p>}
     {data.changes && <section className="technical-panel" aria-labelledby="regulatory-changes"><h2 id="regulatory-changes">{c.change}</h2>
       {route.source && <Button variant="outline" size="sm" onClick={() => onNavigate(regulatoryHref(route, { source: null }))}>{c.allSources}</Button>}
       <PageOf page={data.changes} {...view}>{items => items.map(x => <ChangeItem key={x.kind + x.id + x.revision} row={x} {...view}/>)}</PageOf></section>}
@@ -275,7 +276,7 @@ function ReasonItem({ row: x, ...view }: View & { row: Reason }) {
     <p className="technical-note">{fill(c.revision, { number: x.revision })} · <code>{x.ruleId}</code></p>
     {x.factors.length > 0 && <div className="analytics-table" tabIndex={0} role="region" aria-label={c.criteria}><table>
       <thead><tr><th scope="col">{say(language, 'field')}</th><th scope="col">{c.operator}</th><th scope="col">{t.status}</th></tr></thead>
-      <tbody>{x.factors.map((f, index) => <tr key={f.path + index} data-truth={f.truth}><th scope="row"><code>{f.field}</code></th><td><code>{f.operator ?? '—'}</code></td>
+      <tbody>{x.factors.map((f, index) => <tr key={f.path + index} data-truth={f.truth}><th scope="row"><code>{[f.path, f.field].filter(Boolean).join(' · ')}</code></th><td><code>{f.operator ?? '—'}</code></td>
         <td>{f.truth === 'UNKNOWN' ? t.unknown : c[`truth_${f.truth}`]} · <code>{f.reason}</code></td></tr>)}</tbody></table></div>}
     {x.blockers.length > 0 && <ul className="technical-note">{x.blockers.map(b => <li key={b}><code>{b}</code></li>)}</ul>}
   </li>

@@ -5211,6 +5211,7 @@
       "exampleOnly": "Beispielregel",
       "review_BLOCKED_SOURCE_ADMISSION": "Prüfung blockiert: Die Quelle ist nicht angenommen",
       "ruleResult": "Ergebnis, wenn die Kriterien erfüllt sind",
+      "ruleRowsWithheld": "Regeldatensätze werden nicht aufgeführt: Sie haben keine Leseberechtigung dafür.",
       "rulesWithheld": "Sie haben keine Berechtigung, die Regelkriterien zu lesen."
     }
   },

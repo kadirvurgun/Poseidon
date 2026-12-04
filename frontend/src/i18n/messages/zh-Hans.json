@@ -5211,6 +5211,7 @@
       "exampleOnly": "示例规则",
       "review_BLOCKED_SOURCE_ADMISSION": "审查受阻：来源未被接受",
       "ruleResult": "满足条件时的结果",
+      "ruleRowsWithheld": "未列出规则记录：您没有读取这些记录的权限。",
       "rulesWithheld": "您没有读取规则条件的权限。"
     }
   },

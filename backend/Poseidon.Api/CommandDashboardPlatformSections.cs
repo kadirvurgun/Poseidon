@@ -31,7 +31,8 @@ internal sealed partial class CommandDashboardReader
     {
         var isps = ControlledDocumentEndpoints.Isps(actor);
         var documents = db.ControlledDocuments.AsNoTracking().Where(x => all.Contains(x.VesselId) && (!x.IspsRestricted || isps));
-        var rows = documents.SelectMany(x => db.ControlledDocumentRevisions.AsNoTracking().Where(r => r.DocumentId == x.Id &&
+        // An approved disposal leaves the publication state unchanged; the document is neither in force nor open work.
+        var rows = documents.Where(x => x.DisposalState != "APPROVED").SelectMany(x => db.ControlledDocumentRevisions.AsNoTracking().Where(r => r.DocumentId == x.Id &&
                 (effective ? r.Revision == x.CurrentRevision && r.PublicationState == "EFFECTIVE" : r.Revision == x.LatestRevision && r.PublicationState == "UNPUBLISHED")),
             (x, r) => new { x.Id, x.VesselId, x.Code, x.Title, r.Revision, r.PublicationState, r.IntakeState, At = effective ? r.PublishedAt : r.RegisteredAt });
         return Rows(d, all, documents.Select(x => x.VesselId), (effective ? rows.OrderByDescending(x => x.At) : rows.OrderBy(x => x.At)).ThenBy(x => x.Id),

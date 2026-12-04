@@ -5211,6 +5211,7 @@
       "exampleOnly": "Vzorové pravidlo",
       "review_BLOCKED_SOURCE_ADMISSION": "Preskúmanie zablokované: zdroj nie je prijatý",
       "ruleResult": "Výsledok pri splnení kritérií",
+      "ruleRowsWithheld": "Záznamy pravidiel nie sú uvedené: nemáte oprávnenie ich čítať.",
       "rulesWithheld": "Nemáte oprávnenie čítať kritériá pravidiel."
     }
   },

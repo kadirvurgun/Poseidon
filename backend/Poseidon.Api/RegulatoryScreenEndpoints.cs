@@ -44,7 +44,8 @@ public sealed record RegulatoryScreenDto(string ContractVersion, string ScreenId
     RegulatoryAssessmentDto Assessment, RegulatoryFactDto[]? Profile, RegulatorySummaryDto? Summary, RegulatoryCoverageDto[]? Coverage, RegulatoryPlanSource[]? Plan, RegulatorySchemaDto[]? Schema,
     PageDto<RegulatoryRequirementRowDto>? Requirements, PageDto<RegulatorySourceRowDto>? Sources, PageDto<RegulatoryChangeDto>? Changes,
     PageDto<RegulatoryImpactDto>? Impact, PageDto<RegulatoryRadarDto>? Radar,
-    PageDto<RegulatoryReasonDto>? Reasons, PageDto<RegulatoryControlDto>? Controls, PageDto<RegulatoryGateDto>? Gates, PageDto<RegulatoryRuleDto>? Rules);
+    PageDto<RegulatoryReasonDto>? Reasons, PageDto<RegulatoryControlDto>? Controls, PageDto<RegulatoryGateDto>? Gates, PageDto<RegulatoryRuleDto>? Rules,
+    bool RuleRowsWithheld);
 
 // SCREENS-COMPLIANCE-1: composition only. Requirement lifecycle, applicability, control and verification states come from
 // their owning projections; nothing is stored, qualified, approved or judged compliant here.

@@ -5211,6 +5211,7 @@
       "exampleOnly": "Regla de ejemplo",
       "review_BLOCKED_SOURCE_ADMISSION": "Revisión bloqueada: la fuente no está aceptada",
       "ruleResult": "Resultado cuando se cumplen los criterios",
+      "ruleRowsWithheld": "Los registros de reglas no se muestran: no tiene permiso para leerlos.",
       "rulesWithheld": "No tiene permiso para leer los criterios de las reglas."
     }
   },

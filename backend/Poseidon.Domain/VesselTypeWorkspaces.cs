@@ -11,8 +11,10 @@ public static class VesselTypeWorkspaces
         Bulk = "BULK", Container = "CONTAINER", Tug = "TUG";
 
     // Whole words of the recorded text, in English and in the Turkish names of 13.05, without diacritics.
-    private static readonly string[] GasCarriers = ["GAS CARRIER", "LNG CARRIER", "LPG CARRIER", "GAS TANKER", "LNG TANKER", "LPG TANKER", "GAS TANKERI", "GAZ TANKERI", "LNG TANKERI", "LPG TANKERI"];
+    private static readonly string[] GasCarriers = ["GAS CARRIER", "LNG CARRIER", "LPG CARRIER", "GAS TANKER", "LNG TANKER", "LPG TANKER", "GAS TANKERI", "GAZ TANKERI", "GAZI TANKERI", "LNG TANKERI", "LPG TANKERI"];
     private static readonly string[] Tankers = ["TANKER", "TANKERI", "TANKERS"];
+    private static readonly string[] OilCargoes = ["OIL", "CRUDE", "PRODUCT", "PRODUCTS", "PETROLEUM", "PETROL", "URUN"];
+    private static readonly string[] PetroleumGas = ["PETROLEUM GAS", "PETROLEUM GASES", "PETROL GAZI", "PETROL GAZLARI"];
     private static readonly string[] Negations = ["NOT", "NON", "NO", "DEGIL"];
 
     // tug: the recorded vessel kind, which is a controlled value of the vessel record.
@@ -24,9 +26,11 @@ public static class VesselTypeWorkspaces
         bool Any(params string[] phrases) => phrases.Any(p => text.Contains(" " + p + " ", StringComparison.Ordinal));
         if (Any(Negations)) return [];
         bool gas = Any(GasCarriers), tanker = gas || Any(Tankers);
+        // "Petroleum gas" names a gas cargo: its words alone never make an oil tanker.
+        var oil = PetroleumGas.Aggregate(text, (value, phrase) => value.Replace(" " + phrase + " ", " ", StringComparison.Ordinal));
         var result = new List<string>();
         if (tanker) result.Add(Tanker);
-        if (tanker && Any("OIL", "CRUDE", "PRODUCT", "PRODUCTS", "PETROLEUM", "PETROL", "URUN")) result.Add(OilTanker);
+        if (tanker && OilCargoes.Any(p => oil.Contains(" " + p + " ", StringComparison.Ordinal))) result.Add(OilTanker);
         if (tanker && Any("CHEMICAL", "CHEMICALS", "KIMYASAL")) result.Add(ChemicalTanker);
         if (gas) result.Add(GasTanker);
         if (Any("BULK CARRIER", "BULKER", "ORE CARRIER", "DOKME YUK GEMISI")) result.Add(Bulk);

@@ -5211,6 +5211,7 @@
       "exampleOnly": "Example rule",
       "review_BLOCKED_SOURCE_ADMISSION": "Review blocked: the source is not accepted",
       "ruleResult": "Result when the criteria are met",
+      "ruleRowsWithheld": "Rule records are not listed: you do not have permission to read them.",
       "rulesWithheld": "You do not have permission to read the rule criteria."
     }
   },

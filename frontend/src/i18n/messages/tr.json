@@ -5211,6 +5211,7 @@
       "exampleOnly": "Örnek kural",
       "review_BLOCKED_SOURCE_ADMISSION": "İnceleme durdu: kaynak kabul edilmedi",
       "ruleResult": "Ölçütler karşılanınca verilen sonuç",
+      "ruleRowsWithheld": "Kural kayıtları listelenmiyor: bu kayıtları okuma yetkiniz yok.",
       "rulesWithheld": "Kural ölçütlerini okuma yetkiniz yok."
     }
   },

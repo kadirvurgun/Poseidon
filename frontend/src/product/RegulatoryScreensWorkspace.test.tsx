@@ -25,7 +25,7 @@ const plan = { id: 'ISM-8', sourceCode: 'SRC-ISM', family: 'ISM', clause: '8', m
 const coverage = (patch: Record<string, unknown> = {}) => ({ family: 'ISM', clause: '8', planned: [plan], recorded: 0, lifecycle: [], applicability: null, binding: null, ...patch })
 const body = (screenId: RegulatoryScreenId, patch: Record<string, unknown> = {}) => ({ contractVersion: 'regulatory-screen.v1', screenId, asOf: at, family: regulatoryScreens[screenId].family ?? null, vesselId: null, sourceId: null,
   vessels: [{ id: ship, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship' }], truncated: false, assessment: { state: 'VESSEL_NOT_SELECTED', evaluatedAt: null, blockers: [], href: null }, profile: null, summary: null, coverage: null,
-  plan: null, schema: null, requirements: null, sources: null, changes: null, impact: null, radar: null, reasons: null, controls: null, gates: null, rules: null, ...patch })
+  plan: null, schema: null, requirements: null, sources: null, changes: null, impact: null, radar: null, reasons: null, controls: null, gates: null, rules: null, ruleRowsWithheld: false, ...patch })
 const ism = (patch: Record<string, unknown> = {}) => body('ism-requirements', { summary: summary(), requirements: page([requirement()]), ...patch })
 // A vessel with a current recorded evaluation.
 const assessed = (row: Record<string, unknown>) => ism({ vesselId: ship, assessment: { state: 'CURRENT', evaluatedAt: at, blockers: [], href: `/app/fleet/${ship}/passport` },
@@ -166,6 +166,14 @@ it('shows an unknown criterion as unknown with its recorded reason code', async 
   const row = await screen.findByTestId('regulatory-reason')
   expect(row.getAttribute('data-result')).toBe('REVIEW_REQUIRED')
   expect(row.querySelector('[data-truth="UNKNOWN"]')).toHaveTextContent('Unknown'); expect(row).toHaveTextContent('FACT_UNKNOWN'); expect(row).not.toHaveTextContent('Not met')
+})
+
+it('says that rule rows are withheld and refuses a response that still carries them', async () => {
+  open('/app/regulatory-impact', body('regulatory-impact', { impact: page([]), ruleRowsWithheld: true }))
+  expect(await screen.findByText('Rule records are not listed: you do not have permission to read them.')).toBeVisible()
+  const row = { kind: 'RULE', id: source, label: null, upstreamKind: 'SOURCE', upstreamId: source, pinnedRevision: 1, currentRevision: 2, href: null }
+  expect(() => decodeRegulatoryScreen(body('regulatory-impact', { impact: page([row]) }), readRegulatoryRoute('/app/regulatory-impact'))).not.toThrow()
+  expect(() => decodeRegulatoryScreen(body('regulatory-impact', { impact: page([row]), ruleRowsWithheld: true }), readRegulatoryRoute('/app/regulatory-impact'))).toThrow()
 })
 
 it('keeps withheld rule criteria apart from an empty list and offers no rule action', async () => {

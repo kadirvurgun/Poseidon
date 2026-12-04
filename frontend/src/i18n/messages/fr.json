@@ -5211,6 +5211,7 @@
       "exampleOnly": "Règle d'exemple",
       "review_BLOCKED_SOURCE_ADMISSION": "Examen bloqué : la source n'est pas acceptée",
       "ruleResult": "Résultat lorsque les critères sont remplis",
+      "ruleRowsWithheld": "Les enregistrements de règles ne sont pas listés : vous n’êtes pas autorisé à les lire.",
       "rulesWithheld": "Vous n'avez pas l'autorisation de lire les critères des règles."
     }
   },

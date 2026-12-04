@@ -145,6 +145,19 @@ public sealed partial class DirectoryWorkspaceTests
         var saved = (await Regulatory(client, "applicability-rule-builder")).Rules!.Items.Single(r => r.Id == rule.Current.Id);
         Assert.Equal(("READABLE", "IN_FORCE", "APPLICABLE"), (saved.State, saved.Qualification, saved.Result)); Assert.Contains(saved.Criteria, c => c.Field == "context.mode" && c.Operator == "EXISTS");
 
+        // Rule revisions and qualification events need the read permission of the rule endpoints; the register permission alone shows neither.
+        string[] ruleKinds = ["RULE_REVISION", "QUALIFICATION"];
+        var changes = await Regulatory(client, "regulatory-change-register");
+        Assert.False(changes.RuleRowsWithheld); Assert.Contains(changes.Changes!.Items, x => x.Kind == "RULE_REVISION" && x.Id == rule.Current.Id);
+        await using (var registerHost = Host(regulatoryRead: true))
+        {
+            using var register = Client(registerHost);
+            var limited = await Regulatory(register, "regulatory-change-register");
+            Assert.True(limited.RuleRowsWithheld); Assert.NotEmpty(limited.Changes!.Items); Assert.DoesNotContain(limited.Changes.Items, x => ruleKinds.Contains(x.Kind));
+            Assert.True((await Regulatory(register, "regulatory-impact")).RuleRowsWithheld);
+            Assert.DoesNotContain((await Regulatory(register, "regulatory-change-radar")).Radar!.Items, x => x.Kind == "PENDING_QUALIFICATION");
+        }
+
         // A changed profile makes the evaluation stale: no old result is repeated and the applicability step opens again.
         var profile = await Profile(client); await SaveProfile(client, profile, profile.Content with { Flag = new("Unknown") });
         Assert.All((await Regulatory(client, "why-engine?vesselId=" + SeedVessel.Id)).Reasons!.Items, r => Assert.Equal("REVIEW_REQUIRED", r.Result));

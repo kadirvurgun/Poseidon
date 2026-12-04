@@ -73,7 +73,7 @@ export type RuleRow = { id: string; revision: number; state: 'READABLE' | 'INCOM
 export type SchemaField = { key: string; owner: string; known: number | null; unknown: number | null; missing: number | null }
 export type RegulatoryScreen = { screenId: RegulatoryScreenId; asOf: string; family: string | null; vesselId: string | null; sourceId: string | null; vessels: AnalyticsVessel[]; truncated: boolean; assessment: Assessment
   profile: Fact[] | null; summary: Summary | null; coverage: Coverage[] | null; plan: PlanSource[] | null; schema: SchemaField[] | null; requirements: Page<Requirement> | null; sources: Page<SourceRow> | null
-  changes: Page<Change> | null; impact: Page<Impact> | null; radar: Page<Radar> | null
+  ruleRowsWithheld: boolean; changes: Page<Change> | null; impact: Page<Impact> | null; radar: Page<Radar> | null
   reasons: Page<Reason> | null; controls: Page<Control> | null; gates: Page<Gate> | null; rules: Page<RuleRow> | null }
 
 type Raw = Record<string, unknown>
@@ -146,7 +146,7 @@ const anything: Check = () => true
 const screenShape = shape({ contractVersion: x => x === 'regulatory-screen.v1', screenId: word, asOf: time, family: nullable(family), vesselId: nullable(guid), sourceId: nullable(guid), vessels: anything, truncated: flag, assessment,
   profile: nullable(list(fact, 8)), summary: nullable(summary), coverage: nullable(list(coverage, 100)), plan: nullable(list(planSource, 100)), schema: nullable(list(schema, 64)), requirements: nullable(page(requirement)),
   sources: nullable(page(sourceRow)), changes: nullable(page(change)), impact: nullable(page(impact)), radar: nullable(page(radar)),
-  reasons: nullable(page(reason)), controls: nullable(page(control)), gates: nullable(page(gate)), rules: nullable(page(rule)) })
+  reasons: nullable(page(reason)), controls: nullable(page(control)), gates: nullable(page(gate)), rules: nullable(page(rule)), ruleRowsWithheld: flag })
 
 export type RegulatoryRoute = { screen: RegulatoryScreenId | null; vessel: string | null; source: string | null; family: string | null; query: string; offset: number; invalid: boolean }
 export function decodeRegulatoryScreen(x: unknown, route: RegulatoryRoute): RegulatoryScreen {
@@ -161,6 +161,8 @@ export function decodeRegulatoryScreen(x: unknown, route: RegulatoryRoute): Regu
   if (s.screenId !== route.screen || s.vesselId !== route.vessel || s.sourceId !== route.source || s.family !== (definition.family ?? route.family) || expected.some(([value, used]) => (value !== null) !== used) ||
     // Rule bodies have their own read permission: null on the rule screen means withheld, never empty.
     s.rules !== null && !uses('RULES') ||
+    // Withheld rule rows: the lists that would hold them carry none.
+    s.ruleRowsWithheld && (!timeline && !uses('IMPACT') && !uses('RADAR') || [...s.changes?.items ?? [], ...s.impact?.items ?? [], ...s.radar?.items ?? []].some(x => ['RULE_REVISION', 'QUALIFICATION', 'RULE', 'PENDING_QUALIFICATION'].includes(x.kind))) ||
     (s.assessment.state === 'VESSEL_NOT_SELECTED') !== (route.vessel === null) || route.vessel !== null && !s.truncated && !vessels.some(v => v.id === route.vessel) ||
     // Without a readable vessel assessment there is no applicability or control count at all, not a zero.
     [s.summary, ...s.coverage ?? []].some(part => part !== null && ((part.applicability === null) !== unread || (part.binding === null) !== unread)) ||

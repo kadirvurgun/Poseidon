@@ -5211,6 +5211,7 @@
       "exampleOnly": "Példaszabály",
       "review_BLOCKED_SOURCE_ADMISSION": "Az áttekintés leállt: a forrás nincs elfogadva",
       "ruleResult": "Eredmény, ha a feltételek teljesülnek",
+      "ruleRowsWithheld": "A szabályrekordok nem szerepelnek a listán: nincs jogosultsága az olvasásukhoz.",
       "rulesWithheld": "Nincs jogosultsága a szabályok feltételeinek olvasására."
     }
   },

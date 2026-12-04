@@ -5211,6 +5211,7 @@
       "exampleOnly": "Esimerkkisääntö",
       "review_BLOCKED_SOURCE_ADMISSION": "Katselmus estetty: lähdettä ei ole hyväksytty",
       "ruleResult": "Tulos, kun ehdot täyttyvät",
+      "ruleRowsWithheld": "Sääntötietueita ei näytetä: sinulla ei ole oikeutta lukea niitä.",
       "rulesWithheld": "Sinulla ei ole oikeutta lukea sääntöjen ehtoja."
     }
   },

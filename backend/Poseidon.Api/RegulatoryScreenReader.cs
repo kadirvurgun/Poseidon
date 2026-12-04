@@ -27,14 +27,18 @@ internal sealed class RegulatoryScreenReader(HttpContext h, PoseidonDbContext db
 
     private bool Uses(params string[] sections) => sections.Any(s => screen.Sections.Contains(s));
 
+    // Rule revisions and qualification events belong to the rule endpoints and need their read permission, not only the register permission.
+    private readonly bool readsRules = LifecycleApplicabilityEndpoints.Read(actor);
+
     public async Task<RegulatoryScreenDto> Read(MetricVessel[] vessels)
     {
         // regulatory-versioning lists the sources until one is selected, then its timeline; the change register is always a timeline.
         var timeline = Uses(RegulatoryScreens.Changes) && (query.Source != null || !Uses(RegulatoryScreens.Sources));
         if (!timeline) await LoadRegisters();
         // The rule body needs the read permission of the rule endpoints, not only the register permission.
-        var ruleBodies = Uses(RegulatoryScreens.Rules) && LifecycleApplicabilityEndpoints.Read(actor);
-        if (!timeline && (ruleBodies || Uses(RegulatoryScreens.Sources, RegulatoryScreens.Impact, RegulatoryScreens.Radar))) await LoadRules();
+        var ruleBodies = Uses(RegulatoryScreens.Rules) &
+        // The source list shows only the derived lifecycle, the same projection as the requirement register.
+        if (!timeline && (ruleBodies || Uses(RegulatoryScreens.Sources) || readsRules && Uses(RegulatoryScreens.Impact, RegulatoryScreens.Radar))) await LoadRules();
         if (query.Vessel is { } vessel && ControlEvidenceEndpoints.Read(actor) &&
             Uses(RegulatoryScreens.Requirements, RegulatoryScreens.Coverage, RegulatoryScreens.Summary, RegulatoryScreens.Impact,
                 RegulatoryScreens.Reasons, RegulatoryScreens.Controls, RegulatoryScreens.Gates)) await LoadVessel(vessel);
@@ -55,7 +59,8 @@ internal sealed class RegulatoryScreenReader(HttpContext h, PoseidonDbContext db
             Uses(RegulatoryScreens.Reasons) && review != null ? Reasons(review) : null,
             Uses(RegulatoryScreens.Controls) && review != null ? await ControlPage(query.Vessel!.Value) : null,
             Uses(RegulatoryScreens.Gates) && review != null ? await Gates() : null,
-            ruleBodies ? await RulePage() : null);
+            ruleBodies ? await RulePage() : null,
+            !readsRules && (timeline || Uses(RegulatoryScreens.Impact, RegulatoryScreens.Radar)));
     }
 
     private PageDto<T> Page<T>(IReadOnlyCollection<T> rows) =>
@@ -343,12 +348,12 @@ internal sealed class RegulatoryScreenReader(HttpContext h, PoseidonDbContext db
         var source = query.Source;
         var registers = await db.RegisterRevisions.AsNoTracking().Where(r => source == null || r.Kind == "Source" && r.Id == source || r.SourceId == source)
             .OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).ThenByDescending(r => r.Revision).Take(take).ToArrayAsync(ct);
-        var ruleRows = await db.RuleRevisions.AsNoTracking().Where(r => source == null || r.SourceId == source)
+        var ruleRows = await db.RuleRevisions.AsNoTracking().Where(r => readsRules && (source == null || r.SourceId == source))
             .OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).ThenByDescending(r => r.Revision).Take(take)
             .Select(r => new { r.Id, r.Revision, r.SavedAt, r.RequirementId, r.SourceId }).ToArrayAsync(ct);
         var events = await (from e in db.RegulatoryQualificationEvents.AsNoTracking()
             join r in db.RuleRevisions.AsNoTracking() on new { e.TenantId, Id = e.RuleId, Revision = e.RuleRevision } equals new { r.TenantId, r.Id, r.Revision }
-            where source == null || r.SourceId == source
+            where readsRules && (source == null || r.SourceId == source)
             orderby e.SavedAt descending, e.RuleId, e.Revision descending
             select new { e.RuleId, e.Revision, e.SavedAt, e.State, r.RequirementId, r.SourceId }).Take(take).ToArrayAsync(ct);
         var merged = registers.Select(r => new RegulatoryChangeDto(r.Kind == "Source" ? "SOURCE_REVISION" : "REQUIREMENT_REVISION", r.Id, r.Revision, r.SavedAt, null, null, [],
