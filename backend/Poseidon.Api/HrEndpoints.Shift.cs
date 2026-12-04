@@ -33,7 +33,7 @@ public sealed record HrShiftAttendanceDto(Guid Id, Guid AssignmentId, DateTimeOf
 public sealed record HrShiftAttendanceRowDto(Guid AssignmentId, Guid PersonId, HrPersonLabelDto? Person, string TemplateCode, string TemplateName, string WorkDate, DateTimeOffset PlannedFrom, DateTimeOffset PlannedTo,
     string EmployeeNo, bool CanRecord, HrShiftAttendanceDto? Attendance, HrShiftAttendanceDto? Correction, int AnnulledCount, Guid[] WorkRestVesselIds);
 // Hours only. Null: something needed for the value is unknown; it is never counted as zero. Overtime covers the whole weeks that touch the plan.
-public sealed record HrShiftTotalDto(Guid PersonId, HrPersonLabelDto? Person, string EmployeeNo, int PlannedMinutes, int? WorkedMinutes, int? OvertimeMinutes, int WithoutVerified);
+public sealed record HrShiftTotalDto(Guid PersonId, HrPersonLabelDto? Person, string EmployeeNo, int? PlannedMinutes, int? WorkedMinutes, int? OvertimeMinutes, int WithoutVerified);
 public sealed record HrShiftAttendanceSheetDto(HrShiftRosterSummaryDto Roster, HrShiftAttendanceRowDto[] Rows, HrShiftTotalDto[] Totals, HrAppliedRuleDto? WorkTimeRule, string? ClosingBlocker, bool CanImport, string[] NotConfigured, string[] AllowedActions);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -308,7 +308,8 @@ public static partial class HrEndpoints
         if (cmd.SkipHolidays == true)
         {
             // Without the company's own list there is nothing to skip, and the pattern is refused instead of guessed.
-            if (await WorkTimeRule(c.Db, row.LegalEntityId, row.PeriodFrom, c.Ct) is not { Content.Holidays.Length: > 0 } rule) return RefuseShift("hr_work_time_rule_missing");
+            var (rule, ambiguous) = await WorkTimeRule(c.Db, row.LegalEntityId, row.PeriodFrom, c.Ct);
+            if (rule is not { Content.Holidays.Length: > 0 }) return RefuseShift(ambiguous ?? "hr_work_time_rule_missing");
             holidays = rule.Content.Holidays.Select(x => HrShiftPolicy.ParseDate(x)!.Value).ToArray();
         }
         var days = HrWorkTimePolicy.Days(from, to, cmd.Weekdays!, cmd.EveryWeeks!.Value, holidays);
@@ -406,13 +407,13 @@ public static partial class HrEndpoints
                 return new HrShiftPolicy.Assignment(x.ShiftId, x.OriginId, x.PersonId, window, x.StartAt <= now || employment.State == "Active" && new HrPeriod(employment.StartAt, employment.EndAt).Covers(window));
             }).ToArray(), inForce.Select(x => new HrShiftPolicy.InForce(x.OriginId, new(x.StartAt, x.EndAt), x.Attended)).ToArray(), busy.Where(x => x.Blocks).ToLookup(x => x.PersonId, x => x.Window), now);
     }
-    private static async Task<string?> RosterRejection(Ctx c, HrShiftRoster row, HrShiftAssignment[] people, HrRulePolicy.Version<HrWorkTimeContent>? rule) =>
-        await RosterRejection(c.Db, row, await c.Db.HrShifts.AsNoTracking().Where(x => x.RosterId == row.Id).ToArrayAsync(c.Ct), people, await Busy(c.Db, row, people, c.Ct), c.Now, c.Ct) ??
-        (rule != null && HrWorkTimePolicy.Violations(rule.Content, await PlannedWork(c.Db, row, people, c.Now, c.Ct)).Length > 0 ? "hr_work_time_violation" : null);
+    private static async Task<string?> RosterRejection(Ctx c, HrShiftRoster row, HrShiftAssignment[] people, (HrRulePolicy.Version<HrWorkTimeContent>? Rule, string? Rejection) setting) =>
+        setting.Rejection ?? await RosterRejection(c.Db, row, await c.Db.HrShifts.AsNoTracking().Where(x => x.RosterId == row.Id).ToArrayAsync(c.Ct), people, await Busy(c.Db, row, people, c.Ct), c.Now, c.Ct) ??
+        (setting.Rule is { } rule && HrWorkTimePolicy.Violations(rule.Content, await PlannedWork(c.Db, row, people, c.Now, c.Ct)).Length > 0 ? "hr_work_time_violation" : null);
 
-    // The setting of the first day of the plan governs the whole plan, so that one plan never mixes two versions.
-    private static async Task<HrRulePolicy.Version<HrWorkTimeContent>?> WorkTimeRule(PoseidonDbContext db, Guid company, DateOnly day, CancellationToken ct) =>
-        HrRulePolicy.InForce(await ApprovedRules<HrWorkTimeContent>(db, company, "WorkTime", ct), day).OrderByDescending(x => x.From).ThenBy(x => x.Id).FirstOrDefault();
+    // The setting of the first day of the plan governs the whole plan, so that one plan never mixes two versions. Two settings are never chosen from.
+    private static async Task<(HrRulePolicy.Version<HrWorkTimeContent>? Rule, string? Rejection)> WorkTimeRule(PoseidonDbContext db, Guid company, DateOnly day, CancellationToken ct) =>
+        HrRulePolicy.Single(HrRulePolicy.InForce(await ApprovedRules<HrWorkTimeContent>(db, company, "WorkTime", ct), day), "hr_work_time_rule_ambiguous");
     private static Task<HrAppliedRuleDto?> AppliedRule(PoseidonDbContext db, Guid? id, CancellationToken ct) =>
         db.HrRuleSets.AsNoTracking().Where(x => x.Id == id).Select(x => (HrAppliedRuleDto?)new HrAppliedRuleDto(x.Id, x.Code, x.Name, x.RevisionNo)).SingleOrDefaultAsync(ct);
 
@@ -439,6 +440,11 @@ public static partial class HrEndpoints
         return HrShiftClosingPolicy.Rejection(HrShiftPolicy.DayStart(row.PeriodTo.AddDays(1), row.ZoneId), origins.Select(x => new HrShiftClosingPolicy.Line(x, facts[x].Contains("Verified"), facts[x].Any(s => s is "Recorded" or "Returned"),
             cases[x].Any(k => HrShiftCasePolicy.ExplainsNoAttendance(k.Kind, k.State)), cases[x].Any(k => HrShiftCasePolicy.OpenStates.Contains(k.State)))).ToArray(), now);
     }
+    // Whoever recorded, imported or changed hours that count in this plan does not close it. The person who verified them may: the verification is
+    // already the independent check, and with two accounts nobody else is left.
+    private static async Task<bool> RecordedAttendance(PoseidonDbContext db, HrShiftRoster row, string actor, CancellationToken ct) =>
+        (await db.HrShiftAttendances.AsNoTracking().Where(x => x.State != "Annulled" && db.HrShiftAssignments.Any(a => a.RosterId == row.Id && a.State == "Confirmed" && a.OriginId == x.OriginId)).Select(x => x.Authors).ToArrayAsync(ct))
+            .Any(x => !HrAuthorship.Independent(x, actor));
     private static Task<bool> PeriodClosed(PoseidonDbContext db, Guid roster, CancellationToken ct) => db.HrShiftRosters.AnyAsync(x => x.ClosingState == "Closed" && db.HrShiftRosters.Any(r => r.Id == roster && r.SeriesId == x.SeriesId), ct);
     private static Outcome MoveClosing(Ctx c, HrShiftRoster row, string target, string? reasonCode)
     {
@@ -491,6 +497,7 @@ public static partial class HrEndpoints
             if (row.CloseRequestedBy == c.ActorId) return RefuseShift("separation_of_duties");
             if (cmd.Action != "Close") return MoveClosing(c, row, "Open", cmd.ReasonCode);
             if (await ClosingRejection(c.Db, row, c.Now, c.Ct) is { } blocked) return RefuseShift(blocked);
+            if (await RecordedAttendance(c.Db, row, c.ActorId, c.Ct)) return RefuseShift("separation_of_duties");
             (row.ClosedBy, row.ClosedAt) = (c.ActorId, c.Now);
             return MoveClosing(c, row, "Closed", null);
         }
@@ -498,8 +505,8 @@ public static partial class HrEndpoints
         if (!HrShiftPolicy.Independent(c.ActorId, row.Authors)) return RefuseShift("separation_of_duties");
         if (cmd.Action == "Return") return MoveShiftRoster(c, row, "Draft", cmd.ReasonCode);
         var people = await c.Db.HrShiftAssignments.Where(x => x.RosterId == row.Id).ToArrayAsync(c.Ct);
-        var rule = await WorkTimeRule(c.Db, row.LegalEntityId, row.PeriodFrom, c.Ct);
-        if (await RosterRejection(c, row, people, rule) is { } refused) return RefuseShift(refused);
+        var setting = await WorkTimeRule(c.Db, row.LegalEntityId, row.PeriodFrom, c.Ct); var rule = setting.Rule;
+        if (await RosterRejection(c, row, people, setting) is { } refused) return RefuseShift(refused);
         if (await RosterOverlaps(c, row)) return RefuseShift("hr_shift_roster_overlap");
         if (await CompanyStatus(c, row.LegalEntityId) != "Active") return Outcome.Fail(409, "hr_legal_entity_inactive");
         if (row.DepartmentId is { } department && await c.Db.HrDepartments.AsNoTracking().Where(x => x.Id == department).Select(x => x.State).SingleAsync(c.Ct) != "Active") return RefuseShift("hr_shift_department_inactive");
@@ -575,10 +582,12 @@ public static partial class HrEndpoints
         if (!Cas(c, row, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
         if (cmd.Action == "Annul" ? row.State is "Annulled" or "Superseded" : row.State != "Recorded") return Outcome.Fail(409, "invalid_transition");
         // Nobody verifies the own hours either.
-        if (!HrShiftPolicy.Independent(c.ActorId, row.Authors) || await LinkedPerson(c.Db, c.Actor.Id, c.Ct) == row.PersonId) return RefuseShift("separation_of_duties");
+        if (!HrShiftPolicy.Independent(c.ActorId, row.Authors) || await IsOwn(c, row.PersonId)) return RefuseShift("separation_of_duties");
         if (await PeriodClosed(c.Db, await c.Db.HrShiftAssignments.Where(x => x.Id == row.AssignmentId).Select(x => x.RosterId).SingleAsync(c.Ct), c.Ct)) return RefuseShift("hr_shift_period_closed");
         if (cmd.Action != "Verify") return MoveShiftAttendance(c, row, cmd.Action == "Annul" ? "Annulled" : "Returned", cmd.ReasonCode);
         if (row.Statement == "Disputed") return RefuseShift("hr_attendance_disputed");
+        // A confirmed absence says that the person did not come. It is taken back first, then these hours can be verified.
+        if (await c.Db.HrShiftCases.AnyAsync(x => x.State == "Confirmed" && (x.Kind == "NoShow" || x.Kind == "Unavailable") && c.Db.HrShiftAssignments.Any(a => a.Id == x.AssignmentId && a.OriginId == row.OriginId), c.Ct)) return RefuseShift("hr_shift_absence_confirmed");
         // Two verified facts of one person cannot contradict each other: neither another attendance nor a verified absence.
         var attended = await c.Db.HrShiftAttendances.AsNoTracking().Where(x => x.PersonId == row.PersonId && x.Id != row.Id && x.Id != row.PreviousId && x.State == "Verified").Select(x => new { From = x.ActualFrom, To = x.ActualTo }).ToArrayAsync(c.Ct);
         var absent = await c.Db.HrAbsences.AsNoTracking().Where(x => x.PersonId == row.PersonId && EffectiveAbsence.Contains(x.State)).Select(x => new { From = x.ActualFrom, To = x.ActualTo }).ToArrayAsync(c.Ct);
@@ -637,14 +646,14 @@ public static partial class HrEndpoints
         var assigned = people.ToLookup(x => x.ShiftId, x => new HrShiftPersonDto(x.Id, x.EmploymentId, x.PersonId, labels.GetValueOrDefault(x.PersonId),
             marks[x.PersonId].Where(b => b.Window.Overlaps(new HrPeriod(x.StartAt, x.EndAt))).Select(b => b.Kind).Distinct().Order(StringComparer.Ordinal).ToArray(), x.Acknowledgement));
         // An open version is checked with the setting that applies now; a published one shows the setting it was published with.
-        var rule = open ? await WorkTimeRule(db, row.LegalEntityId, row.PeriodFrom, ct) : (await ApprovedRules<HrWorkTimeContent>(db, row.LegalEntityId, "WorkTime", ct)).SingleOrDefault(x => x.Id == row.WorkTimeRuleId);
+        var (rule, ambiguous) = open ? await WorkTimeRule(db, row.LegalEntityId, row.PeriodFrom, ct) : ((await ApprovedRules<HrWorkTimeContent>(db, row.LegalEntityId, "WorkTime", ct)).SingleOrDefault(x => x.Id == row.WorkTimeRuleId), null);
         var violations = open && rule != null ? HrWorkTimePolicy.Violations(rule.Content, await PlannedWork(db, row, people, now, ct)) : [];
         var (write, decides) = (Writes(a, "hr.shift.roster.write"), Decides(h, a, "hr.shift.roster.approve") && row.State == "InReview" && HrShiftPolicy.Independent(a.Id.ToString(), row.Authors));
         var draft = write && row.State == "Draft"; var revising = versions.Any(x => x.State is "Draft" or "InReview");
         return new(row.Id, (await RosterSummaries(db, [row], ct))[0],
             shifts.Select(x => new HrShiftDto(x.Id, x.TemplateId, templates[x.TemplateId].Code, templates[x.TemplateId].Name, templates[x.TemplateId].WorkCategory, Day(x.WorkDate), x.StartAt, x.EndAt,
                 x.RequiredCount, x.StartAt <= now, assigned[x.Id].ToArray())).ToArray(),
-            versions, open ? await RosterRejection(db, row, shifts, people, busy, now, ct) ?? (violations.Length > 0 ? "hr_work_time_violation" : null) : null, hidden, await AppliedRule(db, rule?.Id, ct),
+            versions, open ? ambiguous ?? await RosterRejection(db, row, shifts, people, busy, now, ct) ?? (violations.Length > 0 ? "hr_work_time_violation" : null) : null, hidden, await AppliedRule(db, rule?.Id, ct),
             violations.Take(200).Select(x => new HrWorkTimeViolationDto(x.PersonId, labels.GetValueOrDefault(x.PersonId), x.Kind, Day(x.Day), x.Minutes, x.Limit)).ToArray(), ShiftRulesMissing(rule?.Content),
             Actions((draft, "Amend"), (draft, "Submit"), (draft, "Cancel"), (write && row.State == "InReview", "Withdraw"), (decides, "Publish"), (decides, "Return"),
                 (write && row.State == "Published" && row.ClosingState != "Closed" && !revising, "Revise")));
@@ -733,8 +742,8 @@ public static partial class HrEndpoints
         var employmentIds = people.Select(x => x.EmploymentId).Distinct().ToArray();
         var numbers = await db.Employments.AsNoTracking().Where(x => employmentIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.EmployeeNo, ct);
         // No step is offered in a closed period, and only a verified record without an open correction can be corrected.
-        var self = await LinkedPerson(db, a.Id, ct);
-        HrShiftAttendanceDto Fact(HrShiftAttendance x, bool correctable) => ShiftAttendanceDto(h, a, x) is var dto && x.PersonId == self ? dto with { AllowedActions = dto.AllowedActions.Where(v => v == "Edit" && !closed).ToArray(), StateChanges = changes[x.Id].ToArray() } : closed ? dto with { AllowedActions = [], StateChanges = changes[x.Id].ToArray() }
+        var self = await OwnPersons(db, a.Id, ct);
+        HrShiftAttendanceDto Fact(HrShiftAttendance x, bool correctable) => ShiftAttendanceDto(h, a, x) is var dto && self.Contains(x.PersonId) ? dto with { AllowedActions = dto.AllowedActions.Where(v => v == "Edit" && !closed).ToArray(), StateChanges = changes[x.Id].ToArray() } : closed ? dto with { AllowedActions = [], StateChanges = changes[x.Id].ToArray() }
             : dto with { AllowedActions = [.. dto.AllowedActions, .. Actions((correctable && capture, "Correct"))], StateChanges = changes[x.Id].ToArray() };
         var rows = people.Select(x => {
             var (shift, verified, open) = (shifts[x.ShiftId], records[x.OriginId].SingleOrDefault(r => r.State == "Verified"), records[x.OriginId].SingleOrDefault(r => r.State is "Recorded" or "Returned"));
@@ -746,29 +755,38 @@ public static partial class HrEndpoints
         var rule = (await ApprovedRules<HrWorkTimeContent>(db, row.LegalEntityId, "WorkTime", ct)).SingleOrDefault(x => x.Id == row.WorkTimeRuleId);
         var totals = await ShiftTotals(db, row, people, templates, shifts, records.SelectMany(x => x).ToArray(), rule?.Content, ct);
         var (asks, decides) = (Writes(a, "hr.shift.roster.write"), Decides(h, a, "hr.shift.roster.approve") && row.CloseRequestedBy != a.Id.ToString());
+        var closes = decides && row.ClosingState == "Requested" && !await RecordedAttendance(db, row, a.Id.ToString(), ct);
         var blocker = row.State == "Published" && row.ClosingState != "Closed" ? await ClosingRejection(db, row, Clock(h), ct) : null;
         return await Found(h, new HrShiftAttendanceSheetDto((await RosterSummaries(db, [row], ct))[0], rows,
             totals.Select(x => x with { Person = labels.GetValueOrDefault(x.PersonId) }).ToArray(), await AppliedRule(db, row.WorkTimeRuleId, ct), blocker, capture && row.State == "Published",
             rule == null ? HrWorkTimePolicy.Missing(null) : HrWorkTimePolicy.Missing(rule.Content).Where(x => x is "Overtime" or "BreakRules").ToArray(),
-            Actions((asks && row.State == "Published" && row.ClosingState == "Open" && blocker == null, "RequestClose"), (decides && row.ClosingState == "Requested" && blocker == null, "Close"),
+            Actions((asks && row.State == "Published" && row.ClosingState == "Open" && blocker == null, "RequestClose"), (closes && blocker == null, "Close"),
                 (decides && row.ClosingState == "Requested", "RefuseClose"), (decides && row.ClosingState == "Closed", "Reopen"))), id);
     }
 
-    // Planned and verified hours of each person. The overtime of a week needs all verified records of that week in the company, also from other plans.
+    // Planned and verified hours of each person. A shift that nobody verified and an unknown break or end make a sum unknown; only a confirmed absence counts as no
+    // hours. The overtime of a week needs every shift of that week in the company, also from other plans.
     private static async Task<HrShiftTotalDto[]> ShiftTotals(PoseidonDbContext db, HrShiftRoster row, HrShiftAssignment[] people, Dictionary<Guid, HrShiftTemplate> templates, Dictionary<Guid, HrShift> shifts,
         HrShiftAttendance[] records, HrWorkTimeContent? rule, CancellationToken ct)
     {
         var ids = people.Select(x => x.PersonId).Distinct().ToArray();
         var (from, to) = (HrShiftPolicy.DayStart(HrWorkTimePolicy.WeekStart(row.PeriodFrom), row.ZoneId), HrShiftPolicy.DayStart(HrWorkTimePolicy.WeekStart(row.PeriodTo).AddDays(7), row.ZoneId));
         var weeks = (await db.HrShiftAttendances.AsNoTracking().Where(x => ids.Contains(x.PersonId) && x.LegalEntityId == row.LegalEntityId && x.State == "Verified" && x.ActualFrom >= from && x.ActualFrom < to).ToArrayAsync(ct)).ToLookup(x => x.PersonId);
+        var planned = await db.HrShiftAssignments.AsNoTracking().Where(x => ids.Contains(x.PersonId) && x.LegalEntityId == row.LegalEntityId && x.State == "Confirmed" && x.StartAt >= from && x.StartAt < to).Select(x => new { x.PersonId, x.OriginId }).ToArrayAsync(ct);
+        var origins = people.Select(x => x.OriginId).Concat(planned.Select(x => x.OriginId)).Distinct().ToArray();
+        var settled = (await db.HrShiftAttendances.AsNoTracking().Where(x => origins.Contains(x.OriginId) && x.State == "Verified").Select(x => x.OriginId).ToArrayAsync(ct)).ToHashSet();
+        var absent = (await db.HrShiftCases.AsNoTracking().Where(x => x.State == "Confirmed" && (x.Kind == "NoShow" || x.Kind == "Unavailable"))
+            .Join(db.HrShiftAssignments.AsNoTracking(), k => k.AssignmentId, a => a.Id, (k, a) => a.OriginId).Where(x => origins.Contains(x)).ToArrayAsync(ct)).ToHashSet();
+        settled.UnionWith(absent);
+        var incomplete = planned.Where(x => !settled.Contains(x.OriginId)).Select(x => x.PersonId).ToHashSet();
         var verified = records.Where(x => x.State == "Verified").ToDictionary(x => x.OriginId);
         var numbers = await db.Employments.AsNoTracking().Where(x => x.LegalEntityId == row.LegalEntityId && ids.Contains(x.PersonId)).ToDictionaryAsync(x => x.Id, x => x.EmployeeNo, ct);
         return people.GroupBy(x => x.PersonId).Select(person => {
-            var facts = person.Where(x => verified.ContainsKey(x.OriginId)).Select(x => Worked(verified[x.OriginId])).ToArray();
+            var facts = person.Select(x => verified.TryGetValue(x.OriginId, out var fact) ? Worked(fact) : absent.Contains(x.OriginId) ? 0 : (int?)null).ToArray();
             var week = weeks[person.Key].Select(x => (Day: HrContractPolicy.Day(x.ActualFrom, row.ZoneId), Minutes: Worked(x))).ToArray();
-            return new HrShiftTotalDto(person.Key, null, numbers[person.First().EmploymentId], person.Sum(x => (int)(x.EndAt - x.StartAt).TotalMinutes - (templates[shifts[x.ShiftId].TemplateId].BreakMinutes ?? 0)),
-                facts.Length == 0 || facts.Any(x => x is null) ? null : facts.Sum(x => x!.Value), week.Length == 0 || week.Any(x => x.Minutes is null) ? null : HrWorkTimePolicy.Overtime(rule, week.Select(x => (x.Day, x.Minutes!.Value))),
-                person.Count() - facts.Length);
+            return new HrShiftTotalDto(person.Key, null, numbers[person.First().EmploymentId], HrWorkTimePolicy.Total(person.Select(x => (int)(x.EndAt - x.StartAt).TotalMinutes - templates[shifts[x.ShiftId].TemplateId].BreakMinutes)),
+                HrWorkTimePolicy.Total(facts), incomplete.Contains(person.Key) || week.Any(x => x.Minutes is null) ? null : HrWorkTimePolicy.Overtime(rule, week.Select(x => (x.Day, x.Minutes!.Value))),
+                person.Count(x => !settled.Contains(x.OriginId)));
         }).ToArray();
     }
 }

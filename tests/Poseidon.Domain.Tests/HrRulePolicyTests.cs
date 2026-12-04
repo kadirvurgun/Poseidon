@@ -51,6 +51,19 @@ public sealed class HrRulePolicyTests
     }
 
     [Fact]
+    public void A_retirement_ends_the_whole_setting_and_two_settings_never_govern_the_same_day()
+    {
+        Guid old = Guid.NewGuid(), next = Guid.NewGuid(); var today = D(2026, 12, 4);
+        // The second version was retired before it started; the first one ends with it.
+        var first = V(Leave(), D(2026, 1, 1), old); var future = V(Leave(), D(2027, 1, 1), old, 2, today); var later = V(Leave(), D(2026, 12, 5), next);
+        Assert.Equal(first, Assert.Single(HrRulePolicy.InForce([first, future], today))); Assert.Empty(HrRulePolicy.InForce([first, future], D(2026, 12, 5))); Assert.Empty(HrRulePolicy.InForce([first, future], D(2027, 1, 1)));
+        Assert.Equal(later, Assert.Single(HrRulePolicy.InForce([first, future, later], D(2027, 1, 1))));
+        Assert.True(HrRulePolicy.Overlaps([first, future], next, today)); Assert.False(HrRulePolicy.Overlaps([first, future], next, D(2026, 12, 5))); Assert.False(HrRulePolicy.Overlaps([first, future], old, today)); // versions of one setting follow each other
+        Assert.True(HrRulePolicy.Overlaps([first], next, D(2030, 1, 1))); Assert.False(HrRulePolicy.Overlaps([V(Leave(), D(2027, 1, 1), old, 1, today)], next, D(2026, 6, 1))); // retired before its first day: it governs nothing
+        Assert.Equal((null, "AMBIGUOUS"), HrRulePolicy.Single([first, later], "AMBIGUOUS")); Assert.Equal((first, null), HrRulePolicy.Single([first], "AMBIGUOUS")); Assert.Equal((null, null), HrRulePolicy.Single(Array.Empty<HrRulePolicy.Version<HrLeaveRuleContent>>(), "AMBIGUOUS"));
+    }
+
+    [Fact]
     public void A_yearly_grant_is_credited_on_one_day_with_the_seniority_of_that_day()
     {
         var employed = D(2020, 7, 1); var rule = Leave(tiers: [(0, 0), (1, 4800), (5, 6000)]);

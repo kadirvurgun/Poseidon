@@ -71,6 +71,9 @@ public static class HrWorkTimePolicy
             rule.OvertimeWeeklyMinutes is { } weekly ? Math.Max(0, week.Sum(x => x.Minutes) - weekly) : 0));
     }
 
+    // One unknown part makes the whole sum unknown; it never counts as zero.
+    public static int? Total(IEnumerable<int?> parts) => parts.Aggregate((int?)0, (sum, x) => sum + x);
+
     // paragraph:487. Days of a weekly pattern inside the roster; 1 is Monday. The first week is the week of the first day.
     public static DateOnly[] Days(DateOnly from, DateOnly to, int[] weekdays, int everyWeeks, IReadOnlyCollection<DateOnly> skip) =>
         Enumerable.Range(0, Math.Max(0, to.DayNumber - from.DayNumber + 1)).Select(from.AddDays)

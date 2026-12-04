@@ -70,6 +70,11 @@ public static partial class HrEndpoints
     private static Task<Guid?> LinkedPerson(PoseidonDbContext db, Guid account, CancellationToken ct) =>
         db.HrPersonAccounts.AsNoTracking().Where(x => x.AccountId == account && x.State == "Active").Select(x => (Guid?)x.PersonId).SingleOrDefaultAsync(ct);
 
+    // Everybody this account was ever confirmed for. A link that ended takes the own shifts away, but the own person stays the own person for every decision.
+    private static Task<Guid[]> OwnPersons(PoseidonDbContext db, Guid account, CancellationToken ct) =>
+        db.HrPersonAccounts.AsNoTracking().Where(x => x.AccountId == account && x.ApprovedBy != null).Select(x => x.PersonId).Distinct().ToArrayAsync(ct);
+    private static async Task<bool> IsOwn(Ctx c, Guid person) => (await OwnPersons(c.Db, c.Actor.Id, c.Ct)).Contains(person);
+
     // ---------- Own answers ----------
     private static async Task<Outcome> AcknowledgeShift(Ctx c, Guid? id, Guid? _, HrShiftChoiceCommand cmd)
     {
@@ -165,9 +170,10 @@ public static partial class HrEndpoints
     private static string[] OwnCaseActions(HrShiftCase x, Guid person, string actor) => Actions((x.CounterPersonId == person && x.State == "Requested", "Accept"), (x.CounterPersonId == person && (x.State is "Requested" or "Accepted"), "Decline"),
         (x.PersonId == person && x.CreatedBy == actor && HrShiftCasePolicy.OpenStates.Contains(x.State), "Cancel"));
 
-    private static string[] CaseDecisions(HrShiftCase x) => x.State switch { "Accepted" => ["Apply", "Reject"], "Requested" => ["Reject"], "Reported" => ["Confirm", "Return"], _ => [] };
+    // A confirmed absence can be taken back by a second person, so that the attendance of the same shift can be verified instead.
+    private static string[] CaseDecisions(HrShiftCase x) => x.State switch { "Accepted" => ["Apply", "Reject"], "Requested" => ["Reject"], "Reported" => ["Confirm", "Return"], "Confirmed" => ["Return"], _ => [] };
     // Nobody decides who asked, agreed or reported, and nobody decides about the own shift.
-    private static bool MayDecide(HrShiftCase x, string actor, Guid? person) => HrAuthorship.Independent(x.Authors, actor) && (person == null || x.PersonId != person && x.CounterPersonId != person);
+    private static bool MayDecide(HrShiftCase x, string actor, Guid[] own) => HrAuthorship.Independent(x.Authors, actor) && !own.Contains(x.PersonId) && (x.CounterPersonId is not { } counter || !own.Contains(counter));
 
     private static async Task<Outcome> DecideShiftCase(Ctx c, Guid? id, Guid? _, HrShiftCaseActionCommand cmd)
     {
@@ -177,7 +183,8 @@ public static partial class HrEndpoints
         if (InvalidAction(cmd.ExpectedVersion, cmd.Action, null, [], "Apply", "Reject", "Confirm", "Return") is { } invalid) return invalid;
         if (!Cas(c, row, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
         if (!CaseDecisions(row).Contains(cmd.Action!)) return Outcome.Fail(409, "invalid_transition");
-        if (!MayDecide(row, c.ActorId, await LinkedPerson(c.Db, c.Actor.Id, c.Ct))) return RefuseShift("separation_of_duties");
+        if (!MayDecide(row, c.ActorId, await OwnPersons(c.Db, c.Actor.Id, c.Ct))) return RefuseShift("separation_of_duties");
+        if (row.State == "Confirmed" && await PeriodClosed(c.Db, row.RosterId, c.Ct)) return RefuseShift("hr_shift_period_closed");
         if (cmd.Action is "Apply" or "Confirm")
         {
             if (await PeriodClosed(c.Db, row.RosterId, c.Ct)) return RefuseShift("hr_shift_period_closed");
@@ -190,7 +197,7 @@ public static partial class HrEndpoints
     private static async Task<Outcome?> AbsenceContradicted(Ctx c, HrShiftCase row)
     {
         var origin = await c.Db.HrShiftAssignments.Where(x => x.Id == row.AssignmentId).Select(x => x.OriginId).SingleAsync(c.Ct);
-        return row.Kind is "NoShow" or "Unavailable" && await c.Db.HrShiftAttendances.AnyAsync(x => x.OriginId == origin && x.State != "Annulled", c.Ct) ? RefuseShift("hr_attendance_exists") : null;
+        return row.Kind is "NoShow" or "Unavailable" && await c.Db.HrShiftAttendances.AnyAsync(x => x.OriginId == origin && x.State != "Annulled" && x.State != "Superseded", c.Ct) ? RefuseShift("hr_attendance_exists") : null;
     }
 
     // The same rules as a publication, for the two people only. The old assignments stay as history and two new ones take their place together.
@@ -240,7 +247,7 @@ public static partial class HrEndpoints
             .Join(db.Employments.AsNoTracking(), x => x.EmploymentId, e => e.Id, (x, e) => new { x.Id, x.PersonId, x.WorkDate, x.StartAt, x.EndAt, x.Name, e.EmployeeNo }).ToDictionaryAsync(x => x.Id, ct);
         var labels = await Labels(h, a, facts.Values.Select(x => x.PersonId));
         HrShiftCaseSideDto Side(Guid id) { var x = facts[id]; return new(id, x.EmployeeNo, labels.GetValueOrDefault(x.PersonId), x.Name, Day(x.WorkDate), x.StartAt, x.EndAt); }
-        var decides = self == null && Decides(h, a, "hr.shift.roster.approve"); var own = self ?? (decides ? await LinkedPerson(db, a.Id, ct) : null);
+        var decides = self == null && Decides(h, a, "hr.shift.roster.approve"); var own = decides ? await OwnPersons(db, a.Id, ct) : [];
         return rows.Select(x => new HrShiftCaseDto(x.Id, x.RosterId, x.Kind, Side(x.AssignmentId), x.CounterAssignmentId is { } counter ? Side(counter) : null, self == null || x.PersonId == self ? x.ReasonCode : null, x.State,
             zones[x.RosterId], x.CreatedAt, x.DecidedAt, x.Revision, x.Version, self is { } person ? OwnCaseActions(x, person, a.Id.ToString()) : decides && MayDecide(x, a.Id.ToString(), own) ? CaseDecisions(x) : [])).ToArray();
     }
@@ -355,6 +362,8 @@ public static partial class HrEndpoints
         if (InvalidAction(cmd.ExpectedVersion, cmd.Action, cmd.ReasonCode, ["Cancel", "End"]) is { } invalid) return invalid;
         if (!Cas(c, row, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
         if (row.State != (cmd.Action == "Cancel" ? "Proposed" : "Active")) return Outcome.Fail(409, "invalid_transition");
+        // The link is what keeps the account away from decisions about its own person, so the account never ends it itself.
+        if (cmd.Action == "End" && row.AccountId == c.Actor.Id) return Outcome.Fail(403, "separation_of_duties");
         if (cmd.Action == "End") (row.EndedBy, row.EndedAt) = (c.ActorId, c.Now);
         return MoveAccountLink(c, row, cmd.Action == "Cancel" ? "Cancelled" : "Ended", cmd.ReasonCode);
     }
@@ -377,7 +386,7 @@ public static partial class HrEndpoints
     {
         var (write, decides) = (Writes(a, "hr.person.account.write"), Decides(h, a, "hr.person.account.approve") && MayConfirm(x, a.Id));
         return new(x.Id, x.EmploymentId, x.PersonId, x.AccountId, accounts.SingleOrDefault(o => o.Id == x.AccountId)?.Roles ?? [], x.State, x.CreatedAt, x.ApprovedAt, x.EndedAt, x.Revision, x.Version,
-            Actions((decides && x.State == "Proposed", "Approve"), (decides && x.State == "Proposed", "Refuse"), (write && x.State == "Proposed", "Cancel"), (write && x.State == "Active", "End")));
+            Actions((decides && x.State == "Proposed", "Approve"), (decides && x.State == "Proposed", "Refuse"), (write && x.State == "Proposed", "Cancel"), (write && x.State == "Active" && x.AccountId != a.Id, "End")));
     }
     private static async Task<object?> AccountLinkRepresentation(Ctx c, Guid id) =>
         await c.Db.HrPersonAccounts.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row ? AccountLinkDto(c.Http, c.Actor, row, HumanAccounts(c.Http, c.Actor.TenantId)) : null;

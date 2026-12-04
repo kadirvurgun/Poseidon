@@ -234,6 +234,12 @@ public static partial class HrEndpoints
             db.CommandReceipts.Add(new CommandReceipt { TenantId = actor.TenantId, ActorId = actor.Id, Key = key, Action = action,
                 Fingerprint = fingerprint, ResourceId = resource, CommittedAt = ctx.Now });
             await db.SaveChangesAsync(ctx.Ct);
+            // Fresh rights fence: membership and permission must still exist when the work is committed.
+            if (h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User) is not { HasWriteAttribution: true } live || live.Id != actor.Id || live.TenantId != actor.TenantId || !Allowed(live, permission))
+            {
+                await tx.RollbackAsync(CancellationToken.None); db.ChangeTracker.Clear();
+                return await Fail(h, CommandAction, 403, "permission_denied", routeId);
+            }
             await tx.CommitAsync(ctx.Ct);
             return Results.Ok(await represent(ctx, resource));
         }

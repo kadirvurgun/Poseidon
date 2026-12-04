@@ -144,7 +144,7 @@ public static partial class HrEndpoints
         if (!Cas(c, row, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
         if (row.State != "InReview") return Outcome.Fail(409, "invalid_transition");
         // Nobody who wrote or sent any version decides, and nobody decides about the own place.
-        if (!HrAuthorship.Independent(row.Authors, c.ActorId) || await LinkedPerson(c.Db, c.Actor.Id, c.Ct) == row.PersonId) return Outcome.Fail(403, "separation_of_duties");
+        if (!HrAuthorship.Independent(row.Authors, c.ActorId) || await IsOwn(c, row.PersonId)) return Outcome.Fail(403, "separation_of_duties");
         if (cmd.Action == "Return") return MovePlacement(c, row, "Draft", cmd.ReasonCode);
         if (cmd.Action == "Cancel") return MovePlacement(c, row, "Cancelled", cmd.ReasonCode);
         var employment = await c.Db.Employments.AsNoTracking().SingleAsync(x => x.Id == row.EmploymentId, c.Ct);
@@ -167,11 +167,11 @@ public static partial class HrEndpoints
         var names = Allowed(a, "hr.organization.read") ? await db.HrDepartments.AsNoTracking().Where(x => departments.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name, ct) : [];
         var labels = await Labels(h, a, employments.Values.Select(x => x.PersonId));
         var (write, decide) = (Writes(a, "hr.employment.write"), Decides(h, a, "hr.employment.approve"));
-        var self = decide ? await LinkedPerson(db, a.Id, ct) : null;
+        var self = decide ? await OwnPersons(db, a.Id, ct) : [];
         return rows.Select(x => {
             var (job, zone) = (employments[x.EmploymentId], zones[x.LegalEntityId]);
             var (today, manager) = (HrContractPolicy.Day(now, zone), x.ManagerEmploymentId is { } m ? employments[m] : null);
-            var (draft, review, decides) = (x.State == "Draft", x.State == "InReview", decide && x.PersonId != self && HrAuthorship.Independent(x.Authors, a.Id.ToString()));
+            var (draft, review, decides) = (x.State == "Draft", x.State == "InReview", decide && !self.Contains(x.PersonId) && HrAuthorship.Independent(x.Authors, a.Id.ToString()));
             return new HrPlacementDto(x.Id, x.EmploymentId, x.PersonId, x.LegalEntityId, job.EmployeeNo, x.DepartmentId, names.GetValueOrDefault(x.DepartmentId), x.PositionTitle, x.DepartmentRole, x.ManagerEmploymentId,
                 manager?.EmployeeNo, manager == null ? null : labels.GetValueOrDefault(manager.PersonId), manager != null && manager.State != "Active", Day(x.EffectiveFrom), x.EffectiveTo is { } to ? Day(to) : null,
                 HrPlacementPolicy.Phase(x.State, x.EffectiveFrom, x.EffectiveTo, LastDay(job.EndAt, zone), today), x.SourceRef, x.State, x.SubmittedAt, x.ApprovedAt, x.Revision, x.Version,
@@ -209,17 +209,18 @@ public static partial class HrEndpoints
         _ => null
     };
     private static bool MayFollow(TrustedActor a, string process) => Writes(a, "hr.employment.write") && (process != "Transfer" || Writes(a, "hr.transfer.write"));
-    private static async Task<HrRulePolicy.Version<HrChecklistContent>?> ChecklistRule(PoseidonDbContext db, Guid company, string process, DateTimeOffset now, CancellationToken ct)
+    private static async Task<(HrRulePolicy.Version<HrChecklistContent>? Rule, string? Rejection)> ChecklistRule(PoseidonDbContext db, Guid company, string process, DateTimeOffset now, CancellationToken ct)
     {
         var day = HrContractPolicy.Day(now, await CompanyZone(db, company, ct));
-        return HrRulePolicy.InForce(await ApprovedRules<HrChecklistContent>(db, company, "TransitionChecklist", ct), day).SingleOrDefault(x => x.Content.Process == process);
+        return HrRulePolicy.Single(HrRulePolicy.InForce(await ApprovedRules<HrChecklistContent>(db, company, "TransitionChecklist", ct), day).Where(x => x.Content.Process == process), "hr_checklist_rule_ambiguous");
     }
     // Why an end or a transfer cannot be carried out yet. Without a company setting nothing is asked.
     private static async Task<string?> ChecklistRejection(PoseidonDbContext db, string process, Guid subject, Guid company, DateTimeOffset now, CancellationToken ct)
     {
         var steps = await db.HrChecklists.AsNoTracking().Where(x => x.Process == process && x.SubjectId == subject).Select(x => x.Steps).SingleOrDefaultAsync(ct);
         if (steps != null) return HrChecklistPolicy.Settled(HrRulePolicy.Read<HrChecklistStep[]>(steps)) ? null : "hr_checklist_open";
-        return await ChecklistRule(db, company, process, now, ct) == null ? null : "hr_checklist_not_started";
+        var (rule, ambiguous) = await ChecklistRule(db, company, process, now, ct);
+        return ambiguous ?? (rule == null ? null : "hr_checklist_not_started");
     }
 
     private static async Task<Outcome> StartChecklist(Ctx c, Guid? _, Guid? __, HrChecklistStartCommand cmd)
@@ -229,7 +230,8 @@ public static partial class HrEndpoints
         if (await Subject(c.Db, cmd.Process!, cmd.SubjectId.Value, c.Ct) is not { } subject) return Outcome.Fail(404, "resource_not_found");
         if (!subject.Open) return Outcome.Fail(409, "invalid_transition");
         if (await c.Db.HrChecklists.AnyAsync(x => x.Process == cmd.Process && x.SubjectId == cmd.SubjectId, c.Ct)) return Outcome.Fail(409, "hr_checklist_exists");
-        if (await ChecklistRule(c.Db, subject.LegalEntityId, cmd.Process!, c.Now, c.Ct) is not { } rule) return Outcome.Fail(409, "hr_checklist_not_configured");
+        var (rule, ambiguous) = await ChecklistRule(c.Db, subject.LegalEntityId, cmd.Process!, c.Now, c.Ct);
+        if (rule == null) return Outcome.Fail(409, ambiguous ?? "hr_checklist_not_configured");
         var row = new HrChecklist { TenantId = c.Actor.TenantId, Id = Guid.NewGuid(), LegalEntityId = subject.LegalEntityId, EmploymentId = subject.EmploymentId, PersonId = subject.PersonId, Process = cmd.Process!, SubjectId = cmd.SubjectId.Value,
             RuleSetId = rule.Id, Steps = HrRulePolicy.Write(HrChecklistPolicy.Start(rule.Content)), CreatedBy = c.ActorId, CreatedAt = c.Now };
         c.Db.HrChecklists.Add(row);
@@ -250,7 +252,7 @@ public static partial class HrEndpoints
         if (errors.Count > 0) return Outcome.Fail(400, "validation_failed", errors);
         // A step says that a person settled something. The person who leaves or moves does not confirm the own list.
         if (!CertificateRenewalEndpoints.Human(c.Http, c.Actor)) return Outcome.Fail(403, "human_actor_required");
-        if (await LinkedPerson(c.Db, c.Actor.Id, c.Ct) == row.PersonId) return Outcome.Fail(403, "separation_of_duties");
+        if (await IsOwn(c, row.PersonId)) return Outcome.Fail(403, "separation_of_duties");
         if (!Cas(c, row, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
         if (await Subject(c.Db, row.Process, row.SubjectId, c.Ct) is not { Open: true }) return Outcome.Fail(409, "invalid_transition");
         var (step, rejected) = HrChecklistPolicy.Move(steps[cmd.Number!.Value - 1], cmd.Action!, cmd.Reference, c.ActorId, c.Now);
@@ -263,7 +265,7 @@ public static partial class HrEndpoints
     private static async Task<HrChecklistDto> Checklist(HttpContext h, PoseidonDbContext db, TrustedActor a, HrChecklist row, CancellationToken ct)
     {
         var rule = await db.HrRuleSets.AsNoTracking().SingleAsync(x => x.Id == row.RuleSetId, ct);
-        var moves = MayFollow(a, row.Process) && CertificateRenewalEndpoints.Human(h, a) && await Subject(db, row.Process, row.SubjectId, ct) is { Open: true } && await LinkedPerson(db, a.Id, ct) != row.PersonId;
+        var moves = MayFollow(a, row.Process) && CertificateRenewalEndpoints.Human(h, a) && await Subject(db, row.Process, row.SubjectId, ct) is { Open: true } && !(await OwnPersons(db, a.Id, ct)).Contains(row.PersonId);
         var steps = HrRulePolicy.Read<HrChecklistStep[]>(row.Steps);
         return new(row.Id, row.Process, row.SubjectId, new(rule.Id, rule.Code, rule.Name, rule.RevisionNo), steps.Select((x, i) => new HrChecklistStepDto(i + 1, x.Title, x.Category, x.Required, x.State, x.Reference, x.At,
             Actions((moves && x.State == "Open", "Complete"), (moves && x.State == "Open" && !x.Required, "NotApplicable"), (moves && x.State != "Open", "Reopen")))).ToArray(), HrChecklistPolicy.Settled(steps), row.CreatedAt, row.Revision, row.Version);
@@ -281,7 +283,7 @@ public static partial class HrEndpoints
         var (db, ct, a) = (h.RequestServices.GetRequiredService<PoseidonDbContext>(), h.RequestAborted, actor!);
         if (await Subject(db, process, id, ct) is not { } subject) return await Found(h, null, id);
         var row = await db.HrChecklists.AsNoTracking().SingleOrDefaultAsync(x => x.Process == process && x.SubjectId == id, ct);
-        var rule = row != null ? null : await ChecklistRule(db, subject.LegalEntityId, process, Clock(h), ct);
+        var rule = row != null ? null : (await ChecklistRule(db, subject.LegalEntityId, process, Clock(h), ct)).Rule;
         var named = rule == null ? null : await db.HrRuleSets.AsNoTracking().Where(x => x.Id == rule.Id).Select(x => new HrChecklistRuleDto(x.Id, x.Code, x.Name, x.RevisionNo)).SingleAsync(ct);
         var list = row == null ? null : await Checklist(h, db, a, row, ct);
         return await Found(h, new HrChecklistViewDto(list?.Rule ?? named, list, Actions((row == null && named != null && subject.Open && MayFollow(a, process), "Start"))), id);

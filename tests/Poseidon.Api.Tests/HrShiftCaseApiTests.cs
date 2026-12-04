@@ -144,8 +144,8 @@ public sealed partial class DirectoryWorkspaceTests
     [Trait("Requirement", "PLAN-1511-5201")]
     public async Task Hr_past_plan_takes_attendance_from_a_file_a_correction_and_an_absence_and_is_closed_by_another_person()
     {
-        await using var authorHost = HrHost(extra: HrFollowUp); await using var approverHost = HrHost(approver: true, extra: HrFollowUp);
-        using var author = Client(authorHost); using var approver = Client(approverHost); await Token(author); await Token(approver);
+        await using var authorHost = HrHost(extra: HrFollowUp); await using var approverHost = HrHost(approver: true, extra: HrFollowUp); await using var thirdHost = HrHost(editor: true, extra: HrFollowUp);
+        using var author = Client(authorHost); using var approver = Client(approverHost); using var third = Client(thirdHost); await Token(author); await Token(approver); await Token(third);
         var (company, employment, person) = await HrActiveEmployment(author, approver); var templateId = await HrActiveShiftTemplate(author, approver, company);
         // A plan cannot be published for past days, so the test stores one that was published before its days.
         var rosterId = Guid.NewGuid(); var tenant = seed.Tenants[0].Id; string employeeNo, code; var assignments = new List<Guid>();
@@ -185,6 +185,8 @@ public sealed partial class DirectoryWorkspaceTests
         var correction = await HrJson(await HrSend(author, "hr/shift-attendance", Correct(first.GetProperty("id").GetGuid())));
         Assert.Equal("separation_of_duties", await HrStepRefused(author, $"shift-attendance/{correction.GetProperty("id").GetGuid()}/decision", correction, "Verify", HttpStatusCode.Forbidden));
         await HrStep(approver, $"shift-attendance/{correction.GetProperty("id").GetGuid()}/decision", correction, "Verify");
+        // Two of three shifts are known, so the sum of all three is not.
+        Assert.Equal((JsonValueKind.Null, 1), ((await HrGet(author, path + "/attendance")).GetProperty("totals")[0].GetProperty("workedMinutes").ValueKind, (await HrGet(author, path + "/attendance")).GetProperty("totals")[0].GetProperty("withoutVerified").GetInt32()));
         await using (var db = Db()) Assert.Equal("Superseded", await db.HrShiftAttendances.Where(x => x.Id == first.GetProperty("id").GetGuid()).Select(x => x.State).SingleAsync(Ct));
 
         // A no-show is a report of one person and a confirmation of another one.
@@ -192,17 +194,30 @@ public sealed partial class DirectoryWorkspaceTests
         object Decide(string action) => new { expectedVersion = HrVersion(absence), action };
         Assert.Equal("hr_shift_case_open", await HrRefused(author, HrRosterPath(roster, "status"), HrRosterAction(roster, "RequestClose"), HttpStatusCode.UnprocessableEntity));
         Assert.Equal("separation_of_duties", await HrRefused(author, $"shift-cases/{absence.GetProperty("id").GetGuid()}/decision", Decide("Confirm"), HttpStatusCode.Forbidden));
-        await HrJson(await HrSend(approver, $"hr/shift-cases/{absence.GetProperty("id").GetGuid()}/decision", Decide("Confirm")));
+        absence = await HrJson(await HrSend(approver, $"hr/shift-cases/{absence.GetProperty("id").GetGuid()}/decision", Decide("Confirm")));
+        // A confirmed absence is a known zero.
+        var known = (await HrGet(author, path + "/attendance")).GetProperty("totals")[0];
+        Assert.Equal((960, 0, JsonValueKind.Null), (known.GetProperty("workedMinutes").GetInt32(), known.GetProperty("withoutVerified").GetInt32(), known.GetProperty("overtimeMinutes").ValueKind));
 
-        roster = await HrRosterStep(author, roster, "status", "RequestClose");
+        // The same shift never has a confirmed absence and verified attendance. The wrong one is taken back by somebody who did not report it.
+        var late = await HrJson(await HrSend(author, "hr/shift-attendance", new { assignmentId = assignments[2], actualFrom = Start(-3), actualTo = Start(-3).AddHours(8), sourceKind = "Document", sourceRef = "LOG-10", breakMinutes = 30 }));
+        var latePath = $"shift-attendance/{late.GetProperty("id").GetGuid()}/decision";
+        Assert.Equal("hr_shift_absence_confirmed", await HrStepRefused(approver, latePath, late, "Verify", HttpStatusCode.Conflict));
+        Assert.Equal("separation_of_duties", await HrRefused(author, $"shift-cases/{absence.GetProperty("id").GetGuid()}/decision", Decide("Return"), HttpStatusCode.Forbidden));
+        absence = await HrJson(await HrSend(approver, $"hr/shift-cases/{absence.GetProperty("id").GetGuid()}/decision", Decide("Return"))); Assert.Equal("Returned", absence.GetProperty("state").GetString());
+        await HrStep(approver, latePath, late, "Verify");
+
+        // Another person asks, so only the recorded hours exclude the author from closing.
+        roster = await HrRosterStep(approver, roster, "status", "RequestClose");
+        Assert.DoesNotContain("Close", HrActions(await HrGet(author, path + "/attendance")));
         Assert.Equal("separation_of_duties", await HrRefused(author, HrRosterPath(roster, "decision"), HrRosterAction(roster, "Close"), HttpStatusCode.Forbidden));
-        roster = await HrRosterStep(approver, roster, "decision", "Close");
+        roster = await HrRosterStep(third, roster, "decision", "Close");
         Assert.Equal("Closed", roster.GetProperty("roster").GetProperty("closingState").GetString());
         Assert.Equal("hr_shift_period_closed", await HrRefused(author, "shift-attendance", new { assignmentId = assignments[2], actualFrom = Start(-3), actualTo = Start(-3).AddHours(8), sourceKind = "Document", sourceRef = "LOG-9" }, HttpStatusCode.Conflict));
         Assert.Equal("hr_shift_period_closed", await HrRefused(author, HrRosterPath(roster, "revisions"), new { expectedVersion = HrRosterVersion(roster) }, HttpStatusCode.Conflict));
         sheet = await HrGet(author, path + "/attendance"); var total = sheet.GetProperty("totals")[0];
-        // Nine hours and eight hours without half an hour break each. Without a company threshold there is no overtime number.
-        Assert.Equal((960, 1, JsonValueKind.Null), (total.GetProperty("workedMinutes").GetInt32(), total.GetProperty("withoutVerified").GetInt32(), total.GetProperty("overtimeMinutes").ValueKind));
+        // Nine hours and twice eight hours without half an hour break each. Without a company threshold there is no overtime number.
+        Assert.Equal((1410, 0, JsonValueKind.Null), (total.GetProperty("workedMinutes").GetInt32(), total.GetProperty("withoutVerified").GetInt32(), total.GetProperty("overtimeMinutes").ValueKind));
         roster = await HrRosterStep(approver, roster, "decision", "Reopen", "Other");
         Assert.Equal("Open", roster.GetProperty("roster").GetProperty("closingState").GetString());
     }

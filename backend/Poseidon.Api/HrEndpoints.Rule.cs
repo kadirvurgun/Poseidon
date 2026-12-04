@@ -92,7 +92,7 @@ public static partial class HrEndpoints
             var series = await c.Db.HrRuleSets.AsNoTracking().Where(x => x.SeriesId == source.SeriesId).Select(x => new { x.RevisionNo, x.State }).ToArrayAsync(c.Ct);
             if (series.Any(x => x.State == "Draft")) return Outcome.Fail(409, "hr_rule_revision_open");
             if (HrRulePolicy.SuccessorRejection(source.EffectiveFrom, from.Value) is { } early) return Outcome.Fail(422, early);
-            (row.SeriesId, row.RevisionNo, row.LegalEntityId, row.Code, row.Authors) = (source.SeriesId, series.Max(x => x.RevisionNo) + 1, source.LegalEntityId, source.Code, HrAuthorship.Add(source.Authors, c.ActorId));
+            (row.SeriesId, row.RevisionNo, row.LegalEntityId, row.Code) = (source.SeriesId, series.Max(x => x.RevisionNo) + 1, source.LegalEntityId, source.Code);
         }
         else
         {
@@ -102,6 +102,10 @@ public static partial class HrEndpoints
             (row.SeriesId, row.LegalEntityId, row.Code) = (row.Id, company, code);
         }
         if (await RuleReferences(c, row.LegalEntityId, cmd.Leave) is { } refused) return refused;
+        // Whoever wrote an earlier, a cancelled or a retired version of this setting does not approve a later one that may repeat the same content.
+        row.Authors = (await c.Db.HrRuleSets.AsNoTracking().Where(x => x.LegalEntityId == row.LegalEntityId && x.Kind == row.Kind).Select(x => new { x.SeriesId, x.Code, x.Content, x.Authors }).ToArrayAsync(c.Ct))
+            .Where(x => x.SeriesId == row.SeriesId || x.Code == row.Code || row.Kind == "WorkTime" || row.Kind == "TransitionChecklist" && HrRulePolicy.Read<HrChecklistContent>(x.Content).Process == cmd.Checklist!.Process)
+            .Aggregate(row.Authors, (all, x) => x.Authors.Aggregate(all, HrAuthorship.Add));
         c.Db.HrRuleSets.Add(row);
         return Outcome.Ok(row.Id);
     }
@@ -146,7 +150,7 @@ public static partial class HrEndpoints
         var company = await c.Db.Companies.AsNoTracking().SingleAsync(x => x.Id == row.LegalEntityId, c.Ct);
         if (cmd.Action == "Retire")
         {
-            // Today in the company is the last governed day; results of earlier days keep their version.
+            // Today in the company is the last governed day of the whole setting, also when this version had not started yet; results of earlier days keep their version.
             row.EffectiveTo = HrContractPolicy.Day(c.Now, company.HrTimeZone ?? "UTC");
             return MoveRuleSet(c, row, "Retired", cmd.ReasonCode);
         }
@@ -163,6 +167,10 @@ public static partial class HrEndpoints
             // A version of another process would leave the first one without a rule and nobody would notice.
             if (current != null && HrRulePolicy.Read<HrChecklistContent>(current.Content).Process != process) return Outcome.Fail(409, "hr_checklist_process_fixed");
         }
+        // A retired setting still governs its last day and the days before it. A new one starts afterwards, so that no day has two.
+        if (row.Kind == "WorkTime" && HrRulePolicy.Overlaps(await ApprovedRules<HrWorkTimeContent>(c.Db, row.LegalEntityId, row.Kind, c.Ct), row.SeriesId, row.EffectiveFrom) ||
+            row.Kind == "TransitionChecklist" && HrRulePolicy.Overlaps((await ApprovedRules<HrChecklistContent>(c.Db, row.LegalEntityId, row.Kind, c.Ct))
+                .Where(x => x.Content.Process == HrRulePolicy.Read<HrChecklistContent>(row.Content).Process), row.SeriesId, row.EffectiveFrom)) return Outcome.Fail(409, "hr_rule_period_overlap");
         if (current == null && row.RevisionNo > 1) return Outcome.Fail(409, "hr_rule_inactive"); // the series was retired meanwhile
         if (current != null && HrRulePolicy.SuccessorRejection(current.EffectiveFrom, row.EffectiveFrom) is { } early) return Outcome.Fail(422, early);
         if (current != null)

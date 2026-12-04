@@ -7,6 +7,12 @@ namespace Poseidon.Domain.Tests;
 [Trait("Requirement", "PLAN-1511-5201")]
 public sealed class HrWorkTimePolicyTests
 {
+    [Fact]
+    public void One_unknown_part_makes_a_total_unknown_and_never_zero()
+    {
+        Assert.Equal(900, HrWorkTimePolicy.Total([480, 420])); Assert.Null(HrWorkTimePolicy.Total([480, null])); Assert.Null(HrWorkTimePolicy.Total([null])); Assert.Equal(480, HrWorkTimePolicy.Total([480, 0])); // a confirmed absence is a known zero
+    }
+
     private static readonly Guid Ann = Guid.NewGuid();
     private static readonly DateOnly Monday = new(2027, 1, 4);
     private static readonly HrWorkTimeContent None = new(null, null, null, null, null, null, null, []);

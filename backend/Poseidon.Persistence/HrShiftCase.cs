@@ -62,7 +62,7 @@ internal static class HrShiftCaseStorage
         static string Before(EntityEntry e) => (string)e.Property("State").OriginalValue!;
         static bool Only(EntityEntry e, string[] allowed) => e.Properties.All(p => !p.IsModified || allowed.Contains(p.Metadata.Name));
         if (changes.Any(e => e.Entity is HrShiftCase or HrPersonAccount && (e.State == EntityState.Deleted || e.State == EntityState.Modified && !(e.Entity is HrShiftCase
-                ? HrShiftCasePolicy.OpenStates.Contains(Before(e)) && Only(e, CaseOutcome) && HrAuthorship.Kept((string[])e.Property("Authors").OriginalValue!, (string[])e.Property("Authors").CurrentValue!)
+                ? (HrShiftCasePolicy.OpenStates.Contains(Before(e)) || Before(e) == "Confirmed" && (string)e.Property("State").CurrentValue! == "Returned") && Only(e, CaseOutcome) && HrAuthorship.Kept((string[])e.Property("Authors").OriginalValue!, (string[])e.Property("Authors").CurrentValue!)
                 : Before(e) is "Proposed" or "Active" && Only(e, LinkOutcome)))))
             throw new InvalidOperationException("Decided shift cases and ended account links are retained and immutable.");
     }
@@ -93,7 +93,7 @@ internal static class HrShiftCaseStorage
         model.Entity<HrPersonAccount>(b => {
             b.ToTable("PersonAccounts", HrStorage.Schema, t => t.HasCheckConstraint("CK_HrPersonAccount", $"\"State\" IN ({In(HrAccountLinkPolicy.States)}) AND cardinality(\"Authors\") > 0 AND " +
                 "(\"ApprovedBy\" IS NULL) = (\"ApprovedAt\" IS NULL) AND (\"State\" IN ('Active','Ended')) = (\"ApprovedBy\" IS NOT NULL) AND (\"ApprovedBy\" IS NULL OR NOT (\"ApprovedBy\" = ANY (\"Authors\")) AND \"ApprovedBy\" <> \"AccountId\"::text) AND " +
-                "(\"EndedBy\" IS NULL) = (\"EndedAt\" IS NULL) AND (\"State\" = 'Ended') = (\"EndedBy\" IS NOT NULL)"));
+                "(\"EndedBy\" IS NULL) = (\"EndedAt\" IS NULL) AND (\"State\" = 'Ended') = (\"EndedBy\" IS NOT NULL) AND (\"EndedBy\" IS NULL OR \"EndedBy\" <> \"AccountId\"::text)"));
             b.HasKey(x => new { x.TenantId, x.Id });
             b.HasOne<Employment>().WithMany().HasForeignKey(x => new { x.TenantId, x.EmploymentId, x.PersonId, x.LegalEntityId }).HasPrincipalKey(x => new { x.TenantId, x.Id, x.PersonId, x.LegalEntityId }).OnDelete(DeleteBehavior.Restrict);
             b.HasIndex(x => new { x.TenantId, x.PersonId }).IsUnique().HasFilter("\"State\" IN ('Proposed','Active')");

@@ -25,9 +25,21 @@ public static class HrRulePolicy
 
     public sealed record Version<T>(Guid Id, Guid SeriesId, int RevisionNo, DateOnly From, DateOnly? To, T Content);
 
-    // For one day: the latest started version of each series that had not been retired before that day.
-    public static Version<T>[] InForce<T>(IEnumerable<Version<T>> approved, DateOnly day) => approved.Where(x => x.From <= day).GroupBy(x => x.SeriesId)
-        .Select(x => x.OrderByDescending(v => v.From).ThenByDescending(v => v.RevisionNo).First()).Where(x => x.To is not { } last || day <= last).ToArray();
+    // For one day: the latest started version of each series that had not been retired before that day. A retirement ends the whole series, also when the
+    // retired version had not started yet, so `approved` holds every approved version of a series.
+    public static Version<T>[] InForce<T>(IEnumerable<Version<T>> approved, DateOnly day) => approved.GroupBy(x => x.SeriesId).Where(x => !x.Any(v => v.To < day))
+        .Select(x => x.Where(v => v.From <= day).OrderByDescending(v => v.From).ThenByDescending(v => v.RevisionNo).FirstOrDefault()).OfType<Version<T>>().ToArray();
+
+    // One setting for one subject: the only one in force, nothing, or a named refusal. Two are never decided by order or by chance.
+    public static (Version<T>? Rule, string? Rejection) Single<T>(IEnumerable<Version<T>> inForce, string ambiguous)
+    {
+        var found = inForce.Take(2).ToArray();
+        return found.Length > 1 ? (null, ambiguous) : (found.FirstOrDefault(), null);
+    }
+
+    // A new version that starts on `from` would govern days on which another series still governs. A series that was retired before its start governs no day.
+    public static bool Overlaps<T>(IEnumerable<Version<T>> approved, Guid series, DateOnly from) => approved.Where(x => x.SeriesId != series).GroupBy(x => x.SeriesId)
+        .Any(x => x.Min(v => v.To) is not { } last || last >= from && last >= x.Min(v => v.From));
 
     // A later version starts later, so a day that already has a result never gets a second answer from the same series.
     public static string? SuccessorRejection(DateOnly previousFrom, DateOnly from) => from > previousFrom ? null : "hr_rule_start_not_later";

@@ -29,6 +29,22 @@ public sealed class HrAuthorshipStorageGuardTests
         Assert.Contains("immutable", Assert.Throws<InvalidOperationException>(() => db.SaveChanges()).Message, StringComparison.Ordinal);
     }
 
+    // A confirmed absence that was wrong is returned; nothing else about a decided case changes.
+    [Fact]
+    public void A_confirmed_absence_can_only_be_returned_and_the_database_refuses_the_end_of_the_own_account_link()
+    {
+        static string? refusal(string from, string to, string? kind = null)
+        {
+            var row = new HrShiftCase { TenantId = Tenant, Id = Guid.NewGuid(), RosterId = Guid.NewGuid(), LegalEntityId = Guid.NewGuid(), Kind = "NoShow", AssignmentId = Guid.NewGuid(), EmploymentId = Guid.NewGuid(), PersonId = Guid.NewGuid(),
+                ReasonCode = "NotStated", State = from, Authors = ["a"], CreatedBy = "a", CreatedAt = T0, DecidedBy = "b", DecidedAt = T0, Revision = 2 };
+            using var db = Context(); db.Attach(row); row.State = to; row.Revision = 3; if (kind != null) row.Kind = kind; return Record.Exception(() => db.SaveChanges())?.Message;
+        }
+        const string immutable = "Decided shift cases and ended account links are retained and immutable.";
+        Assert.NotEqual(immutable, refusal("Confirmed", "Returned")); // only the missing database stops it
+        Assert.Equal(immutable, refusal("Confirmed", "Reported")); Assert.Equal(immutable, refusal("Returned", "Confirmed")); Assert.Equal(immutable, refusal("Applied", "Returned")); Assert.Equal(immutable, refusal("Confirmed", "Returned", "Unavailable"));
+        using var model = Context(); Assert.Contains("\"EndedBy\" <> \"AccountId\"::text", string.Join(" ", model.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(HrPersonAccount))!.GetCheckConstraints().Select(c => c.Sql)), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_database_refuses_a_decision_by_any_author()
     {

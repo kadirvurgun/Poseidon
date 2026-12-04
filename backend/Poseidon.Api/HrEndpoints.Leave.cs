@@ -252,7 +252,7 @@ public static partial class HrEndpoints
         if (InvalidAction(cmd.ExpectedVersion, cmd.Action, cmd.ReasonCode, ["Reject"], "Approve") is { } invalid) return invalid;
         if (!Cas(c, row, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
         if (row.State != "Submitted") return Outcome.Fail(409, "invalid_transition");
-        if (!HrAuthorship.Independent(row.Authors, c.ActorId, row.SubmittedBy)) return Outcome.Fail(403, "separation_of_duties");
+        if (!HrAuthorship.Independent(row.Authors, c.ActorId, row.SubmittedBy) || await IsOwn(c, row.PersonId)) return Outcome.Fail(403, "separation_of_duties");
         if (cmd.Action == "Approve" && await PlanRejection(c, row) is { } refused) return Reject(refused);
         (row.DecidedBy, row.DecidedAt) = (c.ActorId, c.Now);
         return MoveLeave(c, row, cmd.Action == "Approve" ? "Approved" : "Rejected", cmd.ReasonCode);
@@ -265,7 +265,7 @@ public static partial class HrEndpoints
         if (InvalidAction(cmd.ExpectedVersion, cmd.Action, cmd.ReasonCode, ["RefuseCancel"], "ApproveCancel") is { } invalid) return invalid;
         if (!Cas(c, row, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
         if (row.State != "CancelRequested") return Outcome.Fail(409, "invalid_transition");
-        if (!HrLeavePolicy.Independent(c.ActorId, row.CancelRequestedBy)) return Outcome.Fail(403, "separation_of_duties");
+        if (!HrLeavePolicy.Independent(c.ActorId, row.CancelRequestedBy) || await IsOwn(c, row.PersonId)) return Outcome.Fail(403, "separation_of_duties");
         if (cmd.Action == "RefuseCancel")
         {
             row.CancelRequestedBy = null;
@@ -303,7 +303,7 @@ public static partial class HrEndpoints
         if (InvalidAction(cmd.ExpectedVersion, cmd.Action, cmd.ReasonCode, ["Reject"], "Approve") is { } invalid) return invalid;
         if (!Cas(c, row, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
         if (row.State != "Proposed") return Outcome.Fail(409, "invalid_transition");
-        if (!HrLeavePolicy.Independent(c.ActorId, row.ProposedBy)) return Outcome.Fail(403, "separation_of_duties");
+        if (!HrLeavePolicy.Independent(c.ActorId, row.ProposedBy) || await IsOwn(c, row.PersonId)) return Outcome.Fail(403, "separation_of_duties");
         var target = cmd.Action == "Approve" ? "Approved" : "Rejected";
         if (target == "Approved")
         {
@@ -369,7 +369,7 @@ public static partial class HrEndpoints
         if (InvalidAction(cmd.ExpectedVersion, cmd.Action, cmd.ReasonCode, ["Annul", "RefuseReturn"], "Verify", "VerifyReturn") is { } invalid) return invalid;
         if (!Cas(c, row, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
         if (!(cmd.Action switch { "Verify" => row.State == "Recorded", "Annul" => row.State is "Recorded" or "Verified", _ => row.State == "ReturnRecorded" })) return Outcome.Fail(409, "invalid_transition");
-        if (!HrLeavePolicy.Independent(c.ActorId, cmd.Action is "Verify" or "Annul" ? row.RecordedBy : row.ReturnRecordedBy)) return Outcome.Fail(403, "separation_of_duties");
+        if (!HrLeavePolicy.Independent(c.ActorId, cmd.Action is "Verify" or "Annul" ? row.RecordedBy : row.ReturnRecordedBy) || await IsOwn(c, row.PersonId)) return Outcome.Fail(403, "separation_of_duties");
         switch (cmd.Action)
         {
             case "Annul":
@@ -408,12 +408,13 @@ public static partial class HrEndpoints
         var ids = rows.Select(x => x.LeaveTypeId).Distinct().ToArray();
         var types = await db.HrLeaveTypes.AsNoTracking().Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id, ct);
         var (me, write, approve, cancel) = (a.Id.ToString(), Writes(a, "hr.leave.write"), Decides(h, a, "hr.leave.approve"), Decides(h, a, "hr.leave.cancel.approve"));
+        var own = approve || cancel ? await OwnPersons(db, a.Id, ct) : [];
         return rows.Select(x =>
         {
             var type = types[x.LeaveTypeId];
             var draft = write && x.State == "Draft";
-            var decides = approve && x.State == "Submitted" && HrAuthorship.Independent(x.Authors, me, x.SubmittedBy);
-            var cancels = cancel && x.State == "CancelRequested" && HrLeavePolicy.Independent(me, x.CancelRequestedBy);
+            var decides = approve && x.State == "Submitted" && HrAuthorship.Independent(x.Authors, me, x.SubmittedBy) && !own.Contains(x.PersonId);
+            var cancels = cancel && x.State == "CancelRequested" && HrLeavePolicy.Independent(me, x.CancelRequestedBy) && !own.Contains(x.PersonId);
             return new HrLeaveRequestDto(x.Id, x.EmploymentId, x.PersonId, x.LegalEntityId, x.LeaveTypeId, type.Code, type.Name, type.BalanceMode, x.FromAt, x.ToAt, x.ZoneId, x.DeclaredMinutes,
                 x.PersonInformed, x.State, HrLeavePolicy.Phase(x.State, new HrPeriod(x.FromAt, x.ToAt), now), x.SubmittedAt, x.DecidedAt, x.Revision, x.Version,
                 Actions((draft, "Edit"), (draft, "Submit"), (draft || write && x.State == "Submitted", "Withdraw"), (decides, "Approve"), (decides, "Reject"),
@@ -423,19 +424,19 @@ public static partial class HrEndpoints
     private static async Task<object?> LeaveRequestRepresentation(Ctx c, Guid id) =>
         await c.Db.HrLeaveRequests.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row ? (await LeaveRequests(c.Http, c.Db, c.Actor, [row], c.Now, c.Ct))[0] : null;
 
-    private static HrLeaveBalanceEntryDto LeaveBalanceEntryDto(HttpContext h, TrustedActor a, HrLeaveBalanceEntry x, HrRuleSet? rule)
+    private static HrLeaveBalanceEntryDto LeaveBalanceEntryDto(HttpContext h, TrustedActor a, HrLeaveBalanceEntry x, HrRuleSet? rule, Guid[] own)
     {
-        var decides = Decides(h, a, "hr.leave.balance.approve") && x.State == "Proposed" && a.Id.ToString() != x.ProposedBy;
+        var decides = Decides(h, a, "hr.leave.balance.approve") && x.State == "Proposed" && a.Id.ToString() != x.ProposedBy && !own.Contains(x.PersonId);
         return new(x.Id, x.EmploymentId, x.LeaveTypeId, x.Kind, x.Minutes, x.AsOf, x.SourceKind, x.SourceRef, x.State, x.ProposedBy, x.ProposedAt, x.DecidedBy, x.DecidedAt, x.Version,
             Actions((decides, "Approve"), (decides, "Reject")), rule == null ? null : new(rule.Id, rule.Code, rule.Name, rule.RevisionNo, Day(x.PeriodFrom!.Value), Day(x.PeriodTo!.Value), x.CreditedMinutes!.Value, x.LapsedMinutes!.Value));
     }
     private static async Task<object?> LeaveBalanceRepresentation(Ctx c, Guid id) => await c.Db.HrLeaveBalanceEntries.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row
-        ? LeaveBalanceEntryDto(c.Http, c.Actor, row, row.RuleSetId is { } rule ? await c.Db.HrRuleSets.AsNoTracking().SingleAsync(x => x.Id == rule, c.Ct) : null) : null;
+        ? LeaveBalanceEntryDto(c.Http, c.Actor, row, row.RuleSetId is { } rule ? await c.Db.HrRuleSets.AsNoTracking().SingleAsync(x => x.Id == rule, c.Ct) : null, await OwnPersons(c.Db, c.Actor.Id, c.Ct)) : null;
 
-    private static HrAbsenceDto AbsenceDto(HttpContext h, TrustedActor a, HrAbsence x)
+    private static HrAbsenceDto AbsenceDto(HttpContext h, TrustedActor a, HrAbsence x, Guid[] own)
     {
         var (me, capture) = (a.Id.ToString(), Writes(a, "hr.absence.capture"));
-        var verify = Decides(h, a, "hr.absence.verify");
+        var verify = Decides(h, a, "hr.absence.verify") && !own.Contains(x.PersonId);
         var other = verify && me != x.RecordedBy;
         var returns = verify && x.State == "ReturnRecorded" && HrLeavePolicy.Independent(me, x.ReturnRecordedBy);
         return new(x.Id, x.EmploymentId, x.PersonId, x.LegalEntityId, x.LeaveRequestId, x.ActualFrom, x.ActualTo, x.ZoneId, x.ReasonCategory, x.SourceKind, x.SourceRef, x.State, x.ReturnAt,
@@ -444,7 +445,7 @@ public static partial class HrEndpoints
                 (other && x.State is "Recorded" or "Verified", "Annul"), (returns, "VerifyReturn"), (returns, "RefuseReturn")));
     }
     private static async Task<object?> AbsenceRepresentation(Ctx c, Guid id) =>
-        await c.Db.HrAbsences.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row ? AbsenceDto(c.Http, c.Actor, row) : null;
+        await c.Db.HrAbsences.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row ? AbsenceDto(c.Http, c.Actor, row, await OwnPersons(c.Db, c.Actor.Id, c.Ct)) : null;
 
     // ---------- Reads ----------
     private static bool LeaveFilters(HttpContext h, string[] ids, string[] states, out Dictionary<string, Guid> values, out string? state)
@@ -512,7 +513,7 @@ public static partial class HrEndpoints
         var entries = (await db.HrLeaveBalanceEntries.AsNoTracking().Where(x => x.EmploymentId == id).OrderBy(x => x.ProposedAt).ThenBy(x => x.Id).ToArrayAsync(ct)).ToLookup(x => x.LeaveTypeId);
         var ruleIds = entries.SelectMany(x => x).Where(x => x.RuleSetId != null).Select(x => x.RuleSetId!.Value).Distinct().ToArray();
         var rules = await db.HrRuleSets.AsNoTracking().Where(x => ruleIds.Contains(x.Id) || x.LegalEntityId == employment.LegalEntityId && x.Kind == "LeaveEntitlement").ToDictionaryAsync(x => x.Id, ct);
-        var items = new List<HrLeaveBalanceDto>();
+        var own = await OwnPersons(db, actor!.Id, ct); var items = new List<HrLeaveBalanceDto>();
         foreach (var type in types.Take(100))
         {
             var balance = await LeaveBalance(db, id, type.Id, null, ct);
@@ -524,7 +525,7 @@ public static partial class HrEndpoints
             var through = input.Entries.Where(x => x.Kind == "Accrual" && x.State == "Approved").Select(x => x.PeriodTo).Max();
             long? Known(long value) => balance.Configured ? value : null;
             items.Add(new(type.Id, type.Code, type.Name, type.State, balance.Configured, balance.AsOf, Known(balance.Credited), Known(balance.Reserved), Known(balance.Used), Known(balance.Available),
-                entries[type.Id].Select(x => LeaveBalanceEntryDto(h, actor!, x, x.RuleSetId is { } id ? rules[id] : null)).ToArray(),
+                entries[type.Id].Select(x => LeaveBalanceEntryDto(h, actor!, x, x.RuleSetId is { } id ? rules[id] : null, own)).ToArray(),
                 new(rule?.Id, rule?.Code, rule?.Name, rule?.RevisionNo, missing, through is { } last ? Day(last) : null,
                     Writes(actor!, "hr.leave.balance.write") && type.State == "Active" && employment.State is "Active" or "Ended" && next != null, blocked)));
         }
@@ -543,9 +544,9 @@ public static partial class HrEndpoints
         if (f.TryGetValue("leaveRequestId", out var leave)) query = query.Where(x => x.LeaveRequestId == leave);
         if (state != null) query = query.Where(x => x.State == state);
         var rows = await query.OrderByDescending(x => x.ActualFrom).ThenBy(x => x.Id).Take(LeavePage + 1).ToArrayAsync(ct);
-        var people = await Labels(h, actor!, rows.Select(x => x.PersonId));
+        var people = await Labels(h, actor!, rows.Select(x => x.PersonId)); var own = await OwnPersons(db, actor!.Id, ct);
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, ReadAction, "Success");
-        return Results.Ok(new HrListDto<HrAbsenceDto>(rows.Take(LeavePage).Select(x => AbsenceDto(h, actor!, x) with { Person = people.GetValueOrDefault(x.PersonId) }).ToArray(), rows.Length > LeavePage));
+        return Results.Ok(new HrListDto<HrAbsenceDto>(rows.Take(LeavePage).Select(x => AbsenceDto(h, actor!, x, own) with { Person = people.GetValueOrDefault(x.PersonId) }).ToArray(), rows.Length > LeavePage));
     }
 
     private static async Task<IResult> GetAbsence(Guid id, HttpContext h)
@@ -553,7 +554,7 @@ public static partial class HrEndpoints
         var (actor, denied) = await Reader(h, "hr.absence.read", id); if (denied != null) return denied;
         var (db, ct) = (h.RequestServices.GetRequiredService<PoseidonDbContext>(), h.RequestAborted);
         return await Found(h, await db.HrAbsences.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct) is { } row
-            ? AbsenceDto(h, actor!, row) with { StateChanges = await StateChanges(db, ["Absence"], [row.Id], ct),
+            ? AbsenceDto(h, actor!, row, await OwnPersons(db, actor!.Id, ct)) with { StateChanges = await StateChanges(db, ["Absence"], [row.Id], ct),
                 Person = (await Labels(h, actor!, [row.PersonId])).GetValueOrDefault(row.PersonId) } : null, id);
     }
 
