@@ -33,6 +33,8 @@ public sealed class CompetenceDefinitionRevision : ITenantEntity
     public string? RegulatoryReference { get; set; }
     public int? ValidityMonths { get; set; }
     public string? Scale { get; set; }
+    public string? Knowledge { get; set; }
+    public string? EvaluationCriteria { get; set; }
     public string? Reason { get; set; }
     public string Provenance { get; set; } = "UserDeclaredUnverified";
     public Guid ActorId { get; set; }
@@ -142,7 +144,7 @@ internal static class CrewPlanningStorage
             b.HasOne<CompetenceDefinition>().WithMany().HasForeignKey(x => new { x.TenantId, x.DefinitionId }).OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.Action).HasMaxLength(16); b.Property(x => x.Title).HasMaxLength(200); b.Property(x => x.Family).HasMaxLength(100);
             b.Property(x => x.Statement).HasMaxLength(4000); b.Property(x => x.VesselTypeScope).HasMaxLength(100); b.Property(x => x.EvidenceType).HasMaxLength(32);
-            b.Property(x => x.SourceReference).HasMaxLength(200); b.Property(x => x.RegulatoryReference).HasMaxLength(200); b.Property(x => x.Scale).HasMaxLength(100);
+            b.Property(x => x.SourceReference).HasMaxLength(200); b.Property(x => x.RegulatoryReference).HasMaxLength(200); b.Property(x => x.Scale).HasMaxLength(100); b.Property(x => x.Knowledge).HasMaxLength(4000); b.Property(x => x.EvaluationCriteria).HasMaxLength(4000);
             b.Property(x => x.Reason).HasMaxLength(1000); b.Property(x => x.Provenance).HasMaxLength(32);
         });
         model.Entity<CrewDutyLedger>(b => {

@@ -148,7 +148,7 @@ public static class TugReadinessEndpoints
         var grants = TugOperationsAuthorities.Resolve(h, a, tug, TugOperationsAuthorities.EngineDuties);
         await TugReadinessHttp.Observe(h, EquipmentRead, "Success", tug);
         return Results.Ok(new TowEquipmentView(assessment, EquipmentWrite(a, tug), grants.Length > 0 && TugReadinessHttp.Write(a, tug), TugOperationsAuthorities.Dto(grants),
-            TowEquipmentPolicy.Kinds, TowEquipmentPolicy.Conditions));
+            TowEquipmentPolicy.Recordable, TowEquipmentPolicy.Conditions));
     }
 
     private static TowEquipmentDto ItemDto(TowEquipmentRevision r, uint version, bool replayed) => new(r.ItemId, r.VesselId, r.Revision, version, r.Inputs(), r.Provenance, r.SavedAt, replayed);
