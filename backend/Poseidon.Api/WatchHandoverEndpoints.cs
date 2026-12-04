@@ -108,8 +108,9 @@ public static class WatchHandoverEndpoints
                     return new(await Fail(h, WriteAction, 409, "version_conflict"));
                 if (head != null && !WatchHandoverPolicy.Editable(head.State)) return new(await Fail(h, WriteAction, 409, "invalid_transition"));
                 var assignments = new[] { c.OutgoingAssignmentId, c.IncomingAssignmentId }.OfType<Guid>().ToArray();
-                if (assignments.Length > 0) {
-                    // Crew records may only be named by someone who may read them.
+                // Crew records may only be named by someone who may read them. Officers already named in this record stay as they are.
+                var kept = head == null ? null : await db.WatchHandoverRevisions.AsNoTracking().Where(r => r.HandoverId == head.Id && r.Revision == head.Revision).Select(r => new { r.OutgoingAssignmentId, r.IncomingAssignmentId }).SingleAsync(ct);
+                if (assignments.Length > 0 && (kept == null || kept.OutgoingAssignmentId != c.OutgoingAssignmentId || kept.IncomingAssignmentId != c.IncomingAssignmentId)) {
                     var people = CrewRead(actor) ? await db.CrewAssignments.AsNoTracking().Where(a => a.VesselId == vessel && assignments.Contains(a.Id)).Select(a => new { a.Id, a.PersonId }).ToArrayAsync(ct) : [];
                     if (assignments.Any(id => people.All(p => p.Id != id))) return new(await Fail(h, WriteAction, 400, "linked_resource_unavailable"));
                     if (assignments.Length == 2 && people.Select(p => p.PersonId).Distinct().Count() != 2) return new(await Fail(h, WriteAction, 400, "same_person_handover"));
