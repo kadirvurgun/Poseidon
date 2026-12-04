@@ -182,12 +182,9 @@ describe('T-S8-003 workOrder workspace — authored, not executed', () => {
         expect(window.location.pathname).toBe('/app/work-order-center/' + workOrderVessel);
     });
 });
-it('names the link that does not belong to the linked plan', async () => {
+it.each([['equipment_differs_from_plan', 'equipment_id', /: The equipment is not the equipment of the linked maintenance plan/], ['job_differs_from_plan', 'job_id', /: The job is not the job of the linked maintenance plan/], ['linked_resource_unavailable', 'assigned_to', /: The linked record is not available to you/]] as const)('names the link that does not belong to the linked plan: %s', async (code, field, shown) => {
     const { state } = transport(); state.writeStatus = 422; const user = await open(); await editNew(user);
-    for (const [code, field, shown] of [['equipment_differs_from_plan', 'equipment_id', /: The equipment is not the equipment of the linked maintenance plan/], ['job_differs_from_plan', 'job_id', /: The job is not the job of the linked maintenance plan/], ['linked_resource_unavailable', 'assigned_to', /: The linked record is not available to you/]] as const) {
-        state.refusal = { code, errors: { [field]: [code] } };
-        await user.click(screen.getByRole('button', { name: 'Save unassessed draft' }));
-        expect(await screen.findByText(shown)).toHaveAttribute('role', 'alert'); expect(screen.getByLabelText('Work order number')).toHaveValue('PRIVATE retained work order');
-        await user.type(screen.getByLabelText('Work order number'), '1'); await user.clear(screen.getByLabelText('Work order number')); await user.type(screen.getByLabelText('Work order number'), 'PRIVATE retained work order');
-    }
+    state.refusal = { code, errors: { [field]: [code] } };
+    await user.click(screen.getByRole('button', { name: 'Save unassessed draft' }));
+    expect(await screen.findByText(shown)).toHaveAttribute('role', 'alert'); expect(screen.getByLabelText('Work order number')).toHaveValue('PRIVATE retained work order');
 });

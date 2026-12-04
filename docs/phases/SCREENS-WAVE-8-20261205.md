@@ -23,6 +23,6 @@ QA notlarının düzeltmeleri (`80d492ef..fca12c04`, `44fa3fb9..1e10c069`) ve bi
 | Release build, EF model farkı | 0 hata, 0 uyarı; fark yok |
 | Domain / Persistence / API (Integration hariç) | 2155 / 267 / 682 geçti |
 | Typecheck, lint, OpenAPI, `api.d.ts`, rota envanteri | temiz, yeniden üretildi; 196/196 rota |
-| Vitest, tam koşu (`0ad0127e`, yük altında) | 3705 geçti, 10 hata: 9'u bilinen `offline-shell-build` (Node 22), 1'i `WorkOrderWorkspace` 5 sn süre aşımı |
+| Vitest, tam koşu (`0ad0127e`, yük altında) | 3705 geçti, 10 hata: 9'u bilinen `offline-shell-build` (Node 22), 1'i `WorkOrderWorkspace` 5 sn süre aşımı; üç durumu deneyen test üçe bölündü, kontroller aynı, tek başına geçti |
 | Betik testleri (`0ad0127e`) | 738, 16'sı atlandı, hata yok |
 | PostgreSQL testleri, tarayıcı, üretim derlemesi | DEFERRED, CI |
