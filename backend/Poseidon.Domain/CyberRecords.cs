@@ -287,6 +287,19 @@ public static class CyberReadinessPolicy
     public static List? From(CompanyRuleContent? c) => c is not { RecoveryMinutes: { } recovery, DataLossMinutes: { } loss, PeriodMonths: { } months } ? null :
         new([.. c.Items.Select(i => new Required(i.Key, i.Area!))], c.AcceptableAreas, new(recovery, loss, months));
 
+    // Why one point of the list is not covered by its control record; null when it is. An access review is a control with its own code, and the
+    // age of its observation counts like the age of every other one. A control that is not linked to evidence proves nothing.
+    public static string? Open(Required r, IReadOnlyCollection<Control> controls, List list, DateTimeOffset now)
+    {
+        var access = r.Area == CompanyRulePolicy.AccessReview;
+        if (controls.FirstOrDefault(c => c.Code == r.Code && c.Reviewed != null) is not { Reviewed: { } content } found) return controls.Any(c => c.Code == r.Code) ? "CONTROL_REVIEW_OPEN" : access ? "ACCESS_REVIEW_MISSING" : "REQUIRED_CONTROL_MISSING";
+        if (content.ImplementationState != CyberControlPolicy.Implemented) return content.ImplementationState == CyberControlPolicy.NotImplemented ? "CONTROL_NOT_IMPLEMENTED" : "IMPLEMENTATION_UNKNOWN";
+        if (content.EvidenceIds.Length == 0) return "REQUIRED_EVIDENCE_MISSING";
+        if (found.EvidenceVerified != true) return found.EvidenceVerified == null ? "EVIDENCE_WITHHELD" : "EVIDENCE_NOT_VERIFIED";
+        if (content.ObservedAt is not { } at || at.AddMonths(list.Targets.MaxAgeMonths) < now) return access ? "ACCESS_REVIEW_OLD" : "CONTROL_OBSERVATION_OLD";
+        return found.NewerVersionOpen ? "CONTROL_REVIEW_OPEN" : null;
+    }
+
     // A null collection is a source this reader may not open. It can only make the result less certain, never better.
     public static Outcome Assess(IReadOnlyCollection<Asset>? assets, IReadOnlyCollection<Control>? controls, IReadOnlyCollection<Incident>? incidents, IReadOnlyCollection<Test>? tests, List? list, DateTimeOffset now)
     {
@@ -316,16 +329,7 @@ public static class CyberReadinessPolicy
         }
         if (list == null) unknown.AddRange(ListMissing);
         else if (controls != null) {
-            // An access review is a control with its own code; its age counts like the age of every other observation.
-            Control? Of(Required r) => controls.SingleOrDefault(c => c.Code == r.Code && c.Reviewed != null);
-            bool Old(Control c) => c.Reviewed!.ObservedAt is not { } at || at.AddMonths(list.Targets.MaxAgeMonths) < now;
-            foreach (var (area, missing, old) in new[] { (CompanyRulePolicy.ControlArea, "REQUIRED_CONTROL_MISSING", "CONTROL_OBSERVATION_OLD"), (CompanyRulePolicy.AccessReview, "ACCESS_REVIEW_MISSING", "ACCESS_REVIEW_OLD") }) {
-                var required = list.Controls.Where(r => r.Area == area).ToArray();
-                Add(unknown, required.Any(r => Of(r) == null), missing);
-                Add(unknown, required.Any(r => Of(r) is { } c && Old(c)), old);
-            }
-            // A control that is not linked to evidence proves nothing.
-            Add(unknown, list.Controls.Any(r => Of(r) is { Reviewed.EvidenceIds.Length: 0 }), "REQUIRED_EVIDENCE_MISSING");
+            foreach (var code in list.Controls.Select(r => Open(r, controls, list, now)).OfType<string>().Distinct()) if (!fail.Contains(code) && !unknown.Contains(code)) unknown.Add(code);
         }
         if (tests == null) unknown.Add("RESTORE_TESTS_WITHHELD");
         else if (assets != null) {

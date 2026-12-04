@@ -5,7 +5,9 @@ namespace Poseidon.Domain;
 // Rules the source documents leave to the company: which questions an assessment asks, who may approve, when a record may close.
 // A rule is entered by one person and approved by another one. It says "defined by the company"; it is no expert approval and no legal text.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record RuleItem([property: JsonRequired] string Key, string? Text, string? Area, bool? Required, bool? AllowNotApplicable)
+public sealed record RuleItem([property: JsonRequired] string Key, string? Text, string? Area, bool? Required, bool? AllowNotApplicable,
+    // Required evidence only: the title of the control the evidence belongs to.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Control = null)
 { public override string ToString() => nameof(RuleItem); }
 // Exactly one of Role (a role bundle code, or PERMISSION_HOLDER for everybody with the approval permission) and PersonId.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -14,7 +16,7 @@ public sealed record RuleMandate(string? Role, Guid? PersonId, [property: JsonRe
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CompanyRuleContent(string? Title, string? Basis, [property: JsonRequired] RuleItem[] Items, [property: JsonRequired] string[] AcceptableAreas, int? ValidityMinutes, bool? RequireDeparture,
     int? MinimumPresent, [property: JsonRequired] string[] RequiredInputs, [property: JsonRequired] RuleMandate[] Mandates, bool? ChairMayApproveMinutes, bool? ParticipantMayDecide, bool? VerifierMayEvaluate, int? PeriodMonths = null,
-    int? RecoveryMinutes = null, int? DataLossMinutes = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? RecoveryMinutes = null, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? DataLossMinutes = null)
 {
     public static readonly CompanyRuleContent Empty = new(null, null, [], [], null, null, null, [], [], null, null, null);
     public override string ToString() => nameof(CompanyRuleContent);
@@ -103,7 +105,7 @@ public static class CompanyRulePolicy
     public static bool ValidDraft(string kind, CompanyRuleContent? c) => Kinds.Contains(kind) && c is { Items: not null, AcceptableAreas: not null, RequiredInputs: not null, Mandates: not null } &&
         (c.Title == null || RiskPolicy.TextShort(c.Title)) && (c.Basis == null || RiskPolicy.TextLong(c.Basis)) &&
         c.Items.Length <= (IsList(kind) ? MaxListItems : HasItems(kind) ? MaxItems : 0) && c.Items.All(i => i != null && ManagementReviewPolicy.Key(i.Key) && (i.Text == null || RiskPolicy.TextShort(i.Text)) &&
-            (i.Area == null || Areas(kind)?.Contains(i.Area) == true) && (i.AllowNotApplicable == null || MayNotApply(kind)) && (i.Required == null || Asked(kind))) && Unique(c.Items.Select(i => i.Key)) &&
+            (i.Area == null || Areas(kind)?.Contains(i.Area) == true) && (i.AllowNotApplicable == null || MayNotApply(kind)) && (i.Required == null || Asked(kind)) && (i.Control == null || kind == Evidence && RiskPolicy.TextShort(i.Control))) && Unique(c.Items.Select(i => i.Key)) &&
         c.AcceptableAreas.Length <= Covered(kind).Length && c.AcceptableAreas.All(Covered(kind).Contains) && Unique(c.AcceptableAreas) &&
         (c.ValidityMinutes == null || Validity(kind, c.ValidityMinutes.Value)) && (c.RequireDeparture == null || kind == VoyageClosure) &&
         (c.MinimumPresent == null || Minimum(kind, c.MinimumPresent.Value)) && (c.PeriodMonths == null || Aged(kind) && Periods.Contains(c.PeriodMonths.Value)) && Objective(kind, c.RecoveryMinutes) && Objective(kind, c.DataLossMinutes) &&
@@ -120,7 +122,7 @@ public static class CompanyRulePolicy
         if (c.Title == null) missing.Add("title");
         if (c.Basis == null) missing.Add("basis");
         if (HasItems(kind) && c.Items.Length == 0) missing.Add("items");
-        if (c.Items.Any(i => i.Text == null || Areas(kind) != null && i.Area == null || Asked(kind) && i.Required == null || MayNotApply(kind) && i.AllowNotApplicable == null)) missing.Add("item_incomplete");
+        if (c.Items.Any(i => i.Text == null || kind == Evidence && i.Control == null || Areas(kind) != null && i.Area == null || Asked(kind) && i.Required == null || MayNotApply(kind) && i.AllowNotApplicable == null)) missing.Add("item_incomplete");
         if (Asked(kind) && c.Items.Length > 0 && c.Items.All(i => i.Required != true)) missing.Add("required_item");
         if (kind == MocImpact && MocAreas.Any(a => c.Items.All(i => i.Area != a))) missing.Add("areas");
         if (kind == Arrival && ArrivalAreas.Any(a => c.Items.All(i => i.Area != a))) missing.Add("areas");

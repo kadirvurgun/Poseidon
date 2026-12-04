@@ -65,6 +65,28 @@ internal sealed partial class CommandDashboardReader
                 i.Freshness == "CURRENT" ? [] : ["EVIDENCE_" + i.Freshness], href)).ToArray();
         return InMemory(d, all.Length, all.Length, rows.OrderBy(r => r.At ?? DateTimeOffset.MaxValue).ThenBy(r => r.SourceId).ToArray(), trust.Withheld > 0 || trust.Truncated);
     }
+    // The approved list names a control and the evidence it needs. The titles on board have to be the same; the link of the current revision
+    // between both counts, and only evidence that a person verified and that is still current covers an entry.
+    private async Task<CommandSectionDto> RequiredEvidence(CommandSectionDefinition d)
+    {
+        var rule = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Evidence, ct);
+        if (rule == null) return Empty(d, CommandDashboards.NotConfigured, RequirementCoverage.ListNotApproved);
+        if (selected is not { } vessel) return Empty(d, CommandDashboards.NeedsVessel, "VESSEL_REQUIRED");
+        trust ??= await http.RequestServices.GetRequiredService<IDataTrustSignalSource>().ForVessel(db, actor, vessel, now, ct);
+        if (trust.State != "AVAILABLE") return Empty(d, CommandDashboards.Unavailable, "SOURCE_UNREADABLE", all.Length);
+        var retired = await db.ControlEvidenceHeads.AsNoTracking().Where(h => h.VesselId == vessel && h.Kind == "Control" && h.ControlState == "RETIRED").Select(h => h.Id).ToArrayAsync(ct);
+        var links = (await db.ControlEvidenceEdges.AsNoTracking().Where(e => e.VesselId == vessel && e.Kind == "Evidence" && e.TargetKind == "Control" &&
+            db.ControlEvidenceHeads.Any(h => h.VesselId == vessel && h.Kind == e.Kind && h.Id == e.Id && h.Revision == e.Revision)).Select(e => new { e.Id, e.TargetId }).ToArrayAsync(ct)).Select(e => (e.Id, e.TargetId)).ToHashSet();
+        var controls = trust.Items.Where(i => i.SubjectKind == "Control" && i.SubjectId is { } id && !retired.Contains(id)).ToArray(); var evidence = trust.Items.Where(i => i.SubjectKind == "Evidence" && i.SubjectId != null).ToArray();
+        var hidden = trust.Withheld > 0 || trust.Truncated; var href = $"/app/data-trust-center?vessel={vessel}";
+        var entries = CompanyRuleEndpoints.Content(rule).Items.Select(i => {
+            var owners = controls.Where(c => RequirementCoverage.Same(c.Title, i.Control)).Select(c => c.SubjectId!.Value).ToArray();
+            var own = evidence.Where(e => RequirementCoverage.Same(e.Title, i.Text) && owners.Any(c => links.Contains((e.SubjectId!.Value, c)))).ToArray();
+            var state = RequirementCoverage.State(own.Select(e => RequirementCoverage.Evidence(e.Verification, e.Freshness)), hidden);
+            return state == null ? null : new CommandRow(d.Key, "RequiredEvidence", vessel, vessel, i.Key, i.Control + ": " + i.Text, state, null, null, own.FirstOrDefault()?.SavedAt, owners.Length == 0 && !hidden ? ["CONTROL_NOT_RECORDED"] : [], href);
+        }).ToArray();
+        return Covered(d, rule, all.Length, entries, hidden);
+    }
     // A missing freshness policy is shown as a reason, but it does not undo a human verification that is still valid.
     private static bool NeedsReview(DataTrustItemDto item) => item.Verification != "VERIFIED" || item.Freshness is "STALE" or "FUTURE" or "UNKNOWN";
 
