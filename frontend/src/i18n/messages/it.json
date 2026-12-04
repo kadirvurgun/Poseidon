@@ -7484,6 +7484,26 @@
       "historyCut": "Le voci più vecchie non sono elencate.",
       "poolCut": "L’elenco è tagliato: sono mostrati solo i primi 2000 lavori.",
       "conditionLimit": "Questa nave ha più di 2000 punti di misura. La condizione non viene calcolata qui e resta sconosciuta."
+    },
+    "SafetyFields_tsx_copy": {
+      "evidence": "File di prova",
+      "evidenceHint": "Vede i file solo chi può vedere questo evento. Il nome originale del file non viene conservato.",
+      "evidenceNone": "Nessun file allegato.",
+      "purpose_REPORT": "Segnalazione",
+      "purpose_INVESTIGATION": "Indagine",
+      "purpose_ACTION": "Azione",
+      "fileFor": "Appartiene a",
+      "fileCaption": "Che cosa mostra il file",
+      "fileSize": "Al massimo {size} MB. Ogni file viene controllato prima di poter essere aperto.",
+      "fileLimit": "Questo evento ha raggiunto il numero massimo di file.",
+      "fileRemove": "Rimuovi",
+      "fileRemoved": "Rimosso",
+      "ownerHint": "Il responsabile deve poter lavorare sulle azioni di sicurezza di questa nave.",
+      "requirement": "Requisito o procedura",
+      "fleetChange": "Cambiamento per la flotta",
+      "fleetChangeHint": "Che cosa dovrebbero cambiare le altre navi. Questo testo non invia loro nulla.",
+      "notes": "Note",
+      "writtenBy": "Scritto da"
     }
   },
   "pairs": {

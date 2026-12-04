@@ -7484,6 +7484,26 @@
       "historyCut": "A régebbi bejegyzések nem szerepelnek a listában.",
       "poolCut": "A lista csonka: csak az első 2000 munka látható.",
       "conditionLimit": "Ennek a hajónak több mint 2000 mérési pontja van. Az állapot itt nincs kiszámítva, és ismeretlen marad."
+    },
+    "SafetyFields_tsx_copy": {
+      "evidence": "Bizonyítékfájlok",
+      "evidenceHint": "A fájlokat csak azok látják, akik ezt az eseményt láthatják. Az eredeti fájlnév nem marad meg.",
+      "evidenceNone": "Nincs csatolt fájl.",
+      "purpose_REPORT": "Bejelentés",
+      "purpose_INVESTIGATION": "Vizsgálat",
+      "purpose_ACTION": "Intézkedés",
+      "fileFor": "Ehhez tartozik",
+      "fileCaption": "Mit mutat a fájl",
+      "fileSize": "Legfeljebb {size} MB. Minden fájlt ellenőrzünk, mielőtt bárki megnyithatná.",
+      "fileLimit": "Az esemény elérte a megengedett legnagyobb fájlszámot.",
+      "fileRemove": "Eltávolítás",
+      "fileRemoved": "Eltávolítva",
+      "ownerHint": "A felelősnek jogosultnak kell lennie a hajó biztonsági intézkedéseinek végzésére.",
+      "requirement": "Követelmény vagy eljárás",
+      "fleetChange": "Változtatás a flottának",
+      "fleetChangeHint": "Min változtassanak a többi hajók. Ez a szöveg nem küld nekik semmit.",
+      "notes": "Megjegyzések",
+      "writtenBy": "Írta"
     }
   },
   "pairs": {

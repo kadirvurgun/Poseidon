@@ -7484,6 +7484,26 @@
       "historyCut": "Starší záznamy nejsou uvedeny.",
       "poolCut": "Seznam je zkrácený: zobrazuje se pouze prvních 2000 prací.",
       "conditionLimit": "Tato loď má více než 2000 měřicích bodů. Stav se zde nepočítá a zůstává neznámý."
+    },
+    "SafetyFields_tsx_copy": {
+      "evidence": "Soubory s důkazy",
+      "evidenceHint": "Soubory vidí jen lidé, kteří smějí vidět tuto událost. Původní název souboru se neuchovává.",
+      "evidenceNone": "Není připojen žádný soubor.",
+      "purpose_REPORT": "Hlášení",
+      "purpose_INVESTIGATION": "Vyšetřování",
+      "purpose_ACTION": "Opatření",
+      "fileFor": "Patří k",
+      "fileCaption": "Co soubor ukazuje",
+      "fileSize": "Nejvýše {size} MB. Každý soubor se před otevřením zkontroluje.",
+      "fileLimit": "Událost má nejvyšší povolený počet souborů.",
+      "fileRemove": "Odebrat",
+      "fileRemoved": "Odebráno",
+      "ownerHint": "Odpovědná osoba musí smět pracovat na bezpečnostních opatřeních tohoto plavidla.",
+      "requirement": "Požadavek nebo postup",
+      "fleetChange": "Změna pro flotilu",
+      "fleetChangeHint": "Co by měla změnit ostatní plavidla. Tento text jim nic neodesílá.",
+      "notes": "Poznámky",
+      "writtenBy": "Napsal"
     }
   },
   "pairs": {

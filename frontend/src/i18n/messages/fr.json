@@ -7484,6 +7484,26 @@
       "historyCut": "Les entrées plus anciennes ne sont pas affichées.",
       "poolCut": "La liste est tronquée : seuls les 2000 premiers travaux sont affichés.",
       "conditionLimit": "Ce navire a plus de 2000 points de mesure. L’état n’est pas calculé ici et reste inconnu."
+    },
+    "SafetyFields_tsx_copy": {
+      "evidence": "Fichiers de preuve",
+      "evidenceHint": "Seules les personnes qui peuvent voir cet événement voient ses fichiers. Le nom d’origine du fichier n’est pas conservé.",
+      "evidenceNone": "Aucun fichier joint.",
+      "purpose_REPORT": "Signalement",
+      "purpose_INVESTIGATION": "Enquête",
+      "purpose_ACTION": "Action",
+      "fileFor": "Concerne",
+      "fileCaption": "Ce que montre le fichier",
+      "fileSize": "{size} Mo au maximum. Chaque fichier est analysé avant de pouvoir être ouvert.",
+      "fileLimit": "Cet événement a atteint le nombre maximal de fichiers.",
+      "fileRemove": "Retirer",
+      "fileRemoved": "Retiré",
+      "ownerHint": "Le responsable doit pouvoir travailler sur les actions de sécurité de ce navire.",
+      "requirement": "Exigence ou procédure",
+      "fleetChange": "Changement pour la flotte",
+      "fleetChangeHint": "Ce que les autres navires devraient changer. Ce texte ne leur envoie rien.",
+      "notes": "Notes",
+      "writtenBy": "Rédigé par"
     }
   },
   "pairs": {

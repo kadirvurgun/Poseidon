@@ -7484,6 +7484,26 @@
       "historyCut": "未列出更早的項目。",
       "poolCut": "清單已截斷：僅顯示前 2000 個作業。",
       "conditionLimit": "該船有超過 2000 個量測點。此處不計算狀態，狀態保持未知。"
+    },
+    "SafetyFields_tsx_copy": {
+      "evidence": "證據檔案",
+      "evidenceHint": "只有能檢視此事件的人才能看到其檔案。不保留原始檔名。",
+      "evidenceNone": "沒有附加檔案。",
+      "purpose_REPORT": "報告",
+      "purpose_INVESTIGATION": "調查",
+      "purpose_ACTION": "措施",
+      "fileFor": "所屬部分",
+      "fileCaption": "檔案說明的內容",
+      "fileSize": "最大 {size} MB。每個檔案在可以開啟之前都會經過掃描。",
+      "fileLimit": "此事件的檔案數已達上限。",
+      "fileRemove": "移除",
+      "fileRemoved": "已移除",
+      "ownerHint": "負責人必須有權處理本船的安全措施。",
+      "requirement": "要求或程序",
+      "fleetChange": "對船隊的改變",
+      "fleetChangeHint": "其他船舶應作的改變。此文字不會向它們傳送任何內容。",
+      "notes": "備註",
+      "writtenBy": "撰寫人"
     }
   },
   "pairs": {

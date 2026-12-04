@@ -7484,6 +7484,26 @@
       "historyCut": "Vanhempia merkintöjä ei näytetä.",
       "poolCut": "Luettelo on katkaistu: vain ensimmäiset 2000 työtä näytetään.",
       "conditionLimit": "Tällä aluksella on yli 2000 mittauspistettä. Kuntoa ei lasketa tässä, ja se jää tuntemattomaksi."
+    },
+    "SafetyFields_tsx_copy": {
+      "evidence": "Todistetiedostot",
+      "evidenceHint": "Tiedostot näkevät vain ne, jotka saavat nähdä tämän tapahtuman. Alkuperäistä tiedostonimeä ei säilytetä.",
+      "evidenceNone": "Tiedostoja ei ole liitetty.",
+      "purpose_REPORT": "Ilmoitus",
+      "purpose_INVESTIGATION": "Tutkinta",
+      "purpose_ACTION": "Toimenpide",
+      "fileFor": "Kuuluu kohteeseen",
+      "fileCaption": "Mitä tiedosto näyttää",
+      "fileSize": "Enintään {size} Mt. Jokainen tiedosto tarkistetaan ennen kuin kukaan voi avata sen.",
+      "fileLimit": "Tapahtumassa on suurin sallittu määrä tiedostoja.",
+      "fileRemove": "Poista",
+      "fileRemoved": "Poistettu",
+      "ownerHint": "Vastuuhenkilöllä on oltava oikeus tehdä tämän aluksen turvallisuustoimenpiteitä.",
+      "requirement": "Vaatimus tai menettely",
+      "fleetChange": "Muutos laivastolle",
+      "fleetChangeHint": "Mitä muiden alusten pitäisi muuttaa. Tämä teksti ei lähetä niille mitään.",
+      "notes": "Huomautukset",
+      "writtenBy": "Kirjoittanut"
     }
   },
   "pairs": {

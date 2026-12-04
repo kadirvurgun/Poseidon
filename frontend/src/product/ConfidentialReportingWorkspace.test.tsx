@@ -64,7 +64,7 @@ it('writes a confidential draft through the safety event flow, submits it and ke
   expect(writes.map(w => w.url)).toEqual([`/api/v1/safety-events?vesselId=${vessel}`, `/api/v1/safety-events/${eventId}/submit?vesselId=${vessel}`])
   expect(JSON.parse(String(writes[0].init.body))).toMatchObject({ reportingMode: 'CONFIDENTIAL', contactPreference: 'IN_APP_FOLLOW_UP', fields: { category: 'FATIGUE' } })
   expect(location.search).toBe(`?vessel=${vessel}`)
-  expect(reads.every(url => url.includes('/confidential-reporting?'))).toBe(true)
+  expect(reads.every(url => url.includes('/confidential-reporting?') || url.includes(`/safety-events/${eventId}/files?`) || url.includes('/safety-events/people?'))).toBe(true)
 })
 
 it('keeps an uncertain command for an exact retry', async () => {

@@ -7484,6 +7484,26 @@
       "historyCut": "未列出更早的条目。",
       "poolCut": "列表已截断：仅显示前 2000 个作业。",
       "conditionLimit": "该船有超过 2000 个测量点。此处不计算状态，状态保持未知。"
+    },
+    "SafetyFields_tsx_copy": {
+      "evidence": "证据文件",
+      "evidenceHint": "只有能查看此事件的人才能看到其文件。不保留原始文件名。",
+      "evidenceNone": "没有附加文件。",
+      "purpose_REPORT": "报告",
+      "purpose_INVESTIGATION": "调查",
+      "purpose_ACTION": "措施",
+      "fileFor": "所属部分",
+      "fileCaption": "文件说明的内容",
+      "fileSize": "最大 {size} MB。每个文件在可以打开之前都会经过扫描。",
+      "fileLimit": "此事件的文件数已达上限。",
+      "fileRemove": "移除",
+      "fileRemoved": "已移除",
+      "ownerHint": "负责人必须有权处理本船的安全措施。",
+      "requirement": "要求或程序",
+      "fleetChange": "对船队的改变",
+      "fleetChangeHint": "其他船舶应作的改变。此文字不会向它们发送任何内容。",
+      "notes": "备注",
+      "writtenBy": "撰写人"
     }
   },
   "pairs": {

@@ -7484,6 +7484,26 @@
       "historyCut": "Daha eski kayıtlar listelenmez.",
       "poolCut": "Liste kesildi: yalnızca ilk 2000 iş gösteriliyor.",
       "conditionLimit": "Bu gemide 2000’den fazla ölçüm noktası var. Durum burada hesaplanmaz ve bilinmiyor olarak kalır."
+    },
+    "SafetyFields_tsx_copy": {
+      "evidence": "Kanıt dosyaları",
+      "evidenceHint": "Bu olayı görebilen kişiler dosyalarını da görür. Dosyanın asıl adı saklanmaz.",
+      "evidenceNone": "Ekli dosya yok.",
+      "purpose_REPORT": "Bildirim",
+      "purpose_INVESTIGATION": "Soruşturma",
+      "purpose_ACTION": "Aksiyon",
+      "fileFor": "Ait olduğu bölüm",
+      "fileCaption": "Dosyanın gösterdiği",
+      "fileSize": "En fazla {size} MB. Her dosya açılmadan önce taranır.",
+      "fileLimit": "Bu olayda izin verilen en fazla dosya sayısına ulaşıldı.",
+      "fileRemove": "Kaldır",
+      "fileRemoved": "Kaldırıldı",
+      "ownerHint": "Sorumlu kişinin bu geminin emniyet aksiyonlarında çalışma yetkisi olmalıdır.",
+      "requirement": "Gereklilik veya prosedür",
+      "fleetChange": "Filo için değişiklik",
+      "fleetChangeHint": "Diğer gemilerin neyi değiştirmesi gerektiği. Bu metin onlara bir şey göndermez.",
+      "notes": "Notlar",
+      "writtenBy": "Yazan"
     }
   },
   "pairs": {

@@ -7484,6 +7484,26 @@
       "historyCut": "Entradas mais antigas não são listadas.",
       "poolCut": "A lista está cortada: somente os primeiros 2000 trabalhos são mostrados.",
       "conditionLimit": "Esta embarcação tem mais de 2000 pontos de medição. A condição não é calculada aqui e permanece desconhecida."
+    },
+    "SafetyFields_tsx_copy": {
+      "evidence": "Arquivos de evidência",
+      "evidenceHint": "Só quem pode ver este evento vê seus arquivos. O nome original do arquivo não é guardado.",
+      "evidenceNone": "Nenhum arquivo anexado.",
+      "purpose_REPORT": "Relato",
+      "purpose_INVESTIGATION": "Investigação",
+      "purpose_ACTION": "Ação",
+      "fileFor": "Pertence a",
+      "fileCaption": "O que o arquivo mostra",
+      "fileSize": "No máximo {size} MB. Cada arquivo é verificado antes que alguém possa abri-lo.",
+      "fileLimit": "Este evento atingiu o número máximo de arquivos.",
+      "fileRemove": "Remover",
+      "fileRemoved": "Removido",
+      "ownerHint": "O responsável precisa poder trabalhar nas ações de segurança desta embarcação.",
+      "requirement": "Requisito ou procedimento",
+      "fleetChange": "Mudança para a frota",
+      "fleetChangeHint": "O que as outras embarcações devem mudar. Este texto não envia nada a elas.",
+      "notes": "Observações",
+      "writtenBy": "Escrito por"
     }
   },
   "pairs": {

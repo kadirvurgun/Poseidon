@@ -298,6 +298,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapRiskTemplates();
             endpoints.MapSafetyEvents();
             endpoints.MapSafetyInvestigations();
+            endpoints.MapSafetyEventFiles();
             endpoints.MapSafetyEventOffline();
             // S10 WP-A DEV-064 / DEV-065 / DEV-113.
             endpoints.MapAuditPacks();

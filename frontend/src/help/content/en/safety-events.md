@@ -32,6 +32,10 @@ The Safety events & near misses page lets you report a safety event on a vessel 
 8. In **Corrective and preventive actions** use **Add action** with an owner, due date and the finding it addresses. The owner records **Report completion**, another person records **Verify** and a third records **Review effectiveness**.
 9. When **Closure blockers** is empty, a reviewer (review permission) who is neither the reporter nor an investigation author presses **Close event**. In **Messages** you can send messages with **Team only** or **Shared with reporter** visibility.
 
+10. **Evidence files** takes PDF, PNG or JPEG files. Reporters add them before they send the report, investigators while the investigation is open, and the person whose step is next on an action. Every file is scanned first. The original file name is not kept, and a file of a report names nobody.
+11. Choose the owner of an action from the list. People are shown by their role.
+12. An investigation can also keep the **Requirement or procedure**, a **Change for the fleet** and **Notes**.
+
 ## What the states mean
 - **Draft / Submitted / Returned / Triaged / Investigating / Action tracking / Closed / Withdrawn:** the event lifecycle.
 - **Severity — Not triaged / Unassessed:** no human classification yet. The **Reporter estimate** is only a suggestion. **Severity policy: not configured – human classification only** shows that the system derives no severity.
@@ -43,6 +47,7 @@ The Safety events & near misses page lets you report a safety event on a vessel 
 - **Captured offline / Waiting to sync / Saved on this device. Not yet sent.** Queued is not sent.
 
 ## What you cannot do / caution
+- A person who added a file to the investigation cannot review it or close the event.
 - A reporter cannot triage their own report. An investigation author, the submitter or the reporter cannot give the independent review.
 - Only the action owner reports completion. Neither the owner nor the completer can verify; none of the owner, completer or verifier can review effectiveness. These are separate records by different people.
 - Root causes are human statements; the system never proposes one.

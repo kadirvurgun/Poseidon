@@ -7484,6 +7484,26 @@
       "historyCut": "Older entries are not listed.",
       "poolCut": "The list is cut: only the first 2000 jobs are shown.",
       "conditionLimit": "This vessel has more than 2000 measurement points. The condition is not calculated here and stays unknown."
+    },
+    "SafetyFields_tsx_copy": {
+      "evidence": "Evidence files",
+      "evidenceHint": "Only people who may see this event see its files. The original file name is not kept.",
+      "evidenceNone": "No file is attached.",
+      "purpose_REPORT": "Report",
+      "purpose_INVESTIGATION": "Investigation",
+      "purpose_ACTION": "Action",
+      "fileFor": "Belongs to",
+      "fileCaption": "What the file shows",
+      "fileSize": "At most {size} MB. Every file is scanned before anybody can open it.",
+      "fileLimit": "This event has the highest allowed number of files.",
+      "fileRemove": "Remove",
+      "fileRemoved": "Removed",
+      "ownerHint": "The owner must be allowed to work on safety actions of this vessel.",
+      "requirement": "Requirement or procedure",
+      "fleetChange": "Change for the fleet",
+      "fleetChangeHint": "What other vessels should change. Nothing is sent to them by this text.",
+      "notes": "Notes",
+      "writtenBy": "Written by"
     }
   },
   "pairs": {

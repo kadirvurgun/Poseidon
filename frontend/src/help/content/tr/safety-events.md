@@ -32,6 +32,10 @@ Olaylar ve ramak kala sayfası, bir gemide yaşanan emniyet olayını hızlıca 
 8. **Düzeltici ve önleyici aksiyonlar** bölümünde **Aksiyon ekle** ile sorumlu, termin ve ele aldığı bulguyu girin. Sorumlu **Tamamlandığını bildir**, başka bir kişi **Doğrula**, üçüncü bir kişi **Etkinliği değerlendir** adımını kaydeder.
 9. **Kapanışı engelleyenler** listesi boşaldığında, inceleme yetkisi olan ve ne bildiren ne de inceleme yazarı olan bir gözden geçiren **Olayı kapat** düğmesine basar. **Mesajlar** bölümünde **Yalnızca ekip** veya **Bildirenle paylaşılan** görünürlükle mesaj gönderebilirsiniz.
 
+10. **Kanıt dosyaları** bölümüne PDF, PNG veya JPEG dosyası eklenir. Bildiren, bildirimi göndermeden önce; inceleyici, inceleme açıkken; aksiyonda ise sıradaki adımın sahibi ekler. Her dosya önce taranır. Dosyanın asıl adı saklanmaz ve bildirim dosyası kimsenin adını taşımaz.
+11. Aksiyonun sorumlusunu listeden seçin. Kişiler rolleriyle gösterilir.
+12. İncelemeye **Gereklilik veya prosedür**, **Filo için değişiklik** ve **Notlar** da yazılabilir.
+
 ## Durumlar ne anlama gelir
 - **Taslak / Gönderildi / İade edildi / Ön değerlendirildi / İnceleniyor / Aksiyon takibi / Kapalı / Geri çekildi:** olayın yaşam döngüsü.
 - **Şiddet — Ön değerlendirme yapılmadı / Değerlendirilmedi:** henüz insan sınıflandırması yok. **Bildirenin tahmini** yalnız bir öneridir. **Şiddet politikası: yapılandırılmadı – yalnızca insan sınıflandırması** sistemin şiddet türetmediğini gösterir.
@@ -43,6 +47,7 @@ Olaylar ve ramak kala sayfası, bir gemide yaşanan emniyet olayını hızlıca 
 - **Çevrimdışı kaydedildi / Senkronizasyon bekliyor / Bu cihaza kaydedildi. Henüz gönderilmedi.** Kuyrukta olmak gönderildi demek değildir.
 
 ## Yapamazsınız / dikkat
+- İncelemeye dosya ekleyen kişi incelemeyi onaylayamaz ve olayı kapatamaz.
 - Bildiren kendi bildirimini değerlendiremez. İnceleme yazarı, gönderen veya bildiren bağımsız onay veremez.
 - Tamamlandığını yalnız aksiyon sorumlusu bildirir. Sorumlu da tamamlayan da doğrulayamaz; sorumlu, tamamlayan veya doğrulayan kişilerden hiçbiri etkinliği değerlendiremez. Bu adımlar farklı kişilerin ayrı kayıtlarıdır.
 - Kök nedenler insan ifadeleridir; sistem asla kök neden önermez.

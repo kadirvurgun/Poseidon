@@ -22,6 +22,7 @@ export const barrierPerformances = ['FAILED', 'MISSING', 'DEGRADED', 'WORKED', '
 export const effectivenessStates = ['PENDING', 'EFFECTIVE', 'NOT_EFFECTIVE', 'INCONCLUSIVE', 'NO_ACTIONS', 'WITHHELD'] as const
 export const blockerStates = ['UNAVAILABLE', 'BLOCKERS_PRESENT', 'REVIEW_REQUIRED', 'NO_OPEN_HIGH_SEVERITY_EVENT'] as const
 
+export const eventPurposes = ['REPORT', 'INVESTIGATION', 'ACTION'] as const
 export type FilePin = { id: string; revision: number; checksum: string }
 // Shared draft DTO (also produced as candidate values by the DEV-062 voice-draft package; a human confirms them).
 export type DraftFields = { category: string | null; occurrencePrecision: string | null; occurredAt: string | null; occurrenceDate: string | null
@@ -30,7 +31,8 @@ export type DraftFields = { category: string | null; occurrencePrecision: string
 export type Factor = { id: string; kind: string; category: string; statement: string }
 export type RootCause = { id: string; statement: string; factorIds: string[]; verification: string }
 export type Barrier = { id: string; name: string; function: string; performance: string; riskBarrierRef: string | null }
-export type InvestigationContent = { scope: string | null; factors: Factor[]; rootCauses: RootCause[]; barriers: Barrier[]; uncertainties: string[]; evidence: FilePin[] }
+export type InvestigationContent = { scope: string | null; factors: Factor[]; rootCauses: RootCause[]; barriers: Barrier[]; uncertainties: string[]; evidence: FilePin[]
+  requirementReference?: string; fleetChange?: string; notes?: string }
 export type Investigation = { revision: number; version: number; state: string; content: InvestigationContent; hash: string; approvedRevision: number | null
   missing: string[]; authors: string[]; decisions: { id: string; revision: number; decision: string; reason: string; actorId: string; decidedAt: string }[]
   canEdit: boolean; canSubmit: boolean; canReview: boolean }

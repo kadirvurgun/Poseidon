@@ -7484,6 +7484,26 @@
       "historyCut": "Las entradas más antiguas no se muestran.",
       "poolCut": "La lista está recortada: solo se muestran los primeros 2000 trabajos.",
       "conditionLimit": "Este buque tiene más de 2000 puntos de medición. El estado no se calcula aquí y sigue desconocido."
+    },
+    "SafetyFields_tsx_copy": {
+      "evidence": "Archivos de evidencia",
+      "evidenceHint": "Solo quien puede ver este suceso ve sus archivos. No se guarda el nombre original del archivo.",
+      "evidenceNone": "No hay ningún archivo adjunto.",
+      "purpose_REPORT": "Informe",
+      "purpose_INVESTIGATION": "Investigación",
+      "purpose_ACTION": "Acción",
+      "fileFor": "Pertenece a",
+      "fileCaption": "Qué muestra el archivo",
+      "fileSize": "Como máximo {size} MB. Cada archivo se analiza antes de que alguien pueda abrirlo.",
+      "fileLimit": "Este suceso tiene el número máximo de archivos permitido.",
+      "fileRemove": "Quitar",
+      "fileRemoved": "Quitado",
+      "ownerHint": "El responsable debe poder trabajar en las acciones de seguridad de este buque.",
+      "requirement": "Requisito o procedimiento",
+      "fleetChange": "Cambio para la flota",
+      "fleetChangeHint": "Qué deberían cambiar otros buques. Este texto no les envía nada.",
+      "notes": "Notas",
+      "writtenBy": "Escrito por"
     }
   },
   "pairs": {

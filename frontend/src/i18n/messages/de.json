@@ -7484,6 +7484,26 @@
       "historyCut": "Ältere Einträge werden nicht aufgeführt.",
       "poolCut": "Die Liste ist gekürzt: Nur die ersten 2000 Arbeiten werden angezeigt.",
       "conditionLimit": "Dieses Schiff hat mehr als 2000 Messpunkte. Der Zustand wird hier nicht berechnet und bleibt unbekannt."
+    },
+    "SafetyFields_tsx_copy": {
+      "evidence": "Nachweisdateien",
+      "evidenceHint": "Nur wer dieses Ereignis sehen darf, sieht seine Dateien. Der ursprüngliche Dateiname wird nicht gespeichert.",
+      "evidenceNone": "Keine Datei angehängt.",
+      "purpose_REPORT": "Meldung",
+      "purpose_INVESTIGATION": "Untersuchung",
+      "purpose_ACTION": "Maßnahme",
+      "fileFor": "Gehört zu",
+      "fileCaption": "Was die Datei zeigt",
+      "fileSize": "Höchstens {size} MB. Jede Datei wird geprüft, bevor jemand sie öffnen kann.",
+      "fileLimit": "Dieses Ereignis hat die höchste erlaubte Anzahl an Dateien.",
+      "fileRemove": "Entfernen",
+      "fileRemoved": "Entfernt",
+      "ownerHint": "Die verantwortliche Person muss an Sicherheitsmaßnahmen dieses Schiffs arbeiten dürfen.",
+      "requirement": "Anforderung oder Verfahren",
+      "fleetChange": "Änderung für die Flotte",
+      "fleetChangeHint": "Was andere Schiffe ändern sollten. Dieser Text sendet ihnen nichts.",
+      "notes": "Notizen",
+      "writtenBy": "Geschrieben von"
     }
   },
   "pairs": {
