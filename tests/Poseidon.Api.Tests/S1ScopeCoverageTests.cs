@@ -74,9 +74,10 @@ public sealed partial class DirectoryWorkspaceTests
         // USER-ADMIN-02 adds 3 (invitation reissue and acceptance as critical writes, invitation preview as a session observation).
         // USER-ADMIN-03 adds 1 (tenant invitation lifetime update).
         // SCREENS-MOC adds 7 (50.01 Rev3 s14-15 change create/update/submit/review/approve/cancel/revise).
-        Assert.Equal(322, observed.Count);
-        Assert.Equal(312, observed.Count(x => x.IsCritical));
-        Assert.Equal(337, S1SecurityContract.CriticalOperationIds.Count);
+        // SCREENS-MGMT-REVIEW adds 4 (63.04 s6-10 review create/draft save/meeting fact/cancel).
+        Assert.Equal(326, observed.Count);
+        Assert.Equal(316, observed.Count(x => x.IsCritical));
+        Assert.Equal(341, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(10, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");

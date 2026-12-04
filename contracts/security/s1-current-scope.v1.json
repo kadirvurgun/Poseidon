@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 322,
-  "criticalRouteTemplates": 312,
-  "criticalOperations": 337,
+  "mutationRouteTemplates": 326,
+  "criticalRouteTemplates": 316,
+  "criticalOperations": 341,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "MeasurementPointSave", "method": "POST", "routePattern": "/api/v1/equipment-hierarchy/{vessel:guid}/measurement-points", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MeasurementCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -2088,6 +2088,10 @@
     { "operationId": "RiskAssessmentReview", "method": "POST", "routePattern": "/api/v1/hse/risk-assessments/{id:guid}/review", "family": "Risk", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "RiskAssessmentCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "RiskAssessmentAmend", "method": "POST", "routePattern": "/api/v1/hse/risk-assessments/{id:guid}/amend", "family": "Risk", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "RiskAssessmentCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "RiskAssessmentAcknowledge", "method": "POST", "routePattern": "/api/v1/hse/risk-assessments/{id:guid}/acknowledgements", "family": "Risk", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "RiskAssessmentCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "ManagementReviewCreate", "method": "POST", "routePattern": "/api/v1/governance/reviews", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "ManagementReviewCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "ManagementReviewDraftSave", "method": "PUT", "routePattern": "/api/v1/governance/reviews/{id:guid}/draft", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "ManagementReviewCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "ManagementReviewFactRecord", "method": "POST", "routePattern": "/api/v1/governance/reviews/{id:guid}/facts", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "ManagementReviewCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "ManagementReviewCancel", "method": "POST", "routePattern": "/api/v1/governance/reviews/{id:guid}/cancel", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "ManagementReviewCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "MocCreate", "method": "POST", "routePattern": "/api/v1/hse/mocs", "family": "Risk", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MocCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "MocUpdate", "method": "PUT", "routePattern": "/api/v1/hse/mocs/{id:guid}/draft", "family": "Risk", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MocCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "MocSubmit", "method": "POST", "routePattern": "/api/v1/hse/mocs/{id:guid}/submit", "family": "Risk", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "MocCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },

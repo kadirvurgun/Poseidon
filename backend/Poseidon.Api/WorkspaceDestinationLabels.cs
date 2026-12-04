@@ -76,6 +76,7 @@ internal static class WorkspaceDestinationLabels
         ["decision-center"] = ["Karar merkezi", "Decision center"],
         ["mobile-operations"] = ["Mobil operasyon", "Mobile operations"],
         ["management-review"] = ["Yönetim gözden geçirmesi", "Management review"],
+        ["management-governance"] = ["Yönetim kararları ve takip", "Management decisions and follow-up"],
         ["pilot-mode"] = ["Pilot genel görünümü", "Pilot overview"],
         ["production-readiness"] = ["Canlı kullanıma geçiş kontrolü", "Go-live check"],
         ["psc-readiness-2026"] = ["PSC hazırlık kayıtları", "PSC preparation records"],

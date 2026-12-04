@@ -41,7 +41,7 @@ public static class SecurityEventCodes
         "ControlLifecycleRead", "ControlLifecycleCommand", "ControlLifecycleReplay", "ControlSupportingEvidenceRead", "HumanReviewRead",
         "DailyEngineReferenceRead", "DailyEngineReferenceCommand",
         "TugLifecycle",
-        "RiskAssessmentRead", "RiskAssessmentCommand", "RiskTemplateRead", "RiskTemplateCommand", "SafetyWorkRead", "SafetyControlsRead", "FleetSafetyRead", "ControlStatusRead", "SafetyImpactRead", "MocRead", "MocCommand",
+        "RiskAssessmentRead", "RiskAssessmentCommand", "RiskTemplateRead", "RiskTemplateCommand", "SafetyWorkRead", "SafetyControlsRead", "FleetSafetyRead", "ControlStatusRead", "SafetyImpactRead", "MocRead", "MocCommand", "ManagementReviewRead", "ManagementReviewCommand",
         "DefectLifecycleRead", "DefectLifecycleCommand", "ServiceReportRead", "ServiceReportCommand", "PmsCommandCenterRead", "MaintenanceHistoryRead", "AssetReliabilityRead", "ReliabilityAnalyticsRead",
         "PreSurveyRead", "PreSurveyCommand", "SurveyPlannerRead",
         "WorkOrderExecutionRead", "WorkOrderExecutionCommand", "WorkOrderOfflineRead", "WorkOrderOfflineRequest",
@@ -162,6 +162,8 @@ public static class SecurityEventCodes
         "record_vessel_mismatch", "audit_trace_missing", "record_not_completed", "link_exists", "link_withdrawn", "pii_suspected", "issue_not_open",
         "issue_not_triaged", "measurement_sequence_conflict", "close_sequence_conflict", "week_stale", "week_not_started", "week_not_ready",
         "program_stale", "expand_not_eligible", "synthetic_program_not_decidable", "invalid_vessel", "invalid_time_zone", "mode_not_visible",
+        // 63.04 management review.
+        "management_review_incomplete", "fact_clock_invalid", "person_unavailable", "company_unavailable", "record_limit_reached",
         // 50.01 Rev3 §14-15 management of change.
         "moc_incomplete", "moc_reviews_incomplete", "review_exists", "risk_assessment_changed", "scope_incomplete",
         // QA S9/S10 notes hardening (N7 late voice hand-off).
