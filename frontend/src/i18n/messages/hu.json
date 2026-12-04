@@ -60,7 +60,7 @@
       "empty": "Még nincs elhelyezett bejegyzés.",
       "truncated": "Csak a legújabb 100 bejegyzés kerül értékelésre; az ablakon átnyúló lánc ismeretlenként indul.",
       "historyBoundary": "Az értékelt ablakon kívül régebbi előzmény létezik: az előző bejegyzéssel való folytonosság itt nem érhető el – sem folytonos, sem hézag.",
-      "tankBasis": "A folytonosság a bejelentett üzemanyagtípusonként ellenőrizhető, mert nincs tartályhivatkozás; több tartályos hajón a hézag a hiányzó tartályadatok miatti felülvizsgálati kérdés, nem adathiba.",
+      "tankBasis": "A folytonosság ellenőrzése a bejelentett üzemanyagtípus szerint, az összes tartályra együtt történik, akkor is, ha a rekordok tartályt neveznek meg; a többtartályos hajón látható eltérés felülvizsgálandó kérdés, nem adathiba.",
       "unplaced": "El nem helyezett bejegyzések (dátum, üzemanyagtípus vagy kezdet nincs bejelentve): {{count}}",
       "notDeclared": "Nincs bejelentve",
       "balance": "Mérleg (előtte + átvett − fogyasztott − utána)",
@@ -6722,7 +6722,11 @@
       "changed": "a kiválasztás óta módosult",
       "notVisible": "Kapcsolt rekord, a neve Önnek nem látható",
       "choose": "Válasszon…",
-      "retry": "Újra"
+      "retry": "Újra",
+      "review": "visszavont, törölt vagy használaton kívüli",
+      "linkRefused": "A kapcsolt rekord nem érhető el az Ön számára, visszavonták vagy használaton kívüli. Válassza ki újra.",
+      "equipmentDiffers": "A berendezés nem a kapcsolt karbantartási terv berendezése. Válassza a terv berendezését.",
+      "jobDiffers": "A munka nem a kapcsolt karbantartási terv munkája. Válassza a terv munkáját."
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Igen",
@@ -6804,9 +6808,8 @@
       "remove": "Eltávolítás: {{name}}",
       "roleUnknown": "Név nélküli szerep",
       "editJob": "Munka tartalmának szerkesztése",
-      "editPublished": "Ez a munka közzé van téve. A mentett módosítás új piszkozat, amelyet újra közzé kell tenni. A meglévő munkalapok nem változnak.",
+      "editPublished": "Ez a munka közzé van téve. A mentett módosítás új vázlat. A közzétett tartalom érvényes marad, amíg egy másik személy közzé nem teszi a vázlatot. A meglévő munkalapok nem változnak.",
       "invalidNumbers": "Ellenőrizze az órákat, az időközt és a szerszámokat.",
-      "linkedIssue": "Egy kapcsolt rekord nem érhető el Önnek, vagy megváltozott. Válassza ki újra.",
       "codeUsed": "Ezt a kódot ezen a hajón már használják.",
       "ownContent": "Ezt a munkát Ön írta. Másnak kell döntenie.",
       "decision": "Döntés erről a munkáról",
@@ -6824,7 +6827,14 @@
       "permit": "Munkavégzési engedély",
       "permitUnknown": "Ismeretlen. Ez a termék nem kezel munkavégzési engedélyeket.",
       "risks": "Kapcsolt kockázatértékelések",
-      "noRisk": "Nincs kapcsolt kockázatértékelés. Ez nem jelenti azt, hogy nincs rá szükség."
+      "noRisk": "Nincs kapcsolt kockázatértékelés. Ez nem jelenti azt, hogy nincs rá szükség.",
+      "st_SUPERSEDED": "Lecserélve",
+      "inForce": "Érvényes: {{revision}}. revízió",
+      "inForceNote": "Ez a közzétett tartalom érvényes, amíg egy másik személy közzé nem teszi a nyitott vázlatot.",
+      "jobHistory": "A munka előzményei",
+      "historyCut": "A régebbi bejegyzések nem szerepelnek a listában.",
+      "poolCut": "A lista csonka: csak az első 2000 munka látható.",
+      "conditionLimit": "Ennek a hajónak több mint 2000 mérési pontja van. Az állapot itt nincs kiszámítva, és ismeretlen marad."
     }
   },
   "pairs": {

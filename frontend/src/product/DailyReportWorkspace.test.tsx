@@ -174,3 +174,8 @@ describe('T-OPS2 daily source interactions (authored; execution deferred)', () =
     expect(screen.queryByText(/No authorized daily drafts/)).not.toBeInTheDocument()
   })
 })
+it('names the linked record that the server refused and keeps the draft', async () => {
+  transport('Noon', { write: async () => json({ code: 'linked_resource_unavailable', errors: { voyage_id: ['linked_resource_unavailable'] } }, 400) }); const user = userEvent.setup(); render(<DailyReportWorkspace />); await english(); const form = await newDraft()
+  await user.selectOptions(within(form).getByLabelText('ROB summary — Data state'), 'Unknown'); await user.click(within(form).getByRole('button', { name: 'Save draft' }))
+  expect(await screen.findByText(/^Voyage reference: The linked record is not available to you/)).toBeInTheDocument(); expect(within(form).getByLabelText('ROB summary — Data state')).toHaveValue('Unknown')
+})

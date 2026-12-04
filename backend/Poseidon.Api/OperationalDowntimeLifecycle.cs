@@ -121,6 +121,9 @@ public static partial class OperationalDowntimeEndpoints
             var fields=DowntimePolicy.ReadFields(vessel,row.FieldsJson);
             if(command.Action is ShipOperationsLifecycle.Submit or ShipOperationsLifecycle.Verify or ShipOperationsLifecycle.Close && ShipOperationsLifecycle.DowntimeMissingRequired(fields).Length>0)
                 return await Fail(h,422,"downtime_record_incomplete");
+            // A linked voyage, work order, defect or event that was withdrawn or cancelled in the meantime has to be corrected first. A newer revision of it is accepted.
+            if(command.Action is ShipOperationsLifecycle.Submit or ShipOperationsLifecycle.Verify or ShipOperationsLifecycle.Close &&
+                await DailyOperationsEndpoints.References(h).BrokenLink(new(db,actor,vessel,"Downtime",now,RecordReferences.Values(fields)),ct) is {} broken)return await Fail(h,422,"linked_resource_unavailable",broken);
             if(command.Action is ShipOperationsLifecycle.Verify or ShipOperationsLifecycle.Close && (await Recorders(db,vessel,id,ct)).Contains(actor.Id))
                 return await Fail(h,403,"separation_of_duties");
             var pins=Evidence(row.ClaimEvidenceJson).ToList();

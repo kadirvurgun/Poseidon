@@ -249,9 +249,12 @@ public static class CriticalSparePolicy
         TechnicalCodes.Pin(d.PreferredSupplier) && d.ResponsibleRoleId!=Guid.Empty && (d.RiskImpact==null || Text(d.RiskImpact,2000));
     public static bool ValidCount(CriticalSpareCount? c,DateTimeOffset now)=>c==null || NonNegative(c.Quantity,out _) && c.CountedAt.Offset==TimeSpan.Zero && c.CountedAt<=now &&
         TechnicalCodes.Text(c.BatchNo,120) && (c.Expected==null || decimal.TryParse(c.Expected,NumberStyles.AllowDecimalPoint|NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out _));
-    // An unchanged count keeps what was expected then. A new count is compared with the projected stock before it.
+    // What the stock should have been at the moment of this count: the previous count less the consumption between the two.
+    // The same count time is the same count, also when its quantity is corrected: the expectation stays. Nothing is expected for a first count, for a
+    // count before the previous one, or when the consumption is not known: no variance is shown then.
     public static CriticalSpareCount? Counted(CriticalSpareCount? next,CriticalSpareContent? before,IReadOnlyCollection<SpareConsumption>? consumption)=>next==null?null:
-        before?.Count is {} last && last.CountedAt==next.CountedAt && last.Quantity==next.Quantity ? next with{Expected=last.Expected} : next with{Expected=before==null?null:Project(before,consumption).Projected};
+        next with{Expected=before?.Count is not {} last || next.CountedAt<last.CountedAt ? null : next.CountedAt==last.CountedAt ? last.Expected :
+            consumption==null ? null : Str(Dec(last.Quantity)-consumption.Where(x=>x.SubmittedAt>last.CountedAt && x.SubmittedAt<=next.CountedAt).Sum(x=>Dec(x.Quantity)))};
     private static decimal Dec(string text)=>decimal.Parse(text,NumberStyles.AllowDecimalPoint|NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture);
     private static string Str(decimal value)=>value.ToString("0.############################",CultureInfo.InvariantCulture);
 

@@ -535,3 +535,8 @@ describe('owning observation recovery inside the actual technical workspace', ()
         expect(posts()).toHaveLength(0);
     });
 });
+it('names the drawing that the server refused and keeps the equipment draft', async () => {
+    mutate = async () => json({ code: 'linked_resource_unavailable', errors: { drawing_ref: ['linked_resource_unavailable'] } }, 400);
+    render(<TechnicalWorkspace />); await english(); await addEquipment(); await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText(/^Drawing.*: The linked record is not available to you/)).toBeVisible(); expect(screen.getByLabelText('Equipment name')).toHaveValue('FICTIONAL private draft');
+});

@@ -50,6 +50,7 @@ Bu sayfa, bir geminin **beyan edilen operasyon kesintilerini** (duruşlarını) 
 - Çevrimdışıyken güncel kaynaklar okunamaz ve çevrimdışı depolama yoktur; girdiler yalnız açık sayfada kalır.
 
 ## Sorun olursa
+- **Bağlı kayda erişiminiz yok:** ileti alanın adıyla başlar. O bağlantıyı yeniden seçin; taslağın geri kalanı korunur.
 - **Kayıt sonucu bilinmiyor:** özgün komut korunur. Aynı hesapla "Aynı operasyon kesintisi komutunu tekrar dene" düğmesini kullanın.
 - **Kayıtlı taslak değişti:** başka biri kaydı değiştirmiş. Girdileriniz korunur; "Güncel taslağı oku" ile yeniden okuyun veya bırakın.
 - **Kayıtlar veya güncel erişim kullanılamıyor:** rol ve gemi bağlamınızı kontrol edin; gerekirse kiracı yöneticisine başvurun (13.03 §10).

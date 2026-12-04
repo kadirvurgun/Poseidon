@@ -48,9 +48,9 @@ public static class DailyOfflineEndpoints
     internal static DailyOfflineDto Capability(HttpContext h,TrustedActor actor,string kind,Guid vessel)=>
         DailyOperationsEndpoints.CanWrite(actor,kind,vessel) && Policy(h,kind,vessel)!=null
             ? new(true,"CONFIGURED_UNVERIFIED",DailyOfflinePolicy.Operation(kind)):new(false,"UNAVAILABLE_POLICY",DailyOfflinePolicy.Operation(kind));
-    private static async Task<IResult> Fail(HttpContext h,int status,string code) {
+    private static async Task<IResult> Fail(HttpContext h,int status,string code,string? field=null) {
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h,"DailyOfflineRequest",code);
-        return Results.Json(new {code},statusCode:status);
+        return Results.Json(ReferenceText.Refusal(code,field),statusCode:status);
     }
     private static bool Query(HttpContext h,bool paging,out Guid vessel,out int offset) {
         vessel=Guid.Empty;offset=0;
@@ -267,7 +267,7 @@ public static class DailyOfflineEndpoints
             var ordinary=new DailyDraftCommand(e.RecordId,serverVersion,full.ToDictionary(),serverVersion==0?"INITIAL_AUTHORING":"AUTHORING_CORRECTION");
             if(Actor(h) is not {} writer || writer.Id!=e.ActorId || writer.TenantId!=e.TenantId)return await Fail(h,403,"permission_denied");
             var applied=await DailyOperationsWriter.Apply(db,writer,e.VesselId,e.Kind,ordinary,row==null,now,DailyOperationsEndpoints.References(h),ct);
-            if(applied.Record==null)return await Fail(h,applied.Status,applied.Code??"invalid_request");
+            if(applied.Record==null)return await Fail(h,applied.Status,applied.Code??"invalid_request",applied.Field);
             serverVersion=applied.Record.Version;revision=applied.Record.Revision;
         }
         var outcome=new DailyOfflineResult(capture.CommandId,result,e.RecordId,e.Kind,capture.BaseVersion,serverVersion,revision,capture.ParentCommandId,now);

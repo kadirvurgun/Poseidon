@@ -60,7 +60,7 @@
       "empty": "Ainda não há registros posicionados.",
       "truncated": "Apenas os 100 registros mais recentes são avaliados; uma cadeia que cruza esta janela começa como desconhecida.",
       "historyBoundary": "Há histórico mais antigo fora da janela avaliada: a continuidade com o registro anterior não está disponível aqui; não é contínua nem uma lacuna.",
-      "tankBasis": "A continuidade é verificada por tipo de combustível declarado porque não há referência de tanque; uma lacuna em navio com vários tanques é uma questão de revisão por falta de dados de tanque, não um erro de dados.",
+      "tankBasis": "A continuidade é verificada por tipo de combustível declarado em todos os tanques, mesmo quando os registros indicam um tanque; uma diferença em embarcação com vários tanques é uma questão de revisão, não um erro de dados.",
       "unplaced": "Registros não posicionados (data, tipo de combustível ou início não declarados): {{count}}",
       "notDeclared": "Não declarado",
       "balance": "Balanço (antes + recebido − consumido − depois)",
@@ -6722,7 +6722,11 @@
       "changed": "alterado desde a escolha",
       "notVisible": "Registro vinculado, nome não visível para você",
       "choose": "Escolher…",
-      "retry": "Tentar novamente"
+      "retry": "Tentar novamente",
+      "review": "retirado, cancelado ou fora de uso",
+      "linkRefused": "O registro vinculado não está disponível para você, foi retirado ou está fora de uso. Escolha-o novamente.",
+      "equipmentDiffers": "O equipamento não é o do plano de manutenção vinculado. Escolha o equipamento do plano.",
+      "jobDiffers": "O trabalho não é o do plano de manutenção vinculado. Escolha o trabalho do plano."
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Sim",
@@ -6804,9 +6808,8 @@
       "remove": "Remover: {{name}}",
       "roleUnknown": "Função sem nome",
       "editJob": "Editar conteúdo da tarefa",
-      "editPublished": "Esta tarefa está publicada. Uma alteração salva é um novo rascunho e deve ser publicada novamente. As ordens de serviço existentes não mudam.",
+      "editPublished": "Este trabalho está publicado. Uma alteração salva é um novo rascunho. O conteúdo publicado continua em vigor até que outra pessoa publique o rascunho. As ordens de serviço existentes não mudam.",
       "invalidNumbers": "Verifique as horas, o intervalo e as ferramentas.",
-      "linkedIssue": "Um registro vinculado não está disponível para você ou mudou. Escolha-o novamente.",
       "codeUsed": "Este código já é usado nesta embarcação.",
       "ownContent": "Você escreveu esta tarefa. Outra pessoa deve decidir.",
       "decision": "Decisão sobre esta tarefa",
@@ -6824,7 +6827,14 @@
       "permit": "Permissão de trabalho",
       "permitUnknown": "Desconhecida. Este produto não mantém permissões de trabalho.",
       "risks": "Avaliações de risco vinculadas",
-      "noRisk": "Nenhuma avaliação de risco vinculada. Isso não significa que não seja necessária."
+      "noRisk": "Nenhuma avaliação de risco vinculada. Isso não significa que não seja necessária.",
+      "st_SUPERSEDED": "Substituído",
+      "inForce": "Em vigor: revisão {{revision}}",
+      "inForceNote": "Este conteúdo publicado é usado até que outra pessoa publique o rascunho aberto.",
+      "jobHistory": "Histórico do trabalho",
+      "historyCut": "Entradas mais antigas não são listadas.",
+      "poolCut": "A lista está cortada: somente os primeiros 2000 trabalhos são mostrados.",
+      "conditionLimit": "Esta embarcação tem mais de 2000 pontos de medição. A condição não é calculada aqui e permanece desconhecida."
     }
   },
   "pairs": {

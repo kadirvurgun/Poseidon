@@ -7,7 +7,7 @@ import { downtimeSourceVersion } from './downtime-fields';
 import { downtimeActor, downtimeCapsFixture, downtimeId, downtimeOriginFixture, downtimeOriginId, downtimeOriginPinFixture, downtimeRecordFixture, downtimeTenant, downtimeVessel } from './downtime-test-fixtures';
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
 function transport() {
-    const state = { actor: downtimeActor, writable: true, writeStatus: 200, readStatus: 200, originStatus: 200, linked: false, sessionDenied: false, denyAfterReceipt: false, kind: 'Ship', originKinds: ['Defect', 'WorkOrder', 'Engine'] }, rows = new Map<string, DowntimeRecord>([[downtimeId, downtimeRecordFixture()]]), receipts = new Map<string, DowntimeRecord>();
+    const state = { actor: downtimeActor, writable: true, writeStatus: 200, refusal: null as unknown, readStatus: 200, originStatus: 200, linked: false, sessionDenied: false, denyAfterReceipt: false, kind: 'Ship', originKinds: ['Defect', 'WorkOrder', 'Engine'] }, rows = new Map<string, DowntimeRecord>([[downtimeId, downtimeRecordFixture()]]), receipts = new Map<string, DowntimeRecord>();
     const ship = () => ({ id: downtimeVessel, companyId: downtimeTenant, code: 'SYN-DOWNTIME', name: 'Synthetic operational ship', kind: state.kind, version: 1, canEdit: true });
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {
         const path = new URL(url, 'https://synthetic.invalid').pathname;
@@ -23,7 +23,7 @@ function transport() {
             return json({ ...downtimeCapsFixture(), canWrite: state.writable, originKinds: state.originKinds });
         if (init?.method === 'POST' || init?.method === 'PUT') {
             if (state.writeStatus !== 200)
-                return json({ code: 'command_outcome_withheld' }, state.writeStatus);
+                return json(state.refusal ?? { code: 'command_outcome_withheld' }, state.writeStatus);
             const key = (init.headers as Record<string, string>)['Idempotency-Key'];
             let receipt = receipts.get(key);
             if (!receipt) {
@@ -62,4 +62,9 @@ describe('T-OPS2-006 downtime workspace — authored, not executed', () => {
     it('retains exact old source pin on409 without autofilling the interruption cause or generic linked reference', async () => { history.replaceState(null, '', '/app/operational-downtime/' + downtimeVessel + '?id=' + downtimeId); const { state, fetch } = transport(); state.linked = true; state.originStatus = 409; render(<DowntimeWorkspace />); const user = userEvent.setup(); await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en"); await screen.findByText(/The source changed/); await user.selectOptions(screen.getByLabelText('Declared cause value state'), 'Known'); await user.type(screen.getByLabelText('Declared cause'), 'Retain exact original source'); expect(screen.getByLabelText('Defect reference value state')).toHaveValue('Missing'); await user.click(screen.getByRole('button', { name: 'Save unassessed draft' })); await screen.findByText(/Draft outcome recorded for revision/); expect(JSON.parse(writes(fetch)[0][1]!.body as string).origin).toEqual(downtimeOriginPinFixture()); });
     it('blocks stale prospective sources and never provides a successful-looking empty source or automatic retry', async () => { history.replaceState(null, '', '/app/operational-downtime/' + downtimeVessel + '?originKind=Defect&originId=' + downtimeOriginId + '&originRevision=2'); const { state, fetch } = transport(); state.originStatus = 409; render(<DowntimeWorkspace />); const user = userEvent.setup(); await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en"); await screen.findByText(/This owning source context cannot be captured/); expect(screen.getByRole('button', { name: 'Save unassessed draft' })).toBeDisabled(); expect(writes(fetch)).toHaveLength(0); });
     it('excludes actual Tug vessels even when returned by a broad cross-mode directory', async () => { history.replaceState(null, '', '/app/operational-downtime'); const { state } = transport(); state.kind = 'Tug'; render(<DowntimeWorkspace />); const user = userEvent.setup(); await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en"); await screen.findByText('No authorized vessels returned.'); expect(screen.queryByRole('button', { name: /SYN-DOWNTIME/ })).not.toBeInTheDocument(); });
+});
+it('names the linked record that the server refused', async () => {
+    const { state } = transport(); state.writeStatus = 400; state.refusal = { code: 'linked_resource_unavailable', errors: { voyage_id: ['linked_resource_unavailable'] } };
+    const user = await open(); await editNew(user); await user.click(screen.getByRole('button', { name: 'Save unassessed draft' }));
+    expect(await screen.findByText(/^.+: The linked record is not available to you/)).toHaveAttribute('role', 'alert');
 });

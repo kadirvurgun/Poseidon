@@ -60,7 +60,7 @@
       "empty": "Aún no hay registros ubicados.",
       "truncated": "Solo se evalúan los 100 registros más recientes; una cadena que cruza esta ventana empieza como desconocida.",
       "historyBoundary": "Existe historial más antiguo fuera de la ventana evaluada: la continuidad con el registro anterior no está disponible aquí; no es continua ni una brecha.",
-      "tankBasis": "La continuidad se comprueba por tipo de combustible declarado porque no hay referencia de tanque; una brecha en un buque con varios tanques es una cuestión de revisión por falta de datos de tanque, no un error de datos.",
+      "tankBasis": "La continuidad se comprueba por tipo de combustible declarado en todos los tanques, aunque los registros indiquen un tanque; una diferencia en un buque con varios tanques es una cuestión de revisión, no un error de datos.",
       "unplaced": "Registros no ubicados (fecha, tipo de combustible o inicio no declarados): {{count}}",
       "notDeclared": "No declarado",
       "balance": "Balance (antes + recibido − consumido − después)",
@@ -6722,7 +6722,11 @@
       "changed": "modificado desde que se eligió",
       "notVisible": "Registro enlazado, nombre no visible para usted",
       "choose": "Elegir…",
-      "retry": "Reintentar"
+      "retry": "Reintentar",
+      "review": "retirado, cancelado o fuera de uso",
+      "linkRefused": "El registro vinculado no está disponible para usted, se retiró o está fuera de uso. Elíjalo de nuevo.",
+      "equipmentDiffers": "El equipo no es el del plan de mantenimiento vinculado. Elija el equipo del plan.",
+      "jobDiffers": "El trabajo no es el del plan de mantenimiento vinculado. Elija el trabajo del plan."
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Sí",
@@ -6804,9 +6808,8 @@
       "remove": "Quitar: {{name}}",
       "roleUnknown": "Rol sin nombre",
       "editJob": "Editar el contenido del trabajo",
-      "editPublished": "Este trabajo está publicado. Un cambio guardado es un nuevo borrador y debe publicarse de nuevo. Las órdenes de trabajo existentes no cambian.",
+      "editPublished": "Este trabajo está publicado. Un cambio guardado es un borrador nuevo. El contenido publicado sigue vigente hasta que otra persona publique el borrador. Las órdenes de trabajo existentes no cambian.",
       "invalidNumbers": "Compruebe las horas, el intervalo y las herramientas.",
-      "linkedIssue": "Un registro vinculado no está disponible para usted o ha cambiado. Elíjalo de nuevo.",
       "codeUsed": "Este código ya se usa en este buque.",
       "ownContent": "Usted escribió este trabajo. Debe decidir otra persona.",
       "decision": "Decisión sobre este trabajo",
@@ -6824,7 +6827,14 @@
       "permit": "Permiso de trabajo",
       "permitUnknown": "Desconocido. Este producto no gestiona permisos de trabajo.",
       "risks": "Evaluaciones de riesgos vinculadas",
-      "noRisk": "No hay evaluación de riesgos vinculada. Esto no significa que no sea necesaria."
+      "noRisk": "No hay evaluación de riesgos vinculada. Esto no significa que no sea necesaria.",
+      "st_SUPERSEDED": "Sustituido",
+      "inForce": "Vigente: revisión {{revision}}",
+      "inForceNote": "Este contenido publicado se usa hasta que otra persona publique el borrador abierto.",
+      "jobHistory": "Historial del trabajo",
+      "historyCut": "Las entradas más antiguas no se muestran.",
+      "poolCut": "La lista está recortada: solo se muestran los primeros 2000 trabajos.",
+      "conditionLimit": "Este buque tiene más de 2000 puntos de medición. El estado no se calcula aquí y sigue desconocido."
     }
   },
   "pairs": {

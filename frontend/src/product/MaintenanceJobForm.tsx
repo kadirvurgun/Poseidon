@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Button } from '../components/ui/button'
 import { ApiError, session } from './api'
 import { detailsCopy, emptyJobDetails, hours, jobApi, minutes, type Job, type JobDecision, type JobSave } from './technical-details'
-import { JobDetailsFields, type JobDraft } from './TechnicalDetailFields'
+import { linkRefusal } from './RecordReferences'
+import { JobDetailsFields, jobLinkLabel, type JobDraft } from './TechnicalDetailFields'
 import type { Copy } from './technical-screens-view'
 
 // One job command at a time. A failed connection keeps the exact command and its key, so a retry cannot save twice.
@@ -16,8 +17,8 @@ function useJobCommand(x: Copy, onDone: () => void) {
     catch (error) {
       const problem = error instanceof ApiError ? error : new ApiError(0), refused = problem.status >= 400 && problem.status < 500
       if (refused) setPending(null)
-      setIssue(problem.code === 'linked_resource_unavailable' ? d.linkedIssue : problem.code === 'code_already_used' ? d.codeUsed : problem.code === 'separation_of_duties' ? d.ownContent : problem.status === 403 ? x.t.forbidden : problem.status === 409 ? x.p.conflict
-        : problem.status === 422 ? x.t.incomplete : refused ? x.p.e_generic : x.p.unknownOutcome)
+      setIssue(linkRefusal(problem, jobLinkLabel(x.language), x.language) ?? (problem.code === 'code_already_used' ? d.codeUsed : problem.code === 'separation_of_duties' ? d.ownContent : problem.status === 403 ? x.t.forbidden : problem.status === 409 ? x.p.conflict
+        : problem.status === 422 ? x.t.incomplete : refused ? x.p.e_generic : x.p.unknownOutcome))
     } finally { clearTimeout(timer); setBusy(false) }
   }
   return { run, busy, issue, pending: pending !== null }
@@ -39,7 +40,7 @@ export function JobForm({ vessel, x, record, onSaved, onCancel }: { vessel: stri
   return <form className="pms-form" aria-label={title} onSubmit={e => { e.preventDefault(); save() }}><fieldset disabled={locked}><legend>{title}</legend>
     {!record && <><label className="pms-field"><span>{x.p.code}</span><input required maxLength={64} value={head.code} onChange={e => setHead({ ...head, code: e.target.value })}/></label>
       <label className="pms-field"><span>{x.jobTitle}</span><input required maxLength={200} value={head.title} onChange={e => setHead({ ...head, title: e.target.value })}/></label></>}
-    {record?.state === 'PUBLISHED' && <p className="technical-note">{d.editPublished}</p>}
+    {record?.inForce && <p className="technical-note">{d.editPublished}</p>}
     <JobDetailsFields vessel={vessel} value={draft} language={x.language} disabled={locked} onChange={setDraft}/></fieldset>
     {invalid && <p role="alert">{d.invalidNumbers}</p>}{command.issue && <p role="alert">{command.issue}</p>}
     <Button type="submit" disabled={command.busy || !record && (!head.code.trim() || !head.title.trim())}>{command.pending ? x.t.retry : record ? x.t.save : x.s.addJob}</Button>

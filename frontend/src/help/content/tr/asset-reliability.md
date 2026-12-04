@@ -34,6 +34,7 @@ Her ekipmanın kimliğini, kritikliğini, son doğrulanmış bakımını, sonrak
 
 ## Yapamazsınız / dikkat
 - Güvenilirlik puanı üretilmez.
+- Bir gemide 2000’den fazla ölçüm noktası varsa durum burada hesaplanmaz ve bilinmiyor olarak kalır.
 - Yedeklilik, strateji ve diğer bilgiler bir kişinin beyanıdır. Tam yedeklilik hiçbir engeli kaldırmaz ve ekipmanı serbest bırakmaz.
 
 ## Sorun olursa

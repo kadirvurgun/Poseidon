@@ -56,7 +56,7 @@ public static partial class ShipOperationsEndpoints
     }
     private static Task Audit(HttpContext h,string result,Guid? id=null)=>h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h,
         h.Request.Method=="GET"?"ShipOperationsRead":"ShipOperationsCommand",result,resourceId:id);
-    private static async Task<IResult> Fail(HttpContext h,int status,string code){await Audit(h,code);return Results.Json(new{code},statusCode:status);}
+    private static async Task<IResult> Fail(HttpContext h,int status,string code,string? field=null){await Audit(h,code);return Results.Json(ReferenceText.Refusal(code,field),statusCode:status);}
     internal static ShipOpsRecordDto Dto(ShipOperation row,bool current,bool canWrite)=>Dto(row.Id,row.VesselId,row.Kind,row.Revision,row.Version,row.FieldsJson,row.OriginJson,row.Provenance,row.SavedAt,row.Hash,row.SourceVersion,current,canWrite,row.SofState,row.FinalRevision);
     private static ShipOpsRecordDto Dto(ShipOperationRevision row,bool current,bool canWrite)=>Dto(row.RecordId,row.VesselId,row.Kind,row.Revision,checked((uint)row.RecordVersion),row.FieldsJson,row.OriginJson,row.Provenance,row.SavedAt,row.Hash,row.SourceVersion,current,canWrite,row.SofState,row.FinalRevision);
     private static ShipOpsRecordDto Dto(Guid id,Guid vessel,string kind,long revision,uint version,string json,string? originJson,string provenance,DateTimeOffset saved,string hash,string source,bool current,bool canWrite,string? sofState,long? finalRevision) {
@@ -200,7 +200,7 @@ public static partial class ShipOperationsEndpoints
         await Audit(h,"Attempted",command.Id);IDbContextTransaction? tx=null;string? outcome=null;
         try {
             tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);var now=h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
-            var applied=await ShipOperationsWriter.Apply(db,actor,vessel,kind,command,routeId==null,now,DailyOperationsEndpoints.References(h),ct);if(applied.Record==null)return (applied.Status==409?await Replay():null)??await Fail(h,applied.Status,applied.Code!);
+            var applied=await ShipOperationsWriter.Apply(db,actor,vessel,kind,command,routeId==null,now,DailyOperationsEndpoints.References(h),ct);if(applied.Record==null)return (applied.Status==409?await Replay():null)??await Fail(h,applied.Status,applied.Code!,applied.Field);
             outcome=JsonSerializer.Serialize(applied.Record,Json);db.ShipOperationReceipts.Add(new(){TenantId=actor.TenantId,VesselId=vessel,ActorId=actor.Id,Key=key,RecordId=command.Id,Kind=kind,
                 OriginJson=command.Origin==null?null:JsonSerializer.Serialize(command.Origin,Json),Fingerprint=fingerprint,OutcomeJson=outcome,SavedAt=now});await db.SaveChangesAsync(ct);
             if(!await Current(h,kind,vessel,rights,previous,true,command.Origin,!unchangedOrigin))return await Fail(h,403,"permission_denied");await tx.CommitAsync(ct);

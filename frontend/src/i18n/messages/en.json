@@ -60,7 +60,7 @@
       "empty": "No placed records yet.",
       "truncated": "Only the newest 100 records are assessed; a chain crossing this window starts as unknown.",
       "historyBoundary": "Older history exists outside the assessed window: continuity with the previous record is unavailable here, not continuous and not a gap.",
-      "tankBasis": "Continuity is checked per declared fuel type because no tank reference is available; a gap on a multi-tank vessel is a review question about missing tank data, not a data error.",
+      "tankBasis": "Continuity is checked per declared fuel type over all tanks, also when the records name a tank; a gap on a multi-tank vessel is a review question, not a data error.",
       "unplaced": "Records not placed (date, fuel type or start not declared): {{count}}",
       "notDeclared": "Not declared",
       "balance": "Balance (before + received − consumed − after)",
@@ -6722,7 +6722,11 @@
       "changed": "changed since it was chosen",
       "notVisible": "Linked record, no name visible to you",
       "choose": "Choose…",
-      "retry": "Try again"
+      "retry": "Try again",
+      "review": "withdrawn, cancelled or out of use",
+      "linkRefused": "The linked record is not available to you, was withdrawn or is out of use. Choose it again.",
+      "equipmentDiffers": "The equipment is not the equipment of the linked maintenance plan. Choose the equipment of the plan.",
+      "jobDiffers": "The job is not the job of the linked maintenance plan. Choose the job of the plan."
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Yes",
@@ -6804,9 +6808,8 @@
       "remove": "Remove: {{name}}",
       "roleUnknown": "Role without a name",
       "editJob": "Edit job content",
-      "editPublished": "This job is published. A saved change is a new draft and must be published again. Existing work orders do not change.",
+      "editPublished": "This job is published. A saved change is a new draft. The published content stays in force until another person publishes the draft. Existing work orders do not change.",
       "invalidNumbers": "Check the hours, the interval and the tools.",
-      "linkedIssue": "A linked record is not available to you or has changed. Choose it again.",
       "codeUsed": "This code is already used on this vessel.",
       "ownContent": "You wrote this job. Another person must decide.",
       "decision": "Decision on this job",
@@ -6824,7 +6827,14 @@
       "permit": "Permit to work",
       "permitUnknown": "Unknown. This product does not hold permits to work.",
       "risks": "Linked risk assessments",
-      "noRisk": "No linked risk assessment. This does not mean that none is needed."
+      "noRisk": "No linked risk assessment. This does not mean that none is needed.",
+      "st_SUPERSEDED": "Replaced",
+      "inForce": "In force: revision {{revision}}",
+      "inForceNote": "This published content is used until another person publishes the open draft.",
+      "jobHistory": "History of the job",
+      "historyCut": "Older entries are not listed.",
+      "poolCut": "The list is cut: only the first 2000 jobs are shown.",
+      "conditionLimit": "This vessel has more than 2000 measurement points. The condition is not calculated here and stays unknown."
     }
   },
   "pairs": {

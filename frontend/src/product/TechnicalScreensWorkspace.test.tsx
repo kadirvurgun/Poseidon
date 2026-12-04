@@ -29,8 +29,8 @@ const equipment = { complete: true, canWrite: true, canReadHistory: true, items:
   maker: null, model: null, serialNumber: null, location: 'Engine room', commissionDate: null, responsibleRoleId: null, notes: null, status: 'Draft', provenance: 'SyntheticUnverified', revision: 1, version: 3 }] }
 const plans = { canWrite: true, canReadHistory: true, items: [{ id: plan, assetId: asset, jobId: job, ownerRoleId: null, inputs: { triggerType: 'Calendar', intervalValue: '30', intervalUnit: 'Day' }, revision: 1, version: 2, assetRevision: 1, status: 'Draft',
   provenance: 'UserDeclaredUnverified', referenceAt: at, savedAt: at, due: { state: 'ReviewRequired', reason: 'IncompletePlanContext', nextDueDate: null, nextDueMeter: null, algorithm: 'planning-v1' } }] }
-const jobRow = { id: job, code: 'FICTIONAL-J1', title: 'Overhaul', revision: 1, state: 'DRAFT', details: emptyJobDetails, missing: ['job_type'], provenance: 'UserDeclaredUnverified', savedAt: at, canDecide: false }
-const pool = (row = {}, over = {}) => ({ vesselId: techVessel, items: [{ ...jobRow, ...row }], canWrite: true, ...over })
+const jobRow = { id: job, code: 'FICTIONAL-J1', title: 'Overhaul', revision: 1, state: 'DRAFT', details: emptyJobDetails, missing: ['job_type'], provenance: 'UserDeclaredUnverified', savedAt: at, canDecide: false, inForce: null }
+const pool = (row = {}, over = {}) => ({ vesselId: techVessel, items: [{ ...jobRow, ...row }], canWrite: true, hasMore: false, ...over })
 const measurement = (id: string, code: string, kind: string, unit: string) => ({ id, assetId: asset, code, kind, unit, source: 'MANUAL', precision: 1, rangeMin: null, rangeMax: null, parentPointId: null, revision: 1, version: 5,
   provenance: 'UserDeclaredUnverified', latest: null, band: kind === 'RUNNING_HOURS' ? 'COUNTER' : 'UNCONFIGURED', policyState: 'UNCONFIGURED', policyVersion: null, freshnessMinutes: null, freshness: 'UNCONFIGURED' })
 const points = { items: [measurement(point, 'FICTIONAL-RH', 'RUNNING_HOURS', 'HOUR'), measurement(order, 'FICTIONAL-TEMP', 'TEMPERATURE', 'CEL')], canWrite: false, kinds: [], units: {}, sources: [], sourceVersion: 'synthetic' }
@@ -114,6 +114,20 @@ describe('screens', () => {
     open(`/app/asset-reliability/${techVessel}`, { 'pms/asset-reliability': assets({}, { details, condition: 'ALARM', verifiedBy: ['superintendent'], returnToService: decided, requirements: ['SYNTHETIC-RULE'] }), [`equipment-hierarchy/${techVessel}`]: equipment })
     const row = (await screen.findByRole('button', { name: 'FICTIONAL-P1 · Pump' })).closest('tr')!
     for (const shown of ['Alarm', 'Full', 'SYNTHETIC-RULE']) expect(row).toHaveTextContent(shown)
+  })
+  it('says that the condition is not calculated when there are too many measurement points', async () => {
+    open(`/app/asset-reliability/${techVessel}`, { 'pms/asset-reliability': assets({ conditionState: 'UNKNOWN' }, { condition: null }), [`equipment-hierarchy/${techVessel}`]: equipment })
+    expect(await screen.findByText(/more than 2000 measurement points/)).toBeInTheDocument()
+  })
+  it('shows the published job in force next to the open draft, a readable history and a cut list', async () => {
+    const published = { ...emptyJobDetails, instructions: 'FICTIONAL published text' }, draft = { ...emptyJobDetails, instructions: 'FICTIONAL draft text' }, entry = { action: 'SAVE', reason: null, by: ['superintendent'], savedAt: at }
+    const jobs = pool({ revision: 5, details: draft, missing: [], inForce: { revision: 4, details: published, savedAt: at } }, { hasMore: true })
+    const past = { vesselId: techVessel, jobId: job, hasMore: false, items: [{ ...entry, revision: 5, state: 'DRAFT', details: draft }, { ...entry, revision: 4, action: 'PUBLISH', state: 'PUBLISHED', details: published, reason: 'FICTIONAL checked' }, { ...entry, revision: 2, action: 'PUBLISH', state: 'SUPERSEDED', details: emptyJobDetails, reason: 'FICTIONAL first' }] }
+    open(`/app/job-pool/${techVessel}`, { 'pms/jobs': jobs, [`pms/jobs/${job}/history`]: past, [`maintenance-plan/${techVessel}`]: plans, [`equipment-hierarchy/${techVessel}`]: equipment }); const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'FICTIONAL-J1' })); expect(screen.getByText(/only the first 2000 jobs/)).toBeInTheDocument()
+    const inForce = screen.getByRole('region', { name: 'In force: revision 4' }); expect(inForce).toHaveTextContent('FICTIONAL published text'); expect(inForce).not.toHaveTextContent('FICTIONAL draft text'); expect(screen.getByText('FICTIONAL draft text')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'History of the job' })); const history = await screen.findByRole('region', { name: 'History of the job' }); await within(history).findByText(/FICTIONAL checked/)
+    expect(history.querySelectorAll('li')).toHaveLength(3); expect(history).toHaveTextContent('Replaced'); expect(history).toHaveTextContent('FICTIONAL first'); expect(history).not.toHaveTextContent(techActor)
   })
   it('lists jobs with their plans and records a new job once per client id', async () => {
     const fetch = open(`/app/job-pool/${techVessel}`, { 'pms/jobs': pool(), [`maintenance-plan/${techVessel}`]: plans, [`equipment-hierarchy/${techVessel}`]: equipment })

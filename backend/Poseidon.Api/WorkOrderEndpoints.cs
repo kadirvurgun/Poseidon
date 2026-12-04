@@ -45,7 +45,7 @@ public static class WorkOrderEndpoints
             (!h.Request.Query.ContainsKey("offset") || int.TryParse(h.Request.Query["offset"],NumberStyles.None,CultureInfo.InvariantCulture,out offset) && offset<=100000);
     }
     private static Task Audit(HttpContext h,string result,Guid? id=null)=>h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h,h.Request.Method=="GET"?"WorkOrderRead":"WorkOrderCommand",result,resourceId:id);
-    private static async Task<IResult> Fail(HttpContext h,int status,string code){await Audit(h,code);return Results.Json(new{code},statusCode:status);}
+    private static async Task<IResult> Fail(HttpContext h,int status,string code,string? field=null){await Audit(h,code);return Results.Json(ReferenceText.Refusal(code,field),statusCode:status);}
     private static WorkOrderPlanPin? Plan(Guid? id,long? revision,long? version,string? hash,string? source)=>id==null?null:
         new(id.Value,revision??throw new InvalidDataException("work_order_plan_unavailable"),checked((uint)(version??throw new InvalidDataException("work_order_plan_unavailable"))),hash??throw new InvalidDataException("work_order_plan_unavailable"),source??throw new InvalidDataException("work_order_plan_unavailable"));
     internal static WorkOrderRecordDto Dto(WorkOrder row,bool current,bool canWrite,DateTimeOffset now)=>Dto(row.Id,row.VesselId,row.Revision,row.Version,row.FieldsJson,
@@ -151,7 +151,7 @@ public static class WorkOrderEndpoints
         await Audit(h,"Attempted",command.Id);IDbContextTransaction? tx=null;string? outcome=null;
         try {
             tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);var now=Now(h);
-            var applied=await WorkOrderWriter.Apply(db,actor,vessel,command,routeId==null,now,DailyOperationsEndpoints.References(h),ct);if(applied.Record==null)return (applied.Status==409?await Replay():null)??await Fail(h,applied.Status,applied.Code!);
+            var applied=await WorkOrderWriter.Apply(db,actor,vessel,command,routeId==null,now,DailyOperationsEndpoints.References(h),ct);if(applied.Record==null)return (applied.Status==409?await Replay():null)??await Fail(h,applied.Status,applied.Code!,applied.Field);
             outcome=JsonSerializer.Serialize(applied.Record,Json);db.WorkOrderReceipts.Add(new(){TenantId=actor.TenantId,VesselId=vessel,ActorId=actor.Id,Key=key,WorkOrderId=command.Id,Revision=applied.Record.Revision,
                 RecordVersion=applied.Record.Version,Fingerprint=fingerprint,OutcomeJson=outcome,SavedAt=now});await db.SaveChangesAsync(ct);
             if(!await Current(h,vessel,rights,previous,true,command.Plan,!unchangedPlan))return await Fail(h,403,"permission_denied");await tx.CommitAsync(ct);

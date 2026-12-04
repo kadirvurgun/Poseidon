@@ -58,6 +58,8 @@ export function assetDetailRows(v: AssetDetails | null | undefined, language: Lo
 }
 export const assetLinks = (details: readonly (AssetDetails | null | undefined)[]) => details.flatMap(v => linkFacts([['drawing_ref', v?.drawingRef ?? null], ['manual_ref', v?.manualRef ?? null]]))
 
+export const assetLinkLabel = (language: Locale) => (field: string) => ({ drawing_ref: detailsCopy[language].drawing, manual_ref: detailsCopy[language].manual } as Record<string, string | undefined>)[field]
+export const jobLinkLabel = (language: Locale) => (field: string) => { const d = detailsCopy[language]; return ({ checklist_ref: d.checklist, equipment_scope: d.equipmentScope, required_rank: d.ranks, required_competence: d.competences, required_spares: d.spares } as Record<string, string | undefined>)[field] }
 export const jobLinks = (v: JobDetails) => linkFacts([['checklist_ref', v.checklistRef], ['equipment_scope', v.equipmentScope], ['required_rank', v.requiredRanks], ['required_competence', v.requiredCompetences], ['required_spares', v.requiredSpares]])
 export type JobDraft = { details: JobDetails; hours: string; tools: string }
 export function JobDetailsFields({ vessel, value, language, disabled, onChange }: { vessel: string; value: JobDraft; language: Locale; disabled: boolean; onChange: (value: JobDraft) => void }) {

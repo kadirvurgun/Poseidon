@@ -1,6 +1,6 @@
 # FIELDS-WORK — Linked fields of the daily records, work orders and technical records
 
-State: **AUTHORED, local checks PASS; PostgreSQL tests DEFERRED to CI; browser journeys not run; independent QA pending.**
+State: **AUTHORED, local checks PASS; PostgreSQL tests DEFERRED to CI; browser journeys not run; QA findings fixed, recheck pending.**
 Branch `feature/fields-work`, from `7787b9c4`. This is a package, not a sprint or a release gate.
 
 ## Package A — daily records (commit `865a58b7`)
@@ -45,3 +45,44 @@ Branch `feature/fields-work`, from `7787b9c4`. This is a package, not a sprint o
 
 Deferred to CI: `RecordReferenceApiTests` and `TechnicalFieldsApiTests` (PostgreSQL), model parity and the S1 probes. Not run: OpenAPI
 export, `api.d.ts`, browser journeys. S1 counts: 427/415/440 became 430/418/443.
+
+## QA findings (rejected at `d48fd033`, fixed afterwards)
+| Finding | Change | Test |
+| --- | --- | --- |
+| H1, red test 1 | `equipment_differs_from_plan` is a result code. | `RefusalCodeTests` reads every refusal code of the API source |
+| Red test 2 | The path in the test is corrected; the part after it was read against the code and extended. | `TechnicalFieldsApiTests` |
+| H2 | A label is never empty (`r1`) and at most 301 characters. The client drops one unreadable row and keeps the rest. | `The_search_reaches_every_record_and_a_record_without_a_name_does_not_break_the_list`, `RecordReferences.test.tsx` |
+| M1 | Finalizing a statement of facts, publishing a job and submitting, verifying or closing a downtime check every link in the transaction. Withdrawn, cancelled, retired or missing is refused; a newer revision is not. | `A_statement_of_facts_and_a_downtime_are_not_made_final_with_a_withdrawn_or_cancelled_link`, `A_published_job_stays_in_force_...` |
+| M2 | Expected stock uses the consumption up to the time of the count. The same count time keeps its expectation. A count older than the previous one has no expectation and no variance. | `A_stock_count_is_compared_with_the_stock_of_its_own_moment` |
+| M3 | The return-to-service decision is shown only for the revision it covers. | `A_return_to_service_is_shown_only_while_its_decision_covers_the_defect` |
+| M4 | Refusals carry `errors: { field: [code] }`. Every form names the link and says what to do. Another voyage or port clears the port call and marks it. | tests of the eight forms and panels |
+| M5 | The search sees every row; the answer says when there are more than 50 matches. | see H2 |
+| M6 | The published job revision stays in force and visible until another person publishes the draft; then it is SUPERSEDED. New history. | `A_published_job_stays_in_force_until_another_person_publishes_the_new_content` |
+| L1 | Label state `REVIEW_REQUIRED`; a revision that never existed is `UNAVAILABLE`. | see M1 |
+| L3 | Retired equipment and spares are not offered and not accepted as new links. | `A_work_order_links_equipment_job_and_a_person_on_board_today`, `CriticalSparesWorkspace.test.tsx` |
+| L5 | `job_differs_from_plan` when the plan names another job. | same work order test |
+| L6 | Going back keeps the port and supplier lists (constraint `NOT VALID`). | `The_rollback_of_the_company_lists_keeps_their_rows` |
+| L8 | Code and text now say that tanks are not separated. | ledger tests |
+| L9 | A job without content can be retired. Its declarer counts as author, from the audit of its creation. | `A_job_that_was_only_declared_is_retired_by_somebody_who_did_not_declare_it` |
+| L10 | Above 2000 measurement points the condition is UNKNOWN and the page says why. | `TechnicalScreensWorkspace.test.tsx` |
+
+Other tests the reviewer missed: other vessel and tenant, names without the identity right, more than 300 entries and offline replay with
+new links are in `RecordReferenceApiTests`.
+
+M5 is not a search inside SQL: names in JSON text are stored escaped, so `LIKE` misses non-ASCII letters. The rows are streamed in database
+order without a limit until enough match. A search without a match reads all rows of that source on the vessel.
+
+L2, L4 and L7 were to be documented, not changed. Their text was not handed over with the findings and no report is in the repository, so
+nothing is written about them here. Known limits of this package:
+- A link saved before is not checked again when a draft is saved. It is checked at the final step (M1).
+- Daily records have no such final check of their links; the review sees the state of each label.
+- A changed log date does not clear the officer or engineer of the watch; the server refuses a person who is not on board on that date and
+  the form names the field.
+- The spare refusals keep status 403.
+
+New endpoint: `GET /api/v1/pms/jobs/{id}/history`. No model change and no new migration; only the `Down` of `20261204171939_RecordReferences`
+changed. S1 counts are unchanged.
+
+Verification after the fixes (04.12.2026, local): Release build 0 errors and 0 warnings; EF no pending model changes; non-Integration tests
+Domain 2038, Persistence 257, Api 637 passed; script tests 38 passed; frontend: typecheck and lint clean, full vitest 3616 passed and the same 9 failed as before (`scripts/offline-shell-build.test.ts`, local Node 22); `daily-offline` ran again after its last change, 30 passed. The PostgreSQL tests were compiled
+and not run (no Docker): they are DEFERRED to CI.

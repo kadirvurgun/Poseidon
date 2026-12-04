@@ -34,6 +34,7 @@ Lists the identity, criticality, last verified maintenance, next due and open de
 
 ## What you cannot do / caution
 - No reliability score is produced.
+- With more than 2000 measurement points on a vessel the condition is not calculated here and stays **Unknown**.
 - Redundancy, strategy and the other facts are statements of a person. Full redundancy removes no blocker and releases no equipment.
 
 ## If something goes wrong

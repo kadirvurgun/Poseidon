@@ -40,10 +40,11 @@ Yakıt, ikmal ve ROB sayfası, seçili geminin **yakıt ve ikmal beyanlarını**
 ## Yapamazsınız / dikkat
 - İnsan incelemesi, operasyon/hukuk onayı, sonlandırma ve çevrimdışı kayıt bu sayfada kullanılamaz.
 - Sistem farkları insan incelemesi için işaretler; hiçbir miktarı düzeltmez ve yakıt uyumuna karar vermez.
-- Yalnızca en yeni 100 kayıt değerlendirilir. Tank referansı yoksa çok tanklı gemide görülen fark veri hatası değil, eksik tank verisi sorusudur.
+- Yalnızca en yeni 100 kayıt değerlendirilir. Süreklilik, kayıt tankını belirtse de tüm tanklar üzerinden yakıt türüne göre denetlenir. Görülen fark veri hatası değil, inceleme sorusudur.
 - Birimi çözümlenmemiş öğle veya makine kaydı miktarları alınan, tüketilen veya ROB değerine dönüştürülmez.
 
 ## Sorun olursa
+- **Bağlı kayda erişiminiz yok:** ileti alanın adıyla başlar. O bağlantıyı yeniden seçin; taslağın geri kalanı korunur.
 - **"Kayıtlı kaynak değişti.":** girdileriniz korunur; yeniden kaydetmeden önce açıkça yenileyin veya bırakın.
 - **"Sonuç bilinmiyor.":** yeniden yazmayın, **Aynı operasyon komutunu tekrar dene** düğmesini kullanın.
 - **"Beyan değerlerini, açık saat farklarını ve güncel kaynak yetkisini kontrol edin.":** işaretli alanı düzeltin veya Eksik ya da Bilinmiyor bırakın.

@@ -1,4 +1,4 @@
-import { localizedText } from "../i18n/messages";
+import { localizedLabel, localizedText } from "../i18n/messages";
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -7,12 +7,12 @@ import { EnterpriseChrome } from './EnterpriseChrome';
 import { DraftConfirmation } from './DraftConfirmation';
 import { ApiError, session, vessel as readVessel, vessels, type Session, type Vessel } from './api';
 import { isGuid } from './identifiers';
-import { emptyShipOpsFields, mutableShipOpsFields, shipOpsTitle, type ShipOpsFields } from './ship-operation-fields';
+import { emptyShipOpsFields, mutableShipOpsFields, shipOpsFields, shipOpsTitle, type ShipOpsFields } from './ship-operation-fields';
 import { freezeShipOpsCommand, shipOperationsApi, shipOpsFieldErrors, type ShipOpsAttempt, type ShipOpsCapabilities, type ShipOpsHistory, type ShipOpsPage, type ShipOpsRecord, type ShipOperationOriginPin } from './ship-operations-api';
 import { readShipOpsOrigin, type ShipOpsOriginContext } from './ship-operation-origin';
 import { readShipOpsLocation, shipOpsLocationPath, useShipOpsLocation, type ShipOpsLocation } from './ship-operation-location';
 import { ShipOperationsFields } from './ShipOperationsFields';
-import { ReferenceNames } from './RecordReferences';
+import { followVoyage, linkRefusal, ReferenceNames } from './RecordReferences';
 import { ShipOperationOriginView } from './ShipOperationOriginView';
 import { ShipOperationsLedgerPanel } from './ShipOperationsLedgerPanel';
 import { SofFinalizationPanel } from './ShipOpsLifecyclePanel';
@@ -152,7 +152,7 @@ function ShipOpsSurface({ route, language, onLanguage, onNavigate, onCanonical, 
         return () => { active = false; c.abort(); clearTimeout(timer); };
     }, [route, scope, route.vessel, historyOffset, online, visible, draftId]);
     const change = (fields: ShipOpsFields) => { if (!editable || !editor)
-        return; setEditor({ ...editor, fields, dirty: true }); onDirty(true); setFieldErrors({}); setFailure(null); setReceipt(null); };
+        return; setEditor({ ...editor, fields: followVoyage(editor.fields, fields), dirty: true }); onDirty(true); setFieldErrors({}); setFailure(null); setReceipt(null); };
     async function save() {
         if (!editor || !route.vessel || !owner || !sameOwner || !sameAttempt || !current?.caps?.canWrite || running.current || busy || denied || conflict || !frozen && (!editable || originBlocked))
             return;
@@ -254,7 +254,7 @@ function ShipOpsSurface({ route, language, onLanguage, onNavigate, onCanonical, 
           {(editor.origin || route.origin) && <ShipOperationOriginView value={current.origin} unavailable={!current.origin} language={language} onNavigate={onNavigate}/>}
           {originBlocked && !frozen && <p role="alert">{localizedText(en, "pairs.m_4a421d82377c8fa8")}</p>}
           {originBlocked && !frozen && <Button variant="outline" onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_7b4bced7fecd20ad")}</Button>}
-          {(failure || conflict) && <p role="alert">{frozen ? (localizedText(en, "pairs.m_f331d9a7efce29ac")) : conflict ? (localizedText(en, "pairs.m_673804b47f3c71bb")) : (localizedText(en, "pairs.m_95c2226079e983bd"))}</p>}
+          {(failure || conflict) && <p role="alert">{frozen ? (localizedText(en, "pairs.m_f331d9a7efce29ac")) : conflict ? (localizedText(en, "pairs.m_673804b47f3c71bb")) : linkRefusal(failure, key => { const info = shipOpsFields(route.kind).find(f => f.key === key); return info && localizedLabel(info, en); }, language) ?? (localizedText(en, "pairs.m_95c2226079e983bd"))}</p>}
           {!editable && !frozen && <p>{localizedText(en, "pairs.m_4fe3ab054e101b0d")}</p>}
           <form noValidate aria-label={route.kind === 'Fuel' ? (localizedText(en, "pairs.m_630e765614476f41")) : (localizedText(en, "pairs.m_405093a8a4f26293"))} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
             <ShipOperationsFields kind={route.kind} vessel={route.vessel!} fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={{ ...failure?.errors, ...fieldErrors }} onChange={change}/>

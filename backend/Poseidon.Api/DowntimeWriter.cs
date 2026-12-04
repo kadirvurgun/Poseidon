@@ -5,7 +5,7 @@ using Poseidon.Persistence;
 
 namespace Poseidon.Api;
 
-internal sealed record DowntimeApply(DowntimeRecordDto? Record,int Status=200,string? Code=null);
+internal sealed record DowntimeApply(DowntimeRecordDto? Record,int Status=200,string? Code=null,string? Field=null);
 internal static class DowntimeWriter
 {
     // Draft revisions keep the original hash shape; lifecycle state and claim
@@ -29,8 +29,8 @@ internal static class DowntimeWriter
         // controlled finalization"); a reviewer returns it before any correction.
         if(row!=null && !ShipOperationsLifecycle.Editable(row.ClosureState))return new(null,409,"downtime_lifecycle_locked");
         // Changed references are resolved in this transaction with the caller's own read rights.
-        if(!await references.VerifyChanged(new(db,actor,vessel,"Downtime",now,RecordReferences.Values(fields)),RecordReferences.Values(fields),
-            row==null?RecordReferences.None:RecordReferences.Values(DowntimePolicy.ReadFields(vessel,row.FieldsJson)),ct))return new(null,400,"linked_resource_unavailable");
+        if(await references.RefusedLink(new(db,actor,vessel,"Downtime",now,RecordReferences.Values(fields)),RecordReferences.Values(fields),
+            row==null?RecordReferences.None:RecordReferences.Values(DowntimePolicy.ReadFields(vessel,row.FieldsJson)),ct) is {} refused)return new(null,400,"linked_resource_unavailable",refused);
         if(row==null){row=new(){TenantId=actor.TenantId,VesselId=vessel,Id=command.Id};db.Downtimes.Add(row);}else row.Revision++;
         row.FieldsJson=JsonSerializer.Serialize(fields,OperationalDowntimeEndpoints.Json);row.SourceVersion=DowntimePolicy.SourceVersion;
         row.OriginJson=command.Origin==null?null:JsonSerializer.Serialize(command.Origin,OperationalDowntimeEndpoints.Json);

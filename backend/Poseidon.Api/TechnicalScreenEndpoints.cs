@@ -131,19 +131,20 @@ public static class TechnicalScreenEndpoints
         var saved = (await db.AssetRevisions.AsNoTracking().Where(r => r.VesselId == vessel && db.Assets.Any(a => a.VesselId == vessel && a.Id == r.AssetId && a.Revision == r.Revision))
             .Select(r => new { r.AssetId, r.SavedAt }).ToArrayAsync(ct)).ToDictionary(r => r.AssetId, r => r.SavedAt);
         var requirements = (plans ?? []).Where(p => p.Row.Inputs.ApplicableRequirement != null).GroupBy(p => p.Row.AssetId).ToDictionary(g => g.Key, g => g.Select(p => p.Row.Inputs.ApplicableRequirement!).Distinct().Order(StringComparer.Ordinal).ToArray());
-        var condition = MeasurementPointEndpoints.CanRead(actor) ? await Condition(h, db, vessel, now, ct) : null;
+        var conditionRead = MeasurementPointEndpoints.CanRead(actor); var condition = conditionRead ? await Condition(h, db, vessel, now, ct) : null;
         var releases = DefectEndpoints.CanRead(actor) ? await Releases(h, db, vessel, ct) : [];
         return await Done(new(vessel, Available, null, maintenanceState, historyState, defectState, now, assets.Select(a => new AssetReliabilityEntry(a.Id, a.Code, a.Name, a.SystemFamily,
             a.Maker, a.Model, a.SerialNumber, EquipmentCriticality.Of(a.Criticality), a.Status, a.ResponsibleRoleId, last.GetValueOrDefault(a.Id), due.GetValueOrDefault(a.Id),
             defects == null ? null : defects.GetValueOrDefault(a.Id) ?? [], a.Revision, saved.TryGetValue(a.Id, out var at) ? at : null, a.Details, a.Notes, requirements.GetValueOrDefault(a.Id) ?? [],
-            condition?.GetValueOrDefault(a.Id), serviced.GetValueOrDefault(a.Id), releases.GetValueOrDefault(a.Id))).ToArray(), condition == null ? AccessRequired : Available));
+            condition?.GetValueOrDefault(a.Id), serviced.GetValueOrDefault(a.Id), releases.GetValueOrDefault(a.Id))).ToArray(), !conditionRead ? AccessRequired : condition == null ? Unknown : Available));
     }
 
     // Condition is the worst current band of the measurement points of the equipment. One point without a current band makes the whole unknown, unless another one warns.
-    private static async Task<Dictionary<Guid, string>> Condition(HttpContext h, PoseidonDbContext db, Guid vessel, DateTimeOffset now, CancellationToken ct)
+    // Null: there are more points than are read at once. No condition is shown then, because a warning could be among the rest.
+    private static async Task<Dictionary<Guid, string>?> Condition(HttpContext h, PoseidonDbContext db, Guid vessel, DateTimeOffset now, CancellationToken ct)
     {
         var settings = h.RequestServices.GetRequiredService<MaintenanceObservationSettings>();
-        var points = await db.MeasurementPoints.AsNoTracking().Where(p => p.VesselId == vessel && p.Kind != PmsMeasurementPolicy.RunningHours).Take(Limit * 4).ToArrayAsync(ct); var ids = points.Select(p => p.Id).ToArray();
+        var points = await db.MeasurementPoints.AsNoTracking().Where(p => p.VesselId == vessel && p.Kind != PmsMeasurementPolicy.RunningHours).OrderBy(p => p.Id).Take(Limit * 4 + 1).ToArrayAsync(ct); if (points.Length > Limit * 4) return null; var ids = points.Select(p => p.Id).ToArray();
         var latest = (await db.MeasurementReadings.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.PointId)).GroupBy(r => r.PointId)
             .Select(g => g.OrderByDescending(r => r.MeasuredAt).ThenByDescending(r => r.RecordedAt).ThenByDescending(r => r.Id).First()).ToArrayAsync(ct)).ToDictionary(r => r.PointId);
         return points.GroupBy(p => p.AssetId).ToDictionary(g => g.Key, g => {
@@ -151,10 +152,12 @@ public static class TechnicalScreenEndpoints
             return new[] { PmsMeasurementPolicy.Alarm, PmsMeasurementPolicy.Warning }.FirstOrDefault(bands.Contains) ?? (bands.Any(b => b is not (PmsMeasurementPolicy.Normal or PmsMeasurementPolicy.Caution)) ? Unknown : bands.Contains(PmsMeasurementPolicy.Caution) ? PmsMeasurementPolicy.Caution : PmsMeasurementPolicy.Normal);
         });
     }
+    // Only a decision that still holds: a defect that was opened again or changed after it has no return to service. The newest one of each equipment is read.
     private static async Task<Dictionary<Guid, AssetReturnToService>> Releases(HttpContext h, PoseidonDbContext db, Guid vessel, CancellationToken ct)
     {
+        var released = Released(db, vessel);
         var rows = await (from r in db.DefectLifecycleRecords.AsNoTracking() join d in db.Defects.AsNoTracking() on new { r.VesselId, Id = r.DefectId } equals new { d.VesselId, d.Id }
-                          where r.VesselId == vessel && r.Kind == "CLOSE" && d.AssetId != null orderby r.RecordedAt descending, r.Id select new { AssetId = d.AssetId!.Value, r.DefectId, r.RecordedAt, r.ActorId }).Take(Limit * 4).ToArrayAsync(ct);
+                          where r.VesselId == vessel && r.Kind == "CLOSE" && d.AssetId != null && r.DefectRevision == d.Revision && released.Contains(d.Id) orderby r.RecordedAt descending, r.Id select new { AssetId = d.AssetId!.Value, r.DefectId, r.RecordedAt, r.ActorId }).ToArrayAsync(ct);
         return rows.GroupBy(r => r.AssetId).ToDictionary(g => g.Key, g => new AssetReturnToService(g.First().DefectId, g.First().RecordedAt, WorkOrderExecutionEndpoints.Roles(h, db.TenantId, g.First().ActorId)));
     }
 

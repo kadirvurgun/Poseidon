@@ -18,7 +18,8 @@ import { Button } from '../components/ui/button';
 import { Plus, Search } from 'lucide-react';
 import * as api from './technical-api';
 import { ownerRoleName, type AssetDetails } from './technical-details';
-import { AssetDetailsFields } from './TechnicalDetailFields';
+import { linkRefusal } from './RecordReferences';
+import { AssetDetailsFields, assetLinkLabel } from './TechnicalDetailFields';
 import './technical-workspace.css';
 import { EnterpriseActions, EnterpriseFormGrid, EnterprisePageHeader } from './EnterprisePatterns';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
@@ -313,7 +314,7 @@ export function TechnicalWorkspace() {
             if (unknown) setNotice(localizedText(en, 'pairs.m_9ff9e5844dc2e66a'));
             if (active()) {
                 setConflict(!unknown && status === 409);
-                setNotice(unknown ? localizedText(en, 'pairs.m_9ff9e5844dc2e66a')
+                setNotice(unknown ? localizedText(en, 'pairs.m_9ff9e5844dc2e66a') : problem instanceof ApiError && linkRefusal(problem, assetLinkLabel(language), language) ? linkRefusal(problem, assetLinkLabel(language), language)!
                     : status === 409 ? localizedText(en, 'pairs.m_a240687aa75a4858')
                         : status === 401 || status === 403 ? localizedText(en, 'pairs.m_09990dfbb814a254') : localizedText(en, 'pairs.m_fb43667d523613b2'));
                 if ([401, 403, 404].includes(status)) {

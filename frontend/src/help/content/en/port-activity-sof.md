@@ -42,11 +42,13 @@ The port activity and SOF page keeps the selected ship's **port events** as an o
 ## What you cannot do / caution
 - The system never finalizes the SOF. Finalization is a human act by an appointed Master, Chief Officer or Chief Engineer (13.03 §2).
 - Finalize SOF stays disabled while required facts are missing or no appointment exists.
+- A withdrawn port call or a cancelled voyage cannot be made final. A newer revision of the voyage is no obstacle. Another voyage or port clears the chosen port call.
 - Finalization is not a signature, not an external agreement and not laytime or demurrage.
 - The page footer states: "SOF finalization is an internal human act recorded in the finalization panel by an appointed Master, Chief Officer or Chief Engineer. Signatures, operational/legal approval and offline capture remain unavailable."
 - Saving drafts and finalizing need a current online session; this page has no offline capture.
 
 ## If something goes wrong
+- **The linked record is not available to you:** the message starts with the name of the field. Choose that link again; the rest of your draft is kept.
 - **"No current finalization appointment for this vessel.":** check your role and ship context with your tenant administrator (13.03 §10).
 - **"Outcome unknown: retry sends the same command once.":** use **Retry**; do not start a new finalization.
 - **"Command not accepted":** read the code shown, reload the record with **Read current saved record** and try again.

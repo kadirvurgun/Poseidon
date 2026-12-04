@@ -51,12 +51,12 @@ public sealed class DailyReferenceRegistryTests
         DailyReferenceContext Ctx(Dictionary<string, DailyValue> fields) => new(null!, Actor("crew.read"), Guid.NewGuid(), "Deck", DateTimeOffset.UnixEpoch, fields);
         var saved = Fields("2026-11-19");
         // Unrelated edit: the pin and its dependency are unchanged, so it is not re-resolved.
-        Assert.True(await registry.VerifyChanged(Ctx(saved), saved, saved, ct)); Assert.Equal(0, reader.Calls);
+        Assert.Null(await registry.RefusedLink(Ctx(saved), saved, saved, ct)); Assert.Equal(0, reader.Calls);
         // A new log_date on which the assignment is not effective rejects the unchanged pin.
         var moved = Fields("2026-11-20");
-        Assert.False(await registry.VerifyChanged(Ctx(moved), moved, saved, ct)); Assert.Equal(1, reader.Calls);
+        Assert.Equal("officer_of_watch", await registry.RefusedLink(Ctx(moved), moved, saved, ct)); Assert.Equal(1, reader.Calls);
         // A log_date change where the pin remains effective is accepted after re-verification.
-        Assert.True(await registry.VerifyChanged(Ctx(saved), saved, moved, ct)); Assert.Equal(2, reader.Calls);
+        Assert.Null(await registry.RefusedLink(Ctx(saved), saved, moved, ct)); Assert.Equal(2, reader.Calls);
     }
 
     [Fact]
@@ -108,8 +108,8 @@ public sealed class DailyReferenceRegistryTests
         Assert.Equal("NotVisible", hidden.State); Assert.Null(hidden.Id);
         // An unchanged earlier pin is not re-resolved on a later unrelated edit.
         var fields = new Dictionary<string, DailyValue> { ["officer_of_watch"] = new("Known", pin) };
-        Assert.True(await registry.VerifyChanged(noCrew, fields, fields, ct));
+        Assert.Null(await registry.RefusedLink(noCrew, fields, fields, ct));
         // A changed pin that the actor cannot resolve is rejected (never Known by fallback).
-        Assert.False(await registry.VerifyChanged(noCrew, fields, new Dictionary<string, DailyValue>(), ct));
+        Assert.Equal("officer_of_watch", await registry.RefusedLink(noCrew, fields, new Dictionary<string, DailyValue>(), ct));
     }
 }

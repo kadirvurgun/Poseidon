@@ -60,7 +60,7 @@
       "empty": "Aucun enregistrement placé pour l’instant.",
       "truncated": "Seuls les 100 enregistrements les plus récents sont évalués ; une chaîne dépassant cette fenêtre commence comme inconnue.",
       "historyBoundary": "Un historique plus ancien existe hors de la fenêtre évaluée : la continuité avec l’enregistrement précédent n’est pas disponible ici, ni continue ni en écart.",
-      "tankBasis": "La continuité est vérifiée par type de combustible déclaré, faute de référence de citerne ; un écart sur un navire à plusieurs citernes est une question de revue liée aux données de citerne manquantes, pas une erreur de données.",
+      "tankBasis": "La continuité est vérifiée par type de combustible déclaré sur toutes les citernes, même si les enregistrements nomment une citerne ; un écart sur un navire à plusieurs citernes est une question à examiner, pas une erreur de données.",
       "unplaced": "Enregistrements non placés (date, type de combustible ou début non déclaré) : {{count}}",
       "notDeclared": "Non déclaré",
       "balance": "Bilan (avant + reçu − consommé − après)",
@@ -6722,7 +6722,11 @@
       "changed": "modifié depuis le choix",
       "notVisible": "Enregistrement lié, nom non visible pour vous",
       "choose": "Choisir…",
-      "retry": "Réessayer"
+      "retry": "Réessayer",
+      "review": "retiré, annulé ou hors service",
+      "linkRefused": "L’enregistrement lié ne vous est pas accessible, a été retiré ou est hors service. Choisissez-le à nouveau.",
+      "equipmentDiffers": "L’équipement n’est pas celui du plan de maintenance lié. Choisissez l’équipement du plan.",
+      "jobDiffers": "Le travail n’est pas celui du plan de maintenance lié. Choisissez le travail du plan."
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Oui",
@@ -6804,9 +6808,8 @@
       "remove": "Retirer : {{name}}",
       "roleUnknown": "Rôle sans nom",
       "editJob": "Modifier le contenu de la tâche",
-      "editPublished": "Cette tâche est publiée. Une modification enregistrée est un nouveau brouillon à publier de nouveau. Les ordres de travail existants ne changent pas.",
+      "editPublished": "Ce travail est publié. Une modification enregistrée est un nouveau brouillon. Le contenu publié reste en vigueur jusqu’à ce qu’une autre personne publie le brouillon. Les ordres de travail existants ne changent pas.",
       "invalidNumbers": "Vérifiez les heures, l’intervalle et les outils.",
-      "linkedIssue": "Un enregistrement lié ne vous est pas accessible ou a changé. Choisissez-le de nouveau.",
       "codeUsed": "Ce code est déjà utilisé sur ce navire.",
       "ownContent": "Vous avez rédigé cette tâche. Une autre personne doit décider.",
       "decision": "Décision sur cette tâche",
@@ -6824,7 +6827,14 @@
       "permit": "Permis de travail",
       "permitUnknown": "Inconnu. Ce produit ne gère pas les permis de travail.",
       "risks": "Évaluations des risques liées",
-      "noRisk": "Aucune évaluation des risques liée. Cela ne signifie pas qu’aucune n’est nécessaire."
+      "noRisk": "Aucune évaluation des risques liée. Cela ne signifie pas qu’aucune n’est nécessaire.",
+      "st_SUPERSEDED": "Remplacé",
+      "inForce": "En vigueur : révision {{revision}}",
+      "inForceNote": "Ce contenu publié est utilisé jusqu’à ce qu’une autre personne publie le brouillon ouvert.",
+      "jobHistory": "Historique du travail",
+      "historyCut": "Les entrées plus anciennes ne sont pas affichées.",
+      "poolCut": "La liste est tronquée : seuls les 2000 premiers travaux sont affichés.",
+      "conditionLimit": "Ce navire a plus de 2000 points de mesure. L’état n’est pas calculé ici et reste inconnu."
     }
   },
   "pairs": {

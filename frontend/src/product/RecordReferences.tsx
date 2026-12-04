@@ -19,8 +19,7 @@ export function ReferenceNames({ vessel, kind, records, children }: { vessel: st
   useEffect(() => {
     if (!key) return
     const c = new AbortController(), [ship, , list] = key.split('/'), all = list.split(','), parts = Array.from({ length: Math.ceil(all.length / 40) }, (_, n) => all.slice(n * 40, n * 40 + 40))
-    Promise.all(parts.map(part => recordReferenceApi.names(ship, kind, part, c.signal))).then(rows => { if (!c.signal.aborted) setLoaded({ key, map: new Map(rows.flat().map(n => [referenceNameKey(n.field, n.token), n])) }) })
-      .catch(() => { if (!c.signal.aborted) setLoaded({ key, map: new Map() }) })
+    Promise.all(parts.map(part => recordReferenceApi.names(ship, kind, part, c.signal).catch(() => []))).then(rows => { if (!c.signal.aborted) setLoaded({ key, map: new Map(rows.flat().map(n => [referenceNameKey(n.field, n.token), n])) }) })
     return () => c.abort()
   }, [key, kind])
   return <Names.Provider value={loaded?.key === key ? loaded.map : null}>{children}</Names.Provider>
@@ -29,7 +28,7 @@ export function ReferenceNames({ vessel, kind, records, children }: { vessel: st
 function nameText(names: ReadonlyMap<string, ReferenceName> | null, field: string, value: string, language: Locale) {
   if (!names) return '…'
   const name = names.get(referenceNameKey(field, value))
-  return !name || name.label === null ? copy[language].notVisible : name.state === 'CHANGED' ? `${name.label} (${copy[language].changed})` : name.label
+  return !name || name.label === null ? copy[language].notVisible : name.state === 'CURRENT' ? name.label : `${name.label} (${name.state === 'CHANGED' ? copy[language].changed : copy[language].review})`
 }
 export function ReferenceText({ field, value }: { field: string; value: string }) {
   const names = useContext(Names), [language] = useAppLanguage()
@@ -43,6 +42,18 @@ const known = (fields: Facts, key: string) => fields[key]?.state === 'Known' ? f
 const link = (fields: Facts, key: string) => { const value = known(fields, key); return isReferenceToken(value) ? value : null }
 export const referenceDepends = (field: string, fields: Facts): ReferenceDepends => field === 'port_call_id' ? { voyage: link(fields, 'voyage_id'), port: link(fields, 'port') }
   : field === 'officer_of_watch' || field === 'watch_engineer' ? { date: /^\d{4}-\d{2}-\d{2}$/.test(known(fields, 'log_date') ?? '') ? known(fields, 'log_date') : null } : {}
+
+// Another voyage or port: the chosen port call belongs to the old one. It is taken out and stays marked until a person chooses again.
+export function followVoyage<T extends Facts>(before: Facts, after: T): T {
+  const call = after.port_call_id
+  return call?.state !== 'Known' || !call.value || call.value !== before.port_call_id?.value || ['voyage_id', 'port'].every(key => known(before, key) === known(after, key)) ? after : { ...after, port_call_id: { state: 'Known', value: '' } }
+}
+// A refused link by the name of its field and what to do. Every other refusal keeps the text of the form.
+const refusals: Readonly<Record<string, 'linkRefused' | 'equipmentDiffers' | 'jobDiffers'>> = { linked_resource_unavailable: 'linkRefused', equipment_differs_from_plan: 'equipmentDiffers', job_differs_from_plan: 'jobDiffers' }
+export function linkRefusal(problem: { code: string; errors: Record<string, string[]> } | null | undefined, label: (field: string) => string | undefined, language: Locale): string | null {
+  const text = problem && Object.hasOwn(refusals, problem.code) ? copy[language][refusals[problem.code]] : null, names = text && Object.keys(problem!.errors).flatMap(field => label(field) ?? [])
+  return text && names ? (names.length ? `${names.join(', ')}: ` : '') + text : null
+}
 
 type SelectProps = { id: string; vessel: string; kind: ReferenceKind; field: string; label: string; value: string | null; depends?: ReferenceDepends; disabled: boolean; invalid?: boolean; describedBy?: string; onChange: (value: string) => void }
 export function RecordReferenceSelect(props: SelectProps) {

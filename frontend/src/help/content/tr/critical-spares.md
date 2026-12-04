@@ -40,9 +40,11 @@ Kritik yedekler ve talepler sayfası, seçili geminin **beyan edilen stokunu, mi
 - Öneri ve onay ayrı insan işlemleridir. Onay yalnız ERP dışa aktarım referansı oluşturur; satın alma siparişi, tedarikçi veya fiyat burada yönetilmez.
 - Yeniden sipariş noktası asgari ile azami arasındadır ve sipariş veren kişi için bilgidir. Düşük stok minimum stoka göre değerlendirilir.
 - Tercih edilen tedarikçi, şirketin onaylı tedarikçi listesinden gelir. Onaylı liste yoksa seçim yapılamaz.
+- Kullanım dışı ekipman seçime sunulmaz. Sayımdaki beklenen miktar ve fark, yalnız o sayımın anına kadarki tüketimi kullanır.
 - Çevrimdışıyken veri yenilenemez ve işlem yapılamaz.
 
 ## Sorun olursa
+- **Bağlı kayda erişiminiz yok:** ileti alanın adıyla başlar. O bağlantıyı yeniden seçin; taslağın geri kalanı korunur.
 - **Kayıt değişti:** **Yeniden dene** ile sayfayı tazeleyip tekrar deneyin.
 - **Sonuç bilinmiyor:** **Aynı komutu yeniden dene** aynı komutu gönderir.
 - **İstek bir kural tarafından reddedildi:** stok durumu ve açık talep bilgisini kontrol edin.

@@ -69,10 +69,10 @@ public static class TechnicalEndpoints
     private static string Action(HttpContext h) => h.Request.Path.Value?.Contains("/imports/", StringComparison.Ordinal) == true || h.Request.Path.StartsWithSegments("/api/v1/equipment-hierarchy") || h.Request.Path.StartsWithSegments("/api/v1/assets")
         ? h.Request.Method == "GET" ? "EquipmentRead" : "EquipmentSave"
         : h.Request.Method == "GET" ? "MaintenanceRead" : "MaintenanceSave";
-    private static async Task<IResult> Fail(HttpContext h, int status, string code) {
+    private static async Task<IResult> Fail(HttpContext h, int status, string code, string? field = null) {
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, Action(h), code);
         h.Items["TechnicalActionObserved"] = true;
-        return Results.Json(new { code, correlationId = h.TraceIdentifier }, statusCode: status);
+        return Results.Json(field == null ? (object)new { code, correlationId = h.TraceIdentifier } : new { code, correlationId = h.TraceIdentifier, errors = new Dictionary<string, string[]> { [field] = [code] } }, statusCode: status);
     }
     private static Task Observe(HttpContext h, Guid vessel, string result = "Success") =>
         h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, Action(h), result, resourceId: vessel);
@@ -165,7 +165,7 @@ public static class TechnicalEndpoints
             if (hierarchy != EquipmentHierarchyValidation.Valid)
                 return await Fail(h, 400, hierarchy == EquipmentHierarchyValidation.Cycle ? "hierarchy_cycle" : "validation_failed");
             var details = command.Details ?? asset.Details; var links = (details ?? new()).References();
-            if (!await DailyOperationsEndpoints.References(h).VerifyChanged(new(db, Actor(h), vessel, "Asset", h.UtcNow(), links), links, (asset.Details ?? new()).References(), ct)) return await Fail(h, 400, "linked_resource_unavailable");
+            if (await DailyOperationsEndpoints.References(h).RefusedLink(new(db, Actor(h), vessel, "Asset", h.UtcNow(), links), links, (asset.Details ?? new()).References(), ct) is { } refused) return await Fail(h, 400, "linked_resource_unavailable", refused);
             await EnsureOwner(db, vessel, command.ResponsibleRoleId, ct);
             if (command.BaseVersion != null) asset.Revision = checked(asset.Revision + 1);
             asset.ParentId = command.ParentId; asset.Code = command.Code; asset.Name = command.Name; asset.Level = command.Level;

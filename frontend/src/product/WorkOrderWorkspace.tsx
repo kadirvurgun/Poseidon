@@ -1,4 +1,4 @@
-import { localizedText } from "../i18n/messages";
+import { localizedLabel, localizedText } from "../i18n/messages";
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -7,12 +7,12 @@ import { EnterpriseChrome } from './EnterpriseChrome';
 import { DraftConfirmation } from './DraftConfirmation';
 import { ApiError, session, vessel as readVessel, vessels, type Session, type Vessel } from './api';
 import { isGuid } from './identifiers';
-import { emptyWorkOrderFields, type WorkOrderFields } from './work-order-fields';
+import { emptyWorkOrderFields, workOrderFieldInfo, type WorkOrderFields } from './work-order-fields';
 import { workOrderApi, workOrderInputErrors, freezeWorkOrderCommand, type WorkOrderAttempt, type WorkOrderPlanContext, type WorkOrderPlanPin, type WorkOrderCapabilities, type WorkOrderHistory, type WorkOrderPage, type WorkOrderRecord } from './work-order-api';
 import { readWorkOrderLocation, workOrderLocationPath, useWorkOrderLocation, type WorkOrderLocation } from './work-order-location';
 import { WorkOrderFieldsForm } from './WorkOrderFieldsForm';
 import { WorkOrderPlanAside, WorkOrderRecordHistory, WorkOrderRecordList, WorkOrderSourceSummary } from './WorkOrderRecordView';
-import { ReferenceNames } from './RecordReferences';
+import { linkRefusal, ReferenceNames } from './RecordReferences';
 import { WorkOrderExecutionPanel } from './WorkOrderExecutionPanel';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { DowntimeSourceLaunch } from './DowntimeSourceLaunch';
@@ -276,7 +276,7 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
                                     setEditor({ ...editor, plan: current.planContext.pin, dirty: true });
                                     onDirty(true);
                                 } }}>{localizedText(en, "pairs.m_054cb08c65334d5a")}</Button>}<Button variant="outline" onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_77edda8b13575a76")}</Button></div>}
-          {(failure || conflict) && <p role="alert">{frozen ? (localizedText(en, "pairs.m_edf32af32bcb5995")) : conflict ? (localizedText(en, "pairs.m_92325c4c9196412d")) : (localizedText(en, "pairs.m_4403e0983ae041f7"))}</p>}
+          {(failure || conflict) && <p role="alert">{frozen ? (localizedText(en, "pairs.m_edf32af32bcb5995")) : conflict ? (localizedText(en, "pairs.m_92325c4c9196412d")) : linkRefusal(failure, key => { const info = workOrderFieldInfo().find(f => f.key === key); return info && localizedLabel(info, en); }, language) ?? (localizedText(en, "pairs.m_4403e0983ae041f7"))}</p>}
           {!editable && !frozen && <p>{localizedText(en, "pairs.m_4fe3ab054e101b0d")}</p>}
           <form noValidate aria-label={localizedText(en, "pairs.m_b1ebbc9f26d1baea")} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
             <EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_79b34eda155292bd")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_71be3ecd3d59de10")}</Button>{current.caps.canWrite && <Button type="submit" disabled={busy || denied || conflict || !frozen && (!editable || planBlocked)}>{frozen ? (localizedText(en, "pairs.m_7c830d4d474f568e")) : busy ? (localizedText(en, "pairs.m_5b598bccc6931d54")) : (localizedText(en, "pairs.m_8ca7b135ec822147"))}</Button>}</EnterpriseActions>

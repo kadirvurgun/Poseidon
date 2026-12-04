@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
 import { EnterpriseActions } from '../EnterprisePatterns';
 import { ApiError } from '../api';
+import { linkRefusal } from '../RecordReferences';
 import { dailyFields, type DailyFields, type DailyKind, type DailyValue } from '../daily-report-fields';
 import type { DailyRecord } from '../daily-operations-api';
 import { DailyOfflineApplication, dailyOfflineInventory, dailyOfflineLifecycle, discardDailyLostCaptures } from './daily-offline-application';
@@ -31,7 +32,7 @@ export function DailyOfflinePanel({ vessel, kind, recordId, record, fields, enab
     const [context, setContext] = useState<DailyOfflineContext | null>(null), [active, setActive] = useState(false), [online, setOnline] = useState(navigator.onLine), [busy, setBusy] = useState(false);
     const [contexts, setContexts] = useState<DailyInventoryItem[]>([]), [selected, setSelected] = useState(''), [captures, setCaptures] = useState<DailyPending[]>([]);
     const [local, setLocal] = useState<DailyFields>({}), [dirty, setDirty] = useState(false), [retained, setRetained] = useState(false), [conflict, setConflict] = useState<DailyConflict | null>(null);
-    const [status, setStatus] = useState<'locked' | 'ready' | 'unavailable' | 'retained' | 'unknown' | 'keyLost'>('locked'), [confirmPurge, setConfirmPurge] = useState(false);
+    const [status, setStatus] = useState<'locked' | 'ready' | 'unavailable' | 'retained' | 'unknown' | 'keyLost'>('locked'), [confirmPurge, setConfirmPurge] = useState(false), [refused, setRefused] = useState<ApiError | null>(null);
     const callbacks = useRef({ onDirty, onSaving, onCommitted });
     const retainedDraft = useRef<{
         context: DailyOfflineContext;
@@ -101,11 +102,13 @@ export function DailyOfflinePanel({ vessel, kind, recordId, record, fields, enab
         const timer = setTimeout(withdraw, app.current.remaining());
         return () => clearTimeout(timer);
     }, [active, withdraw]);
+    const linkLabel = (problem: ApiError | null) => linkRefusal(problem, key => { const info = dailyFields(kind).find(f => f.key === key); return info && localizedLabel(info, language); }, language);
     async function run(work: (signal: AbortSignal, current: number) => Promise<void>, replay = false) {
         if (running.current || !enabled)
             return;
         running.current = true;
         setBusy(true);
+        setRefused(null);
         callbacks.current.onSaving(true);
         const current = ++epoch.current, controller = new AbortController();
         request.current?.abort();
@@ -121,6 +124,12 @@ export function DailyOfflinePanel({ vessel, kind, recordId, record, fields, enab
                 setRetained(true);
                 withdraw();
                 setStatus('unavailable');
+            }
+            else if (replay && error instanceof ApiError && linkLabel(error)) {
+                // The server answered: nothing was stored, and the capture stays on the device.
+                setRetained(true);
+                setRefused(error);
+                setStatus('retained');
             }
             else {
                 if (replay)
@@ -247,6 +256,7 @@ export function DailyOfflinePanel({ vessel, kind, recordId, record, fields, enab
     return <section className="daily-offline-panel" aria-label={localizedText(en, "pairs.m_5950600927ffd3a3")}>
     <header><h3>{localizedText(en, "pairs.m_993da089144c390b")}</h3><Badge tone={current ? 'info' : 'warning'}>{current ? (localizedText(en, "pairs.m_35c9eb665eb94b88")) : (localizedText(en, "pairs.m_bb4db3811f56c9db"))}</Badge></header>
     <p>{localizedText(en, "pairs.m_fad2badd34c2b29c")}</p>
+    {refused && <p role="alert">{linkLabel(refused)}</p>}
     {status === 'unavailable' && <p role="alert">{localizedText(en, "pairs.m_0a84480f39751cdf")}</p>}
     {status === 'keyLost' && <p role="alert">{localizedText(en, "pairs.m_2a3d2d437bee53b0")}</p>}
     {status === 'unknown' && <p role="alert">{localizedText(en, "pairs.m_4243c4ab8bfb53e2")}</p>}

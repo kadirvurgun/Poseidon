@@ -50,6 +50,7 @@ This page records a ship's **declared operational interruptions** (downtime) tog
 - Offline, current sources cannot be read and there is no offline storage; your entries stay only in the open page.
 
 ## If something goes wrong
+- **The linked record is not available to you:** the message starts with the name of the field. Choose that link again; the rest of your draft is kept.
 - **The save outcome is unknown:** your original command is protected. With the same account, use "Retry exact downtime command".
 - **The saved draft changed:** someone else changed the record. Your entries are kept; use "Read current draft" to reload, or discard.
 - **Downtime records or current access are unavailable:** check your role and vessel context; contact your tenant administrator if needed (13.03 §10).

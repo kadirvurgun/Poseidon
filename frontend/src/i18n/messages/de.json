@@ -60,7 +60,7 @@
       "empty": "Noch keine eingeordneten Einträge.",
       "truncated": "Nur die neuesten 100 Einträge werden bewertet; eine Kette über dieses Fenster hinaus beginnt als unbekannt.",
       "historyBoundary": "Ältere Historie liegt außerhalb des bewerteten Fensters: Die Kontinuität zum vorherigen Eintrag ist hier nicht verfügbar – weder durchgehend noch eine Lücke.",
-      "tankBasis": "Die Kontinuität wird je deklarierter Kraftstoffart geprüft, da keine Tankreferenz vorliegt; eine Lücke bei mehreren Tanks ist eine Prüffrage zu fehlenden Tankdaten, kein Datenfehler.",
+      "tankBasis": "Die Kontinuität wird je deklarierter Kraftstoffart über alle Tanks geprüft, auch wenn Datensätze einen Tank nennen; eine Lücke bei mehreren Tanks ist eine Prüffrage, kein Datenfehler.",
       "unplaced": "Nicht eingeordnete Einträge (Datum, Kraftstoffart oder Beginn nicht deklariert): {{count}}",
       "notDeclared": "Nicht deklariert",
       "balance": "Bilanz (vorher + erhalten − verbraucht − nachher)",
@@ -6722,7 +6722,11 @@
       "changed": "seit der Auswahl geändert",
       "notVisible": "Verknüpfter Datensatz, Name für Sie nicht sichtbar",
       "choose": "Auswählen…",
-      "retry": "Erneut versuchen"
+      "retry": "Erneut versuchen",
+      "review": "zurückgezogen, storniert oder außer Gebrauch",
+      "linkRefused": "Der verknüpfte Datensatz ist für Sie nicht verfügbar, wurde zurückgezogen oder ist außer Gebrauch. Wählen Sie ihn erneut.",
+      "equipmentDiffers": "Die Ausrüstung gehört nicht zum verknüpften Wartungsplan. Wählen Sie die Ausrüstung des Plans.",
+      "jobDiffers": "Die Arbeit gehört nicht zum verknüpften Wartungsplan. Wählen Sie die Arbeit des Plans."
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Ja",
@@ -6804,9 +6808,8 @@
       "remove": "Entfernen: {{name}}",
       "roleUnknown": "Rolle ohne Namen",
       "editJob": "Inhalt der Arbeit bearbeiten",
-      "editPublished": "Diese Arbeit ist veröffentlicht. Eine gespeicherte Änderung ist ein neuer Entwurf und muss erneut veröffentlicht werden. Bestehende Arbeitsaufträge ändern sich nicht.",
+      "editPublished": "Diese Arbeit ist veröffentlicht. Eine gespeicherte Änderung ist ein neuer Entwurf. Der veröffentlichte Inhalt gilt weiter, bis eine andere Person den Entwurf veröffentlicht. Bestehende Arbeitsaufträge ändern sich nicht.",
       "invalidNumbers": "Prüfen Sie Stunden, Intervall und Werkzeuge.",
-      "linkedIssue": "Ein verknüpfter Datensatz ist für Sie nicht verfügbar oder hat sich geändert. Wählen Sie ihn erneut.",
       "codeUsed": "Dieser Code wird auf diesem Schiff bereits verwendet.",
       "ownContent": "Sie haben diese Arbeit geschrieben. Eine andere Person muss entscheiden.",
       "decision": "Entscheidung zu dieser Arbeit",
@@ -6824,7 +6827,14 @@
       "permit": "Arbeitserlaubnis",
       "permitUnknown": "Unbekannt. Dieses Produkt führt keine Arbeitserlaubnisse.",
       "risks": "Verknüpfte Risikobeurteilungen",
-      "noRisk": "Keine verknüpfte Risikobeurteilung. Das bedeutet nicht, dass keine nötig ist."
+      "noRisk": "Keine verknüpfte Risikobeurteilung. Das bedeutet nicht, dass keine nötig ist.",
+      "st_SUPERSEDED": "Ersetzt",
+      "inForce": "Gültig: Revision {{revision}}",
+      "inForceNote": "Dieser veröffentlichte Inhalt gilt, bis eine andere Person den offenen Entwurf veröffentlicht.",
+      "jobHistory": "Verlauf der Arbeit",
+      "historyCut": "Ältere Einträge werden nicht aufgeführt.",
+      "poolCut": "Die Liste ist gekürzt: Nur die ersten 2000 Arbeiten werden angezeigt.",
+      "conditionLimit": "Dieses Schiff hat mehr als 2000 Messpunkte. Der Zustand wird hier nicht berechnet und bleibt unbekannt."
     }
   },
   "pairs": {

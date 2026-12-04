@@ -71,8 +71,8 @@ public static class CriticalSpareEndpoints
     internal static bool CanPropose(HttpContext? h,TrustedActor? a,Guid vessel)=>CanRead(a) && a!.CanEditVessel(vessel) && a.Permissions.Contains("requisition.propose") && h!=null && CertificateRenewalEndpoints.Human(h,a);
     internal static bool CanApprove(HttpContext? h,TrustedActor? a,Guid vessel)=>CanRead(a) && a!.CanEditVessel(vessel) && a.Permissions.Contains("requisition.approve") && h!=null && CertificateRenewalEndpoints.Human(h,a);
     private static Task<IResult> ReadFail(HttpContext h,string action,int status,string code)=>Fail(h,action,status,code);
-    private static async Task<IResult> Fail(HttpContext h,string action,int status,string code) {
-        await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h,action,code);return Results.Json(new{code},statusCode:status);
+    private static async Task<IResult> Fail(HttpContext h,string action,int status,string code,string? field=null) {
+        await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h,action,code);return Results.Json(ReferenceText.Refusal(code,field),statusCode:status);
     }
     internal static CriticalSpareContent Content(CriticalSpareRevision row)=>JsonSerializer.Deserialize<CriticalSpareContent>(row.ContentJson,Json)??throw new InvalidDataException("critical_spare_unavailable");
     internal static TechnicalRequisitionContent Content(TechnicalRequisitionRevision row)=>JsonSerializer.Deserialize<TechnicalRequisitionContent>(row.ContentJson,Json)??throw new InvalidDataException("requisition_unavailable");
@@ -255,15 +255,19 @@ public static class CriticalSpareEndpoints
             if(head!=null && head.VesselId!=e.Vessel)return (null,0,0,null,await Fail(h,e.AuditAction,404,"resource_not_found"));
             if(routeId==null ? head!=null : head==null)return (null,0,0,null,await Fail(h,e.AuditAction,routeId==null?409:404,routeId==null?"version_conflict":"resource_not_found"));
             if(head!=null && (head.Version!=command.ExpectedVersion || head.Revision!=command.ExpectedRevision))return (null,0,0,null,await Fail(h,e.AuditAction,409,"version_conflict"));
-            if(command.Definition.AssetId is {} asset && !(e.Actor.Permissions.Contains("equipment.read") &&
-                await db.Assets.AsNoTracking().AnyAsync(x=>x.Id==asset && x.VesselId==e.Vessel,h.RequestAborted)))return (null,0,0,null,await Fail(h,e.AuditAction,403,"linked_resource_unavailable"));
             var stored=head==null?null:await db.CriticalSpareRevisions.AsNoTracking().SingleAsync(r=>r.VesselId==e.Vessel && r.SpareId==head.Id && r.Revision==head.Revision,h.RequestAborted);
             var before=stored==null?null:Content(stored);var linked=command.Definition.Compatibility?.Except(before?.Definition.Compatibility??[]).ToArray()??[];
-            if(linked.Length>0 && !(e.Actor.Permissions.Contains("equipment.read") &&
-                await db.Assets.AsNoTracking().CountAsync(x=>x.VesselId==e.Vessel && linked.Contains(x.Id),h.RequestAborted)==linked.Length))return (null,0,0,null,await Fail(h,e.AuditAction,403,"linked_resource_unavailable"));
+            // Equipment of another vessel is never linked; retired equipment only stays where it was linked before.
+            async Task<bool> Linkable(Guid[] ids,Guid[] known) {
+                if(!e.Actor.Permissions.Contains("equipment.read"))return false;
+                var found=await db.Assets.AsNoTracking().Where(x=>x.VesselId==e.Vessel && ids.Contains(x.Id)).ToArrayAsync(h.RequestAborted);
+                return found.Length==ids.Length && found.All(x=>x.Details?.Status!=AssetDetails.Retired || known.Contains(x.Id));
+            }
+            if(command.Definition.AssetId is {} asset && !await Linkable([asset],before?.Definition.AssetId is {} old?[old]:[]))return (null,0,0,null,await Fail(h,e.AuditAction,403,"linked_resource_unavailable","assetId"));
+            if(linked.Length>0 && !await Linkable(linked,[]))return (null,0,0,null,await Fail(h,e.AuditAction,403,"linked_resource_unavailable","compatibility"));
             if(command.Definition.PreferredSupplier is {} supplier && supplier!=before?.Definition.PreferredSupplier &&
-                (await DailyOperationsEndpoints.References(h).Describe(new(db,e.Actor,e.Vessel,"Spare",now),"preferred_supplier",new("Known",supplier),h.RequestAborted)).State!="Current")return (null,0,0,null,await Fail(h,e.AuditAction,403,"linked_resource_unavailable"));
-            if(command.Definition.ResponsibleRoleId is {} role && role!=before?.Definition.ResponsibleRoleId && !TechnicalEndpoints.EligibleOwners(h,e.Vessel).Contains(role))return (null,0,0,null,await Fail(h,e.AuditAction,403,"linked_resource_unavailable"));
+                (await DailyOperationsEndpoints.References(h).Describe(new(db,e.Actor,e.Vessel,"Spare",now),"preferred_supplier",new("Known",supplier),h.RequestAborted)).State!="Current")return (null,0,0,null,await Fail(h,e.AuditAction,403,"linked_resource_unavailable","preferredSupplier"));
+            if(command.Definition.ResponsibleRoleId is {} role && role!=before?.Definition.ResponsibleRoleId && !TechnicalEndpoints.EligibleOwners(h,e.Vessel).Contains(role))return (null,0,0,null,await Fail(h,e.AuditAction,403,"linked_resource_unavailable","responsibleRoleId"));
             var consumption=await Consumption(db,e.Vessel,h.RequestAborted);var count=CriticalSparePolicy.Counted(command.Count,before,consumption==null?null:consumption.GetValueOrDefault(command.Id)??[]);
             if(head==null){head=new(){TenantId=e.Actor.TenantId,VesselId=e.Vessel,Id=command.Id};db.CriticalSpares.Add(head);}else head.Revision++;
             await db.SaveChangesAsync(h.RequestAborted);

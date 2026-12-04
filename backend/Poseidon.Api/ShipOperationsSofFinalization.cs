@@ -23,7 +23,7 @@ public sealed record PortSofFinalizationDto(Guid RecordId,Guid VesselId,long Rev
 public static partial class ShipOperationsEndpoints
 {
     internal static readonly string[] SofQualifications=["FINAL_IS_INTERNAL_NOT_EXTERNAL_AGREEMENT",ShipOperationsLifecycle.SofSignature,
-        "VOYAGE_ENTITY_UNAVAILABLE_VOYAGE_UNKNOWN","LINEAGE_VIA_NOON_ORIGIN_PIN_ONLY","AMENDMENT_CREATES_NEW_REVISION"];
+        "LINKED_RECORDS_CHECKED_NOT_VERIFIED","LINEAGE_VIA_NOON_ORIGIN_PIN_ONLY","AMENDMENT_CREATES_NEW_REVISION"];
     private static void MapSofFinalization(RouteGroupBuilder group) {
         group.MapGet("/{id:guid}/finalization",(Guid id,HttpContext h,PoseidonDbContext db)=>Finalization(id,h,db)).WithName("PortSofFinalization").Produces<PortSofFinalizationDto>();
         group.MapPost("/{id:guid}/finalize",(Guid id,HttpContext h,PoseidonDbContext db)=>Finalize(id,h,db)).WithName("PortSofFinalize")
@@ -100,6 +100,8 @@ public static partial class ShipOperationsEndpoints
             var fields=ShipOperationsPolicy.ReadFields(kind,vessel,row.FieldsJson,row.SofState);
             if(ShipOperationsLifecycle.SofMissingRequired(fields).Length>0)return await Fail(h,422,"sof_record_incomplete");
             if(!ShipOperationsLifecycle.SofAcknowledged(fields,acknowledged))return await Fail(h,422,"sof_references_not_acknowledged");
+            // A voyage, port call or port that was withdrawn or cancelled after the draft was saved is not made final. A newer revision of it is accepted.
+            if(await DailyOperationsEndpoints.References(h).BrokenLink(new(db,actor,vessel,kind,now,RecordReferences.Values(fields)),ct) is {} broken)return await Fail(h,422,"linked_resource_unavailable",broken);
             var from=row.Revision;row.Revision++;row.SofState=ShipOperationsLifecycle.SofFinal;row.FinalRevision=row.Revision;row.ActorId=actor.Id;row.SavedAt=now;
             var origin=row.OriginJson==null?null:JsonSerializer.Deserialize<ShipOperationOriginPin>(row.OriginJson,Json);
             row.Hash=RegisterStorage.Hash(JsonSerializer.Serialize(new{kind,vessel,row.Id,row.Revision,fields,origin,sourceVersion=row.SourceVersion,sofState=row.SofState,

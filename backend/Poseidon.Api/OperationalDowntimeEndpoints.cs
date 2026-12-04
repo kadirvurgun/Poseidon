@@ -46,7 +46,7 @@ public static partial class OperationalDowntimeEndpoints
             (!h.Request.Query.ContainsKey("offset") || int.TryParse(h.Request.Query["offset"],NumberStyles.None,CultureInfo.InvariantCulture,out offset) && offset<=100000);
     }
     private static Task Audit(HttpContext h,string result,Guid? id=null)=>h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h,h.Request.Method=="GET"?"DowntimeRead":"DowntimeCommand",result,resourceId:id);
-    private static async Task<IResult> Fail(HttpContext h,int status,string code){await Audit(h,code);return Results.Json(new{code},statusCode:status);}
+    private static async Task<IResult> Fail(HttpContext h,int status,string code,string? field=null){await Audit(h,code);return Results.Json(ReferenceText.Refusal(code,field),statusCode:status);}
     internal static DowntimeOriginPin? Origin(string? json)=>json==null?null:JsonSerializer.Deserialize<DowntimeOriginPin>(json,Json)??throw new InvalidDataException("downtime_origin_unavailable");
     internal static DowntimeRecordDto Dto(Downtime row,bool current,bool canWrite,DateTimeOffset now)=>Dto(row.Id,row.VesselId,row.Revision,row.Version,row.FieldsJson,
         Origin(row.OriginJson),row.SourceVersion,row.Hash,row.Provenance,row.SavedAt,current,canWrite,now,row.ClosureState,row.ClaimEvidenceJson);
@@ -160,7 +160,7 @@ public static partial class OperationalDowntimeEndpoints
         await Audit(h,"Attempted",command.Id);IDbContextTransaction? tx=null;string? outcome=null;
         try {
             tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);var now=Now(h);
-            var applied=await DowntimeWriter.Apply(db,actor,vessel,command,routeId==null,now,DailyOperationsEndpoints.References(h),ct);if(applied.Record==null)return (applied.Status==409?await Replay():null)??await Fail(h,applied.Status,applied.Code!);
+            var applied=await DowntimeWriter.Apply(db,actor,vessel,command,routeId==null,now,DailyOperationsEndpoints.References(h),ct);if(applied.Record==null)return (applied.Status==409?await Replay():null)??await Fail(h,applied.Status,applied.Code!,applied.Field);
             outcome=JsonSerializer.Serialize(applied.Record,Json);db.DowntimeReceipts.Add(new(){TenantId=actor.TenantId,VesselId=vessel,ActorId=actor.Id,Key=key,DowntimeId=command.Id,Revision=applied.Record.Revision,
                 RecordVersion=applied.Record.Version,Fingerprint=fingerprint,OutcomeJson=outcome,SavedAt=now});await db.SaveChangesAsync(ct);
             if(!await Current(h,vessel,rights,previous,true,command.Origin,!unchangedOrigin))return await Fail(h,403,"permission_denied");await tx.CommitAsync(ct);

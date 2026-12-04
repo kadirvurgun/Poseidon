@@ -39,7 +39,7 @@ reviewed: false
 
 ## Yapamazsınız / dikkat
 - İşi siz uyguladıysanız doğrulayamaz veya kapatamazsınız. Sayfa bunu "Bu işi siz uyguladınız; doğrulayamaz veya kapatamazsınız." diye belirtir.
-- İş emrinin bakım planı varsa ekipman, planın ekipmanı olmalıdır. Başka ekipman reddedilir.
+- İş emrinin bakım planı varsa ekipman, planın ekipmanı olmalıdır. Plan bir iş belirtiyorsa iş de aynı olmalıdır. Farklı olan reddedilir.
 - İşi kimin yaptığı ve doğruladığı yürütme kaydından gelir ve rolüyle gösterilir. Ürün çalışma izni tutmaz: izin **Bilinmiyor** kalır. Bağlı risk değerlendirmesi olmaması, gerekmediği anlamına gelmez.
 - Bir kişiyi atamak o kişiye yetki vermez. Kişinin ayrıca uygulama yetkisi olmalıdır.
 - Kanıt gönderildi, Doğrulandı ve Kapatıldı ayrı insan kayıtlarıdır. Sayfa bir ekipmanı hizmete hazır ilan etmez.
@@ -48,6 +48,7 @@ reviewed: false
 - Çevrimdışı kanıt kuyruğu yalnız onaylı çevrimdışı politika varsa ve iş devam ederken kullanılır. Çakışmalar otomatik birleştirilmez; **Çakışma merkezini aç** ile insan karar verir.
 
 ## Sorun olursa
+- **Bağlı kayda erişiminiz yok:** ileti alanın adıyla başlar. O bağlantıyı yeniden seçin; taslağın geri kalanı korunur.
 - **Kayıt değişti veya bu işlem mevcut durumda izinli değil:** **Yeniden yükle** ile güncel kaydı okuyun ve tekrar deneyin.
 - **Sonuç bilinmiyor:** **Aynı komutu yeniden dene** aynı komutu gönderir; yeni kayıt oluşturmaz.
 - **Yetki veya insan otoritesi eksik:** rol ve gemi bağlamınızı kontrol edin; gerekirse kiracı yöneticisine başvurun (13.03 §10).

@@ -6,7 +6,7 @@ import type { RuleKind } from './company-rule-api'
 export type ReferenceKind = typeof kinds[number]
 export type ReferenceOption = { token: string; source: string; id: string; revision: number; label: string; qualification: string }
 export type ReferenceOptions = { vesselId: string; kind: ReferenceKind; field: string; state: 'AVAILABLE' | 'ACCESS_REQUIRED' | 'LIST_NOT_APPROVED'; companyList: RuleKind | null; items: ReferenceOption[]; hasMore: boolean }
-export type ReferenceName = { field: string; token: string; state: 'CURRENT' | 'CHANGED' | 'UNAVAILABLE'; label: string | null }
+export type ReferenceName = { field: string; token: string; state: 'CURRENT' | 'CHANGED' | 'REVIEW_REQUIRED' | 'UNAVAILABLE'; label: string | null }
 export type ReferenceDepends = { date?: string | null; voyage?: string | null; port?: string | null }
 
 const kinds = ['Noon', 'Deck', 'Engine', 'Fuel', 'Port', 'Downtime', 'WorkOrder', 'Job', 'Asset', 'Spare'] as const
@@ -18,10 +18,16 @@ const option: Check<ReferenceOption> = (v): v is ReferenceOption => option0(v) &
 const options0 = rec<ReferenceOptions>({ vesselId: guid, kind: one(kinds), field: text, state: one(['AVAILABLE', 'ACCESS_REQUIRED', 'LIST_NOT_APPROVED']), companyList: nul(one(['PORT_LIST', 'SUPPLIER_LIST'])), items: arr(option, 50), hasMore: bool })
 // Nothing can be chosen from a source the person may not read or from a list nobody approved.
 const options: Check<ReferenceOptions> = (v): v is ReferenceOptions => options0(v) && (v.state === 'AVAILABLE' || v.items.length === 0 && !v.hasMore) && (v.state !== 'LIST_NOT_APPROVED' || v.companyList !== null)
-const name0 = rec<ReferenceName>({ field: text, token, state: one(['CURRENT', 'CHANGED', 'UNAVAILABLE']), label: nul(text) })
+const name0 = rec<ReferenceName>({ field: text, token, state: one(['CURRENT', 'CHANGED', 'REVIEW_REQUIRED', 'UNAVAILABLE']), label: nul(text) })
 const name: Check<ReferenceName> = (v): v is ReferenceName => name0(v) && (v.state === 'UNAVAILABLE') === (v.label === null)
 const names = rec<{ vesselId: string; kind: ReferenceKind; items: ReferenceName[] }>({ vesselId: guid, kind: one(kinds), items: arr(name, 40) })
 
+// One unreadable entry must not take the other names away. An answer in which nothing is readable stays an error.
+function readable(value: unknown, check: Check<unknown>): unknown {
+  if (typeof value !== 'object' || value === null || !('items' in value) || !Array.isArray(value.items)) return value
+  const items = value.items.filter(i => check(i))
+  return items.length ? { ...value, items } : value
+}
 const query = (vessel: string, kind: ReferenceKind, more: Record<string, string | null | undefined>) => {
   const q = new URLSearchParams({ vesselId: vessel, kind })
   for (const [key, value] of Object.entries(more)) if (value) q.set(key, value)
@@ -30,7 +36,7 @@ const query = (vessel: string, kind: ReferenceKind, more: Record<string, string 
 export const referenceNameKey = (field: string, value: string) => `${field}~${value}`
 export const recordReferenceApi = {
   options: async (vessel: string, kind: ReferenceKind, field: string, search: string, depends: ReferenceDepends, signal: AbortSignal) =>
-    decodeHr(options, await request<unknown>('record-references/options?' + query(vessel, kind, { field, search: search.trim(), ...depends }), signal), v => v.vesselId === vessel && v.kind === kind && v.field === field),
+    decodeHr(options, readable(await request<unknown>('record-references/options?' + query(vessel, kind, { field, search: search.trim(), ...depends }), signal), option), v => v.vesselId === vessel && v.kind === kind && v.field === field),
   names: async (vessel: string, kind: ReferenceKind, pins: readonly string[], signal: AbortSignal) =>
-    decodeHr(names, await request<unknown>('record-references/labels?' + query(vessel, kind, { pins: pins.join(',') }), signal), v => v.vesselId === vessel && v.kind === kind && v.items.length === pins.length && v.items.every(i => pins.includes(referenceNameKey(i.field, i.token)))).items,
+    decodeHr(names, readable(await request<unknown>('record-references/labels?' + query(vessel, kind, { pins: pins.join(',') }), signal), name), v => v.vesselId === vessel && v.kind === kind && v.items.every(i => pins.includes(referenceNameKey(i.field, i.token)))).items,
 }

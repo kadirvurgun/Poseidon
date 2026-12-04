@@ -40,9 +40,11 @@ The critical spares and requisitions page shows the selected vessel's **declared
 - Proposal and approval are separate human acts. Approval only creates an ERP export reference; no purchase order, vendor or price is managed here.
 - The reorder point lies between minimum and maximum and is information for the person who orders. Low stock is assessed against the minimum stock.
 - The preferred supplier comes from the approved supplier list of the company. Without an approved list nothing can be chosen.
+- Retired equipment is not offered. The expected quantity and the variance of a count use only the consumption up to the time of that count.
 - While offline, data cannot be refreshed and no action can be taken.
 
 ## If something goes wrong
+- **The linked record is not available to you:** the message starts with the name of the field. Choose that link again; the rest of your draft is kept.
 - **The record changed:** use **Retry** to refresh the page and try again.
 - **Outcome unknown:** **Retry same command** sends the same command.
 - **The request was rejected by a rule:** check the stock state and open requisition information.

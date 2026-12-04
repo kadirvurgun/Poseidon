@@ -11,14 +11,19 @@ namespace Poseidon.Api;
 public sealed record MaintenanceJobSaveCommand([property: JsonRequired] Guid Id, long? ExpectedVersion, string? Code, string? Title, [property: JsonRequired] MaintenanceJobDetails Details);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record MaintenanceJobDecisionCommand([property: JsonRequired] long ExpectedVersion, [property: JsonRequired] string Action, [property: JsonRequired] string Reason);
-public sealed record MaintenanceJobCard(Guid Id, string Code, string Title, long Revision, string State, MaintenanceJobDetails Details, string[] Missing, string Provenance, DateTimeOffset? SavedAt, bool CanDecide);
-public sealed record MaintenanceJobPool(Guid VesselId, MaintenanceJobCard[] Items, bool CanWrite);
+// InForce is the published revision that applies now. It stays in force while a newer draft is written, until another person publishes that draft or retires the job.
+public sealed record MaintenanceJobInForce(long Revision, MaintenanceJobDetails Details, DateTimeOffset SavedAt);
+public sealed record MaintenanceJobCard(Guid Id, string Code, string Title, long Revision, string State, MaintenanceJobDetails Details, string[] Missing, string Provenance, DateTimeOffset? SavedAt, bool CanDecide, MaintenanceJobInForce? InForce);
+public sealed record MaintenanceJobPool(Guid VesselId, MaintenanceJobCard[] Items, bool CanWrite, bool HasMore);
+// State: DRAFT | PUBLISHED (in force) | SUPERSEDED (was in force) | RETIRED. By: the roles of the person, never an account id.
+public sealed record MaintenanceJobHistoryEntry(long Revision, string Action, string State, MaintenanceJobDetails Details, string? Reason, string[] By, DateTimeOffset SavedAt);
+public sealed record MaintenanceJobHistory(Guid VesselId, Guid JobId, MaintenanceJobHistoryEntry[] Items, bool HasMore);
 
 // 13.05 job-pool with the job template of 59.04. The name of a job stays as it was declared; its content has append-only revisions.
 // A person who did not write the content publishes it. A published job is a template: it releases no work and gives no permit.
 public static class MaintenanceJobEndpoints
 {
-    private const string ReadAction = "MaintenanceJobRead", CommandAction = "MaintenanceJobCommand"; private const int Limit = 500;
+    private const string ReadAction = "MaintenanceJobRead", CommandAction = "MaintenanceJobCommand"; private const int Limit = 2000, HistoryLimit = 200;
     internal static bool CanRead(TrustedActor? a) => a?.CanRead == true && a.Permissions.Contains("maintenance.read") && a.Permissions.Contains("equipment.read");
     private static bool CanWrite(TrustedActor a, Guid vessel) => TechnicalEndpoints.Write(a, vessel, "maintenance");
     private static bool CanDecide(TrustedActor a, Guid vessel) => CanRead(a) && a.HasWriteAttribution && a.CanEditVessel(vessel) && a.Permissions.Contains(MaintenanceJobDetails.ApprovePermission);
@@ -27,30 +32,43 @@ public static class MaintenanceJobEndpoints
     {
         var g = app.MapGroup("/api/v1/pms/jobs").RequireAuthorization("DirectoryRead");
         g.MapGet("", (HttpContext h, PoseidonDbContext db) => List(h, db)).WithName("MaintenanceJobPool").Produces<MaintenanceJobPool>();
+        g.MapGet("/{id:guid}/history", (Guid id, HttpContext h, PoseidonDbContext db) => History(id, h, db)).WithName("MaintenanceJobHistory").Produces<MaintenanceJobHistory>();
         g.MapPost("", (HttpContext h, PoseidonDbContext db) => TechnicalRecordCommands.Run<MaintenanceJobSaveCommand>(h, db, "MaintenanceJobContentSave", CommandAction, null, null, CanWrite, c => c.Id, c => Save(h, c), Read(h)))
             .WithName("MaintenanceJobContentSave").Accepts<MaintenanceJobSaveCommand>("application/json").Produces<MaintenanceJobCard>().Produces<TechnicalRecordFailure>(422);
-        g.MapPost("/{id:guid}/decision", (Guid id, HttpContext h, PoseidonDbContext db) => TechnicalRecordCommands.Run<MaintenanceJobDecisionCommand>(h, db, "MaintenanceJobDecision", CommandAction, id, null, CanDecide, _ => id, Decide, Read(h), humanOnly: true))
+        g.MapPost("/{id:guid}/decision", (Guid id, HttpContext h, PoseidonDbContext db) => TechnicalRecordCommands.Run<MaintenanceJobDecisionCommand>(h, db, "MaintenanceJobDecision", CommandAction, id, null, CanDecide, _ => id, c => Decide(h, c), Read(h), humanOnly: true))
             .WithName("MaintenanceJobDecision").Accepts<MaintenanceJobDecisionCommand>("application/json").Produces<MaintenanceJobCard>().Produces<TechnicalRecordFailure>(422);
     }
 
     private static MaintenanceJobDetails Details(string json) => JsonSerializer.Deserialize<MaintenanceJobDetails>(json, TechnicalRecordCommands.Json) ?? throw new InvalidDataException("maintenance_job_unavailable");
     // Revision 1 is the declared name without content; each later revision is a row.
-    internal static async Task<MaintenanceJobCard[]> Cards(PoseidonDbContext db, Guid vessel, Guid? id, CancellationToken ct, Func<Guid, bool>? decides = null)
+    internal static async Task<MaintenanceJobCard[]> Cards(PoseidonDbContext db, Guid vessel, Guid? id, CancellationToken ct, Func<Guid, bool>? decides = null, int? limit = null)
     {
-        var jobs = await db.MaintenanceJobs.AsNoTracking().Where(j => j.VesselId == vessel && (id == null || j.Id == id)).OrderBy(j => j.Code).ThenBy(j => j.Id).Take(Limit).ToArrayAsync(ct); var ids = jobs.Select(j => j.Id).ToArray();
+        var query = db.MaintenanceJobs.AsNoTracking().Where(j => j.VesselId == vessel && (id == null || j.Id == id)).OrderBy(j => j.Code).ThenBy(j => j.Id);
+        var jobs = await (limit is { } top ? query.Take(top) : query).ToArrayAsync(ct); var ids = jobs.Select(j => j.Id).ToArray();
         var heads = (await db.MaintenanceJobRevisions.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.JobId) &&
             !db.MaintenanceJobRevisions.Any(n => n.VesselId == r.VesselId && n.JobId == r.JobId && n.Revision > r.Revision)).ToArrayAsync(ct)).ToDictionary(r => r.JobId);
+        // The last decision of a job: a publication without a later publication or retirement is in force.
+        var published = (await db.MaintenanceJobRevisions.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.JobId) && r.State == MaintenanceJobDetails.Published &&
+            !db.MaintenanceJobRevisions.Any(n => n.VesselId == r.VesselId && n.JobId == r.JobId && n.Revision > r.Revision && n.State != MaintenanceJobDetails.Draft)).ToArrayAsync(ct)).ToDictionary(r => r.JobId);
         return [.. jobs.Select(j => {
             var head = heads.GetValueOrDefault(j.Id); var details = head == null ? new() : Details(head.ContentJson); var state = head?.State ?? MaintenanceJobDetails.Draft;
-            return new MaintenanceJobCard(j.Id, j.Code, j.Title, head?.Revision ?? 1, state, details, MaintenanceJobDetails.Missing(details), j.Provenance, head?.SavedAt, head != null && state != MaintenanceJobDetails.Retired && decides?.Invoke(j.Id) == true);
+            return new MaintenanceJobCard(j.Id, j.Code, j.Title, head?.Revision ?? 1, state, details, MaintenanceJobDetails.Missing(details), j.Provenance, head?.SavedAt, state != MaintenanceJobDetails.Retired && decides?.Invoke(j.Id) == true,
+                published.GetValueOrDefault(j.Id) is { } p ? new(p.Revision, Details(p.ContentJson), p.SavedAt) : null);
         })];
     }
-    private static async Task<Guid[]> AuthoredBy(PoseidonDbContext db, Guid vessel, Guid actor, CancellationToken ct) =>
-        await db.MaintenanceJobRevisions.AsNoTracking().Where(r => r.VesselId == vessel && r.Action == "SAVE" && r.ActorId == actor).Select(r => r.JobId).Distinct().ToArrayAsync(ct);
+    // The declared name of a job keeps no author. The audit of its creation does, and whoever declared a job is an author of it.
+    private static IQueryable<AuditEvent> Declared(PoseidonDbContext db, Guid vessel, Guid? id) => db.AuditEvents.AsNoTracking().Where(x => x.VesselId == vessel && x.EntityType == nameof(MaintenanceJob) && x.ActorType == "User" && x.ResourceId != null &&
+        (id == null ? db.MaintenanceJobs.Any(j => j.VesselId == vessel && j.Id == x.ResourceId) : x.ResourceId == id));
+    private static async Task<Guid[]> AuthoredBy(PoseidonDbContext db, Guid vessel, Guid actor, Guid? id, CancellationToken ct)
+    {
+        var name = actor.ToString();
+        return [.. await db.MaintenanceJobRevisions.AsNoTracking().Where(r => r.VesselId == vessel && (id == null || r.JobId == id) && r.Action == "SAVE" && r.ActorId == actor).Select(r => r.JobId).Distinct().ToArrayAsync(ct),
+            .. await Declared(db, vessel, id).Where(x => x.ActorId == name).Select(x => x.ResourceId!.Value).ToArrayAsync(ct)];
+    }
     private static async Task<Func<Guid, bool>> Decides(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, CancellationToken ct)
     {
         if (!CanDecide(a, vessel) || !CertificateRenewalEndpoints.Human(h, a)) return _ => false;
-        var own = await AuthoredBy(db, vessel, a.Id, ct); return id => !own.Contains(id);
+        var own = await AuthoredBy(db, vessel, a.Id, null, ct); return id => !own.Contains(id);
     }
     private static Func<PoseidonDbContext, TrustedActor, Guid, Guid, DateTimeOffset, CancellationToken, Task<object?>> Read(HttpContext h) => async (db, a, vessel, id, _, ct) =>
         (await Cards(db, vessel, id, ct, await Decides(h, db, a, vessel, ct))).SingleOrDefault();
@@ -58,9 +76,22 @@ public static class MaintenanceJobEndpoints
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
     {
         var (actor, vessel, failure) = await TechnicalRecordCommands.ReadGate(h, db, ReadAction, CanRead); if (failure != null) return failure; var ct = h.RequestAborted;
-        var items = await Cards(db, vessel, null, ct, await Decides(h, db, actor!, vessel, ct));
+        var items = await Cards(db, vessel, null, ct, await Decides(h, db, actor!, vessel, ct), Limit + 1);
         await TechnicalRecordCommands.Audit(h, ReadAction, "Success", vessel);
-        return Results.Json(new MaintenanceJobPool(vessel, items, CanWrite(actor!, vessel)), TechnicalRecordCommands.Json);
+        return Results.Json(new MaintenanceJobPool(vessel, [.. items.Take(Limit)], CanWrite(actor!, vessel), items.Length > Limit), TechnicalRecordCommands.Json);
+    }
+
+    private static async Task<IResult> History(Guid id, HttpContext h, PoseidonDbContext db)
+    {
+        var (_, vessel, failure) = await TechnicalRecordCommands.ReadGate(h, db, ReadAction, CanRead); if (failure != null) return failure; var ct = h.RequestAborted;
+        if (!await db.MaintenanceJobs.AnyAsync(j => j.VesselId == vessel && j.Id == id, ct)) return await TechnicalRecordCommands.Fail(h, ReadAction, 404, "resource_not_found", id);
+        var all = db.MaintenanceJobRevisions.AsNoTracking().Where(r => r.VesselId == vessel && r.JobId == id);
+        var rows = await all.OrderByDescending(r => r.Revision).Take(HistoryLimit + 1).ToArrayAsync(ct);
+        var decided = rows.Where(r => r.State != MaintenanceJobDetails.Draft).Select(r => (long?)r.Revision).Max();
+        var items = rows.Take(HistoryLimit).Select(r => new MaintenanceJobHistoryEntry(r.Revision, r.Action, r.State == MaintenanceJobDetails.Published && r.Revision != decided ? MaintenanceJobDetails.Superseded : r.State,
+            Details(r.ContentJson), r.Reason, WorkOrderExecutionEndpoints.Roles(h, db.TenantId, r.ActorId), r.SavedAt)).ToArray();
+        await TechnicalRecordCommands.Audit(h, ReadAction, "Success", id);
+        return Results.Json(new MaintenanceJobHistory(vessel, id, items, rows.Length > HistoryLimit), TechnicalRecordCommands.Json);
     }
 
     private static MaintenanceJobRevision Next(TechnicalContext<MaintenanceJobDecisionCommand> c, MaintenanceJobRevision head, string state) => new() { TenantId = head.TenantId, VesselId = head.VesselId, JobId = head.JobId, Revision = head.Revision + 1,
@@ -90,23 +121,31 @@ public static class MaintenanceJobEndpoints
         // A new link is checked with the rights of this person; a link saved before stays what it was.
         var references = DailyOperationsEndpoints.References(h); var known = before.Links().ToHashSet(); var context = new DailyReferenceContext(db, c.Actor, c.Vessel, "Job", c.Now);
         foreach (var link in cmd.Details.Links().Where(l => !known.Contains(l)))
-            if ((await references.Describe(context, link.Field, new("Known", link.Pin), ct)).State != "Current") return TechnicalOutcome.Fail(400, "linked_resource_unavailable");
+            if ((await references.Describe(context, link.Field, new("Known", link.Pin), ct)).State != "Current") return TechnicalOutcome.Fail(400, "linked_resource_unavailable", field: link.Field);
         db.MaintenanceJobRevisions.Add(new() { TenantId = c.Actor.TenantId, VesselId = c.Vessel, JobId = cmd.Id, Revision = revision + 1, Action = "SAVE", State = MaintenanceJobDetails.Draft,
             ContentJson = JsonSerializer.Serialize(cmd.Details, TechnicalRecordCommands.Json), AuthorId = c.Actor.Id, ActorId = c.Actor.Id, SavedAt = c.Now });
         await db.SaveChangesAsync(ct);
         return TechnicalOutcome.Ok(cmd.Id, revision + 1);
     }
 
-    private static async Task<TechnicalOutcome> Decide(TechnicalContext<MaintenanceJobDecisionCommand> c)
+    private static async Task<TechnicalOutcome> Decide(HttpContext h, TechnicalContext<MaintenanceJobDecisionCommand> c)
     {
         var cmd = c.Command;
         if (cmd.Action is not ("PUBLISH" or "RETIRE") || string.IsNullOrWhiteSpace(cmd.Reason) || cmd.Reason.Length > 1000 || cmd.Reason.Any(x => char.IsControl(x) && x is not ('\r' or '\n' or '\t'))) return TechnicalOutcome.Fail(400, "validation_failed");
         var head = await c.Db.MaintenanceJobRevisions.AsNoTracking().Where(r => r.VesselId == c.Vessel && r.JobId == c.RouteId).OrderByDescending(r => r.Revision).FirstOrDefaultAsync(c.Ct);
-        if (head == null) return TechnicalOutcome.Fail(404, "resource_not_found");
+        if (head == null)
+        {
+            if (!await c.Db.MaintenanceJobs.AnyAsync(j => j.VesselId == c.Vessel && j.Id == c.RouteId, c.Ct)) return TechnicalOutcome.Fail(404, "resource_not_found");
+            // A job that was only declared has no content: it cannot be published, but it can be retired. An import has no person as its author.
+            var declarer = await Declared(c.Db, c.Vessel, c.RouteId).OrderBy(x => x.OccurredAt).Select(x => x.ActorId).FirstOrDefaultAsync(c.Ct);
+            head = new() { TenantId = c.Actor.TenantId, VesselId = c.Vessel, JobId = c.RouteId!.Value, Revision = 1, AuthorId = Guid.TryParse(declarer, out var author) ? author : Guid.Empty };
+        }
         if (head.Revision != cmd.ExpectedVersion) return TechnicalOutcome.Fail(409, "version_conflict");
         if (head.State == MaintenanceJobDetails.Retired || cmd.Action == "PUBLISH" && head.State != MaintenanceJobDetails.Draft) return TechnicalOutcome.Fail(409, "invalid_state");
-        if ((await AuthoredBy(c.Db, c.Vessel, c.Actor.Id, c.Ct)).Contains(head.JobId)) return TechnicalOutcome.Fail(403, "separation_of_duties");
+        if ((await AuthoredBy(c.Db, c.Vessel, c.Actor.Id, head.JobId, c.Ct)).Length > 0) return TechnicalOutcome.Fail(403, "separation_of_duties");
         if (cmd.Action == "PUBLISH" && MaintenanceJobDetails.Missing(Details(head.ContentJson)) is { Length: > 0 } missing) return TechnicalOutcome.Fail(422, "required_fields_missing", missing);
+        // Equipment, spares, ranks and documents may have been retired since the draft was saved. A newer revision of them is accepted.
+        if (cmd.Action == "PUBLISH" && await DailyOperationsEndpoints.References(h).BrokenLink(new(c.Db, c.Actor, c.Vessel, "Job", c.Now), Details(head.ContentJson).Links(), c.Ct) is { } broken) return TechnicalOutcome.Fail(422, "linked_resource_unavailable", field: broken);
         var next = Next(c, head, cmd.Action == "PUBLISH" ? MaintenanceJobDetails.Published : MaintenanceJobDetails.Retired); c.Db.MaintenanceJobRevisions.Add(next); await c.Db.SaveChangesAsync(c.Ct);
         return TechnicalOutcome.Ok(head.JobId, next.Revision);
     }

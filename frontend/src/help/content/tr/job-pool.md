@@ -23,12 +23,13 @@ Geminin bakım işlerini gösterir: işin ne olduğu, ne zaman tekrarlandığı,
 3. **Bakım planları** sütunundaki plana basarak planı açın.
 4. Yeni iş için **Kod** ve **Başlık** yazın, bildiklerinizi doldurun ve **İş ekle** düğmesine basın. Taslak eksik olabilir.
 5. Ekipman, görev, yeterlilik, yedek ve kontrol listesini adıyla seçin. Süreyi saat olarak girin.
-6. Bir işi değiştirmek için açın ve **İş içeriğini düzenle** düğmesine basın. Yayımlanmış işteki değişiklik yeni bir taslaktır.
+6. Bir işi değiştirmek için açın ve **İş içeriğini düzenle** düğmesine basın. Yayımlanmış işteki değişiklik yeni bir taslaktır. Başka bir kişi taslağı yayımlayana kadar yayımlanan içerik geçerli kalır ve **Geçerli** olarak gösterilir.
 7. İşi yazmamış bir kişi işi açar, okur, gerekçe yazar ve **Yayımla** veya **Kullanımdan kaldır** düğmesine basar.
+8. **İşin geçmişi** düğmesiyle her kayıtlı revizyonu, kararını, gerekçesini ve kişinin rolünü okuyun.
 
 ## Durumlar ne anlama gelir
 - **Plan yok:** iş henüz bir bakım planında kullanılmıyor.
-- **Taslak / Yayımlandı / Kullanım dışı:** iş içeriğinin durumu. **Yayımlamadan önce eksik olanlar** açık kalan cevapları listeler.
+- **Taslak / Yayımlandı / Kullanım dışı / Yerine yenisi geçti:** iş içeriğinin durumu. **Yerine yenisi geçti**, önceki bir yayındır. **Yayımlamadan önce eksik olanlar** açık kalan cevapları listeler.
 - **Vadesi geldi / Vadesi gelmedi / İnceleme gerekli:** planın sunucuda hesaplanan durumu.
 - **Bu üründe tutulmayanlar:** kaynak analizde geçen ama kaydı veya bağlı kaynağı olmayan alanlar. Değerleri bilinmiyor; boş veya sıfır değildir.
 
@@ -37,6 +38,7 @@ Geminin bakım işlerini gösterir: işin ne olduğu, ne zaman tekrarlandığı,
 - Bir işi yayımlamak iş emri açmaz, işi serbest bırakmaz ve izin vermez.
 
 ## Sorun olursa
+- **Bağlı kayda erişiminiz yok:** ileti alanın adıyla başlar. O bağlantıyı yeniden seçin; taslağın geri kalanı korunur.
 - **Kayıt yüklenemedi:** bağlantıyı kontrol edip **Yeniden yükle** düğmesini kullanın.
 - **Bu işlem veya kayıt için sunucu yetkiniz yok:** rol ve gemi bağlamınızı kontrol edin; gerekirse kiracı yöneticisine başvurun.
 - **Uygulama hatası:** Correlation ID, ekran, zaman ve adımlarla destek ekibine bildirin.

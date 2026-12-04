@@ -60,7 +60,7 @@
       "empty": "Ei vielä sijoitettuja kirjauksia.",
       "truncated": "Vain 100 uusinta kirjausta arvioidaan; tämän ikkunan ylittävä ketju alkaa tuntemattomana.",
       "historyBoundary": "Arvioidun ikkunan ulkopuolella on vanhempaa historiaa: jatkuvuus edelliseen kirjaukseen ei ole tässä käytettävissä – se ei ole jatkuva eikä aukko.",
-      "tankBasis": "Jatkuvuus tarkistetaan ilmoitetun polttoainetyypin mukaan, koska säiliöviitettä ei ole; useamman säiliön aluksen aukko on puuttuvien säiliötietojen tarkistuskysymys, ei tietovirhe.",
+      "tankBasis": "Jatkuvuus tarkistetaan ilmoitetun polttoainetyypin mukaan kaikista säiliöistä yhteensä, vaikka tietueissa nimetään säiliö; ero monisäiliöisellä aluksella on tarkistettava kysymys, ei tietovirhe.",
       "unplaced": "Sijoittamattomat kirjaukset (päivä, polttoainetyyppi tai alku ilmoittamatta): {{count}}",
       "notDeclared": "Ei ilmoitettu",
       "balance": "Tase (ennen + vastaanotettu − kulutettu − jälkeen)",
@@ -6722,7 +6722,11 @@
       "changed": "muuttunut valinnan jälkeen",
       "notVisible": "Linkitetty tietue, nimi ei näy sinulle",
       "choose": "Valitse…",
-      "retry": "Yritä uudelleen"
+      "retry": "Yritä uudelleen",
+      "review": "peruttu, poistettu tai pois käytöstä",
+      "linkRefused": "Linkitetty tietue ei ole käytettävissäsi, se on peruttu tai pois käytöstä. Valitse se uudelleen.",
+      "equipmentDiffers": "Laite ei ole linkitetyn huoltosuunnitelman laite. Valitse suunnitelman laite.",
+      "jobDiffers": "Työ ei ole linkitetyn huoltosuunnitelman työ. Valitse suunnitelman työ."
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Kyllä",
@@ -6804,9 +6808,8 @@
       "remove": "Poista: {{name}}",
       "roleUnknown": "Nimetön rooli",
       "editJob": "Muokkaa työn sisältöä",
-      "editPublished": "Tämä työ on julkaistu. Tallennettu muutos on uusi luonnos, joka on julkaistava uudelleen. Olemassa olevat työmääräimet eivät muutu.",
+      "editPublished": "Tämä työ on julkaistu. Tallennettu muutos on uusi luonnos. Julkaistu sisältö on voimassa, kunnes toinen henkilö julkaisee luonnoksen. Nykyiset työmääräimet eivät muutu.",
       "invalidNumbers": "Tarkista tunnit, väli ja työkalut.",
-      "linkedIssue": "Linkitetty tietue ei ole käytettävissäsi tai se on muuttunut. Valitse se uudelleen.",
       "codeUsed": "Tämä koodi on jo käytössä tällä aluksella.",
       "ownContent": "Sinä kirjoitit tämän työn. Toisen henkilön on päätettävä.",
       "decision": "Päätös tästä työstä",
@@ -6824,7 +6827,14 @@
       "permit": "Työlupa",
       "permitUnknown": "Tuntematon. Tämä tuote ei säilytä työlupia.",
       "risks": "Linkitetyt riskinarvioinnit",
-      "noRisk": "Ei linkitettyä riskinarviointia. Tämä ei tarkoita, ettei sellaista tarvita."
+      "noRisk": "Ei linkitettyä riskinarviointia. Tämä ei tarkoita, ettei sellaista tarvita.",
+      "st_SUPERSEDED": "Korvattu",
+      "inForce": "Voimassa: versio {{revision}}",
+      "inForceNote": "Tätä julkaistua sisältöä käytetään, kunnes toinen henkilö julkaisee avoimen luonnoksen.",
+      "jobHistory": "Työn historia",
+      "historyCut": "Vanhempia merkintöjä ei näytetä.",
+      "poolCut": "Luettelo on katkaistu: vain ensimmäiset 2000 työtä näytetään.",
+      "conditionLimit": "Tällä aluksella on yli 2000 mittauspistettä. Kuntoa ei lasketa tässä, ja se jää tuntemattomaksi."
     }
   },
   "pairs": {

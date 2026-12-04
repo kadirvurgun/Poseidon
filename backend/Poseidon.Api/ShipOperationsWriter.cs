@@ -5,7 +5,7 @@ using Poseidon.Persistence;
 
 namespace Poseidon.Api;
 
-internal sealed record ShipOperationApply(ShipOpsRecordDto? Record,int Status=200,string? Code=null);
+internal sealed record ShipOperationApply(ShipOpsRecordDto? Record,int Status=200,string? Code=null,string? Field=null);
 internal static class ShipOperationsWriter
 {
     // Caller owns authorization/current origin checks, audited SERIALIZABLE
@@ -27,8 +27,8 @@ internal static class ShipOperationsWriter
         if(row!=null && row.SofState==ShipOperationsLifecycle.SofFinal && command.ReasonCode!=ShipOperationsLifecycle.PostFinalAmendment)return new(null,409,"sof_finalized");
         if(command.ReasonCode==ShipOperationsLifecycle.PostFinalAmendment && row?.SofState!=ShipOperationsLifecycle.SofFinal)return new(null,400,"invalid_request");
         // Changed references are resolved in this transaction with the caller's own read rights.
-        if(!await references.VerifyChanged(new(db,actor,vessel,kind,now,RecordReferences.Values(fields)),RecordReferences.Values(fields),
-            row==null?RecordReferences.None:RecordReferences.Values(ShipOperationsPolicy.ReadFields(kind,vessel,row.FieldsJson,row.SofState)),ct))return new(null,400,"linked_resource_unavailable");
+        if(await references.RefusedLink(new(db,actor,vessel,kind,now,RecordReferences.Values(fields)),RecordReferences.Values(fields),
+            row==null?RecordReferences.None:RecordReferences.Values(ShipOperationsPolicy.ReadFields(kind,vessel,row.FieldsJson,row.SofState)),ct) is {} refused)return new(null,400,"linked_resource_unavailable",refused);
         if(row==null){row=new(){TenantId=actor.TenantId,VesselId=vessel,Id=command.Id,Kind=kind};db.ShipOperations.Add(row);}else row.Revision++;
         var origin=command.Origin==null?null:JsonSerializer.Serialize(command.Origin,ShipOperationsEndpoints.Json);
         row.FieldsJson=JsonSerializer.Serialize(fields,ShipOperationsEndpoints.Json);row.OriginJson=origin;

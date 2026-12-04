@@ -28,6 +28,7 @@ public static class TechnicalCodes
 public sealed record AssetDetails(string? Status = null, string? PartNumber = null, string[]? FailureConsequences = null, string? Redundancy = null, string? MaintenanceStrategy = null,
     DateOnly? WarrantyExpiry = null, string? SparePartGroup = null, string? DrawingRef = null, string? ManualRef = null)
 {
+    public const string Retired = "RETIRED";
     public static bool Valid(AssetDetails? d) => d == null || TechnicalCodes.Code(d.Status, TechnicalCodes.AssetStates) && TechnicalCodes.Text(d.PartNumber, 120) && TechnicalCodes.Text(d.SparePartGroup, 120) &&
         TechnicalCodes.Code(d.Redundancy, TechnicalCodes.Redundancy) && TechnicalCodes.Code(d.MaintenanceStrategy, TechnicalCodes.Strategies) && TechnicalCodes.Pin(d.DrawingRef) && TechnicalCodes.Pin(d.ManualRef) &&
         (d.FailureConsequences == null || d.FailureConsequences.Length is > 0 and <= 5 && d.FailureConsequences.All(TechnicalCodes.Consequences.Contains) && d.FailureConsequences.Distinct().Count() == d.FailureConsequences.Length);
@@ -40,7 +41,7 @@ public sealed record MaintenanceJobDetails(string? JobType = null, string? Maint
     string? MeterInterval = null, string? MeterUnit = null, int? EstimatedMinutes = null, bool? PermitRequired = null, bool? RiskAssessmentRequired = null, bool? CriticalJob = null, string? Instructions = null,
     string? ChecklistRef = null, string[]? EquipmentScope = null, string[]? RequiredRanks = null, string[]? RequiredCompetences = null, string[]? RequiredSpares = null, string[]? RequiredTools = null)
 {
-    public const string Draft = "DRAFT", Published = "PUBLISHED", Retired = "RETIRED", ApprovePermission = "maintenance.job.approve";
+    public const string Draft = "DRAFT", Published = "PUBLISHED", Superseded = "SUPERSEDED", Retired = "RETIRED", ApprovePermission = "maintenance.job.approve";
     public static readonly string[] States = [Draft, Published, Retired];
     public static readonly string[] Actions = ["SAVE", "PUBLISH", "RETIRE"];
     private const int MaxLinks = 100;

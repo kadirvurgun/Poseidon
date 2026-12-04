@@ -7,6 +7,7 @@ import { ApiError, session as readSession } from './api';
 import { freezeDowntimeLifecycle, freezeSofFinalize, opsLifecycleApi, reviewActions, type DowntimeLifecycleView, type OpsLifecycleAttempt, type SofFinalization } from './ship-ops-lifecycle-api';
 import { downtimeCodeLabel, downtimeFieldInfo } from './downtime-fields';
 import { shipOpsFields } from './ship-operation-fields';
+import { linkRefusal } from './RecordReferences';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 const copy = localizedCopy('ShipOpsLifecyclePanel_tsx_copy');
 const fieldName = (fields: readonly { key: string; en: string; tr: string }[], key: string, language: AppLocale) => { const field = fields.find(f => f.key === key); return field ? localizedLabel(field, language) : key; };
@@ -14,12 +15,12 @@ type Props = { vessel: string; id: string; revision: number; language: AppLocale
 // Shared command runner: one frozen attempt (exact key/body) per human act; an
 // unknown outcome keeps the same attempt so a retry can only replay it once.
 function useCommand(onCommitted: () => void, onSaving?: (value: boolean) => void) {
-    const [frozen, setFrozen] = useState<OpsLifecycleAttempt | null>(null), [busy, setBusy] = useState(false), [failure, setFailure] = useState<string | null>(null), [done, setDone] = useState(false);
+    const [frozen, setFrozen] = useState<OpsLifecycleAttempt | null>(null), [busy, setBusy] = useState(false), [failure, setFailure] = useState<string | null>(null), [refused, setRefused] = useState<ApiError | null>(null), [done, setDone] = useState(false);
     const mounted = useRef(true);
     useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
     async function run(attempt: OpsLifecycleAttempt) {
         if (busy) return;
-        setBusy(true); setFrozen(attempt); setFailure(null); setDone(false); onSaving?.(true);
+        setBusy(true); setFrozen(attempt); setFailure(null); setRefused(null); setDone(false); onSaving?.(true);
         const c = new AbortController(), timer = setTimeout(() => c.abort(), 20000);
         try {
             const user = await readSession(c.signal);
@@ -31,11 +32,11 @@ function useCommand(onCommitted: () => void, onSaving?: (value: boolean) => void
             const unknown = problem.status === 0 || problem.status >= 500;
             if (!mounted.current) return;
             if (!unknown) setFrozen(null);
-            setFailure(unknown ? 'outcome_unknown' : problem.code ?? String(problem.status));
+            setRefused(problem); setFailure(unknown ? 'outcome_unknown' : problem.code ?? String(problem.status));
             onSaving?.(unknown);
         } finally { clearTimeout(timer); if (mounted.current) setBusy(false); }
     }
-    return { frozen, busy, failure, done, run };
+    return { frozen, busy, failure, refused, done, run };
 }
 function useView<T>(load: (signal: AbortSignal) => Promise<T>, scope: string) {
     const epoch = useWorkspaceRevalidation(), [attempt, retry] = useState(0), [state, setState] = useState<{ scope: string; value?: T; failed?: boolean } | null>(null);
@@ -49,8 +50,9 @@ function useView<T>(load: (signal: AbortSignal) => Promise<T>, scope: string) {
     }, [key, online]);
     return { current: online && state?.scope === key ? state : null, online, retry: () => retry(n => n + 1) };
 }
-function Status({ t, command }: { t: (typeof copy)['en']; command: ReturnType<typeof useCommand> }) {
-    return <>{command.done && <p role="status">{t.done}</p>}{command.failure && <p role="alert">{command.failure === 'outcome_unknown' ? t.unknownOutcome : t.failed.replace('{{code}}', command.failure)}</p>}</>;
+function Status({ t, command, fields, language }: { t: (typeof copy)['en']; command: ReturnType<typeof useCommand>; fields: Parameters<typeof fieldName>[0]; language: AppLocale }) {
+    const link = linkRefusal(command.refused, key => fieldName(fields, key, language), language);
+    return <>{command.done && <p role="status">{t.done}</p>}{command.failure && <p role="alert">{link ?? (command.failure === 'outcome_unknown' ? t.unknownOutcome : t.failed.replace('{{code}}', command.failure))}</p>}</>;
 }
 
 // DEV-101: SOF finalization by an appointed human; never a signature or external agreement.
@@ -73,7 +75,7 @@ export function SofFinalizationPanel({ vessel, id, revision, language, disabled,
                     <Button disabled={!view.canFinalize || !authority || acknowledged.length !== view.unresolvedReferences.length} onClick={() => { try { void command.run(freezeSofFinalize(view, authority, acknowledged)); } catch { /* invalid input stays local */ } }}>{t.finalize}</Button>
                 </fieldset>)}
                 {command.frozen && !command.busy && <Button variant="outline" onClick={() => void command.run(command.frozen!)}>{t.retry}</Button>}
-                <Status t={t} command={command}/>
+                <Status t={t} command={command} fields={shipOpsFields('Port')} language={language}/>
                 {view.events.length > 0 && <details><summary>{t.history}</summary><ol>{view.events.map(e => <li key={e.id}>r{e.toRevision} · {e.duty} · <time dateTime={e.savedAt}>{e.savedAt}</time> · <code>{e.actorId}</code> · <code>{e.signatureState}</code></li>)}</ol></details>}
             </>;
     return <section className="ship-ops-lifecycle" aria-label={t.sofTitle}><h2>{t.sofTitle}</h2><p className="ship-operations-hint">{t.sofIntro}</p>{body}</section>;
@@ -110,7 +112,7 @@ export function DowntimeLifecyclePanel({ vessel, id, revision, language, disable
                 <p>{(['SUBMIT_FOR_REVIEW', 'RETURN_FOR_CORRECTION', 'VERIFY', 'CLOSE'] as const).filter(a => view.allowedActions.includes(a)).map(a =>
                     <Button key={a} variant={a === 'SUBMIT_FOR_REVIEW' ? 'default' : 'outline'} disabled={locked || reviewActions.includes(a) && !authority || a !== 'RETURN_FOR_CORRECTION' && view.missingRequired.length > 0} onClick={() => act(a)}>{t.actions[a]}</Button>)}</p>
                 {command.frozen && !command.busy && <Button variant="outline" onClick={() => void command.run(command.frozen!)}>{t.retry}</Button>}
-                <Status t={t} command={command}/>
+                <Status t={t} command={command} fields={downtimeFieldInfo()} language={language}/>
                 {view.events.length > 0 && <details><summary>{t.history}</summary><ol>{view.events.map(e => <li key={e.id}>r{e.toRevision} · {t.actions[e.action as keyof typeof t.actions] ?? e.action}{e.duty ? ' · ' + e.duty : ''} · <time dateTime={e.savedAt}>{e.savedAt}</time> · <code>{e.actorId}</code></li>)}</ol></details>}
             </>;
     return <section className="ship-ops-lifecycle" aria-label={t.dtTitle}><h2>{t.dtTitle}</h2><p className="ship-operations-hint">{t.dtIntro}</p>{body}</section>;

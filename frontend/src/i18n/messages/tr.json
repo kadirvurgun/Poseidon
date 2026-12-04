@@ -60,7 +60,7 @@
       "empty": "Henüz yerleştirilmiş kayıt yok.",
       "truncated": "Yalnızca en yeni 100 kayıt değerlendirilir; bu pencereyi aşan zincir bilinmiyor olarak başlar.",
       "historyBoundary": "Değerlendirilen pencerenin dışında daha eski geçmiş var: önceki kayıtla süreklilik burada kullanılamaz; sürekli de değildir, fark da değildir.",
-      "tankBasis": "Tank referansı bulunmadığından süreklilik beyan edilen yakıt türüne göre denetlenir; çok tanklı gemide görülen fark, veri hatası değil eksik tank verisi nedeniyle bir inceleme sorusudur.",
+      "tankBasis": "Süreklilik, kayıtlarda tank belirtilse de tüm tanklar üzerinden beyan edilen yakıt türüne göre denetlenir; çok tanklı gemide görülen fark bir inceleme sorusudur, veri hatası değildir.",
       "unplaced": "Yerleştirilemeyen kayıtlar (tarih, yakıt türü veya başlangıç beyan edilmedi): {{count}}",
       "notDeclared": "Beyan edilmedi",
       "balance": "Denge (önce + alınan − tüketilen − sonra)",
@@ -6722,7 +6722,11 @@
       "changed": "seçildikten sonra değişti",
       "notVisible": "Bağlı kayıt, adı size görünmüyor",
       "choose": "Seçin…",
-      "retry": "Yeniden dene"
+      "retry": "Yeniden dene",
+      "review": "geri çekilmiş, iptal edilmiş veya kullanım dışı",
+      "linkRefused": "Bağlı kayda erişiminiz yok, kayıt geri çekilmiş veya kullanım dışı. Yeniden seçin.",
+      "equipmentDiffers": "Ekipman, bağlı bakım planının ekipmanı değil. Plandaki ekipmanı seçin.",
+      "jobDiffers": "İş, bağlı bakım planının işi değil. Plandaki işi seçin."
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Evet",
@@ -6804,9 +6808,8 @@
       "remove": "Çıkar: {{name}}",
       "roleUnknown": "Adı olmayan rol",
       "editJob": "İş içeriğini düzenle",
-      "editPublished": "Bu iş yayımlanmış. Kaydedilen değişiklik yeni bir taslaktır ve yeniden yayımlanmalıdır. Mevcut iş emirleri değişmez.",
+      "editPublished": "Bu iş yayımlanmış. Kaydedilen değişiklik yeni bir taslaktır. Yayımlanan içerik, başka bir kişi taslağı yayımlayana kadar geçerli kalır. Mevcut iş emirleri değişmez.",
       "invalidNumbers": "Saatleri, aralığı ve aletleri kontrol edin.",
-      "linkedIssue": "Bağlı bir kayıt size açık değil veya değişti. Yeniden seçin.",
       "codeUsed": "Bu kod bu gemide zaten kullanılıyor.",
       "ownContent": "Bu işi siz yazdınız. Kararı başka bir kişi vermelidir.",
       "decision": "Bu iş için karar",
@@ -6824,7 +6827,14 @@
       "permit": "Çalışma izni",
       "permitUnknown": "Bilinmiyor. Bu ürün çalışma izni tutmaz.",
       "risks": "Bağlı risk değerlendirmeleri",
-      "noRisk": "Bağlı risk değerlendirmesi yok. Bu, gerekmediği anlamına gelmez."
+      "noRisk": "Bağlı risk değerlendirmesi yok. Bu, gerekmediği anlamına gelmez.",
+      "st_SUPERSEDED": "Yerine yenisi geçti",
+      "inForce": "Geçerli: revizyon {{revision}}",
+      "inForceNote": "Başka bir kişi açık taslağı yayımlayana kadar bu yayımlanmış içerik kullanılır.",
+      "jobHistory": "İşin geçmişi",
+      "historyCut": "Daha eski kayıtlar listelenmez.",
+      "poolCut": "Liste kesildi: yalnızca ilk 2000 iş gösteriliyor.",
+      "conditionLimit": "Bu gemide 2000’den fazla ölçüm noktası var. Durum burada hesaplanmaz ve bilinmiyor olarak kalır."
     }
   },
   "pairs": {

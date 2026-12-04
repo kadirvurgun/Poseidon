@@ -6,12 +6,13 @@ import { CommandSection } from './PmsCommandCenterWorkspace'
 import { MeasurementPointsPanel, PmsBadge } from './PmsPanels'
 import { readPoints, readReadings, type MeasurementPoint } from './pms-api'
 import { plans as readPlans, snapshot, type Asset, type OwnerRole, type Plan } from './technical-api'
-import { codeName, detailsCopy, jobApi, ownerRoleName, roleNames, type Job } from './technical-details'
+import { codeName, detailsCopy, jobApi, ownerRoleName, roleNames, type Job, type JobDetails } from './technical-details'
 import { JobDecisionForm, JobForm } from './MaintenanceJobForm'
 import { assetDetailRows, assetLinks, jobDetailRows, jobLinks, missingAnswer } from './TechnicalDetailFields'
 import { ReferenceNames } from './RecordReferences'
 import { technicalApi } from './technical-records-api'
 import { technicalScreensApi, type AssetEntry, type HistoryEntry, type NextDue } from './technical-screens-api'
+import { fill } from './AnalyticsShell'
 import { Facts, Grid, Missing, name, Panel, Read, Unavailable, word, type Column, type Copy, type Go } from './technical-screens-view'
 
 export type ScreenProps = { vessel: string; x: Copy; go: Go }
@@ -44,7 +45,7 @@ export function AssetReliabilityScreen({ vessel, x, go }: ScreenProps) {
       [d.evidence, a => assetDetailRows(a.details, x.language).slice(-2).some(([, v]) => v) && <ul>{assetDetailRows(a.details, x.language).slice(-2).map(([label, v]) => v && <li key={label}>{label}: {v}</li>)}</ul>],
       [x.notes, a => a.notes], [d.recordedAt, a => a.savedAt && <><time dateTime={a.savedAt}>{new Date(a.savedAt).toLocaleString(x.language)}</time> <small>r{a.revision}</small></>]]
     return <ReferenceNames vessel={vessel} kind="Asset" records={assetLinks(view.items.map(a => a.details))}><Panel title={x.s.list}>{view.state === 'UNKNOWN' ? <Unavailable reason={view.reason} x={x}/> : <>
-      <p className="technical-note">{d.conditionNote}</p><Grid rows={view.items} id={a => a.assetId} columns={columns} search={a => [a.code, a.name, a.systemFamily, a.maker, a.model, a.serialNumber].join(' ')} caption={x.s.list} x={x}/></>}</Panel></ReferenceNames>
+      <p className="technical-note">{view.conditionState === 'UNKNOWN' ? d.conditionLimit : d.conditionNote}</p><Grid rows={view.items} id={a => a.assetId} columns={columns} search={a => [a.code, a.name, a.systemFamily, a.maker, a.model, a.serialNumber].join(' ')} caption={x.s.list} x={x}/></>}</Panel></ReferenceNames>
   }}</Read>
 }
 
@@ -56,27 +57,41 @@ export function TechnicalReadinessScreen(props: ScreenProps) {
     <AssetReliabilityScreen {...props}/></>
 }
 
+// Every saved revision of a job with its decision. Nothing is overwritten: a replaced publication stays readable.
+function JobHistoryPanel({ vessel, job, x }: { vessel: string; job: string; x: Copy }) {
+  const d = detailsCopy[x.language], load = useCallback((signal: AbortSignal) => jobApi.history(vessel, job, signal), [vessel, job])
+  return <section aria-label={d.jobHistory}><h3>{d.jobHistory}</h3><Read load={load} x={x}>{h => !h.items.length ? <p>{x.p.none}</p> : <ReferenceNames vessel={vessel} kind="Job" records={h.items.flatMap(e => jobLinks(e.details))}><ol>{h.items.map(e => <li key={e.revision}>
+    <details><summary>r{e.revision} · {codeName('st_', e.state, x.language)} · <time dateTime={e.savedAt}>{new Date(e.savedAt).toLocaleString(x.language)}</time> · {roleNames(e.by, x.language)}{e.reason && ` · ${e.reason}`}</summary>
+      <Facts x={x} rows={jobDetailRows(e.details, x.language)}/></details></li>)}</ol>{h.hasMore && <p className="technical-note">{d.historyCut}</p>}</ReferenceNames>}</Read></section>
+}
+
 // 13.05 job-pool: the maintenance jobs with their content, and the plans that use them. Another person publishes a job.
 export function JobPoolScreen({ vessel, x, go }: ScreenProps) {
-  const d = detailsCopy[x.language], [open, setOpen] = useState<string | null>(null), [editing, setEditing] = useState(false)
+  const d = detailsCopy[x.language], [open, setOpen] = useState<string | null>(null), [editing, setEditing] = useState(false), [history, setHistory] = useState(false)
   const load = useCallback(async (signal: AbortSignal) => {
     const [pool, plans, equipment] = await Promise.all([jobApi.pool(vessel, signal), readPlans(vessel, signal), snapshot(vessel, signal)])
     return { pool, plans, assets: new Map(equipment.items.map(a => [a.id, a])) }
   }, [vessel])
   return <Read load={load} x={x}>{({ pool, plans, assets }, reload) => {
     const used = (job: Job) => plans.items.filter(p => p.jobId === job.id), selected = pool.items.find(j => j.id === open), done = () => { setEditing(false); reload() }
-    const state = (j: Job) => <Badge tone={j.state === 'PUBLISHED' ? 'info' : 'neutral'} data-state={j.state}>{codeName('st_', j.state, x.language)}</Badge>
-    const columns: Column<Job>[] = [[x.p.code, j => <Button variant="link" aria-expanded={open === j.id} onClick={() => { setEditing(false); setOpen(open === j.id ? null : j.id) }}>{j.code}</Button>], [x.jobTitle, j => j.title],
-      [x.status, j => <>{state(j)} <small>r{j.revision}</small></>], [d.jobType, j => codeName('jt_', j.details.jobType, x.language)], [x.trigger, j => codeName('tr_', j.details.triggerType, x.language)],
+    const badge = (code: string) => <Badge tone={code === 'PUBLISHED' ? 'info' : 'neutral'} data-state={code}>{codeName('st_', code, x.language)}</Badge>
+    // A published revision stays in force while somebody edits a draft.
+    const earlier = (j: Job) => j.inForce && j.inForce.revision !== j.revision ? j.inForce : null
+    const state = (j: Job) => <>{badge(j.state)} <small>r{j.revision}</small>{earlier(j) && <> {badge('PUBLISHED')} <small>r{earlier(j)!.revision}</small></>}</>
+    const content = (details: JobDetails, more: [string, ReactNode][] = []) => <ReferenceNames vessel={vessel} kind="Job" records={jobLinks(details)}><Facts x={x} rows={[...jobDetailRows(details, x.language), ...more]}/></ReferenceNames>
+    const columns: Column<Job>[] = [[x.p.code, j => <Button variant="link" aria-expanded={open === j.id} onClick={() => { setEditing(false); setHistory(false); setOpen(open === j.id ? null : j.id) }}>{j.code}</Button>], [x.jobTitle, j => j.title],
+      [x.status, state], [d.jobType, j => codeName('jt_', j.details.jobType, x.language)], [x.trigger, j => codeName('tr_', j.details.triggerType, x.language)],
       [x.s.plans, j => !used(j).length ? x.s.noPlan : <ul>{used(j).map(p => { const a = assets.get(p.assetId); return <li key={p.id}>
         <Button variant="link" onClick={() => go(`/app/maintenance-plan/${vessel}?id=${p.id}`)}>{name(a?.code, a?.name) || x.plan}</Button> {[p.inputs.triggerType, interval(p), p.inputs.criticality].filter(Boolean).join(' · ')} <Due due={planDue(p)} x={x}/></li> })}</ul>]]
-    return <><Panel title={x.s.list}><Grid rows={pool.items} id={j => j.id} columns={columns} search={j => j.code + ' ' + j.title} caption={x.s.list} x={x}/></Panel>
+    return <><Panel title={x.s.list}><Grid rows={pool.items} id={j => j.id} columns={columns} search={j => j.code + ' ' + j.title} caption={x.s.list} x={x}/>{pool.hasMore && <p role="status">{d.poolCut}</p>}</Panel>
       {selected && <Panel title={name(selected.code, selected.title)}>{state(selected)}
-        <ReferenceNames vessel={vessel} kind="Job" records={jobLinks(selected.details)}><Facts x={x} rows={[...jobDetailRows(selected.details, x.language), [x.s.provenance, <code key="p">{selected.provenance}</code>]]}/></ReferenceNames>
+        {earlier(selected) && <section aria-label={fill(d.inForce, { revision: earlier(selected)!.revision })}><h3>{fill(d.inForce, { revision: earlier(selected)!.revision })}</h3><p className="technical-note">{d.inForceNote}</p>{content(earlier(selected)!.details)}</section>}
+        {earlier(selected) && <h3>{codeName('st_', selected.state, x.language)} · r{selected.revision}</h3>}{content(selected.details, [[x.s.provenance, <code key="p">{selected.provenance}</code>]])}
         {selected.state !== 'PUBLISHED' && selected.missing.length > 0 && <p role="status">{d.missing}: {selected.missing.map(m => missingAnswer(m, x.language)).join(', ')}</p>}
         {pool.canWrite && selected.state !== 'RETIRED' && !editing && <Button variant="outline" onClick={() => setEditing(true)}>{d.editJob}</Button>}
         {editing && <JobForm key={`${selected.id}/${selected.revision}`} vessel={vessel} x={x} record={selected} onSaved={done} onCancel={() => setEditing(false)}/>}
-        {selected.canDecide && !editing && <JobDecisionForm key={`${selected.id}/${selected.revision}`} vessel={vessel} x={x} record={selected} onSaved={done}/>}</Panel>}
+        {selected.canDecide && !editing && <JobDecisionForm key={`${selected.id}/${selected.revision}`} vessel={vessel} x={x} record={selected} onSaved={done}/>}
+        <Button variant="outline" aria-expanded={history} onClick={() => setHistory(!history)}>{d.jobHistory}</Button>{history && <JobHistoryPanel key={`${selected.id}/${selected.revision}`} vessel={vessel} job={selected.id} x={x}/>}</Panel>}
       {pool.canWrite && !selected && <JobForm vessel={vessel} x={x} record={null} onSaved={done}/>}</>
   }}</Read>
 }

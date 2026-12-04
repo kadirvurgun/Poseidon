@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RequisitionsView, SparesView, readSparesLocation } from './CriticalSparesWorkspace'
 import { sparesCopy } from './CriticalSparesWorkspace'
 import { criticalSpareApi } from './critical-spares-api'
+import { ApiError } from './api'
 import { changeAppLanguage } from '../i18n'
 import { recordReferenceApi } from './record-reference-api'
 import * as technicalApi from './technical-api'
@@ -57,6 +58,17 @@ describe('DEV-110 critical spares and requisitions', () => {
     await user.click(screen.getByRole('button', { name: t.save }))
     await waitFor(() => expect(send).toHaveBeenCalledTimes(1))
     expect(JSON.parse(send.mock.calls[0][0].body)).toMatchObject({ definition: { assetId: pump, compatibility: [pump], preferredSupplier: maker, responsibleRoleId: role, reorderPoint: '4', hazardState: null }, count: { quantity: '3', batchNo: 'SYN-LOT', expected: null } })
+  })
+
+  it('offers no retired equipment and says which link was refused instead of access denied', async () => {
+    const pump = '66666666-6666-4666-8666-666666666661', old = '66666666-6666-4666-8666-666666666664'
+    vi.spyOn(technicalApi, 'snapshot').mockResolvedValue({ items: [{ id: pump, code: 'SYN-P1', name: 'Pump' }, { id: old, code: 'SYN-P0', name: 'Old pump', details: { status: 'RETIRED' } }], roles: [], canWrite: true } as unknown as technicalApi.Snapshot)
+    vi.spyOn(technicalApi, 'owners').mockResolvedValue([]); vi.spyOn(recordReferenceApi, 'options').mockRejectedValue(new ApiError(403)); vi.spyOn(criticalSpareApi, 'list').mockResolvedValue(sparePageFixture([spareFixture()]))
+    vi.spyOn(criticalSpareApi, 'send').mockRejectedValue(new ApiError(403, 'linked_resource_unavailable', { compatibility: ['linked_resource_unavailable'] }))
+    render(<SparesView vessel={executionVessel} online t={t}/>); const user = userEvent.setup(); await user.click(await screen.findByRole('button', { name: 'Edit' })); await screen.findAllByRole('option', { name: 'SYN-P1 · Pump' })
+    expect(screen.queryByRole('option', { name: 'SYN-P0 · Old pump' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: t.save }))
+    expect(await screen.findByText(/^Fits this equipment: The linked record is not available to you/)).toBeVisible(); expect(screen.queryByText(t.denied)).toBeNull()
   })
 
   it('lets only a different human decide and requires a reason for rejection', async () => {

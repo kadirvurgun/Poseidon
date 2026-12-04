@@ -11,9 +11,9 @@ import { decodeTodayVessels } from './today-api'
 import { criticalities, criticalSpareApi, freezeDecision, freezeProposal, freezeSpare, quantity, rejectReasons,
   hazardStates, spareStatuses, type SpareCount, type CriticalSpare, type CriticalSparePage, type RejectReason, type Requisition, type RequisitionPage, type SpareDefinition, type SupplyCommand } from './critical-spares-api'
 import { owners, snapshot, type Snapshot } from './technical-api'
-import { detailsCopy, ownerRoleName } from './technical-details'
+import { codeName, detailsCopy, ownerRoleName } from './technical-details'
 import { ChosenList, CodeSelect, linkFacts, ReferenceField } from './TechnicalDetailFields'
-import { ReferenceNames } from './RecordReferences'
+import { linkRefusal, ReferenceNames } from './RecordReferences'
 import { copyOf, name } from './technical-screens-view'
 import './product.css'
 
@@ -59,7 +59,9 @@ function useCommand(t: SparesCopy, onDone: () => void) {
       if (!sent || problem.status > 0 && problem.status < 500) setPending(null)
     } finally { clearTimeout(timer); setBusy(false) }
   }
-  const message = failure ? (failure.status === 409 ? t.conflict : [401, 403].includes(failure.status) ? t.denied : failure.status === 422 ? t.rejected : failure.status >= 500 || failure.status === 0 ? t.uncertain : t.invalid) : null
+  const [language] = useAppLanguage(), x = copyOf(language), d = detailsCopy[language]
+  const link = linkRefusal(failure, field => ({ assetId: x.equipment, compatibility: d.compatibility, preferredSupplier: d.supplier, responsibleRoleId: x.s.responsible } as Record<string, string | undefined>)[field], language)
+  const message = link ?? (failure ? (failure.status === 409 ? t.conflict : [401, 403].includes(failure.status) ? t.denied : failure.status === 422 ? t.rejected : failure.status >= 500 || failure.status === 0 ? t.uncertain : t.invalid) : null)
   return { run, pending, busy, failure, message, clear: () => { setFailure(null); setPending(null) } }
 }
 
@@ -176,7 +178,8 @@ export function SpareForm({ vessel, sources, record, t, busy, retrying, onSave, 
   const number = (v: string) => v === '' || quantity(v)
   const point = definition.reorderPoint && quantity(definition.reorderPoint) ? Number(definition.reorderPoint) : null
   const ordered = point === null || !(definition.minQuantity && point < Number(definition.minQuantity)) && !(definition.maxQuantity && point > Number(definition.maxQuantity))
-  const equipment = sources?.equipment.items ?? [], compatible = definition.compatibility ?? []
+  // Retired equipment gets no new spare; a link saved before keeps its name.
+  const equipment = sources?.equipment.items ?? [], usable = equipment.filter(a => a.details?.status !== 'RETIRED'), chosen = equipment.find(a => a.id === definition.assetId), compatible = definition.compatibility ?? []
   const valid = definition.partNumber.trim() && definition.name.trim() && definition.unit.trim() && number(definition.minQuantity ?? '') && number(definition.maxQuantity ?? '') && (!recount || number(count)) &&
     !(definition.minQuantity && definition.maxQuantity && Number(definition.maxQuantity) < Number(definition.minQuantity)) && number(definition.reorderPoint ?? '') && ordered && (definition.shelfLifeDays === null || definition.shelfLifeDays <= 36500)
   const submit = () => onSave(definition, recount ? (count ? { quantity: count, countedAt: new Date().toISOString(), batchNo: batchNo.trim() || null, expiresOn: expiresOn || null, expected: null } : null) : record?.count ?? null)
@@ -194,9 +197,9 @@ export function SpareForm({ vessel, sources, record, t, busy, retrying, onSave, 
     <label>{x.s.f_MANUFACTURER}<input value={definition.manufacturer ?? ''} maxLength={250} onChange={e => set({ manufacturer: e.target.value || null })}/></label>
     <label>{x.location}<input value={definition.location ?? ''} maxLength={120} onChange={e => set({ location: e.target.value || null })}/></label>
     <label>{x.equipment}<select value={definition.assetId ?? ''} disabled={!sources} onChange={e => set({ assetId: e.target.value || null })}><option value="">{x.t.notSet}</option>
-      {definition.assetId && !equipment.some(a => a.id === definition.assetId) && <option value={definition.assetId}>{d.notVisible}</option>}{equipment.map(a => <option key={a.id} value={a.id}>{name(a.code, a.name)}</option>)}</select></label>
+      {definition.assetId && !usable.some(a => a.id === definition.assetId) && <option value={definition.assetId}>{chosen ? `${name(chosen.code, chosen.name)} (${codeName('st_', 'RETIRED', language)})` : d.notVisible}</option>}{usable.map(a => <option key={a.id} value={a.id}>{name(a.code, a.name)}</option>)}</select></label>
     <label>{d.compatibility}<select value="" disabled={!sources || compatible.length >= 100} onChange={e => { if (e.target.value) set({ compatibility: [...compatible, e.target.value] }) }}><option value="">{d.addEquipment}</option>
-      {equipment.filter(a => !compatible.includes(a.id)).map(a => <option key={a.id} value={a.id}>{name(a.code, a.name)}</option>)}</select></label>
+      {usable.filter(a => !compatible.includes(a.id)).map(a => <option key={a.id} value={a.id}>{name(a.code, a.name)}</option>)}</select></label>
     <ChosenList values={compatible} name={id => equipmentName(sources, id, language)} text={d.compatibility} language={language} disabled={busy} onRemove={id => { const next = compatible.filter(c => c !== id); set({ compatibility: next.length ? next : null }) }}/>
     {!sources && <p className="work-order-hint">{d.equipmentHidden}</p>}
     <CodeSelect label={x.s.f_HAZMAT} prefix="hz_" codes={hazardStates} value={definition.hazardState} language={language} onChange={v => set({ hazardState: v as SpareDefinition['hazardState'] })}/>

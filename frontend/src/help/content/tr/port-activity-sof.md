@@ -42,11 +42,13 @@ Liman faaliyeti ve SOF sayfası, seçili geminin **liman olaylarını** kanıt r
 ## Yapamazsınız / dikkat
 - Sistem SOF'u kesinleştirmez. Kesinleştirme, atanmış Kaptan, Birinci Zabit veya Başmühendisin insan eylemidir (13.03 §2).
 - Zorunlu bilgi eksikken veya atama yokken SOF’u kesinleştir düğmesi kapalı kalır.
+- Geri çekilmiş liman uğrağı veya iptal edilmiş sefer kesinleştirilemez. Seferin daha yeni bir revizyonu engel değildir. Başka sefer veya liman seçilirse seçili liman uğrağı boşalır.
 - Kesinleştirme imza, dış mutabakat, laytime veya demuraj değildir.
 - Sayfa altbilgisi şunu belirtir: "SOF sonlandırması, atanmış Kaptan, Birinci Zabit veya Başmühendis tarafından sonlandırma panelinde kaydedilen dahili bir insan eylemidir. İmza, operasyonel/hukuki onay ve çevrimdışı kayıt kullanılamıyor."
 - Taslak kaydı ve kesinleştirme güncel çevrimiçi oturum gerektirir; bu sayfada çevrimdışı kayıt yoktur.
 
 ## Sorun olursa
+- **Bağlı kayda erişiminiz yok:** ileti alanın adıyla başlar. O bağlantıyı yeniden seçin; taslağın geri kalanı korunur.
 - **"Bu gemi için geçerli kesinleştirme ataması yok.":** rolünüzü ve gemi bağlamınızı kiracı yöneticinizle kontrol edin (13.03 §10).
 - **"Sonuç bilinmiyor: yeniden deneme aynı komutu bir kez gönderir.":** yeni kesinleştirme başlatmayın, **Yeniden dene** düğmesini kullanın.
 - **"Komut kabul edilmedi":** gösterilen kodu okuyun, **Güncel kayıtlı kaydı oku** ile kaydı yenileyip tekrar deneyin.

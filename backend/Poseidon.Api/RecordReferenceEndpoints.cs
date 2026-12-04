@@ -6,7 +6,7 @@ namespace Poseidon.Api;
 
 // State: AVAILABLE | ACCESS_REQUIRED (the caller may not read the linked module) | LIST_NOT_APPROVED (CompanyList names the list to enter).
 public sealed record RecordReferenceOptionsDto(Guid VesselId, string Kind, string Field, string State, string? CompanyList, DailyReferenceOptionDto[] Items, bool HasMore);
-// State: CURRENT | CHANGED (the linked record has a newer version) | UNAVAILABLE (not found or not visible to this reader; no name).
+// State: CURRENT | CHANGED (the linked record has a newer version) | REVIEW_REQUIRED (withdrawn, cancelled, retired or not valid for this record any more) | UNAVAILABLE (not found or not visible to this reader; no name).
 public sealed record RecordReferenceLabelDto(string Field, string Token, string State, string? Label);
 public sealed record RecordReferenceLabelsDto(Guid VesselId, string Kind, RecordReferenceLabelDto[] Items);
 
@@ -78,7 +78,10 @@ public static class RecordReferenceEndpoints
         {
             DailyReferencePin.TryParse(p[1], out var pin); var reader = registry.For(kind, p[0]);
             var label = reader?.Source == pin.Source && reader.Available(a) ? await reader.Label(context, pin, ct) : null;
-            items.Add(new(p[0], p[1], label == null ? "UNAVAILABLE" : (await reader!.Resolve(context, pin, ct)).State == "Superseded" ? "CHANGED" : "CURRENT", label));
+            // The name is read without the log date of the record, so a crew assignment is not judged for that day here.
+            var state = label == null ? "UNAVAILABLE" : await reader!.Resolve(context, pin, ct) switch {
+                { State: "NotFound" } => "UNAVAILABLE", { State: "Superseded" } => "CHANGED", { State: "ReviewRequired", Qualification: not "LOG_DATE_REQUIRED_FOR_ASSIGNMENT_CHECK" } => "REVIEW_REQUIRED", _ => "CURRENT" };
+            items.Add(new(p[0], p[1], state, state == "UNAVAILABLE" ? null : ReferenceText.Name(label, pin.Revision)));
         }
         await RiskCommands.Audit(h, Action, "Success", vessel);
         if (!CanRead(RiskCommands.Actor(h), kind)) return await RiskCommands.Fail(h, Action, 403, "permission_denied");

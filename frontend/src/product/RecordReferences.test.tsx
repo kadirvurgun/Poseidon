@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { changeAppLanguage } from '../i18n'
-import { factValue, RecordReferenceSelect, ReferenceNames, referenceDepends } from './RecordReferences'
+import { factValue, followVoyage, linkRefusal, RecordReferenceSelect, ReferenceNames, referenceDepends } from './RecordReferences'
 import { recordReferenceApi } from './record-reference-api'
 
 // Links of the operation records. Synthetic values only.
@@ -45,4 +45,21 @@ it('limits a port call to the voyage and the port of the same record, and refuse
   expect(referenceDepends('port_call_id', facts)).toEqual({ voyage: token, port: null }); expect(referenceDepends('watch_engineer', facts)).toEqual({ date: '2026-12-04' }); expect(referenceDepends('voyage_id', facts)).toEqual({})
   const ask = () => recordReferenceApi.options(ship, 'Port', 'voyage_id', '', {}, new AbortController().signal)
   for (const bad of [options({ vesselId: id }), options({ state: 'ACCESS_REQUIRED' }), options({ items: [{ ...option, revision: 4 }] }), options({ extra: true })]) { reply = () => bad; await expect(ask()).rejects.toMatchObject({ status: 502 }) }
+})
+
+it('keeps the list and the names of a page when one row cannot be read', async () => {
+  reply = () => options({ items: [{ ...option, label: '' }, option] }); const picked = render(picker(null)); await screen.findByRole('option', { name: option.label }); expect(screen.getAllByRole('option')).toHaveLength(2); picked.unmount()
+  const facts = { voyage_id: { state: 'Known', value: token }, port: { state: 'Known', value: port } }
+  reply = () => ({ vesselId: ship, kind: 'Port', items: [{ field: 'voyage_id', token, state: 'CURRENT', label: '' }, { field: 'port', token: port, state: 'REVIEW_REQUIRED', label: 'FICTIONAL North' }] })
+  const { container } = render(<ReferenceNames vessel={ship} kind="Port" records={[facts]}><p>{factValue('voyage_id', token)}</p><p>{factValue('port', port)}</p></ReferenceNames>)
+  await waitFor(() => expect(container).toHaveTextContent('Linked record, no name visible to youFICTIONAL North (withdrawn, cancelled or out of use)'))
+})
+
+it('takes the port call out when another voyage or port is chosen and names a refused link', () => {
+  const call = `port-call:${id}@2`, known = (value: string) => ({ state: 'Known', value }), before = { voyage_id: known(token), port: known(port), port_call_id: known(call), remarks: known('a') }
+  expect(followVoyage(before, { ...before, voyage_id: known(`voyage:${ship}@1`) }).port_call_id).toEqual({ state: 'Known', value: '' }); expect(followVoyage(before, { ...before, port: { state: 'Unknown', value: null! } }).port_call_id.value).toBe('')
+  const same = { ...before, remarks: known('b') }, both = { ...before, voyage_id: known(`voyage:${ship}@1`), port_call_id: known(`port-call:${ship}@1`) }; expect(followVoyage(before, same)).toBe(same); expect(followVoyage(before, both)).toBe(both)
+  const label = (field: string) => field === 'port_call_id' ? 'Port call' : undefined
+  expect(linkRefusal({ code: 'linked_resource_unavailable', errors: { port_call_id: ['x'] } }, label, 'en')).toMatch(/^Port call: The linked record/); expect(linkRefusal({ code: 'linked_resource_unavailable', errors: {} }, label, 'en')).toMatch(/^The linked record/)
+  expect(linkRefusal({ code: 'validation_failed', errors: {} }, label, 'en')).toBeNull(); expect(linkRefusal(null, label, 'en')).toBeNull()
 })

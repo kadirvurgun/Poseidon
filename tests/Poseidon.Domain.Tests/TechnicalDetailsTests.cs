@@ -65,4 +65,20 @@ public sealed class TechnicalDetailsTests
         Assert.Equal("2", CriticalSparePolicy.Project(new(d, counted), []).Variance); Assert.Equal("1", CriticalSparePolicy.Counted(counted with { Expected = null }, new(d, counted), [])!.Expected);
         Assert.Null(CriticalSparePolicy.Counted(new("3", at, Expected: "99"), null, [])!.Expected);
     }
+
+    [Fact]
+    [Trait("Requirement", "FIELDS-WORK")]
+    public void A_stock_count_is_compared_with_the_stock_of_its_own_moment()
+    {
+        DateTimeOffset day(int d) => new(2026, 3, d, 0, 0, 0, TimeSpan.Zero); SpareConsumption used(int d, string quantity) => new(Guid.NewGuid(), quantity, day(d));
+        CriticalSpareContent before(CriticalSpareCount? count) => new(new("FIC", "FICTIONAL seal", "pcs", "UNKNOWN", null, null, null), count);
+        var first = before(new("10", day(1))); SpareConsumption[] work = [used(1, "1"), used(5, "2"), used(10, "3"), used(11, "4")];
+        // Only what was used after the previous count and up to this one belongs to the expectation.
+        var counted = CriticalSparePolicy.Counted(new("4", day(10)), first, work)!; Assert.Equal("5", counted.Expected); Assert.Equal("-1", CriticalSparePolicy.Project(before(counted), work).Variance);
+        // A corrected quantity is still the same count: its expectation does not become the wrong quantity.
+        Assert.Equal("5", CriticalSparePolicy.Counted(new("5", day(10)), before(counted), work)!.Expected);
+        // Nothing is expected for a count before the previous one, without a previous count, or when the consumption is not known.
+        Assert.Null(CriticalSparePolicy.Counted(new("9", day(2)), before(counted), work)!.Expected); Assert.Null(CriticalSparePolicy.Counted(new("9", day(2)), before(null), work)!.Expected);
+        Assert.Null(CriticalSparePolicy.Counted(new("9", day(12)), before(counted), null)!.Expected); Assert.Null(CriticalSparePolicy.Project(before(new("9", day(2))), work).Variance);
+    }
 }

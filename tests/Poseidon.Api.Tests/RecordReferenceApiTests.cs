@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Poseidon.Api;
 using Poseidon.Domain;
 using Poseidon.Persistence;
@@ -123,5 +125,122 @@ public sealed partial class DirectoryWorkspaceTests
         var row = (await c.GetFromJsonAsync<DowntimeRecordDto>(DowntimePath(down.Id), Ct))!; Assert.Equal("YES", row.Fields["loss_of_hire_flag"].Value);
         foreach (var refused in new[] { draft, confidential, Guid.NewGuid() })
             using (var r = await DowntimeSend(c, DowntimeDraft() with { Fields = new() { ["linked_event"] = new("Known", new DailyReferencePin("safety-event", refused, 1).Token) } })) Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+    }
+
+    [Fact]
+    [Trait("Requirement", "FIELDS-WORK")]
+    public async Task A_statement_of_facts_and_a_downtime_are_not_made_final_with_a_withdrawn_or_cancelled_link()
+    {
+        await using var host = Host(); using var c = Client(host); ShipOpsPermissions(host.Services); DowntimePermissions(host.Services); var plan = await Itinerary(c, host.Services); var root = VesselPath(SeedVessel.Id) + "/voyages"; ShipOpsFact known(string v) => new("Known", v);
+        async Task<ShipOpsRecordDto> Activity()
+        {
+            var command = new ShipOpsDraftCommand(Guid.NewGuid(), 0, new() { ["activity_type"] = known("Berthing"), ["event_start"] = known("2026-01-01T10:00:00Z"), ["voyage_id"] = known(plan.Voyage), ["port"] = known(plan.Port), ["port_call_id"] = known(plan.Call) }, "INITIAL_AUTHORING");
+            using (var r = await ShipOpsSend(c, "Port", command)) Assert.Equal(HttpStatusCode.OK, r.StatusCode); return (await c.GetFromJsonAsync<ShipOpsRecordDto>(ShipOpsPath("Port", command.Id), Ct))!;
+        }
+        async Task<DowntimeRecordDto> Interruption()
+        {
+            var draft = DowntimeDraft() with { Fields = new(CompleteDowntime) { ["voyage_id"] = new("Known", plan.Voyage) } };
+            using (var r = await DowntimeSend(c, draft)) Assert.Equal(HttpStatusCode.OK, r.StatusCode); return (await c.GetFromJsonAsync<DowntimeRecordDto>(DowntimePath(draft.Id), Ct))!;
+        }
+        ShipOpsRecordDto one = await Activity(), two = await Activity(); DowntimeRecordDto early = await Interruption(), late = await Interruption(); var grant = OpsAppointment(host.Services, ShipOperationsLifecycle.SofScope, "Master", "operations.port.finalize");
+        Task<HttpResponseMessage> Finalize(ShipOpsRecordDto r) => OpsPost(c, ShipOpsPath("Port", r.Id, "/finalize"), new PortSofFinalizeCommand(r.Version, grant.Id, ShipOperationsLifecycle.SofReason, []));
+        Task<HttpResponseMessage> Submit(DowntimeRecordDto r) => OpsPost(c, DowntimePath(r.Id, "/lifecycle"), new DowntimeLifecycleCommand(r.Version, "SUBMIT_FOR_REVIEW", OperationalDowntimeEndpoints.LifecycleReason));
+        async Task Broken(HttpResponseMessage response, string field)
+        {
+            using (response) { Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode); var body = await response.Content.ReadFromJsonAsync<JsonElement>(Ct); Assert.Equal("linked_resource_unavailable", body.GetProperty("code").GetString()); Assert.Equal(field, Assert.Single(body.GetProperty("errors").EnumerateObject()).Name); }
+        }
+        // The voyage was planned in the meantime: a newer revision is shown, and it is no obstacle.
+        var voyage = (await Read<VoyageView>(c, $"{root}/{plan.VoyageId}")).Voyage; await Accepted(c, $"{root}/{voyage.Id}/state", new VoyageStateCommand(voyage.Version, "PLAN", null));
+        Assert.Equal("CHANGED", Assert.Single(await Names(c, "Port", ("voyage_id", plan.Voyage))).State);
+        using (var r = await Finalize(one)) Assert.Equal(HttpStatusCode.OK, r.StatusCode); using (var r = await Submit(early)) Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+
+        var call = Assert.Single((await Read<VoyageView>(c, $"{root}/{plan.VoyageId}")).PortCalls); await Accepted(c, $"{root}/{plan.VoyageId}/port-calls", new VoyagePortCallCommand(call.Id, call.Version, call.Content, true, "FICTIONAL port omitted"));
+        await Broken(await Finalize(two), "port_call_id"); Assert.Equal("REVIEW_REQUIRED", Assert.Single(await Names(c, "Port", ("port_call_id", plan.Call))).State);
+        voyage = (await Read<VoyageView>(c, $"{root}/{plan.VoyageId}")).Voyage; await Accepted(c, $"{root}/{voyage.Id}/state", new VoyageStateCommand(voyage.Version, "CANCEL", "FICTIONAL cancelled"));
+        await Broken(await Submit(late), "voyage_id"); var cancelled = Assert.Single(await Names(c, "Port", ("voyage_id", plan.Voyage))); Assert.Equal("REVIEW_REQUIRED", cancelled.State); Assert.NotNull(cancelled.Label);
+        // The person who finalizes needs no right to read the voyages: it is a check of the record.
+        Assert.DoesNotContain((await Choices(c, "Port", "voyage_id")).Items, i => i.Id == plan.VoyageId); Assert.Equal("DRAFT", (await c.GetFromJsonAsync<ShipOpsRecordDto>(ShipOpsPath("Port", two.Id), Ct))!.Fields["sof_state"].Value);
+        // A revision that never existed is no link to the record.
+        var invented = new DailyReferencePin("voyage", plan.VoyageId, 999).Token; Assert.Equal(("UNAVAILABLE", (string?)null), (await Names(c, "Port", ("voyage_id", invented))).Select(n => (n.State, n.Label)).Single());
+    }
+
+    [Fact]
+    [Trait("Requirement", "FIELDS-WORK")]
+    public async Task Choices_and_names_stop_at_the_vessel_and_the_tenant()
+    {
+        await using var host = Host(); using var c = Client(host); Grant(host.Services, "operations.fuel.read", "operations.fuel.write", "equipment.read"); await Token(c); Guid ship = Guid.NewGuid(), tank = Guid.NewGuid();
+        await using (var add = Db())
+        {
+            add.Vessels.Add(new() { TenantId = SeedVessel.TenantId, Id = ship, CompanyId = SeedVessel.CompanyId, Code = "SYN-REF-" + ship.ToString("N")[..6], Name = "FICTIONAL ship", Kind = VesselKind.Ship }); await add.SaveChangesAsync(Ct);
+            add.Assets.Add(new() { TenantId = add.TenantId, Id = tank, VesselId = ship, Level = "Equipment", Code = "FIC-FOREIGN-TK", Name = "FICTIONAL tank of another ship" }); await add.SaveChangesAsync(Ct);
+        }
+        // Another ship of the company and equipment of another tenant: never offered, never named, never linked.
+        var foreign = seed.Vessels.First(v => v.TenantId != SeedVessel.TenantId).Id; string[] pins = [new DailyReferencePin("equipment", tank, 1).Token, new DailyReferencePin("equipment", foreign, 1).Token];
+        Assert.Empty((await Choices(c, "Fuel", "tank_id", "&search=FIC-FOREIGN")).Items); Assert.DoesNotContain((await Choices(c, "Fuel", "tank_id")).Items, i => i.Id == tank || i.Id == foreign);
+        Assert.All(await Names(c, "Fuel", [.. pins.Select(p => ("tank_id", p))]), n => Assert.Equal(("UNAVAILABLE", (string?)null), (n.State, n.Label)));
+        foreach (var pin in pins)
+            using (var r = await ShipOpsSend(c, "Fuel", new ShipOpsDraftCommand(Guid.NewGuid(), 0, new() { ["tank_id"] = new("Known", pin) }, "INITIAL_AUTHORING"))) await AssertCode(r, HttpStatusCode.BadRequest, "linked_resource_unavailable");
+        // The vessel of the request is checked as well, and a refusal says nothing about its records.
+        foreach (var vessel in new[] { foreign, Guid.NewGuid() })
+            foreach (var path in new[] { "options?kind=Fuel&field=tank_id", "labels?kind=Fuel&pins=tank_id~" + pins[0] })
+                using (var r = await c.GetAsync($"/api/v1/record-references/{path}&vesselId={vessel}", Ct)) { Assert.Contains(r.StatusCode, new[] { HttpStatusCode.Forbidden, HttpStatusCode.NotFound }); Assert.DoesNotContain("FICTIONAL", await r.Content.ReadAsStringAsync(Ct)); }
+    }
+
+    [Fact]
+    [Trait("Requirement", "FIELDS-WORK")]
+    public async Task A_crew_assignment_is_named_without_the_person_when_the_identity_right_is_missing()
+    {
+        await using var host = OfficerHost(); using var c = Client(host); DailyPermissions(host.Services); Grant(host.Services, "crew.read", "crew.write", "crew.assignment.declare", "crew.identity.write", "crew.identity.read", "crew.profile.identity.read", "crew.profile.identity.write"); await Token(c);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow); var declared = NewCrew() with { FullName = "FICTIONAL PRIVATE PERSON", From = today, To = today.AddDays(2), PositionId = SeedVessel.Id, PositionPolicyVersion = "synthetic-position-v1", DeclaredStatus = "FICTIONAL-onboard",
+            AssignmentPolicyVersion = "FICTIONAL-oow-assignment-v1", SourceObservedAt = DateTimeOffset.UtcNow.AddSeconds(-1) };
+        using (var r = await Send(c, CrewUrl, declared)) Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        async Task<(string Token, string Option, RecordReferenceLabelDto Name)> Seen()
+        {
+            var option = (await Choices(c, "Deck", "officer_of_watch", "&date=" + Iso(today))).Items.Single(i => i.Id == declared.Id); return (option.Token, option.Label, Assert.Single(await Names(c, "Deck", ("officer_of_watch", option.Token))));
+        }
+        var full = await Seen(); Assert.Contains("FICTIONAL PRIVATE PERSON", full.Option); Assert.Contains("FICTIONAL PRIVATE PERSON", full.Name.Label); Assert.Equal("CURRENT", full.Name.State);
+        var settings = host.Services.GetRequiredService<FederationSettings>(); settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions.Except(["crew.identity.read", "crew.profile.identity.read"])] };
+        var unnamed = await Seen(); Assert.Equal(full.Token, unnamed.Token); Assert.DoesNotContain("PRIVATE", unnamed.Option + unnamed.Name.Label); Assert.False(string.IsNullOrWhiteSpace(unnamed.Name.Label));
+        // Searching for the name finds nobody either.
+        Assert.Empty((await Choices(c, "Deck", "officer_of_watch", "&search=PRIVATE&date=" + Iso(today))).Items);
+    }
+
+    [Fact]
+    [Trait("Requirement", "FIELDS-WORK")]
+    public async Task The_search_reaches_every_record_and_a_record_without_a_name_does_not_break_the_list()
+    {
+        await using var host = Host(); using var c = Client(host); Grant(host.Services, "workorder.read", "workorder.write", "equipment.read", "operations.downtime.read", "operations.downtime.write"); await Token(c);
+        var oldest = WorkOrderDraft() with { Fields = new() { ["work_order_no"] = new("Known", "FIC-OLDEST") } }; using (var r = await WorkOrderSend(c, oldest)) Assert.Equal(HttpStatusCode.OK, r.StatusCode); Guid bare = Guid.NewGuid(), wordy = Guid.NewGuid();
+        await using (var add = Db())
+        {
+            var row = await add.WorkOrders.AsNoTracking().SingleAsync(w => w.Id == oldest.Id, Ct);
+            add.WorkOrders.AddRange(Enumerable.Range(1, 320).Select(n => new WorkOrder { TenantId = row.TenantId, VesselId = row.VesselId, Id = Guid.NewGuid(), FieldsJson = row.FieldsJson.Replace("FIC-OLDEST", "FIC-LATER-" + n, StringComparison.Ordinal), SourceVersion = row.SourceVersion, Hash = row.Hash, ActorId = row.ActorId, SavedAt = row.SavedAt.AddSeconds(n) }));
+            add.Assets.AddRange(new Asset { TenantId = add.TenantId, Id = bare, VesselId = SeedVessel.Id, Level = "Equipment" }, new Asset { TenantId = add.TenantId, Id = wordy, VesselId = SeedVessel.Id, Level = "Equipment", Code = "FIC-WORDY", Name = new string('x', 1990) }); await add.SaveChangesAsync(Ct);
+        }
+        var page = await Choices(c, "Downtime", "linked_work_order"); Assert.Equal((50, true), (page.Items.Length, page.HasMore)); Assert.DoesNotContain(page.Items, i => i.Id == oldest.Id);
+        var found = await Choices(c, "Downtime", "linked_work_order", "&search=fic-oldest"); Assert.Equal((oldest.Id, false), (Assert.Single(found.Items).Id, found.HasMore));
+        Assert.Equal((50, true), (await Choices(c, "Downtime", "linked_work_order", "&search=FIC-LATER")) is var later ? (later.Items.Length, later.HasMore) : default);
+
+        var equipment = (await Choices(c, "WorkOrder", "equipment_id")).Items; Assert.All(equipment, i => Assert.InRange(i.Label.Length, 1, 301)); Assert.Equal("r1", equipment.Single(i => i.Id == bare).Label);
+        var names = await Names(c, "WorkOrder", ("equipment_id", new DailyReferencePin("equipment", bare, 1).Token), ("equipment_id", new DailyReferencePin("equipment", wordy, 1).Token));
+        Assert.Equal("r1", names[0].Label); Assert.StartsWith("FIC-WORDY", names[1].Label); Assert.EndsWith("…", names[1].Label); Assert.InRange(names[1].Label!.Length, 1, 301);
+    }
+
+    [Fact]
+    [Trait("Requirement", "FIELDS-WORK")]
+    public async Task An_offline_daily_report_brings_a_new_link_and_is_refused_when_the_target_is_gone()
+    {
+        var clock = new DailyOfflineClock(); var settings = SyntheticDailyOffline(clock); var noon = settings.Policies.Single(p => p.Kind == "Noon"); noon.Fields = [noon.Fields[0] with { Key = "voyage_id" }];
+        await using var host = Host().WithWebHostBuilder(b => b.ConfigureTestServices(s => { s.RemoveAll<DailyOfflineSettings>(); s.AddSingleton(settings); s.RemoveAll<TimeProvider>(); s.AddSingleton<TimeProvider>(clock); }));
+        using var c = Client(host); DailyOfflinePermissions(host.Services); Grant(host.Services, VoyageAll); await Token(c); var root = VesselPath(SeedVessel.Id) + "/voyages"; var start = DateTimeOffset.UtcNow.AddDays(1);
+        var voyage = new VoyageCommand(Guid.NewGuid(), null, new("FICTIONAL-OFFLINE", "A", "B", start, start.AddDays(2), null)); var saved = await Accepted(c, root, voyage);
+        var pin = (await Choices(c, "Noon", "voyage_id")).Items.Single(i => i.Id == voyage.Id).Token; Guid kept = Guid.NewGuid(), gone = Guid.NewGuid();
+        var first = await EnrollDailyOffline(c, "Noon", kept); var second = await EnrollDailyOffline(c, "Noon", gone);
+        using (var r = await DeliverDaily(c, first, DailyCaptured(first, new("Known", pin)))) { Assert.Equal(HttpStatusCode.OK, r.StatusCode); Assert.Equal("Committed", (await r.Content.ReadFromJsonAsync<DailyOfflineResult>(Ct))!.Result); }
+        Assert.Equal(pin, (await c.GetFromJsonAsync<DailyRecordDto>(DailyPath("noon-reports", kept), Ct))!.Fields["voyage_id"].Value);
+        // The voyage was cancelled while the ship was offline: the report is refused with its reason and stays on the device.
+        await Accepted(c, $"{root}/{voyage.Id}/state", new VoyageStateCommand(saved.Version, "CANCEL", "FICTIONAL cancelled")); await Token(c);
+        using (var r = await DeliverDaily(c, second, DailyCaptured(second, new("Known", pin)))) { Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode); var body = await r.Content.ReadFromJsonAsync<JsonElement>(Ct); Assert.Equal("linked_resource_unavailable", body.GetProperty("code").GetString()); Assert.True(body.GetProperty("errors").TryGetProperty("voyage_id", out _)); }
+        await using var db = Db(); Assert.False(await db.DailyOperations.AnyAsync(r => r.Id == gone, Ct)); Assert.False(await db.DailyOfflineOutcomes.AnyAsync(o => o.RecordId == gone, Ct));
     }
 }

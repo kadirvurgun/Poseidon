@@ -39,6 +39,8 @@ public interface IDailyReferenceReader
     IReadOnlyCollection<string> DependsOn => [];
     // The words a person knows the pinned record by. Null: not found or not visible; the caller checked Available.
     Task<string?> Label(DailyReferenceContext context, DailyReferencePin pin, CancellationToken ct) => Task.FromResult<string?>(null);
+    // Can a decision still rest on this link? A newer revision is no obstacle. The rights of the person who decides do not matter here: it is a check of the record.
+    async Task<bool> Usable(DailyReferenceContext context, DailyReferencePin pin, CancellationToken ct) => (await Resolve(context, pin, ct)).State is "Current" or "Superseded";
     // The company list this source is read from. Without an approved version there is nothing to choose.
     string? CompanyList => null;
 }
@@ -69,17 +71,27 @@ public sealed class DailyReferenceRegistry(IEnumerable<IDailyReferenceReader> re
     // reader depends on a field that changed (DEV-098: a new log_date re-checks officer_of_watch). Any other
     // unchanged earlier pin stays the immutable fact it was when saved; its current state is shown by the
     // read projection (Superseded etc.).
-    public async Task<bool> VerifyChanged(DailyReferenceContext context, IReadOnlyDictionary<string, DailyValue> fields,
+    // Returns the first field that cannot be linked; null when all of them can.
+    public async Task<string?> RefusedLink(DailyReferenceContext context, IReadOnlyDictionary<string, DailyValue> fields,
         IReadOnlyDictionary<string, DailyValue> previous, CancellationToken ct) {
         foreach (var field in RecordReferences.Fields(context.Kind)) {
             if (!fields.TryGetValue(field, out var value) || value.State != "Known") continue;
             var dependencyChanged = For(context.Kind, field)?.DependsOn.Any(key => fields.GetValueOrDefault(key) != previous.GetValueOrDefault(key)) == true;
             if (previous.TryGetValue(field, out var before) && before == value && !dependencyChanged) continue;
             var described = await Describe(context, field, value, ct);
-            if (described.State != "Current") return false;
+            if (described.State != "Current") return field;
         }
-        return true;
+        return null;
     }
+
+    // Before a record is made final: the first field whose target is missing, withdrawn, cancelled or retired by now.
+    public async Task<string?> BrokenLink(DailyReferenceContext context, IEnumerable<(string Field, string Pin)> links, CancellationToken ct) {
+        foreach (var (field, text) in links)
+            if (For(context.Kind, field) is not { } reader || !DailyReferencePin.TryParse(text, out var pin) || pin.Source != reader.Source || !await reader.Usable(context, pin, ct)) return field;
+        return null;
+    }
+    public Task<string?> BrokenLink(DailyReferenceContext context, CancellationToken ct) => BrokenLink(context,
+        RecordReferences.Fields(context.Kind).Where(f => context.Fields?.GetValueOrDefault(f) is { State: "Known", Value: not null }).Select(f => (f, context.Fields![f].Value!)), ct);
 }
 
 public static class DailyReferenceRegistration
@@ -154,14 +166,13 @@ internal sealed class DailyCrewAssignmentReferenceReader(CrewAssignmentPolicy as
                               a.From != null && a.From <= date && (a.To == null || a.To > date))
                           join p in c.Db.CrewPositions.AsNoTracking() on new { a.TenantId, Id = a.PositionId, a.VesselId } equals new { p.TenantId, Id = (Guid?)p.Id, p.VesselId }
                           orderby p.Code, a.From, a.Id
-                          select new { Assignment = a, Position = p }).Take(200).ToArrayAsync(ct);
+                          select new { Assignment = a, Position = p }).ToArrayAsync(ct);
         var result = new List<DailyReferenceOptionDto>();
         foreach (var row in rows) {
             if (result.Count >= take) break;
             if (!await EffectiveOn(c, row.Assignment, row.Position, date, ct)) continue;
-            var pin = new DailyReferencePin(Source, row.Assignment.Id, row.Assignment.Revision);
-            var label = await Text(c, row.Assignment, row.Position, ct); if (!ReferenceText.Matches(label, c.Search)) continue;
-            result.Add(new(pin.Token, Source, pin.Id, pin.Revision, label, "DECLARED_ASSIGNMENT_ON_LOG_DATE_NO_QUALIFICATION_DECISION"));
+            var item = ReferenceText.Option(Source, row.Assignment.Id, row.Assignment.Revision, await Text(c, row.Assignment, row.Position, ct), "DECLARED_ASSIGNMENT_ON_LOG_DATE_NO_QUALIFICATION_DECISION");
+            if (ReferenceText.Matches(item.Label, c.Search)) result.Add(item);
         }
         return result.ToArray();
     }
@@ -193,10 +204,10 @@ internal sealed class DailyPortCallReferenceReader : IDailyReferenceReader
         return head == pin.Revision ? new("Current", head, "PORT_CALL_DRAFT_UNVERIFIED_PORT_IDENTITY_UNRESOLVED")
             : new("Superseded", head, "OWNING_REVISION_SUPERSEDED");
     }
-    public async Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) {
-        var rows = await c.Db.ShipOperations.AsNoTracking().Where(r => r.VesselId == c.VesselId && r.Kind == "Port" && r.SourceVersion == ShipOperationsPolicy.SourceVersion)
-            .OrderByDescending(r => r.OccurredAt).ThenBy(r => r.Id).Take(c.Search == null ? take : ReferenceText.Window).ToArrayAsync(ct);
-        return ReferenceText.Pick(rows, r => ReferenceText.Option(Source, r.Id, r.Revision, Text(r), "PORT_CALL_DRAFT_UNVERIFIED_PORT_IDENTITY_UNRESOLVED"), c.Search, take);
+    public Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) {
+        var rows = c.Db.ShipOperations.AsNoTracking().Where(r => r.VesselId == c.VesselId && r.Kind == "Port" && r.SourceVersion == ShipOperationsPolicy.SourceVersion)
+            .OrderByDescending(r => r.OccurredAt).ThenBy(r => r.Id);
+        return ReferenceText.Pick(rows, r => ReferenceText.Option(Source, r.Id, r.Revision, Text(r), "PORT_CALL_DRAFT_UNVERIFIED_PORT_IDENTITY_UNRESOLVED"), c.Search, take, ct);
     }
     private static string Text(ShipOperation r) {
         var label = "";
@@ -218,6 +229,8 @@ internal sealed class DailyEvidenceReferenceReader : IDailyReferenceReader
     public string Source => "evidence";
     public bool Supports(string kind, string field) => RecordReferences.Evidence.Contains(field);
     public bool Available(TrustedActor actor) => ControlEvidenceEndpoints.Read(actor);
+    public Task<bool> Usable(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) =>
+        c.Db.ControlEvidenceHeads.AnyAsync(h => h.VesselId == c.VesselId && h.Kind == "Evidence" && h.Id == pin.Id && h.Revision >= pin.Revision, ct);
     public async Task<DailyReferenceCheck> Resolve(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) {
         var visible = await ControlEvidenceEndpoints.Visible(c.Db, c.VesselId, c.Actor)
             .AnyAsync(r => r.Kind == "Evidence" && r.Id == pin.Id && r.Revision == pin.Revision, ct);
@@ -226,12 +239,12 @@ internal sealed class DailyEvidenceReferenceReader : IDailyReferenceReader
         if (!visible || head == null) return new("NotFound", null, "OWNING_RECORD_NOT_FOUND");
         return head == pin.Revision ? new("Current", head, "EVIDENCE_LINK_IS_NOT_VERIFICATION") : new("Superseded", head, "OWNING_REVISION_SUPERSEDED");
     }
-    public async Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) {
-        var rows = await ControlEvidenceEndpoints.Visible(c.Db, c.VesselId, c.Actor)
+    public Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) {
+        var rows = ControlEvidenceEndpoints.Visible(c.Db, c.VesselId, c.Actor)
             .Where(r => r.Kind == "Evidence" &&
                 c.Db.ControlEvidenceHeads.Any(h => h.VesselId == r.VesselId && h.Kind == r.Kind && h.Id == r.Id && h.Revision == r.Revision))
-            .OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Select(r => new { r.Id, r.Revision, r.ContentJson, r.SavedAt }).Take(c.Search == null ? take : ReferenceText.Window).ToArrayAsync(ct);
-        return ReferenceText.Pick(rows, r => ReferenceText.Option(Source, r.Id, r.Revision, Text(r.ContentJson, r.Revision, r.SavedAt), "EVIDENCE_LINK_IS_NOT_VERIFICATION"), c.Search, take);
+            .OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Select(r => new { r.Id, r.Revision, r.ContentJson, r.SavedAt });
+        return ReferenceText.Pick(rows, r => ReferenceText.Option(Source, r.Id, r.Revision, Text(r.ContentJson, r.Revision, r.SavedAt), "EVIDENCE_LINK_IS_NOT_VERIFICATION"), c.Search, take, ct);
     }
     private static string Text(string content, long revision, DateTimeOffset saved) =>
         string.Join(" · ", new[] { JsonSerializer.Deserialize<ControlEvidenceContent>(content, JsonSerializerOptions.Web)?.Title, "r" + revision.ToString(CultureInfo.InvariantCulture), saved.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) }

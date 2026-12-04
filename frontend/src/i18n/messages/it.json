@@ -60,7 +60,7 @@
       "empty": "Nessun record collocato finora.",
       "truncated": "Vengono valutati solo i 100 record più recenti; una catena oltre questa finestra inizia come sconosciuta.",
       "historyBoundary": "Esiste uno storico più vecchio fuori dalla finestra valutata: la continuità con il record precedente qui non è disponibile, né continua né uno scarto.",
-      "tankBasis": "La continuità è verificata per tipo di combustibile dichiarato perché manca il riferimento della cisterna; uno scarto su una nave con più cisterne è una questione di revisione per dati di cisterna mancanti, non un errore dei dati.",
+      "tankBasis": "La continuità è verificata per tipo di combustibile dichiarato su tutti i serbatoi, anche se i record indicano un serbatoio; uno scarto su una nave con più serbatoi è una questione da esaminare, non un errore nei dati.",
       "unplaced": "Record non collocati (data, tipo di combustibile o inizio non dichiarati): {{count}}",
       "notDeclared": "Non dichiarato",
       "balance": "Bilancio (prima + ricevuto − consumato − dopo)",
@@ -6722,7 +6722,11 @@
       "changed": "modificato dopo la scelta",
       "notVisible": "Record collegato, nome non visibile per voi",
       "choose": "Scegli…",
-      "retry": "Riprova"
+      "retry": "Riprova",
+      "review": "ritirato, annullato o fuori uso",
+      "linkRefused": "Il record collegato non è disponibile per te, è stato ritirato o è fuori uso. Sceglilo di nuovo.",
+      "equipmentDiffers": "L’attrezzatura non è quella del piano di manutenzione collegato. Scegli l’attrezzatura del piano.",
+      "jobDiffers": "Il lavoro non è quello del piano di manutenzione collegato. Scegli il lavoro del piano."
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Sì",
@@ -6804,9 +6808,8 @@
       "remove": "Rimuovi: {{name}}",
       "roleUnknown": "Ruolo senza nome",
       "editJob": "Modifica contenuto del lavoro",
-      "editPublished": "Questo lavoro è pubblicato. Una modifica salvata è una nuova bozza e va pubblicata di nuovo. Gli ordini di lavoro esistenti non cambiano.",
+      "editPublished": "Questo lavoro è pubblicato. Una modifica salvata è una nuova bozza. Il contenuto pubblicato resta in vigore finché un’altra persona non pubblica la bozza. Gli ordini di lavoro esistenti non cambiano.",
       "invalidNumbers": "Controlli ore, intervallo e attrezzi.",
-      "linkedIssue": "Un record collegato non le è accessibile o è cambiato. Lo scelga di nuovo.",
       "codeUsed": "Questo codice è già usato su questa nave.",
       "ownContent": "Ha scritto lei questo lavoro. Deve decidere un’altra persona.",
       "decision": "Decisione su questo lavoro",
@@ -6824,7 +6827,14 @@
       "permit": "Permesso di lavoro",
       "permitUnknown": "Sconosciuto. Questo prodotto non gestisce permessi di lavoro.",
       "risks": "Valutazioni del rischio collegate",
-      "noRisk": "Nessuna valutazione del rischio collegata. Non significa che non sia necessaria."
+      "noRisk": "Nessuna valutazione del rischio collegata. Non significa che non sia necessaria.",
+      "st_SUPERSEDED": "Sostituito",
+      "inForce": "In vigore: revisione {{revision}}",
+      "inForceNote": "Questo contenuto pubblicato viene usato finché un’altra persona non pubblica la bozza aperta.",
+      "jobHistory": "Cronologia del lavoro",
+      "historyCut": "Le voci più vecchie non sono elencate.",
+      "poolCut": "L’elenco è tagliato: sono mostrati solo i primi 2000 lavori.",
+      "conditionLimit": "Questa nave ha più di 2000 punti di misura. La condizione non viene calcolata qui e resta sconosciuta."
     }
   },
   "pairs": {
