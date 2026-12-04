@@ -450,3 +450,4 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - 04.12 22:44: fields-work 1efc02b2 QA bulguları düzeldi, PG diag/fields-check3 koşuyor; kota yenilenince fark QA'sı (a3be860582d9eab49, aralık d48fd033..).
 - 04.12 22:57: fields-check3: persistence 144/144, API 56/57; düşen arama testi yetki eksiği (maintenance.read), düzeldi, diag/fields-check4 koşuyor.
 - 04.12 23:04: diag/fields-check4 TAMAMEN YEŞİL (44fa3fb9: 144/144 ve 57/57). Dalga 7 pull_request koşusu 47401372045 YEŞİL, push 47401357275 sürüyor; yeşilse UAT kurulumu (wave 7, SCRATCH build-wave6/pre6/dep6 şablonları).
+- 04.12 23:16: DALGA 7 CI İKİ KOŞUDA YEŞİL (ac51d171). UAT: build-wave7 hostta, sonra /tmp/dep7.sh (deploy kullanıcısı).
