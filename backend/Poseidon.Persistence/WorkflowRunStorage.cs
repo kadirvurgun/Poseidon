@@ -163,7 +163,7 @@ public static class WorkflowRunStorage
                 "\"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND (\"ApprovedRevision\" IS NULL)=(\"ApprovedVersionNo\" IS NULL) AND (\"State\"<>'IN_REVIEW' OR \"SubmittedBy\" IS NOT NULL) AND " +
                 "(\"State\"<>'APPROVED' OR \"ApprovedRevision\"=\"Revision\" AND \"ApprovedVersionNo\"=\"VersionNo\" AND \"SubmittedBy\" IS NOT NULL AND \"SubmittedBy\"<>\"ActorId\" AND " + NotAuthor + ") AND " +
                 "(\"Provenance\"<>'SyntheticUnverified' OR \"State\" IN ('DRAFT','RETIRED') AND \"ApprovedRevision\" IS NULL AND \"SubmittedBy\" IS NULL)"));
-            b.HasKey(x => new { x.TenantId, x.Id }); b.Property(x => x.Version).IsRowVersion(); b.HasIndex(x => new { x.TenantId, x.CompanyId, x.Kind, x.SubjectType }).IsUnique().HasFilter("\"State\"<>'RETIRED'");
+            b.HasKey(x => new { x.TenantId, x.Id }); b.Property(x => x.Version).IsRowVersion(); b.HasIndex(x => new { x.TenantId, x.CompanyId, x.Kind, x.SubjectType }).IsUnique().HasFilter("\"State\" <> 'RETIRED'");
             b.HasOne<Company>().WithMany().HasForeignKey(x => new { x.TenantId, x.CompanyId }).HasPrincipalKey(c => new { c.TenantId, c.Id }).OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.Kind).HasMaxLength(16); b.Property(x => x.SubjectType).HasMaxLength(40); b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.ContentJson).HasColumnType("text");
             b.Property(x => x.Hash).HasMaxLength(64); b.Property(x => x.AuthorsJson).HasColumnType("text"); b.Property(x => x.Provenance).HasMaxLength(32);
@@ -217,8 +217,8 @@ public static class WorkflowRunStorage
                 "(\"Outcome\" IS NULL OR \"Outcome\" IN (" + In(WorkflowRuntime.Votes) + ")) AND (\"Step\" IS NOT NULL OR \"DecidedBy\" IS NULL OR \"DecidedBy\"=\"AssigneeId\") AND (\"EscalateAt\" IS NULL)=(\"EscalationId\" IS NULL) AND \"DueAt\">\"OpenedAt\""));
             b.HasKey(x => new { x.TenantId, x.Id }); b.Property(x => x.Version).IsRowVersion();
             b.HasOne<WorkflowInstance>().WithMany().HasForeignKey(x => new { x.TenantId, x.InstanceId }).OnDelete(DeleteBehavior.Restrict);
-            b.HasIndex(x => new { x.TenantId, x.InstanceId, x.NodeId, x.AssigneeId }).IsUnique().HasFilter("\"State\"='OPEN'");
-            b.HasIndex(x => new { x.TenantId, x.InstanceId, x.DecidedBy }).IsUnique().HasFilter("\"State\"='DONE' AND \"Step\" IS NULL").HasDatabaseName("IX_WorkflowTask_OneVote"); b.HasIndex(x => new { x.TenantId, x.AssigneeId, x.State });
+            b.HasIndex(x => new { x.TenantId, x.InstanceId, x.NodeId, x.AssigneeId }).IsUnique().HasFilter("\"State\" = 'OPEN'");
+            b.HasIndex(x => new { x.TenantId, x.InstanceId, x.DecidedBy }).IsUnique().HasFilter("\"State\" = 'DONE' AND \"Step\" IS NULL").HasDatabaseName("IX_WorkflowTask_OneVote"); b.HasIndex(x => new { x.TenantId, x.AssigneeId, x.State });
             b.Property(x => x.NodeId).HasMaxLength(40); b.Property(x => x.Step).HasMaxLength(40); b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.Outcome).HasMaxLength(16); b.Property(x => x.Reason).HasMaxLength(1000);
         });
         model.Entity<WorkflowInstanceEvent>(b =>

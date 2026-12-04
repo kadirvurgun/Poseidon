@@ -97,7 +97,7 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(472, observed.Count);
         Assert.Equal(459, observed.Count(x => x.IsCritical));
         Assert.Equal(484, S1SecurityContract.CriticalOperationIds.Count);
-        Assert.Equal(12, observed.Count(x => !x.IsCritical));
+        Assert.Equal(13, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");
         Assert.Throws<InvalidOperationException>(() => S1SecurityContract.ValidateEndpointInventory(endpoints.Append(extra)));

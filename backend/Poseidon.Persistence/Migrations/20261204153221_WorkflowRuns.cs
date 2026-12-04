@@ -360,7 +360,7 @@ namespace Poseidon.Persistence.Migrations
                 table: "Settings",
                 columns: new[] { "TenantId", "CompanyId", "Kind", "SubjectType" },
                 unique: true,
-                filter: "\"State\"<>'RETIRED'");
+                filter: "\"State\" <> 'RETIRED'");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Tasks_TenantId_AssigneeId_State",
@@ -374,7 +374,7 @@ namespace Poseidon.Persistence.Migrations
                 table: "Tasks",
                 columns: new[] { "TenantId", "InstanceId", "NodeId", "AssigneeId" },
                 unique: true,
-                filter: "\"State\"='OPEN'");
+                filter: "\"State\" = 'OPEN'");
 
             migrationBuilder.CreateIndex(
                 name: "IX_WorkflowTask_OneVote",
@@ -382,7 +382,7 @@ namespace Poseidon.Persistence.Migrations
                 table: "Tasks",
                 columns: new[] { "TenantId", "InstanceId", "DecidedBy" },
                 unique: true,
-                filter: "\"State\"='DONE' AND \"Step\" IS NULL");
+                filter: "\"State\" = 'DONE' AND \"Step\" IS NULL");
         }
 
         /// <inheritdoc />

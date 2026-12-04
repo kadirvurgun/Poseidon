@@ -643,8 +643,10 @@ public sealed class HrPersistenceTests(HrPostgresFixture fixture) : IClassFixtur
         db.HrRuleSets.Add(setting); await db.SaveChangesAsync(Ct); db.ChangeTracker.Clear();
         HrChecklist List(string process) => new() { TenantId = tenant, Id = Guid.NewGuid(), LegalEntityId = company.Id, EmploymentId = employment.Id, PersonId = employment.PersonId, Process = process, SubjectId = place.Id, RuleSetId = setting.Id,
             Steps = "[]", CreatedBy = "creator", CreatedAt = T0 };
-        await Refused("23514", List("Pay"));
+        // The audit refuses an unknown process first; the database refuses it even without the application.
+        db.HrChecklists.Add(List("Pay")); await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct)); db.ChangeTracker.Clear();
         var list = List("Placement"); db.HrChecklists.Add(list); await db.SaveChangesAsync(Ct); db.ChangeTracker.Clear();
+        Assert.Equal("23514", (await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""UPDATE hr."Checklists" SET "Process"='Pay' WHERE "Id"={list.Id}""", Ct))).SqlState);
         await Refused("23505", List("Placement"));
         (await db.HrChecklists.SingleAsync(x => x.Id == list.Id, Ct)).SubjectId = Guid.NewGuid(); await Blocked();
 

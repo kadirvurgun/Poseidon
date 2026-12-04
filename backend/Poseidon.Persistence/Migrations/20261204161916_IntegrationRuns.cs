@@ -181,7 +181,7 @@ namespace Poseidon.Persistence.Migrations
                 table: "Activations",
                 columns: new[] { "TenantId", "ConnectorId", "VesselId", "Category" },
                 unique: true,
-                filter: "\"State\"<>'ENDED'");
+                filter: "\"State\" <> 'ENDED'");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Activations_TenantId_MappingId_MappingRevision",

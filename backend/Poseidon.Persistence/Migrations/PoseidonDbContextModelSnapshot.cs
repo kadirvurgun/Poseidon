@@ -9849,7 +9849,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasIndex("TenantId", "ConnectorId", "VesselId", "Category")
                         .IsUnique()
-                        .HasFilter("\"State\"<>'ENDED'");
+                        .HasFilter("\"State\" <> 'ENDED'");
 
                     b.ToTable("Activations", "integration", t =>
                         {
@@ -22216,7 +22216,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasIndex("TenantId", "CompanyId", "Kind", "SubjectType")
                         .IsUnique()
-                        .HasFilter("\"State\"<>'RETIRED'");
+                        .HasFilter("\"State\" <> 'RETIRED'");
 
                     b.ToTable("Settings", "workflow", t =>
                         {
@@ -22401,11 +22401,11 @@ namespace Poseidon.Persistence.Migrations
                     b.HasIndex("TenantId", "InstanceId", "DecidedBy")
                         .IsUnique()
                         .HasDatabaseName("IX_WorkflowTask_OneVote")
-                        .HasFilter("\"State\"='DONE' AND \"Step\" IS NULL");
+                        .HasFilter("\"State\" = 'DONE' AND \"Step\" IS NULL");
 
                     b.HasIndex("TenantId", "InstanceId", "NodeId", "AssigneeId")
                         .IsUnique()
-                        .HasFilter("\"State\"='OPEN'");
+                        .HasFilter("\"State\" = 'OPEN'");
 
                     b.ToTable("Tasks", "workflow", t =>
                         {

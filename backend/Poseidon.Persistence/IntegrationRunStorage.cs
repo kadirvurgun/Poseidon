@@ -94,7 +94,7 @@ public static class IntegrationRunStorage
                 "\"State\" IN (" + In(IntegrationRuntime.ActivationStates) + ") AND \"Category\" IN (" + In(IntegrationPolicy.TargetSchemas) + ") AND \"ConnectorRevision\">0 AND length(\"Reason\")>=10 AND (\"State\"='ENDED')=(\"EndedAt\" IS NOT NULL) AND " +
                 "(\"MappingId\" IS NULL)=(\"MappingRevision\" IS NULL) AND (\"MappingId\" IS NULL)=(\"MappingVersionNo\" IS NULL) AND (\"NextRunAt\" IS NULL OR \"IntervalSeconds\" IS NOT NULL) AND (\"IntervalSeconds\" IS NULL OR \"IntervalSeconds\" BETWEEN 60 AND 86400)"));
             b.HasKey(x => new { x.TenantId, x.Id }); b.Property(x => x.Version).IsRowVersion();
-            b.HasIndex(x => new { x.TenantId, x.ConnectorId, x.VesselId, x.Category }).IsUnique().HasFilter("\"State\"<>'ENDED'");
+            b.HasIndex(x => new { x.TenantId, x.ConnectorId, x.VesselId, x.Category }).IsUnique().HasFilter("\"State\" <> 'ENDED'");
             b.HasOne<Company>().WithMany().HasForeignKey(x => new { x.TenantId, x.CompanyId }).HasPrincipalKey(c => new { c.TenantId, c.Id }).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Vessel>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId }).HasPrincipalKey(v => new { v.TenantId, v.Id }).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<IntegrationDefinitionRevision>().WithMany().HasForeignKey(x => new { x.TenantId, x.ConnectorId, x.ConnectorRevision }).HasConstraintName("FK_IntegrationActivation_Connector").OnDelete(DeleteBehavior.Restrict);
