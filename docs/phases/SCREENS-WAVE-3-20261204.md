@@ -44,3 +44,10 @@ Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan inceleme
 - Yüksek: varış değerlendirmesi, kaydedenin yetkisiyle hesaplanan emniyet, mürettebat ve teknik özeti yetkisiz okuyucuya veriyordu (gizli bildirim dahil). İzin talebini düzenleyen kişi, araya başka düzenleme girince onaylayabiliyordu; İK departmanında da aynı açık vardı.
 - Orta: insan olmayan üyelik izin kararı verebiliyor, vardiya devri imzalayabiliyordu. Düşük: vardiya devri ve değişiklik yönetiminde yazar dışlama açıkları; geçmiş tabloları yalnız uygulama düzeyinde korunuyor (mevcut kalıp, açık).
 - Düzeltme `8e800928`..`465d2885`, yeni migration `20261204092035_CumulativeDecisionAuthors`. Yerel: Domain 1841, Persistence 217, API 581 (Integration hariç) geçti. PostgreSQL testleri DEFERRED, yeniden QA bekliyor.
+
+## Yeniden QA ve ilk CI koşusu, `3909cc7d` (04.12.2026)
+
+- Yeniden bağımsız QA: ACCEPT-WITH-NOTES, yeşil CI şartıyla.
+- CI kırmızı (push 47312451603, pull_request 47312464923; iki koşuda aynı sonuç): 1290 PostgreSQL testinden 3'ü düştü. Diğer işler yeşil.
+- `Crew_planning_reviews_need_a_human_membership` (AI ve Service): test hatası. Plan komutunda görev yeri yerine ayrılan atama alanı dolduruluyordu, sunucu bunu doğru reddetti (`CrewPlanningTests.cs:198`, düşen adım `:203`). Test düzeltildi.
+- `Reading_writing_and_attendance_...`: düşen adım bilinmiyor. CI kanıtı yalnız satır verir (`ManagementReviewApiTests.cs:110`, `:115`), kod okuması o satırlarda bir hata göstermedi. Test, kontroller aynı kalarak dört teste bölündü; sonraki koşu düşen adımı adıyla verir. Gemi kapsamlı hesap artık gemi yetkisiyle açıkça kuruluyor. Bu madde çözülmüş sayılmaz.

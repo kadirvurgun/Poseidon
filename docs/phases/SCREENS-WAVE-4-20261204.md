@@ -52,3 +52,7 @@ Açık kalanlar:
 - Bağlı vardiya bitişi engellemez, yalnız gösterilir. Eski plan yeniden sürümlenene kadar aynı saatte yeni şirkette vardiya planlanamaz.
 - Vardiya planlayan kişi, izin yetkisi olmasa da bir kişinin o saatte uygun olmadığını reddedilmeden anlayabilir; nedeni görmez (belgeli tercih).
 - `20261204084214_CyberRecords` geri alınırsa geçmiş kayıtları uyarısız siler; veri varken geri alınmamalı.
+
+## CI, `ba34b9c1` (04.12.2026): kırmızı
+
+Delta QA `ba34b9c1`: ACCEPT-WITH-NOTES. CI (push 47319986111, pull_request 47319995761) PostgreSQL testlerine gelmeden gizli bilgi taramasında durdu: `CyberRecordPolicyTests.cs:18`, gizli metnin reddini deneyen uydurma özel anahtar başlığı. Gerçek anahtar değildir. Örnek metin aynı kaldı, kaynakta iki parçaya bölündü; tarama kuralı ve istisna listesi değişmedi. Dalga 3'ün CI düzeltmeleri de birleştirildi.

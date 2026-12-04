@@ -94,7 +94,7 @@ public sealed partial class DirectoryWorkspaceTests
 
     [Fact]
     [Trait("Requirement", "SCREENS-MGMT-REVIEW")]
-    public async Task Reading_writing_and_attendance_are_separate_and_never_reach_a_vessel_only_account()
+    public async Task Attendance_is_read_and_recorded_only_with_its_own_permission()
     {
         await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); ReviewActor(host.Services, author, ReviewPermissions); await Token(c);
         var draft = await RiskOk<ManagementReviewDto>(await Send(c, ReviewRoute, NewReview())); var session = Guid.NewGuid(); var now = DateTimeOffset.UtcNow;
@@ -104,13 +104,36 @@ public sealed partial class DirectoryWorkspaceTests
         ReviewActor(host.Services, author, ManagementReviewPolicy.ReadPermission, ManagementReviewPolicy.WritePermission); await Token(c);
         var body = await c.GetStringAsync($"/api/v1/{ReviewRoute}/{draft.Id}", Ct); Assert.DoesNotContain("FICTIONAL present person", body); Assert.DoesNotContain("\"ATTENDANCE\"", body); Assert.Contains("ACCESS_REQUIRED", body);
         await AssertCode(await RecordReview(c, present, session, "ATTENDANCE", now.AddHours(-1), null, "PRESENT_REPORTED", name: "FICTIONAL guest"), HttpStatusCode.Forbidden, "permission_denied");
+    }
 
+    [Fact]
+    [Trait("Requirement", "SCREENS-MGMT-REVIEW")]
+    public async Task A_review_reader_neither_creates_nor_gets_the_choices_of_the_editor()
+    {
+        await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); ReviewActor(host.Services, author, ReviewPermissions); await Token(c);
+        var draft = await RiskOk<ManagementReviewDto>(await Send(c, ReviewRoute, NewReview()));
         ReviewActor(host.Services, author, ManagementReviewPolicy.ReadPermission); await Token(c);
         Assert.False((await ReviewView(c, draft.Id)).CanSavePlan); await AssertCode(await Send(c, ReviewRoute, NewReview()), HttpStatusCode.Forbidden, "permission_denied");
         await AssertCode(await c.GetAsync("/api/v1/governance/review-options", Ct), HttpStatusCode.Forbidden, "permission_denied");
-        await AssertCode(await c.GetAsync($"/api/v1/{ReviewRoute}?companyId={SeedVessel.CompanyId}", Ct), HttpStatusCode.BadRequest, "invalid_query");
+    }
 
-        var settings = host.Services.GetRequiredService<FederationSettings>(); settings.Memberships[0] = settings.Memberships[0] with { TenantWideRead = false, TenantWideManage = false };
+    [Fact]
+    [Trait("Requirement", "SCREENS-MGMT-REVIEW")]
+    public async Task The_review_list_refuses_an_unknown_filter()
+    {
+        await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); ReviewActor(host.Services, author, ReviewPermissions); await Token(c);
+        var draft = await RiskOk<ManagementReviewDto>(await Send(c, ReviewRoute, NewReview()));
+        Assert.Contains((await c.GetFromJsonAsync<ManagementReviewPageDto>("/api/v1/" + ReviewRoute, Ct))!.Items, r => r.Id == draft.Id);
+        await AssertCode(await c.GetAsync($"/api/v1/{ReviewRoute}?companyId={SeedVessel.CompanyId}", Ct), HttpStatusCode.BadRequest, "invalid_query");
+    }
+
+    [Fact]
+    [Trait("Requirement", "SCREENS-MGMT-REVIEW")]
+    public async Task Reviews_never_reach_a_vessel_only_account()
+    {
+        await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); ReviewActor(host.Services, author, ReviewPermissions); await Token(c);
+        var draft = await RiskOk<ManagementReviewDto>(await Send(c, ReviewRoute, NewReview()));
+        var settings = host.Services.GetRequiredService<FederationSettings>(); settings.Memberships[0] = settings.Memberships[0] with { TenantWideRead = false, TenantWideManage = false, VesselGrants = [new(SeedVessel.Id, true)] }; await Token(c);
         await AssertCode(await c.GetAsync("/api/v1/" + ReviewRoute, Ct), HttpStatusCode.Forbidden, "permission_denied");
         await AssertCode(await c.GetAsync($"/api/v1/{ReviewRoute}/{draft.Id}", Ct), HttpStatusCode.Forbidden, "permission_denied");
     }
