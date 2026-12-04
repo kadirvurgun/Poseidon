@@ -48,7 +48,7 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
         "deck_log_reviews" or "deck_navigation" or "deck_handover_notes" or "environment_deck" => a.CanSeeShip && DailyOperationsEndpoints.CanRead(a, "Deck"),
         "engine_log_reviews" or "engine_handover_notes" or "environment_engine" => a.CanSeeShip && DailyOperationsEndpoints.CanRead(a, "Engine"),
         "noon_reports" => a.CanSeeShip && DailyOperationsEndpoints.CanRead(a, "Noon"),
-        "port_sof_open" or "port_events" => ShipOperationsEndpoints.CanRead(a, "Port"),
+        "port_sof_open" or "port_events" or "draught_records" => ShipOperationsEndpoints.CanRead(a, "Port"),
         "fuel_records" => ShipOperationsEndpoints.CanRead(a, "Fuel"),
         "downtime_open" => OperationalDowntimeEndpoints.CanRead(a),
         // The same rule as the vessel register and its regulatory profile: every reader of the vessel.
@@ -60,10 +60,13 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
         "service_reports_submitted" => ServiceReportEndpoints.CanRead(a),
         "postponements_requested" => MaintenancePostponementEndpoints.CanRead(a),
         "risk_reviews" => RiskAssessmentEndpoints.CanRead(a),
-        "certificates" => CertificateReader.Read(a),
+        "certificates" or "certificate_register" or "survey_certificates" or "certificate_renewals_open" or "pre_survey_checklists" => CertificateReader.Read(a),
+        _ when CertificateFamilies.Known(section) => CertificateReader.Read(a),
+        "audit_packs" => AuditReadyEndpoints.CanRead(a),
         // Work of the safety team (triage, investigation, review); other readers see the open event list instead.
         "safety_events_triage" or "safety_investigations_review" => SafetyEventAccess.Team(a),
-        "safety_events_open" or "safety_actions" or "own_actions" or "environmental_events" => SafetyEventAccess.Reader(a),
+        "safety_events_open" or "safety_actions" or "own_actions" or "environmental_events" or "environmental_history" or
+            "audit_findings_open" or "audit_findings_closed" or "audit_actions" => SafetyEventAccess.Reader(a),
         "own_reports" => SafetyEventAccess.Any(a),
         "own_documents" => ControlledDocumentEndpoints.CanReadDocuments(a) && a.HasWriteAttribution && a.Permissions.Contains(ControlledDocumentSecurityPolicy.AcknowledgePermission),
         "assurance_findings" => AssuranceAccess.Reader(a),
@@ -130,6 +133,17 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
             "postponements_requested" => Postponements(d),
             "risk_reviews" => RiskReviews(d),
             "certificates" => Certificates(d),
+            "certificate_register" => CertificateList(d, _ => true),
+            "survey_certificates" => CertificateList(d, c => c.SurveyWindowStart != null || c.SurveyWindowEnd != null),
+            _ when CertificateFamilies.Known(key) => CertificateList(d, c => CertificateFamilies.Matches(key, c.DocumentName, c.RegulatoryBasis, c.Metadata.Declaration.CertificateTypeReference)),
+            "certificate_renewals_open" => Renewals(d),
+            "pre_survey_checklists" => Checklists(d),
+            "audit_packs" => AuditPacks(d),
+            "audit_findings_open" => SafetyEvents(d, metrics.VisibleEvents(all).Where(e => e.State != SafetyEventPolicy.Closed && e.Category == "AUDIT_FINDING")),
+            "audit_findings_closed" => SafetyEvents(d, metrics.VisibleEvents(all).Where(e => e.State == SafetyEventPolicy.Closed && e.Category == "AUDIT_FINDING"), latestFirst: true),
+            "audit_actions" => Actions(d, null, "AUDIT_FINDING"),
+            "environmental_history" => SafetyEvents(d, metrics.VisibleEvents(all).Where(e => e.Category == "ENVIRONMENTAL"), latestFirst: true),
+            "draught_records" => ShipRecords(d, "Port", "port-activity-sof", ["draught_fwd", "draught_aft", "terminal", "activity_type", "event_start"]),
             "safety_events_triage" => SafetyEvents(d, metrics.VisibleEvents(all).Where(e => e.State == SafetyEventPolicy.Submitted)),
             "safety_events_open" => SafetyEvents(d, metrics.VisibleEvents(all).Where(e => e.State != SafetyEventPolicy.Closed)),
             "safety_investigations_review" => Investigations(d),
@@ -329,8 +343,8 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
         catch (JsonException) { return null; }
     }
 
-    private Task<CommandSectionDto> SafetyEvents(CommandSectionDefinition d, IQueryable<SafetyEvent> matching) =>
-        Rows(d, all, metrics.VisibleEvents(all).Select(e => e.VesselId), matching.OrderBy(e => e.SubmittedAt).ThenBy(e => e.Id)
+    private Task<CommandSectionDto> SafetyEvents(CommandSectionDefinition d, IQueryable<SafetyEvent> matching, bool latestFirst = false) =>
+        Rows(d, all, metrics.VisibleEvents(all).Select(e => e.VesselId), (latestFirst ? matching.OrderByDescending(e => e.SubmittedAt) : matching.OrderBy(e => e.SubmittedAt)).ThenBy(e => e.Id)
                 .Select(e => new { e.Id, e.VesselId, e.EventNo, e.Category, e.State, e.Severity, e.SubmittedAt }),
             e => new(d.Key, "SafetyEvent", e.Id, e.VesselId, e.EventNo, e.Category, e.State, e.Severity, null, e.SubmittedAt, [], SafetyHref(e.VesselId, e.Id)));
 

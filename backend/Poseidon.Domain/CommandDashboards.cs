@@ -33,6 +33,7 @@ public static class CommandDashboards
     public const string Overdue = "OVERDUE", WindowPassed = "WINDOW_PASSED", CurrentUseNotChecked = "CURRENT_USE_NOT_CHECKED", EvidenceNotLinked = "EVIDENCE_NOT_LINKED", NotExpired = "NOT_EXPIRED", DateNotRecorded = "DATE_NOT_RECORDED";
     public const string ShipMode = "SHIP", TugMode = "TUG";
     public const string Declared = "DECLARED", TypeNotMatched = "TYPE_NOT_MATCHED", TextShortened = "TEXT_SHORTENED", FieldsUnreadable = "FIELDS_UNREADABLE";
+    public const string CertificateFileNotLinked = "CERTIFICATE_FILE_NOT_LINKED", Compiled = "COMPILED", PackIncomplete = "PACK_INCOMPLETE";
     public const int MaxRows = 25;
 
     public static readonly CommandSectionDefinition[] Sections = [
@@ -88,6 +89,23 @@ public static class CommandDashboards
         new("towage_decisions", "OPERATIONS", Record, "towage-plan", TugOnly: true),
         new("manning_decisions", "OPERATIONS", Record, "safe-manning"),
         new("postponement_decisions", "TECHNICAL", Record, "maintenance"),
+        // SCREENS-COMPLIANCE-2: certificate, survey, audit and environmental records of the owning modules.
+        new("certificate_register", "ASSURANCE", Record, "certificate-command-center"),
+        new("survey_certificates", "ASSURANCE", Record, "certificate-command-center"),
+        new("ism_certificates", "ASSURANCE", Record, "certificate-command-center"),
+        new("mlc_certificates", "ASSURANCE", Record, "certificate-command-center"),
+        new("security_certificates", "ASSURANCE", Record, "certificate-command-center"),
+        new("ballast_certificates", "ASSURANCE", Record, "certificate-command-center"),
+        new("loadline_certificates", "ASSURANCE", Record, "certificate-command-center"),
+        new("marpol_certificates", "ASSURANCE", Record, "certificate-command-center"),
+        new("certificate_renewals_open", "ASSURANCE", Exception, "renewal-workflow"),
+        new("pre_survey_checklists", "ASSURANCE", Record, "pre-survey-checklist"),
+        new("audit_findings_open", "ASSURANCE", Exception, "safety-events"),
+        new("audit_findings_closed", "ASSURANCE", Record, "safety-events"),
+        new("audit_actions", "ASSURANCE", Exception, "safety-events"),
+        new("audit_packs", "ASSURANCE", Record, "audit-ready"),
+        new("environmental_history", "ASSURANCE", Record, "safety-events"),
+        new("draught_records", "OPERATIONS", Record, "port-activity-sof"),
         // Tenant records: no vessel belongs to the row.
         new("assurance_mappings", "ADMINISTRATION", Record, "industry-assurance"),
         new("pilot_programs", "ADMINISTRATION", Record, "pilot-program"),
@@ -127,6 +145,16 @@ public static class CommandDashboards
         new("evidence_set", "ASSURANCE", Record, null, Configured: false),
         new("cyber_case", "ASSURANCE", Record, null, Configured: false),
         new("management_meeting", "ASSURANCE", Record, null, Configured: false),
+        new("required_certificates", "ASSURANCE", Record, null, Configured: false),
+        new("authority_inspections", "ASSURANCE", Record, null, Configured: false),
+        new("approved_lessons", "ASSURANCE", Record, null, Configured: false),
+        new("audit_programme", "ASSURANCE", Record, null, Configured: false),
+        new("auditor_assignment", "ASSURANCE", Record, null, Configured: false),
+        new("ism_company_records", "ASSURANCE", Record, null, Configured: false),
+        new("dmlc_records", "ASSURANCE", Record, null, Configured: false),
+        new("security_records", "ASSURANCE", Record, null, Configured: false),
+        new("ballast_records", "OPERATIONS", Record, null, Configured: false),
+        new("loadline_measurement", "OPERATIONS", Record, null, Configured: false),
         new("connector_records", "ADMINISTRATION", Record, null, Configured: false),
         new("workflow_tasks", "ADMINISTRATION", Task, null, Configured: false),
         new("ai_suggestions", "ADMINISTRATION", Record, null, Configured: false),
@@ -241,7 +269,35 @@ public static class CommandDashboards
         new("pilot-mode", Tenant, ["pilot_issues_open", "pilot_programs", "pilot_week_closes", "pilot_measurements", "pilot_decisions"], ["pilot_programs"], [], ["pilot-program", "pilot-gate", "role-uat", "production-readiness"]),
         new("production-readiness", Tenant, ["uat_findings_open", "uat_runs_submitted", "support_items_open", "pilot_gate_decisions", "notification_dispatch", "release_records"],
             ["uat_findings_open", "support_items_open"], [], ["role-uat", "pilot-gate", "pilot-mode", "system-health", "data-reconciliation"]),
-        new("cyber-incident", VesselOptional, ["cyber_events", "cyber_actions", "cyber_case"], ["cyber_events"], [], ["safety-events", "dpa-dashboard", "notification-escalation", "system-health"])
+        new("cyber-incident", VesselOptional, ["cyber_events", "cyber_actions", "cyber_case"], ["cyber_events"], [], ["safety-events", "dpa-dashboard", "notification-escalation", "system-health"]),
+        // SCREENS-COMPLIANCE-2 (13.05 screens 3, 48, 49, 70, 71, 73, 75, 97, 98, 116, 119 and 124; 59.03, 60.04, 62.01, 62.02, 62.04).
+        // Declared records next to the source that is missing. None of them decides that a certificate, a survey, an audit, a
+        // load line or the vessel is valid, ready, acceptable or compliant, and no list of required certificates exists.
+        new("psc-readiness-2026", VesselRequired,
+            ["certificates", "audit_findings_open", "assurance_findings", "safety_actions", "critical_overdue_jobs", "condition_alerts", "required_certificates", "authority_inspections"],
+            ["certificates"], [], ["statutory-readiness", "cert-document-register", "inspection-memory", "safety-events", "pms-command-center", "document-compare"]),
+        new("statutory-readiness", VesselRequired, ["survey_certificates", "certificate_renewals_open", "pre_survey_checklists", "required_certificates"], ["survey_certificates"], [],
+            ["certificate-command-center", "renewal-workflow", "pre-survey-checklist", "survey-planner", "psc-readiness-2026"]) { Facts = ["imo", "flag", "shipType", "classSociety", "classNumber", "gt", "buildDate"] },
+        new("cert-document-register", VesselOptional, ["certificate_register", "documents_effective", "required_certificates"], ["certificate_register"], [],
+            ["certificate-command-center", "statutory-readiness", "controlled-knowledge", "renewal-workflow"]),
+        new("inspection-memory", VesselOptional, ["assurance_inspections", "assurance_findings", "audit_findings_open", "audit_findings_closed", "authority_inspections", "approved_lessons"],
+            ["assurance_inspections"], [], ["industry-assurance", "assurance-review", "safety-events", "psc-readiness-2026"]),
+        new("assurance-review", VesselOptional, ["assurance_imports_pending", "audit_findings_open", "audit_actions", "assurance_findings", "regulatory_reviews", "audit_programme"],
+            ["assurance_imports_pending", "audit_findings_open"], [], ["industry-assurance", "safety-events", "regulatory-review", "inspection-memory", "auditor-dashboard"]),
+        new("auditor-mode", VesselRequired, ["audit_packs", "evidence_to_review", "evidence_verified", "auditor_assignment"], ["audit_packs"], [],
+            ["audit-ready", "data-trust-center", "evidence-quality", "audit", "auditor-dashboard"]),
+        new("ism-certification", VesselOptional, ["ism_certificates", "ism_company_records"], ["ism_certificates"], [], ["certificate-command-center", "ism-requirements", "assurance-review", "renewal-workflow"])
+            { Facts = ["imo", "flag", "classSociety"] },
+        new("mlc-certification", VesselOptional, ["mlc_certificates", "dmlc_records"], ["mlc_certificates"], [], ["certificate-command-center", "mlc-control", "safe-manning", "renewal-workflow"])
+            { Facts = ["imo", "flag", "gt"] },
+        new("isps-security", VesselOptional, ["security_certificates", "security_records"], ["security_certificates"], [], ["certificate-command-center", "solas-chapters", "renewal-workflow"])
+            { Facts = ["imo", "flag"] },
+        new("bwm-compliance", VesselRequired, ["ballast_certificates", "environment_deck", "ballast_records"], ["ballast_certificates"], [],
+            ["certificate-command-center", "deck-daily-log", "environmental-ops", "environmental-records", "equipment"]) { Facts = ["imo", "flag", "gt", "buildDate", "tradingArea"] },
+        new("loadline-control", VesselRequired, ["loadline_certificates", "draught_records", "loadline_measurement"], ["loadline_certificates"], [],
+            ["certificate-command-center", "port-activity-sof", "departure-signoff", "pre-survey-checklist"]) { Facts = ["imo", "flag", "loa", "breadth", "draft", "dwt"] },
+        new("environmental-records", VesselRequired, ["marpol_certificates", "environment_engine", "fuel_records", "environmental_history", "environmental_record_book"], ["marpol_certificates", "environmental_history"], [],
+            ["environmental-ops", "marpol-control", "fuel-bunker-log", "engine-daily-log", "safety-events"]) { Facts = ["imo", "flag", "gt", "mainPropulsionKw"] }
     ];
 
     public static CommandScreen? Find(string? id) => Screens.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.Ordinal));

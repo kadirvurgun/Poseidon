@@ -85,7 +85,9 @@ public static class WorkspaceEndpoints
             new("solas-control", "/app/solas-control"), new("solas-chapters", "/app/solas-chapters"), new("stcw-control", "/app/stcw-control"),
             new("mlc-control", "/app/mlc-control"), new("marpol-control", "/app/marpol-control"), new("regulatory-corpus", "/app/regulatory-corpus"),
             new("regulatory-schema", "/app/regulatory-schema"), new("regulatory-change-register", "/app/regulatory-change-register"), new("regulatory-versioning", "/app/regulatory-versioning"),
-            new("regulatory-impact", "/app/regulatory-impact"), new("regulatory-change-radar", "/app/regulatory-change-radar")];
+            new("regulatory-impact", "/app/regulatory-impact"), new("regulatory-change-radar", "/app/regulatory-change-radar"),
+            new("why-engine", "/app/why-engine"), new("operational-control-library", "/app/operational-control-library"), new("verification-gates", "/app/verification-gates"),
+            new("applicability-rule-builder", "/app/applicability-rule-builder")];
         if (CertificateReader.Read(actor)) destinations = [.. destinations,
             new("certificate-command-center", "/app/certificate-command-center"), new("renewal-workflow", "/app/renewal-workflow"),
             // DEV-104/DEV-112: same server read authority as their endpoints (certificate.read).
