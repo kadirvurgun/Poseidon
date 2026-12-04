@@ -28,6 +28,7 @@ Geminin **bütün açık** emniyet olaylarını, aksiyonlarını, risk değerlen
 - **Bu üründe tutulmayanlar:** kaydı veya bağlı kaynağı olmayan alanlar. Değerleri bilinmiyor; boş veya sıfır değildir.
 
 ## Yapamazsınız / dikkat
+- Tek eksiği etki hesabı olan hazır değişiklik bu hesabı bekler; kimsenin sonraki adımı değildir.
 - Okunamayan bir kaynak varken liste eksiktir.
 - Bu sayfada karar verilmez ve kayıt değiştirilmez.
 - Gizli bildirimler bu sayfada gösterilmez ve sayılmaz. Onları yalnız **Olaylar ve ramak kala** sayfasında yetkili kişiler görür.

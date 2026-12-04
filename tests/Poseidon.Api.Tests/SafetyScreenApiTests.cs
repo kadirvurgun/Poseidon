@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Poseidon.Api;
@@ -183,13 +185,20 @@ public sealed partial class DirectoryWorkspaceTests
     private MocContent MocPlan(Guid? risk) => new("EQUIPMENT", "FICTIONAL pump change", "FICTIONAL description", "FICTIONAL justification", "Chief Engineer", [SeedVessel.Id], [], ["FICTIONAL-SRC-1"],
         new DateTimeOffset(2026, 12, 10, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 12, 8, 0, 0, TimeSpan.Zero), false, null, ["FICTIONAL-BASE-1"], ["FICTIONAL-TARGET-1"], risk, "FICTIONAL rollback",
         ["FICTIONAL flow test"], "FICTIONAL toolbox talk", []);
+    // The product has no impact resolver. Only this test host replaces the source, to exercise the review and approval code behind it.
+    private sealed class SyntheticMocImpact : IMocImpactSource
+    {
+        internal MocImpact Value { get; set; } = MocImpact.Complete;
+        public Task<MocImpact> StateAsync(PoseidonDbContext db, MocRecord record, CancellationToken ct) => Task.FromResult(Value);
+    }
+    private WebApplicationFactory<Program> MocHost(SyntheticMocImpact impact) => Host().WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IMocImpactSource>(impact)));
     private static string MocNumber() => "FICTIONAL-MOC-" + Guid.NewGuid().ToString("N")[..6];
 
     [Fact]
     [Trait("Requirement", "SCREENS-SAFETY")]
     public async Task Management_of_change_needs_three_reviewers_and_an_approver_other_than_the_preparer()
     {
-        await using var host = Host(); using var c = Client(host);
+        var impact = new SyntheticMocImpact(); await using var host = MocHost(impact); using var c = Client(host);
         var author = Guid.NewGuid(); var approver = Guid.NewGuid(); string[] permissions = [.. RiskPermissions, .. MocPermissions]; const string why = "FICTIONAL recorded reason";
         var (risk, riskContent) = await ApprovedRisk(c, host.Services, Guid.NewGuid(), Guid.NewGuid());
         async Task As(Guid actor) { HseActor(host.Services, actor, permissions); await Token(c); }
@@ -201,7 +210,7 @@ public sealed partial class DirectoryWorkspaceTests
         var empty = new MocContent(null, null, null, null, null, [SeedVessel.Id], [], [], null, null, null, null, [], [], null, null, [], null, []);
         var create = new MocCreateCommand(Guid.NewGuid(), MocNumber(), empty);
         var draft = await RiskOk<MocDto>(await Send(c, MocPath(), create, key));
-        Assert.Equal(("DRAFT", 1L, "NOT_APPROVED", "UNCONFIGURED"), (draft.State, draft.Revision, draft.CurrentUse, draft.ImpactState)); Assert.Contains("temporary", draft.Missing); Assert.False(draft.CanSubmit);
+        Assert.Equal(("DRAFT", 1L, "NOT_APPROVED", "COMPLETE"), (draft.State, draft.Revision, draft.CurrentUse, draft.ImpactState)); Assert.Contains("temporary", draft.Missing); Assert.False(draft.CanSubmit);
         Assert.Equal(1L, (await RiskOk<MocDto>(await Send(c, MocPath(), create, key))).Revision);
         await AssertCode(await Send(c, MocPath(), create with { Id = Guid.NewGuid() }), HttpStatusCode.Conflict, "duplicate_code");
         await AssertCode(await Send(c, MocPath($"/{draft.Id}/submit"), new MocSubmitCommand(draft.Version, draft.Hash, why)), HttpStatusCode.UnprocessableEntity, "moc_incomplete");
@@ -229,6 +238,11 @@ public sealed partial class DirectoryWorkspaceTests
         settings.Memberships[0] = person with { ActorKind = "AI" }; await Token(c);
         Assert.Equal(HttpStatusCode.Forbidden, (await Approve(current)).StatusCode);
         settings.Memberships[0] = person; await Token(c);
+        // The impact must still be complete at the approval.
+        impact.Value = MocImpact.Unknown; await AssertCode(await Approve(current), HttpStatusCode.UnprocessableEntity, "moc_incomplete");
+        var closed = (await c.GetFromJsonAsync<MocDto>("/api/v1/" + MocPath($"/{draft.Id}"), Ct))!;
+        Assert.Equal(("IN_REVIEW", "UNKNOWN", false), (closed.State, closed.ImpactState, closed.CanApprove)); Assert.Equal(["impact_snapshot"], closed.Missing);
+        impact.Value = MocImpact.Complete;
         var approved = await RiskOk<MocDto>(await Approve(current));
         Assert.Equal(("APPROVED", "APPROVED_NOT_APPLIED"), (approved.State, approved.CurrentUse)); Assert.Equal(4, approved.Decisions.Count(d => d.Current)); Assert.Equal(4, approved.Decisions.Select(d => d.ActorId).Distinct().Count());
 
@@ -247,10 +261,33 @@ public sealed partial class DirectoryWorkspaceTests
     }
 
     [Fact]
+    [Trait("Requirement", "SCREENS-MOC")]
+    public async Task The_product_registration_keeps_submission_closed_and_no_request_can_open_it()
+    {
+        await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); const string why = "FICTIONAL recorded reason";
+        Assert.IsType<UnavailableMocImpactSource>(host.Services.GetRequiredService<IMocImpactSource>());
+        var (risk, _) = await ApprovedRisk(c, host.Services, Guid.NewGuid(), Guid.NewGuid());
+        HseActor(host.Services, author, [.. RiskPermissions, .. MocPermissions]); await Token(c);
+        var draft = await RiskOk<MocDto>(await Send(c, MocPath(), new MocCreateCommand(Guid.NewGuid(), MocNumber(), MocPlan(risk.Id))));
+        Assert.Equal(("DRAFT", "UNKNOWN", true, false, true), (draft.State, draft.ImpactState, draft.CanEdit, draft.CanSubmit, draft.CanCancel)); Assert.Equal(["impact_snapshot"], draft.Missing);
+        using (var refused = await Send(c, MocPath($"/{draft.Id}/submit"), new MocSubmitCommand(draft.Version, draft.Hash, why)))
+        {
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode); var body = (await refused.Content.ReadFromJsonAsync<RiskFailure>(Ct))!;
+            Assert.Equal("moc_incomplete", body.Code); Assert.Equal(["impact_snapshot"], body.Missing);
+        }
+        await AssertCode(await Send(c, MocPath($"/{draft.Id}/submit"), new { expectedVersion = draft.Version, contentHash = draft.Hash, reason = why, impactState = "COMPLETE" }), HttpStatusCode.BadRequest, "invalid_request");
+        await AssertCode(await Send(c, MocPath($"/{draft.Id}/submit") + "&impactState=COMPLETE", new MocSubmitCommand(draft.Version, draft.Hash, why)), HttpStatusCode.BadRequest, "invalid_query");
+        // The finished draft waits for the calculation: it is not shown as a step of its author.
+        var row = (await c.GetFromJsonAsync<SafetyWorkView>(HsePath("safety-work"), Ct))!.Items.Single(i => i.Owner == "CHANGE" && i.Id == draft.Id); Assert.Equal(("AWAIT_IMPACT", false), (row.NextAction, row.Mine));
+        var edited = await RiskOk<MocDto>(await Send(c, MocPath($"/{draft.Id}/draft"), new MocUpdateCommand(draft.Version, MocPlan(risk.Id) with { Title = "FICTIONAL changed title" }), update: true)); Assert.Equal("DRAFT", edited.State);
+        Assert.Equal("CANCELLED", (await RiskOk<MocDto>(await Send(c, MocPath($"/{draft.Id}/cancel"), new MocReasonCommand(edited.Version, why)))).State);
+    }
+
+    [Fact]
     [Trait("Requirement", "SCREENS-SAFETY")]
     public async Task Change_approval_refuses_a_risk_revision_that_moved_and_an_actor_without_the_whole_vessel_scope()
     {
-        await using var host = Host(); using var c = Client(host);
+        await using var host = MocHost(new()); using var c = Client(host);
         var author = Guid.NewGuid(); string[] permissions = [.. RiskPermissions, .. MocPermissions]; const string why = "FICTIONAL recorded reason";
         var (risk, riskContent) = await ApprovedRisk(c, host.Services, Guid.NewGuid(), Guid.NewGuid());
         var other = seed.Vessels.First(v => v.TenantId == seed.Tenants[0].Id && v.Id != SeedVessel.Id); var settings = host.Services.GetRequiredService<FederationSettings>();

@@ -8,7 +8,9 @@ screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Bir değişikliği uygulamadan **önce** planlamak, inceletmek ve onaylatmak için kullanılır: ekipman, prosedür, mevzuat, yazılım veya mürettebat düzeni.
+Bir değişikliği uygulamadan **önce** hazırlamak için kullanılır: ekipman, prosedür, mevzuat, yazılım veya mürettebat düzeni.
+
+**Bu sürümde gönderme ve onay kapalıdır.** Sistemin önce izinlere, operasyonlara, izolasyonlara, kişilere ve bariyerlere etkiyi hesaplaması gerekir. Bu hesap henüz kullanılamıyor. Taslak oluşturabilir, düzenleyebilir, listeleyebilir ve iptal edebilirsiniz.
 
 ## Kim kullanır
 - **Hazırlayan:** değişikliği yazar ve incelemeye gönderir (`hse.moc.write`).
@@ -17,19 +19,20 @@ Bir değişikliği uygulamadan **önce** planlamak, inceletmek ve onaylatmak iç
 
 ## Başlamadan önce
 - Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
-- Gönderebilmek için geminin onaylı bir risk değerlendirmesi gerekir.
+- Eksiksiz bir taslak için geminin onaylı bir risk değerlendirmesi de gerekir.
 - Etkilenen bütün gemiler yetki kapsamınızda olmalıdır.
 
 ## Adım adım
 1. **Yeni değişiklik** düğmesine basın ve bir değişiklik numarası yazın.
 2. Alanları doldurun. Bilmediğiniz alanı boş bırakıp **Taslağı kaydet** diyebilirsiniz.
-3. Engelleyen maddeler listesindeki eksikleri tamamlayın.
-4. Bir gerekçe yazıp incelemeye gönderin.
-5. İnceleyenler kendi inceleme türünü onaylar, iade eder veya reddeder.
-6. Üç inceleme tamamlanınca başka bir kişi **Son onay** verir.
+3. Engelleyen maddeler listesindeki eksikleri tamamlayın. **Etki hesabı henüz kullanılamıyor** maddesi listede kalır; kimse kaldıramaz.
+4. Taslağı saklayın. Hesap yokken gönderme düğmesi görünmez.
+5. Taslaktan vazgeçerseniz bir gerekçe yazıp **Değişikliği iptal et** düğmesine basın.
+6. Gönderme açıldığında önce üç inceleyen karar verir, sonra başka bir kişi **Son onay** verir.
 
 ## Durumlar ne anlama gelir
 - **Taslak / İade edildi:** düzenlenebilir. Düzenleme önceki incelemeleri geçersiz kılar.
+- **Etki hesabı henüz kullanılamıyor:** etki bilinmiyor. Kimse gönderemez ve onaylayamaz; bu sayfadaki hiçbir seçim bunu değiştirmez.
 - **Onaylandı, uygulanmadı:** plan onaylandı. Hiçbir şey değiştirilmedi.
 - **Bağlı risk değerlendirmesi değişti:** incelemedeki değişiklik artık onaylanamaz. İncelemesini henüz yapmamış inceleyen iade eder; üç inceleme de yapıldıysa değişikliği iptal edip yenisini kaydedin.
 - **İnceleme gerekli:** bağlı risk değerlendirmesi değişti veya geçici değişikliğin süresi doldu.

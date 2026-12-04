@@ -1,3 +1,7 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Poseidon.Api;
 using Poseidon.Domain;
 using Poseidon.Persistence;
@@ -67,6 +71,23 @@ public sealed class SafetyScreenPolicyTests
         Assert.Null(SafetyInsightEndpoints.Readable(() => new[] { 3, 1 }.Select(Read)));
         Assert.Throws<InvalidOperationException>(() => SafetyInsightEndpoints.Readable(() => new[] { 2 }.Select(Read)));
     }
+    // 50.01 Rev3 §14-15 (180, 191, 195). No database: the real host registration and the real policy.
+    [Fact]
+    [Trait("Requirement", "SCREENS-MOC")]
+    public async Task The_product_registers_only_an_unknown_impact_and_a_finished_change_is_refused_with_it()
+    {
+        await using var host = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b.UseEnvironment("Test"));
+        var source = Assert.IsType<UnavailableMocImpactSource>(Assert.Single(host.Services.GetServices<IMocImpactSource>()));
+        Assert.Equal(typeof(UnavailableMocImpactSource), Assert.Single(typeof(Startup).Assembly.GetTypes(), t => t.IsClass && typeof(IMocImpactSource).IsAssignableFrom(t)));
+        var vessel = Guid.NewGuid(); var start = new DateTimeOffset(2026, 12, 10, 8, 0, 0, TimeSpan.Zero);
+        var content = new MocContent("EQUIPMENT", "FICTIONAL pump change", "FICTIONAL description", "FICTIONAL justification", "Chief Engineer", [vessel], [], ["FICTIONAL-SRC-1"], start, start.AddDays(2), false, null,
+            ["FICTIONAL-BASE-1"], ["FICTIONAL-TARGET-1"], Guid.NewGuid(), "FICTIONAL rollback", ["FICTIONAL flow test"], "FICTIONAL toolbox talk", []);
+        await using var db = new PoseidonDbContext(new DbContextOptionsBuilder<PoseidonDbContext>().UseNpgsql("Host=127.0.0.1;Port=1;Database=unreachable").Options, Guid.NewGuid(), new ActorContext("user", "User", "request"));
+        var impact = await source.StateAsync(db, new MocRecord { VesselId = vessel }, TestContext.Current.CancellationToken); Assert.Equal(MocImpact.Unknown, impact);
+        var refused = MocPolicy.Submit(MocPolicy.Draft, MocPolicy.SubmitMissing(content, true, impact));
+        Assert.Equal(((string?)null, "moc_incomplete"), (refused.ToState, refused.Failure)); Assert.Equal(["impact_snapshot"], refused.Missing);
+    }
+
     // A code that the audit vocabulary does not know turns a refusal into a failure of the audit itself.
     [Fact]
     [Trait("Requirement", "SCREENS-MOC")]

@@ -31,6 +31,13 @@ public sealed record MocDto(Guid Id, Guid VesselId, string MocNo, long Revision,
 public sealed record MocListItemDto(Guid Id, Guid VesselId, string MocNo, string? Title, string? Type, string State, bool? Temporary, DateTimeOffset? ExpiryAt, string CurrentUse, DateTimeOffset SavedAt);
 public sealed record MocPageDto(MocListItemDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite, string[] Types, MocRiskDto[] ApprovedRisks, MocVesselDto[] Vessels);
 
+// 50.01 Rev3 §14 (180): the impact of one exact change record, calculated by server owner resolvers for permits, operations, barriers,
+// isolations, people and equipment. Nothing from a request, a person's selection or configuration is an input.
+public interface IMocImpactSource { Task<MocImpact> StateAsync(PoseidonDbContext db, MocRecord record, CancellationToken ct); }
+// The only implementation of this product: no owner resolver exists, so every impact is unknown and submission stays closed.
+public sealed class UnavailableMocImpactSource : IMocImpactSource
+{ public Task<MocImpact> StateAsync(PoseidonDbContext db, MocRecord record, CancellationToken ct) => Task.FromResult(MocImpact.Unknown); }
+
 // 13.05 management-of-change; 50.01 Rev3 §14-15 up to APPROVED. Three independent reviews and then an approval by a further person; the
 // preparer and the submitter can give none of them. Approval is a human record of the plan: it applies nothing, releases nothing and is no permit.
 public static class MocEndpoints
@@ -53,13 +60,13 @@ public static class MocEndpoints
             .WithName("MocUpdate").Accepts<MocUpdateCommand>("application/json").Produces<MocDto>();
         // Submission, reviews and the approval are attributed human decisions: an automation or AI principal is refused.
         g.MapPost("/{id:guid}/submit", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<MocSubmitCommand>(h, db, "MocSubmit", Command, true, id, null,
-                (a, v) => CanWrite(a, v!.Value) && CertificateRenewalEndpoints.Human(h, a), _ => id, Submit, Fresh(h)))
+                (a, v) => CanWrite(a, v!.Value) && CertificateRenewalEndpoints.Human(h, a), _ => id, c => Submit(c, Impact(h)), Fresh(h)))
             .WithName("MocSubmit").Accepts<MocSubmitCommand>("application/json").Produces<MocDto>().Produces<RiskFailure>(422);
         g.MapPost("/{id:guid}/reviews", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<MocReviewCommand>(h, db, "MocReview", Command, true, id, null,
                 (a, _) => CanReview(a) && CertificateRenewalEndpoints.Human(h, a), _ => id, Review, Fresh(h)))
             .WithName("MocReview").Accepts<MocReviewCommand>("application/json").Produces<MocDto>();
         g.MapPost("/{id:guid}/approve", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<MocApproveCommand>(h, db, "MocApprove", Command, true, id, null,
-                (a, _) => CanApprove(a) && CertificateRenewalEndpoints.Human(h, a), _ => id, Approve, Fresh(h)))
+                (a, _) => CanApprove(a) && CertificateRenewalEndpoints.Human(h, a), _ => id, c => Approve(c, Impact(h)), Fresh(h)))
             .WithName("MocApprove").Accepts<MocApproveCommand>("application/json").Produces<MocDto>().Produces<RiskFailure>(422);
         g.MapPost("/{id:guid}/cancel", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<MocReasonCommand>(h, db, "MocCancel", Command, true, id, null,
                 (a, v) => CanWrite(a, v!.Value) && CertificateRenewalEndpoints.Human(h, a), _ => id, Cancel, Fresh(h)))
@@ -69,6 +76,7 @@ public static class MocEndpoints
             .WithName("MocRevise").Accepts<MocReasonCommand>("application/json").Produces<MocDto>();
     }
 
+    internal static IMocImpactSource Impact(HttpContext h) => h.RequestServices.GetRequiredService<IMocImpactSource>();
     internal static MocContent Content(string json) => JsonSerializer.Deserialize<MocContent>(json, RiskCommands.Json) ?? throw new InvalidDataException("moc_content_unavailable");
     // The hash binds reviews and the approval to the exact plan and risk revision, not to the workflow step.
     private static string Hash(MocRecord r) => RegisterStorage.Hash(JsonSerializer.Serialize(new { r.VesselId, r.Id, r.MocNo, content = r.ContentJson, r.RiskRevision, MocPolicy.SourceVersion }, RiskCommands.Json));
@@ -138,14 +146,14 @@ public static class MocEndpoints
         return await Save(c, r, MocPolicy.Draft, "EDIT", null);
     }
 
-    private static async Task<RiskOutcome> Submit(RiskContext<MocSubmitCommand> c)
+    private static async Task<RiskOutcome> Submit(RiskContext<MocSubmitCommand> c, IMocImpactSource impact)
     {
         var vessel = c.Vessel!.Value; var r = await Tracked(c.Db, vessel, c.RouteId!.Value, c.Ct);
         if (r == null) return RiskOutcome.Fail(404, "resource_not_found");
         if (r.Version != c.Command.ExpectedVersion || r.Hash != c.Command.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
         if (!RiskPolicy.Reason(c.Command.Reason)) return RiskOutcome.Fail(400, "invalid_request");
         var content = Content(r.ContentJson); var risk = await ApprovedRisk(c.Db, vessel, content.RiskAssessmentId, c.Ct);
-        var t = MocPolicy.Submit(r.State, MocPolicy.SubmitMissing(content, risk != null)); if (t.ToState == null) return Failed(t);
+        var t = MocPolicy.Submit(r.State, MocPolicy.SubmitMissing(content, risk != null, await impact.StateAsync(c.Db, r, c.Ct))); if (t.ToState == null) return Failed(t);
         if (!await FullScope(c.Db, c.Actor, content.VesselIds, c.Ct)) return RiskOutcome.Fail(422, "scope_incomplete");
         r.SubmittedBy = c.Actor.Id; r.RiskRevision = risk;
         return await Save(c, r, t.ToState, "SUBMIT", c.Command.Reason);
@@ -170,10 +178,11 @@ public static class MocEndpoints
             Decision(c, r, cmd.ReviewType, cmd.Decision, cmd.ContentHash, cmd.Reason));
     }
 
-    private static async Task<RiskOutcome> Approve(RiskContext<MocApproveCommand> c)
+    private static async Task<RiskOutcome> Approve(RiskContext<MocApproveCommand> c, IMocImpactSource impact)
     {
         var cmd = c.Command; var (r, failure) = await Reviewable(c, cmd.ExpectedVersion, cmd.ContentHash); if (failure != null) return failure;
-        var t = MocPolicy.Approve(r!.State, cmd.Reason, c.Actor.Id, RiskCommands.AuthorIds(r.AuthorsJson), r.SubmittedBy, await Reviews(c.Db, r, c.Ct)); if (t.ToState == null) return Failed(t);
+        var t = MocPolicy.Approve(r!.State, cmd.Reason, c.Actor.Id, RiskCommands.AuthorIds(r.AuthorsJson), r.SubmittedBy, await Reviews(c.Db, r, c.Ct), await impact.StateAsync(c.Db, r, c.Ct));
+        if (t.ToState == null) return Failed(t);
         // The reviewers judged one exact risk revision. A newer or amended assessment needs a new submission.
         if (r.RiskRevision == null || await ApprovedRisk(c.Db, r.VesselId, Content(r.ContentJson).RiskAssessmentId, c.Ct) != r.RiskRevision) return RiskOutcome.Fail(409, "risk_assessment_changed");
         return await Save(c, r, t.ToState, "APPROVE", cmd.Reason, Decision(c, r, "APPROVAL", "APPROVE", cmd.ContentHash, cmd.Reason));
@@ -259,14 +268,13 @@ public static class MocEndpoints
         var revisions = await db.MocRevisions.AsNoTracking().Where(x => x.MocId == id && x.VesselId == vessel).OrderByDescending(x => x.Revision).Take(50)
             .Select(x => new MocRevisionDto(x.Revision, x.State, x.ReasonCode, x.Reason, x.SavedAt)).ToArrayAsync(ct);
         var reviews = decisions.Where(d => d.Current && d.ReviewType != "APPROVAL").Select(d => new MocReview(d.ReviewType, d.Decision, d.ActorId, r.Hash)).ToArray();
-        var authors = RiskCommands.AuthorIds(r.AuthorsJson); var missing = MocPolicy.SubmitMissing(stored, approvedRisk != null); var write = CanWrite(a, vessel) && complete; var reason = new string('x', 10);
+        var authors = RiskCommands.AuthorIds(r.AuthorsJson); var impact = await Impact(h).StateAsync(db, r, ct); var missing = MocPolicy.SubmitMissing(stored, approvedRisk != null, impact); var write = CanWrite(a, vessel) && complete; var reason = new string('x', 10);
         string[] types = !CanReview(a) || !human || !complete ? [] : [.. MocPolicy.ReviewTypes.Where(t => MocPolicy.Review(r.State, t, "APPROVE", reason, a.Id, authors, r.SubmittedBy, reviews).ToState != null)];
         return new(r.Id, r.VesselId, r.MocNo, r.Revision, r.Version, r.State, content, r.Hash, vessels, complete ? "COMPLETE" : "SCOPE_INCOMPLETE", risk,
-            MocPolicy.Editable(r.State) ? missing : [], r.State == MocPolicy.InReview ? MocPolicy.PendingReviews(reviews) : [],
-            // §14 impact snapshot needs owner resolvers for permits, isolations, people and barriers; none exists here.
-            "UNCONFIGURED", MocPolicy.CurrentUse(r.State, stored, riskCurrent, now), decisions, revisions, types,
+            MocPolicy.Editable(r.State) ? missing : r.State == MocPolicy.InReview && impact != MocImpact.Complete ? [MocPolicy.ImpactMissing] : [], r.State == MocPolicy.InReview ? MocPolicy.PendingReviews(reviews) : [],
+            impact == MocImpact.Complete ? "COMPLETE" : "UNKNOWN", MocPolicy.CurrentUse(r.State, stored, riskCurrent, now), decisions, revisions, types,
             MocPolicy.Editable(r.State) && write, MocPolicy.Editable(r.State) && write && human && missing.Length == 0, types.Length > 0,
-            CanApprove(a) && human && complete && riskCurrent && MocPolicy.Approve(r.State, reason, a.Id, authors, r.SubmittedBy, reviews).ToState != null,
+            CanApprove(a) && human && complete && riskCurrent && MocPolicy.Approve(r.State, reason, a.Id, authors, r.SubmittedBy, reviews, impact).ToState != null,
             write && human && MocPolicy.Cancel(r.State, reason).ToState != null, write && human && MocPolicy.Revise(r.State, reason).ToState != null, r.Provenance, r.SavedAt, MocPolicy.SourceVersion);
     }
 }

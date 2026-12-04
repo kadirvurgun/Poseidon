@@ -18,7 +18,7 @@ export type MocRisk = { id: string; assessmentNo: string; title: string | null; 
 export type MocDecision = { id: string; submittedRevision: number; reviewType: MocReviewType | 'APPROVAL'; decision: 'APPROVE' | 'RETURN' | 'REJECT'; reason: string; actorId: string; decidedAt: string; current: boolean }
 export type MocRevision = { revision: number; state: MocState; reasonCode: string; reason: string | null; savedAt: string }
 export type Moc = { id: string; vesselId: string; mocNo: string; revision: number; version: number; state: MocState; content: MocContent; hash: string; vessels: MocVessel[]; scopeState: 'COMPLETE' | 'SCOPE_INCOMPLETE'
-  risk: MocRisk | null; missing: string[]; pendingReviews: MocReviewType[]; impactState: 'UNCONFIGURED'; currentUse: MocUse; decisions: MocDecision[]; revisions: MocRevision[]; reviewTypes: MocReviewType[]
+  risk: MocRisk | null; missing: string[]; pendingReviews: MocReviewType[]; impactState: 'UNKNOWN' | 'COMPLETE'; currentUse: MocUse; decisions: MocDecision[]; revisions: MocRevision[]; reviewTypes: MocReviewType[]
   canEdit: boolean; canSubmit: boolean; canReview: boolean; canApprove: boolean; canCancel: boolean; canRevise: boolean; provenance: string; savedAt: string; sourceVersion: string }
 export type MocListItem = { id: string; vesselId: string; mocNo: string; title: string | null; type: string | null; state: MocState; temporary: boolean | null; expiryAt: string | null; currentUse: MocUse; savedAt: string }
 export type MocPage = { items: MocListItem[]; offset: number; limit: number; hasMore: boolean; canWrite: boolean; types: string[]; approvedRisks: MocRisk[]; vessels: MocVessel[] }
@@ -46,7 +46,7 @@ export function decodeMoc(v: unknown, lead: string, id?: string): Moc {
   if (!exact(v, ['id', 'vesselId', 'mocNo', 'revision', 'version', 'state', 'content', 'hash', 'vessels', 'scopeState', 'risk', 'missing', 'pendingReviews', 'impactState', 'currentUse', 'decisions', 'revisions', 'reviewTypes', 'canEdit', 'canSubmit',
     'canReview', 'canApprove', 'canCancel', 'canRevise', 'provenance', 'savedAt', 'sourceVersion']) || !isGuid(v.id) || id !== undefined && v.id !== id || v.vesselId !== lead || !filled(v.mocNo) || !whole(v.revision) || !whole(v.version) ||
     !one(v.state, mocStates) || !content(v.content) || typeof v.hash !== 'string' || !/^[A-Fa-f0-9]{64}$/.test(v.hash) || !list(v.vessels, vessel) || !one(v.scopeState, ['COMPLETE', 'SCOPE_INCOMPLETE']) || v.risk !== null && !risk(v.risk) ||
-    !list(v.missing, filled) || !list(v.pendingReviews, t => one(t, mocReviewTypes)) || v.impactState !== 'UNCONFIGURED' || !validUse(v.state, v.currentUse) || !list(v.reviewTypes, t => one(t, mocReviewTypes)) ||
+    !list(v.missing, filled) || !list(v.pendingReviews, t => one(t, mocReviewTypes)) || !one(v.impactState, ['UNKNOWN', 'COMPLETE']) || !validUse(v.state, v.currentUse) || !list(v.reviewTypes, t => one(t, mocReviewTypes)) ||
     !list(v.decisions, d => exact(d, ['id', 'submittedRevision', 'reviewType', 'decision', 'reason', 'actorId', 'decidedAt', 'current']) && isGuid(d.id) && whole(d.submittedRevision) && one(d.reviewType, [...mocReviewTypes, 'APPROVAL']) &&
       one(d.decision, ['APPROVE', 'RETURN', 'REJECT']) && filled(d.reason) && isGuid(d.actorId) && timestamp(d.decidedAt) && flag(d.current)) ||
     !list(v.revisions, r => exact(r, ['revision', 'state', 'reasonCode', 'reason', 'savedAt']) && whole(r.revision) && one(r.state, mocStates) && filled(r.reasonCode) && text(r.reason) && timestamp(r.savedAt)) ||
@@ -55,6 +55,8 @@ export function decodeMoc(v: unknown, lead: string, id?: string): Moc {
   // An approved change always shows three different reviewers and one further approval.
   if (moc.state === 'APPROVED' && (!mocReviewTypes.every(t => reviewed.some(d => d.reviewType === t)) || reviewed.length === given.length || new Set(reviewed.map(d => d.actorId)).size < mocReviewTypes.length)) invalid()
   if ((moc.canEdit || moc.canSubmit) && !['DRAFT', 'RETURNED'].includes(moc.state) || (moc.canReview || moc.canApprove) && moc.state !== 'IN_REVIEW' || moc.canReview !== (moc.reviewTypes.length > 0)) invalid()
+  // 50.01 Rev3 §14-15: an unknown impact keeps submission and approval closed.
+  if (moc.impactState !== 'COMPLETE' && (moc.canSubmit || moc.canApprove)) invalid()
   return moc
 }
 export function decodeMocPage(v: unknown): MocPage {

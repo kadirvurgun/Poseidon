@@ -29,6 +29,7 @@ Collects the **next steps that you may take** in the safety records of the chose
 - **Only your own records are shown:** you only have the reporting permission.
 
 ## What you cannot do / caution
+- A prepared change whose only open item is the impact calculation waits for that calculation. It is nobody's next step.
 - An empty list does not say that the ship has no open safety matter.
 - Defects are not assigned to a person and are not listed here; see **Safety command**.
 - No decision is taken on this page.

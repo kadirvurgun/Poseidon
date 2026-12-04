@@ -28,6 +28,7 @@ Lists **all open** safety events, actions, risk assessments, changes and defects
 - **Not held in this product:** fields without a record or connected source. They are unknown, not empty or zero.
 
 ## What you cannot do / caution
+- A prepared change whose only open item is the impact calculation waits for that calculation. It is nobody's next step.
 - The list is incomplete while a source cannot be read.
 - No decision is taken and no record is changed on this page.
 - Confidential reports are neither shown nor counted on this page. Only authorised people see them, on **Safety events & near misses**.

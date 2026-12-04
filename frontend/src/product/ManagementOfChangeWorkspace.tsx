@@ -115,7 +115,7 @@ const typeName = (type: string | null, x: SafetyCopy) => type === null ? x.t.not
 const reviewName = (type: string, x: SafetyCopy) => type === 'APPROVAL' ? x.o.finalApproval : word(x.o, 'rt_', type)
 const missingName = (code: string, x: SafetyCopy) => { const names: Readonly<Record<string, string>> = { type: x.e.actionKind, title: x.r.fieldTitle, description: x.e.actionDescription, justification: x.o.justification, owner_role: x.s.responsible,
   change_sources: x.o.changeSources, proposed_window: x.o.window, temporary: x.o.temporary, expiry_at: x.t.expiresAt, baseline_refs: x.o.baseline, target_refs: x.o.target, risk_assessment: x.risks, risk_assessment_not_approved: x.o.riskNotApproved,
-  rollback_plan: x.o.rollback, verification_criteria: x.o.criteria, communication_plan: x.o.communication }; return Object.hasOwn(names, code) ? names[code] : code }
+  rollback_plan: x.o.rollback, verification_criteria: x.o.criteria, communication_plan: x.o.communication, impact_snapshot: x.o.impactMissing }; return Object.hasOwn(names, code) ? names[code] : code }
 
 function MocDetail({ record, x, busy, go, onEdit, onCommand }: { record: Moc; x: SafetyCopy; busy: boolean; go: (href: string) => void; onEdit: () => void; onCommand: (method: 'POST' | 'PUT', suffix: string, body: unknown) => void }) {
   const [reason, setReason] = useState(''), c = record.content, risk = record.risk, t = x.r, ready = !busy && reasonValid(reason), bound = { contentHash: record.hash }

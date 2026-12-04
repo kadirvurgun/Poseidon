@@ -55,7 +55,7 @@ public static class SafetyWorkEndpoints
         await Add("SAFETY_EVENT", SafetyEventAccess.Any(a), () => Events(db, a, vessel, human, ct), SafetyEventAccess.Reader(a) ? null : "OWN_RECORDS_ONLY");
         await Add("SAFETY_ACTION", SafetyEventAccess.Reader(a), () => Actions(db, a, vessel, human, today, ct));
         await Add("RISK_ASSESSMENT", RiskAssessmentEndpoints.CanRead(a), () => Risks(db, a, vessel, ct));
-        await Add("CHANGE", MocEndpoints.CanRead(a), () => Changes(db, a, vessel, human, ct));
+        await Add("CHANGE", MocEndpoints.CanRead(a), () => Changes(db, a, vessel, human, MocEndpoints.Impact(h), ct));
         await Add("DEFECT", DefectEndpoints.CanRead(a), () => Defects(db, vessel, ct));
         var departures = DepartureAuthorities.CanRead(a);
         sources.Add(new("DEPARTURE_DECISION", departures ? Available : AccessRequired, null));
@@ -146,7 +146,7 @@ public static class SafetyWorkEndpoints
         return [.. rows];
     }
 
-    private static async Task<SafetyWorkRow[]?> Changes(PoseidonDbContext db, TrustedActor a, Guid vessel, bool human, CancellationToken ct)
+    private static async Task<SafetyWorkRow[]?> Changes(PoseidonDbContext db, TrustedActor a, Guid vessel, bool human, IMocImpactSource source, CancellationToken ct)
     {
         // The same rule as the change list: every change that affects this vessel and whose lead vessel the reader may open.
         var scope = a.Scope(db.Vessels.AsNoTracking());
@@ -159,18 +159,24 @@ public static class SafetyWorkEndpoints
         var partial = (await db.MocVessels.AsNoTracking().Where(v => ids.Contains(v.MocId) && !scope.Any(s => s.Id == v.VesselId)).Select(v => v.MocId).Distinct().ToArrayAsync(ct)).ToHashSet();
         var decisions = (await db.MocDecisions.AsNoTracking().Where(d => ids.Contains(d.MocId) && d.ReviewType != "APPROVAL").ToArrayAsync(ct))
             .ToLookup(d => (d.MocId, d.SubmittedRevision), d => new MocReview(d.ReviewType, d.Decision, d.ActorId, d.ContentHash));
-        return changes.Select(r =>
+        var contents = changes.ToDictionary(r => r.Id, r => MocEndpoints.Content(r.ContentJson)); var links = contents.Values.Select(x => x.RiskAssessmentId).OfType<Guid>().ToArray();
+        var approved = (await db.RiskAssessments.AsNoTracking().Where(x => links.Contains(x.Id) && x.State == RiskPolicy.Approved).Select(x => new { x.VesselId, x.Id }).ToArrayAsync(ct)).Select(x => (x.VesselId, x.Id)).ToHashSet();
+        var rows = new List<SafetyWorkRow>();
+        foreach (var r in changes)
         {
-            var authors = RiskCommands.AuthorIds(r.AuthorsJson); string next; bool mine;
-            if (r.State != MocPolicy.InReview) { next = "PREPARE_CHANGE"; mine = MocEndpoints.CanWrite(a, r.VesselId) && (authors.Contains(a.Id) || r.CreatedBy == a.Id); }
-            else
+            var authors = RiskCommands.AuthorIds(r.AuthorsJson); var content = contents[r.Id]; var impact = await source.StateAsync(db, r, ct);
+            MocReview[] reviews = [.. decisions[(r.Id, r.SubmittedRevision ?? 0)]]; var independent = human && !authors.Contains(a.Id) && r.SubmittedBy != a.Id && reviews.All(x => x.ActorId != a.Id);
+            var next = MocPolicy.NextStep(r.State, MocPolicy.SubmitMissing(content, content.RiskAssessmentId is { } risk && approved.Contains((r.VesselId, risk)), impact), MocPolicy.PendingReviews(reviews).Length > 0, impact);
+            var mine = !partial.Contains(r.Id) && next switch
             {
-                MocReview[] reviews = [.. decisions[(r.Id, r.SubmittedRevision ?? 0)]]; var independent = human && !authors.Contains(a.Id) && r.SubmittedBy != a.Id;
-                var pending = MocPolicy.PendingReviews(reviews).Length > 0; next = pending ? "REVIEW_CHANGE" : "APPROVE_CHANGE";
-                mine = independent && reviews.All(x => x.ActorId != a.Id) && (pending ? MocEndpoints.CanReview(a) : MocEndpoints.CanApprove(a));
-            }
-            return new SafetyWorkRow("CHANGE", r.Id, r.Id, r.VesselId, r.MocNo, MocEndpoints.Content(r.ContentJson).Title, r.State, null, null, false, next, mine && !partial.Contains(r.Id), r.SavedAt);
-        }).ToArray();
+                "PREPARE_CHANGE" => MocEndpoints.CanWrite(a, r.VesselId) && (authors.Contains(a.Id) || r.CreatedBy == a.Id),
+                "REVIEW_CHANGE" => independent && MocEndpoints.CanReview(a),
+                "APPROVE_CHANGE" => independent && MocEndpoints.CanApprove(a),
+                _ => false
+            };
+            rows.Add(new("CHANGE", r.Id, r.Id, r.VesselId, r.MocNo, content.Title, r.State, null, null, false, next, mine, r.SavedAt));
+        }
+        return [.. rows];
     }
 
     // A defect has no assigned person in this product, so it is never placed in a personal inbox.

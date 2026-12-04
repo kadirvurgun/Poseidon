@@ -27,7 +27,7 @@ export const ownerName = (owner: WorkSource['owner'], x: SafetyCopy) => ({ SAFET
 export const stepName = (step: WorkStep, x: SafetyCopy) => ({ COMPLETE_REPORT: x.r.edit, TRIAGE: x.e.triageHeading, CLOSE_EVENT: x.e.close, TRACK_ACTIONS: x.e.s_ACTION_TRACKING, REVIEW_INVESTIGATION: x.e.reviewHeading,
   INVESTIGATE: x.e.investigationHeading, COMPLETE_ACTION: x.e.sk_COMPLETE, VERIFY_ACTION: x.e.sk_VERIFY, ADD_FOLLOW_UP: x.e.f_NOT_EFFECTIVE_WITHOUT_FOLLOW_UP, REVIEW_EFFECTIVENESS: x.e.sk_EFFECTIVENESS,
   RESOLVE_DISPUTE: x.r.ack_DISPUTED, ACKNOWLEDGE_RISK: x.r.acknowledge, REVIEW_RISK: x.e.reviewHeading, PREPARE_RISK: x.r.edit, PREPARE_CHANGE: x.r.edit, REVIEW_CHANGE: x.e.reviewHeading,
-  APPROVE_CHANGE: x.o.finalApproval, CONTINUE_DEFECT: x.t.lcTitle })[step]
+  APPROVE_CHANGE: x.o.finalApproval, AWAIT_IMPACT: x.o.impactMissing, CONTINUE_DEFECT: x.t.lcTitle })[step]
 export const changeState = (state: string, x: SafetyCopy) => state === 'CANCELLED' ? x.o.cancelled : state === 'REJECTED' ? x.e.is_REJECTED : word(x.r, 'st_', state)
 export const workState = (owner: WorkOwner, state: string, x: SafetyCopy) => owner === 'SAFETY_EVENT' ? word(x.e, 's_', state) : owner === 'SAFETY_ACTION' ? word(x.e, 'as_', state) :
   owner === 'RISK_ASSESSMENT' ? word(x.r, 'st_', state) : owner === 'CHANGE' ? changeState(state, x) : word(x.t, 'st_', state)

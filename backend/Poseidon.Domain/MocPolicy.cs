@@ -12,6 +12,8 @@ public sealed record MocContent(string? Type, string? Title, string? Description
     [property: JsonRequired] string[] VerificationCriteria, string? CommunicationPlan, [property: JsonRequired] string[] TrainingRequirements)
 { public override string ToString() => nameof(MocContent); }
 
+// 50.01 Rev3 §14 (180): an effect that no owner resolver calculated is UNKNOWN. The default value is the closed one.
+public enum MocImpact { Unknown, Complete }
 public sealed record MocReview(string ReviewType, string Decision, Guid ActorId, string ContentHash);
 public sealed record MocTransition(string? ToState, string? Failure, string[] Missing)
 {
@@ -32,6 +34,7 @@ public static class MocPolicy
     public static readonly string[] ReasonCodes = ["CREATE", "EDIT", "SUBMIT", "REVIEW", "RETURN", "REJECT", "APPROVE", "CANCEL", "REVISE", "SYNTHETIC_INCOMPLETE_DRAFT"];
     public const string ReadPermission = "hse.moc.read", WritePermission = "hse.moc.write", ReviewPermission = "hse.moc.review", ApprovePermission = "hse.moc.approve";
     public const int MaxVessels = 1000, MaxRefs = 100;
+    public const string ImpactMissing = "impact_snapshot";
 
     private static bool Refs(string[]? values) => values != null && values.Length <= MaxRefs && values.All(RiskPolicy.TextShort) && values.Distinct(StringComparer.Ordinal).Count() == values.Length;
     private static bool Criteria(string[]? values) => values != null && values.Length <= MaxRefs && values.All(RiskPolicy.TextLong) && values.Distinct(StringComparer.Ordinal).Count() == values.Length;
@@ -50,7 +53,8 @@ public static class MocPolicy
 
     // riskApproved: the linked assessment is the currently approved revision of the lead vessel.
     // training and affected resources may honestly be empty; every other §14 field is needed for a review.
-    public static string[] SubmitMissing(MocContent c, bool riskApproved)
+    // impact: the server calculation of this exact record. §14-15 (180, 191): submission stays closed until it is complete.
+    public static string[] SubmitMissing(MocContent c, bool riskApproved, MocImpact impact)
     {
         var missing = new List<string>();
         if (c.Type == null) missing.Add("type");
@@ -69,6 +73,7 @@ public static class MocPolicy
         if (c.RollbackPlan == null) missing.Add("rollback_plan");
         if (c.VerificationCriteria.Length == 0) missing.Add("verification_criteria");
         if (c.CommunicationPlan == null) missing.Add("communication_plan");
+        if (impact != MocImpact.Complete) missing.Add(ImpactMissing);
         return [.. missing];
     }
 
@@ -90,14 +95,20 @@ public static class MocPolicy
     public static string[] PendingReviews(IReadOnlyCollection<MocReview> current) => [.. ReviewTypes.Where(t => !current.Any(r => r.ReviewType == t && r.Decision == "APPROVE"))];
 
     // The required review types cannot be reduced by the caller. The approver is a further person: neither the preparer, nor the submitter, nor one of the reviewers.
-    public static MocTransition Approve(string state, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, Guid? submitter, IReadOnlyCollection<MocReview> current)
+    public static MocTransition Approve(string state, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, Guid? submitter, IReadOnlyCollection<MocReview> current, MocImpact impact)
     {
         if (!RiskPolicy.Reason(reason)) return MocTransition.Fail("invalid_request");
         if (state != InReview) return MocTransition.Fail("invalid_state");
         if (actor == Guid.Empty || authors.Contains(actor) || submitter == actor || current.Any(r => r.ActorId == actor)) return MocTransition.Fail("separation_of_duties");
         var pending = PendingReviews(current);
-        return pending.Length > 0 ? MocTransition.Fail("moc_reviews_incomplete", pending) : MocTransition.To(Approved);
+        if (pending.Length > 0) return MocTransition.Fail("moc_reviews_incomplete", pending);
+        // §15 (195): the approval needs the current impact as well, not only the one at submission.
+        return impact == MocImpact.Complete ? MocTransition.To(Approved) : MocTransition.Fail("moc_incomplete", [ImpactMissing]);
     }
+
+    // The open step of a change for a work list. AWAIT_IMPACT is nobody's step: no person can open a submission or an approval without the calculation.
+    public static string NextStep(string state, string[] submitMissing, bool reviewsPending, MocImpact impact) =>
+        state != InReview ? submitMissing is [ImpactMissing] ? "AWAIT_IMPACT" : "PREPARE_CHANGE" : reviewsPending ? "REVIEW_CHANGE" : impact == MocImpact.Complete ? "APPROVE_CHANGE" : "AWAIT_IMPACT";
 
     public static MocTransition Cancel(string state, string? reason) => !RiskPolicy.Reason(reason) ? MocTransition.Fail("invalid_request") :
         state is Draft or Returned or InReview or Approved ? MocTransition.To(Cancelled) : MocTransition.Fail("invalid_state");

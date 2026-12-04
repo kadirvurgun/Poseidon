@@ -29,6 +29,7 @@ Seçtiğiniz gemideki emniyet kayıtlarında **sizin atabileceğiniz sonraki ad�
 - **Yalnız kendi kayıtlarınız gösteriliyor:** yalnız bildirim yetkiniz var.
 
 ## Yapamazsınız / dikkat
+- Tek eksiği etki hesabı olan hazır değişiklik bu hesabı bekler; kimsenin sonraki adımı değildir.
 - Boş liste, gemide açık emniyet konusu olmadığı anlamına gelmez.
 - Arızalar belirli bir kişiye atanmadığı için burada yer almaz; **Emniyet komuta** sayfasına bakın.
 - Bu sayfada karar verilmez.

@@ -8,7 +8,9 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
-Use it to plan, review and approve a change **before** it is applied: equipment, procedure, regulation, software or crew organisation.
+Use it to prepare a change **before** it is applied: equipment, procedure, regulation, software or crew organisation.
+
+**Submission and approval are closed in this version.** The system must first calculate the effect on permits, operations, isolations, people and barriers. That calculation is not available yet. You can create, edit, list and cancel drafts.
 
 ## Who uses it
 - **Preparer:** writes the change and submits it (`hse.moc.write`).
@@ -17,19 +19,20 @@ Use it to plan, review and approve a change **before** it is applied: equipment,
 
 ## Before you start
 - Choose a vessel first. Without a vessel the page only shows the vessel list.
-- An approved risk assessment of the vessel is needed for submission.
+- A complete draft also needs an approved risk assessment of the vessel.
 - Every affected vessel must be in your scope.
 
 ## Step by step
 1. Press **New change** and enter a change number.
 2. Fill in the fields. You can leave an unknown field empty and use **Save draft**.
-3. Complete the items in the list of blocking items.
-4. Enter a reason and submit for review.
-5. Each reviewer approves, returns or rejects their own review type.
-6. After the three reviews another person gives the **Final approval**.
+3. Complete the items in the list of blocking items. **Impact calculation is not available yet** stays in the list; nobody can clear it.
+4. Keep the draft. There is no submit button while the calculation is missing.
+5. To drop a draft, enter a reason and press **Cancel change**.
+6. When submission opens, three reviewers decide first and then another person gives the **Final approval**.
 
 ## What the states mean
 - **Draft / Returned:** can be edited. An edit makes the earlier reviews invalid.
+- **Impact calculation is not available yet:** the effect is unknown. Nobody can submit or approve, and no choice on this page changes that.
 - **Approved, not applied:** the plan is approved. Nothing was changed.
 - **The linked risk assessment changed:** a change in review can no longer be approved. A reviewer whose review is open returns it; after all three reviews cancel it and record a new change.
 - **Review required:** the linked risk assessment changed or the temporary change expired.

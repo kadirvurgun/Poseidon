@@ -12,7 +12,7 @@ const change = id(1), at = '2026-11-20T08:00:00Z', hash = 'A'.repeat(64), vessel
 const decision = (n: number, reviewType: string, over = {}) => ({ id: id(100 + n), submittedRevision: 3, reviewType, decision: 'APPROVE', reason: 'FICTIONAL recorded reason', actorId: id(200 + n), decidedAt: at, current: true, ...over })
 const reviews = mocReviewTypes.map((type, n) => decision(n, type))
 const moc = (over = {}) => ({ id: change, vesselId: techVessel, mocNo: 'FICTIONAL-MOC-1', revision: 1, version: 7, state: 'DRAFT', content: emptyMoc(techVessel), hash, vessels, scopeState: 'COMPLETE', risk: null, missing: ['type', 'temporary'],
-  pendingReviews: [], impactState: 'UNCONFIGURED', currentUse: 'NOT_APPROVED', decisions: [], revisions: [{ revision: 1, state: 'DRAFT', reasonCode: 'CREATE', reason: null, savedAt: at }], reviewTypes: [], canEdit: true, canSubmit: false,
+  pendingReviews: [], impactState: 'UNKNOWN', currentUse: 'NOT_APPROVED', decisions: [], revisions: [{ revision: 1, state: 'DRAFT', reasonCode: 'CREATE', reason: null, savedAt: at }], reviewTypes: [], canEdit: true, canSubmit: false,
   canReview: false, canApprove: false, canCancel: true, canRevise: false, provenance: 'UserDeclaredUnverified', savedAt: at, sourceVersion: '50.01-Rev3:s14-s15', ...over })
 const approved = (over = {}) => moc({ state: 'APPROVED', currentUse: 'APPROVED_NOT_APPLIED', missing: [], canEdit: false, canRevise: true, decisions: [...reviews, decision(9, 'APPROVAL')], ...over })
 const inReview = (over = {}) => moc({ state: 'IN_REVIEW', missing: [], pendingReviews: ['SAFETY'], canEdit: false, canCancel: false, ...over })
@@ -57,6 +57,8 @@ describe('routes and contracts', () => {
     expect(() => decodeMoc(approved({ impactState: 'NO_IMPACT' }), techVessel)).toThrow()
     expect(() => decodeMoc(moc({ currentUse: 'APPROVED_NOT_APPLIED' }), techVessel)).toThrow()
     expect(() => decodeMoc(moc({ canApprove: true }), techVessel)).toThrow()
+    expect(() => decodeMoc(moc({ canSubmit: true }), techVessel)).toThrow(); expect(decodeMoc(moc({ impactState: 'COMPLETE', canSubmit: true }), techVessel).canSubmit).toBe(true)
+    expect(() => decodeMoc(inReview({ canApprove: true }), techVessel)).toThrow()
     expect(() => decodeMoc(moc(), techTenant)).toThrow()
     expect(decodeMocPage(page()).items).toHaveLength(1)
   })
@@ -69,6 +71,13 @@ describe('workspace', () => {
     expect(document.querySelector('[data-missing="temporary"]')).toHaveTextContent('Temporary change')
     expect(screen.queryByRole('button', { name: 'Submit for review' })).toBeNull(); expect(screen.queryByRole('button', { name: 'Final approval' })).toBeNull()
   })
+  it('says why a finished draft cannot be submitted and still offers editing and cancelling', async () => {
+    open(moc({ missing: ['impact_snapshot'] }))
+    expect(await screen.findByText(/Submission and approval are closed because the impact calculation is not available yet/)).toBeInTheDocument()
+    expect(document.querySelector('[data-missing="impact_snapshot"]')).toHaveTextContent('Impact calculation is not available yet')
+    expect(screen.queryByRole('button', { name: 'Submit for review' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Edit draft' })).toBeEnabled(); expect(screen.getByRole('button', { name: 'Cancel change' })).toBeInTheDocument()
+  })
   it('sends a review with its reason, exact version and content hash', async () => {
     const writes = open(inReview({ canReview: true, reviewTypes: ['SAFETY'] })), user = userEvent.setup()
     const approve = await screen.findByRole('button', { name: 'Approve' }); expect(approve).toBeDisabled()
@@ -79,7 +88,7 @@ describe('workspace', () => {
     const headers = sent.init.headers as Record<string, string>; expect(headers['X-CSRF-TOKEN']).toBe('synthetic-csrf'); expect(headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/)
   })
   it('explains a refused approval by name when the risk assessment changed', async () => {
-    open(inReview({ pendingReviews: [], canApprove: true, decisions: reviews }), () => json({ code: 'risk_assessment_changed' }, 409)); const user = userEvent.setup()
+    open(inReview({ impactState: 'COMPLETE', pendingReviews: [], canApprove: true, decisions: reviews }), () => json({ code: 'risk_assessment_changed' }, 409)); const user = userEvent.setup()
     await user.type(await screen.findByLabelText('Reason (at least 10 characters)'), 'FICTIONAL approval reason'); await user.click(screen.getByRole('button', { name: 'Final approval' }))
     expect(await screen.findByText(/The linked risk assessment changed after submission/)).toBeInTheDocument()
   })
