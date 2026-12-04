@@ -959,7 +959,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("ReviewType", null, Closed(d.ReviewType, "TECHNICAL", "SAFETY", "OPERATIONS", "APPROVAL")), Field("Decision", null, Closed(d.Decision, Poseidon.Domain.MocPolicy.ReviewDecisions)),
                 Field("Revision", null, Number(d.SubmittedRevision)), Field("Reason", null, null, "ValuesWithheld"))),
             MocVessel v => new(v.LeadVesselId, v.MocId, "MocVessel", null, null, Fields(
-                Field("VesselId", entry.State == EntityState.Deleted ? v.VesselId.ToString("D") : null, entry.State == EntityState.Deleted ? null : v.VesselId.ToString("D")))),
+                Field("VesselId", entry.State == EntityState.Deleted ? v.VesselId.ToString("D") : null, entry.State == EntityState.Deleted ? null : v.VesselId.ToString("D")), Field("Binding", entry.State == EntityState.Deleted ? "OwnerReference" : null, "OwnerReference"))),
             // 63.04: closed codes and revisions only; names, meeting text, minutes, decisions and reasons are never copied.
             ManagementReview m => new(null, m.Id, "ManagementReview", Before("Revision"), m.Revision, Fields(
                 Field("Revision", Before("Revision") is { } r ? Number(r) : null, Number(m.Revision)),
@@ -967,7 +967,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             ManagementReviewItem i => new(null, i.ReviewId, "ManagementReviewItem", null, i.ItemRevision, Fields(
                 Field("Kind", null, Closed(i.Kind, Poseidon.Domain.ManagementReviewPolicy.ItemKinds)), Field("Revision", null, Number(i.ItemRevision)), Field("ContentJson", null, null, "RevisionReference"))),
             ManagementReviewFact f => new(null, f.ReviewId, "ManagementReviewFact", null, null, Fields(
-                Field("Kind", null, Closed(f.Kind, Poseidon.Domain.ManagementReviewPolicy.FactKinds)), Field("Text", null, null, "ValuesWithheld"), Field("Person", null, null, "ValuesWithheld"))),
+                Field("Kind", null, Closed(f.Kind, Poseidon.Domain.ManagementReviewPolicy.FactKinds)), Field("Text", null, null, "ValuesWithheld"), Field("Person", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
             ManagementReviewEvent v => new(null, v.ReviewId, "ManagementReviewEvent", null, v.Revision, Fields(
                 Field("Revision", null, Number(v.Revision)), Field("State", null, Closed(v.State, Poseidon.Domain.ManagementReviewPolicy.States)), Field("ReasonCode", null, Closed(v.ReasonCode, Poseidon.Domain.ManagementReviewPolicy.ReasonCodes)))),
             // 63.02: closed codes and revisions only; addresses, secret references, field names, notes and reasons are never copied.
