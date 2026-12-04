@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 315,
-  "criticalRouteTemplates": 305,
-  "criticalOperations": 330,
+  "mutationRouteTemplates": 327,
+  "criticalRouteTemplates": 317,
+  "criticalOperations": 342,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "MeasurementPointSave", "method": "POST", "routePattern": "/api/v1/equipment-hierarchy/{vessel:guid}/measurement-points", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MeasurementCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -1960,6 +1960,210 @@
       "operationId": "HrChangeDepartmentStatus",
       "method": "POST",
       "routePattern": "/api/v1/hr/departments/{id:guid}/status",
+      "family": "Hr",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrCreateAbsence",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/absences",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrDecideAbsence",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/absences/{id:guid}/decision",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrChangeAbsenceStatus",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/absences/{id:guid}/status",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrCreateLeaveBalanceEntry",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/leave-balance-entries",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrDecideLeaveBalanceEntry",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/leave-balance-entries/{id:guid}/decision",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrCreateLeaveRequest",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/leave-requests",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrUpdateLeaveRequest",
+      "method": "PUT",
+      "routePattern": "/api/v1/hr/leave-requests/{id:guid}",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrDecideLeaveCancellation",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/leave-requests/{id:guid}/cancellation",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrDecideLeaveRequest",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/leave-requests/{id:guid}/decision",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrChangeLeaveRequestStatus",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/leave-requests/{id:guid}/status",
+      "family": "Hr",
+      "scope": "TenantPerson",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrCreateLeaveType",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/leave-types",
+      "family": "Hr",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "HrCommand",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "HrChangeLeaveTypeStatus",
+      "method": "POST",
+      "routePattern": "/api/v1/hr/leave-types/{id:guid}/status",
       "family": "Hr",
       "scope": "Tenant",
       "kind": "CriticalWrite",
