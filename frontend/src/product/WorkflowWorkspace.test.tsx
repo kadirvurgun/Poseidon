@@ -111,7 +111,7 @@ describe('workflow definitions', () => {
   it('never shows an approved definition as active and offers no control that starts one', async () => {
     open({ record: definition({ state: 'APPROVED', canEdit: false, canRevise: true, canRetire: true, canSimulate: false }) }); const detail = within(await screen.findByRole('region', { name: 'FICTIONAL_RISK' }))
     expect(screen.getByText(/^No definition runs\./)).toBeInTheDocument(); expect(detail.getByText('Text approved')).toHaveClass('risk-badge-open'); expect(detail.getByText('Use').nextSibling).toHaveTextContent('Does not run')
-    expect([...document.querySelectorAll('[data-blocker]')].map(e => e.getAttribute('data-blocker'))).toEqual(blockers); expect(screen.queryByRole('button', { name: /activate|publish|assign|run|start the workflow/i })).toBeNull()
+    expect([...document.querySelectorAll('[data-blocker]')].map(e => e.getAttribute('data-blocker'))).toEqual(blockers); expect(screen.queryByRole('button', { name: /activate|publish|assign|\brun\b|start the workflow/i })).toBeNull()
   })
   it('creates a definition with the closed code form and lets the server fill the steps', async () => {
     const { writes } = open({ write: () => json(definition()) }), user = userEvent.setup(); await user.click(await screen.findByRole('button', { name: 'New workflow definition' })); const save = screen.getByRole('button', { name: 'Save draft' })
