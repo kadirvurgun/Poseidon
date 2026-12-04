@@ -9,7 +9,7 @@ export type ReferenceOptions = { vesselId: string; kind: ReferenceKind; field: s
 export type ReferenceName = { field: string; token: string; state: 'CURRENT' | 'CHANGED' | 'REVIEW_REQUIRED' | 'UNAVAILABLE'; label: string | null }
 export type ReferenceDepends = { date?: string | null; voyage?: string | null; port?: string | null }
 
-const kinds = ['Noon', 'Deck', 'Engine', 'Fuel', 'Port', 'Downtime', 'WorkOrder', 'Job', 'Asset', 'Spare', 'SafetyRecord'] as const
+const kinds = ['Noon', 'Deck', 'Engine', 'Fuel', 'Port', 'Downtime', 'WorkOrder', 'Job', 'Asset', 'Spare', 'SafetyRecord', 'Risk'] as const
 const pin = /^([a-z][a-z-]{0,30}[a-z]):([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})@([1-9][0-9]{0,15})$/
 export const isReferenceToken = (value: unknown): value is string => typeof value === 'string' && pin.test(value)
 const token: Check<string> = (v): v is string => isReferenceToken(v)

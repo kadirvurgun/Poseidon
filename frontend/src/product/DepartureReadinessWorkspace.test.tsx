@@ -42,6 +42,22 @@ beforeEach(async () => {
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceState(null, '', '/') })
 const open = () => history.replaceState(null, '', `/app/departure-signoff/${vessel}?from=2026-11-21&to=2026-11-23`)
 
+it('shows the linked safety information beside the assessment and takes the window into a new record', async () => {
+  const base = fetcher.getMockImplementation()!, risk = `risk-assessment:${grant}@2`
+  const record = { id: decisionId, vesselId: vessel, kind: 'DEPARTURE_CONTEXT', scenario: null, state: 'CONFIRMED', revision: 3, version: 4, hash: H, versionNo: null, drilledOn: null, assigneeId: null, decisionId: null, createdBy: actorId, createdAt: '2026-11-21T08:00:00Z',
+    savedAt: '2026-11-21T08:00:00Z', missing: [], steps: [], canSave: false, history: [], content: { departure: { windowFrom: '2026-11-21', windowTo: '2026-11-23', operationType: 'TOWAGE', location: 'FICTIONAL berth', voyage: null, personInCharge: null, requirementReference: null, riskAssessment: risk,
+      permitReference: 'FICTIONAL permit 12', toolboxAt: null, toolboxLeader: null, toolboxPeople: [], toolboxTopics: null, weatherLog: null, weatherNote: null, evidence: [], notes: null } } }
+  fetcher.mockImplementation(async (url: string, init?: RequestInit) => url.includes(`safety-records/${decisionId}`) ? json(record) : url.includes('record-references/labels') ? json({ vesselId: vessel, kind: 'SafetyRecord', items: [{ field: 'risk_assessment', token: risk, state: 'REVIEW_REQUIRED', label: 'FICTIONAL-RA-1' }] })
+    : url.includes('safety-records?') ? json({ vesselId: vessel, area: 'departure', items: [record], offset: 0, hasMore: false, scenarios: [], intervalRule: null, decision: null, people: [{ id: actorId, roles: ['master'], canOwn: false }], canCreate: ['DEPARTURE_CONTEXT'], asOf: '2026-11-21T08:00:00Z' }) : base(url, init))
+  open(); render(<DepartureReadinessWorkspace/>)
+  await userEvent.click(await screen.findByRole('button', { name: '2026-11-21 – 2026-11-23' })); const detail = await screen.findByTestId('safety-record')
+  // The state of the link is visible, the permit stays unchecked text, and the assessment does not move.
+  await waitFor(() => expect(detail).toHaveTextContent('FICTIONAL-RA-1 (withdrawn, cancelled or out of use)')); expect(detail).toHaveTextContent('not a valid permit'); expect(detail).toHaveTextContent('You may not read this risk assessment.')
+  expect(document.querySelector('[data-readiness=REVIEW_REQUIRED]')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: /^Add: Safety information/ })); const form = await screen.findByRole('form', { name: 'Safety information for the departure' })
+  expect(form.querySelector('#sr-DEPARTURE_CONTEXT-windowFrom')).toHaveValue('2026-11-21'); expect(form.querySelector('#sr-DEPARTURE_CONTEXT-windowTo')).toHaveValue('2026-11-23')
+})
+
 it('parses closed routes and refuses unknown, partial or reversed windows', () => {
   expect(readDepartureRoute(`/app/departure-signoff/${vessel}?from=2026-11-21&to=2026-11-23`)).toMatchObject({ vessel, invalid: false })
   expect(readDepartureRoute(`/app/departure-signoff/${vessel}?from=2026-11-21`).invalid).toBe(true)

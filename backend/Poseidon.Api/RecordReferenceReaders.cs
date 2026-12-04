@@ -153,7 +153,7 @@ internal sealed class WorkOrderReferenceReader : IDailyReferenceReader
 {
     private const string Qualification = "DECLARED_WORK_ORDER_NO_RELEASE";
     public string Source => "work-order";
-    public bool Supports(string kind, string field) => (kind, field) is ("Engine", "work_orders") or ("Downtime", "linked_work_order");
+    public bool Supports(string kind, string field) => (kind, field) is ("Engine", "work_orders") or ("Downtime", "linked_work_order") or (RecordReferences.Risk, "work_order");
     public bool Available(TrustedActor actor) => WorkOrderEndpoints.CanRead(actor);
     private static string Text(string json, DateTimeOffset saved)
     {
@@ -173,7 +173,7 @@ internal sealed class DefectReferenceReader : IDailyReferenceReader
 {
     private const string Qualification = "DECLARED_DEFECT_UNVERIFIED";
     public string Source => "defect";
-    public bool Supports(string kind, string field) => (kind, field) is ("Downtime", "linked_defect");
+    public bool Supports(string kind, string field) => (kind, field) is ("Downtime", "linked_defect") or (RecordReferences.Risk, "defect");
     public bool Available(TrustedActor actor) => DefectEndpoints.CanRead(actor);
     private static string Text(string json, DateTimeOffset saved)
     {

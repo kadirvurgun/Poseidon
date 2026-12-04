@@ -93,7 +93,7 @@ public static class RiskPolicy
     public static readonly string[] TemplateDecisions = ["PUBLISH", "RETURN"];
     public static readonly string[] AckChoices = ["ACK", "DISPUTE"];
     public static readonly string[] SuggestionStates = ["OPEN", "ACCEPTED", "REJECTED"];
-    public static readonly string[] LinkKinds = ["TugJob", "WorkOrder", "Defect", "OperationalEvent"];
+    public static readonly string[] LinkKinds = ["TugJob", "WorkOrder", "Defect", "OperationalEvent", "Evidence"];
     public const int MaxHazards = 30, MaxControls = 30, MaxConsequences = 20, MaxRefs = 20, MaxStops = 30, MaxParticipants = 50, MaxLinks = 20;
 
     public static bool TextShort(string? value) => value is { Length: >= 1 and <= 200 } && value.Trim().Length > 0 && !value.Any(char.IsControl);

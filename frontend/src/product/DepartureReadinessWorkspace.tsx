@@ -8,6 +8,7 @@ import { EnterpriseChrome } from './EnterpriseChrome'
 import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
 import { ApiError, session as readSession, vessels as readVessels, type Session, type Vessel } from './api'
 import { isGuid } from './identifiers'
+import { SafetyRecords } from './SafetyRecords'
 import { send, type Command } from './tug-readiness-api'
 import { departureApi, type DepartureDecisionCode, type DepartureReadiness, type DepartureResult, type DepartureState } from './departure-readiness-api'
 
@@ -124,6 +125,8 @@ export function DepartureReadinessWorkspace() {
       {!loading && !error && route.vessel && <WindowForm key={route.from + route.to} vessel={route.vessel} from={route.from} to={route.to} t={t} disabled={busy} onSubmit={move}/>}
       {!loading && !error && route.vessel && !data && <p role="status" data-state="empty">{t.chooseWindow}</p>}
       {!loading && !error && data && <ReadinessPanel data={data} vessel={route.vessel!} t={t} stale={stale} disabled={disabled} run={run}/>}
+      {/* Declared links beside the assessment: they never enter its result or its hash. */}
+      {!loading && !error && data && <SafetyRecords key={route.vessel} vessel={route.vessel!} area="departure" window={{ from: route.from, to: route.to }}/>}
     </main>
   </div>
 }

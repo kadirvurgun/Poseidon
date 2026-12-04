@@ -1,6 +1,8 @@
 import { ApiError, request } from './api'
 import type { components } from '../generated/api'
+import { decodeHr } from './hr-api'
 import { isGuid } from './identifiers'
+import { peopleShape } from './safety-event-files-api'
 
 // DEV-105 / DEV-106 (18.01 rows 106-107; 50.01 Rev3 §3-6). Closed wire decoding: a server
 // shape that claims an approval, rating or publication outside the closed vocabularies is
@@ -30,7 +32,11 @@ export const riskResultStates = ['ASSESSED', 'NOT_ASSESSED', 'METHOD_UNCONFIGURE
 export const riskAckStates = ['NOT_APPLICABLE', 'PENDING', 'COMPLETE', 'DISPUTED'] as const
 export const riskEffectiveStates = ['NOT_EFFECTIVE', 'SCHEDULED', 'CURRENT', 'SUPERSEDED'] as const
 export const riskWorkTypes = ['MAINTENANCE', 'HOT_WORK', 'ENCLOSED_SPACE', 'BUNKERING', 'CARGO', 'NAVIGATION', 'TOWAGE', 'OTHER'] as const
-export const riskLinkKinds = ['TugJob', 'WorkOrder', 'Defect', 'OperationalEvent'] as const
+export const riskLinkKinds = ['TugJob', 'WorkOrder', 'Defect', 'OperationalEvent', 'Evidence'] as const
+// Where the linked record is chosen and named: the field of the shared link picker and the module that owns the record.
+export const riskLinkField: Readonly<Record<string, { field: string; source: string }>> = { TugJob: { field: 'tug_job', source: 'tug-job' }, WorkOrder: { field: 'work_order', source: 'work-order' },
+  Defect: { field: 'defect', source: 'defect' }, OperationalEvent: { field: 'operational_event', source: 'downtime' }, Evidence: { field: 'evidence_ref', source: 'evidence' } }
+export const riskParticipantRoles = ['PREPARER', 'ASSESSOR', 'CONTROL_OWNER', 'PARTICIPANT'] as const
 
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const hash = (v: unknown) => typeof v === 'string' && /^[A-Fa-f0-9]{64}$/.test(v)
@@ -75,6 +81,13 @@ export function freezeRiskCommand(method: 'POST' | 'PUT', path: string, body: un
 export async function sendRiskCommand<T>(attempt: RiskAttempt, csrf: string, signal: AbortSignal): Promise<T> {
   return request<T>(attempt.path, signal, { method: attempt.method, headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': attempt.key }, body: attempt.body })
 }
+// The same command for an assessment; a refusal also says which fields it is about.
+export async function sendAssessmentCommand(attempt: RiskAttempt, csrf: string, signal: AbortSignal): Promise<unknown> {
+  const response = await fetch(`/api/v1/${attempt.path}`, { method: attempt.method, credentials: 'same-origin', signal, headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': attempt.key }, body: attempt.body })
+  const body = await response.json().catch(() => ({})) as { code?: string; missing?: unknown }
+  if (response.ok) return body
+  throw new ApiError(response.status, body.code, Object.fromEntries((Array.isArray(body.missing) ? body.missing : []).filter(m => typeof m === 'string').map(m => [m, [body.code ?? 'request_failed']])))
+}
 export const assessmentPath = (vessel: string, suffix = '') => {
   if (!isGuid(vessel)) throw new ApiError(400, 'invalid_context')
   return `hse/risk-assessments${suffix}?vesselId=${vessel}`
@@ -83,6 +96,7 @@ export const riskApi = {
   capabilities: (vessel: string, signal: AbortSignal) => request<RiskCapabilities>(assessmentPath(vessel, '/capabilities'), signal),
   list: (vessel: string, offset: number, signal: AbortSignal) => request<RiskAssessmentPage>(assessmentPath(vessel) + '&offset=' + Math.max(0, Math.trunc(offset)), signal),
   read: async (vessel: string, id: string, signal: AbortSignal) => decodeRiskAssessment(await request<unknown>(assessmentPath(vessel, '/' + id), signal), vessel, id),
+  people: async (vessel: string, signal: AbortSignal) => decodeHr(peopleShape, await request<unknown>(assessmentPath(vessel, '/people'), signal)),
   applicable: (vessel: string, workType: string | null, signal: AbortSignal) => request<RiskApplicableTemplates>('hse/risk-templates/applicable?vesselId=' + vessel +
     (workType && riskWorkTypes.includes(workType as typeof riskWorkTypes[number]) ? '&workType=' + workType : ''), signal),
   templates: (offset: number, signal: AbortSignal) => request<RiskTemplatePage>('hse/risk-templates?offset=' + Math.max(0, Math.trunc(offset)), signal),

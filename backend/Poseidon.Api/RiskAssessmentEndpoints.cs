@@ -61,14 +61,15 @@ public static class RiskAssessmentEndpoints
         var g = app.MapGroup("/api/v1/hse/risk-assessments").RequireAuthorization("DirectoryRead");
         g.MapGet("", (HttpContext h, PoseidonDbContext db) => List(h, db)).WithName("RiskAssessmentList").Produces<RiskAssessmentPageDto>();
         g.MapGet("/capabilities", (HttpContext h, PoseidonDbContext db) => Capabilities(h, db)).WithName("RiskAssessmentCapabilities").Produces<RiskCapabilitiesDto>();
+        g.MapGet("/people", (HttpContext h, PoseidonDbContext db) => People(h, db)).WithName("RiskAssessmentPeople").Produces<SafetyPersonDto[]>();
         g.MapGet("/{id:guid}", (Guid id, HttpContext h, PoseidonDbContext db) => Detail(id, h, db)).WithName("RiskAssessmentRead").Produces<RiskAssessmentDto>();
         g.MapGet("/{id:guid}/revisions/{revision:long}", (Guid id, long revision, HttpContext h, PoseidonDbContext db) => RevisionRead(id, revision, h, db))
             .WithName("RiskAssessmentRevisionRead").Produces<RiskAssessmentRevisionDto>();
         g.MapPost("", (HttpContext h, PoseidonDbContext db) => RiskCommands.Run<RiskAssessmentCreateCommand>(h, db, "RiskAssessmentCreate", Command, true, null, null,
-                (a, v) => CanWrite(a, v!.Value), c => c.Id, Create, Fresh(h)))
+                (a, v) => CanWrite(a, v!.Value), c => c.Id, c => Create(h, c), Fresh(h)))
             .WithName("RiskAssessmentCreate").Accepts<RiskAssessmentCreateCommand>("application/json").Produces<RiskAssessmentDto>().Produces<RiskFailure>(422);
         g.MapPut("/{id:guid}", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<RiskAssessmentUpdateCommand>(h, db, "RiskAssessmentUpdate", Command, true, id, null,
-                (a, v) => CanWrite(a, v!.Value), _ => id, Update, Fresh(h)))
+                (a, v) => CanWrite(a, v!.Value), _ => id, c => Update(h, c), Fresh(h)))
             .WithName("RiskAssessmentUpdate").Accepts<RiskAssessmentUpdateCommand>("application/json").Produces<RiskAssessmentDto>();
         g.MapPost("/{id:guid}/submit", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<RiskAssessmentSubmitCommand>(h, db, "RiskAssessmentSubmit", Command, true, id, null,
                 (a, v) => CanWrite(a, v!.Value), _ => id, Submit, Fresh(h)))
@@ -86,6 +87,8 @@ public static class RiskAssessmentEndpoints
 
     private static RiskAssessmentContent Content(string json) => JsonSerializer.Deserialize<RiskAssessmentContent>(json, RiskCommands.Json) ?? throw new InvalidDataException("risk_content_unavailable");
     private static RiskLinkPin[] Links(string json) => JsonSerializer.Deserialize<RiskLinkPin[]>(json, RiskCommands.Json) ?? [];
+    // Evidence is no job: it does not replace the linked work or the scope.
+    private static int Jobs(RiskLinkPin[] links) => links.Count(l => l.Kind != "Evidence");
     private static RiskTemplatePin? Template(string? json) => json == null ? null : JsonSerializer.Deserialize<RiskTemplatePin>(json, RiskCommands.Json);
     private static string Hash(Guid vessel, RiskAssessment r) => RegisterStorage.Hash(JsonSerializer.Serialize(new { vessel, r.Id, r.AssessmentNo, r.Revision, r.State,
         content = r.ContentJson, links = r.LinksJson, template = r.TemplateJson, r.MethodId, RiskPolicy.SourceVersion }, RiskCommands.Json));
@@ -104,7 +107,15 @@ public static class RiskAssessmentEndpoints
 
     private static async Task<bool> MethodVisible(PoseidonDbContext db, Guid? method, CancellationToken ct) => method == null || await db.RiskMethods.AnyAsync(m => m.Id == method, ct);
 
-    private static async Task<RiskOutcome> Create(RiskContext<RiskAssessmentCreateCommand> c)
+    // A person who is added has to be able to open the ship and to acknowledge; the writer is always known. A person of an older version stays, also after leaving the company.
+    private static async Task<bool> Reachable(HttpContext h, TrustedActor actor, PoseidonDbContext db, Guid vessel, RiskAssessmentContent content, RiskAssessmentContent? before, CancellationToken ct)
+    {
+        var added = content.Participants.Select(p => p.ActorId).Except((before?.Participants ?? []).Select(p => p.ActorId)).Where(id => id != actor.Id).ToArray(); if (added.Length == 0) return true;
+        var ship = await db.Vessels.AsNoTracking().SingleAsync(v => v.Id == vessel, ct); var people = SafetyEventFileEndpoints.Accounts(h, actor.TenantId, ship, CanAcknowledge);
+        return added.All(id => people.Any(p => p.Id == id && p.CanOwn));
+    }
+
+    private static async Task<RiskOutcome> Create(HttpContext h, RiskContext<RiskAssessmentCreateCommand> c)
     {
         var cmd = c.Command; var vessel = c.Vessel!.Value; var db = c.Db;
         if (cmd.Id == Guid.Empty || !RiskPolicy.TextShort(cmd.AssessmentNo) || cmd.AssessmentNo.Length > 50 ||
@@ -128,8 +139,9 @@ public static class RiskAssessmentEndpoints
         else content = cmd.Content!;
         if (!RiskPolicy.ValidDraft(content)) return RiskOutcome.Fail(400, "invalid_request");
         if (!await MethodVisible(db, content.MethodId, c.Ct)) return RiskOutcome.Fail(400, "linked_resource_unavailable");
-        var links = await RiskLinkReader.Pin(db, c.Actor, vessel, cmd.Links, [], c.Ct);
-        if (links == null) return RiskOutcome.Fail(400, "linked_resource_unavailable");
+        var (links, refused) = await RiskLinkReader.Pin(db, c.Actor, vessel, cmd.Links, [], c.Ct);
+        if (links == null) return RiskOutcome.Fail(400, "linked_resource_unavailable", refused);
+        if (!await Reachable(h, c.Actor, db, vessel, content, null, c.Ct)) return RiskOutcome.Fail(400, "linked_resource_unavailable", ["participants"]);
         var row = new RiskAssessment { TenantId = c.Actor.TenantId, VesselId = vessel, Id = cmd.Id, AssessmentNo = cmd.AssessmentNo, Revision = 1, State = RiskPolicy.Draft,
             ContentJson = JsonSerializer.Serialize(content, RiskCommands.Json), LinksJson = JsonSerializer.Serialize(links, RiskCommands.Json),
             TemplateJson = pin == null ? null : JsonSerializer.Serialize(pin, RiskCommands.Json), MethodId = content.MethodId,
@@ -147,7 +159,7 @@ public static class RiskAssessmentEndpoints
     private static Task<RiskAssessment?> Tracked(PoseidonDbContext db, Guid vessel, Guid id, CancellationToken ct) =>
         db.RiskAssessments.SingleOrDefaultAsync(r => r.Id == id && r.VesselId == vessel, ct);
 
-    private static async Task<RiskOutcome> Update(RiskContext<RiskAssessmentUpdateCommand> c)
+    private static async Task<RiskOutcome> Update(HttpContext h, RiskContext<RiskAssessmentUpdateCommand> c)
     {
         var vessel = c.Vessel!.Value; var row = await Tracked(c.Db, vessel, c.RouteId!.Value, c.Ct);
         if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
@@ -155,8 +167,9 @@ public static class RiskAssessmentEndpoints
         if (row.State is not (RiskPolicy.Draft or RiskPolicy.Returned)) return RiskOutcome.Fail(409, "invalid_state");
         if (!RiskPolicy.ValidDraft(c.Command.Content)) return RiskOutcome.Fail(400, "invalid_request");
         if (!await MethodVisible(c.Db, c.Command.Content.MethodId, c.Ct)) return RiskOutcome.Fail(400, "linked_resource_unavailable");
-        var links = await RiskLinkReader.Pin(c.Db, c.Actor, vessel, c.Command.Links, Links(row.LinksJson), c.Ct);
-        if (links == null) return RiskOutcome.Fail(400, "linked_resource_unavailable");
+        var (links, refused) = await RiskLinkReader.Pin(c.Db, c.Actor, vessel, c.Command.Links, Links(row.LinksJson), c.Ct);
+        if (links == null) return RiskOutcome.Fail(400, "linked_resource_unavailable", refused);
+        if (!await Reachable(h, c.Actor, c.Db, vessel, c.Command.Content, Content(row.ContentJson), c.Ct)) return RiskOutcome.Fail(400, "linked_resource_unavailable", ["participants"]);
         row.Revision++; row.State = RiskPolicy.Draft; row.ContentJson = JsonSerializer.Serialize(c.Command.Content, RiskCommands.Json);
         row.LinksJson = JsonSerializer.Serialize(links, RiskCommands.Json); row.MethodId = c.Command.Content.MethodId;
         row.AuthorsJson = RiskCommands.WithAuthor(row.AuthorsJson, c.Actor.Id); row.SubmittedBy = null;
@@ -170,7 +183,7 @@ public static class RiskAssessmentEndpoints
         if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
         if (row.Version != c.Command.ExpectedVersion || row.Hash != c.Command.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
         var content = Content(row.ContentJson); var method = await PublishedMethod(c.Db, row.MethodId, c.Ct);
-        var t = RiskPolicy.Submit(row.State, RiskPolicy.SubmitBlockers(content, method, Links(row.LinksJson).Length));
+        var links = Links(row.LinksJson); var t = RiskPolicy.Submit(row.State, [.. RiskPolicy.SubmitBlockers(content, method, Jobs(links)), .. await RiskLinkReader.Blockers(c.Db, null, vessel, links, c.Ct)]);
         if (t.ToState == null) return t.Failure == "risk_record_incomplete" ? RiskOutcome.Fail(422, t.Failure, t.Blockers) : RiskOutcome.Fail(409, t.Failure!);
         row.Revision++; row.State = t.ToState; row.SubmittedBy = c.Actor.Id;
         Stamp(row, vessel, c.Actor.Id, c.Now); await c.Db.SaveChangesAsync(c.Ct); Append(c.Db, row, "SUBMIT", c.Now); await c.Db.SaveChangesAsync(c.Ct);
@@ -185,10 +198,10 @@ public static class RiskAssessmentEndpoints
         var t = RiskPolicy.Review(row.State, c.Command.Decision, c.Actor.Id,
             [.. RiskCommands.AuthorIds(row.AuthorsJson), .. (await Authors(c.Db, [row.Id], c.Ct))[row.Id]], row.SubmittedBy, c.Command.Reason);
         if (t.ToState == null) return RiskOutcome.Fail(t.Failure == "separation_of_duties" ? 403 : t.Failure == "invalid_reason" ? 400 : 409, t.Failure!);
-        // Approval re-checks completeness against the current published method (it may have been retired meanwhile).
+        // Approval re-checks completeness against the current published method (it may have been retired meanwhile) and the linked records. Returning stays possible.
         if (t.ToState == RiskPolicy.Approved)
         {
-            var blockers = RiskPolicy.SubmitBlockers(Content(row.ContentJson), await PublishedMethod(c.Db, row.MethodId, c.Ct), Links(row.LinksJson).Length);
+            var links = Links(row.LinksJson); string[] blockers = [.. RiskPolicy.SubmitBlockers(Content(row.ContentJson), await PublishedMethod(c.Db, row.MethodId, c.Ct), Jobs(links)), .. await RiskLinkReader.Blockers(c.Db, null, vessel, links, c.Ct)];
             if (blockers.Length > 0) return RiskOutcome.Fail(422, "risk_record_incomplete", blockers);
         }
         var reviewed = row.Revision; row.Revision++; row.State = t.ToState; if (t.ToState == RiskPolicy.Approved) row.ApprovedRevision = row.Revision;
@@ -262,6 +275,15 @@ public static class RiskAssessmentEndpoints
             RiskPolicy.LinkKinds, RiskPolicy.WorkTypes, RiskPolicy.SourceVersion), RiskCommands.Json);
     }
 
+    // The accounts that can take part, by role only. CanOwn = the account may open this vessel and acknowledge an assessment.
+    private static async Task<IResult> People(HttpContext h, PoseidonDbContext db)
+    {
+        var (actor, vessel, failure) = await ReadGate(h, db); if (failure != null) return failure;
+        var ship = await RiskCommands.Vessels(db, actor!, vessel).SingleAsync(h.RequestAborted);
+        await RiskCommands.Audit(h, Read, "Success", vessel);
+        return Results.Json(SafetyEventFileEndpoints.Accounts(h, actor!.TenantId, ship, CanAcknowledge), RiskCommands.Json);
+    }
+
     private static async Task<IResult> Detail(Guid id, HttpContext h, PoseidonDbContext db)
     {
         var (actor, vessel, failure) = await ReadGate(h, db); if (failure != null) return failure;
@@ -302,7 +324,7 @@ public static class RiskAssessmentEndpoints
         var revisions = await db.RiskAssessmentRevisions.AsNoTracking().Where(x => x.AssessmentId == id).OrderByDescending(x => x.Revision).Take(50)
             .Select(x => new RiskRevisionSummaryDto(x.Revision, x.State, x.ReasonCode, x.Hash, x.ActorId, x.SavedAt)).ToArrayAsync(ct);
         var current = acks.Where(a => a.Revision == r.ApprovedRevision && r.State == RiskPolicy.Approved).Select(a => (a.ActorId, a.Choice));
-        var blockers = RiskPolicy.SubmitBlockers(content, published, pins.Length);
+        string[] blockers = [.. RiskPolicy.SubmitBlockers(content, published, Jobs(pins)), .. r.State == RiskPolicy.Approved ? [] : await RiskLinkReader.Blockers(db, actor, vessel, pins, ct)];
         Guid[] authors = [.. RiskCommands.AuthorIds(r.AuthorsJson), .. (await Authors(db, [id], ct))[id]];
         var editable = r.State is RiskPolicy.Draft or RiskPolicy.Returned && CanWrite(actor, vessel);
         return new(r.Id, r.VesselId, r.AssessmentNo, r.Revision, r.Version, r.State, content, await RiskLinkReader.Describe(db, actor, vessel, pins, ct), Template(r.TemplateJson),

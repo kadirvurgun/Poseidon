@@ -58,9 +58,9 @@ public sealed partial class DirectoryWorkspaceTests
             [new(Guid.NewGuid(), "FICTIONAL harness", "EXISTING", "Bosun", true, ["BAR-1"])], ["BAR-1"], new("L1", "S2", "FICTIONAL rationale"));
         var content = new RiskAssessmentContent("FICTIONAL mast work", "FICTIONAL port maintenance", "MAINTENANCE", "FICTIONAL scope", null, [hazard], true,
             [new(Guid.NewGuid(), "FICTIONAL wind above limit")], [new(author, "PREPARER"), new(crew, "PARTICIPANT")]);
-        var key = Guid.NewGuid().ToString();
+        var remove = RiskMember(host.Services, crew, "hse.risk.read", "hse.risk.acknowledge"); var key = Guid.NewGuid().ToString();
         var create = new RiskAssessmentCreateCommand(Guid.NewGuid(), "FICTIONAL-RA-" + Guid.NewGuid().ToString("N")[..6], content, []);
-        var draft = await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath(), create, key));
+        var draft = await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath(), create, key)); remove();
         Assert.Equal(("DRAFT", 1L), (draft.State, draft.Revision)); Assert.All(draft.Results, r => Assert.Equal("METHOD_UNCONFIGURED", r.Initial.State));
         Assert.Contains("risk_method_unconfigured", draft.Blockers); Assert.False(draft.CanSubmit);
         Assert.Equal(draft.Id, (await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath(), create, key))).Id);
@@ -108,6 +108,41 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains(audit, e => e.EntityType == nameof(RiskAssessmentAcknowledgement) && e.ActorId == crew.ToString() && e.VesselId == SeedVessel.Id);
         var history = await db.RiskAssessmentRevisions.FirstAsync(r => r.AssessmentId == draft.Id && r.State == "APPROVED", Ct);
         history.ContentJson = "{}"; await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
+    }
+
+    // A second account of the company beside the acting one. The returned action takes it away again: the acting fixture account may then become this person.
+    private static Action RiskMember(IServiceProvider services, Guid actor, params string[] permissions)
+    {
+        var settings = services.GetRequiredService<FederationSettings>(); var m = settings.Memberships[0]; var subject = "synthetic-risk-" + actor.ToString("N");
+        settings.Memberships = [.. settings.Memberships, m with { Subject = subject, ActorId = actor, ActorKind = "Human", Permissions = [.. m.Permissions.Where(p => !p.StartsWith("hse.", StringComparison.Ordinal)), .. permissions] }];
+        return () => settings.Memberships = [.. settings.Memberships.Where(x => x.Subject != subject)];
+    }
+
+    // FIELDS-SAFETY: people and records are chosen; a link is checked again when the assessment is submitted, and a draft with a broken link can be repaired.
+    [Fact]
+    [Trait("Requirement", "FIELDS-SAFETY")]
+    public async Task People_and_links_of_a_risk_assessment_are_chosen_checked_and_refused_by_field()
+    {
+        using var host = ReadinessHost(true); using var c = Client(host); Guid author = Guid.NewGuid(), crew = Guid.NewGuid(), reader = Guid.NewGuid(); const string refused = "linked_resource_unavailable";
+        var method = await PublishedRiskMethod(c, host.Services, Guid.NewGuid(), Guid.NewGuid()); FieldActor(host.Services, author); await Token(c);
+        RiskMember(host.Services, crew, "hse.risk.read", "hse.risk.acknowledge"); RiskMember(host.Services, reader, "hse.risk.read"); var job = await SubmittedJob(c);
+        var people = (await c.GetFromJsonAsync<SafetyPersonDto[]>("/api/v1/" + RiskPath("/people", Tug.Id), Ct))!;
+        Assert.True(people.Single(p => p.Id == crew).CanOwn); Assert.False(people.Single(p => p.Id == reader).CanOwn);
+        var choice = (await c.GetFromJsonAsync<RecordReferenceOptionsDto>($"/api/v1/record-references/options?vesselId={Tug.Id}&kind=Risk&field=tug_job", Ct))!.Items.Single(i => i.Id == job.Id); Assert.Equal("tug-job", choice.Source);
+
+        var hazard = new RiskHazard(Guid.NewGuid(), "Connect towline", "FICTIONAL girting", ["Capsize"], new("L2", "S2", "FICTIONAL rationale"), [new(Guid.NewGuid(), "FICTIONAL tow angle limit", "EXISTING", "Tug Master", true, ["BAR-1"])], ["BAR-1"], new("L1", "S2", "FICTIONAL rationale"));
+        var content = new RiskAssessmentContent("FICTIONAL towage JSA", "FICTIONAL harbour towage", "TOWAGE", "FICTIONAL scope", method.Id, [hazard], true, [new(Guid.NewGuid(), "FICTIONAL limits exceeded")], [new(author, "PREPARER"), new(crew, "PARTICIPANT")]);
+        RiskAssessmentCreateCommand New(RiskAssessmentContent x, params RiskLinkRequest[] links) => new(Guid.NewGuid(), "FICTIONAL-LNK-" + Guid.NewGuid().ToString("N")[..6], x, links);
+        async Task Names(HttpResponseMessage r, HttpStatusCode status, string code, string field) { using (r) { var body = (await r.Content.ReadFromJsonAsync<RiskFailure>(Ct))!; Assert.Equal((status, code), (r.StatusCode, body.Code)); Assert.Equal(field, Assert.Single(body.Missing)); } }
+        foreach (var (kind, field) in new[] { ("TugJob", "tug_job"), ("Evidence", "evidence_ref") }) await Names(await Send(c, RiskPath(vessel: Tug.Id), New(content, new RiskLinkRequest(kind, Guid.NewGuid()))), HttpStatusCode.BadRequest, refused, field);
+        foreach (var person in new[] { reader, Guid.NewGuid() }) await Names(await Send(c, RiskPath(vessel: Tug.Id), New(content with { Participants = [new(author, "PREPARER"), new(person, "PARTICIPANT")] })), HttpStatusCode.BadRequest, refused, "participants");
+        var draft = await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath(vessel: Tug.Id), New(content, new RiskLinkRequest("TugJob", job.Id)))); Assert.Empty(draft.Blockers);
+
+        Assert.Equal(HttpStatusCode.OK, (await Lifecycle(c, job.Id, "cancel", new TugLifecycleCommand(job.Version, "FICTIONAL withdrawn by customer"))).StatusCode);
+        Assert.Equal("link_tug_job", Assert.Single((await c.GetFromJsonAsync<RiskAssessmentDto>("/api/v1/" + RiskPath($"/{draft.Id}", Tug.Id), Ct))!.Blockers));
+        await Names(await Send(c, RiskPath($"/{draft.Id}/submit", Tug.Id), new RiskAssessmentSubmitCommand(draft.Version, draft.Hash)), HttpStatusCode.UnprocessableEntity, "risk_record_incomplete", "link_tug_job");
+        var repaired = await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath($"/{draft.Id}", Tug.Id), new RiskAssessmentUpdateCommand(draft.Version, content, []), update: true));
+        Assert.Equal("IN_REVIEW", (await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath($"/{draft.Id}/submit", Tug.Id), new RiskAssessmentSubmitCommand(repaired.Version, repaired.Hash)))).State);
     }
 
     // B submits without an edit. Neither the edit nor the amendment, which clear the current cycle, makes A, B or C an independent reviewer.

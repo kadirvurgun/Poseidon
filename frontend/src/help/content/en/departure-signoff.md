@@ -28,7 +28,7 @@ This page shows an **advisory readiness assessment** for the selected ship and p
 6. If the assessment is not current and Ready, read **Why Release is unavailable**. It says when the window is a forecast, lists the categories that do not pass yet with their results, and explains which record would close the Emergency (no 61.02 drill source connected yet), Statutory (no required-certificate set defined) and Safety events (no approved severity policy) source gaps. It only explains the server's categories; it does not change the gate.
 7. Under **Master decisions**, see earlier recorded decisions and their validity.
 8. If you are the Master, in **Record Master decision** choose Release, Hold or Deny, pick your appointment in "Appointment", write a "Reason" (10–2000 characters) and press **Record**.
-9. Use **Refresh** to read the assessment again.
+9. In **Safety information for the departure**, add the operation and its place, the person in charge, the requirement, the risk assessment, the permit number, the toolbox talk and the weather. People and records are chosen by name. A draft may be incomplete. Submit it for review. Another person with `departure.context.verify` confirms or returns it with a reason. The hazards and controls come from the linked risk assessment, if you may read it. Use **Refresh** to read the assessment again.
 
 ## What the states mean
 - **Ready:** no recorded source has an observation that did not pass. This is information only; the departure decision is still the Master's.
@@ -40,6 +40,7 @@ This page shows an **advisory readiness assessment** for the selected ship and p
 - **Current / Stale — inputs changed:** the validity of a recorded decision. When inputs change, the earlier decision becomes stale and is not deleted.
 
 ## What you cannot do / caution
+- The safety information never changes the readiness result, the assessment or a decision. A permit number is only text and is not checked.
 - The system never releases a departure and shows no state as a departure clearance. A recorded decision is the appointed Master's own human record.
 - Release can be recorded only for a current READY assessment; every category must pass. Because the Emergency category stays Unknown in this version, the assessment cannot reach Ready and Release is not offered; **Why Release is unavailable** shows why. Even on Ready the release decision is the Master's; the system approves nothing. "Hold and Deny can always be recorded with a reason."
 - A reason is required for every decision. Recorded decisions are not changed; a new decision is a new record.

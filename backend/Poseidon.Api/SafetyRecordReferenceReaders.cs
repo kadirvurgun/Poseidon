@@ -62,3 +62,40 @@ internal sealed class WeatherLogReferenceReader : IDailyReferenceReader
         Rows(c).OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id), r => ReferenceText.Option(Source, r.Id, r.Revision, Text(r), Qualification), c.Search, take, ct);
     public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => await Rows(c).SingleOrDefaultAsync(r => r.Id == pin.Id, ct) is { } row ? Text(row) : null;
 }
+
+internal sealed class TugJobReferenceReader : IDailyReferenceReader
+{
+    private const string Qualification = "DECLARED_TUG_JOB_NO_RELEASE";
+    public string Source => "tug-job";
+    public bool Supports(string kind, string field) => (kind, field) is (RecordReferences.Risk, "tug_job");
+    public bool Available(TrustedActor actor) => actor.CanReadTug;
+    private static IQueryable<TugJob> Rows(DailyReferenceContext c) => c.Db.TugJobs.AsNoTracking().Where(j => j.VesselId == c.VesselId);
+    private static string Text(TugJob j) => ReferenceText.Join(j.JobNumber, ReferenceText.Short(j.JobType), ReferenceText.Short(j.OperationArea), ReferenceText.Day(j.RequestedStart));
+    public async Task<DailyReferenceCheck> Resolve(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct)
+    {
+        var row = await Rows(c).Where(j => j.Id == pin.Id).Select(j => new { j.Revision, j.Status }).SingleOrDefaultAsync(ct);
+        return ReferenceText.Check(row?.Revision, pin.Revision, Qualification, row?.Status == TugJobLifecycle.Cancelled ? "TUG_JOB_CANCELLED" : null);
+    }
+    public Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) => ReferenceText.Pick(
+        Rows(c).Where(j => j.Status != TugJobLifecycle.Cancelled).OrderByDescending(j => j.SavedAt).ThenBy(j => j.Id), j => ReferenceText.Option(Source, j.Id, j.Revision, Text(j), Qualification), c.Search, take, ct);
+    public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => await Rows(c).SingleOrDefaultAsync(j => j.Id == pin.Id, ct) is { } row ? Text(row) : null;
+}
+
+internal sealed class DowntimeReferenceReader : IDailyReferenceReader
+{
+    private const string Qualification = "DECLARED_DOWNTIME_UNVERIFIED";
+    public string Source => "downtime";
+    public bool Supports(string kind, string field) => (kind, field) is (RecordReferences.Risk, "operational_event");
+    public bool Available(TrustedActor actor) => OperationalDowntimeEndpoints.CanRead(actor);
+    private static IQueryable<Downtime> Rows(DailyReferenceContext c) => c.Db.Downtimes.AsNoTracking().Where(d => d.VesselId == c.VesselId);
+    private static string Text(Downtime d)
+    {
+        var f = JsonSerializer.Deserialize<Dictionary<string, DowntimeFact>>(d.FieldsJson, RiskCommands.Json);
+        return ReferenceText.Join(f?.GetValueOrDefault("downtime_type")?.Value, ReferenceText.Short(f?.GetValueOrDefault("cause")?.Value), ReferenceText.Day(d.StartedAt ?? d.SavedAt));
+    }
+    public async Task<DailyReferenceCheck> Resolve(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) =>
+        ReferenceText.Check(await Rows(c).Where(d => d.Id == pin.Id).Select(d => (long?)d.Revision).SingleOrDefaultAsync(ct), pin.Revision, Qualification);
+    public Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) => ReferenceText.Pick(
+        Rows(c).OrderByDescending(d => d.SavedAt).ThenBy(d => d.Id), d => ReferenceText.Option(Source, d.Id, d.Revision, Text(d), Qualification), c.Search, take, ct);
+    public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => await Rows(c).SingleOrDefaultAsync(d => d.Id == pin.Id, ct) is { } row ? Text(row) : null;
+}

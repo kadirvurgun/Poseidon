@@ -14,7 +14,7 @@ export type EvidenceFiles = { items: EvidenceFile[]; uploadPurposes: EvidencePur
 const filesShape = rec<EvidenceFiles>({ items: arr(evidenceFileShape, 200), uploadPurposes: arr(one(eventPurposes), 3), uploadActions: arr(guid), available: bool, maxBytes: int, allowedTypes: arr(one(fileTypes), 3) })
 const anonymousReport = (f: EvidenceFile) => f.purpose !== 'REPORT' || f.uploadedBy === null
 export type SafetyPerson = { id: string; roles: string[]; canOwn: boolean }
-const peopleShape = arr(rec<SafetyPerson>({ id: guid, roles: arr(text), canOwn: bool }))
+export const peopleShape = arr(rec<SafetyPerson>({ id: guid, roles: arr(text), canOwn: bool }))
 
 const sha256 = async (bytes: ArrayBuffer) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), x => x.toString(16).padStart(2, '0')).join('').toUpperCase()
 const path = (vessel: string, event: string, suffix = '') => { if (!isGuid(vessel) || !isGuid(event)) throw new ApiError(502, 'invalid_safety_event_contract'); return `safety-events/${event}/files${suffix}?vesselId=${vessel}` }
