@@ -1,0 +1,45 @@
+# Diagnostic branch only; never merged. The complete gate of "Application foundation" stays required.
+name: Diagnostic new PostgreSQL tests
+on:
+  push:
+    branches: ['diag/**']
+permissions:
+  contents: read
+jobs:
+  new-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        methods:
+          - "*.A_learning_card_is_published_after_two_other_people_looked_at_it *.A_written_recommendation_is_followed_up_by_its_owner_and_never_closed_by_its_writer *.Cargo_parts_and_links_follow_the_rights_of_the_reader *.Culture_measures_need_the_method_and_ten_named_reporters_and_ignore_confidential_reports *.Follow_up_fixture_is_opt_in_idempotent_and_holds_no_person_or_decision *.Records_of_other_ships_companies_groups_and_rights_are_not_sent *.The_confidential_channel_shows_the_texts_of_the_approved_rule_with_its_version *.Welfare_screen_shows_dates_and_record_states_without_a_person"
+          - "*.A_membership_that_ends_or_changes_while_the_service_works_gets_no_answer *.All_current_mutation_routes_deny_anonymous_or_forged_IdP_privileges_without_business_effects *.Cargo_retraction_needs_a_second_person_and_the_database_refuses_authors_and_positive_results *.Current_mutation_routes_are_exhaustively_classified_and_authorized_in_the_actual_host *.Mobile_task_screen_queues_only_own_work_and_takes_no_vessel *.Registered_command_and_read_profiles_are_enforced_by_the_actual_host *.The_effect_of_a_learning_card_is_checked_on_its_day_by_somebody_else *.What_is_sent_is_written_down_before_it_leaves_and_the_end_also_after_a_cancellation"
+          - "*.A_nomination_can_be_withdrawn_and_a_closed_program_takes_no_new_one *.Cargo_file_becomes_ready_with_the_company_rule_and_named_people_and_unknown_again_with_a_new_rule *.Cargo_screens_list_a_file_of_unknown_form_under_packaged_and_bulk *.Customer_value_compares_only_confirmed_measurements_of_the_same_method *.Only_a_simulation_may_name_a_later_date_and_it_stores_no_evaluation *.Required_papers_need_a_known_end_and_a_linked_document_in_force *.The_number_of_questions_is_limited_for_each_person_for_the_company_and_at_the_same_time"
+          - "*.A_nomination_is_decided_by_an_independent_person_and_hidden_from_everybody_else *.Cargo_file_keeps_gaps_visible_and_no_review_makes_it_ready *.Cargo_steps_need_a_human_membership_a_ship_and_the_right_of_the_step *.Every_current_critical_write_requires_a_real_server_role_even_when_read_scope_is_valid *.OpenApi_operations_expose_their_registered_profile *.Security_documents_are_never_sent_also_when_the_person_may_read_them *.The_recorded_state_of_a_ship_and_the_boundary_screens_hold_no_invented_value"
+          - "*.A_report_recommendation_stays_in_its_report_and_is_withheld_when_the_report_changes *.Cargo_fixture_is_add_missing_and_seeds_only_drafts *.Confidential_channel_needs_the_report_permission_and_stays_the_same_after_a_confidential_report *.Every_mapped_endpoint_has_exactly_one_registered_profile_and_matching_host_metadata *.Recommendation_rights_are_separate_and_an_automation_is_refused *.The_assistant_reads_only_what_the_person_may_read_and_stores_nothing *.The_rule_and_the_records_are_read_again_after_the_service_answered"
+    name: group ${{ strategy.job-index }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-restore
+      - name: New tests
+        env:
+          METHODS: ${{ matrix.methods }}
+        run: |
+          set -f
+          dotnet test --project tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-build --filter-method $METHODS --output Detailed
+  persistence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-restore
+      - run: dotnet test --project tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-build --filter-trait "Category=Integration" --output Detailed
