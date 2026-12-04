@@ -1016,12 +1016,13 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Revision", null, Number(x.Revision)), Field("State", null, Closed(x.State, Poseidon.Domain.IntegrationPolicy.States)), Field("ReasonCode", null, Closed(x.ReasonCode, Poseidon.Domain.IntegrationPolicy.ReasonCodes)), Field("ContentJson", null, null, "RevisionReference"))),
             WorkflowSettingDecision x => new(null, x.SettingId, "WorkflowSettingDecision", null, x.Revision, Fields(
                 Field("Decision", null, Closed(x.Decision, Poseidon.Domain.IntegrationPolicy.Decisions)), Field("Revision", null, Number(x.Revision)), Field("Reason", null, null, "ValuesWithheld"))),
-            WorkflowPublication x => new(null, x.Id, "WorkflowPublication", null, x.DefinitionRevision, Fields(
+            WorkflowPublication x => new(null, x.Id, "WorkflowPublication", Before("DefinitionRevision"), x.DefinitionRevision, Fields(
                 Field("SubjectType", null, Closed(x.SubjectType, Poseidon.Domain.WorkflowCatalog.DefinableCodes)), Field("VersionNo", null, Number(x.VersionNo)), Field("State", null, x.EndedAt == null ? "PUBLISHED" : "ENDED"), Field("Reason", null, null, "ValuesWithheld"))),
             WorkflowInstance x => new(null, x.Id, "WorkflowInstance", Before("Revision"), x.Revision, Fields(
                 Field("Revision", Before("Revision") is { } was ? Number(was) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.WorkflowRuntime.States), Closed(x.State, Poseidon.Domain.WorkflowRuntime.States)),
                 Field("SubjectType", null, Closed(x.SubjectType, Poseidon.Domain.WorkflowCatalog.DefinableCodes)), Field("VersionNo", null, Number(x.VersionNo)))),
-            WorkflowTask x => new(null, x.Id, "WorkflowTask", null, null, Fields(
+            // A task has two steps and no revision of its own: 1 open, 2 ended.
+            WorkflowTask x => new(null, x.Id, "WorkflowTask", entry.State == EntityState.Added ? null : (string)entry.Property("State").OriginalValue! == Poseidon.Domain.WorkflowRuntime.Open ? 1 : 2, x.State == Poseidon.Domain.WorkflowRuntime.Open ? 1 : 2, Fields(
                 Field("State", BeforeState("State", Poseidon.Domain.WorkflowRuntime.TaskStates), Closed(x.State, Poseidon.Domain.WorkflowRuntime.TaskStates)), Field("Outcome", null, x.Outcome == null ? null : Closed(x.Outcome, Poseidon.Domain.WorkflowRuntime.Votes)), Field("Reason", null, null, "ValuesWithheld"))),
             WorkflowInstanceEvent x => new(null, x.InstanceId, "WorkflowInstanceEvent", null, x.Revision, Fields(
                 Field("Kind", null, Closed(x.Kind, Poseidon.Domain.WorkflowRuntime.EventKinds)), Field("Revision", null, Number(x.Revision)), Field("Reason", null, null, "ValuesWithheld"))),
