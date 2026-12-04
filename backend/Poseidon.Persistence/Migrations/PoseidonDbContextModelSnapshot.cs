@@ -8344,7 +8344,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("PersonAccounts", "hr", t =>
                         {
-                            t.HasCheckConstraint("CK_HrPersonAccount", "\"State\" IN ('Proposed','Active','Ended','Cancelled') AND cardinality(\"Authors\") > 0 AND (\"ApprovedBy\" IS NULL) = (\"ApprovedAt\" IS NULL) AND (\"State\" IN ('Active','Ended')) = (\"ApprovedBy\" IS NOT NULL) AND (\"ApprovedBy\" IS NULL OR NOT (\"ApprovedBy\" = ANY (\"Authors\")) AND \"ApprovedBy\" <> \"AccountId\"::text) AND (\"EndedBy\" IS NULL) = (\"EndedAt\" IS NULL) AND (\"State\" = 'Ended') = (\"EndedBy\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_HrPersonAccount", "\"State\" IN ('Proposed','Active','Ended','Cancelled') AND cardinality(\"Authors\") > 0 AND (\"ApprovedBy\" IS NULL) = (\"ApprovedAt\" IS NULL) AND (\"State\" IN ('Active','Ended')) = (\"ApprovedBy\" IS NOT NULL) AND (\"ApprovedBy\" IS NULL OR NOT (\"ApprovedBy\" = ANY (\"Authors\")) AND \"ApprovedBy\" <> \"AccountId\"::text) AND (\"EndedBy\" IS NULL) = (\"EndedAt\" IS NULL) AND (\"State\" = 'Ended') = (\"EndedBy\" IS NOT NULL) AND (\"EndedBy\" IS NULL OR \"EndedBy\" <> \"AccountId\"::text)");
                         });
                 });
 
