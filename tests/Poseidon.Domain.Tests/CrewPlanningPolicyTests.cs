@@ -89,7 +89,29 @@ public sealed class CrewPlanningPolicyTests
         Assert.Equal("IN_REVIEW", CompetenceDefinitionPolicy.Next("DRAFT", "SUBMIT")); Assert.Null(CompetenceDefinitionPolicy.Next("DRAFT", "PUBLISH"));
         Assert.Equal("DRAFT", CompetenceDefinitionPolicy.Next("PUBLISHED", "REVISE")); Assert.Null(CompetenceDefinitionPolicy.Next("RETIRED", "REVISE"));
         Assert.Equal("VERIFIED", CrewWorkRestPolicy.Next("SUBMITTED", "VERIFY")); Assert.Null(CrewWorkRestPolicy.Next("DRAFT", "VERIFY")); Assert.Null(CrewWorkRestPolicy.Next("VERIFIED", "WITHDRAW"));
-        Assert.All(CrewRotationPolicy.States, s => { Assert.Null(CrewRotationPolicy.Next(s, "APPROVE")); Assert.Null(CrewRotationPolicy.Next(s, "APPLY")); });
+        Assert.Equal(["SUBMITTED"], CrewRotationPolicy.States.Where(s => CrewRotationPolicy.Next(s, "APPROVE") != null)); Assert.Equal(["APPROVED"], CrewRotationPolicy.States.Where(s => CrewRotationPolicy.Next(s, "APPLY") != null));
+        Assert.Equal("DRAFT", CrewRotationPolicy.Next("APPROVED", "REVISE")); Assert.Equal("CANCELLED", CrewRotationPolicy.Next("APPROVED", "CANCEL")); Assert.Null(CrewRotationPolicy.Next("APPLIED", "REVISE"));
+    }
+
+    [Fact]
+    public void A_rotation_is_approved_only_with_the_rule_and_every_source_known_or_accepted_by_the_rule()
+    {
+        CrewRotationPolicy.Source suitability(string state) => new(CompanyRulePolicy.Suitability, state, []); var rule = CompanyRuleContent.Empty with { AcceptableAreas = [CompanyRulePolicy.Travel] }; CrewRotationPolicy.Source[] good = [suitability("SUITABLE"), CrewRotationPolicy.TravelUnknown];
+        string? refusal(CrewRotationPolicy.Source[] sources, CompanyRuleContent? r, bool author = false, string state = "SUBMITTED", params string[] missing) => CrewRotationPolicy.ApprovalRefusal(state, author, missing, r, sources);
+        Assert.Null(refusal(good, rule)); Assert.Equal("separation_of_duties", refusal(good, rule, true)); Assert.Equal("handover_rule_missing", refusal(good, null)); Assert.Equal("invalid_transition", refusal(good, rule, state: "DRAFT")); Assert.Equal("required_fields_missing", refusal(good, rule, missing: "positionId"));
+        Assert.Equal("rotation_source_unknown", refusal(good, rule with { AcceptableAreas = [] })); Assert.Equal("rotation_source_unknown", refusal([suitability("UNKNOWN"), CrewRotationPolicy.TravelUnknown], rule));
+        // A known gap or a hidden source is never accepted, whatever the rule says.
+        var all = rule with { AcceptableAreas = [CompanyRulePolicy.Suitability, CompanyRulePolicy.Travel] }; Assert.Null(refusal([suitability("UNKNOWN"), CrewRotationPolicy.TravelUnknown], all));
+        Assert.Equal("rotation_not_suitable", refusal([suitability("NOT_SUITABLE"), CrewRotationPolicy.TravelUnknown], all)); Assert.Equal("rotation_source_withheld", refusal([suitability("WITHHELD"), CrewRotationPolicy.TravelUnknown], all));
+        Assert.Equal("UNKNOWN", CrewRotationPolicy.Suitability(null).State); Assert.Equal("UNKNOWN", CrewRotationPolicy.TravelUnknown.State);
+    }
+
+    [Fact]
+    public void An_approval_is_used_once_in_time_and_only_with_unchanged_sources()
+    {
+        var now = DateTimeOffset.UnixEpoch.AddYears(56); string? refusal(string state = "APPROVED", int minutes = 5, bool rule = true, bool sources = true, bool overlap = false) => CrewRotationPolicy.ApplyRefusal(state, now.AddMinutes(minutes), now, rule, sources, overlap);
+        Assert.Null(refusal()); Assert.Equal("invalid_transition", refusal("APPLIED")); Assert.Equal("rotation_approval_expired", refusal(minutes: 0)); Assert.Equal("rule_changed", refusal(rule: false)); Assert.Equal("evidence_changed", refusal(sources: false)); Assert.Equal("rotation_period_overlap", refusal(overlap: true));
+        Assert.Equal("rotation_approval_expired", CrewRotationPolicy.ApplyRefusal("APPROVED", null, now, true, true, false));
     }
 
     [Theory]
