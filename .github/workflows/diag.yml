@@ -1,0 +1,45 @@
+# Diagnostic branch only; never merged. The complete gate of "Application foundation" stays required.
+name: Diagnostic new PostgreSQL tests
+on:
+  push:
+    branches: ['diag/**']
+permissions:
+  contents: read
+jobs:
+  new-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        methods:
+          - "*.A_change_is_assessed_approved_applied_verified_and_closed_with_the_company_method *.A_mapping_is_checked_with_sample_values_approved_by_a_third_person_and_keeps_its_connector_in_use *.A_synthetic_change_draft_can_be_cancelled_and_stays_labelled_synthetic *.An_earlier_submitter_of_a_change_does_not_review_it_in_a_later_cycle *.As *.Cyber_screen_lists_only_cyber_events_and_hides_the_cases_without_their_own_permission *.Fleet_read_returns_only_the_vessels_of_the_reader *.Hr_approved_leave_blocks_the_shift_and_is_shown_without_its_type_only_to_readers_of_leave *.Hr_linked_people_answer_their_own_shifts_and_swap_them_only_after_agreement_and_an_independent_decision *.Hr_shift_decisions_refuse_a_service_membership_that_holds_every_permission *.Integration_fixture_is_opt_in_idempotent_fictional_and_stays_a_draft *.OpenApi_operations_expose_their_registered_profile *.Runs_need_their_own_rights_and_staged_rows_need_the_right_of_the_module *.The_hub_and_the_exchange_list_show_stored_records_and_never_a_connection *.Voyage_records_are_denied_without_permission_vessel_or_for_a_tug"
+          - "*.A_company_rule_is_approved_by_another_person_and_a_new_version_replaces_it *.A_run_assigns_people_and_ends_with_the_decision_of_the_module *.A_text_without_the_modules_decision_is_stored_but_never_submitted_and_a_sample_is_never_stored *.An_export_leaves_only_after_a_review_and_an_unknown_result_is_never_sent_again_by_itself *.Change_approval_refuses_a_risk_revision_that_moved_and_an_actor_without_the_whole_vessel_scope *.Database_rejects_a_relieving_signature_of_the_preparing_account *.Handover_after_a_correction_is_not_accepted_by_anybody_who_wrote_the_text *.Hr_company_checklist_holds_back_the_end_until_every_required_step_is_done *.Hr_past_plan_takes_attendance_from_a_file_a_correction_and_an_absence_and_is_closed_by_another_person *.Hr_shift_pattern_and_working_time_follow_only_the_approved_company_setting *.Integration_samples_are_opt_in_idempotent_drafts_without_a_person *.Pilot_and_go_live_screens_need_their_own_permission_and_never_turn_a_missing_record_into_zero *.Safety_menu_follows_the_read_permission_of_each_screen *.The_schedule_asks_the_partner_once_and_stops_when_the_activating_account_is_gone *.Without_an_approved_method_submission_stays_closed_and_no_request_can_open_it"
+          - "*.A_connector_is_approved_by_a_third_person_and_is_still_not_connected *.A_run_is_as_visible_as_its_record_and_a_missing_person_blocks_it *.A_workflow_text_is_approved_by_a_third_person_and_is_not_published_by_that *.An_open_run_keeps_its_versions_and_a_module_that_goes_on_alone_blocks_it *.Change_fixture_is_opt_in_idempotent_fictional_and_seeds_no_decision *.Decision_screen_lists_only_readable_decisions_and_keeps_recorded_ones_out_of_the_queue *.Handover_before_the_watch_start_and_unknown_officers_are_refused *.Hr_contract_attention_follows_the_company_notice_days_and_ends_with_an_approved_renewal *.Hr_place_changes_keep_their_periods_and_an_end_lists_the_head_the_reports_and_the_account *.Hr_shift_roster_is_planned_published_by_another_person_and_changed_by_a_new_version *.Knowledge_screen_hides_security_plan_documents_without_their_permission *.Reading_writing_and_approving_a_text_are_separate_and_an_automation_or_another_company_is_refused *.Safety_reads_gate_each_source_by_its_own_permission_and_never_claim_a_result *.The_step_view_follows_the_reading_right_of_every_module *.Without_the_allow_list_no_address_is_accepted_and_a_changed_address_stops_the_approval"
+          - "*.A_file_becomes_equipment_only_after_the_review_and_the_import_of_another_person *.A_secret_value_is_refused_everywhere_and_never_stored_or_returned *.All_current_mutation_routes_deny_anonymous_or_forged_IdP_privileges_without_business_effects *.Arrival_assessment_belongs_to_one_voyage_revision_and_release_stays_closed *.Confidential_reports_change_no_shared_read_not_even_for_their_reporter_or_as_a_single_record *.Every_current_critical_write_requires_a_real_server_role_even_when_read_scope_is_valid *.Handover_is_accepted_only_by_another_account_and_is_corrected_by_a_new_revision *.Hr_contract_document_is_scanned_belongs_to_one_version_and_opens_only_with_its_own_permission *.Hr_settings_have_their_own_rights_and_a_machine_never_approves_one *.Hr_shift_template_is_approved_by_a_third_person_after_two_authors_and_changes_only_by_a_new_version *.Management_of_change_needs_three_reviewers_and_an_approver_other_than_the_preparer *.Reading_writing_and_approving_are_separate_and_an_automation_or_a_vessel_account_is_refused *.Safety_work_lists_a_change_for_every_affected_vessel_and_only_to_readers_of_its_lead_vessel *.Voyage_fixture_is_add_missing_and_seeds_only_drafts *.Workflow_fixture_is_opt_in_idempotent_fictional_and_stays_a_draft"
+          - "*.A_management_review_is_approved_followed_up_closed_and_reopened_under_the_three_company_rules *.A_source_that_does_not_answer_is_tried_four_times_and_then_waits_for_a_person *.An_arrival_is_released_by_another_master_and_the_voyage_is_closed_by_a_person_who_wrote_none_of_it *.Arrival_assessment_shows_a_component_only_with_its_source_right_and_never_counts_a_confidential_report *.Current_mutation_routes_are_exhaustively_classified_and_authorized_in_the_actual_host *.Every_mapped_endpoint_has_exactly_one_registered_profile_and_matching_host_metadata *.Handover_signatures_need_a_human_membership *.Hr_leave_credit_is_calculated_only_from_an_independently_approved_company_setting *.Hr_shift_attendance_is_entered_for_a_published_shift_and_verified_by_a_person_who_never_changed_it *.Hr_shifts_after_the_end_are_listed_in_the_exit_plan_and_verified_attendance_refuses_an_absence *.Mobile_screen_shows_only_own_valid_offline_permissions_without_a_device_or_a_key *.Registered_command_and_read_profiles_are_enforced_by_the_actual_host *.Support_list_counts_only_marked_items_and_stays_a_lower_bound_while_an_item_has_no_mark *.Voyage_keeps_plan_and_actual_times_apart_and_reports_no_live_position *.Workflow_setting_fixtures_are_fictional_drafts_without_people"
+    name: group ${{ strategy.job-index }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-restore
+      - name: New tests
+        env:
+          METHODS: ${{ matrix.methods }}
+        run: |
+          set -f
+          dotnet test --project tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-build --filter-method $METHODS --output Detailed
+  persistence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-restore
+      - run: dotnet test --project tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-build --filter-trait "Category=Integration" --output Detailed
