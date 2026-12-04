@@ -25,6 +25,8 @@ internal static class HrRuleFixtures
             }
             await Rule("LeaveEntitlement", "SYN-ANNUAL", "FICTIONAL sample - replace with the company's own rule", HrRulePolicy.Write(new HrLeaveRuleContent(leaveType, null, null, null, "EmploymentYear", "PeriodStart", false, "Limited", 2400,
                 [new(0, 0), new(1, 4800), new(5, 7200)])));
+            await Rule("TransitionChecklist", "SYN-LEAVING", "FICTIONAL sample - replace with the company's own rule", HrRulePolicy.Write(new HrChecklistContent("Exit",
+                [new("FICTIONAL step: work handed over", "Handover", true), new("FICTIONAL step: access rights reviewed", "Access", true), new("FICTIONAL step: equipment returned", "Equipment", false)])));
             await Rule("WorkTime", "SYN-WORK-TIME", "FICTIONAL sample - replace with the company's own rule", HrRulePolicy.Write(new HrWorkTimeContent(720, 3000, 660, 540, 2700, 360, 30, [])));
         }
     }

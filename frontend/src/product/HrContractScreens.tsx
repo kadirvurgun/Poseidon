@@ -9,6 +9,8 @@ import { BalanceFacts, CompanySelect, EmploymentPicker, LeaveBadge, leaveCopy, r
 import { Changes, companyName, companyZone, Facts, HrForm, HrState, hrCopy, options, PersonName, reasonField, showTime, useHrData, value, wall, word, type Field, type HrCopy } from './hr-shared'
 import { leaveApi } from './hr-leave-api'
 import { ContractDocument } from './HrContractDocument'
+import { CompanyChecklist } from './HrPlacement'
+import { placementCopy } from './hr-placement-api'
 import { ruleCopy } from './HrRuleScreens'
 import { showDay } from './hr-format'
 import type { Ctx } from './PeopleWorkspace'
@@ -32,7 +34,7 @@ export function readContractRoute(tail: string[]): ContractRoute | null {
 export const contractHome = ({ contracts, capabilities }: HrWorkspace) => contracts.read ? base : capabilities.employmentRead ? `${base}/leaving` : contracts.transferRead ? `${base}/transfers` : null
 
 type ContractCtx = Omit<LeaveCtx, 't'> & { t: LeaveCtx['t'] & ContractCopy }
-const merge = (ctx: Ctx): ContractCtx => ({ ...ctx, t: { ...hrCopy[ctx.language], ...leaveCopy[ctx.language], ...ruleCopy[ctx.language], ...contractCopy[ctx.language] } as ContractCtx['t'] })
+const merge = (ctx: Ctx): ContractCtx => ({ ...ctx, t: { ...hrCopy[ctx.language], ...leaveCopy[ctx.language], ...ruleCopy[ctx.language], ...placementCopy[ctx.language], ...contractCopy[ctx.language] } as ContractCtx['t'] })
 // The server keeps closed codes; the reason of a replacement is the kind of the newer version.
 export const movementReason = (copy: HrCopy, changes: StateChange[] | null) => {
   const t = copy as Record<string, string>
@@ -58,7 +60,7 @@ export function ContractScreens({ ctx: shared, route }: { ctx: Ctx; route: Contr
       <Button key={key} variant="outline" aria-current={tab === key ? 'page' : undefined} onClick={() => go(href)}>{label}</Button>)}</EnterpriseActions></nav>
     <p>{t.contractBoundary}</p>
     {!allowed ? <p role="alert" data-state="forbidden">{t.forbidden}</p>
-      : route.page === 'contracts' ? <ContractList ctx={ctx}/> : route.page === 'new-contract' ? <NewContract key={id} ctx={ctx} id={id}/> : route.page === 'contract' ? <ContractCard key={id} ctx={ctx} id={id}/>
+      : route.page === 'contracts' ? <><DueContracts ctx={ctx}/><ContractList ctx={ctx}/></> : route.page === 'new-contract' ? <NewContract key={id} ctx={ctx} id={id}/> : route.page === 'contract' ? <ContractCard key={id} ctx={ctx} id={id}/>
       : route.page === 'leaving' ? <ExitList ctx={ctx}/> : route.page === 'new-exit' ? <NewExit key={id} ctx={ctx} id={id}/> : route.page === 'exit' ? <ExitCard key={id} ctx={ctx} id={id}/>
       : route.page === 'transfers' ? <TransferList ctx={ctx}/> : route.page === 'new-transfer' ? <NewTransfer key={id} ctx={ctx} id={id}/> : route.page === 'transfer' ? <TransferCard key={id} ctx={ctx} id={id}/>
       : <Types ctx={ctx}/>}
@@ -92,6 +94,18 @@ const transferRow = ({ t, ws, go, language }: ContractCtx) => (x: Transfer) => <
   <p>{companyName(ws, x.sourceLegalEntityId)} → {companyName(ws, x.targetLegalEntityId)} · {showTime(language, x.boundaryAt, companyZone(ws, x.targetLegalEntityId), t)}</p></>
 const ContractList = ({ ctx }: { ctx: ContractCtx }) => <RecordList ctx={ctx} name="contract" title={ctx.t.contractList} states={contractStates} load={contractApi.contracts} row={contractRow(ctx)}
   create={[ctx.ws.contracts.write, `${base}/new`, ctx.t.newContract]}/>
+// Contracts whose own notice days have been reached, whose period has passed or whose type has no notice days.
+function DueContracts({ ctx }: { ctx: ContractCtx }) {
+  const { t, reload, refresh } = ctx, { data, error, loading } = useHrData(`due:${reload}`, signal => contractApi.due('', signal))
+  return <section aria-label={t.due}><h2>{t.due}</h2><p>{t.dueHint}</p>
+    {!data ? <HrState t={t} loading={loading} error={error} retry={refresh}/> : data.items.length === 0 && !data.truncated ? <p data-state="empty">{t.dueNone}</p> : <Rows t={t} data={data} row={contractRow(ctx)}/>}</section>
+}
+// One line on the people page. Nothing is shown when nothing is due; a failed check is never read as "nothing".
+export function DueNotice({ ctx: { language, ws, reload, refresh, go, t } }: { ctx: Ctx }) {
+  const copy = contractCopy[language], { data, error } = useHrData(`due-notice:${reload}`, async signal => ws.contracts.read ? await contractApi.due('', signal) : null)
+  return error ? <section aria-label={copy.due}><h2>{copy.due}</h2><HrState t={t} loading={false} error={error} retry={refresh}/></section>
+    : !data || data.items.length === 0 && !data.truncated ? null : <p role="status" data-state="due"><Button type="button" variant="link" onClick={() => go(base)}>{copy.due}: {new Intl.NumberFormat(language).format(data.items.length)}{data.truncated && '+'}</Button></p>
+}
 const ExitList = ({ ctx }: { ctx: ContractCtx }) => <RecordList ctx={ctx} name="exit" title={ctx.t.leaving} states={exitStates} load={contractApi.exits} row={exitRow(ctx)}
   create={[ctx.ws.capabilities.employmentWrite, `${base}/leaving/new`, ctx.t.newExit]}/>
 const TransferList = ({ ctx }: { ctx: ContractCtx }) => <RecordList ctx={ctx} name="transfer" title={ctx.t.transfers} states={transferStates} load={contractApi.transfers} row={transferRow(ctx)}
@@ -207,15 +221,16 @@ function Types({ ctx }: { ctx: ContractCtx }) {
 }
 
 // ---------- What still depends on the employment ----------
-const dependantHref = (x: Dependant) => ({ LeaveRequest: `${people}/leave/${x.recordId}`, Absence: `${people}/leave/absences/${x.recordId}`, Assignment: `/app/crew-assignments/${x.recordId}`,
+const dependantHref = (x: Dependant, employment: string) => ({ DepartmentHead: `${people}/employment/${employment}`, AccountLink: `${people}/employment/${employment}`, ReportingPerson: `${people}/employment/${x.recordId}`,
+   LeaveRequest: `${people}/leave/${x.recordId}`, Absence: `${people}/leave/absences/${x.recordId}`, Assignment: `/app/crew-assignments/${x.recordId}`,
   OpenCheckIn: `/app/crew-assignments/${x.recordId}`, Contract: `${base}/${x.recordId}`,
   ShiftRoster: `${people}/shifts/${x.recordId}`, ShiftAttendance: `${people}/shifts/${x.recordId}/attendance` })[x.kind]
-function ImpactList({ ctx: { t, go, language }, impact, zone, open }: { ctx: ContractCtx; impact: Impact; zone: string; open: boolean }) {
+function ImpactList({ ctx: { t, go, language }, impact, employment, zone, open }: { ctx: ContractCtx; impact: Impact; employment: string; zone: string; open: boolean }) {
   return <section aria-label={t.impact}><h3>{t.impact}</h3><p>{t.impactHint}</p>
     {open && impact.changedSinceSubmission && <p role="alert" data-state="stale">{t.impactChanged}</p>}
     {open && impact.blocked && <p role="alert" data-state="blocked">{t.impactBlocked}</p>}
     {impact.items.length === 0 ? impact.hidden === 0 && <p data-state="empty">{t.impactNone}</p> : <ul className="hr-list">{impact.items.map(x => <li key={x.kind + x.recordId} data-dependant={x.kind}>
-      <Button type="button" variant="link" onClick={() => go(dependantHref(x))}>{word(t, 'k_' + x.kind)}</Button> <LeaveBadge t={t} state={x.state}/>
+      <Button type="button" variant="link" onClick={() => go(dependantHref(x, employment))}>{word(t, 'k_' + x.kind)}</Button> <LeaveBadge t={t} state={x.state}/>
       {x.from && <p>{showTime(language, x.from, zone, t)} – {x.to ? showTime(language, x.to, zone, t) : t.notRecorded}</p>}{x.blocks && <p>{t.blocks}</p>}</li>)}</ul>}
     {impact.hidden > 0 && <p data-state="hidden">{t.impactHidden}: {new Intl.NumberFormat(language).format(impact.hidden)}</p>}
     <p data-state="unrecorded">{t.notInList}</p></section>
@@ -258,7 +273,7 @@ function ExitCard({ ctx, id }: { ctx: ContractCtx; id: string }) {
     <h2>{t.exitPlan} · <PersonName t={t} person={x.person}/> <LeaveBadge t={t} state={x.state}/></h2><p>{t.exitHint}</p>
     <Facts items={[[t.f_legalEntityId, companyName(ws, x.legalEntityId)], [t.f_endAt, at(x.endAt)], [t.f_reasonCode, word(t, 'r_' + x.reasonCode)], [t.f_handoverRef, x.handoverRef ? <bdi key="h">{x.handoverRef}</bdi> : t.notRecorded],
       [t.submittedAt, at(x.submittedAt)], [t.approvedAt, at(x.approvedAt)], [t.appliedAt, at(x.appliedAt)]]}/>
-    <ImpactList ctx={ctx} impact={x.impact!} zone={zone} open={x.state !== 'Applied' && x.state !== 'Cancelled'}/><RemainingLeave ctx={ctx} employmentId={x.employmentId}/>
+    <ImpactList ctx={ctx} impact={x.impact!} employment={x.employmentId} zone={zone} open={x.state !== 'Applied' && x.state !== 'Cancelled'}/><CompanyChecklist ctx={ctx} process="Exit" subjectId={id}/><RemainingLeave ctx={ctx} employmentId={x.employmentId}/>
     {x.state === 'InReview' && ws.capabilities.employmentApprove && !x.allowedActions.includes('Return') && <p data-state="separation">{t.authorsHint}</p>}
     {x.allowedActions.includes('Edit') && <HrForm key={`edit-${x.version}`} t={t} id="exit-edit" label={t.edit} submit={t.saveDraft} zone={zone} disabled={disabled} fields={exitFields(t, zone, x)}
       onSubmit={v => void run(hrCommand('PUT', `exit-plans/${id}`, { expectedVersion: x.version, ...exitBody(v) }))}/>}
@@ -302,7 +317,7 @@ function TransferCard({ ctx, id }: { ctx: ContractCtx; id: string }) {
     <Facts items={[[t.r_SourceSide, companyName(ws, x.sourceLegalEntityId)], [t.r_TargetSide, companyName(ws, x.targetLegalEntityId)], [t.f_boundaryAt, at(x.boundaryAt)], [t.f_reasonCode, word(t, 'r_' + x.reasonCode)],
       [t.f_checklistRef, x.checklistRef ? <bdi key="c">{x.checklistRef}</bdi> : t.notRecorded], [t.submittedAt, at(x.submittedAt)], [t.sourceApprovedAt, at(x.sourceApprovedAt)], [t.targetApprovedAt, at(x.targetApprovedAt)],
       [t.appliedAt, at(x.appliedAt)]]}/>
-    <ImpactList ctx={ctx} impact={x.impact!} zone={zone} open={x.state !== 'Applied' && x.state !== 'Cancelled'}/><RemainingLeave ctx={ctx} employmentId={x.sourceEmploymentId}/>
+    <ImpactList ctx={ctx} impact={x.impact!} employment={x.sourceEmploymentId} zone={zone} open={x.state !== 'Applied' && x.state !== 'Cancelled'}/><CompanyChecklist ctx={ctx} process="Transfer" subjectId={id}/><RemainingLeave ctx={ctx} employmentId={x.sourceEmploymentId}/>
     {deciding && ws.contracts.transferApprove && !x.allowedActions.some(a => a === 'ApproveSource' || a === 'ApproveTarget') && <p data-state="separation">{t.authorsHint}</p>}
     {x.allowedActions.includes('Edit') && <HrForm key={`edit-${x.version}`} t={t} id="transfer-edit" label={t.edit} submit={t.saveDraft} disabled={disabled} fields={transferFields(t, x)}
       onSubmit={v => void run(hrCommand('PUT', `transfers/${id}`, { expectedVersion: x.version, reasonCode: v.reasonCode, checklistRef: v.checklistRef }))}/>}

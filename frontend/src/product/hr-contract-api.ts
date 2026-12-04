@@ -32,9 +32,11 @@ export const contractShape = rec<Contract>({ id: guid, employmentId: guid, perso
   endReasonCode: nul(one(movementReasons)), submittedAt: nul(time), activatedAt: nul(time), documentFileId: nul(guid), revision: int, version: int, allowedActions: arr(one(contractActions), 13),
   person: nul(labelShape), stateChanges: nul(arr(changeShape)) })
 
-export type Dependant = { kind: 'LeaveRequest' | 'Absence' | 'Assignment' | 'OpenCheckIn' | 'Contract' | 'ShiftRoster' | 'ShiftAttendance'; recordId: string; state: string; from: string | null; to: string | null; blocks: boolean }
+export type Dependant = { kind: 'LeaveRequest' | 'Absence' | 'Assignment' | 'OpenCheckIn' | 'Contract' | 'ShiftRoster' | 'ShiftAttendance'
+  | 'DepartmentHead' | 'ReportingPerson' | 'AccountLink'; recordId: string; state: string; from: string | null; to: string | null; blocks: boolean }
 export type Impact = { items: Dependant[]; hidden: number; blocked: boolean; changedSinceSubmission: boolean }
-const impactShape = rec<Impact>({ items: arr(rec<Dependant>({ kind: one(['LeaveRequest', 'Absence', 'Assignment', 'OpenCheckIn', 'Contract', 'ShiftRoster', 'ShiftAttendance']), recordId: guid, state: text, from: nul(time), to: nul(time), blocks: bool })),
+const impactShape = rec<Impact>({ items: arr(rec<Dependant>({ kind: one(['LeaveRequest', 'Absence', 'Assignment', 'OpenCheckIn', 'Contract', 'ShiftRoster', 'ShiftAttendance',
+  'DepartmentHead', 'ReportingPerson', 'AccountLink']), recordId: guid, state: text, from: nul(time), to: nul(time), blocks: bool })),
   hidden: int, blocked: bool, changedSinceSubmission: bool })
 
 const exitActions = ['Edit', 'Submit', 'Withdraw', 'Approve', 'Return', 'Cancel', 'Apply'] as const
@@ -90,6 +92,8 @@ export const contractApi = {
   files: async (id: string, signal: AbortSignal) => decodeHr(contractFilesShape, await request<unknown>(`hr/contracts/${id}/files`, signal), x => x.items.every(f => f.contractId.toLowerCase() === id.toLowerCase())),
   types: (legalEntityId: string, signal: AbortSignal) => list(contractTypeShape, 'contract-types', { legalEntityId }, signal),
   contracts: (filters: Filters, signal: AbortSignal) => list(contractShape, 'contracts', filters, signal),
+  // Only what the company's own notice days ask for.
+  due: (legalEntityId: string, signal: AbortSignal) => list(contractShape, 'contract-attention', { legalEntityId }, signal),
   contract: (id: string, signal: AbortSignal) => single(contractShape, 'contracts', id, signal),
   exits: (filters: Filters, signal: AbortSignal) => list(exitPlanShape, 'exit-plans', filters, signal),
   exit: (id: string, signal: AbortSignal) => single(exitPlanShape, 'exit-plans', id, signal),

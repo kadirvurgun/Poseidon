@@ -13,7 +13,7 @@ public sealed record HrLeaveRuleContent(Guid? LeaveTypeId, string? CountryCode, 
 
 public static class HrRulePolicy
 {
-    public static readonly string[] Kinds = ["LeaveEntitlement", "WorkTime"];
+    public static readonly string[] Kinds = ["LeaveEntitlement", "WorkTime", "TransitionChecklist"];
     public static readonly string[] States = ["Draft", "Active", "Superseded", "Retired", "Cancelled"];
     // A version that was approved once keeps governing the days before its successor or its retirement.
     public static readonly string[] ApprovedStates = ["Active", "Superseded", "Retired"];

@@ -141,6 +141,7 @@ public static partial class HrEndpoints
         MapShifts(g);
         MapContractFiles(g);
         MapShiftCases(g);
+        MapPlacements(g);
         MapRules(g);
     }
 
@@ -270,7 +271,7 @@ public static partial class HrEndpoints
                     "HrLeaveTypeCreate" => "hr_leave_type_code_duplicate", "HrLeaveBalanceDecision" => "hr_leave_opening_exists", "HrLeaveBalanceAccrue" => "hr_leave_accrual_open",
                     "HrRuleSetCreate" => command is HrRuleSetCreateCommand { RevisionOfId: null } ? "hr_rule_code_duplicate" : "hr_rule_revision_open",
                     "HrContractTypeCreate" => "hr_contract_type_code_duplicate", "HrContractCreate" => "hr_contract_successor_open", "HrExitPlanCreate" => "hr_exit_plan_open",
-                    "HrTransferStatus" => "hr_transfer_reserved",
+                    "HrTransferStatus" => "hr_transfer_reserved", "HrPlacementCreate" => "hr_placement_open", "HrChecklistStart" => "hr_checklist_exists",
                     "HrShiftTemplateCreate" => command is HrShiftTemplateCreateCommand { RevisionOfId: null } ? "hr_shift_template_code_duplicate" : "hr_shift_revision_open",
                     "HrShiftRosterRevise" => "hr_shift_revision_open", "HrShiftRosterAmend" => "hr_shift_duplicate", "HrShiftAttendanceCreate" => "hr_attendance_exists", _ => "version_conflict" },
                 _ => "version_conflict"

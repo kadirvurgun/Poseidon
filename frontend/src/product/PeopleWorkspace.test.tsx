@@ -119,7 +119,8 @@ it('shows departments without company details when only the organization may be 
   history.replaceState(null, '', `/app/people-workspace/organization/${companyId}`)
   render(<PeopleWorkspace/>)
   expect(await screen.findByText('FICTIONAL Operations')).toBeTruthy()
-  expect(screen.getByText('Not visible with your permissions.')).toBeTruthy()
+  expect(screen.getAllByText('Not visible with your permissions.')).toHaveLength(2) // company details and the people of each department
+  expect(reads('hr/placements')).toHaveLength(0)
   expect(reads('hr/legal-entities')).toHaveLength(0)
   expect(screen.queryByText('Approve')).toBeNull()
 })

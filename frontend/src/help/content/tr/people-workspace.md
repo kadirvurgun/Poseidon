@@ -78,6 +78,11 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 45. Doğrulanmış kaydı düzeltmek için **Doğrulanmış devam kaydını düzelt**'e basın. Yeni kayıt başka bir kişi tarafından doğrulanana kadar eskisi geçerlidir.
 46. Dönem bitince **Kapatmayı iste**'ye basın. Yetkili başka bir kişi **Dönemi kapat**'a ya da neden seçerek **Kapatma**'ya basar. **Yeniden aç** düzeltmeyi yeniden mümkün kılar.
 47. **Süreler** bölümü her kişi için planlanan, çalışılan ve fazla mesai sürelerini gösterir. **Süreleri indir (CSV)** listeyi adlar olmadan kaydeder.
+48. Departman, görev veya yönetici kaydetmek için istihdamı açın. **Departman, görev ve yönetici** altında **Değişiklik planla**'ya basın. Departmanı ve rolü seçin, görevi yazın, yöneticiyi seçin ve ilk günü girin. **Taslağı kaydet**'e, sonra **Onaya gönder**'e basın.
+49. Yetkili başka bir kişi **Onayla**'ya basar. Önceki görev yeri bir gün önce biter. Şirket sayfasındaki **Departmanlara göre kişiler** bugünkü durumu gösterir.
+50. Biri ayrılırken veya yer değiştirirken tamamlanacak işleri girmek için **Ayarlar**'da **Ayrılış, geçiş veya değişiklik kontrol listesi**'ni seçin. Kullanıldığı yeri seçip maddeleri yazın. Yetkili başka bir kişi **Onayla**'ya basar.
+51. Bitiş planını veya geçişi açıp **Kontrol listesini başlat**'a basın. Her madde için **Tamamlandı olarak kaydet**'e basın, varsa referansı girin. **Uygula** ancak bütün zorunlu maddeler tamamlanınca görünür.
+52. Sözleşmeler sayfasındaki **İşlem gerektiren sözleşmeler**, yakında bitecek veya son günü geçmiş sözleşmeleri listeler. Yenileme hazırlayın veya bitişi planlayın.
 
 ## Durumlar ne anlama gelir
 - **Taslak:** hazırlandı, ama doğrulanmadı veya onaylanmadı.
@@ -106,6 +111,9 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 - **Doğrulama bekleyen düzeltme:** geçerli olan hâlâ doğrulanmış kayıttır.
 - **Kapatma istendi / Kapalı:** devam kayıtlarının kapatılması istendi ya da kayıtlar kapandı ve değiştirilemez.
 - **Bilinmiyor:** bitiş veya mola eksik ya da geçerli bir fazla mesai kuralı yok. Sıfır demek değildir.
+- **Daha sonra başlıyor / Geçerli / Geçmiş:** onaylı görev yeri henüz başlamadı, bugün geçerli ya da bitti.
+- **Zorunlu maddeler hâlâ açık:** bitiş planı veya geçiş henüz uygulanamaz.
+- **Onaylı kontrol listesi yok:** şirket burada bir şey istemiyor. Her şeyin tamamlandığı anlamına gelmez.
 - **Tanımlanmamış:** şirketin böyle bir kuralı yok; bu yüzden ona göre denetim yapılmadı.
 - **Kayıtlı değil:** bu bilgiyi henüz kimse girmedi. Olumsuz bir yanıt değildir.
 - **Ad gizli / Ad kayıtlı değil / Ad okunamıyor:** adı görme yetkiniz yok, ad girilmemiş ya da korumalı depolama adı açamıyor.
@@ -116,9 +124,11 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 - Sözleşme, bitiş planı ve geçişte bu kural, yalnız eski bir sürümü değiştirmiş olsanız da geçerlidir.
 - Onaylı sözleşme düzenlenmez. Bunun yerine düzeltme hazırlayın.
 - İstihdamın bitmesi açık izni, devamsızlığı, atamayı veya sözleşmeyi kapatmaz. Bunlar listelenir ve her birini bir kişi sonuçlandırır. Bitişten sonra süren onaylı atama planı engeller.
-- Departman rolleri kişi bazında kayıtlı değildir ve hesap bağı erişim yetkisi vermez. Biri ayrılırken rolleri ve erişimi ayrıca kontrol edin.
+- Bitiş planı, yeni sorumlusu olmayan departmanı, yeni yöneticiye ihtiyacı olan kişileri ve hesap bağını listeler. Her birini istihdam sayfasında sonuçlandırın. Erişim yetkisi Kullanıcılar ve yetkiler sayfasında kaldırılır.
+- Kontrol listesi, kişilerin onayladığını kaydeder. Erişimi kaldırmaz, ekipmanı geri almaz ve hiçbir kaydı kapatmaz.
+- Ayrılan veya yer değiştiren kişi kendi kontrol listesini doldurmaz ve kendi görev yerini onaylamaz.
 - Yasal bildirim süresi ve tazminat hesaplanmaz. İzin bakiyesi bitiş planında ve geçişte gösterilir; ama ödenmez, kapatılmaz ve taşınmaz.
-- Aynı şirket içindeki yer değişikliği şirket geçişi değildir ve henüz burada kaydedilemez.
+- Aynı şirket içindeki yer değişikliği şirket geçişi değildir. **Departman, görev ve yönetici** altında kaydedin. Sözleşmeyi ve gemi görevini değiştirmez.
 - Vardiyalarda bu kural yalnız son kişiyi değil, içeriği herhangi bir zamanda değiştiren herkesi kapsar.
 - Onaylı departman burada düzenlenmez ve taşınmaz. Bunun için onaylı bir organizasyon değişikliği gerekir; bu özellik henüz yok.
 - Departman erişim yetkisi vermez. Yetki, Kullanıcılar ve yetkiler sayfasında verilir.
@@ -167,6 +177,10 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 - **Hesabınız bir kişiye bağlı değil:** personel biriminden bağlamasını isteyin.
 - **Kişi bu saatlerin yanlış olduğunu bildirdi:** **Düzelt**'e basıp doğru saatleri girin ve kişinin yeniden kontrol etmesini sağlayın.
 - **Bazı vardiyalarda doğrulanmış devam kaydı da doğrulanmış gelmeme de yok:** kapatmadan önce devam kaydını girip doğrulatın veya gelmemeyi bildirin.
+- **Bu departmanın o gün zaten bir sorumlusu var:** önce şimdiki sorumlunun değişikliğini planlayın.
+- **Seçilen yönetici zaten bu kişiye bağlı:** başka birini seçin.
+- **Etkin bir departman gerekir:** departmanı şirket sayfasında ekleyin ve onaylatın.
+- **Önce şirket kontrol listesini başlatın / Şirket kontrol listesinin zorunlu maddeleri hâlâ açık:** planı açın, listeyi başlatın ve her zorunlu maddeyi tamamlayın.
 - **Kayıt bu arada değişti:** **Yenile**'ye basın ve değişikliği yeniden yapın.
 - **Sonuç bilinmiyor:** **Yeniden dene**'ye basın. Aynı istek iki kez kaydedilmez.
 

@@ -78,6 +78,11 @@ This page keeps the basic HR records: people, employment, companies, departments
 45. To correct a verified record, press **Correct verified attendance**. The old record stays valid until another person verifies the new one.
 46. When the period is over, press **Ask to close**. Another authorized person presses **Close period**, or **Do not close** with a reason. **Open again** makes corrections possible.
 47. **Hours** shows planned, worked and overtime hours for each person. **Download hours (CSV)** saves the list without names.
+48. To record a department, position or manager, open the employment. Under **Department, position and manager** press **Plan a change**. Choose the department and the role, write the position, choose the manager and enter the first day. Press **Save draft**, then **Submit for approval**.
+49. Another authorized person presses **Approve**. The earlier place ends the day before. The company page lists the current **People by department**.
+50. To enter what must be settled when somebody leaves or moves, open **Settings** and choose **Checklist for leaving, transfer or change**. Choose its use and write the items. Another authorized person presses **Approve**.
+51. Open the leaving plan or the transfer and press **Start checklist**. Press **Mark as done** for each item and enter a reference if there is one. **Carry out** appears only when every required item is done.
+52. **Contracts that need action** on the contracts page lists contracts that end soon or have passed their last day. Prepare a renewal or plan the end.
 
 ## What the states mean
 - **Draft:** prepared but not verified or approved.
@@ -106,6 +111,9 @@ This page keeps the basic HR records: people, employment, companies, departments
 - **Correction waiting for verification:** the verified record is still the valid one.
 - **Closing requested / Closed:** somebody asked to close the attendance, or it is closed and cannot be changed.
 - **Unknown:** the end or the break is missing, or no overtime rule applies. It does not mean zero.
+- **Starts later / Current / Past:** the approved place has not begun, applies today, or has ended.
+- **Required items are still open:** the leaving plan or the transfer cannot be carried out yet.
+- **No approved checklist:** the company asks for nothing here. It does not mean that everything is settled.
 - **Not set up:** the company has no such rule, so nothing was checked against it.
 - **Not recorded:** nobody has entered this information. It is not a negative answer.
 - **Name hidden / Name not recorded / Name cannot be read:** you may not see the name, no name was entered, or the protected storage cannot open it.
@@ -116,9 +124,11 @@ This page keeps the basic HR records: people, employment, companies, departments
 - For contracts, leaving plans and transfers this also applies if you changed only an earlier version.
 - An approved contract is never edited. Prepare a correction instead.
 - Ending an employment does not close open leave, absences, assignments or contracts. They are listed and somebody must settle each one. An approved assignment after the end blocks the plan.
-- Department roles are not recorded per person, and the account link gives no access rights. Check roles and access separately when somebody leaves.
+- A leaving plan lists a department without a new head, people who need a new manager and the account link. Settle each one on the employment page. Access rights are removed on the Users and permissions page.
+- A checklist records what people confirmed. It removes no access, returns no equipment and closes no record.
+- The person who leaves or moves cannot confirm the own checklist or approve the own place.
 - Legal notice periods and severance are not calculated. Leave balance is shown on the leaving plan and the transfer, but it is not paid, closed or moved.
-- A move inside the same company is not a company transfer and cannot be recorded here yet.
+- A move inside the same company is not a company transfer. Record it under **Department, position and manager**. It changes neither the contract nor crew duty.
 - For shifts this includes everybody who ever changed the content, not only the last person.
 - An approved department is not edited or moved here. That needs an approved organization change, which is not available yet.
 - A department gives no access rights. Access is granted on the Users and permissions page.
@@ -167,6 +177,10 @@ This page keeps the basic HR records: people, employment, companies, departments
 - **Your account is not linked to a person:** ask the personnel office to link it.
 - **The person says these times are wrong:** press **Correct**, enter the right times and let the person check them again.
 - **Some shifts have neither verified attendance nor a confirmed absence:** enter and verify the attendance or report the absence before closing.
+- **This department already has a head on that day:** first plan the change of the present head.
+- **The chosen manager already reports to this person:** choose somebody else.
+- **An active department is needed:** add the department on the company page and have it approved.
+- **Start the company checklist first / Required items of the company checklist are still open:** open the plan, start the checklist and settle each required item.
 - **The record changed meanwhile:** press **Refresh** and make the change again.
 - **The outcome is unknown:** press **Try again**. The same request is not recorded twice.
 

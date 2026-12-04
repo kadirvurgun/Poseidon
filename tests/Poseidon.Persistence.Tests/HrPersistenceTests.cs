@@ -626,9 +626,32 @@ public sealed class HrPersistenceTests(HrPostgresFixture fixture) : IClassFixtur
         await Refused("23505", Link(null));
         (await db.HrPersonAccounts.SingleAsync(x => x.Id == link.Id, Ct)).AccountId = Guid.NewGuid(); await Blocked();
 
+        // OPEN-HR: an approved place only receives its last day, and a started checklist keeps its subject and its setting.
+        var unit = new HrDepartment { TenantId = tenant, Id = Guid.NewGuid(), LegalEntityId = company.Id, Code = "QA-" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant(), Name = "FICTIONAL unit", CreatedBy = "creator", CreatedAt = T0, PreparedBy = "creator", Authors = ["creator"] };
+        db.HrDepartments.Add(unit); await db.SaveChangesAsync(Ct); db.ChangeTracker.Clear();
+        HrPlacement Place(string state, string? approvedBy = null, Guid? manager = null) => new() { TenantId = tenant, Id = Guid.NewGuid(), EmploymentId = employment.Id, PersonId = employment.PersonId, LegalEntityId = company.Id, DepartmentId = unit.Id,
+            PositionTitle = "FICTIONAL planner", DepartmentRole = "Member", ManagerEmploymentId = manager, EffectiveFrom = DateOnly.FromDateTime(start.UtcDateTime), State = state, Authors = ["creator", "editor"], CreatedBy = "creator", CreatedAt = T0,
+            SubmittedBy = state == "Draft" ? null : "editor", SubmittedAt = state == "Draft" ? null : T0, ApprovedBy = approvedBy, ApprovedAt = approvedBy == null ? null : T0 };
+        foreach (var author in new[] { "creator", "editor" }) await Refused("23514", Place("Approved", author));
+        await Refused("23514", Place("Approved")); await Refused("23514", Place("Draft", manager: employment.Id));
+        var place = Place("Approved", "approver"); db.HrPlacements.AddRange(place, Place("Draft")); await db.SaveChangesAsync(Ct); db.ChangeTracker.Clear();
+        await Refused("23505", Place("InReview")); await Refused("23505", Place("Approved", "approver"));
+        (await db.HrPlacements.SingleAsync(x => x.Id == place.Id, Ct)).PositionTitle = "FICTIONAL other"; await Blocked();
+        (await db.HrPlacements.SingleAsync(x => x.Id == place.Id, Ct)).EffectiveTo = place.EffectiveFrom.AddDays(3); await db.SaveChangesAsync(Ct); db.ChangeTracker.Clear();
+        var setting = new HrRuleSet { TenantId = tenant, Id = Guid.NewGuid(), SeriesId = Guid.NewGuid(), LegalEntityId = company.Id, Kind = "TransitionChecklist", Code = "QA-" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant(), Name = "FICTIONAL checklist",
+            EffectiveFrom = place.EffectiveFrom, Content = "{}", State = "Active", Authors = ["creator"], CreatedBy = "creator", CreatedAt = T0, ApprovedBy = "approver", ApprovedAt = T0 };
+        db.HrRuleSets.Add(setting); await db.SaveChangesAsync(Ct); db.ChangeTracker.Clear();
+        HrChecklist List(string process) => new() { TenantId = tenant, Id = Guid.NewGuid(), LegalEntityId = company.Id, EmploymentId = employment.Id, PersonId = employment.PersonId, Process = process, SubjectId = place.Id, RuleSetId = setting.Id,
+            Steps = "[]", CreatedBy = "creator", CreatedAt = T0 };
+        await Refused("23514", List("Pay"));
+        var list = List("Placement"); db.HrChecklists.Add(list); await db.SaveChangesAsync(Ct); db.ChangeTracker.Clear();
+        await Refused("23505", List("Placement"));
+        (await db.HrChecklists.SingleAsync(x => x.Id == list.Id, Ct)).SubjectId = Guid.NewGuid(); await Blocked();
+
         await using var other = fixture.Db(fixture.Data.Tenants[1].Id);
         Assert.False(await other.HrShiftTemplates.AnyAsync(x => x.Id == template.Id, Ct)); Assert.False(await other.HrShiftRosters.AnyAsync(x => x.Id == published.Id, Ct));
         Assert.False(await other.HrShifts.AnyAsync(x => x.Id == first.Id, Ct)); Assert.False(await other.HrShiftAssignments.AnyAsync(x => x.Id == confirmed.Id, Ct));
         Assert.False(await other.HrShiftAttendances.AnyAsync(x => x.Id == fact.Id, Ct));
+        Assert.False(await other.HrPlacements.AnyAsync(x => x.Id == place.Id, Ct)); Assert.False(await other.HrChecklists.AnyAsync(x => x.Id == list.Id, Ct));
     }
 }

@@ -87,12 +87,22 @@ public static partial class HrEndpoints
         foreach (var sheet in (await db.HrShiftAttendances.AsNoTracking().Where(x => x.EmploymentId == employment && (x.State == "Recorded" || x.State == "Returned"))
             .Join(db.HrShiftAssignments, x => x.AssignmentId, p => p.Id, (x, p) => new { p.RosterId, x.ActualFrom, x.ActualTo }).ToArrayAsync(ct)).GroupBy(x => x.RosterId))
             items.Add(new("ShiftAttendance", sheet.Key, "Recorded", sheet.Min(x => x.ActualFrom), sheet.Any(x => x.ActualTo == null) ? null : sheet.Max(x => x.ActualTo), false));
+        // What others still expect from this person. A place ends with the employment itself; a head and a manager have to be named again by a person.
+        var zone = await db.Employments.Where(x => x.Id == employment).Join(db.Companies, x => x.LegalEntityId, k => k.Id, (x, k) => k.HrTimeZone).SingleAsync(ct) ?? "UTC";
+        var (company, last) = (await db.Employments.Where(x => x.Id == employment).Select(x => x.LegalEntityId).SingleAsync(ct), HrContractPolicy.Day(end.AddTicks(-1), zone));
+        var places = (await ApprovedPlacements(db, company, ct)).Where(x => x.To is not { } to || to > last && to >= x.From).ToArray();
+        foreach (var x in places.Where(x => x.EmploymentId == employment && x.Role == "Head" && !places.Any(o => o.Role == "Head" && o.DepartmentId == x.DepartmentId && o.EmploymentId != employment)))
+            items.Add(new("DepartmentHead", x.Id, "Open", null, null, false));
+        foreach (var x in places.Where(x => x.ManagerEmploymentId == employment)) items.Add(new("ReportingPerson", x.EmploymentId, "Open", null, null, false));
+        foreach (var x in await db.HrPersonAccounts.AsNoTracking().Where(x => x.EmploymentId == employment && (x.State == "Proposed" || x.State == "Active")).ToArrayAsync(ct))
+            items.Add(new("AccountLink", x.Id, x.State, null, null, false));
         return [.. items.OrderBy(x => x.Kind, StringComparer.Ordinal).ThenBy(x => x.From).ThenBy(x => x.Id)];
     }
 
-    // Attendance is listed but not part of what the approver decided on: verifying a sheet is daily work and ends with the same employment.
+    // These are listed but not part of what the approver decided on: verifying a sheet, naming a new head or ending an account link settles the plan and does not change it.
+    private static readonly string[] FollowUps = ["ShiftAttendance", "DepartmentHead", "ReportingPerson", "AccountLink"];
     private static string ImpactHash(DateTimeOffset end, HrMovementPolicy.Dependant[] items, params Employment[] employments) =>
-        Hash(HrMovementPolicy.Canonical(end, employments.Select(x => $"{x.Id:D}|{x.Revision}|{x.State}"), items.Where(x => x.Kind != "ShiftAttendance")));
+        Hash(HrMovementPolicy.Canonical(end, employments.Select(x => $"{x.Id:D}|{x.Revision}|{x.State}"), items.Where(x => !FollowUps.Contains(x.Kind, StringComparer.Ordinal))));
 
     private static async Task<HrImpactDto> Impact(PoseidonDbContext db, TrustedActor a, HrMovementPolicy.Dependant[] items, bool changed, CancellationToken ct)
     {
@@ -103,7 +113,8 @@ public static partial class HrEndpoints
         var shown = items.Where(x => x.Kind switch
         {
             "LeaveRequest" => Allowed(a, "hr.leave.read"), "Absence" => Allowed(a, "hr.absence.read"), "Contract" => Allowed(a, "hr.contract.read"),
-            "ShiftRoster" => Allowed(a, "hr.shift.roster.read"), "ShiftAttendance" => Allowed(a, "hr.shift.attendance.read"), _ => assignments.Contains(x.Id)
+            "ShiftRoster" => Allowed(a, "hr.shift.roster.read"), "ShiftAttendance" => Allowed(a, "hr.shift.attendance.read"),
+            "DepartmentHead" or "ReportingPerson" or "AccountLink" => Allowed(a, "hr.employment.read"), _ => assignments.Contains(x.Id)
         }).ToArray();
         return new(shown.Select(x => new HrDependantDto(x.Kind, x.Id, x.State, x.From, x.To, x.Blocks)).ToArray(), items.Length - shown.Length, items.Any(x => x.Blocks), changed);
     }
@@ -187,6 +198,7 @@ public static partial class HrEndpoints
             return MoveExit(c, row, "InReview", null);
         }
         if (HrMovementPolicy.ApplyRejection(row.ImpactHash!, hash, items.Any(x => x.Blocks), row.EndAt, c.Now) is { } blocked) return Reject(blocked);
+        if (await ChecklistRejection(c.Db, "Exit", row.Id, row.LegalEntityId, c.Now, c.Ct) is { } unsettled) return Reject(unsettled);
         EndEmployment(c, employment, row.EndAt, row.ReasonCode);
         (row.AppliedBy, row.AppliedAt) = (c.ActorId, c.Now);
         return MoveExit(c, row, "Applied", null);
@@ -283,6 +295,7 @@ public static partial class HrEndpoints
             return MoveTransfer(c, row, "InReview", null);
         }
         if (HrMovementPolicy.ApplyRejection(row.ImpactHash!, hash, items.Any(x => x.Blocks), row.BoundaryAt, c.Now) is { } blocked) return Reject(blocked);
+        if (await ChecklistRejection(c.Db, "Transfer", row.Id, row.TargetLegalEntityId, c.Now, c.Ct) is { } unsettled) return Reject(unsettled);
         if (await ActivationRejection(c, target, row.TargetApprovedBy!) is { } refused) return Reject(refused);
         // One transaction: no moment with two active employments and none without one. Leave balance and vessel duty stay where they are.
         EndEmployment(c, source, row.BoundaryAt, "Transfer");
@@ -343,7 +356,7 @@ public static partial class HrEndpoints
         return ExitPlanDto(x) with { Impact = await Impact(db, a, items, changed, ct), AllowedActions = Actions((write && draft, "Edit"), (write && draft, "Submit"), (write && (draft || review), "Withdraw"),
             (decide && review && ready, "Approve"), (decide && review, "Return"),
             (decide && (review || x.State == "Approved" && HrMovementPolicy.ExitCancellationRejection(x.EndAt, now, changed) == null), "Cancel"),
-            (write && CertificateRenewalEndpoints.Human(h, a) && x.State == "Approved" && ready && x.EndAt <= now, "Apply")) };
+            (write && CertificateRenewalEndpoints.Human(h, a) && x.State == "Approved" && ready && x.EndAt <= now && await ChecklistRejection(db, "Exit", x.Id, x.LegalEntityId, now, ct) == null, "Apply")) };
     }
     private static async Task<object?> ExitPlanRepresentation(Ctx c, Guid id) => await ExitPlan(c.Http, c.Db, c.Actor, id, c.Now, c.Ct);
 
@@ -364,7 +377,7 @@ public static partial class HrEndpoints
         var signs = decide && open && ready && me != x.SourceApprovedBy && me != x.TargetApprovedBy;
         return TransferDto(x) with { Impact = await Impact(db, a, items, changed, ct), AllowedActions = Actions((write && draft, "Edit"), (write && draft && x.ChecklistRef != null, "Submit"),
             (write && (open || draft), "Withdraw"), (signs && x.SourceApprovedBy == null, "ApproveSource"), (signs && x.TargetApprovedBy == null && me != target.CreatedBy, "ApproveTarget"),
-            (decide && open, "Return"), (decide && (open || x.State == "Approved"), "Cancel"), (write && CertificateRenewalEndpoints.Human(h, a) && x.State == "Approved" && ready && x.BoundaryAt <= now, "Apply")) };
+            (decide && open, "Return"), (decide && (open || x.State == "Approved"), "Cancel"), (write && CertificateRenewalEndpoints.Human(h, a) && x.State == "Approved" && ready && x.BoundaryAt <= now && await ChecklistRejection(db, "Transfer", x.Id, x.TargetLegalEntityId, now, ct) == null, "Apply")) };
     }
     private static async Task<object?> TransferRepresentation(Ctx c, Guid id) => await Transfer(c.Http, c.Db, c.Actor, id, c.Now, c.Ct);
 

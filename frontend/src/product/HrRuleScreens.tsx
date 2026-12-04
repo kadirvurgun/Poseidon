@@ -3,6 +3,7 @@ import { localizedCopy } from '../i18n/messages'
 import { hrCommand } from './hr-api'
 import { leaveApi, type LeaveType } from './hr-leave-api'
 import { contractApi, type ContractType } from './hr-contract-api'
+import { checklistCategories, checklistProcesses, placementCopy } from './hr-placement-api'
 import { carryOvers, leaveBases, leaveGrants, ruleApi, ruleEmploymentTypes, ruleKinds, ruleReasons, workTimeNumbers, type RuleSet } from './hr-rule-api'
 import { coded, CompanySelect, LeaveBadge, type LeaveCtx } from './HrLeaveScreens'
 import { minutes, showDay } from './hr-format'
@@ -12,7 +13,7 @@ import type { Ctx } from './PeopleWorkspace'
 // OPEN-HR: the settings page of people-workspace. A setting is the company's own rule: one person writes it, another one approves it.
 export const ruleCopy = localizedCopy('HrRule_tsx_copy')
 export const settingsPath = '/app/people-workspace/settings'
-type RuleCtx = Omit<LeaveCtx, 't'> & { t: LeaveCtx['t'] & (typeof ruleCopy)['en'] }
+type RuleCtx = Omit<LeaveCtx, 't'> & { t: LeaveCtx['t'] & (typeof ruleCopy)['en'] & (typeof placementCopy)['en'] }
 type Values = Record<string, string | null>
 type Choices = { leaveTypes: LeaveType[]; contractTypes: ContractType[] }
 const n = (v: string | null | undefined) => v === null || v === undefined ? null : Number(v)
@@ -46,9 +47,21 @@ const workTimeBody = (v: Values) => ({ workTime: { ...Object.fromEntries(workTim
 const workTimeFacts = ({ t, language }: RuleCtx, _: Choices, { workTime: x }: RuleSet): [string, ReactNode][] => x === null ? [] : [
   ...workTimeNumbers.map((name): [string, ReactNode] => [word(t, 'f_' + name), x[name] === null ? t.notStated : minutes(language, x[name])]),
   [t.f_holidays, x.holidays.length === 0 ? t.notStated : x.holidays.map(d => showDay(language, d, '')).join(' · ')]]
+// Eight lines at first; a saved version always offers two more, up to the limit of the server.
+const lines = (x?: RuleSet) => Array.from({ length: Math.min(20, Math.max(8, (x?.checklist?.items.length ?? 0) + 2)) }, (_, i) => i + 1)
+const checklistFields = ({ t }: RuleCtx, _: Choices, x?: RuleSet): Field[] => [{ name: 'process', kind: 'select', required: true, initial: x?.checklist?.process, options: checklistProcesses.map(p => [p, word(t, 'process_' + p)] as const), hint: t.processHint },
+  ...lines(x).flatMap((s, i): Field[] => { const item = x?.checklist?.items[i]; return [{ name: `title${s}`, label: `${t.itemTitle} (${s})`, max: 120, required: i === 0, initial: item?.title, hint: i === 0 ? t.itemTitleHint : undefined },
+    { name: `category${s}`, label: `${t.itemCategory} (${s})`, kind: 'select', required: i === 0, initial: item?.category, options: checklistCategories.map(c => [c, word(t, 'cat_' + c)] as const) },
+    { name: `required${s}`, label: `${t.itemRequired} (${s})`, kind: 'select', required: i === 0, initial: item && String(item.required), options: [['true', t.yes], ['false', t.no]] }] })]
+// A half filled line is sent as it is, so that the server refuses it instead of dropping it silently.
+const checklistBody = (v: Values) => ({ checklist: { process: v.process, items: Object.keys(v).filter(k => k.startsWith('title')).map(k => k.slice(5)).filter(s => v[`title${s}`] || v[`category${s}`] || v[`required${s}`])
+  .map(s => ({ title: v[`title${s}`], category: v[`category${s}`], required: v[`required${s}`] === null ? null : v[`required${s}`] === 'true' })) } })
+const checklistFacts = ({ t }: RuleCtx, _: Choices, { checklist: x }: RuleSet): [string, ReactNode][] => x === null ? [] : [[t.f_process, word(t, 'process_' + x.process)],
+  ...x.items.map((item, i): [string, ReactNode] => [`${t.itemTitle} ${i + 1}`, <><bdi>{item.title}</bdi> · {word(t, 'cat_' + item.category)} · {word(t, 'required_' + item.required)}</>])]
 const kinds: Record<RuleSet['kind'], { fields: typeof leaveFields; body: (v: Values) => object; facts: typeof leaveFacts; ready: (x: Choices) => boolean; needs: 'needsLeaveType' }> = {
   LeaveEntitlement: { fields: leaveFields, body: leaveBody, facts: leaveFacts, ready: x => x.leaveTypes.some(v => v.balanceMode === 'CompanyLedger' && v.state !== 'Cancelled'), needs: 'needsLeaveType' },
   WorkTime: { fields: workTimeFields, body: workTimeBody, facts: workTimeFacts, ready: () => true, needs: 'needsLeaveType' },
+  TransitionChecklist: { fields: checklistFields, body: checklistBody, facts: checklistFacts, ready: () => true, needs: 'needsLeaveType' },
 }
 
 // ---------- Page ----------

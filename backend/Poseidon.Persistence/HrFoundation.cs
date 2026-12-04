@@ -253,7 +253,7 @@ internal static class HrStorage
         });
         model.Entity<HrStateChange>(b => {
             b.ToTable("StateChanges", Schema, t => t.HasCheckConstraint("CK_HrStateChange",
-                "\"SubjectKind\" IN ('LegalEntityIdentifier','LegalEntityRole','Employment','PlannedAssignment','Department','LeaveType','LeaveRequest','LeaveBalanceEntry','Absence','ContractType','Contract','ContractEvidence','ExitPlan','Transfer','ShiftTemplate','ShiftRoster','ShiftAttendance','RuleSet','ShiftClosing','ShiftCase','AccountLink') AND \"FromState\" <> \"ToState\" AND length(btrim(\"Reason\")) > 0"));
+                "\"SubjectKind\" IN ('LegalEntityIdentifier','LegalEntityRole','Employment','PlannedAssignment','Department','LeaveType','LeaveRequest','LeaveBalanceEntry','Absence','ContractType','Contract','ContractEvidence','ExitPlan','Transfer','ShiftTemplate','ShiftRoster','ShiftAttendance','RuleSet','ShiftClosing','ShiftCase','AccountLink','Placement') AND \"FromState\" <> \"ToState\" AND length(btrim(\"Reason\")) > 0"));
             b.HasKey(x => new { x.TenantId, x.Id });
             b.HasOne<Company>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId }).OnDelete(DeleteBehavior.Restrict);
             b.HasIndex(x => new { x.TenantId, x.SubjectKind, x.SubjectId, x.RecordedAt });

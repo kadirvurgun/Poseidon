@@ -90,9 +90,10 @@ public sealed partial class DirectoryWorkspaceTests
         // OPEN-HR adds 5 (company HR setting create/update/status/decision; calculated leave credit).
         // OPEN-HR: contract document stage, upload and access (access is an observation).
         // OPEN-HR adds ten shift follow-up writes: own answers, swap and absence cases, attendance import and the person-account link.
-        Assert.Equal(439, observed.Count);
-        Assert.Equal(426, observed.Count(x => x.IsCritical));
-        Assert.Equal(451, S1SecurityContract.CriticalOperationIds.Count);
+        // OPEN-HR: places, company checklist.
+        Assert.Equal(445, observed.Count);
+        Assert.Equal(432, observed.Count(x => x.IsCritical));
+        Assert.Equal(457, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(12, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");

@@ -27,7 +27,7 @@ const entry = (patch: object = {}) => ({ id, employmentId, leaveTypeId: typeId, 
   decidedBy: null, decidedAt: null, version: 6, allowedActions: [], accrual, ...patch })
 const rule = (patch: object = {}) => ({ id, seriesId: id, revisionNo: 1, legalEntityId: companyId, kind: 'LeaveEntitlement', code: 'SYN-R', name: 'FICTIONAL rule', effectiveFrom: '2026-01-01', effectiveTo: null,
   leave: { leaveTypeId: typeId, countryCode: null, contractTypeId: null, employmentType: null, basis: 'EmploymentYear', grant: 'PeriodStart', prorate: false, carryOver: 'Limited', carryOverMinutes: 2400,
-    tiers: [{ fromYears: 0, minutes: 4800 }, { fromYears: 5, minutes: 7200 }] }, workTime: null, state: 'Draft', approvedAt: null, revision: 1, version: 8, allowedActions: ['Edit', 'Cancel'], stateChanges: [], ...patch })
+    tiers: [{ fromYears: 0, minutes: 4800 }, { fromYears: 5, minutes: 7200 }] }, workTime: null, checklist: null, state: 'Draft', approvedAt: null, revision: 1, version: 8, allowedActions: ['Edit', 'Cancel'], stateChanges: [], ...patch })
 const absence = (patch: object = {}) => ({ id, employmentId, personId, legalEntityId: companyId, leaveRequestId: null, actualFrom: from, actualTo: null, zoneId: 'UTC', reasonCategory: 'NotProvided',
   sourceKind: 'Document', sourceRef: 'REG-1', state: 'Verified', returnAt: null, recordedAt: from, verifiedAt: from, revision: 2, version: 4, allowedActions: ['RecordReturn'], person, stateChanges: [], ...patch })
 const employment = { id: employmentId, personId, legalEntityId: companyId, employeeNo: 'SYN-1', employmentType: 'Employee', startAt: '2026-01-01T00:00:00Z', endAt: null, state: 'Active', activatedAt: from,
@@ -273,4 +273,18 @@ it('writes working time as minutes and leaves unstated values empty', async () =
   await waitFor(() => expect(writes).toHaveLength(1))
   expect(body(0)).toEqual({ legalEntityId: companyId, kind: 'WorkTime', code: 'SYN-WT', revisionOfId: null, name: 'FICTIONAL hours', effectiveFrom: '2027-01-01',
     workTime: { maxDailyMinutes: 600, maxWeeklyMinutes: null, minRestMinutes: null, overtimeDailyMinutes: null, overtimeWeeklyMinutes: null, breakAfterMinutes: null, breakMinutes: null, holidays: ['2027-01-01', '2027-05-01'] } })
+})
+
+it('writes a checklist with the stated items only and shows what a version asks for', async () => {
+  settings = [{ ...rule(), kind: 'TransitionChecklist', leave: null, checklist: { process: 'Exit', items: [{ title: 'FICTIONAL handover', category: 'Handover', required: true }] } }] as unknown as typeof settings
+  const user = userEvent.setup(); open('settings')
+  expect(await screen.findByText('FICTIONAL handover')).toBeTruthy()
+  await user.selectOptions(await screen.findByLabelText('What the setting governs'), 'TransitionChecklist')
+  const f = within(await screen.findByRole('form', { name: 'Checklist for leaving, transfer or change', hidden: true }))
+  await user.type(f.getByLabelText(/^Code/), 'CL-1'); await user.type(f.getByLabelText(/^(?:Department n|N)ame/), 'FICTIONAL list'); await user.type(f.getByLabelText(/^Valid from/), '2027-01-01'); await user.selectOptions(f.getByLabelText(/^Used for/), 'Transfer')
+  await user.type(f.getByLabelText(/^Item \(1\)/), 'FICTIONAL keys'); await user.selectOptions(f.getByLabelText(/^Subject \(1\)/), 'Equipment'); await user.selectOptions(f.getByLabelText(/^Must it be done\? \(1\)/), 'false')
+  await user.type(f.getByLabelText(/^Item \(3\)/), 'FICTIONAL half')
+  await user.click(f.getByRole('button', { name: 'Save draft', hidden: true }))
+  await waitFor(() => expect(writes).toHaveLength(1))
+  expect(body(0).checklist).toEqual({ process: 'Transfer', items: [{ title: 'FICTIONAL keys', category: 'Equipment', required: false }, { title: 'FICTIONAL half', category: null, required: null }] })
 })

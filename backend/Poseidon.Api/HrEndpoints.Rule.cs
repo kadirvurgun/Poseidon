@@ -9,14 +9,14 @@ namespace Poseidon.Api;
 // by another one; it is the company's own rule and never shown as legal compliance. Without it there is no calculated value.
 public sealed record HrRuleCapabilitiesDto(bool Read, bool Write, bool Approve);
 // Exactly the content member of the version's own kind is filled.
-public sealed record HrRuleSetDto(Guid Id, Guid SeriesId, int RevisionNo, Guid LegalEntityId, string Kind, string Code, string Name, string EffectiveFrom, string? EffectiveTo, HrLeaveRuleContent? Leave, HrWorkTimeContent? WorkTime,
+public sealed record HrRuleSetDto(Guid Id, Guid SeriesId, int RevisionNo, Guid LegalEntityId, string Kind, string Code, string Name, string EffectiveFrom, string? EffectiveTo, HrLeaveRuleContent? Leave, HrWorkTimeContent? WorkTime, HrChecklistContent? Checklist,
     string State, DateTimeOffset? ApprovedAt, long Revision, uint Version, string[] AllowedActions, HrStateChangeDto[]? StateChanges = null);
 
 // A new setting states its company, kind and code; a new version of an approved one only states which version it replaces.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record HrRuleSetCreateCommand(Guid? LegalEntityId, string? Kind, string? Code, Guid? RevisionOfId, string? Name, string? EffectiveFrom, HrLeaveRuleContent? Leave, HrWorkTimeContent? WorkTime = null);
+public sealed record HrRuleSetCreateCommand(Guid? LegalEntityId, string? Kind, string? Code, Guid? RevisionOfId, string? Name, string? EffectiveFrom, HrLeaveRuleContent? Leave, HrWorkTimeContent? WorkTime = null, HrChecklistContent? Checklist = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record HrRuleSetUpdateCommand(uint? ExpectedVersion, string? Name, string? EffectiveFrom, HrLeaveRuleContent? Leave, HrWorkTimeContent? WorkTime = null);
+public sealed record HrRuleSetUpdateCommand(uint? ExpectedVersion, string? Name, string? EffectiveFrom, HrLeaveRuleContent? Leave, HrWorkTimeContent? WorkTime = null, HrChecklistContent? Checklist = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record HrRuleActionCommand(uint? ExpectedVersion, string? Action, string? ReasonCode);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -32,9 +32,9 @@ public static partial class HrEndpoints
         g.MapGet("/rule-sets", (HttpContext h, string? legalEntityId, string? state) => ListRuleSets(h)).WithName("HrListRuleSets")
             .WithSummary("Company-defined HR settings with every version").Produces<HrListDto<HrRuleSetDto>>().ProducesProblem(400).Produces(401).ProducesProblem(403).Produces(503);
         Command<HrRuleSetCreateCommand, HrRuleSetDto>(g.MapPost("/rule-sets", (Delegate)((HttpContext h) =>
-            Run<HrRuleSetCreateCommand>(h, "HrRuleSetCreate", "hr.rule.write", null, null, CreateRuleSet, RuleSetRepresentation))), "HrCreateRuleSet");
+            Run<HrRuleSetCreateCommand>(h, "HrRuleSetCreate", "hr.rule.write", null, null, CreateRuleSet, RuleSetRepresentation, maxBytes: 32768))), "HrCreateRuleSet");
         Command<HrRuleSetUpdateCommand, HrRuleSetDto>(g.MapPut("/rule-sets/{id:guid}", (Guid id, HttpContext h) =>
-            Run<HrRuleSetUpdateCommand>(h, "HrRuleSetUpdate", "hr.rule.write", id, null, UpdateRuleSet, RuleSetRepresentation)), "HrUpdateRuleSet");
+            Run<HrRuleSetUpdateCommand>(h, "HrRuleSetUpdate", "hr.rule.write", id, null, UpdateRuleSet, RuleSetRepresentation, maxBytes: 32768)), "HrUpdateRuleSet");
         Command<HrRuleActionCommand, HrRuleSetDto>(g.MapPost("/rule-sets/{id:guid}/status", (Guid id, HttpContext h) =>
             Run<HrRuleActionCommand>(h, "HrRuleSetStatus", "hr.rule.write", id, null, RuleSetStatus, RuleSetRepresentation)), "HrChangeRuleSetStatus");
         Command<HrRuleActionCommand, HrRuleSetDto>(g.MapPost("/rule-sets/{id:guid}/decision", (Guid id, HttpContext h) =>
@@ -44,17 +44,19 @@ public static partial class HrEndpoints
     }
 
     // ---------- Settings ----------
-    private static Dictionary<string, string[]> RuleContentErrors(string? kind, string? name, DateOnly? from, HrLeaveRuleContent? leave, HrWorkTimeContent? workTime)
+    private static Dictionary<string, string[]> RuleContentErrors(string? kind, string? name, DateOnly? from, HrLeaveRuleContent? leave, HrWorkTimeContent? workTime, HrChecklistContent? checklist)
     {
         var errors = kind switch
         {
             "LeaveEntitlement" => HrLeaveRulePolicy.Validate(leave),
             "WorkTime" => HrWorkTimePolicy.Validate(workTime),
+            "TransitionChecklist" => HrChecklistPolicy.Validate(checklist),
             _ => Errors(("kind", "closed_kind_required"))
         };
         // The content of another kind is refused instead of ignored.
         if (kind != "LeaveEntitlement" && leave != null) errors["leave"] = ["only_for_its_kind"];
         if (kind != "WorkTime" && workTime != null) errors["workTime"] = ["only_for_its_kind"];
+        if (kind != "TransitionChecklist" && checklist != null) errors["checklist"] = ["only_for_its_kind"];
         if (!HrSourcePolicy.ValidText(name, 200)) errors["name"] = ["text_1_200"];
         if (from is null) errors["effectiveFrom"] = ["date_required"];
         return errors;
@@ -67,7 +69,8 @@ public static partial class HrEndpoints
         if (mode == null || leave.ContractTypeId is { } contract && !await c.Db.HrContractTypes.AnyAsync(x => x.Id == contract && x.LegalEntityId == company && x.State != "Cancelled", c.Ct)) return Outcome.Fail(404, "resource_not_found");
         return mode == "CompanyLedger" ? null : Outcome.Fail(409, "hr_leave_mode_without_balance");
     }
-    private static string RuleContent(HrLeaveRuleContent? leave, HrWorkTimeContent? workTime) => workTime != null ? HrRulePolicy.Write(workTime) : HrRulePolicy.Write(leave!);
+    private static string RuleContent(HrLeaveRuleContent? leave, HrWorkTimeContent? workTime, HrChecklistContent? checklist) =>
+        workTime != null ? HrRulePolicy.Write(workTime) : checklist != null ? HrRulePolicy.Write(checklist) : HrRulePolicy.Write(leave!);
 
     private static async Task<Outcome> CreateRuleSet(Ctx c, Guid? _, Guid? __, HrRuleSetCreateCommand cmd)
     {
@@ -79,9 +82,9 @@ public static partial class HrEndpoints
         var source = cmd.RevisionOfId is { } previous && errors.Count == 0 ? await c.Db.HrRuleSets.AsNoTracking().SingleOrDefaultAsync(x => x.Id == previous, c.Ct) : null;
         if (cmd.RevisionOfId is not null && errors.Count == 0 && source == null) return Outcome.Fail(404, "resource_not_found");
         var kind = source?.Kind ?? cmd.Kind;
-        foreach (var error in RuleContentErrors(kind, cmd.Name, from, cmd.Leave, cmd.WorkTime)) errors.TryAdd(error.Key, error.Value);
+        foreach (var error in RuleContentErrors(kind, cmd.Name, from, cmd.Leave, cmd.WorkTime, cmd.Checklist)) errors.TryAdd(error.Key, error.Value);
         if (errors.Count > 0) return Outcome.Fail(400, "validation_failed", errors);
-        var row = new HrRuleSet { TenantId = c.Actor.TenantId, Id = Guid.NewGuid(), Kind = kind!, Code = "", Name = cmd.Name!.Trim(), EffectiveFrom = from!.Value, Content = RuleContent(cmd.Leave, cmd.WorkTime),
+        var row = new HrRuleSet { TenantId = c.Actor.TenantId, Id = Guid.NewGuid(), Kind = kind!, Code = "", Name = cmd.Name!.Trim(), EffectiveFrom = from!.Value, Content = RuleContent(cmd.Leave, cmd.WorkTime, cmd.Checklist),
             CreatedBy = c.ActorId, CreatedAt = c.Now, Authors = [c.ActorId] };
         if (source != null)
         {
@@ -108,13 +111,13 @@ public static partial class HrEndpoints
         var row = await c.Db.HrRuleSets.SingleOrDefaultAsync(x => x.Id == id, c.Ct);
         if (row == null) return Outcome.Fail(404, "resource_not_found");
         var from = HrShiftPolicy.ParseDate(cmd.EffectiveFrom);
-        var errors = RuleContentErrors(row.Kind, cmd.Name, from, cmd.Leave, cmd.WorkTime);
+        var errors = RuleContentErrors(row.Kind, cmd.Name, from, cmd.Leave, cmd.WorkTime, cmd.Checklist);
         if (cmd.ExpectedVersion is null) errors["expectedVersion"] = ["required"];
         if (errors.Count > 0) return Outcome.Fail(400, "validation_failed", errors);
         if (!Cas(c, row, cmd.ExpectedVersion)) return Outcome.Fail(409, "version_conflict");
         if (row.State != "Draft") return Outcome.Fail(409, "invalid_transition");
         if (await RuleReferences(c, row.LegalEntityId, cmd.Leave) is { } refused) return refused;
-        (row.Name, row.EffectiveFrom, row.Content, row.Authors, row.Revision) = (cmd.Name!.Trim(), from!.Value, RuleContent(cmd.Leave, cmd.WorkTime), HrAuthorship.Add(row.Authors, c.ActorId), checked(row.Revision + 1));
+        (row.Name, row.EffectiveFrom, row.Content, row.Authors, row.Revision) = (cmd.Name!.Trim(), from!.Value, RuleContent(cmd.Leave, cmd.WorkTime, cmd.Checklist), HrAuthorship.Add(row.Authors, c.ActorId), checked(row.Revision + 1));
         return Outcome.Ok(row.Id);
     }
 
@@ -151,6 +154,15 @@ public static partial class HrEndpoints
         var current = await c.Db.HrRuleSets.SingleOrDefaultAsync(x => x.SeriesId == row.SeriesId && x.State == "Active", c.Ct);
         // A company has one working-time setting, so there is never a choice between two.
         if (row.Kind == "WorkTime" && await c.Db.HrRuleSets.AnyAsync(x => x.LegalEntityId == row.LegalEntityId && x.Kind == row.Kind && x.SeriesId != row.SeriesId && x.State == "Active", c.Ct)) return Outcome.Fail(409, "hr_rule_kind_exists");
+        // The same holds for each process that has a checklist.
+        if (row.Kind == "TransitionChecklist")
+        {
+            var process = HrRulePolicy.Read<HrChecklistContent>(row.Content).Process;
+            if ((await c.Db.HrRuleSets.AsNoTracking().Where(x => x.LegalEntityId == row.LegalEntityId && x.Kind == row.Kind && x.SeriesId != row.SeriesId && x.State == "Active").Select(x => x.Content).ToArrayAsync(c.Ct))
+                .Any(x => HrRulePolicy.Read<HrChecklistContent>(x).Process == process)) return Outcome.Fail(409, "hr_rule_kind_exists");
+            // A version of another process would leave the first one without a rule and nobody would notice.
+            if (current != null && HrRulePolicy.Read<HrChecklistContent>(current.Content).Process != process) return Outcome.Fail(409, "hr_checklist_process_fixed");
+        }
         if (current == null && row.RevisionNo > 1) return Outcome.Fail(409, "hr_rule_inactive"); // the series was retired meanwhile
         if (current != null && HrRulePolicy.SuccessorRejection(current.EffectiveFrom, row.EffectiveFrom) is { } early) return Outcome.Fail(422, early);
         if (current != null)
@@ -258,7 +270,8 @@ public static partial class HrEndpoints
     {
         var (write, decides) = (Writes(a, "hr.rule.write"), Decides(h, a, "hr.rule.approve") && HrAuthorship.Independent(x.Authors, a.Id.ToString()));
         return new(x.Id, x.SeriesId, x.RevisionNo, x.LegalEntityId, x.Kind, x.Code, x.Name, Day(x.EffectiveFrom), x.EffectiveTo is { } to ? Day(to) : null,
-            x.Kind == "LeaveEntitlement" ? HrRulePolicy.Read<HrLeaveRuleContent>(x.Content) : null, x.Kind == "WorkTime" ? HrRulePolicy.Read<HrWorkTimeContent>(x.Content) : null, x.State, x.ApprovedAt, x.Revision, x.Version,
+            x.Kind == "LeaveEntitlement" ? HrRulePolicy.Read<HrLeaveRuleContent>(x.Content) : null, x.Kind == "WorkTime" ? HrRulePolicy.Read<HrWorkTimeContent>(x.Content) : null,
+            x.Kind == "TransitionChecklist" ? HrRulePolicy.Read<HrChecklistContent>(x.Content) : null, x.State, x.ApprovedAt, x.Revision, x.Version,
             Actions((write && x.State == "Draft", "Edit"), (write && x.State == "Draft", "Cancel"), (decides && x.State == "Draft", "Approve"), (write && x.State == "Active", "Revise"), (decides && x.State == "Active", "Retire")));
     }
     private static async Task<object?> RuleSetRepresentation(Ctx c, Guid id) =>

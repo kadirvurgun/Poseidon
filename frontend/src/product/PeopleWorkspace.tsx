@@ -9,7 +9,9 @@ import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
 import { baseLocales, companyRoles, employmentTypes, hrApi, hrCommand, identifierTypes, masterStates, personTypes, type Assignment, type Department,
   type HrWorkspace, type LegalEntity, type PeopleQuery } from './hr-api'
-import { contractCopy, contractHome, ContractScreens, EmploymentRecords, movementReason, readContractRoute, type ContractRoute } from './HrContractScreens'
+import { contractCopy, contractHome, ContractScreens, DueNotice, EmploymentRecords, movementReason, readContractRoute, type ContractRoute } from './HrContractScreens'
+import { CompanyStaff, Placements } from './HrPlacement'
+import { placementCopy } from './hr-placement-api'
 import { LeaveScreens, leaveCopy, leaveHome, readLeaveRoute, type LeaveRoute } from './HrLeaveScreens'
 import { RuleScreens, ruleCopy, settingsPath } from './HrRuleScreens'
 import { AccountLinks } from './HrShiftCase'
@@ -48,9 +50,9 @@ export function PeopleWorkspace() {
   const [lang, setLanguage] = useAppLanguage(), title = localizedText(lang, 'pairs.m_5201a0b000000001')
   const [route, setRoute] = useState(() => readPeopleRoute(window.location.href))
   const t: HrCopy = route.view === 'leave' ? { ...hrCopy[lang], ...leaveCopy[lang], ...ruleCopy[lang] }
-    : route.view === 'settings' ? { ...hrCopy[lang], ...leaveCopy[lang], ...contractCopy[lang], ...ruleCopy[lang] }
-    : route.view === 'employment' ? { ...shiftCopy[lang], ...hrCopy[lang], ...leaveCopy[lang], ...contractCopy[lang] }
-    : route.view === 'contracts' ? { ...hrCopy[lang], ...leaveCopy[lang], ...contractCopy[lang] }
+    : route.view === 'settings' ? { ...hrCopy[lang], ...leaveCopy[lang], ...contractCopy[lang], ...ruleCopy[lang], ...placementCopy[lang] }
+    : route.view === 'employment' ? { ...shiftCopy[lang], ...hrCopy[lang], ...leaveCopy[lang], ...placementCopy[lang], ...contractCopy[lang] }
+    : route.view === 'contracts' ? { ...hrCopy[lang], ...leaveCopy[lang], ...placementCopy[lang], ...contractCopy[lang] }
     : route.view === 'shifts' ? { ...hrCopy[lang], ...leaveCopy[lang], ...shiftCopy[lang] } : hrCopy[lang]
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0), [query, setQuery] = useState(emptyQuery)
   const offline = useOnline(), refresh = useCallback(() => setReload(x => x + 1), [])
@@ -126,6 +128,7 @@ function PeopleList({ ctx, query, setQuery }: { ctx: Ctx; query: PeopleQuery; se
       <EnterpriseActions layout="form" aria-label={t.search}><Button type="submit">{t.apply}</Button></EnterpriseActions>
     </form>
     <HrState t={t} loading={loading} error={error} retry={refresh}/>
+    <DueNotice ctx={ctx}/>
     {page && <section aria-label={t.people}><h2>{t.people}</h2>
       {page.windowTruncated && <p role="status" data-state="truncated">{t.truncated}</p>}
       {page.items.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{page.items.map(p => <li key={p.id} data-person={p.id}>
@@ -228,6 +231,7 @@ function EmploymentCard({ ctx, id }: { ctx: Ctx; id: string }) {
     {e.state === 'Draft' && can.employmentWrite && can.employmentApprove && <HrForm t={t} id="hr-activate" label={t.approve} submit={t.approve} disabled={disabled} fields={[reasonField(t)]}
       onSubmit={v => status('Active', v)}><p>{t.independent} {t.employmentNeeds}</p></HrForm>}
     {e.state === 'Draft' && can.employmentWrite && <HrForm t={t} id="hr-cancel" label={t.cancelRecord} submit={t.cancelRecord} disabled={disabled} fields={[reasonField(t)]} onSubmit={v => status('Cancelled', v)}/>}
+    <Placements ctx={ctx} employment={e}/>
     <EmploymentRecords ctx={ctx} employment={e}/>
     <AccountLinks ctx={ctx} employment={e}/>
     <section aria-label={t.assignments}><h3>{t.assignments}</h3>
@@ -259,6 +263,7 @@ function Company({ ctx, id }: { ctx: Ctx; id: string }) {
     {data.entity ? <EntityPanel ctx={ctx} entity={data.entity}/> : <p data-state="hidden">{t.hidden}</p>}
     {data.departments ? <Departments ctx={ctx} company={id} rows={data.departments.items} truncated={data.departments.truncated}/>
       : <section aria-label={t.departments}><h3>{t.departments}</h3><p data-state="hidden">{t.hidden}</p></section>}
+    <CompanyStaff ctx={ctx} company={id}/>
     {data.entity && <Changes t={t} language={language} changes={data.entity.stateChanges}/>}
     {data.history && <Revisions t={t} language={language} rows={data.history}/>}
   </article>

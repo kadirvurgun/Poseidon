@@ -108,7 +108,7 @@ public static partial class HrEndpoints
     private static Outcome Reject(string code) => Outcome.Fail(code switch
     {
         "separation_of_duties" => 403,
-        "hr_period_outside_employment" or "hr_leave_minutes_required" or "hr_leave_before_opening" or "hr_leave_balance_insufficient" or
+        "hr_period_outside_employment" or "hr_placement_start_earlier" or "hr_placement_manager_circular" or "hr_checklist_open" or "hr_checklist_not_started" or "hr_leave_minutes_required" or "hr_leave_before_opening" or "hr_leave_balance_insufficient" or
             "hr_contract_evidence_missing" or "hr_contract_evidence_not_verified" or "hr_contract_renewal_start" or "hr_contract_end_outside_period" or
             "hr_transfer_checklist_missing" or "hr_transfer_other_person" or "hr_transfer_same_company" => 422,
         _ => 409
