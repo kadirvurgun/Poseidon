@@ -82,6 +82,13 @@ public sealed class RiskPolicyTests
     {
         Assert.Equal("separation_of_duties", RiskPolicy.Review(RiskPolicy.InReview, "APPROVE", Author, [Author], null, "Reviewed against SMS").Failure);
         Assert.Equal("separation_of_duties", RiskPolicy.Review(RiskPolicy.InReview, "APPROVE", Approver, [Author], Approver, "Reviewed against SMS").Failure);
+        // Three people and two cycles: a submitter who never edited, and the authors of the approved text, stay excluded after an edit and an amendment.
+        Guid writer = Guid.NewGuid(), submitter = Guid.NewGuid(), amender = Guid.NewGuid();
+        var authors = RiskPolicy.Authors([(writer, "CREATE"), (submitter, "SUBMIT"), (Approver, "RETURN"), (writer, "EDIT"), (writer, "SUBMIT"), (Approver, "APPROVE"), (amender, "AMEND"), (amender, "SUBMIT")]);
+        foreach (var excluded in new[] { writer, submitter, amender })
+            Assert.Equal("separation_of_duties", RiskPolicy.Review(RiskPolicy.InReview, "APPROVE", excluded, authors, amender, "Reviewed against SMS").Failure);
+        Assert.Equal(RiskPolicy.Approved, RiskPolicy.Review(RiskPolicy.InReview, "APPROVE", Approver, authors, amender, "Reviewed against SMS").ToState);
+        Assert.Equal([writer], RiskPolicy.Authors([(writer, "TEMPLATE_COPY")]));
         Assert.Equal("invalid_reason", RiskPolicy.Review(RiskPolicy.InReview, "APPROVE", Approver, [Author], Author, "short").Failure);
         Assert.Equal("invalid_reason", RiskPolicy.Review(RiskPolicy.InReview, "AUTO", Approver, [Author], Author, "Reviewed against SMS").Failure);
         Assert.Equal(RiskPolicy.Approved, RiskPolicy.Review(RiskPolicy.InReview, "APPROVE", Approver, [Author], Author, "Reviewed against SMS").ToState);

@@ -69,6 +69,46 @@ public sealed class DecisionActorPolicyTests
         Assert.Equal(confidential, source.Confidential);
     }
 
+    // A wrote version 1 and B published it. The content of version 2 is what it contains, not only what changed since version 1.
+    [Fact]
+    [Trait("Requirement", "SCREENS-CREW")]
+    public void A_competence_definition_is_published_only_by_somebody_who_wrote_nothing_of_it()
+    {
+        Guid a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid(), d = Guid.NewGuid(); var history = new List<CompetenceDefinitionRevision>();
+        void Step(Guid actor, string action, Action<CompetenceDefinitionRevision>? change = null) {
+            var last = history.LastOrDefault(); var r = new CompetenceDefinitionRevision { Revision = history.Count + 1, Action = action, ActorId = actor, Title = last?.Title ?? "", Family = last?.Family,
+                Statement = last?.Statement, Critical = last?.Critical, Scale = last?.Scale, ValidityMonths = last?.ValidityMonths };
+            change?.Invoke(r); history.Add(r);
+        }
+        bool[] Excluded() => [.. new[] { a, b, c, d }.Select(x => CompetencePoolEndpoints.Authored(history, x))];
+        Assert.False(CompetencePoolEndpoints.Authored([], a));
+        Step(a, "SAVE", r => { r.Title = "FICTIONAL"; r.Statement = "FICTIONAL statement"; r.Scale = "S1"; }); Step(d, "SUBMIT"); Assert.Equal([true, false, false, true], Excluded());
+        Step(b, "PUBLISH"); Step(c, "REVISE"); Step(c, "SAVE", r => r.ValidityMonths = 12); Step(c, "SUBMIT");
+        // D only submitted version 1 and wrote nothing, so a team of four keeps two possible publishers.
+        Assert.Equal([true, false, true, false], Excluded());
+        // C's only value is replaced in version 3: C wrote nothing of it. A's text stays, also after somebody rewrites it.
+        Step(b, "PUBLISH"); Step(d, "REVISE"); Step(d, "SAVE", r => { r.ValidityMonths = 24; r.Title = "FICTIONAL new"; r.Statement = "FICTIONAL new statement"; r.Scale = "S2"; }); Step(d, "SUBMIT");
+        Assert.Equal([true, false, false, true], Excluded());
+        // The earlier value comes back through somebody else: both people who set it are its authors.
+        Step(b, "PUBLISH"); Step(d, "REVISE"); Step(d, "SAVE", r => r.ValidityMonths = 12); Assert.Equal([true, false, true, true], Excluded());
+        // A save that changes nothing counts only until the next publication.
+        Step(b, "SAVE"); Assert.True(CompetencePoolEndpoints.Authored(history, b)); Step(Guid.NewGuid(), "PUBLISH"); Step(d, "REVISE"); Assert.False(CompetencePoolEndpoints.Authored(history, b));
+    }
+
+    [Fact]
+    [Trait("Requirement", "SCREENS-CREW")]
+    public void Every_field_of_a_competence_definition_counts_as_written_content()
+    {
+        Action<CompetenceDefinitionRevision>[] fields = [r => r.Title = "X", r => r.Statement = "X", r => r.Family = "X", r => r.Critical = false, r => r.VesselTypeScope = "X", r => r.EvidenceType = "ORAL",
+            r => r.SourceReference = "X", r => r.RegulatoryReference = "X", r => r.ValidityMonths = 1, r => r.Scale = "X"];
+        Assert.Equal(typeof(CompetenceDefinitionContent).GetProperties().Length, fields.Length);
+        foreach (var set in fields) {
+            Guid writer = Guid.NewGuid(), other = Guid.NewGuid(); CompetenceDefinitionRevision Row(long revision, string action, Guid actor) { var r = new CompetenceDefinitionRevision { Revision = revision, Action = action, ActorId = actor }; if (revision > 1) set(r); return r; }
+            CompetenceDefinitionRevision[] history = [Row(1, "SAVE", other), Row(2, "SAVE", writer), Row(3, "PUBLISH", Guid.NewGuid()), Row(4, "REVISE", other)];
+            Assert.True(CompetencePoolEndpoints.Authored(history, writer));
+        }
+    }
+
     // F5 with three people: A writes, B submits, A edits after a return, C submits. B did not edit and still does not review.
     [Fact]
     [Trait("Requirement", "SCREENS-MOC")]

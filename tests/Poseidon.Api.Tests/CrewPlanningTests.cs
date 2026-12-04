@@ -106,6 +106,55 @@ public sealed partial class DirectoryWorkspaceTests
             """);
     }
 
+    // Three people and a second cycle. The raw statements bypass the application rules on purpose.
+    [Fact]
+    public async Task A_reopened_work_rest_record_is_verified_only_by_somebody_who_never_wrote_it()
+    {
+        await using var host = Host(crewRead: true, crewWrite: true); using var client = Client(host); Guid a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid(); var path = CrewBase + "/work-rest/ledgers";
+        async Task As(Guid actor) { CrewPlanningActor(host.Services, actor, CrewPlanningAll); await Token(client); }
+        var end = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero); var ledger = new DutyLedgerCommand(Guid.NewGuid(), null, SeedVessel.Id, end.AddDays(-1), end, [new(end.AddDays(-1), end, "REST")], "FICTIONAL-SHEET");
+        async Task<CrewCommandOutcome> Step(CrewCommandOutcome at, string action) => await Accepted(client, $"{path}/{ledger.Id}/state", new CrewPlanningStateCommand(at.Version, action, "FICTIONAL reason"));
+        await As(a); var saved = await Step(await Accepted(client, path, ledger), "SUBMIT"); await As(b); saved = await Step(saved, "VERIFY"); await As(c); saved = await Step(await Step(saved, "REOPEN"), "SUBMIT");
+        await using var db = Db();
+        foreach (var excluded in new[] { a, c }) {
+            await As(excluded); Assert.True((await Read<DutyLedgerView>(client, $"{path}/{ledger.Id}")).PreparedByYou);
+            foreach (var action in new[] { "VERIFY", "RETURN" })
+                Assert.Contains("separation_of_duties", await Refused(client, $"{path}/{ledger.Id}/state", new CrewPlanningStateCommand(saved.Version, action, "FICTIONAL reason"), HttpStatusCode.Forbidden));
+            var error = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""
+                INSERT INTO crew."DutyLedgerRevisions" ("TenantId","LedgerId","Revision","VesselId","State","Action","CoverageStart","CoverageEnd","SegmentsJson","Origin","ActorId","SavedAt")
+                SELECT "TenantId","LedgerId",99,"VesselId",'VERIFIED','VERIFY',"CoverageStart","CoverageEnd","SegmentsJson","Origin",{excluded},"SavedAt" FROM crew."DutyLedgerRevisions" WHERE "LedgerId"={ledger.Id} AND "Revision"={saved.Revision}
+                """, Ct)); Assert.Contains("prepared this record", error.MessageText);
+        }
+        await As(b); Assert.False((await Read<DutyLedgerView>(client, $"{path}/{ledger.Id}")).PreparedByYou); await Step(saved, "VERIFY");
+    }
+
+    [Fact]
+    public async Task A_new_competence_version_is_published_only_by_somebody_who_wrote_nothing_of_it()
+    {
+        await using var host = Host(crewRead: true, crewWrite: true); using var client = Client(host); Guid a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid();
+        async Task As(Guid actor) { CrewPlanningActor(host.Services, actor, CrewPlanningAll); await Token(client); }
+        var definition = new CompetenceDefinitionCommand(Guid.NewGuid(), null, "FICTIONAL-AUTHORS", new("FICTIONAL use", "FICTIONAL", "FICTIONAL statement of a task", true, "ALL", "SIMULATOR", "FICTIONAL-SOURCE", null, null, "FICTIONAL-1-4"));
+        var state = $"competency-pool/{definition.Id}/state";
+        async Task<CrewCommandOutcome> Step(CrewCommandOutcome at, string action) => await Accepted(client, state, new CrewPlanningStateCommand(at.Version, action, "FICTIONAL reason"));
+        async Task<CrewCommandOutcome> NewVersion(CrewCommandOutcome at, int months) =>
+            await Step(await Accepted(client, "competency-pool", definition with { ExpectedVersion = (await Step(at, "REVISE")).Version, Content = definition.Content with { ValidityMonths = months } }), "SUBMIT");
+        await using var db = Db();
+        async Task Excluded(Guid actor, CrewCommandOutcome at) {
+            await As(actor); Assert.True((await Read<CompetenceDefinitionView>(client, "competency-pool/" + definition.Id)).PreparedByYou);
+            Assert.Contains("separation_of_duties", await Refused(client, state, new CrewPlanningStateCommand(at.Version, "PUBLISH", null), HttpStatusCode.Forbidden));
+            var error = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""
+                INSERT INTO crew."CompetenceDefinitionRevisions" ("TenantId","DefinitionId","Revision","State","Action","Title","Family","Statement","Critical","VesselTypeScope","EvidenceType","SourceReference","ValidityMonths","Scale","Provenance","ActorId","SavedAt")
+                SELECT "TenantId","DefinitionId",99,'PUBLISHED','PUBLISH',"Title","Family","Statement","Critical","VesselTypeScope","EvidenceType","SourceReference","ValidityMonths","Scale","Provenance",{actor},"SavedAt"
+                FROM crew."CompetenceDefinitionRevisions" WHERE "DefinitionId"={definition.Id} AND "Revision"={at.Revision}
+                """, Ct)); Assert.Contains("prepared this revision", error.MessageText);
+        }
+        await As(a); var saved = await Step(await Accepted(client, "competency-pool", definition), "SUBMIT"); await As(b); saved = await Step(saved, "PUBLISH");
+        await As(c); saved = await NewVersion(saved, 12); await Excluded(a, saved); await Excluded(c, saved);
+        await As(b); Assert.False((await Read<CompetenceDefinitionView>(client, "competency-pool/" + definition.Id)).PreparedByYou); saved = await Step(saved, "PUBLISH");
+        // C's only value is replaced in the next version, so C wrote nothing of it; the trigger agrees with the API.
+        await As(a); saved = await NewVersion(saved, 24); await Excluded(a, saved); await As(c); await Step(saved, "PUBLISH");
+    }
+
     [Fact]
     public async Task Emergency_duty_needs_a_vacancy_reason_and_is_never_ready_by_listing_people()
     {

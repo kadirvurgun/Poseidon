@@ -183,7 +183,12 @@ public static class RiskPolicy
         state is not (Draft or Returned) ? new(null, "invalid_state", []) :
         blockers.Length > 0 ? new(null, "risk_record_incomplete", blockers) : new(InReview, null, []);
 
-    // An approver is never an author of the reviewed cycle nor its submitter (SoD).
+    // Reason codes of the revisions whose actor wrote or submitted the content. An amendment starts from the approved content, so
+    // its earlier authors and submitters stay excluded from every later review.
+    public static readonly string[] AuthorSteps = ["CREATE", "TEMPLATE_COPY", "EDIT", "SUBMIT", "AMEND"];
+    public static Guid[] Authors(IEnumerable<(Guid Actor, string ReasonCode)> revisions) => [.. revisions.Where(r => AuthorSteps.Contains(r.ReasonCode)).Select(r => r.Actor).Distinct()];
+
+    // An approver is never an author or a submitter of the content, in this cycle or an earlier one (SoD).
     public static RiskTransition Review(string state, string decision, Guid approver, IReadOnlyCollection<Guid> authors, Guid? submitter, string? reason)
     {
         if (state != InReview) return new(null, "invalid_state", []);

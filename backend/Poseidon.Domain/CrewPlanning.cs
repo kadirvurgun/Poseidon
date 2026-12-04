@@ -75,6 +75,10 @@ public static class CrewWorkRestPolicy
         _ => null
     };
     public static bool Reviewer(string action) => action is "RETURN" or "VERIFY";
+    // Everybody who ever recorded, submitted or reopened this record stays excluded, also after an earlier verification: a reopened
+    // record starts from the same hours. The database trigger applies the same rule.
+    public static bool Authored(string action) => action is "SAVE" or "SUBMIT" or "REOPEN";
+    public static bool Independent(IEnumerable<(Guid Actor, string Action)> steps, Guid actor) => !steps.Any(s => s.Actor == actor && Authored(s.Action));
 
     private static bool Second(DateTimeOffset t) => t.Offset == TimeSpan.Zero && t.Ticks % TimeSpan.TicksPerSecond == 0;
 

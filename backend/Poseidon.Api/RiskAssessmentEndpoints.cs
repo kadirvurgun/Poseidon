@@ -45,7 +45,7 @@ public sealed record RiskAssessmentAcknowledgeCommand([property: JsonRequired] l
 
 // DEV-105 / T-RISK2-001 (18.01 row 106; 50.01 Rev3 §5-6). The assessment workflow
 // (draft -> review requested -> approved/returned) is a human record: the approver is never
-// an author or the submitter of the cycle and an approval is not a permit, an expert risk
+// an author or a submitter of the content, in any cycle, and an approval is not a permit, an expert risk
 // acceptance or an HSE gate PASS. Approved revisions are immutable; an amendment opens a
 // new draft revision that must be reviewed again.
 public static class RiskAssessmentEndpoints
@@ -139,6 +139,11 @@ public static class RiskAssessmentEndpoints
         return RiskOutcome.Ok(row.Id, row.Revision);
     }
 
+    // Everybody who ever wrote or submitted the content, from the immutable revision history. AuthorsJson and SubmittedBy describe only the current cycle.
+    internal static async Task<ILookup<Guid, Guid>> Authors(PoseidonDbContext db, Guid[] ids, CancellationToken ct) =>
+        (await db.RiskAssessmentRevisions.AsNoTracking().Where(r => ids.Contains(r.AssessmentId)).Select(r => new { r.AssessmentId, r.ActorId, r.ReasonCode }).Distinct().ToArrayAsync(ct))
+            .GroupBy(r => r.AssessmentId).SelectMany(g => RiskPolicy.Authors(g.Select(r => (r.ActorId, r.ReasonCode))).Select(actor => (g.Key, Actor: actor))).ToLookup(x => x.Key, x => x.Actor);
+
     private static Task<RiskAssessment?> Tracked(PoseidonDbContext db, Guid vessel, Guid id, CancellationToken ct) =>
         db.RiskAssessments.SingleOrDefaultAsync(r => r.Id == id && r.VesselId == vessel, ct);
 
@@ -177,7 +182,8 @@ public static class RiskAssessmentEndpoints
         var vessel = c.Vessel!.Value; var row = await Tracked(c.Db, vessel, c.RouteId!.Value, c.Ct);
         if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
         if (row.Version != c.Command.ExpectedVersion || row.Hash != c.Command.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
-        var t = RiskPolicy.Review(row.State, c.Command.Decision, c.Actor.Id, RiskCommands.AuthorIds(row.AuthorsJson), row.SubmittedBy, c.Command.Reason);
+        var t = RiskPolicy.Review(row.State, c.Command.Decision, c.Actor.Id,
+            [.. RiskCommands.AuthorIds(row.AuthorsJson), .. (await Authors(c.Db, [row.Id], c.Ct))[row.Id]], row.SubmittedBy, c.Command.Reason);
         if (t.ToState == null) return RiskOutcome.Fail(t.Failure == "separation_of_duties" ? 403 : t.Failure == "invalid_reason" ? 400 : 409, t.Failure!);
         // Approval re-checks completeness against the current published method (it may have been retired meanwhile).
         if (t.ToState == RiskPolicy.Approved)
@@ -297,7 +303,7 @@ public static class RiskAssessmentEndpoints
             .Select(x => new RiskRevisionSummaryDto(x.Revision, x.State, x.ReasonCode, x.Hash, x.ActorId, x.SavedAt)).ToArrayAsync(ct);
         var current = acks.Where(a => a.Revision == r.ApprovedRevision && r.State == RiskPolicy.Approved).Select(a => (a.ActorId, a.Choice));
         var blockers = RiskPolicy.SubmitBlockers(content, published, pins.Length);
-        var authors = RiskCommands.AuthorIds(r.AuthorsJson);
+        Guid[] authors = [.. RiskCommands.AuthorIds(r.AuthorsJson), .. (await Authors(db, [id], ct))[id]];
         var editable = r.State is RiskPolicy.Draft or RiskPolicy.Returned && CanWrite(actor, vessel);
         return new(r.Id, r.VesselId, r.AssessmentNo, r.Revision, r.Version, r.State, content, await RiskLinkReader.Describe(db, actor, vessel, pins, ct), Template(r.TemplateJson),
             methodRow == null ? null : new(methodRow.Id, methodRow.Code, methodRow.Revision, methodRow.Status, methodContent!.Title), results, blockers, r.Hash, r.ApprovedRevision,

@@ -85,13 +85,10 @@ public static class CrewWorkRestEndpoints
             await Prepared(db, id, actor!.Id, ct), Writes(actor, vessel), Verifies(actor) && CertificateRenewalEndpoints.Human(h, actor)));
     }
 
-    // Whoever recorded, submitted or reopened the record since its last verification cannot verify it.
-    private static async Task<bool> Prepared(PoseidonDbContext db, Guid ledger, Guid actor, CancellationToken ct)
-    {
-        var since = await db.CrewDutyLedgerRevisions.AsNoTracking().Where(r => r.LedgerId == ledger && r.Action == "VERIFY").MaxAsync(r => (long?)r.Revision, ct) ?? 0;
-        return await db.CrewDutyLedgerRevisions.AsNoTracking().AnyAsync(r => r.LedgerId == ledger && r.Revision > since && r.ActorId == actor &&
-            (r.Action == "SAVE" || r.Action == "SUBMIT" || r.Action == "REOPEN"), ct);
-    }
+    // The append-only history names every author, also for records that were verified before this rule.
+    private static async Task<bool> Prepared(PoseidonDbContext db, Guid ledger, Guid actor, CancellationToken ct) =>
+        !CrewWorkRestPolicy.Independent((await db.CrewDutyLedgerRevisions.AsNoTracking().Where(r => r.LedgerId == ledger && r.ActorId == actor).Select(r => r.Action).Distinct().ToArrayAsync(ct))
+            .Select(action => (actor, action)), actor);
 
     private static CrewDutyLedgerRevision Snapshot(CrewDutyLedger l, string action, string segments, string? source, string? reason, Guid actor, DateTimeOffset now) => new() {
         TenantId = l.TenantId, LedgerId = l.Id, VesselId = l.VesselId, Revision = l.Revision, State = l.State, Action = action, CoverageStart = l.CoverageStart, CoverageEnd = l.CoverageEnd,

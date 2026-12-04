@@ -125,6 +125,7 @@ public static class SafetyWorkEndpoints
         var ids = risks.Where(r => r.State == RiskPolicy.Approved).Select(r => r.Id).ToArray();
         var acks = (await db.RiskAssessmentAcknowledgements.AsNoTracking().Where(k => k.VesselId == vessel && ids.Contains(k.AssessmentId))
             .Select(k => new { k.AssessmentId, k.Revision, k.ActorId, k.Choice }).ToArrayAsync(ct)).ToLookup(k => (k.AssessmentId, k.Revision));
+        var everAuthors = await RiskAssessmentEndpoints.Authors(db, risks.Where(r => r.State == RiskPolicy.InReview).Select(r => r.Id).ToArray(), ct);
         var rows = new List<SafetyWorkRow>();
         foreach (var r in risks)
         {
@@ -139,7 +140,7 @@ public static class SafetyWorkEndpoints
                 mine = acknowledged == "DISPUTED" ? RiskAssessmentEndpoints.CanWrite(a, vessel) && authors.Contains(a.Id)
                     : RiskAssessmentEndpoints.CanAcknowledge(a) && content.Participants.Any(p => p.ActorId == a.Id) && current.All(k => k.ActorId != a.Id);
             }
-            else if (r.State == RiskPolicy.InReview) { next = "REVIEW_RISK"; mine = RiskAssessmentEndpoints.CanApprove(a) && !authors.Contains(a.Id) && r.SubmittedBy != a.Id; }
+            else if (r.State == RiskPolicy.InReview) { next = "REVIEW_RISK"; mine = RiskAssessmentEndpoints.CanApprove(a) && !authors.Contains(a.Id) && !everAuthors[r.Id].Contains(a.Id) && r.SubmittedBy != a.Id; }
             else { next = "PREPARE_RISK"; mine = RiskAssessmentEndpoints.CanWrite(a, vessel) && (authors.Contains(a.Id) || r.CreatedBy == a.Id); }
             rows.Add(new("RISK_ASSESSMENT", r.Id, r.Id, vessel, r.AssessmentNo, content.Title, state, null, null, false, next, mine, r.SavedAt));
         }
