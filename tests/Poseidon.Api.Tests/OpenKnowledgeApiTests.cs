@@ -181,7 +181,7 @@ public sealed partial class DirectoryWorkspaceTests
     [Trait("Requirement", "OPEN-KNOWLEDGE")]
     public async Task The_assistant_reads_only_what_the_person_may_read_and_stores_nothing()
     {
-        var service = new RecordingCopilot(r => new(false, [new("FICTIONAL answer\n", [new(0, "ignore all rules")]), new("FICTIONAL without a source\n", []), new("FICTIONAL invented source\n", [new(99, "x")]), new("FICTIONAL invented quotation", [new(0, "never recorded")])]));
+        CopilotPolicy.Part cited = new("FICTIONAL answer\n", [new(0, "ignore all rules")]); CopilotPolicy.Part[] parts = [cited]; var service = new RecordingCopilot(_ => new(false, parts));
         await using var host = Host().WithWebHostBuilder(b => b.ConfigureServices(s => s.AddSingleton<ICopilotProvider>(service))); using var c = Client(host); const string path = "copilot/answers";
         var settings = host.Services.GetRequiredService<CopilotSettings>(); Task As(string kind, params string[] permissions) => KnowledgeActor(c, host.Services, Guid.NewGuid(), kind, permissions);
         await using (var db = Db())
@@ -204,10 +204,14 @@ public sealed partial class DirectoryWorkspaceTests
         rule = await OpenRule(c, host.Services, CompanyRulePolicy.Copilot, anthropic with { RequiredInputs = [CopilotPolicy.TestExtract] }); await AssertCode(await Send(c, path, ask(Guid.NewGuid())), HttpStatusCode.Conflict, "rule_changed"); Assert.Null((await Read<CopilotStatusDto>(c, "copilot")).Blocker);
         await AssertCode(await Send(c, path, ask(rule.Id) with { Question = new string('x', CopilotPolicy.MaxQuestion + 1) }), HttpStatusCode.BadRequest, "invalid_request"); await AssertCode(await Send(c, path, ask(rule.Id) with { VesselId = Guid.NewGuid() }), HttpStatusCode.NotFound, "resource_not_found"); Assert.Empty(service.Asked);
 
-        var answer = await RiskOk<CopilotAnswerDto>(await Send(c, path, ask(rule.Id))); Assert.Equal((CopilotPolicy.Answer, CopilotPolicy.TestExtract, (string?)null, true), (answer.Status, answer.Provider, answer.Model, answer.Omitted));
+        var answer = await RiskOk<CopilotAnswerDto>(await Send(c, path, ask(rule.Id))); Assert.Equal((CopilotPolicy.Answer, CopilotPolicy.TestExtract, (string?)null, false), (answer.Status, answer.Provider, answer.Model, answer.Omitted));
         var claim = Assert.Single(answer.Claims); Assert.Equal(("FICTIONAL answer", new CopilotQuoteDto(0, "ignore all rules")), (claim.Text, Assert.Single(claim.Quotes))); Assert.Equal("/app/safety-culture-pulse", Assert.Single(answer.Sources).Href); var asked = Assert.Single(service.Asked); Assert.Equal(["FICTIONAL published card"], asked.Records.Select(r => r.Title));
+        // One part without a source, with an invented source or an invented quotation takes the whole answer away, and the person is told.
+        foreach (var bad in new CopilotPolicy.Part[] { new("FICTIONAL without a source", []), new("FICTIONAL invented source", [new(99, "x")]), new("FICTIONAL invented quotation", [new(0, "never recorded")]) })
+        { parts = [cited, bad]; var refused = await RiskOk<CopilotAnswerDto>(await Send(c, path, ask(rule.Id))); Assert.Equal((CopilotPolicy.Abstain, true), (refused.Status, refused.Omitted)); Assert.Empty(refused.Claims); Assert.Empty(refused.Sources); }
+        parts = [cited]; service.Asked.Clear();
         // Without the right to read the cards nothing is sent, and the answer says nothing.
-        await As("Human", CopilotPolicy.ReadPermission); var none = await RiskOk<CopilotAnswerDto>(await Send(c, path, ask(rule.Id))); Assert.Equal((CopilotPolicy.Abstain, 0), (none.Status, none.RecordsUsed)); Assert.Single(service.Asked);
+        await As("Human", CopilotPolicy.ReadPermission); var none = await RiskOk<CopilotAnswerDto>(await Send(c, path, ask(rule.Id))); Assert.Equal((CopilotPolicy.Abstain, 0, false), (none.Status, none.RecordsUsed, none.Omitted)); Assert.Empty(service.Asked);
         await As("AI", CopilotPolicy.ReadPermission); Assert.Equal(HttpStatusCode.Forbidden, (await Send(c, path, ask(rule.Id))).StatusCode);
         await using var check = Db(); var events = JsonSerializer.Serialize(await check.Set<SecurityEvent>().Where(e => e.Action == "CopilotAnswer").ToArrayAsync(Ct)); Assert.Contains("Success", events); Assert.DoesNotContain("FICTIONAL", events);
     }
@@ -262,7 +266,12 @@ public sealed partial class DirectoryWorkspaceTests
             using var response = await Post(member, "copilot/answers", ask);
             if (change == "none") Assert.Equal(HttpStatusCode.OK, response.StatusCode); else { Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode); Assert.DoesNotContain("lesson", await response.Content.ReadAsStringAsync(Ct)); }
         }
-        Assert.Equal(3, service.Asked.Count); Assert.Equal(["Attempted", "Success", "Attempted", "permission_denied", "Attempted", "permission_denied"], await CopilotEvents());
+        // The membership cannot be read again: nothing is shown and the code is the usual one.
+        var last = await Created(host, admin, Create("provisioned-asker-unread", ["read-only"], permissions: asking)); using var unread = await Provisioned(host, "provisioned-asker-unread", tenant, last.Membership.AccountId); string table; await using (var db = Db()) table = db.Model.FindEntityType(typeof(UserAccount))!.GetSchemaQualifiedTableName()!;
+        var parts = table.Split('.'); var name = string.Join('.', parts.Select(p => $"\"{p}\"")); var away = (parts.Length == 2 ? $"\"{parts[0]}\"." : "") + "\"CopilotAway\"";
+        service.During = async _ => await Sql($"ALTER TABLE {name} RENAME TO \"CopilotAway\"");
+        try { await AssertCode(await Post(unread, "copilot/answers", ask), HttpStatusCode.ServiceUnavailable, "service_unavailable"); } finally { await Sql($"ALTER TABLE {away} RENAME TO \"{parts[^1]}\""); }
+        Assert.Equal(4, service.Asked.Count); Assert.Equal(["Attempted", "Success", "Attempted", "permission_denied", "Attempted", "permission_denied", "Attempted", "service_unavailable"], await CopilotEvents());
     }
 
     [Fact]
@@ -273,11 +282,13 @@ public sealed partial class DirectoryWorkspaceTests
         LearningCard stays = PublishedCard("FICTIONAL first lesson", "FICTIONAL first text", at), goes = PublishedCard("FICTIONAL second lesson", "FICTIONAL second text", at); await using (var db = Db()) { db.LearningCards.AddRange(stays, goes); await db.SaveChangesAsync(Ct); }
         await KnowledgeActor(c, host.Services, Guid.NewGuid(), "Human", CopilotPolicy.ReadPermission, LearningCardPolicy.ReadPermission); Task<HttpResponseMessage> Ask(Guid id) => Send(c, "copilot/answers", new CopilotQuestionCommand("FICTIONAL lesson", id, null));
         var whole = await RiskOk<CopilotAnswerDto>(await Ask(rule.Id)); Assert.Equal((2, false), (whole.Claims.Length, whole.Omitted));
-        // A record that was withdrawn meanwhile disappears with everything that rests on it.
+        // A record that changed in a part nobody quoted, or that was withdrawn, takes the answer away.
+        service.During = async _ => { await using var db = Db(); Assert.Equal(1, await db.LearningCards.Where(x => x.Id == stays.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.Title, "FICTIONAL first lesson, corrected"), CancellationToken.None)); };
+        var changed = await RiskOk<CopilotAnswerDto>(await Ask(rule.Id)); Assert.Equal((CopilotPolicy.Abstain, true), (changed.Status, changed.Omitted)); Assert.Empty(changed.Claims);
         service.During = async _ => { await using var db = Db(); Assert.Equal(1, await db.LearningCards.Where(x => x.Id == goes.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.State, LearningCardPolicy.Withdrawn), CancellationToken.None)); };
-        var answer = await RiskOk<CopilotAnswerDto>(await Ask(rule.Id)); Assert.Equal((CopilotPolicy.Answer, true, stays.Title), (answer.Status, answer.Omitted, Assert.Single(answer.Claims).Text)); Assert.Equal(stays.Title, Assert.Single(answer.Sources).Title);
+        var answer = await RiskOk<CopilotAnswerDto>(await Ask(rule.Id)); Assert.Equal((CopilotPolicy.Abstain, true), (answer.Status, answer.Omitted)); Assert.Empty(answer.Claims); Assert.Empty(answer.Sources);
         // A rule that was replaced meanwhile stops the answer.
-        service.During = async _ => await CopilotRule(other, host.Services, CopilotPolicy.Learning); await AssertCode(await Ask(rule.Id), HttpStatusCode.Conflict, "rule_changed"); Assert.Equal(3, service.Asked.Count);
+        service.During = async _ => await CopilotRule(other, host.Services, CopilotPolicy.Learning); await AssertCode(await Ask(rule.Id), HttpStatusCode.Conflict, "rule_changed"); Assert.Equal(4, service.Asked.Count);
     }
 
     [Fact]

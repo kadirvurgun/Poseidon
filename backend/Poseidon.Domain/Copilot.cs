@@ -17,7 +17,7 @@ public static class CopilotPolicy
     public sealed record Record(string Group, string Kind, Guid Id, Guid? VesselId, string Title, string Text, DateTimeOffset? RecordedAt, string Href);
     // Record is a position in the list of records the server sent; Text is what the service says it read there.
     public sealed record Quote(int Record, string Text);
-    // A service returns its text in pieces that can end in the middle of a sentence. Only whole paragraphs become claims.
+    // A service returns its text in pieces that can end in the middle of a sentence. Whole paragraphs become claims.
     public sealed record Part(string Text, Quote[] Quotes);
     public sealed record Claim(string Text, Quote[] Quotes);
     // What a service was given is written down with closed codes before it is sent.
@@ -39,8 +39,8 @@ public static class CopilotPolicy
         return [.. scored.Where(x => !matched || x.Score > 0).OrderByDescending(x => x.Score).ThenByDescending(x => x.Record.RecordedAt).ThenBy(x => x.Record.Id).Select(x => x.Record).Take(MaxRecords)];
     }
 
-    // 17.01: a statement without a source is no answer. A paragraph is kept or left out as a whole, because half of a sentence can say the opposite. It is kept
-    // only when every sentence in it has a quotation that really stands in the record. The reader is told when something was left out.
+    // 17.01: a statement without a source is no answer. An answer is shown whole or not at all, because a missing sentence or line can turn the rest into the
+    // opposite. It is shown only when every sentence has a quotation that really stands in the record. Omitted: a part had a source, but another one had none.
     public static (string Status, Claim[] Claims, bool Omitted) Check(IReadOnlyCollection<Part> parts, IReadOnlyList<Record> records)
     {
         var text = string.Concat(parts.Select(p => p.Text)); var spans = new List<(int Start, int End, Quote[] Quotes)>(); var at = 0;
@@ -57,18 +57,20 @@ public static class CopilotPolicy
             foreach (var (from, to) in Split(text, start, end, paragraphs: false).Where(x => told(x.Start, x.End)))
             {
                 Quote[] own = [.. spans.Where(s => Math.Max(s.Start, from) < Math.Min(s.End, to) && told(Math.Max(s.Start, from), Math.Min(s.End, to))).SelectMany(s => s.Quotes)];
+                // The number of a list entry says nothing itself; the text behind it needs the source.
+                if (own.Length == 0 && from == start && to < end && told(to, end) && Numbered(text[from..to])) continue;
                 cited &= own.Length > 0; quotes.AddRange(own);
             }
             if (cited) claims.Add(new(text[start..end].Trim(), [.. quotes.Distinct()])); else omitted = true;
         }
-        return (claims.Count == 0 ? Abstain : Answer, [.. claims], omitted);
+        return omitted || claims.Count == 0 ? (Abstain, [], omitted && spans.Any(s => s.Quotes.Length > 0)) : (Answer, [.. claims], false);
     }
-    // After the service worked: a paragraph stays only while every record it quotes is still readable and still says the quoted words.
+    private static bool Numbered(string text) => text.Trim() is { Length: >= 2 and <= 4 } t && t[^1] == '.' && t[..^1].All(char.IsDigit);
+    // After the service worked: the answer stays only while every record it quotes is still readable and reads exactly as it was sent, also its state and its dates.
     public static (string Status, Claim[] Claims, bool Omitted) StillTrue((string Status, Claim[] Claims, bool Omitted) answer, IReadOnlyList<Record> sent, IEnumerable<Record> now)
     {
-        var current = now.GroupBy(r => (r.Kind, r.Id)).ToDictionary(g => g.Key, g => g.First().Text);
-        Claim[] kept = [.. answer.Claims.Where(c => c.Quotes.All(q => current.TryGetValue((sent[q.Record].Kind, sent[q.Record].Id), out var text) && text.Contains(q.Text, StringComparison.Ordinal)))];
-        return kept.Length == answer.Claims.Length ? answer : (kept.Length == 0 ? Abstain : Answer, kept, true);
+        var current = now.Select(r => (r.Kind, r.Id, r.Title, r.Text)).ToHashSet();
+        return answer.Claims.SelectMany(c => c.Quotes).Select(q => sent[q.Record]).All(r => current.Contains((r.Kind, r.Id, r.Title, r.Text))) ? answer : (Abstain, [], true);
     }
     // A sentence ends at its mark. A mark inside a number or an abbreviation can split too early; that only leaves more out, never less.
     private static IEnumerable<(int Start, int End)> Split(string text, int start, int end, bool paragraphs)
