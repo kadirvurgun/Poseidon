@@ -23,6 +23,7 @@ It compares a starting value with a later value that was measured in the same wa
 3. Another person checks the numbers and confirms or rejects them.
 4. Later enter and confirm the later value in the same way.
 5. Read the comparison.
+6. If a confirmed value was wrong, open **Replace this value** under it, enter the right numbers and the reason. Another person has to confirm them.
 
 ## What the states mean
 - **Comparable:** both sides are confirmed, use the same method and number of tasks, and have enough cases.
@@ -34,6 +35,7 @@ It compares a starting value with a later value that was measured in the same wa
 - The page shows and estimates no saving, return on investment, price or customer name.
 - A difference does not prove that the product is the cause.
 - You cannot confirm your own numbers.
+- There is one confirmed starting value for a measure and an operation mode, and one later value for each period. A second one is possible only as a replacement; the comparison then shows the old value and the reason.
 - Do not write names of people.
 
 ## If something goes wrong

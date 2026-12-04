@@ -31,6 +31,7 @@ This page shows the declarations, papers, observations on board and independent 
 6. Observations are reviewed in the same way: **Unknown** or **Not met**.
 7. With an approved cargo rule set, a person named in it opens **Confirm the classification**, answers every question of the company and writes a reason.
 8. **Accept the check as passed** works in the same way, but only for an observation that reported a good result. **Accept as not applicable** needs an observation that reported "not applicable" and a rule that allows it.
+9. If an accepted check was wrong, a reviewer opens **Take back the acceptance**. The earlier decision stays visible, and a new check is needed.
 
 ## What the states mean
 - **Draft:** the file can be edited and may be incomplete.
@@ -44,7 +45,9 @@ This page shows the declarations, papers, observations on board and independent 
 ## What you cannot do / caution
 - The product holds no IMDG or IMSBC content and no segregation table. Check these in the publications on board; the rule set of the company is not an expert approval.
 - After a new version of the rule set, or when the time is over, the file is **Unknown** again until people decided again.
-- A failed check or a rejected classification stays **Not ready**, also after a correction, until it was reviewed again.
+- A failed check stays **Not ready**, also after a correction, until the same check was accepted. A review with **Unknown** clears nothing. A rejected classification stays until the new version was reviewed.
+- Every recorded check that nobody accepted stops **Ready**, also when the rule set does not require it.
+- A required paper needs an end date, or **Has no end date** when the paper says so. A linked document counts only while it is in force.
 - A person who wrote or submitted a version, or observed for the file, cannot review its observations.
 - Leave an unknown value empty; do not write zero or a guess.
 - A file cannot be closed while the linked voyage is under way.

@@ -42,7 +42,9 @@ Bu sayfa **katı dökme yük ve tahıl** için beyanları, numune ve laboratuvar
 ## Yapamazsınız / dikkat
 - Üründe IMDG ve IMSBC içeriği ile ayrım tablosu yoktur. Bunları gemideki yayınlardan kontrol edin; şirketin kural seti uzman onayı değildir.
 - Kural setinin yeni sürümünden sonra veya süre dolunca dosya, kişiler yeniden karar verene kadar **Bilinmiyor** olur.
-- Karşılanmayan bir kontrol veya reddedilen bir sınıflandırma, düzeltmeden sonra da yeniden incelenene kadar **Hazır değil** kalır.
+- Karşılanmayan bir kontrol, düzeltmeden sonra da aynı kontrol kabul edilene kadar **Hazır değil** kalır. **Bilinmiyor** sonuçlu inceleme bunu kaldırmaz. Reddedilen sınıflandırma, yeni sürüm incelenene kadar kalır.
+- Kaydedilmiş ama kabul edilmemiş her kontrol, kural seti onu istemese de **Hazır** sonucunu engeller.
+- İstenen belgenin bitiş tarihi yazılmalıdır. Belge süresizse **Bitiş tarihi yok** alanında **Evet** seçin. Bağlı doküman yalnız yürürlükteyken sayılır.
 - Dosyanın bir sürümünü yazan, gönderen veya dosyaya gözlem ekleyen kişi o gözlemleri inceleyemez.
 - Bilinmeyen değeri boş bırakın; sıfır veya tahmin yazmayın.
 - Bağlı sefer sürerken dosya kapatılamaz.

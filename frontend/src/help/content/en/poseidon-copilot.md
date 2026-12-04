@@ -22,20 +22,23 @@ You ask a question in your own words. The assistant looks only at records that y
 1. Read **Limits of machine assistance**.
 2. Choose a ship if you want. This gives better answers.
 3. Write your question and press **Ask**.
-4. Open the sources under the answer and check them.
+4. Compare every paragraph with the words **From the record** under it, and open the sources.
 
 ## What the states mean
 - **AI answer:** a machine wrote the text. The model is named.
 - **Test service, no AI:** only parts of the found records are shown. Nothing goes to an external service.
 - **No answer with a source was found:** this does not mean that the record does not exist.
+- **Paragraphs were left out:** a sentence had no source, or a record was changed or withdrawn while the assistant worked. A paragraph is shown as a whole or not at all.
 - **Not every record was looked at:** only the newest records of each list were used.
 
 ## What you cannot do / caution
 - An answer can be wrong. It is not evidence, a decision or an approval.
 - The assistant cannot write, change or approve anything.
 - It uses titles, states and dates of records, not the full text of documents.
-- Safety reports, health data, crew records and security records are never used.
-- POSEIDON does not save the question or the answer. With an external AI service, the question and parts of the records leave the company.
+- Safety reports, health data, crew records and documents marked as security documents (ISPS) are never used, also when you may open them yourself.
+- The product does not look for personal data inside the titles of other records. Do not write names into titles.
+- The words from the record are checked. Whether the answer says the same is for you to decide.
+- POSEIDON does not save the question or the answer. With an external AI service, the question and parts of the records leave the company. The log keeps who asked, when, the service and the groups of records, not the text.
 - In an emergency follow the approved emergency procedure on board.
 
 ## If something goes wrong

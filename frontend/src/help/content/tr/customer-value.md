@@ -23,6 +23,7 @@ Başlangıç değerini, aynı yöntemle ölçülen sonraki değerle karşılaşt
 3. Başka bir kişi sayıları denetler; doğrular veya reddeder.
 4. Daha sonra sonraki değeri aynı şekilde girin ve doğrulatın.
 5. Karşılaştırmayı okuyun.
+6. Onaylanmış bir değer yanlışsa altındaki **Bu değeri değiştir** adımını açın; doğru sayıları ve gerekçeyi yazın. Yeni sayıları başka bir kişi doğrular.
 
 ## Durumlar ne anlama gelir
 - **Karşılaştırılabilir:** iki taraf da doğrulanmıştır, aynı yöntemi ve iş sayısını kullanır ve yeterli durum vardır.
@@ -34,6 +35,7 @@ Başlangıç değerini, aynı yöntemle ölçülen sonraki değerle karşılaşt
 - Sayfa tasarruf, yatırım getirisi, fiyat veya müşteri adı göstermez ve tahmin etmez.
 - Fark, nedenin bu ürün olduğunu kanıtlamaz.
 - Kendi sayılarınızı doğrulayamazsınız.
+- Bir ölçüm ve çalışma biçimi için tek onaylı başlangıç değeri, her dönem için tek onaylı sonraki değer vardır. İkincisi yalnız değiştirme olarak girilir; karşılaştırma eski değeri ve gerekçeyi gösterir.
 - Kişi adı yazmayın.
 
 ## Sorun olursa

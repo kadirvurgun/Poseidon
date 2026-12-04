@@ -31,6 +31,7 @@ Bu sayfa **paketli tehlikeli yüklerin** beyanlarını, belgelerini, gemide gör
 6. Gözlemler de aynı şekilde incelenir: **Bilinmiyor** veya **Karşılanmıyor**.
 7. Onaylı yük kural seti varsa, kuralda belirtilen bir kişi **Sınıflandırmayı onayla** adımını açar, şirketin her sorusunu yanıtlar ve gerekçe yazar.
 8. **Kontrolü geçti olarak kabul et** adımı da böyledir; yalnız iyi sonuç bildiren gözlem için açılır. **Uygulanmaz olarak kabul et** için gözlem bunu bildirmiş olmalı ve kural buna izin vermelidir.
+9. Kabul edilmiş bir kontrol yanlışsa inceleyen kişi **Kabulü geri al** adımını açar. Önceki karar görünür kalır ve yeni bir kontrol gerekir.
 
 ## Durumlar ne anlama gelir
 - **Taslak:** dosya düzenlenebilir; eksik bilgiyle kaydedilebilir.
@@ -44,7 +45,9 @@ Bu sayfa **paketli tehlikeli yüklerin** beyanlarını, belgelerini, gemide gör
 ## Yapamazsınız / dikkat
 - Üründe IMDG ve IMSBC içeriği ile ayrım tablosu yoktur. Bunları gemideki yayınlardan kontrol edin; şirketin kural seti uzman onayı değildir.
 - Kural setinin yeni sürümünden sonra veya süre dolunca dosya, kişiler yeniden karar verene kadar **Bilinmiyor** olur.
-- Karşılanmayan bir kontrol veya reddedilen bir sınıflandırma, düzeltmeden sonra da yeniden incelenene kadar **Hazır değil** kalır.
+- Karşılanmayan bir kontrol, düzeltmeden sonra da aynı kontrol kabul edilene kadar **Hazır değil** kalır. **Bilinmiyor** sonuçlu inceleme bunu kaldırmaz. Reddedilen sınıflandırma, yeni sürüm incelenene kadar kalır.
+- Kaydedilmiş ama kabul edilmemiş her kontrol, kural seti onu istemese de **Hazır** sonucunu engeller.
+- İstenen belgenin bitiş tarihi yazılmalıdır. Belge süresizse **Bitiş tarihi yok** alanında **Evet** seçin. Bağlı doküman yalnız yürürlükteyken sayılır.
 - Dosyanın bir sürümünü yazan, gönderen veya dosyaya gözlem ekleyen kişi o gözlemleri inceleyemez.
 - Bilinmeyen değeri boş bırakın; sıfır veya tahmin yazmayın.
 - Bağlı sefer sürerken dosya kapatılamaz.

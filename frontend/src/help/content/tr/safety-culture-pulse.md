@@ -32,7 +32,9 @@ Biten bir dönem için emniyet kültürünün üç ölçümünü ve şirketin ö
 - Üç ölçüm ya birlikte gösterilir ya da hiç gösterilmez. 10 farklı kişiden az bildirim varsa sonuç çıkmaz.
 - Gizli ve isimsiz bildirimler hiç sayılmaz.
 - Anket, puan, kişi veya gemi sıralaması yoktur.
+- Etki kontrolü, planlandığı günün döneminde sayılır. Yeni plan yapmak veya kartı o gün ya da sonra geri çekmek onu hesaptan çıkarmaz.
 - Kartı yazan veya gönderen kişi onaylayamaz.
+- E-posta adresi veya uzun numara içeren metin ve gerekçe kabul edilmez. Ürün isimleri tanıyamaz; buna insanlar bakmalıdır.
 - Yayımlanan kart değiştirilemez. Kartı geri çekin ve yenisini yazın.
 
 ## Sorun olursa

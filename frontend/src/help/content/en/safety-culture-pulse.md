@@ -32,7 +32,9 @@ It shows three measures of safety culture for a finished period, and the learnin
 - The three measures are shown together or not at all. Fewer than 10 different reporters never give a result.
 - Confidential and anonymous reports are never counted.
 - There is no survey, score or ranking of people or ships.
+- A check of the effect counts in the period of its planned day. A new plan, or withdrawing the card on or after that day, does not remove it.
 - Nobody who wrote or submitted a card may approve it.
+- A text or reason with an e-mail address or a long number is refused. The product cannot recognise names, so people have to look.
 - A published card cannot be changed. Withdraw it and write a new one.
 
 ## If something goes wrong

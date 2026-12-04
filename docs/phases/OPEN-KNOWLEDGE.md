@@ -24,7 +24,7 @@ Kural istemeyen yeni kayıt: öğrenme kartı (yaz, gönder, içerik ve gizlilik
 | `GET /api/v1/copilot`, `POST /api/v1/copilot/answers` | CopilotStatus, CopilotAsk | `ai.copilot.read` |
 
 Değişen yanıtlar: yük uçları (`rule`, yanıtlar, hazır sonucu), `confidential-reporting` (`rule`).
-Migration'lar: `CargoRuleDecisions`, `SafetyCultureMeasures`, `CustomerValueMeasurements`, `ConfidentialReportingRule`.
+Migration'lar: `CargoRuleDecisions`, `SafetyCultureMeasures`, `CustomerValueMeasurements`, `ConfidentialReportingRule`, `KnowledgeReviewFixes`.
 
 ## Yardımcının sunucu ayarı
 
@@ -33,7 +33,7 @@ Migration'lar: `CargoRuleDecisions`, `SafetyCultureMeasures`, `CustomerValueMeas
 | `Copilot__Enabled` | `true` |
 | `Copilot__Provider` | `TEST_EXTRACT` (yapay zekâ yok, dışarıya veri gitmez) veya `ANTHROPIC` |
 | `Copilot__ApiKeyReference` | Yalnız `ANTHROPIC`: anahtarı tutan ortam değişkeninin **adı** |
-| `Copilot__Model`, `Copilot__TimeoutSeconds`, `Copilot__MaxOutputTokens`, `Copilot__QuestionsPerHour` | İsteğe bağlı; varsayılan `claude-opus-5-5`, 90, 16000, 30 |
+| `Copilot__Model`, `Copilot__TimeoutSeconds`, `Copilot__MaxOutputTokens`, `Copilot__QuestionsPerHour`, `Copilot__CompanyQuestionsPerHour`, `Copilot__ParallelQuestions` | İsteğe bağlı; varsayılan `claude-opus-5-5`, 90, 16000, 30, 300, 4 |
 
 Eksik ayarın adı ekranda yazar. Soru ve yanıt saklanmaz, günlüğe yazılmaz. Güvenlik sınırları: `docs/security-baseline.md`.
 
@@ -60,10 +60,24 @@ Eksik ayarın adı ekranda yazar. Soru ve yanıt saklanmaz, günlüğe yazılmaz
 
 `CompanyRulePolicy.Kinds` ve `CK_CompanyRule_State` her yeni kural türünde değişir. Paralel dallar birleşince kısıt, model anlık görüntüsü ve S1 sayıları tek migration ile yeniden üretilmelidir. OpenAPI, `api.d.ts` ve rota anlık görüntüsü entegrasyonda üretilecek.
 
+## Bağımsız QA düzeltmeleri (6a0e685e reddi)
+
+| Bulgu | Yeni davranış |
+|---|---|
+| H1 | Yardımcı, ISPS kısıtlı dokümanları kişinin yetkisi ne olursa olsun okumaz ve göndermez |
+| H2 | Kabul edilmemiş her kontrol HAZIR sonucunu engeller; başarısız kontrolü yalnız aynı kontrolün kabulü kaldırır |
+| H3 | Bitiş tarihi bilinmeyen gerekli belge UNKNOWN verir; süresizlik açıkça yazılır. Bağlı doküman yürürlükte olmalıdır; ileri tarihli düzenleme günü reddedilir |
+| M1, M2 | Servis yanıtından sonra üyelik, kural ve alıntılanan kayıtlar veritabanından yeniden okunur |
+| M3 | Gönderimden önce `Attempted` ve grup başına `CopilotSend` kaydı; sonuç kaydı iptalden sonra da yazılır |
+| M4 | Parçalar birleştirilir, paragraf bütün olarak gösterilir veya çıkarılır; alıntı yanında görünür |
+| M5 | Ölçüm ve mod başına tek onaylı başlangıç, dönem başına tek onaylı sonraki değer; değiştirme gerekçe ve ikinci kişi ister, karşılaştırmada görünür |
+
+Kararlar: başlangıç değeri dönem başına değil toplamda tektir, çünkü başka dönem aynı açığı bırakırdı. Düzenleme günü için en doğudaki saat dilimi kadar (14 saat) pay vardır. Aynı anda soru sınırını her API süreci kendisi sayar.
+
 ## Yerel sonuçlar
 
-- Release derleme: 0 uyarı, 0 hata. Integration dışı testler: Domain 2058/2058, Persistence 257/257, Api 643/643.
+- Release derleme: 0 uyarı, 0 hata. Integration dışı testler: Domain 2066/2066, Persistence 257/257, Api 655/655 (QA düzeltmelerinden sonra).
 - EF: bekleyen model değişikliği yok. Frontend typecheck ve lint: çıkış kodu 0. Gizli bilgi taraması: bu paketin dosyalarında bulgu yok.
-- Vitest (tam): 3609 geçti, 9 kaldı. Kalanların hepsi `scripts/offline-shell-build.test.ts` içinde; yerel Node 22 için bilinen durum, CI'da doğrulanmalı.
+- Vitest (tam): 3613 geçti, 9 kaldı. Kalanların hepsi `scripts/offline-shell-build.test.ts` içinde; yerel Node 22 için bilinen durum, CI'da doğrulanmalı.
 - PostgreSQL testleri (`OpenKnowledgeApiTests`, güncellenen `CargoRecordTests` ve diğerleri): DEFERRED, yerelde çalıştırılmadı.
 - Gerçek yapay zekâ servisi hiç çağrılmadı; istek ve yanıt sahte bir HTTP işleyicisiyle sınandı.

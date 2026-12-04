@@ -5,7 +5,7 @@ namespace Poseidon.Domain;
 public static class CopilotPolicy
 {
     public const string ReadPermission = "ai.copilot.read";
-    // Groups without health data, personal crew data, safety reports or security documents; those are never sent to an answer service.
+    // No group has a list of health data, personal crew data or safety reports. DOCUMENTS can hold ISPS-restricted documents; the server takes them out for everybody.
     public const string Documents = "DOCUMENTS", Certificates = "CERTIFICATES", Maintenance = "MAINTENANCE", Voyages = "VOYAGES", Cargo = "CARGO", Learning = "LEARNING";
     public static readonly string[] Groups = [Documents, Certificates, Maintenance, Voyages, Cargo, Learning];
     public const string Anthropic = "ANTHROPIC", TestExtract = "TEST_EXTRACT";
