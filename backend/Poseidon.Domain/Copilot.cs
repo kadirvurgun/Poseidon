@@ -53,19 +53,18 @@ public static class CopilotPolicy
         var claims = new List<Claim>(); var omitted = false;
         foreach (var (start, end) in Split(text, 0, text.Length, paragraphs: true).Where(x => told(x.Start, x.End)))
         {
-            var quotes = new List<Quote>(); var cited = end - start <= MaxClaim && claims.Count < MaxClaims;
+            var quotes = new List<Quote>(); var shown = start; var cited = end - start <= MaxClaim && claims.Count < MaxClaims;
             foreach (var (from, to) in Split(text, start, end, paragraphs: false).Where(x => told(x.Start, x.End)))
             {
                 Quote[] own = [.. spans.Where(s => Math.Max(s.Start, from) < Math.Min(s.End, to) && told(Math.Max(s.Start, from), Math.Min(s.End, to))).SelectMany(s => s.Quotes)];
-                // The number of a list entry says nothing itself; the text behind it needs the source.
-                if (own.Length == 0 && from == start && to < end && told(to, end) && Numbered(text[from..to])) continue;
+                // The next number of a list says nothing itself: it needs no source and is not shown. Any other number can be an answer ("12.") and needs one.
+                if (own.Length == 0 && from == start && to < end && told(to, end) && text[from..to].Trim() == FormattableString.Invariant($"{claims.Count + 1}.")) { shown = to; continue; }
                 cited &= own.Length > 0; quotes.AddRange(own);
             }
-            if (cited) claims.Add(new(text[start..end].Trim(), [.. quotes.Distinct()])); else omitted = true;
+            if (cited) claims.Add(new(text[shown..end].Trim(), [.. quotes.Distinct()])); else omitted = true;
         }
         return omitted || claims.Count == 0 ? (Abstain, [], omitted && spans.Any(s => s.Quotes.Length > 0)) : (Answer, [.. claims], false);
     }
-    private static bool Numbered(string text) => text.Trim() is { Length: >= 2 and <= 4 } t && t[^1] == '.' && t[..^1].All(char.IsDigit);
     // After the service worked: the answer stays only while every record it quotes is still readable and reads exactly as it was sent, also its state and its dates.
     public static (string Status, Claim[] Claims, bool Omitted) StillTrue((string Status, Claim[] Claims, bool Omitted) answer, IReadOnlyList<Record> sent, IEnumerable<Record> now)
     {

@@ -91,3 +91,9 @@ Kararlar: başlangıç değeri dönem başına değil toplamda tektir, çünkü 
 - N4 düzeltildi: liste numarası kaynak istemez; yanıttan sonra kaydın gönderilen başlığı ve metninin tamamı (durum ve tarihler dahil) karşılaştırılır; yeniden okumada veritabanı hatası 503 `service_unavailable` verir; `anthropic-version` başlığı açıklandı.
 - Açık (isteğe bağlı): kural setinin hangi belgelerin süresiz olabileceğini söylemesi. Kural alanı, doğrulama ve ekran ister; küçük değildir.
 - N1/N4 sonrası yerel: Domain 2068/2068, Persistence 257/257, Api 655/655; Release derleme 0 uyarı; EF bekleyen değişiklik yok. Güncellenen PostgreSQL testleri DEFERRED.
+
+## Son bağımsız QA, `fca12c04` (05.12.2026): ACCEPT-WITH-NOTES
+
+- P1 düzeltildi: yalnız listenin sıradaki numarası kaynaksız olabilir ve gösterilmez. "12." gibi başka bir sayı "kaç tane" sorusunun yanıtı olabilir; kaynak ister.
+- **P2 açık:** bir parçası kaynaklı olan cümlenin kaynaksız kalan sözleri de gösterilir. Ekranda hangi sözlerin kaynağı olduğu işaretlenmeli; `\r`, `；` ve boşluksuz Arapça/Hintçe cümle sonları tanınmalı.
+- **Gerçek servis:** yalnız uydurma veriyle sınırlı deneme için uygundur (yeni PostgreSQL testleri yeşil olunca). Gerçek şirket verisi için P2, gerçek modelle ölçülmüş bir deneme, kişisel veri kararı ve sağlayıcı sözleşmesi gerekir.

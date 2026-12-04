@@ -49,7 +49,9 @@ public sealed class CopilotPolicyTests
     public void The_number_of_a_list_entry_needs_no_source_of_its_own()
     {
         var pump = (0, "The pump is not ready."); var valve = (1, "The valve is closed.");
-        Assert.Equal(["1. The pump is not ready.", "12. The valve is closed."], CopilotPolicy.Check([Part("1. "), Part("The pump is not ready.", pump), Part("\n12. "), Part("The valve is closed.", valve)], Sent).Claims.Select(c => c.Text));
+        Assert.Equal(["The pump is not ready.", "The valve is closed."], CopilotPolicy.Check([Part("1. "), Part("The pump is not ready.", pump), Part("\n2. "), Part("The valve is closed.", valve)], Sent).Claims.Select(c => c.Text));
+        // A number that is not the next one of the list can be an answer to "how many".
+        foreach (var number in new[] { "12. ", "0. ", "2. ", "01. " }) Refused(CopilotPolicy.Check([Part(number), Part("The pump is not ready.", pump)], Sent));
         // A number alone is a statement, and a number inside a line or a year is one too.
         Refused(CopilotPolicy.Check([Part("3.\n"), Part("The valve is closed.", valve)], Sent)); Refused(CopilotPolicy.Check([Part("The valve is closed.", valve), Part(" 3. "), Part("The pump is not ready.", pump)], Sent));
         Refused(CopilotPolicy.Check([Part("2027. "), Part("The valve is closed.", valve)], Sent)); Refused(CopilotPolicy.Check([Part("1. "), Part("Uncited.\n"), Part("The valve is closed.", valve)], Sent));
