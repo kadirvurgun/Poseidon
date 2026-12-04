@@ -6,7 +6,7 @@ import type { RuleKind } from './company-rule-api'
 export type ReferenceKind = typeof kinds[number]
 export type ReferenceOption = { token: string; source: string; id: string; revision: number; label: string; qualification: string }
 export type ReferenceOptions = { vesselId: string; kind: ReferenceKind; field: string; state: 'AVAILABLE' | 'ACCESS_REQUIRED' | 'LIST_NOT_APPROVED'; companyList: RuleKind | null; items: ReferenceOption[]; hasMore: boolean }
-export type ReferenceName = { field: string; token: string; state: 'CURRENT' | 'CHANGED' | 'REVIEW_REQUIRED' | 'UNAVAILABLE'; label: string | null }
+export type ReferenceName = { field: string; token: string; state: 'CURRENT' | 'CHANGED' | 'NOT_ASSIGNED_NOW' | 'REVIEW_REQUIRED' | 'UNAVAILABLE'; label: string | null }
 export type ReferenceDepends = { date?: string | null; voyage?: string | null; port?: string | null }
 
 const kinds = ['Noon', 'Deck', 'Engine', 'Fuel', 'Port', 'Downtime', 'WorkOrder', 'Job', 'Asset', 'Spare'] as const
@@ -18,7 +18,7 @@ const option: Check<ReferenceOption> = (v): v is ReferenceOption => option0(v) &
 const options0 = rec<ReferenceOptions>({ vesselId: guid, kind: one(kinds), field: text, state: one(['AVAILABLE', 'ACCESS_REQUIRED', 'LIST_NOT_APPROVED']), companyList: nul(one(['PORT_LIST', 'SUPPLIER_LIST'])), items: arr(option, 50), hasMore: bool })
 // Nothing can be chosen from a source the person may not read or from a list nobody approved.
 const options: Check<ReferenceOptions> = (v): v is ReferenceOptions => options0(v) && (v.state === 'AVAILABLE' || v.items.length === 0 && !v.hasMore) && (v.state !== 'LIST_NOT_APPROVED' || v.companyList !== null)
-const name0 = rec<ReferenceName>({ field: text, token, state: one(['CURRENT', 'CHANGED', 'REVIEW_REQUIRED', 'UNAVAILABLE']), label: nul(text) })
+const name0 = rec<ReferenceName>({ field: text, token, state: one(['CURRENT', 'CHANGED', 'NOT_ASSIGNED_NOW', 'REVIEW_REQUIRED', 'UNAVAILABLE']), label: nul(text) })
 const name: Check<ReferenceName> = (v): v is ReferenceName => name0(v) && (v.state === 'UNAVAILABLE') === (v.label === null)
 const names = rec<{ vesselId: string; kind: ReferenceKind; items: ReferenceName[] }>({ vesselId: guid, kind: one(kinds), items: arr(name, 40) })
 

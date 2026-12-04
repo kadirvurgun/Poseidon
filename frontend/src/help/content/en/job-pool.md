@@ -2,7 +2,7 @@
 key: job-pool
 title: Maintenance job pool
 roles: [Chief Engineer, Technical Superintendent]
-permissions: [equipment.read, maintenance.read, maintenance.write, maintenance.job.approve]
+permissions: [equipment.read, maintenance.read, maintenance.write, maintenance.history.read, maintenance.job.approve]
 related: [maintenance-history, work-order-center, running-hours-meter]
 screenshots: []
 reviewed: false
@@ -14,7 +14,7 @@ Shows the maintenance jobs of the vessel: what the job is, when it repeats, what
 - **Chief Engineer / Technical Superintendent:** to define maintenance jobs and see where they are used.
 
 ## Before you start
-- You need equipment and maintenance read permission (`equipment.read`, `maintenance.read`). Writing a job needs `maintenance.write`. Publishing and retiring need `maintenance.job.approve`.
+- You need equipment and maintenance read permission (`equipment.read`, `maintenance.read`). Writing a job needs `maintenance.write`. Publishing and retiring need `maintenance.job.approve`. The history of a job needs `maintenance.history.read`.
 - Choose a vessel first. Without a vessel the page only shows the vessel list.
 
 ## Step by step

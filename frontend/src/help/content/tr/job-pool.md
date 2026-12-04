@@ -2,7 +2,7 @@
 key: job-pool
 title: Bakım iş havuzu
 roles: [Chief Engineer, Technical Superintendent]
-permissions: [equipment.read, maintenance.read, maintenance.write, maintenance.job.approve]
+permissions: [equipment.read, maintenance.read, maintenance.write, maintenance.history.read, maintenance.job.approve]
 related: [maintenance-history, work-order-center, running-hours-meter]
 screenshots: []
 reviewed: false
@@ -14,7 +14,7 @@ Geminin bakım işlerini gösterir: işin ne olduğu, ne zaman tekrarlandığı,
 - **Chief Engineer / Technical Superintendent:** bakım işlerini tanımlamak ve kullanımını görmek için.
 
 ## Başlamadan önce
-- Ekipman ve bakım okuma yetkisi (`equipment.read`, `maintenance.read`) gerekir. İş yazmak için `maintenance.write`, yayımlamak ve kullanımdan kaldırmak için `maintenance.job.approve` gerekir.
+- Ekipman ve bakım okuma yetkisi (`equipment.read`, `maintenance.read`) gerekir. İş yazmak için `maintenance.write`, yayımlamak ve kullanımdan kaldırmak için `maintenance.job.approve`, işin geçmişi için `maintenance.history.read` gerekir.
 - Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
 
 ## Adım adım

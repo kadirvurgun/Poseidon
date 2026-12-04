@@ -27,7 +27,7 @@ export const emptyJobDetails: JobDetails = { jobType: null, maintenanceStrategy:
   riskAssessmentRequired: null, criticalJob: null, instructions: null, checklistRef: null, equipmentScope: null, requiredRanks: null, requiredCompetences: null, requiredSpares: null, requiredTools: null }
 export type JobInForce = { revision: number; details: JobDetails; savedAt: string }
 export type Job = { id: string; code: string; title: string; revision: number; state: typeof jobStates[number]; details: JobDetails; missing: string[]; provenance: string; savedAt: string | null; canDecide: boolean; inForce: JobInForce | null }
-export type JobPool = { vesselId: string; items: Job[]; canWrite: boolean; hasMore: boolean }
+export type JobPool = { vesselId: string; items: Job[]; canWrite: boolean; hasMore: boolean; canReadHistory: boolean }
 export type JobHistoryEntry = { revision: number; action: 'SAVE' | 'PUBLISH' | 'RETIRE'; state: typeof historyStates[number]; details: JobDetails; reason: string | null; by: string[]; savedAt: string }
 export type JobHistory = { vesselId: string; jobId: string; items: JobHistoryEntry[]; hasMore: boolean }
 
@@ -41,7 +41,7 @@ const jobDetails = rec<JobDetails>({ jobType: nul(one(jobTypes)), maintenanceStr
   meterUnit: nul(one(meterUnits)), estimatedMinutes: nul(int), permitRequired: nul(bool), riskAssessmentRequired: nul(bool), criticalJob: nul(bool), instructions: nul(longText), checklistRef: nul(pin), equipmentScope: nul(arr(pin, 100)),
   requiredRanks: nul(arr(pin, 20)), requiredCompetences: nul(arr(pin, 20)), requiredSpares: nul(arr(pin, 100)), requiredTools: nul(arr(text, 50)) })
 const job = rec<Job>({ id: guid, code: text, title: text, revision: int, state: one(jobStates), details: jobDetails, missing: arr(text, 20), provenance: text, savedAt: nul(time), canDecide: bool, inForce: nul(rec<JobInForce>({ revision: int, details: jobDetails, savedAt: time })) })
-const pool = rec<JobPool>({ vesselId: guid, items: arr(job, 2000), canWrite: bool, hasMore: bool })
+const pool = rec<JobPool>({ vesselId: guid, items: arr(job, 2000), canWrite: bool, hasMore: bool, canReadHistory: bool })
 const history = rec<JobHistory>({ vesselId: guid, jobId: guid, items: arr(rec<JobHistoryEntry>({ revision: int, action: one(['SAVE', 'PUBLISH', 'RETIRE']), state: one(historyStates), details: jobDetails, reason: nul(longText), by: arr(text, 50), savedAt: time }), 200), hasMore: bool })
 
 export type JobSave = { id: string; expectedVersion: number | null; code: string | null; title: string | null; details: JobDetails }
