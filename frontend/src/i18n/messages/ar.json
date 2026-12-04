@@ -4689,7 +4689,7 @@
       "code_hr_leave_before_opening": "تبدأ الإجازة قبل تاريخ الرصيد الافتتاحي.",
       "code_hr_leave_opening_exists": "يوجد رصيد افتتاحي معتمد. أدخل تسوية.",
       "code_hr_leave_mode_without_balance": "لا يُحتفظ برصيد لهذا النوع من الإجازة.",
-      "code_hr_absence_overlap": "لدى الشخص غياب تم التحقق منه في هذه الفترة."
+      "code_hr_absence_overlap": "لدى الشخص غياب أو حضور تم التحقق منه في هذه الفترة."
     },
     "HrContract_tsx_copy": {
       "contracts": "العقود والتغييرات",

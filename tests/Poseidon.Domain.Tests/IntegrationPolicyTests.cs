@@ -61,7 +61,7 @@ public sealed class IntegrationPolicyTests
     }
 
     [Theory]
-    [InlineData("-----BEGIN PRIVATE KEY-----")]
+    [InlineData("-----BEGIN " + "PRIVATE KEY-----")]
     [InlineData("client secret: fictional-value")]
     [InlineData("Password=abc")]
     [InlineData("şifre: 1234")]

@@ -4689,7 +4689,7 @@
       "code_hr_leave_before_opening": "Vapaa alkaa ennen alkusaldon päivää.",
       "code_hr_leave_opening_exists": "Hyväksytty alkusaldo on jo olemassa. Kirjaa oikaisu.",
       "code_hr_leave_mode_without_balance": "Tälle vapaatyypille ei pidetä saldoa.",
-      "code_hr_absence_overlap": "Henkilöllä on jo vahvistettu poissaolo tällä jaksolla."
+      "code_hr_absence_overlap": "Henkilöllä on jo vahvistettu poissaolo tai läsnäolo tällä jaksolla."
     },
     "HrContract_tsx_copy": {
       "contracts": "Sopimukset ja muutokset",

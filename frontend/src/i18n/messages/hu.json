@@ -4689,7 +4689,7 @@
       "code_hr_leave_before_opening": "A szabadság a nyitóegyenleg dátuma előtt kezdődik.",
       "code_hr_leave_opening_exists": "Már van jóváhagyott nyitóegyenleg. Adjon meg módosítást.",
       "code_hr_leave_mode_without_balance": "Ehhez a szabadságtípushoz nem vezetnek egyenleget.",
-      "code_hr_absence_overlap": "A személynek már van igazolt távolléte ebben az időszakban."
+      "code_hr_absence_overlap": "A személynek már van igazolt távolléte vagy jelenléte ebben az időszakban."
     },
     "HrContract_tsx_copy": {
       "contracts": "Szerződések és változások",

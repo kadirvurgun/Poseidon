@@ -4689,7 +4689,7 @@
       "code_hr_leave_before_opening": "El permiso empieza antes de la fecha del saldo inicial.",
       "code_hr_leave_opening_exists": "Ya existe un saldo inicial aprobado. Introduzca un ajuste.",
       "code_hr_leave_mode_without_balance": "No se lleva saldo para este tipo de permiso.",
-      "code_hr_absence_overlap": "La persona ya tiene una ausencia verificada en este periodo."
+      "code_hr_absence_overlap": "La persona ya tiene una ausencia o asistencia verificada en este periodo."
     },
     "HrContract_tsx_copy": {
       "contracts": "Contratos y cambios",

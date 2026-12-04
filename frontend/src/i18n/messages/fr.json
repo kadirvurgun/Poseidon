@@ -4689,7 +4689,7 @@
       "code_hr_leave_before_opening": "Le congé commence avant la date du solde d'ouverture.",
       "code_hr_leave_opening_exists": "Un solde d'ouverture approuvé existe déjà. Saisissez un ajustement.",
       "code_hr_leave_mode_without_balance": "Aucun solde n'est tenu pour ce type de congé.",
-      "code_hr_absence_overlap": "La personne a déjà une absence vérifiée sur cette période."
+      "code_hr_absence_overlap": "La personne a déjà une absence ou une présence vérifiée sur cette période."
     },
     "HrContract_tsx_copy": {
       "contracts": "Contrats et changements",

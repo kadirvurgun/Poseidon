@@ -4689,7 +4689,7 @@
       "code_hr_leave_before_opening": "A licença começa antes da data do saldo inicial.",
       "code_hr_leave_opening_exists": "Já existe um saldo inicial aprovado. Lance um ajuste.",
       "code_hr_leave_mode_without_balance": "Não há saldo para este tipo de licença.",
-      "code_hr_absence_overlap": "A pessoa já tem uma ausência verificada neste período."
+      "code_hr_absence_overlap": "A pessoa já tem uma ausência ou presença verificada neste período."
     },
     "HrContract_tsx_copy": {
       "contracts": "Contratos e mudanças",

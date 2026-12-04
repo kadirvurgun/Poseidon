@@ -4689,7 +4689,7 @@
       "code_hr_leave_before_opening": "休假開始時間早於期初餘額日期。",
       "code_hr_leave_opening_exists": "已存在核准的期初餘額。請輸入調整。",
       "code_hr_leave_mode_without_balance": "該休假類型不管理餘額。",
-      "code_hr_absence_overlap": "此人在該期間已有經核實的缺勤。"
+      "code_hr_absence_overlap": "此人在該期間已有經核實的缺勤或出勤。"
     },
     "HrContract_tsx_copy": {
       "contracts": "合約與變動",

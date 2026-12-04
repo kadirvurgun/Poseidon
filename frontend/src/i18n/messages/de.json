@@ -4689,7 +4689,7 @@
       "code_hr_leave_before_opening": "Der Urlaub beginnt vor dem Datum des Anfangssaldos.",
       "code_hr_leave_opening_exists": "Ein genehmigter Anfangssaldo besteht bereits. Eine Anpassung erfassen.",
       "code_hr_leave_mode_without_balance": "Für diese Urlaubsart wird kein Saldo geführt.",
-      "code_hr_absence_overlap": "Die Person hat in diesem Zeitraum bereits eine bestätigte Abwesenheit."
+      "code_hr_absence_overlap": "Die Person hat in diesem Zeitraum bereits eine bestätigte Abwesenheit oder Anwesenheit."
     },
     "HrContract_tsx_copy": {
       "contracts": "Verträge und Änderungen",

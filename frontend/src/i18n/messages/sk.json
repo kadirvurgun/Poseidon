@@ -4689,7 +4689,7 @@
       "code_hr_leave_before_opening": "Voľno sa začína pred dátumom počiatočného zostatku.",
       "code_hr_leave_opening_exists": "Schválený počiatočný zostatok už existuje. Zadajte úpravu.",
       "code_hr_leave_mode_without_balance": "Pre tento druh voľna sa zostatok nevedie.",
-      "code_hr_absence_overlap": "Osoba má v tomto období už overenú neprítomnosť."
+      "code_hr_absence_overlap": "Osoba má v tomto období už overenú neprítomnosť alebo dochádzku."
     },
     "HrContract_tsx_copy": {
       "contracts": "Zmluvy a zmeny",

@@ -4689,7 +4689,7 @@
       "code_hr_leave_before_opening": "छुट्टी आरंभिक शेष की तिथि से पहले शुरू होती है।",
       "code_hr_leave_opening_exists": "स्वीकृत आरंभिक शेष पहले से है। समायोजन दर्ज करें।",
       "code_hr_leave_mode_without_balance": "इस छुट्टी प्रकार के लिए शेष नहीं रखा जाता।",
-      "code_hr_absence_overlap": "इस अवधि में व्यक्ति की सत्यापित अनुपस्थिति पहले से है।"
+      "code_hr_absence_overlap": "इस अवधि में व्यक्ति की सत्यापित अनुपस्थिति या उपस्थिति पहले से है।"
     },
     "HrContract_tsx_copy": {
       "contracts": "अनुबंध और बदलाव",

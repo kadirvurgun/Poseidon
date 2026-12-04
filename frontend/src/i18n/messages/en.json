@@ -4689,7 +4689,7 @@
       "code_hr_leave_before_opening": "The leave starts before the opening balance date.",
       "code_hr_leave_opening_exists": "An approved opening balance already exists. Enter an adjustment.",
       "code_hr_leave_mode_without_balance": "No balance is kept for this leave type.",
-      "code_hr_absence_overlap": "The person already has a verified absence in this period."
+      "code_hr_absence_overlap": "The person already has a verified absence or attendance in this period."
     },
     "HrContract_tsx_copy": {
       "contracts": "Contracts and changes",

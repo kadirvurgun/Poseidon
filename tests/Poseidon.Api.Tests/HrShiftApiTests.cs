@@ -307,8 +307,11 @@ public sealed partial class DirectoryWorkspaceTests
         var hidden = await HrGet(plain, exit);
         Assert.Empty(Kinds(hidden)); Assert.Equal(2, hidden.GetProperty("impact").GetProperty("hidden").GetInt32());
 
+        await HrStep(a, exit["hr/".Length..] + "/status", plan, "Submit");
         await HrStep(b, $"shift-attendance/{row.GetProperty("id").GetGuid()}/decision", row, "Verify");
-        Assert.Equal(["ShiftRoster"], Kinds(await HrGet(a, exit)));
+        // Verifying the sheet is daily work: it leaves the list, and the submitted plan stays valid.
+        var after = await HrGet(a, exit);
+        Assert.Equal(["ShiftRoster"], Kinds(after)); Assert.False(after.GetProperty("impact").GetProperty("changedSinceSubmission").GetBoolean());
         // The same time cannot be verified as worked and as absent, in whichever order the two are decided.
         var absence = await HrJson(await HrSend(a, "hr/absences", new { employmentId = employment, leaveRequestId = (Guid?)null, actualFrom = from, actualTo = (DateTimeOffset?)to, zoneId = "UTC",
             reasonCategory = "NotProvided", sourceKind = "Document", sourceRef = "ABS-1" }));

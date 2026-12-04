@@ -4689,7 +4689,7 @@
       "code_hr_leave_before_opening": "İzin, açılış bakiyesi tarihinden önce başlıyor.",
       "code_hr_leave_opening_exists": "Onaylı açılış bakiyesi zaten var. Ayarlama girin.",
       "code_hr_leave_mode_without_balance": "Bu izin türünde bakiye tutulmaz.",
-      "code_hr_absence_overlap": "Kişinin bu dönemde doğrulanmış devamsızlığı var."
+      "code_hr_absence_overlap": "Kişinin bu dönemde doğrulanmış devamsızlığı veya devam kaydı var."
     },
     "HrContract_tsx_copy": {
       "contracts": "Sözleşme ve değişiklikler",
