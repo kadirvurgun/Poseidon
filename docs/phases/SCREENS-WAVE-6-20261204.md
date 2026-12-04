@@ -57,3 +57,13 @@ Koşu 47348090040: 113 testin 15'i düştü, Persistence 144/144 geçti. Bu dalg
 - **Ürün hatası, yüksek:** takdir programı ve adaylık düzenlemesi "kaydedildi" dönüyor ama yazılmıyordu. Şirket alt sorgusundaki `AsNoTracking` bütün sorguya uygulanıyordu. Düzeltildi; aynı desen diğer uçlarda tarandı, başka örnek bulunmadı. Yerel kapı ve kod incelemesi bunu yakalamamıştı.
 - **Ürün hatası:** isteğe bağlı kurgusal iş akışı verisi sürüm numarası yazmıyordu. Düzeltildi.
 - Test hataları: insan işareti olmayan test hesabı; iptalden sonra yeniden açma beklentisi; refah ekranı testinde gemiyle aynı kimliği taşıyan kurgusal kişi (artık kendi kimliği olan bir kişiyle denetlenir).
+
+Düzeltmeden sonra 15 testin hepsi geçti (47350693064, 47352142427).
+
+## Delta QA, `c8e4127b` (04.12.2026): ACCEPT-WITH-NOTES, yeşil CI şartıyla
+
+Yüksek veya orta bulgu yok. Bağımsız veri akışı taraması (1293 okuma, 959 değişiklik noktası) `AsNoTracking` hatasını başka uçta bulmadı. Dalga 3 (`43110ff1`), 4 (`2c7c1017`) ve 5 (`e7688878`) ACCEPT.
+
+Kapatılan notlar: iptalden yeniden açma API testi, kılavuzda iptal ve yeniden açma, takip edilmeyen takdir kaydında yazmayı durduran koruma. Bu üç küçük değişiklik QA görmedi.
+
+Açık, düşük: yeniden açılan önerinin sorumlusu yetkisini yitirmişse yeniden planlanana kadar kimse ilerletemez; `MigrationRollbackTests` yalnız yabancı anahtarlara bakar; parametre kararının commit öncesi insan denetimi yönetim ekranından açılan üyeliklerde istek başındaki durumu görür.

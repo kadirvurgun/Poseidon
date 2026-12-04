@@ -33,6 +33,7 @@ Recommendations come from two places: verified service reports and people who wr
 - **In review:** the owner is working on it.
 - **Deferred:** it will be looked at again on the recorded date.
 - **Closed:** it was noted, is not followed, or is recorded elsewhere. Closed does not prove that work was done.
+- **Cancelled:** the follow-up was dropped, with a reason.
 - **Overdue:** the due date has passed and the recommendation is still open.
 
 ## What you cannot do / caution
@@ -42,6 +43,7 @@ Recommendations come from two places: verified service reports and people who wr
 
 ## If something goes wrong
 - **The service report has changed:** cancel the follow-up. Follow the recommendation again when the new revision is verified.
+- **Closed or cancelled by mistake:** write a reason and reopen it. It cannot be reopened when the service report has changed.
 - **This record changed elsewhere:** press **Reload** and enter your change again.
 
 ## Related pages

@@ -33,6 +33,7 @@ Bir geminin yazılı önerilerini izlemek için kullanılır: kim ilgileniyor, n
 - **İncelemede:** sorumlu öneriyle ilgileniyor.
 - **Ertelendi:** yazılan tarihte yeniden bakılacak.
 - **Kapandı:** sonuç not edildi, uygulanmayacak veya başka yerde kayıtlı. Kapanmak işin yapıldığını kanıtlamaz.
+- **İptal edildi:** takip gerekçesiyle bırakıldı.
 - **Gecikmiş:** termin günü geçti ve öneri hâlâ açık.
 
 ## Yapamazsınız / dikkat
@@ -42,6 +43,7 @@ Bir geminin yazılı önerilerini izlemek için kullanılır: kim ilgileniyor, n
 
 ## Sorun olursa
 - **Servis raporu değişti:** takibi iptal edin. Raporun yeni sürümü doğrulanınca yeniden takibe alın.
+- **Yanlışlıkla kapatıldı veya iptal edildi:** gerekçe yazıp yeniden açın. Servis raporu değiştiyse yeniden açılamaz.
 - **Bu kayıt başka yerde değişti:** **Yeniden yükle** düğmesine basın ve değişikliğinizi tekrar girin.
 
 ## İlgili sayfalar

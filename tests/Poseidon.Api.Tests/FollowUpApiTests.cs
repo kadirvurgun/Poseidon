@@ -96,6 +96,7 @@ public sealed partial class DirectoryWorkspaceTests
         var closed = await RiskOk<RecommendationDto>(await FollowStep(c, resumed, "CLOSE", FollowWhy, "ACKNOWLEDGED")); Assert.Equal(("CLOSED", "ACKNOWLEDGED"), (closed.Row.State, closed.Row.Disposition)); Assert.Equal(["REOPEN"], closed.Steps);
         var reopened = await RiskOk<RecommendationDto>(await FollowStep(c, closed, "REOPEN")); Assert.Equal(("OPEN", "NONE"), (reopened.Row.State, reopened.Row.Disposition));
         var cancelled = await RiskOk<RecommendationDto>(await FollowStep(c, reopened, "CANCEL")); Assert.Equal(["REOPEN"], cancelled.Steps); Assert.False(cancelled.CanPlan);
+        Assert.Equal("OPEN", (await RiskOk<RecommendationDto>(await FollowStep(c, cancelled, "REOPEN"))).Row.State); cancelled = await RiskOk<RecommendationDto>(await FollowStep(c, (await c.GetFromJsonAsync<RecommendationDto>("/api/v1/" + FollowPath($"/{create.Id}"), Ct))!, "CANCEL"));
         await using var db = Db(); Assert.Equal(cancelled.Revision, await db.RecommendationEvents.CountAsync(e => e.ReviewId == create.Id, Ct));
         Assert.DoesNotContain(await db.AuditEvents.Select(a => a.ChangeSummary).ToArrayAsync(Ct), m => m?.Contains("mooring") == true);
         // The database holds the same rule when the command is bypassed.

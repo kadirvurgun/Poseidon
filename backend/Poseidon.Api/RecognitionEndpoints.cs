@@ -92,6 +92,8 @@ public static class RecognitionEndpoints
     private static async Task<(RecognitionRecord? Row, RiskOutcome? Failure)> Tracked<T>(RiskContext<T> c, string kind, uint version)
     {
         var id = c.RouteId!.Value; var r = await Visible(c.Db, c.Actor, kind).SingleOrDefaultAsync(x => x.Id == id, c.Ct);
+        // An untracked row would be "saved" without being stored.
+        if (r != null && c.Db.Entry(r).State == EntityState.Detached) throw new InvalidOperationException("A recognition record must be read tracked before a change.");
         return r == null ? (null, RiskOutcome.Fail(404, "resource_not_found")) : r.Version != version ? (null, RiskOutcome.Fail(409, "version_conflict")) : (r, null);
     }
     private static RecognitionEvent Entry(RecognitionRecord r, string code, string? reason) => new() { TenantId = r.TenantId, RecordId = r.Id, Revision = r.Revision, State = r.State, ReasonCode = code, Reason = reason, ContentJson = r.ContentJson, ActorId = r.ActorId, SavedAt = r.SavedAt };
