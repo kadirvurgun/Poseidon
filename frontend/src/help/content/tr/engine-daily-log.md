@@ -15,6 +15,8 @@ Makine günlük kaydı, seçili geminin **makine vardiya kayıtlarını** kayıt
 - **Başmühendis (Chief Engineer):** kayıtlı jurnali incelemek, iş emri ve arızalarla ilişkilendirmek ve incelemeyi insan eylemi olarak kaydetmek için (13.03 §5). Makine kaydı incelemesini yalnız Başmühendis görevli bir görevlendirme kaydedebilir.
 
 ## Başlamadan önce
+- **Başka bir kayda bağlanan alanlar** (vardiya mühendisi, iş emirleri, kanıt) listeden adıyla seçilir. O modülün okuma yetkisi gerekir; yoksa form bunu söyler ve alan Bilinmiyor kalabilir.
+- Vardiya mühendisi, kayıt tarihinde geçerli mürettebat atamalarından gelir. Önce tarihi girin. Adları görmek için mürettebat kimlik yetkisi gerekir.
 - Üst bağlam çubuğunda **doğru şirket ve gemiyi** seçin.
 - Okumak için `daily.engine.read`, kaydetmek için `daily.engine.write` ve bu gemide düzenleme hakkı gerekir. İnceleme kaydetmek için bu gemide düzenleme hakkıyla `daily.engine.write`, `daily.engine.review` ve bu kesin kayıt için geçerli Başmühendis görevlendirmesi gerekir.
 - İş emri veya arıza bağlamak için o kayıtları okuma yetkisi de gerekir.

@@ -20,21 +20,21 @@ public static class ShipOperationsLedger
     public const string ReviewRequired = "REVIEW_REQUIRED";
     public const string Unknown = "UNKNOWN";
     public const string NoDiscrepancyDetected = "NO_DISCREPANCY_DETECTED";
-    // tank_id is an unresolved reference (DD row 2198), so continuity can only
-    // be followed per declared fuel type, never per physical tank.
-    public const string FuelGrouping = "FUEL_TYPE_ONLY_TANK_REFERENCE_UNAVAILABLE";
-    public const string TankReferenceUnavailable = "TANK_REFERENCE_UNAVAILABLE";
+    // A record may name its tank (DD row 2198), many do not. Continuity is only
+    // followed per declared fuel type, never per physical tank.
+    public const string FuelGrouping = "FUEL_TYPE_ONLY_TANKS_NOT_SEPARATED";
+    public const string TanksNotSeparated = "TANKS_NOT_SEPARATED";
     // An older record exists outside the assessed window: the boundary link is
     // UNAVAILABLE, never a false "continuous" and never a false gap.
     public const string HistoryTruncated = "HISTORY_TRUNCATED";
     public static readonly string[] FuelQualifications = ["DERIVED_REVIEW_AID_NOT_VERIFICATION", "NO_AUTOMATIC_CORRECTION",
-        "MISSING_TERM_NOT_ASSUMED_ZERO", "NO_TOLERANCE_APPROVED", "NO_COMPUTED_EMISSIONS", FuelGrouping, TankReferenceUnavailable];
+        "MISSING_TERM_NOT_ASSUMED_ZERO", "NO_TOLERANCE_APPROVED", "NO_COMPUTED_EMISSIONS", FuelGrouping, TanksNotSeparated];
     public static readonly string[] PortQualifications = ["DERIVED_REVIEW_AID_NOT_VERIFICATION", "SOF_SIGNATURE_NOT_RECORDED",
         "SOF_FINALIZATION_UNAVAILABLE", "OPEN_END_NOT_ASSUMED", "NOT_PORT_OPERATING_SYSTEM"];
     public static string[] Qualifications(string[] basis, bool historyTruncated) => historyTruncated ? [.. basis, HistoryTruncated] : basis;
-    // Every continuity finding is a per-fuel-type aggregate: with no tank
-    // reference a multi-tank gap is a review question about missing tank data.
-    private static readonly string[] ContinuityBasis = ["FUEL_TYPE_AGGREGATE", TankReferenceUnavailable];
+    // Every continuity finding is a per-fuel-type aggregate over all tanks: a
+    // gap is a review question, also when the records name different tanks.
+    private static readonly string[] ContinuityBasis = ["FUEL_TYPE_AGGREGATE", TanksNotSeparated];
 
     private static string? Known(IReadOnlyDictionary<string, ShipOpsFact> fields, string key) =>
         fields.TryGetValue(key, out var fact) && fact.State == "Known" ? fact.Value : null;

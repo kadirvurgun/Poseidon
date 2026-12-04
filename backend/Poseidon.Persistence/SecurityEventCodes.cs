@@ -21,7 +21,7 @@ public static class SecurityEventCodes
         "HumanReview", "HumanReviewCommand", "HumanReviewReplay", "HumanTraceRead",
         "ImportRead", "ImportReport", "ImportSave", "Login",
         "Logout", "MaintenanceObservation", "MaintenanceObservationCapture", "MaintenanceObservationRead",
-        "MaintenanceObservationRevoke", "MaintenanceRead", "MaintenanceSave", "OfflineConflictRead",
+        "MaintenanceObservationRevoke", "MaintenanceJobRead", "MaintenanceJobCommand", "MaintenanceRead", "MaintenanceSave", "OfflineConflictRead",
         "OfflineHistory", "OfflineInventory", "OfflineRequest", "ProfileHistory",
         "ProfileRead", "ProfileSave", "RegisterHistory", "RegisterList", "RequirementList", "RequirementRead",
         "RegisterRead", "RegisterSave", "RegulatoryQualification", "RegulatoryQualificationRead",
@@ -53,7 +53,7 @@ public static class SecurityEventCodes
         "MeasurementRead", "MeasurementCommand", "MaintenancePostponementRead", "MaintenancePostponementCommand",
         "DepartureReadinessRead", "DepartureSignoffCommand",
         // SCREENS-VOYAGE.
-        "WatchHandoverRead", "WatchHandoverCommand", "VoyageRead", "VoyageCommand", "ArrivalAssessmentRead", "ArrivalAssessmentCommand",
+        "WatchHandoverRead", "WatchHandoverCommand", "VoyageRead", "VoyageCommand", "RecordReferenceRead", "ArrivalAssessmentRead", "ArrivalAssessmentCommand",
         // SCREENS-CYBER.
         "CargoCaseRead", "CargoCaseCommand", "DangerousGoodsResponseRead",
         "CyberAssetRead", "CyberAssetCommand", "CyberControlRead", "CyberControlCommand", "CyberIncidentRead", "CyberIncidentCommand",
@@ -75,7 +75,7 @@ public static class SecurityEventCodes
     }.ToFrozenSet(StringComparer.Ordinal);
     public static IReadOnlySet<string> Results { get; } = ((string[])
     [
-        "Attempted", "Authorized", "Denied", "Failed", "asset_context_stale", "plan_context_stale", "origin_context_stale",
+        "Attempted", "Authorized", "Denied", "Failed", "equipment_differs_from_plan", "job_differs_from_plan", "asset_context_stale", "plan_context_stale", "origin_context_stale",
         "Invalid", "NotFound", "SetupRequired", "Success", "Unavailable",
         "Unauthenticated", "acknowledgment_role_required", "assignment_policy_denied", "attestation_authority_changed",
         "attestation_policy_mismatch", "authoritative_evaluation_unavailable", "catalog_authority_changed", "catalog_version_reused",
@@ -184,7 +184,7 @@ public static class SecurityEventCodes
         "voice_handoff_confirmer_required",
         // SCREENS-VOYAGE.
         "reason_required", "same_person_handover", "watch_not_started", "standing_orders_not_acknowledged", "occurrence_time_invalid", "voyage_already_started",
-        "voyage_already_arrived", "voyage_not_planned", "arrival_release_closed", "arrival_authority_required",
+        "port_not_in_list", "sequence_already_used", "voyage_already_arrived", "voyage_not_planned", "arrival_release_closed", "arrival_authority_required",
         // Company rules and the steps they open.
         "rule_not_approved", "rule_changed", "copilot_not_configured", "provider_not_allowed", "copilot_unavailable", "copilot_key_refused", "copilot_request_refused", "copilot_cancelled", "copilot_company_limit", "copilot_busy", "value_already_confirmed", "vessel_required", "measure_not_defined", "period_not_finished", "no_value_to_confirm", "period_already_published", "suspected_personal_data", "rule_incomplete", "change_window_closed", "voyage_not_arrived", "voyage_closure_open_points", "arrival_blocked", "arrival_not_current", "arrival_conditions_open", "arrival_sources_unreadable",
         // SCREENS-CYBER.

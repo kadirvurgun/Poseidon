@@ -87,6 +87,7 @@ public sealed partial class DirectoryWorkspaceTests
         // SCREENS-REMAINING-B adds 11 (17.01 s34 recommendation create/plan/step; 57.01 recognition program save/submit/decide/close and nomination save/submit/decide/withdraw).
         // SCREENS-CARGO adds 6 (declaration file save/state, retraction review, classification review, observation record/review).
         // SCREENS-WORKFLOW adds 6 definition commands (create, draft, submit, decide, revise, retire) and 1 observation (simulation).
+        // FIELDS adds 3: the port calls of a voyage, the content and the decision of a maintenance job.
         // OPEN-KNOWLEDGE adds 5: culture refresh, learning card save/step, value measurement save/review; and one observation (assistant question).
         // Open governance adds 6: company rule save/decide, change impact and steps, voyage closing, management review steps.
         // OPEN-HR adds 5 (company HR setting create/update/status/decision; calculated leave credit).
@@ -95,10 +96,10 @@ public sealed partial class DirectoryWorkspaceTests
         // OPEN-HR: places, company checklist.
         // OPEN-AUTOMATION workflow adds 14 (definition publish/unpublish; setting create/draft/submit/decide/revise/retire; run start/advance/cancel/assign; task vote/reassign).
         // OPEN-AUTOMATION integration adds 7 (activation create/state; run start/file/review/cancel/replay).
-        Assert.Equal(478, observed.Count);
-        Assert.Equal(464, observed.Count(x => x.IsCritical));
-        Assert.Equal(489, S1SecurityContract.CriticalOperationIds.Count);
-        Assert.Equal(13, observed.Count(x => !x.IsCritical));
+        Assert.Equal(481, observed.Count);
+        Assert.Equal(467, observed.Count(x => x.IsCritical));
+        Assert.Equal(492, S1SecurityContract.CriticalOperationIds.Count);
+        Assert.Equal(14, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");
         Assert.Throws<InvalidOperationException>(() => S1SecurityContract.ValidateEndpointInventory(endpoints.Append(extra)));

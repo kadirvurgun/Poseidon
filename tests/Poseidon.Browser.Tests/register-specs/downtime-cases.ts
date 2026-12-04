@@ -38,7 +38,7 @@ async function downtimeExactLoss(page: Page) {
     const saved = await result.json();
     expect(saved.revision).toBe(original.revision + 1);
     expect(saved.fields.duration_minutes).toEqual({ state: 'Known', value: '-0009007199254740993.123456789' });
-    expect(saved.fields.loss_of_hire_flag).toEqual({ state: 'Unknown', value: null });
+    expect(saved.fields.loss_of_hire_flag).toEqual({ state: 'Missing', value: null });
     expect(saved.fields.closure_state).toEqual({ state: 'Unknown', value: null });
     expect(saved.engineeringInterval).toEqual({ state: 'UNAVAILABLE', elapsedTicks: null, unit: 'tick', qualification: 'UNASSESSED' });
     await expect(form.getByLabel('Declared duration (minutes)', { exact: true })).toBeEnabled();
@@ -82,7 +82,7 @@ async function downtimePinnedInterval(page: Page) {
     expect(saved.fields.start_at.value).toBe('2026-11-09T15:30:00.1234567+03:00');
     expect(saved.fields.end_at.value).toBe('2026-11-09T12:30:00.1234568Z');
     expect(saved.engineeringInterval).toEqual({ state: 'KNOWN', elapsedTicks: '1', unit: 'tick', qualification: 'UNASSESSED' });
-    expect(saved.fields.loss_of_hire_flag).toEqual({ state: 'Unknown', value: null });
+    expect(saved.fields.loss_of_hire_flag).toEqual({ state: 'Missing', value: null });
     expect(saved.fields.closure_state).toEqual({ state: 'Unknown', value: null });
     expect(saved.state === 'DRAFT' && saved.qualification === 'REVIEW_REQUIRED' && saved.currentRevision === false && saved.canEdit === false).toBe(true);
     await expect(page).toHaveURL(new RegExp('/app/operational-downtime/' + fixture.vesselId + '\\?id=' + saved.id + '$'));

@@ -8,7 +8,7 @@ import type { ShipOpsRecord } from './ship-operations-api';
 import { shipOpsActor, shipOpsCapsFixture, shipOpsOriginFixture, shipOpsOriginPinFixture, shipOpsRecordFixture, shipOpsRecordId, shipOpsTenant, shipOpsVessel } from './ship-operation-test-fixtures';
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
 function transport(kind: ShipOpsKind = 'Fuel') {
-    const state = { actor: shipOpsActor, writable: true, writeStatus: 200, sessionDenied: false, denyAfterReceipt: false, originCurrent: true, readStatus: 200 };
+    const state = { actor: shipOpsActor, writable: true, writeStatus: 200, refusal: null as unknown, sessionDenied: false, denyAfterReceipt: false, originCurrent: true, readStatus: 200 };
     const rows = new Map<string, ShipOpsRecord>([[shipOpsRecordId, shipOpsRecordFixture(kind)]]), receipts = new Map<string, ShipOpsRecord>();
     const api = kind === 'Fuel' ? '/api/v1/fuel-bunker-logs' : '/api/v1/port-activity-sof';
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {
@@ -23,7 +23,7 @@ function transport(kind: ShipOpsKind = 'Fuel') {
             return json({ ...shipOpsCapsFixture(kind), canWrite: state.writable });
         if (init?.method === 'POST' || init?.method === 'PUT') {
             if (state.writeStatus !== 200)
-                return json({ code: 'command_outcome_withheld' }, state.writeStatus);
+                return json(state.refusal ?? { code: 'command_outcome_withheld' }, state.writeStatus);
             const key = (init.headers as Record<string, string>)['Idempotency-Key'];
             let receipt = receipts.get(key);
             if (!receipt) {
@@ -180,4 +180,9 @@ describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
         expect(screen.getByRole('button', { name: 'Save unverified draft' })).toBeDisabled();
         expect(writes(fetch)).toHaveLength(0);
     });
+});
+it('names the linked record that the server refused', async () => {
+    const { state } = transport(); state.writeStatus = 400; state.refusal = { code: 'linked_resource_unavailable', errors: { supplier: ['linked_resource_unavailable'] } };
+    const user = await open(); await newFuel(user); await user.click(screen.getByRole('button', { name: 'Save unverified draft' }));
+    expect(await screen.findByText(/^Supplier.*: The linked record is not available to you/)).toHaveAttribute('role', 'alert'); expect(screen.getByLabelText('BDN number')).toHaveValue('PRIVATE declared BDN');
 });

@@ -137,5 +137,7 @@
   "complianceAssessmentTo": "Assessment period end (exclusive)",
   "complianceSourceCriterion": "Source criterion code",
   "complianceAssessmentSource": "Qualified assessment source reference",
-  "complianceCriterionOutcome": "Source criterion outcome"
+  "complianceCriterionOutcome": "Source criterion outcome",
+  "yes": "Yes",
+  "no": "No"
 }

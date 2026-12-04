@@ -1,4 +1,4 @@
-import { localizedText } from "../i18n/messages";
+import { localizedLabel, localizedText } from "../i18n/messages";
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -7,10 +7,11 @@ import { EnterpriseChrome } from './EnterpriseChrome';
 import { DraftConfirmation } from './DraftConfirmation';
 import { ApiError, session, vessel as readVessel, vessels, type Session, type Vessel } from './api';
 import { isGuid } from './identifiers';
-import { emptyDowntimeFields, downtimeMutableSchema, type DowntimeFields } from './downtime-fields';
+import { downtimeFieldInfo, emptyDowntimeFields, downtimeMutableSchema, type DowntimeFields } from './downtime-fields';
 import { downtimeApi, downtimeInputErrors, freezeDowntimeCommand, type DowntimeAttempt, type DowntimeOriginContext, type DowntimeOriginPin, type DowntimeCapabilities, type DowntimeHistory, type DowntimePage, type DowntimeRecord } from './downtime-api';
 import { readDowntimeLocation, downtimeLocationPath, useDowntimeLocation, type DowntimeLocation, type DowntimeOriginSelector } from './downtime-location';
 import { DowntimeFieldsForm } from './DowntimeFieldsForm';
+import { linkRefusal, ReferenceNames } from './RecordReferences';
 import { DowntimeLifecyclePanel } from './ShipOpsLifecyclePanel';
 import { DowntimeOriginAside, DowntimeRecordHistory, DowntimeRecordList, DowntimeSourceSummary } from './DowntimeRecordView';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
@@ -250,7 +251,8 @@ function DowntimeSurface({ route, language, onLanguage, onNavigate, onCanonical,
     const savedRecord = editor?.record;
     const snapshot = savedRecord && (current?.record?.version === savedRecord.version ? current.record : current?.history?.items.find(record => record.version === savedRecord.version) ?? savedRecord);
     const originContext = current?.originContext && (!editor?.origin || current.originContext.pin.kind === editor.origin.kind && current.originContext.pin.id === editor.origin.id && current.originContext.pin.revision === editor.origin.revision && current.originContext.pin.version === editor.origin.version && current.originContext.pin.hash === editor.origin.hash) ? current.originContext : undefined;
-    return <div className="product-shell enterprise-shell downtime-workspace">
+    const named = [...(editor ? [editor.fields] : []), ...(current?.page?.items ?? []).map(r => r.fields), ...(current?.history?.items ?? []).map(r => r.fields)];
+    return <ReferenceNames vessel={route.vessel} kind="Downtime" records={named}><div className="product-shell enterprise-shell downtime-workspace">
     <EnterpriseChrome session={user ?? null} vessel={route.vessel} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="downtime-main"/>
     <main id="downtime-main" tabIndex={-1}>
       <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_42b4db07862c5e4f")} title={title} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_7148f6e4efeaf12d"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={editor ? <Button variant="outline" disabled={busy || !!frozen} onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_3cf58b3de5b11563")}</Button> : route.vessel && current?.caps?.canWrite && owner ? <Button onClick={() => setEditor({ owner, id: draftId, fields: emptyDowntimeFields(), record: null, origin: null, dirty: false })}>{localizedText(en, "pairs.m_2ee95a0caeb7dfe0")}</Button> : undefined}/>
@@ -268,11 +270,11 @@ function DowntimeSurface({ route, language, onLanguage, onNavigate, onCanonical,
                                     setEditor({ ...editor, origin: current.originContext.pin, dirty: true });
                                     onDirty(true);
                                 } }}>{localizedText(en, "pairs.m_1124c9a86841b6d4")}</Button>}<Button variant="outline" onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_67c172e532286ab0")}</Button></div>}
-          {(failure || conflict) && <p role="alert">{frozen ? (localizedText(en, "pairs.m_edf32af32bcb5995")) : conflict ? (localizedText(en, "pairs.m_92325c4c9196412d")) : (localizedText(en, "pairs.m_62db2e30d654f3a5"))}</p>}
+          {(failure || conflict) && <p role="alert">{frozen ? (localizedText(en, "pairs.m_edf32af32bcb5995")) : conflict ? (localizedText(en, "pairs.m_92325c4c9196412d")) : linkRefusal(failure, key => { const info = downtimeFieldInfo().find(f => f.key === key); return info && localizedLabel(info, en); }, language) ?? (localizedText(en, "pairs.m_62db2e30d654f3a5"))}</p>}
           {!editable && !frozen && <p>{localizedText(en, "pairs.m_4fe3ab054e101b0d")}</p>}
           <form noValidate aria-label={localizedText(en, "pairs.m_d820e3ef4ed015be")} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
             <EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_0df778d42a2dbb08")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_71be3ecd3d59de10")}</Button>{current.caps.canWrite && <Button type="submit" disabled={busy || denied || conflict || !frozen && (!editable || originBlocked)}>{frozen ? (localizedText(en, "pairs.m_f2a18780a5713d10")) : busy ? (localizedText(en, "pairs.m_5b598bccc6931d54")) : (localizedText(en, "pairs.m_8ca7b135ec822147"))}</Button>}</EnterpriseActions>
-            <DowntimeFieldsForm fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={{ ...failure?.errors, ...fieldErrors }} onChange={change}/>
+            <DowntimeFieldsForm vessel={route.vessel!} fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={{ ...failure?.errors, ...fieldErrors }} onChange={change}/>
           </form>
           {editor.record && route.vessel && <DowntimeLifecyclePanel vessel={route.vessel} id={editor.record.id} revision={editor.record.revision} language={language} disabled={busy || !!frozen || editor.dirty} onCommitted={readCurrent} onSaving={onSaving}/>}
           {editor.record && <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_f7ac2028e377b6fd")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_83229ffef92bbe4e")}</Button></EnterpriseActions>}
@@ -281,5 +283,5 @@ function DowntimeSurface({ route, language, onLanguage, onNavigate, onCanonical,
                                     : current.page ? <DowntimeRecordList page={current.page} offset={route.offset} language={language} onOffset={offset => onNavigate(downtimeLocationPath({ ...route, offset }))} onOpen={id => onNavigate(downtimeLocationPath({ vessel: route.vessel, id, offset: 0 }))}/>
                                         : <p role="alert">{localizedText(en, "pairs.m_feaefbb628471660")}</p>}
     </main>
-  </div>;
+  </div></ReferenceNames>;
 }

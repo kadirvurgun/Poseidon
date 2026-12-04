@@ -15,6 +15,8 @@ reviewed: false
 - **Kaptan (Master):** kayıtlı raporu incelemek ve bu incelemeyi insan eylemi olarak kaydetmek için (13.03 §2). Öğle raporu incelemesini yalnız Kaptan görevli bir görevlendirme kaydedebilir.
 
 ## Başlamadan önce
+- **Başka bir kayda bağlanan alanlar** (sefer, limanlar) listeden adıyla seçilir. O modülün okuma yetkisi gerekir; yoksa form bunu söyler ve alan Bilinmiyor kalabilir.
+- Sefer **Sefer merkezi** sayfasında girilir.
 - Üst bağlam çubuğunda **doğru şirket ve gemiyi** seçin. Gemi seçili değilse sayfa "Gemi seçin" listesini gösterir.
 - Okumak için `daily.noon.read` gerekir. Taslak oluşturup kaydetmek için `daily.noon.write` ve bu gemide düzenleme hakkı gerekir; yoksa "Salt okunur erişim. Düzenleme ve kayıt yetkisi verilmemiş." yazar.
 - İnceleme kaydetmek için bu gemide düzenleme hakkıyla `daily.noon.write`, `daily.noon.review` ve bu kesin kayıt için geçerli bir Kaptan görevlendirmesi gerekir.

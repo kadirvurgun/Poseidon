@@ -137,5 +137,7 @@
   "complianceAssessmentTo": "Koniec obdobia hodnotenia (nezahrnutý)",
   "complianceSourceCriterion": "Kód kritéria zdroja",
   "complianceAssessmentSource": "Odkaz na zdroj kvalifikovaného hodnotenia",
-  "complianceCriterionOutcome": "Výsledok kritéria zdroja"
+  "complianceCriterionOutcome": "Výsledok kritéria zdroja",
+  "yes": "Áno",
+  "no": "Nie"
 }

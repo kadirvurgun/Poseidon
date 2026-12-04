@@ -15,6 +15,9 @@ Liman faaliyeti ve SOF sayfası, seçili geminin **liman olaylarını** kanıt r
 - **Birinci Zabit / Başmühendis:** liman olaylarını kaydetmek ve geçerli atamayla SOF'u kesinleştirmek için.
 
 ## Başlamadan önce
+- **Başka bir kayda bağlanan alanlar** (sefer, liman, liman uğrağı, protesto mektubu, kanıt) listeden adıyla seçilir. O modülün okuma yetkisi gerekir; yoksa form bunu söyler ve alan Bilinmiyor kalabilir.
+- Liman, şirketin **Liman listesi** kaydından gelir (**Parametreler ve sistem tanımları**, **Şirket kuralları** sekmesi). Listeyi ikinci bir kişi onaylar.
+- Liman uğrağı **Sefer merkezi** sayfasında girilir. Önce seferi ve limanı seçin; yalnız onların uğrakları sunulur.
 - Üst bağlam çubuğunda **doğru şirket ve gemiyi** seçin. Gemi seçili değilse sayfa "Gemi seçin" listesini gösterir.
 - Okumak için `operations.port.read`, taslak kaydetmek için `operations.port.write` ve bu gemide düzenleme hakkı gerekir.
 - Kesinleştirmek için `operations.port.write`, bu gemide düzenleme hakkı ve `operations.port.finalize` ile birlikte bu gemi için geçerli bir kesinleştirme ataması (Kaptan, Birinci Zabit veya Başmühendis) gerekir.
@@ -25,25 +28,27 @@ Liman faaliyeti ve SOF sayfası, seçili geminin **liman olaylarını** kanıt r
 3. **Yeni taslak kaydı** düğmesine basın. **Liman uğrağı bağlamı**, **Kayıtlı faaliyet ve zaman**, **Yük ve su çekimi beyanları** ve **Destek, istisnalar ve kanıt** gruplarını doldurun. Olay zamanları Z veya açık UTC farkı içermelidir.
 4. **Doğrulanmamış taslağı kaydet** düğmesine basın. Her kayıt **Kayıtlı sürüm geçmişi** altına yeni sürüm ekler.
 5. Kayıtlı kayıtta **Statement of Facts kesinleştirme** bölümünü açın. **Eksik zorunlu bilgiler** görünüyorsa önce bu alanları tamamlayın.
-6. Listelenen her çözümlenmemiş referansı işaretleyerek açıkça onaylayın, **Atama** seçin ve **SOF’u kesinleştir** düğmesine basın. Sistem kimin, ne zaman, hangi görevle ve hangi gerekçeyle kesinleştirdiğini kaydeder.
+6. **Atama** seçin ve **SOF’u kesinleştir** düğmesine basın. Sistem kimin, ne zaman, hangi görevle ve hangi gerekçeyle kesinleştirdiğini kaydeder.
 
 ## Durumlar ne anlama gelir
 - **TASLAK:** SOF kesinleştirilmemiştir.
 - **KESİN (içsel):** atanmış bir kişi bu sürümü kesinleştirmiştir. İçseldir: imza ya da dış mutabakat değildir.
 - **İmza kaydedilmedi:** her zaman görünür; bu sayfada imza yoktur.
 - **KESİN sonrası değiştirildi: yeni inceleme ve kesinleştirme gerekir.:** kayıt kesinleştirmeden sonra yeniden kaydedildi ve TASLAK durumuna döndü.
-- **BİLİNMİYOR (çözümlenmemiş referanslar):** bu zorunlu referanslar için sahip arama kaynağı yok. Onaylamak onları bilinir hale getirmez.
+- **Eksik zorunlu bilgiler:** sefer, liman, liman uğrağı, faaliyet türü veya başlangıç zamanı eksik ya da Bilinmiyor. Kesin SOF için Bilinmiyor yeterli değildir.
 - **İnceleme gerekli / Doğrulanmamış taslak kaydı:** liman olayları beyandır; hiçbir şey doğrulanmamıştır.
 - **Taslak (sonlandırılmadı) / Nihai (dahili; imza değildir):** kayıt özetinde bu sürüm için sunucunun kaydettiği SOF durumu. Nihai yalnız kaydedilmiş bir insan kesinleştirmesinden gelir.
 
 ## Yapamazsınız / dikkat
 - Sistem SOF'u kesinleştirmez. Kesinleştirme, atanmış Kaptan, Birinci Zabit veya Başmühendisin insan eylemidir (13.03 §2).
-- Zorunlu bilgi eksikken, atama yokken veya çözümlenmemiş referanslar onaylanmadan SOF’u kesinleştir düğmesi kapalı kalır.
+- Zorunlu bilgi eksikken veya atama yokken SOF’u kesinleştir düğmesi kapalı kalır.
+- Geri çekilmiş liman uğrağı veya iptal edilmiş sefer kesinleştirilemez. Seferin daha yeni bir revizyonu engel değildir. Başka sefer veya liman seçilirse seçili liman uğrağı boşalır.
 - Kesinleştirme imza, dış mutabakat, laytime veya demuraj değildir.
 - Sayfa altbilgisi şunu belirtir: "SOF sonlandırması, atanmış Kaptan, Birinci Zabit veya Başmühendis tarafından sonlandırma panelinde kaydedilen dahili bir insan eylemidir. İmza, operasyonel/hukuki onay ve çevrimdışı kayıt kullanılamıyor."
 - Taslak kaydı ve kesinleştirme güncel çevrimiçi oturum gerektirir; bu sayfada çevrimdışı kayıt yoktur.
 
 ## Sorun olursa
+- **Bağlı kayda erişiminiz yok:** ileti alanın adıyla başlar. O bağlantıyı yeniden seçin; taslağın geri kalanı korunur.
 - **"Bu gemi için geçerli kesinleştirme ataması yok.":** rolünüzü ve gemi bağlamınızı kiracı yöneticinizle kontrol edin (13.03 §10).
 - **"Sonuç bilinmiyor: yeniden deneme aynı komutu bir kez gönderir.":** yeni kesinleştirme başlatmayın, **Yeniden dene** düğmesini kullanın.
 - **"Komut kabul edilmedi":** gösterilen kodu okuyun, **Güncel kayıtlı kaydı oku** ile kaydı yenileyip tekrar deneyin.

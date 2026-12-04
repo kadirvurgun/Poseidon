@@ -63,6 +63,14 @@ public sealed class VoyageRecordAuditContractTests
     }
 
     [Fact]
+    public void Port_call_rows_prove_before_and_after()
+    {
+        VoyagePortCall head() => new() { TenantId = Tenant, VesselId = Vessel, Id = Guid.NewGuid(), VoyageId = Record, Revision = 1, Version = 17, Sequence = 1, PortListId = Guid.NewGuid(), PortCode = "FIC-NORTH", Terminal = "FICTIONAL terminal" };
+        Check(head(), "VoyagePortCallSave"); Check(head(), "VoyagePortCallSave", x => { var p = (VoyagePortCall)x; p.Revision = 2; p.Withdrawn = true; });
+        Check(new VoyagePortCallRevision { TenantId = Tenant, VesselId = Vessel, PortCallId = Guid.NewGuid(), VoyageId = Record, Revision = 2, Sequence = 1, PortListId = Guid.NewGuid(), PortCode = "FIC-NORTH", Notes = "FICTIONAL note", Reason = "FICTIONAL reason", ActorId = Guid.NewGuid() }, "VoyagePortCallSave");
+    }
+
+    [Fact]
     public void A_closure_row_proves_before_and_after() =>
         Check(new VoyageClosure { TenantId = Tenant, VesselId = Vessel, VoyageId = Record, Revision = 3, RuleId = Guid.NewGuid(), RuleRevision = 1, AnswersJson = "FICTIONAL", ActorId = Guid.NewGuid() }, "VoyageClose");
 

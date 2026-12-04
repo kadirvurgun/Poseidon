@@ -27,11 +27,13 @@ Yedek parçaların beyan edilen son sayımını, sayımdan sonra kaydedilen kull
 - **Stok bilinmiyor:** sayım beyan edilmemiş. Sıfır stok demek değildir.
 - **Düşük stok:** beklenen miktar en az sınırda veya altında.
 - **Minimumun üzerinde (beyan):** sayım beyanına dayanır; denetlenmiş stok değildir.
+- **Asgariye göre eksik:** asgari miktara kadar eksik olan miktar. Sayım veya asgari sınır yoksa **Bilinmiyor** yazar.
+- **Fark:** sayılan miktar eksi o anda beklenen miktar. İlk sayımda fark yoktur.
 - **Bu üründe tutulmayanlar:** kaynak analizde geçen ama kaydı veya bağlı kaynağı olmayan alanlar. Değerleri bilinmiyor; boş veya sıfır değildir.
 
 ## Yapamazsınız / dikkat
 - Bu sayfada sayım, giriş veya çıkış kaydedilmez.
-- Ayrılmış miktar, lot ve son kullanma tarihi bu üründe tutulmaz.
+- Ayrılmış ve kullanılabilir miktar ERP bilgisidir. Parti numarası ve son kullanma tarihi, yalnız son sayımda parçadan okunan bilgidir.
 
 ## Sorun olursa
 - **Kayıt yüklenemedi:** bağlantıyı kontrol edip **Yeniden yükle** düğmesini kullanın.

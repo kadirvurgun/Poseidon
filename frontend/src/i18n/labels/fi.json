@@ -137,5 +137,7 @@
   "complianceAssessmentTo": "Arviointijakson loppu (ei sisälly)",
   "complianceSourceCriterion": "Lähdekriteerin koodi",
   "complianceAssessmentSource": "Kelpuutetun arvioinnin lähdeviite",
-  "complianceCriterionOutcome": "Lähdekriteerin tulos"
+  "complianceCriterionOutcome": "Lähdekriteerin tulos",
+  "yes": "Kyllä",
+  "no": "Ei"
 }

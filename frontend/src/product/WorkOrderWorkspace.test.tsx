@@ -7,7 +7,7 @@ import type { WorkOrderRecord } from './work-order-api';
 import { workOrderActor, workOrderPlanFixture, workOrderPlanPinFixture, workOrderCapsFixture, workOrderId, workOrderRecordFixture, workOrderTenant, workOrderVessel } from './work-order-test-fixtures';
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
 function transport() {
-    const state = { actor: workOrderActor, writable: true, writeStatus: 200, readStatus: 200, planStatus: 200, sessionDenied: false, denyAfterReceipt: false, linked: false };
+    const state = { actor: workOrderActor, writable: true, writeStatus: 200, refusal: null as unknown, readStatus: 200, planStatus: 200, sessionDenied: false, denyAfterReceipt: false, linked: false };
     const rows = new Map<string, WorkOrderRecord>([[workOrderId, workOrderRecordFixture()]]), receipts = new Map<string, WorkOrderRecord>();
     const vessel = { id: workOrderVessel, companyId: workOrderTenant, code: 'SYN-WORK-ORDER', name: 'Synthetic technical vessel', kind: 'Tug', version: 1, canEdit: true };
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {
@@ -24,7 +24,7 @@ function transport() {
             return json({ ...workOrderCapsFixture(), canWrite: state.writable });
         if (init?.method === 'POST' || init?.method === 'PUT') {
             if (state.writeStatus !== 200)
-                return json({ code: 'command_outcome_withheld' }, state.writeStatus);
+                return json(state.refusal ?? { code: 'command_outcome_withheld' }, state.writeStatus);
             const key = (init.headers as Record<string, string>)['Idempotency-Key'];
             let receipt = receipts.get(key);
             if (!receipt) {
@@ -181,4 +181,13 @@ describe('T-S8-003 workOrder workspace — authored, not executed', () => {
         await screen.findByRole('button', { name: 'New work order draft' });
         expect(window.location.pathname).toBe('/app/work-order-center/' + workOrderVessel);
     });
+});
+it('names the link that does not belong to the linked plan', async () => {
+    const { state } = transport(); state.writeStatus = 422; const user = await open(); await editNew(user);
+    for (const [code, field, shown] of [['equipment_differs_from_plan', 'equipment_id', /: The equipment is not the equipment of the linked maintenance plan/], ['job_differs_from_plan', 'job_id', /: The job is not the job of the linked maintenance plan/], ['linked_resource_unavailable', 'assigned_to', /: The linked record is not available to you/]] as const) {
+        state.refusal = { code, errors: { [field]: [code] } };
+        await user.click(screen.getByRole('button', { name: 'Save unassessed draft' }));
+        expect(await screen.findByText(shown)).toHaveAttribute('role', 'alert'); expect(screen.getByLabelText('Work order number')).toHaveValue('PRIVATE retained work order');
+        await user.type(screen.getByLabelText('Work order number'), '1'); await user.clear(screen.getByLabelText('Work order number')); await user.type(screen.getByLabelText('Work order number'), 'PRIVATE retained work order');
+    }
 });

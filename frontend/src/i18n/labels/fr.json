@@ -137,5 +137,7 @@
   "complianceAssessmentTo": "Fin de la période d’évaluation (exclue)",
   "complianceSourceCriterion": "Code du critère de la source",
   "complianceAssessmentSource": "Référence de la source d’évaluation qualifiée",
-  "complianceCriterionOutcome": "Résultat du critère de la source"
+  "complianceCriterionOutcome": "Résultat du critère de la source",
+  "yes": "Oui",
+  "no": "Non"
 }

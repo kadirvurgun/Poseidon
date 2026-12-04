@@ -25,7 +25,7 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task Noon_port_references_pin_an_exact_owning_port_call_revision_and_report_supersession() {
         await using var host=Host();using var client=Client(host);DailyPermissions(host.Services);ShipOpsPermissions(host.Services);
         var caps=(await client.GetFromJsonAsync<DailyCapabilitiesDto>(DailyPath("noon-reports",suffix:"/capabilities"),Ct))!;
-        Assert.False(caps.Schema.Single(f=>f.Key=="from_port").ReferenceUnavailable);Assert.True(caps.Schema.Single(f=>f.Key=="voyage_id").ReferenceUnavailable);
+        Assert.False(caps.Schema.Single(f=>f.Key=="from_port").ReferenceUnavailable);Assert.False(caps.Schema.Single(f=>f.Key=="voyage_id").ReferenceUnavailable);
         var call=await PortCall(client);
         var options=(await client.GetFromJsonAsync<DailyReferenceOptionsDto>(DailyPath("noon-reports",suffix:"/reference-options")+"&field=from_port",Ct))!;
         Assert.True(options.Available);var option=Assert.Single(options.Items,o=>o.Id==call.Id);Assert.Equal(call.Revision,option.Revision);
@@ -93,7 +93,10 @@ public sealed partial class DirectoryWorkspaceTests
         var settings=host.Services.GetRequiredService<FederationSettings>();
         var options=(await client.GetFromJsonAsync<DailyReferenceOptionsDto>(DailyPath("deck-daily-logs",suffix:"/reference-options")+"&field=officer_of_watch&logDate="+Iso(today),Ct))!;
         var option=Assert.Single(options.Items,o=>o.Id==id);Assert.Equal(revision,option.Revision);
-        Assert.DoesNotContain("FICTIONAL",option.Label);// operator position label only, never a person identity
+        // Without the right to crew names the label is the operator position only, never a person identity.
+        settings.Memberships[0]=settings.Memberships[0] with{Permissions=settings.Memberships[0].Permissions.Where(p=>p!="crew.identity.read").ToArray()};
+        var unnamed=(await client.GetFromJsonAsync<DailyReferenceOptionsDto>(DailyPath("deck-daily-logs",suffix:"/reference-options")+"&field=officer_of_watch&logDate="+Iso(today),Ct))!;
+        Assert.DoesNotContain("FICTIONAL",Assert.Single(unnamed.Items,o=>o.Id==id).Label);
         var deck=new DailyDraftCommand(Guid.NewGuid(),0,new(){["log_date"]=new("Known",Iso(today)),["officer_of_watch"]=new("Known",option.Token)},"INITIAL_AUTHORING");
         using var created=await DailySend(client,"deck-daily-logs",deck,Guid.NewGuid().ToString("D"));Assert.Equal(HttpStatusCode.OK,created.StatusCode);
         var row=(await created.Content.ReadFromJsonAsync<DailyRecordDto>(Ct))!;

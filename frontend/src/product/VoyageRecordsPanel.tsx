@@ -10,7 +10,7 @@ import { answerBody, answered, draftOf, ruleCopyOf, RuleAnswerList, RuleAnswers,
 import { Confirm, History, memberText, Missing, planningCopy, RecordState, say, showInstant, Steps, type Ctx } from './crew-planning-shared'
 import { Facts, HrForm, HrNotice, HrState, reasonField, useHrCommand, useHrData, wall, type Field } from './hr-shared'
 import { useOnline } from './UatWorkspace'
-import { departments, navigationStates, voyageApi, voyageCommand, type Arrival, type ArrivalRow, type Handover, type HandoverList, type Voyage } from './voyage-records-api'
+import { departments, navigationStates, voyageApi, voyageCommand, type Arrival, type ArrivalRow, type Handover, type HandoverList, type PortCall, type Voyage } from './voyage-records-api'
 import './hr.css'
 
 // SCREENS-VOYAGE (60.01 section 8, 9 and 11): the records behind watch-handover, voyage-live and arrival-readiness. Every value is a
@@ -154,12 +154,34 @@ function VoyageDetail({ ctx, item: x, canWrite, rule }: { ctx: View; item: Voyag
       {x.state === 'PLANNED' && <Steps ctx={ctx} id={x.id} path={step} version={x.version} actions={['REVISE']}/>}
       {actual('DEPARTURE', x.actualDepartureAt)}{actual('ARRIVAL', x.actualArrivalAt)}
       {x.state !== 'CANCELLED' && x.state !== 'CLOSED' && !started && <Steps ctx={ctx} id={x.id} path={step} version={x.version} actions={['CANCEL']}/>}</>}
+    {detail.data && <PortCalls ctx={ctx} voyage={x} calls={detail.data.portCalls} list={detail.data.portList} canWrite={detail.data.canWrite && x.state !== 'CANCELLED' && x.state !== 'CLOSED'}/>}
     {detail.data?.canClose && rule && <CloseForm key={rule.id} ctx={ctx} item={x} rule={rule}/>}
     {detail.data && detail.data.closures.length > 0 && <section aria-label={v.closures}><h3>{v.closures}</h3><ol className="hr-list">{detail.data.closures.map(c => <li key={c.revision} data-closure={c.revision}>
       {c.revision} · {showInstant(language, c.recordedAt, v)} · {c.actorIsYou ? v.you : v.otherPerson}<RuleLine rule={c.rule} kind="VOYAGE_CLOSURE_RULE" language={language} go={ctx.go}/><RuleAnswerList items={c.rule.items} answers={c.answers} language={language}/></li>)}</ol></section>}
     {!detail.data ? <HrState t={v} loading={detail.loading} error={detail.error} retry={ctx.refresh}/> : <History ctx={ctx} rows={detail.data.history} extra={i => { const r = detail.data!.history[i]
       return r.action === 'DEPARTURE' || r.action === 'ARRIVAL' ? <><br/>{showInstant(language, r.action === 'DEPARTURE' ? r.actualDepartureAt : r.actualArrivalAt, v)}</> : null }}/>}
   </div>
+}
+// 60.01 paragraph 261-266: the planned calls of this voyage in their order. A call is no port approval and no arrival; the ports come from the approved list of the company.
+function PortCalls({ ctx, voyage, calls, list, canWrite }: { ctx: View; voyage: Voyage; calls: PortCall[]; list: RuleRef | null; canWrite: boolean }) {
+  const { v, language } = ctx, at = (iso: string | null) => showInstant(language, iso, v), path = `voyages/${voyage.id}/port-calls`
+  const form = (call?: PortCall) => <PortCallForm key={call ? call.id + call.revision : `new${ctx.reload}`} ctx={ctx} path={path} call={call} list={list} next={Math.max(0, ...calls.map(c => c.content.sequence)) + 1}/>
+  return <section aria-label={v.portCalls}><h3>{v.portCalls}</h3><p className="technical-note">{v.portCallNote}</p>
+    {!list && <RuleLine rule={null} kind="PORT_LIST" language={language} go={ctx.go}/>}
+    {calls.length === 0 ? <p role="status" data-state="empty">{v.empty}</p> : <ol className="hr-list">{calls.map(c => <li key={c.id} data-port-call={c.id}><strong>{c.content.sequence} · <bdi>{c.portName}</bdi></strong> <small>({c.content.portCode})</small>{c.withdrawn && <> <Badge tone="neutral">{v.st_WITHDRAWN}</Badge></>}{!c.withdrawn && !c.portInList && <> <Badge tone="warning">{v.portNotInList}</Badge></>}
+      <Facts items={[[v.f_terminal, note(c.content.terminal, v)], [v.f_plannedArrivalAt, at(c.content.plannedArrivalAt)], [v.f_plannedDepartureAt, at(c.content.plannedDepartureAt)], [v.f_notes, note(c.content.notes, v)]]}/>
+      {canWrite && !c.withdrawn && <>{form(c)}<HrForm t={v} id={'withdraw-' + c.id} label={v.withdrawPortCall} submit={v.withdrawPortCall} disabled={ctx.disabled} fields={[{ ...reasonField(v), max: 1000 }]}
+        onSubmit={y => void ctx.run(voyageCommand(ctx.vessel, path, { id: c.id, expectedVersion: c.version, content: c.content, withdraw: true, reason: y.reason }))}/></>}</li>)}</ol>}
+    {canWrite && list && form()}
+  </section>
+}
+function PortCallForm({ ctx, path, call, list, next }: { ctx: View; path: string; call?: PortCall; list: RuleRef | null; next: number }) {
+  const { v } = ctx, c = call?.content, [id] = useState(() => call?.id ?? crypto.randomUUID()), ports = (list?.items ?? []).map((i): [string, string] => [i.key, `${i.text} (${i.key})`])
+  if (call && !ports.some(([code]) => code === call.content.portCode)) ports.unshift([call.content.portCode, `${call.portName} (${call.content.portCode})`])
+  return <HrForm t={v} id={'port-call-' + (call?.id ?? 'new')} label={call ? v.edit : v.addPortCall} submit={v.save} zone="UTC" disabled={ctx.disabled} fields={[{ name: 'sequence', kind: 'number', required: true, min: 1, max: 1000, initial: String(c?.sequence ?? next) },
+    { name: 'portCode', kind: 'select', required: true, options: ports, initial: c?.portCode }, { name: 'terminal', max: 200, initial: c?.terminal ?? '' }, { name: 'plannedArrivalAt', kind: 'time', initial: wall(c?.plannedArrivalAt ?? null, 'UTC'), iso: c?.plannedArrivalAt },
+    { name: 'plannedDepartureAt', kind: 'time', initial: wall(c?.plannedDepartureAt ?? null, 'UTC'), iso: c?.plannedDepartureAt }, { name: 'notes', kind: 'area', max: 2000, initial: c?.notes ?? '' }]}
+    onSubmit={y => void ctx.run(voyageCommand(ctx.vessel, path, { id, expectedVersion: call?.version ?? null, content: { ...y, sequence: Number(y.sequence) }, withdraw: false, reason: null }))}/>
 }
 // The company rule asks, a person who did not write this voyage answers. A required question that is not settled keeps the voyage open.
 function CloseForm({ ctx, item: x, rule }: { ctx: View; item: Voyage; rule: RuleRef }) {

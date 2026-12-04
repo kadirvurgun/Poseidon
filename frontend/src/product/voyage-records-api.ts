@@ -50,8 +50,12 @@ const voyageList = rec<VoyageList>({ vesselId: guid, items: arr(voyage, 50), tru
 export type VoyageClosure = { revision: number; rule: RuleRef; answers: RuleAnswer[]; actorId: string; actorIsYou: boolean; recordedAt: string }
 const closure0 = rec<VoyageClosure>({ revision: int, rule: ruleRef, answers: ruleAnswers, actorId: guid, actorIsYou: bool, recordedAt: time })
 const closure: Check<VoyageClosure> = (v): v is VoyageClosure => closure0(v) && answersMatch(v.rule, v.answers)
-export type VoyageView = { voyage: Voyage; history: VoyageStep[]; historyTruncated: boolean; canWrite: boolean; closures: VoyageClosure[]; canClose: boolean }
-const voyageView = rec<VoyageView>({ voyage, history: arr(voyageStep, 50), historyTruncated: bool, canWrite: bool, closures: arr(closure, 50), canClose: bool })
+// A planned call at one port of the voyage. The name comes from the port list version the call was saved with.
+export type PortCallContent = { sequence: number; portCode: string; terminal: string | null; plannedArrivalAt: string | null; plannedDepartureAt: string | null; notes: string | null }
+export type PortCall = { id: string; revision: number; version: number; content: PortCallContent; portName: string; portInList: boolean; withdrawn: boolean; savedAt: string }
+const portCall = rec<PortCall>({ id: guid, revision: int, version: int, content: rec<PortCallContent>({ sequence: int, portCode: text, terminal: nul(text), plannedArrivalAt: nul(time), plannedDepartureAt: nul(time), notes: nul(long) }), portName: text, portInList: bool, withdrawn: bool, savedAt: time })
+export type VoyageView = { voyage: Voyage; history: VoyageStep[]; historyTruncated: boolean; canWrite: boolean; closures: VoyageClosure[]; canClose: boolean; portCalls: PortCall[]; portList: RuleRef | null }
+const voyageView = rec<VoyageView>({ voyage, history: arr(voyageStep, 50), historyTruncated: bool, canWrite: bool, closures: arr(closure, 50), canClose: bool, portCalls: arr(portCall, 100), portList: nul(ruleRef) })
 
 export const components = ['crew', 'technical', 'statutory', 'safety', 'emergency', 'duty', 'port', 'pilotage', 'cargo', 'weather', 'checklist'] as const
 const results = ['FAIL', 'UNKNOWN', 'CONDITIONAL', 'PASS'] as const

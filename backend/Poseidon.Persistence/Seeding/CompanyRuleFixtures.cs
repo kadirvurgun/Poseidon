@@ -57,6 +57,10 @@ public static class CompanyRuleFixtures
             new("STEP-1", "FICTIONAL step: write what happened without names", CompanyRulePolicy.ReportingProcedure, null, null), new("STEP-2", "FICTIONAL step: keep the follow-up code to read the answer", CompanyRulePolicy.ReportingProcedure, null, null)
         ] },
         CompanyRulePolicy.Independence => CompanyRuleContent.Empty with { Title = "FICTIONAL independence rule", Basis = Basis, ChairMayApproveMinutes = false, ParticipantMayDecide = false, VerifierMayEvaluate = true },
+        CompanyRulePolicy.Ports => CompanyRuleContent.Empty with { Title = "FICTIONAL port list", Basis = Basis, Items =
+            [new("FIC-NORTH", "FICTIONAL North Harbour", null, null, null), new("FIC-SOUTH", "FICTIONAL South Harbour", null, null, null)] },
+        CompanyRulePolicy.Suppliers => CompanyRuleContent.Empty with { Title = "FICTIONAL supplier list", Basis = Basis, Items =
+            [new("FIC-BUNKER", "FICTIONAL Bunker Supply", null, null, null), new("FIC-SPARES", "FICTIONAL Spare Parts Trading", null, null, null)] },
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

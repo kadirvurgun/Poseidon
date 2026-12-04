@@ -22,6 +22,7 @@ The work order center holds the **draft work orders and declared execution recor
 ## Step by step
 1. Choose the vessel. In **Recorded work orders**, filter this page with **Search returned work order numbers** and open a record.
 2. For new work, press **New work order draft**, fill in the fields and press **Save unassessed draft**. Incomplete drafts can be saved.
+   - Choose **Equipment reference**, **Job reference**, **Assigned person**, **Photo evidence reference** and **Document evidence reference** by name. Work order type, priority (P1 to P4) and criticality come from the list of the source. The list of persons holds the crew members assigned to the vessel today.
 3. In **Execution and evidence**, if you have release permission, choose **Declare required evidence** under **Required evidence policy**, tick the evidence kinds and press **Release work order**. If you release without declaring, verification stays blocked until a releaser uses **Change required evidence** → **Save required evidence**.
 4. The executor presses **Start work**, fills in **Readings**, **Spares consumed**, **Photo and document evidence**, **Work done** and **Findings**, presses **Save evidence** and then **Submit evidence**.
 5. An authorised verifier who did not execute the work reviews the evidence. They press **Record verification**, or choose a **Return reason** and press **Return to executor**.
@@ -38,12 +39,16 @@ The work order center holds the **draft work orders and declared execution recor
 
 ## What you cannot do / caution
 - If you executed the work, you cannot verify or close it. The page says "You executed this work, so you cannot verify or close it."
+- If the work order has a maintenance plan, its equipment must be the equipment of the plan. If the plan names a job, the job must be the same. Anything else is refused.
+- Who did and who verified the work is filled in from the execution record and shown by role. The product holds no permits to work: the permit stays **Unknown**. No linked risk assessment does not mean that none is needed.
+- Naming a person gives that person no right. The person still needs the execution permission.
 - Evidence submitted, Verified and Closed are separate human records. The page never declares equipment ready for service.
 - The "Saved work order source" summary describes the saved draft fields and states: "Release, evidence recording, independent verification and closure are recorded in the execution panel. Submitted evidence is accepted only by independent human verification, never by the person who did the work; there is no separate evidence-acceptance step, and verification is not a return-to-service decision." These actions are taken in **Execution and evidence**.
 - Readings are kept as declared; no unit conversion or threshold is applied.
 - The offline evidence queue works only when an approved offline policy exists and while work is in progress. Conflicts are never merged automatically; use **Open conflict center** and a person decides.
 
 ## If something goes wrong
+- **The linked record is not available to you:** the message starts with the name of the field. Choose that link again; the rest of your draft is kept.
 - **The record changed or this action is not allowed in its current state:** use **Reload** to read the current record and try again.
 - **Outcome unknown:** **Retry same command** sends the same command; it does not create a new record.
 - **Permission or human authority is missing:** check your role and vessel context; contact your tenant administrator if needed (13.03 §10).

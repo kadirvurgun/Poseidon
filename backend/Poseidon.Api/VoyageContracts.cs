@@ -36,7 +36,13 @@ public sealed record VoyageDto(Guid Id, string State, string Phase, long Revisio
 public sealed record VoyageRevisionDto(long Revision, string State, string Action, string? Reason, Guid ActorId, bool ActorIsYou, DateTimeOffset SavedAt, VoyageContent Content,
     DateTimeOffset? ActualDepartureAt, DateTimeOffset? ActualArrivalAt);
 public sealed record VoyageList(Guid VesselId, VoyageDto[] Items, bool Truncated, bool CanWrite, string LivePosition, CompanyRuleRefDto? ClosureRule);
-public sealed record VoyageView(VoyageDto Voyage, VoyageRevisionDto[] History, bool HistoryTruncated, bool CanWrite, VoyageClosureDto[] Closures, bool CanClose);
+public sealed record VoyageView(VoyageDto Voyage, VoyageRevisionDto[] History, bool HistoryTruncated, bool CanWrite, VoyageClosureDto[] Closures, bool CanClose, VoyagePortCallDto[] PortCalls, CompanyRuleRefDto? PortList);
+// PortCode is a code of the approved port list; the list version that was valid when the call was saved stays readable.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record VoyagePortCallContent([property: JsonRequired] int Sequence, [property: JsonRequired] string PortCode, string? Terminal, DateTimeOffset? PlannedArrivalAt, DateTimeOffset? PlannedDepartureAt, string? Notes);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record VoyagePortCallCommand([property: JsonRequired] Guid Id, uint? ExpectedVersion, [property: JsonRequired] VoyagePortCallContent Content, bool Withdraw, string? Reason);
+public sealed record VoyagePortCallDto(Guid Id, long Revision, uint Version, VoyagePortCallContent Content, string PortName, bool PortInList, bool Withdrawn, DateTimeOffset SavedAt);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 // With an approved company checklist its version and all answers are required; without one both stay empty.

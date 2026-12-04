@@ -24,6 +24,7 @@ In the voyage center the **voyage record** of the selected ship is kept by hand:
 1. Open the page and choose a vessel in the list. No vessel is selected for you.
 2. Open **New voyage**, write the voyage number, the ports and the planned times, and press **Save**. Times are in UTC.
 3. When no field is missing, press **Set as planned**.
+   - Under **Port calls** press **Add a port call**: order number, port from the approved **Port list**, terminal and planned times. Port activity records choose these calls.
 4. Use **Record the actual departure** when the ship has left and **Record the actual arrival** when it has arrived. To change a recorded time, write a reason.
 5. If the plan changes, use **Open a new draft**. A voyage that has not started can be cancelled.
 6. After the arrival, a person who never wrote this voyage opens **Close the voyage**, answers the questions of the company rule and writes a reason.
@@ -41,6 +42,7 @@ In the voyage center the **voyage record** of the selected ship is kept by hand:
 - The page shows no live position and calculates no arrival time. The product has no AIS or sensor connection.
 - The vessel position section therefore says "not configured". The voyage status comes only from the times written by hand.
 - A plan does not approve a departure, and an actual time does not prove an approval.
+- A port call is never deleted. Withdraw it with a reason; its history stays. A planned call is no port approval and no arrival.
 - Without an approved closing rule a voyage stays open. A required question that is unknown or answered with no also keeps it open.
 - A closed voyage cannot be opened again.
 

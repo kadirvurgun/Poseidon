@@ -16,6 +16,7 @@ This page records a ship's **declared operational interruptions** (downtime) tog
 - **Appointed reviewer (Master, Chief Officer, Chief Engineer, Fleet Manager, DPA):** to verify, return for correction or close a downtime record.
 
 ## Before you start
+- **Fields that link to another record** (voyage, defect, work order, event, claim evidence) are chosen from a list by name. You need the read permission of that module; without it the form says so and the field can stay Unknown.
 - In the top context bar, check that the **right company** is selected; the page lists only ships in your scope.
 - Reading needs downtime read access; opening a draft needs write access. Review actions also need review access and a current duty appointment for this ship.
 - To open linked downtime, you can use **Open linked downtime draft** on a defect or work order page.
@@ -36,18 +37,20 @@ This page records a ship's **declared operational interruptions** (downtime) tog
 - **Not submitted / Open / In review:** the lifecycle state of the record.
 - **Verified (human):** an appointed person other than the recorder verified it. Completed is not Verified (13.03 §1).
 - **Closed:** the downtime was closed. Verified closure is not a safety release.
-- **Unknown:** the value was not declared or could not be determined. Unknown does not mean "No" or "Not applicable". For this reason loss of hire and closure stay "Unknown".
-- **Loss of Hire candidate:** a candidate only; it states no entitlement or amount.
+- **Unknown:** the value was not declared or could not be determined. Unknown does not mean "No" or "Not applicable".
+- **Loss of Hire candidate:** Yes or No is what a person stated in the record. Without a statement the system shows only that a review is needed. It states no entitlement or amount.
 - **Recorded interval:** an unassessed engineering observation; it does not replace the declared minutes.
 
 ## What you cannot do / caution
 - Whoever recorded the downtime cannot verify or close it; another appointed person must.
 - Submit, verify and close are not possible while required facts are missing.
 - Linking claim evidence is not verification.
+- Only safety reports that were submitted with a name can be linked as an event. Confidential reports are never offered.
 - No description, time or closure decision is copied from the owning source (defect, work order); only the exact revision link is kept.
 - Offline, current sources cannot be read and there is no offline storage; your entries stay only in the open page.
 
 ## If something goes wrong
+- **The linked record is not available to you:** the message starts with the name of the field. Choose that link again; the rest of your draft is kept.
 - **The save outcome is unknown:** your original command is protected. With the same account, use "Retry exact downtime command".
 - **The saved draft changed:** someone else changed the record. Your entries are kept; use "Read current draft" to reload, or discard.
 - **Downtime records or current access are unavailable:** check your role and vessel context; contact your tenant administrator if needed (13.03 §10).

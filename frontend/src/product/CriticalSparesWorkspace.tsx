@@ -1,5 +1,5 @@
 import { localizedCopy } from '../i18n/messages'
-import { useAppLanguage } from '../i18n'
+import { useAppLanguage, type Locale } from '../i18n'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -9,7 +9,12 @@ import * as api from './api'
 import { isGuid } from './identifiers'
 import { decodeTodayVessels } from './today-api'
 import { criticalities, criticalSpareApi, freezeDecision, freezeProposal, freezeSpare, quantity, rejectReasons,
-  type CriticalSpare, type CriticalSparePage, type RejectReason, type Requisition, type RequisitionPage, type SpareDefinition, type SupplyCommand } from './critical-spares-api'
+  hazardStates, spareStatuses, type SpareCount, type CriticalSpare, type CriticalSparePage, type RejectReason, type Requisition, type RequisitionPage, type SpareDefinition, type SupplyCommand } from './critical-spares-api'
+import { owners, snapshot, type Snapshot } from './technical-api'
+import { codeName, detailsCopy, ownerRoleName } from './technical-details'
+import { ChosenList, CodeSelect, linkFacts, ReferenceField } from './TechnicalDetailFields'
+import { linkRefusal, ReferenceNames } from './RecordReferences'
+import { copyOf, name } from './technical-screens-view'
 import './product.css'
 
 // DEV-110 / T-SUP2-001 critical-spares + technical-requisition screens. The server projects stock,
@@ -54,7 +59,9 @@ function useCommand(t: SparesCopy, onDone: () => void) {
       if (!sent || problem.status > 0 && problem.status < 500) setPending(null)
     } finally { clearTimeout(timer); setBusy(false) }
   }
-  const message = failure ? (failure.status === 409 ? t.conflict : [401, 403].includes(failure.status) ? t.denied : failure.status === 422 ? t.rejected : failure.status >= 500 || failure.status === 0 ? t.uncertain : t.invalid) : null
+  const [language] = useAppLanguage(), x = copyOf(language), d = detailsCopy[language]
+  const link = linkRefusal(failure, field => ({ assetId: x.equipment, compatibility: d.compatibility, preferredSupplier: d.supplier, responsibleRoleId: x.s.responsible } as Record<string, string | undefined>)[field], language)
+  const message = link ?? (failure ? (failure.status === 409 ? t.conflict : [401, 403].includes(failure.status) ? t.denied : failure.status === 422 ? t.rejected : failure.status >= 500 || failure.status === 0 ? t.uncertain : t.invalid) : null)
   return { run, pending, busy, failure, message, clear: () => { setFailure(null); setPending(null) } }
 }
 
@@ -107,11 +114,18 @@ function VesselPicker({ vessel, online, t, onSelect }: { vessel: string | null; 
   </select></EnterpriseToolbar>
 }
 
-const emptyDefinition = (): SpareDefinition => ({ partNumber: '', name: '', unit: '', criticality: 'UNKNOWN', assetId: null, minQuantity: null, maxQuantity: null, location: null })
+const emptyDefinition = (): SpareDefinition => ({ partNumber: '', name: '', unit: '', criticality: 'UNKNOWN', assetId: null, minQuantity: null, maxQuantity: null, location: null, partCode: null, manufacturer: null,
+  reorderPoint: null, hazardState: null, shelfLifeDays: null, compatibility: null, preferredSupplier: null, riskImpact: null, responsibleRoleId: null, status: null })
+// The equipment and the roles of this vessel by name. Without the right to read equipment there is nothing to choose and stored links stay as they are.
+export type SpareSources = { equipment: Snapshot; owners: string[] } | null
+export const loadSpareSources = async (vessel: string, signal: AbortSignal): Promise<SpareSources> => { try { const [equipment, roles] = await Promise.all([snapshot(vessel, signal), owners(vessel, signal)]); return { equipment, owners: roles } } catch { return null } }
+export const equipmentName = (sources: SpareSources, id: string | null, language: Locale) => { const a = id ? sources?.equipment.items.find(e => e.id === id) : undefined; return a ? name(a.code, a.name) : id ? detailsCopy[language].notVisible : null }
 export function SparesView({ vessel, online, t }: { vessel: string; online: boolean; t: SparesCopy }) {
   const [offset, setOffset] = useState(0), [reload, setReload] = useState(0), [page, setPage] = useState<{ data?: CriticalSparePage; error?: number } | null>(null)
   const [editing, setEditing] = useState<CriticalSpare | 'new' | null>(null)
+  const [sources, setSources] = useState<SpareSources>(null), [language] = useAppLanguage(), d = detailsCopy[language], x = copyOf(language)
   const command = useCommand(t, () => { setEditing(null); setReload(n => n + 1) })
+  useEffect(() => { if (!online) return; const c = new AbortController(); void loadSpareSources(vessel, c.signal).then(v => { if (!c.signal.aborted) setSources(v) }); return () => c.abort() }, [vessel, online])
   useEffect(() => {
     if (!online) return
     const c = new AbortController(); let active = true
@@ -126,19 +140,23 @@ export function SparesView({ vessel, online, t }: { vessel: string; online: bool
     <p className="work-order-hint">{t.qualification}</p>
     {command.message && <p role="alert">{command.message}{command.failure?.code ? <> <code>{command.failure.code}</code></> : null}</p>}
     {data.canWrite && !editing && <Button disabled={!online} onClick={() => setEditing('new')}>{t.newSpare}</Button>}
-    {editing && <SpareForm record={editing === 'new' ? null : editing} t={t} busy={command.busy || !online} retrying={!!command.pending} onCancel={() => { command.clear(); setEditing(null) }}
+    {editing && <SpareForm key={editing === 'new' ? 'new' : editing.id} vessel={vessel} sources={sources} record={editing === 'new' ? null : editing} t={t} busy={command.busy || !online} retrying={!!command.pending} onCancel={() => { command.clear(); setEditing(null) }}
       onSave={(definition, count) => void command.run(() => freezeSpare(vessel, editing === 'new' ? null : editing, definition, count))}/>}
     {data.items.length === 0 ? <p role="status">{t.empty}</p> : <div className="conflict-center__table" tabIndex={0}><table>
       <caption className="sr-only">{t.sparesTab}</caption>
-      <thead><tr><th scope="col">{t.part}</th><th scope="col">{t.criticality}</th><th scope="col">{t.equipmentCriticality}</th><th scope="col">{t.stock}</th><th scope="col">{t.projected}</th><th scope="col">{t.minMax}</th><th scope="col">{t.demand}</th><th scope="col">{t.action}</th></tr></thead>
+      <thead><tr><th scope="col">{t.part}</th><th scope="col">{x.equipment}</th><th scope="col">{t.criticality}</th><th scope="col">{t.equipmentCriticality}</th><th scope="col">{t.stock}</th><th scope="col">{t.projected}</th><th scope="col">{t.minMax}</th><th scope="col">{d.shortage}</th><th scope="col">{t.demand}</th><th scope="col">{d.riskImpact}</th><th scope="col">{x.s.responsible}</th><th scope="col">{t.action}</th></tr></thead>
       <tbody>{data.items.map(s => <tr key={s.id} data-stock={s.stock.state}>
         <th scope="row">{s.definition.partNumber} · {s.definition.name}</th>
+        <td>{equipmentName(sources, s.definition.assetId, language) ?? x.t.notSet}</td>
         <td>{t[`crit${s.definition.criticality}`]}</td>
         <td>{s.equipmentCriticality === 'UNKNOWN' ? t.unknown : s.equipmentCriticality}</td>
         <td><Badge tone={stockTone(s.stock.state)} data-state={s.stock.state}>{t[`stock${s.stock.state}`]}</Badge></td>
         <td>{s.stock.projected ?? '—'} {s.definition.unit}</td>
         <td>{s.definition.minQuantity ?? t.unconfigured} / {s.definition.maxQuantity ?? t.unconfigured}</td>
+        <td>{s.stock.shortage === null ? t.unknown : `${s.stock.shortage} ${s.definition.unit}`}</td>
         <td>{s.openWorkOrderDemand}</td>
+        <td>{s.definition.riskImpact ?? x.t.notSet}</td>
+        <td>{ownerRoleName(s.definition.responsibleRoleId, sources?.equipment.roles, language) ?? x.t.notSet}</td>
         <td><EnterpriseActions align="start" aria-label={t.action}>
           {s.canEdit && <Button size="sm" variant="outline" disabled={!online || !!editing} onClick={() => setEditing(s)}>{t.edit}</Button>}
           {data.canPropose && s.stock.state === 'LOW_STOCK' && !s.openRequisitionId && <Button size="sm" disabled={!online || command.busy} onClick={() => void command.run(() => freezeProposal(vessel, s))}>{t.propose}</Button>}
@@ -146,19 +164,25 @@ export function SparesView({ vessel, online, t }: { vessel: string; online: bool
         </EnterpriseActions></td>
       </tr>)}</tbody>
     </table></div>}
+    <p className="work-order-hint">{d.erpFields}</p>
     <EnterprisePagination label={t.pages} previous={t.previous} next={t.next} previousDisabled={!offset} nextDisabled={!data.hasMore} onPrevious={() => setOffset(n => Math.max(0, n - 25))} onNext={() => setOffset(n => n + 25)}/>
   </section>
 }
 
-export function SpareForm({ record, t, busy, retrying, onSave, onCancel }: { record: CriticalSpare | null; t: SparesCopy; busy: boolean; retrying: boolean
-  onSave: (definition: SpareDefinition, count: { quantity: string; countedAt: string } | null) => void; onCancel: () => void }) {
+export function SpareForm({ vessel, sources, record, t, busy, retrying, onSave, onCancel }: { vessel: string; sources: SpareSources; record: CriticalSpare | null; t: SparesCopy; busy: boolean; retrying: boolean
+  onSave: (definition: SpareDefinition, count: SpareCount | null) => void; onCancel: () => void }) {
   const [definition, setDefinition] = useState<SpareDefinition>(() => record ? { ...record.definition } : emptyDefinition())
   const [count, setCount] = useState(record?.count?.quantity ?? ''), [recount, setRecount] = useState(!record?.count)
+  const [batchNo, setBatchNo] = useState(''), [expiresOn, setExpiresOn] = useState(''), [language] = useAppLanguage(), d = detailsCopy[language], x = copyOf(language)
   const set = (patch: Partial<SpareDefinition>) => setDefinition(d => ({ ...d, ...patch }))
   const number = (v: string) => v === '' || quantity(v)
+  const point = definition.reorderPoint && quantity(definition.reorderPoint) ? Number(definition.reorderPoint) : null
+  const ordered = point === null || !(definition.minQuantity && point < Number(definition.minQuantity)) && !(definition.maxQuantity && point > Number(definition.maxQuantity))
+  // Retired equipment gets no new spare; a link saved before keeps its name.
+  const equipment = sources?.equipment.items ?? [], usable = equipment.filter(a => a.details?.status !== 'RETIRED'), chosen = equipment.find(a => a.id === definition.assetId), compatible = definition.compatibility ?? []
   const valid = definition.partNumber.trim() && definition.name.trim() && definition.unit.trim() && number(definition.minQuantity ?? '') && number(definition.maxQuantity ?? '') && (!recount || number(count)) &&
-    !(definition.minQuantity && definition.maxQuantity && Number(definition.maxQuantity) < Number(definition.minQuantity))
-  const submit = () => onSave(definition, recount ? (count ? { quantity: count, countedAt: new Date().toISOString() } : null) : record?.count ?? null)
+    !(definition.minQuantity && definition.maxQuantity && Number(definition.maxQuantity) < Number(definition.minQuantity)) && number(definition.reorderPoint ?? '') && ordered && (definition.shelfLifeDays === null || definition.shelfLifeDays <= 36500)
+  const submit = () => onSave(definition, recount ? (count ? { quantity: count, countedAt: new Date().toISOString(), batchNo: batchNo.trim() || null, expiresOn: expiresOn || null, expected: null } : null) : record?.count ?? null)
   return <form className="critical-spares__form" aria-label={record ? t.edit : t.newSpare} onSubmit={e => { e.preventDefault(); if (valid) submit() }}>
     <label>{t.partNumber}<input value={definition.partNumber} maxLength={64} required onChange={e => set({ partNumber: e.target.value })}/></label>
     <label>{t.name}<input value={definition.name} maxLength={200} required onChange={e => set({ name: e.target.value })}/></label>
@@ -167,9 +191,29 @@ export function SpareForm({ record, t, busy, retrying, onSave, onCancel }: { rec
       {criticalities.map(c => <option key={c} value={c}>{t[`crit${c}`]}</option>)}</select></label>
     <label>{t.minimum}<input value={definition.minQuantity ?? ''} inputMode="decimal" aria-invalid={!number(definition.minQuantity ?? '')} onChange={e => set({ minQuantity: e.target.value || null })}/></label>
     <label>{t.maximum}<input value={definition.maxQuantity ?? ''} inputMode="decimal" aria-invalid={!number(definition.maxQuantity ?? '')} onChange={e => set({ maxQuantity: e.target.value || null })}/></label>
-    <p className="work-order-hint">{t.thresholdHint}</p>
+    <label>{x.s.f_REORDER}<input value={definition.reorderPoint ?? ''} inputMode="decimal" aria-invalid={!number(definition.reorderPoint ?? '') || !ordered} onChange={e => set({ reorderPoint: e.target.value || null })}/></label>
+    <p className="work-order-hint">{t.thresholdHint} {d.reorderHint}</p>
+    <label>{d.partCode}<input value={definition.partCode ?? ''} maxLength={64} onChange={e => set({ partCode: e.target.value || null })}/></label>
+    <label>{x.s.f_MANUFACTURER}<input value={definition.manufacturer ?? ''} maxLength={250} onChange={e => set({ manufacturer: e.target.value || null })}/></label>
+    <label>{x.location}<input value={definition.location ?? ''} maxLength={120} onChange={e => set({ location: e.target.value || null })}/></label>
+    <label>{x.equipment}<select value={definition.assetId ?? ''} disabled={!sources} onChange={e => set({ assetId: e.target.value || null })}><option value="">{x.t.notSet}</option>
+      {definition.assetId && !usable.some(a => a.id === definition.assetId) && <option value={definition.assetId}>{chosen ? `${name(chosen.code, chosen.name)} (${codeName('st_', 'RETIRED', language)})` : d.notVisible}</option>}{usable.map(a => <option key={a.id} value={a.id}>{name(a.code, a.name)}</option>)}</select></label>
+    <label>{d.compatibility}<select value="" disabled={!sources || compatible.length >= 100} onChange={e => { if (e.target.value) set({ compatibility: [...compatible, e.target.value] }) }}><option value="">{d.addEquipment}</option>
+      {usable.filter(a => !compatible.includes(a.id)).map(a => <option key={a.id} value={a.id}>{name(a.code, a.name)}</option>)}</select></label>
+    <ChosenList values={compatible} name={id => equipmentName(sources, id, language)} text={d.compatibility} language={language} disabled={busy} onRemove={id => { const next = compatible.filter(c => c !== id); set({ compatibility: next.length ? next : null }) }}/>
+    {!sources && <p className="work-order-hint">{d.equipmentHidden}</p>}
+    <CodeSelect label={x.s.f_HAZMAT} prefix="hz_" codes={hazardStates} value={definition.hazardState} language={language} onChange={v => set({ hazardState: v as SpareDefinition['hazardState'] })}/>
+    <label>{d.shelfLifeDays}<input type="number" min={0} max={36500} step={1} value={definition.shelfLifeDays ?? ''} onChange={e => set({ shelfLifeDays: e.target.value === '' ? null : Math.trunc(Number(e.target.value)) })}/></label>
+    <ReferenceNames vessel={vessel} kind="Spare" records={linkFacts([['preferred_supplier', definition.preferredSupplier]])}>
+      <ReferenceField vessel={vessel} kind="Spare" field="preferred_supplier" label={d.supplier} value={definition.preferredSupplier} language={language} disabled={busy} onChange={preferredSupplier => set({ preferredSupplier })}/></ReferenceNames>
+    <label>{d.riskImpact}<textarea rows={2} maxLength={2000} value={definition.riskImpact ?? ''} onChange={e => set({ riskImpact: e.target.value || null })}/></label>
+    <label>{x.s.responsible}<select value={definition.responsibleRoleId ?? ''} disabled={!sources} onChange={e => set({ responsibleRoleId: e.target.value || null })}><option value="">{x.t.notSet}</option>
+      {[...new Set([...(sources?.owners ?? []), ...(definition.responsibleRoleId ? [definition.responsibleRoleId] : [])])].map(id => <option key={id} value={id}>{ownerRoleName(id, sources?.equipment.roles, language)}</option>)}</select></label>
+    <CodeSelect label={x.status} prefix="st_" codes={spareStatuses} value={definition.status} language={language} onChange={v => set({ status: v as SpareDefinition['status'] })}/>
     {record && <label><input type="checkbox" checked={recount} onChange={e => setRecount(e.target.checked)}/>{t.recordCount}</label>}
     {recount && <label>{t.countedQuantity}<input value={count} inputMode="decimal" aria-invalid={!number(count)} onChange={e => setCount(e.target.value)}/></label>}
+    {recount && count && <><label>{d.batchNo}<input value={batchNo} maxLength={120} onChange={e => setBatchNo(e.target.value)}/></label>
+      <label>{d.expiresOn}<input type="date" value={expiresOn} onChange={e => setExpiresOn(e.target.value)}/></label></>}
     <p className="work-order-hint">{t.countHint}</p>
     <EnterpriseActions aria-label={t.save}>
       <Button type="button" variant="outline" disabled={busy && !retrying} onClick={onCancel}>{t.cancel}</Button>

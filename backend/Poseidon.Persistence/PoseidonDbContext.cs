@@ -76,6 +76,8 @@ public sealed class PoseidonDbContext(
     public DbSet<SafetyCultureSnapshot> SafetyCultureSnapshots => Set<SafetyCultureSnapshot>();
     public DbSet<ManagementReviewStep> ManagementReviewSteps => Set<ManagementReviewStep>();
     public DbSet<VoyageClosure> VoyageClosures => Set<VoyageClosure>();
+    public DbSet<VoyagePortCall> VoyagePortCalls => Set<VoyagePortCall>();
+    public DbSet<VoyagePortCallRevision> VoyagePortCallRevisions => Set<VoyagePortCallRevision>();
     public DbSet<ManagementReview> ManagementReviews => Set<ManagementReview>();
     public DbSet<ManagementReviewItem> ManagementReviewItems => Set<ManagementReviewItem>();
     public DbSet<ManagementReviewFact> ManagementReviewFacts => Set<ManagementReviewFact>();
@@ -231,6 +233,7 @@ public sealed class PoseidonDbContext(
     public DbSet<AssetRevision> AssetRevisions => Set<AssetRevision>();
     public DbSet<TechnicalOwner> TechnicalOwners => Set<TechnicalOwner>();
     public DbSet<MaintenanceJob> MaintenanceJobs => Set<MaintenanceJob>();
+    public DbSet<MaintenanceJobRevision> MaintenanceJobRevisions => Set<MaintenanceJobRevision>();
     public DbSet<MaintenancePlan> MaintenancePlans => Set<MaintenancePlan>();
     public DbSet<MaintenancePlanRevision> MaintenancePlanRevisions => Set<MaintenancePlanRevision>();
     public DbSet<MeasurementPoint> MeasurementPoints => Set<MeasurementPoint>();
@@ -738,6 +741,8 @@ public sealed class PoseidonDbContext(
         model.Entity<MocStep>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<ManagementReviewStep>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<VoyageClosure>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<VoyagePortCall>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<VoyagePortCallRevision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         ManagementReviewStorage.Configure(model);
         IntegrationStorage.Configure(model);
         RecommendationStorage.Configure(model);
@@ -797,6 +802,7 @@ public sealed class PoseidonDbContext(
         model.Entity<AssetRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TechnicalOwner>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MaintenanceJob>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<MaintenanceJobRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MaintenancePlan>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MaintenancePlanRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         CrewPersonalProfileStorage.Configure(model);
@@ -968,6 +974,7 @@ public sealed class PoseidonDbContext(
             CrewEmergencyDuty d => receipt.Action == "CrewEmergencyDutySave" && d.Id == receipt.ResourceId && d.TenantId == receipt.TenantId,
             CrewRotationPlan p => receipt.Action is "CrewRotationPlanSave" or "CrewRotationPlanState" && p.Id == receipt.ResourceId && p.TenantId == receipt.TenantId,
             WatchHandover w => receipt.Action is "WatchHandoverSave" or "WatchHandoverState" && w.Id == receipt.ResourceId && w.TenantId == receipt.TenantId,
+            VoyagePortCall v => receipt.Action == "VoyagePortCallSave" && v.Id == receipt.ResourceId && v.TenantId == receipt.TenantId,
             Voyage v => receipt.Action is "VoyageSave" or "VoyageState" or "VoyageActualRecord" or "VoyageClose" && v.Id == receipt.ResourceId && v.TenantId == receipt.TenantId,
             CyberAsset c => receipt.Action is "CyberAssetSave" or "CyberAssetState" or "CyberCompanyAssetSave" or "CyberCompanyAssetState" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
             CyberControl c => receipt.Action is "CyberControlSave" or "CyberControlState" or "CyberControlReview" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
@@ -1084,6 +1091,7 @@ public sealed class PoseidonDbContext(
         "CrewEmergencyDutySave" => OwnedVessel(CrewEmergencyDuties, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CrewRotationPlanSave" or "CrewRotationPlanState" => OwnedVessel(CrewRotationPlans, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "WatchHandoverSave" or "WatchHandoverState" => OwnedVessel(WatchHandovers, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "VoyagePortCallSave" => OwnedVessel(VoyagePortCalls, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "VoyageSave" or "VoyageState" or "VoyageActualRecord" or "VoyageClose" => OwnedVessel(Voyages, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CyberAssetSave" or "CyberAssetState" => OwnedVessel(CyberAssets, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId ?? Guid.Empty, asynchronous, ct),
         "CyberCompanyAssetSave" or "CyberCompanyAssetState" => TenantResource(CyberAssets, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
@@ -1362,7 +1370,7 @@ public sealed class PoseidonDbContext(
             throw new InvalidOperationException("Tug request identity is immutable.");
         if (changes.Any(e => e.Entity is MaintenanceObservation or MaintenanceObservationRevocation && e.State != EntityState.Added))
             throw new InvalidOperationException("Observation lineage is immutable.");
-        if (changes.Any(e => e.Entity is AssetRevision or MaintenancePlanRevision or TechnicalOwner or MaintenanceJob && e.State != EntityState.Added))
+        if (changes.Any(e => e.Entity is AssetRevision or MaintenancePlanRevision or TechnicalOwner or MaintenanceJob or MaintenanceJobRevision && e.State != EntityState.Added))
             throw new InvalidOperationException("Technical history and references are immutable.");
         if (changes.Any(e => e.Entity is Asset or MaintenancePlan && (e.State == EntityState.Deleted ||
             e.State == EntityState.Modified && e.Property("VesselId").IsModified)))
@@ -1423,8 +1431,10 @@ public sealed class PoseidonDbContext(
                 _ => ["VesselId", "PersonId"]
             }).Any(n => e.Property(n).IsModified))))
             throw new InvalidOperationException("Crew planning ownership is immutable; withdraw, retire or cancel instead of deleting.");
-        if (changes.Any(e => e.Entity is WatchHandoverRevision or VoyageRevision or VoyageClosure or ArrivalAssessment or ArrivalDecision && e.State != EntityState.Added))
+        if (changes.Any(e => e.Entity is WatchHandoverRevision or VoyageRevision or VoyagePortCallRevision or VoyageClosure or ArrivalAssessment or ArrivalDecision && e.State != EntityState.Added))
             throw new InvalidOperationException("Handover and voyage revisions, arrival assessments and arrival decisions are append-only.");
+        if (changes.Any(e => e.Entity is VoyagePortCall && (e.State == EntityState.Deleted || e.State == EntityState.Modified && (e.Property("VesselId").IsModified || e.Property("VoyageId").IsModified))))
+            throw new InvalidOperationException("Port calls stay with their voyage; withdraw instead of deleting.");
         if (changes.Any(e => e.Entity is WatchHandover or Voyage && (e.State == EntityState.Deleted || e.State == EntityState.Modified && e.Property("VesselId").IsModified)))
             throw new InvalidOperationException("Handover and voyage ownership is immutable; correct or cancel instead of deleting.");
         if (changes.Any(e => e.Entity is CyberRevision && e.State != EntityState.Added))

@@ -1,12 +1,15 @@
 import { ApiError, request } from './api'
 import { isGuid } from './identifiers'
-import { timestamp } from './date-validation'
+import { calendar, timestamp } from './date-validation'
+import { isReferenceToken } from './record-reference-api'
 
 // DEV-110 / T-SUP2-001 strict client contract for /api/v1/critical-spares and /api/v1/technical-requisitions.
 // A healthy stock state is only ABOVE_MINIMUM with a declared count and minimum; UNKNOWN/UNCONFIGURED
 // are review-required. Approval yields an ERP export reference only (no purchase order/vendor/price).
 export const criticalities = ['CRITICAL_DECLARED', 'NON_CRITICAL_DECLARED', 'UNKNOWN'] as const
 export type Criticality = typeof criticalities[number]
+export const hazardStates = ['HAZARDOUS', 'NON_HAZARDOUS', 'UNASSESSED'] as const
+export const spareStatuses = ['ACTIVE', 'RETIRED'] as const
 export const stockStates = ['STOCK_UNKNOWN', 'MINIMUM_UNCONFIGURED', 'CONSUMPTION_UNRESOLVED', 'LOW_STOCK', 'ABOVE_MINIMUM'] as const
 export type StockState = typeof stockStates[number]
 export const requisitionStates = ['PROPOSED', 'APPROVED_FOR_ERP_EXPORT', 'REJECTED'] as const
@@ -14,10 +17,14 @@ export type RequisitionState = typeof requisitionStates[number]
 export const rejectReasons = ['STOCK_COUNT_DISPUTED', 'DEMAND_COVERED_ELSEWHERE', 'QUANTITY_NOT_ACCEPTED', 'OTHER_SEE_ERP'] as const
 export type RejectReason = typeof rejectReasons[number]
 export const erpBoundary = 'EXPORT_REFERENCE_ONLY_NO_PURCHASE_ORDER'
-export type SpareDefinition = { partNumber: string; name: string; unit: string; criticality: Criticality; assetId: string | null; minQuantity: string | null; maxQuantity: string | null; location: string | null }
-export type SpareCount = { quantity: string; countedAt: string }
+export type SpareDefinition = { partNumber: string; name: string; unit: string; criticality: Criticality; assetId: string | null; minQuantity: string | null; maxQuantity: string | null; location: string | null
+  partCode: string | null; manufacturer: string | null; reorderPoint: string | null; hazardState: typeof hazardStates[number] | null; shelfLifeDays: number | null; compatibility: string[] | null; preferredSupplier: string | null
+  riskImpact: string | null; responsibleRoleId: string | null; status: typeof spareStatuses[number] | null }
+// Batch and expiry are what the person read on the part. Expected is the projected stock at the moment of the count; the server fills it.
+export type SpareCount = { quantity: string; countedAt: string; batchNo: string | null; expiresOn: string | null; expected: string | null }
 export type StockProjection = { state: StockState; counted: string | null; countedAt: string | null; consumedSinceCount: string | null; projected: string | null; minimum: string | null; maximum: string | null
-  proposedQuantity: string | null; reasons: string[]; qualification: 'DECLARED_COUNT_UNVERIFIED_ADVISORY' }
+  proposedQuantity: string | null; reasons: string[]; qualification: 'DECLARED_COUNT_UNVERIFIED_ADVISORY'
+  shortage: string | null; variance: string | null }
 export type CriticalSpare = { id: string; vesselId: string; revision: number; version: number; definition: SpareDefinition; count: SpareCount | null; stock: StockProjection; equipmentCriticality: string
   openWorkOrderDemand: number; openRequisitionId: string | null; transition: 'CREATE' | 'UPDATE'; sourceVersion: string; hash: string; savedAt: string; provenance: string; currentRevision: boolean; canEdit: boolean }
 export type CriticalSparePage = { items: CriticalSpare[]; offset: number; limit: 25; hasMore: boolean; lowStock: number; reviewRequired: number; canWrite: boolean; canPropose: boolean; canApprove: boolean
@@ -43,15 +50,22 @@ const hash = (v: unknown) => typeof v === 'string' && /^[A-Fa-f0-9]{64}$/.test(v
 function fail(): never { throw new ApiError(502, 'invalid_critical_spare_contract') }
 
 export function validDefinition(d: unknown): d is SpareDefinition {
-  return exact(d, ['partNumber', 'name', 'unit', 'criticality', 'assetId', 'minQuantity', 'maxQuantity', 'location']) && str(d.partNumber, 64) && str(d.name, 200) && str(d.unit, 32) &&
+  return exact(d, ['partNumber', 'name', 'unit', 'criticality', 'assetId', 'minQuantity', 'maxQuantity', 'location',
+    'partCode', 'manufacturer', 'reorderPoint', 'hazardState', 'shelfLifeDays', 'compatibility', 'preferredSupplier', 'riskImpact', 'responsibleRoleId', 'status']) && str(d.partNumber, 64) && str(d.name, 200) && str(d.unit, 32) &&
     one(d.criticality, criticalities) && (d.assetId === null || isGuid(d.assetId)) && (d.minQuantity === null || quantity(d.minQuantity)) && (d.maxQuantity === null || quantity(d.maxQuantity)) &&
-    opt(d.location, 120) && (d.minQuantity === null || d.maxQuantity === null || Number(d.maxQuantity) >= Number(d.minQuantity))
+    opt(d.location, 120) && (d.minQuantity === null || d.maxQuantity === null || Number(d.maxQuantity) >= Number(d.minQuantity)) &&
+    (d.reorderPoint === null || quantity(d.reorderPoint) && (d.minQuantity === null || Number(d.reorderPoint) >= Number(d.minQuantity)) && (d.maxQuantity === null || Number(d.reorderPoint) <= Number(d.maxQuantity))) &&
+    opt(d.partCode, 64) && opt(d.manufacturer, 250) && (d.hazardState === null || one(d.hazardState, hazardStates)) && (d.status === null || one(d.status, spareStatuses)) && (d.shelfLifeDays === null || int(d.shelfLifeDays, 0, 36500)) &&
+    (d.compatibility === null || Array.isArray(d.compatibility) && d.compatibility.length <= 100 && d.compatibility.every(isGuid) && new Set(d.compatibility).size === d.compatibility.length) &&
+    (d.preferredSupplier === null || isReferenceToken(d.preferredSupplier)) && opt(d.riskImpact, 2000) && (d.responsibleRoleId === null || isGuid(d.responsibleRoleId))
 }
+const validCount = (c: unknown): c is SpareCount => exact(c, ['quantity', 'countedAt', 'batchNo', 'expiresOn', 'expected']) && quantity(c.quantity) && timestamp(c.countedAt) && opt(c.batchNo, 120) &&
+  (c.expiresOn === null || typeof c.expiresOn === 'string' && calendar(c.expiresOn)) && signed(c.expected)
 function decodeStock(v: unknown): StockProjection {
-  if (!exact(v, ['state', 'counted', 'countedAt', 'consumedSinceCount', 'projected', 'minimum', 'maximum', 'proposedQuantity', 'reasons', 'qualification']) || !one(v.state, stockStates) ||
+  if (!exact(v, ['state', 'counted', 'countedAt', 'consumedSinceCount', 'projected', 'minimum', 'maximum', 'proposedQuantity', 'reasons', 'qualification', 'shortage', 'variance']) || !one(v.state, stockStates) ||
     !(v.counted === null || quantity(v.counted)) || !(v.countedAt === null || timestamp(v.countedAt)) || !signed(v.consumedSinceCount) || !signed(v.projected) ||
     !(v.minimum === null || quantity(v.minimum)) || !(v.maximum === null || quantity(v.maximum)) || !(v.proposedQuantity === null || quantity(v.proposedQuantity)) || !codes(v.reasons) ||
-    v.qualification !== 'DECLARED_COUNT_UNVERIFIED_ADVISORY') fail()
+    !(v.shortage === null || quantity(v.shortage)) || !signed(v.variance) || v.qualification !== 'DECLARED_COUNT_UNVERIFIED_ADVISORY') fail()
   // Healthy and low states require a declared count and a configured minimum; a proposal only exists when low.
   if ((v.state === 'LOW_STOCK' || v.state === 'ABOVE_MINIMUM') && (v.counted === null || v.minimum === null || v.projected === null) || v.proposedQuantity !== null && v.state !== 'LOW_STOCK') fail()
   return v as StockProjection
@@ -59,7 +73,7 @@ function decodeStock(v: unknown): StockProjection {
 export function decodeSpare(v: unknown, vessel: string): CriticalSpare {
   if (!exact(v, ['id', 'vesselId', 'revision', 'version', 'definition', 'count', 'stock', 'equipmentCriticality', 'openWorkOrderDemand', 'openRequisitionId', 'transition', 'sourceVersion', 'hash',
     'savedAt', 'provenance', 'currentRevision', 'canEdit']) || !isGuid(v.id) || v.vesselId !== vessel || !int(v.revision) || !int(v.version, 1, 4294967295) || !validDefinition(v.definition) ||
-    !(v.count === null || exact(v.count, ['quantity', 'countedAt']) && quantity(v.count.quantity) && timestamp(v.count.countedAt)) || !str(v.equipmentCriticality, 64) ||
+    !(v.count === null || validCount(v.count)) || !str(v.equipmentCriticality, 64) ||
     !int(v.openWorkOrderDemand, 0, 100000) || !(v.openRequisitionId === null || isGuid(v.openRequisitionId)) || !one(v.transition, ['CREATE', 'UPDATE'] as const) || typeof v.sourceVersion !== 'string' ||
     !hash(v.hash) || !timestamp(v.savedAt) || typeof v.provenance !== 'string' || typeof v.currentRevision !== 'boolean' || typeof v.canEdit !== 'boolean' || v.canEdit && !v.currentRevision) fail()
   return { ...(v as CriticalSpare), stock: decodeStock(v.stock) }
@@ -84,7 +98,7 @@ export function decodeRequisition(v: unknown, vessel: string): Requisition {
 const vesselQuery = (vessel: string) => { if (!isGuid(vessel)) throw new ApiError(400, 'invalid_context'); return 'vesselId=' + vessel }
 const offsetQuery = (offset: number) => { if (!int(offset, 0, 100000)) throw new ApiError(400, 'invalid_context'); return offset ? '&offset=' + offset : '' }
 export function freezeSpare(vessel: string, record: CriticalSpare | null, definition: SpareDefinition, count: SpareCount | null): SupplyCommand {
-  if (!validDefinition(definition) || count !== null && (!quantity(count.quantity) || !timestamp(count.countedAt)) || record && (!record.currentRevision || !record.canEdit)) throw new ApiError(400, 'invalid_spare_input')
+  if (!validDefinition(definition) || count !== null && !validCount(count) || record && (!record.currentRevision || !record.canEdit)) throw new ApiError(400, 'invalid_spare_input')
   const id = record?.id ?? crypto.randomUUID()
   return { vessel, key: crypto.randomUUID(), path: record ? `critical-spares/${id}?${vesselQuery(vessel)}` : `critical-spares?${vesselQuery(vessel)}`, method: record ? 'PUT' : 'POST',
     body: JSON.stringify({ id, expectedVersion: record?.version ?? 0, expectedRevision: record?.revision ?? 0, definition, count }) }
