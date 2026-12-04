@@ -31,3 +31,10 @@ Rota envanteri: 196 ekranın 181'i rotalı, 15'i yok.
 ## Açık
 
 Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan incelemesi, PO kabulü.
+
+## Bağımsız QA, `68f47a40`: REJECT (04.12.2026)
+
+- Engel, dalga 4'ten gelir: `FoundationModelParityTests` PostgreSQL'in `IN` yazımını tanımıyordu. Düzeltme dalga 4'ten (`c5a3519e`) alındı. Dalga 5 ürün kodunda engel bulunmadı.
+- Düşük, kapatıldı: bağlayıcı kodu ve kaynak alan adı da gizli bilgi biçimine karşı denetlenir; gizli bildirim testi doğru denetim tablosuna bakar.
+- Düşük, açık: içerik özeti (`ContentHash`) düz okuyucuya da gider; adres ve gizli kayıt adı için yapılan bir tahmin kuramsal olarak doğrulanabilir.
+- Yeni uç için yeniden QA ve PostgreSQL kanıtı (CI) bekleniyor.

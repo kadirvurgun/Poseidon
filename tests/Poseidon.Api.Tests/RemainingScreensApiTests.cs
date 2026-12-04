@@ -63,7 +63,7 @@ public sealed partial class DirectoryWorkspaceTests
         await RiskOk<SafetyEventDto>(await Send(client, SafetyPath($"/{draft.Id}/submit"), new SafetyEventSubmitCommand(draft.Version, draft.Hash)));
         Assert.Equal(before, await client.GetStringAsync(path, Ct));
         // Opening the channel is audited like any other safety event read: the audit list does not show who looked for confidentiality.
-        await using var db = Db(); Assert.DoesNotContain(await db.AuditEvents.Select(e => e.Action).Distinct().ToArrayAsync(Ct), a => a.Contains("Confidential", StringComparison.OrdinalIgnoreCase));
+        await using var db = Db(); Assert.DoesNotContain(await db.SecurityEvents.Select(e => e.Action).Distinct().ToArrayAsync(Ct), a => a.Contains("Confidential", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
