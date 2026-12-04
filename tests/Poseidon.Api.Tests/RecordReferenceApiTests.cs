@@ -204,7 +204,7 @@ public sealed partial class DirectoryWorkspaceTests
         var settings = host.Services.GetRequiredService<FederationSettings>(); settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions.Except(["crew.identity.read", "crew.profile.identity.read"])] };
         var unnamed = await Seen(); Assert.Equal(full.Token, unnamed.Token); Assert.DoesNotContain("PRIVATE", unnamed.Option + unnamed.Name.Label); Assert.False(string.IsNullOrWhiteSpace(unnamed.Name.Label));
         // A person who has left the ship stays the person of an older work order. That is said in its own words, and it is no fault of the link.
-        Grant(host.Services, "workorder.read");
+        Grant(host.Services, "workorder.read", "equipment.read", "maintenance.read");
         var left = Assert.Single(await Names(c, "WorkOrder", ("assigned_to", new DailyReferencePin("crew-assignment", former.Id, 1).Token))); Assert.Equal("NOT_ASSIGNED_NOW", left.State); Assert.NotNull(left.Label);
         Assert.Equal("CURRENT", Assert.Single(await Names(c, "WorkOrder", ("assigned_to", full.Token))).State);
         // Searching for the name finds nobody either.
