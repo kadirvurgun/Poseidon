@@ -22,8 +22,7 @@ def navigation_keys(lens: str) -> list:
     keys = []
     for name in re.findall(r'\.\. *(\w+)\.Screens\.Select\(', block):
         source = (ROOT / f'backend/Poseidon.Domain/{name}.cs').read_text(encoding='utf-8')
-        registry = between(source, 'Screens = [', '
-    ];')
+        registry = between(source, 'Screens = [', chr(10) + '    ];')
         # One entry per line start: new("key", ...) or a typed factory such as TypeScreen("key", ...).
         found = re.findall(r'^ {8}(?:new|\w+Screen)\("([a-z0-9-]+)"', registry, re.M)
         if not found:
