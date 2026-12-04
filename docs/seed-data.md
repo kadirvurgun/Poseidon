@@ -20,6 +20,9 @@
 
 `IntegrationFixtures.AddMissingAsync` is an explicit administrative fixture in the same way (not wired into normal startup/seed import; default seed and audit totals unchanged). Per seeded company it adds one FICTIONAL connector draft and one FICTIONAL field mapping draft, each with one `SYNTHETIC_INCOMPLETE_DRAFT` revision: no address, secret reference, owner, source field, submission, decision, delivery or connection state. DB CHECKs reject a synthetic definition outside DRAFT or RETIRED. Add-missing; operator edits are preserved. Real-PostgreSQL test `Integration_fixture_is_opt_in_idempotent_fictional_and_stays_a_draft` is AUTHORED, execution DEFERRED.
 
+`FollowUpFixtures.AddMissingAsync` is an explicit administrative fixture in the same way (not wired into normal startup/seed import; default seed and audit totals unchanged). Per seeded company it adds one FICTIONAL recognition programme draft without a period or criteria, and per seeded vessel one FICTIONAL open recommendation without an owner or date. It adds no nomination, person, submission, decision or publication. Add-missing; operator edits are preserved. Real-PostgreSQL test `Follow_up_fixture_is_opt_in_idempotent_and_holds_no_person_or_decision` is AUTHORED, execution DEFERRED.
+`WorkflowFixtures.AddMissingAsync` is an explicit administrative fixture in the same way (not wired into normal startup/seed import; default seed and audit totals unchanged). Per seeded company it adds one FICTIONAL workflow draft for the risk assessment type with one `SYNTHETIC_INCOMPLETE_DRAFT` revision: no step, owner, submission or decision. DB CHECKs reject a synthetic definition outside DRAFT or RETIRED. Add-missing; operator edits are preserved. Real-PostgreSQL test `Workflow_fixture_is_opt_in_idempotent_fictional_and_stays_a_draft` is AUTHORED, execution DEFERRED.
+
 ## S9-WPC DEV-062 — voice event draft fixture (optional)
 
 `VoiceEventDraftFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import (default seed and audit totals unchanged). Per vessel it adds one FICTIONAL typed voice-event DRAFT whose candidate comes from the real deterministic extractor, with one CREATE revision. No speech provenance, audio, confirmation, rejection, correction record, evidence pin, receipt or safety event is seeded; DB CHECKs reject a synthetic non-DRAFT draft and any retained audio. Add-missing; operator edits are preserved. Real-PostgreSQL test `Voice_draft_fixture_is_opt_in_idempotent_fictional_and_seeds_no_confirmation` is AUTHORED, execution DEFERRED to CI.
@@ -343,6 +346,13 @@ seed and audit totals unchanged). Per synthetic vessel it adds one unclassified 
 incomplete FICTIONAL control draft (`FICTIONAL-CONTROL`), and per company of these vessels one unclassified FICTIONAL system.
 Nothing is submitted or reviewed, no evidence is linked and no case is opened. Add-missing; operator edits are preserved.
 Real-PostgreSQL test `Cyber_fixture_is_add_missing_and_seeds_only_drafts` is AUTHORED, execution DEFERRED.
+
+## SCREENS-CARGO — cargo record fixture (optional)
+
+`CargoRecordFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import (default
+seed and audit totals unchanged). Per synthetic ship it adds one incomplete FICTIONAL cargo declaration draft (`FICTIONAL-C001`)
+of unknown form, without a UN number, class, group, quantity or document. Nothing is submitted, observed or reviewed. Add-missing;
+operator edits are preserved. Real-PostgreSQL test `Cargo_fixture_is_add_missing_and_seeds_only_drafts` is AUTHORED, execution DEFERRED.
 
 ## PILOT-KIT DEV-076..079/095/096/121 — pilot program fixture (optional)
 

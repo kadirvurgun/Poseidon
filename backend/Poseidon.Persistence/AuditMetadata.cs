@@ -45,7 +45,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             CommandReceipt r when r.Action is "CyberCompanyAssetSave" or "CyberCompanyAssetState" => "Tenant",
             CommandReceipt r when r.Action is "CompetenceDefinitionSave" or "CompetenceDefinitionState" => "Tenant",
             RiskTemplate or RiskTemplateRevision or RiskTemplateDecision or RiskTemplateSuggestion or RiskMethod => "Tenant",
-            ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent or IntegrationDefinition or IntegrationDefinitionRevision or IntegrationDefinitionDecision => "Tenant",
+            ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent or IntegrationDefinition or IntegrationDefinitionRevision or IntegrationDefinitionDecision or WorkflowDefinition or WorkflowDefinitionRevision or WorkflowDefinitionDecision or RecognitionRecord or RecognitionEvent or RecognitionDecision => "Tenant",
             RiskCommandReceipt { VesselId: null } => "Tenant",
             // S10 WP-A DEV-113: an import mapping is tenant configuration (no vessel); its receipt carries no vessel either.
             AssuranceImportMapping or AssuranceReceipt { VesselId: null } => "Tenant",
@@ -325,6 +325,23 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("RecordKind", null, Closed(cyberRevision.Kind, CyberStorage.Kinds)), Field("State", null, Closed(cyberRevision.State, CyberStorage.RevisionStates)),
                 Field("RecordedAction", null, Closed(cyberRevision.Action, CyberStorage.RevisionActions)), Field("Content", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld"),
                 Field("Binding", null, "DeclaredUnverified")));
+        if (entry.Entity is CargoCase cargoCase)
+            return new(cargoCase.VesselId, cargoCase.Id, "CargoCase", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, cargoCase.Revision, Fields(
+                Field("State", entry.State == EntityState.Added ? null : Closed((string)entry.Property("State").OriginalValue!, CargoCasePolicy.States), Closed(cargoCase.State, CargoCasePolicy.States)),
+                Field("Form", null, Closed(cargoCase.Form, CargoCasePolicy.Forms)), Field("SubmittedVersion", null, Number(cargoCase.VersionNo)), Field("Name", null, null, "ValuesWithheld")));
+        if (entry.Entity is CargoCaseRevision cargoRevision)
+            return new(cargoRevision.VesselId, cargoRevision.CaseId, "CargoCaseRevision", null, cargoRevision.Revision, Fields(
+                Field("State", null, Closed(cargoRevision.State, CargoCasePolicy.States)), Field("RecordedAction", null, Closed(cargoRevision.Action, CargoCasePolicy.RevisionActions)),
+                Field("Cause", null, cargoRevision.Cause == null ? null : Closed(cargoRevision.Cause, CargoCasePolicy.Causes)), Field("Content", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld"),
+                Field("Binding", null, "DeclaredUnverified")));
+        if (entry.Entity is CargoObservation cargoObservation)
+            return new(cargoObservation.VesselId, cargoObservation.CaseId, "CargoObservation", null, cargoObservation.Revision, Fields(
+                Field("ControlKind", null, Closed(cargoObservation.Kind, CargoObservationPolicy.Kinds)), Field("ReportedOutcome", null, Closed(cargoObservation.Outcome, CargoObservationPolicy.AllOutcomes)),
+                Field("Correction", null, cargoObservation.Supersedes != null ? "true" : "false"), Field("Description", null, null, "ValuesWithheld"), Field("Binding", null, "DeclaredUnverified")));
+        if (entry.Entity is CargoReview cargoReview)
+            return new(cargoReview.VesselId, cargoReview.CaseId, "CargoReview", null, cargoReview.Revision, Fields(
+                Field("ReviewResult", null, Closed(cargoReview.Result, cargoReview.ObservationId == null ? CargoClassificationPolicy.Storable : CargoObservationPolicy.Storable)),
+                Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "DeclaredUnverified")));
         if(entry.Entity is CrewRotationPlan rotationPlan)
             return new(rotationPlan.VesselId,rotationPlan.Id,"CrewRotationPlan",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,rotationPlan.Revision,Fields(
                 Field("State",entry.State==EntityState.Added?null:Closed((string)entry.Property("State").OriginalValue!,Poseidon.Domain.CrewRotationPolicy.States),Closed(rotationPlan.State,Poseidon.Domain.CrewRotationPolicy.States)),
@@ -970,6 +987,28 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Kind", null, Closed(f.Kind, Poseidon.Domain.ManagementReviewPolicy.FactKinds)), Field("Text", null, null, "ValuesWithheld"), Field("Person", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
             ManagementReviewEvent v => new(null, v.ReviewId, "ManagementReviewEvent", null, v.Revision, Fields(
                 Field("Revision", null, Number(v.Revision)), Field("State", null, Closed(v.State, Poseidon.Domain.ManagementReviewPolicy.States)), Field("ReasonCode", null, Closed(v.ReasonCode, Poseidon.Domain.ManagementReviewPolicy.ReasonCodes)))),
+            // 17.01 s34: closed codes and revisions only. Title, text, reasons and the owner are never copied.
+            RecommendationReview x => new(x.VesselId, x.Id, "RecommendationReview", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } was ? Number(was) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.RecommendationPolicy.States), Closed(x.State, Poseidon.Domain.RecommendationPolicy.States)),
+                Field("Origin", null, Closed(x.Origin, Poseidon.Domain.RecommendationPolicy.Origins)), Field("Text", null, null, "ValuesWithheld"))),
+            RecommendationEvent x => new(x.VesselId, x.ReviewId, "RecommendationEvent", null, x.Revision, Fields(
+                Field("Revision", null, Number(x.Revision)), Field("State", null, Closed(x.State, Poseidon.Domain.RecommendationPolicy.States)), Field("ReasonCode", null, Closed(x.ReasonCode, Poseidon.Domain.RecommendationPolicy.ReasonCodes)), Field("Reason", null, null, "ValuesWithheld"))),
+            // 57.01: neither the nominee nor any text of a nomination is copied into the audit list.
+            RecognitionRecord x => new(null, x.Id, "RecognitionRecord", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } was ? Number(was) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.RecognitionPolicy.States), Closed(x.State, Poseidon.Domain.RecognitionPolicy.States)),
+                Field("Kind", null, Closed(x.Kind, Poseidon.Domain.RecognitionPolicy.Kinds)), Field("ContentJson", null, null, "ValuesWithheld"))),
+            RecognitionEvent x => new(null, x.RecordId, "RecognitionEvent", null, x.Revision, Fields(
+                Field("Revision", null, Number(x.Revision)), Field("State", null, Closed(x.State, Poseidon.Domain.RecognitionPolicy.States)), Field("ReasonCode", null, Closed(x.ReasonCode, Poseidon.Domain.RecognitionPolicy.ReasonCodes)), Field("ContentJson", null, null, "ValuesWithheld"))),
+            RecognitionDecision x => new(null, x.RecordId, "RecognitionDecision", null, x.Revision, Fields(
+                Field("Decision", null, Closed(x.Decision, Poseidon.Domain.RecognitionPolicy.Decisions)), Field("Revision", null, Number(x.Revision)), Field("Reason", null, null, "ValuesWithheld"))),
+            // 54.03: closed codes and revisions only; names, people, conditions, notes and reasons are never copied.
+            WorkflowDefinition x => new(null, x.Id, "WorkflowDefinition", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } was ? Number(was) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.IntegrationPolicy.States), Closed(x.State, Poseidon.Domain.IntegrationPolicy.States)),
+                Field("SubjectType", null, Closed(x.SubjectType, Poseidon.Domain.WorkflowCatalog.DefinableCodes)), Field("VersionNo", null, Number(x.VersionNo)))),
+            WorkflowDefinitionRevision x => new(null, x.DefinitionId, "WorkflowDefinitionRevision", null, x.Revision, Fields(
+                Field("Revision", null, Number(x.Revision)), Field("State", null, Closed(x.State, Poseidon.Domain.IntegrationPolicy.States)), Field("ReasonCode", null, Closed(x.ReasonCode, Poseidon.Domain.IntegrationPolicy.ReasonCodes)), Field("ContentJson", null, null, "RevisionReference"))),
+            WorkflowDefinitionDecision x => new(null, x.DefinitionId, "WorkflowDefinitionDecision", null, x.Revision, Fields(
+                Field("Decision", null, Closed(x.Decision, Poseidon.Domain.IntegrationPolicy.Decisions)), Field("Revision", null, Number(x.Revision)), Field("Reason", null, null, "ValuesWithheld"))),
             // 63.02: closed codes and revisions only; addresses, secret references, field names, notes and reasons are never copied.
             IntegrationDefinition x => new(null, x.Id, "IntegrationDefinition", Before("Revision"), x.Revision, Fields(
                 Field("Revision", Before("Revision") is { } was ? Number(was) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.IntegrationPolicy.States), Closed(x.State, Poseidon.Domain.IntegrationPolicy.States)),
@@ -1417,7 +1456,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodPublish",
         "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise",
         "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord", "ManagementReviewCancel",
-        "ConnectorCreate", "ConnectorDraftSave", "ConnectorSubmit", "ConnectorDecide", "ConnectorRevise", "ConnectorRetire", "IntegrationMappingCreate", "IntegrationMappingDraftSave", "IntegrationMappingSubmit", "IntegrationMappingDecide", "IntegrationMappingRevise", "IntegrationMappingRetire"];
+        "ConnectorCreate", "ConnectorDraftSave", "ConnectorSubmit", "ConnectorDecide", "ConnectorRevise", "ConnectorRetire", "IntegrationMappingCreate", "IntegrationMappingDraftSave", "IntegrationMappingSubmit", "IntegrationMappingDecide", "IntegrationMappingRevise", "IntegrationMappingRetire",
+        "RecommendationCreate", "RecommendationPlan", "RecommendationStep", "RecognitionProgramSave", "RecognitionProgramSubmit", "RecognitionProgramDecide", "RecognitionProgramClose", "RecognitionNominationSave", "RecognitionNominationSubmit", "RecognitionNominationDecide", "RecognitionNominationWithdraw",
+        "WorkflowDefinitionCreate", "WorkflowDefinitionDraftSave", "WorkflowDefinitionSubmit", "WorkflowDefinitionDecide", "WorkflowDefinitionRevise", "WorkflowDefinitionRetire"];
 
     // PLAN-1511-5201: closed HR audit summaries. Names, legal names, registration values, employee numbers,
     // source references and reasons are never copied into audit summaries.

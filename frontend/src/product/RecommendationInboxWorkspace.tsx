@@ -1,0 +1,118 @@
+import { useEffect, useState } from 'react'
+import { useAppLanguage } from '../i18n'
+import { Button } from '../components/ui/button'
+import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseChrome } from './EnterpriseChrome'
+import { ApiError, session as readSession, vessels as readVessels, type Session, type Vessel } from './api'
+import { isGuid } from './identifiers'
+import { decodeRecommendation, dispositions, domains, priorities, recommendationApi, recommendationPath, type Recommendation, type RecommendationInbox, type RecommendationRow, type Step } from './follow-up-api'
+import { eventText, followUpCopyOf, useCommand, useOffline, usePageRoute, type FollowUpCopy } from './follow-up-view'
+import { Choice, CommandStatus, DateField, day, Facts, Failed, StateBadge } from './FollowUpPageParts'
+import { personName } from './management-review-view'
+import { RiskField, RiskReason, reasonValid } from './RiskWorkspaceParts'
+import { utc } from './safety-screens-view'
+import { name, word } from './technical-screens-view'
+import './risk-workspace.css'
+
+// recommendation-inbox; 17.01 §34. Written recommendations of one ship with an owner, a date and an end. The text belongs to its source and is
+// never changed here; a follow-up approves nothing and starts no work. The machine origin of the source is closed: no model is approved.
+type Route = { vessel: string | null; id: string | null; invalid: boolean }
+export function readRecommendationRoute(location: { pathname: string; search: string }): Route {
+  const match = /^\/app\/recommendation-inbox(?:\/([^/]+))?\/?$/.exec(location.pathname), params = new URLSearchParams(location.search), vessel = match?.[1]?.toLowerCase() ?? null, id = params.get('id')?.toLowerCase() ?? null
+  const invalid = !match || vessel !== null && !isGuid(vessel) || [...params.keys()].some(k => k !== 'id') || params.getAll('id').length > 1 || id !== null && (!vessel || !isGuid(id))
+  return invalid ? { vessel: null, id: null, invalid } : { vessel, id, invalid }
+}
+const inside = /^\/app\/recommendation-inbox(?:\/|$|\?)/
+const href = (vessel: string, id?: string) => `/app/recommendation-inbox/${vessel}${id ? '?id=' + id : ''}`
+type Loaded = { user: Session; vessels?: Vessel[]; inbox?: RecommendationInbox; record?: Recommendation }
+
+export function RecommendationInboxWorkspace() {
+  const [language, setLanguage] = useAppLanguage(), [{ vessel, id, invalid }, go] = usePageRoute(inside, readRecommendationRoute), x = followUpCopyOf(language), { f, r: t } = x, title = x.titles.recommendation, offline = useOffline()
+  const [loaded, setLoaded] = useState<Loaded | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0), [page, setPage] = useState({ vessel, offset: 0 }), [writing, setWriting] = useState(false)
+  const offset = page.vessel === vessel ? page.offset : 0
+  useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
+  useEffect(() => {
+    if (invalid) return
+    const controller = new AbortController(), signal = controller.signal
+    ;(async (): Promise<Loaded> => {
+      const user = await readSession(signal)
+      if (!vessel) return { user, vessels: (await readVessels(0, '', signal)).items }
+      const [inbox, record] = await Promise.all([recommendationApi.inbox(vessel, offset, signal), id ? recommendationApi.read(vessel, id, signal) : undefined])
+      return { user, inbox, record }
+    })().then(value => { if (!signal.aborted) { setFailed(null); setLoaded(value) } }).catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
+    return () => controller.abort()
+  }, [vessel, id, invalid, offset, attempt])
+  const command = useCommand(loaded?.user.csrfToken, answer => { const saved = decodeRecommendation(answer, vessel!); setWriting(false); setAttempt(n => n + 1); if (saved.row.id !== id) go(href(vessel!, saved.row.id)) })
+  const reload = () => { command.clear(); setFailed(null); setAttempt(n => n + 1) }
+  const send = (suffix: string, body: unknown) => { if (vessel) command.send('POST', recommendationPath(vessel, suffix), body, vessel) }
+  const inbox = loaded?.inbox?.vesselId === vessel ? loaded?.inbox : undefined, record = loaded?.record?.row.id === id ? loaded?.record : undefined, busy = command.busy || offline || command.pending !== null
+
+  return <>
+    <EnterpriseChrome session={loaded?.user ?? null} vessel={vessel} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="recommendation-main"/>
+    <main id="recommendation-main" tabIndex={-1} className="risk-workspace" data-testid="recommendation-inbox">
+      <EnterprisePageHeader eyebrow={x.assurance} title={title} description={<span className="risk-gate-notice">{f.noticeRec}</span>} actions={inbox?.canWrite && !writing && !offline ? <Button onClick={() => setWriting(true)}>{f.newRec}</Button> : undefined}/>
+      <p className="risk-banner" role="note" data-state="NOT_CONFIGURED">{f.aiClosed}</p>
+      <CommandStatus command={command} offline={offline} x={x} reload={reload}/>
+      {invalid ? <p role="alert">{x.t.invalidRoute}</p> : failed ? <Failed status={failed.status} x={x} reload={reload}/> : !loaded ? <p role="status">{t.loading}</p>
+        : !vessel ? <section className="risk-panel"><p>{x.t.chooseVessel}</p>{!loaded.vessels?.length ? <p role="status">{x.t.noVessels}</p> : <ul className="risk-list">{loaded.vessels.map(v => <li key={v.id}><Button variant="link" onClick={() => go(href(v.id))}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
+        : !inbox ? <p role="status">{t.loading}</p>
+        : writing ? <Write x={x} busy={busy} onCancel={() => setWriting(false)} onSave={body => send('', body)}/>
+        : <div className="risk-layout">
+            <section className="risk-panel" aria-label={x.s.list}>
+              {!inbox.reportsReadable && <p className="risk-note" data-state="ACCESS_REQUIRED">{f.reportsHidden}</p>}
+              {!inbox.items.length ? <p role="status">{t.empty}</p> : <ul className="risk-list">{inbox.items.map(i => <li key={i.id} aria-current={i.id === id ? 'true' : undefined}>
+                <Button variant="link" onClick={() => go(href(vessel, i.id))}>{rowName(i, x)}</Button> <StateBadge state={i.state} x={x}/>{i.overdue && <> <strong data-overdue>{x.e.overdue}</strong></>}<br/>
+                <small>{word(x.domain, '', i.domain)} · {x.priority}: {word(x.prio, 'prio_', i.priority)} · {i.ownerId ? personName(i.ownerId, inbox.people, x) : f.noOwner} · {x.e.due}: {i.dueDate ?? x.t.notSet}</small></li>)}</ul>}
+              {(offset > 0 || inbox.hasMore) && <EnterpriseActions><Button variant="outline" disabled={offset === 0} onClick={() => setPage({ vessel, offset: Math.max(0, offset - inbox.limit) })}>{x.c.previous}</Button>
+                <Button variant="outline" disabled={!inbox.hasMore} onClick={() => setPage({ vessel, offset: offset + inbox.limit })}>{x.c.next}</Button></EnterpriseActions>}
+              {inbox.reports.length > 0 && <><h2>{f.waiting}</h2><ul className="risk-list">{inbox.reports.map(r => <Report key={r.id} report={r} x={x} busy={busy} canWrite={inbox.canWrite} onFollow={(domain, priority) =>
+                send('', { id: crypto.randomUUID(), origin: 'SERVICE_REPORT', sourceId: r.id, sourceRevision: r.revision, title: null, text: null, domain, priority })}/>)}</ul></>}</section>
+            {record && <Detail key={`${record.row.id}:${record.version}`} record={record} x={x} busy={busy} go={go} send={send}/>}
+          </div>}
+    </main>
+  </>
+}
+const originText = (origin: string, x: FollowUpCopy) => word(x.f, 'or_', origin)
+const rowName = (r: RecommendationRow, x: FollowUpCopy) => r.title ?? name(originText(r.origin, x), r.source?.reference)
+const domainOptions = (x: FollowUpCopy) => domains.map(d => [d, x.domain[d]] as const), priorityOptions = (x: FollowUpCopy) => priorities.map(p => [p, word(x.prio, 'prio_', p)] as const)
+
+function Report({ report, x, busy, canWrite, onFollow }: { report: RecommendationInbox['reports'][number]; x: FollowUpCopy; busy: boolean; canWrite: boolean; onFollow: (domain: string, priority: string) => void }) {
+  const [open, setOpen] = useState(false), [domain, setDomain] = useState<string | null>(null), [priority, setPriority] = useState<string | null>(null)
+  return <li data-report={report.id}><strong>{name(report.reference, report.serviceProvider)}</strong><p className="risk-text">{report.text}</p>
+    {canWrite && (!open ? <Button variant="outline" size="sm" disabled={busy} aria-label={`${x.f.follow}: ${report.reference}`} onClick={() => setOpen(true)}>{x.f.follow}</Button>
+      : <><Choice label={x.f.domain} value={domain} options={domainOptions(x)} onChange={setDomain} x={x}/><Choice label={x.priority} value={priority} options={priorityOptions(x)} onChange={setPriority} x={x}/>
+          <EnterpriseActions><Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>{x.r.cancel}</Button><Button disabled={busy || !domain || !priority} onClick={() => { if (domain && priority) onFollow(domain, priority) }}>{x.f.follow}</Button></EnterpriseActions></>)}</li>
+}
+
+function Write({ x, busy, onCancel, onSave }: { x: FollowUpCopy; busy: boolean; onCancel: () => void; onSave: (body: unknown) => void }) {
+  const [id] = useState(() => crypto.randomUUID()), [title, setTitle] = useState(''), [text, setText] = useState(''), [domain, setDomain] = useState<string | null>(null), [priority, setPriority] = useState<string | null>(null)
+  return <section className="risk-panel risk-editor" aria-label={x.f.newRec}><h2>{x.f.newRec}</h2><p className="risk-note">{x.f.fixedText}</p>
+    <RiskField label={x.r.fieldTitle}><input value={title} maxLength={200} onChange={e => setTitle(e.target.value)}/></RiskField>
+    <RiskField label={x.f.text}><textarea rows={6} value={text} maxLength={4000} onChange={e => setText(e.target.value)}/></RiskField>
+    <Choice label={x.f.domain} value={domain} options={domainOptions(x)} onChange={setDomain} x={x}/><Choice label={x.priority} value={priority} options={priorityOptions(x)} onChange={setPriority} x={x}/>
+    <EnterpriseActions><Button variant="outline" disabled={busy} onClick={onCancel}>{x.r.cancel}</Button>
+      <Button disabled={busy || title.trim().length < 3 || text.trim().length < 10 || !domain || !priority} onClick={() => onSave({ id, origin: 'PERSON', sourceId: null, sourceRevision: null, title: title.trim(), text: text.trim(), domain, priority })}>{x.c.save}</Button></EnterpriseActions></section>
+}
+
+function Detail({ record, x, busy, go, send }: { record: Recommendation; x: FollowUpCopy; busy: boolean; go: (href: string) => void; send: (suffix: string, body: unknown) => void }) {
+  const { f, r: t } = x, { row } = record, [owner, setOwner] = useState(row.ownerId), [priority, setPriority] = useState<string | null>(row.priority), [due, setDue] = useState(row.dueDate), [reason, setReason] = useState('')
+  const [chosen, setChosen] = useState<Step | null>(null), [why, setWhy] = useState(''), [result, setResult] = useState<string | null>(null), [resume, setResume] = useState<string | null>(null)
+  const person = (id: string | null) => id ? personName(id, [...record.people, ...record.owners], x) : f.noOwner, plain = chosen === 'BEGIN' || chosen === 'RESUME'
+  const ready = !busy && (plain || reasonValid(why)) && (chosen !== 'CLOSE' || result !== null) && (chosen !== 'DEFER' || resume !== null)
+  const options = record.owners.map(p => [p.id, person(p.id)] as const), kept = row.ownerId && !record.owners.some(p => p.id === row.ownerId) ? [[row.ownerId, person(row.ownerId)] as const] : []
+  return <section className="risk-panel risk-detail" aria-labelledby="recommendation-title">
+    <h2 id="recommendation-title">{rowName(row, x)}</h2><p><StateBadge state={row.state} x={x}/>{row.overdue && <> <strong data-overdue>{x.e.overdue}</strong></>}</p>
+    {row.source?.state === 'STALE' ? <p className="risk-banner" role="status" data-state="STALE">{f.sourceStale}</p> : <><h3>{f.text}</h3><p className="risk-text">{record.text ?? x.t.notSet}</p></>}
+    <Facts x={x} rows={[[x.o.source, row.source ? <Button key="source" variant="link" onClick={() => go(`/app/service-engineer-report/${record.vesselId}?id=${row.source!.id}`)}>{name(originText(row.origin, x), row.source.reference)}</Button> : originText(row.origin, x)],
+      [f.domain, word(x.domain, '', row.domain)], [x.priority, word(x.prio, 'prio_', row.priority)], [x.e.owner, person(row.ownerId)], [x.e.due, row.dueDate], ...(row.resumeOn ? [[f.resumeOn, row.resumeOn] as const] : []),
+      ...(row.disposition !== 'NONE' ? [[x.t.result, word(f, 'dp_', row.disposition)] as const] : [])]}/>
+    {record.canPlan && <fieldset className="risk-decision" disabled={busy}><legend>{f.plan}</legend><p className="risk-note">{f.authorNote}</p><Choice label={x.e.owner} value={owner} options={[...options, ...kept]} onChange={setOwner} x={x} empty={f.noOwner} hint={x.m.personNote}/>
+      <Choice label={x.priority} value={priority} options={priorityOptions(x)} onChange={setPriority} x={x}/><DateField label={x.e.due} value={due} min={day()} onChange={setDue}/><RiskReason value={reason} onChange={setReason} t={t}/>
+      <Button variant="outline" disabled={!priority || !reasonValid(reason)} onClick={() => send(`/${row.id}/plan`, { expectedVersion: record.version, ownerId: owner, priority, dueDate: due, reason: reason.trim() })}>{x.c.save}</Button></fieldset>}
+    {record.steps.length > 0 && <fieldset className="risk-decision" disabled={busy}><legend>{x.o.nextStep}</legend><EnterpriseActions>{record.steps.map(s => <Button key={s} variant="outline" aria-pressed={chosen === s} onClick={() => setChosen(s)}>{word(f, 'sp_', s)}</Button>)}</EnterpriseActions>
+      {chosen && <>{chosen === 'CLOSE' && <Choice label={x.t.result} value={result} options={dispositions.map(d => [d, word(f, 'dp_', d)])} onChange={setResult} x={x}/>}
+        {chosen === 'DEFER' && <DateField label={f.resumeOn} value={resume} min={day(1)} max={day(365)} onChange={setResume}/>}{!plain && <RiskReason value={why} onChange={setWhy} t={t}/>}
+        <Button disabled={!ready} onClick={() => send(`/${row.id}/step`, { expectedVersion: record.version, step: chosen, reason: plain ? null : why.trim(), disposition: chosen === 'CLOSE' ? result : null, resumeOn: chosen === 'DEFER' ? resume : null })}>{x.c.save}: {word(f, 'sp_', chosen)}</Button></>}</fieldset>}
+    <details><summary>{t.revisions}</summary><ul>{record.history.map(e => <li key={e.revision}>{e.revision} · {eventText(e.reasonCode, x)} · <StateBadge state={e.state} x={x}/> · {person(e.ownerId)} · {personName(e.actorId, record.people, x)} · {utc(e.savedAt)}{e.reason && <> · {e.reason}</>}</li>)}</ul></details>
+  </section>
+}

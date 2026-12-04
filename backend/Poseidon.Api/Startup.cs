@@ -267,6 +267,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapCyberAssets(); // SCREENS-CYBER 63.06, 13.05 screens 20, 120-122
             endpoints.MapCyberControls();
             endpoints.MapCyberIncidents();
+            endpoints.MapCargoCases(); // SCREENS-CARGO 62.03, 61.02 section 17
             endpoints.MapImports();
             endpoints.MapLegacyCrewImports();
             endpoints.MapTechnical();
@@ -298,6 +299,9 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapManagementOfChange(); // 50.01 Rev3 s14-15
             endpoints.MapManagementReviews(); // 63.04 s4-10
             endpoints.MapIntegrationDefinitions(); // 63.02 s3-7
+            endpoints.MapRecommendations(); // 17.01 s34
+            endpoints.MapRecognition(); // 57.01
+            endpoints.MapWorkflows(); // 54.03: steps and texts; nothing runs
             endpoints.MapSafetyInsight();
             endpoints.MapDepartureReadiness(); // S9 WP-A DEV-058/059
             endpoints.MapRegulatoryReviews(); // S11 WP-C DEV-073/093

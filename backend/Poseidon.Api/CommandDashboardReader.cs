@@ -55,6 +55,8 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
         "offline_permissions" or "offline_conflicts" or "offline_receipts" => SyncConflictCenterEndpoints.CanOpen(a),
         "departure_decisions" => DepartureAuthorities.CanRead(a),
         "voyage" => VoyageEndpoints.Reads(a),
+        "cargo_cases" or "cargo_packaged" or "cargo_bulk" => CargoCaseEndpoints.Reads(a),
+        "cargo_response" => CargoCaseEndpoints.ReadsResponse(a),
         "handover" => WatchHandoverEndpoints.Reads(a),
         "arrival_assessment" => ArrivalAssessmentEndpoints.Reads(a),
         "tug_decisions" or "tug_assignments_pending" or "towage_plans_in_review" or "tug_jobs_open" => a.CanReadTug,
@@ -97,12 +99,13 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
         if (!d.Configured) return Empty(d, CommandDashboards.NotConfigured, "SOURCE_NOT_CONFIGURED");
         if (!CanRead(actor, key)) return null;
         if (d.TugOnly && tugs.Length == 0) return null;
-        if (key is "voyage" or "handover" or "arrival_assessment" && Ships.Length == 0) return null;
+        if (key is "voyage" or "handover" or "arrival_assessment" or "cargo_cases" or "cargo_packaged" or "cargo_bulk" or "cargo_response" && Ships.Length == 0) return null;
         if (d.VesselBound) return selected is { } vessel ? await Technical(d, vessel) : Empty(d, CommandDashboards.NeedsVessel, "VESSEL_REQUIRED");
         return await (key switch
         {
             "departure_decisions" => Departures(d),
             "voyage" => VoyageRecords(d),
+            "cargo_cases" or "cargo_packaged" or "cargo_bulk" or "cargo_response" => CargoCases(d),
             "handover" => Handovers(d),
             "arrival_assessment" => ArrivalAssessments(d),
             "tug_decisions" => TugDecisions(d),
@@ -240,6 +243,19 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
         return Rows(d, ships, rows.Select(v => v.VesselId), rows.OrderByDescending(v => v.SavedAt).ThenBy(v => v.Id), v => new(d.Key, "Voyage", v.Id, v.VesselId, v.Code,
             v.FromPort == null && v.ToPort == null ? null : $"{v.FromPort ?? "?"} - {v.ToPort ?? "?"}", v.State, null, null, v.SavedAt, ["PHASE_" + VoyageEndpoints.Phase(v)], $"/app/voyage-live?vessel={v.VesselId}") {
                 Facts = Times(("planned_departure", v.PlannedDepartureAt), ("planned_arrival", v.PlannedArrivalAt), ("actual_departure", v.ActualDepartureAt), ("actual_arrival", v.ActualArrivalAt)) });
+    }
+    // Files as recorded. The editorial state is shown, never a result: that one is read with the file itself.
+    private Task<CommandSectionDto> CargoCases(CommandSectionDefinition d)
+    {
+        var ships = Ships; var rows = db.CargoCases.AsNoTracking().Where(c => ships.Contains(c.VesselId));
+        var shown = d.Key switch {
+            "cargo_packaged" => rows.Where(c => c.Form == CargoCasePolicy.Packaged || c.Form == CargoCasePolicy.Unknown),
+            "cargo_bulk" => rows.Where(c => c.Form == CargoCasePolicy.SolidBulk || c.Form == CargoCasePolicy.Unknown),
+            "cargo_response" => rows.Where(c => c.State != CargoCasePolicy.Closed && c.State != CargoCasePolicy.Retracted),
+            _ => rows
+        };
+        return Rows(d, ships, rows.Select(c => c.VesselId), shown.OrderByDescending(c => c.SavedAt).ThenBy(c => c.Id).Select(c => new { c.Id, c.VesselId, c.Code, c.Name, c.State, c.SavedAt }),
+            c => new(d.Key, "CargoCase", c.Id, c.VesselId, c.Code, c.Name, c.State, null, null, c.SavedAt, [], $"/app/{d.ListKey}?vessel={c.VesselId}"));
     }
     private Task<CommandSectionDto> Handovers(CommandSectionDefinition d)
     {

@@ -130,6 +130,11 @@ public static class CommandDashboards
         new("voyage", "OPERATIONS", Record, "voyage-live"),
         new("handover", "OPERATIONS", Record, "watch-handover"),
         new("arrival_assessment", "OPERATIONS", Record, "arrival-readiness"),
+        // SCREENS-CARGO: declaration files of ships (62.03). A file of unknown form is listed under packaged and under bulk cargo.
+        new("cargo_cases", "OPERATIONS", Record, "cargo-applicability"),
+        new("cargo_packaged", "OPERATIONS", Record, "imdg-control"),
+        new("cargo_bulk", "OPERATIONS", Record, "bulk-cargo-readiness"),
+        new("cargo_response", "OPERATIONS", Record, "dangerous-goods-response"),
         // SCREENS-CYBER: declared inventory, reviewed control assessments and coordination cases (63.06).
         new("cyber_readiness", "ASSURANCE", Record, "cyber-readiness"),
         new("cyber_controls_review", "ASSURANCE", Task, "cyber-control"),
@@ -148,6 +153,8 @@ public static class CommandDashboards
         new("code_profiles", "FLEET", Record, null, Configured: false),
         new("cargo_profile", "OPERATIONS", Record, null, Configured: false),
         new("cargo_conditions", "OPERATIONS", Record, null, Configured: false),
+        new("cargo_rules", "OPERATIONS", Record, null, Configured: false),
+        new("cargo_response_content", "OPERATIONS", Record, null, Configured: false),
         new("operation_plan", "OPERATIONS", Record, null, Configured: false),
         new("navigation_observation", "OPERATIONS", Record, null, Configured: false),
         new("environmental_record_book", "OPERATIONS", Record, null, Configured: false),
@@ -187,6 +194,16 @@ public static class CommandDashboards
         new("onboard_complaints", "CREW", Record, null, Configured: false),
         new("welfare_inspections", "CREW", Record, null, Configured: false),
         new("medical_access", "CREW", Record, null, Configured: false),
+        // SCREENS-REMAINING-B: sources the remaining screens ask for and nobody records or has approved.
+        new("ai_use_cases", "ASSURANCE", Record, null, Configured: false),
+        new("ai_models", "ASSURANCE", Record, null, Configured: false),
+        new("copilot_answers", "ASSURANCE", Record, null, Configured: false),
+        new("culture_observations", "ASSURANCE", Record, null, Configured: false),
+        new("culture_learning_cards", "ASSURANCE", Record, null, Configured: false),
+        new("culture_followup", "ASSURANCE", Record, null, Configured: false),
+        new("value_baseline", "ADMINISTRATION", Record, null, Configured: false),
+        new("value_measurement", "ADMINISTRATION", Record, null, Configured: false),
+        new("package_catalogue", "ADMINISTRATION", Record, null, Configured: false),
         new("crew_duty", "OWN", Record, null, Configured: false),
         new("crew_training", "OWN", Task, null, Configured: false)
     ];
@@ -297,6 +314,16 @@ public static class CommandDashboards
             ["uat_findings_open", "support_items_open"], [], ["role-uat", "pilot-gate", "pilot-mode", "system-health", "data-reconciliation"]),
         new("cyber-incident", VesselOptional, ["cyber_events", "cyber_actions", "cyber_case"], ["cyber_events", "cyber_case"], [],
             ["cyber-readiness", "cyber-control", "safety-events", "dpa-dashboard", "notification-escalation", "system-health"]),
+        // SCREENS-CARGO (62.03, 61.02 section 17). Declared cargo papers and reviewed observations. No approved rule set, classification
+        // source or EmS/MFAG content exists, so no screen can report a ready, compliant or not-applicable cargo.
+        new("cargo-applicability", VesselRequired, ["cargo_cases", "vessel_types", "cargo_rules"], ["cargo_cases"], [],
+            ["imdg-control", "bulk-cargo-readiness", "dangerous-goods-response", "vessel-type-hub", "ship-operations"]) { Mode = ShipMode, Facts = TypeFacts },
+        new("imdg-control", VesselRequired, ["cargo_packaged", "cargo_rules"], ["cargo_packaged"], [],
+            ["cargo-applicability", "bulk-cargo-readiness", "dangerous-goods-response", "voyage-live"]) { Mode = ShipMode, Facts = TypeFacts },
+        new("bulk-cargo-readiness", VesselRequired, ["cargo_bulk", "cargo_rules"], ["cargo_bulk"], [],
+            ["cargo-applicability", "imdg-control", "bulk-workspace", "port-activity-sof"]) { Mode = ShipMode, Facts = TypeFacts },
+        new("dangerous-goods-response", VesselRequired, ["cargo_response", "cargo_response_content"], ["cargo_response"], [],
+            ["imdg-control", "emergency-readiness", "safety-events", "document-compare"]) { Mode = ShipMode, Facts = TypeFacts },
         // SCREENS-CYBER (13.05 screens 20, 120, 121; 63.06 CYP-004, 005, 008). The readiness result is FAIL or UNKNOWN, never a pass.
         new("cyber-control", VesselRequired, ["cyber_controls_review", "cyber_controls", "cyber_assets", "cyber_requirements"], ["cyber_controls", "cyber_assets"], [],
             ["cyber-readiness", "cyber-incident", "evidence-quality", "data-trust-center", "equipment"]),
@@ -338,7 +365,24 @@ public static class CommandDashboards
         // 14.02 rows 929-951: MLC record points of one ship. It decides nothing about a seafarer, an agreement or compliance.
         new("seafarer-welfare", VesselRequired, ["mlc_certificates", "crew_terms", "rest_records", "employment_agreements", "wage_repatriation", "onboard_complaints", "welfare_inspections", "medical_access", "dmlc_records"],
             ["mlc_certificates", "crew_terms", "rest_records"], [], ["mlc-certification", "mlc-control", "watchkeeping", "fatigue-intelligence", "crew-rotation-planner", "confidential-reporting"])
-            { Mode = ShipMode, Facts = ["imo", "flag", "gt"] }
+            { Mode = ShipMode, Facts = ["imo", "flag", "gt"] },
+        // SCREENS-REMAINING-B. 64.01 §5 and §25: the recorded state of one ship or tug. No simulation, no prediction, no risk number.
+        new("safety-digital-twin", VesselRequired,
+            ["departure_decisions", "tug_decisions", "voyage", "noon_reports", "downtime_open", "risk_reviews", "risk_decisions", "safety_events_open", "safety_actions", "critical_overdue_jobs", "condition_alerts",
+                "certificates", "assurance_findings", "evidence_to_review", "evidence_verified", "coordination_case", "shore_support", "dpa_receipts", "vessel_position"],
+            ["departure_decisions", "tug_decisions", "risk_reviews", "safety_events_open"], [],
+            ["vessel-dashboard", "command-bridge", "safety-events", "risk-assessment", "evidence-quality", "departure-signoff", "tug-readiness"]) { Facts = ["imo", "flag", "shipType", "tradingArea"] },
+        // 60.03: the boundaries of machine assistance in regulatory work. Review results belong to people; no AI use case is approved.
+        new("regulatory-ai-governance", VesselOptional, ["regulatory_reviews", "ai_use_cases", "ai_models", "ai_suggestions"], ["regulatory_reviews"], [],
+            ["regulatory-review", "regulatory-source-governance", "verification-gates", "why-engine", "poseidon-copilot"]),
+        // 61.01 §43-44: the three metrics are published together or not at all. Their definitions are not approved, so no number is shown.
+        new("safety-culture-pulse", Tenant, ["culture_observations", "culture_learning_cards", "culture_followup"], [], [], ["confidential-reporting", "safety-events", "fleet-learning", "recognition-review", "my-safety-impact"]),
+        // 63.05: what was really measured in a pilot. No saving, price or customer is calculated or shown.
+        new("customer-value", Tenant, ["pilot_programs", "pilot_measurements", "pilot_week_closes", "pilot_decisions", "value_baseline", "value_measurement", "package_catalogue"], ["pilot_programs"], [],
+            ["pilot-mode", "pilot-program", "pilot-gate", "production-readiness"]),
+        // 17.01 §32-33: the reader's own sources and the boundaries. Nothing answers a question: no model or provider is approved.
+        new("poseidon-copilot", VesselOptional, ["documents_effective", "copilot_answers", "ai_suggestions"], ["documents_effective"], [],
+            ["document-compare", "controlled-knowledge", "recommendation-inbox", "why-engine", "regulatory-ai-governance"]) { Facts = ["imo", "shipType"] }
     ];
 
     public static CommandScreen? Find(string? id) => Screens.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.Ordinal));

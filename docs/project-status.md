@@ -1,6 +1,10 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
 
+## SCREENS-WAVE-6 — kalan 15 ekran; kabul edilmedi (04.12.2026)
+- Öneri takibi, takdir, gemi durumu, yük ve tehlikeli madde, iş akışı. 196 ekranın 196'sı rotalı; rota kabul demek değildir. Yerel kapı geçti, QA ve CI bekliyor.
+- Canonical sayım değişmez: 114/121 iş, 932/970 SP. Ayrıntı: `docs/phases/SCREENS-WAVE-6-20261204.md`.
+
 ## SCREENS-WAVE-3, 4, 5 — kayıt girilen ekranlar; hiçbiri kabul edilmedi (04.12.2026)
 - Dalga 3 (değişiklik yönetimi, izin, sefer ve vardiya devri, yönetimin gözden geçirmesi): QA notlarla kabul, ilk CI kırmızı (1290 testin 3'ü), düzeltme `ac5920fd` CI'da. Bir testin nedeni henüz bilinmiyor.
 - Dalga 4 (İK sözleşme ve vardiya, siber, karar kuralları): QA notlarla kabul, ilk CI gizli taramada durdu, düzeltme `f5080cb9` CI'da.

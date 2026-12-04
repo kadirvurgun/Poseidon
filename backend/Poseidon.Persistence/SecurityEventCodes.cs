@@ -41,7 +41,8 @@ public static class SecurityEventCodes
         "ControlLifecycleRead", "ControlLifecycleCommand", "ControlLifecycleReplay", "ControlSupportingEvidenceRead", "HumanReviewRead",
         "DailyEngineReferenceRead", "DailyEngineReferenceCommand",
         "TugLifecycle",
-        "RiskAssessmentRead", "RiskAssessmentCommand", "RiskTemplateRead", "RiskTemplateCommand", "SafetyWorkRead", "SafetyControlsRead", "FleetSafetyRead", "ControlStatusRead", "SafetyImpactRead", "MocRead", "MocCommand", "ManagementReviewRead", "ManagementReviewCommand", "IntegrationDefinitionRead", "IntegrationDefinitionCommand",
+        "RiskAssessmentRead", "RiskAssessmentCommand", "RiskTemplateRead", "RiskTemplateCommand", "SafetyWorkRead", "SafetyControlsRead", "FleetSafetyRead", "ControlStatusRead", "SafetyImpactRead", "MocRead", "MocCommand", "ManagementReviewRead", "ManagementReviewCommand", "IntegrationDefinitionRead", "IntegrationDefinitionCommand", "RecommendationRead", "RecommendationCommand", "RecognitionRead", "RecognitionCommand",
+        "WorkflowDefinitionRead", "WorkflowDefinitionCommand",
         "DefectLifecycleRead", "DefectLifecycleCommand", "ServiceReportRead", "ServiceReportCommand", "PmsCommandCenterRead", "MaintenanceHistoryRead", "AssetReliabilityRead", "ReliabilityAnalyticsRead",
         "PreSurveyRead", "PreSurveyCommand", "SurveyPlannerRead",
         "WorkOrderExecutionRead", "WorkOrderExecutionCommand", "WorkOrderOfflineRead", "WorkOrderOfflineRequest",
@@ -54,6 +55,7 @@ public static class SecurityEventCodes
         // SCREENS-VOYAGE.
         "WatchHandoverRead", "WatchHandoverCommand", "VoyageRead", "VoyageCommand", "ArrivalAssessmentRead", "ArrivalAssessmentCommand",
         // SCREENS-CYBER.
+        "CargoCaseRead", "CargoCaseCommand", "DangerousGoodsResponseRead",
         "CyberAssetRead", "CyberAssetCommand", "CyberControlRead", "CyberControlCommand", "CyberIncidentRead", "CyberIncidentCommand",
         "RegulatoryReviewRead", "RegulatoryReviewCommand",
         // S9 WP-C DEV-062 / DEV-114.
@@ -168,9 +170,13 @@ public static class SecurityEventCodes
         "program_stale", "expand_not_eligible", "synthetic_program_not_decidable", "invalid_vessel", "invalid_time_zone", "mode_not_visible",
         // 63.04 management review.
         "management_review_incomplete", "fact_clock_invalid", "person_unavailable", "company_unavailable", "record_limit_reached",
+        // 17.01 s34 recommendation follow-up and 57.01 recognition.
+        "invalid_due_date", "source_changed", "recommendation_exists", "recommendation_owner_only", "recognition_incomplete", "recognition_conflict_declared",
         // 63.02 integration definitions.
         "protocol_unsupported", "endpoint_not_allowed", "secret_material_not_allowed", "target_schema_unsupported", "protected_target_field", "default_not_allowed",
         "source_path_invalid", "identity_source_invalid", "integration_definition_incomplete", "definition_in_use",
+        // 54.03 workflow definitions.
+        "workflow_incomplete", "workflow_node_unsupported", "workflow_condition_invalid",
         // 50.01 Rev3 §14-15 management of change.
         "moc_incomplete", "moc_reviews_incomplete", "review_exists", "risk_assessment_changed", "scope_incomplete",
         // QA S9/S10 notes hardening (N7 late voice hand-off).
@@ -181,6 +187,8 @@ public static class SecurityEventCodes
         // SCREENS-CYBER.
         "secret_material_not_allowed", "network_detail_not_allowed", "exploit_detail_not_allowed", "cyber_case_exists", "safety_event_link_immutable", "severity_policy_missing",
         "containment_runbook_missing", "closure_sources_missing", "operational_authorization_missing",
+        // SCREENS-CARGO.
+        "cargo_operation_active", "classification_source_unavailable", "control_rule_unavailable", "applicability_source_unavailable",
     }.ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }

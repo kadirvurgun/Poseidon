@@ -29,6 +29,7 @@ public sealed partial class DirectoryWorkspaceTests
         settings.Memberships[0] = current with
         {
             ActorId = actor,
+            ActorKind = "Human",
             Permissions = [.. current.Permissions.Where(p => !p.StartsWith("config.", StringComparison.Ordinal)), .. permissions]
         };
     }
@@ -117,6 +118,18 @@ public sealed partial class DirectoryWorkspaceTests
         { Assert.Equal(HttpStatusCode.UnprocessableEntity, self.StatusCode); Assert.Equal("separation_of_duties", await Code(self)); }
 
         ParameterActor(host, approver, ConfigPermissions);
+        // The decision permission in the hands of an AI or a service decides nothing and opens no button.
+        var members = host.Services.GetRequiredService<FederationSettings>().Memberships; var human = members[0];
+        foreach (var kind in new[] { "AI", "Service" })
+        {
+            members[0] = human with { ActorKind = kind };
+            foreach (var verb in new[] { "approve", "reject" })
+                using (var machine = await Send(client, $"parameter-changes/{root}/commands/{verb}", new { expectedVersion = version, revisionId = revision, reason = "Synthetic machine decision attempt" }))
+                { Assert.Equal(HttpStatusCode.Forbidden, machine.StatusCode); Assert.Equal("human_actor_required", await Code(machine)); }
+            var inventory = await client.GetFromJsonAsync<JsonElement>("/api/v1/parameter-inventory", Ct);
+            Assert.False(inventory.GetProperty("canApprove").GetBoolean()); Assert.False(inventory.GetProperty("canReject").GetBoolean());
+        }
+        members[0] = human;
         // QA F3: a decision reason with control characters is rejected like a proposal reason.
         using (var control = await Send(client, $"parameter-changes/{root}/commands/approve", new { expectedVersion = version, revisionId = revision, reason = "Synthetic \u001b[31m approval" }))
         { Assert.Equal(HttpStatusCode.BadRequest, control.StatusCode); Assert.Equal("invalid_request", await Code(control)); }

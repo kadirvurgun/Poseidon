@@ -82,8 +82,9 @@ public static partial class ParameterEndpoints
                 registered != null ? "IMPLEMENTED" : managed != null ? "OWNER_SCREEN" : "NOT_IMPLEMENTED", registered?.Writable ?? false, managed, state, effective));
         }
         await http.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(http, "ParameterRead", "Success");
+        var human = actor != null && HumanMembership.Is(http, actor);
         return Results.Ok(new ParameterInventoryDto([.. items], new(ParameterRegistry.SourcePath, ParameterRegistry.SourceSha256), canResolve,
-            CanWrite(actor, "config.draft"), CanWrite(actor, "config.approve"), CanWrite(actor, "config.reject")));
+            CanWrite(actor, "config.draft"), human && CanWrite(actor, "config.approve"), human && CanWrite(actor, "config.reject")));
     }
 
     private static ParameterRevisionDto RevisionDto(ParameterRevision r, ParameterDecision? decision, Guid? pending) =>

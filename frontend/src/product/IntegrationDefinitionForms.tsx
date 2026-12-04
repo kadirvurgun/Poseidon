@@ -10,13 +10,13 @@ import { RiskField } from './RiskWorkspaceParts'
 import { name, word } from './technical-screens-view'
 
 // Every field of a connector draft may stay empty; the server lists what a review would still need. No answer is preset.
-type FormProps = { x: IntegrationCopy; busy: boolean; onCancel: () => void }
+export type FormProps = { x: IntegrationCopy; busy: boolean; onCancel: () => void }
 type Pair = readonly [string, string]
-const tidy = (value: string | null) => value === null ? null : textOrNull(value.trim())
-function Choice({ label, value, options, onChange, x, hint }: { label: string; value: string | null; options: readonly Pair[]; onChange: (value: string | null) => void; x: IntegrationCopy; hint?: string }) {
+export const tidy = (value: string | null) => value === null ? null : textOrNull(value.trim())
+export function Choice({ label, value, options, onChange, x, hint }: { label: string; value: string | null; options: readonly Pair[]; onChange: (value: string | null) => void; x: IntegrationCopy; hint?: string }) {
   return <RiskField label={label} hint={hint}><select value={value ?? ''} onChange={e => onChange(textOrNull(e.target.value))}><option value="">{x.t.notSet}</option>{options.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select></RiskField>
 }
-const Save = ({ x, busy, ready = true, onCancel, onSave }: FormProps & { ready?: boolean; onSave: () => void }) =>
+export const Save = ({ x, busy, ready = true, onCancel, onSave }: FormProps & { ready?: boolean; onSave: () => void }) =>
   <EnterpriseActions><Button variant="outline" disabled={busy} onClick={onCancel}>{x.r.cancel}</Button><Button disabled={busy || !ready} onClick={onSave}>{x.r.save}</Button></EnterpriseActions>
 const Code = ({ value, onChange, x }: { value: string; onChange: (value: string) => void; x: IntegrationCopy }) =>
   <RiskField label={x.m.shortCode} hint={x.m.shortCodeHint}><input value={value} maxLength={50} required onChange={e => onChange(e.target.value)}/></RiskField>

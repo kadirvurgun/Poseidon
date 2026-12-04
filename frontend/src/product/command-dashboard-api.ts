@@ -16,8 +16,10 @@ export const commandScopes = {
   'voyage-live': 'VESSEL_REQUIRED', 'arrival-readiness': 'VESSEL_REQUIRED', 'environmental-ops': 'VESSEL_REQUIRED', 'colreg-navigation': 'VESSEL_REQUIRED',
   'watch-handover': 'VESSEL_REQUIRED',
   'controlled-knowledge': 'VESSEL_OPTIONAL', 'evidence-quality': 'VESSEL_REQUIRED', 'integration-hub': 'VESSEL_OPTIONAL', 'integration-events': 'VESSEL_OPTIONAL', 'decision-center': 'VESSEL_OPTIONAL', 'mobile-operations': 'SELF', 'mobile-task-center': 'SELF', 'seafarer-welfare': 'VESSEL_REQUIRED', 'pilot-mode': 'TENANT', 'production-readiness': 'TENANT', 'cyber-incident': 'VESSEL_OPTIONAL',
+  'cargo-applicability': 'VESSEL_REQUIRED', 'imdg-control': 'VESSEL_REQUIRED', 'bulk-cargo-readiness': 'VESSEL_REQUIRED', 'dangerous-goods-response': 'VESSEL_REQUIRED',
   'cyber-control': 'VESSEL_REQUIRED', 'cyber-readiness': 'VESSEL_REQUIRED', 'cyber-readiness-dashboard': 'VESSEL_OPTIONAL',
   'psc-readiness-2026': 'VESSEL_REQUIRED', 'statutory-readiness': 'VESSEL_REQUIRED', 'cert-document-register': 'VESSEL_OPTIONAL', 'inspection-memory': 'VESSEL_OPTIONAL', 'assurance-review': 'VESSEL_OPTIONAL', 'auditor-mode': 'VESSEL_REQUIRED', 'ism-certification': 'VESSEL_OPTIONAL', 'mlc-certification': 'VESSEL_OPTIONAL', 'isps-security': 'VESSEL_OPTIONAL', 'bwm-compliance': 'VESSEL_REQUIRED', 'loadline-control': 'VESSEL_REQUIRED', 'environmental-records': 'VESSEL_REQUIRED',
+  'safety-digital-twin': 'VESSEL_REQUIRED', 'regulatory-ai-governance': 'VESSEL_OPTIONAL', 'safety-culture-pulse': 'TENANT', 'customer-value': 'TENANT', 'poseidon-copilot': 'VESSEL_OPTIONAL',
 } as const
 export type CommandScreenId = keyof typeof commandScopes
 export const sectionGroups = ['FLEET', 'OPERATIONS', 'TECHNICAL', 'CREW', 'ASSURANCE', 'OWN', 'ADMINISTRATION'] as const

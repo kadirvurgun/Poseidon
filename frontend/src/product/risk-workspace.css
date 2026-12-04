@@ -23,3 +23,4 @@
 .risk-workspace .risk-decision { margin-block:12px; padding:12px; border:1px dashed var(--border); border-radius:max(0px, calc(8px + var(--radius-delta))); }
 .risk-workspace code { white-space:normal; overflow-wrap:anywhere; }
 @media(max-width:800px) { .risk-workspace .risk-layout { grid-template-columns:minmax(0,1fr); } .risk-workspace .risk-panel { padding:14px; } }
+.risk-workspace .risk-text { white-space: pre-wrap; overflow-wrap: anywhere; }

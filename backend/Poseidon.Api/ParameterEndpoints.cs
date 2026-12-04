@@ -294,6 +294,8 @@ public static partial class ParameterEndpoints
         var permission = approve ? "config.approve" : "config.reject";
         var (command, key, failure) = await Command<DecideParameterChange>(http, permission);
         if (failure != null) return failure;
+        // Like every other decision: exactly one human membership, also for a holder of the permission.
+        if (!HumanMembership.Is(http, Actor(http)!)) return await Fail(http, "ParameterCommand", 403, "human_actor_required", resource: id);
         var actor = Actor(http)!; var ct = http.RequestAborted;
         var db = http.RequestServices.GetRequiredService<PoseidonDbContext>();
         if (command!.ExpectedVersion == null || command.RevisionId is not { } revision || command.Reason is not { } reason ||
@@ -306,7 +308,7 @@ public static partial class ParameterEndpoints
             return await Fail(http, "ParameterCommand", 404, "resource_not_found", resource: id);
         var now = ParameterValuePolicy.Micro(http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow());
         var result = await ParameterWriter.DecideAsync(db, actor.Id, key!, id, command.ExpectedVersion.Value, revision, approve, reason, now,
-            Revalidate(http, actor, permission), ct);
+            async () => await Revalidate(http, actor, permission)() && HumanMembership.Is(http, actor), ct);
         return await Outcome(http, result);
     }
 }

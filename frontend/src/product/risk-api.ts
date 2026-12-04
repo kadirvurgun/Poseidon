@@ -68,7 +68,8 @@ export function decodeRiskTemplate(value: unknown, id?: string): RiskTemplateDet
 // lost reply is retried as the same command instead of a second business effect.
 export type RiskAttempt = { method: 'POST' | 'PUT'; path: string; key: string; body: string; scope: string }
 export function freezeRiskCommand(method: 'POST' | 'PUT', path: string, body: unknown, scope: string): RiskAttempt {
-  if (!/^hse\/[a-z-]+(\/[0-9a-f-]{36}(\/[a-z-]+(\/[0-9a-f-]{36}\/review)?)?)?(\?vesselId=[0-9a-f-]{36})?$/.test(path) && !/^(governance\/reviews|integration\/(connectors|mappings))(\/[0-9a-f-]{36}\/[a-z-]+)?$/.test(path)) throw new ApiError(400, 'invalid_context')
+  if (!/^hse\/[a-z-]+(\/[0-9a-f-]{36}(\/[a-z-]+(\/[0-9a-f-]{36}\/review)?)?)?(\?vesselId=[0-9a-f-]{36})?$/.test(path) && !/^(governance\/reviews|integration\/(connectors|mappings)|workflows\/definitions)(\/[0-9a-f-]{36}\/[a-z-]+)?$/.test(path) &&
+    !/^recommendation-reviews(\/[0-9a-f-]{36}\/(plan|step))?\?vesselId=[0-9a-f-]{36}$/.test(path) && !/^recognition\/(programs|nominations)\/[0-9a-f-]{36}(\/[a-z]+)?$/.test(path)) throw new ApiError(400, 'invalid_context')
   return { method, path, key: crypto.randomUUID(), body: JSON.stringify(body), scope }
 }
 export async function sendRiskCommand<T>(attempt: RiskAttempt, csrf: string, signal: AbortSignal): Promise<T> {
