@@ -1930,7 +1930,9 @@
       "reasonSTOCK_COUNT_DISPUTED": "Contagem de estoque contestada",
       "reasonDEMAND_COVERED_ELSEWHERE": "Demanda atendida em outro local",
       "reasonQUANTITY_NOT_ACCEPTED": "Quantidade não aceita",
-      "reasonOTHER_SEE_ERP": "Outro, ver ERP"
+      "reasonOTHER_SEE_ERP": "Outro, ver ERP",
+      "correctCount": "Corrigir esta contagem",
+      "correctCountHint": "O horário da contagem e a quantidade esperada naquele momento não mudam."
     },
     "PmsWorkspace_tsx_copy": {
       "titlePoints": "Pontos de medição",
@@ -6726,7 +6728,8 @@
       "review": "retirado, cancelado ou fora de uso",
       "linkRefused": "O registro vinculado não está disponível para você, foi retirado ou está fora de uso. Escolha-o novamente.",
       "equipmentDiffers": "O equipamento não é o do plano de manutenção vinculado. Escolha o equipamento do plano.",
-      "jobDiffers": "O trabalho não é o do plano de manutenção vinculado. Escolha o trabalho do plano."
+      "jobDiffers": "O trabalho não é o do plano de manutenção vinculado. Escolha o trabalho do plano.",
+      "notAssigned": "sem designação a bordo hoje"
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Sim",

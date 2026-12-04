@@ -282,7 +282,7 @@ public static class CriticalSparePolicy
 
     // The system proposes; a human actor triggers and is recorded as the proposer.
     public static (TechnicalRequisitionContent? Content,string? Error) Propose(Guid spare,long revision,CriticalSpareContent c,SpareStockProjection p,string equipmentCriticality,
-        int demand,Guid actor,DateTimeOffset now)=>p.State!="LOW_STOCK" ? (null,"stock_not_low") :
+        int demand,Guid actor,DateTimeOffset now)=>c.Definition.Status==AssetDetails.Retired ? (null,"spare_retired") : p.State!="LOW_STOCK" ? (null,"stock_not_low") :
         (new(spare,revision,"PROPOSED",p.ProposedQuantity,p.State,p.Projected,p.Minimum,p.Maximum,c.Definition.Criticality,equipmentCriticality,demand,actor,now),null);
 
     // Human approval with separation of duties. Approval only authorizes an ERP export reference;

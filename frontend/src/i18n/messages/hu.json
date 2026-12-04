@@ -1930,7 +1930,9 @@
       "reasonSTOCK_COUNT_DISPUTED": "A leltár vitatott",
       "reasonDEMAND_COVERED_ELSEWHERE": "Az igény máshol fedezett",
       "reasonQUANTITY_NOT_ACCEPTED": "A mennyiség nem elfogadott",
-      "reasonOTHER_SEE_ERP": "Egyéb, lásd ERP"
+      "reasonOTHER_SEE_ERP": "Egyéb, lásd ERP",
+      "correctCount": "A számlálás javítása",
+      "correctCountHint": "A számlálás időpontja és az akkor várt mennyiség változatlan marad."
     },
     "PmsWorkspace_tsx_copy": {
       "titlePoints": "Mérési pontok",
@@ -6726,7 +6728,8 @@
       "review": "visszavont, törölt vagy használaton kívüli",
       "linkRefused": "A kapcsolt rekord nem érhető el az Ön számára, visszavonták vagy használaton kívüli. Válassza ki újra.",
       "equipmentDiffers": "A berendezés nem a kapcsolt karbantartási terv berendezése. Válassza a terv berendezését.",
-      "jobDiffers": "A munka nem a kapcsolt karbantartási terv munkája. Válassza a terv munkáját."
+      "jobDiffers": "A munka nem a kapcsolt karbantartási terv munkája. Válassza a terv munkáját.",
+      "notAssigned": "ma nincs fedélzeti beosztása"
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Igen",

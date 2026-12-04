@@ -1930,7 +1930,9 @@
       "reasonSTOCK_COUNT_DISPUTED": "Stok sayımı tartışmalı",
       "reasonDEMAND_COVERED_ELSEWHERE": "İhtiyaç başka yerden karşılandı",
       "reasonQUANTITY_NOT_ACCEPTED": "Miktar kabul edilmedi",
-      "reasonOTHER_SEE_ERP": "Diğer, ERP'ye bakın"
+      "reasonOTHER_SEE_ERP": "Diğer, ERP'ye bakın",
+      "correctCount": "Bu sayımı düzelt",
+      "correctCountHint": "Sayımın zamanı ve o andaki beklenen miktar değişmez."
     },
     "PmsWorkspace_tsx_copy": {
       "titlePoints": "Ölçüm noktaları",
@@ -6726,7 +6728,8 @@
       "review": "geri çekilmiş, iptal edilmiş veya kullanım dışı",
       "linkRefused": "Bağlı kayda erişiminiz yok, kayıt geri çekilmiş veya kullanım dışı. Yeniden seçin.",
       "equipmentDiffers": "Ekipman, bağlı bakım planının ekipmanı değil. Plandaki ekipmanı seçin.",
-      "jobDiffers": "İş, bağlı bakım planının işi değil. Plandaki işi seçin."
+      "jobDiffers": "İş, bağlı bakım planının işi değil. Plandaki işi seçin.",
+      "notAssigned": "bugün gemide görevlendirmesi yok"
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Evet",

@@ -1930,7 +1930,9 @@
       "reasonSTOCK_COUNT_DISPUTED": "Bestandszählung strittig",
       "reasonDEMAND_COVERED_ELSEWHERE": "Bedarf anderweitig gedeckt",
       "reasonQUANTITY_NOT_ACCEPTED": "Menge nicht akzeptiert",
-      "reasonOTHER_SEE_ERP": "Sonstiges, siehe ERP"
+      "reasonOTHER_SEE_ERP": "Sonstiges, siehe ERP",
+      "correctCount": "Diese Zählung korrigieren",
+      "correctCountHint": "Der Zeitpunkt der Zählung und die damals erwartete Menge bleiben unverändert."
     },
     "PmsWorkspace_tsx_copy": {
       "titlePoints": "Messstellen",
@@ -6726,7 +6728,8 @@
       "review": "zurückgezogen, storniert oder außer Gebrauch",
       "linkRefused": "Der verknüpfte Datensatz ist für Sie nicht verfügbar, wurde zurückgezogen oder ist außer Gebrauch. Wählen Sie ihn erneut.",
       "equipmentDiffers": "Die Ausrüstung gehört nicht zum verknüpften Wartungsplan. Wählen Sie die Ausrüstung des Plans.",
-      "jobDiffers": "Die Arbeit gehört nicht zum verknüpften Wartungsplan. Wählen Sie die Arbeit des Plans."
+      "jobDiffers": "Die Arbeit gehört nicht zum verknüpften Wartungsplan. Wählen Sie die Arbeit des Plans.",
+      "notAssigned": "heute kein Einsatz an Bord"
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Ja",

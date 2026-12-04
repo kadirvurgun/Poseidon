@@ -1930,7 +1930,9 @@
       "reasonSTOCK_COUNT_DISPUTED": "Inventúra spochybnená",
       "reasonDEMAND_COVERED_ELSEWHERE": "Dopyt pokrytý inde",
       "reasonQUANTITY_NOT_ACCEPTED": "Množstvo neprijaté",
-      "reasonOTHER_SEE_ERP": "Iné, pozri ERP"
+      "reasonOTHER_SEE_ERP": "Iné, pozri ERP",
+      "correctCount": "Opraviť toto sčítanie",
+      "correctCountHint": "Čas sčítania a vtedy očakávané množstvo sa nemenia."
     },
     "PmsWorkspace_tsx_copy": {
       "titlePoints": "Meracie body",
@@ -6726,7 +6728,8 @@
       "review": "stiahnuté, zrušené alebo mimo prevádzky",
       "linkRefused": "Prepojený záznam vám nie je dostupný, bol stiahnutý alebo je mimo prevádzky. Vyberte ho znova.",
       "equipmentDiffers": "Zariadenie nepatrí k prepojenému plánu údržby. Vyberte zariadenie z plánu.",
-      "jobDiffers": "Práca nepatrí k prepojenému plánu údržby. Vyberte prácu z plánu."
+      "jobDiffers": "Práca nepatrí k prepojenému plánu údržby. Vyberte prácu z plánu.",
+      "notAssigned": "dnes bez pridelenia na palube"
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Áno",

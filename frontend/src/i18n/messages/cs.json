@@ -1930,7 +1930,9 @@
       "reasonSTOCK_COUNT_DISPUTED": "Inventura zpochybněna",
       "reasonDEMAND_COVERED_ELSEWHERE": "Poptávka pokryta jinde",
       "reasonQUANTITY_NOT_ACCEPTED": "Množství nepřijato",
-      "reasonOTHER_SEE_ERP": "Jiné, viz ERP"
+      "reasonOTHER_SEE_ERP": "Jiné, viz ERP",
+      "correctCount": "Opravit toto sčítání",
+      "correctCountHint": "Čas sčítání a tehdy očekávané množství se nemění."
     },
     "PmsWorkspace_tsx_copy": {
       "titlePoints": "Měřicí body",
@@ -6726,7 +6728,8 @@
       "review": "staženo, zrušeno nebo mimo provoz",
       "linkRefused": "Propojený záznam pro vás není dostupný, byl stažen nebo je mimo provoz. Vyberte ho znovu.",
       "equipmentDiffers": "Zařízení nepatří k propojenému plánu údržby. Vyberte zařízení z plánu.",
-      "jobDiffers": "Práce nepatří k propojenému plánu údržby. Vyberte práci z plánu."
+      "jobDiffers": "Práce nepatří k propojenému plánu údržby. Vyberte práci z plánu.",
+      "notAssigned": "dnes bez přidělení na palubě"
     },
     "TechnicalDetails_tsx_copy": {
       "yn_YES": "Ano",
