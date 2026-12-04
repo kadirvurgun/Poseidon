@@ -22,7 +22,7 @@ Ayar yoksa ekran ne eksik olduğunu yazar ve Ayarlar'a bağlar. Kontrol listesi 
 1. Şirket etkin ve işveren rolü tam, kişi doğrulanmış, istihdam onaylı.
 2. Departman onaylı (yer değişikliği için); bakiyeli izin türü onaylı (izin hakkı için); sözleşme türünde bildirim günü (uyarı için).
 3. Ayarlar: `LeaveEntitlement`, `WorkTime`, `TransitionChecklist` (kullanım: Exit, Transfer veya Placement). `--demo-fixtures` komutu her biri için açıkça **FICTIONAL** bir taslak yazar; onayı ikinci hesap verir.
-4. İki ayrı insan hesabı. Geçişte üç hesap gerekir.
+4. İki ayrı insan hesabı: biri hep yazar, öteki hep onaylar. Bir ayarın eski veya iptal edilmiş sürümünü yazan da yenisini onaylayamaz. Geçişte üç hesap gerekir.
 
 ## Yeni yetkiler
 

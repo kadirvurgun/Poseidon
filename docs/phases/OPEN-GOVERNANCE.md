@@ -7,7 +7,7 @@ Bu paket SCREENS-MOC, SCREENS-VOYAGE ve SCREENS-MGMT-REVIEW raporlarındaki "kap
 
 ## Ortak çözüm: şirket kuralı
 
-Kaynağın şirkete bıraktığı altı kural `/app/tenant-configuration/rules` sekmesinden girilir. Bir kişi taslağı yazar (`config.draft`), sürümün hiçbir yazarı olmayan başka bir kişi onaylar (`config.approve`). Onaylı sürüm değişmez; yeni sürüm eskisinin yerine geçer. Her sonuç kaydı kullandığı sürümü saklar ve gösterir. İfade her yerde "Şirketçe tanımlı"dır; uzman onayı, klas/bayrak kabulü veya mevzuata uygunluk iddiası yoktur. Onaylı kural yoksa ekran eksik kuralı ve girileceği yeri gösterir.
+Kaynağın şirkete bıraktığı altı kural `/app/tenant-configuration/rules` sekmesinden girilir. Bir kişi taslağı yazar (`config.draft`), kuralın geri çekilen ve önceki sürümleri dahil hiçbir metnini yazmamış başka bir kişi onaylar (`config.approve`). Onaylı sürüm değişmez; yeni sürüm eskisinin yerine geçer. Her sonuç kaydı kullandığı sürümü saklar ve gösterir. İfade her yerde "Şirketçe tanımlı"dır; uzman onayı, klas/bayrak kabulü veya mevzuata uygunluk iddiası yoktur. Onaylı kural yoksa ekran eksik kuralı ve girileceği yeri gösterir.
 
 | Kural | Açtığı adım |
 |---|---|

@@ -15,7 +15,7 @@ An approved definition can be published and runs on a real record of the 21 supp
 | Publish the approved version | Not an author of the definition | `workflow.publish` |
 | Start a run for a record that waits for its decision | Starter | `workflow.start` and the reading right of the module |
 | Give an additional decision, hand a task over | Assigned person | `workflow.task.decide` |
-| Assign another person, cancel a run | Operator | `workflow.operate` |
+| Assign another person while one is missing (only people named in the approved texts), cancel a run | Operator who did not write or send the record | `workflow.operate` |
 | Give the decision on the record | The module's own page and command | The module's own permission |
 
 Rules:
@@ -23,7 +23,7 @@ Rules:
 - A run writes only rows in the schema `workflow`. It reads the decision that the module recorded and has no command that could give it.
 - The run pins the revision of the definition, the calendar and the approvers. A later version, a retired setting or the end of the publication changes no open run.
 - An author of the record gets no task and gives no vote. One person gives at most one additional decision for each run.
-- If the module decides before the steps of the run are done, or the record changes, the run becomes BLOCKED with its reason. The decision of the module stays.
+- If the module decides before the steps of the run are done, or the record changes, the run becomes BLOCKED with its reason. The decision of the module stays. A run that was cancelled after a vote is not started again for the same submission.
 - Due, reminder and escalation times are real working minutes of the approved calendar, including holidays and clock changes. Time never approves.
 - A run is as visible as its record. A person without the reading right learns only that a task waits.
 - A periodic check (`Workflow:AdvanceSeconds`, default 60, 0 switches it off) moves runs under the identity `system:workflow-runtime`. The button "Check now" does the same.
@@ -40,7 +40,7 @@ An approved connector can be put into use for one vessel and one data area. Supp
 | Approve both | Another person | `integration.connector.approve`, `integration.mapping.approve` |
 | Put into use, pause, resume, end | Not an author of either | `integration.run.activate` |
 | Start a run, read a file, end or repeat a run | Starter | `integration.run.start` |
-| Accept or reject the content of a run | Not the starter | `integration.run.review` |
+| Accept or reject the content of a run | Nobody who started it or a run that it repeats. A scheduled run is not accepted by the authors of its definitions or by the person who put it into use | `integration.run.review` |
 | Complete the import of accepted rows | The reviewer, in the same browser session | The permissions of the import and of the module |
 
 All steps also need `integration.connector.read`, `integration.run.read` and access to all vessels of the company.
@@ -50,7 +50,7 @@ Rules:
 - A use pins the revisions of the connector and the mapping. The server checks the configuration and the account of the person who put it into use before each request.
 - Received rows are staged. Acceptance only opens an import; the records change through the preview and commit of the existing import.
 - Outgoing content is vessel or equipment data without notes. Exactly the reviewed content is released or sent.
-- Failed attempts are repeated after 1, 5 and 15 minutes, at most 4 attempts. Then a person repeats the run under the same idempotency number. An unknown result is never sent again automatically.
+- Failed attempts are repeated after 1, 5 and 15 minutes, at most 4 attempts. Then a person repeats the run under the same idempotency number. An unknown result is never sent again automatically. For an export this includes every 408, 425, 429 and 5xx answer.
 - Requests: https only, address from the server list, public address only, no redirect, proxy or cookie, 10 s to connect, 30 s in total, 1 MiB.
 - Secrets stay in the server environment. A definition holds only the name and version of the entry.
 - A check run stores no content and does not count for health.
