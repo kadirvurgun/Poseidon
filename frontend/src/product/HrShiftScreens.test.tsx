@@ -52,7 +52,8 @@ beforeEach(async () => {
     if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
     if (init?.method === 'POST' || init?.method === 'PUT') { writes.push({ url, init }); return reply() }
     if (url.endsWith('hr/workspace')) return json({ capabilities: caps, legalEntities: [{ id: companyId, code: 'DEMO', name: 'FICTIONAL company', status: 'Active', hrTimeZone: 'Europe/Istanbul' }],
-      vessels: [{ id: vesselId, code: 'DEMO-SHIP', name: 'FICTIONAL ship' }], positions: [], truncated: false, leave, shifts })
+      vessels: [{ id: vesselId, code: 'DEMO-SHIP', name: 'FICTIONAL ship' }], positions: [], truncated: false, leave, shifts,
+      contracts: { read: false, write: false, verify: false, activate: false, typeWrite: false, transferRead: false, transferWrite: false, transferApprove: false } })
     if (url.includes('hr/shift-templates')) return json({ items: templates, truncated: false })
     if (/hr\/shift-rosters(?:\?|$)/.test(url)) return json({ items: [summary()], truncated: false })
     if (url.endsWith(`hr/shift-rosters/${id}`)) return json(card)

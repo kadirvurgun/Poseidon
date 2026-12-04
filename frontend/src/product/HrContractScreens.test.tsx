@@ -51,7 +51,8 @@ beforeEach(async () => {
     if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
     if (init?.method === 'POST' || init?.method === 'PUT') { writes.push({ url, init }); return reply() }
     if (url.endsWith('hr/workspace')) return json({ capabilities, legalEntities: [{ id: companyId, code: 'DEMO', name: 'FICTIONAL company', status: 'Active', hrTimeZone: 'Europe/Istanbul' },
-      { id: otherCompany, code: 'OTHER', name: 'FICTIONAL other', status: 'Active', hrTimeZone: 'Europe/Istanbul' }], vessels: [], positions: [], truncated: false, leave: noLeave, contracts })
+      { id: otherCompany, code: 'OTHER', name: 'FICTIONAL other', status: 'Active', hrTimeZone: 'Europe/Istanbul' }], vessels: [], positions: [], truncated: false, leave: noLeave, contracts,
+      shifts: { templateRead: false, templateWrite: false, templateApprove: false, rosterRead: false, rosterWrite: false, rosterApprove: false, attendanceRead: false, attendanceCapture: false, attendanceVerify: false } })
     if (url.includes('hr/contract-types')) return json({ items: [contractType()], truncated: false })
     if (/hr\/contracts(?:\?|$)/.test(url)) return list(row, { allowedActions: [] })
     if (url.includes('hr/contracts/')) return json(row)
