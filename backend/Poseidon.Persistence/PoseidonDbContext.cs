@@ -169,6 +169,12 @@ public sealed class PoseidonDbContext(
     public DbSet<CrewDutyLedgerRevision> CrewDutyLedgerRevisions => Set<CrewDutyLedgerRevision>();
     public DbSet<CrewEmergencyDuty> CrewEmergencyDuties => Set<CrewEmergencyDuty>();
     public DbSet<CrewRotationPlan> CrewRotationPlans => Set<CrewRotationPlan>();
+    public DbSet<WatchHandover> WatchHandovers => Set<WatchHandover>();
+    public DbSet<WatchHandoverRevision> WatchHandoverRevisions => Set<WatchHandoverRevision>();
+    public DbSet<Voyage> Voyages => Set<Voyage>();
+    public DbSet<VoyageRevision> VoyageRevisions => Set<VoyageRevision>();
+    public DbSet<ArrivalAssessment> ArrivalAssessments => Set<ArrivalAssessment>();
+    public DbSet<ArrivalDecision> ArrivalDecisions => Set<ArrivalDecision>();
     public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
     public DbSet<ImportPreview> ImportPreviews => Set<ImportPreview>();
     public DbSet<ImportRowResult> ImportRowResults => Set<ImportRowResult>();
@@ -461,6 +467,13 @@ public sealed class PoseidonDbContext(
         model.Entity<CrewDutyLedgerRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CrewEmergencyDuty>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CrewRotationPlan>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        VoyageStorage.Configure(model);
+        model.Entity<WatchHandover>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<WatchHandoverRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<Voyage>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<VoyageRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<ArrivalAssessment>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<ArrivalDecision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ImportBatch>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ImportPreview>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ImportRowResult>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -820,6 +833,8 @@ public sealed class PoseidonDbContext(
             CrewDutyLedger l => receipt.Action is "CrewDutyLedgerSave" or "CrewDutyLedgerState" && l.Id == receipt.ResourceId && l.TenantId == receipt.TenantId,
             CrewEmergencyDuty d => receipt.Action == "CrewEmergencyDutySave" && d.Id == receipt.ResourceId && d.TenantId == receipt.TenantId,
             CrewRotationPlan p => receipt.Action is "CrewRotationPlanSave" or "CrewRotationPlanState" && p.Id == receipt.ResourceId && p.TenantId == receipt.TenantId,
+            WatchHandover w => receipt.Action is "WatchHandoverSave" or "WatchHandoverState" && w.Id == receipt.ResourceId && w.TenantId == receipt.TenantId,
+            Voyage v => receipt.Action is "VoyageSave" or "VoyageState" or "VoyageActualRecord" && v.Id == receipt.ResourceId && v.TenantId == receipt.TenantId,
             TugDraftPlan p => receipt.Action == "TugPlanSave" && p.JobId == receipt.ResourceId && p.TenantId == receipt.TenantId,
             TugJob j => receipt.Action is "TugSave" or "TugSubmit" or "TugCancel" && j.Id == receipt.ResourceId && j.TenantId == receipt.TenantId,
             Asset a => receipt.Action == "EquipmentSave" && a.Id == receipt.ResourceId && a.TenantId == receipt.TenantId,
@@ -901,6 +916,10 @@ public sealed class PoseidonDbContext(
         "CrewDutyLedgerSave" or "CrewDutyLedgerState" => OwnedVessel(CrewDutyLedgers, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CrewEmergencyDutySave" => OwnedVessel(CrewEmergencyDuties, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CrewRotationPlanSave" or "CrewRotationPlanState" => OwnedVessel(CrewRotationPlans, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "WatchHandoverSave" or "WatchHandoverState" => OwnedVessel(WatchHandovers, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "VoyageSave" or "VoyageState" or "VoyageActualRecord" => OwnedVessel(Voyages, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "ArrivalAssessmentRecord" => OwnedVessel(ArrivalAssessments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "ArrivalDecisionRecord" => OwnedVessel(ArrivalDecisions, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "ImportCommit" or "CrewImportLegacyConvert" => OwnedVessel(ImportBatches, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "EquipmentSave" => OwnedVessel(Assets, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "MaintenanceSave" => OwnedVessel(MaintenancePlans, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
@@ -1215,6 +1234,10 @@ public sealed class PoseidonDbContext(
                 _ => ["VesselId", "PersonId"]
             }).Any(n => e.Property(n).IsModified))))
             throw new InvalidOperationException("Crew planning ownership is immutable; withdraw, retire or cancel instead of deleting.");
+        if (changes.Any(e => e.Entity is WatchHandoverRevision or VoyageRevision or ArrivalAssessment or ArrivalDecision && e.State != EntityState.Added))
+            throw new InvalidOperationException("Handover and voyage revisions, arrival assessments and arrival decisions are append-only.");
+        if (changes.Any(e => e.Entity is WatchHandover or Voyage && (e.State == EntityState.Deleted || e.State == EntityState.Modified && e.Property("VesselId").IsModified)))
+            throw new InvalidOperationException("Handover and voyage ownership is immutable; correct or cancel instead of deleting.");
         if (changes.Any(e => e.Entity is Credential && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
             new[] { "VesselId", "AssignmentId", "PersonId" }.Any(n => e.Property(n).IsModified))))
             throw new InvalidOperationException("Credential ownership is immutable.");

@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
-Arrival preparation collects the records to look at before arrival: latest noon reports, certificate exceptions, overdue critical maintenance, open defects, risk assessments, safety actions and port events.
+On this page an **arrival assessment** is recorded for one voyage and the Master writes a separate arrival decision. The page also collects the records to look at before arrival: latest noon reports, certificate exceptions, overdue critical maintenance, open defects, risk assessments, safety actions and port events.
 
 ## Who uses it
 - **Master and Chief Officer:** to see open records in the arrival preparation meeting.
@@ -17,23 +17,29 @@ Arrival preparation collects the records to look at before arrival: latest noon 
 ## Before you start
 - You need directory read permission (`directory.read`) and the module read permission of at least one main list of this page. Lists you may not read are not on the page.
 - The page covers ships only; tugs are not listed.
+- You need `operations.arrival.read` and `operations.voyage.read` to see assessments, `operations.arrival.assess` to record one and `operations.arrival.decide` to write a decision.
+- For a decision you must also be appointed as **Master** for the arrival of this ship. A departure appointment is not enough.
+- The voyage must be **Planned** in the voyage center.
 
 ## Step by step
 1. Open the page and choose a vessel in the list. No vessel is selected for you.
-2. Read each section separately; close open records on the screen that owns them.
-3. Follow topics without a configured source with the checklist of the ship.
-4. Press the name of a record to open the screen that owns it, and do the work there.
-5. Come back to the page and press **Refresh**.
+2. Press **Assess the arrival now** under the voyage. The server reads the source records and stores the open points.
+3. Read the list of **Open points**. Follow unknown points with the checklist of the ship.
+4. Close open records on the screen that owns them and assess again.
+5. The appointed Master can record **Hold** or **Deny** with a reason.
 
 ## What the states mean
+- **Blocked:** at least one source has a known failure.
+- **Review required:** there is no known blocker, but points are open. It does not mean ready.
+- **Outdated:** the voyage changed or a newer assessment exists. Assess again.
 - **There is no open record in this list:** the source was read and no open record was found. This does not prove that there is no work to do.
 - **This module has no record yet:** the state is unknown, not zero.
-- **The source of this information is not configured:** the product has no record for this information. The state is unknown.
 
 ## What you cannot do / caution
-- The page does not decide that the ship is ready to arrive. The product has no record for an arrival approval.
+- The page does not decide that the ship is ready to arrive. An assessment never ends with "ready".
+- **Release is closed:** there is no arrival checklist approved by an expert and no arrival rule.
 - A departure approval cannot be used for an arrival.
-- The page only reads. It changes no record and gives no authority.
+- A recorded assessment or decision cannot be changed or deleted.
 
 ## If something goes wrong
 - **The data could not be read:** check your connection and press **Try again**.

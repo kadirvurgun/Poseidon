@@ -68,7 +68,8 @@ public sealed partial class DirectoryWorkspaceTests
         var watch = await Command(client, "watch-handover", SeedVessel.Id);
         var handover = Assert.Single(watch.Sections.Single(s => s.Key == "deck_handover_notes").Rows, r => r.SourceId == command.Id);
         Assert.Equal(500, Assert.Single(handover.Facts).Value.Length); Assert.Equal([CommandDashboards.TextShortened], handover.Reasons);
-        Assert.Equal(CommandDashboards.NotConfigured, watch.Sections.Single(s => s.Key == "handover").State);
+        // A log note is not a signed handover: without the handover read right that section is left out.
+        Assert.DoesNotContain("handover", watch.Sections.Select(s => s.Key));
         // The log holds no environmental value: the source was read, the list is empty and nothing is invented.
         Assert.DoesNotContain(watch.Queue, r => r.SourceId == command.Id);
         Assert.DoesNotContain((await Command(client, "environmental-ops", SeedVessel.Id)).Sections.Single(s => s.Key == "environment_deck").Rows, r => r.SourceId == command.Id);

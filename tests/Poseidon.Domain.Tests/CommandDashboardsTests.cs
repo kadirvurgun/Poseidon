@@ -44,10 +44,10 @@ public sealed class CommandDashboardsTests
     public void Vessel_and_operation_screens_cover_one_kind_and_name_their_missing_sources()
     {
         string[] missing(string id) => CommandDashboards.Find(id)!.Sections.Where(k => !CommandDashboards.Section(k).Configured).ToArray();
-        Assert.Equal(["voyage", "vessel_position"], missing("voyage-live"));
-        Assert.Equal(["arrival_assessment"], missing("arrival-readiness"));
+        Assert.Equal(["vessel_position"], missing("voyage-live"));
+        Assert.Empty(missing("arrival-readiness"));
         Assert.Equal(["navigation_observation", "vessel_position"], missing("colreg-navigation"));
-        Assert.Equal(["handover"], missing("watch-handover"));
+        Assert.Empty(missing("watch-handover"));
         Assert.Equal(["environmental_record_book"], missing("environmental-ops"));
         Assert.Equal(["operation_plan"], missing("ship-operations"));
         Assert.Equal(CommandDashboards.TugMode, CommandDashboards.Find("tug-workspace")!.Mode);

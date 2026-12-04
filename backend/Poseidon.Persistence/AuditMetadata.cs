@@ -264,6 +264,31 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Status",entry.State==EntityState.Added?null:Closed((string)entry.Property("Status").OriginalValue!,Poseidon.Domain.EmergencyRolePolicy.Statuses),Closed(emergencyDuty.Status,Poseidon.Domain.EmergencyRolePolicy.Statuses)),
                 Field("PrimaryAssigned",null,emergencyDuty.PrimaryAssignmentId!=null?"true":"false"),Field("SubstituteAssigned",null,emergencyDuty.SubstituteAssignmentId!=null?"true":"false"),
                 Field("Duty",null,null,"ValuesWithheld"),Field("Binding",null,"DeclaredUnverified")));
+        if (entry.Entity is WatchHandover handover)
+            return new(handover.VesselId, handover.Id, "WatchHandover", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, handover.Revision, Fields(
+                Field("State", entry.State == EntityState.Added ? null : Closed((string)entry.Property("State").OriginalValue!, WatchHandoverPolicy.States), Closed(handover.State, WatchHandoverPolicy.States)),
+                Field("Department", null, Closed(handover.Department, WatchHandoverPolicy.Departments)), Field("AcceptedRevision", null, handover.AcceptedRevision is { } accepted ? Number(accepted) : null)));
+        if (entry.Entity is WatchHandoverRevision handoverRevision)
+            return new(handoverRevision.VesselId, handoverRevision.HandoverId, "WatchHandoverRevision", null, handoverRevision.Revision, Fields(
+                Field("State", null, Closed(handoverRevision.State, WatchHandoverPolicy.States)), Field("Content", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld"),
+                Field("Binding", null, "DeclaredUnverified")));
+        if (entry.Entity is Voyage voyage)
+            return new(voyage.VesselId, voyage.Id, "Voyage", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, voyage.Revision, Fields(
+                Field("State", entry.State == EntityState.Added ? null : Closed((string)entry.Property("State").OriginalValue!, VoyagePolicy.States), Closed(voyage.State, VoyagePolicy.States)),
+                Field("DepartureRecorded", null, voyage.ActualDepartureAt != null ? "true" : "false"), Field("ArrivalRecorded", null, voyage.ActualArrivalAt != null ? "true" : "false"),
+                Field("Content", null, null, "ValuesWithheld")));
+        if (entry.Entity is VoyageRevision voyageRevision)
+            return new(voyageRevision.VesselId, voyageRevision.VoyageId, "VoyageRevision", null, voyageRevision.Revision, Fields(
+                Field("State", null, Closed(voyageRevision.State, VoyagePolicy.States)), Field("Content", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld"),
+                Field("Binding", null, "DeclaredUnverified")));
+        if (entry.Entity is ArrivalAssessment arrivalAssessment)
+            return new(arrivalAssessment.VesselId, arrivalAssessment.Id, "ArrivalAssessment", null, arrivalAssessment.Sequence, Fields(
+                Field("AssessedState", null, Closed(arrivalAssessment.State, ArrivalAssessmentPolicy.States)), Field("AssessmentMode", null, Closed(arrivalAssessment.Mode, ArrivalAssessmentPolicy.Modes)),
+                Field("VoyageRevision", null, Number(arrivalAssessment.VoyageRevision)), Field("Binding", null, "OwnerReference")));
+        if (entry.Entity is ArrivalDecision arrivalDecision)
+            return new(arrivalDecision.VesselId, arrivalDecision.Id, "ArrivalDecision", null, arrivalDecision.Sequence, Fields(
+                Field("Decision", null, Closed(arrivalDecision.Decision, ArrivalAssessmentPolicy.AllowedDecisions)), Field("Duty", null, Closed(arrivalDecision.Duty, ArrivalAssessmentPolicy.Duties)),
+                Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference")));
         if(entry.Entity is CrewRotationPlan rotationPlan)
             return new(rotationPlan.VesselId,rotationPlan.Id,"CrewRotationPlan",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,rotationPlan.Revision,Fields(
                 Field("State",entry.State==EntityState.Added?null:Closed((string)entry.Property("State").OriginalValue!,Poseidon.Domain.CrewRotationPolicy.States),Closed(rotationPlan.State,Poseidon.Domain.CrewRotationPolicy.States)),

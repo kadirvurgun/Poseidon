@@ -33,7 +33,7 @@ export type Member = { assignmentId: string; personId: string; displayName: stri
   from: string | null; to: string | null; presence: string }
 const member0 = rec<Member>({ assignmentId: guid, personId: guid, displayName: nul(text), nameState: one(nameStates), positionCode: nul(text), rank: nul(text), from: nul(date), to: nul(date), presence: text })
 // A name may appear only when the server says that it is visible.
-const member: Check<Member> = (v): v is Member => member0(v) && (v.nameState === 'Visible') === (v.displayName !== null)
+export const member: Check<Member> = (v): v is Member => member0(v) && (v.nameState === 'Visible') === (v.displayName !== null)
 const members = arr(member, 100)
 type Window = { from: string; to: string }
 const windowOf = rec<Window & { valid?: boolean }>({ from: date, to: date, valid: bool })

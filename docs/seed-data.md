@@ -325,6 +325,13 @@ assignment it adds one unverified work/rest draft for 2026-01-01 (4 h of work, t
 emergency duty and one incomplete rotation plan. Nothing is submitted, verified, published or acknowledged. Add-missing; operator
 edits are preserved. Real-PostgreSQL test `Crew_planning_fixture_is_add_missing_and_seeds_only_drafts` is AUTHORED, execution DEFERRED.
 
+## SCREENS-VOYAGE — voyage record fixture (optional)
+
+`VoyageRecordFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import (default
+seed and audit totals unchanged). Per synthetic ship it adds one incomplete FICTIONAL watch handover draft and one incomplete
+FICTIONAL voyage draft (`FICTIONAL-V001`). Nothing is offered, accepted, planned, assessed or decided. Add-missing; operator edits
+are preserved. Real-PostgreSQL test `Voyage_fixture_is_add_missing_and_seeds_only_drafts` is AUTHORED, execution DEFERRED.
+
 ## PILOT-KIT DEV-076..079/095/096/121 — pilot program fixture (optional)
 
 `PilotProgramFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import

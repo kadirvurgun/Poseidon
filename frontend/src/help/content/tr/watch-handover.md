@@ -8,32 +8,39 @@ screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Vardiya devri sayfası güverte ve makine jurnallerine yazılan **devir notlarını** son kayıttan başlayarak gösterir. Devralan kişi önceki vardiyaların notlarını tek yerde okur.
+Vardiya devri sayfasında devreden zabit bir **devir kaydı** hazırlar ve sunar; devralan zabit bu kaydı kabul eder veya geri gönderir. Sayfa ayrıca güverte ve makine jurnallerine yazılan devir notlarını gösterir.
 
 ## Kim kullanır
-- **Master ve Chief Officer:** güverte devir notlarını gözden geçirmek için.
-- **Chief Engineer:** makine devir notlarını gözden geçirmek için.
+- **Master ve Chief Officer:** güverte devirlerini hazırlamak, devralmak ve gözden geçirmek için.
+- **Chief Engineer:** makine devirlerini hazırlamak, devralmak ve gözden geçirmek için.
 
 ## Başlamadan önce
 - Dizin okuma yetkisi (`directory.read`) ve bu sayfadaki en az bir temel listenin modül okuma yetkisi gerekir. Yetkiniz olmayan listeler sayfada yer almaz.
 - Sayfa yalnız gemileri kapsar; römorkörler listelenmez.
+- Devir kaydını görmek için `operations.watch.read`, hazırlamak için `operations.watch.prepare`, kabul etmek veya geri göndermek için `operations.watch.accept` yetkisi gerekir. Yazmak için gemi düzenleme kapsamınızda olmalıdır.
+- Zabitleri adlarıyla seçmek için personel okuma yetkisi gerekir.
 
 ## Adım adım
 1. Sayfayı açın ve listeden bir gemi seçin. Gemi otomatik seçilmez.
-2. Notun tarihine ve vardiya dönemine bakın.
-3. **Metin burada kısaltıldı** uyarısı varsa kaydı açıp notun tamamını okuyun.
-4. Bir kaydın adına basıp sahibi olan ekranı açın; işi orada yapın.
-5. Sayfaya dönüp **Yenile** düğmesine basın.
+2. **Yeni devir** bölümünü açın, alanları doldurup **Kaydet** düğmesine basın. Yazılacak bir şey yoksa "yok" yazın. Saatler UTC'dir.
+3. Eksik alan kalmayınca kaydı kontrol edip **Devri sun** düğmesine basın. Başlamamış bir vardiya sunulamaz.
+4. Devralan zabit kendi hesabıyla kaydı açar, daimi emirleri okuduğunu işaretler ve **Devri kabul et** düğmesine basar. Eksik veya yanlış varsa gerekçe yazıp **Geri gönder** düğmesini kullanır.
+5. Kabul edilmiş bir kayıtta yanlış varsa **Düzeltme başlat** düğmesine basıp gerekçe yazın. Yeni sürüm için iki imza yeniden gerekir.
+6. Altta jurnal devir notlarını okuyun. **Metin burada kısaltıldı** uyarısı varsa kaydı açın.
 
 ## Durumlar ne anlama gelir
+- **Taslak:** kayıt hazırlanıyor; devir yapılmadı.
+- **Sunuldu:** devralan zabitin imzası bekleniyor.
+- **Geri gönderildi:** devralan zabit gerekçe yazarak kaydı geri verdi.
+- **Kabul edildi:** iki farklı hesap imzaladı. Bu sürüm bir daha değişmez.
 - **Beyan edildi:** değer bir jurnal veya kayda yazılmıştır; doğrulanmamıştır.
 - **Kayıt okunamadı:** jurnal alanları çözülemedi; kaydı sahibi olan ekranda açın.
-- **Bu bilginin kaynağı yapılandırılmadı:** üründe bu bilgi için kayıt yoktur. Durum bilinmiyor.
 
 ## Yapamazsınız / dikkat
-- Devir notu, iki zabitin kabul ettiği bir vardiya devri değildir. Üründe devralan zabitin kabul kaydı yoktur.
-- Vardiya devrini gemideki usule göre yapın; bu sayfa devri tamamlamaz.
-- Sayfa yalnız okur. Hiçbir kaydı değiştirmez ve yetki vermez.
+- Hazırladığınız devri kendiniz kabul edemez veya geri gönderemezsiniz.
+- Kabul, devralan zabitin imzasıdır. Ürün dinlenme saatlerini, görev planını ve teknik durumu bu kayıtla karşılaştırmaz; göreve uygunluğu kanıtlamaz.
+- Jurnaldeki devir notu, kabul edilmiş bir devir değildir.
+- Vardiyayı gemideki usule göre devredin. Kayıt, çalışma ve dinlenme kaydına veya jurnale yazmaz.
 
 ## Sorun olursa
 - **Veriler okunamadı:** bağlantıyı kontrol edip **Yeniden dene** düğmesine basın.

@@ -76,9 +76,10 @@ public sealed partial class DirectoryWorkspaceTests
         // SCREENS-MOC adds 7 (50.01 Rev3 s14-15 change create/update/submit/review/approve/cancel/revise).
         // SCREENS-HR-LEAVE adds 12 (leave type create/status; leave request create/update/status/decision/cancellation;
         // balance entry create/decision; absence create/status/decision).
-        Assert.Equal(334, observed.Count);
-        Assert.Equal(324, observed.Count(x => x.IsCritical));
-        Assert.Equal(349, S1SecurityContract.CriticalOperationIds.Count);
+        // SCREENS-VOYAGE: seven writes (watch handover save/state, voyage save/state/actual, arrival assessment, arrival decision).
+        Assert.Equal(341, observed.Count);
+        Assert.Equal(331, observed.Count(x => x.IsCritical));
+        Assert.Equal(356, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(10, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");

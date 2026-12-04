@@ -71,7 +71,8 @@ public sealed partial class DirectoryWorkspaceTests
         var before = await Command(client, "production-home", SeedVessel.Id);
         var sections = before.Sections.ToDictionary(s => s.Key);
         Assert.Equal((CommandDashboards.NotCollected, (int?)null, "SOURCE_NOT_COLLECTED"), (sections["certificates"].State, sections["certificates"].Total, sections["certificates"].Reason));
-        Assert.Equal((CommandDashboards.NotConfigured, (int?)null), (sections["voyage"].State, sections["voyage"].Total));
+        // The voyage record has its own read right; without it the section is left out instead of being shown as empty.
+        Assert.DoesNotContain("voyage", sections.Keys);
         Assert.DoesNotContain("departure_decisions", sections.Keys);
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);

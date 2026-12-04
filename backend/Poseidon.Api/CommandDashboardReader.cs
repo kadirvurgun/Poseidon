@@ -44,6 +44,9 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
         "support_items_open" or "pilot_gate_decisions" => PilotAccess.GateRead(a),
         "offline_permissions" or "offline_conflicts" => SyncConflictCenterEndpoints.CanOpen(a),
         "departure_decisions" => DepartureAuthorities.CanRead(a),
+        "voyage" => VoyageEndpoints.Reads(a),
+        "handover" => WatchHandoverEndpoints.Reads(a),
+        "arrival_assessment" => ArrivalAssessmentEndpoints.Reads(a),
         "tug_decisions" or "tug_assignments_pending" or "towage_plans_in_review" or "tug_jobs_open" => a.CanReadTug,
         "deck_log_reviews" or "deck_navigation" or "deck_handover_notes" or "environment_deck" => a.CanSeeShip && DailyOperationsEndpoints.CanRead(a, "Deck"),
         "engine_log_reviews" or "engine_handover_notes" or "environment_engine" => a.CanSeeShip && DailyOperationsEndpoints.CanRead(a, "Engine"),
@@ -84,10 +87,14 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
         if (!d.Configured) return Empty(d, CommandDashboards.NotConfigured, "SOURCE_NOT_CONFIGURED");
         if (!CanRead(actor, key)) return null;
         if (d.TugOnly && tugs.Length == 0) return null;
+        if (key is "voyage" or "handover" or "arrival_assessment" && Ships.Length == 0) return null;
         if (d.VesselBound) return selected is { } vessel ? await Technical(d, vessel) : Empty(d, CommandDashboards.NeedsVessel, "VESSEL_REQUIRED");
         return await (key switch
         {
             "departure_decisions" => Departures(d),
+            "voyage" => VoyageRecords(d),
+            "handover" => Handovers(d),
+            "arrival_assessment" => ArrivalAssessments(d),
             "tug_decisions" => TugDecisions(d),
             "tug_assignments_pending" => TugAssignments(d),
             "towage_plans_in_review" => TowagePlans(d),
@@ -195,6 +202,36 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
                 return new(d.Key, "DepartureDecision", x.Id, x.VesselId, $"{from} - {to}", null, x.Decision, null, null, x.RecordedAt,
                     [CommandDashboards.DecisionReason(x.WindowTo, today)], $"/app/departure-signoff/{x.VesselId}?from={from}&to={to}");
             });
+    }
+
+    private Guid[] Ships => vessels.Where(v => v.Kind == VesselKind.Ship).Select(v => v.Id).ToArray();
+    private static CommandRowFact[] Times(params (string Key, DateTimeOffset? At)[] times) =>
+        times.Where(t => t.At != null).Select(t => new CommandRowFact(t.Key, t.At!.Value.UtcDateTime.ToString("yyyy-MM-dd HH:mm'Z'", System.Globalization.CultureInfo.InvariantCulture))).ToArray();
+
+    // The declared plan and the declared times of a voyage. The phase is never a live position.
+    private Task<CommandSectionDto> VoyageRecords(CommandSectionDefinition d)
+    {
+        var ships = Ships; var rows = db.Voyages.AsNoTracking().Where(v => ships.Contains(v.VesselId));
+        return Rows(d, ships, rows.Select(v => v.VesselId), rows.OrderByDescending(v => v.SavedAt).ThenBy(v => v.Id), v => new(d.Key, "Voyage", v.Id, v.VesselId, v.Code,
+            v.FromPort == null && v.ToPort == null ? null : $"{v.FromPort ?? "?"} - {v.ToPort ?? "?"}", v.State, null, null, v.SavedAt, ["PHASE_" + VoyageEndpoints.Phase(v)], $"/app/voyage-live?vessel={v.VesselId}") {
+                Facts = Times(("planned_departure", v.PlannedDepartureAt), ("planned_arrival", v.PlannedArrivalAt), ("actual_departure", v.ActualDepartureAt), ("actual_arrival", v.ActualArrivalAt)) });
+    }
+    private Task<CommandSectionDto> Handovers(CommandSectionDefinition d)
+    {
+        var ships = Ships; var rows = db.WatchHandovers.AsNoTracking().Where(w => ships.Contains(w.VesselId));
+        return Rows(d, ships, rows.Select(w => w.VesselId), rows.OrderByDescending(w => w.SavedAt).ThenBy(w => w.Id), w => new(d.Key, "WatchHandover", w.Id, w.VesselId, null, w.Department, w.State, null, null, w.SavedAt, [],
+            $"/app/watch-handover?vessel={w.VesselId}") { Facts = Times(("watch_start", w.WatchStart), ("watch_end", w.WatchEnd)) });
+    }
+    // Only the latest assessment of each voyage; a later change of the voyage makes it outdated. Departure decisions are not part of it.
+    private Task<CommandSectionDto> ArrivalAssessments(CommandSectionDefinition d)
+    {
+        var ships = Ships; var rows = db.ArrivalAssessments.AsNoTracking().Where(a => ships.Contains(a.VesselId));
+        var latest = from a in rows.Where(a => !db.ArrivalAssessments.Any(n => n.VoyageId == a.VoyageId && n.Sequence > a.Sequence))
+                     join v in db.Voyages.AsNoTracking() on new { a.TenantId, Id = a.VoyageId } equals new { v.TenantId, v.Id }
+                     orderby a.RecordedAt descending, a.Id
+                     select new { a.Id, a.VesselId, v.Code, a.State, a.Mode, a.RecordedAt, Outdated = v.Revision != a.VoyageRevision };
+        return Rows(d, ships, rows.Select(a => a.VesselId), latest, a => new(d.Key, "ArrivalAssessment", a.Id, a.VesselId, a.Code, null, a.State, null, null, a.RecordedAt,
+            a.Outdated ? ["MODE_" + a.Mode, CommandDashboards.AssessmentOutdated] : ["MODE_" + a.Mode], $"/app/arrival-readiness?vessel={a.VesselId}"));
     }
 
     private Task<CommandSectionDto> TugDecisions(CommandSectionDefinition d)

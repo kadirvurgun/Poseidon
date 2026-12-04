@@ -51,6 +51,8 @@ public static class SecurityEventCodes
         "CrewRotationRead", "CrewRotationCommand", "OcimfMatrixRead",
         "MeasurementRead", "MeasurementCommand", "MaintenancePostponementRead", "MaintenancePostponementCommand",
         "DepartureReadinessRead", "DepartureSignoffCommand",
+        // SCREENS-VOYAGE.
+        "WatchHandoverRead", "WatchHandoverCommand", "VoyageRead", "VoyageCommand", "ArrivalAssessmentRead", "ArrivalAssessmentCommand",
         "RegulatoryReviewRead", "RegulatoryReviewCommand",
         // S9 WP-C DEV-062 / DEV-114.
         "VoiceDraftRead", "VoiceDraftCommand", "VoiceDraftTranscription", "ControlledDocumentContentAccess",
@@ -166,6 +168,9 @@ public static class SecurityEventCodes
         "moc_incomplete", "moc_reviews_incomplete", "review_exists", "risk_assessment_changed", "scope_incomplete",
         // QA S9/S10 notes hardening (N7 late voice hand-off).
         "voice_handoff_confirmer_required",
+        // SCREENS-VOYAGE.
+        "reason_required", "same_person_handover", "watch_not_started", "standing_orders_not_acknowledged", "occurrence_time_invalid", "voyage_already_started",
+        "voyage_already_arrived", "voyage_not_planned", "arrival_release_closed", "arrival_authority_required",
     }.ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }

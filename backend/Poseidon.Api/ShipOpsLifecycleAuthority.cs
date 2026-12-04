@@ -13,7 +13,8 @@ internal static class ShipOpsLifecycleAuthority
 {
     internal static ShipOperationsAuthority[] Resolve(HttpContext h, TrustedActor? actor, Guid vessel, string scope) {
         if (actor == null || !actor.HasWriteAttribution || actor.RoleContext == null) return [];
-        var duties = scope == ShipOperationsLifecycle.SofScope ? ShipOperationsLifecycle.SofDuties : scope == ShipOperationsLifecycle.DowntimeScope ? ShipOperationsLifecycle.DowntimeDuties : [];
+        var duties = scope == ShipOperationsLifecycle.SofScope ? ShipOperationsLifecycle.SofDuties : scope == ShipOperationsLifecycle.DowntimeScope ? ShipOperationsLifecycle.DowntimeDuties
+            : scope == ArrivalAssessmentPolicy.Scope ? ArrivalAssessmentPolicy.Duties : [];
         var members = h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m => m.ActorId == actor.Id && m.TenantId == actor.TenantId).ToArray();
         if (members.Length != 1 || members[0].ActorKind != "Human") return [];
         var grants = members[0].ShipOperationsAuthorities ?? [];
