@@ -25,6 +25,17 @@ class ApiTestGateTests(unittest.TestCase):
         self.assertNotIn('private', json.dumps(result))
         self.assertNotIn('secret', json.dumps(result))
 
+    def test_assertion_values_only_emit_http_status_names_and_listed_codes(self):
+        raw = (b'failed Poseidon.Api.Tests.X.Reader_is_refused (1s)\n  Assert.Equal() Failure: Values differ\n'
+               b'  Expected: Forbidden\n  Actual:   OK\n'
+               b'failed Poseidon.Api.Tests.X.Reader_is_refused (1s)\n  Expected: "permission_denied"\n  Actual:   "invalid_query"\n'
+               b'failed Poseidon.Api.Tests.X.Private_body(value: "hidden") (1s)\n  Expected: "private person"\n  Actual:   secret-text\n')
+        result = gate.assertion_values(raw, ['Poseidon.Api.Tests.X.Reader_is_refused'], gate.ROOT)
+        self.assertEqual([
+            {'test': 'Reader_is_refused', 'expected': 'Forbidden', 'actual': 'OK'},
+            {'test': 'Reader_is_refused', 'expected': 'permission_denied', 'actual': 'invalid_query'},
+            {'test': None, 'expected': 'UNLISTED', 'actual': 'UNLISTED'}], result)
+
     def test_every_gate_scope_excludes_opt_in_performance_measurement(self):
         # DEV-067: Category=Performance runs only through scripts/perf_baseline.py.
         with patch.object(gate, 'root_tool', return_value='dotnet'):

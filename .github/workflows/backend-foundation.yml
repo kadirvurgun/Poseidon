@@ -88,6 +88,7 @@ jobs:
               lines.append(f"counts: {json.dumps(e.get('count_observations'))}")
               lines += [f"- failed: `{n}`" for n in e.get('failed_static_test_names', [])]
               lines += [f"- at: `{l['file']}:{l['line']}`" for l in e.get('failure_source_locations', [])]
+              lines += [f"- values: `{v['test']}` expected `{v['expected']}`, actual `{v['actual']}`" for s in e.get('shards', [e]) for v in s.get('failure_assertion_values', [])]
               coverage = e.get('critical_write_coverage')
               if coverage:
                   lines.append(f"critical writes: {coverage.get('status')}; observed={coverage.get('observed_operations')}, required={coverage.get('required_operations')}")

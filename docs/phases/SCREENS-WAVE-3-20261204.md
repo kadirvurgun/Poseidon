@@ -51,3 +51,10 @@ Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan inceleme
 - CI kırmızı (push 47312451603, pull_request 47312464923; iki koşuda aynı sonuç): 1290 PostgreSQL testinden 3'ü düştü. Diğer işler yeşil.
 - `Crew_planning_reviews_need_a_human_membership` (AI ve Service): test hatası. Plan komutunda görev yeri yerine ayrılan atama alanı dolduruluyordu, sunucu bunu doğru reddetti (`CrewPlanningTests.cs:198`, düşen adım `:203`). Test düzeltildi.
 - `Reading_writing_and_attendance_...`: düşen adım bilinmiyor. CI kanıtı yalnız satır verir (`ManagementReviewApiTests.cs:110`, `:115`), kod okuması o satırlarda bir hata göstermedi. Test, kontroller aynı kalarak dört teste bölündü; sonraki koşu düşen adımı adıyla verir. Gemi kapsamlı hesap artık gemi yetkisiyle açıkça kuruluyor. Bu madde çözülmüş sayılmaz.
+
+## İkinci CI koşusu, `ac5920fd` (04.12.2026): kırmızı
+
+Aynı 3 test düştü (1293'ün 1290'ı geçti; push 47324189522, pull_request 47324200046).
+
+- Mürettebat testi (AI ve Service, `CrewPlanningTests.cs:203`): ilk düzeltme doğruydu ama yetmedi. Yeterlilik tanımının açıklaması 19 karakterdi, kural en az 20 ister (`CrewPlanning.cs:33`). Test metni düzeltildi.
+- Yönetim gözden geçirmesi: düşen kural artık `A_review_reader_neither_creates_nor_gets_the_choices_of_the_editor` (`:117`). **Neden bilinmiyor**, iddia gevşetilmedi. Kanıt yalnız satır taşıdığı için kapıya beklenen ve gelen değer eklendi: yalnız HTTP durum adları ve `SecurityEventCodes` içindeki kodlar yazılır, başka her değer `UNLISTED` olur.
