@@ -85,9 +85,10 @@ public sealed partial class DirectoryWorkspaceTests
         // SCREENS-CYBER adds 11 (vessel and company inventory save/state, control save/state/review, case save/decision, containment proposal/review).
         // SCREENS-INTEGRATION adds 12 (63.02 s3-7 connector and mapping create/draft save/submit/decide/revise/retire) and one observation (mapping dry run).
         // SCREENS-REMAINING-B adds 11 (17.01 s34 recommendation create/plan/step; 57.01 recognition program save/submit/decide/close and nomination save/submit/decide/withdraw).
-        Assert.Equal(408, observed.Count);
-        Assert.Equal(397, observed.Count(x => x.IsCritical));
-        Assert.Equal(422, S1SecurityContract.CriticalOperationIds.Count);
+        // SCREENS-CARGO adds 6 (declaration file save/state, retraction review, classification review, observation record/review).
+        Assert.Equal(414, observed.Count);
+        Assert.Equal(403, observed.Count(x => x.IsCritical));
+        Assert.Equal(428, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(11, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");

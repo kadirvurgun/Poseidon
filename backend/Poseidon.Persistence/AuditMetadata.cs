@@ -325,6 +325,23 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("RecordKind", null, Closed(cyberRevision.Kind, CyberStorage.Kinds)), Field("State", null, Closed(cyberRevision.State, CyberStorage.RevisionStates)),
                 Field("RecordedAction", null, Closed(cyberRevision.Action, CyberStorage.RevisionActions)), Field("Content", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld"),
                 Field("Binding", null, "DeclaredUnverified")));
+        if (entry.Entity is CargoCase cargoCase)
+            return new(cargoCase.VesselId, cargoCase.Id, "CargoCase", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, cargoCase.Revision, Fields(
+                Field("State", entry.State == EntityState.Added ? null : Closed((string)entry.Property("State").OriginalValue!, CargoCasePolicy.States), Closed(cargoCase.State, CargoCasePolicy.States)),
+                Field("Form", null, Closed(cargoCase.Form, CargoCasePolicy.Forms)), Field("SubmittedVersion", null, Number(cargoCase.VersionNo)), Field("Name", null, null, "ValuesWithheld")));
+        if (entry.Entity is CargoCaseRevision cargoRevision)
+            return new(cargoRevision.VesselId, cargoRevision.CaseId, "CargoCaseRevision", null, cargoRevision.Revision, Fields(
+                Field("State", null, Closed(cargoRevision.State, CargoCasePolicy.States)), Field("RecordedAction", null, Closed(cargoRevision.Action, CargoCasePolicy.RevisionActions)),
+                Field("Cause", null, cargoRevision.Cause == null ? null : Closed(cargoRevision.Cause, CargoCasePolicy.Causes)), Field("Content", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld"),
+                Field("Binding", null, "DeclaredUnverified")));
+        if (entry.Entity is CargoObservation cargoObservation)
+            return new(cargoObservation.VesselId, cargoObservation.CaseId, "CargoObservation", null, cargoObservation.Revision, Fields(
+                Field("ControlKind", null, Closed(cargoObservation.Kind, CargoObservationPolicy.Kinds)), Field("ReportedOutcome", null, Closed(cargoObservation.Outcome, CargoObservationPolicy.AllOutcomes)),
+                Field("Correction", null, cargoObservation.Supersedes != null ? "true" : "false"), Field("Description", null, null, "ValuesWithheld"), Field("Binding", null, "DeclaredUnverified")));
+        if (entry.Entity is CargoReview cargoReview)
+            return new(cargoReview.VesselId, cargoReview.CaseId, "CargoReview", null, cargoReview.Revision, Fields(
+                Field("ReviewResult", null, Closed(cargoReview.Result, cargoReview.ObservationId == null ? CargoClassificationPolicy.Storable : CargoObservationPolicy.Storable)),
+                Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "DeclaredUnverified")));
         if(entry.Entity is CrewRotationPlan rotationPlan)
             return new(rotationPlan.VesselId,rotationPlan.Id,"CrewRotationPlan",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,rotationPlan.Revision,Fields(
                 Field("State",entry.State==EntityState.Added?null:Closed((string)entry.Property("State").OriginalValue!,Poseidon.Domain.CrewRotationPolicy.States),Closed(rotationPlan.State,Poseidon.Domain.CrewRotationPolicy.States)),

@@ -9,6 +9,7 @@ import { readCommandDashboard, readCommandRoute, sectionGroups, commandScopes, t
 import { RENEWAL_STATES } from './CertificateRenewalWorkflowPanel'
 import { planningCopy } from './crew-planning-shared'
 import { declarationLabels } from './certificate-metadata'
+import { cargoSection, CargoRecordsPanel, cargoWord } from './CargoRecordsPanel'
 import { CyberRecordsPanel, cyberSections, cyberWord } from './CyberRecordsPanel'
 import { dailyFields, type DailyKind } from './daily-report-fields'
 import { dailyOptionLabel } from './DailyReportFields'
@@ -67,6 +68,7 @@ export function rowStateText(language: Locale, row: CommandRow): string {
     : row.kind === 'PreSurveyChecklist' ? pick(surveyCopy[language], 'readiness' + s)
     : row.kind === 'WatchHandover' || row.kind === 'Voyage' || row.kind === 'ArrivalAssessment' ? voyageWord(language, 'st_' + s)
     : row.kind.startsWith('Cyber') ? cyberWord(language, 'st_' + s)
+    : row.kind === 'CargoCase' ? cargoWord(language, 'st_' + s)
     : row.kind === 'DutyLedger' ? pick(planningCopy(language), 'st_' + s)
     : row.kind === 'PortActivity' ? pick(safety[language], 's_' + s) : undefined
   return own ?? pick(commandCopy[language], 'row_' + s) ?? (s === 'UNKNOWN' ? analytics[language].unknown : s === 'WITHHELD' ? analytics[language].withheld : s === 'UNREADABLE' ? commandCopy[language].unreadable : undefined) ?? pick(analytics[language], 'val_' + s) ?? s
@@ -75,7 +77,7 @@ const severityText = (language: Locale, row: CommandRow) => (row.kind.startsWith
 // The type workspaces that list a vessel are named by their own titles.
 const typeScreens: Record<string, CommandScreenId> = { TYPE_TANKER: 'tanker-workspace', TYPE_OIL_TANKER: 'oil-tanker-workspace', TYPE_CHEMICAL_TANKER: 'chemical-tanker-workspace',
   TYPE_GAS_TANKER: 'gas-tanker-workspace', TYPE_BULK: 'bulk-workspace', TYPE_CONTAINER: 'container-workspace' }
-const reasonText = (language: Locale, code: string) => pick(commandCopy[language], 'why_' + code) ?? cyberWord(language, 'why_' + code) ??
+const reasonText = (language: Locale, code: string) => pick(commandCopy[language], 'why_' + code) ?? cyberWord(language, 'why_' + code) ?? cargoWord(language, 'why_' + code) ??
   (code.startsWith('PHASE_') ? pick(voyageCopy[language], code) : code.startsWith('MODE_') ? pick(departure[language], 'mode_' + code.slice(5)) : code === 'ASSESSMENT_OUTDATED' ? voyageCopy[language].outdated : undefined) ??
   (Object.hasOwn(typeScreens, code) ? localizedText(language, commandTitles[typeScreens[code]]) : code === 'FIELDS_UNREADABLE' ? commandCopy[language].unreadable : undefined) ??
   (code.startsWith('EVIDENCE_') ? pick(trust[language], 'fresh_' + code.slice(9)) : code.startsWith('SOURCE_FRESHNESS_') ? pick(technical[language], 'fr_' + code.slice(17)) : code === 'OVERDUE' ? analytics[language].val_OVERDUE : pick(technical[language], 'al_' + code)) ?? code
@@ -126,6 +128,7 @@ export const commandTitles: Record<CommandScreenId, string> = {
   'voyage-live': 'pairs.m_5c0a1d3e7b9f250d', 'arrival-readiness': 'pairs.m_5c0a1d3e7b9f250e', 'environmental-ops': 'pairs.m_5c0a1d3e7b9f250f',
   'colreg-navigation': 'pairs.m_5c0a1d3e7b9f2510', 'watch-handover': 'pairs.m_5c0a1d3e7b9f2511',
   'controlled-knowledge': 'pairs.m_5c0a1d3e7b9f2601', 'evidence-quality': 'pairs.m_5c0a1d3e7b9f2602', 'integration-hub': 'pairs.m_5c0a1d3e7b9f2603', 'integration-events': 'pairs.m_1305000000000163', 'decision-center': 'pairs.m_5c0a1d3e7b9f2604', 'mobile-operations': 'pairs.m_5c0a1d3e7b9f2605', 'mobile-task-center': 'pairs.m_13a0000000000001', 'seafarer-welfare': 'pairs.m_13a0000000000002', 'pilot-mode': 'pairs.m_5c0a1d3e7b9f2607', 'production-readiness': 'pairs.m_5c0a1d3e7b9f2608', 'cyber-incident': 'pairs.m_5c0a1d3e7b9f2609',
+  'cargo-applicability': 'pairs.m_5c0a1d3e7b9f2801', 'imdg-control': 'pairs.m_5c0a1d3e7b9f2802', 'bulk-cargo-readiness': 'pairs.m_5c0a1d3e7b9f2803', 'dangerous-goods-response': 'pairs.m_5c0a1d3e7b9f2804',
   'cyber-control': 'pairs.m_5c0a1d3e7b9f260a', 'cyber-readiness': 'pairs.m_5c0a1d3e7b9f260b', 'cyber-readiness-dashboard': 'pairs.m_5c0a1d3e7b9f260c',
   'safety-digital-twin': 'pairs.m_13b0000000000002', 'regulatory-ai-governance': 'pairs.m_13b0000000000004', 'safety-culture-pulse': 'pairs.m_13b0000000000006', 'customer-value': 'pairs.m_13b0000000000007', 'poseidon-copilot': 'pairs.m_13b0000000000008',
   'psc-readiness-2026': 'pairs.m_5c0a1d3e7b9f2701', 'statutory-readiness': 'pairs.m_5c0a1d3e7b9f2702', 'cert-document-register': 'pairs.m_5c0a1d3e7b9f2703', 'inspection-memory': 'pairs.m_5c0a1d3e7b9f2704', 'assurance-review': 'pairs.m_5c0a1d3e7b9f2705', 'auditor-mode': 'pairs.m_5c0a1d3e7b9f2706', 'ism-certification': 'pairs.m_5c0a1d3e7b9f2707', 'mlc-certification': 'pairs.m_5c0a1d3e7b9f2708', 'isps-security': 'pairs.m_5c0a1d3e7b9f2709', 'bwm-compliance': 'pairs.m_5c0a1d3e7b9f270a', 'loadline-control': 'pairs.m_5c0a1d3e7b9f270b', 'environmental-records': 'pairs.m_5c0a1d3e7b9f270c',
@@ -152,6 +155,7 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
   // The record screens write their own record in the panel; the caller's read right decides whether that section exists.
   const own = data.sections.some(s => s.key === ownSection(data.screenId)) ? data.screenId as RecordScreen : null
   const cyber = cyberSections(data.screenId, data.vesselId).filter(key => data.sections.some(s => s.key === key))
+  const cargo = data.sections.some(s => s.key === cargoSection(data.screenId)) ? cargoSection(data.screenId) : undefined
   if (scope === 'VESSEL_REQUIRED' && !data.vesselId) return <section className="technical-panel"><p>{c.chooseVessel}</p>
     {!data.vessels.length ? <p role="status">{t.noVessels}</p> : <ul className="technical-list">{data.vessels.map(v =>
       <li key={v.id}><Button variant="link" onClick={() => onNavigate(`${path}?vessel=${v.id}`)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
@@ -161,7 +165,7 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
       : scope === 'VESSEL_OPTIONAL' && <EnterpriseField label={t.vessel} htmlFor="command-vessel"><select id="command-vessel" value="" onChange={e => onNavigate(`${path}?vessel=${e.target.value}`)}>
           <option value="">{t.allVessels}</option>{data.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></EnterpriseField>}
     <p className="technical-note">{t.asOf}: <time dateTime={data.asOf}>{data.asOf}</time> · {t.basis}</p>
-    <p className="technical-banner">{own || cyber.length > 0 ? voyageCopy[language].notice : c.notice}</p>
+    <p className="technical-banner">{own || cyber.length > 0 || cargo ? voyageCopy[language].notice : c.notice}</p>
     {data.context.length > 0 && <dl className="command-facts">{data.context.map(f => <div key={f.key} data-state={f.state}><dt>{contextText(language, f.key)}</dt>
       <dd>{f.value ?? (f.state === 'WITHHELD' ? t.withheld : f.state === 'UNREADABLE' ? c.unreadable : t.val_NOT_RECORDED)}</dd></div>)}</dl>}
     {data.screenId === 'command-center' && data.canSearch && <CommandSearch language={language} onNavigate={onNavigate}/>}
@@ -173,7 +177,8 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
       {data.queue.length ? <RowTable rows={data.queue} data={data} t={t} c={c} language={language} onNavigate={onNavigate} withSection/> : <p role="status">{c.emptyList}</p>}</section>}
     {own && data.vesselId && <VoyageRecordsPanel key={own + data.vesselId} screen={own} vessel={data.vesselId} language={language}/>}
     {cyber.length > 0 && <CyberRecordsPanel key={data.screenId + data.vesselId} sections={cyber} vessel={data.vesselId} language={language}/>}
-    {sectionGroups.map(group => { const sections = data.sections.filter(s => s.group === group && s.key !== ownSection(data.screenId) && !cyber.includes(s.key)); return sections.length > 0 &&
+    {cargo && data.vesselId && <CargoRecordsPanel key={data.screenId + data.vesselId} screen={data.screenId} vessel={data.vesselId} language={language} onNavigate={onNavigate}/>}
+    {sectionGroups.map(group => { const sections = data.sections.filter(s => s.group === group && s.key !== ownSection(data.screenId) && !cyber.includes(s.key) && s.key !== cargo); return sections.length > 0 &&
       <section key={group} aria-labelledby={'command-' + group} data-group={group}><h2 id={'command-' + group}>{pick(c, 'group_' + group)}</h2>
         {sections.map(s => <SectionPanel key={s.key} section={s} folded={queued} data={data} t={t} c={c} language={language} onNavigate={onNavigate}/>)}</section> })}
     {data.links.length > 0 && <nav className="technical-panel" aria-label={c.related}><h2>{c.related}</h2><ul className="command-links">{data.links.map(l =>

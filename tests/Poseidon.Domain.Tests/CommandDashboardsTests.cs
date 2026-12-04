@@ -14,7 +14,7 @@ public sealed class CommandDashboardsTests
     [Fact]
     public void Registry_names_only_known_sections_metrics_and_screens()
     {
-        Assert.Equal(60, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
+        Assert.Equal(64, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
         Assert.Equal(CommandDashboards.Sections.Length, CommandDashboards.Sections.Select(s => s.Key).Distinct().Count());
         Assert.All(CommandDashboards.Screens, screen => {
             Assert.Equal(screen.Sections.Length, screen.Sections.Distinct().Count());
@@ -100,7 +100,20 @@ public sealed class CommandDashboardsTests
         Assert.Equal(["environmental_record_book"], missing("environmental-records"));
         // Security plans are no source of any screen.
         Assert.DoesNotContain(CommandDashboards.Find("isps-security")!.Sections, k => k.StartsWith("documents_", StringComparison.Ordinal));
-        Assert.All(new[] { "bulk-cargo-readiness", "imdg-control", "cargo-applicability" }, id => Assert.Null(CommandDashboards.Find(id)));
+    }
+
+    // SCREENS-CARGO: the cargo screens show declared files; the rule set and the emergency content stay named as missing.
+    [Fact]
+    public void Cargo_screens_name_the_missing_rules_and_emergency_content()
+    {
+        string[] missing(string id) => CommandDashboards.Find(id)!.Sections.Where(k => !CommandDashboards.Section(k).Configured).ToArray();
+        Assert.All(new[] { "cargo-applicability", "imdg-control", "bulk-cargo-readiness" }, id => Assert.Equal(["cargo_rules"], missing(id)));
+        Assert.Equal(["cargo_response_content"], missing("dangerous-goods-response"));
+        Assert.All(new[] { "cargo-applicability", "imdg-control", "bulk-cargo-readiness", "dangerous-goods-response" }, id => {
+            var screen = CommandDashboards.Find(id)!; Assert.Equal((CommandDashboards.VesselRequired, CommandDashboards.ShipMode, false), (screen.Scope, screen.Mode, screen.Queue)); Assert.Empty(screen.Metrics);
+        });
+        // A file is recorded information: it never enters a work queue or an open task count.
+        Assert.All(new[] { "cargo_cases", "cargo_packaged", "cargo_bulk", "cargo_response" }, key => Assert.Equal(CommandDashboards.Record, CommandDashboards.Section(key).Kind));
     }
 
     // SCREENS-REMAINING-A: agreements, wages, complaints, inspections and medical care have no store, so they are named as missing.

@@ -1,0 +1,52 @@
+---
+key: imdg-control
+title: IMDG yük kontrolü
+roles: [Master, Shore Operations, DPA / HSEQ]
+permissions: [cargo.case.read, cargo.detail.read, cargo.logistics.read]
+related: [cargo-applicability, bulk-cargo-readiness, dangerous-goods-response, voyage-live]
+screenshots: []
+reviewed: false
+---
+## Bu sayfa ne işe yarar
+Bu sayfa **paketli tehlikeli yüklerin** beyanlarını, belgelerini, gemide görülenleri ve bağımsız incelemeleri gösterir. Biçimi bilinmeyen dosyalar da burada listelenir.
+
+## Kim kullanır
+- **Kaptan ve gemi zabitleri:** yük belgelerinde yazanı ve gemide gördüklerini kaydetmek için.
+- **Kara operasyonu:** dosyaları okumak ve eksikleri görmek için.
+- **DPA veya başka bir yetkili:** kendi yazmadığı dosyayı incelemek için.
+
+## Başlamadan önce
+- Listeyi görmek için `cargo.case.read`, yük ayrıntıları için `cargo.detail.read`, sefer ve yük birimleri için `cargo.logistics.read` izni gerekir.
+- Yazmak için bu üç izinle birlikte `cargo.case.write` gerekir ve gemi düzenleme kapsamınızda olmalıdır.
+- Gözlem için `cargo.observation.record`; incelemeler için `cargo.classification.verify`, `cargo.observation.review` veya `cargo.retraction.verify` gerekir.
+- Bu izinler hiçbir hazır rolde yoktur; kiracı yöneticisi verir.
+
+## Adım adım
+1. Sayfayı açıp bir gemi ve bir dosya seçin.
+2. UN numarası, uygun sevkiyat adı, sınıf ve paketleme grubunu yalnız belgede yazıyorsa girin.
+3. Beyanı, manifestoyu, istif planını ve diğer belgeleri **Belgeler ve referanslar** bölümüne ekleyin.
+4. Dosya gönderildikten sonra **Gözlem kaydet** adımlarından birini açın: ayrım, etiket ve işaretler, uyumluluk. Ne gördüğünüzü ve zamanını yazın.
+5. Dosyayı yazmamış bir kişi **Sınıflandırmayı incele** adımında **Sonuçsuz** veya **Reddedildi** seçer ve gerekçe yazar.
+6. Gözlemler de aynı şekilde incelenir: **Bilinmiyor** veya **Karşılanmıyor**.
+
+## Durumlar ne anlama gelir
+- **Taslak:** dosya düzenlenebilir; eksik bilgiyle kaydedilebilir.
+- **Gönderildi:** metin kilitlidir; gözlem ve inceleme yapılabilir.
+- **Geri çekme istendi:** başka bir kişinin kararı bekleniyor.
+- **Geri çekildi** ve kapatılmış dosyalar geçmişte kalır, silinmez.
+- **Bilinmiyor:** olumlu sonuç için gereken kaynak yok. Hazır veya uygulanmaz anlamına gelmez.
+- **Hazır değil:** bir inceleme olumsuz bitti.
+
+## Yapamazsınız / dikkat
+- Olumlu sonuç verilemez: üründe uzman onaylı yük kural seti, IMDG ve IMSBC içeriği ve ayrım tablosu yoktur.
+- Dosyanın bir sürümünü yazan, gönderen veya dosyaya gözlem ekleyen kişi o gözlemleri inceleyemez.
+- Bilinmeyen değeri boş bırakın; sıfır veya tahmin yazmayın.
+- Bağlı sefer sürerken dosya kapatılamaz.
+
+## Sorun olursa
+- **Veriler okunamadı:** bağlantıyı kontrol edip **Yeniden dene** düğmesine basın.
+- **Yük ayrıntılarını görme yetkiniz yok:** bu, ayrıntı olmadığı anlamına gelmez; kiracı yöneticisine başvurun (13.03 §10).
+- **Düzenleyemezsiniz uyarısı:** dosyada size açık olmayan bir sefer veya belge bağlı. Yetkisi olan biri düzenlesin.
+- **Kayıt bu arada değişti:** **Yenile** düğmesine basıp adımı tekrarlayın.
+
+## İlgili sayfalar

@@ -51,7 +51,7 @@ export function vesselContextHref(path: string, vessel: string, kind: 'Ship' | '
     if (regulatory)
         return `/app/${regulatory}?vessel=${id}`;
     // SCREENS-READONLY-A: these screens cover one vessel kind; the server answers 404 for the other kind.
-    const shipScreen = /^\/app\/(operations-workspace|ship-operations|tanker-workspace|oil-tanker-workspace|chemical-tanker-workspace|gas-tanker-workspace|bulk-workspace|container-workspace|special-ship-profile|voyage-live|arrival-readiness|environmental-ops|colreg-navigation|watch-handover|seafarer-welfare)\/?$/.exec(path);
+    const shipScreen = /^\/app\/(operations-workspace|ship-operations|tanker-workspace|oil-tanker-workspace|chemical-tanker-workspace|gas-tanker-workspace|bulk-workspace|cargo-applicability|imdg-control|bulk-cargo-readiness|dangerous-goods-response|container-workspace|special-ship-profile|voyage-live|arrival-readiness|environmental-ops|colreg-navigation|watch-handover|seafarer-welfare)\/?$/.exec(path);
     if (shipScreen)
         return kind === 'Ship' ? `/app/${shipScreen[1]}?vessel=${id}` : `/app/fleet/${id}`;
     if (/^\/app\/tug-workspace\/?$/.test(path))

@@ -106,6 +106,10 @@ export const lensLabels: Record<string, readonly [
     'oil-tanker-workspace': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2507"), sourceText("en", "pairs.m_5c0a1d3e7b9f2507")],
     'chemical-tanker-workspace': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2508"), sourceText("en", "pairs.m_5c0a1d3e7b9f2508")],
     'gas-tanker-workspace': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2509"), sourceText("en", "pairs.m_5c0a1d3e7b9f2509")],
+    'cargo-applicability': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2801"), sourceText("en", "pairs.m_5c0a1d3e7b9f2801")],
+    'imdg-control': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2802"), sourceText("en", "pairs.m_5c0a1d3e7b9f2802")],
+    'bulk-cargo-readiness': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2803"), sourceText("en", "pairs.m_5c0a1d3e7b9f2803")],
+    'dangerous-goods-response': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2804"), sourceText("en", "pairs.m_5c0a1d3e7b9f2804")],
     'bulk-workspace': [sourceText("tr", "pairs.m_5c0a1d3e7b9f250a"), sourceText("en", "pairs.m_5c0a1d3e7b9f250a")],
     'container-workspace': [sourceText("tr", "pairs.m_5c0a1d3e7b9f250b"), sourceText("en", "pairs.m_5c0a1d3e7b9f250b")],
     'special-ship-profile': [sourceText("tr", "pairs.m_5c0a1d3e7b9f250c"), sourceText("en", "pairs.m_5c0a1d3e7b9f250c")],
@@ -210,7 +214,7 @@ export const regulatoryScreenKeys = ['regulatory-library', 'compliance-workspace
     'why-engine', 'operational-control-library', 'verification-gates', 'applicability-rule-builder'] as const;
 // Same set as CommandDashboards.VesselHref on the server, plus the regulatory screens.
 const vesselQueryKeys: readonly string[] = [...regulatoryScreenKeys, 'command-center', 'production-home', 'command-bridge', 'vessel-dashboard', 'master-dashboard', 'dpa-dashboard', 'chief-engineer-dashboard', 'chief-officer-dashboard', 'auditor-dashboard',
-    'my-vessel', 'operations-workspace', 'ship-operations', 'vessel-type-hub', 'tanker-workspace', 'oil-tanker-workspace', 'chemical-tanker-workspace', 'gas-tanker-workspace', 'bulk-workspace', 'container-workspace', 'special-ship-profile', 'voyage-live', 'arrival-readiness', 'environmental-ops', 'colreg-navigation', 'watch-handover',
+    'my-vessel', 'operations-workspace', 'ship-operations', 'vessel-type-hub', 'tanker-workspace', 'oil-tanker-workspace', 'chemical-tanker-workspace', 'gas-tanker-workspace', 'bulk-workspace', 'container-workspace', 'special-ship-profile', 'cargo-applicability', 'imdg-control', 'bulk-cargo-readiness', 'dangerous-goods-response', 'voyage-live', 'arrival-readiness', 'environmental-ops', 'colreg-navigation', 'watch-handover',
     'controlled-knowledge', 'evidence-quality', 'integration-hub', 'integration-events', 'decision-center', 'cyber-incident', 'cyber-control', 'cyber-readiness', 'cyber-readiness-dashboard',
     'psc-readiness-2026', 'statutory-readiness', 'cert-document-register', 'inspection-memory', 'assurance-review', 'auditor-mode', 'ism-certification', 'mlc-certification', 'isps-security', 'bwm-compliance', 'loadline-control', 'environmental-records', 'seafarer-welfare', 'safety-digital-twin', 'regulatory-ai-governance', 'poseidon-copilot'];
 export function lensHref(key: string, vessel: string | null) {

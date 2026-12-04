@@ -130,6 +130,11 @@ public static class CommandDashboards
         new("voyage", "OPERATIONS", Record, "voyage-live"),
         new("handover", "OPERATIONS", Record, "watch-handover"),
         new("arrival_assessment", "OPERATIONS", Record, "arrival-readiness"),
+        // SCREENS-CARGO: declaration files of ships (62.03). A file of unknown form is listed under packaged and under bulk cargo.
+        new("cargo_cases", "OPERATIONS", Record, "cargo-applicability"),
+        new("cargo_packaged", "OPERATIONS", Record, "imdg-control"),
+        new("cargo_bulk", "OPERATIONS", Record, "bulk-cargo-readiness"),
+        new("cargo_response", "OPERATIONS", Record, "dangerous-goods-response"),
         // SCREENS-CYBER: declared inventory, reviewed control assessments and coordination cases (63.06).
         new("cyber_readiness", "ASSURANCE", Record, "cyber-readiness"),
         new("cyber_controls_review", "ASSURANCE", Task, "cyber-control"),
@@ -148,6 +153,8 @@ public static class CommandDashboards
         new("code_profiles", "FLEET", Record, null, Configured: false),
         new("cargo_profile", "OPERATIONS", Record, null, Configured: false),
         new("cargo_conditions", "OPERATIONS", Record, null, Configured: false),
+        new("cargo_rules", "OPERATIONS", Record, null, Configured: false),
+        new("cargo_response_content", "OPERATIONS", Record, null, Configured: false),
         new("operation_plan", "OPERATIONS", Record, null, Configured: false),
         new("navigation_observation", "OPERATIONS", Record, null, Configured: false),
         new("environmental_record_book", "OPERATIONS", Record, null, Configured: false),
@@ -307,6 +314,16 @@ public static class CommandDashboards
             ["uat_findings_open", "support_items_open"], [], ["role-uat", "pilot-gate", "pilot-mode", "system-health", "data-reconciliation"]),
         new("cyber-incident", VesselOptional, ["cyber_events", "cyber_actions", "cyber_case"], ["cyber_events", "cyber_case"], [],
             ["cyber-readiness", "cyber-control", "safety-events", "dpa-dashboard", "notification-escalation", "system-health"]),
+        // SCREENS-CARGO (62.03, 61.02 section 17). Declared cargo papers and reviewed observations. No approved rule set, classification
+        // source or EmS/MFAG content exists, so no screen can report a ready, compliant or not-applicable cargo.
+        new("cargo-applicability", VesselRequired, ["cargo_cases", "vessel_types", "cargo_rules"], ["cargo_cases"], [],
+            ["imdg-control", "bulk-cargo-readiness", "dangerous-goods-response", "vessel-type-hub", "ship-operations"]) { Mode = ShipMode, Facts = TypeFacts },
+        new("imdg-control", VesselRequired, ["cargo_packaged", "cargo_rules"], ["cargo_packaged"], [],
+            ["cargo-applicability", "bulk-cargo-readiness", "dangerous-goods-response", "voyage-live"]) { Mode = ShipMode, Facts = TypeFacts },
+        new("bulk-cargo-readiness", VesselRequired, ["cargo_bulk", "cargo_rules"], ["cargo_bulk"], [],
+            ["cargo-applicability", "imdg-control", "bulk-workspace", "port-activity-sof"]) { Mode = ShipMode, Facts = TypeFacts },
+        new("dangerous-goods-response", VesselRequired, ["cargo_response", "cargo_response_content"], ["cargo_response"], [],
+            ["imdg-control", "emergency-readiness", "safety-events", "document-compare"]) { Mode = ShipMode, Facts = TypeFacts },
         // SCREENS-CYBER (13.05 screens 20, 120, 121; 63.06 CYP-004, 005, 008). The readiness result is FAIL or UNKNOWN, never a pass.
         new("cyber-control", VesselRequired, ["cyber_controls_review", "cyber_controls", "cyber_assets", "cyber_requirements"], ["cyber_controls", "cyber_assets"], [],
             ["cyber-readiness", "cyber-incident", "evidence-quality", "data-trust-center", "equipment"]),
