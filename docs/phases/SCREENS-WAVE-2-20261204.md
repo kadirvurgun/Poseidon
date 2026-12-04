@@ -32,4 +32,8 @@ Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan inceleme
 ## Emniyet okumaları eklendikten sonra (04.12.2026, yerel)
 
 - `Dev022_search_label_map_matches_frontend_tr_en_catalog` bu dalda CI'da düşecekti: pano anahtarları kayıt defterine taşınmıştı, test yalnız düz yazılmış anahtarları okuyordu ve rakamlı anahtarı (`psc-readiness-2026`) tanımıyordu. Test artık kayıt defterini de okur ve veritabanı istemeyen `WorkspaceMenuLabelTests` sınıfında yerelde koşar. Etiketler doğruydu, ürün kodu değişmedi.
-- Release build 0/0; API 556, Domain 1789, Persistence 200 (Integration hariç); vitest `src` 3387. PostgreSQL testleri DEFERRED. Bağımsız QA bu bölüm için bekliyor.
+- Release build 0/0; API 556, Domain 1789, Persistence 200 (Integration hariç); vitest `src` 3387. PostgreSQL testleri DEFERRED.
+- Bağımsız QA `73b11b32`: ACCEPT-WITH-NOTES, yeşil CI şartıyla. Gizlilik, yetki ve S1/migration/yetki değişikliği bulgusu yok.
+- QA sonrası düzeltildi (kendi yeniden kontrolü yok): kusur bildirimi incelemeden sonra değişmişse eski "etkili" sonucu gösterilmez, "bekliyor" olur; okunamayan tek kayıt emniyet bariyeri, filo ve kişisel katkı okumalarını düşürmez, ilgili kaynak "bilinmiyor" olur. API 558 geçti.
+- Açık: aksiyon numarası sorgusunda üst sınır yok; kontrol durumu okumasının gerçek veriyle süresi ölçülmedi; gemi seçici yalnız ilk 25 gemiyi gösterir (mevcut kalıp); kaptan kararındaki saklı durum gizli olaylardan etkilenebilir, aynı bilgi kalkış onayı ekranında aynı yetkiyle zaten görünür.
+- QA'nın yerelde kırmızı gördüğü denemeler: `offline-shell-build.test.ts` 9, `test_bundle_object_root` 2, beş Node betik paketi. Bu dosyalar dalgada değişmedi; neden ortam farkı (Node 22, Windows) olarak tahmin ediliyor, taban committe denenmedi. CI'da doğrulanacak.

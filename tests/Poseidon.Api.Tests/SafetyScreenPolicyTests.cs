@@ -42,4 +42,27 @@ public sealed class SafetyScreenPolicyTests
         Assert.DoesNotContain(WorkspaceEndpoints.Destinations(actor), d => d.Key == "management-of-change");
         Assert.DoesNotContain(WorkspaceDestinationLabels.Labels.Keys, k => k == "management-of-change");
     }
+
+    [Fact]
+    [Trait("Requirement", "SCREENS-SAFETY-READONLY")]
+    public void A_defect_review_counts_only_for_the_declaration_revision_it_reviewed()
+    {
+        var at = new DateTimeOffset(2026, 12, 4, 8, 0, 0, TimeSpan.Zero);
+        Assert.Equal(("EFFECTIVE", (DateTimeOffset?)at), SafetyInsightEndpoints.DefectReview("EFFECTIVENESS", "EFFECTIVE", 3, 3, at));
+        Assert.Equal(("UNKNOWN", (DateTimeOffset?)at), SafetyInsightEndpoints.DefectReview("EFFECTIVENESS", null, 3, 3, at));
+        // The declaration was edited after the review, or a newer corrective action was recorded.
+        Assert.Equal(("PENDING", (DateTimeOffset?)null), SafetyInsightEndpoints.DefectReview("EFFECTIVENESS", "EFFECTIVE", 3, 4, at));
+        Assert.Equal(("PENDING", (DateTimeOffset?)null), SafetyInsightEndpoints.DefectReview("ACTION", null, 3, 3, at));
+    }
+
+    [Fact]
+    [Trait("Requirement", "SCREENS-SAFETY-READONLY")]
+    public void One_unreadable_record_makes_the_whole_source_unknown_and_other_errors_still_surface()
+    {
+        static int Read(int value) => value switch { 0 => throw new System.Text.Json.JsonException(), 1 => throw new InvalidDataException(), 2 => throw new InvalidOperationException(), _ => value };
+        Assert.Equal([3, 4], SafetyInsightEndpoints.Readable(() => new[] { 3, 4 }.Select(Read))!);
+        Assert.Null(SafetyInsightEndpoints.Readable(() => new[] { 3, 0 }.Select(Read)));
+        Assert.Null(SafetyInsightEndpoints.Readable(() => new[] { 3, 1 }.Select(Read)));
+        Assert.Throws<InvalidOperationException>(() => SafetyInsightEndpoints.Readable(() => new[] { 2 }.Select(Read)));
+    }
 }

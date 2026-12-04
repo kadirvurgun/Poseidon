@@ -72,6 +72,16 @@ public static class SafetyInsightEndpoints
     }
     private static RiskAssessmentContent Risk(string json) => JsonSerializer.Deserialize<RiskAssessmentContent>(json, RiskCommands.Json) ?? throw new InvalidDataException("risk_content_unavailable");
 
+    // One unreadable stored record makes its whole source unknown: a list without that record would look complete.
+    internal static T[]? Readable<T>(Func<IEnumerable<T>> read)
+    {
+        try { return [.. read()]; } catch (Exception ex) when (ex is InvalidDataException or JsonException) { return null; }
+    }
+    // A corrective action recorded after the last review, or a declaration saved after it, makes that review history:
+    // the current declaration and its latest action are not reviewed yet.
+    internal static (string Effectiveness, DateTimeOffset? ReviewedAt) DefectReview(string kind, string? outcome, long reviewedRevision, long currentRevision, DateTimeOffset recordedAt) =>
+        kind == "EFFECTIVENESS" && reviewedRevision == currentRevision ? (outcome ?? Unknown, recordedAt) : ("PENDING", null);
+
     private static async Task<IResult> Controls(HttpContext h, PoseidonDbContext db)
     {
         var (found, vessel, failure) = await TechnicalRecordCommands.ReadGate(h, db, ControlsRead, CanReadControls); if (failure != null) return failure;
@@ -86,10 +96,10 @@ public static class SafetyInsightEndpoints
         if (riskState == Available)
         {
             var risks = await db.RiskAssessments.AsNoTracking().Where(r => r.VesselId == vessel).OrderBy(r => r.AssessmentNo).Take(Limit + 1).Select(r => new { r.Id, r.AssessmentNo, r.State, r.ContentJson }).ToArrayAsync(ct);
-            if (risks.Length > Limit) riskState = Unknown;
-            else foreach (var r in risks)
+            if (risks.Length > Limit || Readable(() => risks.Select(r => (Row: r, Content: Risk(r.ContentJson)))) is not { } contents) riskState = Unknown;
+            else foreach (var (r, content) in contents)
             {
-                var content = Risk(r.ContentJson); var label = new BarrierAssessmentRef(r.Id, r.AssessmentNo, content.Title, r.State);
+                var label = new BarrierAssessmentRef(r.Id, r.AssessmentNo, content.Title, r.State);
                 foreach (var reference in content.Hazards.SelectMany(x => x.BarrierRefs.Concat(x.Controls.SelectMany(c => c.BarrierRefs))).Distinct(StringComparer.Ordinal)) Barrier(reference).Assessments.Add(label);
                 foreach (var control in content.Hazards.SelectMany(x => x.Controls)) foreach (var reference in control.BarrierRefs.Distinct(StringComparer.Ordinal))
                     Barrier(reference).Controls.Add(new(control.Description, control.Kind, control.Owner, control.Required));
@@ -103,10 +113,10 @@ public static class SafetyInsightEndpoints
                 orderby v.SavedAt descending, v.EventId select new { e.Id, e.EventNo, v.ContentJson, v.SavedAt }).Take(Limit + 1).ToArrayAsync(ct);
             var actions = await (from x in db.SafetyActions.AsNoTracking() join e in events on x.EventId equals e.Id where x.VesselId == vessel
                 orderby x.DueDate, x.Id select new { Action = x, e.EventNo }).Take(Limit + 1).ToArrayAsync(ct);
-            if (investigations.Length > Limit || actions.Length > Limit) eventState = Unknown;
+            if (investigations.Length > Limit || actions.Length > Limit || Readable(() => investigations.Select(v => (Row: v, Content: SafetyEventReader.Investigation(v.ContentJson)))) is not { } approved) eventState = Unknown;
             else
             {
-                foreach (var v in investigations) foreach (var b in SafetyEventReader.Investigation(v.ContentJson).Barriers)
+                foreach (var (v, content) in approved) foreach (var b in content.Barriers)
                 {
                     var observation = new BarrierObservation(v.Id, v.EventNo, b.Name, b.Function, b.Performance, v.SavedAt);
                     if (string.IsNullOrWhiteSpace(b.RiskBarrierRef)) unlinked.Add(observation); else Barrier(b.RiskBarrierRef).Observations.Add(observation);
@@ -123,20 +133,19 @@ public static class SafetyInsightEndpoints
         if (defectState == Available)
         {
             var defects = await (from d in db.Defects.AsNoTracking() join l in db.DefectLifecycles.AsNoTracking() on d.Id equals l.DefectId where d.VesselId == vessel && l.VesselId == vessel
-                orderby d.SavedAt, d.Id select new { d.Id, d.FieldsJson, l.Stage }).Take(Limit + 1).ToArrayAsync(ct);
-            if (defects.Length > Limit) defectState = Unknown;
+                orderby d.SavedAt, d.Id select new { d.Id, d.Revision, d.FieldsJson, l.Stage }).Take(Limit + 1).ToArrayAsync(ct);
+            if (defects.Length > Limit || Readable(() => defects.Select(d => (Row: d, Fields: DefectPolicy.ReadFields(d.FieldsJson)))) is not { } declarations) defectState = Unknown;
             else
             {
                 var ids = defects.Select(d => d.Id).ToArray();
                 var records = (await db.DefectLifecycleRecords.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.DefectId) && (r.Kind == "EFFECTIVENESS" || r.Kind == "ACTION"))
-                    .Select(r => new { r.DefectId, r.Kind, r.Sequence, r.Outcome, r.RecordedAt }).ToArrayAsync(ct)).ToLookup(r => r.DefectId);
-                foreach (var d in defects)
+                    .Select(r => new { r.DefectId, r.DefectRevision, r.Kind, r.Sequence, r.Outcome, r.RecordedAt }).ToArrayAsync(ct)).ToLookup(r => r.DefectId);
+                foreach (var (d, f) in declarations)
                 {
-                    // A corrective action recorded after the last review makes that review history: the new action is not reviewed yet.
                     var last = records[d.Id].OrderBy(r => r.Sequence).LastOrDefault(); if (last == null) continue;
-                    var f = DefectPolicy.ReadFields(d.FieldsJson); string? Value(string key) => f.TryGetValue(key, out var x) && x.State == "Known" ? x.Value : null;
-                    var reviewed = last.Kind == "EFFECTIVENESS";
-                    effectiveness.Add(new("DEFECT", d.Id, d.Id, Value("defect_no"), Value("failure_consequence"), d.Stage, reviewed ? last.Outcome ?? Unknown : "PENDING", reviewed ? last.RecordedAt : null, false));
+                    string? Value(string key) => f.TryGetValue(key, out var x) && x.State == "Known" ? x.Value : null;
+                    var (result, reviewedAt) = DefectReview(last.Kind, last.Outcome, last.DefectRevision, d.Revision, last.RecordedAt);
+                    effectiveness.Add(new("DEFECT", d.Id, d.Id, Value("defect_no"), Value("failure_consequence"), d.Stage, result, reviewedAt, false));
                 }
             }
         }
@@ -164,7 +173,7 @@ public static class SafetyInsightEndpoints
         var ids = rows.Select(r => r.Event.Id).ToArray();
         var investigations = (await db.SafetyInvestigations.AsNoTracking().Where(v => ids.Contains(v.EventId) && v.State == "APPROVED").Select(v => new { v.EventId, v.ContentJson }).ToArrayAsync(ct)).ToDictionary(v => v.EventId);
         var actions = (await db.SafetyActions.AsNoTracking().Where(x => ids.Contains(x.EventId)).OrderBy(x => x.DueDate).ThenBy(x => x.Id).ToArrayAsync(ct)).ToLookup(x => x.EventId);
-        return await Done(null, rows.Select(r =>
+        var items = Readable(() => rows.Select(r =>
         {
             var e = r.Event; var fields = SafetyEventReader.Fields(e.ContentJson);
             // Only an independently approved investigation is shared as learning; drafts stay on the events screen.
@@ -173,7 +182,8 @@ public static class SafetyInsightEndpoints
                 approved?.RootCauses.Select(c => new FleetCause(c.Statement, c.Verification)).ToArray() ?? [], approved?.Uncertainties ?? [],
                 approved?.Barriers.Select(b => new FleetBarrier(b.Name, b.Performance, b.RiskBarrierRef)).ToArray() ?? [],
                 actions[e.Id].Select(x => new FleetAction(x.Id, x.Title, x.Kind, x.State, x.Effectiveness, x.DueDate, x.State == "OPEN" && x.DueDate < today)).ToArray());
-        }).ToArray());
+        }));
+        return items == null ? await Done("PROJECTION_UNAVAILABLE", []) : await Done(null, items);
     }
 
     private static string? Known(TextInput value) => value.State == "Known" ? value.Value : null;
@@ -239,10 +249,11 @@ public static class SafetyInsightEndpoints
             var steps = await (from s in db.SafetyActionSteps.AsNoTracking() join x in db.SafetyActions.AsNoTracking() on s.ActionId equals x.Id join e in SafetyWorkEndpoints.SharedEvents(db) on s.EventId equals e.Id
                 join v in scope on s.VesselId equals v.Id where s.ActorId == a.Id && s.Kind == "COMPLETE" && s.RecordedAt >= @from && s.RecordedAt < to
                 orderby s.RecordedAt select new { e.Id, s.VesselId, v.Code, e.EventNo, x.Title, x.State, s.RecordedAt }).Take(Limit + 1).ToArrayAsync(ct);
-            if (reports.Length > Limit || steps.Length > Limit) eventState = Unknown;
+            if (reports.Length > Limit || steps.Length > Limit ||
+                Readable(() => reports.Select(r => new SafetyContribution("REPORT", r.VesselId, r.Code, r.Id, r.EventNo, SafetyEventReader.Fields(r.ContentJson).Summary, r.State, r.At))) is not { } reported) eventState = Unknown;
             else
             {
-                items.AddRange(reports.Select(r => new SafetyContribution("REPORT", r.VesselId, r.Code, r.Id, r.EventNo, SafetyEventReader.Fields(r.ContentJson).Summary, r.State, r.At)));
+                items.AddRange(reported);
                 items.AddRange(steps.Select(s => new SafetyContribution("ACTION_COMPLETED", s.VesselId, s.Code, s.Id, s.EventNo, s.Title, s.State, s.RecordedAt)));
             }
         }
@@ -251,8 +262,9 @@ public static class SafetyInsightEndpoints
             var acks = await (from k in db.RiskAssessmentAcknowledgements.AsNoTracking() join r in db.RiskAssessments.AsNoTracking() on k.AssessmentId equals r.Id join v in scope on k.VesselId equals v.Id
                 where k.ActorId == a.Id && k.Choice == "ACK" && k.RecordedAt >= @from && k.RecordedAt < to orderby k.RecordedAt
                 select new { r.Id, r.VesselId, v.Code, r.AssessmentNo, r.ContentJson, r.State, k.RecordedAt }).Take(Limit + 1).ToArrayAsync(ct);
-            if (acks.Length > Limit) riskState = Unknown;
-            else items.AddRange(acks.Select(k => new SafetyContribution("RISK_ACKNOWLEDGED", k.VesselId, k.Code, k.Id, k.AssessmentNo, Risk(k.ContentJson).Title, k.State, k.RecordedAt)));
+            if (acks.Length > Limit ||
+                Readable(() => acks.Select(k => new SafetyContribution("RISK_ACKNOWLEDGED", k.VesselId, k.Code, k.Id, k.AssessmentNo, Risk(k.ContentJson).Title, k.State, k.RecordedAt))) is not { } acknowledged) riskState = Unknown;
+            else items.AddRange(acknowledged);
         }
         await TechnicalRecordCommands.Audit(h, ImpactRead, "Success");
         return Results.Json(new SafetyImpactView(from, to, now, eventState, riskState, [.. items.OrderByDescending(i => i.RecordedAt).ThenBy(i => i.Id)], ["RECOGNITION", "TRAINING_CONTRIBUTION"]),
