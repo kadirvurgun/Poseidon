@@ -29,7 +29,7 @@ This page records a ship's **declared operational interruptions** (downtime) tog
 5. In "Interruption start" and "Interruption end", type a full timestamp with seconds and an explicit UTC offset.
 6. Press **Save unassessed draft**. An incomplete draft can be saved.
 7. In **Downtime review and closure**, link claim evidence with **Select evidence** if needed, then press **Submit for review**.
-8. If you are an appointed reviewer, choose your "Appointment" and use **Verify**, **Return for correction** or **Close**.
+8. If you are an appointed reviewer, choose your "Appointment" and use **Verify**, **Return for correction** or **Close**. A verified record can also be returned, for example when its voyage was cancelled afterwards; it is then corrected, submitted and verified again.
 9. Review earlier revisions under **Immutable draft history**.
 
 ## What the states mean
