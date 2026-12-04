@@ -158,6 +158,15 @@ it('lists open leave beside the exit plan and offers no way to close it there', 
   expect(screen.queryByRole('form', { name: 'Approve', hidden: true })).toBeNull()
 })
 
+it('links published shifts and unverified attendance to their plan', async () => {
+  const row = (kind: string, state: string) => ({ kind, recordId: leaveId, state, from: at, to: null, blocks: false })
+  plan = exit({ impact: impact({ items: [row('ShiftRoster', 'Published'), row('ShiftAttendance', 'Recorded')] }) }); open(`contracts/leaving/${id}`)
+  const section = within(await screen.findByRole('region', { name: 'Records that still depend on this employment' }))
+  expect(section.getByText('Published')).toBeTruthy(); expect(section.getByRole('button', { name: 'Shift plans' })).toBeTruthy()
+  await userEvent.click(section.getByRole('button', { name: 'Attendance' }))
+  expect(location.pathname).toBe(`/app/people-workspace/shifts/${leaveId}/attendance`)
+})
+
 it('never reads a missing dependency list as "nothing depends on it"', async () => {
   plan = { ...exit(), impact: null } as unknown as typeof plan; open(`contracts/leaving/${id}`)
   expect(await screen.findByText('The information could not be loaded.')).toBeTruthy()

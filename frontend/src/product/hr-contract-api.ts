@@ -32,9 +32,9 @@ export const contractShape = rec<Contract>({ id: guid, employmentId: guid, perso
   endReasonCode: nul(one(movementReasons)), submittedAt: nul(time), activatedAt: nul(time), revision: int, version: int, allowedActions: arr(one(contractActions), 13),
   person: nul(labelShape), stateChanges: nul(arr(changeShape)) })
 
-export type Dependant = { kind: 'LeaveRequest' | 'Absence' | 'Assignment' | 'OpenCheckIn' | 'Contract'; recordId: string; state: string; from: string | null; to: string | null; blocks: boolean }
+export type Dependant = { kind: 'LeaveRequest' | 'Absence' | 'Assignment' | 'OpenCheckIn' | 'Contract' | 'ShiftRoster' | 'ShiftAttendance'; recordId: string; state: string; from: string | null; to: string | null; blocks: boolean }
 export type Impact = { items: Dependant[]; hidden: number; blocked: boolean; changedSinceSubmission: boolean }
-const impactShape = rec<Impact>({ items: arr(rec<Dependant>({ kind: one(['LeaveRequest', 'Absence', 'Assignment', 'OpenCheckIn', 'Contract']), recordId: guid, state: text, from: nul(time), to: nul(time), blocks: bool })),
+const impactShape = rec<Impact>({ items: arr(rec<Dependant>({ kind: one(['LeaveRequest', 'Absence', 'Assignment', 'OpenCheckIn', 'Contract', 'ShiftRoster', 'ShiftAttendance']), recordId: guid, state: text, from: nul(time), to: nul(time), blocks: bool })),
   hidden: int, blocked: bool, changedSinceSubmission: bool })
 
 const exitActions = ['Edit', 'Submit', 'Withdraw', 'Approve', 'Return', 'Cancel', 'Apply'] as const

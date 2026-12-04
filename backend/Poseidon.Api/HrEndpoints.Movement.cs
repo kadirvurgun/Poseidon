@@ -81,6 +81,12 @@ public static partial class HrEndpoints
             if (x.State is "Draft" or "InReview" or "EndRequested" ||
                 new HrContractPolicy.Days(x.ValidFrom, x.EffectiveLastDay) is { IsEmpty: false } days && !(days.Last <= HrContractPolicy.Day(end.AddTicks(-1), x.ZoneId)))
                 items.Add(new("Contract", x.Id, x.State, null, null, false));
+        // Published shifts beyond the end stay in the plan until a person revises it; until then they also block shifts at another company. One line per plan.
+        foreach (var plan in (await db.HrShiftAssignments.AsNoTracking().Where(x => x.EmploymentId == employment && x.State == "Confirmed" && x.EndAt > end).ToArrayAsync(ct)).GroupBy(x => x.RosterId))
+            items.Add(new("ShiftRoster", plan.Key, "Published", plan.Min(x => x.StartAt), plan.Max(x => x.EndAt), false));
+        foreach (var sheet in (await db.HrShiftAttendances.AsNoTracking().Where(x => x.EmploymentId == employment && (x.State == "Recorded" || x.State == "Returned"))
+            .Join(db.HrShiftAssignments, x => x.AssignmentId, p => p.Id, (x, p) => new { p.RosterId, x.ActualFrom, x.ActualTo }).ToArrayAsync(ct)).GroupBy(x => x.RosterId))
+            items.Add(new("ShiftAttendance", sheet.Key, "Recorded", sheet.Min(x => x.ActualFrom), sheet.Any(x => x.ActualTo == null) ? null : sheet.Max(x => x.ActualTo), false));
         return [.. items.OrderBy(x => x.Kind, StringComparer.Ordinal).ThenBy(x => x.From).ThenBy(x => x.Id)];
     }
 
@@ -95,7 +101,8 @@ public static partial class HrEndpoints
             await db.HrAssignments.AsNoTracking().Where(x => assignmentIds.Contains(x.Id) && (x.VesselId == null || vessels.Contains(x.VesselId))).Select(x => x.Id).ToArrayAsync(ct);
         var shown = items.Where(x => x.Kind switch
         {
-            "LeaveRequest" => Allowed(a, "hr.leave.read"), "Absence" => Allowed(a, "hr.absence.read"), "Contract" => Allowed(a, "hr.contract.read"), _ => assignments.Contains(x.Id)
+            "LeaveRequest" => Allowed(a, "hr.leave.read"), "Absence" => Allowed(a, "hr.absence.read"), "Contract" => Allowed(a, "hr.contract.read"),
+            "ShiftRoster" => Allowed(a, "hr.shift.roster.read"), "ShiftAttendance" => Allowed(a, "hr.shift.attendance.read"), _ => assignments.Contains(x.Id)
         }).ToArray();
         return new(shown.Select(x => new HrDependantDto(x.Kind, x.Id, x.State, x.From, x.To, x.Blocks)).ToArray(), items.Length - shown.Length, items.Any(x => x.Blocks), changed);
     }
@@ -175,7 +182,7 @@ public static partial class HrEndpoints
         var hash = ImpactHash(row.EndAt, items, employment);
         if (cmd.Action == "Submit")
         {
-            (row.ImpactHash, row.SubmittedBy, row.SubmittedAt) = (hash, c.ActorId, c.Now);
+            (row.ImpactHash, row.SubmittedBy, row.SubmittedAt, row.Authors) = (hash, c.ActorId, c.Now, HrIndependence.With(row.Authors, c.ActorId));
             return MoveExit(c, row, "InReview", null);
         }
         if (HrMovementPolicy.ApplyRejection(row.ImpactHash!, hash, items.Any(x => x.Blocks), row.EndAt, c.Now) is { } blocked) return Reject(blocked);
@@ -271,7 +278,7 @@ public static partial class HrEndpoints
             if (row.ChecklistRef == null) return Reject("hr_transfer_checklist_missing");
             if (await TransferReserved(c, source.Id) || await TransferReserved(c, target.Id)) return Reject("hr_transfer_reserved");
             if (await c.Db.HrExitPlans.AnyAsync(x => x.EmploymentId == source.Id && OpenExit.Contains(x.State), c.Ct)) return Reject("hr_exit_plan_open");
-            (row.ImpactHash, row.SubmittedBy, row.SubmittedAt) = (hash, c.ActorId, c.Now);
+            (row.ImpactHash, row.SubmittedBy, row.SubmittedAt, row.Authors) = (hash, c.ActorId, c.Now, HrIndependence.With(row.Authors, c.ActorId));
             return MoveTransfer(c, row, "InReview", null);
         }
         if (HrMovementPolicy.ApplyRejection(row.ImpactHash!, hash, items.Any(x => x.Blocks), row.BoundaryAt, c.Now) is { } blocked) return Reject(blocked);

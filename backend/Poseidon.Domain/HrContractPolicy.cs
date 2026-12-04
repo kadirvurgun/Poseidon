@@ -5,7 +5,7 @@ namespace Poseidon.Domain;
 // period that the company did not state stays "not configured".
 public static class HrIndependence
 {
-    // Everybody who created or edited any version of the content is an author; no author may decide on it.
+    // Everybody who created, edited or submitted any version of the content is an author; no author may decide on it.
     public static string[] With(IEnumerable<string> authors, string actor) => authors.Append(actor).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
     public static bool May(string actor, IEnumerable<string> authors) => !authors.Contains(actor, StringComparer.Ordinal);
 }

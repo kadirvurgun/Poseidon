@@ -285,4 +285,33 @@ public sealed partial class DirectoryWorkspaceTests
         await using var db = Db();
         Assert.False(await db.CrewDutyLedgers.AnyAsync(x => x.PersonId == person, Ct)); // a shore attendance never becomes a crew work/rest record
     }
+
+    [Fact]
+    public async Task Hr_shifts_after_the_end_are_listed_in_the_exit_plan_and_verified_attendance_refuses_an_absence()
+    {
+        string[] rights = [.. HrShift, "hr.absence.read", "hr.absence.capture", "hr.absence.verify", "hr.contract.read", "hr.contract.write"];
+        await using var authorHost = HrHost(extra: rights); await using var approverHost = HrHost(approver: true, extra: rights);
+        using var a = Client(authorHost); using var b = Client(approverHost); await Token(a); await Token(b);
+        var (company, employment, _) = await HrActiveEmployment(a, b);
+        var roster = await HrPublishedRoster(a, b, company, employment, 0, 4); var rosterId = roster.GetProperty("id").GetGuid();
+        var (from, to) = (HrLeaveClock.AddMinutes(-30), HrLeaveClock);
+        var row = await HrJson(await HrSend(a, "hr/shift-attendance", new { assignmentId = HrAssigned(roster, 0), actualFrom = from, actualTo = to, sourceKind = "Document", sourceRef = "LOG-1" }));
+
+        var plan = await HrJson(await HrSend(a, "hr/exit-plans", new { employmentId = employment, endAt = HrDay(1), reasonCode = "PersonDecision", handoverRef = (string?)null }));
+        var exit = $"hr/exit-plans/{plan.GetProperty("id").GetGuid()}";
+        string[] Kinds(JsonElement x) => x.GetProperty("impact").GetProperty("items").EnumerateArray().Select(i => i.GetProperty("kind").GetString()!).ToArray();
+        Assert.Equal(["ShiftAttendance", "ShiftRoster"], Kinds(plan));
+        Assert.All(plan.GetProperty("impact").GetProperty("items").EnumerateArray(), x => Assert.Equal((rosterId, false), (x.GetProperty("recordId").GetGuid(), x.GetProperty("blocks").GetBoolean())));
+        // Without shift permission both are counted, not shown.
+        await using var plainHost = HrHost(approver: true, extra: ["hr.contract.read"]); using var plain = Client(plainHost);
+        var hidden = await HrGet(plain, exit);
+        Assert.Empty(Kinds(hidden)); Assert.Equal(2, hidden.GetProperty("impact").GetProperty("hidden").GetInt32());
+
+        await HrStep(b, $"shift-attendance/{row.GetProperty("id").GetGuid()}/decision", row, "Verify");
+        Assert.Equal(["ShiftRoster"], Kinds(await HrGet(a, exit)));
+        // The same time cannot be verified as worked and as absent, in whichever order the two are decided.
+        var absence = await HrJson(await HrSend(a, "hr/absences", new { employmentId = employment, leaveRequestId = (Guid?)null, actualFrom = from, actualTo = (DateTimeOffset?)to, zoneId = "UTC",
+            reasonCategory = "NotProvided", sourceKind = "Document", sourceRef = "ABS-1" }));
+        Assert.Equal("hr_absence_overlap", await HrStepRefused(b, $"absences/{absence.GetProperty("id").GetGuid()}/decision", absence, "Verify", HttpStatusCode.Conflict));
+    }
 }
