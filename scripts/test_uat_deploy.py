@@ -28,6 +28,14 @@ def capabilities() -> dict:
     return json.loads(out.stdout)
 
 
+class NavigationExtractionTests(unittest.TestCase):
+    def test_registry_screens_are_part_of_the_uat_menu(self):
+        keys = capabilities()['navigationKeys']
+        self.assertEqual(len(keys), len(set(keys)))
+        for key in ('master-dashboard', 'tanker-workspace', 'regulatory-library', 'psc-readiness-2026', 'people-workspace'):
+            self.assertIn(key, keys)
+
+
 class FeedbackTrailerTests(unittest.TestCase):
     def test_reads_only_explicit_uat_fixes_trailers(self):
         text = 'fix(x): thing\n\nUAT-Fixes: #12, #15\nRefs #99\nFixes #7\n'
