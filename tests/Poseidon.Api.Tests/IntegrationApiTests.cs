@@ -199,7 +199,7 @@ public sealed partial class DirectoryWorkspaceTests
         // The lists of other owners need the right of that owner.
         Assert.DoesNotContain("reconciliations_open", hub.Sections.Select(s => s.Key)); await AssertCode(await c.GetAsync(CommandPath + "integration-events", Ct), HttpStatusCode.Forbidden, "permission_denied");
         var connector = await RiskOk<ConnectorDto>(await Send(c, ConnectorRoute, NewConnector(FileConnector(owner))));
-        var row = Assert.Single(PlatformSection(await Command(c, "integration-hub"), "connector_records").Rows); Assert.Equal((connector.Head.Id, "DRAFT", $"/app/connector-catalog/{connector.Head.Id}", (Guid?)null), (row.SourceId, row.State, row.Href, row.VesselId));
+        var row = Assert.Single(PlatformSection(await Command(c, "integration-hub"), "connector_records").Rows); Assert.Equal((connector.Head.Id, "DRAFT", $"/app/connector-catalog?id={connector.Head.Id}", (Guid?)null), (row.SourceId, row.State, row.Href, row.VesselId));
         Assert.Equal(["CONNECTION_NOT_CONFIGURED"], row.Reasons);
 
         var me = Guid.NewGuid(); await DefinitionActor(host, c, me, []); ReportingActor(host.Services, "import.read"); await Token(c);

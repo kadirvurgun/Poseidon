@@ -1,0 +1,192 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useAppLanguage, type Locale } from '../i18n'
+import { Button } from '../components/ui/button'
+import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseChrome } from './EnterpriseChrome'
+import { ApiError, session as readSession, type Session } from './api'
+import { isGuid } from './identifiers'
+import { connectorPath, decodeConnector, decodeDryRun, decodeMapping, integrationApi, mappingPath, type Connector, type ConnectorContent, type ConnectorOptions, type ConnectorPage, type DryRun, type Head, type Mapping,
+  type MappingContent, type MappingOptions, type MappingPage, type SampleValue } from './integration-definition-api'
+import { ConnectorCreate, ConnectorEditor, MappingCreate, MappingEditor, SampleForm } from './IntegrationDefinitionForms'
+import { authName, definitionState, eventName, integrationCopyOf, missingText, protocolName, refusalText, schemaName, stepName, targetName, type IntegrationCopy } from './integration-definition-view'
+import { personName } from './management-review-view'
+import { failureKind, freezeRiskCommand, sendRiskCommand, type RiskAttempt } from './risk-api'
+import { RiskBanner, RiskReason, reasonValid, type RiskIssue } from './RiskWorkspaceParts'
+import { utc } from './safety-screens-view'
+import { name, word } from './technical-screens-view'
+import './risk-workspace.css'
+
+// connector-catalog and integration-mapping; 63.02 §3-7. Two lists of definitions with the same life: draft, review by another person, new
+// version, retirement. Approval covers the text. No control here opens, tests, starts or pauses a connection, because none can exist.
+export type DefinitionScreen = 'connector-catalog' | 'integration-mapping'
+export type DefinitionRoute = { screen: DefinitionScreen; id: string | null; invalid: boolean }
+export function readDefinitionRoute(location: { pathname: string; search: string }): DefinitionRoute {
+  const match = /^\/app\/(connector-catalog|integration-mapping)(\/.*)?$/.exec(location.pathname), params = new URLSearchParams(location.search), id = params.get('id')?.toLowerCase() ?? null
+  const invalid = !match || !!match[2] && match[2] !== '/' || [...params.keys()].some(k => k !== 'id') || params.getAll('id').length > 1 || id !== null && !isGuid(id)
+  return { screen: (match?.[1] ?? 'connector-catalog') as DefinitionScreen, id: invalid ? null : id, invalid }
+}
+type Connectors = { page: ConnectorPage; record?: Connector; options?: ConnectorOptions }
+type Mappings = { page: MappingPage; record?: Mapping; options?: MappingOptions }
+type Loaded = { user: Session } & ({ connectors: Connectors; mappings?: undefined } | { mappings: Mappings; connectors?: undefined })
+type Form = 'create' | 'edit' | null
+type Command = (method: 'POST' | 'PUT', suffix: string, body: unknown) => void
+
+export function IntegrationDefinitionWorkspace() {
+  const [language, setLanguage] = useAppLanguage()
+  const [route, setRoute] = useState(() => readDefinitionRoute(window.location))
+  useEffect(() => { const pop = () => setRoute(readDefinitionRoute(window.location)); window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop) }, [])
+  const navigate = useCallback((target: string) => {
+    if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
+    if (/^\/app\/(connector-catalog|integration-mapping)(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readDefinitionRoute(window.location)) }
+    else window.location.assign(target)
+  }, [])
+  return <Surface key={`${route.screen}:${route.id ?? ''}`} route={route} language={language} onLanguage={setLanguage} go={navigate}/>
+}
+
+function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; language: Locale; onLanguage: (value: Locale) => void; go: (href: string) => void }) {
+  const { screen, id, invalid } = route, x = integrationCopyOf(language), { r: t, i } = x, title = x.titles[screen], catalog = screen === 'connector-catalog'
+  const [loaded, setLoaded] = useState<Loaded | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0), [offset, setOffset] = useState(0)
+  const [form, setForm] = useState<Form>(null), [issue, setIssue] = useState<{ kind: RiskIssue; code: string | null }>({ kind: null, code: null }), [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState<RiskAttempt | null>(null), [offline, setOffline] = useState(() => navigator.onLine === false)
+  useEffect(() => { const on = () => setOffline(false), off = () => setOffline(true); window.addEventListener('online', on); window.addEventListener('offline', off)
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) } }, [])
+  useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
+  useEffect(() => {
+    if (invalid) return
+    const controller = new AbortController(), signal = controller.signal
+    ;(async (): Promise<Loaded> => {
+      const user = await readSession(signal)
+      if (catalog) {
+        const [page, record] = await Promise.all([integrationApi.connectors(offset, signal), id ? integrationApi.connector(id, signal) : undefined])
+        return { user, connectors: { page, record, options: page.canWrite ? await integrationApi.connectorOptions(signal) : undefined } }
+      }
+      const [page, record] = await Promise.all([integrationApi.mappings(offset, signal), id ? integrationApi.mapping(id, signal) : undefined])
+      return { user, mappings: { page, record, options: page.canWrite ? await integrationApi.mappingOptions(signal) : undefined } }
+    })().then(value => { if (!signal.aborted) { setFailed(null); setLoaded(value) } })
+      .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
+    return () => controller.abort()
+  }, [catalog, id, invalid, offset, attempt])
+  const reload = () => { setFailed(null); setIssue({ kind: null, code: null }); setPending(null); setForm(null); setAttempt(n => n + 1) }
+
+  const execute = async (frozen: RiskAttempt) => {
+    if (!loaded?.user.csrfToken) return
+    setBusy(true); setPending(frozen); setIssue({ kind: null, code: null })
+    try {
+      const answer = await sendRiskCommand<unknown>(frozen, loaded.user.csrfToken, new AbortController().signal), saved = (catalog ? decodeConnector(answer) : decodeMapping(answer)).head.id
+      setPending(null); setForm(null)
+      // Receipt confirmed: the canonical resource identity stays in the URL and the record is read again.
+      if (saved === id) setAttempt(n => n + 1); else go(`/app/${screen}?id=${saved}`)
+    } catch (error) {
+      const kind = failureKind(error)
+      setIssue({ kind, code: error instanceof ApiError ? error.code : null })
+      // The same key and body are kept only while the outcome is unknown (offline or transport failure).
+      if (kind !== 'offline') setPending(null)
+    } finally { setBusy(false) }
+  }
+  const command: Command = (method, suffix, body) => void execute(freezeRiskCommand(method, (catalog ? connectorPath : mappingPath) + suffix, body, id ?? ''))
+  const locked = busy || offline, close = () => setForm(null), { connectors, mappings } = loaded ?? {}, page = connectors?.page ?? mappings?.page, why = refusalText(issue.code, x)
+  const head = [connectors?.record, mappings?.record].find(r => r?.head.id === id)?.head, options = connectors?.options ?? mappings?.options
+  const save = (content: ConnectorContent | MappingContent) => { if (head) command('PUT', `/${head.id}/draft`, { expectedVersion: head.version, content }) }
+  const create = { x, busy: locked, onCancel: close, onSave: (body: Record<string, unknown>) => command('POST', '', body) }, edit = { x, busy: locked, onCancel: close, onSave: save }
+
+  return <>
+    <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={onLanguage} onNavigate={go} title={title} mainId="definition-main"/>
+    <main id="definition-main" tabIndex={-1} className="risk-workspace" data-testid={screen}>
+      <EnterprisePageHeader eyebrow={x.eyebrow} title={title} description={<span className="risk-gate-notice">{catalog ? i.noticeConnector : i.noticeMapping}</span>} actions={options && !form && !offline ?
+        <Button onClick={() => setForm('create')}>{catalog ? i.newConnector : i.newMapping}</Button> : undefined}/>
+      <p className="risk-banner" role="note" data-state="NOT_CONFIGURED">{i.notConnected}</p>
+      {connectors?.page.allowList === 'NOT_CONFIGURED' && <p className="risk-banner" role="note" data-state="ALLOW_LIST_NOT_CONFIGURED">{i.allowListMissing}</p>}
+      {offline && <RiskBanner issue="offline" t={t}/>}
+      {pending && issue.kind === 'offline' && <Button variant="outline" disabled={locked} onClick={() => void execute(pending)}>{t.retry}</Button>}
+      {why ? <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div> : <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload}/>}
+      {invalid ? <p role="alert">{x.t.invalidRoute}</p>
+        : failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? t.offline : i.readFailed}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
+        : !loaded || !page ? <p role="status">{t.loading}</p>
+        : form === 'create' && connectors?.options ? <ConnectorCreate options={connectors.options} {...create}/>
+        : form === 'create' && mappings?.options ? <MappingCreate options={mappings.options} {...create}/>
+        : form === 'edit' && head ? <section className="risk-panel risk-editor" aria-label={head.code}><h2>{head.code} · {i.versionNo} {head.versionNo}</h2>
+            {connectors?.record ? <ConnectorEditor record={connectors.record} options={connectors.options} {...edit}/> : mappings?.record && <MappingEditor content={mappings.record.content} target={mappings.record.target} {...edit}/>}</section>
+        : <div className="risk-layout">
+            <section className="risk-panel" aria-label={x.s.list}>{!page.items.length ? <p role="status">{t.empty}</p> : <ul className="risk-list">
+              {connectors?.page.items.map(v => <li key={v.id} aria-current={v.id === id ? 'true' : undefined}><Button variant="link" onClick={() => go(`/app/${screen}?id=${v.id}`)}>{name(v.code, v.name)}</Button> <State state={v.state} x={x}/><br/>
+                <small>{i.versionNo} {v.versionNo} · {v.company.code} · {v.connectorType ? word(i, 'ct_', v.connectorType) : x.t.notSet} · {i.notConfigured}</small></li>)}
+              {mappings?.page.items.map(v => <li key={v.id} aria-current={v.id === id ? 'true' : undefined}><Button variant="link" onClick={() => go(`/app/${screen}?id=${v.id}`)}>{v.code}</Button> <State state={v.state} x={x}/><br/>
+                <small>{i.versionNo} {v.versionNo} · {i.connector}: {v.connector.code} · {schemaName(v.targetSchema, x)} · {i.entries}: {v.entries} · {i.notConfigured}</small></li>)}</ul>}
+              {(offset > 0 || page.hasMore) && <EnterpriseActions><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - page.limit))}>{x.c.previous}</Button>
+                <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></EnterpriseActions>}</section>
+            {head && <Detail key={`${head.id}:${head.version}`} head={head} x={x} busy={locked} command={command} onEdit={() => setForm('edit')}>
+              {connectors?.record ? <ConnectorDetail record={connectors.record} x={x}/> : mappings?.record && <MappingDetail record={mappings.record} user={loaded.user} x={x} busy={locked} go={go}/>}</Detail>}
+          </div>}
+    </main>
+  </>
+}
+
+// Neutral by design: an approved text is not a working connection.
+const State = ({ state, x }: { state: Head['state']; x: IntegrationCopy }) => <span className={`risk-badge risk-badge-${state === 'RETIRED' || state === 'REJECTED' || state === 'RETURNED' ? 'muted' : 'open'}`} data-state={state}>{definitionState(state, x)}</span>
+
+function Detail({ head, x, busy, command, onEdit, children }: { head: Head; x: IntegrationCopy; busy: boolean; command: Command; onEdit: () => void; children: ReactNode }) {
+  const { i, r: t } = x, [reason, setReason] = useState(''), ready = !busy && reasonValid(reason), { version: expectedVersion, contentHash } = head
+  const decide = (decision: string) => command('POST', `/${head.id}/decision`, { expectedVersion, contentHash, decision, reason: reason.trim() })
+  const step = (suffix: 'revise' | 'retire') => command('POST', `/${head.id}/${suffix}`, { expectedVersion, reason: reason.trim() })
+  return <section className="risk-panel risk-detail" aria-labelledby="definition-title">
+    <h2 id="definition-title">{head.code}</h2>
+    <p><State state={head.state} x={x}/> {i.versionNo} {head.versionNo}{head.provenance === 'SyntheticUnverified' && <> · <code>{head.provenance}</code></>}</p>
+    <dl className="risk-facts"><dt>{x.m.company}</dt><dd>{name(head.company.code, head.company.name)}</dd><dt>{i.approvedVersion}</dt><dd>{head.approvedVersionNo ?? x.t.notSet}</dd>
+      <dt>{i.runtime}</dt><dd data-state={head.runtimeState}>{i.notConfigured}</dd><dt>{i.health}</dt><dd data-state={head.healthState}>{x.t.unknown}</dd></dl>
+    <h3>{i.activation}</h3><ul>{head.activationBlockers.map(code => <li key={code} data-blocker={code}>{word(i, 'ab_', code)}</li>)}</ul>
+    {children}
+    {head.missing.length > 0 && <><h3>{t.blockers}</h3><ul>{head.missing.map(code => <li key={code} data-missing={code}>{missingText(code, x)}</li>)}</ul></>}
+    <EnterpriseActions>{head.canEdit && <Button variant="outline" disabled={busy} onClick={onEdit}>{t.edit}</Button>}
+      {head.canSubmit && <Button disabled={busy} onClick={() => command('POST', `/${head.id}/submit`, { expectedVersion, contentHash })}>{t.submit}</Button>}</EnterpriseActions>
+    {head.state === 'IN_REVIEW' && <p className="risk-note">{i.independent}</p>}
+    {(head.canDecide || head.canRevise || head.canRetire) && <div className="risk-decision"><RiskReason value={reason} onChange={setReason} t={t}/><EnterpriseActions>
+      {head.canDecide && <><Button disabled={!ready} onClick={() => decide('APPROVE')}>{i.approveText}</Button><Button variant="outline" disabled={!ready} onClick={() => decide('RETURN')}>{t.returnAction}</Button>
+        <Button variant="outline" disabled={!ready} onClick={() => decide('REJECT')}>{t.reject}</Button></>}
+      {head.canRevise && <Button variant="outline" disabled={!ready} onClick={() => step('revise')}>{i.revise}</Button>}
+      {head.canRetire && <Button variant="outline" disabled={!ready} onClick={() => step('retire')}>{i.retire}</Button>}</EnterpriseActions></div>}
+    <details><summary>{t.revisions}</summary><ul>{head.history.map(e => <li key={e.revision}>{e.revision} · {i.versionNo} {e.versionNo} · {eventName(e.reasonCode, x)} · {definitionState(e.state, x)} · {personName(e.actorId, head.people, x)} · {utc(e.savedAt)}
+      {e.reason && <> · {e.reason}</>}</li>)}</ul></details>
+  </section>
+}
+type Version<T> = { versionNo: number; state: Head['state']; savedAt: string; content: T }
+const Others = <T,>({ versions, x, children }: { versions: Version<T>[]; x: IntegrationCopy; children: (content: T) => ReactNode }) => versions.length === 0 ? null :
+  <details><summary>{x.i.otherVersions}</summary>{versions.map(v => <section key={v.versionNo} aria-label={`${x.i.versionNo} ${v.versionNo}`}><h4>{x.i.versionNo} {v.versionNo} · {definitionState(v.state, x)} · {utc(v.savedAt)}</h4>{children(v.content)}</section>)}</details>
+
+function ConnectorDetail({ record, x }: { record: Connector; x: IntegrationCopy }) {
+  const { i } = x, none = x.t.notSet, hidden = record.securityFields === 'ACCESS_REQUIRED', { endpoint } = record
+  const show = (c: ConnectorContent, address: ReactNode = c.endpointPolicyCode ?? none) => <dl className="risk-facts"><dt>{i.name}</dt><dd>{c.name ?? none}</dd><dt>{i.connectorType}</dt><dd>{c.connectorType ? word(i, 'ct_', c.connectorType) : none}</dd>
+    <dt>{i.direction}</dt><dd>{c.direction ? word(i, 'dir_', c.direction) : none}</dd><dt>{i.protocol}</dt><dd>{c.protocol ? protocolName(c.protocol, x) : none}</dd><dt>{i.authType}</dt><dd>{c.authType ? authName(c.authType, x) : none}</dd>
+    {!hidden && <><dt>{i.endpoint}</dt><dd>{address}</dd><dt>{i.secretId}</dt><dd>{c.secretRef ? `${c.secretRef.secretId} · ${i.secretVersion}: ${c.secretRef.versionRef}` : none}</dd></>}
+    <dt>{i.domains}</dt><dd>{c.domainCodes.map(d => schemaName(d, x)).join(', ') || none}</dd>
+    <dt>{i.schedule}</dt><dd>{c.schedule ? word(i, 'sch_', c.schedule.mode) + (c.schedule.intervalSeconds ? ` · ${i.interval}: ${c.schedule.intervalSeconds}` : '') : none}</dd>
+    <dt>{i.criticality}</dt><dd>{c.criticality ? word(i, 'cr_', c.criticality) : none}</dd><dt>{x.e.owner}</dt><dd>{c.ownerId ? personName(c.ownerId, record.head.people, x) : none}</dd><dt>{x.notes}</dt><dd>{c.notes ?? none}</dd></dl>
+  return <><h3>{i.definition}</h3>{show(record.content, endpoint ? <>{endpoint.code} · <code>{endpoint.address}</code>{endpoint.state === 'NOT_LISTED' && <> · <strong data-state="NOT_LISTED">{i.ab_endpoint_not_listed}</strong></>}</> : undefined)}
+    {hidden && <p className="risk-banner" role="status" data-state="ACCESS_REQUIRED">{i.securityHidden}</p>}
+    <Others versions={record.otherVersions} x={x}>{c => show(c)}</Others></>
+}
+
+function MappingDetail({ record, user, x, busy, go }: { record: Mapping; user: Session; x: IntegrationCopy; busy: boolean; go: (href: string) => void }) {
+  const { i, r: t } = x, [result, setResult] = useState<DryRun | null>(null), [issue, setIssue] = useState<RiskIssue>(null), [running, setRunning] = useState(false), { head, content } = record
+  // The check stores nothing on the server and its answer is not kept after the page changes.
+  const run = async (values: SampleValue[]) => {
+    if (!user.csrfToken) return
+    setRunning(true); setResult(null); setIssue(null)
+    try { setResult(decodeDryRun(await sendRiskCommand<unknown>(freezeRiskCommand('POST', `${mappingPath}/${head.id}/dry-run`, { expectedRevision: head.revision, values }, head.id), user.csrfToken, new AbortController().signal))) }
+    catch (error) { setIssue(failureKind(error)) } finally { setRunning(false) }
+  }
+  const show = (c: MappingContent) => <>
+    <h4>{i.sourceFields}</h4>{!c.sourceFields.length ? <p>{t.empty}</p> : <ul>{c.sourceFields.map(f => <li key={f.path}><code>{f.path}</code> · {word(i, 'ty_', f.type)}{f.stable && <> · {i.stable}</>}{c.identityPaths.includes(f.path) && <> · {i.identity}</>}</li>)}</ul>}
+    <h4>{i.entries}</h4>{!c.entries.length ? <p>{t.empty}</p> : <ul>{c.entries.map(e => <li key={e.targetField}><strong>{targetName(e.targetField, x)}</strong> ← {e.literal !== null ? `${i.literal}: ${e.literal}` : e.sourcePaths.join(' + ') || x.t.notSet}
+      {e.separator !== null && <> · {i.separator}: <code>{JSON.stringify(e.separator)}</code></>}{e.steps.length > 0 && <> · {e.steps.map(s => stepName(s, x)).join(' → ')}</>}{e.defaultValue !== null && <> · {i.defaultValue}: {e.defaultValue}</>}
+      <br/><small>{i.errorPolicy}: {word(i, 'ep_', e.errorPolicy)}{e.notes && <> · {e.notes}</>}</small></li>)}</ul>}</>
+  return <><dl className="risk-facts"><dt>{i.connector}</dt><dd><Button variant="link" onClick={() => go(`/app/connector-catalog?id=${record.connector.id}`)}>{name(record.connector.code, record.connector.name)}</Button> · {definitionState(record.connector.state, x)}</dd>
+      <dt>{i.target}</dt><dd>{schemaName(record.target.code, x)} · {record.target.templateVersion}</dd></dl>
+    <h3>{i.definition}</h3>{show(content)}
+    {record.canDryRun && content.sourceFields.length > 0 && <section aria-labelledby="definition-sample"><h3 id="definition-sample">{i.dryRun}</h3><p className="risk-note">{i.dryRunNote}</p>
+      <SampleForm fields={content.sourceFields} x={x} busy={busy || running} onRun={values => void run(values)}/>
+      <RiskBanner issue={issue} t={t}/>
+      {result && <div role="status" data-outcome={result.outcome}><p><strong>{result.outcome === 'MAPPED' ? i.oc_MAPPED : word(i, 'ep_', result.outcome)}</strong></p>
+        {result.codes.length > 0 && <ul>{result.codes.map(c => <li key={c}>{word(i, 'rc_', c)}</li>)}</ul>}
+        <ul>{result.results.map(r => <li key={r.targetField} data-result={r.state}>{targetName(r.targetField, x)}: {r.state === 'VALUE' ? <code>{r.value}</code> : r.state === 'ERROR' ? word(i, 'rc_', r.code ?? '') : word(i, 'sv_', r.state)}{r.defaultApplied && <> · {i.defaultValue}</>}</li>)}</ul></div>}</section>}
+    <Others versions={record.otherVersions} x={x}>{show}</Others></>
+}

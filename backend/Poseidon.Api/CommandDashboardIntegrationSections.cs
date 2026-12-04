@@ -16,7 +16,7 @@ internal sealed partial class CommandDashboardReader
     {
         var rows = IntegrationDefinitionEndpoints.Visible(db, actor, kind).AsNoTracking();
         return Rows(d, [], rows.Select(x => x.Id), rows.OrderByDescending(x => x.SavedAt).ThenBy(x => x.Id).Select(x => new { x.Id, x.Code, x.VersionNo, x.State, x.SavedAt }),
-            x => new(d.Key, "IntegrationDefinition", x.Id, null, string.Create(CultureInfo.InvariantCulture, $"{x.Code} v{x.VersionNo}"), null, x.State, null, null, x.SavedAt, ["CONNECTION_NOT_CONFIGURED"], $"{path}/{x.Id}"));
+            x => new(d.Key, "IntegrationDefinition", x.Id, null, string.Create(CultureInfo.InvariantCulture, $"{x.Code} v{x.VersionNo}"), null, x.State, null, null, x.SavedAt, ["CONNECTION_NOT_CONFIGURED"], $"{path}?id={x.Id}"));
     }
 
     // Files the caller uploaded in this session; the import screen shows the same list for one vessel.
