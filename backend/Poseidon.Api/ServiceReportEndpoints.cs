@@ -168,7 +168,7 @@ public static class ServiceReportEndpoints
     }
 
     // Amendments saved before this rule cleared the author list; the append-only revisions still name every author and submitter.
-    private static async Task<Guid[]> Authors(PoseidonDbContext db, ServiceReport r, CancellationToken ct) =>
+    internal static async Task<Guid[]> Authors(PoseidonDbContext db, ServiceReport r, CancellationToken ct) =>
         [.. TechnicalRecordCommands.AuthorIds(r.AuthorsJson).Union(RiskPolicy.Authors((await db.ServiceReportRevisions.AsNoTracking().Where(x => x.ReportId == r.Id)
             .Select(x => new { x.ActorId, x.ReasonCode }).Distinct().ToArrayAsync(ct)).Select(x => (x.ActorId, x.ReasonCode)))).Order()];
 

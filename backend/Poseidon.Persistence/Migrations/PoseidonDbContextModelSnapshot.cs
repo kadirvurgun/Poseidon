@@ -12673,6 +12673,333 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.RecognitionDecision", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RecordId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AssessmentJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("AuthorsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("NomineeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.HasKey("TenantId", "RecordId", "Revision");
+
+                    b.ToTable("Decisions", "recognition", t =>
+                        {
+                            t.HasCheckConstraint("CK_RecognitionDecision_Independent", "\"Decision\" IN ('APPROVE','REJECT','RETURN') AND length(\"Reason\")>=10 AND NOT (\"AuthorsJson\"::jsonb @> jsonb_build_array(\"ActorId\"::text)) AND (\"NomineeId\" IS NULL OR \"NomineeId\"<>\"ActorId\")");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.RecognitionEvent", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RecordId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ReasonCode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("TenantId", "RecordId", "Revision");
+
+                    b.ToTable("RecordEvents", "recognition", t =>
+                        {
+                            t.HasCheckConstraint("CK_RecognitionEvent_State", "\"Revision\">0 AND \"State\" IN ('DRAFT','IN_REVIEW','RETURNED','PUBLISHED','CLOSED','APPROVED','REJECTED','WITHDRAWN') AND \"ReasonCode\" IN ('CREATE','EDIT','SUBMIT','APPROVE','REJECT','RETURN','CLOSE','WITHDRAW')");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.RecognitionRecord", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AuthorsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("NomineeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ProgramId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "CompanyId", "Code")
+                        .IsUnique()
+                        .HasFilter("\"Code\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "CompanyId", "ProgramId");
+
+                    b.ToTable("Records", "recognition", t =>
+                        {
+                            t.HasCheckConstraint("CK_RecognitionRecord_Independent", "\"State\" NOT IN ('PUBLISHED','APPROVED','REJECTED') OR NOT (\"AuthorsJson\"::jsonb @> jsonb_build_array(\"ActorId\"::text)) AND (\"NomineeId\" IS NULL OR \"NomineeId\"<>\"ActorId\")");
+
+                            t.HasCheckConstraint("CK_RecognitionRecord_State", "\"Revision\">0 AND ((\"Kind\"='PROGRAM' AND \"Code\" IS NOT NULL AND \"ProgramId\" IS NULL AND \"NomineeId\" IS NULL AND \"State\" IN ('DRAFT','IN_REVIEW','RETURNED','PUBLISHED','CLOSED')) OR (\"Kind\"='NOMINATION' AND \"Code\" IS NULL AND \"ProgramId\" IS NOT NULL AND \"NomineeId\" IS NOT NULL AND \"NomineeId\"<>\"CreatedBy\" AND \"State\" IN ('DRAFT','IN_REVIEW','RETURNED','APPROVED','REJECTED','WITHDRAWN')))");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.RecommendationEvent", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Disposition")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateOnly?>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ReasonCode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateOnly?>("ResumeOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "ReviewId", "Revision");
+
+                    b.HasIndex("TenantId", "VesselId", "ReviewId");
+
+                    b.ToTable("ReviewEvents", "recommendation", t =>
+                        {
+                            t.HasCheckConstraint("CK_RecommendationEvent_State", "\"Revision\">0 AND \"State\" IN ('OPEN','IN_REVIEW','DEFERRED','CLOSED','CANCELLED') AND \"ReasonCode\" IN ('CREATE','PLAN','BEGIN','DEFER','RESUME','CLOSE','CANCEL','REOPEN')");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.RecommendationReview", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AuthorsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Disposition")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Domain")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateOnly?>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<DateOnly?>("ResumeOn")
+                        .HasColumnType("date");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SourceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("SourceRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "SourceId", "SourceRevision")
+                        .IsUnique()
+                        .HasFilter("\"SourceId\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "VesselId", "State");
+
+                    b.ToTable("Reviews", "recommendation", t =>
+                        {
+                            t.HasCheckConstraint("CK_RecommendationReview_Independent", "(\"OwnerId\" IS NULL OR NOT (\"AuthorsJson\"::jsonb @> jsonb_build_array(\"OwnerId\"::text))) AND (\"State\"<>'CLOSED' OR \"ActorId\"=\"OwnerId\")");
+
+                            t.HasCheckConstraint("CK_RecommendationReview_Origin", "(\"Origin\"='SERVICE_REPORT' AND \"SourceId\" IS NOT NULL AND \"SourceRevision\" IS NOT NULL AND \"SourceRevision\">0 AND \"Title\" IS NULL AND \"Text\" IS NULL) OR (\"Origin\"='PERSON' AND \"SourceId\" IS NULL AND \"SourceRevision\" IS NULL AND \"Title\" IS NOT NULL AND \"Text\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_RecommendationReview_State", "\"Revision\">0 AND \"State\" IN ('OPEN','IN_REVIEW','DEFERRED','CLOSED','CANCELLED') AND \"Domain\" IN ('OPERATIONS','TECHNICAL','SAFETY','CREW','COMPLIANCE') AND \"Priority\" IN ('LOW','NORMAL','HIGH') AND \"Disposition\" IN ('NONE','ACKNOWLEDGED','DISMISSED','DUPLICATE') AND (\"State\"='CLOSED')=(\"Disposition\"<>'NONE') AND (\"State\"='DEFERRED')=(\"ResumeOn\" IS NOT NULL) AND (\"State\" NOT IN ('IN_REVIEW','DEFERRED','CLOSED') OR \"OwnerId\" IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.ReconciliationReport", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -22645,6 +22972,62 @@ namespace Poseidon.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_PreSurveyReceipt_Checklist");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.RecognitionDecision", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.RecognitionEvent", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RecordId", "Revision")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_RecognitionDecision_Event");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.RecognitionEvent", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.RecognitionRecord", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RecordId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_RecognitionEvent_Record");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.RecognitionRecord", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Company", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Poseidon.Persistence.RecognitionRecord", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId", "ProgramId")
+                        .HasPrincipalKey("TenantId", "CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_RecognitionRecord_Program");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.RecommendationEvent", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.RecommendationReview", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId", "ReviewId")
+                        .HasPrincipalKey("TenantId", "VesselId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_RecommendationEvent_Review");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.RecommendationReview", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Vessel", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.ReconciliationReport", b =>

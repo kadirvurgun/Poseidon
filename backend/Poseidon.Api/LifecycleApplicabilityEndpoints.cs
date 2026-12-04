@@ -168,7 +168,8 @@ public static class LifecycleApplicabilityEndpoints
                 if (evaluate.RuleIds == null || evaluate.RuleIds.Length is < 1 or > 64 || evaluate.RuleIds.Distinct().Count() != evaluate.RuleIds.Length || evaluate.RuleIds.Contains(Guid.Empty)) return await Fail(h, 400, "invalid_rule_set");
                 var asOf = now;
                 if (action == "evaluate" && evaluate.AsOf != null) return await Fail(h, 400, "current_evaluation_requires_server_time");
-                if (evaluate.AsOf != null && (!DateTimeOffset.TryParseExact(evaluate.AsOf, ["yyyy-MM-dd'T'HH:mm:ssK", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK"], CultureInfo.InvariantCulture, DateTimeStyles.None, out asOf) || asOf > now)) return await Fail(h, 400, "invalid_as_of");
+                // future-regulation-sandbox (60.03): only a simulation may name a later date. The rule and the ship facts are the ones recorded today.
+                if (evaluate.AsOf != null && (!DateTimeOffset.TryParseExact(evaluate.AsOf, ["yyyy-MM-dd'T'HH:mm:ssK", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK"], CultureInfo.InvariantCulture, DateTimeStyles.None, out asOf) || asOf > now && (action != "simulate" || asOf > now.AddYears(10)))) return await Fail(h, 400, "invalid_as_of");
                 asOf = asOf.ToUniversalTime(); asOf = asOf.AddTicks(-(asOf.Ticks % 10));
                 var vessel = await actor.Scope(db.Vessels).AsNoTracking().SingleAsync(x => x.Id == evaluate.VesselId, ct);
                 var revisions = await db.RuleRevisions.AsNoTracking().Where(r => evaluate.RuleIds.Contains(r.Id) && r.SavedAt <= asOf &&

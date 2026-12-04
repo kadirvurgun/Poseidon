@@ -14,7 +14,7 @@ public sealed class CommandDashboardsTests
     [Fact]
     public void Registry_names_only_known_sections_metrics_and_screens()
     {
-        Assert.Equal(55, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
+        Assert.Equal(60, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
         Assert.Equal(CommandDashboards.Sections.Length, CommandDashboards.Sections.Select(s => s.Key).Distinct().Count());
         Assert.All(CommandDashboards.Screens, screen => {
             Assert.Equal(screen.Sections.Length, screen.Sections.Distinct().Count());
@@ -77,7 +77,7 @@ public sealed class CommandDashboardsTests
         Assert.All(new[] { "pilot-mode", "production-readiness" }, id => Assert.All(CommandDashboards.Find(id)!.Sections, key => Assert.Equal("ADMINISTRATION", CommandDashboards.Section(key).Group)));
         Assert.All(CommandDashboards.Sections.Where(s => s.Key.EndsWith("_decisions", StringComparison.Ordinal)), s => Assert.Equal(CommandDashboards.Record, s.Kind));
         // Screens whose record does not exist in the product are not offered under another name.
-        Assert.All(new[] { "connector-catalog", "integration-mapping", "poseidon-copilot", "recommendation-inbox", "qr-asset-scan", "workflow-engine", "commercial-packages" },
+        Assert.All(new[] { "connector-catalog", "integration-mapping", "recommendation-inbox", "recognition-review", "future-regulation-sandbox", "seven-minute-demo", "qr-asset-scan", "workflow-engine", "commercial-packages" },
             id => Assert.Null(CommandDashboards.Find(id)));
     }
 
@@ -115,6 +115,22 @@ public sealed class CommandDashboardsTests
         // Crew terms and duty records are recorded information: they never enter a work queue or an open task count.
         Assert.All(new[] { "crew_terms", "rest_records" }, key => Assert.Equal(CommandDashboards.Record, CommandDashboards.Section(key).Kind));
         Assert.DoesNotContain(welfare.Sections, key => key.StartsWith("safety_", StringComparison.Ordinal));
+    }
+
+    // SCREENS-REMAINING-B: a screen without an approved source says so; none of them holds a score, a prediction, a price or an answer.
+    [Fact]
+    public void Remaining_screens_name_what_nobody_records_or_approved()
+    {
+        string[] missing(string id) => CommandDashboards.Find(id)!.Sections.Where(k => !CommandDashboards.Section(k).Configured).ToArray();
+        Assert.Equal(["coordination_case", "shore_support", "dpa_receipts", "vessel_position"], missing("safety-digital-twin"));
+        Assert.Equal(["ai_use_cases", "ai_models", "ai_suggestions"], missing("regulatory-ai-governance"));
+        Assert.Equal(["value_baseline", "value_measurement", "package_catalogue"], missing("customer-value"));
+        Assert.Equal(["copilot_answers", "ai_suggestions"], missing("poseidon-copilot"));
+        // The three culture metrics are published together or not at all, and no safety event is counted for them.
+        var culture = CommandDashboards.Find("safety-culture-pulse")!; Assert.Equal(culture.Sections, missing("safety-culture-pulse")); Assert.Empty(culture.Anchors);
+        foreach (var id in new[] { "safety-digital-twin", "regulatory-ai-governance", "safety-culture-pulse", "customer-value", "poseidon-copilot" })
+        { var s = CommandDashboards.Find(id)!; Assert.Empty(s.Metrics); Assert.False(s.Queue); }
+        Assert.Null(CommandDashboards.Find("safety-digital-twin")!.Mode);
     }
 
     [Theory]
@@ -199,7 +215,7 @@ public sealed class CommandDashboardsTests
     [Fact]
     public void Vessel_address_rule_covers_vessel_screens_only()
     {
-        Assert.Equal(["fleet-dashboard", "crew-dashboard", "admin-dashboard", "mobile-operations", "pilot-mode", "production-readiness", "mobile-task-center"], CommandDashboards.Screens.Where(s => !CommandDashboards.VesselHref(s.Id)).Select(s => s.Id));
+        Assert.Equal(["fleet-dashboard", "crew-dashboard", "admin-dashboard", "mobile-operations", "pilot-mode", "production-readiness", "mobile-task-center", "safety-culture-pulse", "customer-value"], CommandDashboards.Screens.Where(s => !CommandDashboards.VesselHref(s.Id)).Select(s => s.Id));
         Assert.False(CommandDashboards.VesselHref("today"));
     }
 }
