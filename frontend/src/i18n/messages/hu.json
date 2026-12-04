@@ -6512,7 +6512,12 @@
       "answerAll": "Válaszoljon minden kérdésre, és indokoljon minden „nem” és „nem alkalmazható” választ.",
       "code_cargo_questions_open": "Egy kötelező kérdésre nem igen a válasz, ezért a lépés nem fogadható el.",
       "code_cargo_observation_not_met": "Maga a megfigyelés nem ezt az eredményt jelzi.",
-      "val_APPLICABLE": "A cég rakományszabályai érvényesek"
+      "val_APPLICABLE": "A cég rakományszabályai érvényesek",
+      "f_noExpiry": "Nincs záró dátuma",
+      "why_REQUIRED_PAPER_DATE_UNKNOWN": "Egy irathoz, amelyet a rakományszabályok megkövetelnek, nincs rögzített záró dátum",
+      "why_REQUIRED_PAPER_NOT_CURRENT": "A megkövetelt irathoz kapcsolt dokumentum nincs hatályban, vagy Ön nem tudja megnyitni",
+      "a_TAKE_BACK": "Az elfogadás visszavonása",
+      "earlierDecision": "Korábbi döntés"
     },
     "Workflow_tsx_copy": {
       "notice": "Ez az oldal megmutatja, milyen döntéseket hoznak ma a modulok, és mely rekordok várnak rájuk. Írott munkafolyamat-definíciókat is tartalmaz. A definíció nem változtatja meg a modul szabályait.",
@@ -6809,12 +6814,18 @@
       "an_ABSTAIN": "A rekordjaiban nincs forrással alátámasztott válasz.",
       "an_BLOCKED": "A szolgáltatás nem adott teljes választ. Kérdezzen másképp.",
       "sources": "Források",
-      "omitted": "A forrás nélküli mondatok kimaradtak.",
+      "omitted": "Bekezdések maradtak ki, mert egy mondatnak nem volt forrása, vagy egy rekord közben megváltozott.",
       "recordsUsed": "Felhasznált rekordok: {{n}}.",
       "limited": "Nem minden rekordot néztünk meg. A jobb válaszhoz válasszon egy hajót.",
       "code_copilot_unavailable": "A válaszszolgáltatás nem válaszolt. Próbálja meg később.",
       "code_request_limit": "Túl sok kérdést tett fel. A határ óránként {{n}}.",
-      "code_vessel_required": "Túl sok a hajó. Előbb válasszon egy hajót."
+      "code_vessel_required": "Túl sok a hajó. Előbb válasszon egy hajót.",
+      "code_copilot_busy": "Az asszisztens éppen a cég más kérdéseire válaszol. Próbálja újra néhány másodperc múlva.",
+      "code_copilot_company_limit": "A cég egyelőre elérte a kérdések korlátját. Próbálja később.",
+      "code_value_already_confirmed": "Itt már van megerősített érték. Cserélje le, és adja meg az okát.",
+      "a_REPLACE": "Az érték cseréje",
+      "f_replaceReason": "Miért hibás a megerősített érték",
+      "quoted": "A rekordból"
     }
   },
   "pairs": {

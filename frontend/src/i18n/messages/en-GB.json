@@ -6512,7 +6512,12 @@
       "answerAll": "Answer every question, and explain each \"no\" and \"not applicable\".",
       "code_cargo_questions_open": "A required question is not answered with yes, so the step cannot be accepted.",
       "code_cargo_observation_not_met": "The observation itself does not report this result.",
-      "val_APPLICABLE": "The company's cargo rules apply"
+      "val_APPLICABLE": "The company's cargo rules apply",
+      "f_noExpiry": "Has no end date",
+      "why_REQUIRED_PAPER_DATE_UNKNOWN": "A paper that the cargo rule set needs has no recorded end date",
+      "why_REQUIRED_PAPER_NOT_CURRENT": "The document linked to a needed paper is not in force, or you cannot open it",
+      "a_TAKE_BACK": "Take back the acceptance",
+      "earlierDecision": "Earlier decision"
     },
     "Workflow_tsx_copy": {
       "notice": "This page shows which decisions the modules take today and which records wait for them. It also holds written workflow definitions. A definition does not change the rules of a module.",
@@ -6809,12 +6814,18 @@
       "an_ABSTAIN": "No answer with a source was found in your records.",
       "an_BLOCKED": "The service did not give a complete answer. Ask in another way.",
       "sources": "Sources",
-      "omitted": "Sentences without a source were left out.",
+      "omitted": "Paragraphs were left out, because a sentence had no source or a record changed meanwhile.",
       "recordsUsed": "Records used: {{n}}.",
       "limited": "Not every record was looked at. Choose one ship for a better answer.",
       "code_copilot_unavailable": "The answer service did not reply. Try again later.",
       "code_request_limit": "You have asked too many questions. The limit is {{n}} per hour.",
-      "code_vessel_required": "There are too many ships. Choose one ship first."
+      "code_vessel_required": "There are too many ships. Choose one ship first.",
+      "code_copilot_busy": "The assistant is already answering other questions of your company. Try again in a few seconds.",
+      "code_copilot_company_limit": "Your company has reached its limit of questions for now. Try again later.",
+      "code_value_already_confirmed": "There is already a confirmed value here. Replace it and give the reason.",
+      "a_REPLACE": "Replace this value",
+      "f_replaceReason": "Why the confirmed value is wrong",
+      "quoted": "From the record"
     }
   },
   "pairs": {

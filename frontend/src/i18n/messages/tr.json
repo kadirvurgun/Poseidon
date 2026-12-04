@@ -6512,7 +6512,12 @@
       "answerAll": "Her soruyu yanıtlayın; her \"hayır\" ve \"uygulanmaz\" yanıtını açıklayın.",
       "code_cargo_questions_open": "Zorunlu bir soru evet ile yanıtlanmadı; bu nedenle adım kabul edilemez.",
       "code_cargo_observation_not_met": "Gözlemin kendisi bu sonucu bildirmiyor.",
-      "val_APPLICABLE": "Şirketin yük kuralları uygulanır"
+      "val_APPLICABLE": "Şirketin yük kuralları uygulanır",
+      "f_noExpiry": "Bitiş tarihi yok",
+      "why_REQUIRED_PAPER_DATE_UNKNOWN": "Yük kural setinin istediği bir belgenin bitiş tarihi kayıtlı değil",
+      "why_REQUIRED_PAPER_NOT_CURRENT": "İstenen belgeye bağlı doküman yürürlükte değil veya onu açamıyorsunuz",
+      "a_TAKE_BACK": "Kabulü geri al",
+      "earlierDecision": "Önceki karar"
     },
     "Workflow_tsx_copy": {
       "notice": "Bu sayfa, modüllerin bugün hangi kararları aldığını ve hangi kayıtların bu kararları beklediğini gösterir. Yazılı iş akışı tanımları da buradadır. Bir tanım, modülün kurallarını değiştirmez.",
@@ -6809,12 +6814,18 @@
       "an_ABSTAIN": "Kayıtlarınızda kaynağı olan bir yanıt bulunamadı.",
       "an_BLOCKED": "Servis tam bir yanıt vermedi. Soruyu başka şekilde sorun.",
       "sources": "Kaynaklar",
-      "omitted": "Kaynağı olmayan cümleler çıkarıldı.",
+      "omitted": "Bazı paragraflar gösterilmedi; çünkü bir cümlenin kaynağı yoktu veya bir kayıt bu arada değişti.",
       "recordsUsed": "Kullanılan kayıt: {{n}}.",
       "limited": "Her kayda bakılmadı. Daha iyi bir yanıt için bir gemi seçin.",
       "code_copilot_unavailable": "Yanıt servisi cevap vermedi. Daha sonra yeniden deneyin.",
       "code_request_limit": "Çok fazla soru sordunuz. Sınır saatte {{n}} sorudur.",
-      "code_vessel_required": "Çok fazla gemi var. Önce bir gemi seçin."
+      "code_vessel_required": "Çok fazla gemi var. Önce bir gemi seçin.",
+      "code_copilot_busy": "Asistan şu anda şirketinizin başka sorularını yanıtlıyor. Birkaç saniye sonra yeniden deneyin.",
+      "code_copilot_company_limit": "Şirketiniz şimdilik soru sınırına ulaştı. Daha sonra yeniden deneyin.",
+      "code_value_already_confirmed": "Burada zaten onaylanmış bir değer var. Değeri gerekçe yazarak değiştirin.",
+      "a_REPLACE": "Bu değeri değiştir",
+      "f_replaceReason": "Onaylanmış değer neden yanlış",
+      "quoted": "Kayıttan alıntı"
     }
   },
   "pairs": {

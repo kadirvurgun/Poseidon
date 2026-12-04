@@ -6512,7 +6512,12 @@
       "answerAll": "Responda a todas as perguntas e explique cada \"não\" e \"não aplicável\".",
       "code_cargo_questions_open": "Uma pergunta obrigatória não foi respondida com sim, por isso a etapa não pode ser aceita.",
       "code_cargo_observation_not_met": "A própria observação não informa este resultado.",
-      "val_APPLICABLE": "As regras de carga da empresa se aplicam"
+      "val_APPLICABLE": "As regras de carga da empresa se aplicam",
+      "f_noExpiry": "Não tem data de término",
+      "why_REQUIRED_PAPER_DATE_UNKNOWN": "Um documento exigido pelas regras de carga não tem data de término registrada",
+      "why_REQUIRED_PAPER_NOT_CURRENT": "O documento vinculado a um papel exigido não está em vigor, ou você não pode abri-lo",
+      "a_TAKE_BACK": "Retirar a aceitação",
+      "earlierDecision": "Decisão anterior"
     },
     "Workflow_tsx_copy": {
       "notice": "Esta página mostra quais decisões os módulos tomam hoje e quais registros esperam por elas. Ela também contém definições escritas de fluxos de trabalho. Uma definição não muda as regras de um módulo.",
@@ -6809,12 +6814,18 @@
       "an_ABSTAIN": "Nenhuma resposta com fonte foi encontrada em seus registros.",
       "an_BLOCKED": "O serviço não deu uma resposta completa. Pergunte de outra forma.",
       "sources": "Fontes",
-      "omitted": "Frases sem fonte foram omitidas.",
+      "omitted": "Parágrafos foram omitidos porque uma frase não tinha fonte ou um registro mudou nesse meio-tempo.",
       "recordsUsed": "Registros usados: {{n}}.",
       "limited": "Nem todos os registros foram consultados. Escolha um navio para uma resposta melhor.",
       "code_copilot_unavailable": "O serviço de respostas não respondeu. Tente mais tarde.",
       "code_request_limit": "Você fez perguntas demais. O limite é de {{n}} por hora.",
-      "code_vessel_required": "Há navios demais. Escolha primeiro um navio."
+      "code_vessel_required": "Há navios demais. Escolha primeiro um navio.",
+      "code_copilot_busy": "O assistente já está respondendo a outras perguntas da sua empresa. Tente de novo em alguns segundos.",
+      "code_copilot_company_limit": "Sua empresa atingiu por enquanto o limite de perguntas. Tente mais tarde.",
+      "code_value_already_confirmed": "Já existe um valor confirmado aqui. Substitua-o e informe o motivo.",
+      "a_REPLACE": "Substituir este valor",
+      "f_replaceReason": "Por que o valor confirmado está errado",
+      "quoted": "Do registro"
     }
   },
   "pairs": {

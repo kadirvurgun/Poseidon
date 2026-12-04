@@ -11,7 +11,7 @@ import type { CommandRow } from './command-dashboard-api'
 const ship = '11111111-1111-4111-8111-111111111111', actor = '22222222-2222-4222-8222-222222222222', record = '33333333-3333-4333-8333-333333333333', seen = '44444444-4444-4444-8444-444444444444', file = '55555555-5555-4555-8555-555555555555', trip = '66666666-6666-4666-8666-666666666666'
 const at = '2026-12-04T08:00:00+00:00'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
-const paper = (patch: object = {}) => ({ purpose: 'SDS', reference: 'FICTIONAL-SDS', edition: null, issuer: 'FICTIONAL issuer', issuedOn: null, validUntil: null, documentId: file, lot: null, method: null, sampledAt: null, measure: null, measureUnit: null, ...patch })
+const paper = (patch: object = {}) => ({ purpose: 'SDS', reference: 'FICTIONAL-SDS', edition: null, issuer: 'FICTIONAL issuer', issuedOn: null, validUntil: null, documentId: file, lot: null, method: null, sampledAt: null, measure: null, measureUnit: null, noExpiry: null, ...patch })
 const details = (patch: object = {}) => ({ unNumber: null, properShippingName: null, classCode: null, subsidiaryRisks: [], packingGroup: 'UNKNOWN', marinePollutant: 'UNKNOWN', hazardCategory: null, pollutionCategory: null, bulkSchedule: null, grainProfile: null,
   responsibleRole: null, remarks: null, temperatures: [{ kind: 'FLASH_POINT', value: null, unit: 'CELSIUS', quality: 'MISSING' }], amounts: [], packages: [], documents: [paper()], ...patch })
 const logistics = { voyageId: trip, reportedStowage: null, units: [] }
@@ -25,7 +25,7 @@ const rights = (patch: object = {}) => ({ details: true, logistics: true, write:
 const decider = { confirmClassification: true, acceptPass: true, acceptNotApplicable: true }
 const list = (items: object[], patch: object = {}) => ({ vesselId: ship, items, truncated: false, voyages: [{ id: trip, label: 'FICTIONAL-V1' }], documents: [{ id: file, label: 'FICTIONAL document' }], rights: rights(), missingSources: ['SEGREGATION_SOURCE_MISSING'], rule: null, requiredPapers: [],
   outcomes: controlKinds.map(kind => ({ kind, outcomes: ['SEGREGATION', 'MARKING', 'COMPATIBILITY'].includes(kind) ? outcomes(kind).filter(o => o !== 'NOT_APPLICABLE') : ['UNKNOWN'] })), ...patch })
-const observation = (patch: object = {}) => ({ id: seen, versionNo: 1, kind: 'SEGREGATION', outcome: 'PASS', description: 'FICTIONAL observation', observedAt: at, supersedes: null, correctedBy: null, actorId: actor, actorIsYou: false, savedAt: at, review: null, ...patch })
+const observation = (patch: object = {}) => ({ id: seen, versionNo: 1, kind: 'SEGREGATION', outcome: 'PASS', description: 'FICTIONAL observation', observedAt: at, supersedes: null, correctedBy: null, actorId: actor, actorIsYou: false, savedAt: at, review: null, earlierReviews: [], ...patch })
 const view = (head: object = item(), patch: object = {}) => ({ case: head, history: [{ revision: 2, versionNo: 1, state: 'SUBMITTED', action: 'SUBMIT', cause: null, reason: null, actorId: actor, actorIsYou: false, savedAt: at, content: null }], historyTruncated: false,
   observations: [observation()], classificationReviews: [], rights: rights(), ...patch })
 const response = (items: object[], patch: object = {}) => ({ vesselId: ship, items, truncated: false, documents: [{ id: file, code: 'FICTIONAL-D1', title: 'FICTIONAL plan', currentRevision: 1, href: `/app/document-compare/${ship}?document=${file}` }],
@@ -134,6 +134,20 @@ it('shows a ready file with its end of validity and without a release', async ()
   expect([...(await form('Review the classification')).querySelectorAll('option')].map(o => o.value)).toEqual(['', 'REJECTED']); expect(screen.queryByRole('form', { name: 'Confirm the classification', hidden: true })).toBeNull()
 })
 
+it('says that a paper has no end date only when a person chose it, and never together with an end date', async () => {
+  serve(item({ state: 'DRAFT', content: content({ details: details({ documents: [paper({ noExpiry: true }), paper({ purpose: 'MANIFEST', validUntil: '2027-01-01' })] }) }) })); show('imdg-control'); await open(); expect((await screen.findAllByText(/Has no end date/)).length).toBeGreaterThan(0)
+  const root = await form('Edit'); await ready(root); const lines = root.querySelectorAll<HTMLElement>('[data-lines^=papers] fieldset'); expect(within(lines[1]).queryByLabelText(/Has no end date/)).toBeNull(); put(lines[0], /Valid until|Validity/, '2027-02-01'); expect(within(lines[0]).queryByLabelText(/Has no end date/)).toBeNull()
+  fireEvent.submit(root); await waitFor(() => expect((sent[0].body.content as ReturnType<typeof content>).details.documents).toMatchObject([{ validUntil: '2027-02-01', noExpiry: null }, { validUntil: '2027-01-01', noExpiry: null }]))
+})
+it('lets a reviewer take an acceptance back and keeps the earlier decision visible', async () => {
+  const pass = { versionNo: 1, result: 'PASS', reason: 'FICTIONAL accepted', actorId: actor, actorIsYou: false, savedAt: at, rule: rule(), answers: [{ key: 'SEG', answer: 'YES', note: null }] }, fail = { ...pass, result: 'FAIL', reason: 'FICTIONAL was wrong', rule: null, answers: null }
+  serve(item(), { observations: [observation({ review: pass })], rights: rights(decider) }, { rule: rule(), rights: rights(decider) }); const first = show('imdg-control'); await open(); const back = await form('Take back the acceptance'); await ready(back)
+  expect([...back.querySelectorAll('option')].map(o => o.value)).toEqual(['', 'UNKNOWN', 'FAIL']); expect(screen.queryByRole('form', { name: 'Accept the check as passed', hidden: true })).toBeNull(); put(back, /Result/, 'FAIL'); put(back, /^Reason/, 'FICTIONAL was wrong'); fireEvent.submit(back)
+  await waitFor(() => expect(sent).toEqual([{ path: `${base}cargo-cases/${record}/observations/${seen}/review`, body: { expectedVersion: 7, result: 'FAIL', reason: 'FICTIONAL was wrong', ruleId: null, answers: null } }])); first.unmount()
+  serve(item(), { observations: [observation({ review: fail, earlierReviews: [pass] })], rights: rights(decider) }, { rule: rule(), rights: rights(decider) }); const next = show('imdg-control'); await open(); await screen.findByText('FICTIONAL was wrong')
+  expect(next.container.querySelector('[data-earlier]')).toHaveTextContent('FICTIONAL accepted'); for (const name of ['Take back the acceptance', 'Review the observation']) expect(screen.queryByRole('form', { name, hidden: true })).toBeNull()
+})
+
 it.each([['a ready result with a reason', { result: 'READY', validUntil: at, classification: 'VERIFIED', applicability: 'APPLICABLE' }], ['a ready result without a rule', { result: 'READY', reasons: [], validUntil: at, classification: 'VERIFIED', applicability: 'APPLICABLE' }], ['no reason', { reasons: [] }], ['a resolved rule', { applicability: 'NOT_APPLICABLE' }]])('refuses an answer with %s', async (_, patch) => {
   serve(item(patch)); const shown = show('imdg-control'); await waitFor(() => expect(shown.container.querySelector('[role=alert]')).toBeTruthy()); expect(screen.queryByText(/FICTIONAL-C1/)).toBeNull()
 })
@@ -148,7 +162,7 @@ it('has a word for every code and lists each form on its own screen', async () =
     ...controlKinds.flatMap(outcomes).map(x => 'o_' + x), ...['DRAFT', 'SUBMITTED', 'CLOSED', 'RETRACTION_REQUESTED', 'RETRACTED'].map(x => 'st_' + x),
     ...['SAVE', 'SUBMIT', 'CORRECT', 'CLOSE', 'REOPEN', 'REQUEST_RETRACTION', 'ACCEPT_RETRACTION', 'REJECT_RETRACTION', 'REVIEW_CLASSIFICATION', 'OBSERVE', 'REVIEW_OBSERVATION', 'CONFIRM', 'ACCEPT_PASS', 'ACCEPT_NA'].map(x => 'a_' + x),
     ...['CONTROL_FAILED', 'CLASSIFICATION_REJECTED', 'DECLARATION_NOT_SUBMITTED', 'RETRACTION_OPEN', 'DECLARATION_INCOMPLETE', 'CLASSIFICATION_NOT_CONFIRMED', 'CARGO_RULE_SET_MISSING', 'CLASSIFICATION_SOURCE_MISSING', 'MANIFEST_SERVICE_MISSING', 'SEGREGATION_SOURCE_MISSING',
-      'CARGO_FORM_NOT_COVERED', 'CARGO_RULE_CHANGED', 'REQUIRED_PAPER_MISSING', 'CONTROL_NOT_ACCEPTED', 'RESULT_EXPIRED', 'VOYAGE_NOT_CONFIRMED', 'DECLARATION_CLOSED', 'EMS_CONTENT_MISSING', 'MFAG_CONTENT_MISSING', 'APPROVED_RESPONSE_PLAN_MISSING'].map(x => 'why_' + x),
+      'CARGO_FORM_NOT_COVERED', 'CARGO_RULE_CHANGED', 'REQUIRED_PAPER_MISSING', 'REQUIRED_PAPER_DATE_UNKNOWN', 'REQUIRED_PAPER_NOT_CURRENT', 'CONTROL_NOT_ACCEPTED', 'RESULT_EXPIRED', 'VOYAGE_NOT_CONFIRMED', 'DECLARATION_CLOSED', 'EMS_CONTENT_MISSING', 'MFAG_CONTENT_MISSING', 'APPROVED_RESPONSE_PLAN_MISSING'].map(x => 'why_' + x),
     ...['code', 'cargoName', 'form', 'declaredBy', 'declaredAt', ...Object.keys(details()), 'voyageId', 'reportedStowage', 'units', 'kind', 'value', 'unit', 'quality', 'basis', 'type', 'count', 'identifierKind', 'identifier', 'seal', 'position', ...Object.keys(paper()), 'outcome', 'observedAt', 'description', 'result', 'reason', 'cause'].map(x => 'f_' + x)]
   expect(keys.filter(k => !cargoWord('en', k) || !cargoWord('tr', k))).toEqual([]); expect(bulkPurposes.every(p => purposes.includes(p))).toBe(true)
   expect(['cargo-applicability', 'imdg-control', 'bulk-cargo-readiness', 'dangerous-goods-response', 'fleet'].map(cargoSection)).toEqual(['cargo_cases', 'cargo_packaged', 'cargo_bulk', 'cargo_response', undefined])

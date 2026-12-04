@@ -6512,7 +6512,12 @@
       "answerAll": "Vastaa jokaiseen kysymykseen ja perustele jokainen ”ei” ja ”ei sovellu”.",
       "code_cargo_questions_open": "Pakolliseen kysymykseen ei ole vastattu kyllä, joten vaihetta ei voi hyväksyä.",
       "code_cargo_observation_not_met": "Havainto itse ei ilmoita tätä tulosta.",
-      "val_APPLICABLE": "Yrityksen lastisäännöt ovat voimassa"
+      "val_APPLICABLE": "Yrityksen lastisäännöt ovat voimassa",
+      "f_noExpiry": "Ei päättymispäivää",
+      "why_REQUIRED_PAPER_DATE_UNKNOWN": "Lastisääntöjen vaatimalla asiakirjalla ei ole kirjattua päättymispäivää",
+      "why_REQUIRED_PAPER_NOT_CURRENT": "Vaadittuun paperiin liitetty asiakirja ei ole voimassa, tai et voi avata sitä",
+      "a_TAKE_BACK": "Peru hyväksyntä",
+      "earlierDecision": "Aiempi päätös"
     },
     "Workflow_tsx_copy": {
       "notice": "Tämä sivu näyttää, mitä päätöksiä moduulit tekevät nykyään ja mitkä tietueet odottavat niitä. Sivulla on myös kirjoitettuja työnkulun määrityksiä. Määritys ei muuta moduulin sääntöjä.",
@@ -6809,12 +6814,18 @@
       "an_ABSTAIN": "Tietueistasi ei löytynyt vastausta, jolla on lähde.",
       "an_BLOCKED": "Palvelu ei antanut täydellistä vastausta. Kysy toisella tavalla.",
       "sources": "Lähteet",
-      "omitted": "Lauseet ilman lähdettä jätettiin pois.",
+      "omitted": "Kappaleita jätettiin pois, koska lauseella ei ollut lähdettä tai tietue muuttui sillä välin.",
       "recordsUsed": "Käytetyt tietueet: {{n}}.",
       "limited": "Kaikkia tietueita ei katsottu. Valitse yksi alus, niin saat paremman vastauksen.",
       "code_copilot_unavailable": "Vastauspalvelu ei vastannut. Yritä myöhemmin uudelleen.",
       "code_request_limit": "Olet kysynyt liian monta kysymystä. Raja on {{n}} tunnissa.",
-      "code_vessel_required": "Aluksia on liikaa. Valitse ensin yksi alus."
+      "code_vessel_required": "Aluksia on liikaa. Valitse ensin yksi alus.",
+      "code_copilot_busy": "Avustaja vastaa parhaillaan yrityksesi muihin kysymyksiin. Yritä uudelleen muutaman sekunnin kuluttua.",
+      "code_copilot_company_limit": "Yrityksesi kysymysraja on toistaiseksi täynnä. Yritä myöhemmin uudelleen.",
+      "code_value_already_confirmed": "Tässä on jo vahvistettu arvo. Korvaa se ja kirjoita syy.",
+      "a_REPLACE": "Korvaa tämä arvo",
+      "f_replaceReason": "Miksi vahvistettu arvo on väärä",
+      "quoted": "Tietueesta"
     }
   },
   "pairs": {

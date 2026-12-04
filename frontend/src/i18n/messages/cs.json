@@ -6512,7 +6512,12 @@
       "answerAll": "Odpovězte na každou otázku a vysvětlete každé „ne“ a „nepoužije se“.",
       "code_cargo_questions_open": "Na povinnou otázku není odpověď ano, proto krok nelze přijmout.",
       "code_cargo_observation_not_met": "Samotné pozorování tento výsledek neuvádí.",
-      "val_APPLICABLE": "Platí pravidla společnosti pro náklad"
+      "val_APPLICABLE": "Platí pravidla společnosti pro náklad",
+      "f_noExpiry": "Nemá datum konce",
+      "why_REQUIRED_PAPER_DATE_UNKNOWN": "Doklad, který vyžadují pravidla nákladu, nemá zaznamenané datum konce",
+      "why_REQUIRED_PAPER_NOT_CURRENT": "Dokument připojený k požadovanému dokladu neplatí, nebo jej nemůžete otevřít",
+      "a_TAKE_BACK": "Vzít přijetí zpět",
+      "earlierDecision": "Dřívější rozhodnutí"
     },
     "Workflow_tsx_copy": {
       "notice": "Tato stránka ukazuje, jaká rozhodnutí dnes moduly přijímají a které záznamy na ně čekají. Obsahuje také psané definice pracovních postupů. Definice nemění pravidla modulu.",
@@ -6809,12 +6814,18 @@
       "an_ABSTAIN": "Ve vašich záznamech nebyla nalezena odpověď se zdrojem.",
       "an_BLOCKED": "Služba nedala úplnou odpověď. Zeptejte se jinak.",
       "sources": "Zdroje",
-      "omitted": "Věty bez zdroje byly vynechány.",
+      "omitted": "Některé odstavce byly vynechány, protože věta neměla zdroj nebo se záznam mezitím změnil.",
       "recordsUsed": "Použité záznamy: {{n}}.",
       "limited": "Nebyly prohlédnuty všechny záznamy. Pro lepší odpověď vyberte jednu loď.",
       "code_copilot_unavailable": "Služba odpovědí neodpověděla. Zkuste to později.",
       "code_request_limit": "Položili jste příliš mnoho otázek. Limit je {{n}} za hodinu.",
-      "code_vessel_required": "Lodí je příliš mnoho. Nejdříve vyberte jednu loď."
+      "code_vessel_required": "Lodí je příliš mnoho. Nejdříve vyberte jednu loď.",
+      "code_copilot_busy": "Asistent právě odpovídá na jiné otázky vaší společnosti. Zkuste to znovu za několik sekund.",
+      "code_copilot_company_limit": "Vaše společnost zatím dosáhla limitu otázek. Zkuste to později.",
+      "code_value_already_confirmed": "Tady už je potvrzená hodnota. Nahraďte ji a uveďte důvod.",
+      "a_REPLACE": "Nahradit tuto hodnotu",
+      "f_replaceReason": "Proč je potvrzená hodnota chybná",
+      "quoted": "Ze záznamu"
     }
   },
   "pairs": {

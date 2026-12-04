@@ -6512,7 +6512,12 @@
       "answerAll": "Beantworten Sie jede Frage und erklären Sie jedes „Nein“ und „Nicht zutreffend“.",
       "code_cargo_questions_open": "Eine Pflichtfrage ist nicht mit Ja beantwortet; der Schritt kann nicht angenommen werden.",
       "code_cargo_observation_not_met": "Die Beobachtung selbst meldet dieses Ergebnis nicht.",
-      "val_APPLICABLE": "Die Ladungsregeln des Unternehmens gelten"
+      "val_APPLICABLE": "Die Ladungsregeln des Unternehmens gelten",
+      "f_noExpiry": "Hat kein Enddatum",
+      "why_REQUIRED_PAPER_DATE_UNKNOWN": "Für ein Papier, das die Ladungsregeln verlangen, ist kein Enddatum erfasst",
+      "why_REQUIRED_PAPER_NOT_CURRENT": "Das mit einem verlangten Papier verknüpfte Dokument ist nicht in Kraft, oder Sie können es nicht öffnen",
+      "a_TAKE_BACK": "Annahme zurücknehmen",
+      "earlierDecision": "Frühere Entscheidung"
     },
     "Workflow_tsx_copy": {
       "notice": "Diese Seite zeigt, welche Entscheidungen die Module heute treffen und welche Datensätze darauf warten. Sie enthält auch geschriebene Workflow-Definitionen. Eine Definition ändert die Regeln eines Moduls nicht.",
@@ -6809,12 +6814,18 @@
       "an_ABSTAIN": "In Ihren Datensätzen wurde keine Antwort mit Quelle gefunden.",
       "an_BLOCKED": "Der Dienst hat keine vollständige Antwort gegeben. Fragen Sie anders.",
       "sources": "Quellen",
-      "omitted": "Sätze ohne Quelle wurden weggelassen.",
+      "omitted": "Absätze wurden weggelassen, weil ein Satz keine Quelle hatte oder sich ein Datensatz inzwischen geändert hat.",
       "recordsUsed": "Verwendete Datensätze: {{n}}.",
       "limited": "Nicht jeder Datensatz wurde betrachtet. Wählen Sie ein Schiff für eine bessere Antwort.",
       "code_copilot_unavailable": "Der Antwortdienst hat nicht geantwortet. Versuchen Sie es später erneut.",
       "code_request_limit": "Sie haben zu viele Fragen gestellt. Die Grenze liegt bei {{n}} pro Stunde.",
-      "code_vessel_required": "Es gibt zu viele Schiffe. Wählen Sie zuerst ein Schiff."
+      "code_vessel_required": "Es gibt zu viele Schiffe. Wählen Sie zuerst ein Schiff.",
+      "code_copilot_busy": "Der Assistent beantwortet gerade andere Fragen Ihrer Firma. Versuchen Sie es in einigen Sekunden erneut.",
+      "code_copilot_company_limit": "Ihre Firma hat die Höchstzahl an Fragen vorerst erreicht. Versuchen Sie es später erneut.",
+      "code_value_already_confirmed": "Hier gibt es schon einen bestätigten Wert. Ersetzen Sie ihn und geben Sie den Grund an.",
+      "a_REPLACE": "Diesen Wert ersetzen",
+      "f_replaceReason": "Warum der bestätigte Wert falsch ist",
+      "quoted": "Aus dem Datensatz"
     }
   },
   "pairs": {

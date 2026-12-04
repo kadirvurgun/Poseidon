@@ -6512,7 +6512,12 @@
       "answerAll": "Répondez à chaque question et expliquez chaque « non » et « sans objet ».",
       "code_cargo_questions_open": "Une question obligatoire n’a pas reçu de réponse « oui » ; l’étape ne peut pas être acceptée.",
       "code_cargo_observation_not_met": "L’observation elle-même ne signale pas ce résultat.",
-      "val_APPLICABLE": "Les règles de cargaison de la compagnie s’appliquent"
+      "val_APPLICABLE": "Les règles de cargaison de la compagnie s’appliquent",
+      "f_noExpiry": "N'a pas de date de fin",
+      "why_REQUIRED_PAPER_DATE_UNKNOWN": "Un document exigé par les règles de cargaison n'a pas de date de fin enregistrée",
+      "why_REQUIRED_PAPER_NOT_CURRENT": "Le document lié à un papier exigé n'est pas en vigueur, ou vous ne pouvez pas l'ouvrir",
+      "a_TAKE_BACK": "Retirer l'acceptation",
+      "earlierDecision": "Décision précédente"
     },
     "Workflow_tsx_copy": {
       "notice": "Cette page montre les décisions que les modules prennent aujourd'hui et les dossiers qui les attendent. Elle contient aussi des définitions écrites de flux de travail. Une définition ne change pas les règles d'un module.",
@@ -6809,12 +6814,18 @@
       "an_ABSTAIN": "Aucune réponse avec une source n’a été trouvée dans vos enregistrements.",
       "an_BLOCKED": "Le service n’a pas donné de réponse complète. Posez la question autrement.",
       "sources": "Sources utilisées",
-      "omitted": "Les phrases sans source ont été omises.",
+      "omitted": "Des paragraphes ont été omis, car une phrase n'avait pas de source ou un enregistrement a changé entre-temps.",
       "recordsUsed": "Enregistrements utilisés : {{n}}.",
       "limited": "Tous les enregistrements n’ont pas été consultés. Choisissez un navire pour une meilleure réponse.",
       "code_copilot_unavailable": "Le service de réponse n’a pas répondu. Réessayez plus tard.",
       "code_request_limit": "Vous avez posé trop de questions. La limite est de {{n}} par heure.",
-      "code_vessel_required": "Il y a trop de navires. Choisissez d’abord un navire."
+      "code_vessel_required": "Il y a trop de navires. Choisissez d’abord un navire.",
+      "code_copilot_busy": "L'assistant répond déjà à d'autres questions de votre entreprise. Réessayez dans quelques secondes.",
+      "code_copilot_company_limit": "Votre entreprise a atteint pour le moment sa limite de questions. Réessayez plus tard.",
+      "code_value_already_confirmed": "Il existe déjà une valeur confirmée ici. Remplacez-la et indiquez la raison.",
+      "a_REPLACE": "Remplacer cette valeur",
+      "f_replaceReason": "Pourquoi la valeur confirmée est fausse",
+      "quoted": "Extrait de l'enregistrement"
     }
   },
   "pairs": {

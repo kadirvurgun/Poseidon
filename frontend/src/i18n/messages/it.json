@@ -6512,7 +6512,12 @@
       "answerAll": "Rispondere a ogni domanda e spiegare ogni «no» e «non applicabile».",
       "code_cargo_questions_open": "Una domanda obbligatoria non ha risposta affermativa, quindi il passaggio non può essere accettato.",
       "code_cargo_observation_not_met": "L’osservazione stessa non riporta questo risultato.",
-      "val_APPLICABLE": "Si applicano le regole per il carico dell’azienda"
+      "val_APPLICABLE": "Si applicano le regole per il carico dell’azienda",
+      "f_noExpiry": "Non ha una data di fine",
+      "why_REQUIRED_PAPER_DATE_UNKNOWN": "Un documento richiesto dalle regole del carico non ha una data di fine registrata",
+      "why_REQUIRED_PAPER_NOT_CURRENT": "Il documento collegato a una carta richiesta non è in vigore, oppure lei non può aprirlo",
+      "a_TAKE_BACK": "Ritirare l'accettazione",
+      "earlierDecision": "Decisione precedente"
     },
     "Workflow_tsx_copy": {
       "notice": "Questa pagina mostra quali decisioni prendono oggi i moduli e quali registrazioni le attendono. Contiene anche definizioni scritte di flussi di lavoro. Una definizione non cambia le regole di un modulo.",
@@ -6809,12 +6814,18 @@
       "an_ABSTAIN": "Nelle tue registrazioni non è stata trovata una risposta con una fonte.",
       "an_BLOCKED": "Il servizio non ha dato una risposta completa. Fai la domanda in un altro modo.",
       "sources": "Fonti",
-      "omitted": "Le frasi senza fonte sono state omesse.",
+      "omitted": "Alcuni paragrafi sono stati omessi perché una frase non aveva una fonte o un record è cambiato nel frattempo.",
       "recordsUsed": "Registrazioni usate: {{n}}.",
       "limited": "Non tutte le registrazioni sono state consultate. Scegli una nave per una risposta migliore.",
       "code_copilot_unavailable": "Il servizio di risposta non ha risposto. Riprova più tardi.",
       "code_request_limit": "Hai fatto troppe domande. Il limite è {{n}} all’ora.",
-      "code_vessel_required": "Ci sono troppe navi. Scegli prima una nave."
+      "code_vessel_required": "Ci sono troppe navi. Scegli prima una nave.",
+      "code_copilot_busy": "L'assistente sta già rispondendo ad altre domande della sua azienda. Riprovi tra qualche secondo.",
+      "code_copilot_company_limit": "La sua azienda ha raggiunto per ora il limite di domande. Riprovi più tardi.",
+      "code_value_already_confirmed": "Qui c'è già un valore confermato. Lo sostituisca e indichi il motivo.",
+      "a_REPLACE": "Sostituire questo valore",
+      "f_replaceReason": "Perché il valore confermato è sbagliato",
+      "quoted": "Dal record"
     }
   },
   "pairs": {

@@ -14,11 +14,11 @@ const pulse = (patch: object = {}) => ({ method: { rule: rule('SAFETY_CULTURE_ME
 const card = (patch: object = {}) => ({ id: record, version: 5, revision: 2, state: 'SUBMITTED', content: { title: 'FICTIONAL card', lesson: 'FICTIONAL lesson text', change: null }, publishedAt: null, followUpText: null, followUpDue: null, followUpResult: null, contentReviewed: true,
   privacyReviewed: false, steps: ['APPROVE_PRIVACY', 'RETURN'], history: [], ...patch })
 const measured = (patch: object = {}) => ({ id: record, version: 3, measure: 'TASK_SUCCESS', mode: 'SHIP', phase: 'CURRENT', periodStart: '2026-11-01', periodEnd: '2026-12-01', raw: { part: 9, total: 10, samples: null }, unit: 'PERCENT', value: 90, sample: 10, reference: 'FICTIONAL list', note: null,
-  ruleRevision: 2, currentRule: true, state: 'RECORDED', actorId: actor, actorIsYou: false, savedAt: at, reviewedBy: null, reviewedAt: null, reviewReason: null, canReview: true, ...patch })
-const compared = (patch: object = {}) => ({ measure: 'TASK_SUCCESS', definition: 'FICTIONAL definition', mode: 'SHIP', unit: 'PERCENT', baselineId: null, baseline: null, baselineSample: null, currentId: record, current: 90, currentSample: 10, state: 'NOT_MEASURED', delta: null, ...patch })
+  ruleRevision: 2, currentRule: true, state: 'RECORDED', actorId: actor, actorIsYou: false, savedAt: at, reviewedBy: null, reviewedAt: null, reviewReason: null, canReview: true, replaces: null, replaceReason: null, ...patch })
+const compared = (patch: object = {}) => ({ measure: 'TASK_SUCCESS', definition: 'FICTIONAL definition', mode: 'SHIP', unit: 'PERCENT', baselineId: null, baseline: null, baselineSample: null, currentId: record, current: 90, currentSample: 10, state: 'NOT_MEASURED', delta: null, baselineReplaced: null, currentReplaced: null, ...patch })
 const value = (patch: object = {}) => ({ method: { rule: rule('CUSTOMER_VALUE_METHOD', { items: [defined('TASK_SUCCESS'), defined('EVIDENCE_SEARCH_TIME')] }), minimumSample: 5, periodMonths: 1 }, results: [compared()], measurements: [measured()], truncated: false, modes: ['SHIP'], canMeasure: true, canReview: true, ...patch })
 const status = (patch: object = {}) => ({ rule: rule('COPILOT_USE_RULE', { acceptableAreas: ['DOCUMENTS'] }), groups: ['DOCUMENTS'], provider: 'ANTHROPIC', model: 'claude-opus-5-5', missingSetting: null, blocker: null, questionsPerHour: 30, maxQuestion: 2000, ...patch })
-const answer = (patch: object = {}) => ({ status: 'ANSWER', provider: 'ANTHROPIC', model: 'claude-opus-5-5', claims: [{ text: '<b>FICTIONAL</b> answer', sources: [0] }], sources: [{ group: 'DOCUMENTS', kind: 'ControlledDocument', title: 'FICTIONAL procedure', vesselId: null, recordedAt: at, href: '/app/document-compare/x?document=y' }],
+const answer = (patch: object = {}) => ({ status: 'ANSWER', provider: 'ANTHROPIC', model: 'claude-opus-5-5', claims: [{ text: '<b>FICTIONAL</b> answer', quotes: [{ source: 0, text: 'FICTIONAL recorded words' }] }], sources: [{ group: 'DOCUMENTS', kind: 'ControlledDocument', title: 'FICTIONAL procedure', vesselId: null, recordedAt: at, href: '/app/document-compare/x?document=y' }],
   recordsUsed: 3, recordsLimited: true, omitted: true, ruleRevision: 2, answeredAt: at, ...patch })
 
 let replies: Record<string, unknown>, posts: Record<string, () => Response>, sent: { path: string; body: Record<string, unknown> }[]
@@ -63,13 +63,30 @@ it('offers only the card steps the server allows and sends the version that was 
   await waitFor(() => expect(sent[0]).toEqual({ path: `learning-cards/${record}/steps`, body: { expectedVersion: 5, action: 'APPROVE_PRIVACY', reason: 'FICTIONAL recorded reason', followUpDue: null, result: null } }))
 })
 
+it('keeps the planned day of every check in the history of a card', async () => {
+  const past = { revision: 5, action: 'PLAN_FOLLOW_UP', state: 'PUBLISHED', reason: 'FICTIONAL check', followUpDue: '2026-11-10', result: null, actorId: actor, actorIsYou: false, savedAt: at }
+  replies = { 'safety-culture-pulse': pulse(), 'learning-cards': { items: [card({ state: 'PUBLISHED', steps: [], history: [past] })], truncated: false, canWrite: true } }; render(<SafetyCulturePanel language="en" onNavigate={go}/>)
+  fireEvent.click(await screen.findByRole('button', { name: 'FICTIONAL card' })); expect(screen.getByText(/Check on 2026-11-10/)).toBeInTheDocument()
+})
+
 it('shows a missing starting value as missing, without a difference, and records raw numbers', async () => {
   replies = { 'customer-value': value() }; const shown = render(<CustomerValuePanel language="en" onNavigate={go}/>); await waitFor(() => expect(shown.container.querySelector('tr[data-state=NOT_MEASURED] [data-state=missing]')).toHaveTextContent('Not recorded'))
   expect(shown.container.querySelector('tr[data-state=NOT_MEASURED]')).toHaveTextContent('–Not measured yet')
   fireEvent.change(screen.getByLabelText('Measure *'), { target: { value: 'TASK_SUCCESS' } }); const enter = await form('Tasks completed successfully')
   put(enter, /^Operation mode/, 'SHIP'); put(enter, /^Type/, 'BASELINE'); put(enter, /^First day/, '2026-09-01'); put(enter, /^Number counted/, '11'); put(enter, /^Out of/, '10'); put(enter, /^Reference/, 'FICTIONAL list'); await submit(enter)
   expect(await screen.findByText('Some fields are not valid.')).toBeInTheDocument(); expect(sent).toHaveLength(0); put(enter, /^Number counted/, '6'); await submit(enter)
-  await waitFor(() => expect(sent[0]).toMatchObject({ path: 'customer-value/measurements', body: { ruleId, measure: 'TASK_SUCCESS', mode: 'SHIP', phase: 'BASELINE', periodStart: '2026-09-01', raw: { part: 6, total: 10, samples: null }, note: null } }))
+  await waitFor(() => expect(sent[0]).toMatchObject({ path: 'customer-value/measurements', body: { ruleId, measure: 'TASK_SUCCESS', mode: 'SHIP', phase: 'BASELINE', periodStart: '2026-09-01', raw: { part: 6, total: 10, samples: null }, note: null, replaces: null, replaceReason: null } }))
+})
+
+it('replaces a confirmed value only with a reason and shows the old value in the comparison', async () => {
+  const old = { id: actor, value: 60, sample: 10, periodStart: '2026-08-01', periodEnd: '2026-09-01', reason: 'FICTIONAL wrong list was counted', replacedAt: at }
+  replies = { 'customer-value': value({ results: [compared({ baselineId: ruleId, baseline: 40, baselineSample: 10, baselineReplaced: old, state: 'COMPARABLE', delta: 50 })], measurements: [measured({ state: 'CONFIRMED', reviewedBy: tenant, reviewedAt: at, reviewReason: 'FICTIONAL reason', canReview: false }),
+    measured({ id: actor, phase: 'BASELINE', state: 'REPLACED', reviewedBy: tenant, reviewedAt: at, reviewReason: 'FICTIONAL reason', canReview: false })] }) }
+  const shown = render(<CustomerValuePanel language="en" onNavigate={go}/>); await waitFor(() => expect(shown.container.querySelector(`[data-replaced="${actor}"]`)).toHaveTextContent(/^Replaced: 60 %.*FICTIONAL wrong list was counted$/))
+  // One form for the confirmed value, none for the one that was already replaced. The place of the value stays the same.
+  const root = await form('Replace this value'); expect(screen.getAllByRole('form', { name: 'Replace this value', hidden: true })).toHaveLength(1); expect(within(root).queryByLabelText(/^First day/)).toBeNull(); expect(within(root).queryByLabelText(/^Operation mode/)).toBeNull()
+  put(root, /^Number counted/, '5'); put(root, /^Out of/, '10'); put(root, /^Reference/, 'FICTIONAL list'); await submit(root); expect(sent).toHaveLength(0); put(root, /^Why the confirmed value is wrong/, 'FICTIONAL recorded reason'); await submit(root)
+  await waitFor(() => expect(sent[0]).toMatchObject({ path: 'customer-value/measurements', body: { measure: 'TASK_SUCCESS', mode: 'SHIP', phase: 'CURRENT', periodStart: '2026-11-01', raw: { part: 5, total: 10, samples: null }, replaces: record, replaceReason: 'FICTIONAL recorded reason' } }))
 })
 
 it('lets only another person review a measurement and cannot confirm one without a value', async () => {
@@ -90,7 +107,8 @@ it('labels an AI answer, shows it as text and opens the source by the link of th
   replies = { copilot: status() }; posts['copilot/answers'] = () => json(answer()); const shown = render(<CopilotPanel ask vessel={tenant} language="en" onNavigate={go}/>)
   expect(await screen.findByText(/go to an external AI service/)).toBeInTheDocument(); fireEvent.change(screen.getByLabelText('Question'), { target: { value: ' FICTIONAL question ' } }); const ask = screen.getByRole('button', { name: 'Ask' }); await waitFor(() => expect(ask).toBeEnabled()); fireEvent.click(ask)
   expect(await screen.findByText('AI answer from claude-opus-5-5')).toBeInTheDocument(); expect(sent).toEqual([{ path: 'copilot/answers', body: { question: 'FICTIONAL question', ruleId, vesselId: tenant } }])
-  expect(screen.getByText('<b>FICTIONAL</b> answer')).toBeInTheDocument(); expect(shown.container.querySelector('b')).toBeNull(); expect(screen.getByText(/not evidence, a decision or an approval/)).toBeInTheDocument(); expect(screen.getByText('Sentences without a source were left out.')).toBeInTheDocument()
+  expect(screen.getByText('<b>FICTIONAL</b> answer')).toBeInTheDocument(); expect(shown.container.querySelector('b')).toBeNull(); expect(screen.getByText(/not evidence, a decision or an approval/)).toBeInTheDocument(); expect(screen.getByText(/^Paragraphs were left out/)).toBeInTheDocument()
+  expect(shown.container.querySelector('[data-claim] li')).toHaveTextContent('From the record [1]: FICTIONAL recorded words')
   fireEvent.click(screen.getByRole('button', { name: 'FICTIONAL procedure' })); expect(go).toHaveBeenCalledWith('/app/document-compare/x?document=y')
 })
 
@@ -98,6 +116,8 @@ it('says that there is no answer, labels the test service and refuses an answer 
   replies = { copilot: status({ provider: 'TEST_EXTRACT', model: null }) }; posts['copilot/answers'] = () => json(answer({ status: 'ABSTAIN', provider: 'TEST_EXTRACT', model: null, claims: [], sources: [] })); render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
   fireEvent.change(await screen.findByLabelText('Question'), { target: { value: 'FICTIONAL question' } }); const ask = screen.getByRole('button', { name: 'Ask' }); await waitFor(() => expect(ask).toBeEnabled()); fireEvent.click(ask)
   expect(await screen.findByText('No answer with a source was found in your records.')).toBeInTheDocument(); expect(screen.getByText(/Test service, no AI/)).toBeInTheDocument(); expect(screen.queryByText(/external AI service/)).toBeNull()
-  posts['copilot/answers'] = () => json(answer({ claims: [{ text: 'FICTIONAL', sources: [] }] })); fireEvent.click(ask); expect(await screen.findByRole('alert')).toBeInTheDocument(); expect(screen.queryByText('FICTIONAL')).toBeNull()
+  posts['copilot/answers'] = () => json(answer({ claims: [{ text: 'FICTIONAL', quotes: [] }] })); fireEvent.click(ask); expect(await screen.findByRole('alert')).toBeInTheDocument(); expect(screen.queryByText('FICTIONAL')).toBeNull()
   posts['copilot/answers'] = () => json({ code: 'request_limit' }, 429); fireEvent.click(ask); expect(await screen.findByText(/The limit is 30 per hour/)).toBeInTheDocument()
+  posts['copilot/answers'] = () => json({ code: 'copilot_busy' }, 429); fireEvent.click(ask); expect(await screen.findByText(/already answering other questions/)).toBeInTheDocument()
+  posts['copilot/answers'] = () => json({ code: 'copilot_company_limit' }, 429); fireEvent.click(ask); expect(await screen.findByText(/Your company has reached its limit/)).toBeInTheDocument()
 })

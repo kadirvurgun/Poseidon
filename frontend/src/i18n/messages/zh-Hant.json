@@ -6512,7 +6512,12 @@
       "answerAll": "請回答每個問題，並說明每個「否」和「不適用」。",
       "code_cargo_questions_open": "某個必答問題的回答不是「是」，因此無法接受此步驟。",
       "code_cargo_observation_not_met": "該觀察本身並未報告此結果。",
-      "val_APPLICABLE": "適用公司的貨物規則"
+      "val_APPLICABLE": "適用公司的貨物規則",
+      "f_noExpiry": "沒有截止日期",
+      "why_REQUIRED_PAPER_DATE_UNKNOWN": "貨物規則要求的一份文件沒有記錄截止日期",
+      "why_REQUIRED_PAPER_NOT_CURRENT": "與所需文件關聯的文件未生效，或者您無法開啟它",
+      "a_TAKE_BACK": "撤回接受",
+      "earlierDecision": "先前的決定"
     },
     "Workflow_tsx_copy": {
       "notice": "本頁顯示各模組目前作出哪些決定，以及哪些紀錄在等待決定。本頁也保存書面的工作流程定義。定義不會改變模組的規則。",
@@ -6809,12 +6814,18 @@
       "an_ABSTAIN": "在您的記錄中沒有找到有來源的回答。",
       "an_BLOCKED": "服務沒有給出完整的回答。請換一種方式提問。",
       "sources": "來源",
-      "omitted": "沒有來源的句子已省略。",
+      "omitted": "有些段落未顯示，因為某個句子沒有來源，或者記錄在此期間發生了變化。",
       "recordsUsed": "使用的記錄：{{n}}。",
       "limited": "沒有查看所有記錄。請選擇一艘船以獲得更好的回答。",
       "code_copilot_unavailable": "回答服務沒有回應。請稍後再試。",
       "code_request_limit": "您提問太多。每小時上限為 {{n}} 個。",
-      "code_vessel_required": "船舶太多。請先選擇一艘船。"
+      "code_vessel_required": "船舶太多。請先選擇一艘船。",
+      "code_copilot_busy": "助手正在回答貴公司的其他問題。請過幾秒再試。",
+      "code_copilot_company_limit": "貴公司暫時已達到提問上限。請稍後再試。",
+      "code_value_already_confirmed": "這裡已有一個已確認的值。請取代它並說明原因。",
+      "a_REPLACE": "取代此值",
+      "f_replaceReason": "已確認的值為什麼不正確",
+      "quoted": "摘自記錄"
     }
   },
   "pairs": {

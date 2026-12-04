@@ -28,12 +28,12 @@ export type Amount = { basis: typeof bases[number]; value: string | null; unit: 
 export type Package = { type: string; count: number | null }
 export type Unit = { identifierKind: typeof identifierKinds[number]; identifier: string; seal: string | null; position: string | null }
 export type Paper = { purpose: typeof purposes[number]; reference: string; edition: string | null; issuer: string | null; issuedOn: string | null; validUntil: string | null; documentId: string | null; lot: string | null; method: string | null
-  sampledAt: string | null; measure: string | null; measureUnit: string | null }
+  sampledAt: string | null; measure: string | null; measureUnit: string | null; noExpiry: boolean | null }
 export type Details = { unNumber: string | null; properShippingName: string | null; classCode: string | null; subsidiaryRisks: string[]; packingGroup: typeof packingGroups[number]; marinePollutant: typeof choices[number]; hazardCategory: string | null
   pollutionCategory: string | null; bulkSchedule: string | null; grainProfile: string | null; responsibleRole: string | null; remarks: string | null; temperatures: Temperature[]; amounts: Amount[]; packages: Package[]; documents: Paper[] }
 export type Logistics = { voyageId: string | null; reportedStowage: string | null; units: Unit[] }
 export type CargoContent = { code: string; cargoName: string; form: typeof forms[number]; declaredBy: string; declaredAt: string | null; details: Details | null; logistics: Logistics | null }
-const paper = rec<Paper>({ purpose: one(purposes), reference: text, edition: nul(text), issuer: nul(text), issuedOn: nul(day), validUntil: nul(day), documentId: nul(guid), lot: nul(text), method: nul(text), sampledAt: nul(time), measure: nul(decimal), measureUnit: nul(text) })
+const paper = rec<Paper>({ purpose: one(purposes), reference: text, edition: nul(text), issuer: nul(text), issuedOn: nul(day), validUntil: nul(day), documentId: nul(guid), lot: nul(text), method: nul(text), sampledAt: nul(time), measure: nul(decimal), measureUnit: nul(text), noExpiry: nul(bool) })
 const details = rec<Details>({ unNumber: nul(text), properShippingName: nul(text), classCode: nul(text), subsidiaryRisks: arr(text, 10), packingGroup: one(packingGroups), marinePollutant: one(choices), hazardCategory: nul(text), pollutionCategory: nul(text),
   bulkSchedule: nul(text), grainProfile: nul(text), responsibleRole: nul(text), remarks: nul(long), temperatures: arr(rec<Temperature>({ kind: one(temperatureKinds), value: nul(decimal), unit: one(temperatureUnits), quality: one(qualities) }), 10),
   amounts: arr(rec<Amount>({ basis: one(bases), value: nul(decimal), unit: text }), 20), packages: arr(rec<Package>({ type: text, count: nul(int) }), 100), documents: arr(paper, 60) })
@@ -67,10 +67,14 @@ const step = rec<CargoStep>({ revision: int, versionNo: int, state: states, acti
 export type Review = { versionNo: number; result: string; reason: string; actorId: string; actorIsYou: boolean; savedAt: string; rule: RuleRef | null; answers: RuleAnswer[] | null }
 const review = (results: readonly string[]): Check<Review> => { const shape = rec<Review>({ versionNo: int, result: one(results), reason: long, actorId: guid, actorIsYou: bool, savedAt: time, rule: nul(ruleRef), answers: nul(ruleAnswers) })
   return (v): v is Review => shape(v) && ['VERIFIED', 'PASS', 'NOT_APPLICABLE'].includes(v.result) === (v.rule !== null && v.answers !== null) && (v.rule === null) === (v.answers === null) }
-export type Observation = { id: string; versionNo: number; kind: typeof controlKinds[number]; outcome: string; description: string; observedAt: string; supersedes: string | null; correctedBy: string | null; actorId: string; actorIsYou: boolean; savedAt: string; review: Review | null }
-const observation0 = rec<Observation>({ id: guid, versionNo: int, kind: one(controlKinds), outcome: code, description: long, observedAt: time, supersedes: nul(guid), correctedBy: nul(guid), actorId: guid, actorIsYou: bool, savedAt: time, review: nul(review(['UNKNOWN', 'FAIL', 'PASS', 'NOT_APPLICABLE'])) })
+export type Observation = { id: string; versionNo: number; kind: typeof controlKinds[number]; outcome: string; description: string; observedAt: string; supersedes: string | null; correctedBy: string | null; actorId: string; actorIsYou: boolean; savedAt: string; review: Review | null
+  // Decisions of other people that a later review took back.
+  earlierReviews: Review[] }
+const checked = review(['UNKNOWN', 'FAIL', 'PASS', 'NOT_APPLICABLE'])
+const observation0 = rec<Observation>({ id: guid, versionNo: int, kind: one(controlKinds), outcome: code, description: long, observedAt: time, supersedes: nul(guid), correctedBy: nul(guid), actorId: guid, actorIsYou: bool, savedAt: time, review: nul(checked),
+  earlierReviews: arr(checked, 10) })
 const observation: Check<Observation> = (v): v is Observation => observation0(v) && outcomes(v.kind).includes(v.outcome) &&
-  (v.review?.result !== 'PASS' || v.outcome === 'PASS' || v.outcome === 'CORRECT') && (v.review?.result !== 'NOT_APPLICABLE' || v.outcome === 'NOT_APPLICABLE')
+  (v.review?.result !== 'PASS' || v.outcome === 'PASS' || v.outcome === 'CORRECT') && (v.review?.result !== 'NOT_APPLICABLE' || v.outcome === 'NOT_APPLICABLE') && (v.review !== null || v.earlierReviews.length === 0)
 export type CargoView = { case: CargoCase; history: CargoStep[]; historyTruncated: boolean; observations: Observation[] | null; classificationReviews: Review[] | null; rights: Rights }
 const view = rec<CargoView>({ case: row, history: arr(step, 100), historyTruncated: bool, observations: nul(arr(observation, 2000)), classificationReviews: nul(arr(review(['VERIFIED', 'REJECTED', 'INCONCLUSIVE']), 2000)), rights })
 

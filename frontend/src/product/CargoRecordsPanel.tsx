@@ -98,7 +98,7 @@ function Values({ ctx, details: d, logistics: l, voyages }: { ctx: View; details
       [v.f_bulkSchedule, note(d.bulkSchedule, v)], [v.f_grainProfile, note(d.grainProfile, v)], [v.f_temperatures, many(d.temperatures.map(t => `${word(v, t.kind)}: ${t.value === null ? v.notRecorded : `${t.value} ${word(v, t.unit)} (${word(v, t.quality)})`}`))],
       [v.f_amounts, many(d.amounts.map(a => `${word(v, a.basis)}: ${a.value === null ? v.notRecorded : `${a.value} ${a.unit}`}`))], [v.f_packages, many(d.packages.map(p => `${p.type}: ${p.count ?? v.notRecorded}`))],
       [v.f_responsibleRole, note(d.responsibleRole, v)], [v.f_remarks, note(d.remarks, v)], [v.f_documents, many(d.documents.map(p => <span data-purpose={p.purpose}>{paperName(v, p.purpose)}: <bdi>{join(p.reference, p.edition, p.issuer, p.lot, p.method)}</bdi>
-        {p.issuedOn && ` · ${v.f_issuedOn} ${p.issuedOn}`}{p.validUntil && ` · ${v.f_validUntil} ${p.validUntil}`}{p.sampledAt && ` · ${v.f_sampledAt} ${showInstant(language, p.sampledAt, v)}`}{p.measure !== null && ` · ${v.f_measure} ${p.measure} ${p.measureUnit}`}</span>))]]}/>}
+        {p.issuedOn && ` · ${v.f_issuedOn} ${p.issuedOn}`}{p.validUntil && ` · ${v.f_validUntil} ${p.validUntil}`}{p.noExpiry && ` · ${v.f_noExpiry}`}{p.sampledAt && ` · ${v.f_sampledAt} ${showInstant(language, p.sampledAt, v)}`}{p.measure !== null && ` · ${v.f_measure} ${p.measure} ${p.measureUnit}`}</span>))]]}/>}
     {l === null ? <p className="technical-note" data-withheld="logistics">{v.logisticsWithheld}</p> : <Facts items={[[v.f_voyageId, note(l.voyageId && (voyages.find(x => x.id === l.voyageId)?.label ?? l.voyageId.slice(0, 8)), v)], [v.f_reportedStowage, note(l.reportedStowage, v)],
       [v.f_units, many(l.units.map(u => `${join(u.identifier, u.seal && `${v.f_seal} ${u.seal}`, u.position)} (${word(v, u.identifierKind)})`))]]}/>}
   </>
@@ -140,8 +140,8 @@ function AcceptForm({ ctx, id, label, rule, area, result, path, version }: { ctx
     onSubmit={s => answered(items, draft) ? void ctx.run(cargoCommand(vessel, path, { expectedVersion: version, result, reason: s.reason, ruleId: rule.id, answers: answerBody(items, draft) })) : setOpen(true)}>
     <RuleAnswers id={id} items={items} options={checkAnswers} draft={draft} onChange={setDraft} language={language} disabled={ctx.disabled}/>{open && !answered(items, draft) && <p role="alert">{v.answerAll}</p>}</HrForm>
 }
-const Reviewed = ({ ctx, review: r }: { ctx: View; review: Review }) => <span data-review={r.result}>{word(ctx.v, r.result)} · {showInstant(ctx.language, r.savedAt, ctx.v)} · {r.actorIsYou ? ctx.v.you : ctx.v.otherPerson}<br/><bdi>{r.reason}</bdi>
-  {r.rule && r.answers && <><RuleLine rule={r.rule} kind="CARGO_RULE_SET" language={ctx.language} go={ctx.go}/><RuleAnswerList items={r.rule.items} answers={r.answers} language={ctx.language}/></>}</span>
+const Reviewed = ({ ctx, review: r }: { ctx: View; review: Review }) => <div data-review={r.result}>{word(ctx.v, r.result)} · {showInstant(ctx.language, r.savedAt, ctx.v)} · {r.actorIsYou ? ctx.v.you : ctx.v.otherPerson}<br/><bdi>{r.reason}</bdi>
+  {r.rule && r.answers && <><RuleLine rule={r.rule} kind="CARGO_RULE_SET" language={ctx.language} go={ctx.go}/><RuleAnswerList items={r.rule.items} answers={r.answers} language={ctx.language}/></>}</div>
 function ObservationForm({ ctx, item, kind, list, earlier }: { ctx: View; item: CargoCase; kind: typeof controlKinds[number]; list: CargoList; earlier?: Observation }) {
   const { v, vessel } = ctx, [id] = useState(() => crypto.randomUUID())
   return <HrForm t={v} id={`observe-${earlier?.id ?? kind}-${item.id}`} label={earlier ? v.correctObservation : `${v.a_OBSERVE}: ${say(v, 'k_' + kind)}`} submit={v.save} zone="UTC" disabled={ctx.disabled}
@@ -164,11 +164,12 @@ function Checks({ ctx, item: x, view, list }: { ctx: View; item: CargoCase; view
           : <p className="technical-note" data-state="no-positive">{rule === null ? v.noPositive : !positive ? v.why_CARGO_FORM_NOT_COVERED : v.notNamed}</p>)}</>)}</section>
     <section aria-label={v.observations}><h3>{v.observations}</h3><p className="technical-note">{v.observationNote}</p>
       {view.observations.length === 0 ? <p data-state="empty">{v.nothing}</p> : <ul className="hr-list">{view.observations.map(o => {
-        const current = submitted && o.versionNo === x.versionNo && o.correctedBy === null
+        const current = submitted && o.versionNo === x.versionNo && o.correctedBy === null, accepted = o.review !== null && good(o.review.result)
         return <li key={o.id} data-observation={o.id}><strong>{say(v, 'k_' + o.kind)}</strong> · {say(v, 'o_' + o.outcome)} · {showInstant(language, o.observedAt, v)} · {o.actorIsYou ? v.you : v.otherPerson}<br/><bdi>{o.description}</bdi>
           {o.versionNo !== x.versionNo && <p className="technical-note">{fill(v.olderVersion, { n: o.versionNo })}</p>}{o.correctedBy !== null && <p className="technical-note">{v.corrected}</p>}
-          <p>{v.a_REVIEW_OBSERVATION}: {o.review === null ? v.notReviewed : <Reviewed ctx={ctx} review={o.review}/>}</p>
-          {current && o.review === null && r.reviewObservation && (x.authoredByYou ? <p className="technical-note">{v.writtenByYou}</p> : x.observedByYou ? <p className="technical-note">{v.observedByYou}</p>
+          <div>{v.a_REVIEW_OBSERVATION}: {o.review === null ? v.notReviewed : <Reviewed ctx={ctx} review={o.review}/>}</div>{o.earlierReviews.map((e, n) => <div key={n} data-earlier>{v.earlierDecision}: <Reviewed ctx={ctx} review={e}/></div>)}
+          {current && (o.review === null || accepted) && r.reviewObservation && (x.authoredByYou ? <p className="technical-note">{v.writtenByYou}</p> : x.observedByYou ? <p className="technical-note">{v.observedByYou}</p>
+            : accepted ? <ReviewForm ctx={ctx} id={'back-' + o.id} label={v.a_TAKE_BACK} results={['UNKNOWN', 'FAIL']} path={`/${x.id}/observations/${o.id}/review`} version={x.version}/>
             : <><ReviewForm ctx={ctx} id={'check-' + o.id} label={v.a_REVIEW_OBSERVATION} results={['UNKNOWN', 'FAIL']} path={`/${x.id}/observations/${o.id}/review`} version={x.version}/>
               {good(o.outcome) && (positive && (o.outcome === 'NOT_APPLICABLE' ? r.acceptNotApplicable : r.acceptPass) ? <AcceptForm ctx={ctx} id={'accept-' + o.id} label={o.outcome === 'NOT_APPLICABLE' ? v.a_ACCEPT_NA : v.a_ACCEPT_PASS} rule={rule} area={o.kind}
                 result={o.outcome === 'NOT_APPLICABLE' ? 'NOT_APPLICABLE' : 'PASS'} path={`/${x.id}/observations/${o.id}/review`} version={x.version}/> : <p className="technical-note" data-state="no-positive">{rule === null ? v.noPositive : !positive ? v.why_CARGO_FORM_NOT_COVERED : v.notNamed}</p>)}</>)}
@@ -196,7 +197,7 @@ function Lines({ v, id, label, cells, rows, limit, blank, checked, onChange }: {
     <Button type="button" variant="outline" size="sm" aria-label={`${v.remove}: ${label} ${i + 1}`} onClick={() => onChange(rows.filter((_, n) => n !== i))}>{v.remove}</Button></fieldset>)}
     {rows.length < limit && <Button type="button" variant="outline" size="sm" aria-label={`${v.addRow}: ${label}`} onClick={() => onChange([...rows, { ...blank }])}>{v.addRow}</Button>}</fieldset>
 }
-const line = (row: Record<string, string | number | null>): Line => Object.fromEntries(Object.entries(row).map(([k, x]) => [k, x === null ? '' : String(x)]))
+const line = (row: Record<string, string | number | boolean | null>): Line => Object.fromEntries(Object.entries(row).map(([k, x]) => [k, x === null ? '' : String(x)]))
 const orNull = (value: string) => value.trim() || null
 const isBulk = (purpose: string) => (bulkPurposes as readonly string[]).includes(purpose)
 // An untouched sampling time goes back exactly as it was stored, with its seconds.
@@ -209,7 +210,7 @@ function FileForm({ ctx, list, item, form }: { ctx: View; list: CargoList; item?
   const text = (name: string, max: number, initial: string | null | undefined, hint?: string): Field => ({ name, max, initial: initial ?? '', hint }), options = (values: readonly string[], prefix?: string) => { const all = choose(v, values, prefix); return () => all }
   // A linked voyage or document outside the offered list stays selected, so that saving never drops a recorded link.
   const keep = (rows: Option[], linked: string): Choices => [...rows.map(x => [x.id, x.label] as const), ...(linked && !rows.some(x => x.id === linked) ? [[linked, linked.slice(0, 8)] as const] : [])]
-  const paper = (p: Line) => ({ purpose: p.purpose, reference: p.reference.trim(), edition: orNull(p.edition), issuer: orNull(p.issuer), issuedOn: orNull(p.issuedOn), validUntil: orNull(p.validUntil), documentId: orNull(p.documentId),
+  const paper = (p: Line) => ({ purpose: p.purpose, reference: p.reference.trim(), edition: orNull(p.edition), issuer: orNull(p.issuer), issuedOn: orNull(p.issuedOn), validUntil: orNull(p.validUntil), documentId: orNull(p.documentId), noExpiry: p.noExpiry === 'false' ? false : p.noExpiry === 'true' && !p.validUntil ? true : null,
     ...(isBulk(p.purpose) ? { lot: orNull(p.lot), method: orNull(p.method), sampledAt: sampled(p), measure: orNull(p.measure), measureUnit: orNull(p.measureUnit) } : { lot: null, method: null, sampledAt: null, measure: null, measureUnit: null }) })
   const [checked, setChecked] = useState(false), blanks = [[amounts, 'unit'], [packages, 'type'], [units, 'identifier'], [papers, 'reference']] as const
   const bulkCell = (name: string, max: number, type?: Cell['type']): Cell => ({ name, max, type, hidden: row => !isBulk(row.purpose) })
@@ -229,8 +230,9 @@ function FileForm({ ctx, list, item, form }: { ctx: View; list: CargoList; item?
     <Lines v={v} checked={checked} id={`packages-${key}`} label={v.f_packages} limit={100} rows={packages} onChange={setPackages} blank={{ type: '', count: '' }} cells={[{ name: 'type', max: 120, required: true }, { name: 'count', type: 'number' }]}/>
     <Lines v={v} checked={checked} id={`units-${key}`} label={v.f_units} limit={200} rows={units} onChange={setUnits} blank={{ identifierKind: 'UNKNOWN', identifier: '', seal: '', position: '' }}
       cells={[{ name: 'identifierKind', options: options(identifierKinds) }, { name: 'identifier', required: true }, { name: 'seal' }, { name: 'position' }]}/>
-    <Lines v={v} checked={checked} id={`papers-${key}`} label={v.f_documents} limit={60} rows={papers} onChange={setPapers} blank={{ purpose: 'DECLARATION', reference: '', edition: '', issuer: '', issuedOn: '', validUntil: '', documentId: '', lot: '', method: '', sampledAt: '', sampledIso: '', measure: '', measureUnit: '' }}
+    <Lines v={v} checked={checked} id={`papers-${key}`} label={v.f_documents} limit={60} rows={papers} onChange={setPapers} blank={{ purpose: 'DECLARATION', reference: '', edition: '', issuer: '', issuedOn: '', validUntil: '', documentId: '', lot: '', method: '', sampledAt: '', sampledIso: '', measure: '', measureUnit: '', noExpiry: '' }}
       cells={[{ name: 'purpose', options: options(purposes, 'd_') }, { name: 'reference', max: 240, required: true }, { name: 'edition' }, { name: 'issuer', max: 160 }, { name: 'issuedOn', type: 'date' }, { name: 'validUntil', type: 'date' },
+        { name: 'noExpiry', hidden: row => row.validUntil !== '', options: () => [['', v.notRecorded], ['true', v.yes], ['false', v.no]] },
         { name: 'documentId', options: row => [['', v.none], ...keep(list.documents, row.documentId)] }, bulkCell('lot', 80), bulkCell('method', 160), bulkCell('sampledAt', 0, 'datetime-local'), bulkCell('measure', 20), bulkCell('measureUnit', 32)]}/></>}/>
 }
 
