@@ -156,7 +156,8 @@ public sealed partial class DirectoryWorkspaceTests
         var departure = OpsAppointment(host.Services, "DepartureDecision", "Master"); await Token(client);
         Assert.Contains("arrival_authority_required", await Refused(client, decisions, decide("HOLD", departure.Id), HttpStatusCode.Forbidden));
         var master = OpsAppointment(host.Services, ArrivalAssessmentPolicy.Scope, "Master"); await Token(client);
-        Assert.Contains("arrival_release_closed", await Refused(client, decisions, decide("RELEASE", master.Id), HttpStatusCode.UnprocessableEntity));
+        // This Master may not read every source behind the assessment, so a release is refused before any rule is looked at.
+        Assert.Contains("arrival_sources_unreadable", await Refused(client, decisions, decide("RELEASE", master.Id), HttpStatusCode.Forbidden));
         await Accepted(client, decisions, decide("HOLD", master.Id));
         Assert.Contains("decision_sequence_conflict", await Refused(client, decisions, decide("DENY", master.Id), HttpStatusCode.Conflict));
         // A later voyage fact makes the assessment and its decision outdated.
