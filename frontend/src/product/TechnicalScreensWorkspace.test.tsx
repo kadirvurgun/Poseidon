@@ -11,7 +11,7 @@ import { lensHref } from './workspace-lens-api'
 import { isSeparateWorkspaceDestination } from './workspace-search-api'
 
 // 13.05 "Teknik ve PMS" screens. Synthetic FICTIONAL data only. AUTHORED; execution DEFERRED to the bundle gate.
-const menu = ['technical-workspace', 'asset-reliability', 'job-pool', 'maintenance-history', 'running-hours-meter', 'condition-monitoring', 'reliability-analytics', 'spare-parts-catalog', 'inventory-stock', 'supplier-order-tracking']
+const menu = ['technical-workspace', 'asset-reliability', 'job-pool', 'maintenance-history', 'running-hours-meter', 'condition-monitoring', 'reliability-analytics', 'spare-parts-catalog', 'inventory-stock', 'supplier-order-tracking', 'qr-asset-scan']
 const asset = '44444444-4444-4444-8444-444444444444', job = '55555555-5555-4555-8555-555555555555', plan = '66666666-6666-4666-8666-666666666666', point = '77777777-7777-4777-8777-777777777777',
   order = '88888888-8888-4888-8888-888888888888', spare = '99999999-9999-4999-8999-999999999999', at = '2026-11-20T08:00:00Z', hash = 'a'.repeat(64)
 const history = (over = {}, row = {}) => ({ vesselId: techVessel, state: 'AVAILABLE', reason: null, asOf: at, items: [{ workOrderId: order, workOrderRevision: 2, state: 'VERIFIED', workOrderNo: 'FICTIONAL-WO-1', assetId: asset,
@@ -132,6 +132,44 @@ describe('screens', () => {
     const card = await screen.findByRole('region', { name: 'FICTIONAL-P1 · Pump' })
     expect(card).toHaveTextContent('Engine room'); expect(card).toHaveTextContent('Unknown')
     expect(screen.getByText(/Maintenance strategy:/)).toHaveTextContent('Unknown')
+  })
+  it('finds equipment only by its exact code, opens no link and says what a code does not prove', async () => {
+    const fetch = open(`/app/qr-asset-scan/${techVessel}`, { [`equipment-hierarchy/${techVessel}`]: equipment, [`equipment-hierarchy/${techVessel}/measurement-points`]: points }), user = userEvent.setup()
+    const code = await screen.findByLabelText('Equipment code'), before = fetch.mock.calls.length
+    for (const wrong of ['https://synthetic.invalid/FICTIONAL-P1', 'FICTIONAL', 'fictional-p1']) {
+      await user.clear(code); await user.type(code, wrong); await user.click(screen.getByRole('button', { name: 'Find' }))
+      expect(document.querySelector('[data-state="not-found"]')).toHaveTextContent(wrong); expect(screen.queryByRole('region', { name: 'FICTIONAL-P1 · Pump' })).toBeNull()
+    }
+    expect(fetch.mock.calls.length).toBe(before)
+    await user.clear(code); await user.type(code, ' FICTIONAL-P1 '); await user.click(screen.getByRole('button', { name: 'Find' }))
+    const found = screen.getByRole('region', { name: 'FICTIONAL-P1 · Pump' })
+    expect(found).toHaveTextContent('This does not prove that you stand at this equipment'); expect(found).toHaveTextContent('Engine room')
+    expect(screen.getByText(/Identity of the physical equipment:/)).toHaveTextContent('Unknown')
+    await user.click(screen.getByRole('button', { name: 'Open equipment card' })); expect(location.pathname + location.search).toBe(`/app/equipment-component-profile/${techVessel}?id=${asset}`)
+  })
+  it('asks for the camera only after a click and stops it when a code is read', async () => {
+    const stop = vi.fn(), getUserMedia = vi.fn(async () => ({ getTracks: () => [{ stop }] }) as unknown as MediaStream)
+    vi.stubGlobal('BarcodeDetector', class { detect = async () => [{ rawValue: 'FICTIONAL-P1' }] }); Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia }, configurable: true })
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    try {
+      open(`/app/qr-asset-scan/${techVessel}`, { [`equipment-hierarchy/${techVessel}`]: equipment })
+      const scan = await screen.findByRole('button', { name: 'Scan with camera' }); expect(getUserMedia).not.toHaveBeenCalled()
+      await userEvent.setup().click(scan)
+      expect(await screen.findByRole('region', { name: 'FICTIONAL-P1 · Pump' })).toBeVisible()
+      expect(getUserMedia).toHaveBeenCalledTimes(1); expect(getUserMedia).toHaveBeenCalledWith({ video: { facingMode: 'environment' }, audio: false }); expect(stop).toHaveBeenCalledTimes(1); expect(document.querySelector('video')).toBeNull()
+    } finally { Reflect.deleteProperty(navigator, 'mediaDevices') }
+  })
+  it('says that the camera could not be used when the permission is refused', async () => {
+    vi.stubGlobal('BarcodeDetector', class { detect = async () => [] }); Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => { throw new Error('NotAllowedError') } }, configurable: true })
+    try {
+      open(`/app/qr-asset-scan/${techVessel}`, { [`equipment-hierarchy/${techVessel}`]: equipment })
+      await userEvent.setup().click(await screen.findByRole('button', { name: 'Scan with camera' }))
+      expect(await screen.findByText(/The camera could not be used/)).toBeVisible(); expect(document.querySelector('[data-equipment]')).toBeNull()
+    } finally { Reflect.deleteProperty(navigator, 'mediaDevices') }
+  })
+  it('types the code when the browser cannot read codes', async () => {
+    open(`/app/qr-asset-scan/${techVessel}`, { [`equipment-hierarchy/${techVessel}`]: equipment })
+    expect(await screen.findByText(/cannot read codes with the camera/)).toBeVisible(); expect(screen.queryByRole('button', { name: 'Scan with camera' })).toBeNull()
   })
   it.each([['running-hours-meter', 'FICTIONAL-RH', 'FICTIONAL-TEMP'], ['condition-monitoring', 'FICTIONAL-TEMP', 'FICTIONAL-RH']])('%s shows only its own measurement kinds', async (key, shown, hidden) => {
     open(`/app/${key}/${techVessel}`, { [`equipment-hierarchy/${techVessel}/measurement-points`]: points, [`equipment-hierarchy/${techVessel}`]: equipment })

@@ -199,3 +199,14 @@ it('names renewal, checklist and audit pack rows with the words of their modules
   expect(rowStateText('en', row({ kind: 'CertificateRenewal', state: 'DRAFT' }))).not.toBe('DRAFT')
   expect(factText('en', 'AuditPack', { key: 'item_count', value: '2' })).toEqual({ label: 'Number of records', value: '2' })
 })
+
+it('shows crew terms and duty records without a person and the MLC records that the product does not hold', async () => {
+  const terms = row({ section: 'crew_terms', kind: 'CrewAssignment', reference: null, title: 'FICTIONAL second officer', state: 'DECLARED', dueDate: '2027-01-31', reasons: [], href: `/app/crew-roster/${ship}`, facts: [{ key: 'assignment_start', value: '2026-11-01' }] })
+  const duty = row({ section: 'rest_records', kind: 'DutyLedger', reference: null, title: null, state: 'SUBMITTED', dueDate: null, reasons: [], href: `/app/watchkeeping/${ship}`, facts: [{ key: 'coverage_start', value: '2026-11-20' }] })
+  open(`/app/seafarer-welfare?vessel=${ship}`, dashboard('seafarer-welfare', { sections: [section({ key: 'crew_terms', group: 'CREW', kind: 'RECORD', rows: [terms] }), section({ key: 'rest_records', group: 'CREW', kind: 'RECORD', rows: [duty] }),
+    missing('onboard_complaints', 'NOT_CONFIGURED', { group: 'CREW', kind: 'RECORD' })] }))
+  const list = await waitFor(() => { const found = document.querySelector<HTMLElement>('[data-section="crew_terms"]'); expect(found).not.toBeNull(); return found! })
+  expect(list).toHaveTextContent('Assignment start'); expect(list).toHaveTextContent('No person is named')
+  const ledger = document.querySelector('[data-section="rest_records"]'); expect(ledger).toHaveTextContent('Submitted'); expect(ledger).toHaveTextContent('Record start')
+  expect(document.querySelector('[data-section="onboard_complaints"]')).toHaveTextContent('not configured. The state is unknown')
+})

@@ -4794,7 +4794,23 @@
       "notice_condition-monitoring": "Leituras de pressão, temperatura, vibração e rotação. Sem limite aprovado, a faixa permanece não configurada.",
       "notice_supplier-order-tracking": "Referências de requisições aprovadas. Nenhuma fonte de pedidos do ERP está configurada, portanto o status é desconhecido.",
       "notice_asset-reliability": "Identidade, criticidade, última manutenção, próximo vencimento e defeitos abertos de cada equipamento. Nenhuma pontuação de confiabilidade é gerada.",
-      "notice_reliability-analytics": "Falhas, paradas e tempo de reparo do período escolhido. Valores sem dados suficientes permanecem desconhecidos."
+      "notice_reliability-analytics": "Falhas, paradas e tempo de reparo do período escolhido. Valores sem dados suficientes permanecem desconhecidos.",
+      "notice_qr-asset-scan": "Encontre o registro de um equipamento pelo código da etiqueta. O produto não tem um registro separado de etiquetas, por isso é usado o código do equipamento.",
+      "scanCode": "Código do equipamento",
+      "scanFind": "Localizar",
+      "scanCamera": "Ler com a câmera",
+      "scanStop": "Parar a câmera",
+      "scanLooking": "Mantenha o código na frente da câmera. Nenhuma imagem é salva ou enviada.",
+      "scanNoCamera": "Este navegador não consegue ler códigos com a câmera. Digite o código.",
+      "scanCameraFailed": "Não foi possível usar a câmera. Verifique a permissão ou digite o código.",
+      "scanFound": "O código pertence a este registro de equipamento. Isso não prova que você está diante do equipamento nem que um serviço foi feito.",
+      "scanNotFound": "Nenhum equipamento deste navio tem exatamente este código:",
+      "scanOpenCard": "Abrir ficha do equipamento",
+      "scanOpenWork": "O trabalho em aberto fica nas listas de ordens de serviço e defeitos. Se nada aparece lá, isso não significa que o equipamento esteja em boas condições.",
+      "f_SIGNED_LABEL": "Etiqueta assinada",
+      "f_SCAN_RECORD": "Registro da leitura",
+      "f_PHYSICAL_IDENTITY": "Identidade do equipamento físico",
+      "f_OFFLINE_SCAN": "Leitura sem conexão"
     },
     "CommandDashboard_tsx_copy": {
       "desc_command_center": "Trabalho pendente nas embarcações que você pode ler, busca global e acesso às outras telas de comando.",
@@ -5019,7 +5035,22 @@
       "fact_verification": "Verificação por uma pessoa",
       "fact_item_count": "Número de registros",
       "fact_as_of": "Registros na data de",
-      "fact_planned_start": "Início previsto da vistoria"
+      "fact_planned_start": "Início previsto da vistoria",
+      "sec_crew_terms": "Cargos e datas de contrato declarados da tripulação",
+      "sec_assigned_work_orders": "Ordens de serviço atribuídas a você",
+      "sec_employment_agreements": "Contratos de trabalho marítimo",
+      "sec_wage_repatriation": "Salários e repatriação",
+      "sec_onboard_complaints": "Reclamações a bordo",
+      "sec_welfare_inspections": "Inspeções de acomodação, alimentação e bem-estar",
+      "sec_medical_access": "Acesso a cuidados médicos",
+      "desc_mobile_task_center": "Seu próprio trabalho em aberto em uma lista: documentos para ler, ações atribuídas a você, relatos a concluir e conflitos de sincronização. Nada é iniciado, concluído ou aprovado aqui.",
+      "desc_seafarer_welfare": "O que o produto guarda sobre a MLC para um navio e o que não guarda. Esta página não decide nada sobre uma pessoa, um contrato ou a conformidade.",
+      "fact_assignment_start": "Início da designação",
+      "note_crew_terms": "Cargos e datas foram declarados no registro da tripulação. Nenhuma pessoa é nomeada e uma data não é um contrato de trabalho assinado.",
+      "note_rest_records": "O estado pertence ao registro. Um registro verificado não mostra que os limites de descanso foram cumpridos.",
+      "group_CREW": "Tripulação",
+      "sec_rest_records": "Registros de trabalho e descanso",
+      "fact_coverage_start": "Início do registro"
     },
     "CrewPlanning_tsx_copy": {
       "intro_competency_pool": "As definições de competência da sua organização. Outra pessoa autorizada publica a definição. Uma definição não mostra que alguém é competente.",
@@ -5214,7 +5245,12 @@
       "code_already_used": "Este código já está em uso.",
       "code_duty_period_overlap": "Outro registro desta pessoa já cobre parte deste tempo.",
       "code_period_outside_assignment": "O período está fora da designação da pessoa.",
-      "code_linked_resource_unavailable": "Uma pessoa, posição ou requisito selecionado não está disponível."
+      "code_linked_resource_unavailable": "Uma pessoa, posição ou requisito selecionado não está disponível.",
+      "intro_crew_competence": "Requisitos, motivos de elegibilidade, certificados e descanso registrado de cada pessoa em um só lugar. As fontes são mostradas separadamente e nenhum resultado geral é obtido delas.",
+      "ovRequirements": "Requisitos em aberto",
+      "ov_FITNESS": "Decisão de aptidão para o serviço",
+      "ov_MANNING_ROLE": "Função na tripulação de segurança",
+      "openProfile": "Abrir perfil do tripulante"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requisitos com fonte, edição, aplicabilidade, controle e verificação. A página não contém texto legal nem emite parecer de conformidade.",
@@ -5620,6 +5656,17 @@
       "mi_clock_unresolved": "Uma hora exata não é conhecida",
       "mi_clock_order": "As horas registradas não combinam",
       "mi_governance_policy": "Não há uma política de governança aprovada"
+    },
+    "ConfidentialReporting_tsx_copy": {
+      "intro": "Relate um problema de segurança sem mostrar seu nome aos leitores. O relato usa o mesmo registro protegido de eventos de segurança. Somente uma pessoa autorizada pode ler a identidade informando a finalidade, e cada leitura é registrada.",
+      "channel": "Canal de relato",
+      "open": "O canal protegido está aberto. Você está conectado, portanto o relato é confidencial, não anônimo.",
+      "closed": "O canal protegido está fechado para esta sessão. Nenhum relato pode ser enviado daqui.",
+      "anonymousChannel": "Canal anônimo",
+      "privacyNotice": "Aviso de privacidade",
+      "procedure": "Procedimento de relato",
+      "drafts": "Esta página não lista relatos. Seus rascunhos e relatos estão em:",
+      "notConfigured": "Não configurado"
     }
   },
   "pairs": {
@@ -8791,6 +8838,11 @@
     "m_130500000000010d": "Aprendizado da frota",
     "m_130500000000010e": "Minha contribuição à segurança",
     "m_130500000000010f": "Eficácia dos controles",
-    "m_1305000000000151": "Decisões da direção e acompanhamento"
+    "m_1305000000000151": "Decisões da direção e acompanhamento",
+    "m_13a0000000000001": "Minhas tarefas móveis",
+    "m_13a0000000000002": "Bem-estar dos marítimos e registros da MLC",
+    "m_13a0000000000003": "Relato confidencial",
+    "m_13a0000000000004": "Ler código do equipamento",
+    "m_13a0000000000005": "Resumo de competência da tripulação"
   }
 }

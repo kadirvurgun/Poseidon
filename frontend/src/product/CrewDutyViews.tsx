@@ -8,7 +8,7 @@ import { choices, History, hours, MemberHead, memberText, RecordState, say, show
 
 // 58.04: work/rest records (watchkeeping) and the rolling-window totals (fatigue-intelligence). Only verified records count and
 // missing time is unknown, never rest. There is no fatigue score, no medical result and no order between people.
-function RestBadge({ t, state }: { t: PlanCopy; state: string }) {
+export function RestBadge({ t, state }: { t: PlanCopy; state: string }) {
   return <Badge tone={state === 'BELOW_STATED_MINIMUM' ? 'danger' : 'warning'} data-rest={state}>{say(t, 'rs_' + state)}</Badge>
 }
 function RuleNote({ t, data, language }: { t: PlanCopy; data: WorkRest; language: string }) {

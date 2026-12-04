@@ -198,6 +198,8 @@ export function RequisitionsView({ vessel, online, t }: { vessel: string; online
       <p><Badge tone={r.state === 'REJECTED' ? 'neutral' : r.state === 'PROPOSED' ? 'warning' : 'info'}>{t[`req${r.state}`]}</Badge> {t.proposedQuantity}: {r.proposedQuantity ?? t.quantityReview} {r.unit}
         {r.approvedQuantity && <> · {t.approvedQuantity}: {r.approvedQuantity} {r.unit}</>}</p>
       <p className="work-order-hint">{t.basis}: {t[`crit${r.spareCriticality}`]} · {t.equipmentCriticality}: {r.equipmentCriticality === 'UNKNOWN' ? t.unknown : r.equipmentCriticality} · {t.demand}: {r.openWorkOrderDemand}</p>
+      <p className="work-order-hint">{t[`stock${r.basisState}`]} · {t.projected}: {r.basisProjected ?? t.unknown} {r.unit} · {t.minMax}: {r.basisMinimum ?? t.unconfigured} / {r.basisMaximum ?? t.unconfigured}</p>
+      <p className="work-order-hint">{t.reqPROPOSED}: <time dateTime={r.proposedAt}>{r.proposedAt}</time>{r.decidedAt && <> · {t.decide}: <time dateTime={r.decidedAt}>{r.decidedAt}</time></>}</p>
       {r.proposedByCurrentActor && <p className="work-order-hint">{t.youProposed}</p>}
       {r.reasonCode && <p>{t.rejectReason}: {t[`reason${r.reasonCode}`]}</p>}
       {r.erpReference && <details><summary>{t.erpReference}</summary><p><code>{r.erpReference.kind}</code> · <code>{r.erpReference.referenceId}</code> · {r.erpReference.quantity} {r.erpReference.unit}</p><p>{t.erpBoundary}</p></details>}

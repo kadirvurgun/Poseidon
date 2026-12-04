@@ -4794,7 +4794,23 @@
       "notice_condition-monitoring": "Odčítania tlaku, teploty, vibrácií a otáčok. Bez schváleného prahu zostáva pásmo nenastavené.",
       "notice_supplier-order-tracking": "Odkazy na schválené požiadavky. Zdroj objednávok ERP nie je nastavený, preto je stav objednávky neznámy.",
       "notice_asset-reliability": "Identita, kritickosť, posledná údržba, ďalší termín a otvorené závady každého zariadenia. Skóre spoľahlivosti sa nevytvára.",
-      "notice_reliability-analytics": "Poruchy, odstávky a čas opravy za zvolené obdobie. Hodnoty bez dostatočných údajov zostávajú neznáme."
+      "notice_reliability-analytics": "Poruchy, odstávky a čas opravy za zvolené obdobie. Hodnoty bez dostatočných údajov zostávajú neznáme.",
+      "notice_qr-asset-scan": "Nájdite záznam zariadenia podľa kódu na štítku. Produkt nemá samostatnú evidenciu štítkov, preto sa používa kód zariadenia.",
+      "scanCode": "Kód zariadenia",
+      "scanFind": "Nájsť",
+      "scanCamera": "Skenovať kamerou",
+      "scanStop": "Zastaviť kameru",
+      "scanLooking": "Držte kód pred kamerou. Žiadny obraz sa neukladá ani neodosiela.",
+      "scanNoCamera": "Tento prehliadač nevie čítať kódy kamerou. Zadajte kód.",
+      "scanCameraFailed": "Kameru nemožno použiť. Skontrolujte povolenie alebo zadajte kód.",
+      "scanFound": "Kód patrí k tomuto záznamu zariadenia. Nedokazuje to, že stojíte pri zariadení alebo že bola práca vykonaná.",
+      "scanNotFound": "Žiadne zariadenie tejto lode nemá presne tento kód:",
+      "scanOpenCard": "Otvoriť kartu zariadenia",
+      "scanOpenWork": "Otvorená práca je v zoznamoch pracovných príkazov a porúch. Ak tam nič nie je, neznamená to, že je zariadenie v dobrom stave.",
+      "f_SIGNED_LABEL": "Podpísaný štítok",
+      "f_SCAN_RECORD": "Záznam skenovania",
+      "f_PHYSICAL_IDENTITY": "Totožnosť fyzického zariadenia",
+      "f_OFFLINE_SCAN": "Skenovanie bez pripojenia"
     },
     "CommandDashboard_tsx_copy": {
       "desc_command_center": "Čakajúca práca na plavidlách, ktoré smiete čítať, globálne hľadanie a prístup k ďalším veliteľským obrazovkám.",
@@ -5019,7 +5035,22 @@
       "fact_verification": "Overenie osobou",
       "fact_item_count": "Počet záznamov",
       "fact_as_of": "Záznamy ku dňu",
-      "fact_planned_start": "Plánovaný začiatok prehliadky"
+      "fact_planned_start": "Plánovaný začiatok prehliadky",
+      "sec_crew_terms": "Uvedené pozície a dátumy zmlúv posádky",
+      "sec_assigned_work_orders": "Pracovné príkazy pridelené vám",
+      "sec_employment_agreements": "Pracovné zmluvy námorníkov",
+      "sec_wage_repatriation": "Mzdy a repatriácia",
+      "sec_onboard_complaints": "Sťažnosti na palube",
+      "sec_welfare_inspections": "Kontroly ubytovania, stravy a životných podmienok",
+      "sec_medical_access": "Prístup k lekárskej starostlivosti",
+      "desc_mobile_task_center": "Vaša vlastná otvorená práca v jednom zozname: dokumenty na prečítanie, opatrenia pridelené vám, hlásenia na dokončenie a konflikty synchronizácie. Nič sa tu nezačína, nedokončuje ani neschvaľuje.",
+      "desc_seafarer_welfare": "Čo produkt pri jednej lodi eviduje k MLC a čo neeviduje. Táto stránka nerozhoduje o osobe, zmluve ani o súlade.",
+      "fact_assignment_start": "Začiatok pridelenia",
+      "note_crew_terms": "Pozície a dátumy boli uvedené v evidencii posádky. Žiadna osoba nie je menovaná a dátum nie je podpísaná pracovná zmluva.",
+      "note_rest_records": "Stav patrí záznamu. Overený záznam nedokladá, že boli dodržané limity odpočinku.",
+      "group_CREW": "Posádka",
+      "sec_rest_records": "Záznamy práce a odpočinku",
+      "fact_coverage_start": "Začiatok záznamu"
     },
     "CrewPlanning_tsx_copy": {
       "intro_competency_pool": "Definície kompetencií vašej organizácie. Definíciu zverejňuje iná oprávnená osoba. Definícia nedokazuje, že je niekto kompetentný.",
@@ -5214,7 +5245,12 @@
       "code_already_used": "Tento kód sa už používa.",
       "code_duty_period_overlap": "Iný záznam tejto osoby už časť tohto času pokrýva.",
       "code_period_outside_assignment": "Obdobie je mimo pridelenia osoby.",
-      "code_linked_resource_unavailable": "Vybraná osoba, pozícia alebo požiadavka nie je k dispozícii."
+      "code_linked_resource_unavailable": "Vybraná osoba, pozícia alebo požiadavka nie je k dispozícii.",
+      "intro_crew_competence": "Požiadavky, dôvody spôsobilosti, osvedčenia a zaznamenaný odpočinok každej osoby na jednom mieste. Zdroje sa zobrazujú oddelene a nevzniká z nich celkový výsledok.",
+      "ovRequirements": "Otvorené požiadavky",
+      "ov_FITNESS": "Rozhodnutie o spôsobilosti na službu",
+      "ov_MANNING_ROLE": "Funkcia v bezpečnom obsadení",
+      "openProfile": "Otvoriť profil člena posádky"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Záznamy požiadaviek so zdrojom, vydaním, použiteľnosťou, kontrolou a overením. Stránka neobsahuje právny text ani verdikt o súlade.",
@@ -5620,6 +5656,17 @@
       "mi_clock_unresolved": "Niektorý presný čas nie je známy",
       "mi_clock_order": "Zaznamenané časy spolu nesúhlasia",
       "mi_governance_policy": "Nie je k dispozícii schválená politika riadenia"
+    },
+    "ConfidentialReporting_tsx_copy": {
+      "intro": "Nahláste bezpečnostný problém bez toho, aby čitatelia videli vaše meno. Hlásenie používa rovnaký chránený záznam bezpečnostnej udalosti. Totožnosť môže čítať len oprávnená osoba s uvedením účelu a každé čítanie sa zaznamená.",
+      "channel": "Kanál na hlásenie",
+      "open": "Chránený kanál je otvorený. Ste prihlásení, hlásenie je preto dôverné, nie anonymné.",
+      "closed": "Chránený kanál je pre túto reláciu zatvorený. Odtiaľto nemožno odoslať žiadne hlásenie.",
+      "anonymousChannel": "Anonymný kanál",
+      "privacyNotice": "Oznámenie o ochrane súkromia",
+      "procedure": "Postup hlásenia",
+      "drafts": "Táto stránka hlásenia nevypisuje. Vaše vlastné koncepty a hlásenia nájdete tu:",
+      "notConfigured": "Nenakonfigurované"
     }
   },
   "pairs": {
@@ -8791,6 +8838,11 @@
     "m_130500000000010d": "Učenie flotily",
     "m_130500000000010e": "Môj prínos k bezpečnosti",
     "m_130500000000010f": "Účinnosť kontrol",
-    "m_1305000000000151": "Rozhodnutia manažmentu a sledovanie"
+    "m_1305000000000151": "Rozhodnutia manažmentu a sledovanie",
+    "m_13a0000000000001": "Moje mobilné úlohy",
+    "m_13a0000000000002": "Životné podmienky námorníkov a záznamy MLC",
+    "m_13a0000000000003": "Dôverné hlásenie",
+    "m_13a0000000000004": "Naskenovať kód zariadenia",
+    "m_13a0000000000005": "Prehľad spôsobilosti posádky"
   }
 }

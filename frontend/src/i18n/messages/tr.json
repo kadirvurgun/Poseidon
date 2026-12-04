@@ -4794,7 +4794,23 @@
       "notice_condition-monitoring": "Basınç, sıcaklık, titreşim ve devir okumaları. Onaylı eşik yoksa bant yapılandırılmamış kalır.",
       "notice_supplier-order-tracking": "Onaylanmış talep referansları. ERP sipariş beslemesi yapılandırılmadığı için sipariş durumu bilinmiyor.",
       "notice_asset-reliability": "Her ekipmanın kimliği, kritikliği, son bakımı, sonraki vadesi ve açık arızaları. Güvenilirlik puanı üretilmez.",
-      "notice_reliability-analytics": "Seçtiğiniz dönemdeki arıza, duruş ve onarım süreleri. Verisi yetersiz değerler bilinmiyor kalır."
+      "notice_reliability-analytics": "Seçtiğiniz dönemdeki arıza, duruş ve onarım süreleri. Verisi yetersiz değerler bilinmiyor kalır.",
+      "notice_qr-asset-scan": "Ekipman kaydını etiketindeki kodla bulun. Üründe ayrı bir etiket kaydı bulunmadığı için ekipman kodu kullanılır.",
+      "scanCode": "Ekipman kodu",
+      "scanFind": "Bul",
+      "scanCamera": "Kamerayla tara",
+      "scanStop": "Kamerayı durdur",
+      "scanLooking": "Kodu kameranın önünde tutun. Görüntü saklanmaz ve gönderilmez.",
+      "scanNoCamera": "Bu tarayıcı kamerayla kod okuyamıyor. Kodu yazın.",
+      "scanCameraFailed": "Kamera kullanılamadı. İzni denetleyin veya kodu yazın.",
+      "scanFound": "Kod bu ekipman kaydına ait. Bu, ekipmanın başında olduğunuzu veya bir işin yapıldığını kanıtlamaz.",
+      "scanNotFound": "Bu gemide tam olarak bu koda sahip ekipman yok:",
+      "scanOpenCard": "Ekipman kartını aç",
+      "scanOpenWork": "Açık işler iş emri ve arıza listelerinde tutulur. Orada iş görünmemesi, ekipmanın iyi durumda olduğu anlamına gelmez.",
+      "f_SIGNED_LABEL": "İmzalı etiket",
+      "f_SCAN_RECORD": "Tarama kaydı",
+      "f_PHYSICAL_IDENTITY": "Fiziksel ekipmanın kimliği",
+      "f_OFFLINE_SCAN": "Bağlantısız tarama"
     },
     "CommandDashboard_tsx_copy": {
       "desc_command_center": "Yetkili olduğunuz gemilerde bekleyen işler, genel arama ve diğer komuta ekranlarına geçiş.",
@@ -5019,7 +5035,22 @@
       "fact_verification": "İnsan doğrulaması",
       "fact_item_count": "Kayıt sayısı",
       "fact_as_of": "Kayıtların tarihi",
-      "fact_planned_start": "Planlanan sörvey başlangıcı"
+      "fact_planned_start": "Planlanan sörvey başlangıcı",
+      "sec_crew_terms": "Beyan edilen mürettebat pozisyonları ve sözleşme tarihleri",
+      "sec_assigned_work_orders": "Size atanan iş emirleri",
+      "sec_employment_agreements": "İş sözleşmeleri",
+      "sec_wage_repatriation": "Ücretler ve ülkeye dönüş",
+      "sec_onboard_complaints": "Gemideki şikâyetler",
+      "sec_welfare_inspections": "Barınma, yiyecek ve refah denetimleri",
+      "sec_medical_access": "Tıbbi bakıma erişim",
+      "desc_mobile_task_center": "Size ait açık işler tek listede: okunacak dokümanlar, size verilen aksiyonlar, tamamlanacak bildirimler ve eşitleme çakışmaları. Burada iş başlatılmaz, tamamlanmaz veya onaylanmaz.",
+      "desc_seafarer_welfare": "Bir gemi için üründe MLC kapsamında tutulan ve tutulmayan kayıtlar. Bu sayfa kişi, sözleşme veya uyum hakkında karar vermez.",
+      "fact_assignment_start": "Atama başlangıcı",
+      "note_crew_terms": "Pozisyon ve tarihler mürettebat kaydında beyan edilmiştir. Kişi adı gösterilmez; tarih, imzalı bir iş sözleşmesi değildir.",
+      "note_rest_records": "Durum, kaydın kendisine aittir. Doğrulanmış kayıt, dinlenme sınırlarına uyulduğunu göstermez.",
+      "group_CREW": "Mürettebat",
+      "sec_rest_records": "Çalışma ve dinlenme kayıtları",
+      "fact_coverage_start": "Kayıt başlangıcı"
     },
     "CrewPlanning_tsx_copy": {
       "intro_competency_pool": "Kuruluşunuzun yetkinlik tanımları. Tanımı, hazırlayandan başka yetkili biri yayımlar. Bir tanım, kimsenin yetkin olduğunu göstermez.",
@@ -5214,7 +5245,12 @@
       "code_already_used": "Bu kod zaten kullanılıyor.",
       "code_duty_period_overlap": "Kişinin başka bir kaydı bu sürenin bir bölümünü zaten kapsıyor.",
       "code_period_outside_assignment": "Süre, kişinin atamasının dışında.",
-      "code_linked_resource_unavailable": "Seçilen kişi, pozisyon veya gereksinim kullanılamıyor."
+      "code_linked_resource_unavailable": "Seçilen kişi, pozisyon veya gereksinim kullanılamıyor.",
+      "intro_crew_competence": "Her kişinin gereklilikleri, uygunluk gerekçeleri, sertifikaları ve kayıtlı dinlenmesi tek yerde. Kaynaklar ayrı gösterilir; bunlardan genel bir sonuç üretilmez.",
+      "ovRequirements": "Açık gereklilikler",
+      "ov_FITNESS": "Göreve uygunluk kararı",
+      "ov_MANNING_ROLE": "Emniyetli donatımdaki görevi",
+      "openProfile": "Mürettebat profilini aç"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Gereksinim kayıtları; kaynağı, sürümü, uygulanabilirliği, kontrolü ve doğrulamasıyla birlikte. Sayfada mevzuat metni yoktur ve uyum hükmü verilmez.",
@@ -5620,6 +5656,17 @@
       "mi_clock_unresolved": "Kesin saati bilinmeyen kayıt var",
       "mi_clock_order": "Kaydedilen saatler birbirine uymuyor",
       "mi_governance_policy": "Onaylı bir yönetişim politikası yok"
+    },
+    "ConfidentialReporting_tsx_copy": {
+      "intro": "Adınızı okuyuculara göstermeden bir emniyet konusunu bildirin. Bildirim, aynı korumalı emniyet olayı kaydını kullanır. Kimliği yalnız yetkili kişi, amacını belirterek okuyabilir ve her okuma kaydedilir.",
+      "channel": "Bildirim kanalı",
+      "open": "Korumalı kanal açık. Oturumunuz açık olduğu için bildirim gizlidir, anonim değildir.",
+      "closed": "Korumalı kanal bu oturum için kapalı. Buradan bildirim gönderilemez.",
+      "anonymousChannel": "Anonim kanal",
+      "privacyNotice": "Gizlilik bildirimi",
+      "procedure": "Bildirim prosedürü",
+      "drafts": "Bu sayfa bildirimleri listelemez. Kaydettiğiniz taslaklar ve size ait bildirimler şurada:",
+      "notConfigured": "Yapılandırılmadı"
     }
   },
   "pairs": {
@@ -8791,6 +8838,11 @@
     "m_130500000000010d": "Filo öğrenme",
     "m_130500000000010e": "Emniyet katkım",
     "m_130500000000010f": "Kontrol etkililiği",
-    "m_1305000000000151": "Yönetim kararları ve takip"
+    "m_1305000000000151": "Yönetim kararları ve takip",
+    "m_13a0000000000001": "Mobil görevlerim",
+    "m_13a0000000000002": "Denizci refahı ve MLC kayıtları",
+    "m_13a0000000000003": "Gizli bildirim",
+    "m_13a0000000000004": "Ekipman kodu tara",
+    "m_13a0000000000005": "Mürettebat yeterlilik özeti"
   }
 }
