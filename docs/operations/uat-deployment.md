@@ -19,10 +19,11 @@ Dosyalar: [infra/uat/](../../infra/uat/) · Workflow: [uat-deploy.yml](../../.gi
 | Excel içe aktarma onayı (commit) | API `Development/Test` dışında 503 döner (kod kuralı). |
 | Mürettebat kişisel alanları (kimlik/iletişim/sağlık) | `CrewProfilePolicy` anahtarı tanımlanmadı → 503. Sonraki paket. |
 | Römorkör (Tug) | *Synthetic Tug A* (DEMO-TUG) UAT kullanıcılarının kiracısındadır (03.12.2026'da veritabanında doğrulandı). Veri demo düzeyindedir. |
-| Karar/onay/doğrulama yetkileri | `admin`, `po`, `viewer` profillerinde **yok** (65 yetki). Yalnız adıyla atanan `admin-onay` / `onay` hesaplarında 57'si açıktır. Pilot/UAT yayın kapıları ve mevzuat uzman hükümleri (8 yetki) hiçbir profilde yoktur. Bkz. "Onay testi". |
+| Karar/onay/doğrulama yetkileri | `admin`, `po`, `viewer` profillerinde **yok** (bugünkü listede 106 yetki; sayı sürümle değişir). Yalnız adıyla atanan `admin-onay` / `onay` hesaplarında 98 / 97'si açıktır. Pilot/UAT yayın kapıları ve mevzuat uzman hükümleri (8 yetki) hiçbir profilde yoktur. Bkz. "Onay testi". |
 | Kayda özel görevlendirmeler | Günlük rapor incelemesi, sertifika beyanı ve kanıt doğrulama tam kayıt kimliğine atama ister; `manage.py` bunları oluşturmaz, bu adımlar kapalı kalır. |
 | Davet e-postası | Kapalı; yönetici davet bağlantısını elle iletir. |
-| Keycloak yönetim konsolu | İnternete kapalı (`/auth/admin` → 404). Kullanıcılar `manage.py` ile yönetilir. |
+| Keycloak yolları | İnternete yalnız `/auth/realms/poseidon/*` ve `/auth/resources/*` açıktır; yönetim konsolu dahil geri kalan her yol 404 döner. Giriş, ilk parola değişikliği, çıkış ve davet bağlantısı (`/app/accept-invitation`) yalnız bu yolları kullanır. Kullanıcılar `manage.py` ile yönetilir. |
+| "Sentetik karar" uyarısı | Üründe ortam geneli bir uyarı şeridi **yok**; kararların sentetik olduğu ekranda görünmez. Bkz. "Onay testi". |
 
 ## 1. Tek seferlik kurulum
 
@@ -37,7 +38,7 @@ ssh-keygen -t ed25519 -N '""' -C poseidon-uat-deploy -f $HOME\.ssh\poseidon_uat_
 ```
 
 ### 1.3 Sunucuyu hazırla (root ile, bir kez)
-AWS EC2'de root ile giriş yoktur: aşağıdaki komutlarda `root@VPS_IP` yerine `ubuntu@VPS_IP` kullanın, `-i <indirilen .pem>` ekleyin ve betikleri `sudo` ile çalıştırın. Güvenlik grubunda SSH kaynağı GitHub Actions için `0.0.0.0/0` olmalıdır (giriş yalnız anahtarla). Alan adı yoksa `poseidon.<ip-tireli>.sslip.io` (ör. `poseidon.13-49-27-245.sslip.io`) kullanılabilir.
+AWS EC2'de root ile giriş yoktur: aşağıdaki komutlarda `root@VPS_IP` yerine `ubuntu@VPS_IP` kullanın, `-i <indirilen .pem>` ekleyin ve betikleri `sudo` ile çalıştırın. Güvenlik grubunda SSH kaynağı GitHub Actions için `0.0.0.0/0` olmalıdır (giriş yalnız anahtarla). Alan adı yoksa `poseidon.<ip-tireli>.sslip.io` (ör. `poseidon.203-0-113-10.sslip.io`) kullanılabilir. Gerçek adresi bu herkese açık repoya yazmayın.
 
 ```powershell
 scp infra/uat/bootstrap-vps.sh infra/uat/manage.py root@VPS_IP:/root/
@@ -49,7 +50,7 @@ Betik: güncellemeler, otomatik güvenlik yaması, 4 GB swap, UFW (22/80/443), p
 ```powershell
 ssh root@VPS_IP "install -o deploy -g deploy -m 750 /root/manage.py /opt/poseidon-uat/manage.py && su - deploy -c 'cd /opt/poseidon-uat && python3 manage.py init --domain uat.ALANADI'"
 ```
-Rastgele veritabanı, OIDC istemci, rate-limit ve Keycloak bootstrap sırları yalnız sunucuda (`/opt/poseidon-uat/secrets`, 600) oluşur; hiçbiri ekrana yazılmaz, repoya girmez. `init` ikinci kez çalışmaz (sırlar döndürülmez).
+Rastgele veritabanı, OIDC istemci, rate-limit ve Keycloak bootstrap sırları yalnız sunucuda (`/opt/poseidon-uat/secrets`) oluşur; hiçbiri ekrana yazılmaz, repoya girmez. Dosya hakları: `.env`, `secrets/*.env` ve `state/*` 600. `secrets/postgres-password`, `secrets/keycloak-db-password` ve `keycloak/realm/poseidon-realm.json` 644'tür, çünkü bunları konteynerin başka bir kullanıcısı okur; bulundukları `secrets/` ve `keycloak/` dizinleri 700 olduğundan sunucudaki başka kullanıcı erişemez. `manage.py render` dizin haklarını her deploy'da yeniden kurar. `init` ikinci kez çalışmaz (sırlar döndürülmez).
 
 ### 1.5 GitHub ayarları
 Repo → Settings → Environments → **New environment: `uat`**
@@ -57,6 +58,7 @@ Repo → Settings → Environments → **New environment: `uat`**
   - `UAT_SSH_KEY`: `poseidon_uat_deploy` dosyasının (uzantısız, özel anahtar) içeriği
   - `UAT_SSH_KNOWN_HOSTS`: `ssh-keyscan -t ed25519 VPS_IP` çıktısı
   - `UAT_FEEDBACK_TOKEN`: geri bildirim reposu için fine-grained PAT (Issues: Read & write; isteğe bağlı kod reposunda Pull requests: Read)
+- **Deployment branches and tags → Selected branches → yalnız `main`.** Bu kural zorunludur: iş akışı dosyası bir dalda değiştirilebilir; `uat` sırlarını o dala kapatan tek şey bu ayardır.
 - Variables:
   - `UAT_HOST`: VPS IP veya alan adı
   - `UAT_FEEDBACK_REPO`: `kadirvurgun/Poseidon-UAT`
@@ -70,7 +72,7 @@ Sonra sunucuda:
 su - deploy -c 'cd /opt/poseidon-uat && python3 manage.py add-user kadir --profile admin'
 su - deploy -c 'cd /opt/poseidon-uat && python3 manage.py add-user po.ad --profile po --first-name Ad --last-name Soyad'
 ```
-Her komut **bir kez** geçici parola yazar; ilk girişte değiştirilmesi zorunludur. Parolayı PO'ya e-posta dışı güvenli bir kanaldan iletin.
+Her komut **bir kez** geçici parola yazar; ilk girişte değiştirilmesi zorunludur. Parola sunucuda süreç argümanı olarak görünmez. `add-user` yarıda kalırsa aynı komutu yeniden çalıştırın: biten adımlar korunur, parola en son verilir. Tamamlanmış bir hesapta tekrar çalıştırmak parolayı değiştirmez; yeni geçici parola için `python3 manage.py reset-password <kullanici>`. Parolayı PO'ya e-posta dışı güvenli bir kanaldan iletin.
 
 ### 1.7 Geri bildirim reposu
 ```powershell
@@ -87,7 +89,7 @@ PO yalnız bu repoya eklenir; kod reposuna erişimi olmaz. README'deki `UAT_ALAN
 
 1. PO, `Poseidon-UAT` reposunda "Hata bildirimi" / "Öneri" açar.
 2. Düzeltme PR'ının açıklamasına veya commit mesajına satır eklenir: `UAT-Fixes: #12` (birden çok: `UAT-Fixes: #12, #15`). `Fixes`/`Closes` **kullanılmaz**: GitHub issue'yu merge anında, ortam güncellenmeden kapatır.
-3. PR → `main` merge → "Application foundation" yeşil → **UAT deploy** otomatik çalışır.
+3. PR → `main` merge → "Application foundation" yeşil → **UAT deploy** otomatik çalışır. Otomatik ve elle çalıştırma aynı denetimden geçer (`infra/uat/verify_release.py`): commit `main` üzerinde olmalı ve tam o SHA için `main`'de başarılı bir "Application foundation" push koşusu bulunmalıdır. Dal, etiket veya kısa SHA kabul edilmez; denetimi atlayan bir seçenek yoktur.
 4. Deploy sağlıklı biterse bot ilgili issue'lara "UAT ortamında yayında: sürüm `uat-YYYYMMDD-abc1234`" yazar ve kapatır. PO tekrar dener; sorun sürerse Reopen.
 5. Sürüm: `https://uat.ALANADI/version.txt`.
 
@@ -99,7 +101,20 @@ PO yalnız bu repoya eklenir; kod reposuna erişimi olmaz. README'deki `UAT_ALAN
 python3 manage.py set-profile <kullanici> --profile admin-onay   # admin + onay yetkileri
 python3 manage.py add-user <kullanici>.onay --profile onay       # ikinci hesap (üyelik yönetimi yok)
 ```
+| Profil | İçerik |
+|---|---|
+| `admin-onay` | `admin` + 8 kapalı yetki dışındaki tüm karar/onay/doğrulama yetkileri + kurgusal görevlendirmeler |
+| `onay` | `po` + aynı onay yetkileri + kurgusal görevlendirmeler; üyelik yönetimi yok (veri sahibi onayı için şart), güvenlik askıya alma (`membership.security.suspend`) da yok |
+
+API'nin karar saydığı her yetki (`MembershipGrantPolicy.IsDecisionAuthority` ve İK karar listesi) `admin`, `po` ve `viewer` dışındadır; bir test iki listeyi karşılaştırır. Bu yüzden `integration.run.activate`, `hr.contract.activate` ve `membership.security.suspend` artık `admin`'de değildir. Bir bağlantıyı veya sözleşmeyi `admin` hazırlar, `admin-onay` onaylar ve yürürlüğe alır.
+
+Hiçbir profilde açılmayan 8 yetki: `pilot.gate.decide`, `pilot.program.decide`, `pilot.program.triage`, `uat.attest`, `uat.threshold.record`, `regulatory.review.verdict`, `regulatory.qualify`, `regulatory.facts.attest`. Elle eklenseler bile `render` bunları çıkarır.
+
 Bu profiller *Synthetic Ship A* ve *Synthetic Tug A* için `KURGUSAL UAT gorevlendirmesi` kaynaklı Kaptan, römorkör kaptanı, başmühendis ve veri sahibi atamaları alır (01.06.2027'ye kadar). Buradaki hiçbir onay pilot, emniyet, mevzuat veya yayın onayı değildir.
+
+**UAT dışında kullanılamaz:** bir üyelikte `KURGUSAL` işareti varsa API yalnız `Staging`, `Development` ve `Test` ortamlarında başlar; `Production` (ortam adı verilmemişse varsayılan) veya bilinmeyen bir adda `fictional_appointment_not_allowed` ile durur.
+
+**Ekranda uyarı (yapılmadı):** ürün ortam geneli bir uyarı şeridi içermez. Önerilen yol: API, üyeliklerde bu işareti bulduğunda oturum yanıtına `syntheticDecisions: true` ekler; uygulama çerçevesi her sayfanın üstünde kapatılamayan "Sentetik test ortamı: buradaki onaylar gerçek karar değildir" satırını gösterir. Sözleşme, 17 dil ve arayüz değişikliği gerektirdiği için ayrı ürün paketidir. O zamana kadar bu bilgiyi test kullanıcılarına giriş bilgileriyle birlikte yazılı verin.
 
 ## 3. İşletim
 
@@ -107,28 +122,114 @@ Bu profiller *Synthetic Ship A* ve *Synthetic Tug A* için `KURGUSAL UAT gorevle
 |---|---|
 | Durum | `POSEIDON_TAG=$(cat deployed-tag) docker compose -f compose.uat.yaml ps` |
 | Loglar | `POSEIDON_TAG=$(cat deployed-tag) docker compose -f compose.uat.yaml logs --tail 200 api` |
-| Kullanıcılar | `python3 manage.py list-users` / `add-user` / `set-profile` |
+| Kullanıcılar | `python3 manage.py list-users` / `add-user` / `set-profile` / `reset-password` |
 | Elle yedek | `bash backup.sh manual` (gece 02:30 UTC otomatik; deploy öncesi `pre-<tag>`; 14 gün) |
+| Gece yedeğinin sonucu | `tail backup.log`; `backup FAILED` satırı veya iki günden eski son yedek bir sorundur |
+| Başarısız deploy ayrıntısı | `logs/deploy-<zaman>-<tag>.log` (600, 30 gün); Actions günlüğü herkese açık olduğundan oraya yalnız dosya yolu ve konteyner durumları yazılır |
 | Deploy geçmişi | `cat deploy-history.log` |
 
-**Geri dönüş:** Actions → UAT deploy → Run workflow → `ref` = önceki iyi commit SHA. Migration'lar ileri yönlüdür; şema uyumsuzsa önce yedekten geri yükleyin:
-```bash
-T=$(cat deployed-tag); dc() { POSEIDON_TAG=$T docker compose -f compose.uat.yaml "$@"; }
-dc stop api web
-dc exec -T postgres pg_restore -U poseidon -d poseidon --clean --if-exists < backups/poseidon-<zaman>-pre-<tag>.dump
-dc up -d
-```
-Sağlık kontrolü başarısız olursa `deploy.sh` önceki imajları otomatik yeniden başlatır (veritabanı yeni şemada kalır) ve workflow kırmızı biter.
+### Deploy nasıl çalışır ve başarısız olursa ne olur
+İş akışı dosyaları canlı dosyaların üzerine değil, o koşuya ait `incoming-<koşu>-<deneme>/` dizinine yükler. O dizindeki `deploy.sh` önce kilidi alır (`state/lock`; en çok 10 dakika bekler), sonra canlı seti (`compose`, betikler, `capabilities.json`, tema, üretilmiş yapılandırma, `profiles.json`) `previous/` dizinine kopyalar, sonra yenisini kurar. Herhangi bir adım başarısız olursa eski dosyalar ve önceki imajlar geri gelir, sağlık yeniden denetlenir.
+
+| Çıkış | Son satır | Anlamı |
+|---|---|---|
+| 0 | `deploy ok` | Yeni sürüm çalışıyor |
+| 1 | `ROLLBACK OK` | Deploy başarısız; önceki sürüm çalışıyor ve sağlıklı |
+| 2 | `refused` / `incomplete` | Hiçbir şey değişmedi |
+| 3 | `ROLLBACK FAILED` / `not possible` / `INCOMPLETE` | Sağlıklı sürüm doğrulanamadı: elle müdahale edin |
+
+Sağlık denetimi: API ve web konteynerleri istenen imajla çalışıyor, `/health/live` yanıt veriyor, Keycloak keşif belgesi okunuyor ve oturumsuz `GET /api/v1/companies` **401** dönüyor. Üründe hazır olma (readiness) ucu yoktur; bu istek önce denetim kaydını veritabanına yazmak zorundadır, yazamazsa 503 döner. Bu istek her seferinde **iki** "oturumsuz" güvenlik olayı bırakır (reddedilen okuma ve reddedilen erişim); denetim tekrarlanırsa sayı artar.
+
+**Kilit:** `deploy.sh`, `restore.sh` ve `manage.py`'nin değiştiren komutları aynı anda çalışmaz. `manage.py` ve `restore.sh` 10 saniye sonra `busy` / `refused` ile vazgeçer ve hiçbir şey değiştirmez. Kilit süreçle birlikte biter; dosyayı silmeyin. Gece yedeği kilit almaz.
+
+**Yarıda kesilen deploy** (sunucu kapandı, süreç öldürüldü): `state/deploying` dosyası kalır. Canlı dosyalar karışık olabilir, `previous/` son çalışan settir ve korunur. Yapılacak: iş akışını yeniden çalıştırmak. Sonraki deploy başarısız olursa yine bu set geri gelir. Dosyayı elle silmeyin, yoksa karışık set "önceki" sayılır. SSH bağlantısının kopması deploy'u veya geri dönüşü durdurmaz; sonuç `deploy-history.log` içindedir.
+
+Veritabanı şeması **geri alınmaz**. Eski sürüm yeni şemayla çalışamıyorsa geri yükleme gerekir.
+
+**İş akışı olmadan elle deploy** (imajlar sunucuda derlendiyse): dosyaları aynı biçimde `incoming/` dizinine (adı `incoming` ile başlamalıdır) kopyalayın ve `SKIP_PULL=1 bash incoming/deploy.sh <tag> <sha>` çalıştırın. Canlı dosyaların üzerine kopyalarsanız eski set geri alınamaz; betik bunu uyarı olarak yazar.
+
+### Geri dönüş
+Actions → UAT deploy → Run workflow → `ref` = `main`'deki önceki iyi commit'in **tam SHA**'sı. Otomatik koşu asla geri gitmez: dağıtılmış commit'in atası olan bir commit `older_than_deployed` ile reddedilir (eski bir yeşil koşunun yeniden çalıştırılması). Kilitli kurulumdan önceki commit'ler elle de `predates_staged_upload` ile reddedilir. Daha eskisi gerekirse hatayı düzelten yeni bir commit'i normal yoldan yayınlayın.
+
+### Geri yükleme
+**Bu işlem gerçek bir sunucuda henüz prova edilmedi.** Yalnız sahte `docker` ile test edildi. İhtiyaç doğmadan önce 1. adımı deneyin; canlı veritabanına dokunmaz (risk: yalnız disk alanı ve süre).
+
+1. Yeni, boş bir veritabanına yükleyin (`--exit-on-error`; ilk hatada durur ve yarım kopyayı siler):
+   ```bash
+   bash restore.sh poseidon backups/poseidon-<zaman>-<etiket>.dump
+   ```
+2. Sonuç iyiyse değiştirin. Komut dosyayı yeniden yükler, web+API'yi durdurur ve iki adı tek işlemde değiştirir. Risk: UAT kapanır; yedekten sonra girilen her şey yeni canlı veritabanında yoktur (eskisinde kalır):
+   ```bash
+   bash restore.sh poseidon backups/poseidon-<zaman>-<etiket>.dump --swap
+   ```
+3. Uygulama **kapalı** kalır. Şema çalışan sürüme uyuyorsa betiğin yazdığı `up -d` komutunu çalıştırın; daha eski bir şemaysa "Geri dönüş" ile uygun sürümü yayınlayın.
+4. Geri almak: eski veritabanı `poseidon_before_<zaman>` adıyla durur. `web api` durdurulup `psql -U poseidon -d postgres` içinde `ALTER DATABASE poseidon RENAME TO poseidon_rejected; ALTER DATABASE poseidon_before_<zaman> RENAME TO poseidon;` çalıştırılır. Fazla kopyaları ancak doğruladıktan sonra `dropdb` ile silin.
+
+Keycloak için aynı komut `keycloak` ile çalışır. Risk: yedekten sonra açılan hesaplar ve değişen parolalar kaybolur; `state/users.json` ile Keycloak kimlikleri ayrışırsa o kişiler giremez. `manage.py` böyle bir hesabı kendiliğinden yeniden bağlamaz, `keycloak_account_differs` ile durur. Yedekler aynı sunucudadır; sunucunun kaybına karşı koruma değildir.
 
 ## 4. Yetki profilleri
 
-`state/profiles.json` ilk render'da kaynak koddaki kapalı yetki listesinden üretilir:
+`state/profiles.json` kaynak koddaki kapalı yetki listesinden üretilir ve **her deploy'da yeni sürümün yetkileriyle tamamlanır**. Dosyayı elle düzenlemek serbesttir: `render` eklediğiniz ve çıkardığınız yetkileri aynı dosyadaki `_overrides` bölümünde fark olarak saklar ve her yeni sürümde yeniden uygular.
+
+Eski biçimdeki dosya ilk render'da dönüştürülür; aslı `state/profiles.json.before-overrides` olarak kalır. Eski dosya hangi sürümde üretildiğini söylemez. Bu yüzden bir yetki, dosyanın herhangi bir profilinde veya `excludedAuthorityPermissions` listesinde adı geçiyorsa "operatör çıkardı", hiç geçmiyorsa "yeni sürümde geldi" sayılır. Yalnız bir profilden çıkarılan yetki çıkarılmış kalır. **Sınırlar:** elle *onay profilleri dahil bütün* profillerden çıkarılmış sıradan bir yetki yeni sanılır ve geri gelir; profilleri farklı sürümlerde üretilmiş bir dosyada yeni bir yetki yanlışlıkla "çıkarılmış" sayılabilir. Render eklenen, çıkan ve çıkarılmış kalan her yetkiyi adıyla yazar (`profile admin: + ...`, `- ...`, `stays removed ...`); ilk deploy'un çıktısını okuyun.
+
 - `admin`: kullanıcı yönetimi dahil sıradan yetkiler (`membership.manage`).
 - `po`: admin'den kullanıcı/kayıt saklama yönetimi çıkarılmış hâli; kiracı genelinde okuma/yazma.
 - `viewer`: yalnız okuma.
-- `excludedAuthorityPermissions`: verify/approve/decide/sign/attest/close/release/owner/override vb. **hiçbir profile varsayılan olarak verilmez** ve hiçbir atama (`*Authorities`) üretilmez. Bir akışın uçtan uca denenmesi için birine eklemek, bu SENTETİK ortam için bilinçli bir operatör kararıdır; gerçek bir imza/onay değildir. Düzenleme sonrası `python3 manage.py render` ve API yeniden başlatma gerekir.
+- `excludedAuthorityPermissions`: verify/approve/decide/sign/attest/close/release/owner/override vb. `admin`, `po` ve `viewer` profillerine **varsayılan olarak verilmez** ve bu profiller için atama (`*Authorities`) üretilmez. `admin-onay` ve `onay` için bkz. "Onay testi". Bir akışın uçtan uca denenmesi için birine eklemek, bu SENTETİK ortam için bilinçli bir operatör kararıdır; gerçek bir imza/onay değildir. Düzenleme sonrası `python3 manage.py render` ve API'nin yeniden oluşturulması gerekir (`... compose.uat.yaml up -d --force-recreate --no-deps api`).
 
-## 5. CI dakikaları ve gizli repo
+## 5. Açık güvenlik maddeleri
+
+Bunlar bilinen ve **kapatılmamış** maddelerdir. Ortamın yalnız sentetik veri taşıması riski azaltır, ortadan kaldırmaz.
+
+| Madde | Durum ve risk | Yol |
+|---|---|---|
+| API veritabanı süper kullanıcısıyla bağlanır | `poseidon` rolü `POSTGRES_USER`'dır. API'deki bir SQL açığı denetim tablolarının korumasını ve Keycloak veritabanını da açar. | Aşağıdaki geçiş |
+| Deploy anahtarı root'a eşittir | `deploy` kullanıcısı `docker` grubundadır; `UAT_SSH_KEY`'i ele geçiren sunucunun tamamını ele geçirir. SSH bütün internete açıktır. | Anahtarı `authorized_keys` içinde sabit komuta bağlamak (`restrict,command=...`) ve dosya yüklemeyi o komuttan geçirmek; root'suz Docker; IP kısıtı |
+| CSP yok | Caddy `Content-Security-Policy` göndermez; bir XSS açığını tarayıcı sınırlamaz. | `Content-Security-Policy-Report-Only` ile başlayıp SPA ve Keycloak sayfaları için ayrı politika |
+| Sunucu ayrıntıları herkese açıktır | Alan adı ve sunucu türü önceki commit'lerde yazılıdır. Güncel belgelerden çıkarıldı, Git geçmişinde kalır; TLS sertifika kayıtları da alan adını yayınlar. | Adresi gizli saymamak; gerekirse yeni adres |
+| Sabitlenmemiş imajlar | `dotnet/sdk:10.0.403`, `dotnet/aspnet:10.0`, `dotnet/runtime:10.0`, `node:26.13.0-bookworm-slim` ve `caddy:2.10.2-alpine` özetle (digest) sabit değildir; aynı commit farklı taban ile derlenebilir. GitHub Actions da etiketle çağrılır. | Digest sabitleme ([bağımlılık politikası](../dependency-policy.md)) |
+| Keycloak bootstrap yöneticisi | `uat-bootstrap` kalıcı, tam yetkili ve ikinci faktörsüzdür; parolası `secrets/keycloak.env` içindedir ve `manage.py` buna bağlıdır. Konsol dışarıya kapalıdır. | `poseidon` realm'ine sınırlı bir servis hesabı; sonra bootstrap hesabını silmek |
+| Kullanıcılar için ikinci faktör | `poseidon` realm'inde yalnız parola vardır. | Realm'de zorunlu OTP |
+| Yedekler | Aynı diskte, şifresizdir; geri yükleme prova edilmedi. | Sunucu dışı şifreli kopya ve prova |
+
+### Veritabanı rolü geçişi (uygulanmadı; elle yapılacak)
+Otomatik yapılmaz, çünkü canlı veritabanının sahibi bugünkü roldür ve yanlış bir adım API'yi veya migration'ları durdurur. Önerilen sıra, bakım penceresinde:
+
+1. `bash backup.sh pre-role` ve `restore.sh` provası (canlıya dokunmaz).
+2. Yeni giriş rolü `poseidon_app` (`NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS`). Nesnelerin sahibi ve migrator'ın rolü `poseidon` olarak **kalır**; sahiplik değişmez, veri taşınmaz.
+3. Haklar: bütün uygulama şemalarında `USAGE`, tablolarda `SELECT, INSERT, UPDATE, DELETE`, dizilerde `USAGE, SELECT`. `audit` şemasında yalnız `SELECT, INSERT`. `poseidon` rolü için `ALTER DEFAULT PRIVILEGES` ile gelecek migration'ların tabloları. `REVOKE CONNECT ON DATABASE keycloak FROM PUBLIC` ve `keycloak` rolüne açık `CONNECT`.
+4. Önce CI'da: PostgreSQL entegrasyon testleri API'yi bu rolle çalıştırır; tetikleyici ve fonksiyonların sahip hakkına bağlı olup olmadığı burada görülür. **Bu adım yeşil olmadan sunucuda yapmayın.**
+5. Sunucuda `secrets/db.env` ikiye ayrılır (API: `poseidon_app`, migrator: `poseidon`) ve yalnız API yeniden oluşturulur. Geri dönüş: API'ye eski `db.env` verilir; yeni rol durabilir.
+
+## 6. Bu sürüme geçişte elle yapılacaklar
+
+Hiçbiri otomatik uygulanmaz.
+
+| Adım | Nerede | Risk |
+|---|---|---|
+| `uat` ortamında yalnız `main` dalına izin verin (§1.5) | GitHub | Yok. Dallardan elle deploy artık çalışmaz (istenen budur). |
+| İlk deploy'dan önce `cp -p state/profiles.json ~/profiles.json.yedek` | Sunucu | Yok |
+| İlk deploy'dan sonra `python3 manage.py list-users` ile her hesabın profilini, sonra `state/profiles.json` → `_overrides` bölümünü gözden geçirin | Sunucu | Yeni sürümlerin yetkileri ilk kez görünür; beklenmeyen bir yetkiyi dosyadan silip `render` çalıştırın. `admin` hesapları sözleşme/bağlantı yürürlüğe alma ve güvenlik askıya alma yetkisini kaybeder (bkz. "Onay testi") |
+| İçe aktarılmış üyelerin kayıtlı rol bağlamı (aşağıdaki sorgu) | Sunucu | Yalnız okur |
+| Geri yükleme provası (§3 "Geri yükleme", 1. adım) | Sunucu | Yalnız disk alanı; canlı veritabanına dokunmaz |
+| Eski yarım yedekler: 0 baytlık `backups/*.dump` dosyalarını silin (`find backups -size 0`) | Sunucu | Eski betik hata anında yarım dosya bırakabiliyordu; sonucu silmeden önce listeyi okuyun |
+| Caddy önüne bir yük dengeleyici/CDN koyarsanız `trusted_proxies`'i yalnız onun adresleriyle geri ekleyin | Kod | Eklenmezse hız sınırı bütün kullanıcıları tek adres görür; geniş eklenirse istemci adresi sahtelenebilir |
+
+**Kayıtlı rol bağlamı denetimi.** Ürün, yapılandırmadan içe aktarılan üyeliğin rol bağlamını o günkü değeriyle saklar. Menü rolleri sonradan tek role indirildiği için (`UAT-NAVIGATION-v2`) daha önce içe aktarılmış bir üyede eski değer kalmış olabilir. O kişi girer ve okur, fakat **bütün yazma işlemleri reddedilir** ve yönetici sayılmaz. Salt okunur sorgu:
+
+```bash
+POSEIDON_TAG=$(cat deployed-tag) docker compose -f compose.uat.yaml exec -T \
+  -e PGOPTIONS='-c default_transaction_read_only=on' postgres psql -U poseidon -d poseidon -c "
+SELECT m.\"AccountId\", m.\"Status\", m.\"RoleContext\"
+FROM identity.\"Memberships\" m
+WHERE m.\"Source\" = 'ConfigurationImport'
+  AND m.\"RoleContext\" IS DISTINCT FROM '6ed15a9f-76ee-55ee-859f-625e1909e1d3'
+ORDER BY m.\"AccountId\";"
+```
+Sıfır satır: sorun yok (üye hiç içe aktarılmamış da olabilir; o zaman yapılandırma geçerlidir). Satır çıkarsa: `AccountId` değerini `state/users.json` içindeki `actorId` ile eşleyin ve bildirin. Tabloyu elle güncellemeyin: denetim kaydı atlanır. Üründe bu değeri yenileyen bir işlem bulunmadı; düzeltme ayrı bir ürün işidir.
+
+## 7. CI dakikaları ve gizli repo
 
 Ücretsiz planda gizli repolar ayda 2.000 Actions dakikası alır (Windows ×2). Repoyu gizliye çekmeden önce:
 1. VPS'e Linux self-hosted runner kurun (Repo → Settings → Actions → Runners → New self-hosted runner; `deploy`'dan ayrı bir kullanıcıyla, `--labels poseidon-linux`). Aynı anda tek iş çalışır.

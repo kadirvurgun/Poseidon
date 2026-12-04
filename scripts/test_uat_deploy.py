@@ -1,6 +1,7 @@
 """UAT deployment tooling (infra/uat): feedback trailers, membership profiles, navigation roles."""
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -118,6 +119,7 @@ class CapabilityTests(unittest.TestCase):
         self.assertEqual(len(roles), 1, 'UAT shows one menu, not numbered parts')
         self.assertEqual([r['Reference'] for r in catalog['Roles']], roles)
         self.assertEqual(roles, manage.navigation(caps)[0], 'role references must be stable across renders')
+        self.assertIn(f"IS DISTINCT FROM '{roles[0]}'", (ROOT / 'docs/operations/uat-deployment.md').read_text(encoding='utf-8'))
 
 
 class RenderTests(unittest.TestCase):
@@ -152,6 +154,254 @@ class RenderTests(unittest.TestCase):
         self.assertNotIn('"clientsecret"', flat)
         self.assertNotIn('password', flat)
         self.assertNotIn('"partitionkey"', flat)
+
+
+class HomeTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        (self.home / 'state').mkdir()
+        (self.home / '.env').write_text('UAT_DOMAIN=uat.example.com\n')
+        patch = mock.patch.multiple(manage, HOME=self.home, STATE=self.home / 'state', CONFIG=self.home / 'config', SECRETS=self.home / 'secrets')
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def profiles(self) -> dict:
+        return json.loads((self.home / 'state/profiles.json').read_text(encoding='utf-8'))
+
+    def save(self, profiles: dict):
+        (self.home / 'state/profiles.json').write_text(json.dumps(profiles), encoding='utf-8')
+
+
+class DecisionAuthorityTests(unittest.TestCase):
+    """The API's own list of human decisions (MembershipGrantPolicy.cs, HrEndpoints.cs) against the generated profiles."""
+    # Decisions the API lists and an ordinary profile may hold. Empty: name one here, with its reason, to open it.
+    ORDINARY_BY_DECISION: dict[str, str] = {}
+    # Decisions no approval profile holds besides the eight release-gate and expert permissions.
+    NOT_FOR_ONAY = {'membership.security.suspend': 'belongs to member administration, which the second account must not have'}
+
+    def setUp(self):
+        policy = (ROOT / 'backend/Poseidon.Domain/MembershipGrantPolicy.cs').read_text(encoding='utf-8')
+        body = policy[policy.index('public static bool IsDecisionAuthority'):]
+        body = body[:body.index(';')]
+        prefixes = re.findall(r'StartsWith\("([^"]+)"', body)
+        suffixes = re.findall(r'EndsWith\("([^"]+)"', body)
+        excluded = re.findall(r'!= "([^"]+)"', body)
+        exact = set(re.findall(r'"([^"]+)"', body)) - {*prefixes, *suffixes, *excluded}
+        self.assertEqual(prefixes, ['human.'], 'the rule changed its form: read it again here')
+        self.assertIn('.decide', suffixes)
+        self.assertIn('membership.security.suspend', exact)
+        hr = (ROOT / 'backend/Poseidon.Api/HrEndpoints.cs').read_text(encoding='utf-8')
+        hr = hr[hr.index('DecisionPermissions = ['):]
+        exact |= set(re.findall(r'"([^"]+)"', hr[:hr.index('];')]))
+        self.permissions = capabilities()['permissions']
+        self.assertFalse(exact - set(self.permissions))
+        self.api = {p for p in self.permissions if p in exact or p.endswith(tuple(suffixes))
+                    or (p.startswith('human.') and p not in excluded)}
+        self.profiles = manage.default_profiles(capabilities())
+
+    def test_ordinary_profiles_hold_no_decision_the_api_lists(self):
+        self.assertIn('hr.contract.activate', self.api)
+        self.assertIn('integration.run.activate', self.api)
+        for name in ('admin', 'po', 'viewer'):
+            self.assertEqual(self.api & set(self.profiles[name]), set(self.ORDINARY_BY_DECISION), name)
+
+    def test_approval_profiles_hold_every_decision_but_the_named_ones(self):
+        closed = {p for p in self.permissions if manage.never_opened(p)}
+        self.assertEqual(self.api - set(self.profiles['admin-onay']), closed & self.api)
+        self.assertEqual(self.api - set(self.profiles['onay']), (closed & self.api) | set(self.NOT_FOR_ONAY))
+
+    def test_two_accounts_can_still_play_entry_and_approval(self):
+        enters, approves = set(self.profiles['admin']), set(self.profiles['admin-onay'])
+        for entry, decisions in ((('integration.connector.write', 'integration.mapping.write', 'integration.run.start', 'integration.run.read'),
+                                  ('integration.connector.approve', 'integration.mapping.approve', 'integration.run.activate', 'integration.run.review')),
+                                 (('hr.contract.write', 'hr.contract.type.write'), ('hr.contract.type.approve', 'hr.contract.verify', 'hr.contract.activate'))):
+            self.assertLessEqual(set(entry), enters & approves)
+            self.assertLessEqual(set(decisions), approves)
+            self.assertFalse(set(decisions) & enters)
+
+
+class ProfileUpdateTests(HomeTest):
+    """A build that knows fewer permissions writes the file; this build must complete it and keep the operator's changes."""
+    NEW_PLAIN, NEW_APPROVAL = 'zz.new.read', 'zz.new.approve'
+
+    def setUp(self):
+        super().setUp()
+        self.before = capabilities()
+        self.after = {**self.before, 'permissions': [*self.before['permissions'], self.NEW_PLAIN, self.NEW_APPROVAL]}
+
+    def old_file(self) -> dict:
+        return manage.default_profiles(self.before)   # the shape written before '_overrides' existed
+
+    def render(self, caps=None) -> dict:
+        with mock.patch('builtins.print'):
+            manage.update_profiles(caps or self.after)
+        return self.profiles()
+
+    def test_an_untouched_file_becomes_the_defaults_of_the_new_build(self):
+        self.save(self.old_file())
+        result = self.render()
+        for name, default in manage.profile_lists(manage.default_profiles(self.after)).items():
+            self.assertEqual(result[name], default, name)
+            self.assertEqual(result['_overrides']['profiles'][name], {'add': [], 'remove': []})
+        self.assertIn(self.NEW_PLAIN, result['viewer'])
+        self.assertIn(self.NEW_APPROVAL, result['onay'])
+        self.assertNotIn(self.NEW_APPROVAL, result['admin'])
+        self.assertIn(self.NEW_APPROVAL, result['excludedAuthorityPermissions'])
+        self.assertTrue((self.home / 'state/profiles.json.before-overrides').exists())
+
+    def test_additions_and_removals_of_an_old_file_survive_every_later_build(self):
+        old = self.old_file()
+        old['po'].remove('tug.read')
+        old['po'].append('defect.verify')
+        old['viewer'].append('directory.write')
+        self.save(old)
+        for caps in (self.after, self.after, self.before, self.after):   # also a repeated render, a rollback and the way back
+            result = self.render(caps)
+            self.assertNotIn('tug.read', result['po'])
+            self.assertIn('defect.verify', result['po'])
+            self.assertIn('directory.write', result['viewer'])
+            self.assertIn('tug.read', result['admin'])
+            self.assertEqual(self.NEW_PLAIN in result['po'], caps is self.after)
+        self.assertEqual(result['_overrides']['profiles']['po'], {'add': ['defect.verify'], 'remove': ['tug.read']})
+
+    def test_a_later_edit_by_hand_is_recorded_and_can_be_taken_back(self):
+        self.save(self.old_file())
+        edited = self.render(self.before)
+        edited['admin'].remove('directory.write')
+        edited['admin'].append('defect.close')
+        self.save(edited)
+        result = self.render()
+        self.assertNotIn('directory.write', result['admin'])
+        self.assertIn('defect.close', result['admin'])
+        self.assertIn(self.NEW_PLAIN, result['admin'])
+        result['admin'].append('directory.write')
+        result['admin'].remove('defect.close')
+        self.save(result)
+        result = self.render()
+        self.assertEqual(sorted(result['admin']), sorted(manage.default_profiles(self.after)['admin']))
+
+    def test_a_right_removed_from_one_profile_only_stays_removed_and_is_named(self):
+        old = self.old_file()
+        old['admin'].remove('record.hold')   # among admin, po and viewer only admin has it
+        self.save(old)
+        with mock.patch('builtins.print') as printed:
+            manage.update_profiles(self.after)
+        lines = [c.args[0] for c in printed.call_args_list]
+        self.assertNotIn('record.hold', self.profiles()['admin'])
+        self.assertIn('record.hold', self.profiles()['admin-onay'])
+        self.assertIn('profile admin: stays removed (recorded as your change): record.hold', lines)
+        self.assertIn(f'profile admin: + {self.NEW_PLAIN}', lines)
+
+    def test_release_gate_and_expert_permissions_never_reach_a_membership(self):
+        closed = [p for p in self.before['permissions'] if manage.never_opened(p)]
+        self.assertEqual(len(closed), 8)
+        (self.home / 'capabilities.json').write_text(json.dumps(self.before))
+        (self.home / 'state/users.json').write_text(json.dumps(
+            [{'username': n, 'profile': n, 'subject': n, 'actorId': n} for n in ('admin', 'admin-onay', 'onay', 'own')]))
+        old = self.old_file()
+        old['own'] = ['directory.read', *closed]   # a profile an operator made is kept, without these
+        for _ in range(2):
+            for name in ('admin', 'admin-onay', 'onay', 'own'):
+                old[name] = [*old[name], *closed]
+            self.save(old)
+            with mock.patch('builtins.print'):
+                manage.render()
+            config = json.loads((self.home / 'config/appsettings.Staging.json').read_text(encoding='utf-8'))
+            for member in config['Authentication']['Oidc']['Memberships']:
+                self.assertIn('directory.read', member['Permissions'])
+                self.assertFalse(set(closed) & set(member['Permissions']))
+            old = self.profiles()
+            self.assertEqual(old['own'], ['directory.read'])
+
+    def test_an_unknown_record_stops_instead_of_guessing(self):
+        self.save({**self.old_file(), '_overrides': {'format': 99}})
+        with mock.patch('sys.stderr'), self.assertRaises(SystemExit):
+            manage.update_profiles(self.after)
+
+
+class AccountTests(HomeTest):
+    """add-user against a small Keycloak double; every call is recorded."""
+    ID = '00000000-0000-0000-0000-0000000000f1'
+
+    def setUp(self):
+        super().setUp()
+        (self.home / 'deployed-tag').write_text('uat-1')
+        (self.home / 'capabilities.json').write_text(json.dumps(capabilities()))
+        self.accounts, self.passwords, self.calls, self.fail_at = {}, [], [], None
+        for patch in (mock.patch.object(manage.subprocess, 'run', self.docker), mock.patch('builtins.print', self.printed)):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.output = []
+
+    def printed(self, *values, **_):
+        self.output.append(' '.join(map(str, values)))
+
+    def docker(self, cmd, input=None, stdout=None, **_):
+        self.calls.append((cmd, input))
+        line, out = cmd[-1], ''
+        if self.fail_at and self.fail_at in ' '.join(cmd):
+            raise subprocess.CalledProcessError(1, cmd)
+        if 'create users' in line:
+            self.accounts[json.loads(input)['username']] = self.ID
+        elif '/reset-password' in line:
+            self.passwords.append(json.loads(input))
+        elif '/credentials' in line:
+            out = json.dumps([{'type': 'password'}] if self.passwords else [])
+        elif 'get users' in line:
+            out = json.dumps([{'id': i, 'username': n} for n, i in self.accounts.items()])
+        return subprocess.CompletedProcess(cmd, 0, out)
+
+    def add(self, profile='po'):
+        manage.add_user(mock.Mock(username='po.one', profile=profile, first_name=None, last_name=None))
+
+    def users(self):
+        return json.loads((self.home / 'state/users.json').read_text(encoding='utf-8'))
+
+    def test_no_password_is_ever_a_process_argument(self):
+        self.add()
+        value = self.passwords[0]['value']
+        self.assertTrue(self.passwords[0]['temporary'])
+        self.assertIn(value, self.output[-1])
+        arguments = ' '.join(' '.join(cmd) for cmd, _ in self.calls)
+        self.assertNotIn(value, arguments)
+        self.assertNotRegex(arguments, r'--(new-)?password')
+        self.assertIn('KC_CLI_PASSWORD=$KC_BOOTSTRAP_ADMIN_PASSWORD', arguments)
+
+    def test_an_interrupted_add_user_can_be_repeated_at_every_step(self):
+        for step in ('create users', '--force-recreate', '/reset-password'):
+            with self.subTest(step):
+                self.accounts, self.passwords, self.fail_at = {}, [], step
+                (self.home / 'state/users.json').unlink(missing_ok=True)
+                with self.assertRaises(subprocess.CalledProcessError):
+                    self.add()
+                self.fail_at = None
+                first = self.users() if (self.home / 'state/users.json').exists() else None
+                self.add()
+                self.assertEqual(len(self.passwords), 1)
+                self.assertEqual([u['subject'] for u in self.users()], [self.ID])
+                if first:
+                    self.assertEqual(self.users(), first, 'the recorded identity must not change')
+
+    def test_repeating_a_finished_add_user_keeps_the_password(self):
+        self.add()
+        self.add()
+        self.assertEqual(len(self.passwords), 1)
+        self.assertIn('keeps its password', self.output[-1])
+        manage.reset_password(mock.Mock(username='po.one'))
+        self.assertEqual(len(self.passwords), 2)
+
+    def test_another_profile_or_a_replaced_account_is_refused(self):
+        self.add()
+        with self.assertRaises(SystemExit):
+            self.add('admin')
+        self.accounts['po.one'] = self.ID.replace('f1', 'f2')
+        with self.assertRaises(SystemExit):
+            self.add()
+        with self.assertRaises(SystemExit):
+            manage.reset_password(mock.Mock(username='po.one'))
+        self.assertEqual(len(self.passwords), 1)
 
 
 if __name__ == '__main__':

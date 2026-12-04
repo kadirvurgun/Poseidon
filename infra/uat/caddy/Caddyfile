@@ -1,12 +1,7 @@
 # POSEIDON UAT edge. UAT_DOMAIN comes from the compose environment.
 # No ACME contact email: no personal address is sent to the certificate authority.
-{
-	servers {
-		# Only Caddy may set X-Forwarded-*; the API trusts them (ASPNETCORE_FORWARDEDHEADERS_ENABLED)
-		# and is not published on any host port.
-		trusted_proxies static private_ranges
-	}
-}
+# Nothing stands in front of Caddy, so there is no trusted_proxies: X-Forwarded-* sent by a client is replaced with
+# the real values. The API and Keycloak trust these headers and are not published on any host port.
 
 {$UAT_DOMAIN} {
 	encode zstd gzip
@@ -20,13 +15,19 @@
 		-Server
 	}
 
-	# Keycloak (realm login, account console, OIDC endpoints) under /auth.
-	# The admin console is never public (use manage.py on the VPS). The block must live inside this
-	# handle: a top-level `respond` sorts after `handle` and would never run for /auth/* paths.
+	# Keycloak: only what the application uses. The realm path holds sign-in, required actions (first password change),
+	# sign-out with its confirmation page, discovery, keys, PAR and token; /auth/resources holds the theme files.
+	# An invitation link is /app/accept-invitation and signs in through the same paths. Everything else is closed:
+	# the admin console and API, the master realm, the welcome page, metrics and health (use manage.py on the VPS).
+	# The 404 must live inside this handle: a top-level `respond` sorts after `handle` and would never run.
 	handle /auth/* {
-		@kcadmin path /auth/admin /auth/admin/* /auth/realms/master /auth/realms/master/*
-		respond @kcadmin 404
-		reverse_proxy keycloak:8080
+		@app path /auth/realms/poseidon/* /auth/resources/*
+		handle @app {
+			reverse_proxy keycloak:8080
+		}
+		handle {
+			respond 404
+		}
 	}
 
 	# API, OIDC callbacks and liveness.

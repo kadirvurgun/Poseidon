@@ -18798,7 +18798,7 @@
     "host": {
       "provider": "AWS EC2 m7i-flex.large eu-north-1 (free-plan credits)",
       "os": "Ubuntu 26.04",
-      "url": "https://poseidon.13-49-27-245.sslip.io"
+      "url": "not kept in the repository"
     }
   },
   "screens_wave_1_20261204": {

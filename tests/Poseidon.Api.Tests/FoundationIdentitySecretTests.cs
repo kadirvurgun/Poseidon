@@ -116,6 +116,32 @@ public sealed class FoundationIdentitySecretTests
         }
     }
 
+    // UAT-DEPLOY-01: the source text is the one infra/uat/manage.py writes; scripts/test_uat_deploy.py checks the same marker there.
+    [Theory]
+    [InlineData("Production", "DepartureAuthorities", "Master")]
+    [InlineData("Production", "CrewCatalogAuthorities", null)]
+    [InlineData("production", "DataOwnerAuthorities", "DataOwner")]
+    [InlineData("Unknown", "TugOperationsAuthorities", "TugMaster")]
+    public void A_fictional_appointment_stops_the_start_outside_the_synthetic_environments(string environment, string list, string? duty)
+    {
+        var configuration = Appointed(list, duty, "KURGUSAL UAT gorevlendirmesi");
+        var error = Assert.Throws<InvalidOperationException>(() => Register(configuration, environment));
+        Assert.Equal("fictional_appointment_not_allowed", error.Message);
+        foreach (var synthetic in new[] { "Staging", "Development", "Test" }) Assert.NotEmpty(Register(configuration, synthetic));
+        Assert.NotEmpty(Register(Appointed(list, duty, "synthetic-appointment-letter-1"), environment));
+    }
+
+    private static IConfiguration Appointed(string list, string? duty, string source)
+    {
+        const string id = "00000000-0000-0000-0000-000000000001", from = "2026-12-01T00:00:00+00:00", until = "2027-06-01T00:00:00+00:00";
+        var row = new Dictionary<string, string?> { ["Id"] = id, ["VesselId"] = id, ["RoleId"] = id };
+        foreach (var (key, value) in duty == null
+            ? new[] { ("SourceReference", source), ("Actions:0", "draft"), ("From", from), ("Until", until) }
+            : [("Duty", duty), ("AppointmentSource", source), ("ValidFrom", from), ("ValidUntil", until)]) row[key] = value;
+        return new ConfigurationBuilder().AddConfiguration(Configuration())
+            .AddInMemoryCollection(row.ToDictionary(x => $"Authentication:Oidc:Memberships:0:{list}:0:{x.Key}", x => x.Value)).Build();
+    }
+
     private static ServiceCollection Register(IConfiguration configuration, string environment)
     {
         var services = new ServiceCollection();
