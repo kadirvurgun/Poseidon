@@ -69,7 +69,7 @@ Eksik ayarın adı ekranda yazar. Soru ve yanıt saklanmaz, günlüğe yazılmaz
 | H3 | Bitiş tarihi bilinmeyen gerekli belge UNKNOWN verir; süresizlik açıkça yazılır. Bağlı doküman yürürlükte olmalıdır; ileri tarihli düzenleme günü reddedilir |
 | M1, M2 | Servis yanıtından sonra üyelik, kural ve alıntılanan kayıtlar veritabanından yeniden okunur |
 | M3 | Gönderimden önce `Attempted` ve grup başına `CopilotSend` kaydı; sonuç kaydı iptalden sonra da yazılır |
-| M4 | Parçalar birleştirilir, paragraf bütün olarak gösterilir veya çıkarılır; alıntı yanında görünür |
+| M4 | Parçalar birleştirilir, yanıt bütün olarak gösterilir veya hiç gösterilmez (N1); alıntı yanında görünür |
 | M5 | Ölçüm ve mod başına tek onaylı başlangıç, dönem başına tek onaylı sonraki değer; değiştirme gerekçe ve ikinci kişi ister, karşılaştırmada görünür |
 
 Kararlar: başlangıç değeri dönem başına değil toplamda tektir, çünkü başka dönem aynı açığı bırakırdı. Düzenleme günü için en doğudaki saat dilimi kadar (14 saat) pay vardır. Aynı anda soru sınırını her API süreci kendisi sayar.
@@ -86,6 +86,8 @@ Kararlar: başlangıç değeri dönem başına değil toplamda tektir, çünkü 
 
 - Teşhis koşusu 47405456514: persistence 144/144, API 37/38. Düşen `Security_documents_are_never_sent_...` test hatasıydı: sahte tarayıcı tek bağlantı yanıtlıyordu, test iki dosya yükler. Düzeltildi; ISPS korumasının PostgreSQL kanıtı yeni koşuyu bekler.
 - N2 düzeltildi: "bitiş tarihi yok" beyanı, aynı amaçta süresi geçmiş veya yürürlükte olmayan bir belge varken sayılmaz (`REQUIRED_PAPER_DATE_UNKNOWN`).
-- **N1 açık, gerçek yapay zekâ servisi (`ANTHROPIC`) açılmadan düzeltilmelidir:** kaynaksız olduğu için çıkarılan bir satır, gösterilen komşu satırın anlamını tersine çevirebilir.
+- **N1 düzeltildi:** kaynaksız bir satır, cümle veya sonradan değişen bir kayıt yanıtın tamamını kaldırır; ekran nedenini söyler. İstem, kaynaksız satırı, başlığı, girişi ve numarayı yasaklar. Gerçek serviste ne sıklıkta yanıt kaldığı ölçülmedi; ilk kullanımda izlenmelidir.
 - N3 açık: migration boş tablolar varsayar. Bu paketin önceki bir sürümü çalışmış veritabanında önce satırlara bakılır (UAT'de hiç çalışmadı).
-- N4 açık: numaralı yanıtlar tümüyle düşebilir; yanıttan sonra kaydın yalnız alıntılanan sözleri karşılaştırılır; üyelik denetiminde veritabanı hatası olağan 503'e çevrilmez.
+- N4 düzeltildi: liste numarası kaynak istemez; yanıttan sonra kaydın gönderilen başlığı ve metninin tamamı (durum ve tarihler dahil) karşılaştırılır; yeniden okumada veritabanı hatası 503 `service_unavailable` verir; `anthropic-version` başlığı açıklandı.
+- Açık (isteğe bağlı): kural setinin hangi belgelerin süresiz olabileceğini söylemesi. Kural alanı, doğrulama ve ekran ister; küçük değildir.
+- N1/N4 sonrası yerel: Domain 2068/2068, Persistence 257/257, Api 655/655; Release derleme 0 uyarı; EF bekleyen değişiklik yok. Güncellenen PostgreSQL testleri DEFERRED.
