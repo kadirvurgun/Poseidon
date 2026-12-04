@@ -16,7 +16,7 @@ public sealed record CopilotStatusDto(CompanyRuleRefDto? Rule, string[] Groups, 
 public sealed record CopilotQuoteDto(int Source, string Text);
 public sealed record CopilotClaimDto(string Text, CopilotQuoteDto[] Quotes);
 public sealed record CopilotSourceDto(string Group, string Kind, string Title, Guid? VesselId, DateTimeOffset? RecordedAt, string Href);
-// Nothing of this is stored. Omitted: paragraphs were left out, because a sentence in them had no source or a record changed meanwhile. RecordsLimited: not every readable record was looked at.
+// Nothing of this is stored. Omitted: there was an answer, but it is not shown, because a part had no source or a record changed meanwhile. RecordsLimited: not every readable record was looked at.
 public sealed record CopilotAnswerDto(string Status, string Provider, string? Model, CopilotClaimDto[] Claims, CopilotSourceDto[] Sources, int RecordsUsed, bool RecordsLimited, bool Omitted, long RuleRevision, DateTimeOffset AnsweredAt);
 
 // 17.01 §32, 60.03: questions about the records the asking person may read. The server reads the records with the same readers and rights as the lists,
@@ -95,11 +95,16 @@ public static class CopilotEndpoints
             await RiskCommands.Audit(h, Answer, ex.Message, rule.Id); return Results.Json(new { code = CopilotUnavailableException.Outage, correlationId = h.TraceIdentifier }, statusCode: 503);
         }
         // Rights, rule and records can have changed while the service worked, so all three are read from the database again.
-        if (await MembershipSessionGate.RecheckAsync(h, ct) is not { } live || !May(h, live) || MetricEndpoints.AccessHash(live) != MetricEndpoints.AccessHash(a)) return await RiskCommands.Fail(h, Answer, 403, "permission_denied", rule.Id);
-        if ((await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Copilot, ct))?.Id != rule.Id) return await RiskCommands.Fail(h, Answer, 409, "rule_changed", rule.Id);
-        var answer = reply.Blocked ? (CopilotPolicy.Blocked, [], false) : CopilotPolicy.Check(reply.Parts, records);
-        if (answer.Claims.Length > 0) answer = CopilotPolicy.StillTrue(answer, records, (await Records(h, db, live, rule, await Vessels(db, live, vesselId, ct), vesselId, ct)).Records);
-        return await Told(h, s, rule, answer, records, limited);
+        try
+        {
+            if (await MembershipSessionGate.RecheckAsync(h, ct) is not { } live || !May(h, live) || MetricEndpoints.AccessHash(live) != MetricEndpoints.AccessHash(a)) return await RiskCommands.Fail(h, Answer, 403, "permission_denied", rule.Id);
+            if ((await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Copilot, ct))?.Id != rule.Id) return await RiskCommands.Fail(h, Answer, 409, "rule_changed", rule.Id);
+            var answer = reply.Blocked ? (CopilotPolicy.Blocked, [], false) : CopilotPolicy.Check(reply.Parts, records);
+            if (answer.Claims.Length > 0) answer = CopilotPolicy.StillTrue(answer, records, (await Records(h, db, live, rule, await Vessels(db, live, vesselId, ct), vesselId, ct)).Records);
+            return await Told(h, s, rule, answer, records, limited);
+        }
+        // What cannot be checked again is not shown. The entry is the end of this question, so the caller writes none.
+        catch (Exception ex) when (ex is not AuditUnavailableException && !ct.IsCancellationRequested && MembershipSessionGate.StateUnavailable(ex)) { return await RiskCommands.Fail(h, Answer, 503, "service_unavailable", rule.Id); }
     }
     private static async Task<IResult> Told(HttpContext h, CopilotSettings s, CompanyRule rule, (string Status, CopilotPolicy.Claim[] Claims, bool Omitted) answer, CopilotPolicy.Record[] records, bool limited)
     {

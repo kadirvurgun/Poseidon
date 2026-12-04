@@ -7347,7 +7347,7 @@
       "an_ABSTAIN": "In Ihren Datensätzen wurde keine Antwort mit Quelle gefunden.",
       "an_BLOCKED": "Der Dienst hat keine vollständige Antwort gegeben. Fragen Sie anders.",
       "sources": "Quellen",
-      "omitted": "Absätze wurden weggelassen, weil ein Satz keine Quelle hatte oder sich ein Datensatz inzwischen geändert hat.",
+      "omitted": "Die Antwort wird nicht angezeigt, weil ein Teil keine Quelle hatte oder sich ein Datensatz inzwischen geändert hat. Fragen Sie erneut oder öffnen Sie die Datensätze selbst.",
       "recordsUsed": "Verwendete Datensätze: {{n}}.",
       "limited": "Nicht jeder Datensatz wurde betrachtet. Wählen Sie ein Schiff für eine bessere Antwort.",
       "code_copilot_unavailable": "Der Antwortdienst hat nicht geantwortet. Versuchen Sie es später erneut.",

@@ -28,7 +28,7 @@ Sorunuzu kendi sözlerinizle yazarsınız. Yardımcı yalnız sizin açabildiği
 - **Yapay zekâ yanıtı:** metni bir makine yazdı. Modelin adı yazılıdır.
 - **Test servisi, yapay zekâ yok:** yalnız bulunan kayıtların bölümleri gösterilir. Dışarıya hiçbir şey gitmez.
 - **Kaynağı olan bir yanıt bulunamadı:** kaydın olmadığı anlamına gelmez.
-- **Bazı paragraflar gösterilmedi:** bir cümlenin kaynağı yoktu veya bir kayıt bu arada değişti ya da geri çekildi. Paragraf ya bütün olarak gösterilir ya da hiç gösterilmez.
+- **Yanıt gösterilmiyor:** bir bölümünün kaynağı yoktu veya bir kayıt bu arada değişti ya da geri çekildi. Yanıt ya bütün olarak gösterilir ya da hiç gösterilmez; çünkü eksik bir satır kalanın anlamını değiştirebilir. Yeniden sorun veya kayıtları açın.
 - **Her kayda bakılmadı:** her listenin yalnız en yeni kayıtları kullanıldı.
 
 ## Yapamazsınız / dikkat

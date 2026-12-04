@@ -7347,7 +7347,7 @@
       "an_ABSTAIN": "A rekordjaiban nincs forrással alátámasztott válasz.",
       "an_BLOCKED": "A szolgáltatás nem adott teljes választ. Kérdezzen másképp.",
       "sources": "Források",
-      "omitted": "Bekezdések maradtak ki, mert egy mondatnak nem volt forrása, vagy egy rekord közben megváltozott.",
+      "omitted": "A válasz nem látható, mert egy részének nem volt forrása, vagy egy rekord közben megváltozott. Kérdezzen újra, vagy nyissa meg saját maga a rekordokat.",
       "recordsUsed": "Felhasznált rekordok: {{n}}.",
       "limited": "Nem minden rekordot néztünk meg. A jobb válaszhoz válasszon egy hajót.",
       "code_copilot_unavailable": "A válaszszolgáltatás nem válaszolt. Próbálja meg később.",

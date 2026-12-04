@@ -7347,7 +7347,7 @@
       "an_ABSTAIN": "Vo vašich záznamoch sa nenašla odpoveď so zdrojom.",
       "an_BLOCKED": "Služba nedala úplnú odpoveď. Opýtajte sa inak.",
       "sources": "Zdroje",
-      "omitted": "Niektoré odseky boli vynechané, pretože veta nemala zdroj alebo sa záznam medzitým zmenil.",
+      "omitted": "Odpoveď sa nezobrazuje, pretože jej časť nemala zdroj alebo sa záznam medzitým zmenil. Opýtajte sa znova alebo otvorte záznamy sami.",
       "recordsUsed": "Použité záznamy: {{n}}.",
       "limited": "Neprezreli sa všetky záznamy. Pre lepšiu odpoveď vyberte jednu loď.",
       "code_copilot_unavailable": "Služba odpovedí neodpovedala. Skúste to neskôr.",

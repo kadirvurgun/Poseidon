@@ -7347,7 +7347,7 @@
       "an_ABSTAIN": "Aucune réponse avec une source n’a été trouvée dans vos enregistrements.",
       "an_BLOCKED": "Le service n’a pas donné de réponse complète. Posez la question autrement.",
       "sources": "Sources utilisées",
-      "omitted": "Des paragraphes ont été omis, car une phrase n'avait pas de source ou un enregistrement a changé entre-temps.",
+      "omitted": "La réponse n'est pas affichée, car une partie n'avait pas de source ou un enregistrement a changé entre-temps. Reposez la question ou ouvrez vous-même les enregistrements.",
       "recordsUsed": "Enregistrements utilisés : {{n}}.",
       "limited": "Tous les enregistrements n’ont pas été consultés. Choisissez un navire pour une meilleure réponse.",
       "code_copilot_unavailable": "Le service de réponse n’a pas répondu. Réessayez plus tard.",

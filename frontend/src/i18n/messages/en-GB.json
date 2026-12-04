@@ -7347,7 +7347,7 @@
       "an_ABSTAIN": "No answer with a source was found in your records.",
       "an_BLOCKED": "The service did not give a complete answer. Ask in another way.",
       "sources": "Sources",
-      "omitted": "Paragraphs were left out, because a sentence had no source or a record changed meanwhile.",
+      "omitted": "The answer is not shown, because a part of it had no source or a record changed meanwhile. Ask again or open the records yourself.",
       "recordsUsed": "Records used: {{n}}.",
       "limited": "Not every record was looked at. Choose one ship for a better answer.",
       "code_copilot_unavailable": "The answer service did not reply. Try again later.",

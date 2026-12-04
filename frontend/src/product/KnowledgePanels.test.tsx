@@ -19,7 +19,7 @@ const compared = (patch: object = {}) => ({ measure: 'TASK_SUCCESS', definition:
 const value = (patch: object = {}) => ({ method: { rule: rule('CUSTOMER_VALUE_METHOD', { items: [defined('TASK_SUCCESS'), defined('EVIDENCE_SEARCH_TIME')] }), minimumSample: 5, periodMonths: 1 }, results: [compared()], measurements: [measured()], truncated: false, modes: ['SHIP'], canMeasure: true, canReview: true, ...patch })
 const status = (patch: object = {}) => ({ rule: rule('COPILOT_USE_RULE', { acceptableAreas: ['DOCUMENTS'] }), groups: ['DOCUMENTS'], provider: 'ANTHROPIC', model: 'claude-opus-5-5', missingSetting: null, blocker: null, questionsPerHour: 30, maxQuestion: 2000, ...patch })
 const answer = (patch: object = {}) => ({ status: 'ANSWER', provider: 'ANTHROPIC', model: 'claude-opus-5-5', claims: [{ text: '<b>FICTIONAL</b> answer', quotes: [{ source: 0, text: 'FICTIONAL recorded words' }] }], sources: [{ group: 'DOCUMENTS', kind: 'ControlledDocument', title: 'FICTIONAL procedure', vesselId: null, recordedAt: at, href: '/app/document-compare/x?document=y' }],
-  recordsUsed: 3, recordsLimited: true, omitted: true, ruleRevision: 2, answeredAt: at, ...patch })
+  recordsUsed: 3, recordsLimited: true, omitted: false, ruleRevision: 2, answeredAt: at, ...patch })
 
 let replies: Record<string, unknown>, posts: Record<string, () => Response>, sent: { path: string; body: Record<string, unknown> }[]
 beforeEach(async () => {
@@ -107,7 +107,7 @@ it('labels an AI answer, shows it as text and opens the source by the link of th
   replies = { copilot: status() }; posts['copilot/answers'] = () => json(answer()); const shown = render(<CopilotPanel ask vessel={tenant} language="en" onNavigate={go}/>)
   expect(await screen.findByText(/go to an external AI service/)).toBeInTheDocument(); fireEvent.change(screen.getByLabelText('Question'), { target: { value: ' FICTIONAL question ' } }); const ask = screen.getByRole('button', { name: 'Ask' }); await waitFor(() => expect(ask).toBeEnabled()); fireEvent.click(ask)
   expect(await screen.findByText('AI answer from claude-opus-5-5')).toBeInTheDocument(); expect(sent).toEqual([{ path: 'copilot/answers', body: { question: 'FICTIONAL question', ruleId, vesselId: tenant } }])
-  expect(screen.getByText('<b>FICTIONAL</b> answer')).toBeInTheDocument(); expect(shown.container.querySelector('b')).toBeNull(); expect(screen.getByText(/not evidence, a decision or an approval/)).toBeInTheDocument(); expect(screen.getByText(/^Paragraphs were left out/)).toBeInTheDocument()
+  expect(screen.getByText('<b>FICTIONAL</b> answer')).toBeInTheDocument(); expect(shown.container.querySelector('b')).toBeNull(); expect(screen.getByText(/not evidence, a decision or an approval/)).toBeInTheDocument(); expect(screen.queryByText(/^The answer is not shown/)).toBeNull()
   expect(shown.container.querySelector('[data-claim] li')).toHaveTextContent('From the record [1]: FICTIONAL recorded words')
   fireEvent.click(screen.getByRole('button', { name: 'FICTIONAL procedure' })); expect(go).toHaveBeenCalledWith('/app/document-compare/x?document=y')
 })
@@ -116,6 +116,11 @@ it('says that there is no answer, labels the test service and refuses an answer 
   replies = { copilot: status({ provider: 'TEST_EXTRACT', model: null }) }; posts['copilot/answers'] = () => json(answer({ status: 'ABSTAIN', provider: 'TEST_EXTRACT', model: null, claims: [], sources: [] })); render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
   fireEvent.change(await screen.findByLabelText('Question'), { target: { value: 'FICTIONAL question' } }); const ask = screen.getByRole('button', { name: 'Ask' }); await waitFor(() => expect(ask).toBeEnabled()); fireEvent.click(ask)
   expect(await screen.findByText('No answer with a source was found in your records.')).toBeInTheDocument(); expect(screen.getByText(/Test service, no AI/)).toBeInTheDocument(); expect(screen.queryByText(/external AI service/)).toBeNull()
+  // An answer that was taken away has its own reason, and a page never shows a part of it.
+  const gone = answer({ status: 'ABSTAIN', provider: 'TEST_EXTRACT', model: null, claims: [], sources: [], omitted: true }); posts['copilot/answers'] = () => json(gone); fireEvent.click(ask)
+  expect(await screen.findByText(/^The answer is not shown, because a part of it had no source/)).toBeInTheDocument(); expect(screen.queryByText('No answer with a source was found in your records.')).toBeNull()
+  posts['copilot/answers'] = () => json(answer({ omitted: true })); fireEvent.click(ask); expect(await screen.findByRole('alert')).toBeInTheDocument(); expect(screen.queryByText('<b>FICTIONAL</b> answer')).toBeNull()
+  posts['copilot/answers'] = () => json(gone); fireEvent.click(ask); expect(await screen.findByText(/^The answer is not shown/)).toBeInTheDocument(); expect(screen.queryByRole('alert')).toBeNull()
   posts['copilot/answers'] = () => json(answer({ claims: [{ text: 'FICTIONAL', quotes: [] }] })); fireEvent.click(ask); expect(await screen.findByRole('alert')).toBeInTheDocument(); expect(screen.queryByText('FICTIONAL')).toBeNull()
   posts['copilot/answers'] = () => json({ code: 'request_limit' }, 429); fireEvent.click(ask); expect(await screen.findByText(/The limit is 30 per hour/)).toBeInTheDocument()
   posts['copilot/answers'] = () => json({ code: 'copilot_busy' }, 429); fireEvent.click(ask); expect(await screen.findByText(/already answering other questions/)).toBeInTheDocument()

@@ -7347,7 +7347,7 @@
       "an_ABSTAIN": "No se encontró en sus registros ninguna respuesta con fuente.",
       "an_BLOCKED": "El servicio no dio una respuesta completa. Pregunte de otra manera.",
       "sources": "Fuentes",
-      "omitted": "Se omitieron párrafos porque una frase no tenía fuente o un registro cambió mientras tanto.",
+      "omitted": "La respuesta no se muestra porque una parte no tenía fuente o un registro cambió mientras tanto. Pregunte de nuevo o abra usted mismo los registros.",
       "recordsUsed": "Registros usados: {{n}}.",
       "limited": "No se consultaron todos los registros. Elija un buque para una respuesta mejor.",
       "code_copilot_unavailable": "El servicio de respuestas no contestó. Inténtelo más tarde.",
