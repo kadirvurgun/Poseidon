@@ -134,12 +134,12 @@ public static class CrewComplianceEndpoints
         return true;
     }
 
-    private static async Task<T?> Body<T>(HttpContext h) where T : class
+    private static async Task<T?> Body<T>(HttpContext h, int maxBytes, int maxDepth) where T : class
     {
         if (!h.Request.HasJsonContentType()) return null;
         using var buffer = new MemoryStream();
-        await SecureFilePolicy.CopyAsync(h.Request.Body, buffer, 16384, h.RequestAborted);
-        using var document = JsonDocument.Parse(buffer.ToArray(), new() { MaxDepth = 4 });
+        await SecureFilePolicy.CopyAsync(h.Request.Body, buffer, maxBytes, h.RequestAborted);
+        using var document = JsonDocument.Parse(buffer.ToArray(), new() { MaxDepth = maxDepth });
         ApplicabilityEngine.RejectDuplicateKeys(document.RootElement);
         return document.RootElement.Deserialize<T>(Json);
     }
@@ -150,7 +150,7 @@ public static class CrewComplianceEndpoints
     // committed resource; the receipt binds the key to the exact request fingerprint.
     // A null vessel is a tenant-level resource: the permitted predicate carries the tenant-wide check.
     internal static async Task<IResult> Command<T>(HttpContext h, PoseidonDbContext db, string auditAction, string receiptAction, Guid? vessel,
-        Func<TrustedActor?, bool> permitted, object scope, Func<T, bool> valid, Func<TrustedActor, T, Task<Applied>> apply, Func<TrustedActor, T, Task>? prepare = null) where T : class
+        Func<TrustedActor?, bool> permitted, object scope, Func<T, bool> valid, Func<TrustedActor, T, Task<Applied>> apply, Func<TrustedActor, T, Task>? prepare = null, int maxBytes = 16384, int maxDepth = 4) where T : class
     {
         h.Response.Headers.CacheControl = "no-store";
         var ct = h.RequestAborted; var actor = Actor(h);
@@ -162,7 +162,7 @@ public static class CrewComplianceEndpoints
         var keys = h.Request.Headers["Idempotency-Key"]; var key = keys.Count == 1 ? keys[0] : null;
         if (key == null || !Guid.TryParseExact(key, "D", out _)) return await Fail(h, auditAction, 400, "invalid_idempotency_key");
         T? command;
-        try { command = await Body<T>(h); }
+        try { command = await Body<T>(h, maxBytes, maxDepth); }
         catch (Exception e) when (e is JsonException or InvalidDataException) { command = null; }
         if (command == null) return await Fail(h, auditAction, 400, "invalid_request");
         if (!valid(command)) return await Fail(h, auditAction, 400, "validation_failed");

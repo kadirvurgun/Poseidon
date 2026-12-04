@@ -267,6 +267,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapCyberAssets(); // SCREENS-CYBER 63.06, 13.05 screens 20, 120-122
             endpoints.MapCyberControls();
             endpoints.MapCyberIncidents();
+            endpoints.MapCargoCases(); // SCREENS-CARGO 62.03, 61.02 section 17
             endpoints.MapImports();
             endpoints.MapLegacyCrewImports();
             endpoints.MapTechnical();
