@@ -70,6 +70,9 @@ public sealed class PoseidonDbContext(
     public DbSet<MocImpactAssessment> MocImpactAssessments => Set<MocImpactAssessment>();
     public DbSet<MocStep> MocSteps => Set<MocStep>();
     public DbSet<CompanyRule> CompanyRules => Set<CompanyRule>();
+    public DbSet<LearningCard> LearningCards => Set<LearningCard>();
+    public DbSet<LearningCardStep> LearningCardSteps => Set<LearningCardStep>();
+    public DbSet<SafetyCultureSnapshot> SafetyCultureSnapshots => Set<SafetyCultureSnapshot>();
     public DbSet<ManagementReviewStep> ManagementReviewSteps => Set<ManagementReviewStep>();
     public DbSet<VoyageClosure> VoyageClosures => Set<VoyageClosure>();
     public DbSet<ManagementReview> ManagementReviews => Set<ManagementReview>();
@@ -698,6 +701,10 @@ public sealed class PoseidonDbContext(
         MocStorage.Configure(model);
         CompanyRuleStorage.Configure(model);
         model.Entity<CompanyRule>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        SafetyCultureStorage.Configure(model);
+        model.Entity<LearningCard>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<LearningCardStep>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<SafetyCultureSnapshot>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<MocImpactAssessment>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<MocStep>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<ManagementReviewStep>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
@@ -1128,6 +1135,7 @@ public sealed class PoseidonDbContext(
         RiskStorage.Guard(changes);
         MocStorage.Guard(changes);
         CompanyRuleStorage.Guard(changes);
+        SafetyCultureStorage.Guard(changes);
         ManagementReviewStorage.Guard(changes);
         HrShiftStorage.Guard(changes);
         IntegrationStorage.Guard(changes);

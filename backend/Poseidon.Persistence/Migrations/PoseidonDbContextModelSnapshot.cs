@@ -9436,6 +9436,141 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.LearningCard", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AuthorsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Change")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<Guid?>("ContentReviewedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("FollowUpDue")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("FollowUpPlannedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FollowUpResult")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("FollowUpText")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid?>("FollowUpVerifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Lesson")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<Guid?>("PrivacyReviewedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("PublishedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "State", "PublishedAt");
+
+                    b.ToTable("LearningCards", "hse", t =>
+                        {
+                            t.HasCheckConstraint("CK_LearningCard_FollowUp", "(\"FollowUpText\" IS NULL)=(\"FollowUpDue\" IS NULL) AND (\"FollowUpText\" IS NULL)=(\"FollowUpPlannedBy\" IS NULL) AND (\"FollowUpText\" IS NULL OR \"PublishedBy\" IS NOT NULL) AND (\"FollowUpResult\" IS NULL)=(\"FollowUpVerifiedBy\" IS NULL) AND (\"FollowUpResult\" IS NULL OR \"FollowUpText\" IS NOT NULL AND \"FollowUpResult\" IN ('EFFECTIVE','NOT_EFFECTIVE','INCONCLUSIVE') AND \"FollowUpVerifiedBy\"<>\"FollowUpPlannedBy\" AND \"FollowUpVerifiedBy\"<>\"PublishedBy\")");
+
+                            t.HasCheckConstraint("CK_LearningCard_People", "(\"ContentReviewedBy\" IS NULL OR position(\"ContentReviewedBy\"::text in \"AuthorsJson\")=0) AND (\"PrivacyReviewedBy\" IS NULL OR position(\"PrivacyReviewedBy\"::text in \"AuthorsJson\")=0) AND (\"PublishedBy\" IS NULL OR position(\"PublishedBy\"::text in \"AuthorsJson\")=0) AND (\"FollowUpVerifiedBy\" IS NULL OR position(\"FollowUpVerifiedBy\"::text in \"AuthorsJson\")=0) AND (\"ContentReviewedBy\" IS NULL OR \"PrivacyReviewedBy\" IS NULL OR \"ContentReviewedBy\"<>\"PrivacyReviewedBy\")");
+
+                            t.HasCheckConstraint("CK_LearningCard_State", "\"Revision\">0 AND \"State\" IN ('DRAFT','SUBMITTED','RETURNED','APPROVED','PUBLISHED','WITHDRAWN') AND char_length(\"Title\")>=3 AND char_length(\"Lesson\")>=10 AND (\"State\" NOT IN ('APPROVED','PUBLISHED') OR \"ContentReviewedBy\" IS NOT NULL AND \"PrivacyReviewedBy\" IS NOT NULL) AND (\"State\"<>'PUBLISHED' OR \"PublishedBy\" IS NOT NULL) AND (\"PublishedBy\" IS NULL)=(\"PublishedAt\" IS NULL) AND (\"PublishedBy\" IS NULL OR \"State\" IN ('PUBLISHED','WITHDRAWN'))");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.LearningCardStep", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CardId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Result")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("TenantId", "CardId", "Revision");
+
+                    b.ToTable("LearningCardSteps", "hse", t =>
+                        {
+                            t.HasCheckConstraint("CK_LearningCardStep_Action", "\"Revision\">0 AND \"State\" IN ('DRAFT','SUBMITTED','RETURNED','APPROVED','PUBLISHED','WITHDRAWN') AND \"Action\" IN ('SAVE','SUBMIT','APPROVE_CONTENT','APPROVE_PRIVACY','RETURN','PUBLISH','WITHDRAW','PLAN_FOLLOW_UP','VERIFY_FOLLOW_UP') AND (\"Action\"='SAVE')=(\"ContentJson\" IS NOT NULL) AND (\"Action\" IN ('SAVE','SUBMIT') OR \"Reason\" IS NOT NULL) AND (\"Action\"='VERIFY_FOLLOW_UP')=(\"Result\" IS NOT NULL) AND (\"Result\" IS NULL OR \"Result\" IN ('EFFECTIVE','NOT_EFFECTIVE','INCONCLUSIVE'))");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.LegalEntityFieldRevision", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -15319,6 +15454,61 @@ namespace Poseidon.Persistence.Migrations
                     b.ToTable("SafetyActionSteps", "hse", t =>
                         {
                             t.HasCheckConstraint("CK_SafetyActionStep_Kind", "\"Kind\" IN ('COMPLETE','VERIFY','EFFECTIVENESS') AND \"ActionRevision\">1 AND length(\"Text\")>=10 AND (\"Kind\"<>'COMPLETE' OR \"Outcome\" IS NULL) AND (\"Kind\"<>'VERIFY' OR \"Outcome\" IN ('VERIFIED','NOT_VERIFIED')) AND (\"Kind\"<>'EFFECTIVENESS' OR \"Outcome\" IN ('EFFECTIVE','NOT_EFFECTIVE','INCONCLUSIVE'))");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.SafetyCultureSnapshot", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("FollowUpPercent")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("numeric(5,1)");
+
+                    b.Property<DateOnly>("PeriodEnd")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("PeriodStart")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("Published")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("RuleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("RuleRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int?>("Submissions")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "PeriodStart")
+                        .IsUnique()
+                        .HasFilter("\"State\"='AVAILABLE'");
+
+                    b.HasIndex("TenantId", "RuleId");
+
+                    b.ToTable("SafetyCultureSnapshots", "hse", t =>
+                        {
+                            t.HasCheckConstraint("CK_SafetyCultureSnapshot_Values", "\"PeriodEnd\">\"PeriodStart\" AND \"State\" IN ('AVAILABLE','UNAVAILABLE') AND (\"State\"='AVAILABLE')=(\"Submissions\" IS NOT NULL) AND (\"Submissions\" IS NULL)=(\"Published\" IS NULL) AND (\"Submissions\" IS NULL)=(\"FollowUpPercent\" IS NULL) AND (\"FollowUpPercent\" IS NULL OR \"FollowUpPercent\" BETWEEN 0 AND 100) AND (\"Submissions\" IS NULL OR \"Submissions\">=10) AND (\"Published\" IS NULL OR \"Published\">=0)");
                         });
                 });
 
@@ -23135,6 +23325,25 @@ namespace Poseidon.Persistence.Migrations
                         .HasConstraintName("FK_InvitationDeliveries_Invitation");
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.LearningCard", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.LearningCardStep", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.LearningCard", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CardId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_LearningCardStep_Card");
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.LegalEntityFieldRevision", b =>
                 {
                     b.HasOne("Poseidon.Persistence.Company", null)
@@ -24276,6 +24485,22 @@ namespace Poseidon.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_SafetyActionSteps_Action");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.SafetyCultureSnapshot", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Poseidon.Persistence.CompanyRule", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RuleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_SafetyCultureSnapshot_Rule");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.SafetyEvent", b =>

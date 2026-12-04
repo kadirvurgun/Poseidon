@@ -44,7 +44,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             CyberAsset { VesselId: null } or CyberRevision { VesselId: null } => "Tenant",
             CommandReceipt r when r.Action is "CyberCompanyAssetSave" or "CyberCompanyAssetState" => "Tenant",
             CommandReceipt r when r.Action is "CompetenceDefinitionSave" or "CompetenceDefinitionState" => "Tenant",
-            RiskTemplate or RiskTemplateRevision or RiskTemplateDecision or RiskTemplateSuggestion or RiskMethod or CompanyRule or ManagementReviewStep => "Tenant",
+            RiskTemplate or RiskTemplateRevision or RiskTemplateDecision or RiskTemplateSuggestion or RiskMethod or CompanyRule or LearningCard or LearningCardStep or SafetyCultureSnapshot or ManagementReviewStep => "Tenant",
             ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent or IntegrationDefinition or IntegrationDefinitionRevision or IntegrationDefinitionDecision or WorkflowDefinition or WorkflowDefinitionRevision or WorkflowDefinitionDecision or RecognitionRecord or RecognitionEvent or RecognitionDecision => "Tenant",
             RiskCommandReceipt { VesselId: null } => "Tenant",
             // S10 WP-A DEV-113: an import mapping is tenant configuration (no vessel); its receipt carries no vessel either.
@@ -989,6 +989,15 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             CompanyRule x => new(null, x.Id, "CompanyRule", entry.State == EntityState.Added ? null : x.Revision, x.Revision, Fields(
                 Field("Kind", null, Closed(x.Kind, Poseidon.Domain.CompanyRulePolicy.Kinds)), Field("Revision", null, Number(x.Revision)),
                 Field("State", BeforeState("State", Poseidon.Domain.CompanyRulePolicy.States), Closed(x.State, Poseidon.Domain.CompanyRulePolicy.States)), Field("ContentJson", null, null, "RevisionReference"))),
+            // Learning cards: closed codes only. Lesson, reasons and people are never copied, and a snapshot never shows its values here.
+            LearningCard x => new(null, x.Id, "LearningCard", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } r ? Number(r) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.LearningCardPolicy.States), Closed(x.State, Poseidon.Domain.LearningCardPolicy.States)),
+                Field("Lesson", null, null, "ValuesWithheld"))),
+            LearningCardStep x => new(null, x.CardId, "LearningCardStep", null, x.Revision, Fields(
+                Field("Revision", null, Number(x.Revision)), Field("Action", null, Closed(x.Action, Poseidon.Domain.LearningCardPolicy.Actions)), Field("State", null, Closed(x.State, Poseidon.Domain.LearningCardPolicy.States)),
+                Field("Result", null, x.Result == null ? null : Closed(x.Result, Poseidon.Domain.LearningCardPolicy.Results)), Field("Reason", null, null, "ValuesWithheld"))),
+            SafetyCultureSnapshot x => new(null, x.Id, "SafetyCultureSnapshot", null, null, Fields(
+                Field("State", null, Closed(x.State, Poseidon.Domain.SafetyCulturePolicy.States)), Field("RuleRevision", null, Number(x.RuleRevision)), Field("Values", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
             ManagementReviewStep x => new(null, x.ReviewId, "ManagementReviewStep", null, x.Revision, Fields(
                 Field("Target", null, Closed(x.Target, Poseidon.Domain.ManagementReviewPolicy.Targets)), Field("Action", null, Closed(x.Action, Poseidon.Domain.ManagementReviewPolicy.Actions)),
                 Field("Outcome", null, x.Outcome == null ? null : Closed(x.Outcome, Poseidon.Domain.ManagementReviewPolicy.Outcomes)), Field("Revision", null, Number(x.Revision)), Field("Evidence", null, null, "ValuesWithheld"))),
@@ -1469,7 +1478,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     internal static readonly string[] RiskOperations = ["RiskAssessmentCreate", "RiskAssessmentUpdate", "RiskAssessmentSubmit", "RiskAssessmentReview",
         "RiskAssessmentAmend", "RiskAssessmentAcknowledge", "RiskTemplateCreate", "RiskTemplateUpdate", "RiskTemplateSubmit", "RiskTemplateReview",
         "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodPublish",
-        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "CompanyRuleSave", "CompanyRuleDecide",
+        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "CompanyRuleSave", "CompanyRuleDecide", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
         "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord", "ManagementReviewCancel", "ManagementReviewStepRecord",
         "ConnectorCreate", "ConnectorDraftSave", "ConnectorSubmit", "ConnectorDecide", "ConnectorRevise", "ConnectorRetire", "IntegrationMappingCreate", "IntegrationMappingDraftSave", "IntegrationMappingSubmit", "IntegrationMappingDecide", "IntegrationMappingRevise", "IntegrationMappingRetire",
         "RecommendationCreate", "RecommendationPlan", "RecommendationStep", "RecognitionProgramSave", "RecognitionProgramSubmit", "RecognitionProgramDecide", "RecognitionProgramClose", "RecognitionNominationSave", "RecognitionNominationSubmit", "RecognitionNominationDecide", "RecognitionNominationWithdraw",

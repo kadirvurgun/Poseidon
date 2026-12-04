@@ -87,10 +87,11 @@ public sealed partial class DirectoryWorkspaceTests
         // SCREENS-REMAINING-B adds 11 (17.01 s34 recommendation create/plan/step; 57.01 recognition program save/submit/decide/close and nomination save/submit/decide/withdraw).
         // SCREENS-CARGO adds 6 (declaration file save/state, retraction review, classification review, observation record/review).
         // SCREENS-WORKFLOW adds 6 definition commands (create, draft, submit, decide, revise, retire) and 1 observation (simulation).
+        // OPEN-KNOWLEDGE adds 5: culture refresh, learning card save/step, value measurement save/review; and one observation (assistant question).
         // Open governance adds 6: company rule save/decide, change impact and steps, voyage closing, management review steps.
-        Assert.Equal(427, observed.Count);
-        Assert.Equal(415, observed.Count(x => x.IsCritical));
-        Assert.Equal(440, S1SecurityContract.CriticalOperationIds.Count);
+        Assert.Equal(430, observed.Count);
+        Assert.Equal(418, observed.Count(x => x.IsCritical));
+        Assert.Equal(443, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(12, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");
