@@ -438,3 +438,4 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - 04.12 21:21: open-knowledge 6a0e685e (31/31 API PG testi geçti, indeks yazımı düzeldi), bağımsız QA başladı (full-screens klasörünü taşıma). Kota %62 (21:08), yeni yazar başlatılmadı; önce yazılanlar bitirilecek.
 - 04.12 21:28: open-knowledge QA 6a0e685e: REJECT (H1 ISPS belgesi Copilot'a gidebilir, H2/H3 yük 'hazır' hatası, M1-M3 Copilot yeniden kontrol/denetim kaydı, M4-M5). Paket yazarı aynı dalda düzeltiyor.
 - 04.12 21:33: uat-hardening 8bd82b08 (N1-N7 düzeldi, 55/56 test, gerçek flock testi yalnız Linux CI), ikinci yeniden QA başladı.
+- 04.12 21:37: dalga 7 düzeltildi: e02682cc (yerel testler geçti), PG teşhis diag/wave7-check3 ve fark QA'sı başladı. İki hesapla: hep aynı hesap yazar, öbürü onaylar; zamanlanmış entegrasyon kabulü 3. hesap ister.
