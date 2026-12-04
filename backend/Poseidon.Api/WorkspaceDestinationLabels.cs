@@ -109,6 +109,7 @@ internal static class WorkspaceDestinationLabels
         ["safety-command"] = ["Emniyet komuta", "Safety command"],
         ["dpa-bridge"] = ["DPA köprüsü", "DPA bridge"],
         ["masters-command"] = ["Kaptan komuta ekranı", "Master's command"],
+        ["management-of-change"] = ["Değişiklik yönetimi", "Management of change"],
         ["emergency-readiness"] = ["Acil durum hazırlığı", "Emergency readiness"],
         ["safety-barrier-health"] = ["Emniyet bariyerleri", "Safety barriers"],
         ["safety-intelligence"] = ["Emniyet kontrol durumu", "Safety control status"],

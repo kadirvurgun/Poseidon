@@ -89,12 +89,12 @@ public static class MocPolicy
 
     public static string[] PendingReviews(IReadOnlyCollection<MocReview> current) => [.. ReviewTypes.Where(t => !current.Any(r => r.ReviewType == t && r.Decision == "APPROVE"))];
 
-    // The required review types cannot be reduced by the caller. The approver is neither the preparer nor the submitter.
+    // The required review types cannot be reduced by the caller. The approver is a further person: neither the preparer, nor the submitter, nor one of the reviewers.
     public static MocTransition Approve(string state, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, Guid? submitter, IReadOnlyCollection<MocReview> current)
     {
         if (!RiskPolicy.Reason(reason)) return MocTransition.Fail("invalid_request");
         if (state != InReview) return MocTransition.Fail("invalid_state");
-        if (actor == Guid.Empty || authors.Contains(actor) || submitter == actor) return MocTransition.Fail("separation_of_duties");
+        if (actor == Guid.Empty || authors.Contains(actor) || submitter == actor || current.Any(r => r.ActorId == actor)) return MocTransition.Fail("separation_of_duties");
         var pending = PendingReviews(current);
         return pending.Length > 0 ? MocTransition.Fail("moc_reviews_incomplete", pending) : MocTransition.To(Approved);
     }

@@ -31,8 +31,8 @@ public sealed record MocDto(Guid Id, Guid VesselId, string MocNo, long Revision,
 public sealed record MocListItemDto(Guid Id, Guid VesselId, string MocNo, string? Title, string? Type, string State, bool? Temporary, DateTimeOffset? ExpiryAt, string CurrentUse, DateTimeOffset SavedAt);
 public sealed record MocPageDto(MocListItemDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite, string[] Types, MocRiskDto[] ApprovedRisks, MocVesselDto[] Vessels);
 
-// 13.05 management-of-change; 50.01 Rev3 §14-15 up to APPROVED. Three independent reviews and then a separate approval; the preparer and
-// the submitter can give none of them. Approval is a human record of the plan: it applies nothing, releases nothing and is no permit.
+// 13.05 management-of-change; 50.01 Rev3 §14-15 up to APPROVED. Three independent reviews and then an approval by a further person; the
+// preparer and the submitter can give none of them. Approval is a human record of the plan: it applies nothing, releases nothing and is no permit.
 public static class MocEndpoints
 {
     private const string Read = "MocRead", Command = "MocCommand";
