@@ -197,6 +197,30 @@ public sealed partial class DirectoryWorkspaceTests
         history.ContentJson = "{}"; await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
     }
 
+    // A writes, B submits without an edit, D verifies. C amends: the whole text is carried over, so neither A nor B verifies it later.
+    [Fact]
+    [Trait("Requirement", "DECISION-ACTORS-01")]
+    public async Task Earlier_authors_and_submitters_of_a_service_report_do_not_verify_an_amendment()
+    {
+        await using var host = Host(); using var c = Client(host); Guid a = Guid.NewGuid(), b = Guid.NewGuid(), later = Guid.NewGuid(), verifier = Guid.NewGuid(); const string why = "FICTIONAL recorded reason";
+        async Task As(Guid actor) { TechActor(host.Services, actor, TechnicalRecordPermissions); await Token(c); }
+        await As(a); var equipment = NewEquipment(); using (var created = await Send(c, EquipmentUrl, equipment)) Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+        var id = Guid.NewGuid(); string Path(string suffix = "") => $"service-reports/{id}{suffix}?vesselId={SeedVessel.Id}";
+        var current = await TechOk<ServiceReportDto>(await Send(c, $"service-reports?vesselId={SeedVessel.Id}",
+            new ServiceReportCreateCommand(id, "FICTIONAL-SR-" + Guid.NewGuid().ToString("N")[..6], FictionalService(), new(equipment.Id, null, [], []))));
+        async Task Submit() => current = await TechOk<ServiceReportDto>(await Send(c, Path("/submit"), new ServiceReportSubmitCommand(current.Version, current.Hash)));
+        Task<HttpResponseMessage> Verify(string decision) => Send(c, Path("/verify"), new ServiceReportVerifyCommand(current.Version, current.Hash, decision, why));
+        await As(b); await Submit(); await As(verifier); current = await TechOk<ServiceReportDto>(await Verify("VERIFY"));
+        await As(later); current = await TechOk<ServiceReportDto>(await Send(c, Path("/amend"), new ServiceReportAmendCommand(current.Version, why))); await Submit();
+        // The list an earlier version of the software left behind after an amendment: the append-only revisions still exclude A and B.
+        await using (var db = Db()) Assert.Equal(1, await db.ServiceReports.Where(r => r.Id == id).ExecuteUpdateAsync(u => u.SetProperty(r => r.AuthorsJson, TechnicalRecordCommands.WithAuthor("[]", later)), Ct));
+        foreach (var excluded in new[] { a, b, later }) {
+            await As(excluded); current = (await c.GetFromJsonAsync<ServiceReportDto>("/api/v1/" + Path(), Ct))!; Assert.False(current.CanVerify);
+            await AssertCode(await Verify("VERIFY"), HttpStatusCode.Forbidden, "separation_of_duties"); await AssertCode(await Verify("RETURN"), HttpStatusCode.Forbidden, "separation_of_duties");
+        }
+        await As(verifier); Assert.True((await c.GetFromJsonAsync<ServiceReportDto>("/api/v1/" + Path(), Ct))!.CanVerify); Assert.Equal("VERIFIED", (await TechOk<ServiceReportDto>(await Verify("VERIFY"))).State);
+    }
+
     [Fact]
     [Trait("Requirement", "DEV-056")]
     public async Task Pms_command_center_lists_exceptions_keeps_unknown_sources_unknown_and_withholds_forbidden_sections()

@@ -175,6 +175,11 @@ public static class TowageEndpoints
         return TowageOutcome.Ok(p.Id, p.Revision);
     }
 
+    // Amendments saved before this rule cleared the author list; the append-only revisions still name every author and submitter.
+    private static async Task<Guid[]> Authors(PoseidonDbContext db, TowagePlan p, CancellationToken ct) =>
+        [.. TowageReader.Authors(p.AuthorsJson).Union(RiskPolicy.Authors((await db.TowagePlanRevisions.AsNoTracking().Where(x => x.PlanId == p.Id)
+            .Select(x => new { x.ActorId, x.ReasonCode }).Distinct().ToArrayAsync(ct)).Select(x => (x.ActorId, x.ReasonCode))))];
+
     private static async Task<TowageOutcome> DecidePlan(TowageContext<TowagePlanDecisionCommand> c) {
         var db = c.Db; var cmd = c.Command;
         var p = await db.TowagePlans.SingleOrDefaultAsync(x => x.Id == c.RouteId && x.VesselId == c.Vessel, c.Ct);
@@ -186,7 +191,7 @@ public static class TowageEndpoints
         if (p.Version != cmd.ExpectedVersion || p.Hash != cmd.ContentHash) return TowageOutcome.Fail(409, "version_conflict");
         var job = await Job(db, c.Vessel, p.JobId, c.Ct);
         if (job == null || job.Revision != p.JobRevision) return TowageOutcome.Fail(409, "version_conflict");
-        var transition = TowagePlanPolicy.Review(p.State, cmd.Decision, c.Actor.Id, TowageReader.Authors(p.AuthorsJson), p.SubmittedBy, cmd.Reason);
+        var transition = TowagePlanPolicy.Review(p.State, cmd.Decision, c.Actor.Id, await Authors(db, p, c.Ct), p.SubmittedBy, cmd.Reason);
         if (transition.Failure != null) return TowageOutcome.Fail(transition.Failure switch { "invalid_state" => 409, "separation_of_duties" => 403, _ => 400 }, transition.Failure);
         var reviewed = p.Revision; var reviewedHash = p.Hash;
         p.Revision = checked(p.Revision + 1); p.State = transition.ToState!;
@@ -207,7 +212,7 @@ public static class TowageEndpoints
         if (transition.Failure != null) return TowageOutcome.Fail(transition.Failure == "invalid_state" ? 409 : 400, transition.Failure);
         var job = await Job(db, c.Vessel, p.JobId, c.Ct);
         p.Revision = checked(p.Revision + 1); p.State = TowagePlanPolicy.Draft; p.ApprovedRevision = null; p.SubmittedBy = null;
-        p.JobRevision = job?.Revision ?? p.JobRevision; p.AuthorsJson = TowageReader.WithAuthor("[]", c.Actor.Id);
+        p.JobRevision = job?.Revision ?? p.JobRevision; p.AuthorsJson = TowageReader.WithAuthor(p.AuthorsJson, c.Actor.Id); // the plan content is carried over
         Stamp(p, c.Actor.Id, c.Now); Append(db, p, "AMEND");
         await db.SaveChangesAsync(c.Ct);
         return TowageOutcome.Ok(p.Id, p.Revision);
@@ -235,7 +240,7 @@ public static class TowageEndpoints
         var coordinating = CoordinatingTug(facts);
         var grants = coordinating == null ? [] : TugOperationsAuthorities.Resolve(h, a, coordinating.Value, TugOperationsAuthorities.MasterDuties);
         var write = PlanWrite(a, vessel) && job.Status != TugJobLifecycle.Cancelled;
-        var authors = p == null ? [] : TowageReader.Authors(p.AuthorsJson);
+        var authors = p == null ? [] : await Authors(db, p, ct);
         await TugReadinessHttp.Observe(h, PlanRead, "Success", p?.Id ?? job.Id);
         return Results.Ok(new TowagePlanView(vessel, job.Id, job.Revision, p == null ? "Missing" : p.JobRevision == job.Revision ? "CurrentRequestRevision" : "RequestChangedSincePlan",
             p == null ? null : Dto(p), facts == null ? [] : TowagePlanPolicy.SubmitBlockers(facts.Content, assigned), assigned, decisions, revisions, TugOperationsAuthorities.Dto(grants),
