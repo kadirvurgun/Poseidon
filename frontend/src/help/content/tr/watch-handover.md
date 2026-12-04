@@ -37,7 +37,8 @@ Vardiya devri sayfasında devreden zabit bir **devir kaydı** hazırlar ve sunar
 - **Kayıt okunamadı:** jurnal alanları çözülemedi; kaydı sahibi olan ekranda açın.
 
 ## Yapamazsınız / dikkat
-- Hazırladığınız devri kendiniz kabul edemez veya geri gönderemezsiniz.
+- Herhangi bir zamanda yazdığınız, sunduğunuz veya düzelttiğiniz devri kabul edemez veya geri gönderemezsiniz; önceki bir kabulden önce yazmış olsanız da.
+- Devri yalnız bir kişiye ait hesap sunabilir, kabul edebilir, geri gönderebilir veya düzeltebilir.
 - Kabul, devralan zabitin imzasıdır. Ürün dinlenme saatlerini, görev planını ve teknik durumu bu kayıtla karşılaştırmaz; göreve uygunluğu kanıtlamaz.
 - Jurnaldeki devir notu, kabul edilmiş bir devir değildir.
 - Vardiyayı gemideki usule göre devredin. Kayıt, çalışma ve dinlenme kaydına veya jurnale yazmaz.

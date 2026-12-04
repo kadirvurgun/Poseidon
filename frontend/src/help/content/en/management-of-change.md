@@ -39,7 +39,7 @@ Use it to prepare a change **before** it is applied: equipment, procedure, regul
 - **Outside your scope:** you cannot act because you do not see every affected vessel.
 
 ## What you cannot do / caution
-- The preparer and the submitter can neither review nor approve.
+- Everybody who prepared or submitted the change at any time can neither review nor approve it, also not in a later round.
 - The approval is not a work permit and does not apply the change.
 - Applying, verifying, closing and rolling back are not open in this product.
 - The effect on permits, isolations, people and barriers is not calculated.

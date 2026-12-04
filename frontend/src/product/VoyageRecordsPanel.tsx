@@ -20,6 +20,7 @@ export type RecordScreen = 'watch-handover' | 'voyage-live' | 'arrival-readiness
 export const ownSections = { 'watch-handover': 'handover', 'voyage-live': 'voyage', 'arrival-readiness': 'arrival_assessment' } as const
 export const ownSection = (screen: string) => Object.hasOwn(ownSections, screen) ? ownSections[screen as RecordScreen] : null
 
+const itemNote = (v: Copy, reason: string) => reason === 'ARRIVAL_CHECKLIST_NOT_APPROVED' ? v.checklistMissing : reason === 'CONFIDENTIAL_REPORTS_NOT_INCLUDED' ? v.confidentialExcluded : reason.endsWith('_UNAVAILABLE') ? v.sourceMissing : ''
 const copyOf = (language: Locale) => {
   const v = voyageCopy[language], p = planningCopy(language), d = departure[language]
   return { ...p, ...v, reasonHint: p.reasonHint,
@@ -28,7 +29,7 @@ const copyOf = (language: Locale) => {
     f_navigationState: localizedText(language, 'pairs.m_7f1dab55ffa7a939'), f_visibility: localizedText(language, 'pairs.m_c9db4738338b16ce'), a_DEPARTURE: v.f_actualDepartureAt, a_ARRIVAL: v.f_actualArrivalAt, f_decision: d.decide, f_authorityId: d.authority,
     comp_crew: d.cat_crew, comp_technical: d.cat_technical, comp_statutory: d.cat_statutory, comp_safety: d.cat_safety, comp_emergency: d.cat_emergency,
     code_code_already_used: p.code_already_used, code_arrival_release_closed: v.releaseClosed, code_arrival_authority_required: v.noAppointment, code_assessment_stale: v.outdated,
-    code_decision_sequence_conflict: p.notice_conflict }
+    code_decision_sequence_conflict: p.notice_conflict, accessRequired: localizedText(language, 'copies.TechnicalRecords_tsx_copy.sst_ACCESS_REQUIRED') }
 }
 type Copy = ReturnType<typeof copyOf>
 // Words of the same records on the other command screens.
@@ -84,10 +85,10 @@ function HandoverDetail({ ctx, item: w, list }: { ctx: View; item: Handover; lis
     {w.acceptedRevision !== null && w.state !== 'ACCEPTED' && <p className="technical-note">{fill(v.acceptedKept, { n: w.acceptedRevision })}</p>}
     {(w.state === 'DRAFT' || w.state === 'RETURNED') && <Missing t={v} fields={w.missingFields} label={v.missing}/>}
     {(w.state === 'DRAFT' || w.state === 'RETURNED') && list.canPrepare && <><HandoverForm ctx={ctx} list={list} item={w}/>
-      {w.missingFields.length === 0 && <Steps ctx={ctx} id={w.id} path={step} version={w.version} actions={['OFFER']}/>}</>}
+      {w.missingFields.length === 0 && list.canSign && <Steps ctx={ctx} id={w.id} path={step} version={w.version} actions={['OFFER']}/>}</>}
     {w.state === 'OFFERED' && w.preparedByYou && <p className="technical-note">{v.preparedByYou}</p>}
     {relieve && <><AcceptForm ctx={ctx} item={w}/><Steps ctx={ctx} id={w.id} path={step} version={w.version} actions={['RETURN']}/></>}
-    {w.state === 'ACCEPTED' && list.canPrepare && <HrForm t={v} id={'correct-' + w.id} label={v.a_CORRECT} submit={v.a_CORRECT} disabled={ctx.disabled} fields={[{ ...reasonField(v), max: 1000 }]}
+    {w.state === 'ACCEPTED' && list.canSign && <HrForm t={v} id={'correct-' + w.id} label={v.a_CORRECT} submit={v.a_CORRECT} disabled={ctx.disabled} fields={[{ ...reasonField(v), max: 1000 }]}
       onSubmit={x => void ctx.run(voyageCommand(vessel, path, { expectedVersion: w.version, action: 'CORRECT', reason: x.reason }))}/>}
     {!detail.data ? <HrState t={v} loading={detail.loading} error={detail.error} retry={ctx.refresh}/> : <History ctx={ctx} rows={detail.data.history} extra={i => detail.data!.history[i].action === 'ACCEPT' && <><br/>{v.acknowledged}</>}/>}
   </div>
@@ -191,6 +192,6 @@ function Assessments({ ctx, row }: { ctx: View; row: ArrivalRow }) {
   if (row.assessments.length === 0) return <p role="status" data-state="unknown">{v.noAssessment}</p>
   return <ol className="hr-list">{row.assessments.map((a, i) => <li key={a.id} data-assessment={a.state} data-current={a.current}>
     <Badge tone={a.state === 'BLOCKED' ? 'danger' : 'warning'}>{say(v, 'st_' + a.state)}</Badge> {d[`mode_${a.mode}`]} · {showInstant(language, a.recordedAt, v)} · {a.actorIsYou ? v.you : v.otherPerson}{!a.current && <> · {v.outdated}</>}
-    <details open={i === 0}><summary>{v.openPoints} ({a.items.filter(x => x.result !== 'PASS').length})</summary><ul>{a.items.map(x => <li key={x.component + x.result + x.reason} data-result={x.result}>
-      {say(v, 'comp_' + x.component)}: {d[`result_${x.result}`]}{x.count > 1 && <> × {x.count}</>} · {x.reason === 'ARRIVAL_CHECKLIST_NOT_APPROVED' ? v.checklistMissing : x.reason.endsWith('_UNAVAILABLE') ? v.sourceMissing : ''} <bdi dir="ltr"><code>{x.reason}</code></bdi></li>)}</ul></details></li>)}</ol>
+    <details open={i === 0}><summary>{v.openPoints} ({a.items.filter(x => x.result !== 'PASS').length})</summary><ul>{a.items.map(x => <li key={x.component + x.result + x.reason} data-result={x.result ?? 'ACCESS_REQUIRED'}>
+      {say(v, 'comp_' + x.component)}: {x.accessRequired || x.reason === null ? v.accessRequired : <>{d[`result_${x.result!}`]}{x.count! > 1 && <> × {x.count}</>} · {itemNote(v, x.reason)} <bdi dir="ltr"><code>{x.reason}</code></bdi></>}</li>)}</ul></details></li>)}</ol>
 }

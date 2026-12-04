@@ -24,7 +24,7 @@ Varışa hazırlık sayfasında bir sefer için **varış değerlendirmesi** kay
 ## Adım adım
 1. Sayfayı açın ve listeden bir gemi seçin. Gemi otomatik seçilmez.
 2. Seferin altında **Varışı şimdi değerlendir** düğmesine basın. Sunucu kaynak kayıtları okur ve açık konuları kaydeder.
-3. **Açık konular** listesini okuyun. Bilinmeyen konuları geminin kendi kontrol listesiyle takip edin.
+3. **Açık konular** listesini okuyun. **Erişim gerekli** yazan konunun kaynağını okuma yetkiniz yoktur; yetkili bir kişiye sorun. Bilinmeyen konuları geminin kendi kontrol listesiyle takip edin.
 4. Açık kayıtları sahibi olan ekranda kapatın ve yeniden değerlendirin.
 5. Atanmış Kaptan gerekçe yazarak **Beklet** veya **Reddet** kaydedebilir.
 
@@ -38,6 +38,7 @@ Varışa hazırlık sayfasında bir sefer için **varış değerlendirmesi** kay
 ## Yapamazsınız / dikkat
 - Sayfa geminin varışa hazır olduğuna karar vermez. Değerlendirme hiçbir zaman "hazır" sonucu vermez.
 - **Serbest bırakma kapalıdır:** uzman onaylı varış kontrol listesi ve varış kuralı yoktur.
+- Gizli emniyet bildirimleri değerlendirmeye hiçbir zaman girmez. Liste bunu, böyle bir bildirim olsa da olmasa da her seferinde yazar.
 - Kalkış onayı varış için kullanılamaz.
 - Kaydedilen değerlendirme ve karar değiştirilemez veya silinemez.
 

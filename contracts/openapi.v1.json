@@ -30529,7 +30529,6 @@
           "mode",
           "state",
           "items",
-          "hash",
           "current",
           "actorId",
           "actorIsYou",
@@ -30562,11 +30561,8 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ArrivalItem"
+              "$ref": "#/components/schemas/ArrivalItemView"
             }
-          },
-          "hash": {
-            "type": "string"
           },
           "current": {
             "type": "boolean"
@@ -30667,9 +30663,10 @@
           }
         }
       },
-      "ArrivalItem": {
+      "ArrivalItemView": {
         "required": [
           "component",
+          "accessRequired",
           "result",
           "reason",
           "count"
@@ -30679,14 +30676,26 @@
           "component": {
             "type": "string"
           },
+          "accessRequired": {
+            "type": "boolean"
+          },
           "result": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "reason": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "count": {
-            "type": "integer",
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           }
         }
@@ -81910,6 +81919,7 @@
           "crewState",
           "crew",
           "canPrepare",
+          "canSign",
           "canAccept",
           "departments",
           "navigationStates",
@@ -81940,6 +81950,9 @@
             }
           },
           "canPrepare": {
+            "type": "boolean"
+          },
+          "canSign": {
             "type": "boolean"
           },
           "canAccept": {
@@ -82064,6 +82077,7 @@
           "history",
           "historyTruncated",
           "canPrepare",
+          "canSign",
           "canAccept"
         ],
         "type": "object",
@@ -82081,6 +82095,9 @@
             "type": "boolean"
           },
           "canPrepare": {
+            "type": "boolean"
+          },
+          "canSign": {
             "type": "boolean"
           },
           "canAccept": {

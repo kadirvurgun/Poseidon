@@ -54,7 +54,7 @@ public static class ArrivalAssessmentEndpoints
             var decisions = await db.ArrivalDecisions.AsNoTracking().Where(d => d.VoyageId == v.Id).OrderByDescending(d => d.Sequence).Take(PerVoyage).ToArrayAsync(ct);
             var current = assessments.FirstOrDefault() is { } latest && latest.VoyageRevision == v.Revision ? latest.Id : (Guid?)null;
             rows.Add(new(VoyageEndpoints.Dto(v), ArrivalAssessmentPolicy.Refusal(v.State, VoyageEndpoints.Phase(v)),
-                assessments.Select(a => new ArrivalAssessmentDto(a.Id, a.VoyageId, a.VoyageRevision, a.Sequence, a.Mode, a.State, 
+                assessments.Select(a => new ArrivalAssessmentDto(a.Id, a.VoyageId, a.VoyageRevision, a.Sequence, a.Mode, a.State,
                     ArrivalAssessmentPolicy.Visible(JsonSerializer.Deserialize<ArrivalItem[]>(a.ItemsJson, JsonSerializerOptions.Web) ?? [], readable),
                     a.Id == current, a.ActorId, a.ActorId == actor!.Id, a.RecordedAt)).ToArray(),
                 decisions.Select((d, i) => new ArrivalDecisionDto(d.Id, d.VoyageId, d.AssessmentId, d.Sequence, d.Decision, d.Reason, d.Duty, i == 0 && d.AssessmentId == current, d.ActorId, d.ActorId == actor!.Id, d.RecordedAt)).ToArray(),

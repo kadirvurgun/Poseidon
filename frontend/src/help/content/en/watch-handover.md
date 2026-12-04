@@ -37,7 +37,8 @@ On this page the outgoing officer prepares and offers a **handover record**, and
 - **The record could not be read:** the log fields could not be decoded; open the record on its own screen.
 
 ## What you cannot do / caution
-- You cannot accept or send back a handover that you prepared.
+- You cannot accept or send back a handover that you wrote, offered or corrected at any time, even before an earlier acceptance.
+- Only an account that belongs to a person can offer, accept, send back or correct a handover.
 - An acceptance is the signature of the relieving officer. The product does not compare it with rest hours, the duty plan or the technical condition, and it does not prove fitness for duty.
 - A handover note in a log is not an accepted handover.
 - Hand over the watch with the procedure of the ship. The record writes nothing to the work and rest records or to a log.

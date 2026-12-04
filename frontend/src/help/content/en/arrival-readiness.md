@@ -24,7 +24,7 @@ On this page an **arrival assessment** is recorded for one voyage and the Master
 ## Step by step
 1. Open the page and choose a vessel in the list. No vessel is selected for you.
 2. Press **Assess the arrival now** under the voyage. The server reads the source records and stores the open points.
-3. Read the list of **Open points**. Follow unknown points with the checklist of the ship.
+3. Read the list of **Open points**. **Access required** means that you may not read the source of that topic; ask a person who may. Follow unknown points with the checklist of the ship.
 4. Close open records on the screen that owns them and assess again.
 5. The appointed Master can record **Hold** or **Deny** with a reason.
 
@@ -38,6 +38,7 @@ On this page an **arrival assessment** is recorded for one voyage and the Master
 ## What you cannot do / caution
 - The page does not decide that the ship is ready to arrive. An assessment never ends with "ready".
 - **Release is closed:** there is no arrival checklist approved by an expert and no arrival rule.
+- Confidential safety reports are never part of an assessment. The list says so every time, whether such reports exist or not.
 - A departure approval cannot be used for an arrival.
 - A recorded assessment or decision cannot be changed or deleted.
 

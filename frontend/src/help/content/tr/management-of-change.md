@@ -39,7 +39,7 @@ Bir değişikliği uygulamadan **önce** hazırlamak için kullanılır: ekipman
 - **Kapsamınızın dışında:** etkilenen gemilerin tamamını göremediğiniz için işlem yapamazsınız.
 
 ## Yapamazsınız / dikkat
-- Hazırlayan veya gönderen kişi inceleme yapamaz ve onay veremez.
+- Değişikliği herhangi bir zamanda hazırlayan veya gönderen kişi, sonraki turlarda da inceleme yapamaz ve onay veremez.
 - Onay, iş izni değildir ve değişikliği uygulamaz.
 - Uygulama, doğrulama, kapatma ve geri alma adımları bu üründe açık değildir.
 - İzinlere, izolasyonlara, kişilere ve bariyerlere etkisi hesaplanmaz.

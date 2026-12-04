@@ -7,17 +7,19 @@ import { VoyageRecordsPanel } from './VoyageRecordsPanel'
 
 // SCREENS-VOYAGE UI. Synthetic values only.
 const ship = '11111111-1111-4111-8111-111111111111', actor = '22222222-2222-4222-8222-222222222222', record = '33333333-3333-4333-8333-333333333333', role = '44444444-4444-4444-8444-444444444444'
-const at = '2026-12-04T08:00:00+00:00', later = '2026-12-04T12:00:00+00:00', hash = 'A'.repeat(64)
+const at = '2026-12-04T08:00:00+00:00', later = '2026-12-04T12:00:00+00:00'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const content = { department: 'DECK', watchStart: at, watchEnd: later, outgoingAssignmentId: null, incomingAssignmentId: null, navigationState: 'MOORED', traffic: null, visibility: null, machinery: 'FICTIONAL machinery', openOperations: 'none', standingOrders: 'FICTIONAL orders', notes: null }
 const handover = (patch: Record<string, unknown> = {}) => ({ id: record, state: 'OFFERED', revision: 2, acceptedRevision: null, version: 7, content, missingFields: [], preparedByYou: false, savedAt: at, ...patch })
-const handovers = (item: unknown, patch: Record<string, unknown> = {}) => ({ vesselId: ship, items: [item], truncated: false, crewState: 'WITHHELD', crew: [], canPrepare: true, canAccept: true, departments: ['DECK', 'ENGINE'],
+const handovers = (item: unknown, patch: Record<string, unknown> = {}) => ({ vesselId: ship, items: [item], truncated: false, crewState: 'WITHHELD', crew: [], canPrepare: true, canSign: true, canAccept: true, departments: ['DECK', 'ENGINE'],
   navigationStates: ['UNDERWAY', 'OTHER'], unprovenSources: ['WATCH_FITNESS_NOT_ASSESSED'], ...patch })
 const step = (patch: Record<string, unknown> = {}) => ({ revision: 2, state: 'OFFERED', action: 'OFFER', reason: null, standingOrdersAcknowledged: false, takenOverAt: null, actorId: actor, actorIsYou: false, savedAt: at, content, ...patch })
 const plan = { code: 'FIC-V1', fromPort: 'FICTIONAL port A', toPort: 'FICTIONAL port B', plannedDepartureAt: at, plannedArrivalAt: later, notes: null }
 const voyage = (patch: Record<string, unknown> = {}) => ({ id: record, state: 'PLANNED', phase: 'UNDERWAY', revision: 3, version: 9, content: plan, actualDepartureAt: at, actualArrivalAt: null, missingFields: [], savedAt: at, ...patch })
-const item = { component: 'checklist', result: 'UNKNOWN', reason: 'ARRIVAL_CHECKLIST_NOT_APPROVED', count: 1 }
-const assessment = (patch: Record<string, unknown> = {}) => ({ id: role, voyageId: record, voyageRevision: 3, sequence: 1, mode: 'CURRENT', state: 'REVIEW_REQUIRED', items: [item], hash, current: true, actorId: actor, actorIsYou: true, recordedAt: at, ...patch })
+const point = (component: string, reason: string, patch: Record<string, unknown> = {}) => ({ component, accessRequired: false, result: 'UNKNOWN', reason, count: 1, ...patch })
+const withheld = (component: string) => ({ component, accessRequired: true, result: null, reason: null, count: null })
+const checklist = point('checklist', 'ARRIVAL_CHECKLIST_NOT_APPROVED'), confidential = point('safety', 'CONFIDENTIAL_REPORTS_NOT_INCLUDED')
+const assessment = (patch: Record<string, unknown> = {}) => ({ id: role, voyageId: record, voyageRevision: 3, sequence: 1, mode: 'CURRENT', state: 'REVIEW_REQUIRED', items: [confidential, checklist], current: true, actorId: actor, actorIsYou: true, recordedAt: at, ...patch })
 const arrival = (patch: Record<string, unknown> = {}, assessed: unknown[] = [assessment()]) => ({ vesselId: ship, voyages: [{ voyage: voyage(), refusal: null, assessments: assessed, decisions: [], decisionSequence: 0 }], truncated: false, canAssess: true, canDecide: true,
   authorities: [{ id: role, roleId: actor, duty: 'Master' }], allowedDecisions: ['HOLD', 'DENY'], releaseBlockers: ['ARRIVAL_CHECKLIST_NOT_APPROVED'], ...patch })
 
@@ -35,7 +37,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceSt
 const watches = `vessels/${ship}/watch-handovers`, voyages = `vessels/${ship}/voyages`, arrivals = `vessels/${ship}/arrival-assessments`
 
 it('lets the relieving officer accept only after the standing orders are acknowledged', async () => {
-  replies[watches] = handovers(handover()); replies[`${watches}/${record}`] = { handover: handover(), history: [step()], historyTruncated: false, canPrepare: true, canAccept: true }
+  replies[watches] = handovers(handover()); replies[`${watches}/${record}`] = { handover: handover(), history: [step()], historyTruncated: false, canPrepare: true, canSign: true, canAccept: true }
   render(<VoyageRecordsPanel screen="watch-handover" vessel={ship} language="en"/>)
   fireEvent.click(await screen.findByRole('button', { name: /^Deck/ }))
   const form = await screen.findByRole('form', { name: 'Accept the handover', hidden: true }), submit = within(form).getByRole('button', { hidden: true })
@@ -51,11 +53,24 @@ it('offers no signature to the preparer and no edit of an accepted handover', as
   replies[watches] = handovers(handover({ preparedByYou: true }))
   const { unmount } = render(<VoyageRecordsPanel screen="watch-handover" vessel={ship} language="en"/>)
   fireEvent.click(await screen.findByRole('button', { name: /^Deck/ }))
-  expect(screen.getByText(/You prepared this version/)).toBeInTheDocument(); expect(screen.queryByRole('form', { name: 'Accept the handover', hidden: true })).toBeNull(); unmount()
+  expect(screen.getByText(/You worked on this handover/)).toBeInTheDocument(); expect(screen.queryByRole('form', { name: 'Accept the handover', hidden: true })).toBeNull(); unmount()
   replies[watches] = handovers(handover({ state: 'ACCEPTED', acceptedRevision: 2 }))
   render(<VoyageRecordsPanel screen="watch-handover" vessel={ship} language="en"/>)
   fireEvent.click(await screen.findByRole('button', { name: /^Deck/ }))
   expect(screen.getByRole('form', { name: 'Start a correction', hidden: true })).toBeInTheDocument(); expect(screen.queryByRole('form', { name: 'Edit draft', hidden: true })).toBeNull()
+})
+
+it('offers no offer and no correction to an account that cannot sign', async () => {
+  for (const item of [handover({ state: 'DRAFT' }), handover({ state: 'ACCEPTED', acceptedRevision: 2 })]) {
+    for (const canSign of [true, false]) {
+      replies[watches] = handovers(item, { canSign, canAccept: canSign })
+      const { unmount } = render(<VoyageRecordsPanel screen="watch-handover" vessel={ship} language="en"/>)
+      fireEvent.click(await screen.findByRole('button', { name: /^Deck/ }))
+      expect(screen.queryAllByRole('button', { name: /Offer the handover/, hidden: true }).length + screen.queryAllByRole('form', { name: 'Start a correction', hidden: true }).length > 0).toBe(canSign); unmount()
+    }
+  }
+  replies[watches] = handovers(handover(), { canPrepare: false }); render(<VoyageRecordsPanel screen="watch-handover" vessel={ship} language="en"/>)
+  expect(await screen.findByRole('alert')).toBeInTheDocument()
 })
 
 it('refuses a handover shown as accepted without its accepted version', async () => {
@@ -87,6 +102,23 @@ it('keeps the arrival release closed and offers only hold and deny', async () =>
   expect([...select.querySelectorAll('option')].map(o => o.getAttribute('value'))).toEqual(['', 'HOLD', 'DENY'])
   fireEvent.click(screen.getByRole('button', { name: 'Assess the arrival now' }))
   await waitFor(() => expect(sent[0]).toMatchObject({ path: `${voyages}/${record}/arrival-assessments`, body: { expectedVersion: 9 } }))
+})
+
+it('names a component without its source right and says that confidential reports are not included', async () => {
+  replies[arrivals] = arrival({}, [assessment({ state: 'BLOCKED', items: [confidential, checklist, withheld('crew'), withheld('technical')] })])
+  const { container } = render(<VoyageRecordsPanel screen="arrival-readiness" vessel={ship} language="en"/>)
+  expect(await screen.findByText(/Confidential reports are not part of this assessment/)).toBeInTheDocument()
+  expect([...container.querySelectorAll('[data-result="ACCESS_REQUIRED"]')].map(x => x.textContent)).toEqual([expect.stringMatching(/Access required: not shown$/), expect.stringMatching(/Access required: not shown$/)])
+})
+
+it('refuses a withheld component that still carries a fact, and a positive safety result', async () => {
+  const pass = point('safety', 'NO_OPEN_HIGH_SEVERITY_EVENT', { result: 'PASS' })
+  for (const items of [[confidential, checklist, { ...withheld('crew'), count: 2 }], [confidential, checklist, withheld('port')], [confidential, checklist, withheld('crew'), point('crew', 'FICTIONAL')], [confidential, pass, checklist], [checklist],
+    [confidential, checklist, point('crew', 'FICTIONAL', { result: 'FAIL' })]]) {
+    replies[arrivals] = arrival({}, [assessment({ items })])
+    const { unmount } = render(<VoyageRecordsPanel screen="arrival-readiness" vessel={ship} language="en"/>)
+    expect(await screen.findByRole('alert')).toBeInTheDocument(); unmount()
+  }
 })
 
 it('refuses a ready assessment, a release right or a list without the missing checklist', async () => {

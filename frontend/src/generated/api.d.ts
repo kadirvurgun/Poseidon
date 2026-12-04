@@ -10698,8 +10698,7 @@ export interface components {
             sequence: number;
             mode: string;
             state: string;
-            items: components["schemas"]["ArrivalItem"][];
-            hash: string;
+            items: components["schemas"]["ArrivalItemView"][];
             current: boolean;
             /** Format: uuid */
             actorId: string;
@@ -10734,12 +10733,13 @@ export interface components {
             /** Format: date-time */
             recordedAt: string;
         };
-        ArrivalItem: {
+        ArrivalItemView: {
             component: string;
-            result: string;
-            reason: string;
+            accessRequired: boolean;
+            result: null | string;
+            reason: null | string;
             /** Format: int32 */
-            count: number;
+            count: null | number;
         };
         ArrivalReadinessView: {
             /** Format: uuid */
@@ -24053,6 +24053,7 @@ export interface components {
             crewState: string;
             crew: components["schemas"]["CrewMemberLabel"][];
             canPrepare: boolean;
+            canSign: boolean;
             canAccept: boolean;
             departments: string[];
             navigationStates: string[];
@@ -24088,6 +24089,7 @@ export interface components {
             history: components["schemas"]["WatchHandoverRevisionDto"][];
             historyTruncated: boolean;
             canPrepare: boolean;
+            canSign: boolean;
             canAccept: boolean;
         };
         WinchFitmentReference: {

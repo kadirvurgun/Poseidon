@@ -55,7 +55,8 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 - **Ad gizli / Ad kayıtlı değil / Ad okunamıyor:** adı görme yetkiniz yok, ad girilmemiş ya da korumalı depolama adı açamıyor.
 
 ## Yapamazsınız / dikkat
-- Kendi hazırladığınız kaydı onaylayamaz ve doğrulayamazsınız.
+- Kendi hazırladığınız kaydı onaylayamaz ve doğrulayamazsınız. Bir kez düzenlediğiniz departman veya izin taslağını, sonradan başkası kaydetse de onaylayamazsınız.
+- Yalnız bir kişiye ait hesap onaylayabilir, reddedebilir veya doğrulayabilir.
 - Onaylı departman burada düzenlenmez ve taşınmaz. Bunun için onaylı bir organizasyon değişikliği gerekir; bu özellik henüz yok.
 - Departman erişim yetkisi vermez. Yetki, Kullanıcılar ve yetkiler sayfasında verilir.
 - Gerekçe ve kaynak alanlarına sağlık, kimlik belgesi veya başka kişisel bilgi yazmayın.

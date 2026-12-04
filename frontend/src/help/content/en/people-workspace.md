@@ -55,7 +55,8 @@ This page keeps the basic HR records: people, employment, companies, departments
 - **Name hidden / Name not recorded / Name cannot be read:** you may not see the name, no name was entered, or the protected storage cannot open it.
 
 ## What you cannot do / caution
-- You cannot approve or verify a record you prepared yourself.
+- You cannot approve or verify a record you prepared yourself. A department or leave draft that you edited once stays yours, even if somebody else saved it later.
+- Only an account that belongs to a person can approve, reject or verify.
 - An approved department is not edited or moved here. That needs an approved organization change, which is not available yet.
 - A department gives no access rights. Access is granted on the Users and permissions page.
 - Do not write health, identity document or other personal details in reasons or source references.

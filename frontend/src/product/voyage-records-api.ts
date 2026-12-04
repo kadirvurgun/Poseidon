@@ -23,11 +23,13 @@ const handover: Check<Handover> = (v): v is Handover => handover0(v) && (v.state
 export type HandoverStep = { revision: number; state: string; action: string; reason: string | null; standingOrdersAcknowledged: boolean; takenOverAt: string | null; actorId: string; actorIsYou: boolean; savedAt: string; content: HandoverContent }
 const handoverStep0 = rec<HandoverStep>({ revision: int, state: one(handoverStates), action: one(handoverActions), reason: nul(text), standingOrdersAcknowledged: bool, takenOverAt: nul(time), actorId: guid, actorIsYou: bool, savedAt: time, content: handoverContent })
 const handoverStep: Check<HandoverStep> = (v): v is HandoverStep => handoverStep0(v) && (v.action === 'ACCEPT') === v.standingOrdersAcknowledged
-export type HandoverList = { vesselId: string; items: Handover[]; truncated: boolean; crewState: 'AVAILABLE' | 'WITHHELD'; crew: Member[]; canPrepare: boolean; canAccept: boolean; departments: string[]; navigationStates: string[]; unprovenSources: string[] }
-const handoverList = rec<HandoverList>({ vesselId: guid, items: arr(handover, 50), truncated: bool, crewState: one(['AVAILABLE', 'WITHHELD']), crew: arr(member, 500), canPrepare: bool, canAccept: bool,
+export type HandoverList = { vesselId: string; items: Handover[]; truncated: boolean; crewState: 'AVAILABLE' | 'WITHHELD'; crew: Member[]; canPrepare: boolean; canSign: boolean; canAccept: boolean; departments: string[]; navigationStates: string[]; unprovenSources: string[] }
+const handoverList0 = rec<HandoverList>({ vesselId: guid, items: arr(handover, 50), truncated: bool, crewState: one(['AVAILABLE', 'WITHHELD']), crew: arr(member, 500), canPrepare: bool, canSign: bool, canAccept: bool,
   departments: arr(one(departments), 2), navigationStates: arr(one(navigationStates), 6), unprovenSources: codes })
-export type HandoverView = { handover: Handover; history: HandoverStep[]; historyTruncated: boolean; canPrepare: boolean; canAccept: boolean }
-const handoverView = rec<HandoverView>({ handover, history: arr(handoverStep, 50), historyTruncated: bool, canPrepare: bool, canAccept: bool })
+// The outgoing officer signs only what the same account may prepare.
+const handoverList: Check<HandoverList> = (v): v is HandoverList => handoverList0(v) && (v.canPrepare || !v.canSign)
+export type HandoverView = { handover: Handover; history: HandoverStep[]; historyTruncated: boolean; canPrepare: boolean; canSign: boolean; canAccept: boolean }
+const handoverView = rec<HandoverView>({ handover, history: arr(handoverStep, 50), historyTruncated: bool, canPrepare: bool, canSign: bool, canAccept: bool })
 
 export const voyageStates = ['DRAFT', 'PLANNED', 'CANCELLED'] as const
 const voyageActions = ['SAVE', 'PLAN', 'REVISE', 'CANCEL', 'DEPARTURE', 'ARRIVAL'] as const
@@ -48,13 +50,24 @@ const voyageView = rec<VoyageView>({ voyage, history: arr(voyageStep, 50), histo
 
 export const components = ['crew', 'technical', 'statutory', 'safety', 'emergency', 'duty', 'port', 'pilotage', 'cargo', 'weather', 'checklist'] as const
 const results = ['FAIL', 'UNKNOWN', 'CONDITIONAL', 'PASS'] as const
-export type ArrivalItem = { component: typeof components[number]; result: typeof results[number]; reason: string; count: number }
-export type Assessment = { id: string; voyageId: string; voyageRevision: number; sequence: number; mode: 'CURRENT' | 'FORECAST'; state: 'BLOCKED' | 'REVIEW_REQUIRED'; items: ArrivalItem[]; hash: string; current: boolean
+const sources: readonly string[] = ['crew', 'technical', 'statutory', 'safety']
+// Without the right to the source the component is named once, and its result, reason and number stay empty.
+export type ArrivalItem = { component: typeof components[number]; accessRequired: boolean; result: typeof results[number] | null; reason: string | null; count: number | null }
+const item0 = rec<ArrivalItem>({ component: one(components), accessRequired: bool, result: nul(one(results)), reason: nul(code), count: nul(int) })
+const item: Check<ArrivalItem> = (v): v is ArrivalItem => item0(v) && (v.accessRequired ? sources.includes(v.component) && v.result === null && v.reason === null && v.count === null : v.result !== null && v.reason !== null && v.count !== null)
+export type Assessment = { id: string; voyageId: string; voyageRevision: number; sequence: number; mode: 'CURRENT' | 'FORECAST'; state: 'BLOCKED' | 'REVIEW_REQUIRED'; items: ArrivalItem[]; current: boolean
   actorId: string; actorIsYou: boolean; recordedAt: string }
 const assessment0 = rec<Assessment>({ id: guid, voyageId: guid, voyageRevision: int, sequence: int, mode: one(['CURRENT', 'FORECAST']), state: one(['BLOCKED', 'REVIEW_REQUIRED']),
-  items: arr(rec<ArrivalItem>({ component: one(components), result: one(results), reason: code, count: int }), 512), hash: text, current: bool, actorId: guid, actorIsYou: bool, recordedAt: time })
-// A known failure always blocks, and the missing arrival checklist is always listed.
-const assessment: Check<Assessment> = (v): v is Assessment => assessment0(v) && (v.state === 'BLOCKED') === v.items.some(i => i.result === 'FAIL') && v.items.some(i => i.component === 'checklist' && i.result === 'UNKNOWN')
+  items: arr(item, 516), current: bool, actorId: guid, actorIsYou: bool, recordedAt: time })
+// A known failure always blocks; a blocked state without a visible failure is possible only behind a withheld component. The missing
+// arrival checklist is always listed, and the safety component is never positive: confidential reports are not part of it.
+const assessment: Check<Assessment> = (v): v is Assessment => {
+  if (!assessment0(v)) return false
+  const failed = v.items.some(i => i.result === 'FAIL'), withheld = v.items.filter(i => i.accessRequired)
+  return (v.state === 'BLOCKED' ? failed || withheld.length > 0 : !failed) && withheld.every(w => v.items.filter(i => i.component === w.component).length === 1) &&
+    v.items.some(i => i.component === 'checklist' && i.result === 'UNKNOWN') && v.items.some(i => i.component === 'safety' && (i.accessRequired || i.reason === 'CONFIDENTIAL_REPORTS_NOT_INCLUDED')) &&
+    !v.items.some(i => i.component === 'safety' && i.result === 'PASS')
+}
 export type Decision = { id: string; voyageId: string; assessmentId: string; sequence: number; decision: 'HOLD' | 'DENY'; reason: string; duty: 'Master'; current: boolean; actorId: string; actorIsYou: boolean; recordedAt: string }
 const decision = rec<Decision>({ id: guid, voyageId: guid, assessmentId: guid, sequence: int, decision: one(['HOLD', 'DENY']), reason: long, duty: one(['Master']), current: bool, actorId: guid, actorIsYou: bool, recordedAt: time })
 export type ArrivalRow = { voyage: Voyage; refusal: 'voyage_not_planned' | 'voyage_already_arrived' | null; assessments: Assessment[]; decisions: Decision[]; decisionSequence: number }
