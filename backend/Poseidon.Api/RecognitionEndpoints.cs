@@ -72,11 +72,12 @@ public static class RecognitionEndpoints
     private static T Content<T>(string json) => JsonSerializer.Deserialize<T>(json, RiskCommands.Json) ?? throw new InvalidDataException("recognition_content_unavailable");
     private static string Json<T>(T content) => JsonSerializer.Serialize(content, RiskCommands.Json);
     private static DateOnly Day(DateTimeOffset now) => DateOnly.FromDateTime(now.UtcDateTime);
+    // Never AsNoTracking here: inside Visible it would apply to the whole query, and an edit of the record would be lost without an error.
     private static IQueryable<Company> Companies(PoseidonDbContext db, TrustedActor a)
     {
-        var rows = db.Companies.AsNoTracking(); if (a.ActiveCompanyId is { } active) return rows.Where(c => c.Id == active);
+        IQueryable<Company> rows = db.Companies; if (a.ActiveCompanyId is { } active) return rows.Where(c => c.Id == active);
         if (Wide(a)) return rows;
-        var owned = a.Scope(db.Vessels.AsNoTracking()).Select(v => v.CompanyId); return rows.Where(c => owned.Contains(c.Id));
+        var owned = a.Scope(db.Vessels).Select(v => v.CompanyId); return rows.Where(c => owned.Contains(c.Id));
     }
     private static IQueryable<RecognitionRecord> Visible(PoseidonDbContext db, TrustedActor a, string kind)
     {
