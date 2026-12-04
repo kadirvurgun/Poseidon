@@ -442,3 +442,4 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - 04.12 21:41: fields-work 9dbcac68 bitti (A+B paketi; PG teşhis diag/fields-work-20261204). Sonraki alan paketleri C (emniyet/acil durum), E (römorkör/yeterlik), D (kayıt defterleri) ve siber olay; kota yenilenince (00.30).
 - 04.12 21:47: dalga 7 push edildi ac51d171 (QA e02682cc ACCEPT-WITH-NOTES, sonra yalnız test+rapor), taslak PR taban dalga 6; CI bekleniyor. uat-hardening + open-knowledge + fields-work dalga 8'e (taban ac51d171).
 - 04.12 21:53: uat-hardening 8bd82b08 QA ACCEPT-WITH-NOTES (notlar R1-R6: SIGTERM, iş süresi 90 dk, tam SHA, fuser, etiket). fields-work d48fd033: PG'de bulunan 500 düzeldi, diag/fields-check2 koşuyor, QA başladı (full-screens-2'yi taşıma). open-knowledge yazarı QA düzeltmesinde.
+- 04.12 22:01: fields-work QA d48fd033 REJECT (H1 yanlış kod listesi -> 503, H2 boş ekipman adı seçimi bozuyor, M1-M6); yazar aynı dalda düzeltiyor.
