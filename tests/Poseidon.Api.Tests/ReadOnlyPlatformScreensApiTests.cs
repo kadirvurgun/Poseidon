@@ -66,7 +66,7 @@ public sealed partial class DirectoryWorkspaceTests
 
     [Fact]
     [Trait("Requirement", "SCREENS-READONLY-B")]
-    public async Task Cyber_screen_lists_only_cyber_events_and_states_that_no_incident_record_exists()
+    public async Task Cyber_screen_lists_only_cyber_events_and_hides_the_cases_without_their_own_permission()
     {
         await using var host = Host(); using var client = Client(host);
         ReportingActor(host.Services, SafetyEventPolicy.ReadPermission, SafetyEventPolicy.ReportPermission); await Token(client);
@@ -83,7 +83,8 @@ public sealed partial class DirectoryWorkspaceTests
 
         var screen = await Command(client, "cyber-incident", SeedVessel.Id);
         Assert.Equal(cyber.Id, Assert.Single(PlatformSection(screen, "cyber_events").Rows).SourceId);
-        Assert.Equal((CommandDashboards.NotConfigured, (int?)null), (PlatformSection(screen, "cyber_case").State, PlatformSection(screen, "cyber_case").Total));
+        // SCREENS-CYBER: the case exists as a record now and needs its own read right.
+        Assert.DoesNotContain(screen.Sections, s => s.Key == "cyber_case");
     }
 
     [Fact]

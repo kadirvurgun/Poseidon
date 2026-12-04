@@ -49,7 +49,7 @@ public sealed partial class DirectoryWorkspaceTests
         await using var host = Host(); using var client = Client(host);
         ReportingActor(host.Services, "certificate.read", SafetyEventPolicy.ReadPermission);
         var foreign = seed.Vessels.First(v => v.TenantId != SeedVessel.TenantId);
-        foreach (var screen in new[] { "cyber-readiness-dashboard", "Vessel-Dashboard", "executive-dashboard" })
+        foreach (var screen in new[] { "cyber-score", "Vessel-Dashboard", "executive-dashboard" })
             await AssertCode(await client.GetAsync(CommandPath + screen, Ct), HttpStatusCode.NotFound, "resource_not_found");
         await AssertCode(await client.GetAsync($"{CommandPath}vessel-dashboard?vesselId={foreign.Id}", Ct), HttpStatusCode.NotFound, "resource_not_found");
         foreach (var query in new[] { "vessel-dashboard?tenantId=" + foreign.TenantId, "vessel-dashboard?vesselId=x", "vessel-dashboard?vesselId=" + Guid.Empty,

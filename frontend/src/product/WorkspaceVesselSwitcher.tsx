@@ -44,7 +44,7 @@ export function vesselContextHref(path: string, vessel: string, kind: 'Ship' | '
         return `/app/offline-conflict-center?vessel=${id}`;
     if (/^\/app\/today(?:\/|$)/.test(path))
         return `/app/today/${id}`;
-    const command = /^\/app\/(command-center|production-home|command-bridge|fleet-dashboard|vessel-dashboard|master-dashboard|dpa-dashboard|chief-engineer-dashboard|chief-officer-dashboard|auditor-dashboard|my-vessel|vessel-type-hub|controlled-knowledge|evidence-quality|integration-hub|decision-center|cyber-incident|psc-readiness-2026|statutory-readiness|cert-document-register|inspection-memory|assurance-review|auditor-mode|ism-certification|mlc-certification|isps-security|bwm-compliance|loadline-control|environmental-records)\/?$/.exec(path);
+    const command = /^\/app\/(command-center|production-home|command-bridge|fleet-dashboard|vessel-dashboard|master-dashboard|dpa-dashboard|chief-engineer-dashboard|chief-officer-dashboard|auditor-dashboard|my-vessel|vessel-type-hub|controlled-knowledge|evidence-quality|integration-hub|decision-center|cyber-incident|cyber-control|cyber-readiness|cyber-readiness-dashboard|psc-readiness-2026|statutory-readiness|cert-document-register|inspection-memory|assurance-review|auditor-mode|ism-certification|mlc-certification|isps-security|bwm-compliance|loadline-control|environmental-records)\/?$/.exec(path);
     if (command)
         return `/app/${command[1]}?vessel=${id}`;
     const regulatory = regulatoryScreenKeys.find(key => path === `/app/${key}` || path === `/app/${key}/`);

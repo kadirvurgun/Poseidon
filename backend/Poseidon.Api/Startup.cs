@@ -263,6 +263,9 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapWatchHandovers(); // SCREENS-VOYAGE
             endpoints.MapVoyages();
             endpoints.MapArrivalAssessments();
+            endpoints.MapCyberAssets(); // SCREENS-CYBER 63.06, 13.05 screens 20, 120-122
+            endpoints.MapCyberControls();
+            endpoints.MapCyberIncidents();
             endpoints.MapImports();
             endpoints.MapLegacyCrewImports();
             endpoints.MapTechnical();
