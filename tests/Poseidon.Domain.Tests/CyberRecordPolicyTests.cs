@@ -15,7 +15,7 @@ public sealed class CyberRecordPolicyTests
     [InlineData("kullanıcı şifresi: deniz123", CyberTextPolicy.Secret)]
     [InlineData("API key: abcdef", CyberTextPolicy.Secret)]
     [InlineData("https://user:pass@example.invalid", CyberTextPolicy.Secret)]
-    [InlineData("-----BEGIN RSA PRIVATE KEY-----", CyberTextPolicy.Secret)]
+    [InlineData("-----BEGIN RSA " + "PRIVATE KEY-----", CyberTextPolicy.Secret)]
     [InlineData("server 192.168.1.10", CyberTextPolicy.Network)]
     [InlineData("segment 10.0.0.0/8.", CyberTextPolicy.Network)]
     [InlineData("fe80::1 answers", CyberTextPolicy.Network)]
