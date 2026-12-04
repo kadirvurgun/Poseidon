@@ -77,9 +77,11 @@ public sealed partial class DirectoryWorkspaceTests
         // SCREENS-HR-LEAVE adds 12 (leave type create/status; leave request create/update/status/decision/cancellation;
         // balance entry create/decision; absence create/status/decision).
         // SCREENS-VOYAGE: seven writes (watch handover save/state, voyage save/state/actual, arrival assessment, arrival decision).
-        Assert.Equal(341, observed.Count);
-        Assert.Equal(331, observed.Count(x => x.IsCritical));
-        Assert.Equal(356, S1SecurityContract.CriticalOperationIds.Count);
+        // SCREENS-HR-CONTRACT adds 16 (contract type create/status; contract create/update/status/evidence/decision/end;
+        // exit plan create/update/status/decision; transfer create/update/status/decision).
+        Assert.Equal(357, observed.Count);
+        Assert.Equal(347, observed.Count(x => x.IsCritical));
+        Assert.Equal(372, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(10, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");

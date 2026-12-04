@@ -316,11 +316,21 @@ namespace Poseidon.Persistence.Migrations
                 schema: "hr",
                 table: "Transfers",
                 columns: new[] { "TenantId", "TargetEmploymentId", "PersonId", "TargetLegalEntityId" });
+
+            // One employment never has two approved primary contracts for the same day. The check waits for the commit because one
+            // transaction shortens the replaced contract and activates the new one; a completely replaced contract holds no day.
+            migrationBuilder.Sql("""
+                ALTER TABLE hr."Contracts" ADD CONSTRAINT "EX_HrContract_Primary"
+                  EXCLUDE USING gist ("TenantId" WITH =, "EmploymentId" WITH =, daterange("ValidFrom", "EffectiveLastDay", '[]') WITH &&)
+                  WHERE ("Rank" = 'Primary' AND "State" IN ('Active','EndRequested','Terminated','Superseded') AND ("EffectiveLastDay" IS NULL OR "EffectiveLastDay" >= "ValidFrom"))
+                  DEFERRABLE INITIALLY DEFERRED;
+                """);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // Append-only contract, exit and transfer decisions are never discarded: with such history the restored constraint fails and the rollback stops.
             migrationBuilder.DropTable(
                 name: "Contracts",
                 schema: "hr");
