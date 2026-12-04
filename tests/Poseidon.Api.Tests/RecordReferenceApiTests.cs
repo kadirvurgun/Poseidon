@@ -199,10 +199,12 @@ public sealed partial class DirectoryWorkspaceTests
             var option = (await Choices(c, "Deck", "officer_of_watch", "&date=" + Iso(today))).Items.Single(i => i.Id == declared.Id); return (option.Token, option.Label, Assert.Single(await Names(c, "Deck", ("officer_of_watch", option.Token))));
         }
         var full = await Seen(); Assert.Contains("FICTIONAL PRIVATE PERSON", full.Option); Assert.Contains("FICTIONAL PRIVATE PERSON", full.Name.Label); Assert.Equal("CURRENT", full.Name.State);
+        // Writing a name needs the identity right, so the former person is recorded before the right is taken away.
+        var former = declared with { Id = Guid.NewGuid(), FullName = "FICTIONAL FORMER PERSON", From = today.AddDays(-10), To = today.AddDays(-1) }; using (var r = await Send(c, CrewUrl, former)) Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var settings = host.Services.GetRequiredService<FederationSettings>(); settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions.Except(["crew.identity.read", "crew.profile.identity.read"])] };
         var unnamed = await Seen(); Assert.Equal(full.Token, unnamed.Token); Assert.DoesNotContain("PRIVATE", unnamed.Option + unnamed.Name.Label); Assert.False(string.IsNullOrWhiteSpace(unnamed.Name.Label));
         // A person who has left the ship stays the person of an older work order. That is said in its own words, and it is no fault of the link.
-        Grant(host.Services, "workorder.read"); var former = declared with { Id = Guid.NewGuid(), FullName = "FICTIONAL FORMER PERSON", From = today.AddDays(-10), To = today.AddDays(-1) }; using (var r = await Send(c, CrewUrl, former)) Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Grant(host.Services, "workorder.read");
         var left = Assert.Single(await Names(c, "WorkOrder", ("assigned_to", new DailyReferencePin("crew-assignment", former.Id, 1).Token))); Assert.Equal("NOT_ASSIGNED_NOW", left.State); Assert.NotNull(left.Label);
         Assert.Equal("CURRENT", Assert.Single(await Names(c, "WorkOrder", ("assigned_to", full.Token))).State);
         // Searching for the name finds nobody either.
