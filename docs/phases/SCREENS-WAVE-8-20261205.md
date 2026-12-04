@@ -10,7 +10,7 @@ Dal `integration/full-screens-8-20261204` (taban: dalga 7, `ac51d171`).
 | Alanlar | Günlük kayıt, duruş, iş emri, bakım işi, ekipman ve parça alanları; liman ve tedarikçi listesi | `FIELDS-WORK.md` | `44fa3fb9` ACCEPT-WITH-NOTES |
 | UAT betikleri | Kilit, geri dönüş, yedek, yetki profilleri | `docs/uat-runbook.md` | `8bd82b08` ACCEPT-WITH-NOTES |
 
-QA notlarının düzeltmeleri (`80d492ef..fca12c04`, `44fa3fb9..1e10c069`) ve birleştirmenin kendisi denetlenmedi.
+Son bağımsız QA: Copilot `fca12c04` ve birleştirme `d4594e5b` ACCEPT-WITH-NOTES. Notların düzeltmeleri `3712ccd4` (liste numarası) ve `5be12a12` (geri dönüşte kurallar korunur, test sırası) yeniden denetlenmedi.
 
 - Birleştirme: iki paket de kural türü listesini değiştirdi; `Wave8CompanyRuleKinds` listeyi birleştirir, geri dönüş satırları korur.
 - S1 sayıları 481 yazma rotası / 467 kritik rota / 492 kritik işlem, 14 gözlem.
@@ -26,3 +26,14 @@ QA notlarının düzeltmeleri (`80d492ef..fca12c04`, `44fa3fb9..1e10c069`) ve bi
 | Vitest, tam koşu (`0ad0127e`, yük altında) | 3705 geçti, 10 hata: 9'u bilinen `offline-shell-build` (Node 22), 1'i `WorkOrderWorkspace` 5 sn süre aşımı; üç durumu deneyen test üçe bölündü, kontroller aynı, tek başına geçti |
 | Betik testleri (`0ad0127e`) | 738, 16'sı atlandı, hata yok |
 | PostgreSQL testleri, tarayıcı, üretim derlemesi | DEFERRED, CI |
+
+## Teşhis koşusu 47436791000, `3f02a61d` (yalnız yeni testler, PostgreSQL)
+
+Persistence 144/144, API 89/90. Düşen `A_crew_assignment_is_named_without_the_person_...` test hatasıydı: kişi adı yazma yetkisi kaldırıldıktan sonra kayıt açılıyordu, sunucu haklı reddetti (`RecordReferenceApiTests.cs:205`). Kişi artık yetki kaldırılmadan kaydedilir; sunucu kuralı değişmedi.
+
+## Açık
+
+- Copilot P2: kısmen kaynaklı cümlede hangi sözlerin kaynağı olduğu gösterilmiyor. Gerçek şirket verisiyle açılmadan önce yapılmalı (`OPEN-KNOWLEDGE.md`).
+- Doğrulanmış duruşun geri gönderilmesi yalnız sabit neden kodu saklar; düzeltilen sayım ekranda "düzeltildi" diye görünmez.
+- Seçim listesinin sayfaları ortak bir an görüntüsü kullanmaz; iki sayfa arasında kaydedilen kayıt bir kez eksik veya iki kez görünebilir.
+- Copilot, UAT, TR/EN dışı dillerin ve kılavuzların insan incelemesi, PO kabulü.
