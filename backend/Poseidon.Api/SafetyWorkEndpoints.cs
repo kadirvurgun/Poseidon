@@ -54,7 +54,7 @@ public static class SafetyWorkEndpoints
         }
         await Add("SAFETY_EVENT", SafetyEventAccess.Any(a), () => Events(db, a, vessel, human, ct), SafetyEventAccess.Reader(a) ? null : "OWN_RECORDS_ONLY");
         await Add("SAFETY_ACTION", SafetyEventAccess.Reader(a), () => Actions(db, a, vessel, human, today, ct));
-        await Add("RISK_ASSESSMENT", RiskAssessmentEndpoints.CanRead(a), () => Risks(db, a, vessel, ct));
+        await Add("RISK_ASSESSMENT", RiskAssessmentEndpoints.CanRead(a), () => Risks(db, a, vessel, RiskAssessmentEndpoints.CanApprove(h, a), ct));
         await Add("CHANGE", MocEndpoints.CanRead(a), () => Changes(db, a, vessel, human, MocEndpoints.Impact(h), ct));
         await Add("DEFECT", DefectEndpoints.CanRead(a), () => Defects(db, vessel, ct));
         var departures = DepartureAuthorities.CanRead(a);
@@ -118,7 +118,7 @@ public static class SafetyWorkEndpoints
         }).ToArray();
     }
 
-    private static async Task<SafetyWorkRow[]?> Risks(PoseidonDbContext db, TrustedActor a, Guid vessel, CancellationToken ct)
+    private static async Task<SafetyWorkRow[]?> Risks(PoseidonDbContext db, TrustedActor a, Guid vessel, bool approve, CancellationToken ct)
     {
         var risks = await db.RiskAssessments.AsNoTracking().Where(r => r.VesselId == vessel).OrderBy(r => r.SavedAt).ThenBy(r => r.Id).Take(Limit + 1).ToArrayAsync(ct);
         if (risks.Length > Limit) return null;
@@ -140,7 +140,7 @@ public static class SafetyWorkEndpoints
                 mine = acknowledged == "DISPUTED" ? RiskAssessmentEndpoints.CanWrite(a, vessel) && authors.Contains(a.Id)
                     : RiskAssessmentEndpoints.CanAcknowledge(a) && content.Participants.Any(p => p.ActorId == a.Id) && current.All(k => k.ActorId != a.Id);
             }
-            else if (r.State == RiskPolicy.InReview) { next = "REVIEW_RISK"; mine = RiskAssessmentEndpoints.CanApprove(a) && !authors.Contains(a.Id) && !everAuthors[r.Id].Contains(a.Id) && r.SubmittedBy != a.Id; }
+            else if (r.State == RiskPolicy.InReview) { next = "REVIEW_RISK"; mine = approve && !authors.Contains(a.Id) && !everAuthors[r.Id].Contains(a.Id) && r.SubmittedBy != a.Id; }
             else { next = "PREPARE_RISK"; mine = RiskAssessmentEndpoints.CanWrite(a, vessel) && (authors.Contains(a.Id) || r.CreatedBy == a.Id); }
             rows.Add(new("RISK_ASSESSMENT", r.Id, r.Id, vessel, r.AssessmentNo, content.Title, state, null, null, false, next, mine, r.SavedAt));
         }
