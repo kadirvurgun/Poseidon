@@ -1,4 +1,5 @@
 import { request } from './api'
+import { ruleAnswers, ruleRef, type RuleAnswer, type RuleRef } from './company-rule-api'
 import { calendar } from './date-validation'
 import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check, type HrCommand } from './hr-api'
 
@@ -92,7 +93,7 @@ const duty = rec<Duty>({ id: guid, scenario: text, dutyCode: text, duty: nul(tex
 export type EmergencyRoles = { vesselId: string; window: Window; duties: Duty[]; members: Member[]; requirements: RequirementOption[]; truncated: boolean; canWrite: boolean; qualifications: string[] }
 const emergencyRoles = rec<EmergencyRoles>({ vesselId: guid, window: windowOf, duties: arr(duty, 200), members, requirements, truncated: bool, canWrite: bool, qualifications: list })
 
-export const planStates = ['DRAFT', 'SUBMITTED', 'RETURNED', 'REJECTED', 'CANCELLED'] as const
+export const planStates = ['DRAFT', 'SUBMITTED', 'RETURNED', 'REJECTED', 'CANCELLED', 'APPROVED', 'APPLIED'] as const
 export const planningReasons = ['INITIAL_JOIN', 'RELIEF', 'TRANSFER'] as const
 export type Plan = { id: string; personId: string; displayName: string | null; nameState: typeof nameStates[number]; currentAssignmentId: string | null; outgoingAssignmentId: string | null; positionId: string | null
   planningReason: typeof planningReasons[number]; plannedReliefOn: string | null; proposedFrom: string | null; proposedTo: string | null; travelLeadDays: number | null; notes: string | null
@@ -102,11 +103,26 @@ const plan = rec<Plan>({ id: guid, personId: guid, displayName: nul(text), nameS
   revision: int, version: int, savedAt: time })
 export type AssignmentOption = { assignmentId: string; personId: string; vesselId: string; vesselName: string; displayName: string | null; nameState: typeof nameStates[number]; positionCode: string | null
   from: string | null; to: string | null; contractEndDate: string | null }
+const handover: Check<RuleRef> = (v): v is RuleRef => ruleRef(v) && v.kind === 'CREW_HANDOVER_RULE'
 export type Rotation = { vesselId: string; plans: Plan[]; assignments: AssignmentOption[]; positions: { id: string; code: string; rank: string | null }[]; truncated: boolean; canWrite: boolean; canReview: boolean
-  planningReasons: string[]; approvalBlockers: string[]; qualifications: string[] }
-const rotation = rec<Rotation>({ vesselId: guid, plans: arr(plan, 200), truncated: bool, canWrite: bool, canReview: bool, planningReasons: list, approvalBlockers: list, qualifications: list,
+  planningReasons: string[]; handoverRule: RuleRef | null; qualifications: string[] }
+const rotation = rec<Rotation>({ vesselId: guid, plans: arr(plan, 200), truncated: bool, canWrite: bool, canReview: bool, planningReasons: list, handoverRule: nul(handover), qualifications: list,
   assignments: arr(rec<AssignmentOption>({ assignmentId: guid, personId: guid, vesselId: guid, vesselName: text, displayName: nul(text), nameState: one(nameStates), positionCode: nul(text), from: nul(date), to: nul(date), contractEndDate: nul(date) }), 500),
   positions: arr(rec<Rotation['positions'][number]>({ id: guid, code: text, rank: nul(text) }), 200) })
+
+export type RotationSource = { code: 'SUITABILITY' | 'TRAVEL'; state: 'SUITABLE' | 'NOT_SUITABLE' | 'UNKNOWN' | 'WITHHELD'; reasons: string[] }
+// There is no source for travel data, so it can never be anything but unknown.
+const source0 = rec<RotationSource>({ code: one(['SUITABILITY', 'TRAVEL']), state: one(['SUITABLE', 'NOT_SUITABLE', 'UNKNOWN', 'WITHHELD']), reasons: list })
+const source: Check<RotationSource> = (v): v is RotationSource => source0(v) && (v.code !== 'TRAVEL' || v.state === 'UNKNOWN')
+export type RotationStep = HistoryRow & { positionId: string | null; planningReason: typeof planningReasons[number]; plannedReliefOn: string | null; proposedFrom: string | null; proposedTo: string | null; travelLeadDays: number | null; notes: string | null
+  rule: RuleRef | null; answers: RuleAnswer[] | null; sources: RotationSource[] | null }
+export type RotationDetail = { vesselId: string; plan: Plan; sources: RotationSource[]; handoverRule: RuleRef | null; approvalValidUntil: string | null; assignmentId: string | null; steps: { action: 'APPROVE' | 'APPLY'; refusal: string | null }[]; history: RotationStep[] }
+const rotationDetail0 = rec<RotationDetail>({ vesselId: guid, plan, sources: arr(source, 5), handoverRule: nul(handover), approvalValidUntil: nul(time), assignmentId: nul(guid),
+  steps: arr(rec<RotationDetail['steps'][number]>({ action: one(['APPROVE', 'APPLY']), refusal: nul(text) }), 2), history: arr(rec<RotationStep>({ revision: int, action: text, state: one(planStates), reason: nul(text), actorIsYou: bool, savedAt: time,
+    positionId: nul(guid), planningReason: one(planningReasons), plannedReliefOn: nul(date), proposedFrom: nul(date), proposedTo: nul(date), travelLeadDays: nul(int), notes: nul(long), rule: nul(handover), answers: nul(ruleAnswers), sources: nul(arr(source, 5)) }), 200) })
+// An approval always names its end, and an applied plan always names the assignment it created.
+const rotationDetail: Check<RotationDetail> = (v): v is RotationDetail => rotationDetail0(v) && (v.plan.state !== 'APPROVED' || v.approvalValidUntil !== null) && (v.plan.state === 'APPLIED') === (v.assignmentId !== null) &&
+  v.steps.every(s => v.plan.state === (s.action === 'APPROVE' ? 'SUBMITTED' : 'APPROVED'))
 
 export const certificateStates = ['VERIFIED_CURRENT', 'UNVERIFIED', 'EXPIRED', 'EXPIRY_UNKNOWN', 'VERIFICATION_NEGATIVE', 'VERIFICATION_NOT_CURRENT'] as const
 export type OcimfRow = { member: Member; declaredDaysOnVessel: number | null; declaredDaysInScope: number | null; experienceState: 'WITHHELD' | 'NOT_RECORDED' | 'DECLARED_UNVERIFIED' | 'UNAVAILABLE'
@@ -132,6 +148,7 @@ export const crewPlanningApi = {
   eligibility: (vessel: string, w: Window | null, signal: AbortSignal) => read(eligibility, `${crew(vessel)}/eligibility${range(w)}`, signal, same(vessel)),
   emergencyRoles: (vessel: string, w: Window | null, signal: AbortSignal) => read(emergencyRoles, `${crew(vessel)}/emergency-roles${range(w)}`, signal, same(vessel)),
   rotation: (vessel: string, signal: AbortSignal) => read(rotation, `${crew(vessel)}/rotation-plans`, signal, same(vessel)),
+  rotationPlan: (vessel: string, id: string, signal: AbortSignal) => read(rotationDetail, `${crew(vessel)}/rotation-plans/${encodeURIComponent(id)}`, signal, v => same(vessel)(v) && v.plan.id === id),
   ocimf: (vessel: string, day: string, signal: AbortSignal) => read(ocimf, `${crew(vessel)}/ocimf-matrix${day ? `?date=${day}` : ''}`, signal, same(vessel)),
 }
 export const planningCommand = (path: string, body: Record<string, unknown>): HrCommand => ({ key: crypto.randomUUID(), method: 'POST', path, body })

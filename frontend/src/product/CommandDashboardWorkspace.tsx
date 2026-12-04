@@ -11,6 +11,7 @@ import { planningCopy } from './crew-planning-shared'
 import { declarationLabels } from './certificate-metadata'
 import { CopilotPanel, CustomerValuePanel, SafetyCulturePanel } from './KnowledgePanels'
 import { cargoSection, CargoRecordsPanel, cargoWord } from './CargoRecordsPanel'
+import { ruleCopyOf, RuleLine, rulesHref } from './CompanyRuleParts'
 import { CyberRecordsPanel, cyberSections, cyberWord } from './CyberRecordsPanel'
 import { dailyFields, type DailyKind } from './daily-report-fields'
 import { dailyOptionLabel } from './DailyReportFields'
@@ -56,7 +57,10 @@ export function rowStateText(language: Locale, row: CommandRow): string {
     : row.kind === 'WorkflowTask' ? pick(workflow[language], 'ph_' + s)
     : row.kind === 'InvitationDelivery' ? pick(users[language], 'delivery_' + s)
     : row.kind === 'ControlledDocument' ? pick(documents[language], 'ps_' + s) ?? pick(documents[language], 'is_' + s)
-    : row.kind === 'ControlEvidence' ? pick(trust[language], 'ver_' + s)
+    : row.kind === 'RequiredControl' ? cyberWord(language, 'why_' + s)
+    : row.kind === 'RequiredCertificate' && s.startsWith('CERTIFICATE_') ? pick(analytics[language], 'val_' + s.slice(12))
+    : row.kind === 'RequiredEvidence' && s.startsWith('EVIDENCE_') ? pick(trust[language], 'fresh_' + s.slice(9))
+    : row.kind === 'ControlEvidence' || row.kind === 'RequiredEvidence' ? pick(trust[language], 'ver_' + s)
     : row.kind === 'ReconciliationReport' ? pick(reconciliation[language], 'state_' + s)
     : row.kind === 'AssuranceImport' ? pick(assurance[language], 'import_' + s)
     : row.kind === 'AssuranceInspection' ? pick(safety[language], 's_' + s)
@@ -184,7 +188,7 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
     {queued && <section className="technical-panel" aria-labelledby="command-queue" data-testid="command-queue"><h2 id="command-queue">{c.queueTitle}</h2><p className="technical-note">{c.queueNote}</p>
       {data.queue.length ? <RowTable rows={data.queue} data={data} t={t} c={c} language={language} onNavigate={onNavigate} withSection/> : <p role="status">{c.emptyList}</p>}</section>}
     {own && data.vesselId && <VoyageRecordsPanel key={own + data.vesselId} screen={own} vessel={data.vesselId} language={language}/>}
-    {cyber.length > 0 && <CyberRecordsPanel key={data.screenId + data.vesselId} sections={cyber} vessel={data.vesselId} language={language}/>}
+    {cyber.length > 0 && <CyberRecordsPanel key={data.screenId + data.vesselId} sections={cyber} vessel={data.vesselId} language={language} onNavigate={onNavigate}/>}
     {cargo && data.vesselId && <CargoRecordsPanel key={data.screenId + data.vesselId} screen={data.screenId} vessel={data.vesselId} language={language} onNavigate={onNavigate}/>}
     {sectionGroups.map(group => { const sections = data.sections.filter(s => s.group === group && s.key !== ownSection(data.screenId) && !cyber.includes(s.key) && s.key !== cargo); return sections.length > 0 &&
       <section key={group} aria-labelledby={'command-' + group} data-group={group}><h2 id={'command-' + group}>{pick(c, 'group_' + group)}</h2>
@@ -206,7 +210,8 @@ function SectionPanel({ section: s, folded, ...view }: ViewProps & { section: Co
   const table = s.rows.length > 0 && <RowTable rows={s.rows} {...view}/>
   return <section className="technical-panel command-section" data-section={s.key} data-state={s.state} aria-label={title}>
     <h3>{title}{s.total !== null && <span> ({s.partial ? fill(t.atLeast, { value: s.total }) : s.total})</span>} <Badge tone="neutral">{pick(c, 'kind_' + s.kind)}</Badge></h3>
-    {s.state !== 'AVAILABLE' ? <p role="status">{pick(c, 'state_' + s.state)}{s.state === 'UNAVAILABLE' && <> · <code>{s.reason}</code></>}</p> : <>
+    {s.state !== 'AVAILABLE' ? <p role="status">{s.reason === 'LIST_NOT_APPROVED' ? c.listMissing : pick(c, 'state_' + s.state)}{s.state === 'UNAVAILABLE' && <> · <code>{s.reason}</code></>}{s.reason === 'LIST_NOT_APPROVED' && <> <Button type="button" variant="outline" size="sm" onClick={() => view.onNavigate(rulesHref)}>{ruleCopyOf(language).openRules}</Button></>}</p> : <>
+      {s.coverage && <><p data-testid="coverage"><strong>{fill(c.coverageLine, { covered: s.coverage.covered, required: s.coverage.required })}</strong></p><RuleLine rule={s.coverage.rule} kind={s.coverage.rule.kind} language={language} go={view.onNavigate}/></>}
       {missing > 0 && <p className="technical-note">{fill(t.covNotCollected, { count: missing, total: s.expectedVessels })}</p>}
       {s.partial && <p className="technical-note">{t.partial}</p>}
       {Object.hasOwn(sectionNotes, s.key) && <p className="technical-note">{c[sectionNotes[s.key]]}</p>}
@@ -224,7 +229,7 @@ function RowTable({ rows, data, t, c, language, onNavigate, withSection = false 
       {due && <th scope="col">{c.colDue}</th>}<th scope="col">{c.colAt}</th></tr></thead>
     <tbody>{rows.map(r => {
       const label = [r.reference, titleText(language, r)].filter(Boolean).join(' · ') || c.openRecord, vessel = r.vesselId ? vessels.get(r.vesselId) : undefined, target = r.href
-      return <tr key={r.section + r.sourceId} data-kind={r.kind}>
+      return <tr key={[r.section, r.sourceId, r.reference].join()} data-kind={r.kind}>
         <th scope="row">{target ? <Button variant="link" onClick={() => onNavigate(target)}>{label}</Button> : label}
           {!withSection && r.facts.length > 0 && <dl className="command-row-facts">{r.facts.map(f => { const x = factText(language, r.kind, f); return <div key={f.key}><dt>{x.label}</dt><dd>{x.value}</dd></div> })}</dl>}</th>
         {withSection && <td>{sectionText(language, r.section)}</td>}

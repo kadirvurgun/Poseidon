@@ -4,9 +4,10 @@ import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check, 
 // Rules the sources leave to the company (50.01 §14-15, 60.01 paragraph 239 and 281, 63.04 §23). Closed wire decoding: a rule that calls itself
 // approved without the person and the time of its approval is rejected. Nothing here is an expert approval or a legal text.
 export const ruleKinds = ['MOC_IMPACT_METHOD', 'ARRIVAL_CHECKLIST', 'VOYAGE_CLOSURE_RULE', 'GOVERNANCE_REVIEW_POLICY', 'GOVERNANCE_MANDATE_POLICY', 'GOVERNANCE_INDEPENDENCE_POLICY',
-  'CARGO_RULE_SET', 'SAFETY_CULTURE_METHOD', 'CUSTOMER_VALUE_METHOD', 'COPILOT_USE_RULE', 'CONFIDENTIAL_REPORTING_RULE', 'PORT_LIST', 'SUPPLIER_LIST'] as const
+  'CARGO_RULE_SET', 'SAFETY_CULTURE_METHOD', 'CUSTOMER_VALUE_METHOD', 'COPILOT_USE_RULE', 'CONFIDENTIAL_REPORTING_RULE', 'PORT_LIST', 'SUPPLIER_LIST',
+  'CYBER_SEVERITY_SCALE', 'CYBER_RESPONSE_METHOD', 'CYBER_CLOSURE_RULE', 'CYBER_REQUIRED_CONTROLS', 'CREW_HANDOVER_RULE', 'REQUIRED_CERTIFICATES', 'REQUIRED_EVIDENCE'] as const
 // Lists of the company: every entry has a code and a name, and the other screens offer them as a choice.
-export const listKinds: readonly string[] = ['PORT_LIST', 'SUPPLIER_LIST']
+export const listKinds: readonly string[] = ['PORT_LIST', 'SUPPLIER_LIST', 'CYBER_REQUIRED_CONTROLS', 'REQUIRED_CERTIFICATES', 'REQUIRED_EVIDENCE']
 export const ruleKey = /^[A-Z0-9][A-Z0-9_-]{0,39}$/
 export type RuleKind = typeof ruleKinds[number]
 const ruleStates = ['DRAFT', 'APPROVED', 'SUPERSEDED', 'WITHDRAWN'] as const
@@ -26,7 +27,12 @@ export const valueMeasures = ['TASK_SUCCESS', 'EVIDENCE_SEARCH_TIME', 'DUPLICATE
 export const copilotGroups = ['DOCUMENTS', 'CERTIFICATES', 'MAINTENANCE', 'VOYAGES', 'CARGO', 'LEARNING'] as const, answerServices = ['ANTHROPIC', 'TEST_EXTRACT'] as const
 export const reportingAreas = ['PRIVACY_NOTICE', 'REPORTING_PROCEDURE'] as const
 export const periods = [1, 3, 6, 12] as const
-type Choices = { areas?: readonly string[]; covered?: readonly string[]; inputs?: readonly string[]; approvals?: readonly string[]; validity?: number; minimum?: number; measured?: true; required?: true; notApplicable?: true }
+// 63.06 CYP-006..012 and 52.01 §67: levels, steps and lists of the cyber rules, required certificates and the handover of a crew change.
+export const severityLevels = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const, responseAreas = ['CONTAINMENT', 'OT_AUTHORISATION', 'NO_CONTAINMENT'] as const
+export const restorationAreas: readonly string[] = ['IMPACT', 'RESTORATION'], closingAreas: readonly string[] = ['MONITORING', 'PERSONAL_DATA', 'RETENTION']
+const closureAreas = ['IMPACT', 'RESTORATION', 'MONITORING', 'PERSONAL_DATA', 'RETENTION'] as const, controlAreas = ['CONTROL', 'ACCESS_REVIEW'] as const, vesselAreas = ['ALL_VESSELS', 'SHIPS', 'TUGS'] as const, crewSources = ['SUITABILITY', 'TRAVEL'] as const
+const cyberApprovals = ['CYBER_CONTAINMENT', 'CYBER_OT_AUTHORISATION', 'CYBER_NO_CONTAINMENT'] as const, closureApprovals = ['CYBER_RESTORATION', 'CYBER_CLOSURE'] as const
+type Choices = { areas?: readonly string[]; covered?: readonly string[]; inputs?: readonly string[]; approvals?: readonly string[]; validity?: number; minimum?: number; measured?: true; aged?: true; objectives?: true; control?: true; required?: true; notApplicable?: true }
 // What each kind asks for. A list that is not named here stays empty for that kind.
 export const ruleShape: Record<RuleKind, Choices> = {
   MOC_IMPACT_METHOD: { areas: mocAreas, required: true }, ARRIVAL_CHECKLIST: { areas: arrivalAreas, covered: arrivalAreas, validity: 10080, required: true, notApplicable: true }, VOYAGE_CLOSURE_RULE: { required: true, notApplicable: true },
@@ -34,6 +40,10 @@ export const ruleShape: Record<RuleKind, Choices> = {
   CARGO_RULE_SET: { areas: cargoAreas, covered: cargoForms, inputs: cargoPapers, approvals: cargoApprovals, validity: 129600, required: true, notApplicable: true },
   SAFETY_CULTURE_METHOD: { areas: cultureMeasures, covered: cultureReports, minimum: 10, measured: true }, CUSTOMER_VALUE_METHOD: { areas: valueMeasures, minimum: 1, measured: true },
   COPILOT_USE_RULE: { covered: copilotGroups, inputs: answerServices }, CONFIDENTIAL_REPORTING_RULE: { areas: reportingAreas }, PORT_LIST: {}, SUPPLIER_LIST: {},
+  CYBER_SEVERITY_SCALE: { areas: severityLevels }, CYBER_RESPONSE_METHOD: { areas: responseAreas, approvals: cyberApprovals, validity: 129600, required: true, notApplicable: true },
+  CYBER_CLOSURE_RULE: { areas: closureAreas, approvals: closureApprovals, validity: 129600, required: true, notApplicable: true },
+  CYBER_REQUIRED_CONTROLS: { areas: controlAreas, covered: severityLevels, aged: true, objectives: true }, CREW_HANDOVER_RULE: { covered: crewSources, validity: 129600, required: true, notApplicable: true },
+  REQUIRED_CERTIFICATES: { areas: vesselAreas }, REQUIRED_EVIDENCE: { control: true },
 }
 export const everyHolder = 'PERMISSION_HOLDER'
 export const checkAnswers = ['YES', 'NO', 'UNKNOWN', 'NOT_APPLICABLE'] as const
@@ -42,18 +52,22 @@ const answers = ['YES', 'NO', 'UNKNOWN', 'NOT_APPLICABLE', 'AFFECTED', 'NOT_AFFE
 export type Answer = typeof answers[number]
 
 const long: Check<string> = (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 4000
+// Fields that only some kinds have are left out of the answer when they are empty.
+const extra = <T extends object>(names: (keyof T & string)[], check: Check<unknown>, spec: Parameters<typeof rec<T>>[0]): Check<T> => { const base = rec<T>(spec)
+  return (v): v is T => { if (typeof v !== 'object' || v === null) return false; const own = { ...v } as Record<string, unknown>; for (const n of names) { if (Object.hasOwn(own, n) && !check(own[n])) return false; delete own[n] } return base(own) } }
 const key: Check<string> = (v): v is string => typeof v === 'string' && ruleKey.test(v)
 const hash: Check<string> = (v): v is string => typeof v === 'string' && /^[A-Fa-f0-9]{64}$/.test(v)
-export type RuleItem = { key: string; text: string | null; area: string | null; required: boolean | null; allowNotApplicable: boolean | null }
-const item = rec<RuleItem>({ key, text: nul(text), area: nul(one([...mocAreas, ...arrivalAreas, ...cargoAreas, ...cultureMeasures, ...valueMeasures, ...reportingAreas])), required: nul(bool), allowNotApplicable: nul(bool) })
+export type RuleItem = { key: string; text: string | null; area: string | null; required: boolean | null; allowNotApplicable: boolean | null; control?: string | null }
+const item = extra<RuleItem>(['control'], nul(text), { key, text: nul(text), area: nul(one([...mocAreas, ...arrivalAreas, ...cargoAreas, ...cultureMeasures, ...valueMeasures, ...reportingAreas,
+  ...severityLevels, ...responseAreas, ...closureAreas, ...controlAreas, ...vesselAreas])), required: nul(bool), allowNotApplicable: nul(bool) } as never)
 export type RuleMandate = { role: string | null; personId: string | null; approvals: string[] }
-const mandate = rec<RuleMandate>({ role: nul(text), personId: nul(guid), approvals: arr(one([...ruleApprovals, ...cargoApprovals]), 20) })
+const mandate = rec<RuleMandate>({ role: nul(text), personId: nul(guid), approvals: arr(one([...ruleApprovals, ...cargoApprovals, ...cyberApprovals, ...closureApprovals]), 20) })
 export type RuleContent = { title: string | null; basis: string | null; items: RuleItem[]; acceptableAreas: string[]; validityMinutes: number | null; requireDeparture: boolean | null; minimumPresent: number | null
-  requiredInputs: string[]; mandates: RuleMandate[]; chairMayApproveMinutes: boolean | null; participantMayDecide: boolean | null; verifierMayEvaluate: boolean | null; periodMonths: number | null }
+  requiredInputs: string[]; mandates: RuleMandate[]; chairMayApproveMinutes: boolean | null; participantMayDecide: boolean | null; verifierMayEvaluate: boolean | null; periodMonths: number | null; recoveryMinutes?: number | null; dataLossMinutes?: number | null }
 const period: Check<number> = (v): v is number => typeof v === 'number' && (periods as readonly number[]).includes(v)
-const covered = arr(one([...arrivalAreas, ...cargoForms, ...cultureReports, ...copilotGroups]), 10)
-const content = rec<RuleContent>({ title: nul(text), basis: nul(long), items: arr(item, 500), acceptableAreas: covered, validityMinutes: nul(int), requireDeparture: nul(bool), minimumPresent: nul(int),
-  requiredInputs: arr(one([...ruleInputs, ...cargoPapers, ...answerServices]), 20), mandates: arr(mandate, 200), chairMayApproveMinutes: nul(bool), participantMayDecide: nul(bool), verifierMayEvaluate: nul(bool), periodMonths: nul(period) })
+const covered = arr(one([...arrivalAreas, ...cargoForms, ...cultureReports, ...copilotGroups, ...severityLevels, ...crewSources]), 10)
+const content = extra<RuleContent>(['recoveryMinutes', 'dataLossMinutes'], nul(int), { title: nul(text), basis: nul(long), items: arr(item, 500), acceptableAreas: covered, validityMinutes: nul(int), requireDeparture: nul(bool), minimumPresent: nul(int),
+  requiredInputs: arr(one([...ruleInputs, ...cargoPapers, ...answerServices]), 20), mandates: arr(mandate, 200), chairMayApproveMinutes: nul(bool), participantMayDecide: nul(bool), verifierMayEvaluate: nul(bool), periodMonths: nul(period) } as never)
 // Nothing is preset: an unanswered field stays unanswered until a person answers it.
 export const emptyRule = (): RuleContent => ({ title: null, basis: null, items: [], acceptableAreas: [], validityMinutes: null, requireDeparture: null, minimumPresent: null, requiredInputs: [], mandates: [],
   chairMayApproveMinutes: null, participantMayDecide: null, verifierMayEvaluate: null, periodMonths: null })
@@ -75,6 +89,8 @@ export const ruleRef = rec<RuleRef>({ id: guid, kind: one(ruleKinds), revision: 
   validityMinutes: nul(int), requireDeparture: nul(bool), approvedAt: time })
 export type RuleAnswer = { key: string; answer: Answer; note: string | null }
 export const ruleAnswers = arr(rec<RuleAnswer>({ key, answer: one(answers), note: nul(long) }), 100)
+// The questions of one part of a rule; without areas all of them.
+export const itemsOf = (r: RuleRef, areas: readonly string[]) => r.items.filter(i => i.area !== null && areas.includes(i.area))
 // Every item of the rule version has exactly one answer.
 export const answersMatch = (r: RuleRef, given: RuleAnswer[]) => given.length === r.items.length && r.items.every(i => given.some(a => a.key === i.key))
 
