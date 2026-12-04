@@ -376,7 +376,9 @@ public static partial class HrEndpoints
         }
         var verified = await c.Db.HrAbsences.AsNoTracking().Where(x => x.PersonId == row.PersonId && x.Id != row.Id && EffectiveAbsence.Contains(x.State))
             .Select(x => new { x.ActualFrom, x.ActualTo }).ToArrayAsync(c.Ct);
-        if (HrAbsencePolicy.VerificationRejection(new HrPeriod(row.ActualFrom, row.ActualTo), verified.Select(x => new HrPeriod(x.ActualFrom, x.ActualTo))) is { } rejected) return Reject(rejected);
+        // Attendance verification refuses a verified absence; the other order must not create the same contradiction.
+        var attended = await c.Db.HrShiftAttendances.AsNoTracking().Where(x => x.PersonId == row.PersonId && x.State == "Verified").Select(x => new { x.ActualFrom, x.ActualTo }).ToArrayAsync(c.Ct);
+        if (HrAbsencePolicy.VerificationRejection(new HrPeriod(row.ActualFrom, row.ActualTo), verified.Concat(attended).Select(x => new HrPeriod(x.ActualFrom, x.ActualTo))) is { } rejected) return Reject(rejected);
         (row.VerifiedBy, row.VerifiedAt) = (c.ActorId, c.Now);
         return MoveAbsence(c, row, "Verified", null);
     }

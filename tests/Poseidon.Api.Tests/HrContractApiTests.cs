@@ -81,6 +81,36 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.False((await HrGet(plain, "hr/workspace")).GetProperty("contracts").GetProperty("read").GetBoolean());
     }
 
+    // Submitting is taking part: whoever sends the text in does not decide on it, also when somebody else wrote every word.
+    [Fact]
+    [Trait("Requirement", "PLAN-1511-5201")]
+    public async Task Hr_contract_and_exit_plan_are_never_decided_by_the_person_who_submitted_them()
+    {
+        await using var authorHost = HrHost(extra: HrContracts); await using var approverHost = HrHost(approver: true, extra: HrContracts); await using var thirdHost = HrHost(extra: HrContracts, second: true);
+        using var author = Client(authorHost); using var approver = Client(approverHost); using var third = Client(thirdHost); await Token(author); await Token(approver); await Token(third);
+        var (company, employment, _) = await HrActiveEmployment(author, approver); var type = await HrActiveContractType(author, approver, company);
+        const string refused = "separation_of_duties"; const HttpStatusCode denied = HttpStatusCode.Forbidden;
+
+        var row = await HrJson(await HrSend(author, "hr/contracts", HrContractBody(employment, type, -100, 100, "REG-1"))); var path = $"contracts/{row.GetProperty("id").GetGuid()}";
+        row = await HrStep(author, path + "/status", row, "Submit");
+        row = await HrStep(approver, path + "/evidence", row, "VerifyEvidence");
+        row = await HrStep(approver, path + "/decision", row, "Return", "Other");
+        // The person who checked the document now submits: the check is theirs no longer and is done again by somebody else.
+        row = await HrStep(approver, path + "/status", row, "Submit");
+        Assert.Equal("PendingVerification", row.GetProperty("evidenceState").GetString());
+        Assert.Empty(HrActions(await HrGet(approver, "hr/" + path)));
+        Assert.Equal(refused, await HrStepRefused(approver, path + "/evidence", row, "VerifyEvidence", denied));
+        row = await HrStep(third, path + "/evidence", row, "VerifyEvidence");
+        Assert.Equal(refused, await HrStepRefused(approver, path + "/decision", row, "Activate", denied));
+        Assert.Equal("Active", (await HrStep(third, path + "/decision", row, "Activate")).GetProperty("state").GetString());
+
+        var plan = await HrJson(await HrSend(author, "hr/exit-plans", new { employmentId = employment, endAt = HrDay(20), reasonCode = "PersonDecision", handoverRef = "HND-1" })); var exit = $"exit-plans/{plan.GetProperty("id").GetGuid()}";
+        plan = await HrStep(approver, exit + "/status", plan, "Submit");
+        Assert.DoesNotContain("Approve", HrActions(await HrGet(approver, "hr/" + exit)));
+        Assert.Equal(refused, await HrStepRefused(approver, exit + "/decision", plan, "Approve", denied));
+        Assert.Equal("Approved", (await HrStep(third, exit + "/decision", plan, "Approve")).GetProperty("state").GetString());
+    }
+
     // The contract and exit decisions follow the same rule as leave: an AI or service account may prepare, but never checks, approves or carries out.
     [Theory]
     [InlineData("AI")]

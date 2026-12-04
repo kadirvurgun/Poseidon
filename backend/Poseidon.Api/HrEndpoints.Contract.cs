@@ -190,7 +190,9 @@ public static partial class HrEndpoints
         if (employment.State is not ("Draft" or "Active")) return Outcome.Fail(409, "hr_employment_not_active");
         if (HrContractPolicy.SubmitRejection(type.State, HrContractPolicy.EmploymentDays(new(employment.StartAt, employment.EndAt), row.ZoneId), new(row.ValidFrom, row.LastDay), row.EvidenceState)
             is { } rejected) return Reject(rejected);
-        (row.SubmittedBy, row.SubmittedAt) = (c.ActorId, c.Now);
+        // Somebody who checked the document and then submits the returned draft is no longer independent: the document is checked again.
+        if (row.EvidenceDecidedBy == c.ActorId) (row.EvidenceState, row.EvidenceDecidedBy, row.EvidenceDecidedAt) = ("PendingVerification", null, null);
+        (row.SubmittedBy, row.SubmittedAt, row.Authors) = (c.ActorId, c.Now, HrIndependence.With(row.Authors, c.ActorId));
         return MoveContract(c, row, "InReview", null);
     }
 

@@ -36,3 +36,19 @@ Rota envanteri: 196 ekranın 164'ü rotalı, 5'i yalnız API, 27'si yok (dalga 5
 ## Açık
 
 Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan incelemesi, PO kabulü. Paketlerin eksikleri kendi raporlarında.
+
+## Bağımsız QA, `41c444bc`: ACCEPT-WITH-NOTES (04.12.2026)
+
+Düzeltilenler (bu commit, yeniden QA bekliyor):
+
+- **Gönderen onaylayabiliyordu** (sözleşme, ayrılma planı, geçiş): gönderen artık yazarlara eklenir, kendi gönderdiğine karar veremez. Belgeyi doğrulayan kişi iade edilen sözleşmeyi kendisi gönderirse doğrulaması düşer, başka biri yeniden doğrular.
+- **Ayrılma ve geçiş vardiyaları görmüyordu:** bitişten sonraki yayımlanmış vardiyalar ve doğrulanmamış devam kayıtları artık bağlı kayıt olarak listelenir; yetkisi olmayana yalnız sayı gösterilir.
+- **Çelişen doğrulama:** doğrulanmış devam kaydıyla çakışan devamsızlık artık doğrulanamaz (ters sıra zaten kapalıydı).
+
+Bu düzeltmelerin iki yeni PostgreSQL testi DEFERRED. Geçişte gönderen kuralının ayrı testi yok (aynı kod, sözleşme ve ayrılma testli).
+
+Açık kalanlar:
+
+- Bağlı vardiya bitişi engellemez, yalnız gösterilir. Eski plan yeniden sürümlenene kadar aynı saatte yeni şirkette vardiya planlanamaz.
+- Vardiya planlayan kişi, izin yetkisi olmasa da bir kişinin o saatte uygun olmadığını reddedilmeden anlayabilir; nedeni görmez (belgeli tercih).
+- `20261204084214_CyberRecords` geri alınırsa geçmiş kayıtları uyarısız siler; veri varken geri alınmamalı.

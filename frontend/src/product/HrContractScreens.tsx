@@ -204,7 +204,8 @@ function Types({ ctx }: { ctx: ContractCtx }) {
 
 // ---------- What still depends on the employment ----------
 const dependantHref = (x: Dependant) => ({ LeaveRequest: `${people}/leave/${x.recordId}`, Absence: `${people}/leave/absences/${x.recordId}`, Assignment: `/app/crew-assignments/${x.recordId}`,
-  OpenCheckIn: `/app/crew-assignments/${x.recordId}`, Contract: `${base}/${x.recordId}` })[x.kind]
+  OpenCheckIn: `/app/crew-assignments/${x.recordId}`, Contract: `${base}/${x.recordId}`,
+  ShiftRoster: `${people}/shifts/${x.recordId}`, ShiftAttendance: `${people}/shifts/${x.recordId}/attendance` })[x.kind]
 function ImpactList({ ctx: { t, go, language }, impact, zone, open }: { ctx: ContractCtx; impact: Impact; zone: string; open: boolean }) {
   return <section aria-label={t.impact}><h3>{t.impact}</h3><p>{t.impactHint}</p>
     {open && impact.changedSinceSubmission && <p role="alert" data-state="stale">{t.impactChanged}</p>}
