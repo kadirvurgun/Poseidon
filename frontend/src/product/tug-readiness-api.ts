@@ -10,7 +10,7 @@ export const checkResults = ['PASS', 'FAIL', 'UNKNOWN', 'CONDITIONAL'] as const
 export type CheckResult = typeof checkResults[number]
 export const readinessCategories = ['crew', 'crew_competence', 'equipment', 'tow_equipment', 'pms', 'certificate', 'communication', 'weather', 'bollard_pull_margin', 'assignment', 'briefing'] as const
 export const assignmentRoles = ['Lead', 'Support', 'Escort'] as const
-export const towKinds = ['Winch', 'TowHook', 'Towline', 'EmergencyRelease', 'FiFi'] as const
+export const towKinds = ['Winch', 'TowHook', 'Towline', 'EmergencyRelease', 'FiFi', 'Fender', 'NavigationComms'] as const
 export const towConditions = ['Serviceable', 'Degraded', 'Failed', 'Unknown'] as const
 
 export type ReadinessCheck = { category: string; result: CheckResult; reason: string; critical: boolean; sourceId: string | null; sourceRevision: number | null }
@@ -18,13 +18,17 @@ export type ConflictReason = { kind: string; result: CheckResult; reason: string
 export type Authority = { id: string; duty: 'TugMaster' | 'Master' | 'ChiefEngineer' }
 export type Assignment = { id: string; vesselId: string; jobId: string; jobRevision: number; tugId: string; plannedStart: string; plannedEnd: string; role: string
   state: 'Proposed' | 'Cancelled'; masterAck: 'Pending' | 'Accepted' | 'Rejected'; scopeHash: string; revision: number; version: number; proposedAt: string
-  cancelledAt: string | null; cancelReason: string | null; replayed: boolean; sourceVersion: string }
+  cancelledAt: string | null; cancelReason: string | null; replayed: boolean; sourceVersion: string
+  ownerRole: string | null; decisionReason: string | null; distanceNm: number | null; etaMinutes: number | null; etaSource: string | null; proposedBy: string | null }
+// Travel to the meeting point as the planner states it with its source. Nothing here is calculated from a position.
+export type Proposal = { clientId: string; jobId: string; expectedJobVersion: number; tugId: string; plannedStart: string; plannedEnd: string; role: string
+  ownerRole: string; decisionReason: string | null; distanceNm: number | null; etaMinutes: number | null; etaSource: string | null }
 export type AssignmentItem = { assignment: Assignment; response: { id: string; decision: 'ACCEPT' | 'REJECT'; reason: string | null; duty: string; recordedAt: string } | null
   conflicts: ConflictReason[]; conflictState: string; canRespond: boolean; canWithdraw: boolean; authorities: Authority[]; requestChanged: boolean }
 export type AssignmentList = { jobId: string; jobRevision: number; jobVersion: number; jobState: string; canPropose: boolean; items: AssignmentItem[]
   tugs: { id: string; code: string }[]; roles: string[]; boundary: string }
 export type Decision = { id: string; assignmentId: string; assignmentRevision: number; decision: 'GO' | 'NO_GO'; assessedState: ReadinessState; assessmentHash: string
-  reason: string; duty: string; recordedAt: string; replayed: boolean }
+  reason: string; duty: string; recordedAt: string; actorId: string; replayed: boolean }
 export type Readiness = { assignment: Assignment; state: ReadinessState; categories: { category: string; result: CheckResult; reasons: string[] }[]
   criticalBlockers: string[]; reviewReasons: string[]; conditions: string[]; assessmentHash: string; requiredBollardPull: string | null
   availableBollardPull: string | null; bollardPullMargin: string | null; checks: ReadinessCheck[]; conflicts: ConflictReason[]; decisions: Decision[]
@@ -34,7 +38,7 @@ export type CrewReadiness = { tugId: string; assignmentId: string; state: Readin
 export type TowInputs = { kind: string; label: string | null; swlTonnes: string | null; lastTestDate: string | null; nextTestDue: string | null; condition: string
   critical: boolean | null; assetId: string | null; certificateId: string | null; notes: string | null }
 export type TowRow = { id: string; revision: number; version: number; inputs: TowInputs; provenance: string; savedAt: string; check: ReadinessCheck
-  verifications: { id: string; itemRevision: number; outcome: 'VERIFIED' | 'NOT_VERIFIED'; reason: string | null; duty: string; recordedAt: string }[] }
+  verifications: { id: string; itemRevision: number; outcome: 'VERIFIED' | 'NOT_VERIFIED'; reason: string | null; duty: string; recordedAt: string; actorId: string }[] }
 export type TowEquipment = { assessment: { tugId: string; state: ReadinessState; items: TowRow[]; checks: ReadinessCheck[]; assessedAt: string }
   canWrite: boolean; canVerify: boolean; authorities: Authority[]; kinds: string[]; conditions: string[]; sourceLocator: string }
 export type Command = { key: string; path: string; method: 'POST' | 'PUT'; body: Record<string, unknown> }
@@ -68,7 +72,9 @@ export function decodeAssignment(v: unknown, vessel?: string): Assignment {
     !time(v.plannedStart) || !time(v.plannedEnd) || !oneOf(v.role, assignmentRoles) || !oneOf(v.state, ['Proposed', 'Cancelled'] as const) ||
     !oneOf(v.masterAck, ['Pending', 'Accepted', 'Rejected'] as const) || !hash(v.scopeHash) || !int(v.revision, 1) || !int(v.version, 1) ||
     !time(v.proposedAt) || !(v.cancelledAt === null || time(v.cancelledAt)) || !(v.cancelReason === null || text(v.cancelReason, 2000)) ||
-    typeof v.replayed !== 'boolean' || !text(v.sourceVersion, 200)) fail()
+    typeof v.replayed !== 'boolean' || !text(v.sourceVersion, 200) ||
+    !nullable(v.ownerRole, guid) || !nullable(v.proposedBy, guid) || !(v.decisionReason === null || text(v.decisionReason)) || !(v.distanceNm === null || typeof v.distanceNm === 'number' && v.distanceNm >= 0) ||
+    !(v.etaMinutes === null || int(v.etaMinutes)) || !(v.etaSource === null || text(v.etaSource))) fail()
   return v as unknown as Assignment
 }
 export function decodeAssignments(v: unknown, vessel: string, job: string): AssignmentList {
@@ -87,7 +93,7 @@ export function decodeAssignments(v: unknown, vessel: string, job: string): Assi
 }
 function decision(v: unknown): Decision {
   if (!object(v) || !guid(v.id) || !guid(v.assignmentId) || !int(v.assignmentRevision, 1) || !oneOf(v.decision, ['GO', 'NO_GO'] as const) ||
-    !oneOf(v.assessedState, readinessStates) || !hash(v.assessmentHash) || !text(v.reason, 2000) || !text(v.duty, 20) || !time(v.recordedAt) || typeof v.replayed !== 'boolean') fail()
+    !oneOf(v.assessedState, readinessStates) || !hash(v.assessmentHash) || !text(v.reason, 2000) || !text(v.duty, 20) || !time(v.recordedAt) || !guid(v.actorId) || typeof v.replayed !== 'boolean') fail()
   // A GO can only exist against a READY/CONDITIONAL assessment; anything else is a contract breach.
   if (v.decision === 'GO' && !['READY', 'CONDITIONAL'].includes(v.assessedState as string)) fail()
   return v as unknown as Decision
@@ -120,7 +126,8 @@ export function decodeTowEquipment(v: unknown, tug: string): TowEquipment {
   const assessment = v.assessment as Record<string, unknown>
   for (const row of assessment.items as unknown[]) {
     if (!object(row) || !guid(row.id) || !int(row.revision, 1) || !int(row.version, 0) || !object(row.inputs) || !oneOf(row.inputs.kind, towKinds) ||
-      !oneOf(row.inputs.condition, towConditions) || !text(row.provenance, 40) || !time(row.savedAt) || !list(row.verifications, 8)) fail()
+      !oneOf(row.inputs.condition, towConditions) || !text(row.provenance, 40) || !time(row.savedAt) || !list(row.verifications, 8) ||
+      row.verifications.some(x => !object(x) || !guid(x.id) || !guid(x.actorId) || !time(x.recordedAt))) fail()
     check((row as Record<string, unknown>).check)
   }
   ;(assessment.checks as unknown[]).forEach(check); authorities(v.authorities)
@@ -135,7 +142,9 @@ export async function send(command: Command, csrf: string, signal: AbortSignal):
   try { body = await response.json() } catch { /* Proxy errors need not be JSON. */ }
   if (!response.ok) {
     const failure = object(body) ? body : {}
-    throw new ApiError(response.status, typeof failure.code === 'string' ? failure.code : 'request_failed', {}, typeof failure.correlationId === 'string' ? failure.correlationId : undefined)
+    // The refused fields and open points, so that the form can name them.
+    const missing = Array.isArray(failure.missing) ? failure.missing.filter((x): x is string => typeof x === 'string').slice(0, 600) : []
+    throw new ApiError(response.status, typeof failure.code === 'string' ? failure.code : 'request_failed', Object.fromEntries(missing.map(x => [x, []])), typeof failure.correlationId === 'string' ? failure.correlationId : undefined)
   }
   return body
 }
@@ -145,7 +154,7 @@ export const tugReadinessApi = {
   readiness: async (vessel: string, assignment: string, signal: AbortSignal) => decodeReadiness(await request<unknown>(`tug-readiness?vessel=${vessel}&assignment=${assignment}`, signal), vessel, assignment),
   crew: async (vessel: string, assignment: string, signal: AbortSignal) => decodeCrewReadiness(await request<unknown>(`tug-crew-readiness?vessel=${vessel}&assignment=${assignment}`, signal), assignment),
   equipment: async (tug: string, signal: AbortSignal) => decodeTowEquipment(await request<unknown>(`tug-equipment-readiness?vessel=${tug}`, signal), tug),
-  propose: (vessel: string, body: { clientId: string; jobId: string; expectedJobVersion: number; tugId: string; plannedStart: string; plannedEnd: string; role: string }): Command =>
+  propose: (vessel: string, body: Proposal): Command =>
     ({ key: crypto.randomUUID(), method: 'POST', path: `tug-assignments?vessel=${vessel}`, body }),
   respond: (vessel: string, a: Assignment, decision: 'ACCEPT' | 'REJECT', authorityId: string, reason: string | null): Command =>
     ({ key: crypto.randomUUID(), method: 'POST', path: `tug-assignments/${a.id}/respond?vessel=${vessel}`, body: { expectedVersion: a.version, scopeHash: a.scopeHash, decision, authorityId, ...(reason ? { reason } : {}) } }),

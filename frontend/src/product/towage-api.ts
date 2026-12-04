@@ -36,7 +36,9 @@ export type PlanView = { vesselId: string; jobId: string; jobRevision: number; r
   approvalAuthority: string; sourceVersion: string }
 export type Participant = { actorId: string; role: string; tugId: string | null }
 export type BriefingContent = { weather: string | null; current: string | null; visibility: string | null; hazards: Item[]; preventiveBarriers: Item[]; mitigatingBarriers: Item[]
-  stopWorkAuthority: string | null; stopWorkTriggers: Item[]; emergencyArrangements: string | null; riskAssessmentId: string | null; participants: Participant[] }
+  stopWorkAuthority: string | null; stopWorkTriggers: Item[]; emergencyArrangements: string | null; riskAssessmentId: string | null; participants: Participant[]
+  // Older records do not have these fields; they stay away until somebody fills them in, so that the hash of those records does not change.
+  wind?: string | null; seaState?: string | null; traffic?: string | null; communicationCheck?: string | null; notes?: string | null }
 export type Briefing = { id: string; vesselId: string; jobId: string; revision: number; version: number; state: typeof briefingStates[number]; content: BriefingContent; hash: string
   planRevision: number | null; riskRevision: number | null; provenance: string; savedAt: string }
 export type BriefingView = { vesselId: string; jobId: string; briefing: Briefing | null; blockers: string[]; acknowledgementState: typeof ackStates[number]
@@ -106,7 +108,7 @@ export function decodePlanView(v: unknown, vessel: string, job: string): PlanVie
   return v as unknown as PlanView
 }
 function briefingContent(c: unknown): BriefingContent {
-  if (!object(c) || ![c.weather, c.current, c.visibility, c.stopWorkAuthority, c.emergencyArrangements].every(x => opt(x)) || !items(c.hazards) || !items(c.preventiveBarriers) ||
+  if (!object(c) || ![c.weather, c.current, c.visibility, c.stopWorkAuthority, c.emergencyArrangements, c.wind ?? null, c.seaState ?? null, c.traffic ?? null, c.communicationCheck ?? null, c.notes ?? null].every(x => opt(x)) || !items(c.hazards) || !items(c.preventiveBarriers) ||
     !items(c.mitigatingBarriers) || !items(c.stopWorkTriggers) || !optGuid(c.riskAssessmentId) || !list(c.participants, 50) ||
     (c.participants as unknown[]).some(p => !object(p) || !guid(p.actorId) || !oneOf(p.role, participantRoles) || !optGuid(p.tugId))) fail()
   return c as unknown as BriefingContent

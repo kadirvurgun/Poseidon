@@ -9,13 +9,15 @@ import { ApiError, session, type Session } from './api';
 import { isGuid } from './identifiers';
 import { historyOutcomes, loadCapability, loadHistory, queuedState, TugOperationsOfflineQueue, type CapturePayload, type HistoryFilter, type HistoryItem,
   type HistoryOutcome, type OfflineCapability, type QueuedCapture, type TugSnapshot } from './tug-operations-api';
+import { TugNamesProvider, useTugNames } from './tug-names';
 import './tug.css';
 
 // S10 WP-B screens: DEV-091 tug-operation-history (13.02 screen 185), DEV-092 tug-operations-offline (Tug Ops offline
 // queue) and DEV-119 tug-demo-journey. Server authority only: nothing here starts, releases, verifies or resolves on
 // its own; "queued" is never "sent"; unknown/unverified is never shown as a green ready state.
-const copy = localizedCopy('TugOperations_tsx_copy');
-type Copy = (typeof copy)[AppLocale];
+const base = localizedCopy('TugOperations_tsx_copy'), towage = localizedCopy('Towage_tsx_copy');
+const copyOf = (language: AppLocale) => ({ ...base[language], tugId: towage[language].tug });
+type Copy = ReturnType<typeof copyOf>;
 export const tugOperationScreens = ['tug-operation-history', 'tug-operations-offline', 'tug-demo-journey'] as const;
 type Screen = typeof tugOperationScreens[number];
 const label = (t: Copy, key: string) => (t as Record<string, string>)[key] ?? key;
@@ -37,7 +39,7 @@ function Tone({ state, t }: { state: string; t: Copy }) {
 }
 
 export function TugOperationsWorkspace() {
-  const [lang, language] = useAppLanguage(), t = copy[lang];
+  const [lang, language] = useAppLanguage(), t = copyOf(lang);
   const [route] = useState(() => tugOperationsRoute(window.location.href));
   const [user, setUser] = useState<Session | null>(null), [offline, setOffline] = useState(!navigator.onLine);
   useEffect(() => {
@@ -47,7 +49,7 @@ export function TugOperationsWorkspace() {
   }, []);
   useEffect(() => { const c = new AbortController(); session(c.signal).then(setUser).catch(() => setUser(null)); return () => c.abort(); }, []);
   const titles: Record<Screen, string> = { 'tug-operation-history': t.screenHistory, 'tug-operations-offline': t.screenOffline, 'tug-demo-journey': t.screenDemo };
-  return <div className="product-shell enterprise-shell tug-workspace">
+  return <TugNamesProvider vessel={user ? route.vessel : ''} language={lang}><div className="product-shell enterprise-shell tug-workspace">
     <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => window.location.assign(href)}
       title={titles[route.screen]} mainId="tug-operations-main"/>
     <main id="tug-operations-main" tabIndex={-1}>
@@ -58,7 +60,7 @@ export function TugOperationsWorkspace() {
         : route.screen === 'tug-operation-history' ? <HistoryPanel vessel={route.vessel} job={route.job} t={t} offline={offline}/>
         : route.screen === 'tug-operations-offline' ? <OfflinePanel vessel={route.vessel} job={route.job} t={t} offline={offline}/>
         : <DemoPanel vessel={route.vessel} job={route.job} t={t}/>}
-    </main></div>;
+    </main></div></TugNamesProvider>;
 }
 
 // ---- DEV-091 history ----
@@ -79,15 +81,15 @@ function HistoryPanel({ vessel, job, t, offline }: { vessel: string; job: string
   }, [filter, more, offline]);
   const apply = () => { cursor.current = undefined; setFilter({ vesselId: vessel, jobId: job || undefined, tugId: draft.tugId || undefined, from: draft.from || undefined, to: draft.to || undefined,
     outcome: draft.outcome }); };
-  const validTug = draft.tugId === '' || isGuid(draft.tugId);
+  const names = useTugNames(), tugs = names.directory?.tugs ?? [];
   return <section aria-label={t.screenHistory}>
-    <form aria-label={t.filters} onSubmit={e => { e.preventDefault(); if (validTug) apply(); }}>
-      <label htmlFor="toh-tug">{t.tugId}</label><input id="toh-tug" value={draft.tugId} maxLength={36} aria-invalid={!validTug} onChange={e => setDraft({ ...draft, tugId: e.target.value.trim() })}/>
+    <form aria-label={t.filters} onSubmit={e => { e.preventDefault(); apply(); }}>
+      <label htmlFor="toh-tug">{t.tugId}</label><select id="toh-tug" value={draft.tugId} onChange={e => setDraft({ ...draft, tugId: e.target.value })}><option value="">—</option>{tugs.map(x => <option key={x.id} value={x.id}>{names.tug(x.id)}</option>)}</select>
       <label htmlFor="toh-from">{t.from}</label><input id="toh-from" type="date" value={draft.from} onChange={e => setDraft({ ...draft, from: e.target.value })}/>
       <label htmlFor="toh-to">{t.to}</label><input id="toh-to" type="date" value={draft.to} onChange={e => setDraft({ ...draft, to: e.target.value })}/>
       <label htmlFor="toh-outcome">{t.outcome}</label><select id="toh-outcome" value={draft.outcome} onChange={e => setDraft({ ...draft, outcome: e.target.value as HistoryOutcome | '' })}>
         <option value="">{t.allOutcomes}</option>{historyOutcomes.map(o => <option key={o} value={o}>{label(t, 'state_' + o)}</option>)}</select>
-      <EnterpriseActions layout="form" aria-label={t.filters}><Button type="submit" disabled={!validTug || offline}>{t.applyFilters}</Button></EnterpriseActions>
+      <EnterpriseActions layout="form" aria-label={t.filters}><Button type="submit" disabled={offline}>{t.applyFilters}</Button></EnterpriseActions>
     </form>
     <p>{t.noSilentDeletion}</p>
     {offline && <p role="status">{t.historyOffline}</p>}
@@ -107,10 +109,10 @@ function HistoryPanel({ vessel, job, t, offline }: { vessel: string; job: string
           <td><time dateTime={i.at}>{i.at}</time></td>
           <td><Tone state={i.outcome} t={t}/></td>
           <td><Tone state={i.evidence} t={t}/><br/><small>{t.safetyEvents}: <code>{i.safetyEvents}</code></small></td>
-          <td>{i.executions.length === 0 ? t.none : <ul>{i.executions.map(x => <li key={x.id}><code>{x.state}</code> · {label(t, 'verification_' + x.verificationState)}
-            {x.durationMinutes !== null && <> · {x.durationMinutes} {t.minutes}</>} · {t.master}: <code>{x.endedBy ?? x.startedBy}</code> · {t.evidenceEvents}: {x.evidenceEvents}
+          <td>{i.executions.length === 0 ? t.none : <ul>{i.executions.map(x => <li key={x.id}><strong>{names.tug(x.tugId)}</strong> · <code>{x.state}</code> · <time dateTime={x.startedAt}>{x.startedAt}</time> – {x.endedAt ? <time dateTime={x.endedAt}>{x.endedAt}</time> : '…'} · {label(t, 'verification_' + x.verificationState)}
+            {x.durationMinutes !== null && <> · {x.durationMinutes} {t.minutes}</>} · {t.master}: <bdi>{names.person(x.endedBy ?? x.startedBy)}</bdi> · {t.evidenceEvents}: {x.evidenceEvents}
             <br/><a href={`/app/towage-execution?vessel=${i.vesselId}&id=${x.id}`}>{t.openExecution}</a></li>)}</ul>}</td>
-          <td>{i.dailyLogs.length === 0 ? t.none : <ul>{i.dailyLogs.map(l => <li key={l.id}><a href={`/app/tug-daily-log?vessel=${l.tugId}&id=${l.id}`}>{l.logDate} {l.watch}</a> · <code>{l.state}</code>
+          <td>{i.dailyLogs.length === 0 ? t.none : <ul>{i.dailyLogs.map(l => <li key={l.id}><a href={`/app/tug-daily-log?vessel=${l.tugId}&id=${l.id}`}>{names.tug(l.tugId)} · {l.logDate} {l.watch}</a> · <code>{l.state}</code>
             {!l.linkedToExecution && <> · {t.notLinked}</>}</li>)}</ul>}</td>
         </tr>)}</tbody></table>
       {next && <Button type="button" variant="outline" disabled={offline || state === 'loading'} onClick={() => { cursor.current = next; setMore(n => n + 1); }}>{t.loadMore}</Button>}
@@ -189,7 +191,7 @@ function OfflinePanel({ vessel, job, t, offline }: { vessel: string; job: string
 }
 
 function SnapshotView({ snapshot, t, disabled, onCapture }: { snapshot: TugSnapshot; t: Copy; disabled: boolean; onCapture: (p: CapturePayload) => void }) {
-  const [ack, setAck] = useState<'ACK' | 'DISPUTE'>('ACK'), [reason, setReason] = useState('');
+  const names = useTugNames(), [ack, setAck] = useState<'ACK' | 'DISPUTE'>('ACK'), [reason, setReason] = useState('');
   const [execution, setExecution] = useState(snapshot.executions[0]?.id ?? ''), [kind, setKind] = useState('NOTE'), [note, setNote] = useState('');
   const [log, setLog] = useState(''), [summary, setSummary] = useState('');
   const x = snapshot.executions.find(e => e.id === execution);
@@ -213,7 +215,7 @@ function SnapshotView({ snapshot, t, disabled, onCapture }: { snapshot: TugSnaps
       onCapture({ executionEvent: { executionId: x.id, baseState: x.state, baseSequence: x.sequence,
         event: { kind, occurredAt: new Date().toISOString(), value: null, unit: null, result: null, text: note.trim(), reference: null, weather: null } } }); setNote(''); }}>
       <label htmlFor="tof-exe">{t.execution}</label><select id="tof-exe" value={execution} onChange={e => setExecution(e.target.value)}>
-        {snapshot.executions.map(e => <option key={e.id} value={e.id}>{e.state} · {e.tugId.slice(0, 8)}</option>)}</select>
+        {snapshot.executions.map(e => <option key={e.id} value={e.id}>{e.state} · {names.tug(e.tugId)}</option>)}</select>
       <label htmlFor="tof-kind">{t.eventKind}</label><select id="tof-kind" value={kind} onChange={e => setKind(e.target.value)}>
         {(x?.recordableKinds ?? []).filter(k => ['NOTE', 'TOWLINE_CONNECTED', 'TOWLINE_RELEASED'].includes(k)).map(k => <option key={k} value={k}>{label(t, 'kind_' + k)}</option>)}</select>
       <label htmlFor="tof-note">{t.note}</label><textarea id="tof-note" maxLength={4000} value={note} onChange={e => setNote(e.target.value)}/>

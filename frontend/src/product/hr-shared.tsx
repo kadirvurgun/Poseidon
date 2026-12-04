@@ -38,7 +38,7 @@ export function useHrData<T>(key: string, load: (signal: AbortSignal) => Promise
 }
 
 type NoticeKind = '' | 'done' | 'conflict' | 'refused' | 'denied' | 'failed' | 'uncertain'
-export function useHrCommand(user: Session | null, offline: boolean, onDone: (id: string, to?: (id: string) => string) => void) {
+export function useHrCommand(user: Session | null, offline: boolean, onDone: (id: string, to?: (id: string) => string) => void, post = sendHr) {
   const [busy, setBusy] = useState(false), [notice, setNotice] = useState<NoticeKind>(''), [code, setCode] = useState('')
   const [errors, setErrors] = useState<Record<string, string[]>>({})
   const [retained, setRetained] = useState<{ command: HrCommand; to?: (id: string) => string } | null>(null)
@@ -54,7 +54,7 @@ export function useHrCommand(user: Session | null, offline: boolean, onDone: (id
       const s = await readSession(c.signal)
       if (!s.authenticated || !s.csrfToken || user && `${s.tenantId}/${s.actorId}` !== `${user.tenantId}/${user.actorId}`) throw new ApiError(403, 'identity_boundary_changed')
       sent = true
-      const done = await sendHr(command, s.csrfToken, c.signal)
+      const done = await post(command, s.csrfToken, c.signal)
       if (!mounted.current) return
       uncertain.current = null; setRetained(null); setNotice('done'); onDone(done.id, to)
     } catch (e) {
@@ -68,7 +68,7 @@ export function useHrCommand(user: Session | null, offline: boolean, onDone: (id
       setNotice(!definite ? 'uncertain' : !(e instanceof ApiError) ? 'failed' : e.status === 409 && e.code === 'version_conflict' ? 'conflict'
         : [400, 409, 422, 429].includes(e.status) ? 'refused' : [401, 403, 404].includes(e.status) ? 'denied' : 'failed')
     } finally { clearTimeout(timeout); lock.current = false; if (mounted.current) setBusy(false) }
-  }, [offline, user, onDone])
+  }, [offline, user, onDone, post])
   return { run, busy, notice, code, errors, retained, clear: useCallback(() => { uncertain.current = null; setRetained(null); setNotice(''); setCode(''); setErrors({}) }, []) }
 }
 export type HrCmd = ReturnType<typeof useHrCommand>

@@ -12,7 +12,7 @@ const H = 'A'.repeat(64)
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const assignment = (patch: Record<string, unknown> = {}) => ({ id: assignmentId, vesselId: vessel, jobId: job, jobRevision: 2, tugId: vessel, plannedStart: '2026-11-21T08:00:00Z',
   plannedEnd: '2026-11-21T10:00:00Z', role: 'Lead', state: 'Proposed', masterAck: 'Pending', scopeHash: H, revision: 1, version: 7, proposedAt: '2026-11-20T08:00:00Z',
-  cancelledAt: null, cancelReason: null, replayed: false, sourceVersion: 'synthetic', ...patch })
+  cancelledAt: null, cancelReason: null, replayed: false, sourceVersion: 'synthetic', ownerRole: null, decisionReason: null, distanceNm: null, etaMinutes: null, etaSource: null, proposedBy: null, ...patch })
 const check = (category: string, result: string, reason: string) => ({ category, result, reason, critical: true, sourceId: null, sourceRevision: null })
 const readiness = (patch: Record<string, unknown> = {}) => ({ assignment: assignment(), state: 'REVIEW_REQUIRED',
   categories: [{ category: 'weather', result: 'UNKNOWN', reasons: ['WholeWindowWeatherSourceUnavailable'] }], criticalBlockers: [],

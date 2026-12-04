@@ -6,16 +6,18 @@ import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { EnterpriseActions } from './EnterprisePatterns';
 import { ApiError, session } from './api';
-import { TugLifecycleError, tugApi, type TugJobState, type TugLifecycleAttempt, type TugRequest } from './tug-api';
+import { finalJobState, TugLifecycleError, tugApi, type TugJobState, type TugLifecycleAttempt, type TugRequest } from './tug-api';
 import { tugLabel } from './tug-labels';
 
-const copy = localizedCopy('TugJobLifecycle_tsx_copy');
-type Copy = (typeof copy)[AppLocale];
-export function tugJobStateLabel(state: TugJobState, language: AppLocale) { return copy[language][state]; }
+const base = localizedCopy('TugJobLifecycle_tsx_copy'), record = localizedCopy('TugRecord_tsx_copy'), safety = localizedCopy('SafetyEvents_tsx_copy');
+// The word for a closed job is shared with the other closed records.
+export const tugLifecycleCopy = (language: AppLocale) => ({ ...base[language], Closed: safety[language].s_CLOSED, NoFurtherActionClosed: record[language].noFurtherActionClosed, allActive: record[language].allActive });
+type Copy = ReturnType<typeof tugLifecycleCopy>;
+export function tugJobStateLabel(state: TugJobState, language: AppLocale) { return tugLifecycleCopy(language)[state]; }
 // Board/next-action codes introduced by DEV-081/082; all other codes keep the existing Tug labels.
 export function tugLifecycleCodeLabel(code: string, language: AppLocale) {
-    const t: Copy = copy[language];
-    return code === 'SubmitRequest' ? t.SubmitRequest : code === 'NoFurtherActionCancelled' ? t.NoFurtherActionCancelled : tugLabel(code, language);
+    const t: Copy = tugLifecycleCopy(language);
+    return code === 'SubmitRequest' ? t.SubmitRequest : code === 'NoFurtherActionCancelled' ? t.NoFurtherActionCancelled : code === 'NoFurtherActionClosed' ? t.NoFurtherActionClosed : tugLabel(code, language);
 }
 export function TugJobStateBadge({ state, language }: { state: TugJobState; language: AppLocale }) {
     return <Badge tone={state === 'Submitted' ? 'info' : state === 'Cancelled' ? 'warning' : 'neutral'} data-job-state={state}>{tugJobStateLabel(state, language)}</Badge>;
@@ -37,7 +39,7 @@ type Props = {
 // DEV-081 / T-TUG-002 submit/cancel (60.02 §5). The exact command and key are retained after an
 // uncertain outcome; a refused submission shows the server's missing keys and changes nothing.
 export function TugJobLifecycle({ record, vessel, canWrite, offline, language, owner, onChanged, onReload, onPending }: Props) {
-    const t = copy[language];
+    const t = tugLifecycleCopy(language);
     const [attempt, setAttempt] = useState<TugLifecycleAttempt | null>(null), [busy, setBusy] = useState(false);
     const [notice, setNotice] = useState<'' | 'submitted' | 'cancelled' | 'uncertain' | 'conflict' | 'denied' | 'incomplete' | 'failed'>('');
     const [missing, setMissing] = useState<string[]>([]), [confirming, setConfirming] = useState(false), [reason, setReason] = useState('');
@@ -77,7 +79,7 @@ export function TugJobLifecycle({ record, vessel, canWrite, offline, language, o
     };
     const command = (operation: 'submit' | 'cancel'): TugLifecycleAttempt => ({ key: crypto.randomUUID(), operation, jobId: record.id,
         body: operation === 'submit' ? { expectedVersion: record.version } : { expectedVersion: record.version, reason: reason.trim() } });
-    const draft = record.state === 'Draft', active = record.state !== 'Cancelled';
+    const draft = record.state === 'Draft', active = !finalJobState(record.state);
     const disabled = busy || offline || !owner;
     const message = notice === 'submitted' ? t.submitted : notice === 'cancelled' ? t.cancelled : notice === 'uncertain' ? t.uncertain : notice === 'conflict' ? t.conflict
         : notice === 'denied' ? t.denied : notice === 'incomplete' ? t.incomplete : notice === 'failed' ? t.failed : '';

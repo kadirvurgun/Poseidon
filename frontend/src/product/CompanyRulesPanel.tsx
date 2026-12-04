@@ -96,7 +96,7 @@ function Entries({ id, items, c, change }: { id: string; items: RuleItem[]; c: R
 const tidy = (value: string) => value.trim() === '' ? null : value
 function Editor({ kind, content, rule, ctx }: { kind: RuleKind; content: RuleContent; rule: CompanyRule | null; ctx: Ctx }) {
   const { c, language, list, disabled, run } = ctx, [v, setContent] = useState(() => structuredClone(content)), [id] = useState(() => rule?.id ?? crypto.randomUUID()), set = (patch: Partial<RuleContent>) => setContent(current => ({ ...current, ...patch }))
-  const shape = ruleShape[kind], l = labelsOf(kind, c), review = kind === 'GOVERNANCE_REVIEW_POLICY', areas = shape.areas ?? null, items = areas !== null || review || kind === 'VOYAGE_CLOSURE_RULE', notApplicable = shape.notApplicable === true
+  const shape = ruleShape[kind], l = labelsOf(kind, c), review = kind === 'GOVERNANCE_REVIEW_POLICY', areas = shape.areas ?? null, items = areas !== null || review || kind === 'VOYAGE_CLOSURE_RULE' || kind === 'TUG_JOB_CLOSURE_RULE', notApplicable = shape.notApplicable === true
   const tri = (name: string, label: string, value: boolean | null, change: (value: boolean | null) => void) => <EnterpriseField label={label} htmlFor={`${id}-${name}`}><select id={`${id}-${name}`} value={value === null ? '' : value ? 'yes' : 'no'}
     onChange={e => change(e.target.value === '' ? null : e.target.value === 'yes')}><option value="">{c.p.choose}</option><option value="yes">{c.r.yes}</option><option value="no">{c.r.no}</option></select></EnterpriseField>
   const number = (name: 'validityMinutes' | 'minimumPresent', label: string, min: number, max: number) => <EnterpriseField label={label} htmlFor={`${id}-${name}`}><input id={`${id}-${name}`} type="number" min={min} max={max} value={v[name] ?? ''}

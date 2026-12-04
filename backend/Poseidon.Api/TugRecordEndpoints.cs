@@ -45,13 +45,15 @@ public static class TugRecordEndpoints
 {
     private const string DirectoryRead = "TugDirectoryRead", RecordRead = "TugJobRecordRead", Command = "TugClosureCommand"; private const int Page = 50, MaxIds = 60, MaxTugs = 500;
     public static readonly string[] Fields = ["TOWLINE", "EMERGENCY_RELEASE", "RISK_ASSESSMENT", "DEFECT", "ASSET", "CERTIFICATE"];
+    public static readonly string[] DrydockFields = ["WORK_ORDER", "DEFECT", "CERTIFICATE", "SURVEY_CHECKLIST", "ASSET"];
 
     public static void MapTugRecord(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/v1").RequireAuthorization("DirectoryRead");
         g.MapGet("/tug-directory", Directory).WithName("TugDirectory").Produces<TugDirectoryDto>();
         g.MapGet("/tug-facts", TugFacts).WithName("TugFacts").Produces<TugFactsDto>();
-        g.MapGet("/tug-choices", Choices).WithName("TugChoices").Produces<TugChoicesDto>();
+        g.MapGet("/drydock-choices", (HttpContext h, PoseidonDbContext db) => Choices(h, db, true)).WithName("DrydockChoices").Produces<TugChoicesDto>();
+        g.MapGet("/tug-choices", (HttpContext h, PoseidonDbContext db) => Choices(h, db, false)).WithName("TugChoices").Produces<TugChoicesDto>();
         g.MapGet("/tug-jobs/{id:guid}/record", Record).WithName("TugJobRecord").Produces<TugJobRecordDto>();
         g.MapPost("/tug-jobs/{id:guid}/closure", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<TugClosureRequestCommand>(h, db, "TugClosureRequest", Command, true, id, null,
             (a, v) => Writes(h, a, v!.Value), _ => id, Request, (d, a, v, x, ct) => Found(h, d, a, v!.Value, x, ct))).WithName("TugClosureRequest").Accepts<TugClosureRequestCommand>("application/json").Produces<TugJobRecordDto>().Produces<RiskFailure>(422);
@@ -142,10 +144,10 @@ public static class TugRecordEndpoints
 
     // ---- choices ----
     // Options of a link field, or with ids the names of links that the caller already read. Every module is read with its own right.
-    private static async Task<IResult> Choices(HttpContext h, PoseidonDbContext db)
+    private static async Task<IResult> Choices(HttpContext h, PoseidonDbContext db, bool drydock)
     {
         h.Response.Headers.CacheControl = "no-store"; var ct = h.RequestAborted; var q = h.Request.Query; var field = q["field"].ToString(); var search = q["search"].ToString().Trim(); var job = Guid.Empty;
-        if (!RiskCommands.Query(h, true, out var vessel, ["field", "search", "job", "ids"]) || !Fields.Contains(field) || search.Length > 100 || search.Any(char.IsControl) ||
+        if (!RiskCommands.Query(h, true, out var vessel, ["field", "search", "job", "ids"]) || !(drydock ? DrydockFields : Fields).Contains(field) || search.Length > 100 || search.Any(char.IsControl) ||
             q.ContainsKey("job") && !Guid.TryParseExact(q["job"], "D", out job)) return await RiskCommands.Fail(h, DirectoryRead, 400, "invalid_query");
         Guid[]? ids = null;
         if (q.ContainsKey("ids"))
@@ -153,9 +155,10 @@ public static class TugRecordEndpoints
             var parts = q["ids"].ToString().Split(','); ids = [.. parts.Select(p => Guid.TryParseExact(p, "D", out var id) ? id : Guid.Empty).Distinct()];
             if (parts.Length > MaxIds || ids.Contains(Guid.Empty)) return await RiskCommands.Fail(h, DirectoryRead, 400, "invalid_query");
         }
-        var a = RiskCommands.Actor(h); if (a?.CanReadTug != true || db.TenantId != a.TenantId) return await RiskCommands.Fail(h, DirectoryRead, 403, "permission_denied");
-        if (!await TugReadinessHttp.Tugs(db, a).AnyAsync(v => v.Id == vessel, ct)) return await RiskCommands.Fail(h, DirectoryRead, 404, "resource_not_found");
-        var available = field switch { "RISK_ASSESSMENT" => RiskAssessmentEndpoints.CanRead(a), "DEFECT" => DefectEndpoints.CanRead(a), "ASSET" => a.Permissions.Contains("equipment.read"), "CERTIFICATE" => CertificateReader.Read(a), _ => true };
+        var a = RiskCommands.Actor(h); if (a == null || !(drydock ? DrydockEndpoints.CanRead(a) : a.CanReadTug) || db.TenantId != a.TenantId) return await RiskCommands.Fail(h, DirectoryRead, 403, "permission_denied");
+        if (!await (drydock ? a.Scope(db.Vessels) : TugReadinessHttp.Tugs(db, a)).AnyAsync(v => v.Id == vessel, ct)) return await RiskCommands.Fail(h, DirectoryRead, 404, "resource_not_found");
+        var available = field switch { "RISK_ASSESSMENT" => RiskAssessmentEndpoints.CanRead(a), "DEFECT" => DefectEndpoints.CanRead(a), "ASSET" => a.Permissions.Contains("equipment.read"), "CERTIFICATE" => CertificateReader.Read(a),
+            "WORK_ORDER" => WorkOrderEndpoints.CanRead(a), "SURVEY_CHECKLIST" => PreSurveyChecklistEndpoints.Read(a), _ => true };
         var items = available ? await Find(db, a, vessel, job, field, ids, search == "" ? null : search, ct) : [];
         await RiskCommands.Audit(h, DirectoryRead, "Success", vessel);
         return Results.Json(new TugChoicesDto(vessel, field, available ? "AVAILABLE" : "ACCESS_REQUIRED", [.. items.Take(ids == null ? Page : MaxIds)], ids == null && items.Length > Page), RiskCommands.Json);
@@ -181,6 +184,13 @@ public static class TugRecordEndpoints
                 return await Pick(db.Defects.AsNoTracking().Where(d => d.VesselId == vessel && (ids == null || ids.Contains(d.Id))).OrderByDescending(d => d.SavedAt).ThenBy(d => d.Id), d => {
                     var f = DefectPolicy.ReadFields(d.FieldsJson);
                     return Choice(d.Id, d.Revision, null, f.GetValueOrDefault("defect_no")?.Value, ReferenceText.Short(f.GetValueOrDefault("failure_consequence")?.Value), ReferenceText.Day(d.SavedAt)); }, search, ct);
+            case "WORK_ORDER":
+                return await Pick(db.WorkOrders.AsNoTracking().Where(w => w.VesselId == vessel && (ids == null || ids.Contains(w.Id))).OrderByDescending(w => w.SavedAt).ThenBy(w => w.Id), w => {
+                    var f = WorkOrderPolicy.ReadFields(w.FieldsJson);
+                    return Choice(w.Id, w.Revision, null, f.GetValueOrDefault("work_order_no")?.Value, ReferenceText.Short(f.GetValueOrDefault("description")?.Value), ReferenceText.Day(w.SavedAt)); }, search, ct);
+            case "SURVEY_CHECKLIST":
+                return await Pick(PreSurveyChecklistEndpoints.Visible(db, a, vessel).Where(x => ids == null || ids.Contains(x.ChecklistId)).OrderByDescending(x => x.SavedAt).ThenBy(x => x.ChecklistId),
+                    x => Choice(x.ChecklistId, x.Revision, null, x.TemplateCode, ReferenceText.Day(x.SavedAt)), search, ct);
             case "ASSET":
                 return await Pick(db.Assets.AsNoTracking().Where(x => x.VesselId == vessel && (ids == null || ids.Contains(x.Id))).OrderBy(x => x.Code).ThenBy(x => x.Id),
                     x => ids == null && x.Details?.Status == AssetDetails.Retired ? null : Choice(x.Id, x.Revision, null, x.Code, x.Name, x.Location), search, ct);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
@@ -12,10 +12,13 @@ import { send, type Command } from './tug-readiness-api';
 import { categories, commsStates, emptyDrydock, emptyLog, evidencePurposes, fieldOpsApi, fuelUnits, linkKinds, loadUnits, priorities, releaseResults, watches, winchStates,
   type Authority, type DrydockContent, type DrydockList, type DrydockView, type EventInput, type ExecutionView, type JobView, type LogContent, type LogList, type LogView,
   type ScopeItem } from './field-ops-api';
+import { RefusedFields, TugChoiceList, TugChoicePicker, TugNamesProvider, tugRecordCopy, useTugNames } from './tug-names';
+import { TugFactsPanel } from './TugFactsPanel';
 import './tug.css';
 
-const copy = localizedCopy('FieldOps_tsx_copy');
-type Copy = (typeof copy)[AppLocale];
+const base = localizedCopy('FieldOps_tsx_copy'), readiness = localizedCopy('TugReadiness_tsx_copy'), pack = localizedCopy('AuditPack_tsx_copy');
+const copyOf = (language: AppLocale) => ({ ...base[language], recordNo: tugRecordCopy(language).recordNo, equipment: readiness[language].cat_equipment, defectIds: base[language].link_DEFECT, targetId: pack[language].resource });
+type Copy = ReturnType<typeof copyOf>;
 export const fieldOpsScreens = ['towage-execution', 'tug-daily-log', 'drydock-planning'] as const;
 type Screen = typeof fieldOpsScreens[number];
 type Notice = '' | 'done' | 'uncertain' | 'conflict' | 'denied' | 'failed' | 'incomplete' | 'queued';
@@ -64,7 +67,8 @@ function ReasonForm({ id, text, t, disabled, min = 10, onSubmit, children }: { i
 }
 
 export function FieldOpsWorkspace() {
-  const [lang, language] = useAppLanguage(), t = copy[lang];
+  const [lang, language] = useAppLanguage(), t = copyOf(lang);
+  const [refused, setRefused] = useState<string[]>([]);
   const [route, setRoute] = useState(() => fieldOpsRoute(window.location.href));
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true), [error, setError] = useState(0), [offline, setOffline] = useState(!navigator.onLine);
@@ -108,13 +112,13 @@ export function FieldOpsWorkspace() {
 
   // One command at a time; an uncertain outcome keeps the exact key/body for an identical retry. After a
   // confirmed receipt the canonical resource id moves into the URL before any optional re-read.
-  const run = useCallback(async (command: Command, then?: { screen: Screen; extra: Record<string, string> }, queueOffline = false): Promise<boolean> => {
+  const run = async (command: Command, then?: { screen: Screen; extra: Record<string, string> }, queueOffline = false): Promise<boolean> => {
     if (lock.current) return false;
     if (offlineRef.current || !navigator.onLine) {
       if (queueOffline) { setOutbox(command); setSync('LOCAL_PENDING'); setNotice('queued'); }
       return false;
     }
-    lock.current = true; setBusy(true); setNotice(''); setRetained(command);
+    lock.current = true; setBusy(true); setNotice(''); setRefused([]); setRetained(command);
     const c = new AbortController(), timeout = setTimeout(() => c.abort(), 15000);
     let sent = false;
     try {
@@ -131,19 +135,20 @@ export function FieldOpsWorkspace() {
       const definite = e instanceof ApiError && [400, 401, 403, 404, 409, 422].includes(e.status);
       if (!sent || definite) setRetained(null);
       if (definite) setOutbox(null);
+      if (definite && e.status === 422) setRefused(Object.keys(e.errors));
       if (queueOffline) setSync(e instanceof ApiError && e.status === 409 ? 'CONFLICT' : definite ? 'FAILED' : 'LOCAL_PENDING');
       setNotice(sent && !definite ? 'uncertain' : e instanceof ApiError && ['towage_start_blocked', 'towage_resume_blocked', 'towage_record_incomplete', 'daily_log_incomplete', 'drydock_record_incomplete'].includes(e.code) ? 'incomplete'
         : e instanceof ApiError && e.status === 409 ? 'conflict' : e instanceof ApiError && [401, 403, 404].includes(e.status) ? 'denied' : 'failed');
       return false;
     } finally { clearTimeout(timeout); lock.current = false; if (mounted.current) setBusy(false); }
-  }, [user, route.vessel]);
-  useEffect(() => { runRef.current = run; }, [run]);
+  };
+  useEffect(() => { runRef.current = run; });
 
   const disabled = busy || !!retained && notice !== 'uncertain';
   const titles: Record<Screen, string> = { 'towage-execution': t.screenExecution, 'tug-daily-log': t.screenDailyLog, 'drydock-planning': t.screenDrydock };
   const message = notice ? label(t, 'notice_' + notice) : '';
   const props = { vessel: route.vessel, t, disabled, offline, run };
-  return <div className="product-shell enterprise-shell tug-workspace">
+  return <TugNamesProvider vessel={user && route.screen !== 'drydock-planning' ? route.vessel : ''} language={lang}><div className="product-shell enterprise-shell tug-workspace">
     <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy && !outbox) window.location.assign(href); }}
       title={titles[route.screen]} mainId="field-ops-main"/>
     <main id="field-ops-main" tabIndex={-1} aria-busy={loading || busy}>
@@ -151,7 +156,7 @@ export function FieldOpsWorkspace() {
       <p className="tug-planning-boundary">{label(t, 'boundary_' + route.screen)}</p>
       {offline && <p role="alert">{route.screen === 'tug-daily-log' ? t.offlineLog : t.offline}</p>}
       {route.screen === 'tug-daily-log' && <p>{t.syncState}: <StateBadge state={sync} t={t}/></p>}
-      {message && <div role={notice === 'done' ? 'status' : 'alert'}><p>{message}</p>
+      {message && <div role={notice === 'done' ? 'status' : 'alert'}><p>{message}</p><RefusedFields fields={refused}/>
         {notice === 'uncertain' && retained && <Button type="button" disabled={busy || offline} onClick={() => void run(retained, undefined, route.screen === 'tug-daily-log')}>{t.retry}</Button>}
         {notice === 'conflict' && <Button type="button" variant="outline" onClick={() => { setNotice(''); setOutbox(null); setSync('SYNCED'); setReload(n => n + 1); }}>{t.reload}</Button>}</div>}
       {loading && <p role="status">{t.loading}</p>}
@@ -167,7 +172,7 @@ export function FieldOpsWorkspace() {
       {!loading && !error && log && <LogPanel key={`${log.log.id}:${log.log.version}`} data={log} {...props}/>}
       {!loading && !error && docks && <DrydockListPanel data={docks} {...props} open={id => move(fieldOpsHref('drydock-planning', route.vessel, { id }))}/>}
       {!loading && !error && dock && <DrydockPanel key={`${dock.package.id}:${dock.package.version}`} data={dock} {...props}/>}
-    </main></div>;
+    </main></div></TugNamesProvider>;
 }
 
 type Run = (c: Command, then?: { screen: Screen; extra: Record<string, string> }, queueOffline?: boolean) => Promise<boolean>;
@@ -183,9 +188,9 @@ function JobPanel({ data, vessel, t, disabled, offline, run, open }: PanelProps 
 }
 function StartGatePanel({ gate, job, vessel, t, disabled, run, open }: { gate: JobView['tugs'][number]; job: string; vessel: string; t: Copy; disabled: boolean; run: Run; open: (id: string) => void }) {
   const [authority, setAuthority] = useState(gate.authorities.length === 1 ? gate.authorities[0].id : ''), [position, setPosition] = useState<string | null>(null);
-  const [id] = useState(() => crypto.randomUUID());
-  return <article aria-label={`${t.tug} ${gate.tugId.slice(0, 8)}`} data-tug={gate.tugId}>
-    <h2>{t.tug} {gate.tugId.slice(0, 8)}</h2>
+  const [id] = useState(() => crypto.randomUUID()), name = useTugNames().tug(gate.tugId);
+  return <article aria-label={`${t.tug} ${name}`} data-tug={gate.tugId}>
+    <h2>{t.tug} {name}</h2>
     <p>{t.readinessDecision}: {gate.decision ? label(t, 'decision_' + gate.decision) : t.unknownValue}</p>
     <h3>{t.blockers}</h3><Codes items={gate.blockers} empty={t.noBlockers} t={t} prefix="blocker_"/>
     {gate.executionId && <p><a href={fieldOpsHref('towage-execution', vessel, { id: gate.executionId })} onClick={e => { e.preventDefault(); open(gate.executionId!); }}>{t.openExecution}</a>
@@ -211,13 +216,14 @@ function eventValid(e: EventInput) {
   }
 }
 function ExecutionPanel({ data, vessel, t, disabled, offline, run }: PanelProps & { data: ExecutionView }) {
-  const x = data.execution, l = data.ledger, off = disabled || offline;
+  const x = data.execution, l = data.ledger, off = disabled || offline, names = useTugNames();
   const [event, setEvent] = useState<EventInput>(() => emptyEvent(data.recordableKinds[0] ?? 'NOTE'));
   const [action, setAction] = useState(data.allowedActions[0] ?? ''), [authority, setAuthority] = useState(data.authorities.length === 1 ? data.authorities[0].id : '');
   const [endPosition, setEndPosition] = useState<string | null>(null);
   const set = (patch: Partial<EventInput>) => setEvent(e => ({ ...e, ...patch }));
   const options = (key: string) => key === 'COMMS_CHECK' ? commsStates : key === 'WINCH_STATE' ? winchStates : key === 'EMERGENCY_RELEASE_TEST' ? releaseResults : evidencePurposes;
   return <section aria-label={t.screenExecution}>
+    <p><strong>{names.tug(x.tugId)}</strong> · {t.recordNo} <code>{x.id.slice(0, 8)}</code></p>
     <p>{t.job}: {data.jobNumber ?? t.unknownValue} · {t.assistedVessel}: {data.assistedVessel ?? t.unknownValue}</p>
     <p>{t.state}: <StateBadge state={x.state} t={t}/> · {t.verification}: <StateBadge state={x.verificationState} t={t}/> · r{x.revision}</p>
     <p className="tug-planning-boundary">{t.authorityBoundary}</p>
@@ -229,6 +235,7 @@ function ExecutionPanel({ data, vessel, t, disabled, offline, run }: PanelProps 
       <dt>{t.comms}</dt><dd><StateBadge state={l.communicationState} t={t}/></dd>
       <dt>{t.winch}</dt><dd><StateBadge state={l.winchState} t={t}/></dd>
       <dt>{t.releaseTest}</dt><dd><StateBadge state={l.emergencyReleaseTested} t={t}/></dd>
+      <dt>{t.state_PHOTO}</dt><dd>{data.timeline.filter(e => e.kind === 'EVIDENCE' && e.result === 'PHOTO').length}</dd><dt>{t.state_AIS_OR_TIME}</dt><dd>{data.timeline.filter(e => e.kind === 'EVIDENCE' && e.result === 'AIS_OR_TIME').length}</dd>
       <dt>{t.activeMinutes}</dt><dd>{Math.round(l.activeSeconds / 60)}</dd>
       <dt>{t.safetyEvents}</dt><dd><Badge tone="warning">{t.unknownValue}</Badge></dd>
     </dl>
@@ -268,6 +275,7 @@ function ExecutionPanel({ data, vessel, t, disabled, offline, run }: PanelProps 
       {e.weather && <> · {[e.weather.windSpeedKn && `${e.weather.windSpeedKn} kn`, e.weather.windDirection, e.weather.seaState, e.weather.visibility, e.weather.current].filter(Boolean).join(', ')}</>}
       {e.position && <> · {e.position}</>}{e.reason && <> · {e.reason}</>}{e.text && <> · {e.text}</>}{e.duty && <> · {label(t, 'duty_' + e.duty)}</>}
     </li>)}</ol>
+    <TugFactsPanel vessel={x.tugId} language={names.language} parts={['fuel']}/>
   </section>;
 }
 
@@ -287,14 +295,14 @@ function LogListPanel({ data, vessel, t, disabled, offline, run, open }: PanelPr
 }
 const numberOk = (v: string | null) => v === null || /^\d{1,9}(?:\.\d{1,2})?$/.test(v);
 function LogPanel({ data, vessel, t, disabled, offline, run }: PanelProps & { data: LogView }) {
-  const l = data.log, r = data.reconciliation;
+  const l = data.log, r = data.reconciliation, names = useTugNames();
   const [form, setForm] = useState<LogContent>(() => l.content), edit = !data.canEdit || disabled;
-  const [authority, setAuthority] = useState(data.authorities.length === 1 ? data.authorities[0].id : ''), [defects, setDefects] = useState(l.content.defectIds.join('\n'));
+  const [authority, setAuthority] = useState(data.authorities.length === 1 ? data.authorities[0].id : '');
   const set = (patch: Partial<LogContent>) => setForm(f => ({ ...f, ...patch }));
-  const defectIds = defects.split(/\s+/).filter(Boolean);
-  const valid = form.meters.every(m => m.meter.trim() !== '' && numberOk(m.opening) && numberOk(m.closing)) && numberOk(form.fuel.quantity) && defectIds.every(isGuid) &&
+  const valid = form.meters.every(m => m.meter.trim() !== '' && numberOk(m.opening) && numberOk(m.closing)) && numberOk(form.fuel.quantity) &&
     new Set(form.meters.map(m => m.meter.trim())).size === form.meters.length;
   return <section aria-label={t.screenDailyLog}>
+    <p><strong>{names.tug(l.vesselId)}</strong> · {t.recordNo} <code>{l.id.slice(0, 8)}</code></p>
     <p>{l.logDate} · {label(t, 'watch_' + l.watch)} · {t.state}: <StateBadge state={l.state} t={t}/> · {t.masterReview}: <StateBadge state={data.masterReview} t={t}/> · r{l.revision}</p>
     <p>{t.capturedAt}: {l.capturedAt ? <time dateTime={l.capturedAt}>{l.capturedAt}</time> : t.notRecorded} · {t.syncedAt}: <time dateTime={l.syncedAt}>{l.syncedAt}</time></p>
     <h2>{t.reconciliation}</h2>
@@ -302,7 +310,7 @@ function LogPanel({ data, vessel, t, disabled, offline, run }: PanelProps & { da
       {' '}· {t.meterHours}: {r.meterHours ?? t.unknownValue} · {t.defectsReported}: {data.defectsReported} · {t.safetyEvents}: <Badge tone="warning">{t.unknownValue}</Badge></p>
     {r.reasons.length > 0 && <ul>{r.reasons.map((x, i) => <li key={i} data-reason={x.code}><code>{x.code}</code>{x.subject && <> · {x.subject}</>}</li>)}</ul>}
     {l.state === 'DRAFT' && <><h3>{t.blockers}</h3><Codes items={data.submitBlockers} empty={t.noBlockers}/></>}
-    <form aria-label={t.screenDailyLog} onSubmit={e => { e.preventDefault(); if (valid) void run(fieldOpsApi.updateLog(vessel, l, { ...form, defectIds }), undefined, true); }}>
+    <form aria-label={t.screenDailyLog} onSubmit={e => { e.preventDefault(); if (valid) void run(fieldOpsApi.updateLog(vessel, l, form), undefined, true); }}>
       <Field id="log-tz" text={t.timeZone} value={form.timeZone} onChange={v => set({ timeZone: v })} disabled={edit} max={64}/>
       <fieldset><legend>{t.meters}</legend>
         {form.meters.map((m, i) => { const up = (patch: Partial<typeof m>) => set({ meters: form.meters.map(y => y.id === m.id ? { ...y, ...patch } : y) });
@@ -322,7 +330,7 @@ function LogPanel({ data, vessel, t, disabled, offline, run }: PanelProps & { da
       <fieldset><legend>{t.executions}</legend>{data.executions.length === 0 ? <p>{t.noExecutions}</p> : data.executions.map(x => <label key={x.id}>
         <input type="checkbox" disabled={edit} checked={form.executionIds.includes(x.id)} onChange={e => set({ executionIds: e.target.checked ? [...form.executionIds, x.id] : form.executionIds.filter(y => y !== x.id) })}/>
         {x.startedAt.slice(0, 16)} · {label(t, 'state_' + x.state)}</label>)}</fieldset>
-      <label htmlFor="log-defects">{t.defectIds}</label><textarea id="log-defects" disabled={edit} value={defects} onChange={e => setDefects(e.target.value)}/>
+      <TugChoiceList id="log-defects" label={t.defectIds} field="DEFECT" vessel={l.vesselId} disabled={edit} max={100} value={form.defectIds} onChange={defectIds => set({ defectIds })}/>
       <Field id="log-summary" text={t.dailySummary} long value={form.dailySummary} onChange={v => set({ dailySummary: v })} disabled={edit} max={8000}/>
       {data.canEdit && <EnterpriseActions layout="form" aria-label={t.save}><Button type="submit" disabled={edit || !valid}>{offline ? t.queueOffline : t.save}</Button></EnterpriseActions>}
     </form>
@@ -382,6 +390,7 @@ function DrydockPanel({ data, vessel, t, disabled, offline, run }: PanelProps & 
             <label htmlFor={`dd-cat-${n}`}>{t.category}</label><select id={`dd-cat-${n}`} disabled={edit} value={i.category} onChange={e => upItem(i.id, { category: e.target.value as ScopeItem['category'] })}>
               {categories.map(c => <option key={c} value={c}>{label(t, 'cat_' + c)}</option>)}</select>
             <Field id={`dd-title-${n}`} text={t.itemTitle} value={i.title} onChange={v => upItem(i.id, { title: v ?? '' })} disabled={edit}/>
+            <TugChoicePicker drydock id={`dd-eq-${n}`} label={t.equipment} field="ASSET" vessel={vessel} disabled={edit} value={i.equipmentId} onChange={equipmentId => upItem(i.id, { equipmentId })}/>
             <Field id={`dd-wp-${n}`} text={t.workPackage} value={i.workPackage} onChange={v => upItem(i.id, { workPackage: v })} disabled={edit}/>
             <Field id={`dd-class-${n}`} text={t.classRequirement} value={i.classRequirement} onChange={v => upItem(i.id, { classRequirement: v })} disabled={edit} max={1000}/>
             <Field id={`dd-stat-${n}`} text={t.statutoryRequirement} value={i.statutoryRequirement} onChange={v => upItem(i.id, { statutoryRequirement: v })} disabled={edit} max={1000}/>
@@ -391,11 +400,10 @@ function DrydockPanel({ data, vessel, t, disabled, offline, run }: PanelProps & 
               {i.links.map((l, k) => { const ls = s?.links.find(x => x.kind === l.kind && x.targetId === l.targetId);
                 const upLink = (patch: Partial<typeof l>) => upItem(i.id, { links: i.links.map((y, j) => j === k ? { ...y, ...patch } : y) });
                 return <div key={k} data-link-state={ls?.state ?? 'UNSAVED'}>
-                  <label htmlFor={`dd-lk-${n}-${k}`}>{t.linkKind}</label><select id={`dd-lk-${n}-${k}`} disabled={edit} value={l.kind} onChange={e => upLink({ kind: e.target.value as typeof l.kind })}>
+                  <label htmlFor={`dd-lk-${n}-${k}`}>{t.linkKind}</label><select id={`dd-lk-${n}-${k}`} disabled={edit} value={l.kind} onChange={e => upLink({ kind: e.target.value as typeof l.kind, targetId: '', pinnedRevision: 1 })}>
                     {linkKinds.map(c => <option key={c} value={c}>{label(t, 'link_' + c)}</option>)}</select>
-                  <Field id={`dd-lt-${n}-${k}`} text={t.targetId} value={l.targetId} onChange={v => upLink({ targetId: v ?? '' })} disabled={edit} max={36}/>
-                  <label htmlFor={`dd-lr-${n}-${k}`}>{t.pinnedRevision}</label><input id={`dd-lr-${n}-${k}`} type="number" min={1} disabled={edit} value={l.pinnedRevision}
-                    onChange={e => upLink({ pinnedRevision: Number(e.target.value) })}/>
+                  <TugChoicePicker key={l.kind} drydock id={`dd-lt-${n}-${k}`} label={t.targetId} field={l.kind} vessel={vessel} disabled={edit} value={l.targetId || null} onChange={(v, pinnedRevision) => upLink({ targetId: v ?? '', pinnedRevision })}/>
+                  <small>{t.pinnedRevision}: {l.pinnedRevision}</small>
                   {ls && <> <StateBadge state={ls.state} t={t}/> <code>{ls.reason}</code>{ls.state === 'STALE' && ls.currentRevision !== null && !edit &&
                     <Button type="button" variant="outline" onClick={() => upLink({ pinnedRevision: ls.currentRevision! })}>{t.repin} r{ls.currentRevision}</Button>}</>}
                   <Button type="button" variant="outline" disabled={edit} onClick={() => upItem(i.id, { links: i.links.filter((_, j) => j !== k) })}>{t.remove}</Button></div>; })}
