@@ -5304,6 +5304,8 @@
       "kind_NavigationComms": "Navigations- und Funkausrüstung"
     },
     "CrewPlanning_tsx_copy": {
+      "notVerified": "Nicht bestätigt",
+      "revisionNo": "Revision",
       "f_requiredLevel": "Geforderte Stufe",
       "f_currentLevel": "Aktuelle Stufe",
       "f_renewalRule": "Erneuerungsregel",

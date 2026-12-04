@@ -5304,6 +5304,8 @@
       "kind_NavigationComms": "معدات الملاحة والاتصال"
     },
     "CrewPlanning_tsx_copy": {
+      "notVerified": "لم يتم التحقق",
+      "revisionNo": "المراجعة",
       "f_requiredLevel": "المستوى المطلوب",
       "f_currentLevel": "المستوى الحالي",
       "f_renewalRule": "قاعدة التجديد",

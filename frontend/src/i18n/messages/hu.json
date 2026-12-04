@@ -5304,6 +5304,8 @@
       "kind_NavigationComms": "Navigációs és kommunikációs berendezés"
     },
     "CrewPlanning_tsx_copy": {
+      "notVerified": "Nem igazolt",
+      "revisionNo": "Revízió",
       "f_requiredLevel": "Elvárt szint",
       "f_currentLevel": "Jelenlegi szint",
       "f_renewalRule": "Megújítási szabály",

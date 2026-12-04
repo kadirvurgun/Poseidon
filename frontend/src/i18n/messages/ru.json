@@ -5304,6 +5304,8 @@
       "kind_NavigationComms": "Навигационное оборудование и связь"
     },
     "CrewPlanning_tsx_copy": {
+      "notVerified": "Не подтверждено",
+      "revisionNo": "Редакция",
       "f_requiredLevel": "Требуемый уровень",
       "f_currentLevel": "Текущий уровень",
       "f_renewalRule": "Правило продления",

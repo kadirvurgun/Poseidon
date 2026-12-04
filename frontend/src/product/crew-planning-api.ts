@@ -14,9 +14,11 @@ const list = arr(text, 50)
 export const definitionStates = ['DRAFT', 'IN_REVIEW', 'PUBLISHED', 'RETIRED'] as const
 export const evidenceTypes = ['OBSERVED_TASK', 'SIMULATOR', 'DRILL', 'ORAL', 'WRITTEN', 'DOCUMENT_REVIEW'] as const
 export type DefinitionContent = { title: string; family: string | null; statement: string | null; critical: boolean | null; vesselTypeScope: string | null; evidenceType: typeof evidenceTypes[number] | null
-  sourceReference: string | null; regulatoryReference: string | null; validityMonths: number | null; scale: string | null }
-const content = rec<DefinitionContent>({ title: text, family: nul(text), statement: nul(long), critical: nul(bool), vesselTypeScope: nul(text), evidenceType: nul(one(evidenceTypes)),
+  sourceReference: string | null; regulatoryReference: string | null; validityMonths: number | null; scale: string | null; knowledge?: string; evaluationCriteria?: string }
+const content0 = rec<Omit<DefinitionContent, 'knowledge' | 'evaluationCriteria'>>({ title: text, family: nul(text), statement: nul(long), critical: nul(bool), vesselTypeScope: nul(text), evidenceType: nul(one(evidenceTypes)),
   sourceReference: nul(text), regulatoryReference: nul(text), validityMonths: nul(int), scale: nul(text) })
+// Optional parts of the standard: the server leaves them out when nobody entered them.
+const content: Check<DefinitionContent> = (v): v is DefinitionContent => { const { knowledge, evaluationCriteria, ...base } = Object(v) as Record<string, unknown>; return [knowledge, evaluationCriteria].every(x => x === undefined || long(x)) && content0(base) }
 export type Definition = { id: string; code: string; state: typeof definitionStates[number]; revision: number; publishedRevision: number | null; version: number; content: DefinitionContent
   missingFields: string[]; provenance: string; savedAt: string }
 const definition = rec<Definition>({ id: guid, code: text, state: one(definitionStates), revision: int, publishedRevision: nul(int), version: int, content, missingFields: list, provenance: text, savedAt: time })
@@ -40,11 +42,18 @@ const windowOf = rec<Window & { valid?: boolean }>({ from: date, to: date, valid
 
 export const gapStates = ['SATISFIED', 'GAP', 'REVIEW_REQUIRED', 'ATTENTION', 'NOT_APPLICABLE'] as const
 export type Standing = { assignmentId: string; requirementId: string; requirementType: string; reference: string; mandatory: boolean; gapState: typeof gapStates[number]; reason: string
-  completedOn: string | null; validUntil: string | null; signOffOutcome: string | null; definitionId: string | null; definitionTitle: string | null; critical: boolean | null; publishedRevision: number | null }
-export type Management = { vesselId: string; window: Window; members: Member[]; rows: Standing[]; truncated: boolean; qualifications: string[] }
+  completedOn: string | null; validUntil: string | null; signOffOutcome: string | null; definitionId: string | null; definitionTitle: string | null; critical: boolean | null; publishedRevision: number | null
+  recordId: string | null; requiredLevel: string | null; currentLevel: string | null; assessmentMethod: string | null; recordReference: string | null; objectiveEvidence: string | null; developmentAction: string | null; notes: string | null
+  evidenceLabel: string | null; assessorDuty: string | null; assessorName: string | null; signedOffAt: string | null; renewalRule: string | null; requirementRegulatoryReference: string | null; companyStandardReference: string | null }
+export type Standard = { id: string; statement: string | null; knowledge: string | null; evaluationCriteria: string | null; evidenceType: string | null; scale: string | null; vesselTypeScope: string | null; validityMonths: number | null
+  sourceReference: string | null; regulatoryReference: string | null }
+export type Management = { vesselId: string; window: Window; members: Member[]; rows: Standing[]; standards: Standard[]; truncated: boolean; qualifications: string[] }
 const management = rec<Management>({ vesselId: guid, window: windowOf, members, truncated: bool, qualifications: list, rows: arr(rec<Standing>({ assignmentId: guid, requirementId: guid, requirementType: text,
   reference: text, mandatory: bool, gapState: one(gapStates), reason: text, completedOn: nul(date), validUntil: nul(date), signOffOutcome: nul(text), definitionId: nul(guid), definitionTitle: nul(text),
-  critical: nul(bool), publishedRevision: nul(int) }), 20000) })
+  critical: nul(bool), publishedRevision: nul(int), recordId: nul(guid), requiredLevel: nul(text), currentLevel: nul(text), assessmentMethod: nul(text), recordReference: nul(text), objectiveEvidence: nul(long),
+  developmentAction: nul(long), notes: nul(long), evidenceLabel: nul(text), assessorDuty: nul(text), assessorName: nul(text), signedOffAt: nul(time), renewalRule: nul(text), requirementRegulatoryReference: nul(text),
+  companyStandardReference: nul(text) }), 20000), standards: arr(rec<Standard>({ id: guid, statement: nul(long), knowledge: nul(long), evaluationCriteria: nul(long), evidenceType: nul(text), scale: nul(text), vesselTypeScope: nul(text),
+  validityMonths: nul(int), sourceReference: nul(text), regulatoryReference: nul(text) }), 500) })
 
 export const restStates = ['NO_VERIFIED_RECORD', 'INCOMPLETE_RECORD', 'BELOW_STATED_MINIMUM', 'STATED_MINIMUM_MET_RULE_NOT_APPROVED'] as const
 const measureStates = ['UNKNOWN', ...restStates] as const

@@ -5304,6 +5304,8 @@
       "kind_NavigationComms": "Équipement de navigation et de communication"
     },
     "CrewPlanning_tsx_copy": {
+      "notVerified": "Non vérifié",
+      "revisionNo": "Révision",
       "f_requiredLevel": "Niveau exigé",
       "f_currentLevel": "Niveau actuel",
       "f_renewalRule": "Règle de renouvellement",

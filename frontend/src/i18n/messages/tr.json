@@ -5304,6 +5304,8 @@
       "kind_NavigationComms": "Seyir ve haberleşme ekipmanı"
     },
     "CrewPlanning_tsx_copy": {
+      "notVerified": "Doğrulanmadı",
+      "revisionNo": "Revizyon",
       "f_requiredLevel": "Gerekli seviye",
       "f_currentLevel": "Mevcut seviye",
       "f_renewalRule": "Yenileme kuralı",

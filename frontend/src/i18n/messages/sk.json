@@ -5304,6 +5304,8 @@
       "kind_NavigationComms": "Navigačné a komunikačné zariadenie"
     },
     "CrewPlanning_tsx_copy": {
+      "notVerified": "Neoverené",
+      "revisionNo": "Revízia",
       "f_requiredLevel": "Požadovaná úroveň",
       "f_currentLevel": "Súčasná úroveň",
       "f_renewalRule": "Pravidlo obnovy",

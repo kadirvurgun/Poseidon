@@ -5304,6 +5304,8 @@
       "kind_NavigationComms": "导航与通信设备"
     },
     "CrewPlanning_tsx_copy": {
+      "notVerified": "未核验",
+      "revisionNo": "修订版",
       "f_requiredLevel": "要求等级",
       "f_currentLevel": "当前等级",
       "f_renewalRule": "更新规则",

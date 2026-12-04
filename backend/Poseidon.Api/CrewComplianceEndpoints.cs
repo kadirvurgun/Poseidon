@@ -494,15 +494,18 @@ public static class CrewComplianceEndpoints
         if (ControlEvidenceEndpoints.Read(actor))
             options.AddRange((await OperationEquipmentCommands.Visible(db, actor, db.ControlEvidenceRevisions.AsNoTracking()).Where(r => r.VesselId == vessel && r.Kind == "Evidence" &&
                     db.ControlEvidenceHeads.Any(x => x.VesselId == r.VesselId && x.Kind == r.Kind && x.Id == r.Id && x.Revision == r.Revision))
-                .OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Take(25).Select(r => new { r.Id, r.Revision, r.Lifecycle }).ToArrayAsync(ct))
-                .Select(r => new ManningEvidenceOption("EVIDENCE", r.Id, r.Revision, r.Lifecycle + " r" + r.Revision)));
+                .OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Take(50).Select(r => new { r.Id, r.Revision, r.Lifecycle, r.ContentJson }).ToArrayAsync(ct))
+                .Select(r => new ManningEvidenceOption("EVIDENCE", r.Id, r.Revision, EvidenceText(r.ContentJson, r.Lifecycle, r.Revision))));
         var isps = ControlledDocumentEndpoints.Isps(actor); // DEV-114: ISPS-sensitive documents stay hidden without document.isps.read.
         if (ControlledDocumentEndpoints.CanReadDocuments(actor))
             options.AddRange((await db.ControlledDocuments.AsNoTracking().Where(d => d.VesselId == vessel && d.CurrentRevision != null && d.DisposalState == "NONE" && (!d.IspsRestricted || isps))
-                .OrderBy(d => d.Code).Take(25).Select(d => new { d.Id, d.Code, Revision = d.CurrentRevision!.Value }).ToArrayAsync(ct))
-                .Select(d => new ManningEvidenceOption("CONTROLLED_DOCUMENT", d.Id, d.Revision, d.Code + " r" + d.Revision)));
+                .OrderBy(d => d.Code).Take(50).Select(d => new { d.Id, d.Code, d.Title, Revision = d.CurrentRevision!.Value }).ToArrayAsync(ct))
+                .Select(d => new ManningEvidenceOption("CONTROLLED_DOCUMENT", d.Id, d.Revision, DocumentText(d.Code, d.Title, d.Revision))));
         return options.ToArray();
     }
+    private static string EvidenceText(string content, string lifecycle, long revision) =>
+        ReferenceText.Join(ReferenceText.Short(JsonSerializer.Deserialize<ControlEvidenceContent>(content, JsonSerializerOptions.Web)?.Title), lifecycle + " r" + revision);
+    private static string DocumentText(string code, string title, long revision) => ReferenceText.Join(code, ReferenceText.Short(title), "r" + revision);
     // The pinned dispensation document must exist at the exact revision and be readable now.
     private static async Task<bool> EvidenceReadable(PoseidonDbContext db, TrustedActor actor, Guid vessel, CompetenceEvidenceLink d, CancellationToken ct) => d.Kind switch {
         "EVIDENCE" => ControlEvidenceEndpoints.Read(actor) && await OperationEquipmentCommands.Visible(db, actor, db.ControlEvidenceRevisions.AsNoTracking())
@@ -523,13 +526,13 @@ public static class CrewComplianceEndpoints
         var linked = records.Where(r => r.EvidenceId != null).ToArray(); var labels = new Dictionary<Guid, string>(); if (linked.Length == 0) return labels;
         var ids = linked.Select(r => r.EvidenceId!.Value).Distinct().ToArray();
         var evidence = ControlEvidenceEndpoints.Read(actor) ? await OperationEquipmentCommands.Visible(db, actor, db.ControlEvidenceRevisions.AsNoTracking()).Where(r => r.VesselId == vessel && r.Kind == "Evidence" && ids.Contains(r.Id))
-            .Select(r => new { r.Id, r.Revision, r.Lifecycle }).ToArrayAsync(ct) : [];
+            .Select(r => new { r.Id, r.Revision, r.Lifecycle, r.ContentJson }).ToArrayAsync(ct) : [];
         var isps = ControlledDocumentEndpoints.Isps(actor);
         var documents = ControlledDocumentEndpoints.CanReadDocuments(actor) ? await db.ControlledDocuments.AsNoTracking().Where(d => d.VesselId == vessel && ids.Contains(d.Id) && (!d.IspsRestricted || isps))
-            .Select(d => new { d.Id, d.Code }).ToArrayAsync(ct) : [];
+            .Select(d => new { d.Id, d.Code, d.Title }).ToArrayAsync(ct) : [];
         foreach (var r in linked)
-            if ((r.EvidenceKind == "EVIDENCE" ? evidence.Where(e => e.Id == r.EvidenceId && e.Revision == r.EvidenceRevision).Select(e => e.Lifecycle).FirstOrDefault() : documents.Where(d => d.Id == r.EvidenceId).Select(d => d.Code).FirstOrDefault()) is { } label)
-                labels[r.Id] = label + " r" + r.EvidenceRevision;
+            if ((r.EvidenceKind == "EVIDENCE" ? evidence.Where(e => e.Id == r.EvidenceId && e.Revision == r.EvidenceRevision).Select(e => EvidenceText(e.ContentJson, e.Lifecycle, e.Revision)).FirstOrDefault() : documents.Where(d => d.Id == r.EvidenceId).Select(d => DocumentText(d.Code, d.Title, r.EvidenceRevision ?? 0)).FirstOrDefault()) is { } label)
+                labels[r.Id] = label;
         return labels;
     }
     // Every account that saved a version of these records, from the command receipts.

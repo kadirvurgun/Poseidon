@@ -5304,6 +5304,8 @@
       "kind_NavigationComms": "नौवहन और संचार उपकरण"
     },
     "CrewPlanning_tsx_copy": {
+      "notVerified": "सत्यापित नहीं",
+      "revisionNo": "संशोधन",
       "f_requiredLevel": "आवश्यक स्तर",
       "f_currentLevel": "वर्तमान स्तर",
       "f_renewalRule": "नवीनीकरण नियम",

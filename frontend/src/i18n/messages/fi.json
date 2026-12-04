@@ -5304,6 +5304,8 @@
       "kind_NavigationComms": "Navigointi- ja viestintälaitteet"
     },
     "CrewPlanning_tsx_copy": {
+      "notVerified": "Ei varmennettu",
+      "revisionNo": "Versio",
       "f_requiredLevel": "Vaadittu taso",
       "f_currentLevel": "Nykyinen taso",
       "f_renewalRule": "Uusimissääntö",
