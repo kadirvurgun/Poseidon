@@ -16,7 +16,7 @@ Risk değerlendirmesi sayfası, bir gemideki iş veya operasyon için tehlikeler
 - **Mürettebat / OOW / Mühendis:** katılımcı olarak onaylanan değerlendirmeyi kendi adına teyit etmek veya itiraz etmek için (13.03 §6).
 
 ## Başlamadan önce
-- Risk değerlendirmelerini açmak için bir gemi seçin. Okumak için risk okuma, taslak yazmak için risk yazma yetkisi ve o gemide düzenleme kapsamı gerekir. İnceleme kararı için risk onay, teyit için risk teyit yetkisi gerekir.
+- Risk değerlendirmelerini açmak için bir gemi seçin. Okumak için risk okuma, taslak yazmak için risk yazma yetkisi ve o gemide düzenleme kapsamı gerekir. İnceleme kararı için risk onay yetkisi ve tek bir insan üyeliği, teyit için risk teyit yetkisi gerekir.
 - Derecelendirme için kiracıda yayımlanmış bir risk yöntemi (matris) olmalıdır. Yoksa derecelendirmeler **Değerlendirilmedi** kalır. Matrisi kiracı HSEQ sahibi yapılandırır, başka bir kişi yayımlar (Risk şablon kütüphanesi sayfası).
 - Risk komutları güncel çevrimiçi bağlantı ister; çevrimdışıyken hiçbir şey kuyruğa alınmaz veya onaylanmaz.
 

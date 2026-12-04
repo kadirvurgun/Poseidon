@@ -39,7 +39,7 @@ Bu sayfa, seçili gemide yapılan servis ve mühendis ziyaretlerinin **raporlar�
 - **Bilinmiyor** ölçüm sonucu "Limitler içinde" anlamına gelmez.
 
 ## Yapamazsınız / dikkat
-- Kendi yazdığınız veya gönderdiğiniz raporu doğrulayamazsınız; sunucu bu isteği reddeder.
+- Herhangi bir zamanda yazdığınız, düzelttiğiniz veya gönderdiğiniz raporu doğrulayamaz ve iade edemezsiniz. Düzeltme önceki metni taşıdığı için bu kural sonraki revizyonlarda da geçerlidir.
 - Doğrulanmış rapor arızayı veya iş emrini kapatmaz, ekipmanın emniyetli olduğunu da göstermez.
 - Kanıt orijinali değiştirilmez; düzeltme yeni revizyon açar, eski revizyon geçmişte kalır (13.03 §1).
 - Çevrimdışıyken hiçbir şey kaydedilmez. Bağlantı dönünce **Aynı komutu yeniden dene** ile aynı komutu gönderebilirsiniz.

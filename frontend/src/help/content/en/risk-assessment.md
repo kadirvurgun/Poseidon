@@ -16,7 +16,7 @@ The Risk assessment page records the hazards, potential consequences, control me
 - **Crew / OOW / Engineer:** as participants, acknowledge or dispute the approved assessment for themselves (13.03 §6).
 
 ## Before you start
-- Choose a vessel to open its risk assessments. Reading needs the risk read permission; writing a draft needs the risk write permission and edit scope on that vessel. The review decision needs the risk approve permission; acknowledgement needs the risk acknowledge permission.
+- Choose a vessel to open its risk assessments. Reading needs the risk read permission; writing a draft needs the risk write permission and edit scope on that vessel. The review decision needs the risk approve permission and a single human membership; acknowledgement needs the risk acknowledge permission.
 - Ratings need a published risk method (matrix) in the tenant. Without one, ratings stay **Not assessed**. A tenant HSEQ owner configures the matrix and another person publishes it (Risk template library page).
 - Risk commands need a current online connection; nothing is queued or approved offline.
 
