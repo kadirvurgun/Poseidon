@@ -4,6 +4,7 @@ using System.Text.Json;
 using Poseidon.Api;
 using Poseidon.Domain;
 using Poseidon.Persistence;
+using Poseidon.Persistence.Seeding;
 using Xunit;
 
 namespace Poseidon.Api.Tests;
@@ -119,13 +120,18 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task Knowledge_screen_hides_security_plan_documents_without_their_permission()
     {
         await using var host = Host(); using var client = Client(host); ReportingActor(host.Services, "file.read");
-        ControlledDocument Document(string code, bool isps) => new() { TenantId = SeedVessel.TenantId, Id = Guid.NewGuid(), VesselId = SeedVessel.Id, Code = code, Title = "FICTIONAL " + code, Classification = isps ? "RESTRICTED" : "INTERNAL",
-            IspsRestricted = isps, Sequence = 1, DisposalState = "NONE", CreatedBy = actorId.ToString(), CreatedAt = DateTimeOffset.UtcNow, Provenance = "SyntheticUnverified" };
-        await using (var db = Db()) { db.ControlledDocuments.Add(Document("SYN-PLAN", true)); await db.SaveChangesAsync(Ct); }
+        // The database accepts a document only together with its custody event, so it is written by its owner.
+        async Task Document(string code, bool isps)
+        {
+            await using var db = new PoseidonDbContext(SeedImporter.Options(postgres.GetConnectionString()), SeedVessel.TenantId, new(actorId.ToString(), "User", "inspection"));
+            ControlledDocumentChain.Create(db, actorId, SeedVessel.Id, code, "FICTIONAL " + code, isps ? "RESTRICTED" : "INTERNAL").IspsRestricted = isps;
+            await db.SaveChangesAsync(Ct);
+        }
+        await Document("SYN-PLAN", true);
         // The hidden document is not counted either: the list says that nothing is recorded for this reader.
         var hidden = PlatformSection(await Command(client, "controlled-knowledge", SeedVessel.Id), "documents_effective");
         Assert.Equal((CommandDashboards.NotCollected, (int?)null), (hidden.State, hidden.Total));
-        await using (var db = Db()) { db.ControlledDocuments.Add(Document("SYN-OPEN", false)); await db.SaveChangesAsync(Ct); }
+        await Document("SYN-OPEN", false);
         var screen = await Command(client, "controlled-knowledge", SeedVessel.Id);
         // A document without a published revision is not an effective document.
         Assert.Equal((CommandDashboards.Available, (int?)0), (PlatformSection(screen, "documents_effective").State, PlatformSection(screen, "documents_effective").Total));

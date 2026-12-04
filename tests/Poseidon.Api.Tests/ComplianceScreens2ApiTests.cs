@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Poseidon.Api;
 using Poseidon.Domain;
 using Poseidon.Persistence;
+using Poseidon.Persistence.Seeding;
 using Xunit;
 
 namespace Poseidon.Api.Tests;
@@ -132,7 +133,9 @@ public sealed partial class DirectoryWorkspaceTests
 
         async Task<RegulatoryGateDto> Gate() => (await Regulatory(client, "verification-gates?vesselId=" + SeedVessel.Id)).Gates!.Items.Single(g => g.RequirementId == rule.Current.RequirementId);
         Assert.Equal(["CONTROL_NOT_LINKED"], (await Gate()).OpenSteps);
-        Assert.Empty((await Regulatory(client, "operational-control-library?vesselId=" + SeedVessel.Id)).Controls!.Items);
+        // The synthetic draft control of the vessel has no requirement link; the library lists it, the step page does not.
+        var seeded = ControlEvidenceFixtures.Id(SeedVessel.Id, "Control");
+        Assert.Equal([seeded], (await Regulatory(client, "operational-control-library?vesselId=" + SeedVessel.Id)).Controls!.Items.Select(x => x.Id));
         var passport = (await client.GetFromJsonAsync<CompliancePassportDto>(CompliancePath("passport"), Ct))!;
         using (var created = await Send(client, $"vessels/{SeedVessel.Id}/compliance-control-plan/candidates",
             new ControlCandidateCommand(passport.Applicability.EvaluationId!.Value, passport.Applicability.InputHash!, passport.Applicability.RuleSetHash!)))
@@ -140,7 +143,7 @@ public sealed partial class DirectoryWorkspaceTests
         // A draft control closes only the link step.
         var gate = await Gate();
         Assert.Equal(["CONTROL_NOT_PUBLISHED", "EVIDENCE_NOT_LINKED", "VERIFICATION_NOT_RECORDED"], gate.OpenSteps);
-        Assert.Equal(gate.Control!.Id, Assert.Single((await Regulatory(client, "operational-control-library?vesselId=" + SeedVessel.Id)).Controls!.Items).Id);
+        Assert.Equal(gate.Control!.Id, Assert.Single((await Regulatory(client, "operational-control-library?vesselId=" + SeedVessel.Id)).Controls!.Items, x => x.Id != seeded).Id);
 
         var saved = (await Regulatory(client, "applicability-rule-builder")).Rules!.Items.Single(r => r.Id == rule.Current.Id);
         Assert.Equal(("READABLE", "IN_FORCE", "APPLICABLE"), (saved.State, saved.Qualification, saved.Result)); Assert.Contains(saved.Criteria, c => c.Field == "context.mode" && c.Operator == "EXISTS");
