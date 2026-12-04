@@ -20,7 +20,7 @@ This page shows, for each requirement of one vessel and its control, the steps t
 
 ## Step by step
 1. Open the page and choose a vessel.
-2. Filter by code family or search for a requirement.
+2. Find the requirement in the list. Press **Next** for more rows.
 3. Read **Steps without a record** of each row.
 4. Open the requirement and do the missing step on the screen that owns it.
 
@@ -37,6 +37,6 @@ This page shows, for each requirement of one vessel and its control, the steps t
 ## If something goes wrong
 - **The data could not be read:** check your connection and press **Try again**.
 - **You do not have permission for this information:** check your role; contact your tenant administrator if needed (13.03 §10).
-- **There is no record in this view:** clear the filters. If the list is still empty, no record has been entered yet.
+- **There is no record in this view:** no record has been entered yet. An empty list is not a proof of compliance.
 
 ## Related pages

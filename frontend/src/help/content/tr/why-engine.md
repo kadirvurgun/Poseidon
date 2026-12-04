@@ -37,6 +37,6 @@ Bu sayfa, kayıtlı değerlendirmenin bir geminin her kuralı için sonuca nası
 ## Sorun olursa
 - **Veriler okunamadı:** bağlantıyı kontrol edip **Yeniden dene** düğmesine basın.
 - **Bu veri için yetkiniz yok:** rolünüzü kontrol edin; gerekirse kiracı yöneticisine başvurun (13.03 §10).
-- **Bu görünümde kayıt yok:** filtreleri temizleyin. Liste yine boşsa kayıt henüz girilmemiştir.
+- **Bu görünümde kayıt yok:** kayıt henüz girilmemiştir. Boş liste uygunluk kanıtı değildir.
 
 ## İlgili sayfalar

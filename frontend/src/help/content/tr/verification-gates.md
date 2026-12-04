@@ -20,7 +20,7 @@ Bu sayfa, bir geminin her gereksinimi ve kontrolü için kaydı bulunmayan adım
 
 ## Adım adım
 1. Sayfayı açın ve bir gemi seçin.
-2. Kod ailesine göre filtreleyin veya bir gereksinim arayın.
+2. Listede gereksinimi bulun. Daha fazla satır için **Sonraki** düğmesine basın.
 3. Her satırda **Kaydı bulunmayan adımlar** bilgisini okuyun.
 4. Gereksinimi açın; eksik adımı sahibi olan ekranda yapın.
 
@@ -37,6 +37,6 @@ Bu sayfa, bir geminin her gereksinimi ve kontrolü için kaydı bulunmayan adım
 ## Sorun olursa
 - **Veriler okunamadı:** bağlantıyı kontrol edip **Yeniden dene** düğmesine basın.
 - **Bu veri için yetkiniz yok:** rolünüzü kontrol edin; gerekirse kiracı yöneticisine başvurun (13.03 §10).
-- **Bu görünümde kayıt yok:** filtreleri temizleyin. Liste yine boşsa kayıt henüz girilmemiştir.
+- **Bu görünümde kayıt yok:** kayıt henüz girilmemiştir. Boş liste uygunluk kanıtı değildir.
 
 ## İlgili sayfalar

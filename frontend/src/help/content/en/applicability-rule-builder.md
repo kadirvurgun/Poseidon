@@ -18,7 +18,7 @@ This page shows the saved applicability rules with their scope, criteria, dates 
 - The rule criteria also need applicability read permission (`applicability.read`).
 
 ## Step by step
-1. Open the page. Filter by code family or search for a rule.
+1. Open the page and find the rule in the list. The newest rule is at the top.
 2. Read the scope and the criteria: field, operator and declared value.
 3. Look at the effective dates and the qualification.
 4. To change or review a rule, open the applicability screen of a vessel.
@@ -36,6 +36,6 @@ This page shows the saved applicability rules with their scope, criteria, dates 
 ## If something goes wrong
 - **The data could not be read:** check your connection and press **Try again**.
 - **You do not have permission for this information:** check your role; contact your tenant administrator if needed (13.03 §10).
-- **There is no record in this view:** clear the filters. If the list is still empty, no record has been entered yet.
+- **There is no record in this view:** no record has been entered yet. An empty list is not a proof of compliance.
 
 ## Related pages

@@ -37,6 +37,6 @@ This page shows how the recorded evaluation reached its result for each rule of 
 ## If something goes wrong
 - **The data could not be read:** check your connection and press **Try again**.
 - **You do not have permission for this information:** check your role; contact your tenant administrator if needed (13.03 §10).
-- **There is no record in this view:** clear the filters. If the list is still empty, no record has been entered yet.
+- **There is no record in this view:** no record has been entered yet. An empty list is not a proof of compliance.
 
 ## Related pages

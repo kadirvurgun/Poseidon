@@ -1,17 +1,18 @@
+using System.Text.Json;
 using Poseidon.Domain;
 using Xunit;
 
 namespace Poseidon.Domain.Tests;
 
-// SCREENS-COMPLIANCE-1: 13.05 compliance, code library and change screens. AUTHORED; execution DEFERRED.
+// SCREENS-COMPLIANCE-1: 13.05 compliance, code library and change screens. SCREENS-COMPLIANCE-2: reason, control, step and rule screens. AUTHORED; execution DEFERRED.
 public sealed class RegulatoryScreensTests
 {
     private static TextInput Known(string value) => new("Known", value);
 
     [Fact]
-    public void Registry_names_23_distinct_screens_with_known_families_and_sections()
+    public void Registry_names_27_distinct_screens_with_known_families_and_sections()
     {
-        Assert.Equal(23, RegulatoryScreens.Screens.Select(s => s.Id).Distinct().Count());
+        Assert.Equal(27, RegulatoryScreens.Screens.Select(s => s.Id).Distinct().Count());
         Assert.All(RegulatoryScreens.Screens, s => {
             Assert.NotEmpty(s.Sections); Assert.Equal(s.Sections.Length, s.Sections.Distinct().Count());
             Assert.True(s.Family == null || RegulatoryScreens.Families.Contains(s.Family));
@@ -88,6 +89,27 @@ public sealed class RegulatoryScreensTests
         Assert.Equal("NOT_VERIFIED", Status("APPLICABLE", true, "VERIFIED", "REVIEW_REQUIRED"));
         Assert.Equal("NOT_VERIFIED", Status("APPLICABLE", true, "UNVERIFIED"));
         Assert.Equal("VERIFIED", Status("APPLICABLE", true, "VERIFIED", "VERIFIED"));
+    }
+
+    [Fact]
+    public void Open_steps_keep_every_missing_record_visible_and_grant_nothing()
+    {
+        Assert.Equal(["APPLICABILITY_NOT_DECIDED", "CONTROL_NOT_LINKED"], RegulatoryScreens.OpenSteps("NOT_ASSESSED", false, null, 0, null));
+        // Unknown applicability never closes the first step, whatever the control says.
+        Assert.Equal(["APPLICABILITY_NOT_DECIDED"], RegulatoryScreens.OpenSteps("REVIEW_REQUIRED", true, "PUBLISHED", 1, "VERIFIED"));
+        Assert.Equal(["CONTROL_NOT_PUBLISHED", "EVIDENCE_NOT_LINKED", "VERIFICATION_NOT_RECORDED"], RegulatoryScreens.OpenSteps("APPLICABLE", true, "APPROVED", 0, "REVIEW_REQUIRED"));
+        Assert.Empty(RegulatoryScreens.OpenSteps("APPLICABLE", true, "PUBLISHED", 2, "VERIFIED"));
+    }
+
+    [Fact]
+    public void Criteria_and_scope_repeat_the_saved_rule_in_reading_order()
+    {
+        JsonElement Json(string value) => JsonDocument.Parse(value).RootElement;
+        Assert.Equal([new RegulatoryCriterion("", "vessel.flag", "EXISTS", null)], RegulatoryScreens.Criteria(Json("{\"field\":\"vessel.flag\",\"operator\":\"EXISTS\"}")));
+        Assert.Equal([new RegulatoryCriterion("all.0", "vessel.gt", "GTE", "500"), new RegulatoryCriterion("all.1.any.0.not", "vessel.flag", "IN", "AA, BB")],
+            RegulatoryScreens.Criteria(Json("{\"all\":[{\"field\":\"vessel.gt\",\"operator\":\"GTE\",\"value\":500},{\"any\":[{\"not\":{\"field\":\"vessel.flag\",\"operator\":\"IN\",\"value\":[\"AA\",\"BB\"]}}]}]}")));
+        Assert.Equal([new RegulatoryCriterion("", "shipTypes", "IN", "FICTIONAL")], RegulatoryScreens.Scope(Json("{\"shipTypes\":[\"FICTIONAL\"]}")));
+        Assert.Empty(RegulatoryScreens.Scope(Json("{}")));
     }
 
     [Fact]

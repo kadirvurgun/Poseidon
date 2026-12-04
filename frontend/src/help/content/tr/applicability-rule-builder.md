@@ -18,7 +18,7 @@ Bu sayfa, kayıtlı uygulanabilirlik kurallarını kapsamı, ölçütleri, tarih
 - Kural ölçütleri için uygulanabilirlik okuma yetkisi (`applicability.read`) de gerekir.
 
 ## Adım adım
-1. Sayfayı açın. Kod ailesine göre filtreleyin veya bir kural arayın.
+1. Sayfayı açın ve kuralı listede bulun. En yeni kural üsttedir.
 2. Kapsamı ve ölçütleri okuyun: alan, işleç ve beyan edilen değer.
 3. Yürürlük tarihlerine ve nitelendirmeye bakın.
 4. Kuralı değiştirmek veya incelemek için geminin uygulanabilirlik ekranını açın.
@@ -36,6 +36,6 @@ Bu sayfa, kayıtlı uygulanabilirlik kurallarını kapsamı, ölçütleri, tarih
 ## Sorun olursa
 - **Veriler okunamadı:** bağlantıyı kontrol edip **Yeniden dene** düğmesine basın.
 - **Bu veri için yetkiniz yok:** rolünüzü kontrol edin; gerekirse kiracı yöneticisine başvurun (13.03 §10).
-- **Bu görünümde kayıt yok:** filtreleri temizleyin. Liste yine boşsa kayıt henüz girilmemiştir.
+- **Bu görünümde kayıt yok:** kayıt henüz girilmemiştir. Boş liste uygunluk kanıtı değildir.
 
 ## İlgili sayfalar
