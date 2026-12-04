@@ -5733,7 +5733,10 @@
       "evidence": "证据编号",
       "communicationDone": "如何通知相关人员",
       "trainingDone": "已完成的培训",
-      "temporaryResolution": "临时变更的处理结果"
+      "temporaryResolution": "临时变更的处理结果",
+      "temporaryExpired": "此临时变更的批准期限已过。",
+      "rollbackNeeded": "该变更已不能按现状确认。请申请恢复到先前状态。",
+      "factMissing": "此变更没有记录任何已完成的工作，无法验证。"
     },
     "VoyageRecords_tsx_copy": {
       "notice": "本页记录是填写者的申报。它们不是准备就绪、安全或适任决定，也不授予任何权限。",
@@ -6136,7 +6139,7 @@
       "limit_Rest": "此班次前的休息",
       "limit_Break": "计划休息",
       "hours": "工时",
-      "hoursHint": "只计算已核实的出勤。加班涵盖此计划涉及的每一周，并按公司设置计算。",
+      "hoursHint": "只计算已核实的出勤。加班涵盖此计划涉及的每一周，并按公司设置计算。只要有一个班次的出勤或休息时间未知，合计就保持未知。",
       "unknownHours": "未知",
       "plannedHours": "计划",
       "workedHours": "实际工作",
@@ -6147,7 +6150,7 @@
       "importHint": "CSV 最多 500 行、60 KB。时间为计划的当地时间，例如 2027-01-04T08:00。一行错误即拒绝整个文件。由另一人核实记录。列：",
       "importChoose": "CSV 文件",
       "closing": "关闭出勤",
-      "closing_RequestClose": "每个班次都需要已核实的出勤或已确认的缺勤。由另一人关闭期间。",
+      "closing_RequestClose": "每个班次都需要已核实的出勤或已确认的缺勤。由另一人关闭期间。录入出勤的人员不能关闭该期间。",
       "closing_Close": "关闭后，在重新打开之前不能更改出勤和换班。",
       "closing_RefuseClose": "期间保持打开。",
       "closing_Reopen": "可以再次更正。历史保留两个步骤。",
@@ -6209,7 +6212,9 @@
       "code_hr_attendance_import_invalid": "未导入任何内容。请更正以下行后重新发送文件。",
       "code_hr_account_not_linked": "您的账户未关联到人员。",
       "code_hr_account_link_exists": "此人或此账户已有关联。",
-      "code_hr_account_unavailable": "此账户已不再是有效的个人账户。"
+      "code_hr_account_unavailable": "此账户已不再是有效的个人账户。",
+      "code_hr_work_time_rule_ambiguous": "当天有多个已批准的工作时间设置生效。请在设置中只保留一个。",
+      "code_hr_shift_absence_confirmed": "该班次已有经确认的缺勤。如有错误，须先由另一人退回该报告。"
     },
     "CyberRecords_tsx_copy": {
       "f_function": "功能",
@@ -6556,7 +6561,7 @@
       "re_exportEmpty": "没有可发送的记录。",
       "re_exportLarge": "记录过多，无法一次导出。",
       "fileInvalid": "请选择不超过 180 KB 的 JSON 或 XLSX 文件。未发送任何内容。",
-      "re_ownRun": "您编写了定义或启动了运行。此步骤必须由另一个人完成。",
+      "re_ownRun": "您编写了定义、启动了运行或启用了计划。此步骤必须由另一人完成。",
       "rs_REJECTED": "已拒绝，未接收或发送任何数据"
     },
     "FollowUp_tsx_copy": {
@@ -6986,7 +6991,9 @@
       "re_finished": "此次提交的运行已结束。新的运行需要重新提交记录。",
       "re_notPublished": "此记录类型和公司没有已发布的工作流。",
       "re_taskClosed": "此任务已不再开放。",
-      "re_assigned": "此人已有此步骤。"
+      "re_assigned": "此人已有此步骤。",
+      "re_cancelledVote": "本次提交的流程在投票后已取消，不能再次启动。请直接在记录中作出决定，或重新提交记录。",
+      "re_notMissing": "此步骤不缺人。请改为移交一项未完成的任务。"
     },
     "CompanyRules_tsx_copy": {
       "title": "公司规则",
@@ -7122,7 +7129,8 @@
       "f_overtimeWeeklyMinutes": "每周超过多少分钟算加班",
       "f_breakAfterMinutes": "班次超过此分钟数需休息",
       "f_breakMinutes": "该休息的时长",
-      "code_hr_rule_kind_exists": "该公司已有此类已批准设置。请创建其新版本。"
+      "code_hr_rule_kind_exists": "该公司已有此类已批准设置。请创建其新版本。",
+      "code_hr_rule_period_overlap": "另一项已批准的设置在此期间仍然有效。请先停用它，或让本设置在其最后一天之后开始。"
     },
     "HrPlacement_tsx_copy": {
       "place": "部门、岗位和主管",
@@ -7197,7 +7205,8 @@
       "code_hr_checklist_not_started": "请先开始公司检查清单。",
       "code_hr_checklist_open": "公司检查清单中仍有未完成的必需项目。",
       "code_hr_checklist_step_required": "必需项目不能标记为不适用。",
-      "code_hr_checklist_process_fixed": "新版本必须保持相同用途。其他用途请另建设置。"
+      "code_hr_checklist_process_fixed": "新版本必须保持相同用途。其他用途请另建设置。",
+      "code_hr_checklist_rule_ambiguous": "当天有多个已批准的检查清单生效。请在设置中只保留一个。"
     }
   },
   "pairs": {

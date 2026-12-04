@@ -21,7 +21,7 @@ const content = { name: 'FICTIONAL risk steps', risk: 'HIGH', ownerId: first, no
 const task = { id: taskId, nodeId: 'approval_1', label: null, step: null, assigneeId: techActor, state: 'OPEN', phase: 'OVERDUE', openedAt: at, dueAt: due, escalateAt: null, escalationId: null, outcome: null, reason: null, decidedBy: null, decidedAt: null, votes: ['APPROVE'], canReassign: true }
 const run = (over = {}) => ({ id: runId, company, subjectType: 'RISK_ASSESSMENT', subjectId: recordId, reference: 'FICTIONAL-RA-1', href: `/app/risk-assessment/${id(8)}?id=${recordId}`, sourceState: 'WAITING', definitionId: id(9), definitionCode: 'FICTIONAL_RISK', versionNo: 2, calendarVersionNo: 3, approversVersionNo: 4, timeZone: 'Europe/Istanbul',
   state: 'RUNNING', blockCode: null, revision: 2, version: 7, content, trace: [{ nodeId: 'approval_1', kind: 'APPROVAL', result: 'WAITING' }], tasks: [task], events: [{ revision: 2, ordinal: 0, kind: 'STARTED', nodeId: null, code: null, reason: null, personId: null, actorId: first, at }, { revision: 2, ordinal: 1, kind: 'TASK_ASSIGNED', nodeId: 'approval_1', code: null, reason: null, personId: first, actorId: null, at }],
-  assignable: [{ nodeId: 'approval_1', people: [second] }], people, startedBy: first, startedAt: at, endedAt: null, asOf: at, canAdvance: false, canAssign: false, canCancel: false, ...over })
+  assignable: [{ nodeId: 'approval_1', people: [second], additional: [second] }], people, startedBy: first, startedAt: at, endedAt: null, asOf: at, canAdvance: false, canAssign: false, canCancel: false, ...over })
 const runRow = { id: runId, company, subjectType: 'RISK_ASSESSMENT', reference: 'FICTIONAL-RA-1', versionNo: 2, state: 'BLOCKED', blockCode: 'DECIDED_EARLY', openTasks: 0, overdueTasks: 0, startedAt: at, endedAt: null }
 const mine = (over = {}) => ({ id: taskId, instanceId: runId, subjectType: 'RISK_ASSESSMENT', reference: 'FICTIONAL-RA-1', href: `/app/risk-assessment/${id(8)}?id=${recordId}`, label: null, step: 'DECISION', role: 'ASSIGNEE', phase: 'REMINDER', openedAt: at, dueAt: due, assigneeId: techActor, readable: true, ...over })
 
@@ -61,7 +61,7 @@ describe('wire contract', () => {
       for (const code of blockCodes) expect(words['bc_' + code] ?? words['rc_' + code]).toBeTruthy()
       for (const code of ['approved_version', 'business_calendar', 'approver_mapping', 'named_permission:x', 'cycle:x']) expect(blockerText(code, [], x).split(':')[0]).not.toBe(code.split(':')[0])
       for (const code of ['time_zone', 'working_days', 'step_people:DECISION', 'step_duration:DECISION', 'step_permission:DECISION', 'additional_duration', 'escalation', 'escalation_account']) expect(missingText(code, [], x).split(':')[0]).not.toBe(code.split(':')[0])
-      for (const code of ['workflow_setting_exists', 'workflow_source_not_waiting', 'source_changed', 'workflow_running', 'workflow_already_finished', 'workflow_not_published', 'workflow_module_decision', 'workflow_task_closed', 'workflow_already_assigned', 'workflow_due_unresolved']) expect(refusalText(code, x)).toBeTruthy()
+      for (const code of ['workflow_setting_exists', 'workflow_source_not_waiting', 'source_changed', 'workflow_running', 'workflow_already_finished', 'workflow_not_published', 'workflow_module_decision', 'workflow_task_closed', 'workflow_already_assigned', 'workflow_cancelled_after_vote', 'workflow_person_not_missing', 'workflow_due_unresolved']) expect(refusalText(code, x)).toBeTruthy()
     }
   }, 20_000)
 })
@@ -104,6 +104,10 @@ describe('runs and tasks', () => {
   it('lets an operator assign a person and cancel only the run', async () => {
     const writes = open(`?run=${runId}`, { 'workflows/instances': runs, [`workflows/instances/${runId}`]: run({ state: 'BLOCKED', blockCode: 'APPROVER_UNAVAILABLE', tasks: [], canAssign: true, canCancel: true }) }, () => json(run())), user = userEvent.setup(), group = within(await screen.findByRole('group', { name: 'Assign another person: Additional decision (approval_1)' }))
     expect(screen.getByText('Only the run ends. The record does not change.')).toBeInTheDocument(); await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL person is absent'); await user.selectOptions(group.getByRole('combobox'), second); await user.click(group.getByRole('button')); expect(writes()[0]).toMatchObject({ url: `workflows/instances/${runId}/assign`, body: { expectedVersion: 7, nodeId: 'approval_1', personId: second } })
+  })
+  it('offers a further person only where one is missing and only from the named people', async () => {
+    const third = id(77); open(`?run=${runId}`, { 'workflows/instances': runs, [`workflows/instances/${runId}`]: run({ state: 'BLOCKED', blockCode: 'APPROVER_UNAVAILABLE', tasks: [], canAssign: true, assignable: [{ nodeId: 'approval_1', people: [second, third], additional: [second] }, { nodeId: 'approval_2', people: [second], additional: [] }] }) }, () => json(run()))
+    const group = within(await screen.findByRole('group', { name: 'Assign another person: Additional decision (approval_1)' })); expect(group.getAllByRole('option').map(o => (o as HTMLOptionElement).value)).toEqual(['', second]); expect(screen.getAllByRole('group', { name: /^Assign another person/ })).toHaveLength(1)
   })
   it('shows a task without the reading right as existing, without number and link', async () => {
     open('?tab=tasks', { 'workflows/tasks': { asOf: at, items: [mine(), mine({ id: id(20), reference: null, href: null, readable: false, role: 'ESCALATION', phase: 'ESCALATED' })], total: 2 } }, () => json({}, 500)); await screen.findByText('You may not read this record. Ask an operator to assign another person.')

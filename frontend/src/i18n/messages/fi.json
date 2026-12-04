@@ -5733,7 +5733,10 @@
       "evidence": "Näytön viitteet",
       "communicationDone": "Miten ihmisille tiedotettiin",
       "trainingDone": "Pidetyt koulutukset",
-      "temporaryResolution": "Mitä väliaikaiselle muutokselle tapahtuu"
+      "temporaryResolution": "Mitä väliaikaiselle muutokselle tapahtuu",
+      "temporaryExpired": "Tämän väliaikaisen muutoksen hyväksytty jakso on päättynyt.",
+      "rollbackNeeded": "Muutosta ei voi enää vahvistaa tällaisenaan. Pyydä paluuta aiempaan tilaan.",
+      "factMissing": "Muutokselle ei ole kirjattu tehtyä työtä. Sitä ei voi todentaa."
     },
     "VoyageRecords_tsx_copy": {
       "notice": "Tämän sivun tietueet ovat kirjoittajansa ilmoituksia. Ne eivät ole valmius-, turvallisuus- tai kelpoisuuspäätöksiä eivätkä anna valtuuksia.",
@@ -6136,7 +6139,7 @@
       "limit_Rest": "Lepo ennen vuoroa",
       "limit_Break": "Suunniteltu tauko",
       "hours": "Tunnit",
-      "hoursHint": "Vain tarkistettu läsnäolo lasketaan. Ylityö kattaa jokaisen viikon, johon suunnitelma osuu, yrityksen asetuksen mukaan.",
+      "hoursHint": "Vain tarkistettu läsnäolo lasketaan. Ylityö kattaa jokaisen viikon, johon suunnitelma osuu, yrityksen asetuksen mukaan. Summa on tuntematon niin kauan kuin yhdenkin vuoron läsnäolo tai tauko on tuntematon.",
       "unknownHours": "Tuntematon",
       "plannedHours": "Suunniteltu",
       "workedHours": "Tehty",
@@ -6147,7 +6150,7 @@
       "importHint": "CSV, enintään 500 riviä ja 60 kt. Ajat ovat suunnitelman paikallista aikaa, esim. 2027-01-04T08:00. Yksi virheellinen rivi hylkää koko tiedoston. Toinen henkilö tarkistaa tiedot. Sarakkeet:",
       "importChoose": "CSV-tiedosto",
       "closing": "Läsnäolon sulkeminen",
-      "closing_RequestClose": "Jokainen vuoro tarvitsee tarkistetun läsnäolon tai vahvistetun poissaolon. Toinen henkilö sulkee jakson.",
+      "closing_RequestClose": "Jokainen vuoro tarvitsee tarkistetun läsnäolon tai vahvistetun poissaolon. Toinen henkilö sulkee jakson. Läsnäoloa kirjannut henkilö ei voi sulkea jaksoa.",
       "closing_Close": "Sulkemisen jälkeen läsnäoloa ja vaihtoja ei voi muuttaa ennen uudelleenavausta.",
       "closing_RefuseClose": "Jakso pysyy avoinna.",
       "closing_Reopen": "Korjaukset ovat taas mahdollisia. Historia säilyttää molemmat vaiheet.",
@@ -6209,7 +6212,9 @@
       "code_hr_attendance_import_invalid": "Mitään ei tuotu. Korjaa alla olevat rivit ja lähetä tiedosto uudelleen.",
       "code_hr_account_not_linked": "Tiliäsi ei ole liitetty henkilöön.",
       "code_hr_account_link_exists": "Henkilöllä tai tilillä on jo liitos.",
-      "code_hr_account_unavailable": "Tili ei ole enää aktiivinen henkilötili."
+      "code_hr_account_unavailable": "Tili ei ole enää aktiivinen henkilötili.",
+      "code_hr_work_time_rule_ambiguous": "Tänä päivänä on voimassa useampi kuin yksi hyväksytty työaika-asetus. Jätä asetuksiin vain yksi.",
+      "code_hr_shift_absence_confirmed": "Tälle vuorolle on kirjattu vahvistettu poissaolo. Jos se on väärin, toisen henkilön on ensin palautettava ilmoitus."
     },
     "CyberRecords_tsx_copy": {
       "f_function": "Tehtävä",
@@ -6556,7 +6561,7 @@
       "re_exportEmpty": "Lähetettävää tietuetta ei ole.",
       "re_exportLarge": "Tietueita on liikaa yhteen vientiin.",
       "fileInvalid": "Valitse enintään 180 KB:n JSON- tai XLSX-tiedosto. Mitään ei lähetetty.",
-      "re_ownRun": "Kirjoitit määrityksen tai käynnistit ajon. Toisen henkilön on tehtävä tämä vaihe.",
+      "re_ownRun": "Kirjoitit määrittelyn, käynnistit ajon tai otit aikataulun käyttöön. Toisen henkilön on tehtävä tämä vaihe.",
       "rs_REJECTED": "Hylätty, tietoja ei otettu käyttöön eikä lähetetty"
     },
     "FollowUp_tsx_copy": {
@@ -6986,7 +6991,9 @@
       "re_finished": "Tämän lähetyksen ajo on jo päättynyt. Uusi ajo vaatii tietueen uuden lähetyksen.",
       "re_notPublished": "Tälle tietuetyypille ja yritykselle ei ole julkaistu työnkulkua.",
       "re_taskClosed": "Tämä tehtävä ei ole enää avoin.",
-      "re_assigned": "Tällä henkilöllä on jo tämä vaihe."
+      "re_assigned": "Tällä henkilöllä on jo tämä vaihe.",
+      "re_cancelledVote": "Tämän lähetyksen ajo peruttiin äänen jälkeen. Sitä ei käynnistetä uudelleen. Päätä itse tietueessa tai lähetä tietue uudelleen.",
+      "re_notMissing": "Tästä vaiheesta ei puutu ketään. Siirrä sen sijaan avoin tehtävä."
     },
     "CompanyRules_tsx_copy": {
       "title": "Yhtiön säännöt",
@@ -7122,7 +7129,8 @@
       "f_overtimeWeeklyMinutes": "Ylityötä, kun minuutteja viikossa yli",
       "f_breakAfterMinutes": "Tauko tarvitaan vuoroissa, jotka ylittävät",
       "f_breakMinutes": "Tauon pituus",
-      "code_hr_rule_kind_exists": "Yrityksellä on jo tämän lajin hyväksytty asetus. Tee siitä uusi versio."
+      "code_hr_rule_kind_exists": "Yrityksellä on jo tämän lajin hyväksytty asetus. Tee siitä uusi versio.",
+      "code_hr_rule_period_overlap": "Toinen hyväksytty asetus on vielä voimassa tällä jaksolla. Poista se ensin käytöstä tai aloita tämä sen viimeisen päivän jälkeen."
     },
     "HrPlacement_tsx_copy": {
       "place": "Osasto, tehtävä ja esihenkilö",
@@ -7197,7 +7205,8 @@
       "code_hr_checklist_not_started": "Aloita ensin yhtiön tarkistuslista.",
       "code_hr_checklist_open": "Yhtiön listan pakollisia kohtia on vielä auki.",
       "code_hr_checklist_step_required": "Pakollista kohtaa ei voi merkitä tarpeettomaksi.",
-      "code_hr_checklist_process_fixed": "Uuden version käyttötarkoitus ei saa muuttua. Lisää muuta käyttöä varten oma asetus."
+      "code_hr_checklist_process_fixed": "Uuden version käyttötarkoitus ei saa muuttua. Lisää muuta käyttöä varten oma asetus.",
+      "code_hr_checklist_rule_ambiguous": "Tänä päivänä on voimassa useampi kuin yksi hyväksytty tarkistuslista. Jätä asetuksiin vain yksi."
     }
   },
   "pairs": {

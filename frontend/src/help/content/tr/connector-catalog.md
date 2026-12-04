@@ -42,7 +42,7 @@ Gelen satırlar hiçbir zaman doğrudan kayıtlara girmez. Önce bir kişi incel
 - **Sağlık durumu** yalnız gerçek çalışmalardan gelir. **Bilinmiyor**, henüz biten bir çalışma olmadığını gösterir.
 
 ## Yapamazsınız / dikkat
-- Tanımı veya eşlemeyi yazan kişi onu onaylayamaz ve kullanıma alamaz. Çalışmayı başlatan kişi onu inceleyemez.
+- Tanımı veya eşlemeyi yazan kişi onu onaylayamaz ve kullanıma alamaz. Çalışmayı başlatan kişi onu inceleyemez. Önceki bir çalışmayı tekrarlayan çalışma için de böyledir. Zamanlanmış çalışmayı, tanımı yazmamış ve kullanıma almamış bir kişi kabul eder.
 - Hiçbir alana parola, anahtar veya belirteç yazmayın. Bunlara benzeyen metin reddedilir ve kaydedilmez.
 - Yeni sürüm, kullanımdaki bağlantıyı değiştirmez. Kullanımı sonlandırın ve yeni sürümü kullanıma alın.
 - Giden veri gemi ve ekipmanla sınırlıdır. Başka bir sistemden mesaj alma kullanılamaz.

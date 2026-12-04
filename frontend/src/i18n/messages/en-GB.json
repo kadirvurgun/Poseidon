@@ -5733,7 +5733,10 @@
       "evidence": "Evidence references",
       "communicationDone": "How people were informed",
       "trainingDone": "Training done",
-      "temporaryResolution": "What happens to the temporary change"
+      "temporaryResolution": "What happens to the temporary change",
+      "temporaryExpired": "The approved period of this temporary change is over.",
+      "rollbackNeeded": "The change can no longer be confirmed as it is. Request going back to the earlier state.",
+      "factMissing": "No completed work was recorded for this change. It cannot be verified."
     },
     "VoyageRecords_tsx_copy": {
       "notice": "Records on this page are what their author declared. They are not a readiness, safety or fitness decision, and they grant no authority.",
@@ -6136,7 +6139,7 @@
       "limit_Rest": "Rest before this shift",
       "limit_Break": "Planned break",
       "hours": "Hours",
-      "hoursHint": "Only verified attendance counts. Overtime covers every week that touches this plan and follows the company setting.",
+      "hoursHint": "Only verified attendance counts. Overtime covers every week that touches this plan and follows the company setting. A total stays unknown while attendance or a break of one shift is unknown.",
       "unknownHours": "Unknown",
       "plannedHours": "Planned",
       "workedHours": "Worked",
@@ -6147,7 +6150,7 @@
       "importHint": "CSV with up to 500 lines and 60 KB. Times are local times of the plan, for example 2027-01-04T08:00. One wrong line refuses the whole file. Another person verifies the records. Columns:",
       "importChoose": "CSV file",
       "closing": "Closing the attendance",
-      "closing_RequestClose": "Every shift needs verified attendance or a confirmed absence. Another person closes the period.",
+      "closing_RequestClose": "Every shift needs verified attendance or a confirmed absence. Another person closes the period. A person who entered attendance cannot close the period.",
       "closing_Close": "After closing, attendance and swaps cannot be changed until the period is opened again.",
       "closing_RefuseClose": "The period stays open.",
       "closing_Reopen": "Corrections are possible again. The history keeps both steps.",
@@ -6209,7 +6212,9 @@
       "code_hr_attendance_import_invalid": "Nothing was imported. Correct the lines below and send the file again.",
       "code_hr_account_not_linked": "Your account is not linked to a person.",
       "code_hr_account_link_exists": "This person or this account already has a link.",
-      "code_hr_account_unavailable": "This account is no longer an active personal account."
+      "code_hr_account_unavailable": "This account is no longer an active personal account.",
+      "code_hr_work_time_rule_ambiguous": "More than one approved working time setting applies on this day. Retire all but one in the settings.",
+      "code_hr_shift_absence_confirmed": "A confirmed absence is recorded for this shift. If it is wrong, another person must return that report first."
     },
     "CyberRecords_tsx_copy": {
       "f_function": "Function",
@@ -6556,7 +6561,7 @@
       "re_exportEmpty": "There is no record to send.",
       "re_exportLarge": "There are too many records for one export.",
       "fileInvalid": "Choose a JSON or XLSX file with at most 180 KB. Nothing was sent.",
-      "re_ownRun": "You wrote the definition or started the run. Another person must do this step.",
+      "re_ownRun": "You wrote the definition, started the run or put the schedule in use. Another person must do this step.",
       "rs_REJECTED": "Rejected, no data was taken over or sent"
     },
     "FollowUp_tsx_copy": {
@@ -6986,7 +6991,9 @@
       "re_finished": "The run for this submission has already ended. A new run needs a new submission of the record.",
       "re_notPublished": "No workflow is published for this record type and company.",
       "re_taskClosed": "This task is no longer open.",
-      "re_assigned": "This person already has this step."
+      "re_assigned": "This person already has this step.",
+      "re_cancelledVote": "The run for this submission was cancelled after a vote. It is not started again. Decide in the record itself, or submit the record again.",
+      "re_notMissing": "Nobody is missing for this step. Hand an open task over instead."
     },
     "CompanyRules_tsx_copy": {
       "title": "Company rules",
@@ -7122,7 +7129,8 @@
       "f_overtimeWeeklyMinutes": "Overtime after minutes a week",
       "f_breakAfterMinutes": "Break needed for shifts longer than",
       "f_breakMinutes": "Length of that break",
-      "code_hr_rule_kind_exists": "This company already has an approved setting of this kind. Make a new version of it."
+      "code_hr_rule_kind_exists": "This company already has an approved setting of this kind. Make a new version of it.",
+      "code_hr_rule_period_overlap": "Another approved setting still governs this period. Retire it first, or let this one start after its last day."
     },
     "HrPlacement_tsx_copy": {
       "place": "Department, position and manager",
@@ -7197,7 +7205,8 @@
       "code_hr_checklist_not_started": "Start the company checklist first.",
       "code_hr_checklist_open": "Required items of the company checklist are still open.",
       "code_hr_checklist_step_required": "A required item cannot be marked as not applicable.",
-      "code_hr_checklist_process_fixed": "A new version must keep the same use. Add a separate setting for another use."
+      "code_hr_checklist_process_fixed": "A new version must keep the same use. Add a separate setting for another use.",
+      "code_hr_checklist_rule_ambiguous": "More than one approved checklist applies on this day. Retire all but one in the settings."
     }
   },
   "pairs": {

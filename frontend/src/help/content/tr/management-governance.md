@@ -43,7 +43,7 @@ Yönetim gözden geçirmesinin kararlarını ve taahhütlerini hazırlamak, onay
 
 ## Yapamazsınız / dikkat
 - Yazdığınız, gönderdiğiniz veya size iş veren bir karara siz karar veremezsiniz.
-- Taahhüdün sorumlusu kendi işini doğrulayamaz ve etkisini değerlendiremez.
+- Taahhüdün sorumlusu kendi işini doğrulayamaz ve etkisini değerlendiremez. Taahhüdü iptal de edemez.
 - Düzeltici faaliyet veya kayıt değişikliği kararı, ilgili kaydı açmaz ve değiştirmez. İşi o kaydın kendi ekranında yapın.
 - Kaydedilen karar silinemez. Düzenleme yeni bir revizyon ekler.
 - İptal edilmiş gözden geçirmeye karar eklenemez.

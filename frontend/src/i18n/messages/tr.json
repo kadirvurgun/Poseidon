@@ -5733,7 +5733,10 @@
       "evidence": "Kanıt referansları",
       "communicationDone": "İlgililer nasıl bilgilendirildi",
       "trainingDone": "Yapılan eğitimler",
-      "temporaryResolution": "Geçici değişikliğin sonucu"
+      "temporaryResolution": "Geçici değişikliğin sonucu",
+      "temporaryExpired": "Bu geçici değişikliğin onaylı süresi doldu.",
+      "rollbackNeeded": "Değişiklik bu hâliyle artık doğrulanamaz. Önceki duruma dönüş isteyin.",
+      "factMissing": "Bu değişiklik için yapılmış bir iş kaydedilmedi. Doğrulanamaz."
     },
     "VoyageRecords_tsx_copy": {
       "notice": "Bu sayfadaki kayıtlar, yazan kişinin beyanıdır. Hazırlık, emniyet veya göreve uygunluk kararı değildir; yetki de vermez.",
@@ -6136,7 +6139,7 @@
       "limit_Rest": "Bu vardiyadan önceki dinlenme",
       "limit_Break": "Planlanan mola",
       "hours": "Süreler",
-      "hoursHint": "Yalnızca doğrulanmış devam kaydı sayılır. Fazla mesai bu plana değen her haftayı kapsar ve şirket ayarına göre hesaplanır.",
+      "hoursHint": "Yalnızca doğrulanmış devam kaydı sayılır. Fazla mesai bu plana değen her haftayı kapsar ve şirket ayarına göre hesaplanır. Bir vardiyanın devam kaydı veya molası bilinmiyorsa toplam da bilinmez.",
       "unknownHours": "Bilinmiyor",
       "plannedHours": "Planlanan",
       "workedHours": "Çalışılan",
@@ -6147,7 +6150,7 @@
       "importHint": "En fazla 500 satır ve 60 KB CSV. Saatler planın yerel saatidir, örneğin 2027-01-04T08:00. Tek hatalı satır tüm dosyayı reddettirir. Kayıtları başka bir kişi doğrular. Sütunlar:",
       "importChoose": "CSV dosyası",
       "closing": "Devam kayıtlarının kapatılması",
-      "closing_RequestClose": "Her vardiyada doğrulanmış devam kaydı veya doğrulanmış gelmeme olmalı. Dönemi başka bir kişi kapatır.",
+      "closing_RequestClose": "Her vardiyada doğrulanmış devam kaydı veya doğrulanmış gelmeme olmalı. Dönemi başka bir kişi kapatır. Devam kaydı giren kişi dönemi kapatamaz.",
       "closing_Close": "Kapatıldıktan sonra dönem yeniden açılana kadar devam kayıtları ve değişimler değiştirilemez.",
       "closing_RefuseClose": "Dönem açık kalır.",
       "closing_Reopen": "Düzeltme yeniden yapılabilir. Geçmiş iki adımı da saklar.",
@@ -6209,7 +6212,9 @@
       "code_hr_attendance_import_invalid": "Hiçbir kayıt aktarılmadı. Aşağıdaki satırları düzeltip dosyayı yeniden gönderin.",
       "code_hr_account_not_linked": "Hesabınız bir kişiye bağlı değil.",
       "code_hr_account_link_exists": "Bu kişinin veya bu hesabın zaten bir bağı var.",
-      "code_hr_account_unavailable": "Bu hesap artık etkin bir kişisel hesap değil."
+      "code_hr_account_unavailable": "Bu hesap artık etkin bir kişisel hesap değil.",
+      "code_hr_work_time_rule_ambiguous": "Bu gün için birden fazla onaylı çalışma süresi ayarı geçerli. Ayarlarda biri dışında hepsini kullanımdan kaldırın.",
+      "code_hr_shift_absence_confirmed": "Bu vardiya için doğrulanmış bir gelmeme kaydı var. Kayıt yanlışsa önce başka bir kişi o bildirimi geri çevirmelidir."
     },
     "CyberRecords_tsx_copy": {
       "f_function": "İşlev",
@@ -6556,7 +6561,7 @@
       "re_exportEmpty": "Gönderilecek kayıt yok.",
       "re_exportLarge": "Tek bir dışa aktarma için çok fazla kayıt var.",
       "fileInvalid": "En çok 180 KB büyüklüğünde bir JSON veya XLSX dosyası seçin. Hiçbir şey gönderilmedi.",
-      "re_ownRun": "Tanımı siz yazdınız veya çalışmayı siz başlattınız. Bu adımı başka bir kişi yapmalıdır.",
+      "re_ownRun": "Tanımı siz yazdınız, çalışmayı siz başlattınız veya zamanlamayı siz devreye aldınız. Bu adımı başka bir kişi yapmalıdır.",
       "rs_REJECTED": "Reddedildi, veri alınmadı veya gönderilmedi"
     },
     "FollowUp_tsx_copy": {
@@ -6986,7 +6991,9 @@
       "re_finished": "Bu gönderim için çalışma zaten bitti. Yeni çalışma için kaydın yeniden gönderilmesi gerekir.",
       "re_notPublished": "Bu kayıt türü ve şirket için yayımlanmış iş akışı yok.",
       "re_taskClosed": "Bu görev artık açık değil.",
-      "re_assigned": "Bu adım zaten bu kişide."
+      "re_assigned": "Bu adım zaten bu kişide.",
+      "re_cancelledVote": "Bu gönderimin çalışması bir oy verildikten sonra iptal edildi. Yeniden başlatılamaz. Kararı kaydın kendisinde verin veya kaydı yeniden gönderin.",
+      "re_notMissing": "Bu adımda eksik kişi yok. Bunun yerine açık bir görevi devredin."
     },
     "CompanyRules_tsx_copy": {
       "title": "Şirket kuralları",
@@ -7122,7 +7129,8 @@
       "f_overtimeWeeklyMinutes": "Haftada kaç dakikadan sonra fazla mesai",
       "f_breakAfterMinutes": "Şundan uzun vardiyada mola gerekir",
       "f_breakMinutes": "Bu molanın süresi",
-      "code_hr_rule_kind_exists": "Bu şirketin bu türde onaylı bir ayarı var. Onun yeni sürümünü oluşturun."
+      "code_hr_rule_kind_exists": "Bu şirketin bu türde onaylı bir ayarı var. Onun yeni sürümünü oluşturun.",
+      "code_hr_rule_period_overlap": "Başka bir onaylı ayar bu dönemde hâlâ geçerli. Önce onu kullanımdan kaldırın veya bu ayarı onun son gününden sonra başlatın."
     },
     "HrPlacement_tsx_copy": {
       "place": "Departman, görev ve yönetici",
@@ -7197,7 +7205,8 @@
       "code_hr_checklist_not_started": "Önce şirket kontrol listesini başlatın.",
       "code_hr_checklist_open": "Şirket kontrol listesinin zorunlu maddeleri hâlâ açık.",
       "code_hr_checklist_step_required": "Zorunlu madde uygulanmaz olarak işaretlenemez.",
-      "code_hr_checklist_process_fixed": "Yeni sürüm aynı kullanımda kalmalı. Başka bir kullanım için ayrı ayar ekleyin."
+      "code_hr_checklist_process_fixed": "Yeni sürüm aynı kullanımda kalmalı. Başka bir kullanım için ayrı ayar ekleyin.",
+      "code_hr_checklist_rule_ambiguous": "Bu gün için birden fazla onaylı kontrol listesi geçerli. Ayarlarda biri dışında hepsini kullanımdan kaldırın."
     }
   },
   "pairs": {

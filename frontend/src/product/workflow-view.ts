@@ -67,7 +67,7 @@ export const blockerText = (code: string, nodes: readonly Node[], x: WorkflowCop
 // What a person can correct is said in words; every other refusal keeps the general text.
 export const refusalText = (code: string | null, x: WorkflowCopy) => {
   const names: Words = { workflow_incomplete: x.i.re_incomplete, workflow_node_unsupported: x.w.re_node, workflow_condition_invalid: x.w.re_condition, company_unavailable: x.r.linkUnavailable, separation_of_duties: x.i.independent, workflow_setting_exists: x.w.re_exists, workflow_source_not_waiting: x.w.src_MOVED_ON,
-    source_changed: x.w.bc_SOURCE_CHANGED, workflow_running: x.w.re_running, workflow_already_finished: x.w.re_finished, workflow_not_published: x.w.re_notPublished, workflow_module_decision: x.w.decideInModule, workflow_task_closed: x.w.re_taskClosed,
+    source_changed: x.w.bc_SOURCE_CHANGED, workflow_running: x.w.re_running, workflow_already_finished: x.w.re_finished, workflow_cancelled_after_vote: x.w.re_cancelledVote, workflow_person_not_missing: x.w.re_notMissing, workflow_not_published: x.w.re_notPublished, workflow_module_decision: x.w.decideInModule, workflow_task_closed: x.w.re_taskClosed,
     workflow_already_assigned: x.w.re_assigned, workflow_due_unresolved: x.w.bc_DUE_UNRESOLVED }
   return code !== null && Object.hasOwn(names, code) ? names[code] : definitionRefusal(code, x)
 }

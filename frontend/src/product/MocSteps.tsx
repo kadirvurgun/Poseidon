@@ -41,7 +41,7 @@ export function MocStepsSection({ record, x, language, busy, send }: Props) {
   const fact = action === 'FACT' || action === 'ROLLBACK_RECORD', open = c.targetRefs.filter(t => !done.has(t)), targets = action === 'FACT' ? c.targetRefs : action === 'ROLLBACK_RECORD' ? [...new Set([...c.baselineRefs, ...c.targetRefs])] : action === 'SUBMIT_VERIFICATION' ? open : []
   const complete = action === 'APPLY' ? !!d.planRef : fact ? !!d.observedAt && d.targets.length > 0 && d.evidenceRefs.length > 0
     : action === 'SUBMIT_VERIFICATION' ? open.every(t => d.targets.includes(t)) && (open.length === 0 || !!d.deviations) && answered(items, criteria)
-    : action === 'CLOSE' ? !!d.communication && c.trainingRequirements.every(t => d.trainingDone.includes(t)) && (c.temporary !== true || !!d.temporaryResolution) : action !== ''
+    : action === 'CLOSE' ? !!d.communication && c.trainingRequirements.every(t => d.trainingDone.includes(t)) && (c.temporary !== true || !!d.temporaryResolution) : action === 'VERIFY_PASS' ? done.size > 0 : action !== ''
   const boxes = (legend: string, all: readonly string[], key: 'targets' | 'trainingDone') => all.length > 0 && <fieldset className="risk-rating"><legend>{legend}</legend>{all.map(t => <label key={t} className="risk-check"><input type="checkbox" checked={d[key].includes(t)}
     onChange={e => set({ [key]: e.target.checked ? [...d[key], t] : d[key].filter(v => v !== t) })}/>{t}</label>)}</fieldset>
   const long = (label: string, key: 'deviations' | 'communication' | 'temporaryResolution') => <RiskField label={label}><textarea rows={2} maxLength={4000} value={d[key] ?? ''} onChange={e => set({ [key]: textOrNull(e.target.value) })}/></RiskField>
@@ -56,6 +56,7 @@ export function MocStepsSection({ record, x, language, busy, send }: Props) {
       {action === 'SUBMIT_VERIFICATION' && <RuleAnswers id="moc-criteria" items={items} options={criterionAnswers} draft={criteria} onChange={setCriteria} language={language} disabled={busy}/>}
       {action === 'CLOSE' && <>{long(o.communicationDone, 'communication')}{boxes(o.trainingDone, c.trainingRequirements, 'trainingDone')}{c.temporary === true && long(o.temporaryResolution, 'temporaryResolution')}</>}
       {action !== '' && <RiskField label={`${o.evidence}${fact ? ' *' : ''}`} hint={o.perLine}><textarea key={action} rows={2} onChange={e => set({ evidenceRefs: [...new Set(splitList(e.target.value))] })}/></RiskField>}
+      {(action === 'VERIFY_PASS' || action === 'SUBMIT_VERIFICATION') && done.size === 0 && <p className="risk-note" role="status">{o.factMissing}</p>}
       <RiskReason value={reason} onChange={setReason} t={x.r}/>
       <EnterpriseActions><Button disabled={busy || !complete || !reasonValid(reason)} onClick={submit}>{x.d.record}</Button></EnterpriseActions></div>}
   </section>

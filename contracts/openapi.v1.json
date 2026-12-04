@@ -68944,7 +68944,10 @@
             "type": "string"
           },
           "plannedMinutes": {
-            "type": "integer",
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "workedMinutes": {
@@ -104733,7 +104736,8 @@
       "WorkflowAssignableDto": {
         "required": [
           "nodeId",
-          "people"
+          "people",
+          "additional"
         ],
         "type": "object",
         "properties": {
@@ -104741,6 +104745,13 @@
             "type": "string"
           },
           "people": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "additional": {
             "type": "array",
             "items": {
               "type": "string",

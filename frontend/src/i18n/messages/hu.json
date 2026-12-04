@@ -5733,7 +5733,10 @@
       "evidence": "Bizonyítékok hivatkozásai",
       "communicationDone": "Hogyan tájékoztatták az érintetteket",
       "trainingDone": "Elvégzett képzések",
-      "temporaryResolution": "Mi történik az ideiglenes változással"
+      "temporaryResolution": "Mi történik az ideiglenes változással",
+      "temporaryExpired": "Az ideiglenes változtatás jóváhagyott időszaka lejárt.",
+      "rollbackNeeded": "A változtatás így már nem erősíthető meg. Kérje a korábbi állapot visszaállítását.",
+      "factMissing": "Ehhez a változtatáshoz nem rögzítettek elvégzett munkát. Nem ellenőrizhető."
     },
     "VoyageRecords_tsx_copy": {
       "notice": "Az oldalon lévő rekordok a szerzőjük nyilatkozatai. Nem készültségi, biztonsági vagy alkalmassági döntések, és nem adnak jogosultságot.",
@@ -6136,7 +6139,7 @@
       "limit_Rest": "Pihenő a műszak előtt",
       "limit_Break": "Tervezett szünet",
       "hours": "Órák",
-      "hoursHint": "Csak az ellenőrzött jelenlét számít. A túlóra a tervet érintő minden hétre vonatkozik a vállalati beállítás szerint.",
+      "hoursHint": "Csak az ellenőrzött jelenlét számít. A túlóra a tervet érintő minden hétre vonatkozik a vállalati beállítás szerint. Az összeg ismeretlen marad, amíg egy műszak jelenléte vagy szünete ismeretlen.",
       "unknownHours": "Ismeretlen",
       "plannedHours": "Tervezett",
       "workedHours": "Ledolgozott",
@@ -6147,7 +6150,7 @@
       "importHint": "Legfeljebb 500 soros, 60 KB-os CSV. Az idők a terv helyi idejében vannak, pl. 2027-01-04T08:00. Egy hibás sor az egész fájlt visszautasítja. A rekordokat más ellenőrzi. Oszlopok:",
       "importChoose": "CSV-fájl",
       "closing": "Jelenlét lezárása",
-      "closing_RequestClose": "Minden műszakhoz ellenőrzött jelenlét vagy megerősített hiányzás kell. Az időszakot más zárja le.",
+      "closing_RequestClose": "Minden műszakhoz ellenőrzött jelenlét vagy megerősített hiányzás kell. Az időszakot más zárja le. Aki jelenlétet rögzített, nem zárhatja le az időszakot.",
       "closing_Close": "Lezárás után a jelenlét és a cserék az újranyitásig nem módosíthatók.",
       "closing_RefuseClose": "Az időszak nyitva marad.",
       "closing_Reopen": "A javítás újra lehetséges. Az előzmény mindkét lépést megőrzi.",
@@ -6209,7 +6212,9 @@
       "code_hr_attendance_import_invalid": "Semmi sem töltődött be. Javítsa az alábbi sorokat, és küldje el újra a fájlt.",
       "code_hr_account_not_linked": "A fiókja nincs személyhez kapcsolva.",
       "code_hr_account_link_exists": "Ennek a személynek vagy fióknak már van kapcsolata.",
-      "code_hr_account_unavailable": "Ez a fiók már nem aktív személyes fiók."
+      "code_hr_account_unavailable": "Ez a fiók már nem aktív személyes fiók.",
+      "code_hr_work_time_rule_ambiguous": "Ezen a napon több jóváhagyott munkaidő-beállítás érvényes. A beállításokban csak egyet hagyjon meg.",
+      "code_hr_shift_absence_confirmed": "Ehhez a műszakhoz megerősített távollét van rögzítve. Ha hibás, előbb egy másik személynek kell visszaküldenie a bejelentést."
     },
     "CyberRecords_tsx_copy": {
       "f_function": "Funkció",
@@ -6556,7 +6561,7 @@
       "re_exportEmpty": "Nincs elküldhető rekord.",
       "re_exportLarge": "Túl sok a rekord egy exportáláshoz.",
       "fileInvalid": "Válasszon legfeljebb 180 KB méretű JSON- vagy XLSX-fájlt. Semmi sem lett elküldve.",
-      "re_ownRun": "Ön írta a meghatározást vagy indította a futást. Ezt a lépést másnak kell elvégeznie.",
+      "re_ownRun": "Ön írta a meghatározást, indította a futást vagy helyezte használatba az ütemezést. Ezt a lépést más személynek kell elvégeznie.",
       "rs_REJECTED": "Elutasítva, adat nem lett átvéve vagy elküldve"
     },
     "FollowUp_tsx_copy": {
@@ -6986,7 +6991,9 @@
       "re_finished": "A benyújtáshoz tartozó futás már véget ért. Új futáshoz új benyújtás kell.",
       "re_notPublished": "Ehhez a rekordtípushoz és céghez nincs közzétett munkafolyamat.",
       "re_taskClosed": "Ez a feladat már nem nyitott.",
-      "re_assigned": "Ez a személy már megkapta ezt a lépést."
+      "re_assigned": "Ez a személy már megkapta ezt a lépést.",
+      "re_cancelledVote": "A beküldéshez tartozó futást egy szavazat után törölték. Nem indítható újra. Döntsön magában a rekordban, vagy küldje be újra.",
+      "re_notMissing": "Ennél a lépésnél senki sem hiányzik. Inkább adjon át egy nyitott feladatot."
     },
     "CompanyRules_tsx_copy": {
       "title": "Vállalati szabályok",
@@ -7122,7 +7129,8 @@
       "f_overtimeWeeklyMinutes": "Túlóra ennyi heti perc után",
       "f_breakAfterMinutes": "Szünet kell, ha a műszak hosszabb mint",
       "f_breakMinutes": "A szünet hossza",
-      "code_hr_rule_kind_exists": "A vállalatnak már van ilyen jóváhagyott beállítása. Készítsen belőle új verziót."
+      "code_hr_rule_kind_exists": "A vállalatnak már van ilyen jóváhagyott beállítása. Készítsen belőle új verziót.",
+      "code_hr_rule_period_overlap": "Ebben az időszakban még egy másik jóváhagyott beállítás érvényes. Előbb vonja vissza, vagy ez annak utolsó napja után kezdődjön."
     },
     "HrPlacement_tsx_copy": {
       "place": "Osztály, munkakör és vezető",
@@ -7197,7 +7205,8 @@
       "code_hr_checklist_not_started": "Előbb indítsa el a céges ellenőrzőlistát.",
       "code_hr_checklist_open": "A céges lista kötelező pontjai még nyitottak.",
       "code_hr_checklist_step_required": "Kötelező pont nem jelölhető nem alkalmazhatónak.",
-      "code_hr_checklist_process_fixed": "Az új verzió felhasználása nem változhat. Más célra külön beállítást vegyen fel."
+      "code_hr_checklist_process_fixed": "Az új verzió felhasználása nem változhat. Más célra külön beállítást vegyen fel.",
+      "code_hr_checklist_rule_ambiguous": "Ezen a napon több jóváhagyott ellenőrző lista érvényes. A beállításokban csak egyet hagyjon meg."
     }
   },
   "pairs": {

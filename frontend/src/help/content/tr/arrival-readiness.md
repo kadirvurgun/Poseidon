@@ -42,7 +42,7 @@ Varışa hazırlık sayfasında bir sefer için **varış değerlendirmesi** kay
 - Sayfa kendiliğinden serbest bırakmaz. Bu, atanmış Kaptanın kararıdır; değerlendirmeyi kaydeden kişi bu kararı veremez.
 - Bilinen bir uygunsuzluk serbest bırakmayı her zaman engeller. Bilinmeyen bir konu için önlem yazılır; yazılamıyorsa serbest bırakma kapalı kalır.
 - Listeyi şirket tanımlar. Bu bir uzman onayı değildir ve limanın izninin yerine geçmez.
-- Süresi dolunca, sefer değişince veya daha yeni bir değerlendirme kaydedilince serbest bırakma geçerliliğini yitirir.
+- Süresi dolunca, sefer değişince veya daha yeni bir değerlendirme kaydedilince serbest bırakma geçerliliğini yitirir. Serbest bırakma anında kaynaklar yeniden okunur. Değerlendirmeden sonra yeni bir açık nokta çıktıysa yeniden değerlendirin.
 - Gizli emniyet bildirimleri değerlendirmeye hiçbir zaman girmez. Liste bunu, böyle bir bildirim olsa da olmasa da her seferinde yazar.
 - Kalkış onayı varış için kullanılamaz.
 - Kaydedilen değerlendirme ve karar değiştirilemez veya silinemez.

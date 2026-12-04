@@ -51,7 +51,7 @@ Bu sayfa iki soruyu cevaplar: "Hangi alan parametrik?" ve "Sistem tanımları ne
 - Onay, kimseye gemi veya römorkör operasyonu yetkisi vermez.
 - Etki analizi, çoklu onay, takvim iptali, etkinleştirme ve kullanım bildirimi henüz yoktur. Sayfa bunları bilinmiyor veya yapılandırılmadı olarak gösterir.
 - Kurgusal örnek öneriler onaylanamaz. Kurgusal örnek şirket kuralları deneme için onaylanabilir; gerçek kullanımdan önce değiştirin.
-- Üzerinde çalıştığınız bir şirket kuralı sürümünü onaylayamazsınız. Onaylı sürüm değiştirilemez; yeni sürüm girin.
+- Üzerinde çalıştığınız bir şirket kuralı sürümünü onaylayamazsınız. Onaylı sürüm değiştirilemez; yeni sürüm girin. Aynı kuralın önceki ve geri çekilen sürümleri de buna dahildir.
 - Şirket kuralı, uzman onayı veya mevzuata uygunluk kanıtı değildir.
 
 ## Sorun olursa

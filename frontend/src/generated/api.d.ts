@@ -20093,7 +20093,7 @@ export interface components {
             person: null | components["schemas"]["HrPersonLabelDto"];
             employeeNo: string;
             /** Format: int32 */
-            plannedMinutes: number;
+            plannedMinutes: null | number;
             /** Format: int32 */
             workedMinutes: null | number;
             /** Format: int32 */
@@ -29337,6 +29337,7 @@ export interface components {
         WorkflowAssignableDto: {
             nodeId: string;
             people: string[];
+            additional: string[];
         };
         WorkflowAssignCommand: {
             /** Format: uint32 */

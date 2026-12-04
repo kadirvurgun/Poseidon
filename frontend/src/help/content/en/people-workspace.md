@@ -64,7 +64,7 @@ This page keeps the basic HR records: people, employment, companies, departments
 32. To change a published plan, press **New version**. Change the copy and send it for approval. The published version stays in force until the new one is published.
 33. After the shift has started, open the published plan and press **Attendance**. Press **Record attendance**, enter the real times and the source. Another authorized person presses **Verify attendance**.
 34. Open **Settings** to enter the company's own rules. Choose the company, choose **Leave entitlement** and enter the code, the name and the first day. Then enter the leave type, the leave year and the minutes for each step of service. Press **Save draft**. Another authorized person presses **Approve**.
-35. To change an approved setting, press **Prepare new version** and enter a later first day. Earlier results keep the version they were calculated with.
+35. To change an approved setting, press **Prepare new version** and enter a later first day. Earlier results keep the version they were calculated with. **Retire** ends the whole setting today, with all its versions. A new setting of the same kind starts tomorrow at the earliest.
 36. Open **Leave balance** of an employment and press **Calculate leave**. Enter the last day. Another authorized person checks the calculated minutes and presses **Approve**.
 37. To add the file of a contract, open its draft. Under **Contract document** choose the file and press **Add document**. Anyone who may open contract documents presses **Open document**.
 
@@ -75,7 +75,7 @@ This page keeps the basic HR records: people, employment, companies, departments
 42. To swap, press **Ask for a swap**, choose the colleague's shift and a reason. The colleague presses **Agree** on their own page. The planner then presses **Approve swap** on the plan.
 43. If somebody did not come, was late or left early, open the published plan and press **Report an absence**. Another authorized person presses **Confirm report**.
 44. To take over hours from another system, open **Attendance** and press **Import attendance from a file**. Enter a file number and choose the CSV file. Another authorized person verifies every record.
-45. To correct a verified record, press **Correct verified attendance**. The old record stays valid until another person verifies the new one.
+45. To correct a verified record, press **Correct verified attendance**. The old record stays valid until another person verifies the new one. If a confirmed absence was wrong, a person who did not report it opens the plan and presses **Report is not right**. Attendance can then be verified.
 46. When the period is over, press **Ask to close**. Another authorized person presses **Close period**, or **Do not close** with a reason. **Open again** makes corrections possible.
 47. **Hours** shows planned, worked and overtime hours for each person. **Download hours (CSV)** saves the list without names.
 48. To record a department, position or manager, open the employment. Under **Department, position and manager** press **Plan a change**. Choose the department and the role, write the position, choose the manager and enter the first day. Press **Save draft**, then **Submit for approval**.
@@ -144,7 +144,7 @@ This page keeps the basic HR records: people, employment, companies, departments
 - A contract file can be added only to a draft. Only people with the separate right to open contract documents see its content.
 - Shifts are checked only against the company's own approved **Working time** setting. POSEIDON does not know the law, and a published plan does not prove that it follows the law.
 - Overtime is shown as hours only. No pay is calculated, and the download contains no money.
-- Nobody decides about a swap, an absence or attendance of their own, or one they asked for, agreed to or entered.
+- Nobody decides about a swap, an absence or attendance of their own, or one they asked for, agreed to or entered. This stays so after the account link has ended. A person who entered attendance cannot close the period.
 - An answer such as **I cannot come** does not change the plan. The planner changes it or approves a swap.
 - Choose only a general reason for an absence. Never enter health details.
 - Shifts are for shore staff. Do not enter crew hours here. They belong on the crew work and rest screen.

@@ -42,7 +42,7 @@ Received rows never go straight into the records. A person reviews them, and the
 - **Health** comes only from real runs. **Unknown** means that no run has finished yet.
 
 ## What you cannot do / caution
-- A person who wrote the definition or the mapping cannot approve it or put it into use. The person who started a run cannot review it.
+- A person who wrote the definition or the mapping cannot approve it or put it into use. The person who started a run cannot review it. This also holds for a run that repeats an earlier one. A scheduled run is accepted by a person who neither wrote the definition nor put it into use.
 - Never write a password, a key or a token in any field. Text that looks like one is refused and not saved.
 - A new version does not change a connection in use. End the use and put the new version into use.
 - Outgoing data is limited to vessels and equipment. Receiving messages from another system is not available.

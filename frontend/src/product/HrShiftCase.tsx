@@ -88,7 +88,7 @@ export function SheetFollowUp({ ctx, data }: { ctx: ShiftCtx; data: AttendanceSh
   return <>
     <section aria-label={t.hours}><h3>{t.hours}</h3><p>{t.hoursHint}</p><RuleUsed ctx={ctx} rule={data.workTimeRule}/>
       {data.totals.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{data.totals.map(x => <li key={x.personId} data-total={x.personId}><strong>{who(t, x)}</strong>
-        <p>{t.plannedHours}: {minutes(language, x.plannedMinutes)} · {t.workedHours}: {hours(t, language, x.workedMinutes)} · {t.overtime}: {hours(t, language, x.overtimeMinutes)} · {t.withoutVerified}: {x.withoutVerified}</p></li>)}</ul>}
+        <p>{t.plannedHours}: {hours(t, language, x.plannedMinutes)} · {t.workedHours}: {hours(t, language, x.workedMinutes)} · {t.overtime}: {hours(t, language, x.overtimeMinutes)} · {t.withoutVerified}: {x.withoutVerified}</p></li>)}</ul>}
       {data.rows.length > 0 && <Button type="button" variant="outline" onClick={download}>{t.exportHours}</Button>}</section>
     {data.canImport && <HrForm t={t} id="attendance-import" label={t.importFile} submit={t.importFile} disabled={disabled || !csv} fields={[{ name: 'sourceRef', required: true, max: 64, hint: t.referenceHint }]}
       onSubmit={v => void run(hrCommand('POST', `shift-rosters/${r.id}/attendance-import`, { sourceRef: v.sourceRef, csv }))}>

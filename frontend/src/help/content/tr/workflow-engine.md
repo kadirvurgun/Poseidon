@@ -59,16 +59,16 @@ Bu izinler başlangıçta hiçbir rolde yoktur. Hesapları yöneten kişi verir.
 - Çalışma bir kaydı onaylayamaz. Sürenin dolması veya bir kişinin yokluğu onay sayılmaz.
 - Modülün bir adımı çıkarılamaz, atlanamaz, tekrarlanamaz ve yeri değiştirilemez.
 - Metnin veya ayarın yeni sürümü açık bir çalışmayı değiştirmez. Çalışma kullandığı sürümleri gösterir.
-- Metni yazan veya gönderen kişi onu onaylayamaz ve yayımlayamaz. Kaydı yazan kişi o kaydın adımını alamaz.
+- Metni yazan veya gönderen kişi onu onaylayamaz ve yayımlayamaz. Kaydı yazan kişi o kaydın adımını alamaz. Kaydı yazan kişi sorumlu olsa bile çalışmayı iptal edemez ve kişi görevlendiremez.
 - Bir kişi bir çalışmada yalnız bir ek karar verir.
-- Biten çalışma aynı gönderim için yeniden başlatılamaz. İptal edilen çalışma yeniden başlatılabilir.
+- Biten çalışma aynı gönderim için yeniden başlatılamaz. İptal edilen çalışma yalnızca hiç oy verilmediyse yeniden başlatılabilir. Oy verildiyse kararı modülün sayfasında verin veya kaydı yeniden gönderin.
 - Hatırlatmalar sayfalarda gösterilir. Ürün bunlar için e-posta göndermez.
 - Gizli emniyet bildirimleri ve soruşturmaları burada hiç görünmez ve sayılmaz.
 
 ## Sorun olursa
 - **Şirketin onaylı çalışma takvimi yok:** takvimi girin ve onaylatın.
 - **Bir kişide modülün yetkisi yok:** başka bir kişi seçin veya hesapları yöneten kişiye başvurun.
-- **Bu adımı alabilecek yeterli kişi yok:** sorumlu kişi gerekçe yazar ve başka birini görevlendirir.
+- **Bu adımı alabilecek yeterli kişi yok:** sorumlu kişi gerekçe yazar ve başka birini görevlendirir. Listede yalnızca onaylı metinlerde adı geçen kişiler vardır. Liste boşsa çalışmayı iptal edin ve yeni bir onaylayan listesi onaylatın.
 - **Kayıt başlangıçtan sonra değişti veya geri çekildi:** çalışmayı iptal edin. Kaydı yeniden gönderin ve yeni çalışma başlatın.
 - **Bu kayıt başka yerde değişti:** **Yeniden yükle** düğmesine basın, sonra değişikliğinizi tekrar girin.
 

@@ -47,9 +47,9 @@ Bir değişikliği ilk taslaktan sonuna kadar yürütmek için kullanılır: eki
 - "Şirketçe tanımlı" ifadesi uzman onayı, klas kuruluşu veya bayrak devleti kabulü değildir.
 - Değişikliği herhangi bir zamanda hazırlayan veya gönderen kişi onu inceleyemez, onaylayamaz ve doğrulayamaz.
 - Onay, iş izni değildir. Ürün adımları kaydeder; gemide hiçbir şeyi değiştirmez.
-- Karşılanmayan veya bilinmeyen bir ölçüt, karşılandı olarak doğrulanamaz.
+- Karşılanmayan veya bilinmeyen bir ölçüt, karşılandı olarak doğrulanamaz. Yapılan işi kaydedilmemiş bir değişiklik de doğrulanamaz.
 - Bağlı risk değerlendirmesi gönderimden sonra değişirse değişiklik artık onaylanamaz ve başlatılamaz.
-- Süresi dolan geçici değişiklik kendiliğinden uzatılmaz veya geri alınmaz.
+- Süresi dolan geçici değişiklik kendiliğinden uzatılmaz veya geri alınmaz. Artık doğrulanamaz ve kapatılamaz; **Geri dönüş iste**'yi seçin. Bağlı risk değerlendirmesi değiştiğinde de aynısı geçerlidir.
 
 ## Sorun olursa
 - **Kayıt yüklenemedi:** bağlantıyı kontrol edip **Yeniden yükle** düğmesini kullanın.

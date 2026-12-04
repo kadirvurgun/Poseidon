@@ -42,7 +42,7 @@ On this page an **arrival assessment** is recorded for one voyage and the Master
 - The page never releases by itself. A release is the decision of the appointed Master, and the person who recorded the assessment cannot give it.
 - A known failure always blocks the release. An unknown point needs a safeguard or keeps the release closed.
 - The checklist is defined by the company. It is not an expert approval and does not replace a permission of the port.
-- A release ends when its time is over, when the voyage changes or when a newer assessment exists.
+- A release ends when its time is over, when the voyage changes or when a newer assessment exists. The sources are read again at the release. If a point opened after the assessment, assess again.
 - Confidential safety reports are never part of an assessment. The list says so every time, whether such reports exist or not.
 - A departure approval cannot be used for an arrival.
 - A recorded assessment or decision cannot be changed or deleted.

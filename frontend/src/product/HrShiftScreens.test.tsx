@@ -307,6 +307,11 @@ it('corrects a verified record as a new one and shows unknown hours as unknown',
   expect(body(0)).toEqual({ assignmentId, correctsId: attendanceId, actualFrom: from, actualTo: to, breakMinutes: 30, sourceKind: 'Document', sourceRef: 'REG-1' })
 })
 
+it('shows planned hours as unknown when a planned break is unknown', async () => {
+  const base = sheet(); page = { ...base, totals: base.totals.map(x => ({ ...x, plannedMinutes: null })) } as unknown as typeof page; open(`shifts/${id}/attendance`)
+  expect((await screen.findByRole('region', { name: 'Hours' })).textContent).toContain('Planned: Unknown')
+})
+
 it('imports a file and names its wrong lines', async () => {
   page = { ...sheet(), canImport: true } as typeof page
   reply = () => json({ code: 'hr_attendance_import_invalid', errors: { lines: ['3:assignment_unknown'] } }, 400)

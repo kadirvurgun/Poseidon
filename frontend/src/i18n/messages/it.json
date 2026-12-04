@@ -5733,7 +5733,10 @@
       "evidence": "Riferimenti delle prove",
       "communicationDone": "Come sono state informate le persone",
       "trainingDone": "Formazione svolta",
-      "temporaryResolution": "Che cosa accade alla modifica temporanea"
+      "temporaryResolution": "Che cosa accade alla modifica temporanea",
+      "temporaryExpired": "Il periodo approvato di questa modifica temporanea è terminato.",
+      "rollbackNeeded": "La modifica non può più essere confermata così com’è. Richiedi il ritorno allo stato precedente.",
+      "factMissing": "Per questa modifica non è stato registrato alcun lavoro svolto. Non può essere verificata."
     },
     "VoyageRecords_tsx_copy": {
       "notice": "Le registrazioni di questa pagina sono ciò che ha dichiarato il loro autore. Non sono una decisione di prontezza, sicurezza o idoneità e non conferiscono autorità.",
@@ -6136,7 +6139,7 @@
       "limit_Rest": "Riposo prima di questo turno",
       "limit_Break": "Pausa prevista",
       "hours": "Ore",
-      "hoursHint": "Contano solo le presenze verificate. Lo straordinario copre ogni settimana toccata dal piano e segue l’impostazione aziendale.",
+      "hoursHint": "Contano solo le presenze verificate. Lo straordinario copre ogni settimana toccata dal piano e segue l’impostazione aziendale. Un totale resta sconosciuto finché la presenza o la pausa di un turno è sconosciuta.",
       "unknownHours": "Sconosciuto",
       "plannedHours": "Previsto",
       "workedHours": "Lavorato",
@@ -6147,7 +6150,7 @@
       "importHint": "CSV fino a 500 righe e 60 KB. Orari locali del piano, ad esempio 2027-01-04T08:00. Una riga errata rifiuta l’intero file. Un’altra persona verifica i dati. Colonne:",
       "importChoose": "File CSV",
       "closing": "Chiusura delle presenze",
-      "closing_RequestClose": "Ogni turno richiede una presenza verificata o un’assenza confermata. Un’altra persona chiude il periodo.",
+      "closing_RequestClose": "Ogni turno richiede una presenza verificata o un’assenza confermata. Un’altra persona chiude il periodo. Chi ha inserito presenze non può chiudere il periodo.",
       "closing_Close": "Dopo la chiusura presenze e scambi non sono modificabili fino alla riapertura.",
       "closing_RefuseClose": "Il periodo resta aperto.",
       "closing_Reopen": "Le correzioni sono di nuovo possibili. Lo storico conserva entrambi i passaggi.",
@@ -6209,7 +6212,9 @@
       "code_hr_attendance_import_invalid": "Non è stato importato nulla. Correggete le righe sotto e reinviate il file.",
       "code_hr_account_not_linked": "Il vostro account non è collegato a una persona.",
       "code_hr_account_link_exists": "Questa persona o questo account ha già un collegamento.",
-      "code_hr_account_unavailable": "Questo account non è più un account personale attivo."
+      "code_hr_account_unavailable": "Questo account non è più un account personale attivo.",
+      "code_hr_work_time_rule_ambiguous": "In questo giorno vale più di un’impostazione dell’orario approvata. Lasciane solo una nelle impostazioni.",
+      "code_hr_shift_absence_confirmed": "Per questo turno è registrata un’assenza confermata. Se è errata, un’altra persona deve prima respingere la segnalazione."
     },
     "CyberRecords_tsx_copy": {
       "f_function": "Funzione",
@@ -6556,7 +6561,7 @@
       "re_exportEmpty": "Non ci sono record da inviare.",
       "re_exportLarge": "Ci sono troppi record per un’esportazione.",
       "fileInvalid": "Scelga un file JSON o XLSX di al massimo 180 KB. Non è stato inviato nulla.",
-      "re_ownRun": "Lei ha scritto la definizione o avviato l’esecuzione. Questo passaggio spetta a un’altra persona.",
+      "re_ownRun": "Hai scritto la definizione, avviato l’esecuzione o messo in uso la pianificazione. Questo passaggio spetta a un’altra persona.",
       "rs_REJECTED": "Rifiutato, nessun dato acquisito o inviato"
     },
     "FollowUp_tsx_copy": {
@@ -6986,7 +6991,9 @@
       "re_finished": "L’esecuzione per questo invio è già terminata. Una nuova richiede un nuovo invio.",
       "re_notPublished": "Nessun flusso è pubblicato per questo tipo di registrazione e azienda.",
       "re_taskClosed": "Questa attività non è più aperta.",
-      "re_assigned": "Questa persona ha già questo passaggio."
+      "re_assigned": "Questa persona ha già questo passaggio.",
+      "re_cancelledVote": "L’esecuzione di questo invio è stata annullata dopo un voto. Non può essere riavviata. Decidi nel record stesso o invialo di nuovo.",
+      "re_notMissing": "Per questo passaggio non manca nessuno. Passa invece un’attività aperta."
     },
     "CompanyRules_tsx_copy": {
       "title": "Regole aziendali",
@@ -7122,7 +7129,8 @@
       "f_overtimeWeeklyMinutes": "Straordinario dopo minuti alla settimana",
       "f_breakAfterMinutes": "Pausa necessaria per turni oltre",
       "f_breakMinutes": "Durata di questa pausa",
-      "code_hr_rule_kind_exists": "Questa azienda ha già un’impostazione approvata di questo tipo. Creane una nuova versione."
+      "code_hr_rule_kind_exists": "Questa azienda ha già un’impostazione approvata di questo tipo. Creane una nuova versione.",
+      "code_hr_rule_period_overlap": "Un’altra impostazione approvata vale ancora in questo periodo. Ritirala prima o fai iniziare questa dopo il suo ultimo giorno."
     },
     "HrPlacement_tsx_copy": {
       "place": "Reparto, posizione e responsabile",
@@ -7197,7 +7205,8 @@
       "code_hr_checklist_not_started": "Avvia prima la lista di controllo della società.",
       "code_hr_checklist_open": "Punti obbligatori della lista della società sono ancora aperti.",
       "code_hr_checklist_step_required": "Un punto obbligatorio non può essere segnato come non applicabile.",
-      "code_hr_checklist_process_fixed": "Una nuova versione deve mantenere lo stesso uso. Aggiungi un'impostazione separata per un altro uso."
+      "code_hr_checklist_process_fixed": "Una nuova versione deve mantenere lo stesso uso. Aggiungi un'impostazione separata per un altro uso.",
+      "code_hr_checklist_rule_ambiguous": "In questo giorno vale più di una lista di controllo approvata. Lasciane solo una nelle impostazioni."
     }
   },
   "pairs": {

@@ -51,7 +51,7 @@ This page answers two questions: "Which fields are configurable?" and "Where are
 - Approval gives nobody authority over ship or tug operations.
 - Impact analysis, multiple approval, schedule cancellation, activation and usage reports do not exist yet. The page shows them as unknown or not configured.
 - Fictional sample proposals can never be approved. Fictional example company rules can be approved for a test; replace them before real use.
-- Nobody can approve a company rule version that they worked on. An approved version cannot be changed; enter a new one.
+- Nobody can approve a company rule version that they worked on. An approved version cannot be changed; enter a new one. This includes earlier and withdrawn versions of the same rule.
 - A company rule is not an expert approval and not proof of legal compliance.
 
 ## If something goes wrong

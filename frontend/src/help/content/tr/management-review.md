@@ -47,7 +47,7 @@ reviewed: false
 - Toplantı kaydı silinemez ve değiştirilemez. **Düzelt** yeni bir kayıt ekler; özgün kayıt görünür kalır.
 - Emniyet raporları, soruşturmalar ve aksiyonları buraya bağlanamaz ve sayılmaz.
 - Yetkinizin dışındaki bağlı kayıtlar gösterilmez. Bu kayıtların bulunduğu gündem maddesini kaldıramazsınız.
-- Herhangi bir sürümünü yazdığınız veya gönderdiğiniz metne karar veremezsiniz.
+- Herhangi bir sürümünü yazdığınız veya gönderdiğiniz metne karar veremezsiniz. Katılım kaydeden kişi tutanağı onaylayamaz. Herhangi bir metni yazan veya gönderen kişi incelemeyi kapatamaz.
 - Kuralları şirket tanımlar. Bunlar uzman onayı veya mevzuata uygunluk kanıtı değildir.
 
 ## Sorun olursa

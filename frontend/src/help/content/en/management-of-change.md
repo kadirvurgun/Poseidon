@@ -47,9 +47,9 @@ Use it to take a change from the first draft to the end: equipment, procedure, r
 - "Defined by the company" is not an expert approval and not an acceptance by a class society or flag state.
 - Everybody who prepared or submitted the change at any time can neither review, approve nor verify it.
 - The approval is not a work permit. The product records steps; it changes nothing on board.
-- A criterion that is not met or not known can never be verified as met.
+- A criterion that is not met or not known can never be verified as met. A change without recorded work cannot be verified either.
 - If the linked risk assessment changes after submission, the change can no longer be approved or started.
-- An expired temporary change is not extended or taken back by itself.
+- An expired temporary change is not extended or taken back by itself. It can no longer be verified or closed; choose **Request going back**. The same holds when the linked risk assessment changed.
 
 ## If something goes wrong
 - **The record could not be loaded:** check the connection and use **Reload**.

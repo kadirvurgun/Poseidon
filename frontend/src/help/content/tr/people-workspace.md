@@ -64,7 +64,7 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 32. Yayımlanmış planı değiştirmek için **Yeni sürüm**'e basın. Kopyayı değiştirip onaya gönderin. Yeni sürüm yayımlanana kadar yayımlanmış sürüm yürürlükte kalır.
 33. Vardiya başladıktan sonra yayımlanmış planı açıp **Devam kaydı**'na basın. **Devam kaydı gir**'i açın, gerçek saatleri ve kaynağı girin. Yetkili başka bir kişi **Devam kaydını doğrula**'ya basar.
 34. Şirketin kendi kurallarını girmek için **Ayarlar**'ı açın. Şirketi ve **İzin hakkı**'nı seçin; kodu, adı ve ilk günü girin. Sonra izin türünü, izin yılını ve her hizmet kademesi için dakikayı yazın. **Taslağı kaydet**'e basın. Yetkili başka bir kişi **Onayla**'ya basar.
-35. Onaylı ayarı değiştirmek için **Yeni sürüm hazırla**'ya basın ve daha sonraki bir ilk gün girin. Önceki sonuçlar hesaplandıkları sürümle kalır.
+35. Onaylı ayarı değiştirmek için **Yeni sürüm hazırla**'ya basın ve daha sonraki bir ilk gün girin. Önceki sonuçlar hesaplandıkları sürümle kalır. **Kullanımdan kaldır** ayarı bütün sürümleriyle bugün bitirir. Aynı türde yeni bir ayar en erken yarın başlar.
 36. İstihdamın **İzin bakiyesi** sayfasını açıp **İzin hakkını hesapla**'ya basın. Son günü girin. Yetkili başka bir kişi hesaplanan dakikayı kontrol eder ve **Onayla**'ya basar.
 37. Sözleşmenin dosyasını eklemek için taslağını açın. **Sözleşme belgesi** bölümünde dosyayı seçip **Belge ekle**'ye basın. Belge açma yetkisi olan kişi **Belgeyi aç**'a basar.
 
@@ -75,7 +75,7 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 42. Vardiya değiştirmek için **Değişim iste**'ye basın, çalışma arkadaşınızın vardiyasını ve bir neden seçin. Arkadaşınız kendi sayfasında **Kabul et**'e basar. Sonra planlayan kişi planda **Değişimi onayla**'ya basar.
 43. Biri gelmediyse, geç geldiyse veya erken ayrıldıysa yayımlanmış planı açıp **Gelmeme veya geç kalma bildir**'e basın. Yetkili başka bir kişi **Bildirimi doğrula**'ya basar.
 44. Saatleri başka bir sistemden almak için **Devam kaydı**'nı açıp **Dosyadan devam kaydı aktar**'a basın. Dosya numarasını girin ve CSV dosyasını seçin. Her kaydı yetkili başka bir kişi doğrular.
-45. Doğrulanmış kaydı düzeltmek için **Doğrulanmış devam kaydını düzelt**'e basın. Yeni kayıt başka bir kişi tarafından doğrulanana kadar eskisi geçerlidir.
+45. Doğrulanmış kaydı düzeltmek için **Doğrulanmış devam kaydını düzelt**'e basın. Yeni kayıt başka bir kişi tarafından doğrulanana kadar eskisi geçerlidir. Doğrulanmış bir gelmeme yanlışsa onu bildirmeyen bir kişi planı açıp **Bildirim doğru değil**'e basar. Ardından devam kaydı doğrulanabilir.
 46. Dönem bitince **Kapatmayı iste**'ye basın. Yetkili başka bir kişi **Dönemi kapat**'a ya da neden seçerek **Kapatma**'ya basar. **Yeniden aç** düzeltmeyi yeniden mümkün kılar.
 47. **Süreler** bölümü her kişi için planlanan, çalışılan ve fazla mesai sürelerini gösterir. **Süreleri indir (CSV)** listeyi adlar olmadan kaydeder.
 48. Departman, görev veya yönetici kaydetmek için istihdamı açın. **Departman, görev ve yönetici** altında **Değişiklik planla**'ya basın. Departmanı ve rolü seçin, görevi yazın, yöneticiyi seçin ve ilk günü girin. **Taslağı kaydet**'e, sonra **Onaya gönder**'e basın.
@@ -144,7 +144,7 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 - Sözleşme dosyası yalnız taslağa eklenir. İçeriğini yalnız sözleşme belgesi açma yetkisi ayrıca verilmiş kişiler görür.
 - Vardiyalar yalnız şirketin kendi onaylı **Çalışma süresi** ayarına göre denetlenir. POSEIDON yasayı bilmez; yayımlanmış plan yasaya uygunluğu kanıtlamaz.
 - Fazla mesai yalnız süre olarak gösterilir. Ücret hesaplanmaz ve indirilen dosyada para bilgisi yoktur.
-- Kimse kendi değişimine, devamsızlığına veya devam kaydına karar veremez. İstediği, kabul ettiği veya girdiği kayda da karar veremez.
+- Kimse kendi değişimine, devamsızlığına veya devam kaydına karar veremez. İstediği, kabul ettiği veya girdiği kayda da karar veremez. Hesap bağı sona erdikten sonra da böyledir. Devam kaydı giren kişi dönemi kapatamaz.
 - **Gelemem** gibi bir yanıt planı değiştirmez. Planı planlayan kişi değiştirir veya değişimi onaylar.
 - Gelmeme için yalnız genel bir neden seçin. Sağlık ayrıntısı yazmayın.
 - Vardiyalar kara personeli içindir. Gemi personelinin saatlerini buraya girmeyin. Onlar çalışma ve dinlenme ekranında tutulur.

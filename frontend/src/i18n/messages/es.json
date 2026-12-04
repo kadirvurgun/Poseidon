@@ -5733,7 +5733,10 @@
       "evidence": "Referencias de pruebas",
       "communicationDone": "Cómo se informó a las personas",
       "trainingDone": "Formación realizada",
-      "temporaryResolution": "Qué ocurre con el cambio temporal"
+      "temporaryResolution": "Qué ocurre con el cambio temporal",
+      "temporaryExpired": "El período aprobado de este cambio temporal ha terminado.",
+      "rollbackNeeded": "El cambio ya no puede confirmarse tal como está. Solicite volver al estado anterior.",
+      "factMissing": "No se registró ningún trabajo realizado para este cambio. No se puede verificar."
     },
     "VoyageRecords_tsx_copy": {
       "notice": "Los registros de esta página son lo que declaró su autor. No son una decisión de preparación, seguridad o aptitud y no otorgan autoridad.",
@@ -6136,7 +6139,7 @@
       "limit_Rest": "Descanso antes de este turno",
       "limit_Break": "Pausa prevista",
       "hours": "Horas",
-      "hoursHint": "Solo cuenta la asistencia verificada. Las horas extra abarcan cada semana que toca este plan y siguen el ajuste de la empresa.",
+      "hoursHint": "Solo cuenta la asistencia verificada. Las horas extra abarcan cada semana que toca este plan y siguen el ajuste de la empresa. Un total sigue siendo desconocido mientras se desconozca la asistencia o la pausa de un turno.",
       "unknownHours": "Desconocido",
       "plannedHours": "Previsto",
       "workedHours": "Trabajado",
@@ -6147,7 +6150,7 @@
       "importHint": "CSV de hasta 500 líneas y 60 KB. Las horas son locales del plan, por ejemplo 2027-01-04T08:00. Una línea errónea rechaza todo el archivo. Otra persona verifica los registros. Columnas:",
       "importChoose": "Archivo CSV",
       "closing": "Cierre de la asistencia",
-      "closing_RequestClose": "Cada turno necesita asistencia verificada o ausencia confirmada. Otra persona cierra el periodo.",
+      "closing_RequestClose": "Cada turno necesita asistencia verificada o ausencia confirmada. Otra persona cierra el periodo. Quien registró asistencia no puede cerrar el período.",
       "closing_Close": "Tras el cierre, la asistencia y los cambios no se pueden modificar hasta reabrir el periodo.",
       "closing_RefuseClose": "El periodo sigue abierto.",
       "closing_Reopen": "Se puede corregir de nuevo. El historial conserva ambos pasos.",
@@ -6209,7 +6212,9 @@
       "code_hr_attendance_import_invalid": "No se importó nada. Corrija las líneas de abajo y envíe el archivo de nuevo.",
       "code_hr_account_not_linked": "Su cuenta no está vinculada a una persona.",
       "code_hr_account_link_exists": "Esta persona o esta cuenta ya tiene un vínculo.",
-      "code_hr_account_unavailable": "Esta cuenta ya no es una cuenta personal activa."
+      "code_hr_account_unavailable": "Esta cuenta ya no es una cuenta personal activa.",
+      "code_hr_work_time_rule_ambiguous": "Ese día se aplica más de un ajuste de jornada aprobado. Deje solo uno en los ajustes.",
+      "code_hr_shift_absence_confirmed": "Hay una ausencia confirmada para este turno. Si es incorrecta, otra persona debe devolver antes ese aviso."
     },
     "CyberRecords_tsx_copy": {
       "f_function": "Función",
@@ -6556,7 +6561,7 @@
       "re_exportEmpty": "No hay ningún registro que enviar.",
       "re_exportLarge": "Hay demasiados registros para una exportación.",
       "fileInvalid": "Elija un archivo JSON o XLSX de 180 KB como máximo. No se envió nada.",
-      "re_ownRun": "Usted escribió la definición o inició la ejecución. Otra persona debe hacer este paso.",
+      "re_ownRun": "Usted escribió la definición, inició la ejecución o puso en uso la programación. Este paso debe hacerlo otra persona.",
       "rs_REJECTED": "Rechazado, no se tomaron ni enviaron datos"
     },
     "FollowUp_tsx_copy": {
@@ -6986,7 +6991,9 @@
       "re_finished": "La ejecución de este envío ya terminó. Una nueva necesita un nuevo envío del registro.",
       "re_notPublished": "No hay flujo publicado para este tipo de registro y empresa.",
       "re_taskClosed": "Esta tarea ya no está abierta.",
-      "re_assigned": "Esta persona ya tiene este paso."
+      "re_assigned": "Esta persona ya tiene este paso.",
+      "re_cancelledVote": "La ejecución de este envío se canceló después de un voto. No se inicia de nuevo. Decida en el propio registro o envíelo otra vez.",
+      "re_notMissing": "No falta nadie en este paso. Traspase una tarea abierta."
     },
     "CompanyRules_tsx_copy": {
       "title": "Reglas de la empresa",
@@ -7122,7 +7129,8 @@
       "f_overtimeWeeklyMinutes": "Horas extra tras minutos a la semana",
       "f_breakAfterMinutes": "Pausa necesaria en turnos de más de",
       "f_breakMinutes": "Duración de esa pausa",
-      "code_hr_rule_kind_exists": "Esta empresa ya tiene un ajuste aprobado de este tipo. Cree una nueva versión."
+      "code_hr_rule_kind_exists": "Esta empresa ya tiene un ajuste aprobado de este tipo. Cree una nueva versión.",
+      "code_hr_rule_period_overlap": "Otro ajuste aprobado sigue vigente en este período. Retírelo primero o haga que este empiece después de su último día."
     },
     "HrPlacement_tsx_copy": {
       "place": "Departamento, puesto y responsable",
@@ -7197,7 +7205,8 @@
       "code_hr_checklist_not_started": "Inicie primero la lista de control de la empresa.",
       "code_hr_checklist_open": "Aún hay puntos obligatorios abiertos en la lista de la empresa.",
       "code_hr_checklist_step_required": "Un punto obligatorio no se puede marcar como no aplicable.",
-      "code_hr_checklist_process_fixed": "Una versión nueva debe mantener el mismo uso. Añada otro ajuste para otro uso."
+      "code_hr_checklist_process_fixed": "Una versión nueva debe mantener el mismo uso. Añada otro ajuste para otro uso.",
+      "code_hr_checklist_rule_ambiguous": "Ese día se aplica más de una lista de control aprobada. Deje solo una en los ajustes."
     }
   },
   "pairs": {

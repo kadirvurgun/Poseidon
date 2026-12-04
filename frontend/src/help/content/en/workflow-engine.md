@@ -59,16 +59,16 @@ No role has these permissions at first. A person who manages the accounts gives 
 - A run cannot approve a record. Nobody is approved by time or by absence.
 - You cannot remove, skip, repeat or move a step of the module.
 - A new version of a text or a setting does not change an open run. The run shows the versions it uses.
-- A person who wrote or submitted a text cannot approve or publish it. An author of the record cannot take a step for it.
+- A person who wrote or submitted a text cannot approve or publish it. An author of the record cannot take a step for it. An author who is an operator can neither cancel the run nor assign people.
 - One person gives only one additional decision in a run.
-- After a run ended, the same submission cannot be started again. A cancelled run can be started again.
+- After a run ended, the same submission cannot be started again. A cancelled run can be started again only if nobody had voted. After a vote, decide on the page of the module or submit the record again.
 - Reminders are shown on the pages. The product sends no e-mail for them.
 - Confidential safety reports and their investigation never appear here and are never counted.
 
 ## If something goes wrong
 - **No approved working calendar for the company:** enter the calendar and have it approved.
 - **A person does not have the permission of the module:** choose another person or ask the person who manages the accounts.
-- **Too few people can take this step:** an operator enters a reason and assigns another person.
+- **Too few people can take this step:** an operator enters a reason and assigns another person. The list shows only people named in the approved texts. If it is empty, cancel the run and have a new list of approvers approved.
 - **The record changed or was withdrawn after the start:** cancel the run. Submit the record again and start a new run.
 - **This record changed elsewhere:** press **Reload**, then enter your change again.
 

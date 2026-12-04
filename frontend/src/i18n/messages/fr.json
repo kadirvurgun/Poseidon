@@ -5733,7 +5733,10 @@
       "evidence": "Références des preuves",
       "communicationDone": "Comment les personnes ont été informées",
       "trainingDone": "Formations effectuées",
-      "temporaryResolution": "Suite donnée au changement temporaire"
+      "temporaryResolution": "Suite donnée au changement temporaire",
+      "temporaryExpired": "La période approuvée de cette modification temporaire est terminée.",
+      "rollbackNeeded": "La modification ne peut plus être confirmée en l’état. Demandez le retour à l’état antérieur.",
+      "factMissing": "Aucun travail réalisé n’a été enregistré pour cette modification. Elle ne peut pas être vérifiée."
     },
     "VoyageRecords_tsx_copy": {
       "notice": "Les enregistrements de cette page sont les déclarations de leur auteur. Ils ne sont pas une décision de préparation, de sécurité ou d’aptitude et ne donnent aucune autorité.",
@@ -6136,7 +6139,7 @@
       "limit_Rest": "Repos avant ce poste",
       "limit_Break": "Pause prévue",
       "hours": "Heures",
-      "hoursHint": "Seules les présences vérifiées comptent. Les heures supplémentaires couvrent chaque semaine touchée par le plan selon le réglage de l’entreprise.",
+      "hoursHint": "Seules les présences vérifiées comptent. Les heures supplémentaires couvrent chaque semaine touchée par le plan selon le réglage de l’entreprise. Un total reste inconnu tant que la présence ou la pause d’un poste est inconnue.",
       "unknownHours": "Inconnu",
       "plannedHours": "Prévu",
       "workedHours": "Travaillé",
@@ -6147,7 +6150,7 @@
       "importHint": "CSV de 500 lignes et 60 Ko au plus. Heures locales du plan, par exemple 2027-01-04T08:00. Une ligne fausse refuse tout le fichier. Une autre personne vérifie les données. Colonnes :",
       "importChoose": "Fichier CSV",
       "closing": "Clôture des présences",
-      "closing_RequestClose": "Chaque poste doit avoir une présence vérifiée ou une absence confirmée. Une autre personne clôture la période.",
+      "closing_RequestClose": "Chaque poste doit avoir une présence vérifiée ou une absence confirmée. Une autre personne clôture la période. La personne qui a saisi des présences ne peut pas clôturer la période.",
       "closing_Close": "Après la clôture, présences et échanges ne sont plus modifiables jusqu’à la réouverture.",
       "closing_RefuseClose": "La période reste ouverte.",
       "closing_Reopen": "Les corrections sont à nouveau possibles. L’historique garde les deux étapes.",
@@ -6209,7 +6212,9 @@
       "code_hr_attendance_import_invalid": "Rien n’a été importé. Corrigez les lignes ci-dessous et renvoyez le fichier.",
       "code_hr_account_not_linked": "Votre compte n’est lié à aucune personne.",
       "code_hr_account_link_exists": "Cette personne ou ce compte a déjà un lien.",
-      "code_hr_account_unavailable": "Ce compte n’est plus un compte personnel actif."
+      "code_hr_account_unavailable": "Ce compte n’est plus un compte personnel actif.",
+      "code_hr_work_time_rule_ambiguous": "Plusieurs réglages de temps de travail approuvés s’appliquent ce jour-là. N’en gardez qu’un dans les réglages.",
+      "code_hr_shift_absence_confirmed": "Une absence confirmée est enregistrée pour ce poste. Si elle est erronée, une autre personne doit d’abord renvoyer ce signalement."
     },
     "CyberRecords_tsx_copy": {
       "f_function": "Fonction",
@@ -6556,7 +6561,7 @@
       "re_exportEmpty": "Il n’y a aucun enregistrement à envoyer.",
       "re_exportLarge": "Il y a trop d’enregistrements pour une exportation.",
       "fileInvalid": "Choisissez un fichier JSON ou XLSX de 180 KB au maximum. Rien n’a été envoyé.",
-      "re_ownRun": "Vous avez rédigé la définition ou lancé l’exécution. Une autre personne doit faire cette étape.",
+      "re_ownRun": "Vous avez rédigé la définition, lancé l’exécution ou mis la planification en service. Une autre personne doit faire cette étape.",
       "rs_REJECTED": "Refusé, aucune donnée reprise ou envoyée"
     },
     "FollowUp_tsx_copy": {
@@ -6986,7 +6991,9 @@
       "re_finished": "L’exécution de cette soumission est déjà terminée. Une nouvelle exige une nouvelle soumission.",
       "re_notPublished": "Aucun flux n’est publié pour ce type d’enregistrement et cette entreprise.",
       "re_taskClosed": "Cette tâche n’est plus ouverte.",
-      "re_assigned": "Cette personne a déjà cette étape."
+      "re_assigned": "Cette personne a déjà cette étape.",
+      "re_cancelledVote": "L’exécution pour cette soumission a été annulée après un vote. Elle ne peut pas être relancée. Décidez dans l’enregistrement lui-même ou soumettez-le de nouveau.",
+      "re_notMissing": "Personne ne manque pour cette étape. Transmettez plutôt une tâche ouverte."
     },
     "CompanyRules_tsx_copy": {
       "title": "Règles de l’entreprise",
@@ -7122,7 +7129,8 @@
       "f_overtimeWeeklyMinutes": "Heures supplémentaires après minutes par semaine",
       "f_breakAfterMinutes": "Pause requise pour les postes de plus de",
       "f_breakMinutes": "Durée de cette pause",
-      "code_hr_rule_kind_exists": "Cette entreprise a déjà un réglage approuvé de ce type. Créez-en une nouvelle version."
+      "code_hr_rule_kind_exists": "Cette entreprise a déjà un réglage approuvé de ce type. Créez-en une nouvelle version.",
+      "code_hr_rule_period_overlap": "Un autre réglage approuvé s’applique encore à cette période. Retirez-le d’abord ou faites commencer celui-ci après son dernier jour."
     },
     "HrPlacement_tsx_copy": {
       "place": "Service, poste et responsable",
@@ -7197,7 +7205,8 @@
       "code_hr_checklist_not_started": "Commencez d'abord la liste de contrôle de la société.",
       "code_hr_checklist_open": "Des points obligatoires de la liste de la société sont encore ouverts.",
       "code_hr_checklist_step_required": "Un point obligatoire ne peut pas être marqué sans objet.",
-      "code_hr_checklist_process_fixed": "Une nouvelle version doit garder le même usage. Ajoutez un autre paramètre pour un autre usage."
+      "code_hr_checklist_process_fixed": "Une nouvelle version doit garder le même usage. Ajoutez un autre paramètre pour un autre usage.",
+      "code_hr_checklist_rule_ambiguous": "Plusieurs listes de contrôle approuvées s’appliquent ce jour-là. N’en gardez qu’une dans les réglages."
     }
   },
   "pairs": {

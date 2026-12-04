@@ -47,7 +47,7 @@ Use this page to plan the management review of the company and to record what **
 - A meeting record cannot be deleted or changed. **Correct** adds a new record and the original stays visible.
 - Safety reports, investigations and their actions cannot be linked here and are not counted.
 - Linked records outside your access are not shown. You cannot remove an agenda item that contains them.
-- You cannot decide about a text that you wrote or submitted in any version.
+- You cannot decide about a text that you wrote or submitted in any version. A person who recorded attendance cannot approve the minutes. A person who wrote or submitted any text cannot close the review.
 - The rules are defined by the company. They are not an expert approval and not proof of legal compliance.
 
 ## If something goes wrong

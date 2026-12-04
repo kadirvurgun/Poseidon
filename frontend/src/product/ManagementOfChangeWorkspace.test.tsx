@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
@@ -101,6 +101,14 @@ describe('workspace', () => {
     await user.type(screen.getByLabelText(/^Evidence references/), 'FICTIONAL-E1'); await user.click(save)
     expect(writes()[0].url).toContain(`hse/mocs/${change}/steps?vesselId=${techVessel}`)
     expect(writes()[0].body).toEqual({ expectedVersion: 7, contentHash: hash, action: 'FACT', reason: 'FICTIONAL work record', detail: { ...noDetail, observedAt: '2026-11-21T09:00:00Z', targets: ['FICTIONAL-T1'], evidenceRefs: ['FICTIONAL-E1'] } })
+  })
+  it('verifies nothing that was not recorded and names the way back when the time of a change is over', async () => {
+    const apply = { revision: 5, action: 'APPLY', detail: { ...noDetail, planRef: 'FICTIONAL-WO-1' }, reason: 'FICTIONAL start reason', actorId: id(301), recordedAt: at }, fact = { ...apply, revision: 6, action: 'FACT', detail: { ...noDetail, observedAt: at, targets: ['FICTIONAL-T1'], evidenceRefs: ['FICTIONAL-E1'] } }
+    const verifying = (steps: unknown[]) => approved({ state: 'VERIFYING', currentUse: 'APPLIED_NOT_VERIFIED', canRevise: false, canCancel: false, content: { ...emptyMoc(techVessel), targetRefs: ['FICTIONAL-T1'] }, stepActions: ['VERIFY_PASS', 'VERIFY_FAIL'], steps })
+    const choose = async () => { const user = userEvent.setup(); await user.selectOptions(await screen.findByLabelText('Next step'), 'VERIFY_PASS'); await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL second look'); return user }
+    open(verifying([apply])); await choose(); expect(screen.getByRole('button', { name: 'Record' })).toBeDisabled(); expect(screen.getByText('No completed work was recorded for this change. It cannot be verified.')).toBeInTheDocument(); cleanup()
+    open(verifying([apply, fact]), () => json({ code: 'temporary_change_expired' }, 409)); const user = await choose(); await user.click(screen.getByRole('button', { name: 'Record' }))
+    expect(await screen.findByText(/The approved period of this temporary change is over/)).toBeInTheDocument(); expect(screen.getByText(/Request going back to the earlier state/)).toBeInTheDocument()
   })
   it('sends a review with its reason, exact version and content hash', async () => {
     const writes = open(inReview({ canReview: true, reviewTypes: ['SAFETY'] })), user = userEvent.setup()

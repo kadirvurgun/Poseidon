@@ -43,7 +43,7 @@ Use this page to prepare the decisions and commitments of a management review, h
 
 ## What you cannot do / caution
 - You cannot decide about a decision that you wrote or submitted, or that gives work to you.
-- The owner cannot verify the own work or evaluate its effect.
+- The owner cannot verify the own work or evaluate its effect. The owner cannot cancel the commitment either.
 - A decision about a corrective action or a change of a record does not open or change that record. Do the work on its own screen.
 - A saved decision cannot be deleted. An edit adds a new revision.
 - A cancelled review takes no decision.

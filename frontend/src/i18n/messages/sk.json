@@ -5733,7 +5733,10 @@
       "evidence": "Odkazy na dôkazy",
       "communicationDone": "Ako boli ľudia informovaní",
       "trainingDone": "Vykonané školenia",
-      "temporaryResolution": "Čo bude s dočasnou zmenou"
+      "temporaryResolution": "Čo bude s dočasnou zmenou",
+      "temporaryExpired": "Schválené obdobie tejto dočasnej zmeny sa skončilo.",
+      "rollbackNeeded": "Zmenu už nemožno v tejto podobe potvrdiť. Požiadajte o návrat do predchádzajúceho stavu.",
+      "factMissing": "K tejto zmene nebola zapísaná žiadna vykonaná práca. Nemožno ju overiť."
     },
     "VoyageRecords_tsx_copy": {
       "notice": "Záznamy na tejto stránke sú vyhlásením svojho autora. Nie sú rozhodnutím o pripravenosti, bezpečnosti ani spôsobilosti a neudeľujú oprávnenie.",
@@ -6136,7 +6139,7 @@
       "limit_Rest": "Odpočinok pred touto zmenou",
       "limit_Break": "Plánovaná prestávka",
       "hours": "Hodiny",
-      "hoursHint": "Počíta sa len overená dochádzka. Nadčas zahŕňa každý týždeň, ktorého sa plán týka, podľa firemného nastavenia.",
+      "hoursHint": "Počíta sa len overená dochádzka. Nadčas zahŕňa každý týždeň, ktorého sa plán týka, podľa firemného nastavenia. Súčet zostáva neznámy, kým nie je známa dochádzka alebo prestávka niektorej zmeny.",
       "unknownHours": "Neznáme",
       "plannedHours": "Plánované",
       "workedHours": "Odpracované",
@@ -6147,7 +6150,7 @@
       "importHint": "CSV do 500 riadkov a 60 KB. Časy sú miestne časy plánu, napríklad 2027-01-04T08:00. Jeden chybný riadok odmietne celý súbor. Záznamy overí iná osoba. Stĺpce:",
       "importChoose": "Súbor CSV",
       "closing": "Uzavretie dochádzky",
-      "closing_RequestClose": "Každá zmena potrebuje overenú dochádzku alebo potvrdenú neprítomnosť. Obdobie uzavrie iná osoba.",
+      "closing_RequestClose": "Každá zmena potrebuje overenú dochádzku alebo potvrdenú neprítomnosť. Obdobie uzavrie iná osoba. Kto zapisoval dochádzku, nemôže obdobie uzavrieť.",
       "closing_Close": "Po uzavretí sa dochádzka ani výmeny nedajú meniť, kým sa obdobie znova neotvorí.",
       "closing_RefuseClose": "Obdobie zostáva otvorené.",
       "closing_Reopen": "Opravy sú opäť možné. História uchová oba kroky.",
@@ -6209,7 +6212,9 @@
       "code_hr_attendance_import_invalid": "Nič nebolo importované. Opravte riadky nižšie a súbor odošlite znova.",
       "code_hr_account_not_linked": "Váš účet nie je prepojený s osobou.",
       "code_hr_account_link_exists": "Táto osoba alebo účet už prepojenie má.",
-      "code_hr_account_unavailable": "Tento účet už nie je aktívnym osobným účtom."
+      "code_hr_account_unavailable": "Tento účet už nie je aktívnym osobným účtom.",
+      "code_hr_work_time_rule_ambiguous": "V tento deň platí viac schválených nastavení pracovného času. V nastaveniach ponechajte len jedno.",
+      "code_hr_shift_absence_confirmed": "K tejto zmene je zapísaná potvrdená neprítomnosť. Ak nie je správna, hlásenie musí najprv vrátiť iná osoba."
     },
     "CyberRecords_tsx_copy": {
       "f_function": "Funkcia",
@@ -6556,7 +6561,7 @@
       "re_exportEmpty": "Nie je žiadny záznam na odoslanie.",
       "re_exportLarge": "Na jeden export je záznamov priveľa.",
       "fileInvalid": "Vyberte súbor JSON alebo XLSX s veľkosťou najviac 180 KB. Nič sa neodoslalo.",
-      "re_ownRun": "Definíciu ste napísali alebo beh spustili vy. Tento krok musí urobiť iná osoba.",
+      "re_ownRun": "Napísali ste definíciu, spustili beh alebo uviedli plán do prevádzky. Tento krok musí vykonať iná osoba.",
       "rs_REJECTED": "Zamietnuté, žiadne údaje sa neprevzali ani neodoslali"
     },
     "FollowUp_tsx_copy": {
@@ -6986,7 +6991,9 @@
       "re_finished": "Beh pre toto podanie sa už skončil. Nový beh vyžaduje nové podanie záznamu.",
       "re_notPublished": "Pre tento typ záznamu a spoločnosť nie je zverejnený žiadny postup.",
       "re_taskClosed": "Táto úloha už nie je otvorená.",
-      "re_assigned": "Táto osoba už tento krok má."
+      "re_assigned": "Táto osoba už tento krok má.",
+      "re_cancelledVote": "Priebeh pre toto odoslanie bol zrušený po hlasovaní. Znova sa nespustí. Rozhodnite priamo v zázname, alebo ho odošlite znova.",
+      "re_notMissing": "V tomto kroku nikto nechýba. Namiesto toho odovzdajte otvorenú úlohu."
     },
     "CompanyRules_tsx_copy": {
       "title": "Pravidlá spoločnosti",
@@ -7122,7 +7129,8 @@
       "f_overtimeWeeklyMinutes": "Nadčas po minútach za týždeň",
       "f_breakAfterMinutes": "Prestávka je nutná pri zmenách dlhších ako",
       "f_breakMinutes": "Dĺžka tejto prestávky",
-      "code_hr_rule_kind_exists": "Táto firma už má schválené nastavenie tohto druhu. Vytvorte jeho novú verziu."
+      "code_hr_rule_kind_exists": "Táto firma už má schválené nastavenie tohto druhu. Vytvorte jeho novú verziu.",
+      "code_hr_rule_period_overlap": "V tomto období stále platí iné schválené nastavenie. Najprv ho vyraďte, alebo nechajte toto začať po jeho poslednom dni."
     },
     "HrPlacement_tsx_copy": {
       "place": "Oddelenie, pozícia a nadriadený",
@@ -7197,7 +7205,8 @@
       "code_hr_checklist_not_started": "Najprv začnite firemný kontrolný zoznam.",
       "code_hr_checklist_open": "Povinné položky firemného zoznamu sú ešte otvorené.",
       "code_hr_checklist_step_required": "Povinnú položku nemožno označiť ako netýkajúcu sa.",
-      "code_hr_checklist_process_fixed": "Nová verzia musí zachovať rovnaké použitie. Pre iné použitie pridajte samostatné nastavenie."
+      "code_hr_checklist_process_fixed": "Nová verzia musí zachovať rovnaké použitie. Pre iné použitie pridajte samostatné nastavenie.",
+      "code_hr_checklist_rule_ambiguous": "V tento deň platí viac schválených kontrolných zoznamov. V nastaveniach ponechajte len jeden."
     }
   },
   "pairs": {

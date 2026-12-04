@@ -60,13 +60,13 @@ const attendance0 = rec<Attendance>({ id: guid, assignmentId: guid, actualFrom: 
 export const attendanceShape: Check<Attendance> = (v): v is Attendance => attendance0(v) && (v.state !== 'Verified' || v.actualTo !== null && v.statement !== 'Disputed') && (v.workedMinutes === null || v.actualTo !== null && v.breakMinutes !== null)
 export type AttendanceRow = { assignmentId: string; personId: string; person: PersonLabel | null; templateCode: string; templateName: string; workDate: string; plannedFrom: string; plannedTo: string
   employeeNo: string; canRecord: boolean; attendance: Attendance | null; correction: Attendance | null; annulledCount: number; workRestVesselIds: string[] }
-export type HourTotal = { personId: string; person: PersonLabel | null; employeeNo: string; plannedMinutes: number; workedMinutes: number | null; overtimeMinutes: number | null; withoutVerified: number }
+export type HourTotal = { personId: string; person: PersonLabel | null; employeeNo: string; plannedMinutes: number | null; workedMinutes: number | null; overtimeMinutes: number | null; withoutVerified: number }
 const closingActions = ['RequestClose', 'Close', 'RefuseClose', 'Reopen'] as const
 export type AttendanceSheet = { roster: RosterSummary; rows: AttendanceRow[]; totals: HourTotal[]; workTimeRule: AppliedRule | null; closingBlocker: string | null; canImport: boolean; notConfigured: string[]
   allowedActions: typeof closingActions[number][] }
 export const attendanceSheetShape = rec<AttendanceSheet>({ roster: rosterSummaryShape, rows: arr(rec<AttendanceRow>({ assignmentId: guid, personId: guid, person: nul(labelShape), templateCode: text,
   templateName: text, workDate: day, plannedFrom: time, plannedTo: time, employeeNo: text, canRecord: bool, attendance: nul(attendanceShape), correction: nul(attendanceShape), annulledCount: int, workRestVesselIds: arr(guid) }), 1000),
-  totals: arr(rec<HourTotal>({ personId: guid, person: nul(labelShape), employeeNo: text, plannedMinutes: int, workedMinutes: nul(int), overtimeMinutes: nul(int), withoutVerified: int }), 1000),
+  totals: arr(rec<HourTotal>({ personId: guid, person: nul(labelShape), employeeNo: text, plannedMinutes: nul(int), workedMinutes: nul(int), overtimeMinutes: nul(int), withoutVerified: int }), 1000),
   workTimeRule: nul(appliedRule), closingBlocker: nul(text), canImport: bool, notConfigured: arr(text, 16), allowedActions: arr(one(closingActions), 4) })
 
 // ---------- Own shifts, swaps, absences and accounts ----------

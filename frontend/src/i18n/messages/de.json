@@ -5733,7 +5733,10 @@
       "evidence": "Nachweisverweise",
       "communicationDone": "Wie die Beteiligten informiert wurden",
       "trainingDone": "Durchgeführte Schulungen",
-      "temporaryResolution": "Verbleib der befristeten Änderung"
+      "temporaryResolution": "Verbleib der befristeten Änderung",
+      "temporaryExpired": "Der genehmigte Zeitraum dieser vorübergehenden Änderung ist vorbei.",
+      "rollbackNeeded": "Die Änderung kann so nicht mehr bestätigt werden. Beantragen Sie die Rücknahme.",
+      "factMissing": "Für diese Änderung wurde keine ausgeführte Arbeit erfasst. Sie kann nicht geprüft werden."
     },
     "VoyageRecords_tsx_copy": {
       "notice": "Die Datensätze auf dieser Seite sind Angaben ihrer Verfasser. Sie sind keine Bereitschafts-, Sicherheits- oder Eignungsentscheidung und verleihen keine Befugnis.",
@@ -6136,7 +6139,7 @@
       "limit_Rest": "Ruhe vor dieser Schicht",
       "limit_Break": "Geplante Pause",
       "hours": "Stunden",
-      "hoursHint": "Nur geprüfte Anwesenheit zählt. Überstunden umfassen jede Woche, die der Plan berührt, und folgen der Unternehmenseinstellung.",
+      "hoursHint": "Nur geprüfte Anwesenheit zählt. Überstunden umfassen jede Woche, die der Plan berührt, und folgen der Unternehmenseinstellung. Eine Summe bleibt unbekannt, solange Anwesenheit oder Pause einer Schicht unbekannt ist.",
       "unknownHours": "Unbekannt",
       "plannedHours": "Geplant",
       "workedHours": "Gearbeitet",
@@ -6147,7 +6150,7 @@
       "importHint": "CSV mit höchstens 500 Zeilen und 60 KB. Zeiten sind Ortszeiten des Plans, zum Beispiel 2027-01-04T08:00. Eine falsche Zeile weist die ganze Datei ab. Eine andere Person prüft die Einträge. Spalten:",
       "importChoose": "CSV-Datei",
       "closing": "Abschluss der Anwesenheit",
-      "closing_RequestClose": "Jede Schicht braucht geprüfte Anwesenheit oder bestätigte Abwesenheit. Eine andere Person schließt den Zeitraum ab.",
+      "closing_RequestClose": "Jede Schicht braucht geprüfte Anwesenheit oder bestätigte Abwesenheit. Eine andere Person schließt den Zeitraum ab. Wer Anwesenheit erfasst hat, kann den Zeitraum nicht abschließen.",
       "closing_Close": "Nach dem Abschluss sind Anwesenheit und Tausche bis zur Wiederöffnung nicht änderbar.",
       "closing_RefuseClose": "Der Zeitraum bleibt offen.",
       "closing_Reopen": "Korrekturen sind wieder möglich. Der Verlauf behält beide Schritte.",
@@ -6209,7 +6212,9 @@
       "code_hr_attendance_import_invalid": "Nichts wurde übernommen. Korrigieren Sie die Zeilen unten und senden Sie die Datei erneut.",
       "code_hr_account_not_linked": "Ihr Konto ist mit keiner Person verbunden.",
       "code_hr_account_link_exists": "Diese Person oder dieses Konto hat bereits eine Verbindung.",
-      "code_hr_account_unavailable": "Dieses Konto ist kein aktives persönliches Konto mehr."
+      "code_hr_account_unavailable": "Dieses Konto ist kein aktives persönliches Konto mehr.",
+      "code_hr_work_time_rule_ambiguous": "An diesem Tag gilt mehr als eine genehmigte Arbeitszeiteinstellung. Nehmen Sie in den Einstellungen alle bis auf eine außer Kraft.",
+      "code_hr_shift_absence_confirmed": "Für diese Schicht ist eine bestätigte Abwesenheit erfasst. Ist sie falsch, muss zuerst eine andere Person diese Meldung zurückgeben."
     },
     "CyberRecords_tsx_copy": {
       "f_function": "Funktion",
@@ -6556,7 +6561,7 @@
       "re_exportEmpty": "Es gibt keinen Datensatz zum Senden.",
       "re_exportLarge": "Es sind zu viele Datensätze für einen Export.",
       "fileInvalid": "Wählen Sie eine JSON- oder XLSX-Datei mit höchstens 180 KB. Es wurde nichts gesendet.",
-      "re_ownRun": "Sie haben die Definition geschrieben oder den Lauf gestartet. Diesen Schritt muss eine andere Person ausführen.",
+      "re_ownRun": "Sie haben die Definition geschrieben, den Lauf gestartet oder den Zeitplan in Betrieb genommen. Diesen Schritt muss eine andere Person ausführen.",
       "rs_REJECTED": "Abgelehnt, keine Daten übernommen oder gesendet"
     },
     "FollowUp_tsx_copy": {
@@ -6986,7 +6991,9 @@
       "re_finished": "Der Durchlauf für diese Einreichung ist schon beendet. Ein neuer Durchlauf braucht eine neue Einreichung.",
       "re_notPublished": "Für diesen Datensatztyp und dieses Unternehmen ist kein Workflow veröffentlicht.",
       "re_taskClosed": "Diese Aufgabe ist nicht mehr offen.",
-      "re_assigned": "Diese Person hat diesen Schritt schon."
+      "re_assigned": "Diese Person hat diesen Schritt schon.",
+      "re_cancelledVote": "Der Durchlauf für diese Einreichung wurde nach einer Stimme abgebrochen. Er wird nicht neu gestartet. Entscheiden Sie im Datensatz selbst oder reichen Sie ihn neu ein.",
+      "re_notMissing": "Für diesen Schritt fehlt niemand. Übergeben Sie stattdessen eine offene Aufgabe."
     },
     "CompanyRules_tsx_copy": {
       "title": "Unternehmensregeln",
@@ -7122,7 +7129,8 @@
       "f_overtimeWeeklyMinutes": "Überstunden ab Minuten pro Woche",
       "f_breakAfterMinutes": "Pause nötig bei Schichten länger als",
       "f_breakMinutes": "Länge dieser Pause",
-      "code_hr_rule_kind_exists": "Dieses Unternehmen hat bereits eine genehmigte Einstellung dieser Art. Erstellen Sie eine neue Version davon."
+      "code_hr_rule_kind_exists": "Dieses Unternehmen hat bereits eine genehmigte Einstellung dieser Art. Erstellen Sie eine neue Version davon.",
+      "code_hr_rule_period_overlap": "Eine andere genehmigte Einstellung gilt in diesem Zeitraum noch. Nehmen Sie diese zuerst außer Kraft oder lassen Sie die neue nach deren letztem Tag beginnen."
     },
     "HrPlacement_tsx_copy": {
       "place": "Abteilung, Position und Vorgesetzte",
@@ -7197,7 +7205,8 @@
       "code_hr_checklist_not_started": "Beginnen Sie zuerst die Checkliste der Firma.",
       "code_hr_checklist_open": "Pflichtpunkte der Firmen-Checkliste sind noch offen.",
       "code_hr_checklist_step_required": "Ein Pflichtpunkt kann nicht als nicht zutreffend erfasst werden.",
-      "code_hr_checklist_process_fixed": "Eine neue Version muss die Verwendung behalten. Legen Sie für eine andere Verwendung eine eigene Einstellung an."
+      "code_hr_checklist_process_fixed": "Eine neue Version muss die Verwendung behalten. Legen Sie für eine andere Verwendung eine eigene Einstellung an.",
+      "code_hr_checklist_rule_ambiguous": "An diesem Tag gilt mehr als eine genehmigte Checkliste. Nehmen Sie in den Einstellungen alle bis auf eine außer Kraft."
     }
   },
   "pairs": {

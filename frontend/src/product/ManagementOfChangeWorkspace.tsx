@@ -81,8 +81,8 @@ function Surface({ route, language, onLanguage, go }: { route: MocRoute; languag
   const record = loaded?.record?.id === id ? loaded?.record : undefined, page = loaded?.page
   // A refusal that another person, another scope or a newer risk revision has to resolve says so by name.
   const reasons: Readonly<Record<string, string>> = { scope_incomplete: x.o.scopeIncomplete, moc_reviews_incomplete: x.o.pendingReviews, risk_assessment_changed: x.o.riskChanged, duplicate_code: x.o.duplicateNo, linked_resource_unavailable: t.linkUnavailable,
-    change_window_closed: x.o.windowClosed, rule_changed: ruleCopyOf(language).ruleChanged, rule_not_approved: ruleCopyOf(language).noneApproved }
-  const why = issue.code && Object.hasOwn(reasons, issue.code) ? [reasons[issue.code]] : undefined
+    change_window_closed: x.o.windowClosed, temporary_change_expired: x.o.temporaryExpired, rule_changed: ruleCopyOf(language).ruleChanged, rule_not_approved: ruleCopyOf(language).noneApproved }
+  const why = issue.code && Object.hasOwn(reasons, issue.code) ? [reasons[issue.code], ...(issue.code === 'temporary_change_expired' || issue.code === 'risk_assessment_changed' && (record?.state === 'VERIFYING' || record?.state === 'VERIFIED') ? [x.o.rollbackNeeded] : [])] : undefined
 
   return <>
     <EnterpriseChrome session={loaded?.user ?? null} vessel={vessel} language={language} onLanguageChange={onLanguage} onNavigate={go} title={title} mainId="moc-main"/>
