@@ -6,7 +6,7 @@ Kaynak: 60.01 paragraf 305-313 ve 693-717 (vardiya devri §11, sefer, varış), 
 
 ## Çalışan davranış (kodda; gerçek PostgreSQL üzerinde doğrulanmadı)
 
-1. **Vardiya devri.** Devreden zabit taslağı hazırlar ve sunar (DRAFT, OFFERED). Başka bir hesap kabul eder veya gerekçeyle geri gönderir (ACCEPTED, RETURNED). Kabulde daimi emirlerin okunduğu işaretlenir. Kabul edilen sürüm değişmez; düzeltme yeni sürümdür ve iki imza yeniden gerekir. Hazırlayan hesabın imzasını uygulama ve veritabanı tetikleyicisi ayrı ayrı reddeder.
+1. **Vardiya devri.** Devreden zabit taslağı hazırlar ve sunar (DRAFT, OFFERED). Başka bir hesap kabul eder veya gerekçeyle geri gönderir (ACCEPTED, RETURNED). Kabulde daimi emirlerin okunduğu işaretlenir. Kabul edilen sürüm değişmez; düzeltme yeni sürümdür ve iki imza yeniden gerekir. Kaydı herhangi bir zamanda kaydeden, sunan veya düzelten hesap (önceki bir kabulden önce olsa bile) kabul edemez ve geri gönderemez; uygulama ve veritabanı tetikleyicisi bunu ayrı ayrı reddeder. Sunma, kabul, geri gönderme ve düzeltme tek bir insan üyeliği ister; yapay zekâ veya servis hesabı yalnız taslak kaydedebilir.
 2. **Sefer.** Elle girilen sefer numarası, limanlar ve planlanan saatler. Gerçekleşen kalkış ve varış ayrı tutulur; değişiklik gerekçe ister. Her adım yeni bir sürümdür. Canlı konum `NOT_CONFIGURED` kalır.
 3. **Varış değerlendirmesi.** Seferin tek bir sürümüne bağlıdır ve değişmez. Sonuç yalnız BLOCKED veya REVIEW_REQUIRED olur, READY yoktur. Onaylı varış kontrol listesi olmadığı için bu madde her değerlendirmede açık (UNKNOWN) kalır. Kaptan yalnız HOLD veya DENY kaydeder. RELEASE 422 `arrival_release_closed` döner ve veritabanında da saklanamaz. Kalkış kararı okunmaz, kalkış ataması varış kararını açmaz. Sefer değişince eski değerlendirme ve karar "güncel değil" olur.
 
@@ -74,4 +74,12 @@ DEFERRED:
 - Canlı konum (AIS, sensör), ETA hesabı ve liman kataloğu yok; liman adı serbest metindir.
 - Devir kaydı dinlenme saatleri, görev planı, teknik durum veya seferle eşleştirilmez. Hesaplar personel kaydına bağlı değildir; kabul, göreve uygunluk kanıtı değildir.
 - Çevrimdışı yazma yok.
-- OpenAPI, `api.d.ts` ve rota anlık görüntüsü üretilmedi (koordinatör). Bu dosyalara bağlı kontroller o zamana kadar yeşil sayılmaz.
+- Varış maddelerinin kaynak yetkisi bileşen bazındadır. Teknik bileşen beş okuma yetkisini (`equipment`, `maintenance`, `workorder`, `defect`, `spare`), yasal bileşen sertifika ve kanıt okuma yetkilerinin hepsini ister; biri eksikse bileşenin tamamı "Erişim gerekli" görünür.
+
+## Bağımsız QA düzeltmeleri (dalga 3, 04.12.2026)
+
+- **F1, varış değerlendirmesi:** saklanan maddeler kaydeden kişinin yetkisiyle okunur. Artık her okumada bir bileşenin sonucu, nedeni ve sayısı yalnız okuyan kişinin o kaynağı şu anda okuma yetkisi varsa döner; yoksa bileşen bir kez `accessRequired` olarak, boş değerlerle görünür. Genel BLOCKED / REVIEW_REQUIRED durumu görünür kalır. Kaynak bilgilerini kapsayan `hash` yanıttan çıkarıldı.
+- **F1, gizli bildirimler:** değerlendirme yalnız NAMED bildirimleri okur; sınır ve durum da onlardan hesaplanır. Emniyet bileşeni her zaman `CONFIDENTIAL_REPORTS_NOT_INCLUDED` (UNKNOWN) maddesini taşır ve hiçbir zaman PASS olmaz.
+- **F3:** OFFER, ACCEPT, RETURN ve CORRECT tek bir insan üyeliği ister (403 `human_actor_required`). Yanıtlara `canSign` eklendi; imza atamayan hesaba eylem gösterilmez.
+- **F4:** yazar denetimi son ACCEPT adımından sonrasıyla sınırlı değildir. Tetikleyici işlevi `20261204092035_CumulativeDecisionAuthors` ile yenilendi.
+- Testler: `VoyageRecordPolicyTests`, `DecisionActorPolicyTests` (veritabanısız) ve `VoyageRecordTests` içinde üç kişilik devir, insan üyeliği ve yedi okuyuculu önce/sonra karşılaştırması. PostgreSQL testleri yazıldı, çalıştırılmadı (**DEFERRED**).

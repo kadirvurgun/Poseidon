@@ -92,3 +92,8 @@ Hepsi `DirectoryRead` politikasındadır. GET profili NATIVE-READ-1, POST profil
 - Decided: the rest evaluation joins the person's verified records on all vessels (58.04 is person based). A reader with only `crew.eligibility.read` sees the reason code, never the record or the vessel.
 - Open: a rotation plan remembers only its last preparer and submitter. There is no approval step yet; a revision history is required before one is opened.
 - Open: the new database guards are covered by PostgreSQL tests that run only in CI.
+
+## Independent QA follow-up (wave 3, 2026-12-04)
+
+- F3: reviews of rotation plans and duty ledgers, and the publish, return and retire steps of a competence definition, need exactly one human membership (403 `human_actor_required`). The `canReview`, `canVerify` and `canPublish` flags follow the same rule. PostgreSQL tests are written and DEFERRED.
+- Open: the duty ledger and the competence definition still count their authors only since the last verification or publication.

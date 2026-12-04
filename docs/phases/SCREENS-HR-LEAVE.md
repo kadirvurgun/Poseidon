@@ -41,7 +41,7 @@ Hepsi `/api/v1/hr` altında, `DirectoryRead` politikasında ve kiracı genelinde
 
 - `GET /hr/workspace` yanıtına `leave` yetki nesnesi eklendi. Üç izin okuma yetkisinden biri bu ucu ve menüyü de açar.
 - S1 sözleşmesine 12 yazma eklendi: 315→327 rota, 305→317 kritik rota, 330→342 kritik işlem. Var olan girdi veya denetim değişmedi. İstemci denetim sözlüğü (`audit-command-vocabulary.json`) aynı 12 işlemi içerir.
-- OpenAPI, `api.d.ts` ve rota anlık görüntüsü üretilmedi; entegrasyonda üretilecek.
+- OpenAPI, `api.d.ts` ve rota anlık görüntüsü entegrasyon dalında üretildi.
 
 ## Veri
 
@@ -58,7 +58,7 @@ Göç: `20261204073953_HrLeave`. Tablolar: `hr.LeaveTypes`, `hr.LeaveRequests`, 
 - **Yasal hak hesaplanmaz.** Kaynak, onaylı bir hak ve tahakkuk kuralı vermiyor. Bakiye yalnız şirketin girdiği ve ikinci kişinin onayladığı açılış kaydıyla vardır. Açılış yoksa bütün toplamlar `null` döner ve ekranda "tanımlı değil" yazar. Sıfır açılış, girilmiş bir yanıttır.
 - **Çalışma dakikası beyandır.** Onaylı çalışma takvimi olmadığı için sistem gün veya saat hesaplamaz. Bakiye tutulan türde dakika gönderim için zorunludur.
 - **Ayrı borç kaydı yoktur.** Bekleyen ve kullanılan dakikalar taleplerin kendisinden okunur. Aynı talep iki kez düşülemez, iptal yalnız kendi dakikalarını geri verir.
-- **Onay ayrıdır.** Talebi açan, düzenleyen veya gönderen kişi karar veremez. Onaylı izin ancak başlamadan ve ikinci kişinin onayıyla iptal edilir.
+- **Onay ayrıdır.** Talebi açan, herhangi bir zamanda düzenleyen veya gönderen kişi karar veremez; sonradan başka biri kaydetse de eski düzenleyen yazar kalır. Her karar tek bir insan üyeliği ister. Onaylı izin ancak başlamadan ve ikinci kişinin onayıyla iptal edilir.
 - **Plan ve gerçekleşen ayrıdır.** "Başlamadı, şu anda, geçmiş" yalnız takvim konumudur. Devamsızlık izin planından üretilmez; dönüşü ikinci kişi doğrulamadan bitiş yazılmaz.
 - **Sağlık verisi tutulmaz.** Neden alanları kapalı ve tıbbi olmayan kodlardır. Kaynak neden kodu için değer yayımlamadığından kodlar tekniktir. Dayanak alanı boşluk kabul etmeyen kısa bir numaradır. İzin türü adı ve tür durum gerekçesi serbest metindir; ekranda hastalık yazılmaması istenir, ama sistem bunu denetleyemez.
 - **Kim yok listesi** izin türünü, nedeni ve kaynağı göndermez. Kayıt kimliği yalnız o kaydı açabilen okuyucuya gider. İstihdam bittikten sonra başlayacak izin listede görünmez. Boş gün "herkes işte" demek değildir.
@@ -120,3 +120,10 @@ Kapı, her kritik yazma için `DirectoryWorkspaceTests` sunucusundan en az bir b
 - Doğrulanmış devamsızlıkta yeni sürüm. Hatalı kayıt geçersiz kılınır ve yeniden girilir.
 - Bildirim ve mürettebat planında izin uyarısı.
 - İstihdam sonlandırılırken açık izinlerin kapatılması.
+
+## Bağımsız QA düzeltmeleri (dalga 3, 04.12.2026)
+
+- **F2:** `hr.LeaveRequests` taslağın bütün yazarlarını `Authors` alanında biriktirir. Karar komutu, `allowedActions` ve `CK_HrLeaveRequest_State` hepsini reddeder; yazar listesinden kimse çıkarılamaz. Göç: `20261204092035_CumulativeDecisionAuthors`.
+- Diğer izin kayıtları incelendi. İzin türü, bakiye girişi ve devamsızlıkta içerik düzenleme yoktur. İptal isteği ve dönüş her seferinde yeni bir kişinin yeni beyanıdır; o beyanı yazan karar veremez. Bu kayıtlarda yazar listesi gerekmedi.
+- **F3:** tür onayı ve kapatma, talep, iptal, bakiye ve devamsızlık kararları tek bir insan üyeliği ister (403 `human_actor_required`); yapay zekâ veya servis hesabına bu eylemler ve yetkiler sunulmaz. Taslak hazırlama açık kalır.
+- Testler: `HrFoundationPolicyTests`, `HrAuthorshipStorageGuardTests`, `DecisionActorPolicyTests` (veritabanısız); `HrLeaveApiTests` içinde üç kişilik karar ve insan üyeliği senaryoları. PostgreSQL testleri yazıldı, çalıştırılmadı (**DEFERRED**).

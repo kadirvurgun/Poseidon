@@ -65,3 +65,8 @@ Gereksinim: 13.05 `management-of-change`; 50.01 Rev3 §14-15 (paragraf 178-207),
 1. OpenAPI, `api.d.ts` ve `route-snapshot.v1.json` bir kez yeniden üretilecek.
 2. Başka dalda migration veya S1 işlemi varsa `PoseidonDbContextModelSnapshot` ve S1 sayıları birlikte denetlenecek.
 3. Bağımsız QA, CI ve PO kabulü bekliyor. Yetkiler rollere atanmadan ekran kimsenin menüsünde görünmez.
+
+## Bağımsız QA düzeltmesi (dalga 3, 04.12.2026)
+
+- **F5:** gönderen kişi gönderdiği anda `AuthorsJson` kümesine eklenir. Düzenleme, yeni revizyon veya yeniden gönderme `SubmittedBy` alanını değiştirse de eski gönderen sonraki turlarda inceleme yapamaz ve onay veremez.
+- Testler: `DecisionActorPolicyTests` (veritabanısız) ve `SafetyScreenApiTests.An_earlier_submitter_of_a_change_does_not_review_it_in_a_later_cycle`. PostgreSQL testleri yazıldı, çalıştırılmadı (**DEFERRED**).
