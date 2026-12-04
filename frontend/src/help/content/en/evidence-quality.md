@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
-This page shows the evidence work of one vessel: controls without evidence, evidence that a person must look at, and verified evidence. **It calculates no score and no percentage.**
+This page shows the evidence work of one vessel: controls without evidence, evidence that a person must look at, verified evidence, and how much of the **required evidence list** of the company is covered.
 
 ## Who uses it
 - **Regulatory / Assurance:** to find controls that nobody has linked to evidence.
@@ -23,17 +23,19 @@ This page shows the evidence work of one vessel: controls without evidence, evid
 2. In **Controls without linked evidence**, note the controls that need a link.
 3. In **Evidence to review**, read the verification status and the reason under it.
 4. In **Evidence verified by a person**, check the rows that you want to use.
-5. Press the name of a record to open the screen that owns it, and do the work there.
-6. Come back to the page and press **Refresh**.
+5. In **Required evidence list**, read how many of the required entries are covered, and why the others are open.
+6. Press the name of a record to open the screen that owns it, and do the work there.
+7. Come back to the page and press **Refresh**.
 
 ## What the states mean
 - **No linked evidence:** no current evidence is linked to the control.
 - **Not verified:** no person has verified this revision.
 - **Human verified:** a person verified this revision and the verification is still valid.
-- **The source of this information is not configured:** the product has no record for this information. The state is unknown.
+- **Not configured:** the company has no approved list. Then no ratio is shown.
+- **Covered:** the control has linked evidence with the title of the list, a person verified it, and it is still current. Evidence that you may not read is never counted.
 
 ## What you cannot do / caution
-- Verified evidence does not prove that a requirement is met. The product has no list of the evidence that each control needs.
+- Verified evidence does not prove that a requirement is met. The list is entered under **Company rules**; it is not a legal text.
 - The page only reads. It changes no record and gives no authority.
 
 ## If something goes wrong

@@ -35,6 +35,7 @@ This page answers two questions: "Which fields are configurable?" and "Where are
 10. Use the **Company rules** tab for rules that the sources leave to the company: impact method, arrival checklist, voyage closing, three rules for management reviews, the cargo rule set, the methods for safety culture and customer value, the rule for using the assistant, and the texts for confidential reports. Press **Enter a new version**, name the basis and fill in the questions.
 11. Another person writes a reason and presses **Approve as company rule**. The steps that need this rule then open. Records keep the version they were made with.
 12. The **Port list** and the **Supplier list** are entered on the same tab: press **Add entry** and write a code and a name (at most 500). Records can choose an entry only after the approval. Keep a code when only the name changes.
+13. For cyber work, enter the severity scale, the response method, the rule for restoring and closing, and the list of required controls with the recovery targets. For crew changes, enter the handover rule. Mark a source only if the approver may accept that it stays unknown. For the coverage of certificates and evidence, enter the two lists of required records.
 
 ## What the states mean
 - **Implemented:** the definition is registered in the product. It does not mean that an effective value exists.

@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Bu sayfa **tek bir geminin** siber kayıtlarının neyi gösterdiğini ve neyin eksik olduğunu gösterir. Sonuç **Karşılanmıyor** veya **Bilinmiyor** olur. Olumlu sonuç yoktur.
+Bu sayfa **tek bir geminin** siber kayıtlarının neyi gösterdiğini ve neyin eksik olduğunu gösterir. Sonuç **Karşılanıyor**, **Karşılanmıyor** veya **Bilinmiyor** olur ve sayfa her okunduğunda yeniden hesaplanır.
 
 ## Kim kullanır
 - **Master ve Technical Superintendent:** hangi kayıtların eksik olduğunu görmek için.
@@ -25,12 +25,13 @@ Bu sayfa **tek bir geminin** siber kayıtlarının neyi gösterdiğini ve neyin 
 4. Sayfaya dönüp **Yenile** düğmesine basın.
 
 ## Durumlar ne anlama gelir
-- **Karşılanmıyor:** incelenmiş bir kontrol uygulanmamış veya bir kayıt, emniyete gerçekleşmiş bir etki bildiriyor.
-- **Bilinmiyor:** bir şey eksik, incelenmemiş, doğrulanmamış veya sizin için görünür değil.
+- **Karşılanıyor:** şirket listesi onaylı; her zorunlu kontrol ve erişim gözden geçirmesi onaylanmış, uygulanmış, güncel ve kanıtı doğrulanmış; test gereken her sistemin hedefler içinde güncel bir geri yükleme testi var; bütün sistemler sınıflandırılmış ve açık vaka yok.
+- **Karşılanmıyor:** incelenmiş bir kontrol uygulanmamış, bir kayıt emniyete gerçekleşmiş bir etki bildiriyor veya en yeni geri yükleme testi bir hedefi tutturamamış.
+- **Bilinmiyor:** bir şey eksik, çok eski, incelenmemiş, doğrulanmamış veya sizin için görünür değil.
 
 ## Yapamazsınız / dikkat
-- Sayfa yalnız okur. Puan veya yüzde vermez ve hiçbir gemiyi serbest bırakmaz.
-- Üründe gerekli kontrol listesi, onaylı kurtarma hedefi, geri yükleme testi ve erişim gözden geçirme kaydı olmadığı için her gemi en az **Bilinmiyor** durumunda kalır.
+- Sayfa yalnız okur. Puan veya yüzde vermez ve hiçbir gemiyi serbest bırakmaz. **Karşılanıyor** sonucu şirket listesine aittir; klas veya bayrak onayı değildir.
+- Onaylı zorunlu kontrol listesi yoksa her gemi **Bilinmiyor** durumunda kalır. Liste **Şirket kuralları** sekmesinde girilir.
 
 ## Sorun olursa
 - **Veriler okunamadı:** bağlantıyı kontrol edip **Yeniden dene** düğmesine basın.

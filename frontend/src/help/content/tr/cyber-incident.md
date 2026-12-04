@@ -11,12 +11,13 @@ reviewed: false
 Bu sayfada bir geminin **siber vakaları** tutulur; türü **Siber** olan açık emniyet olayları ve aksiyonları da listelenir. Vaka siber çalışmayı koordine eder; olanların ana kaydı emniyet olayıdır.
 
 ## Kim kullanır
-- **Master:** vaka açmak ve sınırlandırma önermek için.
-- **DPA:** başkalarının yazdığı bir vakayı değerlendirmek ve açık olayları izlemek için.
+- **Master:** vaka açmak, sınırlandırma önermek ve OT sistemindeki bir önleme yetki vermek için.
+- **DPA:** başkalarının yazdığı bir vakayı değerlendirmek, sınırlandırmaya yetki vermek, geri yüklemeyi ve kapatmayı kabul etmek için.
 - **Support / Engineering:** hâlâ açık olan aksiyonları görmek için.
 
 ## Başlamadan önce
-- Vakalar için `cyber.incident.read`, yazmak için `cyber.incident.write`, değerlendirmek için `cyber.incident.decide` yetkisi gerekir.
+- Vakalar için `cyber.incident.read`, yazmak için `cyber.incident.write`, karar vermek için `cyber.incident.decide`, gemide yetki vermek için `cyber.ot.authorize` yetkisi gerekir.
+- Adımlar üç şirket kuralı kullanır: önem ölçeği, müdahale yöntemi, geri yükleme ve kapatma kuralı. Sayfa eksik kuralı adıyla gösterir ve girildiği yere götürür. Kural, kimin onaylayabileceğini de belirtir.
 - Emniyet olayları için `hse.safety_event.read` gerekir. Gizli bildirimler bu sayfada hiçbir zaman görünmez ve sayılmaz.
 - Vaka açmak veya değiştirmek için bir gemi seçin.
 
@@ -24,25 +25,35 @@ Bu sayfada bir geminin **siber vakaları** tutulur; türü **Siber** olan açık
 1. Gerçek bir acil durumda önce geminin prosedürlerine göre hareket edin. Vakayı sonra yazın.
 2. Sayfayı açın ve bir gemi seçin. **Siber vakalar** bölümünde **Yeni vaka** formunu açın.
 3. Özeti ve ilk gördüğünüz şeyi yazın. Saat kesin değilse nedenini yazın. Varsa emniyet olayını bağlayıp **Kaydet** düğmesine basın.
-4. Vakanın hiçbir sürümünü yazmamış bir kişi kaydı açar ve **Vakayı değerlendir** formuyla emniyete ve kişisel verilere etkisini kaydeder.
-5. Bir şeyin yalıtılması gerekiyorsa **Sınırlandırma öner** formunu kullanın. Başka bir kişi öneriyi geri gönderir veya reddeder.
-6. Metni değiştirmek için **Düzeltme başlat** formunu kullanın ve gerekçe yazın. Vaka bundan sonra yeniden değerlendirilmelidir.
+4. Vakada hiçbir şey hazırlamamış bir kişi **Vakayı değerlendir** formuyla önemi, emniyete etkiyi ve kişisel verilere etkiyi kaydeder.
+5. Bir şeyin yalıtılması gerekiyorsa **Sınırlandırma öner** formunu kullanın. OT sisteminde önce gemideki sorumlu kişi yöntemin sorularını yanıtlar. Sonra başka bir kişi sınırlandırmaya yetki verir, öneriyi geri gönderir veya reddeder.
+6. Yetki verilen önlemi sayfadaki süre içinde elle uygulayın. Ardından zamanı ve ne görüldüğünü kaydedin. Etkiyi başka bir kişi doğrular.
+7. Yalıtılacak bir şey yoksa, hiçbir şey hazırlamamış bir kişi sınırlandırma gerekmediğini kaydeder. Bunun için bağlı kanıt gerekir.
+8. **Geri yüklemeyi kaydet** formunda etki ve geri yükleme sorularını yanıtlayın. Başka bir kişi kabul eder. Kuraldaki izleme süresi o zaman başlar.
+9. İzleme süresi dolunca **Kapatma iste** formunu kullanın. İzleme, kişisel veriler ve kayıtlarla ilgili soruları yanıtlayın, kişisel verilerin etkilenip etkilenmediğini belirtin. Vakayı başka bir kişi kapatır.
+10. Sonradan yeni bilgi çıkarsa vakayı yeniden açın ve nedeni seçin.
+11. Açık bir vakanın metnini değiştirmek için **Düzeltme başlat** formunu kullanın ve gerekçe yazın. Vaka bundan sonra yeniden değerlendirilmelidir; eski sınırlandırmalar artık sayılmaz.
 
 ## Durumlar ne anlama gelir
 - **Bildirildi:** vaka yazıldı, değerlendirilmedi.
-- **Değerlendirildi:** bir kişi etkileri kaydetti. Yayımlanmış önem ölçeği olmadığı için önem **Değerlendirilmedi** olarak kalır.
-- **Sınırlandırma koordine ediliyor:** bir öneri var. Hiçbir sisteme bir şey gönderilmedi.
+- **Değerlendirildi:** bir kişi önemi ve etkileri kaydetti. Onaylı ölçek yoksa önem **Değerlendirilmedi** olarak kalır.
+- **Sınırlandırma koordine ediliyor:** bir öneri var ya da bir kişi sınırlandırma gerekmediğine karar verdi. POSEIDON hiçbir sisteme bir şey göndermez.
+- **Geri yükleme incelemede / İzleme / Kapatma incelemede:** sıradaki kişinin kayıtlı yanıtları denetlemesi gerekir veya izleme süresi sürüyor.
+- **Kapatıldı:** başka bir kişi kapatmayı kabul etti. Kural sürümleri ve yanıtlar geçmişte kalır.
 - **Gecikmiş:** aksiyonun termini geçmiştir.
 
 ## Yapamazsınız / dikkat
-- Burada vaka kapatılamaz ve sınırlandırma onaylanamaz. Sayfa, eksik olan kaynakları listeler.
-- Bir vakanın herhangi bir sürümünü yazdıysanız onu değerlendiremezsiniz. Yaptığınız öneri hakkında karar veremezsiniz.
+- Şu an yapılamayan adım, form yerine nedenini gösterir. Bilinmeyen hiçbir zaman etkisiz sayılmaz.
+- Bir şirket kuralı değişirse henüz kabul edilmemiş iş yeni sürümle yeniden yapılır. Hiçbir şey sessizce aktarılmaz.
+- Süresi dolan yetki kullanılamaz. İptal edip yeni bir öneri yapın.
+- Bir vakada herhangi bir şey hazırladıysanız o vakada karar veremezsiniz. Yaptığınız öneriye yetki veremez ve etkisini doğrulayamazsınız.
 - Parola, anahtar, ağ adresi veya saldırı ayrıntısı yazmayın. Sunucu bunları reddeder.
 - Vaka hiçbir zaman bir emniyet olayını kapatmaz ve bir bekletmeyi kaldırmaz.
 
 ## Sorun olursa
 - **Veriler okunamadı:** bağlantıyı kontrol edip **Yeniden dene** düğmesine basın.
 - **Bu veri için yetkiniz yok:** rolünüzü kontrol edin; gerekirse kiracı yöneticisine başvurun (13.03 §10).
+- **Önem ölçeği değişti:** vakayı yeniden değerlendirin.
 - **Bu emniyet olayının zaten bir siber vakası var:** mevcut vakayı açın.
 - **Beklediğiniz kayıt listede yok:** olay ve aksiyon listeleri en çok 25 kayıt gösterir. Kaydı sahibi olan ekranda arayın.
 

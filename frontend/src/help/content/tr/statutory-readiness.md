@@ -32,7 +32,8 @@ Bu sayfa, bir geminin sörvey aralığı beyan edilmiş sertifikalarını, açı
 - **Tarih girilmemiş:** kayıtta tarih yoktur. Durum bilinmiyor.
 
 ## Yapamazsınız / dikkat
-- Üründe gerekli sertifikalar listesi yoktur. Sörvey aralığı beyan edilmemiş sertifika bu sayfada görünmez.
+- **Gerekli sertifikalar listesi**, sertifikaları şirketin onaylı listesiyle karşılaştırır. Bir maddeyi yalnız mevcut, doğrulanmış ve süresi dolmamış bir sertifika karşılar. Onaylı liste yoksa sayfa **Yapılandırılmadı** yazar ve oran göstermez.
+- Sörvey aralığı beyan edilmemiş sertifika sörvey listesinde görünmez.
 - Sertifika alanları beyan edilen değerlerdir. Gelecekteki bir tarih, sertifikanın geçerli olduğunu kanıtlamaz.
 - Sayfa yalnız okur. Hiçbir kaydı değiştirmez ve yetki vermez.
 
