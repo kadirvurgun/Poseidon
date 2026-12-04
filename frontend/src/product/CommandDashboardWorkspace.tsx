@@ -17,13 +17,15 @@ import { shipOpsFields } from './ship-operation-fields'
 import { lensLabels } from './workspace-lens-api'
 import { searchWorkspace, type SearchItem } from './workspace-search-api'
 
-// SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126, and the read-only vessel and operation screens of SCREENS-READONLY-A, over one server read. The server chooses the sections of each role;
+// SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126, and the read-only screens of SCREENS-READONLY-A and SCREENS-READONLY-B, over one server read. The server chooses the sections of each role;
 // this file only lays them out. Colour marks a due date in the past or a declared critical severity, never "safe".
 const commandCopy = localizedCopy('CommandDashboard_tsx_copy')
 type CommandCopy = (typeof commandCopy)['en']
 const technical = localizedCopy('TechnicalRecords_tsx_copy'), safety = localizedCopy('SafetyEvents_tsx_copy'), analytics = localizedCopy('Analytics_tsx_copy'), departure = localizedCopy('DepartureReadiness_tsx_copy'),
   field = localizedCopy('FieldOps_tsx_copy'), risk = localizedCopy('RiskWorkspace_tsx_copy'), towage = localizedCopy('Towage_tsx_copy'), regulatory = localizedCopy('RegulatoryReview_tsx_copy'),
-  pms = localizedCopy('PmsWorkspace_tsx_copy'), workOrder = localizedCopy('WorkOrderExecution_tsx_copy'), users = localizedCopy('UserAdmin_tsx_copy')
+  pms = localizedCopy('PmsWorkspace_tsx_copy'), workOrder = localizedCopy('WorkOrderExecution_tsx_copy'), users = localizedCopy('UserAdmin_tsx_copy'),
+  documents = localizedCopy('S9Wpc_tsx_copy'), trust = localizedCopy('DataTrust_tsx_copy'), reconciliation = localizedCopy('DataReconciliation_tsx_copy'), assurance = localizedCopy('IndustryAssurance_tsx_copy'),
+  manning = localizedCopy('CrewCompliance_tsx_copy'), uat = localizedCopy('UatPilotGate_tsx_copy'), pilot = localizedCopy('PilotProgram_tsx_copy'), conflicts = localizedCopy('ConflictCenter_tsx_copy')
 const pick = (copy: object, name: string): string | undefined => { const value = (copy as Record<string, unknown>)[name]; return typeof value === 'string' ? value : undefined }
 
 // A state is named with the words of its owning module; an unknown code stays visible as the code.
@@ -40,16 +42,30 @@ export function rowStateText(language: Locale, row: CommandRow): string {
     : row.kind === 'MaintenancePostponement' ? pick(pms[language], 'st_' + s)
     : row.kind === 'WorkOrder' ? pick(workOrder[language], 'state' + s)
     : row.kind === 'InvitationDelivery' ? pick(users[language], 'delivery_' + s)
+    : row.kind === 'ControlledDocument' ? pick(documents[language], 'ps_' + s) ?? pick(documents[language], 'is_' + s)
+    : row.kind === 'ControlEvidence' ? pick(trust[language], 'ver_' + s)
+    : row.kind === 'ReconciliationReport' ? pick(reconciliation[language], 'state_' + s)
+    : row.kind === 'AssuranceImport' ? pick(assurance[language], 'import_' + s)
+    : row.kind === 'AssuranceInspection' ? pick(safety[language], 's_' + s)
+    : row.kind === 'RiskDecision' || row.kind === 'TowageDecision' ? pick(safety[language], 'rd_' + s)
+    : row.kind === 'ManningDecision' ? pick(manning[language], 'dec_' + s)
+    : row.kind === 'UatRun' ? pick(uat[language], 'run_' + s)
+    : row.kind === 'SupportCheck' ? pick(uat[language], 'support_' + s)
+    : row.kind === 'PilotGateDecision' ? pick(uat[language], 'decision_' + s)
+    : row.kind === 'PilotIssue' ? pick(pilot[language], 'issue_' + s)
+    : row.kind === 'PilotWeekClose' ? pick(pilot[language], 'outcome_' + s)
+    : row.kind === 'PilotDecision' ? pick(pilot[language], 'decision_' + s)
+    : row.kind === 'PilotMeasurement' ? pick(pilot[language], 'measurement_' + s)
     : row.kind === 'PortActivity' ? pick(safety[language], 's_' + s) : undefined
   return own ?? pick(commandCopy[language], 'row_' + s) ?? (s === 'UNKNOWN' ? analytics[language].unknown : s === 'WITHHELD' ? analytics[language].withheld : s === 'UNREADABLE' ? commandCopy[language].unreadable : undefined) ?? pick(analytics[language], 'val_' + s) ?? s
 }
-const severityText = (language: Locale, row: CommandRow) => (row.kind.startsWith('Safety') ? pick(safety[language], 'sev_' + row.severity) : pick(technical[language], 'sv_' + row.severity)) ?? row.severity
+const severityText = (language: Locale, row: CommandRow) => (row.kind.startsWith('Safety') ? pick(safety[language], 'sev_' + row.severity) : row.kind === 'UatFinding' ? pick(uat[language], 'severity_' + row.severity) : pick(technical[language], 'sv_' + row.severity)) ?? row.severity
 // The type workspaces that list a vessel are named by their own titles.
 const typeScreens: Record<string, CommandScreenId> = { TYPE_TANKER: 'tanker-workspace', TYPE_OIL_TANKER: 'oil-tanker-workspace', TYPE_CHEMICAL_TANKER: 'chemical-tanker-workspace',
   TYPE_GAS_TANKER: 'gas-tanker-workspace', TYPE_BULK: 'bulk-workspace', TYPE_CONTAINER: 'container-workspace' }
 const reasonText = (language: Locale, code: string) => pick(commandCopy[language], 'why_' + code) ??
   (Object.hasOwn(typeScreens, code) ? localizedText(language, commandTitles[typeScreens[code]]) : code === 'FIELDS_UNREADABLE' ? commandCopy[language].unreadable : undefined) ??
-  (code.startsWith('SOURCE_FRESHNESS_') ? pick(technical[language], 'fr_' + code.slice(17)) : code === 'OVERDUE' ? analytics[language].val_OVERDUE : pick(technical[language], 'al_' + code)) ?? code
+  (code.startsWith('EVIDENCE_') ? pick(trust[language], 'fresh_' + code.slice(9)) : code.startsWith('SOURCE_FRESHNESS_') ? pick(technical[language], 'fr_' + code.slice(17)) : code === 'OVERDUE' ? analytics[language].val_OVERDUE : pick(technical[language], 'al_' + code)) ?? code
 // Recorded values keep the field names and the code labels of the owning module; the value itself is never converted.
 export function factText(language: Locale, kind: string, fact: { key: string; value: string }): { label: string; value: string } {
   const daily = kind.endsWith('DailyLog') ? kind.slice(0, -8) as DailyKind : null, ship = kind === 'PortActivity' ? 'Port' : kind === 'FuelRecord' ? 'Fuel' : null
@@ -60,11 +76,13 @@ export function factText(language: Locale, kind: string, fact: { key: string; va
 }
 const contextText = (language: Locale, key: string) => { const info = profileFields.find(f => f[0] === key); return key === 'company' ? commandCopy[language].company : info ? localizedLabel({ tr: info[2], en: info[3] }, language) : key }
 // What a list does not say. The same sentence stands next to every list of that source.
-const sectionNotes: Record<string, 'note_types' | 'note_position' | 'note_handover'> = { vessel_types: 'note_types', vessel_types_other: 'note_types', noon_reports: 'note_position', deck_navigation: 'note_position',
-  deck_handover_notes: 'note_handover', engine_handover_notes: 'note_handover' }
-const titleText = (language: Locale, row: CommandRow) => row.kind === 'SafetyEvent' && row.title ? pick(safety[language], 'cat_' + row.title) ?? row.title : row.title
+const sectionNotes: Record<string, 'note_types' | 'note_position' | 'note_handover' | 'note_evidence' | 'note_offline'> = { vessel_types: 'note_types', vessel_types_other: 'note_types', noon_reports: 'note_position', deck_navigation: 'note_position',
+  deck_handover_notes: 'note_handover', engine_handover_notes: 'note_handover', evidence_verified: 'note_evidence', offline_permissions: 'note_offline' }
+const titleText = (language: Locale, row: CommandRow) => row.kind === 'SafetyEvent' && row.title ? pick(safety[language], 'cat_' + row.title) ?? row.title
+  // The title of an offline row is the source code of the conflict screen.
+  : row.kind.startsWith('Offline') && row.title ? pick(conflicts[language].sources, row.title) ?? (row.title === 'safetyEvent' ? linkText(language, 'safety-events') : row.title) : row.title
 const sectionText = (language: Locale, key: string) => pick(commandCopy[language], 'sec_' + key) ?? pick(technical[language], 'sec_' + key) ?? key
-const utilityLabels: Record<string, string> = { 'system-health': 'pairs.m_4e40e458d82d0a06', 'notification-escalation': 'pairs.m_11fcfe7e5ea66ca5' }
+const utilityLabels: Record<string, string> = { 'system-health': 'pairs.m_4e40e458d82d0a06', 'notification-escalation': 'pairs.m_11fcfe7e5ea66ca5', 'offline-conflict-center': 'pairs.m_494839deca172186' }
 const linkText = (language: Locale, key: string) => Object.hasOwn(lensLabels, key) ? localizedTuple(lensLabels[key], language, 1) : utilityLabels[key] ? localizedText(language, utilityLabels[key]) : key
 
 export const commandTitles: Record<CommandScreenId, string> = {
@@ -77,6 +95,7 @@ export const commandTitles: Record<CommandScreenId, string> = {
   'bulk-workspace': 'pairs.m_5c0a1d3e7b9f250a', 'container-workspace': 'pairs.m_5c0a1d3e7b9f250b', 'special-ship-profile': 'pairs.m_5c0a1d3e7b9f250c',
   'voyage-live': 'pairs.m_5c0a1d3e7b9f250d', 'arrival-readiness': 'pairs.m_5c0a1d3e7b9f250e', 'environmental-ops': 'pairs.m_5c0a1d3e7b9f250f',
   'colreg-navigation': 'pairs.m_5c0a1d3e7b9f2510', 'watch-handover': 'pairs.m_5c0a1d3e7b9f2511',
+  'controlled-knowledge': 'pairs.m_5c0a1d3e7b9f2601', 'evidence-quality': 'pairs.m_5c0a1d3e7b9f2602', 'integration-hub': 'pairs.m_5c0a1d3e7b9f2603', 'decision-center': 'pairs.m_5c0a1d3e7b9f2604', 'mobile-operations': 'pairs.m_5c0a1d3e7b9f2605', 'management-review': 'pairs.m_5c0a1d3e7b9f2606', 'pilot-mode': 'pairs.m_5c0a1d3e7b9f2607', 'production-readiness': 'pairs.m_5c0a1d3e7b9f2608', 'cyber-incident': 'pairs.m_5c0a1d3e7b9f2609',
 }
 
 export function CommandDashboardWorkspace() {
@@ -93,7 +112,7 @@ export function CommandDashboardWorkspace() {
 }
 
 // Same screens as CommandScreen.Queue on the server.
-const queueScreens: readonly CommandScreenId[] = ['command-center', 'production-home', 'tug-workspace', 'operations-workspace']
+const queueScreens: readonly CommandScreenId[] = ['command-center', 'production-home', 'tug-workspace', 'operations-workspace', 'decision-center']
 type ViewProps = { data: CommandDashboard; t: AnalyticsCopy; c: CommandCopy; language: Locale; onNavigate: (href: string) => void }
 function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
   const path = '/app/' + data.screenId, scope = commandScopes[data.screenId], queued = queueScreens.includes(data.screenId)

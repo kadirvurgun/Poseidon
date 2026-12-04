@@ -15,6 +15,7 @@ export const commandScopes = {
   'gas-tanker-workspace': 'VESSEL_OPTIONAL', 'bulk-workspace': 'VESSEL_OPTIONAL', 'container-workspace': 'VESSEL_OPTIONAL', 'special-ship-profile': 'VESSEL_OPTIONAL',
   'voyage-live': 'VESSEL_REQUIRED', 'arrival-readiness': 'VESSEL_REQUIRED', 'environmental-ops': 'VESSEL_REQUIRED', 'colreg-navigation': 'VESSEL_REQUIRED',
   'watch-handover': 'VESSEL_REQUIRED',
+  'controlled-knowledge': 'VESSEL_OPTIONAL', 'evidence-quality': 'VESSEL_REQUIRED', 'integration-hub': 'VESSEL_OPTIONAL', 'decision-center': 'VESSEL_OPTIONAL', 'mobile-operations': 'SELF', 'management-review': 'VESSEL_OPTIONAL', 'pilot-mode': 'TENANT', 'production-readiness': 'TENANT', 'cyber-incident': 'VESSEL_OPTIONAL',
 } as const
 export type CommandScreenId = keyof typeof commandScopes
 export const sectionGroups = ['FLEET', 'OPERATIONS', 'TECHNICAL', 'ASSURANCE', 'OWN', 'ADMINISTRATION'] as const

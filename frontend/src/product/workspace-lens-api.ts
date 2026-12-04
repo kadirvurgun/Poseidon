@@ -73,6 +73,15 @@ export const lensLabels: Record<string, readonly [
     'environmental-ops': [sourceText("tr", "pairs.m_5c0a1d3e7b9f250f"), sourceText("en", "pairs.m_5c0a1d3e7b9f250f")],
     'colreg-navigation': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2510"), sourceText("en", "pairs.m_5c0a1d3e7b9f2510")],
     'watch-handover': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2511"), sourceText("en", "pairs.m_5c0a1d3e7b9f2511")],
+    'controlled-knowledge': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2601"), sourceText("en", "pairs.m_5c0a1d3e7b9f2601")],
+    'evidence-quality': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2602"), sourceText("en", "pairs.m_5c0a1d3e7b9f2602")],
+    'integration-hub': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2603"), sourceText("en", "pairs.m_5c0a1d3e7b9f2603")],
+    'decision-center': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2604"), sourceText("en", "pairs.m_5c0a1d3e7b9f2604")],
+    'mobile-operations': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2605"), sourceText("en", "pairs.m_5c0a1d3e7b9f2605")],
+    'management-review': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2606"), sourceText("en", "pairs.m_5c0a1d3e7b9f2606")],
+    'pilot-mode': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2607"), sourceText("en", "pairs.m_5c0a1d3e7b9f2607")],
+    'production-readiness': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2608"), sourceText("en", "pairs.m_5c0a1d3e7b9f2608")],
+    'cyber-incident': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2609"), sourceText("en", "pairs.m_5c0a1d3e7b9f2609")],
     'executive-dashboard': [sourceText("tr", "pairs.m_7e51a0c3d9b84f10"), sourceText("en", "pairs.m_7e51a0c3d9b84f10")],
     'analytics-reports': [sourceText("tr", "pairs.m_7e51a0c3d9b84f11"), sourceText("en", "pairs.m_7e51a0c3d9b84f11")],
     'metric-catalog': [sourceText("tr", "pairs.m_7e51a0c3d9b84f12"), sourceText("en", "pairs.m_7e51a0c3d9b84f12")],
@@ -125,7 +134,8 @@ export const lensLabels: Record<string, readonly [
 const root: Record<string, string> = { crew: 'crew-roster', 'crew-certificates': 'crew-certificates', 'crew-competence': 'training-position-matrix', 'safe-manning': 'safe-manning', equipment: 'equipment-hierarchy', maintenance: 'maintenance-plan', import: 'excel-migration', 'data-reconciliation': 'data-reconciliation' };
 // Same set as CommandDashboards.VesselHref on the server.
 const vesselQueryKeys = ['command-center', 'production-home', 'command-bridge', 'vessel-dashboard', 'master-dashboard', 'dpa-dashboard', 'chief-engineer-dashboard', 'chief-officer-dashboard', 'auditor-dashboard',
-    'my-vessel', 'operations-workspace', 'ship-operations', 'vessel-type-hub', 'tanker-workspace', 'oil-tanker-workspace', 'chemical-tanker-workspace', 'gas-tanker-workspace', 'bulk-workspace', 'container-workspace', 'special-ship-profile', 'voyage-live', 'arrival-readiness', 'environmental-ops', 'colreg-navigation', 'watch-handover'];
+    'my-vessel', 'operations-workspace', 'ship-operations', 'vessel-type-hub', 'tanker-workspace', 'oil-tanker-workspace', 'chemical-tanker-workspace', 'gas-tanker-workspace', 'bulk-workspace', 'container-workspace', 'special-ship-profile', 'voyage-live', 'arrival-readiness', 'environmental-ops', 'colreg-navigation', 'watch-handover',
+    'controlled-knowledge', 'evidence-quality', 'integration-hub', 'decision-center', 'management-review', 'cyber-incident'];
 export function lensHref(key: string, vessel: string | null) {
     if (!Object.hasOwn(lensLabels, key))
         return null;
