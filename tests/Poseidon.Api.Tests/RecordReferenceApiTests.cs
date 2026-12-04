@@ -209,7 +209,7 @@ public sealed partial class DirectoryWorkspaceTests
     [Trait("Requirement", "FIELDS-WORK")]
     public async Task The_search_reaches_every_record_and_a_record_without_a_name_does_not_break_the_list()
     {
-        await using var host = Host(); using var c = Client(host); Grant(host.Services, "workorder.read", "workorder.write", "equipment.read", "operations.downtime.read", "operations.downtime.write"); await Token(c);
+        await using var host = Host(); using var c = Client(host); Grant(host.Services, "workorder.read", "workorder.write", "equipment.read", "maintenance.read", "operations.downtime.read", "operations.downtime.write"); await Token(c);
         var oldest = WorkOrderDraft() with { Fields = new() { ["work_order_no"] = new("Known", "FIC-OLDEST") } }; using (var r = await WorkOrderSend(c, oldest)) Assert.Equal(HttpStatusCode.OK, r.StatusCode); Guid bare = Guid.NewGuid(), wordy = Guid.NewGuid();
         await using (var add = Db())
         {
