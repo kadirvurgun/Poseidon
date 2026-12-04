@@ -46,7 +46,9 @@ beforeEach(async () => {
     if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
     if (init?.method === 'POST' || init?.method === 'PUT') { writes.push({ url, init }); return reply() }
     if (url.endsWith('hr/workspace')) return json({ capabilities: caps, legalEntities: [{ id: companyId, code: 'DEMO', name: 'FICTIONAL company', status: 'Active', hrTimeZone: 'Europe/Istanbul' }],
-      vessels: [], positions: [], truncated: false, leave })
+      vessels: [], positions: [], truncated: false, leave,
+      shifts: { templateRead: false, templateWrite: false, templateApprove: false, rosterRead: false, rosterWrite: false, rosterApprove: false, attendanceRead: false, attendanceCapture: false,
+        attendanceVerify: false } })
     if (/hr\/leave-requests(?:\?|$)/.test(url)) return json({ items: [{ ...row, stateChanges: null }], truncated: false })
     if (url.endsWith(`hr/leave-requests/${id}`)) return json(row)
     if (url.includes('hr/leave-balances?')) return json({ items: balances, truncated: false })

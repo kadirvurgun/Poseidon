@@ -1,0 +1,258 @@
+import { useState, type ReactNode } from 'react'
+import { localizedCopy } from '../i18n/messages'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { EnterpriseActions } from './EnterprisePatterns'
+import { isGuid } from './identifiers'
+import { hrApi, hrCommand, type HrWorkspace, type StateChange } from './hr-api'
+import { reasonCodes } from './hr-leave-api'
+import { maxBatch, rosterStates, shiftApi, workCategories, type Attendance, type AttendanceAction, type AttendanceRow, type Roster, type RosterAction, type RosterSummary, type Shift,
+  type ShiftTemplate } from './hr-shift-api'
+import { Changes, companyName, Facts, HrForm, HrState, options, PersonName, showTime, sourceFields, useHrData, value, vesselName, wall, word, type Field, type HrCopy } from './hr-shared'
+import type { leaveCopy } from './HrLeaveScreens'
+import type { Ctx } from './PeopleWorkspace'
+
+// SCREENS-HR-SHIFT: the shift section of people-workspace (52.01, paragraph:459-529, 547-582). 13.05 gives it no own screen.
+// A plan never proves attendance, an attendance never changes the plan, and neither is a crew work/rest record.
+export const shiftCopy = localizedCopy('HrShift_tsx_copy')
+type ShiftCopy = (typeof shiftCopy)['en']
+const base = '/app/people-workspace/shifts'
+export type ShiftRoute = { page: 'rosters' | 'templates' } | { page: 'roster' | 'attendance'; id: string }
+export function readShiftRoute(tail: string[]): ShiftRoute | null {
+  const [a, b] = tail
+  if (tail.length === 0) return { page: 'rosters' }
+  if (tail.length === 1 && a === 'templates') return { page: 'templates' }
+  if (!isGuid(a) || tail.length > 2 || b !== undefined && b !== 'attendance') return null
+  return { page: b ? 'attendance' : 'roster', id: a.toLowerCase() }
+}
+export const shiftHome = ({ shifts }: HrWorkspace) => shifts.rosterRead ? base : shifts.templateRead ? `${base}/templates` : null
+
+// The reason codes and a few field names are the ones of the leave section.
+type ShiftCtx = Omit<Ctx, 't'> & { t: HrCopy & (typeof leaveCopy)['en'] & ShiftCopy }
+// Anything that still waits for a person is a warning. No shift state uses a "ready" colour.
+function ShiftBadge({ t, state }: { t: HrCopy; state: string }) {
+  return <Badge tone={['Draft', 'InReview', 'Recorded', 'Returned'].includes(state) ? 'warning' : ['Active', 'Published', 'Verified'].includes(state) ? 'info' : 'neutral'} data-status={state}>{value(t, state)}</Badge>
+}
+const coded = (t: HrCopy, changes: StateChange[] | null) => changes?.map(c => ({ ...c, reason: (t as Record<string, string>)['r_' + c.reason] ?? c.reason })) ?? null
+const reasonCodeField = (t: ShiftCtx['t']): Field => ({ name: 'reasonCode', kind: 'select', required: true, options: reasonCodes.map(x => [x, word(t, 'r_' + x)] as const), hint: t.reasonCodeHint })
+// Days of a roster are calendar days and not instants: a time zone never moves them.
+const dayText = (language: string, day: string) => new Intl.DateTimeFormat(language, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(day + 'T00:00:00Z'))
+export const daysOf = (from: string, to: string) => {
+  const out: string[] = []
+  for (let at = Date.parse(from + 'T00:00:00Z'); at <= Date.parse(to + 'T00:00:00Z') && out.length < maxBatch; at += 86400000) out.push(new Date(at).toISOString().slice(0, 10))
+  return out
+}
+const unit = (t: ShiftCtx['t'], r: RosterSummary) => r.departmentName ? <bdi>{r.departmentCode} · {r.departmentName}</bdi> : t.wholeCompany
+const numberOrNull = (v: string | null | undefined) => v ? Number(v) : null
+// A rule that does not exist is named here; its absence is never shown as a passed check.
+function Missing({ t, rules }: { t: ShiftCtx['t']; rules: string[] }) {
+  return <section aria-label={t.rulesMissing} data-state="unconfigured"><h3>{t.rulesMissing}</h3><p>{t.rulesMissingHint}</p><ul>{rules.map(x => <li key={x} data-rule={x}>{word(t, 'rule_' + x)}</li>)}</ul></section>
+}
+
+export function ShiftScreens({ ctx: shared, route }: { ctx: Ctx; route: ShiftRoute }) {
+  const ctx = shared as ShiftCtx, { t, ws, go } = ctx, can = ws.shifts, id = 'id' in route ? route.id : '', tab = route.page === 'templates' ? 'templates' : 'rosters'
+  const tabs = [['rosters', base, t.rosters, can.rosterRead], ['templates', `${base}/templates`, t.templates, can.templateRead]] as const
+  const allowed = route.page === 'templates' ? can.templateRead : route.page === 'attendance' ? can.attendanceRead : can.rosterRead
+  return <>
+    <nav aria-label={t.shifts}><EnterpriseActions align="start">{tabs.filter(x => x[3]).map(([key, href, label]) =>
+      <Button key={key} variant="outline" aria-current={tab === key ? 'page' : undefined} onClick={() => go(href)}>{label}</Button>)}</EnterpriseActions></nav>
+    <p>{t.shiftBoundary}</p>
+    {!allowed ? <p role="alert" data-state="forbidden">{t.forbidden}</p> : route.page === 'rosters' ? <Rosters ctx={ctx}/> : route.page === 'templates' ? <Templates ctx={ctx}/>
+      : route.page === 'roster' ? <RosterCard key={id} ctx={ctx} id={id}/> : <AttendanceList key={id} ctx={ctx} id={id}/>}
+  </>
+}
+
+const companies = (ws: HrWorkspace) => ws.legalEntities.map(c => [c.id, `${c.code} · ${c.name}`] as const)
+function CompanySelect({ ctx, id, selected, onChange, empty }: { ctx: ShiftCtx; id: string; selected: string; onChange: (v: string) => void; empty: string }) {
+  return <><label htmlFor={id}>{ctx.t.f_legalEntityId}</label>
+    <select id={id} value={selected} onChange={e => onChange(e.target.value)}><option value="">{empty}</option>{companies(ctx.ws).map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select></>
+}
+
+// ---------- Templates ----------
+const templateFields = (t: ShiftCtx['t'], x?: ShiftTemplate): Field[] => [
+  { name: 'name', required: true, max: 200, initial: x?.name }, { name: 'workCategory', kind: 'select', required: true, options: options(t, workCategories), initial: x?.workCategory, hint: t.workCategoryHint },
+  { name: 'startTime', required: true, max: 5, initial: x?.startTime, hint: t.clockHint }, { name: 'endTime', required: true, max: 5, initial: x?.endTime, hint: t.clockHint },
+  { name: 'endDayOffset', kind: 'number', required: true, max: 7, initial: String(x?.endDayOffset ?? 0), hint: t.offsetHint },
+  { name: 'requiredCount', kind: 'number', required: true, min: 1, max: 500, initial: String(x?.requiredCount ?? 1) }]
+const templateBody = (v: Record<string, string | null>) => ({ name: v.name, workCategory: v.workCategory, startTime: v.startTime, endTime: v.endTime, endDayOffset: numberOrNull(v.endDayOffset),
+  requiredCount: numberOrNull(v.requiredCount) })
+
+function Templates({ ctx }: { ctx: ShiftCtx }) {
+  const { t, ws, reload, refresh, disabled, run } = ctx, [company, setCompany] = useState('')
+  const { data, error, loading } = useHrData(`shift-templates:${reload}:${company}`, signal => shiftApi.templates({ legalEntityId: company }, signal))
+  return <section aria-label={t.templates}><h2>{t.templates}</h2><p>{t.templateHint}</p>
+    <div className="hr-filters"><CompanySelect ctx={ctx} id="shift-template-company" selected={company} onChange={setCompany} empty={t.all}/></div>
+    <HrState t={t} loading={loading} error={error} retry={refresh}/>
+    {data && (data.items.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{data.items.map(x => <TemplateRow key={x.id} ctx={ctx} row={x}/>)}</ul>)}
+    {data?.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+    {ws.shifts.templateWrite && <HrForm t={t} id="shift-template" label={t.addTemplate} submit={t.saveDraft} disabled={disabled} fields={[
+      { name: 'legalEntityId', kind: 'select', required: true, options: companies(ws) }, { name: 'code', required: true, max: 64, hint: t.codeHint }, ...templateFields(t)]}
+      onSubmit={v => void run(hrCommand('POST', 'shift-templates', { legalEntityId: v.legalEntityId, code: v.code, ...templateBody(v) }))}/>}
+  </section>
+}
+function TemplateRow({ ctx, row: x }: { ctx: ShiftCtx; row: ShiftTemplate }) {
+  const { t, ws, disabled, run, language } = ctx
+  const step = (action: 'Approve' | 'Cancel' | 'Retire', route: string) => x.allowedActions.includes(action) &&
+    <HrForm t={t} id={`shift-template-${action}-${x.id}`} label={word(t, 'a_' + action)} submit={word(t, 'a_' + action)} disabled={disabled} fields={action === 'Approve' ? [] : [reasonCodeField(t)]}
+      onSubmit={v => void run(hrCommand('POST', `shift-templates/${x.id}/${route}`, { expectedVersion: x.version, action, reasonCode: v.reasonCode ?? null }))}/>
+  return <li data-shift-template={x.id}><strong><bdi>{x.code}</bdi> · <bdi>{x.name}</bdi></strong> <ShiftBadge t={t} state={x.state}/>
+    <p>{companyName(ws, x.legalEntityId)} · {t.versionNo} {x.revisionNo} · {value(t, x.workCategory)} · <bdi dir="ltr">{x.startTime}–{x.endTime}{x.endDayOffset > 0 && ` (+${x.endDayOffset})`}</bdi>
+      {' · '}{t.f_requiredCount}: {x.requiredCount}</p>
+    {x.state === 'Draft' && ws.shifts.templateApprove && !x.allowedActions.includes('Approve') && <p data-state="separation">{t.otherPerson}</p>}
+    {x.allowedActions.includes('Edit') && <HrForm key={`edit-${x.version}`} t={t} id={`shift-template-edit-${x.id}`} label={t.edit} submit={t.saveDraft} disabled={disabled} fields={templateFields(t, x)}
+      onSubmit={v => void run(hrCommand('PUT', `shift-templates/${x.id}`, { expectedVersion: x.version, ...templateBody(v) }))}/>}
+    {step('Approve', 'decision')}{step('Cancel', 'status')}
+    {x.allowedActions.includes('Revise') && <HrForm key={`revise-${x.version}`} t={t} id={`shift-template-revise-${x.id}`} label={t.a_Revise} submit={t.saveDraft} disabled={disabled} fields={templateFields(t, x)}
+      onSubmit={v => void run(hrCommand('POST', 'shift-templates', { revisionOfId: x.id, ...templateBody(v) }))}><p>{t.reviseTemplateHint}</p></HrForm>}
+    {step('Retire', 'decision')}
+    <details><summary>{t.stateHistory}</summary><Changes t={t} language={language} changes={coded(t, x.stateChanges)}/></details></li>
+}
+
+// ---------- Rosters ----------
+function Rosters({ ctx }: { ctx: ShiftCtx }) {
+  const { t, ws, reload, refresh, go, language } = ctx, [company, setCompany] = useState(''), [state, setState] = useState('')
+  const { data, error, loading } = useHrData(`rosters:${reload}:${company}:${state}`, signal => shiftApi.rosters({ legalEntityId: company, state }, signal))
+  return <section aria-label={t.rosters}><h2>{t.rosters}</h2>
+    <div className="hr-filters"><CompanySelect ctx={ctx} id="roster-company" selected={company} onChange={setCompany} empty={t.all}/>
+      <label htmlFor="roster-state">{t.status}</label><select id="roster-state" value={state} onChange={e => setState(e.target.value)}><option value="">{t.openRosters}</option>
+        {options(t, rosterStates).map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select></div>
+    <HrState t={t} loading={loading} error={error} retry={refresh}/>
+    {data && (data.items.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{data.items.map(r => <li key={r.id} data-roster={r.id}>
+      <Button type="button" variant="link" onClick={() => go(`${base}/${r.id}`)}>{dayText(language, r.periodFrom)} – {dayText(language, r.periodTo)}</Button> <ShiftBadge t={t} state={r.state}/>
+      <p>{companyName(ws, r.legalEntityId)} · {unit(t, r)} · {t.versionNo} {r.revisionNo}</p></li>)}</ul>)}
+    {data?.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+    {ws.shifts.rosterWrite && <NewRoster ctx={ctx}/>}
+  </section>
+}
+function NewRoster({ ctx }: { ctx: ShiftCtx }) {
+  const { t, ws, reload, refresh, disabled, run } = ctx, [company, setCompany] = useState(''), readable = ws.capabilities.organizationRead
+  const { data, error, loading } = useHrData(`roster-units:${reload}:${company}`, async signal => company && readable ? (await hrApi.departments(company, signal)).items.filter(x => x.state === 'Active') : [])
+  return <section aria-label={t.newRoster}><h3>{t.newRoster}</h3><p>{t.newRosterHint}</p>
+    <div className="hr-filters"><CompanySelect ctx={ctx} id="roster-new-company" selected={company} onChange={setCompany} empty={t.choose}/></div>
+    {company && !data && <HrState t={t} loading={loading} error={error} retry={refresh}/>}
+    {company && data && <HrForm key={company} t={t} id="roster-new" open label={t.newRoster} submit={t.saveDraft} disabled={disabled} fields={[
+      ...data.length > 0 ? [{ name: 'departmentId', kind: 'select' as const, options: data.map(x => [x.id, `${x.code} · ${x.name}`] as const), hint: t.unitHint }] : [],
+      { name: 'periodFrom', kind: 'date', required: true }, { name: 'periodTo', kind: 'date', required: true, hint: t.periodHint }]}
+      onSubmit={v => void run(hrCommand('POST', 'shift-rosters', { legalEntityId: company, departmentId: v.departmentId ?? null, periodFrom: v.periodFrom, periodTo: v.periodTo }), id => `${base}/${id}`)}>
+      {data.length === 0 && <p>{readable ? t.noUnits : t.unitsHidden}</p>}</HrForm>}
+  </section>
+}
+
+// Explicit choices only: nothing is selected for the planner, and no weekend or holiday is assumed.
+function Picks({ label, items, picked, onChange }: { label: string; items: [string, string][]; picked: string[]; onChange: (v: string[]) => void }) {
+  return <fieldset><legend>{label}</legend><ul className="hr-list">{items.map(([key, name]) => <li key={key}><label className="hr-pick">
+    <input type="checkbox" checked={picked.includes(key)} disabled={!picked.includes(key) && picked.length >= maxBatch}
+      onChange={e => onChange(e.target.checked ? [...picked, key] : picked.filter(x => x !== key))}/> {name}</label></li>)}</ul></fieldset>
+}
+
+function RosterCard({ ctx, id }: { ctx: ShiftCtx; id: string }) {
+  const { t, ws, reload, refresh, disabled, run, go, language } = ctx, can = ws.shifts
+  const { data, error, loading } = useHrData(`roster:${id}:${reload}`, signal => shiftApi.roster(id, signal))
+  if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
+  const r = data.roster, at = (iso: string | null) => showTime(language, iso, r.zoneId, t)
+  const step = (action: RosterAction, route: 'status' | 'decision', hint?: string) => data.allowedActions.includes(action) &&
+    <HrForm key={action} t={t} id={`roster-${action}`} label={word(t, 'a_' + action)} submit={word(t, 'a_' + action)} disabled={disabled} fields={hint ? [] : [reasonCodeField(t)]}
+      onSubmit={v => void run(hrCommand('POST', `shift-rosters/${id}/${route}`, { expectedVersion: r.version, action, reasonCode: v.reasonCode ?? null }))}>{hint && <p>{hint}</p>}</HrForm>
+  return <article aria-label={t.roster}>
+    <EnterpriseActions align="start"><Button variant="outline" onClick={() => go(base)}>{t.back}</Button>
+      {can.attendanceRead && ['Published', 'Superseded'].includes(r.state) && <Button variant="outline" onClick={() => go(`${base}/${id}/attendance`)}>{t.attendance}</Button>}</EnterpriseActions>
+    <h2>{dayText(language, r.periodFrom)} – {dayText(language, r.periodTo)} <ShiftBadge t={t} state={r.state}/></h2>
+    <Facts items={[[t.f_legalEntityId, companyName(ws, r.legalEntityId)], [t.f_departmentId, unit(t, r)], [t.versionNo, r.revisionNo], [t.f_zoneId, <bdi key="z" dir="ltr">{r.zoneId}</bdi>],
+      [t.submittedAt, at(r.submittedAt)], [t.publishedAt, at(r.publishedAt)]]}/>
+    <p>{r.state === 'Published' ? t.publishedOnly : r.state === 'Superseded' ? t.supersededOnly : t.draftOnly}</p>
+    {data.blocker && <p role="status" data-blocker={data.blocker}>{t.blockedBy} {word(t, 'code_' + data.blocker)}</p>}
+    {r.state === 'InReview' && can.rosterApprove && !data.allowedActions.includes('Publish') && <p data-state="separation">{t.otherPerson}</p>}
+    {data.hiddenConflicts.length > 0 && <p data-state="hidden-conflicts">{t.conflictsHidden} {data.hiddenConflicts.map(x => word(t, 'c_' + x)).join(' · ')}</p>}
+    <section aria-label={t.shifts}><h3>{t.shifts}</h3>{data.shifts.length === 0 ? <p data-state="empty">{t.noShifts}</p>
+      : <ul className="hr-list">{data.shifts.map(s => <ShiftRow key={s.id} ctx={ctx} data={data} shift={s}/>)}</ul>}</section>
+    {data.allowedActions.includes('Amend') && <><AddShifts key={`add-${r.version}`} ctx={ctx} data={data}/><AssignPerson key={`assign-${r.version}`} ctx={ctx} data={data}/></>}
+    {step('Submit', 'status', t.submitRosterHint)}{step('Publish', 'decision', t.publishHint)}{step('Return', 'decision')}{step('Withdraw', 'status')}
+    {data.allowedActions.includes('Revise') && <HrForm t={t} id="roster-Revise" label={t.a_Revise} submit={t.a_Revise} disabled={disabled} fields={[]}
+      onSubmit={() => void run(hrCommand('POST', `shift-rosters/${id}/revisions`, { expectedVersion: r.version }), x => `${base}/${x}`)}><p>{t.reviseHint}</p></HrForm>}
+    {step('Cancel', 'status')}
+    <Missing t={t} rules={data.notConfigured}/>
+    <section aria-label={t.versions}><h3>{t.versions}</h3><ul className="hr-list">{data.versions.map(v => <li key={v.id}>
+      <Button type="button" variant="link" aria-current={v.id === id ? 'page' : undefined} onClick={() => go(`${base}/${v.id}`)}>{t.versionNo} {v.revisionNo}</Button> <ShiftBadge t={t} state={v.state}/>
+      {v.publishedAt && <> {at(v.publishedAt)}</>}</li>)}</ul></section>
+    <Changes t={t} language={language} changes={coded(t, data.stateChanges)}/>
+  </article>
+}
+
+function ShiftRow({ ctx, data, shift: s }: { ctx: ShiftCtx; data: Roster; shift: Shift }) {
+  const { t, disabled, run, language } = ctx, r = data.roster, edit = data.allowedActions.includes('Amend') && !s.started, at = (iso: string) => showTime(language, iso, r.zoneId, t)
+  const amend = (body: Record<string, unknown>) => void run(hrCommand('POST', `shift-rosters/${data.id}/amendments`, { expectedVersion: r.version, ...body }))
+  return <li data-shift={s.id}><strong>{dayText(language, s.workDate)} · <bdi>{s.templateName}</bdi></strong> <span data-filled={s.people.length >= s.requiredCount}>{t.filled}: {s.people.length} / {s.requiredCount}</span>
+    <p>{value(t, s.workCategory)} · {at(s.startAt)} – {at(s.endAt)}</p>
+    {s.people.length > 0 && <ul>{s.people.map(p => <li key={p.assignmentId} data-assigned={p.assignmentId}><PersonName t={t} person={p.person}/>
+      {p.conflicts.map(c => <span key={c}> <Badge tone="warning" data-conflict={c}>{word(t, 'c_' + c)}</Badge></span>)}
+      {edit && <> <Button type="button" variant="link" disabled={disabled} onClick={() => amend({ action: 'Unassign', assignmentIds: [p.assignmentId] })}>{t.takeOut}</Button></>}</li>)}</ul>}
+    {edit && <Button type="button" variant="link" disabled={disabled} onClick={() => amend({ action: 'RemoveShifts', shiftIds: [s.id] })}>{t.removeShift}</Button>}</li>
+}
+
+function AddShifts({ ctx, data }: { ctx: ShiftCtx; data: Roster }) {
+  const { t, ws, reload, refresh, disabled, run, language } = ctx, r = data.roster, readable = ws.shifts.templateRead, [picked, setPicked] = useState<string[]>([])
+  const { data: templates, error, loading } = useHrData(`roster-templates:${r.legalEntityId}:${reload}`,
+    async signal => readable ? (await shiftApi.templates({ legalEntityId: r.legalEntityId, state: 'Active' }, signal)).items : [])
+  if (!readable) return <p data-state="hidden">{t.needsTemplates}</p>
+  if (!templates) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
+  if (templates.length === 0) return <p data-state="empty">{t.noTemplates}</p>
+  return <HrForm t={t} id="roster-add" label={t.addShifts} submit={t.addShifts} disabled={disabled || picked.length === 0} fields={[
+    { name: 'templateId', kind: 'select', required: true, options: templates.map(x => [x.id, `${x.code} · ${x.name} (${x.startTime}–${x.endTime})`] as const) },
+    { name: 'requiredCount', kind: 'number', min: 1, max: 500, hint: t.countHint }, { name: 'fold', kind: 'select', options: [['0', t.foldFirst], ['1', t.foldSecond]], hint: t.foldHint }]}
+    onSubmit={v => void run(hrCommand('POST', `shift-rosters/${data.id}/amendments`, { expectedVersion: r.version, action: 'AddShifts', templateId: v.templateId, workDates: [...picked].sort(),
+      requiredCount: numberOrNull(v.requiredCount), fold: numberOrNull(v.fold) }))}>
+    <p>{t.daysHint}</p><Picks label={t.days} items={daysOf(r.periodFrom, r.periodTo).map(d => [d, dayText(language, d)])} picked={picked} onChange={setPicked}/></HrForm>
+}
+
+function AssignPerson({ ctx, data }: { ctx: ShiftCtx; data: Roster }) {
+  const { t, ws, reload, refresh, disabled, run, language } = ctx, r = data.roster, readable = ws.capabilities.employmentRead, open = data.shifts.filter(s => !s.started)
+  const [picked, setPicked] = useState<string[]>([])
+  const { data: people, error, loading } = useHrData(`roster-people:${r.legalEntityId}:${reload}`, async signal => readable ? hrApi.employments('legalEntityId', r.legalEntityId, signal) : { items: [], truncated: false })
+  if (open.length === 0) return null
+  if (!readable) return <p data-state="hidden">{t.needsEmployment}</p>
+  if (!people) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
+  const active = people.items.filter(e => e.state === 'Active')
+  if (active.length === 0) return <p data-state="empty">{t.noEmployment}</p>
+  return <HrForm t={t} id="roster-assign" label={t.assign} submit={t.assign} disabled={disabled || picked.length === 0} fields={[{ name: 'employmentId', kind: 'select', required: true, hint: t.assignHint,
+    options: active.map(e => [e.id, `${e.person?.displayName ?? value(t, 'Name' + (e.person?.nameState ?? 'Restricted'))} · ${e.employeeNo}`] as const) }]}
+    onSubmit={v => void run(hrCommand('POST', `shift-rosters/${data.id}/amendments`, { expectedVersion: r.version, action: 'Assign', employmentId: v.employmentId, shiftIds: picked }))}>
+    {people.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+    <Picks label={t.shifts} items={open.map(s => [s.id, `${dayText(language, s.workDate)} · ${s.templateName} · ${s.people.length} / ${s.requiredCount}`])} picked={picked} onChange={setPicked}/></HrForm>
+}
+
+// ---------- Actual attendance ----------
+function AttendanceList({ ctx, id }: { ctx: ShiftCtx; id: string }) {
+  const { t, ws, reload, refresh, go, language } = ctx
+  const { data, error, loading } = useHrData(`attendance:${id}:${reload}`, signal => shiftApi.attendance(id, signal))
+  if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
+  const r = data.roster
+  return <section aria-label={t.attendance}>{ws.shifts.rosterRead && <EnterpriseActions align="start"><Button variant="outline" onClick={() => go(`${base}/${id}`)}>{t.roster}</Button></EnterpriseActions>}
+    <h2>{t.attendance} · {dayText(language, r.periodFrom)} – {dayText(language, r.periodTo)} <ShiftBadge t={t} state={r.state}/></h2>
+    <p>{companyName(ws, r.legalEntityId)} · {unit(t, r)} · {t.versionNo} {r.revisionNo}</p><p>{t.attendanceHint}</p>
+    {data.rows.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{data.rows.map(x => <AttendanceItem key={x.assignmentId} ctx={ctx} row={x} zone={r.zoneId}/>)}</ul>}
+    <Missing t={t} rules={data.notConfigured}/>
+  </section>
+}
+const actualFields = (t: ShiftCtx['t'], zone: string, a?: Attendance): Field[] => [
+  { name: 'actualFrom', kind: 'time', required: true, initial: a && wall(a.actualFrom, zone), iso: a?.actualFrom }, { name: 'actualTo', kind: 'time', initial: a && wall(a.actualTo, zone), iso: a?.actualTo, hint: t.openEndHint },
+  ...sourceFields(t).map(f => f.name === 'sourceRef' ? { ...f, required: true, max: 64, initial: a?.sourceRef, hint: t.referenceHint } : { ...f, initial: a?.sourceKind })]
+const actualBody = (v: Record<string, string | null>) => ({ actualFrom: v.actualFrom, actualTo: v.actualTo, sourceKind: v.sourceKind, sourceRef: v.sourceRef })
+
+function AttendanceItem({ ctx, row: x, zone }: { ctx: ShiftCtx; row: AttendanceRow; zone: string }) {
+  const { t, ws, disabled, run, language } = ctx, a = x.attendance, at = (iso: string | null) => showTime(language, iso, zone, t)
+  const step = (action: Exclude<AttendanceAction, 'Edit'>) => a?.allowedActions.includes(action) &&
+    <HrForm t={t} id={`attendance-${action}-${a.id}`} label={word(t, 'at_' + action)} submit={word(t, 'at_' + action)} disabled={disabled} fields={action === 'Verify' ? [] : [reasonCodeField(t)]}
+      onSubmit={v => void run(hrCommand('POST', `shift-attendance/${a.id}/decision`, { expectedVersion: a.version, action, reasonCode: v.reasonCode ?? null }))}>{action === 'Verify' && <p>{t.verifyHint}</p>}</HrForm>
+  const recorded: [string, ReactNode][] = a ? [[t.f_sourceRef, <bdi key="s">{value(t, a.sourceKind)} · {a.sourceRef}</bdi>], [t.personStatement, t.notRecorded], [t.verifiedAt, at(a.verifiedAt)]] : []
+  return <li data-attendance={x.assignmentId}><strong>{dayText(language, x.workDate)} · <PersonName t={t} person={x.person}/></strong> {a ? <ShiftBadge t={t} state={a.state}/> : <span data-state="no-record">{t.noRecord}</span>}
+    <Facts items={[[t.plan, <>{at(x.plannedFrom)} – {at(x.plannedTo)}</>], [t.actual, a ? <>{at(a.actualFrom)} – {a.actualTo ? at(a.actualTo) : t.endUnknown}</> : t.notRecorded], ...recorded]}/>
+    {x.annulledCount > 0 && <p>{t.annulledBefore}: {x.annulledCount}</p>}
+    {a?.state === 'Recorded' && ws.shifts.attendanceVerify && !a.allowedActions.includes('Return') && <p data-state="separation">{t.otherPerson}</p>}
+    {x.canRecord && <HrForm t={t} id={`attendance-new-${x.assignmentId}`} label={t.recordAttendance} submit={t.save} disabled={disabled} zone={zone} fields={actualFields(t, zone)}
+      onSubmit={v => void run(hrCommand('POST', 'shift-attendance', { assignmentId: x.assignmentId, ...actualBody(v) }))}/>}
+    {a?.allowedActions.includes('Edit') && <HrForm key={`edit-${a.version}`} t={t} id={`attendance-edit-${a.id}`} label={t.correct} submit={t.save} disabled={disabled} zone={zone} fields={actualFields(t, zone, a)}
+      onSubmit={v => void run(hrCommand('PUT', `shift-attendance/${a.id}`, { expectedVersion: a.version, ...actualBody(v) }))}/>}
+    {step('Verify')}{step('Return')}{step('Annul')}
+    {x.workRestVesselIds.length > 0 && <p>{t.crewWorkRest} {x.workRestVesselIds.map(v => <span key={v}> <a href={`/app/watchkeeping/${v}`}>{vesselName(ws, t, v)}</a></span>)}</p>}
+    {a && <details><summary>{t.stateHistory}</summary><Changes t={t} language={language} changes={coded(t, a.stateChanges)}/></details>}</li>
+}
