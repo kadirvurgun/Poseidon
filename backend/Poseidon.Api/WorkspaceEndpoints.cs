@@ -84,6 +84,8 @@ public static class WorkspaceEndpoints
         if (RecommendationEndpoints.CanRead(actor)) destinations = [.. destinations, new("recommendation-inbox", "/app/recommendation-inbox")];
         if (RecognitionEndpoints.CanRead(actor)) destinations = [.. destinations, new("recognition-review", "/app/recognition-review")];
         if (RegulatoryScreenEndpoints.CanOpen(actor) && LifecycleApplicabilityEndpoints.Evaluate(actor)) destinations = [.. destinations, new("future-regulation-sandbox", "/app/future-regulation-sandbox")];
+        // 54.03: the step view has no company scope of its own; every list in it keeps the rule of its module.
+        if (WorkflowEndpoints.CanRead(actor)) destinations = [.. destinations, new("workflow-engine", "/app/workflow-engine")];
         if (MocEndpoints.CanRead(actor)) destinations = [.. destinations, new("management-of-change", "/app/management-of-change")];
         if (TechnicalScreenEndpoints.CanReadAssets(actor)) destinations = [.. destinations, new("emergency-readiness", "/app/emergency-readiness")];
         if (SafetyInsightEndpoints.CanReadControls(actor)) destinations = [.. destinations, new("safety-barrier-health", "/app/safety-barrier-health")];

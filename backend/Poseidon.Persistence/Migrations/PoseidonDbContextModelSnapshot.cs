@@ -20511,6 +20511,199 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.WorkflowDefinition", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("ApprovedRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("ApprovedVersionNo")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("AuthorsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Provenance")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("SubjectType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid?>("SubmittedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("VersionNo")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("PK_Definitions1");
+
+                    b.HasIndex("TenantId", "CompanyId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("Definitions", "workflow", t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkflowDefinition_State", "\"Revision\">0 AND \"VersionNo\">0 AND \"State\" IN ('DRAFT','IN_REVIEW','RETURNED','REJECTED','APPROVED','RETIRED') AND \"SubjectType\" IN ('RISK_ASSESSMENT','RISK_TEMPLATE','MANAGEMENT_OF_CHANGE','TOWAGE_PLAN','TUG_DAILY_LOG','DECK_LOG','ENGINE_LOG','MAINTENANCE_POSTPONEMENT','SERVICE_REPORT','DEFECT_CLOSURE','CERTIFICATE_RENEWAL','CYBER_CONTROL','LEAVE_REQUEST','LEAVE_CANCELLATION','EMPLOYMENT_CONTRACT','EMPLOYMENT_TRANSFER','EMPLOYMENT_EXIT','SHIFT_ROSTER','PARAMETER_CHANGE','CONNECTOR_DEFINITION','MAPPING_DEFINITION') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND (\"ApprovedRevision\" IS NULL)=(\"ApprovedVersionNo\" IS NULL) AND (\"State\"<>'IN_REVIEW' OR \"SubmittedBy\" IS NOT NULL) AND (\"State\"<>'APPROVED' OR \"ApprovedRevision\"=\"Revision\" AND \"ApprovedVersionNo\"=\"VersionNo\" AND \"SubmittedBy\" IS NOT NULL AND \"SubmittedBy\"<>\"ActorId\" AND NOT (\"AuthorsJson\"::jsonb @> jsonb_build_array(\"ActorId\"::text))) AND (\"Provenance\"<>'SyntheticUnverified' OR \"State\" IN ('DRAFT','RETIRED') AND \"ApprovedRevision\" IS NULL AND \"SubmittedBy\" IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.WorkflowDefinitionDecision", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AuthorsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("DefinitionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("SubmittedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("PK_DefinitionDecisions1");
+
+                    b.HasIndex("TenantId", "DefinitionId", "Revision")
+                        .IsUnique()
+                        .HasDatabaseName("IX_DefinitionDecisions_TenantId_DefinitionId_Revision1");
+
+                    b.ToTable("DefinitionDecisions", "workflow", t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkflowDefinitionDecision_Independent", "\"Decision\" IN ('APPROVE','RETURN','REJECT') AND length(\"Reason\")>=10 AND \"ActorId\"<>\"SubmittedBy\" AND NOT (\"AuthorsJson\"::jsonb @> jsonb_build_array(\"ActorId\"::text))");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.WorkflowDefinitionRevision", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DefinitionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ReasonCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int>("VersionNo")
+                        .HasColumnType("integer");
+
+                    b.HasKey("TenantId", "DefinitionId", "Revision")
+                        .HasName("PK_DefinitionRevisions1");
+
+                    b.ToTable("DefinitionRevisions", "workflow", t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkflowDefinitionRevision_State", "\"Revision\">0 AND \"VersionNo\">0 AND \"State\" IN ('DRAFT','IN_REVIEW','RETURNED','REJECTED','APPROVED','RETIRED') AND \"ReasonCode\" IN ('CREATE','EDIT','SUBMIT','APPROVE','RETURN','REJECT','REVISE','RETIRE','SYNTHETIC_INCOMPLETE_DRAFT')");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.AccountMembership", b =>
                 {
                     b.HasOne("Poseidon.Persistence.UserAccount", null)
@@ -24689,6 +24882,35 @@ namespace Poseidon.Persistence.Migrations
                         .HasForeignKey("TenantId", "VesselId", "PlanId", "PlanRevision")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_WorkOrderRevision_PlanRevision");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.WorkflowDefinition", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Company", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.WorkflowDefinitionDecision", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.WorkflowDefinitionRevision", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DefinitionId", "Revision")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkflowDefinitionDecision_Submission");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.WorkflowDefinitionRevision", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.WorkflowDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkflowDefinitionRevision_Head");
                 });
 #pragma warning restore 612, 618
         }

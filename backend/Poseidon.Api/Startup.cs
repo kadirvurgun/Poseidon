@@ -301,6 +301,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapIntegrationDefinitions(); // 63.02 s3-7
             endpoints.MapRecommendations(); // 17.01 s34
             endpoints.MapRecognition(); // 57.01
+            endpoints.MapWorkflows(); // 54.03: steps and texts; nothing runs
             endpoints.MapSafetyInsight();
             endpoints.MapDepartureReadiness(); // S9 WP-A DEV-058/059
             endpoints.MapRegulatoryReviews(); // S11 WP-C DEV-073/093

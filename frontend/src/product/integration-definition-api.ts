@@ -66,12 +66,13 @@ export const guid = (v: unknown) => isGuid(v)
 // Every named field and no other one.
 export const shape = (fields: Fields) => (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === Object.keys(fields).length && Object.entries(fields).every(([key, valid]) => Object.hasOwn(v, key) && valid((v as Record<string, unknown>)[key]))
 
-export const company = shape({ id: guid, code: filled, name: filled }), person = shape({ id: guid, roles: list(filled) })
-const state = one(definitionStates), version = whole(1), allowList = one(['CONFIGURED', 'NOT_CONFIGURED'])
+export const state = one(definitionStates), version = whole(1), company = shape({ id: guid, code: filled, name: filled }), person = shape({ id: guid, roles: list(filled) })
+const allowList = one(['CONFIGURED', 'NOT_CONFIGURED'])
+export const history = list(shape({ revision: version, versionNo: version, state, reasonCode: filled, reason: maybe(filled), savedAt: timestamp, actorId: guid }))
 const head = shape({ id: guid, company, code: filled, versionNo: version, revision: version, version: whole(0), state, contentHash: filled, approvedVersionNo: maybe(version), runtimeState: one(['NOT_CONFIGURED']), healthState: one(['UNKNOWN']), missing: list(filled),
   // A definition without a blocker would claim that it can be activated.
   activationBlockers: v => list(filled)(v) && (v as unknown[]).length > 0,
-  history: list(shape({ revision: version, versionNo: version, state, reasonCode: filled, reason: maybe(filled), savedAt: timestamp, actorId: guid })), people: list(person),
+  history, people: list(person),
   canEdit: flag, canSubmit: flag, canDecide: flag, canRevise: flag, canRetire: flag, provenance: filled, savedAt: timestamp, sourceVersion: filled })
 const connectorContent = shape({ name: maybe(filled), connectorType: maybe(one(connectorTypes)), direction: maybe(one(directions)), protocol: maybe(one(protocols)), authType: maybe(one(authTypes)), endpointPolicyCode: maybe(filled),
   // Only the name and the version of a store entry exist on the wire. A field with a value is refused.

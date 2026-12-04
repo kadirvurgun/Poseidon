@@ -40,6 +40,7 @@ import { RecommendationInboxWorkspace } from './product/RecommendationInboxWorks
 import { RecognitionWorkspace } from './product/RecognitionWorkspace';
 import { RuleTrialWorkspace } from './product/RuleTrialWorkspace';
 import { IntegrationDefinitionWorkspace } from './product/IntegrationDefinitionWorkspace';
+import { WorkflowWorkspace } from './product/WorkflowWorkspace';
 import { TechnicalScreensWorkspace } from './product/TechnicalScreensWorkspace';
 import { PmsCommandCenterWorkspace } from './product/PmsCommandCenterWorkspace';
 import { DepartureReadinessWorkspace } from './product/DepartureReadinessWorkspace';
@@ -176,6 +177,8 @@ function AppRoutes() {
         return <RuleTrialWorkspace />;
     if (/^\/app\/recognition-review(?:\/|$)/.test(window.location.pathname))
         return <RecognitionWorkspace />;
+    if (/^\/app\/workflow-engine(?:\/|$)/.test(window.location.pathname))
+        return <WorkflowWorkspace />;
     if (/^\/app\/management-of-change(?:\/|$)/.test(window.location.pathname))
         return <ManagementOfChangeWorkspace />;
     if (/^\/app\/(technical-workspace|asset-reliability|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|equipment-component-profile|qr-asset-scan)(?:\/|$)/.test(window.location.pathname))
