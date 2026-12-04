@@ -65,7 +65,7 @@ public static class RequirementEndpoints
         await audit.WriteAsync(h, "RequirementRead", "Success", resourceId: id);
         return Results.Ok(projection);
     }
-    private sealed record Row(Guid RequirementId, long RequirementRevision, Guid RuleId, long RuleRevision, long CurrentRuleRevision,
+    internal sealed record Row(Guid RequirementId, long RequirementRevision, Guid RuleId, long RuleRevision, long CurrentRuleRevision,
         long QualificationRevision, string State, DateTimeOffset SavedAt);
     // Member-init shape so EF can group/filter on it before materializing Row.
     private sealed class HeadRow
@@ -79,12 +79,12 @@ public static class RequirementEndpoints
         public string State { get; init; } = "";
         public DateTimeOffset SavedAt { get; init; }
     }
-    private sealed record Heads(ILookup<Guid, Row> Rows, IReadOnlySet<Guid> LimitExceeded);
+    internal sealed record Heads(ILookup<Guid, Row> Rows, IReadOnlySet<Guid> LimitExceeded);
     // Only each rule's qualification HEAD counts; older events are immutable history.
     // Exact per requirement: a requirement with more than MaxQualifications bound heads is
     // reported LIMIT_EXCEEDED (UNAVAILABLE) instead of being silently truncated, and no
     // requirement's rows can be crowded out by another requirement's rows in the page.
-    private static async Task<Heads> Qualifications(PoseidonDbContext db, Guid[] ids, CancellationToken ct)
+    internal static async Task<Heads> Qualifications(PoseidonDbContext db, Guid[] ids, CancellationToken ct)
     {
         if (ids.Length == 0) return new(Array.Empty<Row>().ToLookup(x => x.RequirementId), new HashSet<Guid>());
         var heads = from head in db.RegulatoryQualificationHeads.AsNoTracking()
@@ -104,7 +104,7 @@ public static class RequirementEndpoints
         var exceeded = ids.Where(id => counts.GetValueOrDefault(id) > MaxQualifications || lookup[id].Count() > MaxQualifications).ToHashSet();
         return new(lookup, exceeded);
     }
-    private static RequirementDto Dto(RegisterDraft d, RegisterRevision r, Heads qualifications)
+    internal static RequirementDto Dto(RegisterDraft d, RegisterRevision r, Heads qualifications)
     {
         if (qualifications.LimitExceeded.Contains(d.Id)) {
             var (unavailable, limitBasis) = RequirementLifecyclePolicy.LimitExceeded();

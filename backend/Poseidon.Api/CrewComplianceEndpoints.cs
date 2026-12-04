@@ -99,7 +99,7 @@ public static class CrewComplianceEndpoints
     internal static bool CompetenceRead(TrustedActor? a) => CrewRead(a) && a!.Permissions.Contains("crew.competence.read");
     private static bool CompetenceWrite(TrustedActor? a, Guid vessel) => CompetenceRead(a) && a!.HasWriteAttribution && a.Permissions.Contains("crew.competence.write") && a.CanEditCrew(vessel);
     private static bool CompetenceAssess(TrustedActor? a) => CompetenceRead(a) && a!.HasWriteAttribution && a.Permissions.Contains("crew.competence.assess");
-    private static bool ManningRead(TrustedActor? a) => CrewRead(a) && a!.Permissions.Contains("crew.safe_manning.read");
+    internal static bool ManningRead(TrustedActor? a) => CrewRead(a) && a!.Permissions.Contains("crew.safe_manning.read");
     private static bool ManningDecide(TrustedActor? a) => ManningRead(a) && a!.HasWriteAttribution && a.Permissions.Contains("crew.safe_manning.decide");
     private static bool CredentialVerify(TrustedActor? a, Guid vessel) => a != null && CredentialEndpoints.Permitted(a, vessel, false) && a.HasWriteAttribution && a.Permissions.Contains("crew.credential.verify");
     internal static Task<bool> InScope(PoseidonDbContext db, TrustedActor a, Guid vessel, CancellationToken ct) => a.Scope(db.Vessels.AsNoTracking()).AnyAsync(v => v.Id == vessel, ct);

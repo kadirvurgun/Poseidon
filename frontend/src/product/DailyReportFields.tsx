@@ -53,7 +53,7 @@ const dailyOptionLabels: Readonly<Record<string, PresentationLabel>> = {
   OK: 'declaredOk', REVIEW_REQUIRED: 'reviewRequired', ATTENTION: 'attention', RUNNING: 'running',
   STANDBY: 'standby', STOPPED: 'stopped', RESTRICTED: 'restricted',
 };
-function dailyOptionLabel(option: string, language: AppLocale) {
+export function dailyOptionLabel(option: string, language: AppLocale) {
   const key = Object.hasOwn(dailyOptionLabels, option) ? dailyOptionLabels[option] : undefined;
   return key ? presentationLabel(language, key) : option;
 }

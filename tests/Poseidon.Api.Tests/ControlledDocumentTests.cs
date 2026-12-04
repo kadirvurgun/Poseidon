@@ -152,6 +152,9 @@ public sealed partial class DirectoryWorkspaceTests
         var again = await CdOk(await CdSend(client, $"{CdPath}/{created.Id}/disposal-requests", new { reason = "retention elapsed again" }, released.Version));
         CdActor(host.Services, approver, "record.hold", "record.purge.approve");
         var approved = await CdOk(await CdSend(client, $"{CdPath}/{created.Id}/disposal-requests/approve", new { reason = "approve" }, again.Version));
+        // Approved disposal: the document is neither an effective document nor open publishing work on the knowledge screen.
+        var knowledge = await Command(client, "controlled-knowledge", SeedVessel.Id);
+        Assert.All(knowledge.Sections.Where(s => s.Key is "documents_effective" or "documents_unpublished"), s => Assert.DoesNotContain(s.Rows, r => r.SourceId == created.Id));
         // A recorded disposal decision is not physical deletion.
         Assert.Equal(("APPROVED", "NOT_STARTED"), (approved.DisposalState, approved.PhysicalDeletion));
         await using var db = Db();

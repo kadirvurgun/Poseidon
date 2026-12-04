@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { changeAppLanguage } from '../i18n'
-import { CommandDashboardWorkspace, commandTitles, rowStateText } from './CommandDashboardWorkspace'
+import { CommandDashboardWorkspace, commandTitles, factText, rowStateText } from './CommandDashboardWorkspace'
 import { commandScopes, decodeCommandDashboard, readCommandRoute, type CommandRow } from './command-dashboard-api'
 import { enterpriseDestinationKeys } from './enterprise-navigation'
 import { enterpriseSections } from './enterprise-sections'
@@ -13,7 +13,7 @@ const at = '2026-12-04T08:00:00Z'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const vessels = [{ id: ship, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship' }, { id: tug, code: 'FIC-2', name: 'FICTIONAL tug', kind: 'Tug' }]
 const row = (patch: Partial<CommandRow> = {}): CommandRow => ({ section: 'safety_actions', kind: 'SafetyAction', sourceId: source, vesselId: ship, reference: 'FIC-EV-1', title: 'FICTIONAL action', state: 'OPEN',
-  severity: null, dueDate: '2026-12-01', at, reasons: ['OVERDUE'], href: `/app/safety-events?vessel=${ship}&event=${source}`, ...patch })
+  severity: null, dueDate: '2026-12-01', at, reasons: ['OVERDUE'], href: `/app/safety-events?vessel=${ship}&event=${source}`, facts: [], ...patch })
 const section = (patch: Record<string, unknown> = {}) => ({ key: 'safety_actions', group: 'ASSURANCE', kind: 'EXCEPTION', state: 'AVAILABLE', reason: null, readVessels: 1, expectedVessels: 1, total: 1, partial: false, rows: [row()], ...patch })
 const missing = (key: string, state: string, patch: Record<string, unknown> = {}) => section({ key, state, reason: 'SOURCE_' + state, readVessels: 0, total: null, rows: [], ...patch })
 const decision = () => section({ key: 'departure_decisions', group: 'OPERATIONS', kind: 'RECORD', rows: [row({ section: 'departure_decisions', kind: 'DepartureDecision', reference: null, title: null, state: 'RELEASE', dueDate: null,
@@ -59,7 +59,11 @@ it('reads closed routes: own and tenant screens take no vessel', () => {
   expect(readCommandRoute('/app/crew-dashboard').invalid).toBe(false)
   for (const href of [`/app/crew-dashboard?vessel=${ship}`, `/app/admin-dashboard?vessel=${ship}`, '/app/vessel-dashboard?vessel=x', '/app/vessel-dashboard?tenant=x', `/app/vessel-dashboard?vessel=${ship}&vessel=${tug}`])
     expect(readCommandRoute(href).invalid, href).toBe(true)
-  for (const [id, scope] of Object.entries(commandScopes)) if (scope.startsWith('VESSEL')) expect(vesselContextHref('/app/' + id, ship, 'Ship')).toBe(`/app/${id}?vessel=${ship}`)
+  for (const [id, scope] of Object.entries(commandScopes)) if (scope.startsWith('VESSEL')) expect(vesselContextHref('/app/' + id, ship, id === 'tug-workspace' ? 'Tug' : 'Ship')).toBe(`/app/${id}?vessel=${ship}`)
+  // A ship or tug screen does not open for the other kind.
+  for (const id of ['operations-workspace', 'tanker-workspace', 'watch-handover']) expect(vesselContextHref('/app/' + id, tug, 'Tug')).toBe('/app/fleet/' + tug)
+  expect(vesselContextHref('/app/tug-workspace', ship, 'Ship')).toBe('/app/fleet/' + ship)
+  expect(vesselContextHref('/app/my-vessel', tug, 'Tug')).toBe('/app/my-vessel?vessel=' + tug)
   expect(readCommandRoute('/app/cyber-readiness-dashboard').screen).toBeNull()
   expect(readCommandRoute('/app/constructor').screen).toBeNull()
 })
@@ -67,7 +71,7 @@ it('reads closed routes: own and tenant screens take no vessel', () => {
 it('every screen is a menu destination with a title', () => {
   const ids = Object.keys(commandScopes)
   expect(Object.keys(commandTitles).sort()).toEqual([...ids].sort())
-  expect(enterpriseSections.find(s => s.key === 'command')?.keys).toEqual(expect.arrayContaining(ids))
+  expect(enterpriseSections.flatMap(s => s.keys)).toEqual(expect.arrayContaining(ids))
   expect(enterpriseDestinationKeys).toEqual(expect.arrayContaining(ids))
 })
 
@@ -114,8 +118,84 @@ it('shows a refused screen as refused and a malformed answer as an error', async
   expect(await screen.findByRole('alert')).toBeVisible()
 })
 
+it('shows declared log values with the field names of the log and says that they are not live', async () => {
+  const log = row({ section: 'deck_navigation', kind: 'DeckDailyLog', reference: '2026-12-04 0400-0800', title: null, state: 'DECLARED', dueDate: null, reasons: [], href: `/app/deck-daily-log/${ship}?id=${source}`,
+    facts: [{ key: 'position', value: 'FICTIONAL position' }] })
+  open(`/app/colreg-navigation?vessel=${ship}`, dashboard('colreg-navigation', { sections: [section({ key: 'deck_navigation', group: 'OPERATIONS', kind: 'RECORD', rows: [log] }),
+    missing('navigation_observation', 'NOT_CONFIGURED', { group: 'OPERATIONS', kind: 'RECORD' })] }))
+  expect(await screen.findByText('FICTIONAL position')).toBeVisible()
+  expect(document.querySelector('[data-section="deck_navigation"]')).toHaveTextContent('They are not the current position or weather')
+  expect(document.querySelector('[data-section="navigation_observation"]')).toHaveTextContent('not configured. The state is unknown')
+})
+
+it('lists a ship by its recorded type and shows an unresolved type as a lower bound', async () => {
+  const type = row({ section: 'vessel_types', kind: 'VesselType', sourceId: ship, reference: null, title: 'Oil tanker', state: 'DECLARED', dueDate: null, reasons: ['TYPE_TANKER', 'TYPE_OIL_TANKER'], href: `/app/fleet/${ship}` })
+  const unknown = { ...type, section: 'vessel_types_missing', title: null, state: 'UNKNOWN', reasons: [] }
+  open('/app/tanker-workspace', dashboard('tanker-workspace', { vesselId: null, vessels: [vessels[0]], sections: [section({ key: 'vessel_types', group: 'FLEET', kind: 'RECORD', partial: true, rows: [type] }),
+    section({ key: 'vessel_types_missing', group: 'FLEET', rows: [unknown] })] }))
+  expect(await screen.findByRole('button', { name: 'Oil tanker' })).toBeVisible()
+  const list = document.querySelector<HTMLElement>('[data-section="vessel_types"]')!
+  expect(list).toHaveTextContent('At least 1'); expect(list).toHaveTextContent('Oil tankers'); expect(list).toHaveTextContent('is not verified')
+  expect(document.querySelector('[data-section="vessel_types_missing"]')).toHaveTextContent('Unknown')
+})
+
+it('keeps a recorded value unchanged and refuses a fact that is not a closed pair', () => {
+  expect(factText('en', 'DeckDailyLog', { key: 'fictional_field', value: '0' })).toEqual({ label: 'fictional_field', value: '0' })
+  // Free text that equals a code of another field is not translated.
+  expect(factText('tr', 'DeckDailyLog', { key: 'weather', value: 'Other' }).value).toBe('Other')
+  for (const facts of [[{ key: 'speed', value: 12 }], [{ key: 'speed', value: '' }], [{ key: 'speed', value: '1', safe: true }], [{ key: 'speed', value: '1' }, { key: 'speed', value: '2' }]])
+    expect(() => decodeCommandDashboard(dashboard('master-dashboard', { sections: [section({ rows: [{ ...row(), facts }] })] }), 'master-dashboard', ship)).toThrow()
+})
+
+it('names the rows of the document, decision, pilot and offline screens with the words of their modules', () => {
+  expect(rowStateText('en', row({ kind: 'ControlledDocument', state: 'QUARANTINED' }))).toBe('Quarantined')
+  expect(rowStateText('en', row({ kind: 'ControlEvidence', state: 'UNVERIFIED' }))).toBe('Not verified')
+  expect(rowStateText('en', row({ kind: 'ManningDecision', state: 'MANNING_NOT_ACCEPTED' }))).toBe('Manning not accepted')
+  expect(rowStateText('en', row({ kind: 'PilotGateDecision', state: 'NO_GO' }))).toBe('NO-GO')
+  expect(rowStateText('en', row({ kind: 'PilotDecision', state: 'STOP' }))).toBe('Stop')
+  for (const kind of ['RiskDecision', 'TowageDecision', 'ReconciliationReport', 'AssuranceImport', 'SupportCheck', 'UatRun'])
+    expect(rowStateText('en', row({ kind, state: ({ ReconciliationReport: 'AWAITING_SIGN_OFF', AssuranceImport: 'PENDING_REVIEW', SupportCheck: 'NOT_READY', UatRun: 'SUBMITTED' } as Record<string, string>)[kind] ?? 'RETURN' })), kind).not.toMatch(/^[A-Z_]+$/)
+})
+
+it('shows own offline permissions by their source and says that the device is not visible', async () => {
+  const permission = row({ section: 'offline_permissions', kind: 'OfflinePermission', reference: null, title: 'crewAssignment', state: 'NOT_EXPIRED', dueDate: '2026-12-20', reasons: [], href: null })
+  open('/app/mobile-operations', dashboard('mobile-operations', { vesselId: null, vessels, sections: [section({ key: 'offline_permissions', group: 'OWN', kind: 'RECORD', rows: [permission] }),
+    missing('device_queue', 'NOT_CONFIGURED', { group: 'OWN', kind: 'RECORD' })] }))
+  const list = await waitFor(() => { const found = document.querySelector<HTMLElement>('[data-section="offline_permissions"]'); expect(found).not.toBeNull(); return found! })
+  expect(list).toHaveTextContent('Crew assignment'); expect(list).toHaveTextContent('Not expired'); expect(list).toHaveTextContent('It does not show whether the data is still on a device')
+  expect(document.querySelector('[data-section="device_queue"]')).toHaveTextContent('not configured. The state is unknown')
+})
+
+it('keeps a company screen without a vessel and a decision without a success colour', async () => {
+  for (const id of ['pilot-mode', 'production-readiness', 'mobile-operations']) expect(readCommandRoute(`/app/${id}?vessel=${ship}`).invalid, id).toBe(true)
+  const gate = row({ section: 'pilot_gate_decisions', kind: 'PilotGateDecision', vesselId: null, reference: '#1', title: null, state: 'GO', dueDate: null, reasons: ['CURRENT_USE_NOT_CHECKED'], href: '/app/pilot-gate' })
+  open('/app/production-readiness', dashboard('production-readiness', { vesselId: null, vessels, sections: [section({ key: 'pilot_gate_decisions', group: 'ADMINISTRATION', kind: 'RECORD', readVessels: 0, expectedVessels: 0, rows: [gate] })] }))
+  expect(await screen.findByRole('button', { name: '#1' })).toBeVisible()
+  expect(document.querySelector('[data-state="GO"]')).toHaveAttribute('data-tone', 'neutral')
+  expect(document.querySelector('[data-section="pilot_gate_decisions"]')).toHaveTextContent('Current validity is not checked here')
+})
+
 it('names states with the words of the owning module and keeps an unknown code visible', () => {
   expect(rowStateText('en', row({ kind: 'SafetyInvestigation', state: 'SUBMITTED' }))).not.toBe('SUBMITTED')
   expect(rowStateText('en', row({ kind: 'MembershipInvitation', state: 'PENDING' }))).toBe('Waiting')
   expect(rowStateText('en', row({ kind: 'DepartureDecision', state: 'FICTIONAL_STATE' }))).toBe('FICTIONAL_STATE')
+})
+
+it('opens the numbered route and shows a certificate by declared values, without a validity word', async () => {
+  expect(readCommandRoute(`/app/psc-readiness-2026?vessel=${ship}`)).toEqual({ screen: 'psc-readiness-2026', vessel: ship, invalid: false })
+  const certificate = row({ section: 'security_certificates', kind: 'Certificate', reference: null, title: 'FICTIONAL Ship Security certificate', state: 'VALID', dueDate: '2027-12-01', reasons: ['CERTIFICATE_FILE_NOT_LINKED'],
+    href: `/app/certificate-command-center/${ship}?id=${source}`, facts: [{ key: 'verification', value: 'NOT_RECORDED' }, { key: 'issuer', value: 'FICTIONAL issuer' }] })
+  open(`/app/isps-security?vessel=${ship}`, dashboard('isps-security', { sections: [section({ key: 'security_certificates', kind: 'RECORD', rows: [certificate] }), missing('security_records', 'NOT_CONFIGURED', { kind: 'RECORD' })] }))
+  expect(await screen.findByRole('button', { name: 'FICTIONAL Ship Security certificate' })).toBeVisible()
+  const list = document.querySelector<HTMLElement>('[data-section="security_certificates"]')!
+  expect(list).toHaveTextContent('No certificate file is linked'); expect(list).toHaveTextContent('FICTIONAL issuer'); expect(list).toHaveTextContent('uses only the words of the declared certificate fields')
+  expect(list).not.toHaveTextContent(/\bvalid\b/i)
+  expect(document.querySelector('[data-section="security_records"]')).toHaveTextContent('not configured. The state is unknown')
+})
+
+it('names renewal, checklist and audit pack rows with the words of their modules', () => {
+  expect(rowStateText('en', row({ kind: 'AuditPack', state: 'COMPILED' }))).toBe('Compiled by the system')
+  expect(rowStateText('en', row({ kind: 'PreSurveyChecklist', state: 'PREPARED_PENDING_HUMAN_CONFIRMATION' }))).toBe('Prepared, pending human confirmation')
+  expect(rowStateText('en', row({ kind: 'CertificateRenewal', state: 'DRAFT' }))).not.toBe('DRAFT')
+  expect(factText('en', 'AuditPack', { key: 'item_count', value: '2' })).toEqual({ label: 'Number of records', value: '2' })
 })

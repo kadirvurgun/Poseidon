@@ -460,6 +460,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/regulatory-screens/{screen}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Requirement, control, source and change trace of one regulatory screen. Carries no law text, score or compliance verdict. */
+        get: operations["GetRegulatoryScreen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/executive-dashboard": {
         parameters: {
             query?: never;
@@ -7779,6 +7796,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hse/safety-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyWorkRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/safety-controls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyControlsRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/fleet-safety": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FleetSafetyRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/control-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ControlStatusRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/my-safety-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyImpactRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/departure-readiness": {
         parameters: {
             query?: never;
@@ -10387,6 +10484,36 @@ export interface components {
             metadataStatus: string;
             revisionHref: null | string;
         };
+        BarrierAssessmentRef: {
+            /** Format: uuid */
+            id: string;
+            assessmentNo: string;
+            title: null | string;
+            state: string;
+        };
+        BarrierControlRef: {
+            description: string;
+            kind: string;
+            owner: null | string;
+            required: boolean;
+        };
+        BarrierObservation: {
+            /** Format: uuid */
+            eventId: string;
+            eventNo: string;
+            name: string;
+            function: string;
+            performance: string;
+            /** Format: date-time */
+            approvedAt: string;
+        };
+        BarrierRow: {
+            reference: string;
+            condition: string;
+            assessments: components["schemas"]["BarrierAssessmentRef"][];
+            controls: components["schemas"]["BarrierControlRef"][];
+            observations: components["schemas"]["BarrierObservation"][];
+        };
         CargoPlanReference: {
             planReference?: null | string;
             packagedDangerousGoods?: null | boolean;
@@ -10863,6 +10990,11 @@ export interface components {
             at: null | string;
             reasons: string[];
             href: null | string;
+            facts?: components["schemas"]["CommandRowFact"][];
+        };
+        CommandRowFact: {
+            key: string;
+            value: string;
         };
         CommandSectionDto: {
             key: string;
@@ -11495,6 +11627,51 @@ export interface components {
             successorPending: boolean;
             effectiveness: string;
             event: components["schemas"]["ControlLifecycleEventDto"];
+        };
+        ControlRequirementLabel: {
+            instrument: null | string;
+            clause: null | string;
+            edition: null | string;
+            effectiveDate: null | string;
+            authority: null | string;
+            sourceTitle: null | string;
+        };
+        ControlStatusRow: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uuid */
+            controlId: string;
+            /** Format: int64 */
+            revision: number;
+            title: null | string;
+            definitionState: string;
+            critical: null | boolean;
+            ownerAssigned: boolean;
+            frequency: null | string;
+            evidencePolicy: null | string;
+            verificationPolicy: null | string;
+            verificationState: string;
+            timeState: string;
+            effectiveness: string;
+            requirements: components["schemas"]["ControlRequirementLabel"][];
+            missing: string[];
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        ControlStatusView: {
+            /** Format: uuid */
+            vesselId: null | string;
+            /** Format: date-time */
+            asOf: string;
+            items: components["schemas"]["ControlStatusRow"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+            notRecorded: string[];
         };
         CredentialDeclaration: {
             certificateTypeReference?: null | string;
@@ -13613,6 +13790,20 @@ export interface components {
             vesselGrants: components["schemas"]["VesselGrant"][];
             tenantWide?: boolean;
         };
+        EffectivenessRow: {
+            owner: string;
+            /** Format: uuid */
+            key: string;
+            /** Format: uuid */
+            id: string;
+            reference: null | string;
+            title: null | string;
+            state: string;
+            effectiveness: string;
+            /** Format: date-time */
+            reviewedAt: null | string;
+            followedUp: boolean;
+        };
         EffectiveParameterDto: {
             requestedKey: string;
             key: string;
@@ -13884,6 +14075,62 @@ export interface components {
             /** Format: int64 */
             maxBytes: number;
             allowedTypes: string[];
+        };
+        FleetAction: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            kind: string;
+            state: string;
+            effectiveness: string;
+            /** Format: date */
+            dueDate: string;
+            overdue: boolean;
+        };
+        FleetBarrier: {
+            name: string;
+            performance: string;
+            reference: null | string;
+        };
+        FleetCause: {
+            statement: string;
+            verification: string;
+        };
+        FleetEvent: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uuid */
+            eventId: string;
+            eventNo: string;
+            category: null | string;
+            summary: null | string;
+            operationContext: null | string;
+            state: string;
+            severity: null | string;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: date-time */
+            closedAt: null | string;
+            investigationApproved: boolean;
+            causes: components["schemas"]["FleetCause"][];
+            uncertainties: string[];
+            barriers: components["schemas"]["FleetBarrier"][];
+            actions: components["schemas"]["FleetAction"][];
+        };
+        FleetSafetyView: {
+            state: string;
+            reason: null | string;
+            /** Format: date-time */
+            periodFrom: string;
+            /** Format: date-time */
+            periodTo: string;
+            /** Format: date-time */
+            asOf: string;
+            items: components["schemas"]["FleetEvent"][];
+            metricState: string;
+            notRecorded: string[];
         };
         FreshnessPolicyDto: {
             status: string;
@@ -15955,8 +16202,80 @@ export interface components {
             limit: number;
             hasMore: boolean;
         };
+        PageDtoOfRegulatoryChangeDto: {
+            items: components["schemas"]["RegulatoryChangeDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+        };
+        PageDtoOfRegulatoryControlDto: {
+            items: components["schemas"]["RegulatoryControlDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+        };
+        PageDtoOfRegulatoryGateDto: {
+            items: components["schemas"]["RegulatoryGateDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+        };
+        PageDtoOfRegulatoryImpactDto: {
+            items: components["schemas"]["RegulatoryImpactDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+        };
+        PageDtoOfRegulatoryRadarDto: {
+            items: components["schemas"]["RegulatoryRadarDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+        };
+        PageDtoOfRegulatoryReasonDto: {
+            items: components["schemas"]["RegulatoryReasonDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+        };
+        PageDtoOfRegulatoryRequirementRowDto: {
+            items: components["schemas"]["RegulatoryRequirementRowDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+        };
         PageDtoOfRegulatoryRevisionDto: {
             items: components["schemas"]["RegulatoryRevisionDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+        };
+        PageDtoOfRegulatoryRuleDto: {
+            items: components["schemas"]["RegulatoryRuleDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+        };
+        PageDtoOfRegulatorySourceRowDto: {
+            items: components["schemas"]["RegulatorySourceRowDto"][];
             /** Format: int32 */
             offset: number;
             /** Format: int32 */
@@ -17497,6 +17816,65 @@ export interface components {
             /** @default DRAFT */
             lifecycle: string;
         };
+        RegulatoryAssessmentDto: {
+            state: string;
+            /** Format: date-time */
+            evaluatedAt: null | string;
+            blockers: string[];
+            href: null | string;
+        };
+        RegulatoryChangeDto: {
+            kind: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: date-time */
+            savedAt: string;
+            label: null | string;
+            state: null | string;
+            changes: components["schemas"]["RegulatoryFieldChangeDto"][];
+            href: null | string;
+        };
+        RegulatoryControlDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            title: null | string;
+            state: string;
+            ownerRecorded: boolean;
+            frequency: null | string;
+            evidencePolicy: null | string;
+            verificationPolicy: null | string;
+            /** Format: int32 */
+            evidence: number;
+            verification: string;
+            /** Format: date-time */
+            lastVerifiedAt: null | string;
+            effectiveness: string;
+        };
+        RegulatoryCountDto: {
+            key: string;
+            /** Format: int32 */
+            count: number;
+        };
+        RegulatoryCoverageDto: {
+            family: string;
+            clause: null | string;
+            planned: components["schemas"]["RegulatoryPlanItem"][];
+            /** Format: int32 */
+            recorded: number;
+            lifecycle: components["schemas"]["RegulatoryCountDto"][];
+            applicability: null | components["schemas"]["RegulatoryCountDto"][];
+            binding: null | components["schemas"]["RegulatoryCountDto"][];
+        };
+        RegulatoryCriterion: {
+            path: string;
+            field: string;
+            operator: string;
+            value: null | string;
+        };
         RegulatoryDraftContent: {
             imo?: components["schemas"]["TextInput"];
             flag?: components["schemas"]["TextInput"];
@@ -17532,6 +17910,121 @@ export interface components {
             savedAt: null | string;
             provenance: string;
             content: components["schemas"]["RegulatoryDraftContent"];
+        };
+        RegulatoryFactDto: {
+            key: string;
+            state: string;
+            value: null | string;
+        };
+        RegulatoryFactorDto: {
+            path: string;
+            field: string;
+            operator: null | string;
+            truth: string;
+            reason: string;
+        };
+        RegulatoryFieldChangeDto: {
+            field: string;
+            before: components["schemas"]["TextInput"];
+            after: components["schemas"]["TextInput"];
+        };
+        RegulatoryGateDto: {
+            /** Format: uuid */
+            requirementId: string;
+            /** Format: int64 */
+            revision: number;
+            href: string;
+            family: string;
+            clause: null | string;
+            label: null | string;
+            applicability: string;
+            control: null | components["schemas"]["RegulatoryControlDto"];
+            openSteps: string[];
+        };
+        RegulatoryImpactDto: {
+            kind: string;
+            /** Format: uuid */
+            id: string;
+            label: null | string;
+            upstreamKind: string;
+            /** Format: uuid */
+            upstreamId: string;
+            /** Format: int64 */
+            pinnedRevision: number;
+            /** Format: int64 */
+            currentRevision: number;
+            href: null | string;
+        };
+        RegulatoryPlanItem: {
+            id: string;
+            sourceCode: string;
+            family: null | string;
+            clause: null | string;
+            mode: string;
+            topic: string;
+            control: string;
+            evidence: string;
+            gate: string;
+            locator: string;
+        };
+        RegulatoryPlanSource: {
+            code: string;
+            owner: string;
+            instrument: string;
+            mode: string;
+            url: string;
+            locator: string;
+        };
+        RegulatoryRadarDto: {
+            kind: string;
+            /** Format: uuid */
+            id: string;
+            label: null | string;
+            state: null | string;
+            /** Format: date */
+            effectiveDate: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            href: null | string;
+        };
+        RegulatoryReasonDto: {
+            /** Format: uuid */
+            ruleId: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uuid */
+            requirementId: null | string;
+            label: null | string;
+            result: string;
+            factors: components["schemas"]["RegulatoryFactorDto"][];
+            blockers: string[];
+            href: null | string;
+        };
+        RegulatoryRequirementRowDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            href: string;
+            family: string;
+            clause: null | string;
+            instrument: components["schemas"]["TextInput"];
+            amendment: components["schemas"]["TextInput"];
+            effectiveDate: components["schemas"]["TextInput"];
+            declaration: components["schemas"]["TextInput"];
+            source: null | components["schemas"]["RegulatorySourcePinDto"];
+            lifecycle: string;
+            lifecycleBasis: string;
+            provenance: string;
+            /** Format: date-time */
+            savedAt: string;
+            applicability: string;
+            missingInputs: string[];
+            status: string;
+            controls: components["schemas"]["RegulatoryControlDto"][];
+            /** Format: int32 */
+            controlCount: number;
+            gaps: string[];
         };
         RegulatoryReviewCloseCommand: {
             /** Format: uint32 */
@@ -17685,6 +18178,111 @@ export interface components {
             savedAt: string;
             provenance: string;
             content: components["schemas"]["RegulatoryDraftContent"];
+        };
+        RegulatoryRuleDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            state: string;
+            titleTr: null | string;
+            titleEn: null | string;
+            label: null | string;
+            reviewStatus: string;
+            qualification: null | string;
+            effectiveFrom: null | string;
+            effectiveTo: null | string;
+            exampleOnly: boolean;
+            scope: components["schemas"]["RegulatoryCriterion"][];
+            criteria: components["schemas"]["RegulatoryCriterion"][];
+            result: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            href: null | string;
+        };
+        RegulatorySchemaDto: {
+            key: string;
+            owner: string;
+            /** Format: int32 */
+            known: null | number;
+            /** Format: int32 */
+            unknown: null | number;
+            /** Format: int32 */
+            missing: null | number;
+        };
+        RegulatoryScreenDto: {
+            contractVersion: string;
+            screenId: string;
+            /** Format: date-time */
+            asOf: string;
+            family: null | string;
+            /** Format: uuid */
+            vesselId: null | string;
+            /** Format: uuid */
+            sourceId: null | string;
+            vessels: components["schemas"]["DashboardVesselDto"][];
+            truncated: boolean;
+            assessment: components["schemas"]["RegulatoryAssessmentDto"];
+            profile: null | components["schemas"]["RegulatoryFactDto"][];
+            summary: null | components["schemas"]["RegulatorySummaryDto"];
+            coverage: null | components["schemas"]["RegulatoryCoverageDto"][];
+            plan: null | components["schemas"]["RegulatoryPlanSource"][];
+            schema: null | components["schemas"]["RegulatorySchemaDto"][];
+            requirements: null | components["schemas"]["PageDtoOfRegulatoryRequirementRowDto"];
+            sources: null | components["schemas"]["PageDtoOfRegulatorySourceRowDto"];
+            changes: null | components["schemas"]["PageDtoOfRegulatoryChangeDto"];
+            impact: null | components["schemas"]["PageDtoOfRegulatoryImpactDto"];
+            radar: null | components["schemas"]["PageDtoOfRegulatoryRadarDto"];
+            reasons: null | components["schemas"]["PageDtoOfRegulatoryReasonDto"];
+            controls: null | components["schemas"]["PageDtoOfRegulatoryControlDto"];
+            gates: null | components["schemas"]["PageDtoOfRegulatoryGateDto"];
+            rules: null | components["schemas"]["PageDtoOfRegulatoryRuleDto"];
+            ruleRowsWithheld: boolean;
+        };
+        RegulatorySourcePinDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            currentRevision: null | number;
+            title: components["schemas"]["TextInput"];
+            authority: components["schemas"]["TextInput"];
+            locator: components["schemas"]["TextInput"];
+            href: string;
+        };
+        RegulatorySourceRowDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            href: string;
+            family: string;
+            title: components["schemas"]["TextInput"];
+            authority: components["schemas"]["TextInput"];
+            locator: components["schemas"]["TextInput"];
+            amendment: components["schemas"]["TextInput"];
+            effectiveDate: components["schemas"]["TextInput"];
+            observedAt: components["schemas"]["TextInput"];
+            provenance: string;
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: int32 */
+            requirements: number;
+            /** Format: int32 */
+            outdatedRequirements: number;
+            /** Format: int32 */
+            rules: number;
+            lifecycle: string;
+            lifecycleBasis: string;
+        };
+        RegulatorySummaryDto: {
+            /** Format: int32 */
+            total: number;
+            lifecycle: components["schemas"]["RegulatoryCountDto"][];
+            gaps: components["schemas"]["RegulatoryCountDto"][];
+            applicability: null | components["schemas"]["RegulatoryCountDto"][];
+            binding: null | components["schemas"]["RegulatoryCountDto"][];
         };
         ReliabilityAnalyticsRow: {
             assetCode: null | string;
@@ -18669,6 +19267,32 @@ export interface components {
             performance: string;
             riskBarrierRef?: null | string;
         };
+        SafetyContribution: {
+            kind: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            title: null | string;
+            state: string;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        SafetyControlsView: {
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: date-time */
+            asOf: string;
+            riskState: string;
+            eventState: string;
+            defectState: string;
+            barriers: components["schemas"]["BarrierRow"][];
+            unlinked: components["schemas"]["BarrierObservation"][];
+            effectiveness: components["schemas"]["EffectivenessRow"][];
+            notRecorded: string[];
+        };
         SafetyEventBlocker: {
             /** Format: uuid */
             eventId: string;
@@ -18961,6 +19585,18 @@ export interface components {
             missing: string[];
             correlationId: string;
         };
+        SafetyImpactView: {
+            /** Format: date-time */
+            periodFrom: string;
+            /** Format: date-time */
+            periodTo: string;
+            /** Format: date-time */
+            asOf: string;
+            eventState: string;
+            riskState: string;
+            items: components["schemas"]["SafetyContribution"][];
+            notRecorded: string[];
+        };
         SafetyInvestigationContent: {
             scope: null | string;
             factors: components["schemas"]["SafetyFactor"][];
@@ -19015,12 +19651,60 @@ export interface components {
             expectedVersion: number;
             contentHash: string;
         };
+        SafetyMasterDecision: {
+            /** Format: uuid */
+            id: string;
+            decision: string;
+            assessedState: string;
+            /** Format: date */
+            windowFrom: string;
+            /** Format: date */
+            windowTo: string;
+            /** Format: date-time */
+            recordedAt: string;
+        };
         SafetyRootCause: {
             /** Format: uuid */
             id: string;
             statement: string;
             factorIds: string[];
             verification: string;
+        };
+        SafetyWorkRow: {
+            owner: string;
+            /** Format: uuid */
+            key: string;
+            /** Format: uuid */
+            id: string;
+            reference: null | string;
+            title: null | string;
+            state: string;
+            severity: null | string;
+            /** Format: date */
+            dueDate: null | string;
+            overdue: boolean;
+            nextAction: string;
+            mine: boolean;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        SafetyWorkSource: {
+            owner: string;
+            state: string;
+            reason: null | string;
+        };
+        SafetyWorkView: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: date-time */
+            asOf: string;
+            sources: components["schemas"]["SafetyWorkSource"][];
+            items: components["schemas"]["SafetyWorkRow"][];
+            masterDuty: string;
+            masterDecisions: components["schemas"]["SafetyMasterDecision"][];
+            notRecorded: string[];
         };
         SaveRegulatoryDraft: {
             /** Format: uint32 */
@@ -23558,6 +24242,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommandDashboardDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetRegulatoryScreen: {
+        parameters: {
+            query?: {
+                vesselId?: string;
+                sourceId?: string;
+                family?: string;
+                q?: string;
+                offset?: string;
+            };
+            header?: never;
+            path: {
+                screen: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegulatoryScreenDto"];
                 };
             };
             /** @description Bad Request */
@@ -35493,6 +36240,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReliabilityAnalyticsView"];
+                };
+            };
+        };
+    };
+    SafetyWorkRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyWorkView"];
+                };
+            };
+        };
+    };
+    SafetyControlsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyControlsView"];
+                };
+            };
+        };
+    };
+    FleetSafetyRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetSafetyView"];
+                };
+            };
+        };
+    };
+    ControlStatusRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlStatusView"];
+                };
+            };
+        };
+    };
+    SafetyImpactRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyImpactView"];
                 };
             };
         };

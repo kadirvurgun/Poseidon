@@ -127,42 +127,6 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(nothing, await auditClient.GetStringAsync("/api/v1/workspace/search?q=" + Uri.EscapeDataString("Şirketler"), Ct));
     }
 
-    // DEV022-AC-04 (QA follow-up): the server TR/EN label map equals the labels the frontend shows
-    // for every destination key the server can return (search result and sidebar menu labels).
-    [Fact]
-    public void Dev022_search_label_map_matches_frontend_tr_en_catalog()
-    {
-        var root = new DirectoryInfo(AppContext.BaseDirectory);
-        while (root != null && !File.Exists(Path.Combine(root.FullName, "Directory.Packages.props"))) root = root.Parent;
-        Assert.NotNull(root);
-        var src = Path.Combine(root!.FullName, "frontend", "src");
-        Dictionary<string, string> Pairs(string locale)
-        {
-            using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(src, "i18n", "messages", locale + ".json")));
-            return doc.RootElement.GetProperty("pairs").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
-        }
-        Dictionary<string, string> Grab(string file, string pattern) =>
-            System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(src, "product", file)), pattern)
-                .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
-        var tr = Pairs("tr"); var en = Pairs("en");
-        var search = Grab("workspace-lens-api.ts", "'?([a-z-]+)'?: \\[sourceText\\(\"tr\", \"pairs\\.(m_[0-9a-f]+)\"\\)");
-        foreach (var (key, pair) in Grab("WorkspaceSearch.tsx", "'?([a-z-]+)'?: localizedText\\(en, \"pairs\\.(m_[0-9a-f]+)\"\\)")) search[key] = pair;
-        var menu = Grab("EnterpriseChrome.tsx", "'?([a-z-]+)'?: \\{ tr: sourceText\\(\"tr\", \"pairs\\.(m_[0-9a-f]+)\"\\)");
-        // Every destination key the server projection can emit (WorkspaceEndpoints.Destinations).
-        var serverKeys = System.Text.RegularExpressions.Regex.Matches(
-                File.ReadAllText(Path.Combine(root.FullName, "backend", "Poseidon.Api", "WorkspaceEndpoints.cs")), "new\\s*(?:NavigationDto)?\\(\\s*\"([a-z-]+)\"\\s*,\\s*\"/app/")
-            .Select(m => m.Groups[1].Value).Distinct().ToArray();
-        Assert.Contains("audit", serverKeys); Assert.Contains("engine-daily-log", serverKeys);
-        Assert.Equal(serverKeys.Order(StringComparer.Ordinal), WorkspaceDestinationLabels.Labels.Keys.Order(StringComparer.Ordinal));
-        foreach (var key in serverKeys)
-        {
-            Assert.True(search.ContainsKey(key) && menu.ContainsKey(key), "frontend label missing for " + key);
-            string[] expected = [tr[search[key]], en[search[key]], tr[menu[key]], en[menu[key]]];
-            Assert.Equal(expected.Distinct().Order(StringComparer.Ordinal).ToArray(),
-                WorkspaceDestinationLabels.Labels[key].Order(StringComparer.Ordinal).ToArray());
-        }
-    }
-
     [Theory]
     [InlineData("İŞLEM GEÇMİŞİ", "islem gecmisi")]
     [InlineData("Işık", "isik")]
@@ -299,5 +263,47 @@ public sealed partial class DirectoryWorkspaceTests
         await using var db = Db();
         var events = await db.Set<SecurityEvent>().Where(e => e.Action == "WorkspaceRead" && e.Result == "NotFound").ToArrayAsync(Ct);
         Assert.Equal(targets.Order().ToArray(), events.Select(e => e.ResourceId!.Value).Order().ToArray());
+    }
+}
+
+// Needs no database, so it runs in every local gate and not only in the PostgreSQL job.
+public sealed class WorkspaceMenuLabelTests
+{
+    // DEV022-AC-04 (QA follow-up): the server TR/EN label map equals the labels the frontend shows
+    // for every destination key the server can return (search result and sidebar menu labels).
+    [Fact]
+    public void Dev022_search_label_map_matches_frontend_tr_en_catalog()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root != null && !File.Exists(Path.Combine(root.FullName, "Directory.Packages.props"))) root = root.Parent;
+        Assert.NotNull(root);
+        var src = Path.Combine(root!.FullName, "frontend", "src");
+        Dictionary<string, string> Pairs(string locale)
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(src, "i18n", "messages", locale + ".json")));
+            return doc.RootElement.GetProperty("pairs").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
+        }
+        Dictionary<string, string> Grab(string file, string pattern) =>
+            System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(src, "product", file)), pattern)
+                .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+        var tr = Pairs("tr"); var en = Pairs("en");
+        var search = Grab("workspace-lens-api.ts", "'?([a-z0-9-]+)'?: \\[sourceText\\(\"tr\", \"pairs\\.(m_[0-9a-f]+)\"\\)");
+        foreach (var (key, pair) in Grab("WorkspaceSearch.tsx", "'?([a-z0-9-]+)'?: localizedText\\(en, \"pairs\\.(m_[0-9a-f]+)\"\\)")) search[key] = pair;
+        var menu = Grab("EnterpriseChrome.tsx", "'?([a-z0-9-]+)'?: \\{ tr: sourceText\\(\"tr\", \"pairs\\.(m_[0-9a-f]+)\"\\)");
+        // Every destination key the server projection can emit (WorkspaceEndpoints.Destinations).
+        var serverKeys = System.Text.RegularExpressions.Regex.Matches(
+                File.ReadAllText(Path.Combine(root.FullName, "backend", "Poseidon.Api", "WorkspaceEndpoints.cs")), "new\\s*(?:NavigationDto)?\\(\\s*\"([a-z0-9-]+)\"\\s*,\\s*\"/app/")
+            .Select(m => m.Groups[1].Value)
+            // The command screens are projected from their registry, not written out as literals.
+            .Concat(Poseidon.Domain.CommandDashboards.Screens.Select(s => s.Id)).Distinct().ToArray();
+        Assert.Contains("audit", serverKeys); Assert.Contains("engine-daily-log", serverKeys);
+        Assert.Equal(serverKeys.Order(StringComparer.Ordinal), WorkspaceDestinationLabels.Labels.Keys.Order(StringComparer.Ordinal));
+        foreach (var key in serverKeys)
+        {
+            Assert.True(search.ContainsKey(key) && menu.ContainsKey(key), "frontend label missing for " + key);
+            string[] expected = [tr[search[key]], en[search[key]], tr[menu[key]], en[menu[key]]];
+            Assert.Equal(expected.Distinct().Order(StringComparer.Ordinal).ToArray(),
+                WorkspaceDestinationLabels.Labels[key].Order(StringComparer.Ordinal).ToArray());
+        }
     }
 }

@@ -40,13 +40,14 @@ export function Read<T>({ load, x, children }: { load: (signal: AbortSignal) => 
 }
 
 export type Column<T> = readonly [heading: string, cell: (row: T) => ReactNode]
-export function Grid<T>({ rows, id, columns, search, caption, x }: { rows: readonly T[]; id: (row: T) => string; columns: readonly Column<T>[]; search: (row: T) => string; caption: string; x: Copy }) {
+// tally={false}: the row counter is left out where a number of safety records would work as an unpublished metric (64.01).
+export function Grid<T>({ rows, id, columns, search, caption, x, tally = true }: { rows: readonly T[]; id: (row: T) => string; columns: readonly Column<T>[]; search: (row: T) => string; caption: string; x: Copy; tally?: boolean }) {
   const [filter, setFilter] = useState(''), [shown, setShown] = useState(50)
   const needle = filter.trim().toLocaleLowerCase(x.language), found = needle ? rows.filter(r => search(r).toLocaleLowerCase(x.language).includes(needle)) : rows
   if (!rows.length) return <p role="status">{x.s.empty}</p>
   return <>
     <div className="technical-filters"><label className="pms-field"><span>{x.s.search}</span><input type="search" maxLength={100} value={filter} onChange={e => setFilter(e.target.value)}/></label>
-      <span role="status">{found.length} / {rows.length}</span></div>
+      {tally && <span role="status">{found.length} / {rows.length}</span>}</div>
     <div className="technical-table"><table className="pms-table" aria-label={caption}><thead><tr>{columns.map(([heading]) => <th key={heading} scope="col">{heading}</th>)}</tr></thead>
       <tbody>{found.slice(0, shown).map(row => <tr key={id(row)}>{columns.map(([heading, cell]) => <td key={heading}>{cell(row) || x.t.notSet}</td>)}</tr>)}</tbody></table></div>
     {found.length > shown && <Button variant="outline" onClick={() => setShown(n => n + 50)}>{x.s.more}</Button>}

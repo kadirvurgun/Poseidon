@@ -10,6 +10,7 @@ import { loadWorkspaceContext } from './workspace-context-api';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { decodeTodayVessels } from './today-api';
 import { currentUnsavedState } from './unsaved-changes';
+import { regulatoryScreenKeys } from './workspace-lens-api';
 import './workspace-vessel-switcher.css';
 type Props = {
     session: Session;
@@ -43,14 +44,23 @@ export function vesselContextHref(path: string, vessel: string, kind: 'Ship' | '
         return `/app/offline-conflict-center?vessel=${id}`;
     if (/^\/app\/today(?:\/|$)/.test(path))
         return `/app/today/${id}`;
-    const command = /^\/app\/(command-center|production-home|command-bridge|fleet-dashboard|vessel-dashboard|master-dashboard|dpa-dashboard|chief-engineer-dashboard|chief-officer-dashboard|auditor-dashboard)\/?$/.exec(path);
+    const command = /^\/app\/(command-center|production-home|command-bridge|fleet-dashboard|vessel-dashboard|master-dashboard|dpa-dashboard|chief-engineer-dashboard|chief-officer-dashboard|auditor-dashboard|my-vessel|vessel-type-hub|controlled-knowledge|evidence-quality|integration-hub|decision-center|management-review|cyber-incident|psc-readiness-2026|statutory-readiness|cert-document-register|inspection-memory|assurance-review|auditor-mode|ism-certification|mlc-certification|isps-security|bwm-compliance|loadline-control|environmental-records)\/?$/.exec(path);
     if (command)
         return `/app/${command[1]}?vessel=${id}`;
+    const regulatory = regulatoryScreenKeys.find(key => path === `/app/${key}` || path === `/app/${key}/`);
+    if (regulatory)
+        return `/app/${regulatory}?vessel=${id}`;
+    // SCREENS-READONLY-A: these screens cover one vessel kind; the server answers 404 for the other kind.
+    const shipScreen = /^\/app\/(operations-workspace|ship-operations|tanker-workspace|oil-tanker-workspace|chemical-tanker-workspace|gas-tanker-workspace|bulk-workspace|container-workspace|special-ship-profile|voyage-live|arrival-readiness|environmental-ops|colreg-navigation|watch-handover)\/?$/.exec(path);
+    if (shipScreen)
+        return kind === 'Ship' ? `/app/${shipScreen[1]}?vessel=${id}` : `/app/fleet/${id}`;
+    if (/^\/app\/tug-workspace\/?$/.test(path))
+        return kind === 'Tug' ? `/app/tug-workspace?vessel=${id}` : `/app/fleet/${id}`;
     if (/^\/app\/risk-assessment(?:\/|$)/.test(path))
         return `/app/risk-assessment/${id}`;
     if (/^\/app\/operational-downtime(?:\/|$)/.test(path))
         return kind === 'Ship' ? `/app/operational-downtime/${id}` : `/app/fleet/${id}`;
-    const family = /^\/app\/(audit-ready|departure-signoff|pms-command-center|technical-workspace|asset-reliability|equipment-component-profile|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|service-engineer-report|voice-event-draft|document-compare|work-order-center|defects|crew-roster|equipment-hierarchy|maintenance-plan|excel-migration|competency-management|watchkeeping|emergency-role-readiness|crew-eligibility|crew-rotation-planner|ocimf-crew-matrix|fatigue-intelligence)(?:\/|$)/.exec(path);
+    const family = /^\/app\/(audit-ready|safety-inbox|safety-workspace|safety-command|dpa-bridge|masters-command|emergency-readiness|safety-barrier-health|safety-intelligence|control-effectiveness|departure-signoff|pms-command-center|technical-workspace|asset-reliability|equipment-component-profile|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|service-engineer-report|voice-event-draft|document-compare|work-order-center|defects|crew-roster|equipment-hierarchy|maintenance-plan|excel-migration|competency-management|watchkeeping|emergency-role-readiness|crew-eligibility|crew-rotation-planner|ocimf-crew-matrix|fatigue-intelligence)(?:\/|$)/.exec(path);
     if (family)
         return `/app/${family[1]}/${id}`;
     const tug = /^\/app\/(tug-command|tug-job-board|tug-job-intake|tug-assignment|tug-readiness|tug-equipment-readiness|tug-crew-readiness|towage-plan|towage-risk-briefing|towage-execution|tug-daily-log|tug-operation-history|tug-operations-offline|tug-demo-journey)(?:\/|$)/.exec(path);

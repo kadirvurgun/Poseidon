@@ -194,7 +194,7 @@ public static class StandardReportEndpoints
                 r.Calendar.State, Verification(r.Verification)], []);
         }).ToArray(), coverage);
     }
-    private static string Verification(CertificateVerificationDto? value) => value == null ? "NOT_RECORDED" : !value.Current ? "NOT_CURRENT" : value.State switch
+    internal static string Verification(CertificateVerificationDto? value) => value == null ? "NOT_RECORDED" : !value.Current ? "NOT_CURRENT" : value.State switch
     {
         "Verified" => "VERIFIED", "Not Verified" => "NOT_VERIFIED", "Suspicious" => "SUSPICIOUS", "Suspended / Revoked" => "SUSPENDED_REVOKED", _ => "NOT_CURRENT"
     };

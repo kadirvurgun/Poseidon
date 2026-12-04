@@ -31,6 +31,7 @@ import { DefectWorkspace } from './product/DefectWorkspace';
 import { WorkOrderWorkspace } from './product/WorkOrderWorkspace';
 import { DowntimeWorkspace } from './product/DowntimeWorkspace';
 import { RiskAssessmentWorkspace } from './product/RiskAssessmentWorkspace';
+import { SafetyScreensWorkspace } from './product/SafetyScreensWorkspace';
 import { TechnicalScreensWorkspace } from './product/TechnicalScreensWorkspace';
 import { PmsCommandCenterWorkspace } from './product/PmsCommandCenterWorkspace';
 import { DepartureReadinessWorkspace } from './product/DepartureReadinessWorkspace';
@@ -54,6 +55,8 @@ import { AuditReadyWorkspace } from './product/AuditReadyWorkspace';
 import { SurveyWorkspace } from './product/SurveyWorkspace';
 import { ShipDemoJourney } from './product/ShipDemoJourney';
 import { CommandDashboardWorkspace } from './product/CommandDashboardWorkspace';
+import { RegulatoryScreensWorkspace } from './product/RegulatoryScreensWorkspace';
+import { readRegulatoryRoute } from './product/regulatory-screens-api';
 import { readCommandRoute } from './product/command-dashboard-api';
 import { ExecutiveDashboardWorkspace } from './product/ExecutiveDashboardWorkspace';
 import { AnalyticsReportsWorkspace } from './product/AnalyticsReportsWorkspace';
@@ -116,6 +119,9 @@ function AppRoutes() {
     if (/^\/app\/safety-events(?:\/|$)/.test(window.location.pathname))
         return <SafetyEventsWorkspace />;
     // SCREENS-REPORTS: 13.05 executive-dashboard, 55.01 report library/run and metric catalog (read-only).
+    // SCREENS-COMPLIANCE-1: 13.05 compliance, code library and change screens over one server read.
+    if (readRegulatoryRoute(window.location.pathname).screen)
+        return <RegulatoryScreensWorkspace />;
     // SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126 (read-only command and role screens over one server read).
     if (readCommandRoute(window.location.pathname).screen)
         return <CommandDashboardWorkspace />;
@@ -140,6 +146,8 @@ function AppRoutes() {
         return <DepartureReadinessWorkspace />;
     if (/^\/app\/regulatory-review(?:\/|$)/.test(window.location.pathname))
         return <RegulatoryReviewWorkspace />;
+    if (/^\/app\/(safety-inbox|safety-workspace|safety-command|dpa-bridge|masters-command|emergency-readiness|safety-barrier-health|safety-intelligence|safety-performance|fleet-control-tower|fleet-risk-clusters|fleet-learning|my-safety-impact|control-effectiveness)(?:\/|$)/.test(window.location.pathname))
+        return <SafetyScreensWorkspace />;
     if (/^\/app\/(technical-workspace|asset-reliability|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|equipment-component-profile)(?:\/|$)/.test(window.location.pathname))
         return <TechnicalScreensWorkspace />;
     if (/^\/app\/pms-command-center(?:\/|$)/.test(window.location.pathname))

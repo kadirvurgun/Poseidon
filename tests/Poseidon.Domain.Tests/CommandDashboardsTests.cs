@@ -3,7 +3,9 @@ using Xunit;
 
 namespace Poseidon.Domain.Tests;
 
-// SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126; 61.03 §14-27. AUTHORED; execution DEFERRED.
+// SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126; 61.03 §14-27. SCREENS-READONLY-A: 17 vessel and operation screens.
+// SCREENS-READONLY-B: 9 document, evidence, integration, decision, offline, review, pilot and cyber screens.
+// SCREENS-COMPLIANCE-2: 12 certificate, survey, audit and environmental screens. AUTHORED; execution DEFERRED.
 public sealed class CommandDashboardsTests
 {
     private static CommandRow Row(string section, DateOnly? due = null, DateTimeOffset? at = null, string? severity = null) =>
@@ -12,7 +14,7 @@ public sealed class CommandDashboardsTests
     [Fact]
     public void Registry_names_only_known_sections_metrics_and_screens()
     {
-        Assert.Equal(12, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
+        Assert.Equal(50, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
         Assert.Equal(CommandDashboards.Sections.Length, CommandDashboards.Sections.Select(s => s.Key).Distinct().Count());
         Assert.All(CommandDashboards.Screens, screen => {
             Assert.Equal(screen.Sections.Length, screen.Sections.Distinct().Count());
@@ -30,10 +32,129 @@ public sealed class CommandDashboardsTests
     [Fact]
     public void Role_screens_differ_by_their_work_lists_and_the_crew_screen_holds_own_records_only()
     {
-        Assert.Equal(CommandDashboards.Screens.Length, CommandDashboards.Screens.Select(s => string.Join(',', s.Sections.Order())).Distinct().Count());
+        Assert.Equal(CommandDashboards.Screens.Length, CommandDashboards.Screens.Select(s => s.VesselType + ':' + string.Join(',', s.Sections.Order())).Distinct().Count());
         Assert.All(CommandDashboards.Find("crew-dashboard")!.Sections, key => Assert.Equal("OWN", CommandDashboards.Section(key).Group));
         Assert.All(CommandDashboards.Find("admin-dashboard")!.Sections, key => Assert.Equal("ADMINISTRATION", CommandDashboards.Section(key).Group));
-        Assert.DoesNotContain(CommandDashboards.Screens.Where(s => s.Id != "crew-dashboard").SelectMany(s => s.Sections), key => CommandDashboards.Section(key).Group == "OWN");
+        Assert.All(CommandDashboards.Find("mobile-operations")!.Sections, key => Assert.Equal("OWN", CommandDashboards.Section(key).Group));
+        Assert.DoesNotContain(CommandDashboards.Screens.Where(s => s.Scope != CommandDashboards.Self).SelectMany(s => s.Sections), key => CommandDashboards.Section(key).Group == "OWN");
+    }
+
+    // SCREENS-READONLY-A: the ship, arrival, COLREG and type screens state what is missing and never own a verdict.
+    [Fact]
+    public void Vessel_and_operation_screens_cover_one_kind_and_name_their_missing_sources()
+    {
+        string[] missing(string id) => CommandDashboards.Find(id)!.Sections.Where(k => !CommandDashboards.Section(k).Configured).ToArray();
+        Assert.Equal(["voyage", "vessel_position"], missing("voyage-live"));
+        Assert.Equal(["arrival_assessment"], missing("arrival-readiness"));
+        Assert.Equal(["navigation_observation", "vessel_position"], missing("colreg-navigation"));
+        Assert.Equal(["handover"], missing("watch-handover"));
+        Assert.Equal(["environmental_record_book"], missing("environmental-ops"));
+        Assert.Equal(["operation_plan"], missing("ship-operations"));
+        Assert.Equal(CommandDashboards.TugMode, CommandDashboards.Find("tug-workspace")!.Mode);
+        Assert.Null(CommandDashboards.Find("my-vessel")!.Mode); Assert.Null(CommandDashboards.Find("vessel-type-hub")!.Mode);
+        var types = CommandDashboards.Screens.Where(s => s.VesselType != null).ToArray();
+        Assert.Equal(6, types.Select(s => s.VesselType).Distinct().Count());
+        Assert.All(types, s => { Assert.Equal(CommandDashboards.ShipMode, s.Mode); Assert.Contains("vessel_types_missing", s.Sections); Assert.Contains("type_profile", s.Sections); });
+        Assert.All(CommandDashboards.Screens, s => Assert.All(s.Facts, f => Assert.Contains(f, VesselProfileFieldPolicy.Paths)));
+    }
+
+    // SCREENS-READONLY-B: each screen names the source it does not have, and a company screen holds company records only.
+    [Fact]
+    public void Document_decision_and_pilot_screens_name_their_missing_sources_and_keep_decisions_out_of_the_queue()
+    {
+        string[] missing(string id) => CommandDashboards.Find(id)!.Sections.Where(k => !CommandDashboards.Section(k).Configured).ToArray();
+        Assert.Equal(["knowledge_review"], missing("controlled-knowledge"));
+        Assert.Equal(["evidence_set"], missing("evidence-quality"));
+        Assert.Equal(["connector_records"], missing("integration-hub"));
+        Assert.Equal(["workflow_tasks", "ai_suggestions"], missing("decision-center"));
+        Assert.Equal(["device_queue", "equipment_labels"], missing("mobile-operations"));
+        Assert.Equal(["management_meeting"], missing("management-review"));
+        Assert.Equal(["release_records"], missing("production-readiness"));
+        Assert.Equal(["cyber_case"], missing("cyber-incident"));
+        Assert.All(new[] { "pilot-mode", "production-readiness" }, id => Assert.All(CommandDashboards.Find(id)!.Sections, key => Assert.Equal("ADMINISTRATION", CommandDashboards.Section(key).Group)));
+        Assert.All(CommandDashboards.Sections.Where(s => s.Key.EndsWith("_decisions", StringComparison.Ordinal)), s => Assert.Equal(CommandDashboards.Record, s.Kind));
+        // Screens whose record does not exist in the product are not offered under another name.
+        Assert.All(new[] { "connector-catalog", "integration-mapping", "integration-events", "poseidon-copilot", "recommendation-inbox", "qr-asset-scan", "workflow-engine", "commercial-packages", "cyber-readiness" },
+            id => Assert.Null(CommandDashboards.Find(id)));
+    }
+
+    // SCREENS-COMPLIANCE-2: a certificate screen names the records it does not have; none of them can look complete or ready.
+    [Fact]
+    public void Certificate_and_audit_screens_name_their_missing_sources()
+    {
+        string[] missing(string id) => CommandDashboards.Find(id)!.Sections.Where(k => !CommandDashboards.Section(k).Configured).ToArray();
+        Assert.Equal(["required_certificates", "authority_inspections"], missing("psc-readiness-2026"));
+        Assert.Equal(["required_certificates"], missing("statutory-readiness"));
+        Assert.Equal(["required_certificates"], missing("cert-document-register"));
+        Assert.Equal(["authority_inspections", "approved_lessons"], missing("inspection-memory"));
+        Assert.Equal(["audit_programme"], missing("assurance-review"));
+        Assert.Equal(["auditor_assignment"], missing("auditor-mode"));
+        Assert.Equal(["ism_company_records"], missing("ism-certification"));
+        Assert.Equal(["dmlc_records"], missing("mlc-certification"));
+        Assert.Equal(["security_records"], missing("isps-security"));
+        Assert.Equal(["ballast_records"], missing("bwm-compliance"));
+        Assert.Equal(["loadline_measurement"], missing("loadline-control"));
+        Assert.Equal(["environmental_record_book"], missing("environmental-records"));
+        // Security plans and welfare or complaint records are no source of any screen.
+        Assert.DoesNotContain(CommandDashboards.Find("isps-security")!.Sections, k => k.StartsWith("documents_", StringComparison.Ordinal));
+        Assert.All(new[] { "seafarer-welfare", "bulk-cargo-readiness", "imdg-control", "cargo-applicability" }, id => Assert.Null(CommandDashboards.Find(id)));
+    }
+
+    [Theory]
+    [InlineData("ism_certificates", "Safety Management Certificate", true)]
+    [InlineData("ism_certificates", "Emniyetli Yönetim Sertifikası", true)]
+    [InlineData("ism_certificates", "Document of Compliance", false)]
+    [InlineData("ism_certificates", "Prism certificate", false)]
+    [InlineData("mlc_certificates", "MLC, 2006", true)]
+    [InlineData("mlc_certificates", "Denizcilik Çalışma Sertifikası", true)]
+    [InlineData("security_certificates", "International Ship Security Certificate", true)]
+    [InlineData("security_certificates", "Social security card", false)]
+    [InlineData("ballast_certificates", "Balast Suyu Yönetimi Sertifikası", true)]
+    [InlineData("ballast_certificates", "Ballast pump test", false)]
+    [InlineData("loadline_certificates", "International Load-Line Certificate", true)]
+    [InlineData("loadline_certificates", "YÜKLEME SINIRI SERTİFİKASI", true)]
+    [InlineData("marpol_certificates", "IOPP", true)]
+    [InlineData("marpol_certificates", "Oil bunker insurance", false)]
+    [InlineData("marpol_certificates", " ", false)]
+    [InlineData("marpol_certificates", null, false)]
+    public void Certificate_family_is_read_only_from_whole_declared_words(string section, string? declared, bool expected)
+    {
+        Assert.True(CertificateFamilies.Known(section));
+        Assert.Equal(expected, CertificateFamilies.Matches(section, null, declared));
+        Assert.False(CertificateFamilies.Known("certificate_register"));
+    }
+
+    [Theory]
+    [InlineData("Oil tanker", "TANKER,OIL_TANKER")]
+    [InlineData("Crude-oil TANKER", "TANKER,OIL_TANKER")]
+    [InlineData("Oil/chemical tanker", "TANKER,OIL_TANKER,CHEMICAL_TANKER")]
+    [InlineData("Kimyasal tanker", "TANKER,CHEMICAL_TANKER")]
+    [InlineData("petrol tankeri", "TANKER,OIL_TANKER")]
+    [InlineData("LNG carrier", "TANKER,GAS_TANKER")]
+    [InlineData("gaz tankeri", "TANKER,GAS_TANKER")]
+    [InlineData("LPG carrier", "TANKER,GAS_TANKER")]
+    [InlineData("Liquefied petroleum gas carrier", "TANKER,GAS_TANKER")]
+    [InlineData("Liquefied Petroleum Gas (LPG) tanker", "TANKER,GAS_TANKER")]
+    [InlineData("Sıvılaştırılmış petrol gazı tankeri", "TANKER,GAS_TANKER")]
+    [InlineData("Petroleum tanker", "TANKER,OIL_TANKER")]
+    [InlineData("Oil and petroleum gas carrier", "TANKER,OIL_TANKER,GAS_TANKER")]
+    [InlineData("Bulk carrier", "BULK")]
+    [InlineData("dökme yük gemisi", "BULK")]
+    [InlineData("Container ship", "CONTAINER")]
+    [InlineData("KONTEYNER GEMİSİ", "CONTAINER")]
+    // Not recognised or uncertain text stays unmatched; nothing is inferred from a similar word.
+    [InlineData("General cargo", "")]
+    [InlineData("Not a tanker", "")]
+    [InlineData("Non-tanker", "")]
+    [InlineData("Tankership support", "")]
+    [InlineData("Oil", "")]
+    [InlineData("  ", "")]
+    [InlineData(null, "")]
+    public void Type_workspace_is_chosen_only_by_the_words_of_the_recorded_type(string? declared, string expected)
+    {
+        Assert.Equal(expected, string.Join(',', VesselTypeWorkspaces.Match(false, declared)));
+        // The recorded vessel kind decides for a tug; its free text never moves it to a ship type.
+        Assert.Equal([VesselTypeWorkspaces.Tug], VesselTypeWorkspaces.Match(true, declared));
     }
 
     [Fact]
@@ -61,7 +182,7 @@ public sealed class CommandDashboardsTests
     [Fact]
     public void Vessel_address_rule_covers_vessel_screens_only()
     {
-        Assert.Equal(["fleet-dashboard", "crew-dashboard", "admin-dashboard"], CommandDashboards.Screens.Where(s => !CommandDashboards.VesselHref(s.Id)).Select(s => s.Id));
+        Assert.Equal(["fleet-dashboard", "crew-dashboard", "admin-dashboard", "mobile-operations", "pilot-mode", "production-readiness"], CommandDashboards.Screens.Where(s => !CommandDashboards.VesselHref(s.Id)).Select(s => s.Id));
         Assert.False(CommandDashboards.VesselHref("today"));
     }
 }

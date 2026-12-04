@@ -71,14 +71,32 @@ public static class WorkspaceEndpoints
         // S10 WP-A DEV-065 / DEV-113: same server predicates as GET /api/v1/data-trust and GET /api/v1/industry-assurance.
         if (DataTrustSignalSource.CanRead(actor)) destinations = [.. destinations, new("data-trust-center", "/app/data-trust-center")];
         if (AssuranceAccess.Reader(actor)) destinations = [.. destinations, new("industry-assurance", "/app/industry-assurance")];
+        // SCREENS-SAFETY (13.05 "Emniyet, Risk ve Acil Durum"): the same predicates as the reads behind each screen.
+        if (SafetyWorkEndpoints.CanRead(actor)) destinations = [.. destinations, new("safety-inbox", "/app/safety-inbox"), new("safety-workspace", "/app/safety-workspace"),
+            new("safety-command", "/app/safety-command"), new("dpa-bridge", "/app/dpa-bridge"), new("masters-command", "/app/masters-command")];
+        if (TechnicalScreenEndpoints.CanReadAssets(actor)) destinations = [.. destinations, new("emergency-readiness", "/app/emergency-readiness")];
+        if (SafetyInsightEndpoints.CanReadControls(actor)) destinations = [.. destinations, new("safety-barrier-health", "/app/safety-barrier-health")];
+        if (SafetyInsightEndpoints.CanReadFleet(actor)) destinations = [.. destinations, new("safety-performance", "/app/safety-performance"),
+            new("fleet-risk-clusters", "/app/fleet-risk-clusters"), new("fleet-learning", "/app/fleet-learning")];
+        if (SafetyInsightEndpoints.CanReadStatus(actor)) destinations = [.. destinations, new("fleet-control-tower", "/app/fleet-control-tower"), new("safety-intelligence", "/app/safety-intelligence")];
+        if (SafetyInsightEndpoints.CanReadImpact(actor)) destinations = [.. destinations, new("my-safety-impact", "/app/my-safety-impact")];
         // SCREENS-REPORTS: executive-dashboard endpoint predicate; the report library and metric catalog open with it.
         if (ExecutiveDashboardEndpoints.CanRead(actor)) destinations = [.. destinations, new("executive-dashboard", "/app/executive-dashboard"),
             new("analytics-reports", "/app/analytics-reports"), new("metric-catalog", "/app/metric-catalog")];
         // SCREENS-COMMAND: the same predicate as GET /api/v1/command-dashboards/{screen}; an entry grants no authority.
-        NavigationDto[] command = [new("command-center", "/app/command-center"), new("production-home", "/app/production-home"), new("command-bridge", "/app/command-bridge"), new("fleet-dashboard", "/app/fleet-dashboard"),
-            new("vessel-dashboard", "/app/vessel-dashboard"), new("master-dashboard", "/app/master-dashboard"), new("dpa-dashboard", "/app/dpa-dashboard"), new("chief-engineer-dashboard", "/app/chief-engineer-dashboard"),
-            new("chief-officer-dashboard", "/app/chief-officer-dashboard"), new("crew-dashboard", "/app/crew-dashboard"), new("auditor-dashboard", "/app/auditor-dashboard"), new("admin-dashboard", "/app/admin-dashboard")];
-        destinations = [.. destinations, .. command.Where(d => CommandDashboardEndpoints.CanOpen(actor, CommandDashboards.Find(d.Key)))];
+        destinations = [.. destinations, .. CommandDashboards.Screens.Where(s => CommandDashboardEndpoints.CanOpen(actor, s)).Select(s => new NavigationDto(s.Id, "/app/" + s.Id))];
+        // SCREENS-COMPLIANCE-1: the same predicate as GET /api/v1/regulatory-screens/{screen}.
+        if (RegulatoryScreenEndpoints.CanOpen(actor)) destinations = [.. destinations,
+            new("regulatory-library", "/app/regulatory-library"), new("compliance-workspace", "/app/compliance-workspace"), new("regulatory-control", "/app/regulatory-control"),
+            new("unified-regulatory", "/app/unified-regulatory"), new("regulatory-coverage-matrix", "/app/regulatory-coverage-matrix"), new("requirement-master", "/app/requirement-master"),
+            new("regulatory-trace", "/app/regulatory-trace"), new("applicability", "/app/applicability"), new("regulatory-source-governance", "/app/regulatory-source-governance"),
+            new("ism-requirements", "/app/ism-requirements"), new("ism-atomic", "/app/ism-atomic"), new("ism-complete-map", "/app/ism-complete-map"),
+            new("solas-control", "/app/solas-control"), new("solas-chapters", "/app/solas-chapters"), new("stcw-control", "/app/stcw-control"),
+            new("mlc-control", "/app/mlc-control"), new("marpol-control", "/app/marpol-control"), new("regulatory-corpus", "/app/regulatory-corpus"),
+            new("regulatory-schema", "/app/regulatory-schema"), new("regulatory-change-register", "/app/regulatory-change-register"), new("regulatory-versioning", "/app/regulatory-versioning"),
+            new("regulatory-impact", "/app/regulatory-impact"), new("regulatory-change-radar", "/app/regulatory-change-radar"),
+            new("why-engine", "/app/why-engine"), new("operational-control-library", "/app/operational-control-library"), new("verification-gates", "/app/verification-gates"),
+            new("applicability-rule-builder", "/app/applicability-rule-builder")];
         if (CertificateReader.Read(actor)) destinations = [.. destinations,
             new("certificate-command-center", "/app/certificate-command-center"), new("renewal-workflow", "/app/renewal-workflow"),
             // DEV-104/DEV-112: same server read authority as their endpoints (certificate.read).

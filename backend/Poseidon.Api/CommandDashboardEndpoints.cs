@@ -22,6 +22,7 @@ public static class CommandDashboardEndpoints
     private const string ReadAction = "CommandDashboardRead";
 
     internal static bool CanOpen(TrustedActor? actor, CommandScreen? screen) => actor?.CanRead == true && screen != null &&
+        (screen.Mode != CommandDashboards.ShipMode || actor.CanSeeShip) && (screen.Mode != CommandDashboards.TugMode || actor.CanReadTug) &&
         (screen.Anchors.Length == 0 ? ExecutiveDashboardEndpoints.CanRead(actor) : screen.Anchors.Any(key => CommandDashboardReader.CanRead(actor, key)));
 
     public static void MapCommandDashboards(this IEndpointRouteBuilder app) =>
@@ -45,6 +46,8 @@ public static class CommandDashboardEndpoints
         {
             var asOf = h.UtcNow();
             var scope = actor.Scope(db.Vessels.AsNoTracking());
+            // A vessel of the other kind is outside a ship or tug screen, so it answers like a vessel that is not visible.
+            if (screen.Mode != null) { var kind = screen.Mode == CommandDashboards.TugMode ? VesselKind.Tug : VesselKind.Ship; scope = scope.Where(v => v.Kind == kind); }
             if (vesselId is { } selected) scope = scope.Where(v => v.Id == selected);
             var vessels = await MetricEndpoints.Vessels(scope, ct);
             if (vesselId != null && vessels.Length == 0)
@@ -59,8 +62,11 @@ public static class CommandDashboardEndpoints
             // Without a vessel a vessel screen answers only the caller's vessel list; nothing is aggregated or preselected.
             if (screen.Scope != CommandDashboards.VesselRequired || vesselId != null)
             {
-                var reader = new CommandDashboardReader(h, db, actor, vessels, vesselId, asOf, ct);
                 var exceeded = vessels.Length > MetricRegistry.MaxSourceVessels;
+                var types = !exceeded && screen.Sections.Any(VesselTypeReader.Owns) ? await VesselTypeReader.Load(db, actor, vessels, ct) : [];
+                // The work lists of a type workspace hold only the vessels whose recorded type matches. No match: no such list.
+                var work = screen.VesselType is { } type && !exceeded ? types.Where(t => t.Types.Contains(type)).Select(t => t.Vessel).ToArray() : vessels;
+                var reader = new CommandDashboardReader(h, db, actor, work, vesselId, asOf, ct);
                 foreach (var key in screen.Sections)
                 {
                     var definition = CommandDashboards.Section(key);
@@ -68,12 +74,15 @@ public static class CommandDashboardEndpoints
                     {
                         if (CommandDashboardReader.CanRead(actor, key)) sections.Add(CommandDashboardReader.Empty(definition, CommandDashboards.Unavailable, "QUERY_LIMIT_EXCEEDED", vessels.Length));
                     }
+                    else if (VesselTypeReader.Owns(key)) sections.Add(VesselTypeReader.Section(definition, types, screen.VesselType));
+                    else if (screen.VesselType != null && work.Length == 0 && definition.Configured) continue;
                     else if (await reader.Read(key) is { } section) sections.Add(section);
                 }
+                if (screen.VesselType != null) sections = VesselTypeReader.LowerBounds(sections, types);
                 if (screen.Queue) queue = CommandDashboards.Queue(reader.Candidates);
                 indicators = await ExecutiveDashboardEndpoints.Indicators(ExecutiveDashboardEndpoints.Definitions(actor).Where(d => screen.Metrics.Contains(d.Id)).ToArray(),
                     vessels, vesselId, new OperationalMetricReader(db, actor, asOf, ct), asOf);
-                if (vesselId is { } vessel) context = await Context(db, actor, vessel, ct);
+                if (vesselId is { } vessel) context = await Context(db, actor, vessel, screen.Facts, ct);
             }
             await tx.RollbackAsync(ct);
             var links = WorkspaceLensPolicy.Available(actor, vesselId, vesselId == null ? null : vessels[0].Kind).ToDictionary(x => x.Key);
@@ -94,8 +103,8 @@ public static class CommandDashboardEndpoints
         return new(read.Length == 0 ? null : read.Sum(s => s.Total!.Value), read.Any(s => s.Partial || s.ReadVessels < s.ExpectedVessels) || read.Length < tasks.Length);
     }
 
-    // Company under the company list rule (tenant-wide readers); IMO from the declared regulatory profile under its file rule.
-    private static async Task<CommandFactDto[]> Context(PoseidonDbContext db, TrustedActor actor, Guid vessel, CancellationToken ct)
+    // Company under the company list rule (tenant-wide readers); the other facts from the declared regulatory profile under its file rule.
+    private static async Task<CommandFactDto[]> Context(PoseidonDbContext db, TrustedActor actor, Guid vessel, string[] fields, CancellationToken ct)
     {
         CommandFactDto company = new("company", "WITHHELD", null);
         if (actor.TenantWideRead || actor.TenantWideManage)
@@ -106,10 +115,14 @@ public static class CommandDashboardEndpoints
         var files = actor.Permissions.Contains("file.read");
         var profile = await db.RegulatoryDrafts.AsNoTracking().Where(d => d.VesselId == vessel)
             .Select(d => new { Readable = files || d.ConstructionFileId == null, Content = files || d.ConstructionFileId == null ? d.ContentJson : null }).SingleOrDefaultAsync(ct);
-        if (profile == null) return [company, Fact("imo", null)];
-        if (!profile.Readable) return [company, new("imo", "WITHHELD", null)];
-        try { return [company, Fact("imo", RegulatoryDraftStorage.Deserialize(profile.Content!).Imo is { State: "Known" } imo ? imo.Value : null)]; }
-        catch (Exception e) when (e is JsonException or InvalidOperationException or ArgumentException or InvalidDataException or FormatException) { return [company, new("imo", "UNREADABLE", null)]; }
+        if (profile == null) return [company, .. fields.Select(f => Fact(f, null))];
+        if (!profile.Readable) return [company, .. fields.Select(f => new CommandFactDto(f, "WITHHELD", null))];
+        try
+        {
+            var content = RegulatoryDraftStorage.Deserialize(profile.Content!);
+            return [company, .. fields.Select(f => Fact(f, VesselProfileFieldPolicy.Value(content, f) switch { ("Known", var value) => value, _ => null }))];
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or ArgumentException or InvalidDataException or FormatException) { return [company, .. fields.Select(f => new CommandFactDto(f, "UNREADABLE", null))]; }
     }
     private static CommandFactDto Fact(string key, string? value) => string.IsNullOrWhiteSpace(value) ? new(key, "NOT_RECORDED", null) : new(key, "RECORDED", value);
 }
