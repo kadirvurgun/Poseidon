@@ -78,10 +78,11 @@ public sealed partial class DirectoryWorkspaceTests
         // balance entry create/decision; absence create/status/decision).
         // SCREENS-VOYAGE: seven writes (watch handover save/state, voyage save/state/actual, arrival assessment, arrival decision).
         // SCREENS-MGMT-REVIEW adds 4 (63.04 s6-10 review create/draft save/meeting fact/cancel).
-        Assert.Equal(345, observed.Count);
-        Assert.Equal(335, observed.Count(x => x.IsCritical));
-        Assert.Equal(360, S1SecurityContract.CriticalOperationIds.Count);
-        Assert.Equal(10, observed.Count(x => !x.IsCritical));
+        // SCREENS-INTEGRATION adds 12 (63.02 s3-7 connector and mapping create/draft save/submit/decide/revise/retire) and one observation (mapping dry run).
+        Assert.Equal(358, observed.Count);
+        Assert.Equal(347, observed.Count(x => x.IsCritical));
+        Assert.Equal(372, S1SecurityContract.CriticalOperationIds.Count);
+        Assert.Equal(11, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");
         Assert.Throws<InvalidOperationException>(() => S1SecurityContract.ValidateEndpointInventory(endpoints.Append(extra)));

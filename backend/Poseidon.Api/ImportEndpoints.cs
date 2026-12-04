@@ -176,11 +176,12 @@ public static class ImportEndpoints
         value = 0; var raw = h.Request.Query["offset"];
         return raw.Count == 0 || raw.Count == 1 && int.TryParse(raw[0], NumberStyles.None, CultureInfo.InvariantCulture, out value);
     }
-    private static async Task<IResult> History(Guid vessel, HttpContext h, PoseidonDbContext db) {
-        var failure = await Gate(h, db, vessel); if (failure != null) return failure;
-        if (!Offset(h, out var offset) || offset > 100000 || h.Request.Query.Keys.Any(k => k != "offset")) return await Fail(h, 400, "invalid_request");
-        var a = Actor(h); var categories = ImportTemplates.Categories.Where(c => Category(a, vessel, c, false) && (c != "crew" || h.RequestServices.GetRequiredService<CrewIdentityPolicy>().Allows(a, false))).ToArray(); var session = Session(h);
-        var query = db.ImportBatches.AsNoTracking().Where(x => x.VesselId == vessel && x.ActorId == a.Id && x.SessionHash == session && categories.Contains(x.Category));
+    internal static bool CanRead(TrustedActor a) => a.CanRead && a.Permissions.Contains("import.read");
+    // The history rule, shared with the exchange list: own batches of this session in categories and person fields the caller may read now.
+    // Vessels must already be in the caller's scope; a read category does not depend on the vessel.
+    internal static IQueryable<ImportBatch> Own(HttpContext h, PoseidonDbContext db, Guid[] vessels) {
+        var a = Actor(h); var categories = ImportTemplates.Categories.Where(c => Category(a, Guid.Empty, c, false) && (c != "crew" || h.RequestServices.GetRequiredService<CrewIdentityPolicy>().Allows(a, false))).ToArray(); var session = Session(h);
+        var query = db.ImportBatches.AsNoTracking().Where(x => vessels.Contains(x.VesselId) && x.ActorId == a.Id && x.SessionHash == session && categories.Contains(x.Category));
         var identityVersion = h.RequestServices.GetRequiredService<CrewIdentityPolicy>().Version;
         query = query.Where(x => x.Category != "crew" || x.LegacyProtectedAt == null && x.TableJson.StartsWith("protected-v1:") && x.CrewIdentityPolicyVersion == identityVersion);
         if (!CanReadPersonDocuments(h)) query = query.Where(x => x.Category != "certificate" || !x.BindingsJson.Contains("\"document_ref\""));
@@ -189,6 +190,12 @@ public static class ImportEndpoints
             var target = "\"" + CrewPersonalData.Key(field) + "\"";
             query = query.Where(x => x.Category != "crew" || !x.BindingsJson.Contains(target));
         }
+        return query;
+    }
+    private static async Task<IResult> History(Guid vessel, HttpContext h, PoseidonDbContext db) {
+        var failure = await Gate(h, db, vessel); if (failure != null) return failure;
+        if (!Offset(h, out var offset) || offset > 100000 || h.Request.Query.Keys.Any(k => k != "offset")) return await Fail(h, 400, "invalid_request");
+        var query = Own(h, db, [vessel]);
         var rows = await query.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).Skip(offset).Take(26)
             .Select(x => new { x.Id, x.Category, x.State, x.Revision, x.RowCount, x.SourceHash, x.TemplateVersion, x.CreatedAt, x.CommittedAt }).ToArrayAsync(h.RequestAborted);
         await Observe(h, vessel); return Results.Ok(new { items = rows.Take(25), offset = offset, hasMore = rows.Length > 25 });
