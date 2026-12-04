@@ -1,0 +1,45 @@
+# Diagnostic branch only; never merged. The complete gate of "Application foundation" stays required.
+name: Diagnostic new PostgreSQL tests
+on:
+  push:
+    branches: ['diag/**']
+permissions:
+  contents: read
+jobs:
+  new-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        methods:
+          - "*.All_current_mutation_routes_deny_anonymous_or_forged_IdP_privileges_without_business_effects *.Hr_company_checklist_holds_back_the_end_until_every_required_step_is_done *.Hr_past_plan_takes_attendance_from_a_file_a_correction_and_an_absence_and_is_closed_by_another_person *.Hr_shift_pattern_and_working_time_follow_only_the_approved_company_setting *.Registered_command_and_read_profiles_are_enforced_by_the_actual_host"
+          - "*.Current_mutation_routes_are_exhaustively_classified_and_authorized_in_the_actual_host *.Hr_contract_attention_follows_the_company_notice_days_and_ends_with_an_approved_renewal *.Hr_place_changes_keep_their_periods_and_an_end_lists_the_head_the_reports_and_the_account *.Hr_shift_roster_is_planned_published_by_another_person_and_changed_by_a_new_version"
+          - "*.Every_current_critical_write_requires_a_real_server_role_even_when_read_scope_is_valid *.Hr_contract_document_is_scanned_belongs_to_one_version_and_opens_only_with_its_own_permission *.Hr_settings_have_their_own_rights_and_a_machine_never_approves_one *.Hr_shift_template_is_approved_by_a_third_person_after_two_authors_and_changes_only_by_a_new_version"
+          - "*.Every_mapped_endpoint_has_exactly_one_registered_profile_and_matching_host_metadata *.Hr_leave_credit_is_calculated_only_from_an_independently_approved_company_setting *.Hr_shift_attendance_is_entered_for_a_published_shift_and_verified_by_a_person_who_never_changed_it *.Hr_shifts_after_the_end_are_listed_in_the_exit_plan_and_verified_attendance_refuses_an_absence"
+          - "*.Hr_approved_leave_blocks_the_shift_and_is_shown_without_its_type_only_to_readers_of_leave *.Hr_linked_people_answer_their_own_shifts_and_swap_them_only_after_agreement_and_an_independent_decision *.Hr_shift_decisions_refuse_a_service_membership_that_holds_every_permission *.OpenApi_operations_expose_their_registered_profile"
+    name: group ${{ strategy.job-index }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-restore
+      - name: New tests
+        env:
+          METHODS: ${{ matrix.methods }}
+        run: |
+          set -f
+          dotnet test --project tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-build --filter-method $METHODS --output Detailed
+  persistence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-restore
+      - run: dotnet test --project tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-build --filter-trait "Category=Integration" --output Detailed
