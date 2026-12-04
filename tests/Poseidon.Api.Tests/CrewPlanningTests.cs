@@ -196,7 +196,7 @@ public sealed partial class DirectoryWorkspaceTests
         await using var host = Host(crewRead: true, crewWrite: true); using var client = Client(host); CrewPlanningActor(host.Services, actorId, CrewPlanningAll); await Token(client);
         var end = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero); var ledger = new DutyLedgerCommand(Guid.NewGuid(), null, SeedVessel.Id, end.AddDays(-1), end, [new(end.AddDays(-1), end, "REST")], "FICTIONAL-SHEET");
         var plan = new RotationPlanCommand(Guid.NewGuid(), null, SeedVessel.Id, SeedVessel.Id, null, SeedVessel.Id, "TRANSFER", new(2027, 1, 10), new(2027, 1, 10), new(2027, 5, 10), null, null);
-        var definition = new CompetenceDefinitionCommand(Guid.NewGuid(), null, "FICTIONAL-F3", new("FICTIONAL use", "FICTIONAL", "FICTIONAL statement", true, "ALL", "SIMULATOR", "FICTIONAL-SOURCE", null, null, "FICTIONAL-1-4"));
+        var definition = new CompetenceDefinitionCommand(Guid.NewGuid(), null, "FICTIONAL-F3", new("FICTIONAL use", "FICTIONAL", "FICTIONAL statement of an observable task", true, "ALL", "SIMULATOR", "FICTIONAL-SOURCE", null, null, "FICTIONAL-1-4"));
         (string Save, string State, object Body, string Review)[] records = [(CrewBase + "/work-rest/ledgers", $"{CrewBase}/work-rest/ledgers/{ledger.Id}/state", ledger, "VERIFY"),
             (CrewBase + "/rotation-plans", $"{CrewBase}/rotation-plans/{plan.Id}/state", plan, "RETURN"), ("competency-pool", $"competency-pool/{definition.Id}/state", definition, "PUBLISH")];
         var submitted = new List<uint>();

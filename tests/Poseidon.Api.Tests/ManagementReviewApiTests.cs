@@ -113,7 +113,8 @@ public sealed partial class DirectoryWorkspaceTests
         await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); ReviewActor(host.Services, author, ReviewPermissions); await Token(c);
         var draft = await RiskOk<ManagementReviewDto>(await Send(c, ReviewRoute, NewReview()));
         ReviewActor(host.Services, author, ManagementReviewPolicy.ReadPermission); await Token(c);
-        Assert.False((await ReviewView(c, draft.Id)).CanSavePlan); await AssertCode(await Send(c, ReviewRoute, NewReview()), HttpStatusCode.Forbidden, "permission_denied");
+        Assert.False((await ReviewView(c, draft.Id)).CanSavePlan);
+        await AssertCode(await Send(c, ReviewRoute, NewReview()), HttpStatusCode.Forbidden, "permission_denied");
         await AssertCode(await c.GetAsync("/api/v1/governance/review-options", Ct), HttpStatusCode.Forbidden, "permission_denied");
     }
 
