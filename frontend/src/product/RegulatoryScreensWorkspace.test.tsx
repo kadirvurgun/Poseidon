@@ -165,7 +165,7 @@ it('shows an unknown criterion as unknown with its recorded reason code', async 
   open(`/app/why-engine?vessel=${ship}`, body('why-engine', { ...current, reasons: page([reason()]) }))
   const row = await screen.findByTestId('regulatory-reason')
   expect(row.getAttribute('data-result')).toBe('REVIEW_REQUIRED')
-  expect(row.querySelector('[data-truth="UNKNOWN"]')).toHaveTextContent('Unknown'); expect(row).toHaveTextContent('FACT_UNKNOWN'); expect(row).not.toHaveTextContent('Not met')
+  expect(row.querySelector('[data-truth="UNKNOWN"]')).toHaveTextContent('Unknown'); expect(row).toHaveTextContent('FACT_UNKNOWN'); expect(row).toHaveTextContent('$.when.all[0] · vessel.flag'); expect(row).not.toHaveTextContent('Not met')
 })
 
 it('says that rule rows are withheld and refuses a response that still carries them', async () => {

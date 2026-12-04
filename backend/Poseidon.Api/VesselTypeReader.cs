@@ -40,6 +40,10 @@ internal static class VesselTypeReader
         catch (Exception e) when (e is JsonException or InvalidOperationException or ArgumentException or InvalidDataException or FormatException) { return ("UNREADABLE", null); }
     }
 
+    // A vessel without a matched type may belong to the type workspace: every count read for the matched vessels is a lower bound.
+    internal static List<CommandSectionDto> LowerBounds(List<CommandSectionDto> sections, VesselTypeRow[] types) => types.All(t => t.Types.Length > 0) ? sections :
+        sections.Select(s => s.Total != null && !Owns(s.Key) ? s with { Partial = true } : s).ToList();
+
     // screenType null: every recorded type. A type count is a lower bound while some vessel has no recorded type or a type
     // that no workspace recognises, because that vessel may belong here.
     internal static CommandSectionDto Section(CommandSectionDefinition d, VesselTypeRow[] types, string? screenType)

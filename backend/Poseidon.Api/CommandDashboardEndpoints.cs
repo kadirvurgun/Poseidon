@@ -78,9 +78,7 @@ public static class CommandDashboardEndpoints
                     else if (screen.VesselType != null && work.Length == 0 && definition.Configured) continue;
                     else if (await reader.Read(key) is { } section) sections.Add(section);
                 }
-                // A vessel without a matched type may belong to this workspace: every count read for the matched vessels is a lower bound.
-                if (screen.VesselType != null && types.Any(t => t.Types.Length == 0))
-                    sections = sections.Select(s => s.Total != null && !VesselTypeReader.Owns(s.Key) ? s with { Partial = true } : s).ToList();
+                if (screen.VesselType != null) sections = VesselTypeReader.LowerBounds(sections, types);
                 if (screen.Queue) queue = CommandDashboards.Queue(reader.Candidates);
                 indicators = await ExecutiveDashboardEndpoints.Indicators(ExecutiveDashboardEndpoints.Definitions(actor).Where(d => screen.Metrics.Contains(d.Id)).ToArray(),
                     vessels, vesselId, new OperationalMetricReader(db, actor, asOf, ct), asOf);

@@ -18813,5 +18813,18 @@
     "independent_qa": "5ed444ae ACCEPT-WITH-NOTES; conditional on green CI",
     "required_ci": "PENDING",
     "uat_deploy": "NOT_DEPLOYED"
+  },
+  "screens_wave_2_20261204": {
+    "state": "LOCALLY_VALIDATED_NOT_PUSHED_CI_PENDING_NOT_ACCEPTED",
+    "accepted": false,
+    "accepted_story_points_added": 0,
+    "branch": "integration/full-screens-2-20261204",
+    "base": "230d47d8",
+    "phase_report": "docs/phases/SCREENS-WAVE-2-20261204.md",
+    "opened_screen_ids": 65,
+    "postgres_tests": "DEFERRED_TO_CI",
+    "independent_qa": "03507744 ACCEPT; conditional on green CI",
+    "required_ci": "NOT_RUN",
+    "uat_deploy": "NOT_DEPLOYED"
   }
 }

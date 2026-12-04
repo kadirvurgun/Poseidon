@@ -23,6 +23,7 @@ Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan inceleme
 
 ## Bağımsız QA, `7684d540`: ACCEPT-WITH-NOTES, koşullu (04.12.2026)
 
-- Düzeltildi: LPG gemisinin petrol tankeri sayılması; imhası onaylanmış belgenin yürürlükte veya açık iş görünmesi; kural revizyonu ve nitelendirme satırlarının `applicability.read` olmadan görünmesi (artık listelenmez, ekranda söylenir); tip ekranlarında eşleşmeyen gemi varken sayıların kesin görünmesi; gerekçe satırında ölçüt yolunun eksikliği. Son ikisinin kendi testi yok.
-- Açık: pano okumaları tek `CommandDashboardRead` koduyla denetlenir, ekran adı yazılmaz; sertifika kısaltmaları (ör. SMC) kod ekranlarına eşleşmez; gereksinim sayfası ve yenileme okumalarının gerçek veriyle süresi ölçülmedi; gemiyle sınırlı kullanıcının şirket geneli ekranlarda reddi test edilmiyor.
+- Düzeltildi: LPG gemisinin petrol tankeri sayılması; imhası onaylanmış belgenin yürürlükte veya açık iş görünmesi; kural revizyonu ve nitelendirme satırlarının `applicability.read` olmadan görünmesi (artık listelenmez, ekranda söylenir); tip ekranlarında eşleşmeyen gemi varken sayıların kesin görünmesi; gerekçe satırında ölçüt yolunun eksikliği. Son ikisinin testi sonradan eklendi (aşağıda).
+- Açık: pano okumaları tek `CommandDashboardRead` koduyla denetlenir, ekran adı yazılmaz; sertifika kısaltmaları (ör. SMC) kod ekranlarına eşleşmez; gereksinim sayfası ve yenileme okumalarının gerçek veriyle süresi ölçülmedi.
 - Bağımsız yeniden kontrol: dalga 2 `03507744` ACCEPT, dalga 1 düzeltmesi `230d47d8` ACCEPT; ikisi de yeşil CI şartıyla. PostgreSQL testleri bekliyor.
+- QA sonrası: `CommandScreenPolicyTests` (gemiyle sınırlı kullanıcı, aynı izinlerle bile şirket geneli üç pano ve mevzuat ekranlarını açamaz; tip ekranı sayıları eşleşmeyen gemi varken kısmi) ve gerekçe yolu doğrulaması eklendi. Kısmi işareti davranış değişmeden `VesselTypeReader.LowerBounds` içine taşındı; bu küçük kod taşıması bağımsız QA görmedi.
