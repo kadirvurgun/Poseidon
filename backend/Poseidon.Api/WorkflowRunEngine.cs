@@ -39,6 +39,13 @@ internal sealed record WorkflowRunState(WorkflowInstance Instance, WorkflowSubje
         if (step == null) return !Tasks.Any(t => t is { Step: null, State: WorkflowRuntime.Done } && t.DecidedBy == person) && Source?.Results.Any(r => r.PersonId == person) != true;
         return !Tasks.Any(t => t is { Step: null, State: WorkflowRuntime.Done } && t.DecidedBy == person) && (!step.Excluded.Contains(WorkflowCatalog.EarlierDecider) || Source?.Results.Any(r => r.PersonId == person) != true);
     }
+    // The people who wrote or sent the record, at the start of the run and now. They do not steer who decides about it either.
+    internal bool Wrote(Guid person) => Authors.Contains(person) || Source?.Authors.Contains(person) == true;
+    // Approvals that are given, and open tasks of people who can still decide. Below the needed number a person is missing.
+    internal bool PersonMissing(FederationSettings settings, WorkflowNode node) => Tasks.Count(t => t.NodeId == node.Id && t is { State: WorkflowRuntime.Done, Outcome: WorkflowCatalog.Approve }) +
+        Tasks.Count(t => t.NodeId == node.Id && t.State == WorkflowRuntime.Open && Eligible(settings, node, t.AssigneeId)) < WorkflowRuntime.Needed(node);
+    // Everybody whom the approved texts of this run name for any step, for an additional decision or for the escalation.
+    internal bool Mapped(Guid person) => Approvers.EscalationId == person || Approvers.Steps.Any(x => x.People.Contains(person)) || Content.Nodes.Any(n => n.Named.Contains(person));
     internal int? Minutes(WorkflowNode n) => n.Step == null ? Approvers.AdditionalMinutes : Approvers.Steps.SingleOrDefault(s => s.Step == n.Step)?.DurationMinutes;
 }
 
@@ -97,8 +104,7 @@ internal static class WorkflowRunEngine
                 if (NewTask(s, node, person, now) is not { } task) { (state, code) = (WorkflowRuntime.Blocked, WorkflowRuntime.DueUnresolved); break; }
                 s.Tasks.Add(task); db.WorkflowTasks.Add(task); Event("TASK_ASSIGNED", node.Id, null, person);
             }
-            var given = s.Tasks.Count(t => t.NodeId == node.Id && t is { State: WorkflowRuntime.Done, Outcome: WorkflowCatalog.Approve }); var able = s.Tasks.Count(t => t.NodeId == node.Id && t.State == WorkflowRuntime.Open && s.Eligible(settings, node, t.AssigneeId));
-            if (code == null && given + able < WorkflowRuntime.Needed(node)) (state, code) = (WorkflowRuntime.Blocked, WorkflowRuntime.ApproverUnavailable);
+            if (code == null && s.PersonMissing(settings, node)) (state, code) = (WorkflowRuntime.Blocked, WorkflowRuntime.ApproverUnavailable);
         }
         var trace = JsonSerializer.Serialize(p.Trace, RiskCommands.Json);
         if (state != i.State || code != i.BlockCode) Event(state switch { WorkflowRuntime.Blocked => "BLOCKED", WorkflowRuntime.Running => "UNBLOCKED", _ => "FINISHED" }, null, state == WorkflowRuntime.Blocked ? code : state);

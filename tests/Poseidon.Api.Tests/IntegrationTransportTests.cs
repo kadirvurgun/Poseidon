@@ -47,6 +47,29 @@ public sealed class IntegrationTransportTests
         Is(await Transport("8.8.8.8").SendAsync(Ask(secret: Invented, token: "http://login.example.invalid"), Ct), "PERMANENT", "NOT_CONFIGURED");
     }
 
+    [Theory]
+    [InlineData(429)]
+    [InlineData(503)]
+    [InlineData(500)]
+    [InlineData(408)]
+    public async Task An_answer_that_says_nothing_about_the_arrival_is_an_unknown_result_for_an_export_and_a_new_attempt_for_a_source(int status)
+    {
+        var export = IntegrationTransport.Refusal(status, true)!; Is(export, "UNKNOWN", "RESULT_UNKNOWN"); Assert.Equal(status, export.Status); Is(IntegrationTransport.Refusal(status, false)!, "TRANSIENT", "SOURCE_UNAVAILABLE");
+        Is(IntegrationTransport.Refusal(422, true)!, "PERMANENT", "REQUEST_REFUSED"); Is(IntegrationTransport.Refusal(403, true)!, "PERMANENT", "ACCESS_REFUSED"); Assert.Null(IntegrationTransport.Refusal(202, true));
+        var partner = new IntegrationTransport(true, NullLogger<IntegrationTransport>.Instance, (_, _) => throw new InvalidOperationException("no name may be asked")); Is(await partner.SendAsync(Ask(address: IntegrationTestPartner.DownAddress, body: [1]), Ct), "UNKNOWN", "RESULT_UNKNOWN");
+    }
+
+    [Fact]
+    public void Runs_of_paused_connections_do_not_hold_up_the_others_and_an_expired_request_is_always_reached()
+    {
+        var now = DateTimeOffset.UnixEpoch.AddDays(1); var tenant = Guid.NewGuid(); Poseidon.Persistence.IntegrationActivation Use(string state) => new() { TenantId = tenant, Id = Guid.NewGuid(), State = state };
+        var active = Use(IntegrationRuntime.Active); var paused = Use(IntegrationRuntime.Paused);
+        Poseidon.Persistence.IntegrationRun Run(Poseidon.Persistence.IntegrationActivation a, string state, DateTimeOffset? next = null, DateTimeOffset? lease = null) => new() { TenantId = tenant, Id = Guid.NewGuid(), ActivationId = a.Id, State = state, NextAttemptAt = next, LeaseUntil = lease };
+        var waiting = Run(active, IntegrationRuntime.Queued, now); var lost = Run(paused, IntegrationRuntime.Running, lease: now.AddMinutes(-1));
+        Poseidon.Persistence.IntegrationRun[] runs = [.. Enumerable.Range(0, 20).Select(_ => Run(paused, IntegrationRuntime.RetryWait, now.AddHours(-1))), Run(active, IntegrationRuntime.Queued, now.AddMinutes(1)), Run(active, IntegrationRuntime.Running, lease: now.AddMinutes(1)), waiting, lost];
+        Assert.Same(waiting, Assert.Single(IntegrationRunWorker.Due(runs.AsQueryable(), new[] { active, paused }.AsQueryable(), now))); Assert.Same(lost, Assert.Single(IntegrationRunWorker.Lost(runs.AsQueryable(), now)));
+    }
+
     [Fact]
     public async Task The_fictional_partner_answers_only_when_the_operator_switched_it_on()
     {

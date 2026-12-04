@@ -103,7 +103,11 @@ internal sealed class IntegrationRunWorker : BackgroundService
         return string.IsNullOrWhiteSpace(connection) ? null : new PoseidonDbContext(new DbContextOptionsBuilder<PoseidonDbContext>().UseNpgsql(connection).Options, tenant,
             new ActorContext(ActorId, "System", Guid.NewGuid().ToString("N"), Source: "IntegrationRuntime"), timeProvider: time);
     }
-    private static IQueryable<IntegrationRun> Due(IQueryable<IntegrationRun> runs, DateTimeOffset now) => runs.Where(r => r.State == IntegrationRuntime.Running && r.LeaseUntil < now || (r.State == IntegrationRuntime.Queued || r.State == IntegrationRuntime.RetryWait) && r.NextAttemptAt <= now);
+    // Requests whose process stopped are cleared up whatever the state of the activation is. A waiting run counts only while its activation is in use:
+    // otherwise runs of paused activations would fill every check and nothing behind them would move.
+    internal static IQueryable<IntegrationRun> Lost(IQueryable<IntegrationRun> runs, DateTimeOffset now) => runs.Where(r => r.State == IntegrationRuntime.Running && r.LeaseUntil < now);
+    internal static IQueryable<IntegrationRun> Due(IQueryable<IntegrationRun> runs, IQueryable<IntegrationActivation> activations, DateTimeOffset now) => runs.Where(r => (r.State == IntegrationRuntime.Queued || r.State == IntegrationRuntime.RetryWait) && r.NextAttemptAt <= now &&
+        activations.Any(a => a.TenantId == r.TenantId && a.Id == r.ActivationId && a.State == IntegrationRuntime.Active));
     private static IQueryable<IntegrationActivation> Scheduled(IQueryable<IntegrationActivation> rows, DateTimeOffset now) => rows.Where(a => a.State == IntegrationRuntime.Active && a.NextRunAt <= now);
 
     internal async Task<int> RunOnceAsync(CancellationToken ct)
@@ -112,7 +116,8 @@ internal sealed class IntegrationRunWorker : BackgroundService
         await using (var scan = Open(Guid.Empty))
         {
             if (scan == null) return 0;
-            due = await Due(scan.IntegrationRuns.IgnoreQueryFilters().AsNoTracking(), now).Select(r => r.TenantId).Union(Scheduled(scan.IntegrationActivations.IgnoreQueryFilters().AsNoTracking(), now).Select(a => a.TenantId)).ToArrayAsync(ct);
+            var runs = scan.IntegrationRuns.IgnoreQueryFilters().AsNoTracking();
+            due = await Lost(runs, now).Select(r => r.TenantId).Union(Due(runs, scan.IntegrationActivations.IgnoreQueryFilters(), now).Select(r => r.TenantId)).Union(Scheduled(scan.IntegrationActivations.IgnoreQueryFilters().AsNoTracking(), now).Select(a => a.TenantId)).ToArrayAsync(ct);
         }
         var tenants = due.Order().Where(t => t.CompareTo(cursor) > 0).Concat(due.Order().Where(t => t.CompareTo(cursor) <= 0)).Take(TenantsPerRun).ToArray(); if (tenants.Length > 0) cursor = tenants[^1];
         foreach (var tenant in tenants)
@@ -120,18 +125,25 @@ internal sealed class IntegrationRunWorker : BackgroundService
             try
             {
                 await using var db = Open(tenant); if (db == null) return moved;
-                foreach (var id in await Scheduled(db.IntegrationActivations, now).OrderBy(a => a.NextRunAt).ThenBy(a => a.Id).Select(a => a.Id).Take(RunsPerTenant).ToArrayAsync(ct)) moved += await One(db, id, "schedule", () => Schedule(db, id, ct), ct);
-                foreach (var id in await Due(db.IntegrationRuns, time.GetUtcNow()).OrderBy(r => r.SavedAt).ThenBy(r => r.Id).Select(r => r.Id).Take(RunsPerTenant).ToArrayAsync(ct)) moved += await One(db, id, "run", () => Dispatch(db, id, ct), ct);
+                var skipped = HeldBack(now);
+                foreach (var id in await Lost(db.IntegrationRuns, now).Where(r => !skipped.Contains(r.Id)).OrderBy(r => r.LeaseUntil).ThenBy(r => r.Id).Select(r => r.Id).Take(RunsPerTenant).ToArrayAsync(ct)) moved += await One(db, id, "run", () => Dispatch(db, id, ct), ct);
+                foreach (var id in await Scheduled(db.IntegrationActivations, now).Where(a => !skipped.Contains(a.Id)).OrderBy(a => a.NextRunAt).ThenBy(a => a.Id).Select(a => a.Id).Take(RunsPerTenant).ToArrayAsync(ct)) moved += await One(db, id, "schedule", () => Schedule(db, id, ct), ct);
+                foreach (var id in await Due(db.IntegrationRuns, db.IntegrationActivations, time.GetUtcNow()).Where(r => !skipped.Contains(r.Id)).OrderBy(r => r.SavedAt).ThenBy(r => r.Id).Select(r => r.Id).Take(RunsPerTenant).ToArrayAsync(ct)) moved += await One(db, id, "run", () => Dispatch(db, id, ct), ct);
             }
             catch (Exception e) when (!(e is OperationCanceledException && ct.IsCancellationRequested)) { logger.LogWarning("Integration runs of one tenant could not be checked ({ExceptionType}).", e.GetType().Name); }
         }
         return moved;
     }
+    // A record that failed is left out for a while, so that the ones behind it get their turn. It is tried again later and is never given up.
+    private static readonly TimeSpan HoldBack = TimeSpan.FromMinutes(5);
+    private readonly Dictionary<Guid, DateTimeOffset> held = [];
+    private Guid[] HeldBack(DateTimeOffset now) { foreach (var id in held.Where(x => x.Value <= now).Select(x => x.Key).ToArray()) held.Remove(id); return [.. held.Keys]; }
     // A command on the same record wins; the next check sees its result. One failing record does not stop the others.
     private async Task<int> One(PoseidonDbContext db, Guid id, string step, Func<Task<bool>> work, CancellationToken ct)
     {
         try { db.ChangeTracker.Clear(); return await work() ? 1 : 0; }
-        catch (Exception e) when (!(e is OperationCanceledException && ct.IsCancellationRequested)) { logger.LogWarning("Integration {Step} {RecordId} could not be carried out ({ExceptionType}).", step, id, e.GetType().Name); return 0; }
+        catch (Exception e) when (e is DbUpdateConcurrencyException || PostgresFailure.IsSerialization(e)) { return 0; }
+        catch (Exception e) when (!(e is OperationCanceledException && ct.IsCancellationRequested)) { held[id] = time.GetUtcNow() + HoldBack; logger.LogWarning("Integration {Step} {RecordId} could not be carried out ({ExceptionType}).", step, id, e.GetType().Name); return 0; }
         finally { db.ChangeTracker.Clear(); }
     }
     private async Task<bool> Schedule(PoseidonDbContext db, Guid id, CancellationToken ct)

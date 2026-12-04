@@ -30,7 +30,8 @@ public sealed record WorkflowRunPageDto(WorkflowRunRowDto[] Items, int Offset, i
 public sealed record WorkflowTaskDto(Guid Id, string NodeId, string? Label, string? Step, Guid AssigneeId, string State, string? Phase, DateTimeOffset OpenedAt, DateTimeOffset DueAt, DateTimeOffset? EscalateAt, Guid? EscalationId, string? Outcome, string? Reason,
     Guid? DecidedBy, DateTimeOffset? DecidedAt, string[] Votes, bool CanReassign);
 public sealed record WorkflowRunEventDto(long Revision, int Ordinal, string Kind, string? NodeId, string? Code, string? Reason, Guid? PersonId, Guid? ActorId, DateTimeOffset At);
-public sealed record WorkflowAssignableDto(string NodeId, Guid[] People);
+// People: who may take a task over. Additional: who may get a further task, only while a person is missing.
+public sealed record WorkflowAssignableDto(string NodeId, Guid[] People, Guid[] Additional);
 public sealed record WorkflowRunDto(Guid Id, ReviewCompanyDto Company, string SubjectType, Guid SubjectId, string? Reference, string? Href, string SourceState, Guid DefinitionId, string DefinitionCode, int VersionNo, int CalendarVersionNo, int ApproversVersionNo, string? TimeZone,
     string State, string? BlockCode, long Revision, uint Version, WorkflowContent Content, WorkflowTrace[] Trace, WorkflowTaskDto[] Tasks, WorkflowRunEventDto[] Events, WorkflowAssignableDto[] Assignable, ReviewPersonDto[] People,
     Guid StartedBy, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, DateTimeOffset AsOf, bool CanAdvance, bool CanAssign, bool CanCancel);
@@ -106,6 +107,9 @@ public static partial class WorkflowEndpoints
         if (await db.WorkflowInstances.AnyAsync(i => i.SubjectType == subject.Code && i.SubjectId == source.Id && i.EndedAt == null, ct)) return RiskOutcome.Fail(409, "workflow_running");
         // A finished run is the answer for this submission. A refusal cannot be repeated until somebody agrees; a changed record is submitted again.
         if (await db.WorkflowInstances.AnyAsync(i => i.SubjectType == subject.Code && i.SubjectId == source.Id && i.Cycle == source.Cycle && i.State != WorkflowRuntime.Cancelled, ct)) return RiskOutcome.Fail(409, "workflow_already_finished");
+        // A vote is the word of a person about this submission. Cancelling the run does not remove it, so the same submission gets no second run.
+        if (await db.WorkflowInstances.AnyAsync(i => i.SubjectType == subject.Code && i.SubjectId == source.Id && i.Cycle == source.Cycle && i.State == WorkflowRuntime.Cancelled &&
+            db.WorkflowTasks.Any(t => t.InstanceId == i.Id && t.Step == null && t.State == WorkflowRuntime.Done), ct)) return RiskOutcome.Fail(409, "workflow_cancelled_after_vote");
         if (await db.WorkflowPublications.AsNoTracking().SingleOrDefaultAsync(p => p.CompanyId == cmd.CompanyId && p.SubjectType == subject.Code && p.EndedAt == null, ct) is not { } publication) return RiskOutcome.Fail(409, "workflow_not_published");
         var calendar = await Approved(db, cmd.CompanyId, WorkflowSettingPolicy.Calendar, "", ct); var approvers = await Approved(db, cmd.CompanyId, WorkflowSettingPolicy.Approvers, subject.Code, ct);
         if (WorkflowPolicy.PublishBlockers(true, calendar != null, approvers != null) is { Length: > 0 } missing) return RiskOutcome.Fail(422, Incomplete, missing);
@@ -135,9 +139,11 @@ public static partial class WorkflowEndpoints
         var (i, failure) = await TrackedRun(c, c.Command.ExpectedVersion); if (failure != null) return failure;
         if (!RiskPolicy.Reason(c.Command.Reason)) return RiskOutcome.Fail(400, "invalid_request");
         if (SecretText.Looks(c.Command.Reason)) return Refused("secret_material_not_allowed");
+        var current = await WorkflowSources.Load(c.Db, i!.SubjectType, i.SubjectId, i.Cycle, c.Ct);
+        if (RiskCommands.AuthorIds(i.AuthorsJson).Contains(c.Actor.Id) || current?.Authors.Contains(c.Actor.Id) == true) return RiskOutcome.Fail(403, "separation_of_duties");
         // Only the coordination stops. The record stays as its module has it.
-        foreach (var t in await c.Db.WorkflowTasks.Where(t => t.InstanceId == i!.Id && t.State == WorkflowRuntime.Open).ToArrayAsync(c.Ct)) t.State = WorkflowRuntime.Closed;
-        i!.State = WorkflowRuntime.Cancelled; i.BlockCode = null; i.EndedAt = c.Now;
+        foreach (var t in await c.Db.WorkflowTasks.Where(t => t.InstanceId == i.Id && t.State == WorkflowRuntime.Open).ToArrayAsync(c.Ct)) t.State = WorkflowRuntime.Closed;
+        i.State = WorkflowRuntime.Cancelled; i.BlockCode = null; i.EndedAt = c.Now;
         await WorkflowRunEngine.Save(c.Db, i, c.Actor.Id, c.Now, [new() { Kind = "CANCELLED", Reason = c.Command.Reason }], c.Ct);
         return RiskOutcome.Ok(i.Id, i.Revision);
     }
@@ -166,6 +172,7 @@ public static partial class WorkflowEndpoints
         var (i, failure) = await TrackedRun(c, cmd.ExpectedVersion); if (failure != null) return failure;
         var s = await WorkflowRunEngine.Load(c.Db, i!, c.Ct); var task = s.Tasks.SingleOrDefault(t => t.Id == c.SubId); if (task == null) return RiskOutcome.Fail(404, "resource_not_found");
         if (task.AssigneeId != c.Actor.Id && !Operator(h, c.Actor)) return RiskOutcome.Fail(403, "permission_denied");
+        if (s.Wrote(c.Actor.Id)) return RiskOutcome.Fail(403, "separation_of_duties");
         if (task.State != WorkflowRuntime.Open || !s.Position.Active.Contains(task.NodeId)) return RiskOutcome.Fail(409, "workflow_task_closed");
         if (Refusal(s, h, s.Node(task.NodeId), cmd.PersonId) is { } refused) return refused;
         task.State = WorkflowRuntime.Reassigned;
@@ -183,7 +190,10 @@ public static partial class WorkflowEndpoints
         if (SecretText.Looks(cmd.Reason)) return Refused("secret_material_not_allowed");
         var (i, failure) = await TrackedRun(c, cmd.ExpectedVersion); if (failure != null) return failure;
         var s = await WorkflowRunEngine.Load(c.Db, i!, c.Ct); if (!s.Position.Active.Contains(cmd.NodeId)) return RiskOutcome.Fail(409, "workflow_task_closed");
-        var node = s.Node(cmd.NodeId); if (Refusal(s, h, node, cmd.PersonId) is { } refused) return refused;
+        if (s.Wrote(c.Actor.Id)) return RiskOutcome.Fail(403, "separation_of_duties");
+        var node = s.Node(cmd.NodeId); if (!s.PersonMissing(Accounts(h), node)) return RiskOutcome.Fail(409, "workflow_person_not_missing");
+        // The company decided who may decide; an operator only chooses among these people.
+        if (Refusal(s, h, node, cmd.PersonId) is { } refused) return refused; if (!s.Mapped(cmd.PersonId)) return RiskOutcome.Fail(422, "person_unavailable");
         if (WorkflowRunEngine.NewTask(s, node, cmd.PersonId, c.Now) is not { } task) return RiskOutcome.Fail(422, "workflow_due_unresolved");
         // A further person for a step that is already open gets the times of that step, not a new period.
         if (s.Tasks.FirstOrDefault(t => t.NodeId == node.Id) is { } first) (task.OpenedAt, task.DueAt, task.RemindAt, task.EscalateAt, task.EscalationId) = (first.OpenedAt, first.DueAt, first.RemindAt, first.EscalateAt, first.EscalationId);
@@ -268,13 +278,17 @@ public static partial class WorkflowEndpoints
     private static async Task<WorkflowRunDto?> DescribeRun(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid id, CancellationToken ct)
     {
         if (await VisibleRuns(db, a).AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct) is not { } i) return null;
-        var s = await WorkflowRunEngine.Load(db, i, ct); var now = RiskCommands.Now(h); var open = i.EndedAt == null; var operates = open && Operator(h, a); var votes = open && Voter(h, a); var accounts = Accounts(h);
+        var s = await WorkflowRunEngine.Load(db, i, ct); var now = RiskCommands.Now(h); var open = i.EndedAt == null; var operates = open && Operator(h, a) && !s.Wrote(a.Id); var votes = open && Voter(h, a); var accounts = Accounts(h);
         var company = await db.Companies.AsNoTracking().Where(c => c.Id == i.CompanyId).Select(c => new ReviewCompanyDto(c.Id, c.Code, c.Name)).SingleAsync(ct); var code = await db.WorkflowDefinitions.Where(d => d.Id == i.DefinitionId).Select(d => d.Code).SingleAsync(ct);
         Task<int> Pinned(Guid setting, long revision) => db.WorkflowSettingRevisions.Where(r => r.SettingId == setting && r.Revision == revision).Select(r => r.VersionNo).SingleAsync(ct);
         var events = await db.WorkflowInstanceEvents.AsNoTracking().Where(e => e.InstanceId == id).OrderByDescending(e => e.Revision).ThenByDescending(e => e.Ordinal).Take(200)
             .Select(e => new WorkflowRunEventDto(e.Revision, e.Ordinal, e.Kind, e.NodeId, e.Code, e.Reason, e.PersonId, e.ActorId, e.At)).ToArrayAsync(ct);
         var people = ManagementReviewEndpoints.People(h, a.TenantId); var mine = s.Tasks.Any(t => t.State == WorkflowRuntime.Open && t.AssigneeId == a.Id);
-        var assignable = operates || votes && mine ? s.Position.Active.Select(n => new WorkflowAssignableDto(n, [.. people.Select(p => p.Id).Where(p => Refusal(s, h, s.Node(n), p) == null)])).ToArray() : [];
+        var assignable = operates || votes && mine ? s.Position.Active.Select(n =>
+        {
+            Guid[] able = [.. people.Select(p => p.Id).Where(p => Refusal(s, h, s.Node(n), p) == null)];
+            return new WorkflowAssignableDto(n, able, operates && s.PersonMissing(accounts, s.Node(n)) ? [.. able.Where(s.Mapped)] : []);
+        }).ToArray() : [];
         var tasks = s.Tasks.Select(t =>
         {
             var live = open && t.State == WorkflowRuntime.Open; var active = live && s.Position.Active.Contains(t.NodeId); var node = s.Node(t.NodeId); var decides = active && votes && t.Step == null && t.AssigneeId == a.Id && s.Eligible(accounts, node, a.Id);
@@ -286,6 +300,6 @@ public static partial class WorkflowEndpoints
         var trace = JsonSerializer.Deserialize<WorkflowTrace[]>(i.TraceJson, RiskCommands.Json) ?? []; var moved = open && (s.Position.Outcome != WorkflowPolicy.Waiting || !s.Position.Trace.SequenceEqual(trace));
         return new(i.Id, company, i.SubjectType, i.SubjectId, i.Reference, s.Source?.Href, s.Source == null ? "UNAVAILABLE" : s.Source.Waiting ? "WAITING" : "MOVED_ON", i.DefinitionId, code, i.VersionNo, await Pinned(i.CalendarId, i.CalendarRevision),
             await Pinned(i.ApproversId, i.ApproversRevision), s.Calendar.TimeZone, i.State, i.BlockCode, i.Revision, i.Version, s.Content, open ? s.Position.Trace : trace, tasks, events, assignable, [.. people.Where(p => named.Contains(p.Id))],
-            i.StartedBy, i.StartedAt, i.EndedAt, now, open && (moved || i.State == WorkflowRuntime.Blocked) && (Starter(h, a) || operates || votes), operates, operates);
+            i.StartedBy, i.StartedAt, i.EndedAt, now, open && (moved || i.State == WorkflowRuntime.Blocked) && (Starter(h, a) || operates || votes), assignable.Any(x => x.Additional.Length > 0), operates);
     }
 }

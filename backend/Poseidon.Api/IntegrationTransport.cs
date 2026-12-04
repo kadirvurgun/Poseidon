@@ -67,7 +67,7 @@ internal static class IntegrationTestPartner
             id = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes("poseidon.fictional.partner.v1:" + vessel.ToString("D") + ":" + x.Item1))[..16]), number = x.Item1, title = x.Item2, kind = x.Item3, maker = "FICTIONAL maker"
         })
     }, RiskCommands.Json);
-    internal static IntegrationAnswer Answer(IntegrationRequest r) => r.Address == DownAddress ? IntegrationAnswer.Fail("TRANSIENT", "SOURCE_UNAVAILABLE", 503) : r.Body == null ? new("OK", null, 200, Sample(r.Vessel)) : new("OK", null, 202, []);
+    internal static IntegrationAnswer Answer(IntegrationRequest r) => r.Address == DownAddress ? r.Body != null ? IntegrationAnswer.Fail("UNKNOWN", "RESULT_UNKNOWN", 503) : IntegrationAnswer.Fail("TRANSIENT", "SOURCE_UNAVAILABLE", 503) : r.Body == null ? new("OK", null, 200, Sample(r.Vessel)) : new("OK", null, 202, []);
 }
 
 // One request to one allow-listed address. https only, no proxy, no redirect, no cookie, no decompression. The name is resolved for every
@@ -139,19 +139,25 @@ internal sealed class IntegrationTransport(bool testPartner, ILogger<Integration
         if (certificate != null) handler.SslOptions.ClientCertificates = [certificate];
         return handler;
     }
+    // After an export was sent, a lost answer does not say whether it arrived. Such a result is never repeated without a person.
+    private static IntegrationAnswer Lost(string code, bool export, int? status = null) => export ? IntegrationAnswer.Fail("UNKNOWN", "RESULT_UNKNOWN", status) : IntegrationAnswer.Fail("TRANSIENT", code, status);
+    internal static IntegrationAnswer? Refusal(int status, bool export) => status switch
+    {
+        >= 200 and < 300 => null,
+        >= 300 and < 400 => IntegrationAnswer.Fail("PERMANENT", "REDIRECT_REFUSED", status),
+        401 or 403 => IntegrationAnswer.Fail("PERMANENT", "ACCESS_REFUSED", status),
+        // A gateway can answer 429 or 503 after the content has passed, so for an export these say nothing about its arrival either.
+        408 or 425 or 429 or >= 500 => Lost("SOURCE_UNAVAILABLE", export, status),
+        _ => IntegrationAnswer.Fail("PERMANENT", "REQUEST_REFUSED", status)
+    };
     private async Task<IntegrationAnswer> One(HttpClient client, HttpRequestMessage message, int limit, bool export, CancellationToken ct)
     {
-        // After an export was sent, a lost answer does not say whether it arrived. Such a result is never repeated without a person.
-        IntegrationAnswer Lost(string code, int? status = null) => export ? IntegrationAnswer.Fail("UNKNOWN", "RESULT_UNKNOWN", status) : IntegrationAnswer.Fail("TRANSIENT", code, status);
+        IntegrationAnswer Lost(string code) => IntegrationTransport.Lost(code, export);
         using var limited = CancellationTokenSource.CreateLinkedTokenSource(ct); limited.CancelAfter(Limit);
         try
         {
             using var answer = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, limited.Token); var status = (int)answer.StatusCode;
-            if (status is >= 300 and < 400) return IntegrationAnswer.Fail("PERMANENT", "REDIRECT_REFUSED", status);
-            if (status is 401 or 403) return IntegrationAnswer.Fail("PERMANENT", "ACCESS_REFUSED", status);
-            if (status is 429 or 503) return IntegrationAnswer.Fail("TRANSIENT", "SOURCE_UNAVAILABLE", status);
-            if (status is 408 or 425 or >= 500) return Lost("SOURCE_UNAVAILABLE", status);
-            if (status is < 200 or >= 300) return IntegrationAnswer.Fail("PERMANENT", "REQUEST_REFUSED", status);
+            if (Refusal(status, export) is { } refused) return refused;
             if (export) return new("OK", null, status, []);
             if (answer.Content.Headers.ContentType?.MediaType is not { } type || type != "application/json" && !type.EndsWith("+json", StringComparison.Ordinal)) return IntegrationAnswer.Fail("PERMANENT", "ANSWER_TYPE_INVALID", status);
             if (answer.Content.Headers.ContentLength > limit) return IntegrationAnswer.Fail("PERMANENT", "ANSWER_TOO_LARGE", status);

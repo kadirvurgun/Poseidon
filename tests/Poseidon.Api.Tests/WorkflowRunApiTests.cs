@@ -58,13 +58,13 @@ public sealed partial class DirectoryWorkspaceTests
     private Task<HttpResponseMessage> HandOver(HttpClient c, WorkflowRunDto r, WorkflowTaskDto t, Guid person) => Send(c, $"{RunRoute}/{r.Id}/tasks/{t.Id}/reassign", new WorkflowReassignCommand(r.Version, person, "FICTIONAL person is absent"));
     private static WorkflowTaskDto OpenTask(WorkflowRunDto r) => Assert.Single(r.Tasks, t => t.State == "OPEN");
 
-    private sealed record RunStage(RunCast Cast, Guid Method, Guid Writer, Guid Approver, Guid Author, Guid Extra, Guid Deputy, Guid Decider, Guid Operator, WorkflowCompanySettingDto Calendar, WorkflowCompanySettingDto Approvers, WorkflowDefinitionDto Published);
+    private sealed record RunStage(RunCast Cast, Guid Method, Guid Writer, Guid Approver, Guid Author, Guid Extra, Guid Deputy, Guid Decider, Guid Operator, WorkflowCompanySettingDto Calendar, WorkflowCompanySettingDto Approvers, WorkflowDefinitionDto Published, Guid Escalation);
     // Two approved settings, one approved definition with an additional decision before the module's decision, published by a person who wrote none of it.
-    private async Task<RunStage> PublishedRunStage(WebApplicationFactory<Program> host, HttpClient c)
+    private async Task<RunStage> PublishedRunStage(WebApplicationFactory<Program> host, HttpClient c, params string[] escalation)
     {
         var method = await PublishedRiskMethod(c, host.Services, Guid.NewGuid(), Guid.NewGuid()); var cast = new RunCast(host, c, Token);
         Guid writer = cast.Add("workflow.read", "workflow.draft", "workflow.approve"), approver = cast.Add("workflow.read", "workflow.approve", "workflow.publish"), author = cast.Add([.. RiskPermissions, "workflow.read", "workflow.task.decide"]), extra = cast.Add("workflow.read", "workflow.task.decide", "hse.risk.read"),
-            deputy = cast.Add("workflow.read", "workflow.task.decide", "hse.risk.read"), decider = cast.Add([.. RiskPermissions, "workflow.read", "workflow.task.decide"]), op = cast.Add("workflow.read", "workflow.start", "workflow.operate", "hse.risk.read");
+            deputy = cast.Add("workflow.read", "workflow.task.decide", "hse.risk.read"), decider = cast.Add([.. RiskPermissions, "workflow.read", "workflow.task.decide"]), op = cast.Add("workflow.read", "workflow.start", "workflow.operate", "hse.risk.read"), escalated = escalation.Length == 0 ? op : cast.Add(escalation);
 
         await cast.As(writer); var draft = await RiskOk<WorkflowDefinitionDto>(await Send(c, WorkflowRoute, NewWorkflow())); var t = draft.Content;
         var content = t with { Risk = "STANDARD", OwnerId = writer, Nodes = [.. t.Nodes, new("extra", "APPROVAL", null, null, 1, [extra], "ALL", null, null), new("rejected", "END", null, null, null, [], null, null, "REJECTED")],
@@ -75,11 +75,11 @@ public sealed partial class DirectoryWorkspaceTests
 
         // Every hour of every day is working time, so the due times of the test do not depend on the day it runs.
         var calendar = await ApprovedRunSetting(c, cast, writer, approver, "CALENDAR", null, new("FICTIONAL round the clock", "Europe/Istanbul", [.. Enumerable.Range(1, 7).Select(d => new WorkflowWorkday(d, [new("00:00", "24:00")]))], [], null), null);
-        var approvers = await ApprovedRunSetting(c, cast, writer, approver, "APPROVERS", "RISK_ASSESSMENT", null, new("FICTIONAL approvers", [new("DECISION", [decider], 480)], 240, 60, 60, op, null));
+        var approvers = await ApprovedRunSetting(c, cast, writer, approver, "APPROVERS", "RISK_ASSESSMENT", null, new("FICTIONAL approvers", [new("DECISION", [decider], 480)], 240, 60, 60, escalated, null));
         var ready = (await c.GetFromJsonAsync<WorkflowDefinitionDto>($"/api/v1/{WorkflowRoute}/{draft.Id}", Ct))!; Assert.Empty(ready.ActivationBlockers); Assert.True(ready.CanPublish);
         var published = await RiskOk<WorkflowDefinitionDto>(await StepWorkflow(c, ready, "publish")); Assert.Equal(("PUBLISHED", (int?)1), (published.RuntimeState, published.PublishedVersionNo));
         await AssertCode(await StepWorkflow(c, published, "publish"), HttpStatusCode.Conflict, "invalid_state");
-        return new(cast, method.Id, writer, approver, author, extra, deputy, decider, op, calendar, approvers, published);
+        return new(cast, method.Id, writer, approver, author, extra, deputy, decider, op, calendar, approvers, published, escalated);
     }
 
     // The whole way: start, additional decision by the person who took the task over, the module's decision on the module's own route, end of the run.
@@ -127,9 +127,9 @@ public sealed partial class DirectoryWorkspaceTests
         await s.Cast.As(s.Approver); var off = await RiskOk<WorkflowDefinitionDto>(await StepWorkflow(c, revised, "unpublish")); Assert.Equal(("NOT_PUBLISHED", (int?)null, 1), (off.RuntimeState, off.PublishedVersionNo, off.OpenRuns)); await AssertCode(await StepWorkflow(c, off, "unpublish"), HttpStatusCode.Conflict, "invalid_state");
         await s.Cast.As(s.Operator); var kept = await ReadRun(c, run.Id); Assert.Equal((1, 1, 1, due), (kept.VersionNo, kept.CalendarVersionNo, kept.ApproversVersionNo, OpenTask(kept).DueAt)); Assert.Contains(kept.Content.Nodes, n => n.Id == "extra");
 
-        // A further person for the same step gets the times of the step.
-        var more = await RiskOk<WorkflowRunDto>(await Send(c, $"{RunRoute}/{run.Id}/assign", new WorkflowAssignCommand(kept.Version, "extra", s.Deputy, "FICTIONAL second person"))); Assert.Equal([due, due], more.Tasks.Where(t => t.State == "OPEN").Select(t => t.DueAt));
-        await AssertCode(await Send(c, $"{RunRoute}/{run.Id}/assign", new WorkflowAssignCommand(more.Version, "step_decision", s.Deputy, "FICTIONAL not open yet")), HttpStatusCode.Conflict, "workflow_task_closed");
+        // The approved number of people is there, so an operator adds nobody.
+        Assert.False(kept.CanAssign); Assert.All(kept.Assignable, a => Assert.Empty(a.Additional)); await AssertCode(await Send(c, $"{RunRoute}/{run.Id}/assign", new WorkflowAssignCommand(kept.Version, "extra", s.Decider, "FICTIONAL second person")), HttpStatusCode.Conflict, "workflow_person_not_missing");
+        await AssertCode(await Send(c, $"{RunRoute}/{run.Id}/assign", new WorkflowAssignCommand(kept.Version, "step_decision", s.Deputy, "FICTIONAL not open yet")), HttpStatusCode.Conflict, "workflow_task_closed");
 
         // The run cannot stop the module: its right to decide stays. The run says that its own steps were skipped.
         await s.Cast.As(s.Decider); await RiskOk<RiskAssessmentDto>(await DecideRisk(c, risk, "APPROVE"));
@@ -145,9 +145,12 @@ public sealed partial class DirectoryWorkspaceTests
     [Trait("Requirement", "OPEN-AUTOMATION")]
     public async Task A_run_is_as_visible_as_its_record_and_a_missing_person_blocks_it()
     {
-        await using var host = Host(); using var c = Client(host); var s = await PublishedRunStage(host, c); var risk = await WaitingRiskAssessment(c, s.Cast, s.Author, s.Method); var blind = s.Cast.Add("workflow.read", "workflow.task.decide");
+        await using var host = Host(); using var c = Client(host); var s = await PublishedRunStage(host, c, "workflow.read", "workflow.task.decide"); var risk = await WaitingRiskAssessment(c, s.Cast, s.Author, s.Method); var blind = s.Escalation;
         s.Cast.Remove(s.Extra); await s.Cast.As(s.Operator); var start = new WorkflowStartCommand(Guid.NewGuid(), SeedVessel.CompanyId, "RISK_ASSESSMENT", risk.Id); var run = await RiskOk<WorkflowRunDto>(await Send(c, RunRoute, start));
         Assert.Equal(("BLOCKED", "APPROVER_UNAVAILABLE"), (run.State, run.BlockCode)); Assert.Empty(run.Tasks);
+        // Only people whom the company named in its approved texts can fill the gap.
+        Assert.True(run.CanAssign); var options = Assert.Single(run.Assignable); Assert.Contains(blind, options.Additional); Assert.Contains(s.Decider, options.Additional); Assert.Contains(s.Deputy, options.People); Assert.DoesNotContain(s.Deputy, options.Additional);
+        await AssertCode(await Send(c, $"{RunRoute}/{run.Id}/assign", new WorkflowAssignCommand(run.Version, "extra", s.Deputy, "FICTIONAL not named")), HttpStatusCode.UnprocessableEntity, "person_unavailable");
         var assigned = await RiskOk<WorkflowRunDto>(await Send(c, $"{RunRoute}/{run.Id}/assign", new WorkflowAssignCommand(run.Version, "extra", blind, "FICTIONAL only person on duty"))); Assert.Equal(("RUNNING", (string?)null), (assigned.State, assigned.BlockCode)); Assert.Contains(assigned.Events, e => e.Kind == "UNBLOCKED");
 
         await s.Cast.As(blind); await AssertCode(await c.GetAsync($"/api/v1/{RunRoute}/{run.Id}", Ct), HttpStatusCode.NotFound, "resource_not_found"); Assert.Empty((await c.GetFromJsonAsync<WorkflowRunPageDto>("/api/v1/" + RunRoute, Ct))!.Items);
@@ -156,9 +159,31 @@ public sealed partial class DirectoryWorkspaceTests
 
         await s.Cast.As(s.Operator); await RiskOk<WorkflowRunDto>(await Send(c, $"{RunRoute}/{run.Id}/cancel", new DefinitionReasonCommand(assigned.Version, "FICTIONAL wrong person"))); var again = await RiskOk<WorkflowRunDto>(await Send(c, RunRoute, start with { Id = Guid.NewGuid() })); Assert.NotEqual(run.Id, again.Id);
         // Somebody refuses: the run is finished for this submission and is not repeated until somebody agrees. The record still waits for its module.
-        var given = await RiskOk<WorkflowRunDto>(await Send(c, $"{RunRoute}/{again.Id}/assign", new WorkflowAssignCommand(again.Version, "extra", s.Deputy, "FICTIONAL deputy on duty"))); await s.Cast.As(s.Deputy); Assert.Equal("REJECTED", (await RiskOk<WorkflowRunDto>(await VoteRun(c, given, OpenTask(given), "REJECT"))).State);
+        var given = await RiskOk<WorkflowRunDto>(await Send(c, $"{RunRoute}/{again.Id}/assign", new WorkflowAssignCommand(again.Version, "extra", s.Decider, "FICTIONAL decider on duty"))); await s.Cast.As(s.Decider); Assert.Equal("REJECTED", (await RiskOk<WorkflowRunDto>(await VoteRun(c, given, OpenTask(given), "REJECT"))).State);
         await s.Cast.As(s.Operator); await AssertCode(await Send(c, RunRoute, start with { Id = Guid.NewGuid() }), HttpStatusCode.Conflict, "workflow_already_finished");
         await using var db = Db(); Assert.Equal("IN_REVIEW", await db.RiskAssessments.Where(r => r.Id == risk.Id).Select(r => r.State).SingleAsync(Ct));
+    }
+
+    // The author of a record does not steer who decides about it, and a given vote is not wiped out by a new run or by the database.
+    [Fact]
+    [Trait("Requirement", "OPEN-AUTOMATION")]
+    public async Task An_operator_who_wrote_the_record_steers_nothing_and_a_vote_stays_the_word_about_its_submission()
+    {
+        await using var host = Host(); using var c = Client(host); var s = await PublishedRunStage(host, c); var writer = s.Cast.Add([.. RiskPermissions, "workflow.read", "workflow.operate"]);
+        var risk = await WaitingRiskAssessment(c, s.Cast, writer, s.Method); await s.Cast.As(s.Operator); var start = new WorkflowStartCommand(Guid.NewGuid(), SeedVessel.CompanyId, "RISK_ASSESSMENT", risk.Id); var run = await RiskOk<WorkflowRunDto>(await Send(c, RunRoute, start));
+        var task = OpenTask(run); var cancel = new DefinitionReasonCommand(run.Version, "FICTIONAL cancelled run"); Assert.True(run.CanCancel);
+        await s.Cast.As(writer); var own = await ReadRun(c, run.Id); Assert.Equal((false, false, false), (own.CanCancel, own.CanAssign, OpenTask(own).CanReassign));
+        await AssertCode(await Send(c, $"{RunRoute}/{run.Id}/cancel", cancel), HttpStatusCode.Forbidden, "separation_of_duties"); await AssertCode(await HandOver(c, run, task, s.Deputy), HttpStatusCode.Forbidden, "separation_of_duties");
+        await AssertCode(await Send(c, $"{RunRoute}/{run.Id}/assign", new WorkflowAssignCommand(run.Version, "extra", s.Decider, "FICTIONAL own choice")), HttpStatusCode.Forbidden, "separation_of_duties");
+
+        await s.Cast.As(s.Extra); var voted = await RiskOk<WorkflowRunDto>(await VoteRun(c, run, task)); await s.Cast.As(s.Operator);
+        Assert.Equal("CANCELLED", (await RiskOk<WorkflowRunDto>(await Send(c, $"{RunRoute}/{run.Id}/cancel", cancel with { ExpectedVersion = voted.Version }))).State);
+        await AssertCode(await Send(c, RunRoute, start with { Id = Guid.NewGuid() }), HttpStatusCode.Conflict, "workflow_cancelled_after_vote");
+        // Raw SQL on purpose: the guards hold without the application.
+        await using var db = Db(); var (id, vote) = (run.Id, task.Id);
+        Assert.Equal("55000", (await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""UPDATE workflow."Tasks" SET "Outcome"='REJECT' WHERE "Id"={vote}""", Ct))).SqlState);
+        await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""DELETE FROM workflow."Tasks" WHERE "Id"={vote}""", Ct));
+        await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""DELETE FROM workflow."InstanceEvents" WHERE "InstanceId"={id}""", Ct));
     }
 
     [Fact]

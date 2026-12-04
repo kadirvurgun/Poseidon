@@ -88,8 +88,10 @@ public static partial class WorkflowEndpoints
         if (await c.Db.WorkflowSettings.AnyAsync(s => s.Id == cmd.Id, c.Ct)) return RiskOutcome.Fail(409, "version_conflict");
         if (await c.Db.WorkflowSettings.AnyAsync(s => s.CompanyId == cmd.CompanyId && s.Kind == cmd.Kind && s.SubjectType == subject && s.State != IntegrationPolicy.Retired, c.Ct)) return RiskOutcome.Fail(409, "workflow_setting_exists");
         object empty = calendar ? new WorkflowCalendarContent(null, null, [], [], null) : new WorkflowApproversContent(null, [.. WorkflowCatalog.Definable(subject)!.Steps.Select(x => new WorkflowStepPeople(x.Code, [], null))], null, null, null, null, null);
+        // Whoever wrote an earlier, retired setting for the same use does not approve a later one that may repeat it.
+        var earlier = await c.Db.WorkflowSettings.AsNoTracking().Where(s => s.CompanyId == cmd.CompanyId && s.Kind == cmd.Kind && s.SubjectType == subject).Select(s => s.AuthorsJson).ToArrayAsync(c.Ct);
         var row = new WorkflowSetting { TenantId = c.Actor.TenantId, CompanyId = cmd.CompanyId, Id = cmd.Id, Kind = cmd.Kind, SubjectType = subject, ContentJson = JsonSerializer.Serialize(empty, empty.GetType(), RiskCommands.Json),
-            AuthorsJson = RiskCommands.WithAuthor("[]", c.Actor.Id), CreatedBy = c.Actor.Id, ActorId = c.Actor.Id, SavedAt = c.Now };
+            AuthorsJson = RiskCommands.WithAuthor(JsonSerializer.Serialize(earlier.SelectMany(RiskCommands.AuthorIds).ToArray(), RiskCommands.Json), c.Actor.Id), CreatedBy = c.Actor.Id, ActorId = c.Actor.Id, SavedAt = c.Now };
         row.Hash = Hash(row); c.Db.WorkflowSettings.Add(row); await c.Db.SaveChangesAsync(c.Ct);
         c.Db.WorkflowSettingRevisions.Add(Entry(row, "CREATE", null)); await c.Db.SaveChangesAsync(c.Ct);
         return RiskOutcome.Ok(row.Id, 1);

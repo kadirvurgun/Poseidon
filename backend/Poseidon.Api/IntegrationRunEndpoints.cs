@@ -204,6 +204,21 @@ public static class IntegrationRunEndpoints
         return r == null ? (null, RiskOutcome.Fail(404, "resource_not_found")) : r.Version != version ? (null, RiskOutcome.Fail(409, "version_conflict")) : (r, null);
     }
 
+    // Who brought a run about: everybody who started it or a run that it repeats, and whether a schedule was the beginning.
+    private static async Task<(Guid[] People, bool Scheduled)> Origin(PoseidonDbContext db, IntegrationRun r, CancellationToken ct)
+    {
+        var people = new HashSet<Guid>(); var scheduled = false; var seen = new HashSet<Guid> { r.Id }; var (starter, next) = (r.StartedBy, r.ReplayOfId);
+        while (true)
+        {
+            if (starter is { } person) people.Add(person); else scheduled = true;
+            if (next is not { } id || !seen.Add(id)) return ([.. people], scheduled);
+            var before = await db.IntegrationRuns.AsNoTracking().Where(x => x.Id == id).Select(x => new { x.StartedBy, x.ReplayOfId }).SingleAsync(ct); (starter, next) = (before.StartedBy, before.ReplayOfId);
+        }
+    }
+    // Nobody started a scheduled run by hand. It comes from the person who put the schedule into use and from the authors of the definitions, so none of them accepts it.
+    private static async Task<bool> BehindSchedule(PoseidonDbContext db, IntegrationActivation a, Guid person, CancellationToken ct) =>
+        a.ActivatedBy == person || a.State == IntegrationRuntime.Active && a.ChangedBy == person || (await db.IntegrationDefinitions.AsNoTracking().Where(d => d.Id == a.ConnectorId || d.Id == a.MappingId).ToArrayAsync(ct)).Any(d => Wrote(d, person));
+
     private static async Task<RiskOutcome> Review(RiskContext<IntegrationReviewCommand> c, HttpContext h)
     {
         var cmd = c.Command;
@@ -211,8 +226,9 @@ public static class IntegrationRunEndpoints
         if (Reason(cmd.Reason) is { } refused) return refused;
         var (run, failure) = await Tracked(c, cmd.ExpectedVersion); if (failure != null) return failure;
         var r = run!; if (r.State is not (IntegrationRuntime.Staged or IntegrationRuntime.Prepared)) return RiskOutcome.Fail(409, "invalid_state");
-        if (r.StartedBy == c.Actor.Id) return RiskOutcome.Fail(403, "separation_of_duties");
+        var (starters, scheduled) = await Origin(c.Db, r, c.Ct); if (starters.Contains(c.Actor.Id)) return RiskOutcome.Fail(403, "separation_of_duties");
         var a = await c.Db.IntegrationActivations.AsNoTracking().SingleAsync(x => x.Id == r.ActivationId, c.Ct); var p = await PinnedIntegration.Load(c.Db, a, c.Ct);
+        if (cmd.Decision == "ACCEPT" && scheduled && await BehindSchedule(c.Db, a, c.Actor.Id, c.Ct)) return RiskOutcome.Fail(403, "separation_of_duties");
         var (state, outcome) = cmd.Decision == "REJECT" ? (IntegrationRuntime.Rejected, null) : r.State == IntegrationRuntime.Prepared ? Release(c, h, r, p) : await Accept(c, h, r, p);
         if (outcome != null) return outcome;
         r.ReviewedBy = c.Actor.Id; r.ReviewedAt = c.Now; IntegrationRunEngine.Move(c.Db, r, state, null, cmd.Reason, c.Actor.Id, c.Now);
@@ -425,8 +441,9 @@ public static class IntegrationRunEndpoints
         var (r, p, row) = found[0]; var x = p.Activation; var export = p.Connector.Direction == "OUTBOUND"; var content = Content(h, a, r, p);
         var events = await db.IntegrationRunEvents.AsNoTracking().Where(e => e.RunId == id).OrderByDescending(e => e.Revision).Take(50).Select(e => new IntegrationRunEventDto(e.Revision, e.State, e.Code, e.Reason, e.ActorId, e.At)).ToArrayAsync(ct);
         var replay = await db.IntegrationRuns.AsNoTracking().Where(v => v.ReplayOfId == id).Select(v => (Guid?)v.Id).SingleOrDefaultAsync(ct); var mapping = await db.IntegrationDefinitions.AsNoTracking().Where(d => d.Id == x.MappingId).Select(d => d.Code).SingleOrDefaultAsync(ct);
-        var review = r.State is IntegrationRuntime.Staged or IntegrationRuntime.Prepared && r.StartedBy != a.Id && Reviewer(h, a); var start = Starter(h, a);
-        var accept = review && content.State == "AVAILABLE" && (export || p.TargetCurrent && Importer(a, r.VesselId, x.Category) && ImportEndpoints.Allowed(h, x.Category, content.Headers, true));
+        var (starters, scheduled) = await Origin(db, r, ct);
+        var review = r.State is IntegrationRuntime.Staged or IntegrationRuntime.Prepared && !starters.Contains(a.Id) && Reviewer(h, a); var start = Starter(h, a);
+        var accept = review && !(scheduled && await BehindSchedule(db, x, a.Id, ct)) && content.State == "AVAILABLE" && (export || p.TargetCurrent && Importer(a, r.VesselId, x.Category) && ImportEndpoints.Allowed(h, x.Category, content.Headers, true));
         var again = start && replay == null && Replayable(r, p.Connector) && x.State == IntegrationRuntime.Active && Missing(h, p).Length == 0 && (!export || ImportEndpoints.Category(a, r.VesselId, x.Category, false)) &&
             !await db.IntegrationRuns.AnyAsync(v => v.ActivationId == x.Id && v.EndedAt == null && v.Id != id, ct);
         var named = events.Select(e => e.ActorId).Append(r.StartedBy).Append(r.ReviewedBy).ToHashSet();

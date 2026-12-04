@@ -47,7 +47,8 @@ public sealed partial class DirectoryWorkspaceTests
     private ExchangeStage Exchange(WebApplicationFactory<Program> host, HttpClient c)
     {
         var cast = new RunCast(host, c, Token);
-        return new(cast, cast.Add([.. DefinitionWriter, IntegrationRuntime.RunRead, IntegrationRuntime.Activate]), cast.Add([.. ExchangeReader, IntegrationPolicy.MappingRead, IntegrationPolicy.ConnectorApprove, IntegrationPolicy.MappingApprove, IntegrationRuntime.Activate]),
+        return new(cast, cast.Add([.. DefinitionWriter, IntegrationRuntime.RunRead, IntegrationRuntime.Activate, IntegrationRuntime.RunReview]),
+            cast.Add([.. ExchangeReader, IntegrationPolicy.MappingRead, IntegrationPolicy.ConnectorApprove, IntegrationPolicy.MappingApprove, IntegrationRuntime.Activate, IntegrationRuntime.RunReview]),
             cast.Add([.. ExchangeReader, IntegrationRuntime.RunStart, IntegrationRuntime.RunReview]), cast.Add([.. ExchangeReader, IntegrationRuntime.RunReview]));
     }
     // The writer writes and sends, the approver decides. The caller is the approver afterwards.
@@ -139,7 +140,12 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(("SCHEDULE", "STAGED", 1, 3), (row.Trigger, row.State, row.Attempts, row.MappedRows));
         var waiting = Assert.Single(PlatformSection(await Command(c, "integration-hub"), "connector_reviews").Rows); Assert.Equal((row.Id, "STAGED", $"/app/connector-catalog?run={row.Id}"), (waiting.SourceId, waiting.State, waiting.Href));
         var run = await ReadExchange(c, row.Id); Assert.Null(run.StartedBy); Assert.True(run.CanAccept); Assert.Equal(["STAGED", "RUNNING", "QUEUED"], run.History.Select(e => e.State)); Assert.All(run.History, e => Assert.Null(e.ActorId));
-        var rejected = await RiskOk<IntegrationRunDto>(await ReviewExchange(c, run, "REJECT")); Assert.Equal(("REJECTED", "NONE"), (rejected.Run.State, rejected.Content.State));
+        // Nobody started a scheduled run by hand, so the people who wrote it or put it in use stand in for the starter.
+        foreach (var behind in new[] { s.Writer, s.Approver })
+        {
+            await s.Cast.As(behind); Assert.False((await ReadExchange(c, row.Id)).CanAccept); await AssertCode(await ReviewExchange(c, run), HttpStatusCode.Forbidden, "separation_of_duties");
+        }
+        await s.Cast.As(s.Reviewer); var rejected = await RiskOk<IntegrationRunDto>(await ReviewExchange(c, run, "REJECT")); Assert.Equal(("REJECTED", "NONE"), (rejected.Run.State, rejected.Content.State));
         await using (var db = Db())
         {
             Assert.False(await db.ImportBatches.AnyAsync(b => b.SourceName == "integration-run", Ct));
@@ -181,7 +187,7 @@ public sealed partial class DirectoryWorkspaceTests
     [Trait("Requirement", "OPEN-AUTOMATION")]
     public async Task An_export_leaves_only_after_a_review_and_an_unknown_result_is_never_sent_again_by_itself()
     {
-        var transport = new FictionalTransport(); await using var plain = ImportHost(); await using var host = ExchangeHost(plain, transport); using var c = Client(host); var s = Exchange(host, c);
+        var transport = new FictionalTransport(); await using var plain = ImportHost(); await using var host = ExchangeHost(plain, transport); using var c = Client(host); var s = Exchange(host, c); var second = s.Cast.Add([.. ExchangeReader, IntegrationRuntime.RunStart, IntegrationRuntime.RunReview]);
         var (file, _) = await ApprovedExchange(c, s, OutConnector(s.Writer), null); await AssertCode(await Send(c, ActivationRoute, NewActivation(file, null, "equipment")), HttpStatusCode.UnprocessableEntity, "integration_not_ready");
         var byFile = await RiskOk<IntegrationActivationDto>(await Send(c, ActivationRoute, NewActivation(file, null, "vessel")));
         await s.Cast.As(s.Starter); Assert.Equal("CHECKED", (await RiskOk<IntegrationRunDto>(await StartExchange(c, byFile.Id, true))).Run.State);
@@ -195,10 +201,14 @@ public sealed partial class DirectoryWorkspaceTests
         await s.Cast.As(s.Starter); var first = await RiskOk<IntegrationRunDto>(await StartExchange(c, byHttps.Id)); Assert.Equal(0, await WorkExchange(host));
         await s.Cast.As(s.Reviewer); Assert.Equal("QUEUED", (await RiskOk<IntegrationRunDto>(await ReviewExchange(c, first))).Run.State); Assert.Equal(1, await WorkExchange(host)); Assert.Equal(0, await WorkExchange(host));
         await s.Cast.As(s.Starter); var unknown = await ReadExchange(c, first.Run.Id); Assert.Equal(("UNKNOWN", "RESULT_UNKNOWN"), (unknown.Run.State, unknown.Run.ErrorCode)); Assert.Single(transport.Sent);
-        var next = await RiskOk<IntegrationRunDto>(await Send(c, $"{ExchangeRoute}/{unknown.Run.Id}/replay", new IntegrationReplayCommand(Guid.NewGuid(), unknown.Version, ExchangeWhy))); Assert.Equal("PREPARED", next.Run.State);
+        // Another person repeats it. The first starter stays a starter of the same content.
+        await s.Cast.As(second); var next = await RiskOk<IntegrationRunDto>(await Send(c, $"{ExchangeRoute}/{unknown.Run.Id}/replay", new IntegrationReplayCommand(Guid.NewGuid(), unknown.Version, ExchangeWhy))); Assert.Equal("PREPARED", next.Run.State);
         Assert.Equal("CLOSED", (await ReadExchange(c, unknown.Run.Id)).Run.State);
+        foreach (var starter in new[] { second, s.Starter }) { await s.Cast.As(starter); Assert.False((await ReadExchange(c, next.Run.Id)).CanAccept); await AssertCode(await ReviewExchange(c, next), HttpStatusCode.Forbidden, "separation_of_duties"); }
         await s.Cast.As(s.Reviewer); await RiskOk<IntegrationRunDto>(await ReviewExchange(c, next)); transport.Next = new("OK", null, 202, []); Assert.Equal(1, await WorkExchange(host));
         Assert.Equal("DELIVERED", (await ReadExchange(c, next.Run.Id)).Run.State); Assert.Equal(2, transport.Sent.Count); Assert.Equal(transport.Sent[0], transport.Sent[1]);
+        // Raw SQL on purpose: the history of a run is kept by the database as well.
+        await using var db = Db(); var id = next.Run.Id; await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""DELETE FROM integration."RunEvents" WHERE "RunId"={id}""", Ct));
     }
 
     [Fact]
