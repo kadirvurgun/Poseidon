@@ -15,13 +15,15 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         var scopeKind = metadata.VesselId is { } vessel && vessel != Guid.Empty ? "Vessel" : entry.Entity switch
         {
             Person or CrewIdentityRevision or CrewPersonalProfile or CrewPersonalProfileRevision => "TenantPerson",
-            PersonFieldRevision or Employment or HrAssignment or HrActualEvent => "TenantPerson",
-            LegalEntityFieldRevision or LegalEntityIdentifier or LegalEntityRole or HrDepartment => "Tenant",
-            HrStateChange s when s.SubjectKind is "Employment" or "PlannedAssignment" => "TenantPerson",
+            PersonFieldRevision or Employment or HrAssignment or HrActualEvent or HrLeaveRequest or HrLeaveBalanceEntry or HrAbsence => "TenantPerson",
+            LegalEntityFieldRevision or LegalEntityIdentifier or LegalEntityRole or HrDepartment or HrLeaveType => "Tenant",
+            HrStateChange s when s.SubjectKind is "Employment" or "PlannedAssignment" or "LeaveRequest" or "LeaveBalanceEntry" or "Absence" => "TenantPerson",
             HrStateChange => "Tenant",
-            CommandReceipt r when r.Action is "HrPersonCreate" or "HrPersonUpdate" or "HrPersonVerify" or "HrEmploymentCreate" or "HrEmploymentStatus" or "HrAssignmentCreate" or "HrAssignmentStatus" or "HrActualEventRecord" => "TenantPerson",
+            CommandReceipt r when r.Action is "HrPersonCreate" or "HrPersonUpdate" or "HrPersonVerify" or "HrEmploymentCreate" or "HrEmploymentStatus" or "HrAssignmentCreate" or "HrAssignmentStatus" or "HrActualEventRecord" or
+                "HrLeaveRequestCreate" or "HrLeaveRequestUpdate" or "HrLeaveRequestStatus" or "HrLeaveRequestDecision" or "HrLeaveRequestCancellation" or
+                "HrLeaveBalanceCreate" or "HrLeaveBalanceDecision" or "HrAbsenceCreate" or "HrAbsenceStatus" or "HrAbsenceDecision" => "TenantPerson",
             CommandReceipt r when r.Action is "HrLegalEntityUpdate" or "HrLegalEntityStatus" or "HrIdentifierAdd" or "HrIdentifierRetire" or "HrRoleAdd" or "HrRoleEnd" or "HrRoleCancel" or
-                "HrDepartmentCreate" or "HrDepartmentUpdate" or "HrDepartmentStatus" => "Tenant",
+                "HrDepartmentCreate" or "HrDepartmentUpdate" or "HrDepartmentStatus" or "HrLeaveTypeCreate" or "HrLeaveTypeStatus" => "Tenant",
             CommandReceipt r when r.Action is "CrewPersonSave" or "CrewIdentityConvert" or "CrewProfileSave" or "CrewPhotoSave" => "TenantPerson",
             UserAccount or AccountMembership or AccountMembershipVesselGrant or MembershipDelegation or DelegationVesselScope or TenantAccessRecovery or MembershipCommandReceipt => "Tenant",
             MembershipGrantRevision or MembershipGrantVessel or MembershipInvitation or InvitationDelivery or TenantInvitationSettings => "Tenant",
@@ -1384,6 +1386,19 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 State(entry, "State", Poseidon.Domain.HrDepartmentPolicy.States), Field("LegalEntityId", null, d.LegalEntityId.ToString("D")),
                 Field("ParentId", entry.State == EntityState.Added ? null : ((Guid?)entry.Property("ParentId").OriginalValue)?.ToString("D"), d.ParentId?.ToString("D")),
                 Field("Name", null, null, "ValuesWithheld"))),
+            // A leave type, a period or a category can reveal health or family circumstances: only the lifecycle is audited here.
+            HrLeaveType l => new(null, l.Id, "HrLeaveType", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, l.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrLeavePolicy.TypeStates), Field("BalanceMode", null, Closed(l.BalanceMode, Poseidon.Domain.HrLeavePolicy.BalanceModes)),
+                Field("LegalEntityId", null, l.LegalEntityId.ToString("D")), Field("Name", null, null, "ValuesWithheld"))),
+            HrLeaveRequest l => new(null, l.Id, "HrLeaveRequest", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, l.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrLeavePolicy.RequestStates), Field("PersonInformed", null, Flag(l.PersonInformed)),
+                Field("LeaveTypeId", null, null, "ValuesWithheld"), Field("Period", null, null, "ValuesWithheld"), Field("Plan", null, "PlannedOnly"))),
+            HrLeaveBalanceEntry l => new(null, l.Id, "HrLeaveBalanceEntry", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, l.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrLeaveBalancePolicy.States), Field("Kind", null, Closed(l.Kind, Poseidon.Domain.HrLeaveBalancePolicy.Kinds)),
+                Field("SourceKind", null, Closed(l.SourceKind, Poseidon.Domain.HrSourcePolicy.SourceKinds)), Field("Minutes", null, null, "ValuesWithheld"))),
+            HrAbsence a => new(null, a.Id, "HrAbsence", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, a.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrAbsencePolicy.States), Field("SourceKind", null, Closed(a.SourceKind, Poseidon.Domain.HrSourcePolicy.SourceKinds)),
+                Field("ReasonCategory", null, null, "ValuesWithheld"), Field("Period", null, null, "ValuesWithheld"))),
             HrAssignment a => new(a.VesselId, a.Id, "HrAssignment", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, a.Revision, Fields(
                 State(entry, "State", Poseidon.Domain.HrAssignmentPolicy.States), Field("Kind", null, Closed(a.Kind, Poseidon.Domain.HrAssignmentPolicy.Kinds)),
                 Field("Plan", null, "PlannedOnly"))),

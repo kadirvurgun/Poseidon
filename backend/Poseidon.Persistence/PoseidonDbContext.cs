@@ -325,6 +325,10 @@ public sealed class PoseidonDbContext(
     public DbSet<HrActualEvent> HrActualEvents => Set<HrActualEvent>();
     public DbSet<HrStateChange> HrStateChanges => Set<HrStateChange>();
     public DbSet<HrDepartment> HrDepartments => Set<HrDepartment>();
+    public DbSet<HrLeaveType> HrLeaveTypes => Set<HrLeaveType>();
+    public DbSet<HrLeaveRequest> HrLeaveRequests => Set<HrLeaveRequest>();
+    public DbSet<HrLeaveBalanceEntry> HrLeaveBalanceEntries => Set<HrLeaveBalanceEntry>();
+    public DbSet<HrAbsence> HrAbsences => Set<HrAbsence>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -355,6 +359,7 @@ public sealed class PoseidonDbContext(
         model.Entity<CrewCatalogEvent>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.HasDefaultSchema("core");
         HrStorage.Configure(model);
+        HrLeaveStorage.Configure(model);
         model.Entity<LegalEntityFieldRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<PersonFieldRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<LegalEntityIdentifier>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -364,6 +369,10 @@ public sealed class PoseidonDbContext(
         model.Entity<HrActualEvent>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<HrStateChange>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<HrDepartment>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrLeaveType>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrLeaveRequest>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrLeaveBalanceEntry>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrAbsence>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         VesselCertificateStorage.Configure(model);
         ShipOperationsStorage.Configure(model);
         model.Entity<ShipOperation>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
@@ -825,6 +834,10 @@ public sealed class PoseidonDbContext(
             LegalEntityRole r => receipt.Action.StartsWith("HrRole", StringComparison.Ordinal) && r.Id == receipt.ResourceId && r.TenantId == receipt.TenantId,
             Employment em => receipt.Action.StartsWith("HrEmployment", StringComparison.Ordinal) && em.Id == receipt.ResourceId && em.TenantId == receipt.TenantId,
             HrDepartment dept => receipt.Action.StartsWith("HrDepartment", StringComparison.Ordinal) && dept.Id == receipt.ResourceId && dept.TenantId == receipt.TenantId,
+            HrLeaveType lt => receipt.Action.StartsWith("HrLeaveType", StringComparison.Ordinal) && lt.Id == receipt.ResourceId && lt.TenantId == receipt.TenantId,
+            HrLeaveRequest lr => receipt.Action.StartsWith("HrLeaveRequest", StringComparison.Ordinal) && lr.Id == receipt.ResourceId && lr.TenantId == receipt.TenantId,
+            HrLeaveBalanceEntry le => receipt.Action.StartsWith("HrLeaveBalance", StringComparison.Ordinal) && le.Id == receipt.ResourceId && le.TenantId == receipt.TenantId,
+            HrAbsence ab => receipt.Action.StartsWith("HrAbsence", StringComparison.Ordinal) && ab.Id == receipt.ResourceId && ab.TenantId == receipt.TenantId,
             HrAssignment a => receipt.Action.StartsWith("HrAssignment", StringComparison.Ordinal) && a.Id == receipt.ResourceId && a.TenantId == receipt.TenantId,
             Vessel v => receipt.Action.StartsWith("Vessel", StringComparison.Ordinal) && v.Id == receipt.ResourceId && v.TenantId == receipt.TenantId,
             RegulatoryDraft d => receipt.Action == "ProfileSave" && d.VesselId == receipt.ResourceId && d.TenantId == receipt.TenantId,
@@ -861,6 +874,11 @@ public sealed class PoseidonDbContext(
         "HrIdentifierAdd" or "HrIdentifierRetire" => TenantResource(LegalEntityIdentifiers, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrRoleAdd" or "HrRoleEnd" or "HrRoleCancel" => TenantResource(LegalEntityRoles, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrDepartmentCreate" or "HrDepartmentUpdate" or "HrDepartmentStatus" => TenantResource(HrDepartments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "HrLeaveTypeCreate" or "HrLeaveTypeStatus" => TenantResource(HrLeaveTypes, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "HrLeaveRequestCreate" or "HrLeaveRequestUpdate" or "HrLeaveRequestStatus" or "HrLeaveRequestDecision" or "HrLeaveRequestCancellation" =>
+            TenantResource(HrLeaveRequests, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "HrLeaveBalanceCreate" or "HrLeaveBalanceDecision" => TenantResource(HrLeaveBalanceEntries, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "HrAbsenceCreate" or "HrAbsenceStatus" or "HrAbsenceDecision" => TenantResource(HrAbsences, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrPersonCreate" or "HrPersonUpdate" or "HrPersonVerify" => TenantResource(Persons, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrEmploymentCreate" or "HrEmploymentStatus" => TenantResource(Employments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrAssignmentCreate" or "HrAssignmentStatus" => TenantResource(HrAssignments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
@@ -1205,7 +1223,8 @@ public sealed class PoseidonDbContext(
             throw new InvalidOperationException("Import source and ownership are immutable.");
         if (changes.Any(e => e.Entity is LegalEntityFieldRevision or PersonFieldRevision or HrActualEvent or HrStateChange && e.State != EntityState.Added))
             throw new InvalidOperationException("HR field/source revisions and actual facts are append-only.");
-        if (changes.Any(e => e.State == EntityState.Deleted && e.Entity is LegalEntityIdentifier or LegalEntityRole or Employment or HrAssignment or HrDepartment))
+        if (changes.Any(e => e.State == EntityState.Deleted && e.Entity is LegalEntityIdentifier or LegalEntityRole or Employment or HrAssignment or HrDepartment or
+            HrLeaveType or HrLeaveRequest or HrLeaveBalanceEntry or HrAbsence))
             throw new InvalidOperationException("HR history is retained; retire, end or cancel instead of deleting.");
         if (changes.Any(e => e.State == EntityState.Modified && (
             e.Entity is LegalEntityIdentifier && new[] { "LegalEntityId", "Type", "Issuer", "Value", "CreatedBy", "CreatedAt", "SourceKind", "SourceRef" }.Any(n => e.Property(n).IsModified) ||
@@ -1214,6 +1233,13 @@ public sealed class PoseidonDbContext(
             e.Entity is HrDepartment && (new[] { "LegalEntityId", "Code", "CreatedBy", "CreatedAt" }.Any(n => e.Property(n).IsModified) ||
                 (string?)e.Property("State").OriginalValue is "Retired" or "Cancelled" ||
                 (string?)e.Property("State").OriginalValue != "Draft" && new[] { "Name", "ParentId", "EffectiveFrom", "PreparedBy", "ApprovedBy", "ApprovedAt" }.Any(n => e.Property(n).IsModified)) ||
+            e.Entity is HrLeaveType && (HrLeaveStorage.TypeFixed.Any(n => e.Property(n).IsModified) || (string?)e.Property("State").OriginalValue is "Retired" or "Cancelled") ||
+            e.Entity is HrLeaveRequest && (HrLeaveStorage.RequestFixed.Any(n => e.Property(n).IsModified) || (string?)e.Property("State").OriginalValue is "Rejected" or "Cancelled" ||
+                (string?)e.Property("State").OriginalValue != "Draft" && HrLeaveStorage.RequestPlan.Any(n => e.Property(n).IsModified)) ||
+            e.Entity is HrLeaveBalanceEntry && (HrLeaveStorage.BalanceFixed.Any(n => e.Property(n).IsModified) || (string?)e.Property("State").OriginalValue != "Proposed") ||
+            // An end is written once; a recorded fact is annulled, never rewritten.
+            e.Entity is HrAbsence && (HrLeaveStorage.AbsenceFixed.Any(n => e.Property(n).IsModified) || (string?)e.Property("State").OriginalValue == "Cancelled" ||
+                e.Property("ActualTo").IsModified && e.Property("ActualTo").OriginalValue != null) ||
             e.Entity is Employment && new[] { "PersonId", "LegalEntityId", "EmployeeNo", "StartAt", "CreatedBy", "CreatedAt" }.Any(n => e.Property(n).IsModified) ||
             e.Entity is HrAssignment && new[] { "EmploymentId", "PersonId", "LegalEntityId", "Kind", "VesselId", "PositionId", "PlannedFrom", "PlannedTo", "PlannedZoneId", "PlannedBy", "PlannedAt" }.Any(n => e.Property(n).IsModified))))
             throw new InvalidOperationException("HR identity, ownership and plan values are immutable; append a new record.");

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { localizedText } from '../i18n/messages'
-import { useAppLanguage } from '../i18n'
+import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { EnterpriseActions, EnterprisePageHeader, EnterprisePagination } from './EnterprisePatterns'
@@ -9,19 +9,21 @@ import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
 import { baseLocales, companyRoles, employmentTypes, hrApi, hrCommand, identifierTypes, masterStates, personTypes, type Assignment, type Department,
   type HrWorkspace, type LegalEntity, type PeopleQuery } from './hr-api'
+import { LeaveScreens, leaveCopy, leaveHome, readLeaveRoute, type LeaveRoute } from './HrLeaveScreens'
 import { Changes, companyName, companyZone, Facts, HrForm, HrNotice, HrState, hrCopy, options, PersonName, positionName, reasonField, Revisions, showTime, sourceFields, StateBadge,
   useHrCommand, useHrData, value, vesselName, wall, word, type HrCopy, type Run } from './hr-shared'
 
 // SCREENS-HR "Personel ve organizasyon" (13.05 people-workspace; 52.01 HR01, HR03, HR04, HR05, paragraph:952-971).
 // The person is the one crew person master; names, employments and plans appear only as far as the server sends them.
 const base = '/app/people-workspace'
-export type PeopleRoute = { view: 'people' | 'new' | 'organization' | 'positions' | 'invalid' } | { view: 'person' | 'employment' | 'company'; id: string }
+export type PeopleRoute = { view: 'people' | 'new' | 'organization' | 'positions' | 'invalid' } | { view: 'person' | 'employment' | 'company'; id: string } | { view: 'leave'; leave: LeaveRoute }
 export function readPeopleRoute(href: string): PeopleRoute {
   const url = new URL(href, 'http://local'), path = url.pathname.replace(/\/$/, '')
   // Filters never travel in the address: a name or employee number must not reach the browser history or server logs.
   if (url.search !== '') return { view: 'invalid' }
   if (path === base) return { view: 'people' }
   const tail = path.startsWith(base + '/') ? path.slice(base.length + 1).split('/') : []
+  if (tail[0] === 'leave') { const leave = readLeaveRoute(tail.slice(1)); return leave ? { view: 'leave', leave } : { view: 'invalid' } }
   if (tail.length === 1 && (tail[0] === 'new' || tail[0] === 'organization' || tail[0] === 'positions')) return { view: tail[0] }
   if (tail.length === 1 && isGuid(tail[0])) return { view: 'person', id: tail[0].toLowerCase() }
   if (tail.length === 2 && isGuid(tail[1]) && (tail[0] === 'employment' || tail[0] === 'organization'))
@@ -29,13 +31,14 @@ export function readPeopleRoute(href: string): PeopleRoute {
   return { view: 'invalid' }
 }
 
-type Ctx = { t: HrCopy; language: string; ws: HrWorkspace; reload: number; refresh: () => void; disabled: boolean; run: Run; go: (href: string) => void }
+export type Ctx = { t: HrCopy; language: AppLocale; ws: HrWorkspace; reload: number; refresh: () => void; disabled: boolean; run: Run; go: (href: string) => void }
 type Values = Record<string, string | null>
 const emptyQuery: PeopleQuery = { q: '', personType: '', masterState: '', legalEntityId: '', offset: 0 }
 
 export function PeopleWorkspace() {
-  const [lang, setLanguage] = useAppLanguage(), t = hrCopy[lang], title = localizedText(lang, 'pairs.m_5201a0b000000001')
+  const [lang, setLanguage] = useAppLanguage(), title = localizedText(lang, 'pairs.m_5201a0b000000001')
   const [route, setRoute] = useState(() => readPeopleRoute(window.location.href))
+  const t: HrCopy = route.view === 'leave' ? { ...hrCopy[lang], ...leaveCopy[lang] } : hrCopy[lang]
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0), [query, setQuery] = useState(emptyQuery)
   const offline = useOnline(), refresh = useCallback(() => setReload(x => x + 1), [])
   const go = useCallback((href: string) => { history.pushState(null, '', href); setRoute(readPeopleRoute(window.location.href)); refresh() }, [refresh])
@@ -51,9 +54,9 @@ export function PeopleWorkspace() {
     clear(); go(href)
   }, [busy, clear, go])
   const head = useHrData(`ws:${reload}`, async signal => { setUser(await readSession(signal)); return hrApi.workspace(signal) })
-  const ws = head.data, can = ws?.capabilities, disabled = busy || offline || cmd.notice === 'uncertain'
+  const ws = head.data, can = ws?.capabilities, leaveHref = ws && leaveHome(ws), disabled = busy || offline || cmd.notice === 'uncertain'
   const ctx: Ctx | null = ws && { t, language: lang, ws, reload, refresh, disabled, run: cmd.run, go: move }
-  const tab = route.view === 'organization' || route.view === 'company' ? 'organization' : route.view === 'positions' ? 'positions' : 'people'
+  const tab = route.view === 'organization' || route.view === 'company' ? 'organization' : route.view === 'positions' || route.view === 'leave' ? route.view : 'people'
   return <div className="product-shell enterprise-shell hr-workspace">
     <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="people-main"/>
     <main id="people-main" tabIndex={-1} aria-busy={head.loading || busy} data-testid="people-workspace">
@@ -67,6 +70,7 @@ export function PeopleWorkspace() {
           onClick={() => move(`${base}/organization`)}>{t.organization}</Button>}
         {(can.assignmentRead || can.organizationRead) && <Button variant="outline" aria-current={tab === 'positions' ? 'page' : undefined} disabled={busy}
           onClick={() => move(`${base}/positions`)}>{t.positions}</Button>}
+        {leaveHref && <Button variant="outline" aria-current={tab === 'leave' ? 'page' : undefined} disabled={busy} onClick={() => move(leaveHref)}>{leaveCopy[lang].leave}</Button>}
         {can.assignmentRead && <Button variant="link" disabled={busy} onClick={() => move('/app/crew-assignments')}>{localizedText(lang, 'pairs.m_5201a0b000000002')}</Button>}
       </EnterpriseActions></nav>}
       <HrNotice t={t} cmd={cmd} offline={offline} reload={refresh}/>
@@ -79,6 +83,7 @@ export function PeopleWorkspace() {
       {ctx && route.view === 'organization' && <Companies ctx={ctx}/>}
       {ctx && route.view === 'company' && <Company key={route.id} ctx={ctx} id={route.id}/>}
       {ctx && route.view === 'positions' && <Positions ctx={ctx}/>}
+      {ctx && route.view === 'leave' && <LeaveScreens ctx={ctx} route={route.leave}/>}
     </main>
   </div>
 }
@@ -195,7 +200,9 @@ function EmploymentCard({ ctx, id }: { ctx: Ctx; id: string }) {
   return <article aria-label={t.employment}>
     <EnterpriseActions align="start">
       {can.personRead && <Button variant="outline" onClick={() => go(`${base}/${e.personId}`)}>{t.personCard}</Button>}
-      {can.assignmentWrite && e.state === 'Active' && <Button variant="outline" disabled={disabled} onClick={() => go(`/app/crew-assignments/new?employmentId=${id}`)}>{t.newAssignment}</Button>}</EnterpriseActions>
+      {can.assignmentWrite && e.state === 'Active' && <Button variant="outline" disabled={disabled} onClick={() => go(`/app/crew-assignments/new?employmentId=${id}`)}>{t.newAssignment}</Button>}
+      {ws.leave.read && ws.leave.write && e.state === 'Active' && <Button variant="outline" disabled={disabled} onClick={() => go(`${base}/leave/new/${id}`)}>{leaveCopy[ctx.language].newRequest}</Button>}
+      {ws.leave.read && <Button variant="outline" onClick={() => go(`${base}/leave/balance/${id}`)}>{leaveCopy[ctx.language].balances}</Button>}</EnterpriseActions>
     <h2>{t.employment} <bdi>{e.employeeNo}</bdi> <StateBadge t={t} state={e.state}/></h2>
     <Facts items={[[t.person, <PersonName key="p" t={t} person={e.person}/>], [t.f_legalEntityId, companyName(ws, e.legalEntityId)], [t.f_employmentType, value(t, e.employmentType)],
       [t.f_startAt, showTime(language, e.startAt, zone, t)], [t.f_endAt, e.endAt ? showTime(language, e.endAt, zone, t) : t.openEnded], [t.approvedAt, showTime(language, e.activatedAt, zone, t)]]}/>

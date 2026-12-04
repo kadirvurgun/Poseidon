@@ -31,7 +31,9 @@ beforeEach(async () => {
     if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
     if (init?.method === 'POST' || init?.method === 'PUT') { writes.push({ url, init }); return reply() }
     if (url.endsWith('hr/workspace')) return status === 200 ? json({ capabilities: can, legalEntities: [{ id: companyId, code: 'DEMO', name: 'FICTIONAL company', status: 'Draft', hrTimeZone: null }],
-      vessels: [], positions: [], truncated: false }) : json({ code: 'permission_denied' }, status)
+      vessels: [], positions: [], truncated: false,
+      leave: { read: false, write: false, approve: false, cancelApprove: false, typeWrite: false, balanceWrite: false, balanceApprove: false,
+        calendarRead: false, absenceRead: false, absenceCapture: false, absenceVerify: false } }) : json({ code: 'permission_denied' }, status)
     if (url.includes('hr/people?')) return json({ items, offset: 0, hasMore: false, windowTruncated: false, searchAvailable: true })
     if (url.endsWith(`hr/people/${personId}`)) return json(detail)
     if (url.includes('hr/departments?')) return json({ items: [department], truncated: false })

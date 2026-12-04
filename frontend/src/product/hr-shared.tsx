@@ -113,7 +113,7 @@ export function Facts({ items }: { items: [string, ReactNode][] }) {
 // A text/date/zone form. `zone` is the zone the wall-clock fields are written in; an impossible or repeated hour is refused.
 export type Field = {
   // Stored instant behind `initial`: an untouched time field is sent back exactly, without losing its seconds.
-  iso?: string | null; name: string; kind?: 'text' | 'time' | 'zone' | 'select' | 'date' | 'number' | 'area'; options?: readonly (readonly [string, string])[]; required?: boolean; max?: number; initial?: string; hint?: string }
+  iso?: string | null; name: string; kind?: 'text' | 'time' | 'zone' | 'select' | 'date' | 'number' | 'area'; options?: readonly (readonly [string, string])[]; required?: boolean; max?: number; min?: number; initial?: string; hint?: string }
 export function HrForm({ t, id, label, submit, fields, zone: fixedZone, disabled, onSubmit, children, open }: {
   t: HrCopy; id: string; label: string; submit: string; fields: Field[]; zone?: string; disabled: boolean; children?: ReactNode; open?: boolean
   // Empty optional values arrive as null; time values arrive as UTC instants.
@@ -145,7 +145,7 @@ export function HrForm({ t, id, label, submit, fields, zone: fixedZone, disabled
             {f.options?.map(([k, text]) => <option key={k} value={k}>{text}</option>)}</select>
             : f.kind === 'area' ? <textarea {...aria} maxLength={f.max ?? 200} value={values[f.name] ?? ''} onChange={e => set(e.target.value)}/>
             : <input {...aria} type={f.kind === 'time' ? 'datetime-local' : f.kind === 'date' ? 'date' : f.kind === 'number' ? 'number' : 'text'}
-              min={f.kind === 'number' ? 0 : undefined} max={f.kind === 'number' ? f.max : undefined}
+              min={f.kind === 'number' ? f.min ?? 0 : undefined} max={f.kind === 'number' ? f.max : undefined}
               maxLength={f.kind === 'time' || f.kind === 'date' || f.kind === 'number' ? undefined : f.max ?? 200} autoComplete="off"
               value={values[f.name] ?? ''} onChange={e => set(e.target.value)}/>}
           {(f.hint || bad) && <small id={fid + '-hint'} data-invalid={bad || undefined}>{bad ? (f.kind === 'time' ? t.badTime : f.kind === 'zone' ? t.badZone : t.required) : f.hint}</small>}

@@ -32,8 +32,10 @@ public static partial class HrSourcePolicy
 // 52.01 paragraph:50: every state decision on an HR record keeps who/when/why as an append-only state-change row.
 public static class HrStateChangePolicy
 {
-    public static readonly string[] SubjectKinds = ["LegalEntityIdentifier", "LegalEntityRole", "Employment", "PlannedAssignment", "Department"];
-    public static readonly string[] States = ["Current", "Retired", "Recorded", "Ended", "Cancelled", "Draft", "Active", "Planned", "Approved"];
+    public static readonly string[] SubjectKinds = ["LegalEntityIdentifier", "LegalEntityRole", "Employment", "PlannedAssignment", "Department",
+        "LeaveType", "LeaveRequest", "LeaveBalanceEntry", "Absence"];
+    public static readonly string[] States = ["Current", "Retired", "Recorded", "Ended", "Cancelled", "Draft", "Active", "Planned", "Approved",
+        "Submitted", "CancelRequested", "Rejected", "Proposed", "Verified", "ReturnRecorded"];
 }
 
 public static partial class HrLegalEntityPolicy
