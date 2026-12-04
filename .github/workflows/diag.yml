@@ -1,0 +1,45 @@
+# Diagnostic branch only; never merged. The complete gate of "Application foundation" stays required.
+name: Diagnostic new PostgreSQL tests
+on:
+  push:
+    branches: ['diag/**']
+permissions:
+  contents: read
+jobs:
+  new-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        methods:
+          - "*.A_crew_assignment_is_named_without_the_person_when_the_identity_right_is_missing *.A_nomination_can_be_withdrawn_and_a_closed_program_takes_no_new_one *.A_return_to_service_is_shown_only_while_its_decision_covers_the_defect *.All_current_mutation_routes_deny_anonymous_or_forged_IdP_privileges_without_business_effects *.Cargo_fixture_is_add_missing_and_seeds_only_drafts *.Choices_and_names_stop_at_the_vessel_and_the_tenant *.Deck_officer_assignment_is_checked_against_the_logs_own_date *.Downtime_optional_add_missing_fixture_has_no_evidence_claim_financial_or_closure_and_preserves_actual_operator_head_and_receipt *.Downtime_transitive_work_order_plan_and_defect_asset_contexts_remain_pinned_and_source_summaries_exclude_private_actors *.Fuel_and_downtime_records_link_tanks_suppliers_evidence_and_named_events_only *.OpenApi_operations_expose_their_registered_profile *.Registered_command_and_read_profiles_are_enforced_by_the_actual_host *.Security_documents_are_never_sent_also_when_the_person_may_read_them *.ShipOps_port_timeline_orders_events_with_exact_durations_and_no_fabricated_signature *.The_confidential_channel_shows_the_texts_of_the_approved_rule_with_its_version *.The_search_reaches_every_record_and_a_record_without_a_name_does_not_break_the_list"
+          - "*.A_job_is_written_by_one_person_and_published_by_another_human *.A_nomination_is_decided_by_an_independent_person_and_hidden_from_everybody_else *.A_statement_of_facts_and_a_downtime_are_not_made_final_with_a_withdrawn_or_cancelled_link *.An_offline_daily_report_brings_a_new_link_and_is_refused_when_the_target_is_gone *.Cargo_parts_and_links_follow_the_rights_of_the_reader *.Confidential_channel_needs_the_report_permission_and_stays_the_same_after_a_confidential_report *.Deck_officer_of_watch_requires_crew_read_and_a_policy_current_assignment_revision *.Downtime_origins_are_actual_typed_current_sources_once_with_exact_retained_history_and_no_automatic_field_copy *.Equipment_and_spare_facts_are_stored_and_an_older_client_does_not_clear_them *.Maintenance_history_lists_only_independently_verified_work_without_actor_identities *.Port_calls_use_the_approved_port_list_and_keep_every_revision *.Reliability_requires_an_explicit_period_and_discloses_unlinked_technical_downtime_instead_of_counting_it *.Seeded_unconfigured_assignment_policy_never_makes_an_officer_reference_current *.ShipOps_synthetic_ledger_fixture_demonstrates_review_required_gap_without_verification *.The_effect_of_a_learning_card_is_checked_on_its_day_by_somebody_else *.Two_people_who_decide_on_the_same_job_at_the_same_time_leave_one_decision"
+          - "*.A_job_that_was_only_declared_is_retired_by_somebody_who_did_not_declare_it *.A_port_activity_stores_chosen_links_and_refuses_the_port_call_of_another_voyage *.A_verified_downtime_whose_link_breaks_goes_back_for_correction_and_can_then_be_closed *.Asset_reliability_gates_each_source_by_its_own_permission_and_never_returns_zero_for_a_hidden_source *.Cargo_retraction_needs_a_second_person_and_the_database_refuses_authors_and_positive_results *.Culture_measures_need_the_method_and_ten_named_reporters_and_ignore_confidential_reports *.Downtime_concurrent_same_key_and_competing_versions_have_one_effect_and_recover_the_exact_committed_facts *.Downtime_page_order_uses_explicit_UTC_start_projection_and_never_lexical_local_offset_order_or_declared_duration *.Every_current_critical_write_requires_a_real_server_role_even_when_read_scope_is_valid *.Mobile_task_screen_queues_only_own_work_and_takes_no_vessel *.Recommendation_rights_are_separate_and_an_automation_is_refused *.Required_papers_need_a_known_end_and_a_linked_document_in_force *.ShipOps_fuel_ledger_flags_rob_gap_review_required_read_only_without_correcting_declarations *.Sof_finalize_is_a_human_appointed_command_producing_an_immutable_final_revision_without_signature *.The_number_of_questions_is_limited_for_each_person_for_the_company_and_at_the_same_time *.Unresolvable_or_unreadable_references_stay_unknown_and_write_nothing"
+          - "*.A_learning_card_is_published_after_two_other_people_looked_at_it *.A_published_job_stays_in_force_until_another_person_publishes_the_new_content *.A_work_order_links_equipment_job_and_a_person_on_board_today *.Cargo_file_becomes_ready_with_the_company_rule_and_named_people_and_unknown_again_with_a_new_rule *.Cargo_screens_list_a_file_of_unknown_form_under_packaged_and_bulk *.Current_mutation_routes_are_exhaustively_classified_and_authorized_in_the_actual_host *.Downtime_lifecycle_flags_loss_of_hire_candidate_and_enforces_recorder_never_verifies_or_closes *.Downtime_preserves_incomplete_source_facts_actual_versions_exact_receipts_history_and_attributed_audit_without_LoH_decision_or_closure *.Every_mapped_endpoint_has_exactly_one_registered_profile_and_matching_host_metadata *.Noon_port_references_pin_an_exact_owning_port_call_revision_and_report_supersession *.Records_of_other_ships_companies_groups_and_rights_are_not_sent *.Review_permission_without_a_server_appointment_or_with_a_wrong_duty_records_nothing *.ShipOps_fuel_ledger_over_window_reports_history_truncated_boundary_not_a_gap *.Synthetic_daily_fixtures_seed_no_review_appointment_or_reference *.The_recorded_state_of_a_ship_and_the_boundary_screens_hold_no_invented_value *.Welfare_screen_shows_dates_and_record_states_without_a_person"
+          - "*.A_membership_that_ends_or_changes_while_the_service_works_gets_no_answer *.A_report_recommendation_stays_in_its_report_and_is_withheld_when_the_report_changes *.A_written_recommendation_is_followed_up_by_its_owner_and_never_closed_by_its_writer *.Cargo_file_keeps_gaps_visible_and_no_review_makes_it_ready *.Cargo_steps_need_a_human_membership_a_ship_and_the_right_of_the_step *.Customer_value_compares_only_confirmed_measurements_of_the_same_method *.Downtime_open_period_cannot_be_submitted_and_claim_evidence_requires_a_visible_current_pin *.Downtime_requires_real_permissions_Ship_scope_role_source_and_closed_commands_and_never_accepts_generic_lookup_or_client_state *.Follow_up_fixture_is_opt_in_idempotent_and_holds_no_person_or_decision *.Only_a_simulation_may_name_a_later_date_and_it_stores_no_evaluation *.Reference_options_require_current_write_and_a_mutable_reference_field *.Reviewed_noon_summary_exposes_only_master_reviewed_exact_revisions_and_marks_unreviewed_data *.ShipOps_ledger_and_timeline_deny_missing_permission_foreign_vessel_and_tug *.The_assistant_reads_only_what_the_person_may_read_and_stores_nothing *.The_rule_and_the_records_are_read_again_after_the_service_answered *.What_is_sent_is_written_down_before_it_leaves_and_the_end_also_after_a_cancellation"
+    name: group ${{ strategy.job-index }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-restore
+      - name: New tests
+        env:
+          METHODS: ${{ matrix.methods }}
+        run: |
+          set -f
+          dotnet test --project tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-build --filter-method $METHODS --output Detailed
+  persistence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-restore
+      - run: dotnet test --project tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-build --filter-trait "Category=Integration" --output Detailed
