@@ -2410,6 +2410,28 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/confidential-reporting": {
+      "get": {
+        "tags": [
+          "SafetyEventEndpoints"
+        ],
+        "summary": "State of the confidential reporting channel for one vessel. Contains no report, number of reports or person.",
+        "operationId": "ConfidentialReportingChannelRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfidentialReportingChannelDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/data-trust": {
       "get": {
         "tags": [
@@ -21638,6 +21660,714 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/integration/connectors": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ConnectorList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorPageDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ConnectorCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectorCreateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/integration/connector-options": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ConnectorOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorOptionsDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/integration/connectors/{id}": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ConnectorRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/integration/mappings": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "IntegrationMappingList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingPageDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "IntegrationMappingCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingCreateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/integration/mapping-options": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "IntegrationMappingOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingOptionsDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/integration/mappings/{id}": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "IntegrationMappingRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/integration/connectors/{id}/draft": {
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ConnectorDraftSave",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectorDraftCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/integration/mappings/{id}/draft": {
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "IntegrationMappingDraftSave",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingDraftCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/integration/mappings/{id}/dry-run": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "IntegrationMappingDryRun",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingDryRunCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingDryRun"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-OBSERVATION-COMMAND-1"
+      }
+    },
+    "/api/v1/integration/connectors/{id}/submit": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ConnectorSubmit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinitionSubmitCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/integration/connectors/{id}/decision": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ConnectorDecide",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinitionDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/integration/connectors/{id}/revise": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ConnectorRevise",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinitionReasonCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/integration/connectors/{id}/retire": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ConnectorRetire",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinitionReasonCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/integration/mappings/{id}/submit": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "IntegrationMappingSubmit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinitionSubmitCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/integration/mappings/{id}/decision": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "IntegrationMappingDecide",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinitionDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/integration/mappings/{id}/revise": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "IntegrationMappingRevise",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinitionReasonCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/integration/mappings/{id}/retire": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "IntegrationMappingRetire",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinitionReasonCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MappingDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/hse/safety-controls": {
       "get": {
         "tags": [
@@ -40106,6 +40836,443 @@
           }
         }
       },
+      "ConfidentialReportingChannelDto": {
+        "required": [
+          "schemaVersion",
+          "vesselId",
+          "state",
+          "supportedIdentityModes",
+          "submitRouteKeys",
+          "contactPreferences",
+          "anonymousChannel",
+          "privacyNotice",
+          "procedure"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "supportedIdentityModes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "submitRouteKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "contactPreferences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "anonymousChannel": {
+            "type": "string"
+          },
+          "privacyNotice": {
+            "type": "string"
+          },
+          "procedure": {
+            "type": "string"
+          }
+        }
+      },
+      "ConnectorContent": {
+        "required": [
+          "name",
+          "connectorType",
+          "direction",
+          "protocol",
+          "authType",
+          "endpointPolicyCode",
+          "secretRef",
+          "domainCodes",
+          "schedule",
+          "criticality",
+          "ownerId",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "connectorType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "direction": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "protocol": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "authType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "endpointPolicyCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "secretRef": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SecretReference"
+              }
+            ]
+          },
+          "domainCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "schedule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConnectorSchedule"
+              }
+            ]
+          },
+          "criticality": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ownerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConnectorCreateCommand": {
+        "required": [
+          "id",
+          "companyId",
+          "code",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ConnectorContent"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConnectorDraftCommand": {
+        "required": [
+          "expectedVersion",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ConnectorContent"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConnectorDto": {
+        "required": [
+          "head",
+          "content",
+          "endpoint",
+          "securityFields",
+          "allowList",
+          "otherVersions"
+        ],
+        "type": "object",
+        "properties": {
+          "head": {
+            "$ref": "#/components/schemas/DefinitionHeadDto"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ConnectorContent"
+          },
+          "endpoint": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ConnectorEndpointDto"
+              }
+            ]
+          },
+          "securityFields": {
+            "type": "string"
+          },
+          "allowList": {
+            "type": "string"
+          },
+          "otherVersions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectorVersionDto"
+            }
+          }
+        }
+      },
+      "ConnectorEndpointDto": {
+        "required": [
+          "code",
+          "address",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
+      "ConnectorOptionsDto": {
+        "required": [
+          "companies",
+          "people",
+          "endpoints"
+        ],
+        "type": "object",
+        "properties": {
+          "companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewCompanyDto"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewPersonDto"
+            }
+          },
+          "endpoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EndpointOptionDto"
+            }
+          }
+        }
+      },
+      "ConnectorPageDto": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "hasMore",
+          "canWrite",
+          "allowList"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConnectorRowDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "allowList": {
+            "type": "string"
+          }
+        }
+      },
+      "ConnectorRowDto": {
+        "required": [
+          "id",
+          "company",
+          "code",
+          "name",
+          "connectorType",
+          "direction",
+          "versionNo",
+          "approvedVersionNo",
+          "state",
+          "runtimeState",
+          "healthState",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "company": {
+            "$ref": "#/components/schemas/ReviewCompanyDto"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "connectorType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "direction": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "versionNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "approvedVersionNo": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "runtimeState": {
+            "type": "string"
+          },
+          "healthState": {
+            "type": "string"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ConnectorSchedule": {
+        "required": [
+          "mode",
+          "intervalSeconds"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "intervalSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ConnectorVersionDto": {
+        "required": [
+          "versionNo",
+          "state",
+          "savedAt",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "versionNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ConnectorContent"
+          }
+        }
+      },
       "ConstructionRecordPin": {
         "required": [
           "id",
@@ -48559,6 +49726,227 @@
           }
         }
       },
+      "DefinitionDecisionCommand": {
+        "required": [
+          "expectedVersion",
+          "contentHash",
+          "decision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "contentHash": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DefinitionEventDto": {
+        "required": [
+          "revision",
+          "versionNo",
+          "state",
+          "reasonCode",
+          "reason",
+          "savedAt",
+          "actorId"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "versionNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reasonCode": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "DefinitionHeadDto": {
+        "required": [
+          "id",
+          "company",
+          "code",
+          "versionNo",
+          "revision",
+          "version",
+          "state",
+          "contentHash",
+          "approvedVersionNo",
+          "runtimeState",
+          "healthState",
+          "missing",
+          "activationBlockers",
+          "history",
+          "people",
+          "canEdit",
+          "canSubmit",
+          "canDecide",
+          "canRevise",
+          "canRetire",
+          "provenance",
+          "savedAt",
+          "sourceVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "company": {
+            "$ref": "#/components/schemas/ReviewCompanyDto"
+          },
+          "code": {
+            "type": "string"
+          },
+          "versionNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "contentHash": {
+            "type": "string"
+          },
+          "approvedVersionNo": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "runtimeState": {
+            "type": "string"
+          },
+          "healthState": {
+            "type": "string"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "activationBlockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DefinitionEventDto"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewPersonDto"
+            }
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canSubmit": {
+            "type": "boolean"
+          },
+          "canDecide": {
+            "type": "boolean"
+          },
+          "canRevise": {
+            "type": "boolean"
+          },
+          "canRetire": {
+            "type": "boolean"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sourceVersion": {
+            "type": "string"
+          }
+        }
+      },
+      "DefinitionReasonCommand": {
+        "required": [
+          "expectedVersion",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DefinitionSubmitCommand": {
+        "required": [
+          "expectedVersion",
+          "contentHash"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "contentHash": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "DelegationCreateCommand": {
         "required": [
           "delegateMembershipId",
@@ -51281,6 +52669,26 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "EndpointOptionDto": {
+        "required": [
+          "companyId",
+          "code",
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
           }
         }
       },
@@ -60983,6 +62391,541 @@
           },
           "reason": {
             "type": "string"
+          }
+        }
+      },
+      "MappingConnectorDto": {
+        "required": [
+          "id",
+          "code",
+          "name",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
+      "MappingContent": {
+        "required": [
+          "targetSchema",
+          "sourceFields",
+          "entries",
+          "identityPaths"
+        ],
+        "type": "object",
+        "properties": {
+          "targetSchema": {
+            "type": "string"
+          },
+          "sourceFields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MappingSourceField"
+            }
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MappingEntry"
+            }
+          },
+          "identityPaths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "MappingCreateCommand": {
+        "required": [
+          "id",
+          "connectorId",
+          "code",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "connectorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/MappingContent"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MappingDraftCommand": {
+        "required": [
+          "expectedVersion",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "content": {
+            "$ref": "#/components/schemas/MappingContent"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MappingDryRun": {
+        "required": [
+          "outcome",
+          "codes",
+          "results"
+        ],
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string"
+          },
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MappingResult"
+            }
+          }
+        }
+      },
+      "MappingDryRunCommand": {
+        "required": [
+          "expectedRevision",
+          "values"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MappingSampleValue"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "MappingDto": {
+        "required": [
+          "head",
+          "connector",
+          "content",
+          "target",
+          "canDryRun",
+          "otherVersions"
+        ],
+        "type": "object",
+        "properties": {
+          "head": {
+            "$ref": "#/components/schemas/DefinitionHeadDto"
+          },
+          "connector": {
+            "$ref": "#/components/schemas/MappingConnectorDto"
+          },
+          "content": {
+            "$ref": "#/components/schemas/MappingContent"
+          },
+          "target": {
+            "$ref": "#/components/schemas/MappingTargetDto"
+          },
+          "canDryRun": {
+            "type": "boolean"
+          },
+          "otherVersions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MappingVersionDto"
+            }
+          }
+        }
+      },
+      "MappingEntry": {
+        "required": [
+          "targetField",
+          "sourcePaths",
+          "literal",
+          "separator",
+          "steps",
+          "defaultValue",
+          "errorPolicy",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "targetField": {
+            "type": "string"
+          },
+          "sourcePaths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "literal": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "separator": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MappingStep"
+            }
+          },
+          "defaultValue": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errorPolicy": {
+            "type": "string"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "MappingOptionsDto": {
+        "required": [
+          "connectors",
+          "targets"
+        ],
+        "type": "object",
+        "properties": {
+          "connectors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MappingConnectorDto"
+            }
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MappingTargetDto"
+            }
+          }
+        }
+      },
+      "MappingPageDto": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "hasMore",
+          "canWrite"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MappingRowDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MappingResult": {
+        "required": [
+          "targetField",
+          "state",
+          "value",
+          "code",
+          "defaultApplied"
+        ],
+        "type": "object",
+        "properties": {
+          "targetField": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "defaultApplied": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MappingRowDto": {
+        "required": [
+          "id",
+          "connector",
+          "code",
+          "targetSchema",
+          "entries",
+          "versionNo",
+          "approvedVersionNo",
+          "state",
+          "runtimeState",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "connector": {
+            "$ref": "#/components/schemas/MappingConnectorDto"
+          },
+          "code": {
+            "type": "string"
+          },
+          "targetSchema": {
+            "type": "string"
+          },
+          "entries": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "versionNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "approvedVersionNo": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "runtimeState": {
+            "type": "string"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MappingSampleValue": {
+        "required": [
+          "path",
+          "state",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "MappingSourceField": {
+        "required": [
+          "path",
+          "type",
+          "stable"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "stable": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MappingStep": {
+        "required": [
+          "op",
+          "mode",
+          "locale",
+          "format"
+        ],
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string"
+          },
+          "mode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "locale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "format": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "MappingTargetDto": {
+        "required": [
+          "code",
+          "templateVersion",
+          "fingerprint",
+          "fields"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "templateVersion": {
+            "type": "string"
+          },
+          "fingerprint": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MappingTargetFieldDto"
+            }
+          }
+        }
+      },
+      "MappingTargetFieldDto": {
+        "required": [
+          "key",
+          "type",
+          "required",
+          "writable",
+          "defaultable"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "writable": {
+            "type": "boolean"
+          },
+          "defaultable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MappingVersionDto": {
+        "required": [
+          "versionNo",
+          "state",
+          "savedAt",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "versionNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "content": {
+            "$ref": "#/components/schemas/MappingContent"
           }
         }
       },
@@ -78763,6 +80706,22 @@
           }
         }
       },
+      "SecretReference": {
+        "required": [
+          "secretId",
+          "versionRef"
+        ],
+        "type": "object",
+        "properties": {
+          "secretId": {
+            "type": "string"
+          },
+          "versionRef": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "ServiceAuthorizationReference": {
         "type": "object",
         "properties": {
@@ -91779,6 +93738,9 @@
       "name": "DowntimeOriginReader"
     },
     {
+      "name": "SafetyEventEndpoints"
+    },
+    {
       "name": "DataTrustEndpoints"
     },
     {
@@ -91858,9 +93820,6 @@
     },
     {
       "name": "WorkOrderOfflineEndpoints"
-    },
-    {
-      "name": "SafetyEventEndpoints"
     },
     {
       "name": "SafetyEventOfflineEndpoints"

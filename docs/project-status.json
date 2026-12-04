@@ -18826,5 +18826,41 @@
     "independent_qa": "03507744 ACCEPT; conditional on green CI; 3c6acab6 ACCEPT-WITH-NOTES",
     "required_ci": "NOT_RUN",
     "uat_deploy": "NOT_DEPLOYED"
+  },
+  "screens_wave_3_20261204": {
+    "state": "CI_FAILED_FIX_PUSHED_NOT_ACCEPTED",
+    "accepted": false,
+    "accepted_story_points_added": 0,
+    "branch": "integration/full-screens-3-20261204",
+    "base": "de111e58",
+    "phase_report": "docs/phases/SCREENS-WAVE-3-20261204.md",
+    "postgres_tests": "3909cc7d: 1287 of 1290 passed",
+    "independent_qa": "a5c99aba REJECT; 3909cc7d ACCEPT-WITH-NOTES, conditional on green CI",
+    "required_ci": "3909cc7d FAILED (3 of 1290); ac5920fd PENDING",
+    "uat_deploy": "NOT_DEPLOYED"
+  },
+  "screens_wave_4_20261204": {
+    "state": "CI_FAILED_FIX_PUSHED_NOT_ACCEPTED",
+    "accepted": false,
+    "accepted_story_points_added": 0,
+    "branch": "integration/full-screens-4-20261204",
+    "base": "3909cc7d",
+    "phase_report": "docs/phases/SCREENS-WAVE-4-20261204.md",
+    "postgres_tests": "DEFERRED_TO_CI",
+    "independent_qa": "41c444bc and ba34b9c1 ACCEPT-WITH-NOTES, conditional on green CI",
+    "required_ci": "ba34b9c1 FAILED (secret scan); f5080cb9 PENDING",
+    "uat_deploy": "NOT_DEPLOYED"
+  },
+  "screens_wave_5_20261204": {
+    "state": "LOCALLY_VALIDATED_NOT_PUSHED_NOT_ACCEPTED",
+    "accepted": false,
+    "accepted_story_points_added": 0,
+    "branch": "integration/full-screens-5-20261204",
+    "base": "f5080cb9",
+    "phase_report": "docs/phases/SCREENS-WAVE-5-20261204.md",
+    "postgres_tests": "DEFERRED_TO_CI",
+    "independent_qa": "PENDING",
+    "required_ci": "NOT_RUN",
+    "uat_deploy": "NOT_DEPLOYED"
   }
 }

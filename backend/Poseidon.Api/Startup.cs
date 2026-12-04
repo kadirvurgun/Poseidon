@@ -36,6 +36,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         // Fallbacks (kept for hosts that remove the real sources): answer UNKNOWN, never zero or healthy.
         Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<IPmsWorkOrderStateSource, UnavailablePmsWorkOrderStateSource>(services);
         Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<IPmsSpareGapSource, UnavailablePmsSpareGapSource>(services);
+        services.AddSingleton(IntegrationEndpointPolicies.Load(configuration)); // 63.02 s5: addresses an operator allows; nothing connects to them
         services.AddSingleton(configuration.GetSection("Notifications").Get<NotificationSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         services.AddScoped<NotificationEngine>();
         services.AddSingleton(configuration.GetSection("DailyOffline").Get<DailyOfflineSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
@@ -296,6 +297,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapSafetyWork(); // 13.05 safety, risk and emergency screens (read-only)
             endpoints.MapManagementOfChange(); // 50.01 Rev3 s14-15
             endpoints.MapManagementReviews(); // 63.04 s4-10
+            endpoints.MapIntegrationDefinitions(); // 63.02 s3-7
             endpoints.MapSafetyInsight();
             endpoints.MapDepartureReadiness(); // S9 WP-A DEV-058/059
             endpoints.MapRegulatoryReviews(); // S11 WP-C DEV-073/093

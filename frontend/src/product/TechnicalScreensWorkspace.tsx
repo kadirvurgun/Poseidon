@@ -7,6 +7,7 @@ import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, vessels as readVessels, type Session, type Vessel } from './api'
 import { isGuid } from './identifiers'
 import { AssetReliabilityScreen, EquipmentCardScreen, JobPoolScreen, MaintenanceHistoryScreen, MeasurementsScreen, TechnicalReadinessScreen } from './TechnicalMaintenanceScreens'
+import { AssetScanScreen } from './AssetScanScreen'
 import { OrdersScreen, ReliabilityScreen, SparesScreen } from './TechnicalSupplyScreens'
 import { copyOf, word, type Go } from './technical-screens-view'
 
@@ -15,10 +16,10 @@ import { copyOf, word, type Go } from './technical-screens-view'
 const titles = { 'technical-workspace': 'pairs.m_1305000000000001', 'job-pool': 'pairs.m_1305000000000002', 'maintenance-history': 'pairs.m_1305000000000003',
   'equipment-component-profile': 'pairs.m_1305000000000004', 'running-hours-meter': 'pairs.m_1305000000000005', 'spare-parts-catalog': 'pairs.m_1305000000000006',
   'inventory-stock': 'pairs.m_1305000000000007', 'condition-monitoring': 'pairs.m_1305000000000008', 'supplier-order-tracking': 'pairs.m_1305000000000009',
-  'asset-reliability': 'pairs.m_130500000000000a', 'reliability-analytics': 'pairs.m_130500000000000b' } as const
+  'asset-reliability': 'pairs.m_130500000000000a', 'reliability-analytics': 'pairs.m_130500000000000b', 'qr-asset-scan': 'pairs.m_13a0000000000004' } as const
 export type TechnicalScreen = keyof typeof titles
 export type TechnicalScreenRoute = { screen: TechnicalScreen; vessel: string | null; id: string | null; invalid: boolean }
-const pattern = /^\/app\/(technical-workspace|job-pool|maintenance-history|equipment-component-profile|running-hours-meter|spare-parts-catalog|inventory-stock|condition-monitoring|supplier-order-tracking|asset-reliability|reliability-analytics)(?:\/([^/]+))?\/?$/
+const pattern = /^\/app\/(technical-workspace|job-pool|maintenance-history|equipment-component-profile|running-hours-meter|spare-parts-catalog|inventory-stock|condition-monitoring|supplier-order-tracking|asset-reliability|reliability-analytics|qr-asset-scan)(?:\/([^/]+))?\/?$/
 export function readTechnicalScreenRoute(pathname: string, search = ''): TechnicalScreenRoute {
   const match = pattern.exec(pathname), params = new URLSearchParams(search)
   if (!match) return { screen: 'technical-workspace', vessel: null, id: null, invalid: true }
@@ -73,7 +74,7 @@ function Surface({ route, language, onLanguage, go }: { route: TechnicalScreenRo
           : screen === 'maintenance-history' ? <MaintenanceHistoryScreen {...props}/> : screen === 'equipment-component-profile' ? <EquipmentCardScreen {...props} id={id}/>
           : screen === 'running-hours-meter' ? <MeasurementsScreen {...props} counters/> : screen === 'condition-monitoring' ? <MeasurementsScreen {...props} counters={false}/>
           : screen === 'spare-parts-catalog' ? <SparesScreen {...props} stock={false}/> : screen === 'inventory-stock' ? <SparesScreen {...props} stock/>
-          : screen === 'supplier-order-tracking' ? <OrdersScreen {...props}/> : screen === 'asset-reliability' ? <AssetReliabilityScreen {...props}/> : <ReliabilityScreen {...props}/>}</div>}
+          : screen === 'supplier-order-tracking' ? <OrdersScreen {...props}/> : screen === 'asset-reliability' ? <AssetReliabilityScreen {...props}/> : screen === 'qr-asset-scan' ? <AssetScanScreen {...props}/> : <ReliabilityScreen {...props}/>}</div>}
     </main>
   </div>
 }

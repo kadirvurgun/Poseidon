@@ -168,3 +168,23 @@ it('asks for a vessel when none is in the address', async () => {
   expect(fetcher.mock.calls.some(([url]) => String(url).includes('vessels?offset=0'))).toBe(true)
   expect(fetcher.mock.calls.some(([url]) => String(url).includes('/crew/'))).toBe(false)
 })
+
+it('shows each competence source on its own, and a source without permission as not permitted', async () => {
+  const gap = { assignmentId: id, requirementId: other, requirementType: 'COMPETENCE', reference: 'DEMO.PUMP', mandatory: true, gapState: 'GAP', reason: 'COMPETENCE_RECORD_MISSING', completedOn: null, validUntil: null, signOffOutcome: null,
+    definitionId: null, definitionTitle: null, critical: null, publishedRevision: null }
+  routes = { '/crew/competency-management': { vesselId: vessel, window: window7, members: [member], rows: [gap], truncated: false, qualifications: [] }, '/crew/work-rest': rest('INCOMPLETE_RECORD', [measurement('UNKNOWN')]),
+    '/crew/certificates': { vesselId: vessel, referenceDate: '2026-12-04', truncated: false, qualifications: [], items: [{ credentialId: ref, assignmentId: id, positionId: null, certificateTypeReference: 'DEMO COC', expiryDate: null, endorsementRequired: null,
+      endorsementExpiry: null, revision: 1, assertionState: null, assertionCurrent: false, status: 'UNVERIFIED' }] } }
+  const known = fetcher.getMockImplementation()!
+  fetcher.mockImplementation(async (url: string, init?: RequestInit) => url.endsWith('/crew/eligibility') ? json({ code: 'permission_denied' }, 403) : known(url, init))
+  const { container } = open('crew-competence')
+  const eligibility = within(await screen.findByRole('region', { name: 'Reasons' }))
+  await vi.waitFor(() => expect(eligibility.getByRole('alert').getAttribute('data-state')).toBe('forbidden'))
+  expect(within(screen.getByRole('region', { name: 'Open requirements' })).getByText('Gap')).toBeTruthy()
+  expect(await screen.findByText('DEMO COC')).toBeTruthy()
+  expect((await screen.findAllByText('Record incomplete')).length).toBeGreaterThan(0)
+  expect(screen.getByText(/Fitness for duty decision/).textContent).toContain('Unknown')
+  expect(screen.getByText('Name hidden')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Open crew profile' }).getAttribute('href')).toBe(`/app/crew-roster/${vessel}/crew-profile/${id}`)
+  expect(container.querySelector('[data-eligibility]')).toBeNull()
+})

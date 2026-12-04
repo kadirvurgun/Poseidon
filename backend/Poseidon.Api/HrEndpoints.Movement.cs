@@ -90,8 +90,9 @@ public static partial class HrEndpoints
         return [.. items.OrderBy(x => x.Kind, StringComparer.Ordinal).ThenBy(x => x.From).ThenBy(x => x.Id)];
     }
 
+    // Attendance is listed but not part of what the approver decided on: verifying a sheet is daily work and ends with the same employment.
     private static string ImpactHash(DateTimeOffset end, HrMovementPolicy.Dependant[] items, params Employment[] employments) =>
-        Hash(HrMovementPolicy.Canonical(end, employments.Select(x => $"{x.Id:D}|{x.Revision}|{x.State}"), items));
+        Hash(HrMovementPolicy.Canonical(end, employments.Select(x => $"{x.Id:D}|{x.Revision}|{x.State}"), items.Where(x => x.Kind != "ShiftAttendance")));
 
     private static async Task<HrImpactDto> Impact(PoseidonDbContext db, TrustedActor a, HrMovementPolicy.Dependant[] items, bool changed, CancellationToken ct)
     {

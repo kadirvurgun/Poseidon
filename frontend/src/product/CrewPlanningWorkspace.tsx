@@ -14,11 +14,12 @@ import { planningCopy, type Ctx, type PlanCopy } from './crew-planning-shared'
 import { CompetenceManagement, CompetencePool } from './CrewCompetenceViews'
 import { Fatigue, Watchkeeping } from './CrewDutyViews'
 import { CrewEligibilityView, EmergencyRolesView, OcimfView, RotationView } from './CrewReadinessViews'
+import { CrewCompetenceOverview } from './CrewCompetenceOverview'
 import './hr.css'
 
 // SCREENS-CREW: shell of the 13.05 crew and competence screens. The address holds only the screen, the vessel or record id and dates.
 // The server evaluates every reason; no screen here approves a person, gives a fitness result or ranks people.
-const titles: Record<CrewPlanningKey, string> = Object.fromEntries(crewPlanningKeys.map((key, i) => [key, `pairs.m_5300a0b00000000${i + 1}`])) as Record<CrewPlanningKey, string>
+const titles: Record<CrewPlanningKey, string> = Object.fromEntries(crewPlanningKeys.map((key, i) => [key, key === 'crew-competence' ? 'pairs.m_13a0000000000005' : `pairs.m_5300a0b00000000${i + 1}`])) as Record<CrewPlanningKey, string>
 const oneDay: readonly CrewPlanningKey[] = ['ocimf-crew-matrix'], undated: readonly CrewPlanningKey[] = ['competency-pool', 'crew-rotation-planner']
 
 export type PlanningRoute = { id: string; from: string; to: string; invalid: boolean }
@@ -54,7 +55,7 @@ export function CrewPlanningWorkspace({ screen }: { screen: CrewPlanningKey }) {
   const vessel = pool || !route.id ? null : route.id
   const ctx: Ctx = { t, language: lang, vessel: vessel ?? '', window: route.from ? { from: route.from, to: route.to } : null, reload, refresh, disabled: busy || offline || cmd.notice === 'uncertain', run: cmd.run, go: move }
   const View = { 'competency-management': CompetenceManagement, watchkeeping: Watchkeeping, 'fatigue-intelligence': Fatigue, 'emergency-role-readiness': EmergencyRolesView, 'crew-eligibility': CrewEligibilityView,
-    'crew-rotation-planner': RotationView, 'ocimf-crew-matrix': OcimfView, 'competency-pool': null }[screen]
+    'crew-rotation-planner': RotationView, 'ocimf-crew-matrix': OcimfView, 'crew-competence': CrewCompetenceOverview, 'competency-pool': null }[screen]
   return <div className="product-shell enterprise-shell hr-workspace">
     <EnterpriseChrome session={user} vessel={vessel} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="crew-planning-main"/>
     <main id="crew-planning-main" tabIndex={-1} aria-busy={head.loading || busy} data-testid={screen}>

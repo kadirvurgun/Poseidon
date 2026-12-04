@@ -22,6 +22,8 @@ import { getSystemStatus } from './api';
 import { AgentsDashboard } from './agents/AgentsDashboard';
 import { ProductApp } from './product/ProductApp';
 import { SignInGate } from './product/SignInGate';
+import { screenIdTarget } from './product/screen-id-routes';
+import { ConfidentialReportingWorkspace } from './product/ConfidentialReportingWorkspace';
 import { SystemHealthWorkspace } from './product/SystemHealthWorkspace';
 import { NotificationWorkspace } from './product/NotificationWorkspace';
 import { ConflictCenterWorkspace } from './product/ConflictCenterWorkspace';
@@ -34,6 +36,7 @@ import { RiskAssessmentWorkspace } from './product/RiskAssessmentWorkspace';
 import { SafetyScreensWorkspace } from './product/SafetyScreensWorkspace';
 import { ManagementOfChangeWorkspace } from './product/ManagementOfChangeWorkspace';
 import { ManagementReviewWorkspace } from './product/ManagementReviewWorkspace';
+import { IntegrationDefinitionWorkspace } from './product/IntegrationDefinitionWorkspace';
 import { TechnicalScreensWorkspace } from './product/TechnicalScreensWorkspace';
 import { PmsCommandCenterWorkspace } from './product/PmsCommandCenterWorkspace';
 import { DepartureReadinessWorkspace } from './product/DepartureReadinessWorkspace';
@@ -71,6 +74,12 @@ const content = localizedCopy("App_tsx_content");
 export function App() {
     // UAT-DEPLOY-01: a signed-out visitor gets one full-page sign-in screen on every /app page.
     const path = window.location.pathname;
+    // SCREENS-REMAINING-A: 13.05 Screen IDs that are delivered by an existing page open that page under its own address.
+    if (/^\/app\/(poseidon-today|fleet-vessels|vessel-compliance-passport|crew-profile|work-order-detail|departure-readiness|events-learning|evidence-graph|technical-requisition)(?:\/|$)/.test(path)) {
+        const target = screenIdTarget(path, window.location.search);
+        if (target)
+            window.history.replaceState(null, '', target);
+    }
     if (path === '/app' || path.startsWith('/app/'))
         return <SignInGate><AppRoutes /></SignInGate>;
     return <AppRoutes />;
@@ -120,6 +129,9 @@ function AppRoutes() {
     // S9 WP-B DEV-060/061 safety events, investigation and action tracking.
     if (/^\/app\/safety-events(?:\/|$)/.test(window.location.pathname))
         return <SafetyEventsWorkspace />;
+    // SCREENS-REMAINING-A: 61.01 confidential channel over the safety event flow and its identity vault.
+    if (/^\/app\/confidential-reporting(?:\/|$)/.test(window.location.pathname))
+        return <ConfidentialReportingWorkspace />;
     // SCREENS-REPORTS: 13.05 executive-dashboard, 55.01 report library/run and metric catalog (read-only).
     // SCREENS-COMPLIANCE-1: 13.05 compliance, code library and change screens over one server read.
     if (readRegulatoryRoute(window.location.pathname).screen)
@@ -152,9 +164,11 @@ function AppRoutes() {
         return <SafetyScreensWorkspace />;
     if (/^\/app\/management-(review|governance)(?:\/|$)/.test(window.location.pathname))
         return <ManagementReviewWorkspace />;
+    if (/^\/app\/(connector-catalog|integration-mapping)(?:\/|$)/.test(window.location.pathname))
+        return <IntegrationDefinitionWorkspace />;
     if (/^\/app\/management-of-change(?:\/|$)/.test(window.location.pathname))
         return <ManagementOfChangeWorkspace />;
-    if (/^\/app\/(technical-workspace|asset-reliability|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|equipment-component-profile)(?:\/|$)/.test(window.location.pathname))
+    if (/^\/app\/(technical-workspace|asset-reliability|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|equipment-component-profile|qr-asset-scan)(?:\/|$)/.test(window.location.pathname))
         return <TechnicalScreensWorkspace />;
     if (/^\/app\/pms-command-center(?:\/|$)/.test(window.location.pathname))
         return <PmsCommandCenterWorkspace />;

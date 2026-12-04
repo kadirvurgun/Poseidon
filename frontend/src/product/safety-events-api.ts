@@ -141,3 +141,16 @@ export function missingFields(f: DraftFields): string[] {
   else if (f.immediateActionTaken === 'YES' && !text(f.immediateActionText, 1)) m.push('immediate_action_text')
   return m
 }
+
+// 61.01 §41: facts about the protected channel. The shape is closed: an extra member (for example a list or a count) is refused.
+export type ConfidentialChannel = { schemaVersion: 'INCIDENT_CHANNEL_V1'; vesselId: string; state: 'AVAILABLE' | 'UNAVAILABLE'; supportedIdentityModes: string[]; submitRouteKeys: string[]
+  contactPreferences: string[]; anonymousChannel: 'UNAVAILABLE'; privacyNotice: 'NOT_CONFIGURED'; procedure: 'NOT_CONFIGURED' }
+export function decodeChannel(v: unknown, vessel: string): ConfidentialChannel {
+  const only = (list: unknown, allowed: string[]) => Array.isArray(list) && list.length === allowed.length && allowed.every(x => list.includes(x))
+  if (!object(v) || Object.keys(v).length !== 9 || v.schemaVersion !== 'INCIDENT_CHANNEL_V1' || v.vesselId !== vessel || !oneOf(v.state, ['AVAILABLE', 'UNAVAILABLE']) ||
+    v.anonymousChannel !== 'UNAVAILABLE' || v.privacyNotice !== 'NOT_CONFIGURED' || v.procedure !== 'NOT_CONFIGURED') fail()
+  const open = v.state === 'AVAILABLE'
+  if (!only(v.supportedIdentityModes, open ? ['CONFIDENTIAL'] : []) || !only(v.submitRouteKeys, open ? ['AUTHENTICATED_PROTECTED'] : []) || !only(v.contactPreferences, open ? ['IN_APP_FOLLOW_UP', 'NONE'] : [])) fail()
+  return v as unknown as ConfidentialChannel
+}
+export const readChannel = async (vessel: string, signal: AbortSignal) => { if (!isGuid(vessel)) fail(); return decodeChannel(await request<unknown>(`confidential-reporting?vesselId=${vessel}`, signal), vessel) }

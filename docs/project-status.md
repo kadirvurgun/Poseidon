@@ -1,6 +1,11 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
 
+## SCREENS-WAVE-3, 4, 5 — kayıt girilen ekranlar; hiçbiri kabul edilmedi (04.12.2026)
+- Dalga 3 (değişiklik yönetimi, izin, sefer ve vardiya devri, yönetimin gözden geçirmesi): QA notlarla kabul, ilk CI kırmızı (1290 testin 3'ü), düzeltme `ac5920fd` CI'da. Bir testin nedeni henüz bilinmiyor.
+- Dalga 4 (İK sözleşme ve vardiya, siber, karar kuralları): QA notlarla kabul, ilk CI gizli taramada durdu, düzeltme `f5080cb9` CI'da.
+- Dalga 5 (14 kalan ekran, entegrasyon): yerel kapı geçti, QA ve CI bekliyor. Canonical sayım değişmez: 114/121 iş, 932/970 SP. Ayrıntı: `docs/phases/SCREENS-WAVE-3/4/5-20261204.md`.
+
 ## SCREENS-WAVE-2 — eksik analiz ekranları, ikinci dalga (yalnız okuma); yerel kapı geçti, gönderilmedi, CI bekleniyor (04.12.2026)
 - `integration/full-screens-2-20261204` (taban dalga 1). 79 ekran açıldı (65 + emniyet okumaları 14), çoğu kısmi. Yeni yazma ucu, migration ve yetki yok. Canonical sayım değişmez: 114/121 iş, 932/970 SP.
 - Bağımsız QA `03507744` ACCEPT, yeşil CI şartıyla; `3c6acab6` ACCEPT-WITH-NOTES, aynı şartla. PostgreSQL testleri, üretim derlemesi ve tarayıcı yolculuğu DEFERRED; UAT'ye dağıtılmadı. Ayrıntı: `docs/phases/SCREENS-WAVE-2-20261204.md`.

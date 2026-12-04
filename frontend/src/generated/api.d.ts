@@ -846,6 +846,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/confidential-reporting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** State of the confidential reporting channel for one vessel. Contains no report, number of reports or person. */
+        get: operations["ConfidentialReportingChannelRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/data-trust": {
         parameters: {
             query?: never;
@@ -8436,6 +8453,278 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integration/connectors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ConnectorList"];
+        put?: never;
+        post: operations["ConnectorCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/connector-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ConnectorOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/connectors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ConnectorRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["IntegrationMappingList"];
+        put?: never;
+        post: operations["IntegrationMappingCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/mapping-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["IntegrationMappingOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/mappings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["IntegrationMappingRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/connectors/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ConnectorDraftSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/mappings/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["IntegrationMappingDraftSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/mappings/{id}/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["IntegrationMappingDryRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/connectors/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConnectorSubmit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/connectors/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConnectorDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/connectors/{id}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConnectorRevise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/connectors/{id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ConnectorRetire"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/mappings/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["IntegrationMappingSubmit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/mappings/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["IntegrationMappingDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/mappings/{id}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["IntegrationMappingRevise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/mappings/{id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["IntegrationMappingRetire"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hse/safety-controls": {
         parameters: {
             query?: never;
@@ -12734,6 +13023,105 @@ export interface components {
             state: string;
             blockers: string[];
         };
+        ConfidentialReportingChannelDto: {
+            schemaVersion: string;
+            /** Format: uuid */
+            vesselId: string;
+            state: string;
+            supportedIdentityModes: string[];
+            submitRouteKeys: string[];
+            contactPreferences: string[];
+            anonymousChannel: string;
+            privacyNotice: string;
+            procedure: string;
+        };
+        ConnectorContent: {
+            name: null | string;
+            connectorType: null | string;
+            direction: null | string;
+            protocol: null | string;
+            authType: null | string;
+            endpointPolicyCode: null | string;
+            secretRef: null | components["schemas"]["SecretReference"];
+            domainCodes: string[];
+            schedule: null | components["schemas"]["ConnectorSchedule"];
+            criticality: null | string;
+            /** Format: uuid */
+            ownerId: null | string;
+            notes: null | string;
+        };
+        ConnectorCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            code: string;
+            content: components["schemas"]["ConnectorContent"];
+        };
+        ConnectorDraftCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["ConnectorContent"];
+        };
+        ConnectorDto: {
+            head: components["schemas"]["DefinitionHeadDto"];
+            content: components["schemas"]["ConnectorContent"];
+            endpoint: null | components["schemas"]["ConnectorEndpointDto"];
+            securityFields: string;
+            allowList: string;
+            otherVersions: components["schemas"]["ConnectorVersionDto"][];
+        };
+        ConnectorEndpointDto: {
+            code: string;
+            address: string;
+            state: string;
+        };
+        ConnectorOptionsDto: {
+            companies: components["schemas"]["ReviewCompanyDto"][];
+            people: components["schemas"]["ReviewPersonDto"][];
+            endpoints: components["schemas"]["EndpointOptionDto"][];
+        };
+        ConnectorPageDto: {
+            items: components["schemas"]["ConnectorRowDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+            canWrite: boolean;
+            allowList: string;
+        };
+        ConnectorRowDto: {
+            /** Format: uuid */
+            id: string;
+            company: components["schemas"]["ReviewCompanyDto"];
+            code: string;
+            name: null | string;
+            connectorType: null | string;
+            direction: null | string;
+            /** Format: int32 */
+            versionNo: number;
+            /** Format: int32 */
+            approvedVersionNo: null | number;
+            state: string;
+            runtimeState: string;
+            healthState: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        ConnectorSchedule: {
+            mode: string;
+            /** Format: int32 */
+            intervalSeconds: null | number;
+        };
+        ConnectorVersionDto: {
+            /** Format: int32 */
+            versionNo: number;
+            state: string;
+            /** Format: date-time */
+            savedAt: string;
+            content: components["schemas"]["ConnectorContent"];
+        };
         ConstructionRecordPin: {
             /** Format: uuid */
             id: string;
@@ -14956,6 +15344,67 @@ export interface components {
             /** @default false */
             closureAvailable: boolean;
         };
+        DefinitionDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            contentHash: string;
+            decision: string;
+            reason: string;
+        };
+        DefinitionEventDto: {
+            /** Format: int64 */
+            revision: number;
+            /** Format: int32 */
+            versionNo: number;
+            state: string;
+            reasonCode: string;
+            reason: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: uuid */
+            actorId: string;
+        };
+        DefinitionHeadDto: {
+            /** Format: uuid */
+            id: string;
+            company: components["schemas"]["ReviewCompanyDto"];
+            code: string;
+            /** Format: int32 */
+            versionNo: number;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            state: string;
+            contentHash: string;
+            /** Format: int32 */
+            approvedVersionNo: null | number;
+            runtimeState: string;
+            healthState: string;
+            missing: string[];
+            activationBlockers: string[];
+            history: components["schemas"]["DefinitionEventDto"][];
+            people: components["schemas"]["ReviewPersonDto"][];
+            canEdit: boolean;
+            canSubmit: boolean;
+            canDecide: boolean;
+            canRevise: boolean;
+            canRetire: boolean;
+            provenance: string;
+            /** Format: date-time */
+            savedAt: string;
+            sourceVersion: string;
+        };
+        DefinitionReasonCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+        };
+        DefinitionSubmitCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            contentHash: string;
+        };
         DelegationCreateCommand: {
             /** Format: uuid */
             delegateMembershipId: null | string;
@@ -15667,6 +16116,12 @@ export interface components {
             truncated: boolean;
             canWrite: boolean;
             qualifications: string[];
+        };
+        EndpointOptionDto: {
+            /** Format: uuid */
+            companyId: string;
+            code: string;
+            address: string;
         };
         EquipmentCommand: {
             /** Format: uuid */
@@ -18136,6 +18591,134 @@ export interface components {
             unknown: number;
             state: string;
             reason: string;
+        };
+        MappingConnectorDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: null | string;
+            state: string;
+        };
+        MappingContent: {
+            targetSchema: string;
+            sourceFields: components["schemas"]["MappingSourceField"][];
+            entries: components["schemas"]["MappingEntry"][];
+            identityPaths: string[];
+        };
+        MappingCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            connectorId: string;
+            code: string;
+            content: components["schemas"]["MappingContent"];
+        };
+        MappingDraftCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["MappingContent"];
+        };
+        MappingDryRun: {
+            outcome: string;
+            codes: string[];
+            results: components["schemas"]["MappingResult"][];
+        };
+        MappingDryRunCommand: {
+            /** Format: int64 */
+            expectedRevision: number;
+            values: components["schemas"]["MappingSampleValue"][];
+        };
+        MappingDto: {
+            head: components["schemas"]["DefinitionHeadDto"];
+            connector: components["schemas"]["MappingConnectorDto"];
+            content: components["schemas"]["MappingContent"];
+            target: components["schemas"]["MappingTargetDto"];
+            canDryRun: boolean;
+            otherVersions: components["schemas"]["MappingVersionDto"][];
+        };
+        MappingEntry: {
+            targetField: string;
+            sourcePaths: string[];
+            literal: null | string;
+            separator: null | string;
+            steps: components["schemas"]["MappingStep"][];
+            defaultValue: null | string;
+            errorPolicy: string;
+            notes: null | string;
+        };
+        MappingOptionsDto: {
+            connectors: components["schemas"]["MappingConnectorDto"][];
+            targets: components["schemas"]["MappingTargetDto"][];
+        };
+        MappingPageDto: {
+            items: components["schemas"]["MappingRowDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+            canWrite: boolean;
+        };
+        MappingResult: {
+            targetField: string;
+            state: string;
+            value: null | string;
+            code: null | string;
+            defaultApplied: boolean;
+        };
+        MappingRowDto: {
+            /** Format: uuid */
+            id: string;
+            connector: components["schemas"]["MappingConnectorDto"];
+            code: string;
+            targetSchema: string;
+            /** Format: int32 */
+            entries: number;
+            /** Format: int32 */
+            versionNo: number;
+            /** Format: int32 */
+            approvedVersionNo: null | number;
+            state: string;
+            runtimeState: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        MappingSampleValue: {
+            path: string;
+            state: string;
+            value: null | string;
+        };
+        MappingSourceField: {
+            path: string;
+            type: string;
+            stable: boolean;
+        };
+        MappingStep: {
+            op: string;
+            mode: null | string;
+            locale: null | string;
+            format: null | string;
+        };
+        MappingTargetDto: {
+            code: string;
+            templateVersion: string;
+            fingerprint: string;
+            fields: components["schemas"]["MappingTargetFieldDto"][];
+        };
+        MappingTargetFieldDto: {
+            key: string;
+            type: string;
+            required: boolean;
+            writable: boolean;
+            defaultable: boolean;
+        };
+        MappingVersionDto: {
+            /** Format: int32 */
+            versionNo: number;
+            state: string;
+            /** Format: date-time */
+            savedAt: string;
+            content: components["schemas"]["MappingContent"];
         };
         MeasurementPage: {
             items: components["schemas"]["MeasurementPointDto"][];
@@ -22694,6 +23277,10 @@ export interface components {
             href: string;
             label: string;
             kind: string;
+        };
+        SecretReference: {
+            secretId: string;
+            versionRef: string;
         };
         ServiceAuthorizationReference: {
             /** Format: uuid */
@@ -28202,6 +28789,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DowntimeOriginDto"];
+                };
+            };
+        };
+    };
+    ConfidentialReportingChannelRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfidentialReportingChannelDto"];
                 };
             };
         };
@@ -40594,6 +41201,500 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ManagementReviewDto"];
+                };
+            };
+        };
+    };
+    ConnectorList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorPageDto"];
+                };
+            };
+        };
+    };
+    ConnectorCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectorCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorDto"];
+                };
+            };
+        };
+    };
+    ConnectorOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorOptionsDto"];
+                };
+            };
+        };
+    };
+    ConnectorRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorDto"];
+                };
+            };
+        };
+    };
+    IntegrationMappingList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingPageDto"];
+                };
+            };
+        };
+    };
+    IntegrationMappingCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingDto"];
+                };
+            };
+        };
+    };
+    IntegrationMappingOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingOptionsDto"];
+                };
+            };
+        };
+    };
+    IntegrationMappingRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingDto"];
+                };
+            };
+        };
+    };
+    ConnectorDraftSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectorDraftCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorDto"];
+                };
+            };
+        };
+    };
+    IntegrationMappingDraftSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingDraftCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingDto"];
+                };
+            };
+        };
+    };
+    IntegrationMappingDryRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingDryRunCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingDryRun"];
+                };
+            };
+        };
+    };
+    ConnectorSubmit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionSubmitCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    ConnectorDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    ConnectorRevise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionReasonCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorDto"];
+                };
+            };
+        };
+    };
+    ConnectorRetire: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionReasonCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorDto"];
+                };
+            };
+        };
+    };
+    IntegrationMappingSubmit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionSubmitCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    IntegrationMappingDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    IntegrationMappingRevise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionReasonCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingDto"];
+                };
+            };
+        };
+    };
+    IntegrationMappingRetire: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionReasonCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingDto"];
                 };
             };
         };

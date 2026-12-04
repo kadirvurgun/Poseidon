@@ -15,9 +15,9 @@ import {
 import { projectSafetyQueue, SafetyEventOfflineApplication, type SafetyPending } from './safety-event-offline';
 import './tug.css';
 
-const copy = localizedCopy('SafetyEvents_tsx_copy');
-type Copy = (typeof copy)[AppLocale];
-const label = (t: Copy, key: string) => (t as Record<string, string>)[key] ?? key;
+export const safetyCopy = localizedCopy('SafetyEvents_tsx_copy');
+export type Copy = (typeof safetyCopy)[AppLocale];
+export const label = (t: Copy, key: string) => (t as Record<string, string>)[key] ?? key;
 
 // /app/safety-events?vessel=<id>[&event=<id> | &new=1]. Unknown or malformed parameters are refused.
 export function safetyRoute(href: string) {
@@ -30,8 +30,8 @@ const routeHref = (r: { vessel: string; event?: string; creating?: boolean }) =>
   `/app/safety-events?vessel=${r.vessel}${r.event ? `&event=${r.event}` : ''}${r.creating ? '&new=1' : ''}`;
 
 // Exact retained command: an uncertain outcome is retried with the SAME key and body.
-type Failure = { status: number; code: string; missing: string[] };
-async function sendCommand(command: Command, csrf: string, signal: AbortSignal): Promise<unknown> {
+export type Failure = { status: number; code: string; missing: string[] };
+export async function sendCommand(command: Command, csrf: string, signal: AbortSignal): Promise<unknown> {
   const response = await fetch(`/api/v1/${command.path}`, { credentials: 'same-origin', signal, method: command.method,
     headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': command.key }, body: JSON.stringify(command.body) });
   let body: unknown = null;
@@ -57,7 +57,7 @@ function Select({ id, value, options, onChange, t, prefix, disabled, empty = tru
 }
 
 export function SafetyEventsWorkspace() {
-  const [lang, language] = useAppLanguage(), t = copy[lang];
+  const [lang, language] = useAppLanguage(), t = safetyCopy[lang];
   const [route, setRoute] = useState(() => safetyRoute(window.location.href));
   const [user, setUser] = useState<Session | null>(null), [vesselOptions, setVesselOptions] = useState<Vessel[]>([]);
   const [page, setPage] = useState<Page | null>(null), [event, setEvent] = useState<SafetyEvent | null>(null), [mine, setMine] = useState(false);
@@ -208,13 +208,14 @@ function DraftEditor({ t, value, onChange, disabled }: { t: Copy; value: DraftFi
   </fieldset>;
 }
 
-function CaptureForm({ t, busy, onCreate }: { t: Copy; busy: boolean; onCreate: (mode: string, fields: DraftFields, contact: string | null) => void }) {
-  const [fields, setFields] = useState(emptyDraft()), [mode, setMode] = useState<'NAMED' | 'CONFIDENTIAL'>('NAMED'), [contact, setContact] = useState('IN_APP_FOLLOW_UP');
+// `confidential` is set by the confidential channel: that page offers no other mode.
+export function CaptureForm({ t, busy, onCreate, confidential }: { t: Copy; busy: boolean; confidential?: true; onCreate: (mode: string, fields: DraftFields, contact: string | null) => void }) {
+  const [fields, setFields] = useState(emptyDraft()), [mode, setMode] = useState<'NAMED' | 'CONFIDENTIAL'>(confidential ? 'CONFIDENTIAL' : 'NAMED'), [contact, setContact] = useState('IN_APP_FOLLOW_UP');
   const missing = missingFields(fields);
   return <form aria-label={t.captureHeading} onSubmit={e => { e.preventDefault(); onCreate(mode, fields, mode === 'CONFIDENTIAL' ? contact : null); }}>
     <h2>{t.captureHeading}</h2>
     <fieldset disabled={busy}><legend>{t.modeLegend}</legend>
-      <label><input type="radio" name="se-mode" checked={mode === 'NAMED'} onChange={() => setMode('NAMED')}/> {t.m_NAMED}</label>
+      {!confidential && <label><input type="radio" name="se-mode" checked={mode === 'NAMED'} onChange={() => setMode('NAMED')}/> {t.m_NAMED}</label>}
       <label><input type="radio" name="se-mode" checked={mode === 'CONFIDENTIAL'} onChange={() => setMode('CONFIDENTIAL')}/> {t.m_CONFIDENTIAL}</label>
       <p><small>{mode === 'CONFIDENTIAL' ? t.confidentialHint : t.namedHint} {t.anonymousUnavailable}</small></p>
       {mode === 'CONFIDENTIAL' && <><label htmlFor="se-contact">{t.contactLegend}</label>
@@ -231,7 +232,7 @@ function Reason({ id, labelText, value, onChange }: { id: string; labelText: str
   return <><label htmlFor={id}>{labelText}</label><textarea id={id} value={value} maxLength={2000} onChange={e => onChange(e.target.value)}/></>;
 }
 
-function EventDetail({ t, vessel, event, busy, run, back }: { t: Copy; vessel: string; event: SafetyEvent; busy: boolean; run: Run; back: () => void }) {
+export function EventDetail({ t, vessel, event, busy, run, back }: { t: Copy; vessel: string; event: SafetyEvent; busy: boolean; run: Run; back: () => void }) {
   const [fields, setFields] = useState(event.fields), [reason, setReason] = useState('');
   const ok = (r: string) => r.trim().length >= 10;
   return <article aria-label={event.eventNo} data-state={event.state}>
@@ -244,7 +245,7 @@ function EventDetail({ t, vessel, event, busy, run, back }: { t: Copy; vessel: s
       <dt>{t.claim}</dt><dd>{event.severityClaim ? label(t, 'sev_' + event.severityClaim) : '—'}</dd>
       <dt>{t.investigationRequired}</dt><dd>{event.investigationRequired ? label(t, 'yn_' + event.investigationRequired) : '—'}</dd>
       <dt>{t.effectiveness}</dt><dd><Tone value={event.effectiveness} t={t} prefix="e_"/></dd>
-      <dt>{t.closure}</dt><dd>{event.state === 'CLOSED' ? <><Tone value="CLOSED" t={t} prefix="s_"/> {event.closedAt && <time dateTime={event.closedAt}>{event.closedAt}</time>}</> : t.notClosed}</dd>
+      <dt>{t.closure}</dt><dd>{event.state === 'CLOSED' ? <><Tone value="CLOSED" t={t} prefix="s_"/> {event.closedAt && <time dateTime={event.closedAt}>{event.closedAt}</time>}{event.closureReason && <> · {event.closureReason}</>}</> : t.notClosed}</dd>
     </dl>
     <p><small>{t.closedNotEffective}</small></p>
     {event.can.edit ? <form aria-label={t.editHeading} onSubmit={e => { e.preventDefault(); void run(safetyApi.update(vessel, event, fields)); }}>
@@ -379,7 +380,7 @@ function ActionRow({ t, vessel, event, action, busy, run }: { t: Copy; vessel: s
   return <li data-action-state={action.state} data-effectiveness={action.effectiveness}>
     <strong>{action.title}</strong> · {label(t, 'ak_' + action.kind)} · {t.owner}: <code>{action.ownerId.slice(0, 8)}</code> · {t.due}: <time dateTime={action.dueDate}>{action.dueDate}</time>
     {action.overdue && <> <Badge tone="danger">{t.overdue}</Badge></>} · <Badge tone="neutral">{label(t, 'as_' + action.state)}</Badge> <Tone value={action.effectiveness} t={t} prefix="e_"/>
-    {action.steps.length > 0 && <ol>{action.steps.map(s => <li key={s.id}>{label(t, 'sk_' + s.kind)}{s.outcome && <> · {label(t, 'o_' + s.outcome)}</>} · {s.text}</li>)}</ol>}
+    {action.steps.length > 0 && <ol>{action.steps.map(s => <li key={s.id}>{label(t, 'sk_' + s.kind)}{s.outcome && <> · {label(t, 'o_' + s.outcome)}</>} · {s.text} · <time dateTime={s.recordedAt}>{s.recordedAt}</time></li>)}</ol>}
     {kind && event.state === 'ACTION_TRACKING' && <div className="safety-row">
       <Reason id={`sa-step-${action.id}`} labelText={label(t, 'sk_' + kind)} value={text} onChange={setText}/>
       {outcomes.length > 0 && <select aria-label={t.outcome} value={outcome} onChange={e => setOutcome(e.target.value)}><option value="">{t.notSelected}</option>
@@ -411,7 +412,7 @@ function MessagesPanel({ t, vessel, event, busy, run }: { t: Copy; vessel: strin
 }
 
 // The reporter keeps the token themselves; it is held only in component memory here, never stored or put in the URL.
-function FollowUpPanel({ t, csrf, busy }: { t: Copy; csrf: string | null; busy: boolean }) {
+export function FollowUpPanel({ t, csrf, busy }: { t: Copy; csrf: string | null; busy: boolean }) {
   const [token, setToken] = useState(''), [view, setView] = useState<FollowUp | null>(null), [body, setBody] = useState(''), [state, setState] = useState<'idle' | 'error' | 'loading'>('idle');
   const act = async (f: () => Promise<FollowUp>) => { setState('loading'); try { setView(await f()); setState('idle'); } catch { setView(null); setState('error'); } };
   return <section aria-label={t.followUpHeading}><h3>{t.followUpHeading}</h3><p><small>{t.followUpHint}</small></p>
