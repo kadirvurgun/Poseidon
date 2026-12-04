@@ -42,8 +42,8 @@ public sealed class WorkflowPolicyApiTests
     public void Every_step_names_a_permission_the_product_knows()
     {
         Assert.All(WorkflowCatalog.Subjects.SelectMany(s => s.Steps).Select(s => s.Permission).OfType<string>().Concat(["workflow.read", "workflow.draft", "workflow.approve"]), p => Assert.Contains(p, ActorResolver.KnownPermissions));
-        // The modules whose decision route asks for a human say so; the parameter module does not ask.
-        Assert.Equal(["PARAMETER_CHANGE"], WorkflowCatalog.Subjects.Where(s => s.Steps.Any(x => !x.HumanOnly)).Select(s => s.Code));
+        // Every decision route of these modules asks for a human membership.
+        Assert.DoesNotContain(WorkflowCatalog.Subjects, s => s.Steps.Any(x => !x.HumanOnly));
         Assert.Subset(HrEndpoints.DecisionPermissions.Append("hr.shift.roster.approve").ToHashSet(), WorkflowCatalog.Subjects.Where(s => s.Group == "PEOPLE").SelectMany(s => s.Steps).Select(s => s.Permission!).ToHashSet());
     }
 

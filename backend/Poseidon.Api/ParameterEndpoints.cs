@@ -294,6 +294,8 @@ public static partial class ParameterEndpoints
         var permission = approve ? "config.approve" : "config.reject";
         var (command, key, failure) = await Command<DecideParameterChange>(http, permission);
         if (failure != null) return failure;
+        // Like every other decision: exactly one human membership, also for a holder of the permission.
+        if (!HumanMembership.Is(http, Actor(http)!)) return await Fail(http, "ParameterCommand", 403, "human_actor_required", resource: id);
         var actor = Actor(http)!; var ct = http.RequestAborted;
         var db = http.RequestServices.GetRequiredService<PoseidonDbContext>();
         if (command!.ExpectedVersion == null || command.RevisionId is not { } revision || command.Reason is not { } reason ||

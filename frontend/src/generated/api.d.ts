@@ -879,6 +879,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recommendation-inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RecommendationInbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tug-operation-history": {
         parameters: {
             query?: never;
@@ -6245,6 +6261,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vessels/{vessel}/dangerous-goods-response": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DangerousGoodsResponse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/cargo-cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CargoCaseList"];
+        put?: never;
+        post: operations["CargoCaseSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/cargo-cases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CargoCaseDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/cargo-cases/{id}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CargoCaseState"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/cargo-cases/{id}/retraction-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CargoRetractionReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/cargo-cases/{id}/classification-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CargoClassificationReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/cargo-cases/{id}/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CargoObservationRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/cargo-cases/{id}/observations/{observation}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CargoObservationReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vessels/{vessel}/imports/coverage": {
         parameters: {
             query?: never;
@@ -8719,6 +8863,374 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["IntegrationMappingRetire"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recommendation-reviews/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RecommendationRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recommendation-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RecommendationCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recommendation-reviews/{id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RecommendationPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recommendation-reviews/{id}/step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RecommendationStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recognition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RecognitionRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recognition/programs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["RecognitionProgramSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recognition/programs/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RecognitionProgramSubmit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recognition/programs/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RecognitionProgramDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recognition/programs/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RecognitionProgramClose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recognition/nominations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["RecognitionNominationSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recognition/nominations/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RecognitionNominationSubmit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recognition/nominations/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RecognitionNominationDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recognition/nominations/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RecognitionNominationWithdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkflowStepList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/definitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkflowDefinitionList"];
+        put?: never;
+        post: operations["WorkflowDefinitionCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/definition-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkflowDefinitionOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/definitions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkflowDefinitionRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/definitions/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["WorkflowDefinitionDraftSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/definitions/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WorkflowDefinitionSubmit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/definitions/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WorkflowDefinitionDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/definitions/{id}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WorkflowDefinitionRevise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/definitions/{id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WorkflowDefinitionRetire"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/definitions/{id}/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WorkflowDefinitionSimulate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12267,9 +12779,240 @@ export interface components {
             controls: components["schemas"]["BarrierControlRef"][];
             observations: components["schemas"]["BarrierObservation"][];
         };
+        CargoAmount: {
+            basis: string;
+            value: null | string;
+            unit: string;
+        };
+        CargoCaseCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            content: components["schemas"]["CargoContent"];
+        };
+        CargoCaseDto: {
+            /** Format: uuid */
+            id: string;
+            state: string;
+            retractionCause: null | string;
+            /** Format: int64 */
+            versionNo: number;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            content: components["schemas"]["CargoContentDto"];
+            missingFields: string[];
+            result: string;
+            reasons: string[];
+            applicability: string;
+            classification: null | string;
+            linksWithheld: boolean;
+            authoredByYou: boolean;
+            observedByYou: boolean;
+            canEdit: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        CargoCaseList: {
+            /** Format: uuid */
+            vesselId: string;
+            items: components["schemas"]["CargoCaseDto"][];
+            truncated: boolean;
+            voyages: components["schemas"]["CargoOption"][];
+            documents: components["schemas"]["CargoOption"][];
+            rights: components["schemas"]["CargoRights"];
+            missingSources: string[];
+        };
+        CargoCaseRevisionDto: {
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            versionNo: number;
+            state: string;
+            action: string;
+            cause: null | string;
+            reason: null | string;
+            /** Format: uuid */
+            actorId: string;
+            actorIsYou: boolean;
+            /** Format: date-time */
+            savedAt: string;
+            content: null | components["schemas"]["CargoContentDto"];
+        };
+        CargoCaseView: {
+            case: components["schemas"]["CargoCaseDto"];
+            history: components["schemas"]["CargoCaseRevisionDto"][];
+            historyTruncated: boolean;
+            observations: null | components["schemas"]["CargoObservationDto"][];
+            classificationReviews: null | components["schemas"]["CargoReviewDto"][];
+            rights: components["schemas"]["CargoRights"];
+        };
+        CargoContent: {
+            code: string;
+            cargoName: string;
+            form: string;
+            declaredBy: string;
+            /** Format: date-time */
+            declaredAt: null | string;
+            details: components["schemas"]["CargoDetails"];
+            logistics: components["schemas"]["CargoLogistics"];
+        };
+        CargoContentDto: {
+            code: string;
+            cargoName: string;
+            form: string;
+            declaredBy: string;
+            /** Format: date-time */
+            declaredAt: null | string;
+            details: null | components["schemas"]["CargoDetails"];
+            logistics: null | components["schemas"]["CargoLogistics"];
+        };
+        CargoDetails: {
+            unNumber: null | string;
+            properShippingName: null | string;
+            classCode: null | string;
+            subsidiaryRisks: string[];
+            packingGroup: string;
+            marinePollutant: string;
+            hazardCategory: null | string;
+            pollutionCategory: null | string;
+            bulkSchedule: null | string;
+            grainProfile: null | string;
+            responsibleRole: null | string;
+            remarks: null | string;
+            temperatures: components["schemas"]["CargoTemperature"][];
+            amounts: components["schemas"]["CargoAmount"][];
+            packages: components["schemas"]["CargoPackage"][];
+            documents: components["schemas"]["CargoDocument"][];
+        };
+        CargoDocument: {
+            purpose: string;
+            reference: string;
+            edition: null | string;
+            issuer: null | string;
+            /** Format: date */
+            issuedOn: null | string;
+            /** Format: date */
+            validUntil: null | string;
+            /** Format: uuid */
+            documentId: null | string;
+            lot: null | string;
+            method: null | string;
+            /** Format: date-time */
+            sampledAt: null | string;
+            measure: null | string;
+            measureUnit: null | string;
+        };
+        CargoLinkedDocument: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            title: string;
+            /** Format: int64 */
+            currentRevision: null | number;
+            href: string;
+        };
+        CargoLogistics: {
+            /** Format: uuid */
+            voyageId: null | string;
+            reportedStowage: null | string;
+            units: components["schemas"]["CargoUnit"][];
+        };
+        CargoObservationCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint32 */
+            expectedVersion: number;
+            kind: string;
+            outcome: string;
+            description: string;
+            /** Format: date-time */
+            observedAt: string;
+            /** Format: uuid */
+            supersedes: null | string;
+        };
+        CargoObservationDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            versionNo: number;
+            kind: string;
+            outcome: string;
+            description: string;
+            /** Format: date-time */
+            observedAt: string;
+            /** Format: uuid */
+            supersedes: null | string;
+            /** Format: uuid */
+            correctedBy: null | string;
+            /** Format: uuid */
+            actorId: string;
+            actorIsYou: boolean;
+            /** Format: date-time */
+            savedAt: string;
+            review: null | components["schemas"]["CargoReviewDto"];
+        };
+        CargoOption: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+        };
+        CargoPackage: {
+            type: string;
+            /** Format: int32 */
+            count: null | number;
+        };
         CargoPlanReference: {
             planReference?: null | string;
             packagedDangerousGoods?: null | boolean;
+        };
+        CargoReviewCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            result: string;
+            reason: string;
+        };
+        CargoReviewDto: {
+            /** Format: int64 */
+            versionNo: number;
+            result: string;
+            reason: string;
+            /** Format: uuid */
+            actorId: string;
+            actorIsYou: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        CargoRights: {
+            details: boolean;
+            logistics: boolean;
+            write: boolean;
+            submit: boolean;
+            observe: boolean;
+            verifyClassification: boolean;
+            reviewObservation: boolean;
+            verifyRetraction: boolean;
+        };
+        CargoStateCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            action: string;
+            cause: null | string;
+            reason: null | string;
+        };
+        CargoTemperature: {
+            kind: string;
+            value: null | string;
+            unit: string;
+            quality: string;
+        };
+        CargoUnit: {
+            identifierKind: string;
+            identifier: string;
+            seal: null | string;
+            position: null | string;
         };
         CertificateAssertionCapabilities: {
             /** Format: uuid */
@@ -15011,6 +15754,18 @@ export interface components {
         DailyValue: {
             state: string;
             value: null | string;
+        };
+        DangerousGoodsResponseView: {
+            /** Format: uuid */
+            vesselId: string;
+            items: components["schemas"]["CargoCaseDto"][];
+            truncated: boolean;
+            documents: components["schemas"]["CargoLinkedDocument"][];
+            detailAccess: boolean;
+            logisticsAccess: boolean;
+            documentAccess: boolean;
+            missingSources: string[];
+            humanCoordinationRequired: boolean;
         };
         DashboardIndicatorDto: {
             metric: components["schemas"]["MetricScalarDto"];
@@ -21019,6 +21774,249 @@ export interface components {
             sourceLocator: null | string;
             requireCredential?: null | boolean;
         };
+        RecognitionDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: string;
+            assessment: null | string[];
+            noConflict: boolean;
+        };
+        RecognitionDto: {
+            schemaVersion: string;
+            mode: string;
+            programs: components["schemas"]["RecognitionProgramDto"][];
+            nominations: components["schemas"]["RecognitionNominationDto"][];
+            moreNominations: boolean;
+            companies: components["schemas"]["ReviewCompanyDto"][];
+            people: components["schemas"]["ReviewPersonDto"][];
+            canNominate: boolean;
+            canReview: boolean;
+            canManage: boolean;
+            canPublish: boolean;
+        };
+        RecognitionEventDto: {
+            /** Format: int64 */
+            revision: number;
+            state: string;
+            reasonCode: string;
+            reason: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        RecognitionNominationContent: {
+            contributionType: null | string;
+            impactCategory: null | string;
+            title: null | string;
+            description: null | string;
+            /** Format: date */
+            occurredOn: null | string;
+            evidenceReference: null | string;
+        };
+        RecognitionNominationDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            programId: string;
+            programCode: string;
+            criteria: string[];
+            /** Format: uuid */
+            nomineeId: string;
+            /** Format: uuid */
+            nominatorId: string;
+            content: components["schemas"]["RecognitionNominationContent"];
+            state: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            missing: string[];
+            aiImpact: string;
+            suggestedPoints: string;
+            assessment: string[];
+            history: components["schemas"]["RecognitionEventDto"][];
+            canEdit: boolean;
+            canSubmit: boolean;
+            canDecide: boolean;
+            canWithdraw: boolean;
+        };
+        RecognitionNominationSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            programId: string;
+            /** Format: uuid */
+            nomineeId: string;
+            content: components["schemas"]["RecognitionNominationContent"];
+        };
+        RecognitionProgramContent: {
+            name: null | string;
+            /** Format: date */
+            periodStart: null | string;
+            /** Format: date */
+            periodEnd: null | string;
+            criteria: string[];
+        };
+        RecognitionProgramDto: {
+            /** Format: uuid */
+            id: string;
+            company: components["schemas"]["ReviewCompanyDto"];
+            code: string;
+            content: components["schemas"]["RecognitionProgramContent"];
+            state: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            missing: string[];
+            history: components["schemas"]["RecognitionEventDto"][];
+            canEdit: boolean;
+            canSubmit: boolean;
+            canDecide: boolean;
+            canClose: boolean;
+        };
+        RecognitionProgramSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            companyId: string;
+            code: string;
+            content: components["schemas"]["RecognitionProgramContent"];
+        };
+        RecognitionReasonCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+        };
+        RecognitionSubmitCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+        };
+        RecommendationCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            origin: string;
+            /** Format: uuid */
+            sourceId: null | string;
+            /** Format: int64 */
+            sourceRevision: null | number;
+            title: null | string;
+            text: null | string;
+            domain: string;
+            priority: string;
+        };
+        RecommendationDto: {
+            /** Format: uuid */
+            vesselId: string;
+            row: components["schemas"]["RecommendationRowDto"];
+            text: null | string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: int64 */
+            revision: number;
+            history: components["schemas"]["RecommendationEventDto"][];
+            people: components["schemas"]["ReviewPersonDto"][];
+            owners: components["schemas"]["ReviewPersonDto"][];
+            steps: string[];
+            canPlan: boolean;
+            sourceVersion: string;
+        };
+        RecommendationEventDto: {
+            /** Format: int64 */
+            revision: number;
+            state: string;
+            reasonCode: string;
+            reason: null | string;
+            disposition: string;
+            priority: string;
+            /** Format: uuid */
+            ownerId: null | string;
+            /** Format: date */
+            dueDate: null | string;
+            /** Format: date */
+            resumeOn: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        RecommendationInboxDto: {
+            schemaVersion: string;
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: date-time */
+            asOf: string;
+            items: components["schemas"]["RecommendationRowDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+            canWrite: boolean;
+            reportsReadable: boolean;
+            reports: components["schemas"]["RecommendationReportDto"][];
+            people: components["schemas"]["ReviewPersonDto"][];
+            aiOrigin: string;
+        };
+        RecommendationPlanCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            ownerId: null | string;
+            priority: string;
+            /** Format: date */
+            dueDate: null | string;
+            reason: string;
+        };
+        RecommendationReportDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            reference: string;
+            serviceProvider: null | string;
+            text: string;
+        };
+        RecommendationRowDto: {
+            /** Format: uuid */
+            id: string;
+            origin: string;
+            title: null | string;
+            source: null | components["schemas"]["RecommendationSourceDto"];
+            domain: string;
+            priority: string;
+            state: string;
+            disposition: string;
+            /** Format: uuid */
+            ownerId: null | string;
+            /** Format: date */
+            dueDate: null | string;
+            /** Format: date */
+            resumeOn: null | string;
+            overdue: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        RecommendationSourceDto: {
+            kind: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            reference: string;
+            state: string;
+        };
+        RecommendationStepCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            step: string;
+            reason: null | string;
+            disposition: null | string;
+            /** Format: date */
+            resumeOn: null | string;
+        };
         ReconciliationBatchFacts: {
             /** Format: uuid */
             batchId: string;
@@ -26261,6 +27259,222 @@ export interface components {
             fitted?: null | boolean;
             registerReference?: null | string;
         };
+        WorkflowCondition: {
+            match: string;
+            tests: components["schemas"]["WorkflowTest"][];
+        };
+        WorkflowContent: {
+            name: null | string;
+            risk: null | string;
+            /** Format: uuid */
+            ownerId: null | string;
+            notes: null | string;
+            nodes: components["schemas"]["WorkflowNode"][];
+            edges: components["schemas"]["WorkflowEdge"][];
+        };
+        WorkflowCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            code: string;
+            subjectType: string;
+            name: null | string;
+        };
+        WorkflowDefinitionDto: {
+            /** Format: uuid */
+            id: string;
+            company: components["schemas"]["ReviewCompanyDto"];
+            subjectType: string;
+            code: string;
+            /** Format: int32 */
+            versionNo: number;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            state: string;
+            contentHash: string;
+            /** Format: int32 */
+            approvedVersionNo: null | number;
+            runtimeState: string;
+            missing: string[];
+            activationBlockers: string[];
+            content: components["schemas"]["WorkflowContent"];
+            moduleSteps: components["schemas"]["WorkflowStepDto"][];
+            fields: components["schemas"]["WorkflowField"][];
+            history: components["schemas"]["DefinitionEventDto"][];
+            people: components["schemas"]["ReviewPersonDto"][];
+            otherVersions: components["schemas"]["WorkflowVersionDto"][];
+            canEdit: boolean;
+            canSubmit: boolean;
+            canDecide: boolean;
+            canRevise: boolean;
+            canRetire: boolean;
+            canSimulate: boolean;
+            provenance: string;
+            /** Format: date-time */
+            savedAt: string;
+            sourceVersion: string;
+        };
+        WorkflowDraftCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["WorkflowContent"];
+        };
+        WorkflowEdge: {
+            from: string;
+            to: string;
+            outcome: string;
+            /** Format: int32 */
+            priority: null | number;
+            condition: null | components["schemas"]["WorkflowCondition"];
+        };
+        WorkflowField: {
+            key: string;
+            type: string;
+            values: string[];
+        };
+        WorkflowNode: {
+            id: string;
+            kind: string;
+            label: null | string;
+            step: null | string;
+            /** Format: int32 */
+            people: null | number;
+            named: string[];
+            voteMode: null | string;
+            /** Format: int32 */
+            quorum: null | number;
+            result: null | string;
+        };
+        WorkflowOptionsDto: {
+            companies: components["schemas"]["ReviewCompanyDto"][];
+            people: components["schemas"]["ReviewPersonDto"][];
+            subjectTypes: string[];
+        };
+        WorkflowPageDto: {
+            items: components["schemas"]["WorkflowRowDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+            canWrite: boolean;
+        };
+        WorkflowRowDto: {
+            /** Format: uuid */
+            id: string;
+            company: components["schemas"]["ReviewCompanyDto"];
+            subjectType: string;
+            code: string;
+            name: null | string;
+            risk: null | string;
+            /** Format: int32 */
+            versionNo: number;
+            /** Format: int32 */
+            approvedVersionNo: null | number;
+            state: string;
+            runtimeState: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        WorkflowRun: {
+            outcome: string;
+            code: null | string;
+            trace: components["schemas"]["WorkflowTrace"][];
+        };
+        WorkflowSample: {
+            values: components["schemas"]["WorkflowSampleValue"][];
+            checks: components["schemas"]["WorkflowSampleCheck"][];
+            votes: components["schemas"]["WorkflowSampleVote"][];
+        };
+        WorkflowSampleCheck: {
+            nodeId: string;
+            passed: boolean;
+        };
+        WorkflowSampleValue: {
+            field: string;
+            state: string;
+            value: null | string;
+        };
+        WorkflowSampleVote: {
+            nodeId: string;
+            /** Format: int32 */
+            person: number;
+            vote: string;
+        };
+        WorkflowSettingDto: {
+            key: string;
+            state: string;
+            href: null | string;
+        };
+        WorkflowSimulateCommand: {
+            /** Format: int64 */
+            expectedRevision: number;
+            sample: components["schemas"]["WorkflowSample"];
+        };
+        WorkflowStepDto: {
+            code: string;
+            permission: null | string;
+            appointment: boolean;
+            humanOnly: boolean;
+            excluded: string[];
+            after: string[];
+            outcomes: string[];
+            held: boolean;
+        };
+        WorkflowStepsDto: {
+            /** Format: date-time */
+            asOf: string;
+            subjects: components["schemas"]["WorkflowSubjectDto"][];
+            settings: components["schemas"]["WorkflowSettingDto"][];
+            canReadDefinitions: boolean;
+            sourceVersion: string;
+        };
+        WorkflowSubjectDto: {
+            code: string;
+            group: string;
+            href: null | string;
+            waitingStates: string[];
+            steps: components["schemas"]["WorkflowStepDto"][];
+            waiting: components["schemas"]["WorkflowWaitingDto"];
+        };
+        WorkflowTest: {
+            field: string;
+            op: string;
+            values: string[];
+        };
+        WorkflowTrace: {
+            nodeId: string;
+            kind: string;
+            result: string;
+        };
+        WorkflowVersionDto: {
+            /** Format: int32 */
+            versionNo: number;
+            state: string;
+            /** Format: date-time */
+            savedAt: string;
+            content: components["schemas"]["WorkflowContent"];
+        };
+        WorkflowWaitingDto: {
+            state: string;
+            /** Format: int32 */
+            total: null | number;
+            partial: boolean;
+            rows: components["schemas"]["WorkflowWaitingRowDto"][];
+        };
+        WorkflowWaitingRowDto: {
+            /** Format: uuid */
+            id: string;
+            reference: null | string;
+            title: null | string;
+            state: string;
+            /** Format: date-time */
+            at: null | string;
+            href: string;
+        };
         WorkOrderAssetSummaryDto: {
             code: null | string;
             name: null | string;
@@ -28865,6 +30079,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    RecommendationInbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationInboxDto"];
+                };
             };
         };
     };
@@ -36892,6 +38126,235 @@ export interface operations {
             };
         };
     };
+    DangerousGoodsResponse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DangerousGoodsResponseView"];
+                };
+            };
+        };
+    };
+    CargoCaseList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CargoCaseList"];
+                };
+            };
+        };
+    };
+    CargoCaseSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CargoCaseCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
+    CargoCaseDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CargoCaseView"];
+                };
+            };
+        };
+    };
+    CargoCaseState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CargoStateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
+    CargoRetractionReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CargoStateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
+    CargoClassificationReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CargoReviewCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
+    CargoObservationRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CargoObservationCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
+    CargoObservationReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+                observation: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CargoReviewCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
     ImportSourceCoverage: {
         parameters: {
             query?: never;
@@ -41695,6 +43158,684 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MappingDto"];
+                };
+            };
+        };
+    };
+    RecommendationRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationDto"];
+                };
+            };
+        };
+    };
+    RecommendationCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecommendationCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationDto"];
+                };
+            };
+        };
+    };
+    RecommendationPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecommendationPlanCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationDto"];
+                };
+            };
+        };
+    };
+    RecommendationStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecommendationStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationDto"];
+                };
+            };
+        };
+    };
+    RecognitionRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionDto"];
+                };
+            };
+        };
+    };
+    RecognitionProgramSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecognitionProgramSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionProgramDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RecognitionProgramSubmit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecognitionSubmitCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionProgramDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RecognitionProgramDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecognitionDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionProgramDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RecognitionProgramClose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecognitionReasonCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionProgramDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RecognitionNominationSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecognitionNominationSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionNominationDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RecognitionNominationSubmit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecognitionSubmitCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionNominationDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RecognitionNominationDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecognitionDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionNominationDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RecognitionNominationWithdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecognitionReasonCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecognitionNominationDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    WorkflowStepList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowStepsDto"];
+                };
+            };
+        };
+    };
+    WorkflowDefinitionList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowPageDto"];
+                };
+            };
+        };
+    };
+    WorkflowDefinitionCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowDefinitionDto"];
+                };
+            };
+        };
+    };
+    WorkflowDefinitionOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowOptionsDto"];
+                };
+            };
+        };
+    };
+    WorkflowDefinitionRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowDefinitionDto"];
+                };
+            };
+        };
+    };
+    WorkflowDefinitionDraftSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowDraftCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowDefinitionDto"];
+                };
+            };
+        };
+    };
+    WorkflowDefinitionSubmit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionSubmitCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowDefinitionDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    WorkflowDefinitionDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowDefinitionDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    WorkflowDefinitionRevise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionReasonCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowDefinitionDto"];
+                };
+            };
+        };
+    };
+    WorkflowDefinitionRetire: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionReasonCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowDefinitionDto"];
+                };
+            };
+        };
+    };
+    WorkflowDefinitionSimulate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowSimulateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowRun"];
                 };
             };
         };

@@ -61,7 +61,7 @@ S1 sayıları: 404 yazma rotası, 392 kritik rota, 417 kritik işlem, 12 gözlem
 12. Liste, kuralları koddan elle aktarır. Bir modülün kuralı değişirse `WorkflowCatalog` da değişmelidir; testler izin adlarının üründe var olduğunu ve personel kararlarının insan kararı listesinde olduğunu denetler, diğer alanları modül koduyla karşılaştırmaz.
 13. TR ve EN dışındaki diller makine taslağıdır; kılavuzlar `reviewed: false`, ekran görüntüsü yok.
 
-**Bulgu:** `ParameterEndpoints.Decide` otomasyon hesabını reddetmiyor. Bu pakette değiştirilmedi; ekran bunu açıkça yazar. Sahibi karar vermelidir.
+**Bulgu (kapandı):** `ParameterEndpoints.Decide` otomasyon hesabını reddetmiyordu. Entegrasyonda düzeltildi: karar tam bir insan üyeliği ister (403 `human_actor_required`), adım listesi de böyle gösterir.
 
 ## Doğrulama (yerel, 04.12.2026, Docker kapalı)
 

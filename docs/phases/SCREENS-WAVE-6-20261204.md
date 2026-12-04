@@ -1,0 +1,40 @@
+# SCREENS-WAVE-6 — eksik analiz ekranları, altıncı dalga
+
+**Durum:** LOCALLY_VALIDATED_QA_AND_CI_PENDING, kabul edilmedi. Canonical sayım değişmez (114/121 iş, 932/970 SP).
+
+Dal `integration/full-screens-6-20261204` (taban: dalga 5, PR #65).
+
+| Paket | İçerik | Rapor |
+|---|---|---|
+| Kalan ekranlar B | 10 ekran kimliği; kayıt girilenler: öneri takibi, takdir | `SCREENS-REMAINING-B.md` |
+| Yük ve tehlikeli madde | `cargo-applicability`, `imdg-control`, `bulk-cargo-readiness`, `dangerous-goods-response` | `SCREENS-CARGO.md` |
+| İş akışı (54.03) | `workflow-engine` | `SCREENS-WORKFLOW.md` |
+
+Rota envanteri (`regression_inventory.py`): 196 ekranın 196'sı rotalı. Bu **tamamlandı demek değildir**: rota, sunucu yetkisi ve kılavuz vardır; alan bütünlüğü, açık uzman kararları ve PO kabulü ayrıdır. `commercial-packages` ve `seven-minute-demo` var olan ekranlara yönlenir.
+
+S1 yazma kapsamı 24 rota genişledi (kullanıcı onayı 04.12.2026): 421 yazma rotası, 409 kritik rota, 434 kritik işlem, 12 gözlem. Üç yeni migration (`20261204115246`, `20261204120026`, `20261204120511`). Yeni yetkiler hiçbir rol paketinde yok.
+
+## Kaynak gereği kapalı kalanlar
+
+- Yük: sınıflandırma onayı, gözlemin geçti sayılması, uygulanmaz beyanı (uzman onaylı kural kaynağı yok). Sonuç yalnız NOT_READY veya UNKNOWN.
+- İş akışı: tanım gerçek kayıtta çalışmaz (54.03 D03-01..03 açık, çalıştırıcı yok).
+- Copilot: yanıt yok (onaylı model yok). Emniyet kültürü, müşteri değeri: ölçü tanımı ve yöntem yok.
+
+## Davranış değişikliği
+
+Parametre değişikliği kararı artık tam bir insan üyeliği ister; yetkisi olan otomasyon hesabı 403 `human_actor_required` alır (iş akışı paketinin bulgusu).
+
+## Doğrulama (yerel, 04.12.2026, Windows, Docker kapalı)
+
+| Kontrol | Sonuç |
+|---|---|
+| Release build, EF model farkı | 0 hata, 0 uyarı; fark yok |
+| Domain / Persistence / API (Integration hariç) | 2022 / 251 / 633 geçti |
+| Typecheck, lint, OpenAPI ve rota dışa aktarımı | temiz |
+| Vitest, tam koşu | 3584 geçti, 9 hata; hepsi `offline-shell-build` (yerel Node 22, proje 26.13 ister; CI'da geçer) |
+| Script testleri | 695 koşu, 15 atlandı, hata yok |
+| PostgreSQL testleri, migration gerçek sunucuda, S1 kritik yazma gözlemi, tarayıcı, üretim derlemesi | DEFERRED, CI |
+
+## Açık
+
+Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan incelemesi, PO kabulü.

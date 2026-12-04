@@ -48,8 +48,7 @@ public static class WorkflowCatalog
             [Step("SOURCE_SIDE", "hr.transfer.approve", [Author, EarlierDecider], Three), Step("TARGET_SIDE", "hr.transfer.approve", [Author, EarlierDecider], Three)], []),
         new("EMPLOYMENT_EXIT", "PEOPLE", "people-workspace", ["InReview"], null, true, true, [Step("DECISION", "hr.employment.approve", [Author], Three)], []),
         new("SHIFT_ROSTER", "PEOPLE", "people-workspace", ["InReview"], null, true, true, [Step("DECISION", "hr.shift.roster.approve", [Author], Two)], []),
-        // The parameter module refuses the author of a change. It does not refuse an automation account, and this list says so.
-        new("PARAMETER_CHANGE", "ADMINISTRATION", "tenant-configuration", ["PENDING"], "parameter_decisions_pending", false, true, [new("DECISION", "config.approve", false, false, [Author], [], YesNo)], []),
+        new("PARAMETER_CHANGE", "ADMINISTRATION", "tenant-configuration", ["PENDING"], "parameter_decisions_pending", false, true, [Step("DECISION", "config.approve", [Author], YesNo)], []),
         new("CONNECTOR_DEFINITION", "ADMINISTRATION", "connector-catalog", [IntegrationPolicy.InReview], null, true, true, [Step("DECISION", IntegrationPolicy.ConnectorApprove, Writers, Three)],
             [new("criticality", Enum, IntegrationPolicy.Criticalities), new("direction", Enum, IntegrationPolicy.Directions)]),
         new("MAPPING_DEFINITION", "ADMINISTRATION", "integration-mapping", [IntegrationPolicy.InReview], null, true, true, [Step("DECISION", IntegrationPolicy.MappingApprove, Writers, Three)],
