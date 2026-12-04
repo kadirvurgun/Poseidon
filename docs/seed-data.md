@@ -334,6 +334,14 @@ seed and audit totals unchanged). Per synthetic ship it adds one incomplete FICT
 FICTIONAL voyage draft (`FICTIONAL-V001`). Nothing is offered, accepted, planned, assessed or decided. Add-missing; operator edits
 are preserved. Real-PostgreSQL test `Voyage_fixture_is_add_missing_and_seeds_only_drafts` is AUTHORED, execution DEFERRED.
 
+## SCREENS-CYBER — cyber record fixture (optional)
+
+`CyberRecordFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import (default
+seed and audit totals unchanged). Per synthetic vessel it adds one unclassified FICTIONAL system (`FICTIONAL-SYSTEM`) and one
+incomplete FICTIONAL control draft (`FICTIONAL-CONTROL`), and per company of these vessels one unclassified FICTIONAL system.
+Nothing is submitted or reviewed, no evidence is linked and no case is opened. Add-missing; operator edits are preserved.
+Real-PostgreSQL test `Cyber_fixture_is_add_missing_and_seeds_only_drafts` is AUTHORED, execution DEFERRED.
+
 ## PILOT-KIT DEV-076..079/095/096/121 — pilot program fixture (optional)
 
 `PilotProgramFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import

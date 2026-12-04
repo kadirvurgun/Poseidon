@@ -38,7 +38,7 @@ The towage plan records, for a submitted tug job, the **tug roles and configurat
 - **The tug request changed after this plan was saved.:** the plan is based on an older request revision and must be reviewed.
 
 ## What you cannot do / caution
-- The person who authored or submitted the plan cannot approve it.
+- Everybody who wrote, amended or submitted the plan at any time cannot approve or return it, also not in a later revision.
 - A plan with missing required sections cannot be submitted; an incomplete draft can be saved.
 - The system proposes no limit, channel or threshold value; every value comes from the planner with its source.
 - An approved plan is not permission to start; starting needs current briefing acknowledgements and the Tug Master's GO record (13.03 §3).

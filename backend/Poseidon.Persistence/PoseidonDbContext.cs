@@ -178,6 +178,11 @@ public sealed class PoseidonDbContext(
     public DbSet<Voyage> Voyages => Set<Voyage>();
     public DbSet<VoyageRevision> VoyageRevisions => Set<VoyageRevision>();
     public DbSet<ArrivalAssessment> ArrivalAssessments => Set<ArrivalAssessment>();
+    public DbSet<CyberAsset> CyberAssets => Set<CyberAsset>();
+    public DbSet<CyberControl> CyberControls => Set<CyberControl>();
+    public DbSet<CyberIncident> CyberIncidents => Set<CyberIncident>();
+    public DbSet<CyberContainment> CyberContainments => Set<CyberContainment>();
+    public DbSet<CyberRevision> CyberRevisions => Set<CyberRevision>();
     public DbSet<ArrivalDecision> ArrivalDecisions => Set<ArrivalDecision>();
     public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
     public DbSet<ImportPreview> ImportPreviews => Set<ImportPreview>();
@@ -339,6 +344,15 @@ public sealed class PoseidonDbContext(
     public DbSet<HrLeaveRequest> HrLeaveRequests => Set<HrLeaveRequest>();
     public DbSet<HrLeaveBalanceEntry> HrLeaveBalanceEntries => Set<HrLeaveBalanceEntry>();
     public DbSet<HrAbsence> HrAbsences => Set<HrAbsence>();
+    public DbSet<HrContractType> HrContractTypes => Set<HrContractType>();
+    public DbSet<HrContract> HrContracts => Set<HrContract>();
+    public DbSet<HrExitPlan> HrExitPlans => Set<HrExitPlan>();
+    public DbSet<HrTransfer> HrTransfers => Set<HrTransfer>();
+    public DbSet<HrShiftTemplate> HrShiftTemplates => Set<HrShiftTemplate>();
+    public DbSet<HrShiftRoster> HrShiftRosters => Set<HrShiftRoster>();
+    public DbSet<HrShift> HrShifts => Set<HrShift>();
+    public DbSet<HrShiftAssignment> HrShiftAssignments => Set<HrShiftAssignment>();
+    public DbSet<HrShiftAttendance> HrShiftAttendances => Set<HrShiftAttendance>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -370,6 +384,8 @@ public sealed class PoseidonDbContext(
         model.HasDefaultSchema("core");
         HrStorage.Configure(model);
         HrLeaveStorage.Configure(model);
+        HrContractStorage.Configure(model);
+        HrShiftStorage.Configure(model);
         model.Entity<LegalEntityFieldRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<PersonFieldRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<LegalEntityIdentifier>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -383,6 +399,15 @@ public sealed class PoseidonDbContext(
         model.Entity<HrLeaveRequest>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<HrLeaveBalanceEntry>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<HrAbsence>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrContractType>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrContract>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrExitPlan>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrTransfer>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrShiftTemplate>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrShiftRoster>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrShift>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrShiftAssignment>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrShiftAttendance>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         VesselCertificateStorage.Configure(model);
         ShipOperationsStorage.Configure(model);
         model.Entity<ShipOperation>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
@@ -478,6 +503,12 @@ public sealed class PoseidonDbContext(
         model.Entity<VoyageRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ArrivalAssessment>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ArrivalDecision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        CyberStorage.Configure(model);
+        model.Entity<CyberAsset>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CyberControl>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CyberIncident>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CyberContainment>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CyberRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ImportBatch>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ImportPreview>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ImportRowResult>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -844,6 +875,10 @@ public sealed class PoseidonDbContext(
             CrewRotationPlan p => receipt.Action is "CrewRotationPlanSave" or "CrewRotationPlanState" && p.Id == receipt.ResourceId && p.TenantId == receipt.TenantId,
             WatchHandover w => receipt.Action is "WatchHandoverSave" or "WatchHandoverState" && w.Id == receipt.ResourceId && w.TenantId == receipt.TenantId,
             Voyage v => receipt.Action is "VoyageSave" or "VoyageState" or "VoyageActualRecord" && v.Id == receipt.ResourceId && v.TenantId == receipt.TenantId,
+            CyberAsset c => receipt.Action is "CyberAssetSave" or "CyberAssetState" or "CyberCompanyAssetSave" or "CyberCompanyAssetState" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
+            CyberControl c => receipt.Action is "CyberControlSave" or "CyberControlState" or "CyberControlReview" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
+            CyberIncident c => receipt.Action is "CyberIncidentSave" or "CyberIncidentDecision" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
+            CyberContainment c => receipt.Action is "CyberContainmentPropose" or "CyberContainmentReview" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
             TugDraftPlan p => receipt.Action == "TugPlanSave" && p.JobId == receipt.ResourceId && p.TenantId == receipt.TenantId,
             TugJob j => receipt.Action is "TugSave" or "TugSubmit" or "TugCancel" && j.Id == receipt.ResourceId && j.TenantId == receipt.TenantId,
             Asset a => receipt.Action == "EquipmentSave" && a.Id == receipt.ResourceId && a.TenantId == receipt.TenantId,
@@ -862,6 +897,13 @@ public sealed class PoseidonDbContext(
             HrLeaveRequest lr => receipt.Action.StartsWith("HrLeaveRequest", StringComparison.Ordinal) && lr.Id == receipt.ResourceId && lr.TenantId == receipt.TenantId,
             HrLeaveBalanceEntry le => receipt.Action.StartsWith("HrLeaveBalance", StringComparison.Ordinal) && le.Id == receipt.ResourceId && le.TenantId == receipt.TenantId,
             HrAbsence ab => receipt.Action.StartsWith("HrAbsence", StringComparison.Ordinal) && ab.Id == receipt.ResourceId && ab.TenantId == receipt.TenantId,
+            HrContractType ct => receipt.Action.StartsWith("HrContractType", StringComparison.Ordinal) && ct.Id == receipt.ResourceId && ct.TenantId == receipt.TenantId,
+            HrContract hc => receipt.Action.StartsWith("HrContract", StringComparison.Ordinal) && hc.Id == receipt.ResourceId && hc.TenantId == receipt.TenantId,
+            HrExitPlan xp => receipt.Action.StartsWith("HrExitPlan", StringComparison.Ordinal) && xp.Id == receipt.ResourceId && xp.TenantId == receipt.TenantId,
+            HrTransfer ht => receipt.Action.StartsWith("HrTransfer", StringComparison.Ordinal) && ht.Id == receipt.ResourceId && ht.TenantId == receipt.TenantId,
+            HrShiftTemplate st => receipt.Action.StartsWith("HrShiftTemplate", StringComparison.Ordinal) && st.Id == receipt.ResourceId && st.TenantId == receipt.TenantId,
+            HrShiftRoster sr => receipt.Action.StartsWith("HrShiftRoster", StringComparison.Ordinal) && sr.Id == receipt.ResourceId && sr.TenantId == receipt.TenantId,
+            HrShiftAttendance sa => receipt.Action.StartsWith("HrShiftAttendance", StringComparison.Ordinal) && sa.Id == receipt.ResourceId && sa.TenantId == receipt.TenantId,
             HrAssignment a => receipt.Action.StartsWith("HrAssignment", StringComparison.Ordinal) && a.Id == receipt.ResourceId && a.TenantId == receipt.TenantId,
             Vessel v => receipt.Action.StartsWith("Vessel", StringComparison.Ordinal) && v.Id == receipt.ResourceId && v.TenantId == receipt.TenantId,
             RegulatoryDraft d => receipt.Action == "ProfileSave" && d.VesselId == receipt.ResourceId && d.TenantId == receipt.TenantId,
@@ -903,6 +945,14 @@ public sealed class PoseidonDbContext(
             TenantResource(HrLeaveRequests, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrLeaveBalanceCreate" or "HrLeaveBalanceDecision" => TenantResource(HrLeaveBalanceEntries, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrAbsenceCreate" or "HrAbsenceStatus" or "HrAbsenceDecision" => TenantResource(HrAbsences, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "HrContractTypeCreate" or "HrContractTypeStatus" => TenantResource(HrContractTypes, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "HrContractCreate" or "HrContractUpdate" or "HrContractStatus" or "HrContractEvidence" or "HrContractDecision" or "HrContractEnd" =>
+            TenantResource(HrContracts, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "HrExitPlanCreate" or "HrExitPlanUpdate" or "HrExitPlanStatus" or "HrExitPlanDecision" => TenantResource(HrExitPlans, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "HrTransferCreate" or "HrTransferUpdate" or "HrTransferStatus" or "HrTransferDecision" => TenantResource(HrTransfers, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "HrShiftTemplateCreate" or "HrShiftTemplateUpdate" or "HrShiftTemplateStatus" or "HrShiftTemplateDecision" => TenantResource(HrShiftTemplates, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "HrShiftRosterCreate" or "HrShiftRosterRevise" or "HrShiftRosterAmend" or "HrShiftRosterStatus" or "HrShiftRosterDecision" => TenantResource(HrShiftRosters, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "HrShiftAttendanceCreate" or "HrShiftAttendanceUpdate" or "HrShiftAttendanceDecision" => TenantResource(HrShiftAttendances, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrPersonCreate" or "HrPersonUpdate" or "HrPersonVerify" => TenantResource(Persons, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrEmploymentCreate" or "HrEmploymentStatus" => TenantResource(Employments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrAssignmentCreate" or "HrAssignmentStatus" => TenantResource(HrAssignments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
@@ -927,6 +977,11 @@ public sealed class PoseidonDbContext(
         "CrewRotationPlanSave" or "CrewRotationPlanState" => OwnedVessel(CrewRotationPlans, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "WatchHandoverSave" or "WatchHandoverState" => OwnedVessel(WatchHandovers, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "VoyageSave" or "VoyageState" or "VoyageActualRecord" => OwnedVessel(Voyages, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "CyberAssetSave" or "CyberAssetState" => OwnedVessel(CyberAssets, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId ?? Guid.Empty, asynchronous, ct),
+        "CyberCompanyAssetSave" or "CyberCompanyAssetState" => TenantResource(CyberAssets, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "CyberControlSave" or "CyberControlState" or "CyberControlReview" => OwnedVessel(CyberControls, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "CyberIncidentSave" or "CyberIncidentDecision" => OwnedVessel(CyberIncidents, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "CyberContainmentPropose" or "CyberContainmentReview" => OwnedVessel(CyberContainments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "ArrivalAssessmentRecord" => OwnedVessel(ArrivalAssessments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "ArrivalDecisionRecord" => OwnedVessel(ArrivalDecisions, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "ImportCommit" or "CrewImportLegacyConvert" => OwnedVessel(ImportBatches, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
@@ -1024,6 +1079,7 @@ public sealed class PoseidonDbContext(
         RiskStorage.Guard(changes);
         MocStorage.Guard(changes);
         ManagementReviewStorage.Guard(changes);
+        HrShiftStorage.Guard(changes);
         PmsStorage.Guard(changes);
         WorkOrderExecutionStorage.Guard(changes);
         TechnicalRecordStorage.Guard(changes);
@@ -1248,6 +1304,15 @@ public sealed class PoseidonDbContext(
             throw new InvalidOperationException("Handover and voyage revisions, arrival assessments and arrival decisions are append-only.");
         if (changes.Any(e => e.Entity is WatchHandover or Voyage && (e.State == EntityState.Deleted || e.State == EntityState.Modified && e.Property("VesselId").IsModified)))
             throw new InvalidOperationException("Handover and voyage ownership is immutable; correct or cancel instead of deleting.");
+        if (changes.Any(e => e.Entity is CyberRevision && e.State != EntityState.Added))
+            throw new InvalidOperationException("Cyber record revisions are append-only.");
+        if (changes.Any(e => e.Entity is CyberAsset or CyberControl or CyberIncident or CyberContainment && (e.State == EntityState.Deleted || e.State == EntityState.Modified && (e.Entity switch {
+                CyberAsset => new[] { "VesselId", "CompanyId" },
+                CyberControl => ["VesselId"],
+                CyberIncident i => e.Property("SafetyEventId").OriginalValue == null ? ["VesselId", "CaseNo"] : ["VesselId", "CaseNo", "SafetyEventId"],
+                _ => ["VesselId", "IncidentId", "AssetId", "TargetKind", "Effect", "Rationale", "ProposedBy", "ProposedAt"]
+            }).Any(n => e.Property(n).IsModified))))
+            throw new InvalidOperationException("Cyber record ownership and proposals are immutable; retire, correct or propose again instead.");
         if (changes.Any(e => e.Entity is Credential && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
             new[] { "VesselId", "AssignmentId", "PersonId" }.Any(n => e.Property(n).IsModified))))
             throw new InvalidOperationException("Credential ownership is immutable.");
@@ -1257,7 +1322,7 @@ public sealed class PoseidonDbContext(
         if (changes.Any(e => e.Entity is LegalEntityFieldRevision or PersonFieldRevision or HrActualEvent or HrStateChange && e.State != EntityState.Added))
             throw new InvalidOperationException("HR field/source revisions and actual facts are append-only.");
         if (changes.Any(e => e.State == EntityState.Deleted && e.Entity is LegalEntityIdentifier or LegalEntityRole or Employment or HrAssignment or HrDepartment or
-            HrLeaveType or HrLeaveRequest or HrLeaveBalanceEntry or HrAbsence))
+            HrLeaveType or HrLeaveRequest or HrLeaveBalanceEntry or HrAbsence or HrContractType or HrContract or HrExitPlan or HrTransfer))
             throw new InvalidOperationException("HR history is retained; retire, end or cancel instead of deleting.");
         if (changes.Any(e => e.State == EntityState.Modified && (
             e.Entity is LegalEntityIdentifier && new[] { "LegalEntityId", "Type", "Issuer", "Value", "CreatedBy", "CreatedAt", "SourceKind", "SourceRef" }.Any(n => e.Property(n).IsModified) ||
@@ -1274,6 +1339,7 @@ public sealed class PoseidonDbContext(
             // An end is written once; a recorded fact is annulled, never rewritten.
             e.Entity is HrAbsence && (HrLeaveStorage.AbsenceFixed.Any(n => e.Property(n).IsModified) || (string?)e.Property("State").OriginalValue == "Cancelled" ||
                 e.Property("ActualTo").IsModified && e.Property("ActualTo").OriginalValue != null) ||
+            HrContractStorage.Violates(e) ||
             e.Entity is Employment && new[] { "PersonId", "LegalEntityId", "EmployeeNo", "StartAt", "CreatedBy", "CreatedAt" }.Any(n => e.Property(n).IsModified) ||
             e.Entity is HrAssignment && new[] { "EmploymentId", "PersonId", "LegalEntityId", "Kind", "VesselId", "PositionId", "PlannedFrom", "PlannedTo", "PlannedZoneId", "PlannedBy", "PlannedAt" }.Any(n => e.Property(n).IsModified))))
             throw new InvalidOperationException("HR identity, ownership and plan values are immutable; append a new record.");

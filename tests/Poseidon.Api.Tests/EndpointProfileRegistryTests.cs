@@ -238,11 +238,14 @@ public sealed partial class DirectoryWorkspaceTests
         }
     }
 
-    internal static readonly string[] ProfileProbePermissions = ["operations.voyage.read", "operations.voyage.write", "operations.watch.read", "operations.watch.prepare", "operations.watch.accept", "operations.arrival.read", "operations.arrival.assess", "operations.arrival.decide",
+    internal static readonly string[] ProfileProbePermissions = ["cyber.asset.read", "cyber.asset.write", "cyber.control.read", "cyber.control.write", "cyber.control.approve", "cyber.incident.read", "cyber.incident.write", "cyber.incident.decide", "cyber.readiness.read",
+        "operations.voyage.read", "operations.voyage.write", "operations.watch.read", "operations.watch.prepare", "operations.watch.accept", "operations.arrival.read", "operations.arrival.assess", "operations.arrival.decide",
         "competence.catalog.edit", "competence.catalog.publish", "crew.work_rest.read", "crew.work_rest.write", "crew.work_rest.verify", "crew.emergency_role.read", "crew.emergency_role.write", "crew.rotation.read", "crew.rotation.write", "crew.rotation.review", "crew.credential.verify", "crew.competence.read", "crew.competence.write", "crew.competence.assess", "crew.eligibility.read", "crew.safe_manning.read", "crew.safe_manning.decide", "applicability.evaluate", "applicability.override.approve", "applicability.override.author", "applicability.override.revoke", "applicability.read", "audit.read",
         "config.approve", "config.draft", "config.read", "config.reject", "config.resolve",
         "hr.leave.read", "hr.leave.write", "hr.leave.approve", "hr.leave.cancel.approve", "hr.leave.type.write", "hr.leave.type.approve", "hr.leave.balance.write", "hr.leave.balance.approve", "hr.leave.calendar.read",
+        "hr.shift.template.read", "hr.shift.template.write", "hr.shift.template.approve", "hr.shift.roster.read", "hr.shift.roster.write", "hr.shift.roster.approve", "hr.shift.attendance.read", "hr.shift.attendance.capture", "hr.shift.attendance.verify",
         "hr.absence.read", "hr.absence.capture", "hr.absence.verify", 
+        "hr.contract.read", "hr.contract.write", "hr.contract.verify", "hr.contract.activate", "hr.contract.type.write", "hr.contract.type.approve", "hr.transfer.read", "hr.transfer.write", "hr.transfer.approve",
         "hr.actual.record", "hr.assignment.approve", "hr.assignment.read", "hr.assignment.write", "hr.employment.approve",
         "hr.employment.read", "hr.employment.write", "hr.legal_entity.identifier.read", "hr.legal_entity.read",
         "hr.legal_entity.write", "hr.organization.approve", "hr.organization.read", "hr.organization.write", "hr.person.read", "hr.person.verify", "hr.person.write",

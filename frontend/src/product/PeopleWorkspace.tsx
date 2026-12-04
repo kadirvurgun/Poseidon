@@ -9,7 +9,9 @@ import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
 import { baseLocales, companyRoles, employmentTypes, hrApi, hrCommand, identifierTypes, masterStates, personTypes, type Assignment, type Department,
   type HrWorkspace, type LegalEntity, type PeopleQuery } from './hr-api'
+import { contractCopy, contractHome, ContractScreens, EmploymentRecords, movementReason, readContractRoute, type ContractRoute } from './HrContractScreens'
 import { LeaveScreens, leaveCopy, leaveHome, readLeaveRoute, type LeaveRoute } from './HrLeaveScreens'
+import { readShiftRoute, shiftCopy, shiftHome, ShiftScreens, type ShiftRoute } from './HrShiftScreens'
 import { Changes, companyName, companyZone, Facts, HrForm, HrNotice, HrState, hrCopy, options, PersonName, positionName, reasonField, Revisions, showTime, sourceFields, StateBadge,
   useHrCommand, useHrData, value, vesselName, wall, word, type HrCopy, type Run } from './hr-shared'
 
@@ -17,6 +19,8 @@ import { Changes, companyName, companyZone, Facts, HrForm, HrNotice, HrState, hr
 // The person is the one crew person master; names, employments and plans appear only as far as the server sends them.
 const base = '/app/people-workspace'
 export type PeopleRoute = { view: 'people' | 'new' | 'organization' | 'positions' | 'invalid' } | { view: 'person' | 'employment' | 'company'; id: string } | { view: 'leave'; leave: LeaveRoute }
+  | { view: 'contracts'; contracts: ContractRoute }
+  | { view: 'shifts'; shifts: ShiftRoute }
 export function readPeopleRoute(href: string): PeopleRoute {
   const url = new URL(href, 'http://local'), path = url.pathname.replace(/\/$/, '')
   // Filters never travel in the address: a name or employee number must not reach the browser history or server logs.
@@ -24,6 +28,8 @@ export function readPeopleRoute(href: string): PeopleRoute {
   if (path === base) return { view: 'people' }
   const tail = path.startsWith(base + '/') ? path.slice(base.length + 1).split('/') : []
   if (tail[0] === 'leave') { const leave = readLeaveRoute(tail.slice(1)); return leave ? { view: 'leave', leave } : { view: 'invalid' } }
+  if (tail[0] === 'contracts') { const contracts = readContractRoute(tail.slice(1)); return contracts ? { view: 'contracts', contracts } : { view: 'invalid' } }
+  if (tail[0] === 'shifts') { const shifts = readShiftRoute(tail.slice(1)); return shifts ? { view: 'shifts', shifts } : { view: 'invalid' } }
   if (tail.length === 1 && (tail[0] === 'new' || tail[0] === 'organization' || tail[0] === 'positions')) return { view: tail[0] }
   if (tail.length === 1 && isGuid(tail[0])) return { view: 'person', id: tail[0].toLowerCase() }
   if (tail.length === 2 && isGuid(tail[1]) && (tail[0] === 'employment' || tail[0] === 'organization'))
@@ -38,7 +44,9 @@ const emptyQuery: PeopleQuery = { q: '', personType: '', masterState: '', legalE
 export function PeopleWorkspace() {
   const [lang, setLanguage] = useAppLanguage(), title = localizedText(lang, 'pairs.m_5201a0b000000001')
   const [route, setRoute] = useState(() => readPeopleRoute(window.location.href))
-  const t: HrCopy = route.view === 'leave' ? { ...hrCopy[lang], ...leaveCopy[lang] } : hrCopy[lang]
+  const t: HrCopy = route.view === 'leave' ? { ...hrCopy[lang], ...leaveCopy[lang] }
+    : route.view === 'contracts' || route.view === 'employment' ? { ...hrCopy[lang], ...leaveCopy[lang], ...contractCopy[lang] }
+    : route.view === 'shifts' ? { ...hrCopy[lang], ...leaveCopy[lang], ...shiftCopy[lang] } : hrCopy[lang]
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0), [query, setQuery] = useState(emptyQuery)
   const offline = useOnline(), refresh = useCallback(() => setReload(x => x + 1), [])
   const go = useCallback((href: string) => { history.pushState(null, '', href); setRoute(readPeopleRoute(window.location.href)); refresh() }, [refresh])
@@ -54,9 +62,9 @@ export function PeopleWorkspace() {
     clear(); go(href)
   }, [busy, clear, go])
   const head = useHrData(`ws:${reload}`, async signal => { setUser(await readSession(signal)); return hrApi.workspace(signal) })
-  const ws = head.data, can = ws?.capabilities, leaveHref = ws && leaveHome(ws), disabled = busy || offline || cmd.notice === 'uncertain'
+  const ws = head.data, can = ws?.capabilities, leaveHref = ws && leaveHome(ws), contractHref = ws && contractHome(ws), shiftHref = ws && shiftHome(ws), disabled = busy || offline || cmd.notice === 'uncertain'
   const ctx: Ctx | null = ws && { t, language: lang, ws, reload, refresh, disabled, run: cmd.run, go: move }
-  const tab = route.view === 'organization' || route.view === 'company' ? 'organization' : route.view === 'positions' || route.view === 'leave' ? route.view : 'people'
+  const tab = route.view === 'organization' || route.view === 'company' ? 'organization' : route.view === 'positions' || route.view === 'leave' || route.view === 'contracts' || route.view === 'shifts' ? route.view : 'people'
   return <div className="product-shell enterprise-shell hr-workspace">
     <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="people-main"/>
     <main id="people-main" tabIndex={-1} aria-busy={head.loading || busy} data-testid="people-workspace">
@@ -71,6 +79,8 @@ export function PeopleWorkspace() {
         {(can.assignmentRead || can.organizationRead) && <Button variant="outline" aria-current={tab === 'positions' ? 'page' : undefined} disabled={busy}
           onClick={() => move(`${base}/positions`)}>{t.positions}</Button>}
         {leaveHref && <Button variant="outline" aria-current={tab === 'leave' ? 'page' : undefined} disabled={busy} onClick={() => move(leaveHref)}>{leaveCopy[lang].leave}</Button>}
+        {contractHref && <Button variant="outline" aria-current={tab === 'contracts' ? 'page' : undefined} disabled={busy} onClick={() => move(contractHref)}>{contractCopy[lang].contracts}</Button>}
+        {shiftHref && <Button variant="outline" aria-current={tab === 'shifts' ? 'page' : undefined} disabled={busy} onClick={() => move(shiftHref)}>{shiftCopy[lang].shifts}</Button>}
         {can.assignmentRead && <Button variant="link" disabled={busy} onClick={() => move('/app/crew-assignments')}>{localizedText(lang, 'pairs.m_5201a0b000000002')}</Button>}
       </EnterpriseActions></nav>}
       <HrNotice t={t} cmd={cmd} offline={offline} reload={refresh}/>
@@ -84,6 +94,8 @@ export function PeopleWorkspace() {
       {ctx && route.view === 'company' && <Company key={route.id} ctx={ctx} id={route.id}/>}
       {ctx && route.view === 'positions' && <Positions ctx={ctx}/>}
       {ctx && route.view === 'leave' && <LeaveScreens ctx={ctx} route={route.leave}/>}
+      {ctx && route.view === 'contracts' && <ContractScreens ctx={ctx} route={route.contracts}/>}
+      {ctx && route.view === 'shifts' && <ShiftScreens ctx={ctx} route={route.shifts}/>}
     </main>
   </div>
 }
@@ -196,7 +208,7 @@ function EmploymentCard({ ctx, id }: { ctx: Ctx; id: string }) {
   if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
   const e = data.row, zone = companyZone(ws, e.legalEntityId)
   const status = (targetState: string, v: Values) =>
-    void run(hrCommand('POST', `employments/${id}/status`, { expectedVersion: e.version, targetState, reason: v.reason, endAt: v.endAt ?? null }))
+    void run(hrCommand('POST', `employments/${id}/status`, { expectedVersion: e.version, targetState, reason: v.reason }))
   return <article aria-label={t.employment}>
     <EnterpriseActions align="start">
       {can.personRead && <Button variant="outline" onClick={() => go(`${base}/${e.personId}`)}>{t.personCard}</Button>}
@@ -209,11 +221,10 @@ function EmploymentCard({ ctx, id }: { ctx: Ctx; id: string }) {
     {e.state === 'Draft' && can.employmentWrite && can.employmentApprove && <HrForm t={t} id="hr-activate" label={t.approve} submit={t.approve} disabled={disabled} fields={[reasonField(t)]}
       onSubmit={v => status('Active', v)}><p>{t.independent} {t.employmentNeeds}</p></HrForm>}
     {e.state === 'Draft' && can.employmentWrite && <HrForm t={t} id="hr-cancel" label={t.cancelRecord} submit={t.cancelRecord} disabled={disabled} fields={[reasonField(t)]} onSubmit={v => status('Cancelled', v)}/>}
-    {e.state === 'Active' && can.employmentWrite && <HrForm t={t} id="hr-end" label={t.endRecord} submit={t.endRecord} zone={zone} disabled={disabled}
-      fields={[{ name: 'endAt', kind: 'time', required: true }, reasonField(t)]} onSubmit={v => status('Ended', v)}/>}
+    <EmploymentRecords ctx={ctx} employment={e}/>
     <section aria-label={t.assignments}><h3>{t.assignments}</h3>
       {data.assignments ? <AssignmentRows ctx={ctx} rows={data.assignments.items} truncated={data.assignments.truncated}/> : <p data-state="hidden">{t.hidden}</p>}</section>
-    <Changes t={t} language={language} changes={e.stateChanges}/>
+    <Changes t={t} language={language} changes={movementReason(t, e.stateChanges)}/>
   </article>
 }
 

@@ -167,6 +167,11 @@ public static class ServiceReportEndpoints
         return TechnicalOutcome.Ok(row.Id, row.Revision);
     }
 
+    // Amendments saved before this rule cleared the author list; the append-only revisions still name every author and submitter.
+    private static async Task<Guid[]> Authors(PoseidonDbContext db, ServiceReport r, CancellationToken ct) =>
+        [.. TechnicalRecordCommands.AuthorIds(r.AuthorsJson).Union(RiskPolicy.Authors((await db.ServiceReportRevisions.AsNoTracking().Where(x => x.ReportId == r.Id)
+            .Select(x => new { x.ActorId, x.ReasonCode }).Distinct().ToArrayAsync(ct)).Select(x => (x.ActorId, x.ReasonCode)))).Order()];
+
     private static Task<ServiceReport?> Head<T>(TechnicalContext<T> c) => c.Db.ServiceReports.SingleOrDefaultAsync(r => r.VesselId == c.Vessel && r.Id == c.RouteId, c.Ct);
 
     private static async Task<TechnicalOutcome> Update(TechnicalContext<ServiceReportUpdateCommand> c)
@@ -203,8 +208,8 @@ public static class ServiceReportEndpoints
         var row = await Head(c); if (row == null) return TechnicalOutcome.Fail(404, "resource_not_found");
         if (row.Version != cmd.ExpectedVersion || row.Hash != cmd.ContentHash) return TechnicalOutcome.Fail(409, "version_conflict");
         if (row.State != ServiceReportPolicy.Submitted) return TechnicalOutcome.Fail(409, "invalid_state");
-        // Separation of duties: nobody who edited or submitted this cycle verifies it.
-        if (TechnicalRecordCommands.AuthorIds(row.AuthorsJson).Contains(c.Actor.Id) || row.SubmittedBy == c.Actor.Id)
+        // Separation of duties: nobody who ever edited, amended or submitted this report verifies it.
+        if ((await Authors(c.Db, row, c.Ct)).Contains(c.Actor.Id) || row.SubmittedBy == c.Actor.Id)
             return TechnicalOutcome.Fail(403, "separation_of_duties");
         var submitted = row.Revision; var hash = row.Hash;
         row.Revision++; row.State = cmd.Decision == "VERIFY" ? ServiceReportPolicy.Verified : ServiceReportPolicy.Returned;
@@ -223,9 +228,9 @@ public static class ServiceReportEndpoints
         var row = await Head(c); if (row == null) return TechnicalOutcome.Fail(404, "resource_not_found");
         if (row.Version != c.Command.ExpectedVersion) return TechnicalOutcome.Fail(409, "version_conflict");
         if (row.State != ServiceReportPolicy.Verified) return TechnicalOutcome.Fail(409, "invalid_state");
-        // The verified revision stays in history; the new cycle starts with a fresh author set.
+        // The verified revision stays in history. The content is carried over, so its authors are carried over too.
         row.Revision++; row.State = ServiceReportPolicy.Draft; row.SubmittedBy = null;
-        row.AuthorsJson = TechnicalRecordCommands.WithAuthor("[]", c.Actor.Id); Stamp(row, c.Actor.Id, c.Now);
+        row.AuthorsJson = TechnicalRecordCommands.WithAuthor(row.AuthorsJson, c.Actor.Id); Stamp(row, c.Actor.Id, c.Now);
         await c.Db.SaveChangesAsync(c.Ct); Append(c.Db, row, "AMEND", c.Now); await c.Db.SaveChangesAsync(c.Ct);
         return TechnicalOutcome.Ok(row.Id, row.Revision);
     }
@@ -263,7 +268,7 @@ public static class ServiceReportEndpoints
         var revisions = await db.ServiceReportRevisions.AsNoTracking().Where(v => v.VesselId == vessel && v.ReportId == id).OrderByDescending(v => v.Revision).Take(50)
             .Select(v => new ServiceReportRevisionSummaryDto(v.Revision, v.State, v.ReasonCode, v.Hash, v.ActorId, v.SavedAt)).ToArrayAsync(ct);
         var missing = ServiceReportPolicy.Missing(content, r.AssetId != null, Today(now));
-        var authors = TechnicalRecordCommands.AuthorIds(r.AuthorsJson);
+        var authors = await Authors(db, r, ct);
         var verification = r.State == ServiceReportPolicy.Verified ? "VERIFIED" : r.VerifiedRevision != null ? "EARLIER_REVISION_VERIFIED" :
             r.State == ServiceReportPolicy.Submitted ? "PENDING_VERIFICATION" : r.State == ServiceReportPolicy.Returned ? "RETURNED" : "NOT_SUBMITTED";
         var editable = ServiceReportPolicy.CanEdit(r.State) && CanWrite(actor, vessel);

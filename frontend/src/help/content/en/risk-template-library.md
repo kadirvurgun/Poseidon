@@ -35,7 +35,8 @@ The Risk template library manages, with revisions, the risk assessment templates
 - **No published risk method: ratings stay not assessed.** The system offers no default matrix or threshold.
 
 ## What you cannot do / caution
-- An author of a revision or the person who submitted it cannot publish the same revision; publication is a separate human record (separation of duties).
+- Everybody who wrote or submitted any revision of the template cannot publish or return it, also not in a later revision, because a new revision starts from the earlier text (separation of duties).
+- Only a person decides on templates and methods; AI and service accounts cannot publish or return them.
 - Publication is not a permit, an expert risk acceptance or an approved production catalog.
 - A template is applied to a risk assessment only as a **copy**; it carries no rating, signature, participant confirmation, approval or acknowledgement. When a template changes, existing assessments do not change by themselves.
 - A published revision is never edited; start a new revision to change it.

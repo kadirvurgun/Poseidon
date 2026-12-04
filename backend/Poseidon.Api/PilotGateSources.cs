@@ -25,14 +25,11 @@ internal static class PilotAccess
 
     // UAT outcomes, attestations and support marks are human observations: exactly one membership whose ActorKind is
     // exact ordinal "Human". An automation (e.g. a Playwright runner) or AI principal cannot record them.
-    internal static bool Human(FederationSettings settings, TrustedActor a) {
-        var members = settings.Memberships.Where(m => m.ActorId == a.Id && m.TenantId == a.TenantId).ToArray();
-        return members.Length == 1 && string.Equals(members[0].ActorKind, "Human", StringComparison.Ordinal);
-    }
+    internal static bool Human(HttpContext h, TrustedActor a) => HumanMembership.Is(h, a);
 
     internal static PilotGateAuthority[] Resolve(FederationSettings settings, TrustedActor? actor, DateTimeOffset now) {
-        if (actor == null || !Decide(actor) || actor.RoleContext == null || !Human(settings, actor)) return [];
-        var grants = settings.Memberships.Single(m => m.ActorId == actor.Id && m.TenantId == actor.TenantId).PilotGateAuthorities ?? [];
+        if (actor == null || !Decide(actor) || actor.RoleContext == null || HumanMembership.Configured(settings, actor) is not { } member) return [];
+        var grants = member.PilotGateAuthorities ?? [];
         if (grants.Length > 64) return [];
         var roles = actor.RoleContext.Split(',');
         return grants.Where(g => g != null && g.Id != Guid.Empty && grants.Count(o => o != null && o.Id == g.Id) == 1 &&

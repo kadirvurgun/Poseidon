@@ -103,17 +103,21 @@ public static partial class HrEndpoints
     private static Outcome Reject(string code) => Outcome.Fail(code switch
     {
         "separation_of_duties" => 403,
-        "hr_period_outside_employment" or "hr_leave_minutes_required" or "hr_leave_before_opening" or "hr_leave_balance_insufficient" => 422,
+        "hr_period_outside_employment" or "hr_leave_minutes_required" or "hr_leave_before_opening" or "hr_leave_balance_insufficient" or
+            "hr_contract_evidence_missing" or "hr_contract_evidence_not_verified" or "hr_contract_renewal_start" or "hr_contract_end_outside_period" or
+            "hr_transfer_checklist_missing" or "hr_transfer_other_person" or "hr_transfer_same_company" => 422,
         _ => 409
     }, code);
 
     // A closed action of this route with its closed reason code, or a validation failure. Actions that need no reason refuse one.
-    private static Outcome? InvalidAction(uint? expectedVersion, string? action, string? reasonCode, string[] withReason, params string[] withoutReason)
+    private static Outcome? InvalidAction(uint? expectedVersion, string? action, string? reasonCode, string[] withReason, params string[] withoutReason) =>
+        InvalidAction(HrLeavePolicy.ReasonCodes, expectedVersion, action, reasonCode, withReason, withoutReason);
+    private static Outcome? InvalidAction(string[] reasonCodes, uint? expectedVersion, string? action, string? reasonCode, string[] withReason, string[] withoutReason)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
         if (expectedVersion is null) errors["expectedVersion"] = ["required"];
         if (action is null || !withReason.Contains(action, StringComparer.Ordinal) && !withoutReason.Contains(action, StringComparer.Ordinal)) errors["action"] = ["closed_action_required"];
-        else if (withReason.Contains(action, StringComparer.Ordinal) ? !HrLeavePolicy.ValidReasonCode(reasonCode) : reasonCode != null) errors["reasonCode"] = ["closed_reason_code"];
+        else if (withReason.Contains(action, StringComparer.Ordinal) ? reasonCode is null || !reasonCodes.Contains(reasonCode, StringComparer.Ordinal) : reasonCode != null) errors["reasonCode"] = ["closed_reason_code"];
         return errors.Count > 0 ? Outcome.Fail(400, "validation_failed", errors) : null;
     }
 
@@ -372,7 +376,9 @@ public static partial class HrEndpoints
         }
         var verified = await c.Db.HrAbsences.AsNoTracking().Where(x => x.PersonId == row.PersonId && x.Id != row.Id && EffectiveAbsence.Contains(x.State))
             .Select(x => new { x.ActualFrom, x.ActualTo }).ToArrayAsync(c.Ct);
-        if (HrAbsencePolicy.VerificationRejection(new HrPeriod(row.ActualFrom, row.ActualTo), verified.Select(x => new HrPeriod(x.ActualFrom, x.ActualTo))) is { } rejected) return Reject(rejected);
+        // Attendance verification refuses a verified absence; the other order must not create the same contradiction.
+        var attended = await c.Db.HrShiftAttendances.AsNoTracking().Where(x => x.PersonId == row.PersonId && x.State == "Verified").Select(x => new { x.ActualFrom, x.ActualTo }).ToArrayAsync(c.Ct);
+        if (HrAbsencePolicy.VerificationRejection(new HrPeriod(row.ActualFrom, row.ActualTo), verified.Concat(attended).Select(x => new HrPeriod(x.ActualFrom, x.ActualTo))) is { } rejected) return Reject(rejected);
         (row.VerifiedBy, row.VerifiedAt) = (c.ActorId, c.Now);
         return MoveAbsence(c, row, "Verified", null);
     }

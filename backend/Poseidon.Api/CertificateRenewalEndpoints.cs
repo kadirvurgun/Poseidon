@@ -58,10 +58,7 @@ public static class CertificateRenewalEndpoints
         return currentOnly?rows.Where(r=>heads.Any(head=>head.Id==r.RenewalId && head.Revision==r.Revision)):
             rows.Where(r=>heads.Any(head=>head.Id==r.RenewalId && rows.Any(current=>current.RenewalId==head.Id && current.Revision==head.Revision)));
     }
-    internal static bool Human(HttpContext h,TrustedActor a) {
-        var m=h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(x=>x.TenantId==a.TenantId && x.ActorId==a.Id).Take(2).ToArray();
-        return m.Length==1 && m[0].ActorKind=="Human";
-    }
+    internal static bool Human(HttpContext h,TrustedActor a)=>HumanMembership.Is(h,a);
     // Computed for the current actor from state + permission; SoD is decided at commit.
     internal static bool TransitionPermitted(HttpContext? h,TrustedActor a,Guid vessel,string action)=>Write(a,vessel) &&
         (CertificateRenewalWorkflow.Permission(action) is not {} p || a.Permissions.Contains(p)) && (!CertificateRenewalWorkflow.HumanOnly(action) || h!=null && Human(h,a));

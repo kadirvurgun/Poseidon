@@ -130,6 +130,13 @@ public static class CommandDashboards
         new("voyage", "OPERATIONS", Record, "voyage-live"),
         new("handover", "OPERATIONS", Record, "watch-handover"),
         new("arrival_assessment", "OPERATIONS", Record, "arrival-readiness"),
+        // SCREENS-CYBER: declared inventory, reviewed control assessments and coordination cases (63.06).
+        new("cyber_readiness", "ASSURANCE", Record, "cyber-readiness"),
+        new("cyber_controls_review", "ASSURANCE", Task, "cyber-control"),
+        new("cyber_controls", "ASSURANCE", Record, "cyber-control"),
+        new("cyber_assets", "ASSURANCE", Record, "cyber-control"),
+        new("cyber_case", "ASSURANCE", Exception, "cyber-incident"),
+        new("cyber_company_assets", "ADMINISTRATION", Record, "cyber-readiness-dashboard"),
         // Asked for by 61.03 but without a record source in this product: shown as not configured, never as empty.
         new("coordination_case", "OPERATIONS", Record, null, Configured: false),
         new("shore_support", "OPERATIONS", Task, null, Configured: false),
@@ -144,7 +151,8 @@ public static class CommandDashboards
         new("dpa_receipts", "ASSURANCE", Task, null, Configured: false),
         new("knowledge_review", "ASSURANCE", Task, null, Configured: false),
         new("evidence_set", "ASSURANCE", Record, null, Configured: false),
-        new("cyber_case", "ASSURANCE", Record, null, Configured: false),
+        // No approved set of required controls, recovery objective or restore test exists (63.06 CYP-006, CYP-024).
+        new("cyber_requirements", "ASSURANCE", Record, null, Configured: false),
         new("required_certificates", "ASSURANCE", Record, null, Configured: false),
         new("authority_inspections", "ASSURANCE", Record, null, Configured: false),
         new("approved_lessons", "ASSURANCE", Record, null, Configured: false),
@@ -266,7 +274,15 @@ public static class CommandDashboards
         new("pilot-mode", Tenant, ["pilot_issues_open", "pilot_programs", "pilot_week_closes", "pilot_measurements", "pilot_decisions"], ["pilot_programs"], [], ["pilot-program", "pilot-gate", "role-uat", "production-readiness"]),
         new("production-readiness", Tenant, ["uat_findings_open", "uat_runs_submitted", "support_items_open", "pilot_gate_decisions", "notification_dispatch", "release_records"],
             ["uat_findings_open", "support_items_open"], [], ["role-uat", "pilot-gate", "pilot-mode", "system-health", "data-reconciliation"]),
-        new("cyber-incident", VesselOptional, ["cyber_events", "cyber_actions", "cyber_case"], ["cyber_events"], [], ["safety-events", "dpa-dashboard", "notification-escalation", "system-health"]),
+        new("cyber-incident", VesselOptional, ["cyber_events", "cyber_actions", "cyber_case"], ["cyber_events", "cyber_case"], [],
+            ["cyber-readiness", "cyber-control", "safety-events", "dpa-dashboard", "notification-escalation", "system-health"]),
+        // SCREENS-CYBER (13.05 screens 20, 120, 121; 63.06 CYP-004, 005, 008). The readiness result is FAIL or UNKNOWN, never a pass.
+        new("cyber-control", VesselRequired, ["cyber_controls_review", "cyber_controls", "cyber_assets", "cyber_requirements"], ["cyber_controls", "cyber_assets"], [],
+            ["cyber-readiness", "cyber-incident", "evidence-quality", "data-trust-center", "equipment"]),
+        new("cyber-readiness", VesselRequired, ["cyber_readiness", "cyber_controls", "cyber_case", "cyber_requirements"], ["cyber_readiness"], [],
+            ["cyber-control", "cyber-incident", "cyber-readiness-dashboard", "evidence-quality"]),
+        new("cyber-readiness-dashboard", VesselOptional, ["cyber_readiness", "cyber_controls_review", "cyber_case", "cyber_company_assets", "cyber_requirements"], ["cyber_readiness", "cyber_company_assets"], [],
+            ["cyber-readiness", "cyber-control", "cyber-incident", "dpa-dashboard"]),
         // SCREENS-COMPLIANCE-2 (13.05 screens 3, 48, 49, 70, 71, 73, 75, 97, 98, 116, 119 and 124; 59.03, 60.04, 62.01, 62.02, 62.04).
         // Declared records next to the source that is missing. None of them decides that a certificate, a survey, an audit, a
         // load line or the vessel is valid, ready, acceptable or compliant, and no list of required certificates exists.

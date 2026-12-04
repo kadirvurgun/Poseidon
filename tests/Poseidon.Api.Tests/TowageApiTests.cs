@@ -162,6 +162,36 @@ public sealed partial class DirectoryWorkspaceTests
         history.ContentJson = "{}"; await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
     }
 
+    // A writes, B submits without an edit, the master approves. C amends: the plan text is carried over, so neither A nor B approves it
+    // later, although each of them holds the same synthetic Tug Master appointment. A non-human identity holds none.
+    [Fact]
+    [Trait("Requirement", "DECISION-ACTORS-01")]
+    public async Task Earlier_authors_and_submitters_of_a_towage_plan_do_not_decide_an_amendment()
+    {
+        using var host = ReadinessHost(true); using var c = Client(host); Guid a = Guid.NewGuid(), b = Guid.NewGuid(), later = Guid.NewGuid(), master = Guid.NewGuid(); const string why = "FICTIONAL recorded reason";
+        async Task As(Guid actor, string kind = "Human") { RiskActorOfKind(host.Services, actor, kind, RiskPermissions); await Token(c); }
+        await As(a); var job = await SubmittedJob(c); await RiskOk<TugAssignmentDto>(await Send(c, $"tug-assignments?vessel={Tug.Id}", Proposal(job)));
+        var release = await RiskOk<TowEquipmentDto>(await Send(c, $"tug-tow-equipment?vessel={Tug.Id}", new TowEquipmentSaveCommand(Guid.NewGuid(), null,
+            new TowEquipmentInputs("EmergencyRelease", "FICTIONAL release", null, null, null, "Serviceable", true, null, null, null))));
+        var current = await RiskOk<TowagePlanDto>(await Send(c, TowagePath("towage-plans"), new TowagePlanCreateCommand(Guid.NewGuid(), job.Id, TowagePlan(release.Id))));
+        async Task Submit() => current = await RiskOk<TowagePlanDto>(await Send(c, TowagePath("towage-plans", $"/{current.Id}/submit"), new TowageSubmitCommand(current.Version, current.Hash)));
+        Task<HttpResponseMessage> Decide(string decision) => Send(c, TowagePath("towage-plans", $"/{current.Id}/decisions"), new TowagePlanDecisionCommand(current.Version, current.Hash, decision, why, TugMasterGrant));
+        async Task<bool> Offered() => (await c.GetFromJsonAsync<TowagePlanView>($"/api/v1/towage-plans?vessel={Tug.Id}&job={job.Id}", Ct))!.CanDecide;
+        await As(b); await Submit(); await As(master); current = await RiskOk<TowagePlanDto>(await Decide("APPROVE"));
+        await As(later); current = await RiskOk<TowagePlanDto>(await Send(c, TowagePath("towage-plans", $"/{current.Id}/amend"), new TowageAmendCommand(current.Version, why))); await Submit();
+        // The list an earlier version of the software left behind after an amendment: the append-only revisions still exclude A and B.
+        await using (var db = Db()) {
+            Assert.Equal(1, await db.TowagePlans.Where(p => p.Id == current.Id).ExecuteUpdateAsync(u => u.SetProperty(p => p.AuthorsJson, TowageReader.WithAuthor("[]", later)), Ct));
+            current = current with { Version = await db.TowagePlans.Where(p => p.Id == current.Id).Select(p => p.Version).SingleAsync(Ct) };
+        }
+        foreach (var excluded in new[] { a, b, later }) {
+            await As(excluded); Assert.False(await Offered());
+            await AssertCode(await Decide("APPROVE"), HttpStatusCode.Forbidden, "separation_of_duties"); await AssertCode(await Decide("RETURN"), HttpStatusCode.Forbidden, "separation_of_duties");
+        }
+        foreach (var kind in new[] { "AI", "Service" }) { await As(Guid.NewGuid(), kind); Assert.False(await Offered()); await AssertCode(await Decide("APPROVE"), HttpStatusCode.Forbidden, "tug_authority_required"); }
+        await As(master); Assert.True(await Offered()); Assert.Equal("APPROVED", (await RiskOk<TowagePlanDto>(await Decide("APPROVE"))).State);
+    }
+
     [Fact]
     [Trait("Requirement", "DEV-107")]
     public async Task High_risk_work_requires_its_permission_and_never_leaks_out_of_scope_filters()

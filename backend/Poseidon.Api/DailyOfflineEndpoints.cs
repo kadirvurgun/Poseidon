@@ -66,9 +66,7 @@ public static class DailyOfflineEndpoints
         return(a,vessel,DailyOperationsEndpoints.Rights(a));
     }
     private static bool Human(HttpContext h,DailyOfflineEnrollment e) {
-        var actor=Actor(h);if(actor==null || actor.Id!=e.ActorId || actor.TenantId!=e.TenantId)return false;
-        var members=h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m=>m.ActorId==actor.Id && m.TenantId==actor.TenantId).Take(2).ToArray();
-        return members.Length==1 && members[0].ActorKind=="Human";
+        var actor=Actor(h);return actor!=null && actor.Id==e.ActorId && actor.TenantId==e.TenantId && HumanMembership.Is(h,actor);
     }
     private static bool CommandPermission(HttpContext h,string kind) => DailyOperationsPolicy.Kinds.Contains(kind) && Actor(h) is {} actor &&
         actor.HasWriteAttribution && DailyOperationsEndpoints.CanRead(actor,kind) && actor.Permissions.Contains("daily."+kind.ToLowerInvariant()+".write");

@@ -18,10 +18,11 @@ public sealed partial class DirectoryWorkspaceTests
 {
     private static readonly string[] RiskPermissions = ["hse.risk.read", "hse.risk.write", "hse.risk.approve", "hse.risk.acknowledge", "hse.risk_template.read",
         "hse.risk_template.write", "hse.risk_template.publish", "hse.risk_template.suggest", "hse.risk_method.write", "hse.risk_method.publish"];
-    private void RiskActor(IServiceProvider services, Guid actor, params string[] permissions)
+    private void RiskActor(IServiceProvider services, Guid actor, params string[] permissions) => RiskActorOfKind(services, actor, "Human", permissions);
+    private void RiskActorOfKind(IServiceProvider services, Guid actor, string kind, params string[] permissions)
     {
         var settings = services.GetRequiredService<FederationSettings>(); var m = settings.Memberships[0];
-        settings.Memberships[0] = m with { ActorId = actor, Permissions = [.. m.Permissions.Where(p => !p.StartsWith("hse.", StringComparison.Ordinal)), .. permissions] };
+        settings.Memberships[0] = m with { ActorId = actor, ActorKind = kind, Permissions = [.. m.Permissions.Where(p => !p.StartsWith("hse.", StringComparison.Ordinal)), .. permissions] };
     }
     private string RiskPath(string suffix = "", Guid? vessel = null) => "hse/risk-assessments" + suffix + "?vesselId=" + (vessel ?? SeedVessel.Id);
     private async Task<T> RiskOk<T>(HttpResponseMessage response)
@@ -136,6 +137,82 @@ public sealed partial class DirectoryWorkspaceTests
         await As(later); current = await Submit(await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath($"/{current.Id}/amend"), new RiskAssessmentAmendCommand(current.Version, why))));
         await Excluded(current, a, b, later); await As(reviewer);
         Assert.True((await c.GetFromJsonAsync<RiskAssessmentDto>("/api/v1/" + RiskPath($"/{current.Id}"), Ct))!.CanReview); Assert.Equal("APPROVED", (await RiskOk<RiskAssessmentDto>(await Review(current, "APPROVE"))).State);
+    }
+
+    // AI, service and unspecified identities hold every risk permission here and still decide nothing: command, flags and work queue agree.
+    [Fact]
+    [Trait("Requirement", "DECISION-ACTORS-01")]
+    public async Task Risk_decisions_need_one_human_membership_in_commands_flags_and_the_work_queue()
+    {
+        await using var host = Host(); using var c = Client(host); Guid author = Guid.NewGuid(), person = Guid.NewGuid(); const string why = "FICTIONAL recorded reason";
+        var method = await PublishedRiskMethod(c, host.Services, author, person);
+        var hazard = new RiskHazard(Guid.NewGuid(), "Rig staging", "FICTIONAL fall from height", ["Injury"], new("L2", "S2", "FICTIONAL rationale"),
+            [new(Guid.NewGuid(), "FICTIONAL harness", "EXISTING", "Bosun", true, ["BAR-1"])], ["BAR-1"], new("L1", "S2", "FICTIONAL rationale"));
+        var content = new RiskAssessmentContent("FICTIONAL mast work", "FICTIONAL port maintenance", "MAINTENANCE", "FICTIONAL scope", method.Id, [hazard], true,
+            [new(Guid.NewGuid(), "FICTIONAL wind above limit")], [new(author, "PREPARER")]);
+        RiskActor(host.Services, author, RiskPermissions); await Token(c);
+        var risk = await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath(), new RiskAssessmentCreateCommand(Guid.NewGuid(), "FICTIONAL-RA-" + Guid.NewGuid().ToString("N")[..6], content, [])));
+        risk = await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath($"/{risk.Id}/submit"), new RiskAssessmentSubmitCommand(risk.Version, risk.Hash)));
+        var draft = await RiskOk<RiskMethodDto>(await Send(c, "hse/risk-methods", new RiskMethodCreateCommand(Guid.NewGuid(), RiskMatrix() with { Code = "FICTIONAL-RM-2" })));
+        var (template, revision) = await SubmittedRiskTemplate(c);
+        async Task Flags(bool offered) {
+            Assert.Equal(offered, (await c.GetFromJsonAsync<RiskCapabilitiesDto>("/api/v1/" + RiskPath("/capabilities"), Ct))!.CanApprove);
+            Assert.Equal(offered, (await c.GetFromJsonAsync<RiskAssessmentDto>("/api/v1/" + RiskPath($"/{risk.Id}"), Ct))!.CanReview);
+            Assert.Equal(offered, (await c.GetFromJsonAsync<RiskTemplatePageDto>("/api/v1/hse/risk-templates", Ct))!.CanPublish);
+            Assert.Equal(offered, (await c.GetFromJsonAsync<RiskTemplateDetailDto>("/api/v1/hse/risk-templates/" + template, Ct))!.Revisions.Single().CanPublish);
+            var methods = (await c.GetFromJsonAsync<RiskMethodListDto>("/api/v1/hse/risk-methods", Ct))!;
+            Assert.Equal((offered, offered), (methods.CanPublish, methods.Items.Single(m => m.Id == draft.Id).CanPublish));
+            var row = (await c.GetFromJsonAsync<SafetyWorkView>(HsePath("safety-work"), Ct))!.Items.Single(i => i.Owner == "RISK_ASSESSMENT" && i.Id == risk.Id);
+            Assert.Equal(("REVIEW_RISK", offered), (row.NextAction, row.Mine));
+        }
+        Func<Task<HttpResponseMessage>>[] Decide(string assessment, string publication) => [
+            () => Send(c, RiskPath($"/{risk.Id}/review"), new RiskAssessmentReviewCommand(risk.Version, risk.Hash, assessment, why)),
+            () => Send(c, $"hse/risk-templates/{template}/review", new RiskTemplateReviewCommand(1, revision.Version, revision.Hash, publication, why, publication == "PUBLISH" ? DateTimeOffset.UtcNow : null)),
+            () => Send(c, $"hse/risk-methods/{draft.Id}/publish", new RiskMethodPublishCommand(draft.Version, draft.Hash, why))];
+        foreach (var kind in new[] { "AI", "Service", "Unspecified" })
+        {
+            RiskActorOfKind(host.Services, Guid.NewGuid(), kind, RiskPermissions); await Token(c); await Flags(false);
+            foreach (var (assessment, publication) in new[] { ("APPROVE", "PUBLISH"), ("RETURN", "RETURN") })
+                foreach (var refused in Decide(assessment, publication)) await AssertCode(await refused(), HttpStatusCode.Forbidden, "permission_denied");
+        }
+        await using (var db = Db())
+        {
+            Assert.False(await db.RiskAssessmentDecisions.AnyAsync(d => d.AssessmentId == risk.Id, Ct)); Assert.False(await db.RiskTemplateDecisions.AnyAsync(d => d.TemplateId == template, Ct));
+            Assert.Equal("DRAFT", (await db.RiskMethods.SingleAsync(m => m.Id == draft.Id, Ct)).Status);
+        }
+        RiskActor(host.Services, person, RiskPermissions); await Token(c); await Flags(true);
+        foreach (var accepted in Decide("APPROVE", "PUBLISH")) using (var response = await accepted()) Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task<(Guid Template, RiskTemplateRevisionDto Revision)> SubmittedRiskTemplate(HttpClient c)
+    {
+        var created = await RiskOk<RiskTemplateDetailDto>(await Send(c, "hse/risk-templates", new RiskTemplateCreateCommand(Guid.NewGuid(), "FICTIONAL-T-" + Guid.NewGuid().ToString("N")[..6], FictionalRiskTemplate())));
+        var r = created.Revisions.Single();
+        return (created.Id, (await RiskOk<RiskTemplateDetailDto>(await Send(c, $"hse/risk-templates/{created.Id}/submit", new RiskTemplateSubmitCommand(1, r.Version, r.Hash)))).Revisions.Single());
+    }
+    private static RiskTemplateContent FictionalRiskTemplate() => new("FICTIONAL bunkering", "BUNKERING", [], ["FICTIONAL-SOPEP"],
+        [new(Guid.NewGuid(), "Connect hose", "FICTIONAL spill", ["Pollution"], [new(Guid.NewGuid(), "FICTIONAL drip trays", "EXISTING", "Chief Officer", true, [])], [])], ["FICTIONAL-SMS-5"], "FICTIONAL HSEQ owner", null);
+
+    // A writes, B submits without an edit, the template is returned, A edits and submits again. Revision 2 is a copy that a fourth person revises.
+    [Fact]
+    [Trait("Requirement", "DECISION-ACTORS-01")]
+    public async Task Earlier_authors_and_submitters_of_a_risk_template_never_publish_it()
+    {
+        await using var host = Host(); using var c = Client(host); Guid a = Guid.NewGuid(), b = Guid.NewGuid(), later = Guid.NewGuid(), publisher = Guid.NewGuid(); const string why = "FICTIONAL recorded reason";
+        async Task As(Guid actor) { RiskActor(host.Services, actor, RiskPermissions); await Token(c); }
+        await As(a); var created = await RiskOk<RiskTemplateDetailDto>(await Send(c, "hse/risk-templates", new RiskTemplateCreateCommand(Guid.NewGuid(), "FICTIONAL-T-" + Guid.NewGuid().ToString("N")[..6], FictionalRiskTemplate())));
+        var path = $"hse/risk-templates/{created.Id}"; var current = created.Revisions.Single();
+        async Task<RiskTemplateDetailDto> Detail() => (await c.GetFromJsonAsync<RiskTemplateDetailDto>("/api/v1/" + path, Ct))!;
+        async Task Submit() => current = (await RiskOk<RiskTemplateDetailDto>(await Send(c, path + "/submit", new RiskTemplateSubmitCommand(current.Revision, current.Version, current.Hash)))).Revisions[0];
+        Task<HttpResponseMessage> Review(string decision) => Send(c, path + "/review", new RiskTemplateReviewCommand(current.Revision, current.Version, current.Hash, decision, why, decision == "PUBLISH" ? DateTimeOffset.UtcNow : null));
+        async Task Excluded(params Guid[] people) {
+            foreach (var person in people) { await As(person); Assert.False((await Detail()).Revisions[0].CanPublish); await AssertCode(await Review("PUBLISH"), HttpStatusCode.Forbidden, "separation_of_duties"); await AssertCode(await Review("RETURN"), HttpStatusCode.Forbidden, "separation_of_duties"); }
+        }
+        await As(b); await Submit(); await As(publisher); current = (await RiskOk<RiskTemplateDetailDto>(await Review("RETURN"))).Revisions[0];
+        await As(a); current = (await RiskOk<RiskTemplateDetailDto>(await Send(c, path, new RiskTemplateUpdateCommand(1, current.Version, FictionalRiskTemplate()), update: true))).Revisions[0]; await Submit();
+        await Excluded(a, b); await As(publisher); Assert.True((await Detail()).Revisions[0].CanPublish); var published = await RiskOk<RiskTemplateDetailDto>(await Review("PUBLISH"));
+        await As(later); current = (await RiskOk<RiskTemplateDetailDto>(await Send(c, path + "/revise", new RiskTemplateReviseCommand(1, published.Version, why)))).Revisions[0]; Assert.Equal(2, current.Revision); await Submit();
+        await Excluded(a, b, later); await As(publisher); Assert.Equal("PUBLISHED", (await RiskOk<RiskTemplateDetailDto>(await Review("PUBLISH"))).Revisions[0].Status);
     }
 
     [Fact]

@@ -30,10 +30,10 @@ export function readLeaveRoute(tail: string[]): LeaveRoute | null {
 }
 export const leaveHome = ({ leave }: HrWorkspace) => leave.read ? base : leave.calendarRead ? `${base}/away` : leave.absenceRead ? `${base}/absences` : null
 
-type LeaveCtx = Omit<Ctx, 't'> & { t: HrCopy & LeaveCopy }
-const waiting = ['Draft', 'Submitted', 'CancelRequested', 'Recorded', 'ReturnRecorded', 'Proposed']
+export type LeaveCtx = Omit<Ctx, 't'> & { t: HrCopy & LeaveCopy }
+const waiting = ['Draft', 'Submitted', 'CancelRequested', 'Recorded', 'ReturnRecorded', 'Proposed', 'InReview', 'EndRequested', 'PartlyApproved', 'PendingVerification', 'NotProvided']
 // Anything that still waits for a person is a warning. No leave state uses a "ready" colour.
-function LeaveBadge({ t, state }: { t: HrCopy; state: string }) {
+export function LeaveBadge({ t, state }: { t: HrCopy; state: string }) {
   return <Badge tone={waiting.includes(state) ? 'warning' : ['Approved', 'Verified', 'Active'].includes(state) ? 'info' : 'neutral'} data-status={state}>{value(t, state)}</Badge>
 }
 const minutes = (language: string, n: number) => {
@@ -63,12 +63,12 @@ export function LeaveScreens({ ctx: shared, route }: { ctx: Ctx; route: LeaveRou
   </>
 }
 
-function CompanySelect({ ctx, id, selected, onChange, all }: { ctx: LeaveCtx; id: string; selected: string; onChange: (v: string) => void; all: string }) {
+export function CompanySelect({ ctx, id, selected, onChange, all }: { ctx: LeaveCtx; id: string; selected: string; onChange: (v: string) => void; all: string }) {
   return <><label htmlFor={id}>{ctx.t.f_legalEntityId}</label>
     <select id={id} value={selected} onChange={e => onChange(e.target.value)}><option value="">{all}</option>
       {ctx.ws.legalEntities.map(c => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></>
 }
-function StateSelect({ t, id, states, selected, onChange }: { t: HrCopy; id: string; states: readonly string[]; selected: string; onChange: (v: string) => void }) {
+export function StateSelect({ t, id, states, selected, onChange }: { t: HrCopy; id: string; states: readonly string[]; selected: string; onChange: (v: string) => void }) {
   return <><label htmlFor={id}>{t.status}</label>
     <select id={id} value={selected} onChange={e => onChange(e.target.value)}><option value="">{t.all}</option>
       {options(t, states).map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select></>
@@ -98,7 +98,7 @@ function Requests({ ctx }: { ctx: LeaveCtx }) {
 }
 
 // A record is always made for one employment: first the company, then a person employed there.
-function EmploymentPicker({ ctx, states, open }: { ctx: LeaveCtx; states: readonly string[]; open: (id: string) => void }) {
+export function EmploymentPicker({ ctx, states, open }: { ctx: LeaveCtx; states: readonly string[]; open: (id: string) => void }) {
   const { t, ws, reload, refresh } = ctx, [company, setCompany] = useState('')
   const { data, error, loading } = useHrData(`leave-emp:${company}:${reload}`, async signal => company ? await hrApi.employments('legalEntityId', company, signal) : null)
   if (!ws.capabilities.employmentRead) return <p role="alert" data-state="hidden">{t.needsEmployment}</p>
@@ -241,7 +241,7 @@ function Balances({ ctx, id }: { ctx: LeaveCtx; id: string }) {
   </article>
 }
 // A short register or document code. The server refuses spaces, so no description of a reason fits in.
-const referenceFields = (t: LeaveCtx['t']): Field[] => sourceFields(t).map(f => f.name === 'sourceRef' ? { ...f, required: true, max: 64, hint: t.referenceHint } : f)
+export const referenceFields = (t: LeaveCtx['t']): Field[] => sourceFields(t).map(f => f.name === 'sourceRef' ? { ...f, required: true, max: 64, hint: t.referenceHint } : f)
 
 // ---------- Actual absence ----------
 function AbsenceRows({ ctx, data }: { ctx: LeaveCtx; data: Listed<Absence> }) {

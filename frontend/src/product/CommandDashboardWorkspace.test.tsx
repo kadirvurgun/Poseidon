@@ -64,7 +64,7 @@ it('reads closed routes: own and tenant screens take no vessel', () => {
   for (const id of ['operations-workspace', 'tanker-workspace', 'watch-handover']) expect(vesselContextHref('/app/' + id, tug, 'Tug')).toBe('/app/fleet/' + tug)
   expect(vesselContextHref('/app/tug-workspace', ship, 'Ship')).toBe('/app/fleet/' + ship)
   expect(vesselContextHref('/app/my-vessel', tug, 'Tug')).toBe('/app/my-vessel?vessel=' + tug)
-  expect(readCommandRoute('/app/cyber-readiness-dashboard').screen).toBeNull()
+  expect(readCommandRoute('/app/cyber-score').screen).toBeNull()
   expect(readCommandRoute('/app/constructor').screen).toBeNull()
 })
 

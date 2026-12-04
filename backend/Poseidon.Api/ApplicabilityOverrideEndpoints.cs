@@ -49,8 +49,7 @@ public static class ApplicabilityOverrideEndpoints
     private static bool Revoker(TrustedActor a, Guid vessel) => Read(a) && a.CanEditVessel(vessel) && a.Permissions.Contains(ApplicabilityOverridePolicy.RevokePermission);
     private static bool ControlWriter(TrustedActor a, Guid vessel) => Read(a) && a.CanEditVessel(vessel) && a.Permissions.Contains("control.write");
     // AI, service and automation identities never author or decide an override (60.03 paragraph:160).
-    private static bool Human(HttpContext h, TrustedActor a) => h.RequestServices.GetRequiredService<FederationSettings>().Memberships
-        .Any(m => m.ActorId == a.Id && m.TenantId == a.TenantId && m.ActorKind == "Human");
+    private static bool Human(HttpContext h, TrustedActor a) => HumanMembership.Is(h, a);
     // 60.03 paragraph:576/580: a grant is resolved only from a published OVERRIDE_AUTHORITY policy plus a
     // current AuthorityGrant for this person/scope. No such controlled store is implemented or seeded, so
     // there is no grant: activation stays closed (REG-034 approve -> 422). Never derived from a role label,

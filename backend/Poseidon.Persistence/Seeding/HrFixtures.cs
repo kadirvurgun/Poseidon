@@ -36,6 +36,16 @@ internal static class HrFixtures
             if (await db.HrLeaveTypes.FindAsync([company.TenantId, leaveType], ct) == null)
                 db.HrLeaveTypes.Add(new() { TenantId = company.TenantId, Id = leaveType, LegalEntityId = company.Id, Code = "SYN-LEAVE",
                     Name = "Synthetic leave", BalanceMode = "None", CreatedBy = actor, CreatedAt = SyntheticStart });
+            // One draft contract type without a follow-up period; nothing is approved and no period is assumed.
+            var contractType = Id(company.Id, "contract-type");
+            if (await db.HrContractTypes.FindAsync([company.TenantId, contractType], ct) == null)
+                db.HrContractTypes.Add(new() { TenantId = company.TenantId, Id = contractType, LegalEntityId = company.Id, Code = "SYN-CONTRACT",
+                    Name = "Synthetic contract", CreatedBy = actor, CreatedAt = SyntheticStart });
+            // One draft shift template. No approval, roster, assigned person or attendance is ever seeded.
+            var shiftTemplate = Id(company.Id, "shift-template");
+            if (await db.HrShiftTemplates.FindAsync([company.TenantId, shiftTemplate], ct) == null)
+                db.HrShiftTemplates.Add(new() { TenantId = company.TenantId, Id = shiftTemplate, SeriesId = shiftTemplate, LegalEntityId = company.Id, Code = "SYN-SHIFT",
+                    Name = "Synthetic office shift", WorkCategory = "Other", StartTime = new(8, 0), EndTime = new(16, 0), RequiredCount = 1, Authors = [actor], CreatedBy = actor, CreatedAt = SyntheticStart });
         }
         foreach (var vessel in vessels)
         {
@@ -56,6 +66,12 @@ internal static class HrFixtures
                 db.HrLeaveRequests.Add(new() { TenantId = vessel.TenantId, Id = leave, EmploymentId = employment, PersonId = vessel.Id, LegalEntityId = vessel.CompanyId,
                     LeaveTypeId = Id(vessel.CompanyId, "leave-type"), FromAt = SyntheticStart.AddMonths(5), ToAt = SyntheticStart.AddMonths(5).AddDays(7), ZoneId = "UTC",
                     CreatedBy = actor, PreparedBy = actor, Authors = [actor], CreatedAt = SyntheticStart });
+            // An unsubmitted draft without a document. No verified evidence, approved contract, exit plan or transfer is ever seeded.
+            var contract = Id(vessel.Id, "contract");
+            if (await db.HrContracts.FindAsync([vessel.TenantId, contract], ct) == null)
+                db.HrContracts.Add(new() { TenantId = vessel.TenantId, Id = contract, EmploymentId = employment, PersonId = vessel.Id, LegalEntityId = vessel.CompanyId,
+                    ContractTypeId = Id(vessel.CompanyId, "contract-type"), Kind = "Initial", Code = "SYN-" + vessel.Code, Rank = "Primary", ValidFrom = DateOnly.FromDateTime(SyntheticStart.DateTime),
+                    ZoneId = "UTC", Authors = [actor], CreatedBy = actor, CreatedAt = SyntheticStart });
         }
     }
 }
