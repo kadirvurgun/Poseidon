@@ -4798,6 +4798,7 @@
       "code_hr_contract_evidence_not_verified": "Il documento non è stato controllato da un’altra persona.",
       "code_hr_contract_overlap": "La persona ha già un contratto principale in questo periodo.",
       "code_hr_contract_end_outside_period": "Il nuovo ultimo giorno è fuori dal periodo del contratto.",
+      "code_hr_effective_in_future": "Questo momento è ancora nel futuro. Esegua il passaggio allora o dopo.",
       "code_hr_impact_changed": "Le registrazioni dipendenti sono cambiate dopo l’invio. Restituisca il piano e lo invii di nuovo.",
       "code_hr_exit_plan_required": "Un impiego si termina con un piano di fine impiego.",
       "code_hr_exit_plan_open": "Esiste già un piano aperto per questo impiego.",

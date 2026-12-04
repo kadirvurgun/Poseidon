@@ -4798,6 +4798,7 @@
       "code_hr_contract_evidence_not_verified": "A dokumentumot másik személy még nem ellenőrizte.",
       "code_hr_contract_overlap": "A személynek ebben az időszakban már van fő szerződése.",
       "code_hr_contract_end_outside_period": "Az új utolsó nap a szerződés idején kívül esik.",
+      "code_hr_effective_in_future": "Ez az időpont még nem jött el. Végezze el a lépést akkor vagy később.",
       "code_hr_impact_changed": "A függő bejegyzések a beküldés után megváltoztak. Küldje vissza a tervet, és küldje be újra.",
       "code_hr_exit_plan_required": "A foglalkoztatás kilépési tervvel fejezhető be.",
       "code_hr_exit_plan_open": "Ehhez a foglalkoztatáshoz már van nyitott terv.",

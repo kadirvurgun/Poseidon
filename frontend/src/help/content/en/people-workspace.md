@@ -2,24 +2,26 @@
 key: people-workspace
 title: People and organization
 roles: [Shore Operations, Tenant Admin]
-permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read, hr.leave.read, hr.absence.read, hr.leave.calendar.read]
+permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read, hr.leave.read, hr.absence.read, hr.leave.calendar.read, hr.contract.read, hr.transfer.read]
 related: [crew-assignments, companies, user-admin]
 screenshots: []
 reviewed: false
 ---
 ## What this page is for
-This page keeps the basic HR records: people, employment, companies, departments and the positions declared on each vessel. The **Leave** section adds leave requests, leave balance and actual absence. The page answers: "Who works for which company, since when, and in which unit?" There is one record per person. A seafarer on a vessel's crew roster and the person on this page are the same record.
+This page keeps the basic HR records: people, employment, companies, departments and the positions declared on each vessel. The **Leave** section adds leave requests, leave balance and actual absence. The **Contracts and changes** section adds contracts, leaving and company transfers. The page answers: "Who works for which company, since when, and in which unit?" There is one record per person. A seafarer on a vessel's crew roster and the person on this page are the same record.
 
 ## Who uses it
 - **HR:** adds people, employment and department drafts and corrects company details.
 - **An approver other than the preparer:** verifies people and approves employment and departments.
 - **HR and a second authorized person:** one prepares a leave request, a balance entry or an absence, the other decides.
+- **For a contract, a leaving plan or a transfer:** people who never wrote or changed it decide. A company transfer needs two of them.
 - Other authorized users only read.
 
 ## Before you start
 - HR information belongs to the whole company, so you need tenant-wide access in addition to the HR permissions.
 - What you see depends on your permissions. A section you may not read says "Not visible with your permissions."
 - Leave has its own permissions. Seeing employment does not let you see leave, and seeing who is away does not show the leave type or the reason.
+- Contracts and company transfers have their own permissions too. Leaving plans are shown to everyone who may see employment.
 - Names are stored encrypted and appear only with the crew identity permission. Without it you see "Name hidden".
 - Pages can be changed only with a live server connection.
 
@@ -29,7 +31,7 @@ This page keeps the basic HR records: people, employment, companies, departments
 3. To add someone who is not listed, press **Add person**. Choose the type and the **Source**, then press **Save draft**.
 4. Another authorized person checks the record and presses **Verify person record** with a reason.
 5. On the person card open **Add employment**. Choose the company, employee number and employment type. Enter the time zone and the start, then press **Save draft**.
-6. Open the employment. Another authorized person presses **Approve** and writes a reason. To finish it later use **End record**.
+6. Open the employment. Another authorized person presses **Approve** and writes a reason. To finish it later, follow steps 22 to 24.
 7. In **Organization** open a company. Complete its details, registration identifiers and company roles. **Missing before activation** lists what is still needed.
 8. Under **Departments** press **Add department**, enter a code and a name and, if needed, the parent department. Another authorized person approves the draft.
 9. In **Positions** see the positions declared on each vessel. They are changed on the crew roster.
@@ -41,6 +43,15 @@ This page keeps the basic HR records: people, employment, companies, departments
 15. When somebody was really absent, open **Absences** and press **Record absence**. Enter the real times. Link the approved leave if there is one. Another authorized person presses **Verify absence**.
 16. If the end was left empty, press **Record return** when the person is back. Another authorized person presses **Verify return**.
 17. In **Who is away** choose a company and a week. Each day shows approved leave as **Plan** and recorded absence as **Actual**.
+18. Open **Contracts and changes**, then **Contract types**. Press **Add contract type** and choose the company, a code and a name. **Notice days** is optional and only sets when a reminder appears. Another authorized person approves the type.
+19. In **Contracts** press **New contract** and choose the person. Enter the contract type, the code, the first and the last day. Enter the document source and its number, then press **Save draft**.
+20. Open the draft and press **Submit for approval**. Another authorized person presses **Confirm document**, then **Approve contract**. They can also press **Return for correction**.
+21. To change an approved contract, press **Prepare renewal** or **Prepare correction**. Both create a new version. To end a contract early, press **Request end of contract**; another authorized person decides.
+22. To end an employment, open it and press **Plan end of employment**. Enter the end and the reason, press **Save draft**, open the plan and press **Submit for approval**.
+23. Read **Records that still depend on this employment**. Open each record and settle it on its own page. Another authorized person then presses **Approve**.
+24. At or after the end time, press **Carry out**. Only now is the employment ended.
+25. To move a person to another company, first add a draft employment in that company on the person card. Open the current employment and press **New company transfer**. Choose the draft, the reason and the checklist number.
+26. Submit the transfer. One authorized person presses **Approve for leaving company**, a different one **Approve for receiving company**. After the transfer time, press **Carry out**.
 
 ## What the states mean
 - **Draft:** prepared but not verified or approved.
@@ -51,11 +62,24 @@ This page keeps the basic HR records: people, employment, companies, departments
 - **Cancellation requested:** the leave is still valid until a second person approves the cancellation.
 - **Balance not configured:** no approved opening balance exists. It means neither zero nor unlimited.
 - **Recorded, not verified / Return not verified:** one person entered the absence or the return, and a second person has not checked it.
+- **Document not checked:** the document number was entered, but nobody else has confirmed it.
+- **Replaced / Ended early:** a newer contract version was approved, or the end of the contract was approved. The old content stays readable.
+- **End requested:** the contract is still valid until a second person approves the end.
+- **The contract period has passed:** the last day is over. The employment continues until its own plan is carried out.
+- **Notice days not configured:** the company entered no reminder period. POSEIDON does not fill one in.
+- **One side approved:** a company transfer still needs the second approval.
+- **Carried out:** the leaving plan or the transfer has changed the employment.
 - **Not recorded:** nobody has entered this information. It is not a negative answer.
 - **Name hidden / Name not recorded / Name cannot be read:** you may not see the name, no name was entered, or the protected storage cannot open it.
 
 ## What you cannot do / caution
 - You cannot approve or verify a record you prepared yourself.
+- For contracts, leaving plans and transfers this also applies if you changed only an earlier version.
+- An approved contract is never edited. Prepare a correction instead.
+- Ending an employment does not close open leave, absences, assignments or contracts. They are listed and somebody must settle each one. An approved assignment after the end blocks the plan.
+- Department roles are not recorded per person, and user accounts are not linked to people here. Check both separately when somebody leaves.
+- Legal notice periods and severance are not calculated. Leave balance is not carried to another company.
+- A move inside the same company is not a company transfer and cannot be recorded here yet.
 - An approved department is not edited or moved here. That needs an approved organization change, which is not available yet.
 - A department gives no access rights. Access is granted on the Users and permissions page.
 - Do not write health, identity document or other personal details in reasons or source references.
@@ -65,7 +89,7 @@ This page keeps the basic HR records: people, employment, companies, departments
 - An approved leave plan does not prove an absence, and an absence does not change the plan or the balance.
 - Approving leave does not change crew duty, assignments or vessel readiness. Change the crew plan separately.
 - Never enter an illness, a diagnosis or a medical document. References are short document numbers without spaces.
-- Contracts, pay and shifts are not kept on this page.
+- Pay, bank details, identity numbers, contract files and shifts are not kept on this page. A contract holds only its dates, type and document number.
 
 ## If something goes wrong
 - **The person record is not verified:** employment can be approved only after the person is verified.
@@ -75,6 +99,12 @@ This page keeps the basic HR records: people, employment, companies, departments
 - **The person already has leave in this period:** withdraw or cancel the other request, or choose other dates.
 - **No approved opening balance exists for this leave type:** enter the opening balance and have it approved first.
 - **The balance is not enough for this request:** check **Leave balance**; waiting and approved requests are already deducted.
+- **The document has not been checked by another person:** the approver first presses **Confirm document**.
+- **The person already has a main contract in this period:** end or correct the other contract, or choose other days.
+- **The dependent records changed after submission:** the approver returns the plan. Check the list again and submit it again.
+- **An approved assignment continues after the end / The person still has assignments after this end date:** change the assignment on the crew assignments page first.
+- **This time is still in the future:** carry out the plan or the transfer at or after that time.
+- **This employment is part of an open company transfer:** finish or withdraw the transfer first.
 - **The record changed meanwhile:** press **Refresh** and make the change again.
 - **The outcome is unknown:** press **Try again**. The same request is not recorded twice.
 

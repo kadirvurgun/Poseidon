@@ -4798,6 +4798,7 @@
       "code_hr_contract_evidence_not_verified": "Belge başka bir kişi tarafından kontrol edilmedi.",
       "code_hr_contract_overlap": "Kişinin bu dönemde zaten bir ana sözleşmesi var.",
       "code_hr_contract_end_outside_period": "Yeni son gün sözleşme döneminin dışında.",
+      "code_hr_effective_in_future": "Bu zaman henüz gelmedi. Adımı o zaman veya sonrasında yapın.",
       "code_hr_impact_changed": "Bağlı kayıtlar onaya gönderildikten sonra değişti. Planı geri gönderin ve yeniden onaya gönderin.",
       "code_hr_exit_plan_required": "İstihdam, istihdam bitiş planı ile sonlandırılır.",
       "code_hr_exit_plan_open": "Bu istihdam için açık bir plan zaten var.",

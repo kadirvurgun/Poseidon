@@ -4798,6 +4798,7 @@
       "code_hr_contract_evidence_not_verified": "The document has not been checked by another person.",
       "code_hr_contract_overlap": "The person already has a main contract in this period.",
       "code_hr_contract_end_outside_period": "The new last day is outside the contract period.",
+      "code_hr_effective_in_future": "This time is still in the future. Do this step at or after that time.",
       "code_hr_impact_changed": "The dependent records changed after submission. Return the plan and submit it again.",
       "code_hr_exit_plan_required": "An employment is ended with an end of employment plan.",
       "code_hr_exit_plan_open": "An open plan already exists for this employment.",

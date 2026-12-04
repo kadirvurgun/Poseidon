@@ -4798,6 +4798,7 @@
       "code_hr_contract_evidence_not_verified": "لم يفحص شخص آخر المستند.",
       "code_hr_contract_overlap": "لدى الشخص بالفعل عقد أساسي في هذه المدة.",
       "code_hr_contract_end_outside_period": "اليوم الأخير الجديد خارج مدة العقد.",
+      "code_hr_effective_in_future": "لم يحن هذا الوقت بعد. نفّذ الخطوة في ذلك الوقت أو بعده.",
       "code_hr_impact_changed": "تغيرت السجلات المرتبطة بعد الإرسال. أعد الخطة ثم أرسلها من جديد.",
       "code_hr_exit_plan_required": "يُنهى التوظيف بواسطة خطة نهاية التوظيف.",
       "code_hr_exit_plan_open": "توجد بالفعل خطة مفتوحة لهذا التوظيف.",

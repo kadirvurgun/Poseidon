@@ -4798,6 +4798,7 @@
       "code_hr_contract_evidence_not_verified": "Toinen henkilö ei ole tarkastanut asiakirjaa.",
       "code_hr_contract_overlap": "Henkilöllä on jo pääsopimus tällä kaudella.",
       "code_hr_contract_end_outside_period": "Uusi viimeinen päivä on sopimuskauden ulkopuolella.",
+      "code_hr_effective_in_future": "Tämä aika on vielä edessä. Tee vaihe silloin tai sen jälkeen.",
       "code_hr_impact_changed": "Riippuvat tiedot muuttuivat lähettämisen jälkeen. Palauta suunnitelma ja lähetä se uudelleen.",
       "code_hr_exit_plan_required": "Työsuhde päätetään työsuhteen päättymissuunnitelmalla.",
       "code_hr_exit_plan_open": "Tällä työsuhteella on jo avoin suunnitelma.",

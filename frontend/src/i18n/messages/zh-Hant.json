@@ -4798,6 +4798,7 @@
       "code_hr_contract_evidence_not_verified": "文件尚未由另一人檢查。",
       "code_hr_contract_overlap": "此人在該期間已有主合約。",
       "code_hr_contract_end_outside_period": "新的最後一天不在合約期內。",
+      "code_hr_effective_in_future": "該時間尚未到來。請在該時間或之後執行此步驟。",
       "code_hr_impact_changed": "提交後依賴記錄已變更。請退回計畫並重新提交。",
       "code_hr_exit_plan_required": "須透過僱用結束計畫來結束僱用。",
       "code_hr_exit_plan_open": "此僱用已有未完成的計畫。",

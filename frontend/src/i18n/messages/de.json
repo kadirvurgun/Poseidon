@@ -4798,6 +4798,7 @@
       "code_hr_contract_evidence_not_verified": "Das Dokument wurde nicht von einer anderen Person geprüft.",
       "code_hr_contract_overlap": "Die Person hat in diesem Zeitraum bereits einen Hauptvertrag.",
       "code_hr_contract_end_outside_period": "Der neue letzte Tag liegt außerhalb der Vertragslaufzeit.",
+      "code_hr_effective_in_future": "Dieser Zeitpunkt liegt noch in der Zukunft. Führen Sie den Schritt dann oder später aus.",
       "code_hr_impact_changed": "Die abhängigen Datensätze haben sich nach dem Einreichen geändert. Geben Sie den Plan zurück und reichen Sie ihn neu ein.",
       "code_hr_exit_plan_required": "Eine Beschäftigung wird mit einem Austrittsplan beendet.",
       "code_hr_exit_plan_open": "Für diese Beschäftigung gibt es bereits einen offenen Plan.",

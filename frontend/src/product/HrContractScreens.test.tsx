@@ -1,0 +1,202 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { PeopleWorkspace, readPeopleRoute } from './PeopleWorkspace'
+import { contractCopy } from './HrContractScreens'
+import { decodeHr } from './hr-api'
+import { contractShape, contractTypeShape, exitPlanShape, transferShape } from './hr-contract-api'
+import { changeAppLanguage } from '../i18n'
+
+// SCREENS-HR-CONTRACT: contracts, leaving and company transfer in people-workspace. Fictional people and companies only.
+const actorId = '44444444-4444-4444-8444-444444444444', tenantId = '55555555-5555-4555-8555-555555555555'
+const id = '11111111-1111-4111-8111-111111111111', companyId = '22222222-2222-4222-8222-222222222222', otherCompany = '88888888-8888-4888-8888-888888888888'
+const employmentId = '33333333-3333-4333-8333-333333333333', targetId = '99999999-9999-4999-8999-999999999999'
+const typeId = '66666666-6666-4666-8666-666666666666', personId = '77777777-7777-4777-8777-777777777777', leaveId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+const at = '2027-02-01T05:00:00Z'
+const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
+const person = { id: personId, displayName: 'FICTIONAL Person', nameState: 'Visible' }
+const contract = (patch: object = {}) => ({ id, employmentId, personId, legalEntityId: companyId, contractTypeId: typeId, contractTypeCode: 'SYN', contractTypeName: 'FICTIONAL type', previousContractId: null,
+  replacedById: null, kind: 'Initial', code: 'CT-1', rank: 'Primary', validFrom: '2027-01-01', lastDay: '2027-12-31', effectiveLastDay: '2027-12-31', zoneId: 'Europe/Istanbul', sourceKind: 'Document', sourceRef: 'REG-1',
+  evidenceState: 'Verified', state: 'Active', phase: 'Running', attention: 'NoticeNotConfigured', endLastDay: null, endSourceRef: null, endReasonCode: null, submittedAt: at, activatedAt: at, revision: 4, version: 9,
+  allowedActions: ['Renew', 'Correct', 'RequestEnd'], person, stateChanges: [], ...patch })
+const impact = (patch: object = {}) => ({ items: [{ kind: 'LeaveRequest', recordId: leaveId, state: 'Submitted', from: at, to: '2027-02-09T05:00:00Z', blocks: false }], hidden: 0, blocked: false, changedSinceSubmission: false, ...patch })
+const exit = (patch: object = {}) => ({ id, employmentId, personId, legalEntityId: companyId, endAt: at, reasonCode: 'PersonDecision', handoverRef: null, state: 'InReview', submittedAt: at, approvedAt: null, appliedAt: null,
+  revision: 2, version: 7, allowedActions: ['Approve', 'Return', 'Cancel'], impact: impact(), person, stateChanges: [], ...patch })
+const transfer = (patch: object = {}) => ({ id, personId, sourceEmploymentId: employmentId, sourceLegalEntityId: companyId, targetEmploymentId: targetId, targetLegalEntityId: otherCompany, boundaryAt: at, reasonCode: 'AgreedByParties',
+  checklistRef: 'CHK-1', state: 'PartlyApproved', submittedAt: at, sourceApprovedAt: at, targetApprovedAt: null, appliedAt: null, revision: 3, version: 5, allowedActions: ['ApproveTarget', 'Return', 'Cancel'],
+  impact: impact({ items: [] }), person, stateChanges: [], ...patch })
+const contractType = (patch: object = {}) => ({ id: typeId, legalEntityId: companyId, code: 'SYN', name: 'FICTIONAL type', noticeDays: null, state: 'Active', approvedAt: at, revision: 2, version: 5, allowedActions: ['Retired'], stateChanges: [], ...patch })
+const employment = (patch: object = {}) => ({ id: employmentId, personId, legalEntityId: companyId, employeeNo: 'SYN-1', employmentType: 'Employee', startAt: '2026-01-01T00:00:00Z', endAt: null, state: 'Active', activatedAt: at,
+  revision: 2, version: 3, stateChanges: null, person, ...patch })
+const caps = { legalEntityRead: false, legalEntityWrite: false, personRead: true, personWrite: false, personVerify: false, identityWrite: false, employmentRead: true, employmentWrite: true,
+  employmentApprove: true, organizationRead: false, organizationWrite: false, organizationApprove: false, assignmentRead: false, assignmentWrite: false, assignmentApprove: false, actualRecord: false }
+const noLeave = { read: false, write: false, approve: false, cancelApprove: false, typeWrite: false, balanceWrite: false, balanceApprove: false, calendarRead: false, absenceRead: false, absenceCapture: false, absenceVerify: false }
+const all = { read: true, write: true, verify: true, activate: true, typeWrite: true, transferRead: true, transferWrite: true, transferApprove: true }
+const none = Object.fromEntries(Object.keys(all).map(k => [k, false])) as typeof all
+
+const fetcher = vi.fn()
+let capabilities = caps, contracts = all, row = contract(), plan = exit(), move = transfer(), job = employment(), reply = () => json({ id })
+let writes: { url: string; init: RequestInit }[] = []
+const body = (i = 0) => JSON.parse(String(writes[i].init.body)) as Record<string, unknown>
+const reads = (part: string) => fetcher.mock.calls.map(([url]) => String(url)).filter(url => url.includes(part))
+const open = (path: string) => { history.replaceState(null, '', '/app/people-workspace/' + path); render(<PeopleWorkspace/>) }
+const form = async (name: string) => within(await screen.findByRole('form', { name, hidden: true }))
+const list = (item: { stateChanges: unknown }, patch: object = {}) => json({ items: [{ ...item, stateChanges: null, ...patch }], truncated: false })
+beforeEach(async () => {
+  await changeAppLanguage('en', false)
+  Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
+  capabilities = caps; contracts = all; row = contract(); plan = exit(); move = transfer(); job = employment(); reply = () => json({ id }); writes = []
+  fetcher.mockReset()
+  fetcher.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
+    if (init?.method === 'POST' || init?.method === 'PUT') { writes.push({ url, init }); return reply() }
+    if (url.endsWith('hr/workspace')) return json({ capabilities, legalEntities: [{ id: companyId, code: 'DEMO', name: 'FICTIONAL company', status: 'Active', hrTimeZone: 'Europe/Istanbul' },
+      { id: otherCompany, code: 'OTHER', name: 'FICTIONAL other', status: 'Active', hrTimeZone: 'Europe/Istanbul' }], vessels: [], positions: [], truncated: false, leave: noLeave, contracts })
+    if (url.includes('hr/contract-types')) return json({ items: [contractType()], truncated: false })
+    if (/hr\/contracts(?:\?|$)/.test(url)) return list(row, { allowedActions: [] })
+    if (url.includes('hr/contracts/')) return json(row)
+    if (/hr\/exit-plans(?:\?|$)/.test(url)) return list(plan, { allowedActions: [], impact: null })
+    if (url.includes('hr/exit-plans/')) return json(plan)
+    if (/hr\/transfers(?:\?|$)/.test(url)) return list(move, { allowedActions: [], impact: null })
+    if (url.includes('hr/transfers/')) return json(move)
+    if (url.endsWith(`hr/employments/${employmentId}`)) return json(job)
+    if (url.includes('hr/employments?')) return json({ items: [job, employment({ id: targetId, legalEntityId: otherCompany, employeeNo: 'SYN-2', state: 'Draft', startAt: at, activatedAt: null })], truncated: false })
+    if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+    return json({}, 404)
+  })
+  vi.stubGlobal('fetch', fetcher)
+})
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceState(null, '', '/') })
+
+it('accepts only closed shapes without pay or personal numbers', () => {
+  expect(decodeHr(contractShape, contract()).lastDay).toBe('2027-12-31')
+  for (const bad of [{ state: 'Expired' }, { salary: 1 }, { validFrom: '2027-02-30' }, { validFrom: at }, { allowedActions: ['Delete'] }]) expect(() => decodeHr(contractShape, contract(bad))).toThrow()
+  expect(decodeHr(contractTypeShape, contractType()).noticeDays).toBeNull()
+  expect(() => decodeHr(contractTypeShape, contractType({ noticeDays: '30' }))).toThrow()
+  expect(decodeHr(exitPlanShape, exit()).impact?.items).toHaveLength(1)
+  expect(() => decodeHr(exitPlanShape, exit({ impact: { items: [] } }))).toThrow()
+  expect(() => decodeHr(exitPlanShape, exit({ severance: 0 }))).toThrow()
+  expect(decodeHr(transferShape, transfer()).state).toBe('PartlyApproved')
+  expect(() => decodeHr(transferShape, transfer({ state: 'Active' }))).toThrow()
+})
+
+it('reads closed routes without any query', () => {
+  const read = (path: string) => readPeopleRoute('/app/people-workspace/contracts' + path)
+  const expected: [string, object][] = [['', { page: 'contracts' }], ['/types', { page: 'types' }], ['/leaving', { page: 'leaving' }], ['/transfers', { page: 'transfers' }], ['/new', { page: 'new-contract', id: '' }],
+    [`/new/${employmentId}`, { page: 'new-contract', id: employmentId }], [`/${id}`, { page: 'contract', id }], [`/leaving/new/${employmentId}`, { page: 'new-exit', id: employmentId }], [`/leaving/${id}`, { page: 'exit', id }],
+    ['/transfers/new', { page: 'new-transfer', id: '' }], [`/transfers/${id}`, { page: 'transfer', id }]]
+  for (const [path, contractsRoute] of expected) expect(read(path)).toEqual({ view: 'contracts', contracts: contractsRoute })
+  for (const path of ['?state=Draft', '/x', '/new/x', `/types/${id}`, `/${id}/x`, '/leaving/types', '/transfers/new/x']) expect(read(path).view).toBe('invalid')
+})
+
+it('shows no contract without a contract permission and requests none', async () => {
+  contracts = none; open('contracts')
+  expect(await screen.findByText('You are not authorized to see this section.')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Company transfers' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Leaving' })).toBeTruthy() // exit plans belong to employment
+  expect(reads('hr/contract')).toHaveLength(0)
+})
+
+it('saves a draft contract with calendar days and without a document', async () => {
+  const user = userEvent.setup(); open(`contracts/new/${employmentId}`)
+  const f = await form('New contract')
+  await user.selectOptions(f.getByLabelText(/^Contract type/), typeId); await user.type(f.getByLabelText(/^Code/), 'CT-9'); await user.selectOptions(f.getByLabelText(/^Main or additional/), 'Primary')
+  await user.type(f.getByLabelText(/^First day/), '2027-03-01')
+  await user.click(f.getByRole('button', { name: 'Save draft' }))
+  await waitFor(() => expect(writes).toHaveLength(1))
+  expect(body()).toEqual({ employmentId, previousContractId: null, kind: 'Initial', contractTypeId: typeId, code: 'CT-9', rank: 'Primary', validFrom: '2027-03-01', lastDay: null, sourceKind: null, sourceRef: null })
+  await waitFor(() => expect(window.location.pathname).toBe(`/app/people-workspace/contracts/${id}`))
+})
+
+it('never edits an approved contract: a correction is a new version with its own document', async () => {
+  const user = userEvent.setup(); open(`contracts/${id}`)
+  const f = await form('Prepare correction')
+  expect(screen.queryByRole('form', { name: 'Edit draft', hidden: true })).toBeNull()
+  expect(screen.getByText('No reminder: notice days are not configured for this type.')).toBeTruthy()
+  expect((f.getByLabelText(/^First day/) as HTMLInputElement).value).toBe('2027-01-01')
+  expect((f.getByLabelText(/^Source reference/) as HTMLInputElement).value).toBe('') // the old document is not evidence for the new version
+  await user.type(f.getByLabelText(/^Code/), 'CT-1'); await user.clear(f.getByLabelText(/^Last day/)); await user.type(f.getByLabelText(/^Last day/), '2027-11-30')
+  await user.click(f.getByRole('button', { name: 'Save draft', hidden: true }))
+  await waitFor(() => expect(writes).toHaveLength(1))
+  expect(body()).toMatchObject({ previousContractId: id, kind: 'Correction', code: 'CT-1', validFrom: '2027-01-01', lastDay: '2027-11-30', sourceRef: null })
+})
+
+it('explains why an author may not approve and sends the approval of somebody else', async () => {
+  row = contract({ state: 'InReview', phase: null, attention: null, activatedAt: null, allowedActions: [] }); open(`contracts/${id}`)
+  expect(await screen.findByText(/Anyone who wrote or changed any version of this content cannot approve it/)).toBeTruthy()
+  row = contract({ state: 'InReview', phase: null, attention: null, activatedAt: null, allowedActions: ['Activate', 'Return', 'Reject'] })
+  const user = userEvent.setup(); await user.click(screen.getByRole('button', { name: 'Refresh' }))
+  await user.click((await form('Approve contract')).getByRole('button', { name: 'Approve contract', hidden: true }))
+  await waitFor(() => expect(writes).toHaveLength(1))
+  expect(writes[0].url).toMatch(/hr\/contracts\/[^/]+\/decision$/)
+  expect(body()).toEqual({ expectedVersion: 9, action: 'Activate', reasonCode: null })
+})
+
+it('replaces the one-person end on the employment card by a plan', async () => {
+  const user = userEvent.setup(); open(`employment/${employmentId}`)
+  await screen.findByRole('heading', { name: 'Contracts and changes' })
+  expect(screen.queryByText('End record')).toBeNull()
+  await screen.findAllByText('FICTIONAL Person')
+  await user.click(screen.getByRole('button', { name: 'Plan end of employment' }))
+  const f = await form('Plan end of employment')
+  await user.type(f.getByLabelText(/^End/), '2027-02-01T08:00'); await user.selectOptions(f.getByLabelText(/^Reason/), 'PersonDecision')
+  await user.click(f.getByRole('button', { name: 'Save draft' }))
+  await waitFor(() => expect(writes).toHaveLength(1))
+  expect(body()).toEqual({ employmentId, endAt: '2027-02-01T05:00:00.000Z', reasonCode: 'PersonDecision', handoverRef: null })
+})
+
+it('lists open leave beside the exit plan and offers no way to close it there', async () => {
+  plan = exit({ impact: impact({ hidden: 2, blocked: true, changedSinceSubmission: true }), allowedActions: ['Return', 'Cancel'] }); open(`contracts/leaving/${id}`)
+  const section = within(await screen.findByRole('region', { name: 'Records that still depend on this employment' }))
+  expect(section.getByText('This step closes none of these records. Follow each of them up on its own page.')).toBeTruthy()
+  expect(section.getByText('Waiting for approval')).toBeTruthy()
+  expect(section.getByText(/Records you are not authorized to see: 2/)).toBeTruthy()
+  expect(section.getByText(/Department roles are not recorded per person/)).toBeTruthy()
+  expect(section.getAllByRole('alert')).toHaveLength(2)
+  expect(section.getAllByRole('button')).toHaveLength(1) // only the link to the leave request
+  expect(screen.queryByRole('form', { name: 'Approve', hidden: true })).toBeNull()
+})
+
+it('never reads a missing dependency list as "nothing depends on it"', async () => {
+  plan = { ...exit(), impact: null } as unknown as typeof plan; open(`contracts/leaving/${id}`)
+  expect(await screen.findByText('The information could not be loaded.')).toBeTruthy()
+  expect(screen.queryByText('No dependent record was found.')).toBeNull()
+})
+
+it('offers only a draft employment in another company as transfer target and shows a refusal as text', async () => {
+  reply = () => json({ code: 'hr_transfer_reserved' }, 409)
+  const user = userEvent.setup(); open(`contracts/transfers/new/${employmentId}`)
+  const f = await form('New company transfer'), target = f.getByLabelText(/^Employment in receiving company/) as HTMLSelectElement
+  expect([...target.options].map(o => o.value)).toEqual(['', targetId])
+  await user.selectOptions(target, targetId); await user.selectOptions(f.getByLabelText(/^Reason/), 'AgreedByParties'); await user.type(f.getByLabelText(/^Checklist reference/), 'CHK-1')
+  await user.click(f.getByRole('button', { name: 'Save draft' }))
+  expect(await screen.findByText(/This employment is part of an open company transfer/)).toBeTruthy()
+  expect(body()).toEqual({ sourceEmploymentId: employmentId, targetEmploymentId: targetId, reasonCode: 'AgreedByParties', checklistRef: 'CHK-1' })
+})
+
+it('approves the open side of a transfer only', async () => {
+  const user = userEvent.setup(); open(`contracts/transfers/${id}`)
+  const f = await form('Approve for receiving company')
+  expect(screen.queryByRole('form', { name: 'Approve for leaving company', hidden: true })).toBeNull()
+  expect(screen.getByText('No dependent record was found.')).toBeTruthy()
+  await user.click(f.getByRole('button', { name: 'Approve for receiving company', hidden: true }))
+  await waitFor(() => expect(writes).toHaveLength(1))
+  expect(body()).toEqual({ expectedVersion: 5, action: 'ApproveTarget', reasonCode: null })
+})
+
+it('keeps an empty notice setting empty', async () => {
+  const user = userEvent.setup(); open('contracts/types')
+  expect(await screen.findByText('Notice days not configured')).toBeTruthy()
+  const f = await form('Add contract type')
+  await user.selectOptions(f.getByLabelText(/^Company/), companyId); await user.type(f.getByLabelText(/^Code/), 'NEW'); await user.type(f.getByLabelText(/^Name/), 'FICTIONAL')
+  await user.click(f.getByRole('button', { name: 'Save draft', hidden: true }))
+  await waitFor(() => expect(writes).toHaveLength(1))
+  expect(body()).toEqual({ legalEntityId: companyId, code: 'NEW', name: 'FICTIONAL', noticeDays: null })
+})
+
+it('is readable in Turkish', async () => {
+  await changeAppLanguage('tr', false); open('contracts')
+  expect(contractCopy.tr.v_EndRequested).toBe('Bitiş istendi')
+  expect(await screen.findByRole('heading', { name: 'Sözleşmeler' })).toBeTruthy()
+  expect(await screen.findByText(/bildirim günü yapılandırılmadı/)).toBeTruthy()
+})

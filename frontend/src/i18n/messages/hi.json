@@ -4798,6 +4798,7 @@
       "code_hr_contract_evidence_not_verified": "किसी दूसरे व्यक्ति ने दस्तावेज़ नहीं जाँचा है।",
       "code_hr_contract_overlap": "इस अवधि में व्यक्ति का मुख्य अनुबंध पहले से है।",
       "code_hr_contract_end_outside_period": "नया अंतिम दिन अनुबंध की अवधि से बाहर है।",
+      "code_hr_effective_in_future": "यह समय अभी नहीं आया है। यह चरण उस समय या उसके बाद करें।",
       "code_hr_impact_changed": "भेजने के बाद जुड़े रिकॉर्ड बदल गए। योजना वापस करें और फिर से भेजें।",
       "code_hr_exit_plan_required": "रोज़गार को रोज़गार समाप्ति योजना से समाप्त किया जाता है।",
       "code_hr_exit_plan_open": "इस रोज़गार के लिए एक खुली योजना पहले से है।",

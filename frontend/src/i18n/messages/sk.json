@@ -4798,6 +4798,7 @@
       "code_hr_contract_evidence_not_verified": "Dokument neskontrolovala iná osoba.",
       "code_hr_contract_overlap": "Osoba už má v tomto období hlavnú zmluvu.",
       "code_hr_contract_end_outside_period": "Nový posledný deň je mimo obdobia zmluvy.",
+      "code_hr_effective_in_future": "Tento čas ešte nenastal. Vykonajte krok v tomto čase alebo neskôr.",
       "code_hr_impact_changed": "Závislé záznamy sa po odoslaní zmenili. Vráťte plán a odošlite ho znova.",
       "code_hr_exit_plan_required": "Zamestnanie sa ukončuje plánom konca zamestnania.",
       "code_hr_exit_plan_open": "Pre toto zamestnanie už existuje otvorený plán.",
