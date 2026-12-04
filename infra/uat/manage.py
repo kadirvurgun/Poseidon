@@ -20,8 +20,14 @@ import re
 import secrets
 import subprocess
 import sys
+import time
 import uuid
 from pathlib import Path
+
+try:
+    import fcntl
+except ImportError:  # not a POSIX system: tests only, the tool runs on the VPS
+    fcntl = None
 
 HOME = Path(__file__).resolve().parent
 SECRETS, STATE, CONFIG, REALM = HOME / 'secrets', HOME / 'state', HOME / 'config', HOME / 'keycloak/realm'
@@ -30,9 +36,9 @@ TENANT = '10000000-0000-0000-0000-000000000001'   # backend/seed/synthetic-demo.
 COMPANY = '20000000-0000-0000-0000-000000000001'
 ROLE_NAMESPACE = 'poseidon-uat/navigation-role/'
 # Human-authority capabilities: never granted by default (AGENTS.md: no manufactured sign-offs).
-AUTHORITY = re.compile(r'(\.(verify|approve|decide|attest|sign|verdict|assess|effectiveness|finalize|govern|qualify|close|release|complete|publish|triage|investigate|review)$)'
+AUTHORITY = re.compile(r'(\.(verify|approve|decide|attest|sign|verdict|assess|effectiveness|finalize|govern|qualify|activate|close|release|complete|publish|triage|investigate|review)$)'
                        r'|\.(accept|reject|revoke|eligible|owner)$|\.verify\.record$|\.override\.'
-                       r'|^human\.|^uat\.(attest|threshold\.record)$|^record\.purge\.approve$|^evidence\.verify$')
+                       r'|^human\.|^membership\.security\.suspend$|^uat\.(attest|threshold\.record)$|^record\.purge\.approve$|^evidence\.verify$')
 # Real pilot/UAT release gates and expert verdicts: never opened, not even in the approval profiles.
 RELEASE_GATES = re.compile(r'^(uat\.|pilot\.)|^regulatory\.(review\.verdict|qualify|facts\.attest)$')
 PROFILE_FORMAT = 1
@@ -103,8 +109,8 @@ def default_profiles(caps: dict) -> dict:
         'admin': ordinary,
         'po': [p for p in ordinary if p not in ADMIN_ONLY],
         'admin-onay': ordinary + approvals,
-        # No membership.manage: the API refuses data-owner sign-off to identity administrators.
-        'onay': [p for p in ordinary if p not in ADMIN_ONLY] + approvals,
+        # No membership.manage: the API refuses data-owner sign-off to identity administrators. No security suspension either.
+        'onay': [p for p in ordinary + approvals if p not in ADMIN_ONLY],
         'viewer': [p for p in ordinary if p.endswith('.read') or p in ('workspace.search', 'mode.tug', 'mode.cross', 'notification.acknowledge')],
     }
 
@@ -156,16 +162,15 @@ def first_overrides(old: dict, defaults: dict, known_now: set) -> dict:
 
     Such a file names every permission its build knew, somewhere: in excludedAuthorityPermissions or in a profile.
     A default permission that is missing from a profile is therefore a removal when the file names it elsewhere,
-    and a permission of a newer build when it does not. (One taken out of EVERY profile by hand looks new.)
+    and a permission of a newer build when it does not. (One taken out of EVERY profile by hand looks new.) When the
+    profiles come from different builds the doubt goes against the right; update_profiles prints what stays removed.
     An additional authority permission counts as the operator's only when that build excluded it."""
     lists, excluded = profile_lists(old), set(old.get('excludedAuthorityPermissions', []))
-    base = excluded.union(*(lists.get(n, []) for n in ('admin', 'po', 'viewer')))
-    # The approval profiles may have been added to the file by a later build than the other three.
-    later = base.union(*(lists.get(n, []) for n in APPROVAL_PROFILES))
+    known = excluded.union(*lists.values())
     result = {}
     for name, default in profile_lists(defaults).items():
         if name in lists:
-            known, now = later if name in APPROVAL_PROFILES else base, set(lists[name])
+            now = set(lists[name])
             extra = {p for p in (now - set(default)) & known_now if not AUTHORITY.search(p) or p in excluded}
             result[name] = {'add': sorted(extra), 'remove': sorted((set(default) & known) - now)}
     return result
@@ -202,8 +207,12 @@ def update_profiles(caps: dict) -> dict:
         result[name] = [p for p in default if p not in removed] + [p for p in entry['add'] if p not in default]
     for name, perms in profile_lists(result).items():
         result[name] = [p for p in perms if not never_opened(p)]
-        if name in lists and set(lists[name]) != set(result[name]):
-            print(f'profile {name}: +{len(set(result[name]) - set(lists[name]))} -{len(set(lists[name]) - set(result[name]))} permission(s)')
+        if name in lists:
+            for sign, changed in (('+', set(result[name]) - set(lists[name])), ('-', set(lists[name]) - set(result[name]))):
+                if changed:
+                    print(f'profile {name}: {sign} {" ".join(sorted(changed))}')
+            if not old.get('_overrides') and (kept := overrides.get(name, {}).get('remove')):
+                print(f'profile {name}: stays removed (recorded as your change): {" ".join(kept)}')
     # One file, replaced in one step: an interruption cannot separate the lists from their record.
     result['_overrides'] = {'format': PROFILE_FORMAT, 'profiles': overrides, 'rendered': profile_lists(result)}
     write_private(path, json.dumps(result, indent=1), overwrite=True)
@@ -334,6 +343,32 @@ def new_temporary_password(username: str, subject: str) -> None:
     print(f'One-time temporary password of {username} (change on first login): {one_time}')
 
 
+def take_lock(wait: float = 10) -> int | None:
+    """One change at a time, shared with deploy.sh and restore.sh. The lock ends with this process."""
+    if fcntl is None:
+        return None
+    STATE.mkdir(parents=True, exist_ok=True)
+    path = STATE / 'lock'
+    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+    inherited = os.environ.get('POSEIDON_LOCK_FD', '')
+    if inherited.isdigit():  # started by deploy.sh: its open file already holds the lock and taking it again succeeds
+        try:
+            if os.path.samestat(os.fstat(int(inherited)), os.fstat(fd)):
+                os.close(fd)
+                fd = int(inherited)
+        except OSError:
+            pass
+    end = time.monotonic() + wait
+    while True:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return fd
+        except BlockingIOError:
+            if time.monotonic() >= end:
+                fail('busy: a deploy, a restore or another manage.py command is running; try again later')
+            time.sleep(0.5)
+
+
 def add_user(args) -> None:
     """Can be repeated after an interruption: every step that is already done is kept, the password comes last."""
     if not re.fullmatch(r'[a-z][a-z0-9._-]{2,40}', args.username):
@@ -420,6 +455,8 @@ def main() -> None:
     sub.add_parser('list-users').set_defaults(fn=list_users)
     sub.add_parser('branding').set_defaults(fn=branding)
     args = parser.parse_args()
+    if args.cmd != 'list-users':
+        take_lock()
     args.fn(args)
 
 

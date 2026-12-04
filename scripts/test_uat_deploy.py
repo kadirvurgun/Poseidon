@@ -1,6 +1,7 @@
 """UAT deployment tooling (infra/uat): feedback trailers, membership profiles, navigation roles."""
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -118,6 +119,7 @@ class CapabilityTests(unittest.TestCase):
         self.assertEqual(len(roles), 1, 'UAT shows one menu, not numbered parts')
         self.assertEqual([r['Reference'] for r in catalog['Roles']], roles)
         self.assertEqual(roles, manage.navigation(caps)[0], 'role references must be stable across renders')
+        self.assertIn(f"IS DISTINCT FROM '{roles[0]}'", (ROOT / 'docs/operations/uat-deployment.md').read_text(encoding='utf-8'))
 
 
 class RenderTests(unittest.TestCase):
@@ -170,6 +172,54 @@ class HomeTest(unittest.TestCase):
 
     def save(self, profiles: dict):
         (self.home / 'state/profiles.json').write_text(json.dumps(profiles), encoding='utf-8')
+
+
+class DecisionAuthorityTests(unittest.TestCase):
+    """The API's own list of human decisions (MembershipGrantPolicy.cs, HrEndpoints.cs) against the generated profiles."""
+    # Decisions the API lists and an ordinary profile may hold. Empty: name one here, with its reason, to open it.
+    ORDINARY_BY_DECISION: dict[str, str] = {}
+    # Decisions no approval profile holds besides the eight release-gate and expert permissions.
+    NOT_FOR_ONAY = {'membership.security.suspend': 'belongs to member administration, which the second account must not have'}
+
+    def setUp(self):
+        policy = (ROOT / 'backend/Poseidon.Domain/MembershipGrantPolicy.cs').read_text(encoding='utf-8')
+        body = policy[policy.index('public static bool IsDecisionAuthority'):]
+        body = body[:body.index(';')]
+        prefixes = re.findall(r'StartsWith\("([^"]+)"', body)
+        suffixes = re.findall(r'EndsWith\("([^"]+)"', body)
+        excluded = re.findall(r'!= "([^"]+)"', body)
+        exact = set(re.findall(r'"([^"]+)"', body)) - {*prefixes, *suffixes, *excluded}
+        self.assertEqual(prefixes, ['human.'], 'the rule changed its form: read it again here')
+        self.assertIn('.decide', suffixes)
+        self.assertIn('membership.security.suspend', exact)
+        hr = (ROOT / 'backend/Poseidon.Api/HrEndpoints.cs').read_text(encoding='utf-8')
+        hr = hr[hr.index('DecisionPermissions = ['):]
+        exact |= set(re.findall(r'"([^"]+)"', hr[:hr.index('];')]))
+        self.permissions = capabilities()['permissions']
+        self.assertFalse(exact - set(self.permissions))
+        self.api = {p for p in self.permissions if p in exact or p.endswith(tuple(suffixes))
+                    or (p.startswith('human.') and p not in excluded)}
+        self.profiles = manage.default_profiles(capabilities())
+
+    def test_ordinary_profiles_hold_no_decision_the_api_lists(self):
+        self.assertIn('hr.contract.activate', self.api)
+        self.assertIn('integration.run.activate', self.api)
+        for name in ('admin', 'po', 'viewer'):
+            self.assertEqual(self.api & set(self.profiles[name]), set(self.ORDINARY_BY_DECISION), name)
+
+    def test_approval_profiles_hold_every_decision_but_the_named_ones(self):
+        closed = {p for p in self.permissions if manage.never_opened(p)}
+        self.assertEqual(self.api - set(self.profiles['admin-onay']), closed & self.api)
+        self.assertEqual(self.api - set(self.profiles['onay']), (closed & self.api) | set(self.NOT_FOR_ONAY))
+
+    def test_two_accounts_can_still_play_entry_and_approval(self):
+        enters, approves = set(self.profiles['admin']), set(self.profiles['admin-onay'])
+        for entry, decisions in ((('integration.connector.write', 'integration.mapping.write', 'integration.run.start', 'integration.run.read'),
+                                  ('integration.connector.approve', 'integration.mapping.approve', 'integration.run.activate', 'integration.run.review')),
+                                 (('hr.contract.write', 'hr.contract.type.write'), ('hr.contract.type.approve', 'hr.contract.verify', 'hr.contract.activate'))):
+            self.assertLessEqual(set(entry), enters & approves)
+            self.assertLessEqual(set(decisions), approves)
+            self.assertFalse(set(decisions) & enters)
 
 
 class ProfileUpdateTests(HomeTest):
@@ -232,12 +282,17 @@ class ProfileUpdateTests(HomeTest):
         result = self.render()
         self.assertEqual(sorted(result['admin']), sorted(manage.default_profiles(self.after)['admin']))
 
-    def test_approval_profiles_added_by_a_later_build_do_not_look_like_removals_elsewhere(self):
+    def test_a_right_removed_from_one_profile_only_stays_removed_and_is_named(self):
         old = self.old_file()
-        for name in manage.APPROVAL_PROFILES:
-            old[name] = manage.default_profiles(self.after)[name]
+        old['admin'].remove('record.hold')   # among admin, po and viewer only admin has it
         self.save(old)
-        self.assertIn(self.NEW_PLAIN, self.render()['admin'])
+        with mock.patch('builtins.print') as printed:
+            manage.update_profiles(self.after)
+        lines = [c.args[0] for c in printed.call_args_list]
+        self.assertNotIn('record.hold', self.profiles()['admin'])
+        self.assertIn('record.hold', self.profiles()['admin-onay'])
+        self.assertIn('profile admin: stays removed (recorded as your change): record.hold', lines)
+        self.assertIn(f'profile admin: + {self.NEW_PLAIN}', lines)
 
     def test_release_gate_and_expert_permissions_never_reach_a_membership(self):
         closed = [p for p in self.before['permissions'] if manage.never_opened(p)]

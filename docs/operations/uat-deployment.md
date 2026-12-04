@@ -19,7 +19,7 @@ Dosyalar: [infra/uat/](../../infra/uat/) · Workflow: [uat-deploy.yml](../../.gi
 | Excel içe aktarma onayı (commit) | API `Development/Test` dışında 503 döner (kod kuralı). |
 | Mürettebat kişisel alanları (kimlik/iletişim/sağlık) | `CrewProfilePolicy` anahtarı tanımlanmadı → 503. Sonraki paket. |
 | Römorkör (Tug) | *Synthetic Tug A* (DEMO-TUG) UAT kullanıcılarının kiracısındadır (03.12.2026'da veritabanında doğrulandı). Veri demo düzeyindedir. |
-| Karar/onay/doğrulama yetkileri | `admin`, `po`, `viewer` profillerinde **yok** (bugünkü listede 103 yetki; sayı sürümle değişir). Yalnız adıyla atanan `admin-onay` / `onay` hesaplarında 95'i açıktır. Pilot/UAT yayın kapıları ve mevzuat uzman hükümleri (8 yetki) hiçbir profilde yoktur. Bkz. "Onay testi". |
+| Karar/onay/doğrulama yetkileri | `admin`, `po`, `viewer` profillerinde **yok** (bugünkü listede 106 yetki; sayı sürümle değişir). Yalnız adıyla atanan `admin-onay` / `onay` hesaplarında 98 / 97'si açıktır. Pilot/UAT yayın kapıları ve mevzuat uzman hükümleri (8 yetki) hiçbir profilde yoktur. Bkz. "Onay testi". |
 | Kayda özel görevlendirmeler | Günlük rapor incelemesi, sertifika beyanı ve kanıt doğrulama tam kayıt kimliğine atama ister; `manage.py` bunları oluşturmaz, bu adımlar kapalı kalır. |
 | Davet e-postası | Kapalı; yönetici davet bağlantısını elle iletir. |
 | Keycloak yolları | İnternete yalnız `/auth/realms/poseidon/*` ve `/auth/resources/*` açıktır; yönetim konsolu dahil geri kalan her yol 404 döner. Giriş, ilk parola değişikliği, çıkış ve davet bağlantısı (`/app/accept-invitation`) yalnız bu yolları kullanır. Kullanıcılar `manage.py` ile yönetilir. |
@@ -104,7 +104,9 @@ python3 manage.py add-user <kullanici>.onay --profile onay       # ikinci hesap 
 | Profil | İçerik |
 |---|---|
 | `admin-onay` | `admin` + 8 kapalı yetki dışındaki tüm karar/onay/doğrulama yetkileri + kurgusal görevlendirmeler |
-| `onay` | `po` + aynı onay yetkileri + kurgusal görevlendirmeler; üyelik yönetimi yok (veri sahibi onayı için şart) |
+| `onay` | `po` + aynı onay yetkileri + kurgusal görevlendirmeler; üyelik yönetimi yok (veri sahibi onayı için şart), güvenlik askıya alma (`membership.security.suspend`) da yok |
+
+API'nin karar saydığı her yetki (`MembershipGrantPolicy.IsDecisionAuthority` ve İK karar listesi) `admin`, `po` ve `viewer` dışındadır; bir test iki listeyi karşılaştırır. Bu yüzden `integration.run.activate`, `hr.contract.activate` ve `membership.security.suspend` artık `admin`'de değildir. Bir bağlantıyı veya sözleşmeyi `admin` hazırlar, `admin-onay` onaylar ve yürürlüğe alır.
 
 Hiçbir profilde açılmayan 8 yetki: `pilot.gate.decide`, `pilot.program.decide`, `pilot.program.triage`, `uat.attest`, `uat.threshold.record`, `regulatory.review.verdict`, `regulatory.qualify`, `regulatory.facts.attest`. Elle eklenseler bile `render` bunları çıkarır.
 
@@ -127,7 +129,7 @@ Bu profiller *Synthetic Ship A* ve *Synthetic Tug A* için `KURGUSAL UAT gorevle
 | Deploy geçmişi | `cat deploy-history.log` |
 
 ### Deploy nasıl çalışır ve başarısız olursa ne olur
-İş akışı dosyaları canlı dosyaların üzerine değil `incoming/` dizinine yükler. `incoming/deploy.sh` önce canlı seti (`compose`, betikler, `capabilities.json`, tema, üretilmiş yapılandırma, `profiles.json`) `previous/` dizinine kopyalar, sonra yenisini kurar. Herhangi bir adım başarısız olursa eski dosyalar ve önceki imajlar geri gelir, sağlık yeniden denetlenir.
+İş akışı dosyaları canlı dosyaların üzerine değil, o koşuya ait `incoming-<koşu>-<deneme>/` dizinine yükler. O dizindeki `deploy.sh` önce kilidi alır (`state/lock`; en çok 10 dakika bekler), sonra canlı seti (`compose`, betikler, `capabilities.json`, tema, üretilmiş yapılandırma, `profiles.json`) `previous/` dizinine kopyalar, sonra yenisini kurar. Herhangi bir adım başarısız olursa eski dosyalar ve önceki imajlar geri gelir, sağlık yeniden denetlenir.
 
 | Çıkış | Son satır | Anlamı |
 |---|---|---|
@@ -136,14 +138,18 @@ Bu profiller *Synthetic Ship A* ve *Synthetic Tug A* için `KURGUSAL UAT gorevle
 | 2 | `refused` / `incomplete` | Hiçbir şey değişmedi |
 | 3 | `ROLLBACK FAILED` / `not possible` / `INCOMPLETE` | Sağlıklı sürüm doğrulanamadı: elle müdahale edin |
 
-Sağlık denetimi: API ve web konteynerleri istenen imajla çalışıyor, `/health/live` yanıt veriyor, Keycloak keşif belgesi okunuyor ve oturumsuz `GET /api/v1/companies` **401** dönüyor. Üründe hazır olma (readiness) ucu yoktur; bu istek önce denetim kaydını veritabanına yazmak zorundadır, yazamazsa 503 döner. Her denetim bu yüzden bir "oturumsuz" güvenlik olayı bırakır.
+Sağlık denetimi: API ve web konteynerleri istenen imajla çalışıyor, `/health/live` yanıt veriyor, Keycloak keşif belgesi okunuyor ve oturumsuz `GET /api/v1/companies` **401** dönüyor. Üründe hazır olma (readiness) ucu yoktur; bu istek önce denetim kaydını veritabanına yazmak zorundadır, yazamazsa 503 döner. Bu istek her seferinde **iki** "oturumsuz" güvenlik olayı bırakır (reddedilen okuma ve reddedilen erişim); denetim tekrarlanırsa sayı artar.
+
+**Kilit:** `deploy.sh`, `restore.sh` ve `manage.py`'nin değiştiren komutları aynı anda çalışmaz. `manage.py` ve `restore.sh` 10 saniye sonra `busy` / `refused` ile vazgeçer ve hiçbir şey değiştirmez. Kilit süreçle birlikte biter; dosyayı silmeyin. Gece yedeği kilit almaz.
+
+**Yarıda kesilen deploy** (sunucu kapandı, süreç öldürüldü): `state/deploying` dosyası kalır. Canlı dosyalar karışık olabilir, `previous/` son çalışan settir ve korunur. Yapılacak: iş akışını yeniden çalıştırmak. Sonraki deploy başarısız olursa yine bu set geri gelir. Dosyayı elle silmeyin, yoksa karışık set "önceki" sayılır. SSH bağlantısının kopması deploy'u veya geri dönüşü durdurmaz; sonuç `deploy-history.log` içindedir.
 
 Veritabanı şeması **geri alınmaz**. Eski sürüm yeni şemayla çalışamıyorsa geri yükleme gerekir.
 
-**İş akışı olmadan elle deploy** (imajlar sunucuda derlendiyse): dosyaları aynı biçimde `incoming/` dizinine kopyalayın ve `SKIP_PULL=1 bash incoming/deploy.sh <tag> <sha>` çalıştırın. Canlı dosyaların üzerine kopyalarsanız eski set geri alınamaz; betik bunu uyarı olarak yazar.
+**İş akışı olmadan elle deploy** (imajlar sunucuda derlendiyse): dosyaları aynı biçimde `incoming/` dizinine (adı `incoming` ile başlamalıdır) kopyalayın ve `SKIP_PULL=1 bash incoming/deploy.sh <tag> <sha>` çalıştırın. Canlı dosyaların üzerine kopyalarsanız eski set geri alınamaz; betik bunu uyarı olarak yazar.
 
 ### Geri dönüş
-Actions → UAT deploy → Run workflow → `ref` = `main`'deki önceki iyi commit'in **tam SHA**'sı. `incoming/` desteğinden önceki commit'ler `predates_staged_upload` ile reddedilir. Daha eskisi gerekirse hatayı düzelten yeni bir commit'i normal yoldan yayınlayın.
+Actions → UAT deploy → Run workflow → `ref` = `main`'deki önceki iyi commit'in **tam SHA**'sı. Otomatik koşu asla geri gitmez: dağıtılmış commit'in atası olan bir commit `older_than_deployed` ile reddedilir (eski bir yeşil koşunun yeniden çalıştırılması). Kilitli kurulumdan önceki commit'ler elle de `predates_staged_upload` ile reddedilir. Daha eskisi gerekirse hatayı düzelten yeni bir commit'i normal yoldan yayınlayın.
 
 ### Geri yükleme
 **Bu işlem gerçek bir sunucuda henüz prova edilmedi.** Yalnız sahte `docker` ile test edildi. İhtiyaç doğmadan önce 1. adımı deneyin; canlı veritabanına dokunmaz (risk: yalnız disk alanı ve süre).
@@ -165,7 +171,7 @@ Keycloak için aynı komut `keycloak` ile çalışır. Risk: yedekten sonra aç�
 
 `state/profiles.json` kaynak koddaki kapalı yetki listesinden üretilir ve **her deploy'da yeni sürümün yetkileriyle tamamlanır**. Dosyayı elle düzenlemek serbesttir: `render` eklediğiniz ve çıkardığınız yetkileri aynı dosyadaki `_overrides` bölümünde fark olarak saklar ve her yeni sürümde yeniden uygular.
 
-Eski biçimdeki dosya ilk render'da dönüştürülür; aslı `state/profiles.json.before-overrides` olarak kalır. Eski dosya hangi sürümde üretildiğini söylemez. Bu yüzden bir yetki, dosyanın başka bir yerinde adı geçiyorsa "operatör çıkardı", hiç geçmiyorsa "yeni sürümde geldi" sayılır. **Sınır:** elle *bütün* profillerden çıkarılmış sıradan bir yetki yeni sanılır ve geri gelir. Render her profil için kaç yetkinin eklenip çıktığını yazar; ilk deploy'dan sonra farkı gözden geçirin.
+Eski biçimdeki dosya ilk render'da dönüştürülür; aslı `state/profiles.json.before-overrides` olarak kalır. Eski dosya hangi sürümde üretildiğini söylemez. Bu yüzden bir yetki, dosyanın herhangi bir profilinde veya `excludedAuthorityPermissions` listesinde adı geçiyorsa "operatör çıkardı", hiç geçmiyorsa "yeni sürümde geldi" sayılır. Yalnız bir profilden çıkarılan yetki çıkarılmış kalır. **Sınırlar:** elle *onay profilleri dahil bütün* profillerden çıkarılmış sıradan bir yetki yeni sanılır ve geri gelir; profilleri farklı sürümlerde üretilmiş bir dosyada yeni bir yetki yanlışlıkla "çıkarılmış" sayılabilir. Render eklenen, çıkan ve çıkarılmış kalan her yetkiyi adıyla yazar (`profile admin: + ...`, `- ...`, `stays removed ...`); ilk deploy'un çıktısını okuyun.
 
 - `admin`: kullanıcı yönetimi dahil sıradan yetkiler (`membership.manage`).
 - `po`: admin'den kullanıcı/kayıt saklama yönetimi çıkarılmış hâli; kiracı genelinde okuma/yazma.
@@ -204,10 +210,24 @@ Hiçbiri otomatik uygulanmaz.
 |---|---|---|
 | `uat` ortamında yalnız `main` dalına izin verin (§1.5) | GitHub | Yok. Dallardan elle deploy artık çalışmaz (istenen budur). |
 | İlk deploy'dan önce `cp -p state/profiles.json ~/profiles.json.yedek` | Sunucu | Yok |
-| İlk deploy'dan sonra `python3 manage.py list-users` ile her hesabın profilini, sonra `state/profiles.json` → `_overrides` bölümünü gözden geçirin | Sunucu | Yeni sürümlerin yetkileri ilk kez görünür; beklenmeyen bir yetkiyi dosyadan silip `render` çalıştırın |
+| İlk deploy'dan sonra `python3 manage.py list-users` ile her hesabın profilini, sonra `state/profiles.json` → `_overrides` bölümünü gözden geçirin | Sunucu | Yeni sürümlerin yetkileri ilk kez görünür; beklenmeyen bir yetkiyi dosyadan silip `render` çalıştırın. `admin` hesapları sözleşme/bağlantı yürürlüğe alma ve güvenlik askıya alma yetkisini kaybeder (bkz. "Onay testi") |
+| İçe aktarılmış üyelerin kayıtlı rol bağlamı (aşağıdaki sorgu) | Sunucu | Yalnız okur |
 | Geri yükleme provası (§3 "Geri yükleme", 1. adım) | Sunucu | Yalnız disk alanı; canlı veritabanına dokunmaz |
 | Eski yarım yedekler: 0 baytlık `backups/*.dump` dosyalarını silin (`find backups -size 0`) | Sunucu | Eski betik hata anında yarım dosya bırakabiliyordu; sonucu silmeden önce listeyi okuyun |
 | Caddy önüne bir yük dengeleyici/CDN koyarsanız `trusted_proxies`'i yalnız onun adresleriyle geri ekleyin | Kod | Eklenmezse hız sınırı bütün kullanıcıları tek adres görür; geniş eklenirse istemci adresi sahtelenebilir |
+
+**Kayıtlı rol bağlamı denetimi.** Ürün, yapılandırmadan içe aktarılan üyeliğin rol bağlamını o günkü değeriyle saklar. Menü rolleri sonradan tek role indirildiği için (`UAT-NAVIGATION-v2`) daha önce içe aktarılmış bir üyede eski değer kalmış olabilir. O kişi girer ve okur, fakat **bütün yazma işlemleri reddedilir** ve yönetici sayılmaz. Salt okunur sorgu:
+
+```bash
+POSEIDON_TAG=$(cat deployed-tag) docker compose -f compose.uat.yaml exec -T \
+  -e PGOPTIONS='-c default_transaction_read_only=on' postgres psql -U poseidon -d poseidon -c "
+SELECT m.\"AccountId\", m.\"Status\", m.\"RoleContext\"
+FROM identity.\"Memberships\" m
+WHERE m.\"Source\" = 'ConfigurationImport'
+  AND m.\"RoleContext\" IS DISTINCT FROM '6ed15a9f-76ee-55ee-859f-625e1909e1d3'
+ORDER BY m.\"AccountId\";"
+```
+Sıfır satır: sorun yok (üye hiç içe aktarılmamış da olabilir; o zaman yapılandırma geçerlidir). Satır çıkarsa: `AccountId` değerini `state/users.json` içindeki `actorId` ile eşleyin ve bildirin. Tabloyu elle güncellemeyin: denetim kaydı atlanır. Üründe bu değeri yenileyen bir işlem bulunmadı; düzeltme ayrı bir ürün işidir.
 
 ## 7. CI dakikaları ve gizli repo
 
