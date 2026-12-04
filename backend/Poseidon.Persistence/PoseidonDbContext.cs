@@ -1450,7 +1450,7 @@ public sealed class PoseidonDbContext(
                 CyberControl => ["VesselId"],
                 CyberRestoreTest => ["VesselId", "AssetId", "CompletedAt", "ContentJson", "ActorId", "RecordedAt"],
                 CyberIncident i => e.Property("SafetyEventId").OriginalValue == null ? ["VesselId", "CaseNo"] : ["VesselId", "CaseNo", "SafetyEventId"],
-                _ => ["VesselId", "IncidentId", "AssetId", "TargetKind", "Effect", "Rationale", "ProposedBy", "ProposedAt"]
+                _ => ["VesselId", "IncidentId", "AssetId", "TargetKind", "Effect", "Rationale", "ProposedBy", "ProposedAt", "CaseRevision"]
             }).Any(n => e.Property(n).IsModified))))
             throw new InvalidOperationException("Cyber record ownership and proposals are immutable; retire, correct or propose again instead.");
         if (changes.Any(e => e.Entity is CargoCaseRevision or CargoObservation or CargoReview && e.State != EntityState.Added))

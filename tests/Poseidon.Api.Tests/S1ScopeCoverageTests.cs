@@ -96,9 +96,10 @@ public sealed partial class DirectoryWorkspaceTests
         // OPEN-HR: places, company checklist.
         // OPEN-AUTOMATION workflow adds 14 (definition publish/unpublish; setting create/draft/submit/decide/revise/retire; run start/advance/cancel/assign; task vote/reassign).
         // OPEN-AUTOMATION integration adds 7 (activation create/state; run start/file/review/cancel/replay).
-        Assert.Equal(481, observed.Count);
-        Assert.Equal(467, observed.Count(x => x.IsCritical));
-        Assert.Equal(492, S1SecurityContract.CriticalOperationIds.Count);
+        // OPEN-CYBER-CREW: case step, authorisation on board, carried out containment, two restore test commands, approval and application of a rotation plan (+7).
+        Assert.Equal(488, observed.Count);
+        Assert.Equal(474, observed.Count(x => x.IsCritical));
+        Assert.Equal(499, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(14, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");
