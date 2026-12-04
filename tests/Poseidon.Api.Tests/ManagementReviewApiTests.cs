@@ -18,7 +18,8 @@ public sealed partial class DirectoryWorkspaceTests
     private const string ReviewWhy = "FICTIONAL recorded reason", ReviewRoute = "governance/reviews";
     private static readonly string[] ReviewPermissions = [ManagementReviewPolicy.ReadPermission, ManagementReviewPolicy.AttendancePermission, ManagementReviewPolicy.WritePermission];
     // Exactly the module rights that the call names; the directory rights of the fixture stay.
-    private static void ReviewActor(IServiceProvider services, Guid actor, params string[] permissions)
+    // The name is its own: ReviewActor(services, actor, string kind) of the regulatory tests would win for a single permission.
+    private static void GovernanceActor(IServiceProvider services, Guid actor, params string[] permissions)
     {
         var settings = services.GetRequiredService<FederationSettings>(); var m = settings.Memberships[0];
         string[] modules = ["governance.", "hse.", "document.", "assurance."];
@@ -37,7 +38,7 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task A_review_is_planned_held_and_minuted_and_its_decisions_stay_proposals()
     {
         await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); var other = Guid.NewGuid(); var now = DateTimeOffset.UtcNow; var key = Guid.NewGuid().ToString();
-        ReviewActor(host.Services, author, ReviewPermissions); SafetyMember(host.Services, other); await Token(c);
+        GovernanceActor(host.Services, author, ReviewPermissions); SafetyMember(host.Services, other); await Token(c);
 
         // Create: repeatable with the same key, one number per company.
         var create = NewReview(); var draft = await RiskOk<ManagementReviewDto>(await Send(c, ReviewRoute, create, key));
@@ -84,7 +85,7 @@ public sealed partial class DirectoryWorkspaceTests
     [Trait("Requirement", "SCREENS-MGMT-REVIEW")]
     public async Task A_cancelled_review_keeps_its_reason_and_can_be_planned_again()
     {
-        await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); ReviewActor(host.Services, author, ReviewPermissions); await Token(c);
+        await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); GovernanceActor(host.Services, author, ReviewPermissions); await Token(c);
         var draft = await RiskOk<ManagementReviewDto>(await Send(c, ReviewRoute, NewReview()));
         await AssertCode(await Send(c, $"{ReviewRoute}/{draft.Id}/cancel", new ManagementReviewReasonCommand(draft.Version, "short")), HttpStatusCode.BadRequest, "invalid_request");
         var cancelled = await RiskOk<ManagementReviewDto>(await Send(c, $"{ReviewRoute}/{draft.Id}/cancel", new ManagementReviewReasonCommand(draft.Version, ReviewWhy)));
@@ -96,12 +97,12 @@ public sealed partial class DirectoryWorkspaceTests
     [Trait("Requirement", "SCREENS-MGMT-REVIEW")]
     public async Task Attendance_is_read_and_recorded_only_with_its_own_permission()
     {
-        await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); ReviewActor(host.Services, author, ReviewPermissions); await Token(c);
+        await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); GovernanceActor(host.Services, author, ReviewPermissions); await Token(c);
         var draft = await RiskOk<ManagementReviewDto>(await Send(c, ReviewRoute, NewReview())); var session = Guid.NewGuid(); var now = DateTimeOffset.UtcNow;
         var started = await RiskOk<ManagementReviewDto>(await RecordReview(c, draft, session, "SESSION_START", now.AddHours(-2), ReviewWhy));
         var present = await RiskOk<ManagementReviewDto>(await RecordReview(c, started, session, "ATTENDANCE", now.AddHours(-1), null, "PRESENT_REPORTED", name: "FICTIONAL present person"));
 
-        ReviewActor(host.Services, author, ManagementReviewPolicy.ReadPermission, ManagementReviewPolicy.WritePermission); await Token(c);
+        GovernanceActor(host.Services, author, ManagementReviewPolicy.ReadPermission, ManagementReviewPolicy.WritePermission); await Token(c);
         var body = await c.GetStringAsync($"/api/v1/{ReviewRoute}/{draft.Id}", Ct); Assert.DoesNotContain("FICTIONAL present person", body); Assert.DoesNotContain("\"ATTENDANCE\"", body); Assert.Contains("ACCESS_REQUIRED", body);
         await AssertCode(await RecordReview(c, present, session, "ATTENDANCE", now.AddHours(-1), null, "PRESENT_REPORTED", name: "FICTIONAL guest"), HttpStatusCode.Forbidden, "permission_denied");
     }
@@ -110,19 +111,27 @@ public sealed partial class DirectoryWorkspaceTests
     [Trait("Requirement", "SCREENS-MGMT-REVIEW")]
     public async Task A_review_reader_neither_creates_nor_gets_the_choices_of_the_editor()
     {
-        await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); ReviewActor(host.Services, author, ReviewPermissions); await Token(c);
+        await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); GovernanceActor(host.Services, author, ReviewPermissions); await Token(c);
         var draft = await RiskOk<ManagementReviewDto>(await Send(c, ReviewRoute, NewReview()));
-        ReviewActor(host.Services, author, ManagementReviewPolicy.ReadPermission); await Token(c);
+        GovernanceActor(host.Services, author, ManagementReviewPolicy.ReadPermission); await Token(c);
         Assert.False((await ReviewView(c, draft.Id)).CanSavePlan);
         await AssertCode(await Send(c, ReviewRoute, NewReview()), HttpStatusCode.Forbidden, "permission_denied");
         await AssertCode(await c.GetAsync("/api/v1/governance/review-options", Ct), HttpStatusCode.Forbidden, "permission_denied");
+        // The write permission in the hands of an AI or a service gives neither the record nor its choices.
+        GovernanceActor(host.Services, author, ReviewPermissions); var members = host.Services.GetRequiredService<FederationSettings>().Memberships; var human = members[0];
+        foreach (var kind in new[] { "AI", "Service" })
+        {
+            members[0] = human with { ActorKind = kind }; await Token(c);
+            await AssertCode(await Send(c, ReviewRoute, NewReview()), HttpStatusCode.Forbidden, "permission_denied");
+            await AssertCode(await c.GetAsync("/api/v1/governance/review-options", Ct), HttpStatusCode.Forbidden, "permission_denied");
+        }
     }
 
     [Fact]
     [Trait("Requirement", "SCREENS-MGMT-REVIEW")]
     public async Task The_review_list_refuses_an_unknown_filter()
     {
-        await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); ReviewActor(host.Services, author, ReviewPermissions); await Token(c);
+        await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); GovernanceActor(host.Services, author, ReviewPermissions); await Token(c);
         var draft = await RiskOk<ManagementReviewDto>(await Send(c, ReviewRoute, NewReview()));
         Assert.Contains((await c.GetFromJsonAsync<ManagementReviewPageDto>("/api/v1/" + ReviewRoute, Ct))!.Items, r => r.Id == draft.Id);
         await AssertCode(await c.GetAsync($"/api/v1/{ReviewRoute}?companyId={SeedVessel.CompanyId}", Ct), HttpStatusCode.BadRequest, "invalid_query");
@@ -132,7 +141,7 @@ public sealed partial class DirectoryWorkspaceTests
     [Trait("Requirement", "SCREENS-MGMT-REVIEW")]
     public async Task Reviews_never_reach_a_vessel_only_account()
     {
-        await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); ReviewActor(host.Services, author, ReviewPermissions); await Token(c);
+        await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); GovernanceActor(host.Services, author, ReviewPermissions); await Token(c);
         var draft = await RiskOk<ManagementReviewDto>(await Send(c, ReviewRoute, NewReview()));
         var settings = host.Services.GetRequiredService<FederationSettings>(); settings.Memberships[0] = settings.Memberships[0] with { TenantWideRead = false, TenantWideManage = false, VesselGrants = [new(SeedVessel.Id, true)] }; await Token(c);
         await AssertCode(await c.GetAsync("/api/v1/" + ReviewRoute, Ct), HttpStatusCode.Forbidden, "permission_denied");
@@ -144,7 +153,7 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task A_linked_record_outside_the_readers_access_is_neither_named_nor_counted_nor_lost()
     {
         await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); string[] withChange = [.. ReviewPermissions, .. MocPermissions, "hse.risk.read"];
-        ReviewActor(host.Services, author, withChange); await Token(c);
+        GovernanceActor(host.Services, author, withChange); await Token(c);
         var change = await RiskOk<MocDto>(await Send(c, MocPath(), new MocCreateCommand(Guid.NewGuid(), MocNumber(), MocPlan(null)))); var link = new ReviewInputRef("CHANGE", change.Id);
         var draft = await RiskOk<ManagementReviewDto>(await Send(c, ReviewRoute, NewReview()));
         Assert.Contains((await c.GetFromJsonAsync<ManagementReviewOptionsDto>("/api/v1/governance/review-options", Ct))!.Inputs, i => i.Id == change.Id);
@@ -153,13 +162,13 @@ public sealed partial class DirectoryWorkspaceTests
         var input = Assert.Single(planned.Inputs); Assert.Equal((change.MocNo, $"/app/management-of-change/{SeedVessel.Id}?id={change.Id}"), (input.Label, input.Href)); Assert.True(planned.Plan!.InputsComplete);
 
         // Without the change permission the link is gone from the answer, but a save keeps it and cannot drop its agenda item unseen.
-        ReviewActor(host.Services, author, ReviewPermissions); await Token(c);
+        GovernanceActor(host.Services, author, ReviewPermissions); await Token(c);
         var body = await c.GetStringAsync($"/api/v1/{ReviewRoute}/{draft.Id}", Ct); Assert.DoesNotContain(change.Id.ToString(), body); Assert.DoesNotContain(change.MocNo, body);
         var partial = await ReviewView(c, draft.Id); Assert.Empty(partial.Inputs); Assert.False(partial.Plan!.InputsComplete);
         await AssertCode(await SaveReview(c, partial, ReviewPlan(author, link)), HttpStatusCode.UnprocessableEntity, "linked_resource_unavailable");
         await AssertCode(await SaveReview(c, partial, ReviewPlan(author) with { Agenda = [] }), HttpStatusCode.UnprocessableEntity, "scope_incomplete");
         await RiskOk<ManagementReviewDto>(await SaveReview(c, partial, ReviewPlan(author)));
-        ReviewActor(host.Services, author, withChange); await Token(c); Assert.Equal(change.Id, Assert.Single((await ReviewView(c, draft.Id)).Inputs).Id);
+        GovernanceActor(host.Services, author, withChange); await Token(c); Assert.Equal(change.Id, Assert.Single((await ReviewView(c, draft.Id)).Inputs).Id);
     }
 
     // Both screens read only these answers, so equal answers mean equal screens.
@@ -168,13 +177,13 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task Confidential_safety_reports_change_no_review_answer_and_cannot_be_linked()
     {
         await using var host = Host(); using var c = Client(host); var lead = Guid.NewGuid(); string[] everything = [.. ReviewPermissions, .. SafetyPermissions, SafetyEventPolicy.IdentityPermission, "hse.risk.read", MocPolicy.ReadPermission];
-        ReviewActor(host.Services, lead, everything); await Token(c);
+        GovernanceActor(host.Services, lead, everything); await Token(c);
         var draft = await RiskOk<ManagementReviewDto>(await Send(c, ReviewRoute, NewReview()));
         // The people list follows the accounts the test configures, not the report.
         static string Stable(string body) { using var json = JsonDocument.Parse(body); return string.Join('\n', json.RootElement.EnumerateObject().Where(p => p.Name != "people").Select(p => p.Name + "=" + p.Value.GetRawText())); }
         async Task<string[]> Snapshot()
         {
-            ReviewActor(host.Services, lead, everything); await Token(c); var bodies = new List<string>();
+            GovernanceActor(host.Services, lead, everything); await Token(c); var bodies = new List<string>();
             foreach (var path in new[] { ReviewRoute, "governance/review-options", $"{ReviewRoute}/{draft.Id}" }) bodies.Add(Stable(await c.GetStringAsync("/api/v1/" + path, Ct)));
             return [.. bodies];
         }
@@ -198,7 +207,7 @@ public sealed partial class DirectoryWorkspaceTests
         var rows = await check.ManagementReviews.Where(r => ids.Contains(r.Id)).ToArrayAsync(Ct); Assert.Equal(ids.Length, rows.Length);
         Assert.All(rows, r => { Assert.Equal(("DRAFT", "SyntheticUnverified", 1L), (r.State, r.Provenance, r.Revision)); Assert.StartsWith("FICTIONAL", r.Title); });
         Assert.False(await check.ManagementReviewFacts.AnyAsync(Ct)); Assert.False(await check.ManagementReviewItems.AnyAsync(Ct));
-        await using var host = Host(); using var c = Client(host); ReviewActor(host.Services, Guid.NewGuid(), ReviewPermissions); await Token(c);
+        await using var host = Host(); using var c = Client(host); GovernanceActor(host.Services, Guid.NewGuid(), ReviewPermissions); await Token(c);
         var id = ManagementReviewFixtures.ReviewId(SeedVessel.CompanyId); var synthetic = await ReviewView(c, id);
         var cancelled = await RiskOk<ManagementReviewDto>(await Send(c, $"{ReviewRoute}/{id}/cancel", new ManagementReviewReasonCommand(synthetic.Version, ReviewWhy))); Assert.Equal(("CANCELLED", "SyntheticUnverified"), (cancelled.State, cancelled.Provenance));
     }

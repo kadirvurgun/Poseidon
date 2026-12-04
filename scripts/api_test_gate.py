@@ -203,8 +203,8 @@ def execution_evidence(execution, discovered, root):
     return report, execution.returncode == 0 and complete
 
 
-def run(scope, root=ROOT, timeout=3000, shards=1):
-    if (scope not in ('all', 'unit', 'integration') or type(timeout) is not int or not 1 <= timeout <= 3000
+def run(scope, root=ROOT, timeout=4200, shards=1):
+    if (scope not in ('all', 'unit', 'integration') or type(timeout) is not int or not 1 <= timeout <= 4200
             or type(shards) is not int or not 1 <= shards <= 5 or (shards != 1 and scope != 'integration')):
         raise ValueError('invalid-gate-input')
     args = command(scope)

@@ -64,3 +64,7 @@ Gizli tarama temiz. Kalıcılık testlerinden 144'ün 143'ü geçti; API'nin Pos
 ## CI, `7ed9a26d` (04.12.2026): kırmızı
 
 Gizli tarama temiz, kalıcılık testleri 144/144 geçti (indeks karşılaştırması düzeldi). API kapısı hiçbir test koşmadan durdu: 1322 test 4 gruba bölününce komutlar 30.095-30.666 karakter oldu, kapının sınırı 30.000 (`api_test_gate.py:173`). Sınır ve test kümesi aynı kaldı; grup sayısı 5 yapıldı (en uzun komut 24.613). Kapı artık durduğu aşamayı da yazar. API'nin PostgreSQL testleri bu dalgada henüz koşmadı.
+
+## CI, `0a3173a0` (04.12.2026): kırmızı, API PostgreSQL testleri ilk kez koştu
+
+1322 testin 1320'si geçti. Düşenler test hatasıydı: (1) `HrShiftApiTests.cs:97`, test kodu küçük harfli üretiyordu, sunucu büyük harfle saklar; test verisi düzeltildi. (2) Dalga 3'ün yönetim gözden geçirmesi testi; nedeni ve düzeltmesi `SCREENS-WAVE-3-20261204.md` içinde. Beş gruplu kapı bağımsız QA'dan ACCEPT aldı (süre bütçesi artışı QA görmedi).
