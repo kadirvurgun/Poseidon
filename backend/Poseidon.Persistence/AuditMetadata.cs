@@ -34,6 +34,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             CompetenceDefinition or CompetenceDefinitionRevision => "Tenant",
             CommandReceipt r when r.Action is "CompetenceDefinitionSave" or "CompetenceDefinitionState" => "Tenant",
             RiskTemplate or RiskTemplateRevision or RiskTemplateDecision or RiskTemplateSuggestion or RiskMethod => "Tenant",
+            ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent => "Tenant",
             RiskCommandReceipt { VesselId: null } => "Tenant",
             // S10 WP-A DEV-113: an import mapping is tenant configuration (no vessel); its receipt carries no vessel either.
             AssuranceImportMapping or AssuranceReceipt { VesselId: null } => "Tenant",
@@ -924,6 +925,16 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Revision", null, Number(d.SubmittedRevision)), Field("Reason", null, null, "ValuesWithheld"))),
             MocVessel v => new(v.LeadVesselId, v.MocId, "MocVessel", null, null, Fields(
                 Field("VesselId", entry.State == EntityState.Deleted ? v.VesselId.ToString("D") : null, entry.State == EntityState.Deleted ? null : v.VesselId.ToString("D")))),
+            // 63.04: closed codes and revisions only; names, meeting text, minutes, decisions and reasons are never copied.
+            ManagementReview m => new(null, m.Id, "ManagementReview", Before("Revision"), m.Revision, Fields(
+                Field("Revision", Before("Revision") is { } r ? Number(r) : null, Number(m.Revision)),
+                Field("State", BeforeState("State", Poseidon.Domain.ManagementReviewPolicy.States), Closed(m.State, Poseidon.Domain.ManagementReviewPolicy.States)), Field("Kind", null, Closed(m.Kind, Poseidon.Domain.ManagementReviewPolicy.Kinds)))),
+            ManagementReviewItem i => new(null, i.ReviewId, "ManagementReviewItem", null, i.ItemRevision, Fields(
+                Field("Kind", null, Closed(i.Kind, Poseidon.Domain.ManagementReviewPolicy.ItemKinds)), Field("Revision", null, Number(i.ItemRevision)), Field("ContentJson", null, null, "RevisionReference"))),
+            ManagementReviewFact f => new(null, f.ReviewId, "ManagementReviewFact", null, null, Fields(
+                Field("Kind", null, Closed(f.Kind, Poseidon.Domain.ManagementReviewPolicy.FactKinds)), Field("Text", null, null, "ValuesWithheld"), Field("Person", null, null, "ValuesWithheld"))),
+            ManagementReviewEvent v => new(null, v.ReviewId, "ManagementReviewEvent", null, v.Revision, Fields(
+                Field("Revision", null, Number(v.Revision)), Field("State", null, Closed(v.State, Poseidon.Domain.ManagementReviewPolicy.States)), Field("ReasonCode", null, Closed(v.ReasonCode, Poseidon.Domain.ManagementReviewPolicy.ReasonCodes)))),
             RiskCommandReceipt c => new(c.VesselId, c.ResourceId, "RiskCommandReceipt", null, c.Revision, Fields(
                 Field("Operation", null, Closed(c.Action, RiskOperations)), Field("Revision", null, Number(c.Revision)), Field("Binding", null, "CommittedResource"))),
             _ => null
@@ -1361,7 +1372,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     internal static readonly string[] RiskOperations = ["RiskAssessmentCreate", "RiskAssessmentUpdate", "RiskAssessmentSubmit", "RiskAssessmentReview",
         "RiskAssessmentAmend", "RiskAssessmentAcknowledge", "RiskTemplateCreate", "RiskTemplateUpdate", "RiskTemplateSubmit", "RiskTemplateReview",
         "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodPublish",
-        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise"];
+        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise",
+        "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord", "ManagementReviewCancel"];
 
     // PLAN-1511-5201: closed HR audit summaries. Names, legal names, registration values, employee numbers,
     // source references and reasons are never copied into audit summaries.

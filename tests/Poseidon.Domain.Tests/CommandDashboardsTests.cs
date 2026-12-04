@@ -14,7 +14,7 @@ public sealed class CommandDashboardsTests
     [Fact]
     public void Registry_names_only_known_sections_metrics_and_screens()
     {
-        Assert.Equal(50, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
+        Assert.Equal(49, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
         Assert.Equal(CommandDashboards.Sections.Length, CommandDashboards.Sections.Select(s => s.Key).Distinct().Count());
         Assert.All(CommandDashboards.Screens, screen => {
             Assert.Equal(screen.Sections.Length, screen.Sections.Distinct().Count());
@@ -68,7 +68,6 @@ public sealed class CommandDashboardsTests
         Assert.Equal(["connector_records"], missing("integration-hub"));
         Assert.Equal(["workflow_tasks", "ai_suggestions"], missing("decision-center"));
         Assert.Equal(["device_queue", "equipment_labels"], missing("mobile-operations"));
-        Assert.Equal(["management_meeting"], missing("management-review"));
         Assert.Equal(["release_records"], missing("production-readiness"));
         Assert.Equal(["cyber_case"], missing("cyber-incident"));
         Assert.All(new[] { "pilot-mode", "production-readiness" }, id => Assert.All(CommandDashboards.Find(id)!.Sections, key => Assert.Equal("ADMINISTRATION", CommandDashboards.Section(key).Group)));

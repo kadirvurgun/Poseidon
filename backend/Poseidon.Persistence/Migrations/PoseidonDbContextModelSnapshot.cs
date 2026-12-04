@@ -8265,6 +8265,226 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.ManagementReview", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateOnly>("PeriodFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("PeriodTo")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Provenance")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("ReviewNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "CompanyId", "ReviewNo")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "SavedAt", "Id");
+
+                    b.ToTable("ManagementReviews", "governance", t =>
+                        {
+                            t.HasCheckConstraint("CK_ManagementReview_State", "\"Revision\">0 AND \"State\" IN ('DRAFT','IN_PROGRESS','CANCELLED') AND \"Kind\" IN ('PERIODIC','EXTRAORDINARY') AND \"PeriodTo\">=\"PeriodFrom\" AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND (\"Provenance\"<>'SyntheticUnverified' OR \"State\" IN ('DRAFT','CANCELLED'))");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.ManagementReviewEvent", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ReasonCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("TenantId", "ReviewId", "Revision");
+
+                    b.ToTable("ManagementReviewEvents", "governance", t =>
+                        {
+                            t.HasCheckConstraint("CK_ManagementReviewEvent_State", "\"Revision\">0 AND \"State\" IN ('DRAFT','IN_PROGRESS','CANCELLED') AND \"ReasonCode\" IN ('CREATE','PLAN_SAVE','MINUTES_SAVE','DECISION_SAVE','FACT','FACT_CORRECTION','CANCEL','SYNTHETIC_INCOMPLETE_DRAFT')");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.ManagementReviewFact", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AgendaKey")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("CorrectionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Disposition")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<DateTimeOffset?>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PersonName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SupersedesId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.HasKey("TenantId", "ReviewId", "Id");
+
+                    b.HasIndex("TenantId", "ReviewId", "SupersedesId")
+                        .IsUnique()
+                        .HasFilter("\"SupersedesId\" IS NOT NULL");
+
+                    b.ToTable("ManagementReviewFacts", "governance", t =>
+                        {
+                            t.HasCheckConstraint("CK_ManagementReviewFact_Kind", "\"Kind\" IN ('SESSION_START','SESSION_FINISH','ATTENDANCE','DISCUSSION','DECISION_REPORTED','GENERAL') AND (\"OccurredAt\" IS NULL OR \"OccurredAt\"<=\"RecordedAt\") AND (\"SupersedesId\" IS NULL)=(\"CorrectionReason\" IS NULL) AND (\"Kind\"<>'ATTENDANCE' OR (\"PersonId\" IS NULL)<>(\"PersonName\" IS NULL)) AND (\"Kind\" IN ('SESSION_FINISH','ATTENDANCE'))=(\"Disposition\" IS NOT NULL) AND (\"OccurredAt\" IS NOT NULL OR \"Text\" IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.ManagementReviewItem", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("ItemKey")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<long>("ItemRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("TenantId", "ReviewId", "Kind", "ItemKey", "ItemRevision");
+
+                    b.ToTable("ManagementReviewItems", "governance", t =>
+                        {
+                            t.HasCheckConstraint("CK_ManagementReviewItem_Kind", "\"ItemRevision\">0 AND \"Kind\" IN ('PLAN','MINUTES','DECISION') AND (\"Kind\"='DECISION')=(\"ItemKey\"<>'')");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.MeasurementPoint", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -20249,6 +20469,51 @@ namespace Poseidon.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "VesselId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.ManagementReview", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Company", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.ManagementReviewEvent", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.ManagementReview", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ReviewId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ManagementReviewEvent_Head");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.ManagementReviewFact", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.ManagementReview", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ReviewId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ManagementReviewFact_Head");
+
+                    b.HasOne("Poseidon.Persistence.ManagementReviewFact", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ReviewId", "SupersedesId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ManagementReviewFact_Corrected");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.ManagementReviewItem", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.ManagementReview", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ReviewId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ManagementReviewItem_Head");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.MeasurementPoint", b =>

@@ -121,6 +121,7 @@ const labels: Record<string, {
     'integration-hub': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2603"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2603"), icon: Upload, group: 'workspace' },
     'decision-center': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2604"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2604"), icon: ClipboardList, group: 'operations' },
     'mobile-operations': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2605"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2605"), icon: ClipboardList, group: 'workspace' },
+    'management-governance': { tr: sourceText("tr", "pairs.m_1305000000000151"), en: sourceText("en", "pairs.m_1305000000000151"), icon: FolderCheck, group: 'assurance' },
     'management-review': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2606"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2606"), icon: FolderCheck, group: 'assurance' },
     'pilot-mode': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2607"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2607"), icon: FolderCheck, group: 'workspace' },
     'production-readiness': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2608"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2608"), icon: ShieldCheck, group: 'workspace' },

@@ -15,7 +15,7 @@ export const commandScopes = {
   'gas-tanker-workspace': 'VESSEL_OPTIONAL', 'bulk-workspace': 'VESSEL_OPTIONAL', 'container-workspace': 'VESSEL_OPTIONAL', 'special-ship-profile': 'VESSEL_OPTIONAL',
   'voyage-live': 'VESSEL_REQUIRED', 'arrival-readiness': 'VESSEL_REQUIRED', 'environmental-ops': 'VESSEL_REQUIRED', 'colreg-navigation': 'VESSEL_REQUIRED',
   'watch-handover': 'VESSEL_REQUIRED',
-  'controlled-knowledge': 'VESSEL_OPTIONAL', 'evidence-quality': 'VESSEL_REQUIRED', 'integration-hub': 'VESSEL_OPTIONAL', 'decision-center': 'VESSEL_OPTIONAL', 'mobile-operations': 'SELF', 'management-review': 'VESSEL_OPTIONAL', 'pilot-mode': 'TENANT', 'production-readiness': 'TENANT', 'cyber-incident': 'VESSEL_OPTIONAL',
+  'controlled-knowledge': 'VESSEL_OPTIONAL', 'evidence-quality': 'VESSEL_REQUIRED', 'integration-hub': 'VESSEL_OPTIONAL', 'decision-center': 'VESSEL_OPTIONAL', 'mobile-operations': 'SELF', 'pilot-mode': 'TENANT', 'production-readiness': 'TENANT', 'cyber-incident': 'VESSEL_OPTIONAL',
   'psc-readiness-2026': 'VESSEL_REQUIRED', 'statutory-readiness': 'VESSEL_REQUIRED', 'cert-document-register': 'VESSEL_OPTIONAL', 'inspection-memory': 'VESSEL_OPTIONAL', 'assurance-review': 'VESSEL_OPTIONAL', 'auditor-mode': 'VESSEL_REQUIRED', 'ism-certification': 'VESSEL_OPTIONAL', 'mlc-certification': 'VESSEL_OPTIONAL', 'isps-security': 'VESSEL_OPTIONAL', 'bwm-compliance': 'VESSEL_REQUIRED', 'loadline-control': 'VESSEL_REQUIRED', 'environmental-records': 'VESSEL_REQUIRED',
 } as const
 export type CommandScreenId = keyof typeof commandScopes
