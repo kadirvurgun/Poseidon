@@ -4914,7 +4914,23 @@
       "notice_condition-monitoring": "Paine-, lämpötila-, värähtely- ja kierroslukulukemat. Ilman hyväksyttyä raja-arvoa alue pysyy määrittämättömänä.",
       "notice_supplier-order-tracking": "Hyväksyttyjen pyyntöjen viitteet. ERP-tilaussyötettä ei ole määritetty, joten tilauksen tila on tuntematon.",
       "notice_asset-reliability": "Jokaisen laitteen tunnistetiedot, kriittisyys, viimeisin huolto, seuraava määräaika ja avoimet viat. Luotettavuuspisteitä ei muodosteta.",
-      "notice_reliability-analytics": "Vikaantumiset, seisokit ja korjausaika valitulta jaksolta. Arvot ilman riittäviä tietoja jäävät tuntemattomiksi."
+      "notice_reliability-analytics": "Vikaantumiset, seisokit ja korjausaika valitulta jaksolta. Arvot ilman riittäviä tietoja jäävät tuntemattomiksi.",
+      "notice_qr-asset-scan": "Etsi laitetietue sen tarrassa olevalla koodilla. Tuotteessa ei ole erillistä tarrarekisteriä, joten käytetään laitekoodia.",
+      "scanCode": "Laitekoodi",
+      "scanFind": "Etsi",
+      "scanCamera": "Skannaa kameralla",
+      "scanStop": "Pysäytä kamera",
+      "scanLooking": "Pidä koodia kameran edessä. Kuvaa ei tallenneta eikä lähetetä.",
+      "scanNoCamera": "Tämä selain ei voi lukea koodeja kameralla. Kirjoita koodi.",
+      "scanCameraFailed": "Kameraa ei voitu käyttää. Tarkista lupa tai kirjoita koodi.",
+      "scanFound": "Koodi kuuluu tähän laitetietueeseen. Se ei todista, että olet laitteen luona tai että työ on tehty.",
+      "scanNotFound": "Millään tämän aluksen laitteella ei ole täsmälleen tätä koodia:",
+      "scanOpenCard": "Avaa laitekortti",
+      "scanOpenWork": "Avoimet työt ovat työmääräinten ja vikojen luetteloissa. Jos siellä ei ole mitään, se ei tarkoita, että laite on hyvässä kunnossa.",
+      "f_SIGNED_LABEL": "Allekirjoitettu tarra",
+      "f_SCAN_RECORD": "Skannauksen tietue",
+      "f_PHYSICAL_IDENTITY": "Fyysisen laitteen tunniste",
+      "f_OFFLINE_SCAN": "Skannaus ilman yhteyttä"
     },
     "CommandDashboard_tsx_copy": {
       "desc_command_center": "Odottavat työt aluksilla, joita saat lukea, yleinen haku ja siirtyminen muihin komentonäyttöihin.",
@@ -5148,7 +5164,22 @@
       "sec_cyber_controls": "Kyberkontrollit",
       "sec_cyber_assets": "IT- ja OT-järjestelmät",
       "sec_cyber_company_assets": "Yhtiöiden järjestelmät",
-      "sec_cyber_requirements": "Vaaditut kontrollit, palautumistavoitteet ja palautustestit"
+      "sec_cyber_requirements": "Vaaditut kontrollit, palautumistavoitteet ja palautustestit",
+      "sec_crew_terms": "Miehistön ilmoitetut tehtävät ja sopimuspäivät",
+      "sec_assigned_work_orders": "Sinulle osoitetut työmääräimet",
+      "sec_employment_agreements": "Työsopimukset",
+      "sec_wage_repatriation": "Palkat ja kotimatka",
+      "sec_onboard_complaints": "Valitukset aluksella",
+      "sec_welfare_inspections": "Majoituksen, ruoan ja hyvinvoinnin tarkastukset",
+      "sec_medical_access": "Pääsy lääkärinhoitoon",
+      "desc_mobile_task_center": "Omat avoimet työsi yhdessä luettelossa: luettavat asiakirjat, sinulle osoitetut toimenpiteet, täydennettävät ilmoitukset ja synkronointiristiriidat. Täällä ei aloiteta, suoriteta loppuun eikä hyväksytä mitään.",
+      "desc_seafarer_welfare": "Mitä tuote sisältää MLC:stä yhden laivan osalta ja mitä se ei sisällä. Tämä sivu ei päätä mitään henkilöstä, sopimuksesta tai vaatimustenmukaisuudesta.",
+      "fact_assignment_start": "Määräyksen alku",
+      "note_crew_terms": "Tehtävät ja päivät on ilmoitettu miehistörekisterissä. Ketään ei nimetä, eikä päivämäärä ole allekirjoitettu työsopimus.",
+      "note_rest_records": "Tila kuuluu tietueelle. Varmistettu tietue ei osoita, että lepoaikarajoja on noudatettu.",
+      "group_CREW": "Miehistö",
+      "sec_rest_records": "Työ- ja lepoaikamerkinnät",
+      "fact_coverage_start": "Merkinnän alku"
     },
     "CrewPlanning_tsx_copy": {
       "intro_competency_pool": "Organisaatiosi pätevyysmääritelmät. Toinen valtuutettu henkilö julkaisee määritelmän. Määritelmä ei osoita, että joku on pätevä.",
@@ -5343,7 +5374,12 @@
       "code_already_used": "Tämä koodi on jo käytössä.",
       "code_duty_period_overlap": "Saman henkilön toinen merkintä kattaa jo osan tästä ajasta.",
       "code_period_outside_assignment": "Jakso on henkilön määräyksen ulkopuolella.",
-      "code_linked_resource_unavailable": "Valittu henkilö, tehtävä tai vaatimus ei ole saatavilla."
+      "code_linked_resource_unavailable": "Valittu henkilö, tehtävä tai vaatimus ei ole saatavilla.",
+      "intro_crew_competence": "Kunkin henkilön vaatimukset, kelpoisuuden perusteet, todistukset ja kirjattu lepo yhdessä paikassa. Lähteet näytetään erikseen, eikä niistä muodosteta kokonaistulosta.",
+      "ovRequirements": "Avoimet vaatimukset",
+      "ov_FITNESS": "Päätös palveluskelpoisuudesta",
+      "ov_MANNING_ROLE": "Tehtävä turvallisessa miehityksessä",
+      "openProfile": "Avaa miehistön jäsenen profiili"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Vaatimukset lähteineen, painoksineen, sovellettavuuksineen, kontrolleineen ja varmennuksineen. Sivulla ei ole säädöstekstiä eikä vaatimustenmukaisuuspäätöstä.",
@@ -5979,6 +6015,17 @@
       "why_MONITORING_PLAN_MISSING": "Seurantasuunnitelma",
       "why_PRIVACY_DECISION_MISSING": "Henkilötietoja koskeva päätös",
       "why_RETENTION_BINDING_MISSING": "Säilytyssääntö"
+    },
+    "ConfidentialReporting_tsx_copy": {
+      "intro": "Ilmoita turvallisuushuolesta niin, etteivät lukijat näe nimeäsi. Ilmoitus käyttää samaa suojattua turvallisuustapahtuman tietuetta. Vain valtuutettu henkilö voi lukea henkilöllisyyden ilmoittamalla tarkoituksen, ja jokainen luku kirjataan.",
+      "channel": "Ilmoituskanava",
+      "open": "Suojattu kanava on auki. Olet kirjautunut sisään, joten ilmoitus on luottamuksellinen, ei nimetön.",
+      "closed": "Suojattu kanava on suljettu tässä istunnossa. Täältä ei voi lähettää ilmoitusta.",
+      "anonymousChannel": "Nimetön kanava",
+      "privacyNotice": "Tietosuojailmoitus",
+      "procedure": "Ilmoitusmenettely",
+      "drafts": "Tämä sivu ei luettele ilmoituksia. Omat luonnoksesi ja ilmoituksesi ovat täällä:",
+      "notConfigured": "Ei määritetty"
     }
   },
   "pairs": {
@@ -9153,6 +9200,11 @@
     "m_1305000000000151": "Johdon päätökset ja seuranta",
     "m_5c0a1d3e7b9f260a": "Kyberkontrollit",
     "m_5c0a1d3e7b9f260b": "Kybervalmius",
-    "m_5c0a1d3e7b9f260c": "Laivaston kybervalmius"
+    "m_5c0a1d3e7b9f260c": "Laivaston kybervalmius",
+    "m_13a0000000000001": "Omat mobiilitehtäväni",
+    "m_13a0000000000002": "Merenkulkijoiden hyvinvointi ja MLC-tiedot",
+    "m_13a0000000000003": "Luottamuksellinen ilmoitus",
+    "m_13a0000000000004": "Skannaa laitekoodi",
+    "m_13a0000000000005": "Miehistön pätevyyden yhteenveto"
   }
 }

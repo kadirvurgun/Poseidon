@@ -4914,7 +4914,23 @@
       "notice_condition-monitoring": "Druck-, Temperatur-, Vibrations- und Drehzahlwerte. Ohne genehmigten Schwellenwert bleibt ein Band nicht konfiguriert.",
       "notice_supplier-order-tracking": "Genehmigte Anforderungsreferenzen. Keine ERP-Bestelldaten sind konfiguriert, daher ist der Bestellstatus unbekannt.",
       "notice_asset-reliability": "Identität, Kritikalität, letzte Wartung, nächste Fälligkeit und offene Mängel jeder Ausrüstung. Es gibt keine Zuverlässigkeitsbewertung.",
-      "notice_reliability-analytics": "Ausfälle, Ausfallzeit und Reparaturzeit im gewählten Zeitraum. Werte ohne ausreichende Daten bleiben unbekannt."
+      "notice_reliability-analytics": "Ausfälle, Ausfallzeit und Reparaturzeit im gewählten Zeitraum. Werte ohne ausreichende Daten bleiben unbekannt.",
+      "notice_qr-asset-scan": "Finden Sie einen Geräteeintrag über den Code auf dem Etikett. Das Produkt hat kein eigenes Etikettenregister, daher wird der Gerätecode verwendet.",
+      "scanCode": "Gerätecode",
+      "scanFind": "Suchen",
+      "scanCamera": "Mit Kamera scannen",
+      "scanStop": "Kamera stoppen",
+      "scanLooking": "Halten Sie den Code vor die Kamera. Es wird kein Bild gespeichert oder gesendet.",
+      "scanNoCamera": "Dieser Browser kann Codes nicht mit der Kamera lesen. Geben Sie den Code ein.",
+      "scanCameraFailed": "Die Kamera konnte nicht verwendet werden. Prüfen Sie die Berechtigung oder geben Sie den Code ein.",
+      "scanFound": "Der Code gehört zu diesem Geräteeintrag. Das beweist nicht, dass Sie an diesem Gerät stehen oder dass eine Arbeit ausgeführt wurde.",
+      "scanNotFound": "Kein Gerät dieses Schiffes hat genau diesen Code:",
+      "scanOpenCard": "Gerätekarte öffnen",
+      "scanOpenWork": "Offene Arbeiten stehen in den Listen der Arbeitsaufträge und Mängel. Wenn dort nichts steht, heißt das nicht, dass das Gerät in gutem Zustand ist.",
+      "f_SIGNED_LABEL": "Signiertes Etikett",
+      "f_SCAN_RECORD": "Scan-Aufzeichnung",
+      "f_PHYSICAL_IDENTITY": "Identität des physischen Geräts",
+      "f_OFFLINE_SCAN": "Scannen ohne Verbindung"
     },
     "CommandDashboard_tsx_copy": {
       "desc_command_center": "Wartende Arbeiten auf Ihren Schiffen, globale Suche und Zugang zu den anderen Kommandobildschirmen.",
@@ -5148,7 +5164,22 @@
       "sec_cyber_controls": "Cyberkontrollen",
       "sec_cyber_assets": "IT- und OT-Systeme",
       "sec_cyber_company_assets": "Systeme der Unternehmen",
-      "sec_cyber_requirements": "Erforderliche Kontrollen, Wiederherstellungsziele und Wiederherstellungstests"
+      "sec_cyber_requirements": "Erforderliche Kontrollen, Wiederherstellungsziele und Wiederherstellungstests",
+      "sec_crew_terms": "Angegebene Positionen und Vertragsdaten der Besatzung",
+      "sec_assigned_work_orders": "Ihnen zugewiesene Arbeitsaufträge",
+      "sec_employment_agreements": "Heuerverträge",
+      "sec_wage_repatriation": "Heuer und Heimschaffung",
+      "sec_onboard_complaints": "Beschwerden an Bord",
+      "sec_welfare_inspections": "Prüfungen von Unterkunft, Verpflegung und Wohlergehen",
+      "sec_medical_access": "Zugang zu medizinischer Versorgung",
+      "desc_mobile_task_center": "Ihre eigenen offenen Arbeiten in einer Liste: zu lesende Dokumente, Ihnen zugewiesene Maßnahmen, abzuschließende Meldungen und Synchronisierungskonflikte. Hier wird nichts begonnen, abgeschlossen oder genehmigt.",
+      "desc_seafarer_welfare": "Was das Produkt für ein Schiff zum MLC enthält und was nicht. Diese Seite entscheidet nichts über eine Person, einen Vertrag oder die Einhaltung.",
+      "fact_assignment_start": "Beginn der Zuweisung",
+      "note_crew_terms": "Positionen und Daten wurden im Besatzungsregister angegeben. Es wird keine Person genannt, und ein Datum ist kein unterschriebener Heuervertrag.",
+      "note_rest_records": "Der Status gehört zur Aufzeichnung. Eine geprüfte Aufzeichnung zeigt nicht, dass die Ruhezeitgrenzen eingehalten wurden.",
+      "group_CREW": "Besatzung",
+      "sec_rest_records": "Arbeits- und Ruhezeiteinträge",
+      "fact_coverage_start": "Beginn des Eintrags"
     },
     "CrewPlanning_tsx_copy": {
       "intro_competency_pool": "Die Kompetenzdefinitionen Ihrer Organisation. Eine andere berechtigte Person veröffentlicht eine Definition. Eine Definition belegt nicht, dass jemand kompetent ist.",
@@ -5343,7 +5374,12 @@
       "code_already_used": "Dieser Code wird bereits verwendet.",
       "code_duty_period_overlap": "Ein anderer Eintrag dieser Person deckt einen Teil dieser Zeit bereits ab.",
       "code_period_outside_assignment": "Der Zeitraum liegt außerhalb der Zuweisung der Person.",
-      "code_linked_resource_unavailable": "Eine gewählte Person, Position oder Anforderung ist nicht verfügbar."
+      "code_linked_resource_unavailable": "Eine gewählte Person, Position oder Anforderung ist nicht verfügbar.",
+      "intro_crew_competence": "Anforderungen, Eignungsgründe, Zeugnisse und erfasste Ruhezeiten jeder Person an einem Ort. Die Quellen werden getrennt gezeigt; daraus entsteht kein Gesamtergebnis.",
+      "ovRequirements": "Offene Anforderungen",
+      "ov_FITNESS": "Entscheidung über die Diensttauglichkeit",
+      "ov_MANNING_ROLE": "Funktion in der sicheren Besatzung",
+      "openProfile": "Besatzungsprofil öffnen"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Anforderungen mit Quelle, Ausgabe, Anwendbarkeit, Kontrolle und Verifizierung. Die Seite enthält keinen Gesetzestext und kein Compliance-Urteil.",
@@ -5979,6 +6015,17 @@
       "why_MONITORING_PLAN_MISSING": "Ein Überwachungsplan",
       "why_PRIVACY_DECISION_MISSING": "Eine Entscheidung zu personenbezogenen Daten",
       "why_RETENTION_BINDING_MISSING": "Eine Aufbewahrungsregel"
+    },
+    "ConfidentialReporting_tsx_copy": {
+      "intro": "Melden Sie ein Sicherheitsanliegen, ohne dass Lesende Ihren Namen sehen. Die Meldung nutzt dieselbe geschützte Aufzeichnung für Sicherheitsereignisse. Nur eine berechtigte Person kann die Identität mit Angabe des Zwecks lesen, und jeder Zugriff wird erfasst.",
+      "channel": "Meldekanal",
+      "open": "Der geschützte Kanal ist offen. Sie sind angemeldet, daher ist die Meldung vertraulich, aber nicht anonym.",
+      "closed": "Der geschützte Kanal ist für diese Sitzung geschlossen. Von hier kann keine Meldung gesendet werden.",
+      "anonymousChannel": "Anonymer Kanal",
+      "privacyNotice": "Datenschutzhinweis",
+      "procedure": "Meldeverfahren",
+      "drafts": "Diese Seite listet keine Meldungen auf. Ihre eigenen Entwürfe und Meldungen finden Sie unter:",
+      "notConfigured": "Nicht konfiguriert"
     }
   },
   "pairs": {
@@ -9153,6 +9200,11 @@
     "m_1305000000000151": "Managemententscheidungen und Nachverfolgung",
     "m_5c0a1d3e7b9f260a": "Cyberkontrollen",
     "m_5c0a1d3e7b9f260b": "Cyberbereitschaft",
-    "m_5c0a1d3e7b9f260c": "Cyberbereitschaft der Flotte"
+    "m_5c0a1d3e7b9f260c": "Cyberbereitschaft der Flotte",
+    "m_13a0000000000001": "Meine mobilen Aufgaben",
+    "m_13a0000000000002": "Wohlergehen der Seeleute und MLC-Aufzeichnungen",
+    "m_13a0000000000003": "Vertrauliche Meldung",
+    "m_13a0000000000004": "Gerätecode scannen",
+    "m_13a0000000000005": "Kompetenzübersicht der Besatzung"
   }
 }

@@ -119,6 +119,11 @@ export const lensLabels: Record<string, readonly [
     'integration-hub': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2603"), sourceText("en", "pairs.m_5c0a1d3e7b9f2603")],
     'decision-center': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2604"), sourceText("en", "pairs.m_5c0a1d3e7b9f2604")],
     'mobile-operations': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2605"), sourceText("en", "pairs.m_5c0a1d3e7b9f2605")],
+    'mobile-task-center': [sourceText("tr", "pairs.m_13a0000000000001"), sourceText("en", "pairs.m_13a0000000000001")],
+    'seafarer-welfare': [sourceText("tr", "pairs.m_13a0000000000002"), sourceText("en", "pairs.m_13a0000000000002")],
+    'confidential-reporting': [sourceText("tr", "pairs.m_13a0000000000003"), sourceText("en", "pairs.m_13a0000000000003")],
+    'qr-asset-scan': [sourceText("tr", "pairs.m_13a0000000000004"), sourceText("en", "pairs.m_13a0000000000004")],
+    'crew-competence': [sourceText("tr", "pairs.m_13a0000000000005"), sourceText("en", "pairs.m_13a0000000000005")],
     'management-governance': [sourceText("tr", "pairs.m_1305000000000151"), sourceText("en", "pairs.m_1305000000000151")],
     'management-review': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2606"), sourceText("en", "pairs.m_5c0a1d3e7b9f2606")],
     'pilot-mode': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2607"), sourceText("en", "pairs.m_5c0a1d3e7b9f2607")],
@@ -173,7 +178,7 @@ export const lensLabels: Record<string, readonly [
     'crew-rotation-planner': [sourceText("tr", "pairs.m_5300a0b000000006"), sourceText("en", "pairs.m_5300a0b000000006")],
     'ocimf-crew-matrix': [sourceText("tr", "pairs.m_5300a0b000000007"), sourceText("en", "pairs.m_5300a0b000000007")],
     'fatigue-intelligence': [sourceText("tr", "pairs.m_5300a0b000000008"), sourceText("en", "pairs.m_5300a0b000000008")],
-    'crew-certificates': [sourceText("tr", "pairs.m_57a1c0ce00000001"), sourceText("en", "pairs.m_57a1c0ce00000001")], 'crew-competence': [sourceText("tr", "pairs.m_57a1c0ce00000002"), sourceText("en", "pairs.m_57a1c0ce00000002")], 'safe-manning': [sourceText("tr", "pairs.m_57a1c0ce00000003"), sourceText("en", "pairs.m_57a1c0ce00000003")],
+    'crew-certificates': [sourceText("tr", "pairs.m_57a1c0ce00000001"), sourceText("en", "pairs.m_57a1c0ce00000001")], 'training-position-matrix': [sourceText("tr", "pairs.m_57a1c0ce00000002"), sourceText("en", "pairs.m_57a1c0ce00000002")], 'safe-manning': [sourceText("tr", "pairs.m_57a1c0ce00000003"), sourceText("en", "pairs.m_57a1c0ce00000003")],
     'tug-command': [sourceText("tr", "pairs.m_21739423fc15322f"), sourceText("en", "pairs.m_21739423fc15322f")], 'tug-job-board': [sourceText("tr", "pairs.m_326009e7c4fb72c6"), sourceText("en", "pairs.m_326009e7c4fb72c6")], 'tug-job-intake': [sourceText("tr", "pairs.m_967bfbc16e73959c"), sourceText("en", "pairs.m_967bfbc16e73959c")],
     'tug-assignment': [sourceText("tr", "pairs.m_e933a2eb7a19d5c1"), sourceText("en", "pairs.m_e933a2eb7a19d5c1")],
     'tug-readiness': [sourceText("tr", "pairs.m_ea1a685b360fc1b6"), sourceText("en", "pairs.m_ea1a685b360fc1b6")],
@@ -188,7 +193,7 @@ export const lensLabels: Record<string, readonly [
     'drydock-planning': [sourceText("tr", "pairs.m_7a31428311abb402"), sourceText("en", "pairs.m_7a31428311abb402")],
     'towage-risk-briefing': [sourceText("tr", "pairs.m_b75bd8b78f08cd52"), sourceText("en", "pairs.m_b75bd8b78f08cd52")],
 };
-const root: Record<string, string> = { crew: 'crew-roster', 'crew-certificates': 'crew-certificates', 'crew-competence': 'training-position-matrix', 'safe-manning': 'safe-manning', equipment: 'equipment-hierarchy', maintenance: 'maintenance-plan', import: 'excel-migration', 'data-reconciliation': 'data-reconciliation' };
+const root: Record<string, string> = { crew: 'crew-roster', 'crew-certificates': 'crew-certificates', 'training-position-matrix': 'training-position-matrix', 'safe-manning': 'safe-manning', equipment: 'equipment-hierarchy', maintenance: 'maintenance-plan', import: 'excel-migration', 'data-reconciliation': 'data-reconciliation' };
 // Same set as RegulatoryScreens.Screens on the server; every one takes an optional vessel.
 export const regulatoryScreenKeys = ['regulatory-library', 'compliance-workspace', 'regulatory-control', 'unified-regulatory', 'regulatory-coverage-matrix', 'requirement-master', 'regulatory-trace', 'applicability', 'regulatory-source-governance', 'ism-requirements', 'ism-atomic', 'ism-complete-map', 'solas-control', 'solas-chapters', 'stcw-control', 'mlc-control', 'marpol-control', 'regulatory-corpus', 'regulatory-schema', 'regulatory-change-register', 'regulatory-versioning', 'regulatory-impact', 'regulatory-change-radar',
     'why-engine', 'operational-control-library', 'verification-gates', 'applicability-rule-builder'] as const;
@@ -196,12 +201,12 @@ export const regulatoryScreenKeys = ['regulatory-library', 'compliance-workspace
 const vesselQueryKeys: readonly string[] = [...regulatoryScreenKeys, 'command-center', 'production-home', 'command-bridge', 'vessel-dashboard', 'master-dashboard', 'dpa-dashboard', 'chief-engineer-dashboard', 'chief-officer-dashboard', 'auditor-dashboard',
     'my-vessel', 'operations-workspace', 'ship-operations', 'vessel-type-hub', 'tanker-workspace', 'oil-tanker-workspace', 'chemical-tanker-workspace', 'gas-tanker-workspace', 'bulk-workspace', 'container-workspace', 'special-ship-profile', 'voyage-live', 'arrival-readiness', 'environmental-ops', 'colreg-navigation', 'watch-handover',
     'controlled-knowledge', 'evidence-quality', 'integration-hub', 'decision-center', 'cyber-incident', 'cyber-control', 'cyber-readiness', 'cyber-readiness-dashboard',
-    'psc-readiness-2026', 'statutory-readiness', 'cert-document-register', 'inspection-memory', 'assurance-review', 'auditor-mode', 'ism-certification', 'mlc-certification', 'isps-security', 'bwm-compliance', 'loadline-control', 'environmental-records'];
+    'psc-readiness-2026', 'statutory-readiness', 'cert-document-register', 'inspection-memory', 'assurance-review', 'auditor-mode', 'ism-certification', 'mlc-certification', 'isps-security', 'bwm-compliance', 'loadline-control', 'environmental-records', 'seafarer-welfare'];
 export function lensHref(key: string, vessel: string | null) {
     if (!Object.hasOwn(lensLabels, key))
         return null;
     if (['safety-inbox', 'safety-workspace', 'safety-command', 'dpa-bridge', 'masters-command', 'management-of-change', 'emergency-readiness', 'safety-barrier-health', 'safety-intelligence',
-        'competency-management', 'watchkeeping', 'emergency-role-readiness', 'crew-eligibility', 'crew-rotation-planner', 'ocimf-crew-matrix', 'fatigue-intelligence', 'audit-ready', 'operational-downtime', 'risk-assessment', 'pms-command-center', 'technical-workspace', 'asset-reliability', 'job-pool', 'maintenance-history', 'running-hours-meter', 'condition-monitoring', 'reliability-analytics', 'spare-parts-catalog', 'inventory-stock', 'supplier-order-tracking', 'departure-signoff', 'regulatory-review', 'service-engineer-report', 'voice-event-draft', 'document-compare', 'work-order-center', 'defects', 'fuel-bunker-log', 'port-activity-sof', 'noon-report', 'deck-daily-log', 'engine-daily-log', 'certificate-command-center', 'renewal-workflow', 'pre-survey-checklist'].includes(key))
+        'competency-management', 'crew-competence', 'qr-asset-scan', 'watchkeeping', 'emergency-role-readiness', 'crew-eligibility', 'crew-rotation-planner', 'ocimf-crew-matrix', 'fatigue-intelligence', 'audit-ready', 'operational-downtime', 'risk-assessment', 'pms-command-center', 'technical-workspace', 'asset-reliability', 'job-pool', 'maintenance-history', 'running-hours-meter', 'condition-monitoring', 'reliability-analytics', 'spare-parts-catalog', 'inventory-stock', 'supplier-order-tracking', 'departure-signoff', 'regulatory-review', 'service-engineer-report', 'voice-event-draft', 'document-compare', 'work-order-center', 'defects', 'fuel-bunker-log', 'port-activity-sof', 'noon-report', 'deck-daily-log', 'engine-daily-log', 'certificate-command-center', 'renewal-workflow', 'pre-survey-checklist'].includes(key))
         return vessel ? `/app/${key}/${vessel}` : `/app/${key}`;
     if (Object.hasOwn(root, key))
         return vessel ? `/app/${root[key]}/${vessel}` : null;
@@ -216,7 +221,7 @@ const lensesKeys = ['tenantId', 'actorId', 'vesselId', 'mode', 'state', 'version
 // mapped data-trust-center, industry-assurance or regulatory-review.
 export const reviewKeys: readonly string[] = ['management-of-change', 'safety-barrier-health', 'safety-intelligence', 'safety-performance', 'fleet-control-tower', 'fleet-risk-clusters', 'fleet-learning',
     'audit', 'audit-ready', 'sources', 'requirements', 'import', 'data-reconciliation', 'certificate-command-center', 'renewal-workflow',
-    'risk-template-library', 'high-risk-work', 'crew-certificates', 'pre-survey-checklist', 'crew-competence', 'survey-planner', 'safe-manning', 'data-trust-center',
+    'risk-template-library', 'high-risk-work', 'crew-certificates', 'pre-survey-checklist', 'crew-competence', 'training-position-matrix', 'survey-planner', 'safe-manning', 'data-trust-center',
     'industry-assurance', 'regulatory-review', 'analytics-reports', 'metric-catalog', 'management-review', 'management-governance', 'auditor-dashboard', 'competency-pool', 'competency-management', 'crew-eligibility',
     'ocimf-crew-matrix', 'fatigue-intelligence', ...regulatoryScreenKeys];
 const closed = (v: Record<string, unknown>, keys: string[]) => Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));

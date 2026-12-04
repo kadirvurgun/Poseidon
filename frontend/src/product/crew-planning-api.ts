@@ -4,7 +4,7 @@ import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check, 
 
 // SCREENS-CREW client contract. Closed server shapes only: an unknown state, an extra member or a missing member is a
 // contract failure (502). No decoder turns an unknown or withheld value into zero, ready or compliant.
-export const crewPlanningKeys = ['competency-pool', 'competency-management', 'watchkeeping', 'emergency-role-readiness', 'crew-eligibility', 'crew-rotation-planner', 'ocimf-crew-matrix', 'fatigue-intelligence'] as const
+export const crewPlanningKeys = ['competency-pool', 'competency-management', 'watchkeeping', 'emergency-role-readiness', 'crew-eligibility', 'crew-rotation-planner', 'ocimf-crew-matrix', 'fatigue-intelligence', 'crew-competence'] as const
 export type CrewPlanningKey = typeof crewPlanningKeys[number]
 
 const long: Check<string> = (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 4000

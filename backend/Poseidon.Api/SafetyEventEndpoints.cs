@@ -39,6 +39,16 @@ public sealed record SafetyEventFollowUpMessageCommand([property: JsonRequired] 
 public sealed record SafetyEventIdentityDto(Guid AccessId, Guid EventId, Guid ReporterActorId, string ContactPreference, string Purpose, DateTimeOffset AccessedAt);
 public sealed record SafetyEventFollowUpDto(string EventNo, string State, DateTimeOffset? SubmittedAt, SafetyEventMessageDto[] Messages);
 
+// 61.01 §41: the channel names its modes and what is not recorded for it. Notice and procedure are controlled documents that
+// nobody has linked to the channel yet, so they are reported as not configured instead of with an invented revision.
+public sealed record ConfidentialReportingChannelDto(string SchemaVersion, Guid VesselId, string State, string[] SupportedIdentityModes, string[] SubmitRouteKeys,
+    string[] ContactPreferences, string AnonymousChannel, string PrivacyNotice, string Procedure)
+{
+    internal const string Version = "INCIDENT_CHANNEL_V1", NotConfigured = "NOT_CONFIGURED";
+    internal static ConfidentialReportingChannelDto For(Guid vessel, bool open) => new(Version, vessel, open ? "AVAILABLE" : "UNAVAILABLE",
+        open ? [SafetyEventPolicy.Confidential] : [], open ? ["AUTHENTICATED_PROTECTED"] : [], open ? ["IN_APP_FOLLOW_UP", "NONE"] : [], "UNAVAILABLE", NotConfigured, NotConfigured);
+}
+
 // DEV-060 / T-S9-003 /api/v1/safety-events. Capture (normal or CONFIDENTIAL), draft edit, submit (POL-DEFAULT-01),
 // withdraw, human triage/return, restricted identity vault access with purpose, team/reporter messages and the
 // pseudonymous follow-up channel. No endpoint closes, classifies or decides anything automatically.
@@ -48,6 +58,9 @@ public static class SafetyEventEndpoints
 
     public static void MapSafetyEvents(this IEndpointRouteBuilder app)
     {
+        // 61.01 §41 ChannelMetadata: facts about the protected channel only. It reads no report, so it can hold no list, count or person.
+        app.MapGet("/api/v1/confidential-reporting", Channel).RequireAuthorization("DirectoryRead").WithName("ConfidentialReportingChannelRead").Produces<ConfidentialReportingChannelDto>()
+            .WithSummary("State of the confidential reporting channel for one vessel. Contains no report, number of reports or person.");
         var g = app.MapGroup("/api/v1/safety-events").RequireAuthorization("DirectoryRead");
         g.MapGet("", List).WithName("SafetyEventList").Produces<SafetyEventPageDto>();
         g.MapGet("/{id:guid}", Detail).WithName("SafetyEventRead").Produces<SafetyEventDto>();
@@ -250,6 +263,19 @@ public static class SafetyEventEndpoints
         SafetyEventAccess.Reader(a) && a.Permissions.Contains(SafetyEventPolicy.ActionEffectivenessPermission), SafetyEventAccess.IdentityReader(a),
         "UNAVAILABLE_GATEWAY_UNCONFIGURED", SafetyEventOfflineEndpoints.Capability(h, a, vessel), SafetyEventPolicy.Categories, SafetyEventPolicy.ReportingModes,
         SafetyEventPolicy.OperationContexts, SafetyEventPolicy.Severities, SafetyEventPolicy.SourceVersion);
+
+    // The audit row is the one of every safety event read: it does not show that a person opened the confidential channel.
+    private static async Task<IResult> Channel(HttpContext h, PoseidonDbContext db)
+    {
+        h.Response.Headers.CacheControl = "no-store";
+        var a = SafetyEventCommands.Actor(h);
+        if (!SafetyEventAccess.Reporter(a)) return await SafetyEventCommands.Fail(h, SafetyEventCommands.ReadAction, 403, "permission_denied");
+        if (!SafetyEventCommands.Query(h, out var vessel)) return await SafetyEventCommands.Fail(h, SafetyEventCommands.ReadAction, 400, "invalid_query");
+        if (!await SafetyEventCommands.Vessels(db, a!, vessel).AnyAsync(h.RequestAborted)) return await SafetyEventCommands.Fail(h, SafetyEventCommands.ReadAction, 404, "resource_not_found");
+        await SafetyEventCommands.Audit(h, SafetyEventCommands.ReadAction, "Success", vessel);
+        // The command that creates a report needs write attribution; without it the channel is closed for this session.
+        return Results.Json(ConfidentialReportingChannelDto.For(vessel, a!.HasWriteAttribution), SafetyEventCommands.Json);
+    }
 
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
     {

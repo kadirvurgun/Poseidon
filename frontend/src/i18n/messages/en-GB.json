@@ -4914,7 +4914,23 @@
       "notice_condition-monitoring": "Pressure, temperature, vibration and speed readings. Without an approved threshold a band stays unconfigured.",
       "notice_supplier-order-tracking": "Approved requisition references. No ERP order feed is configured, so order status is unknown.",
       "notice_asset-reliability": "Identity, criticality, last maintenance, next due and open defects for every equipment. There is no reliability score.",
-      "notice_reliability-analytics": "Failures, downtime and repair time for the period you choose. Values without sufficient data stay unknown."
+      "notice_reliability-analytics": "Failures, downtime and repair time for the period you choose. Values without sufficient data stay unknown.",
+      "notice_qr-asset-scan": "Find an equipment record by the code on its label. The product has no separate label register, so the equipment code is used.",
+      "scanCode": "Equipment code",
+      "scanFind": "Find",
+      "scanCamera": "Scan with camera",
+      "scanStop": "Stop camera",
+      "scanLooking": "Hold the code in front of the camera. No image is stored or sent.",
+      "scanNoCamera": "This browser cannot read codes with the camera. Type the code.",
+      "scanCameraFailed": "The camera could not be used. Check the permission or type the code.",
+      "scanFound": "The code belongs to this equipment record. This does not prove that you stand at this equipment or that work was done.",
+      "scanNotFound": "No equipment of this vessel has exactly this code:",
+      "scanOpenCard": "Open equipment card",
+      "scanOpenWork": "Open work is kept in the work order and defect lists. If no work is listed there, this does not mean that the equipment is in good condition.",
+      "f_SIGNED_LABEL": "Signed label",
+      "f_SCAN_RECORD": "Scan record",
+      "f_PHYSICAL_IDENTITY": "Identity of the physical equipment",
+      "f_OFFLINE_SCAN": "Scan without a connection"
     },
     "CommandDashboard_tsx_copy": {
       "desc_command_center": "Waiting work on the vessels you may read, global search and the way to the other command screens.",
@@ -5148,7 +5164,22 @@
       "sec_cyber_controls": "Cyber controls",
       "sec_cyber_assets": "IT and OT systems",
       "sec_cyber_company_assets": "Systems of the companies",
-      "sec_cyber_requirements": "Required controls, recovery objectives and restore tests"
+      "sec_cyber_requirements": "Required controls, recovery objectives and restore tests",
+      "sec_crew_terms": "Declared crew positions and contract dates",
+      "sec_assigned_work_orders": "Work orders assigned to you",
+      "sec_employment_agreements": "Employment agreements",
+      "sec_wage_repatriation": "Wages and repatriation",
+      "sec_onboard_complaints": "On-board complaints",
+      "sec_welfare_inspections": "Accommodation, food and welfare inspections",
+      "sec_medical_access": "Access to medical care",
+      "desc_mobile_task_center": "Your own open work in one list: documents to read, actions assigned to you, reports to complete and sync conflicts. Nothing is started, completed or approved here.",
+      "desc_seafarer_welfare": "What the product holds for the MLC on one ship, and what it does not hold. This page decides nothing about a person, an agreement or compliance.",
+      "fact_assignment_start": "Assignment start",
+      "note_crew_terms": "Positions and dates were declared in the crew register. No person is named, and a date is not a signed employment agreement.",
+      "note_rest_records": "The state belongs to the record. A verified record does not show that the rest limits were met.",
+      "group_CREW": "Crew",
+      "sec_rest_records": "Work and rest records",
+      "fact_coverage_start": "Record start"
     },
     "CrewPlanning_tsx_copy": {
       "intro_competency_pool": "The competence definitions of your organization. Another authorized person publishes a definition. A definition does not show that anyone is competent.",
@@ -5343,7 +5374,12 @@
       "code_already_used": "This code is already used.",
       "code_duty_period_overlap": "Another record of this person already covers part of this time.",
       "code_period_outside_assignment": "The period is outside the person's assignment.",
-      "code_linked_resource_unavailable": "A selected person, position or requirement is not available."
+      "code_linked_resource_unavailable": "A selected person, position or requirement is not available.",
+      "intro_crew_competence": "Requirements, eligibility reasons, certificates and recorded rest of each person in one place. Sources are shown separately and no overall result is made from them.",
+      "ovRequirements": "Open requirements",
+      "ov_FITNESS": "Fitness for duty decision",
+      "ov_MANNING_ROLE": "Role in safe manning",
+      "openProfile": "Open crew profile"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requirement records with their source, edition, applicability, control and verification. The page holds no legal text and gives no compliance verdict.",
@@ -5979,6 +6015,17 @@
       "why_MONITORING_PLAN_MISSING": "A monitoring plan",
       "why_PRIVACY_DECISION_MISSING": "A decision on personal data",
       "why_RETENTION_BINDING_MISSING": "A retention rule"
+    },
+    "ConfidentialReporting_tsx_copy": {
+      "intro": "Report a safety concern without showing your name to the readers. The report uses the same protected safety event record; only an authorized person with a stated purpose can read the identity, and each reading is recorded.",
+      "channel": "Reporting channel",
+      "open": "The protected channel is open. You are signed in, so the report is confidential, not anonymous.",
+      "closed": "The protected channel is closed for this session. No report can be sent from here.",
+      "anonymousChannel": "Anonymous channel",
+      "privacyNotice": "Privacy notice",
+      "procedure": "Reporting procedure",
+      "drafts": "This page does not list reports. Your own saved drafts and reports are under:",
+      "notConfigured": "Not configured"
     }
   },
   "pairs": {
@@ -9153,6 +9200,11 @@
     "m_1305000000000151": "Management decisions and follow-up",
     "m_5c0a1d3e7b9f260a": "Cyber controls",
     "m_5c0a1d3e7b9f260b": "Cyber readiness",
-    "m_5c0a1d3e7b9f260c": "Fleet cyber readiness"
+    "m_5c0a1d3e7b9f260c": "Fleet cyber readiness",
+    "m_13a0000000000001": "My mobile tasks",
+    "m_13a0000000000002": "Seafarer welfare and MLC records",
+    "m_13a0000000000003": "Confidential reporting",
+    "m_13a0000000000004": "Scan equipment code",
+    "m_13a0000000000005": "Crew competence overview"
   }
 }

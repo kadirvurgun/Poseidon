@@ -137,6 +137,9 @@ public static class CommandDashboards
         new("cyber_assets", "ASSURANCE", Record, "cyber-control"),
         new("cyber_case", "ASSURANCE", Exception, "cyber-incident"),
         new("cyber_company_assets", "ADMINISTRATION", Record, "cyber-readiness-dashboard"),
+        // SCREENS-REMAINING-A: crew terms and duty records of a ship. No person is named and no health or complaint record is read.
+        new("crew_terms", "CREW", Record, "crew"),
+        new("rest_records", "CREW", Record, "watchkeeping"),
         // Asked for by 61.03 but without a record source in this product: shown as not configured, never as empty.
         new("coordination_case", "OPERATIONS", Record, null, Configured: false),
         new("shore_support", "OPERATIONS", Task, null, Configured: false),
@@ -169,6 +172,12 @@ public static class CommandDashboards
         new("release_records", "ADMINISTRATION", Record, null, Configured: false),
         new("device_queue", "OWN", Record, null, Configured: false),
         new("equipment_labels", "OWN", Record, null, Configured: false),
+        new("assigned_work_orders", "OWN", Task, null, Configured: false),
+        new("employment_agreements", "CREW", Record, null, Configured: false),
+        new("wage_repatriation", "CREW", Record, null, Configured: false),
+        new("onboard_complaints", "CREW", Record, null, Configured: false),
+        new("welfare_inspections", "CREW", Record, null, Configured: false),
+        new("medical_access", "CREW", Record, null, Configured: false),
         new("crew_duty", "OWN", Record, null, Configured: false),
         new("crew_training", "OWN", Task, null, Configured: false)
     ];
@@ -310,7 +319,14 @@ public static class CommandDashboards
         new("loadline-control", VesselRequired, ["loadline_certificates", "draught_records", "loadline_measurement"], ["loadline_certificates"], [],
             ["certificate-command-center", "port-activity-sof", "departure-signoff", "pre-survey-checklist"]) { Facts = ["imo", "flag", "loa", "breadth", "draft", "dwt"] },
         new("environmental-records", VesselRequired, ["marpol_certificates", "environment_engine", "fuel_records", "environmental_history", "environmental_record_book"], ["marpol_certificates", "environmental_history"], [],
-            ["environmental-ops", "marpol-control", "fuel-bunker-log", "engine-daily-log", "safety-events"]) { Facts = ["imo", "flag", "gt", "mainPropulsionKw"] }
+            ["environmental-ops", "marpol-control", "fuel-bunker-log", "engine-daily-log", "safety-events"]) { Facts = ["imo", "flag", "gt", "mainPropulsionKw"] },
+        // SCREENS-REMAINING-A. 63.03 §13: one list of the caller's own work; nothing is started, completed or approved here.
+        new("mobile-task-center", Self, ["own_documents", "own_actions", "own_reports", "offline_conflicts", "offline_permissions", "assigned_work_orders", "crew_training", "device_queue"],
+            ["own_documents", "own_actions", "own_reports", "offline_conflicts"], [], ["today", "mobile-operations", "offline-conflict-center", "document-compare", "safety-events", "voice-event-draft"], Queue: true),
+        // 14.02 rows 929-951: MLC record points of one ship. It decides nothing about a seafarer, an agreement or compliance.
+        new("seafarer-welfare", VesselRequired, ["mlc_certificates", "crew_terms", "rest_records", "employment_agreements", "wage_repatriation", "onboard_complaints", "welfare_inspections", "medical_access", "dmlc_records"],
+            ["mlc_certificates", "crew_terms", "rest_records"], [], ["mlc-certification", "mlc-control", "watchkeeping", "fatigue-intelligence", "crew-rotation-planner", "confidential-reporting"])
+            { Mode = ShipMode, Facts = ["imo", "flag", "gt"] }
     ];
 
     public static CommandScreen? Find(string? id) => Screens.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.Ordinal));

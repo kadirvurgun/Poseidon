@@ -4914,7 +4914,23 @@
       "notice_condition-monitoring": "壓力、溫度、振動和轉速讀數。沒有核准的閾值時，區段保持未設定。",
       "notice_supplier-order-tracking": "已核准申請的參考編號。未設定 ERP 訂單來源，因此訂單狀態未知。",
       "notice_asset-reliability": "每台設備的識別、關鍵性、上次維護、下次到期和未關閉缺陷。不產生可靠性評分。",
-      "notice_reliability-analytics": "所選期間的故障、停機和維修時間。資料不足的值保持未知。"
+      "notice_reliability-analytics": "所選期間的故障、停機和維修時間。資料不足的值保持未知。",
+      "notice_qr-asset-scan": "透過標籤上的代碼尋找設備記錄。產品沒有單獨的標籤登記，因此使用設備代碼。",
+      "scanCode": "設備代碼",
+      "scanFind": "尋找",
+      "scanCamera": "用相機掃描",
+      "scanStop": "停止相機",
+      "scanLooking": "將代碼對準相機。不儲存也不傳送任何影像。",
+      "scanNoCamera": "此瀏覽器無法用相機讀取代碼。請輸入代碼。",
+      "scanCameraFailed": "無法使用相機。請檢查權限或輸入代碼。",
+      "scanFound": "該代碼屬於此設備記錄。這並不證明您在該設備旁，也不證明工作已完成。",
+      "scanNotFound": "本船沒有設備的代碼與此完全一致：",
+      "scanOpenCard": "開啟設備卡",
+      "scanOpenWork": "未完成的工作保存在工作單和缺陷清單中。那裡沒有記錄並不表示設備狀況良好。",
+      "f_SIGNED_LABEL": "已簽章的標籤",
+      "f_SCAN_RECORD": "掃描記錄",
+      "f_PHYSICAL_IDENTITY": "實物設備的身分",
+      "f_OFFLINE_SCAN": "離線掃描"
     },
     "CommandDashboard_tsx_copy": {
       "desc_command_center": "您可讀取的船舶上待處理的工作、全域搜尋以及進入其他指揮畫面的入口。",
@@ -5148,7 +5164,22 @@
       "sec_cyber_controls": "網路控制措施",
       "sec_cyber_assets": "IT 和 OT 系統",
       "sec_cyber_company_assets": "公司的系統",
-      "sec_cyber_requirements": "所需控制措施、復原目標和還原測試"
+      "sec_cyber_requirements": "所需控制措施、復原目標和還原測試",
+      "sec_crew_terms": "已申報的船員職位和合約日期",
+      "sec_assigned_work_orders": "分配給您的工作單",
+      "sec_employment_agreements": "僱傭協議",
+      "sec_wage_repatriation": "工資和遣返",
+      "sec_onboard_complaints": "船上投訴",
+      "sec_welfare_inspections": "住宿、膳食和福利檢查",
+      "sec_medical_access": "獲得醫療照護",
+      "desc_mobile_task_center": "您自己的未完成工作集中在一個清單中：待閱讀文件、分配給您的措施、待完成的報告和同步衝突。此處不開始、不完成也不批准任何工作。",
+      "desc_seafarer_welfare": "產品為一艘船保存了哪些 MLC 記錄，以及沒有保存哪些記錄。本頁面不對人員、協議或合規性作出任何決定。",
+      "fact_assignment_start": "任職開始日期",
+      "note_crew_terms": "職位和日期是在船員登記中申報的。不顯示任何人的姓名，日期也不是已簽署的僱傭協議。",
+      "note_rest_records": "狀態屬於該記錄。經核實的記錄並不表示已遵守休息限制。",
+      "group_CREW": "船員",
+      "sec_rest_records": "工作和休息記錄",
+      "fact_coverage_start": "記錄開始"
     },
     "CrewPlanning_tsx_copy": {
       "intro_competency_pool": "貴組織的能力定義。定義由另一名獲授權人員發布。定義並不表示任何人具備該能力。",
@@ -5343,7 +5374,12 @@
       "code_already_used": "此代碼已被使用。",
       "code_duty_period_overlap": "此人的另一筆記錄已涵蓋其中一部分時間。",
       "code_period_outside_assignment": "該時段超出此人的派任範圍。",
-      "code_linked_resource_unavailable": "所選人員、職位或要求無法使用。"
+      "code_linked_resource_unavailable": "所選人員、職位或要求無法使用。",
+      "intro_crew_competence": "每個人的要求、資格原因、證書和已記錄的休息集中在一處。各來源分別顯示，不據此得出總體結果。",
+      "ovRequirements": "未滿足的要求",
+      "ov_FITNESS": "適任值班決定",
+      "ov_MANNING_ROLE": "在安全配員中的職務",
+      "openProfile": "開啟船員檔案"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "要求記錄及其來源、版本、適用性、控制與驗證。本頁不含法規原文，也不作合規結論。",
@@ -5979,6 +6015,17 @@
       "why_MONITORING_PLAN_MISSING": "監視計畫",
       "why_PRIVACY_DECISION_MISSING": "關於個人資料的決定",
       "why_RETENTION_BINDING_MISSING": "保存規則"
+    },
+    "ConfidentialReporting_tsx_copy": {
+      "intro": "報告安全問題時不向讀者顯示您的姓名。報告使用同一受保護的安全事件記錄。只有獲授權人員說明目的後才能讀取身分，每次讀取都會被記錄。",
+      "channel": "報告管道",
+      "open": "受保護管道已開放。您已登入，因此報告是保密的，但不是匿名的。",
+      "closed": "受保護管道在本次工作階段中已關閉。無法從此處傳送報告。",
+      "anonymousChannel": "匿名管道",
+      "privacyNotice": "隱私聲明",
+      "procedure": "報告程序",
+      "drafts": "本頁面不列出報告。您自己的草稿和報告位於：",
+      "notConfigured": "未設定"
     }
   },
   "pairs": {
@@ -9153,6 +9200,11 @@
     "m_1305000000000151": "管理決定與追蹤",
     "m_5c0a1d3e7b9f260a": "網路控制措施",
     "m_5c0a1d3e7b9f260b": "網路安全整備情況",
-    "m_5c0a1d3e7b9f260c": "船隊網路安全整備情況"
+    "m_5c0a1d3e7b9f260c": "船隊網路安全整備情況",
+    "m_13a0000000000001": "我的行動任務",
+    "m_13a0000000000002": "海員福利和 MLC 記錄",
+    "m_13a0000000000003": "保密報告",
+    "m_13a0000000000004": "掃描設備代碼",
+    "m_13a0000000000005": "船員勝任能力概覽"
   }
 }

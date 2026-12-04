@@ -4914,7 +4914,23 @@
       "notice_condition-monitoring": "Letture di pressione, temperatura, vibrazione e velocità. Senza una soglia approvata la fascia resta non configurata.",
       "notice_supplier-order-tracking": "Riferimenti di richieste approvate. Nessun flusso ordini ERP è configurato, quindi lo stato dell'ordine è sconosciuto.",
       "notice_asset-reliability": "Identità, criticità, ultima manutenzione, prossima scadenza e difetti aperti di ogni apparecchiatura. Non viene prodotto alcun punteggio di affidabilità.",
-      "notice_reliability-analytics": "Guasti, fermi e tempi di riparazione del periodo scelto. I valori senza dati sufficienti restano sconosciuti."
+      "notice_reliability-analytics": "Guasti, fermi e tempi di riparazione del periodo scelto. I valori senza dati sufficienti restano sconosciuti.",
+      "notice_qr-asset-scan": "Trova la scheda di un'apparecchiatura tramite il codice sull'etichetta. Il prodotto non ha un registro separato delle etichette, quindi si usa il codice dell'apparecchiatura.",
+      "scanCode": "Codice apparecchiatura",
+      "scanFind": "Trova",
+      "scanCamera": "Scansiona con la fotocamera",
+      "scanStop": "Ferma la fotocamera",
+      "scanLooking": "Tieni il codice davanti alla fotocamera. Nessuna immagine viene salvata o inviata.",
+      "scanNoCamera": "Questo browser non può leggere codici con la fotocamera. Digita il codice.",
+      "scanCameraFailed": "Impossibile usare la fotocamera. Controlla l'autorizzazione o digita il codice.",
+      "scanFound": "Il codice appartiene a questa scheda. Ciò non dimostra che ti trovi davanti all'apparecchiatura o che un lavoro sia stato eseguito.",
+      "scanNotFound": "Nessuna apparecchiatura di questa nave ha esattamente questo codice:",
+      "scanOpenCard": "Apri scheda apparecchiatura",
+      "scanOpenWork": "Il lavoro aperto si trova negli elenchi degli ordini di lavoro e dei difetti. Se lì non c'è nulla, non significa che l'apparecchiatura sia in buone condizioni.",
+      "f_SIGNED_LABEL": "Etichetta firmata",
+      "f_SCAN_RECORD": "Registrazione della scansione",
+      "f_PHYSICAL_IDENTITY": "Identità dell'apparecchiatura fisica",
+      "f_OFFLINE_SCAN": "Scansione senza connessione"
     },
     "CommandDashboard_tsx_copy": {
       "desc_command_center": "Lavoro in attesa sulle navi che può leggere, ricerca globale e accesso alle altre schermate di comando.",
@@ -5148,7 +5164,22 @@
       "sec_cyber_controls": "Controlli cyber",
       "sec_cyber_assets": "Sistemi IT e OT",
       "sec_cyber_company_assets": "Sistemi delle società",
-      "sec_cyber_requirements": "Controlli richiesti, obiettivi di ripristino e prove di ripristino"
+      "sec_cyber_requirements": "Controlli richiesti, obiettivi di ripristino e prove di ripristino",
+      "sec_crew_terms": "Posizioni e date di contratto dichiarate dell'equipaggio",
+      "sec_assigned_work_orders": "Ordini di lavoro assegnati a te",
+      "sec_employment_agreements": "Contratti di arruolamento",
+      "sec_wage_repatriation": "Salari e rimpatrio",
+      "sec_onboard_complaints": "Reclami a bordo",
+      "sec_welfare_inspections": "Ispezioni di alloggi, vitto e benessere",
+      "sec_medical_access": "Accesso alle cure mediche",
+      "desc_mobile_task_center": "Il tuo lavoro aperto in un unico elenco: documenti da leggere, azioni assegnate a te, segnalazioni da completare e conflitti di sincronizzazione. Qui non si avvia, completa o approva nulla.",
+      "desc_seafarer_welfare": "Che cosa il prodotto contiene sulla MLC per una nave e che cosa non contiene. Questa pagina non decide nulla su una persona, un contratto o la conformità.",
+      "fact_assignment_start": "Inizio dell'assegnazione",
+      "note_crew_terms": "Posizioni e date sono state dichiarate nel registro dell'equipaggio. Nessuna persona è nominata e una data non è un contratto di arruolamento firmato.",
+      "note_rest_records": "Lo stato appartiene alla registrazione. Una registrazione verificata non dimostra che i limiti di riposo siano stati rispettati.",
+      "group_CREW": "Equipaggio",
+      "sec_rest_records": "Registrazioni di lavoro e riposo",
+      "fact_coverage_start": "Inizio della registrazione"
     },
     "CrewPlanning_tsx_copy": {
       "intro_competency_pool": "Le definizioni di competenza della vostra organizzazione. Un’altra persona autorizzata pubblica la definizione. Una definizione non dimostra che qualcuno sia competente.",
@@ -5343,7 +5374,12 @@
       "code_already_used": "Questo codice è già in uso.",
       "code_duty_period_overlap": "Un’altra registrazione di questa persona copre già parte di questo tempo.",
       "code_period_outside_assignment": "Il periodo è fuori dall’assegnazione della persona.",
-      "code_linked_resource_unavailable": "Una persona, una posizione o un requisito selezionato non è disponibile."
+      "code_linked_resource_unavailable": "Una persona, una posizione o un requisito selezionato non è disponibile.",
+      "intro_crew_competence": "Requisiti, motivi di idoneità, certificati e riposo registrato di ogni persona in un unico posto. Le fonti sono mostrate separatamente e non se ne ricava un risultato complessivo.",
+      "ovRequirements": "Requisiti aperti",
+      "ov_FITNESS": "Decisione di idoneità al servizio",
+      "ov_MANNING_ROLE": "Funzione nella tabella minima di sicurezza",
+      "openProfile": "Apri profilo del membro dell'equipaggio"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requisiti con fonte, edizione, applicabilità, controllo e verifica. La pagina non contiene testo di legge e non esprime un giudizio di conformità.",
@@ -5979,6 +6015,17 @@
       "why_MONITORING_PLAN_MISSING": "Un piano di sorveglianza",
       "why_PRIVACY_DECISION_MISSING": "Una decisione sui dati personali",
       "why_RETENTION_BINDING_MISSING": "Una regola di conservazione"
+    },
+    "ConfidentialReporting_tsx_copy": {
+      "intro": "Segnala un problema di sicurezza senza mostrare il tuo nome ai lettori. La segnalazione usa la stessa registrazione protetta degli eventi di sicurezza. Solo una persona autorizzata può leggere l'identità indicando lo scopo, e ogni lettura viene registrata.",
+      "channel": "Canale di segnalazione",
+      "open": "Il canale protetto è aperto. Hai effettuato l'accesso, quindi la segnalazione è riservata, non anonima.",
+      "closed": "Il canale protetto è chiuso per questa sessione. Da qui non è possibile inviare segnalazioni.",
+      "anonymousChannel": "Canale anonimo",
+      "privacyNotice": "Informativa sulla privacy",
+      "procedure": "Procedura di segnalazione",
+      "drafts": "Questa pagina non elenca le segnalazioni. Le tue bozze e segnalazioni si trovano in:",
+      "notConfigured": "Non configurato"
     }
   },
   "pairs": {
@@ -9153,6 +9200,11 @@
     "m_1305000000000151": "Decisioni della direzione e seguito",
     "m_5c0a1d3e7b9f260a": "Controlli cyber",
     "m_5c0a1d3e7b9f260b": "Preparazione cyber",
-    "m_5c0a1d3e7b9f260c": "Preparazione cyber della flotta"
+    "m_5c0a1d3e7b9f260c": "Preparazione cyber della flotta",
+    "m_13a0000000000001": "Le mie attività mobili",
+    "m_13a0000000000002": "Benessere dei marittimi e registrazioni MLC",
+    "m_13a0000000000003": "Segnalazione riservata",
+    "m_13a0000000000004": "Scansiona codice apparecchiatura",
+    "m_13a0000000000005": "Panoramica delle competenze dell'equipaggio"
   }
 }

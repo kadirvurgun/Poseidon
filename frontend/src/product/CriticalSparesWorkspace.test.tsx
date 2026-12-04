@@ -39,6 +39,7 @@ describe('DEV-110 critical spares and requisitions', () => {
     const send = vi.spyOn(criticalSpareApi, 'send').mockResolvedValue({})
     render(<RequisitionsView vessel={executionVessel} online t={t}/>); const user = userEvent.setup()
     expect(await screen.findByText('You proposed this; another person must decide.')).toBeVisible()
+    expect(screen.getAllByText(/Min \/ max:/)).toHaveLength(2); expect(document.querySelectorAll('time')).toHaveLength(2)
     expect(screen.getAllByRole('button', { name: 'Approve for ERP export' })).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Reject' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Approve for ERP export' }))

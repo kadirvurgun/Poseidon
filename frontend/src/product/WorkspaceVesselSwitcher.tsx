@@ -51,7 +51,7 @@ export function vesselContextHref(path: string, vessel: string, kind: 'Ship' | '
     if (regulatory)
         return `/app/${regulatory}?vessel=${id}`;
     // SCREENS-READONLY-A: these screens cover one vessel kind; the server answers 404 for the other kind.
-    const shipScreen = /^\/app\/(operations-workspace|ship-operations|tanker-workspace|oil-tanker-workspace|chemical-tanker-workspace|gas-tanker-workspace|bulk-workspace|container-workspace|special-ship-profile|voyage-live|arrival-readiness|environmental-ops|colreg-navigation|watch-handover)\/?$/.exec(path);
+    const shipScreen = /^\/app\/(operations-workspace|ship-operations|tanker-workspace|oil-tanker-workspace|chemical-tanker-workspace|gas-tanker-workspace|bulk-workspace|container-workspace|special-ship-profile|voyage-live|arrival-readiness|environmental-ops|colreg-navigation|watch-handover|seafarer-welfare)\/?$/.exec(path);
     if (shipScreen)
         return kind === 'Ship' ? `/app/${shipScreen[1]}?vessel=${id}` : `/app/fleet/${id}`;
     if (/^\/app\/tug-workspace\/?$/.test(path))
@@ -60,7 +60,7 @@ export function vesselContextHref(path: string, vessel: string, kind: 'Ship' | '
         return `/app/risk-assessment/${id}`;
     if (/^\/app\/operational-downtime(?:\/|$)/.test(path))
         return kind === 'Ship' ? `/app/operational-downtime/${id}` : `/app/fleet/${id}`;
-    const family = /^\/app\/(audit-ready|safety-inbox|safety-workspace|safety-command|dpa-bridge|masters-command|management-of-change|emergency-readiness|safety-barrier-health|safety-intelligence|control-effectiveness|departure-signoff|pms-command-center|technical-workspace|asset-reliability|equipment-component-profile|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|service-engineer-report|voice-event-draft|document-compare|work-order-center|defects|crew-roster|equipment-hierarchy|maintenance-plan|excel-migration|competency-management|watchkeeping|emergency-role-readiness|crew-eligibility|crew-rotation-planner|ocimf-crew-matrix|fatigue-intelligence)(?:\/|$)/.exec(path);
+    const family = /^\/app\/(audit-ready|safety-inbox|safety-workspace|safety-command|dpa-bridge|masters-command|management-of-change|emergency-readiness|safety-barrier-health|safety-intelligence|control-effectiveness|departure-signoff|pms-command-center|technical-workspace|asset-reliability|equipment-component-profile|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|service-engineer-report|voice-event-draft|document-compare|work-order-center|defects|crew-roster|equipment-hierarchy|maintenance-plan|excel-migration|competency-management|crew-competence|qr-asset-scan|watchkeeping|emergency-role-readiness|crew-eligibility|crew-rotation-planner|ocimf-crew-matrix|fatigue-intelligence)(?:\/|$)/.exec(path);
     if (family)
         return `/app/${family[1]}/${id}`;
     const tug = /^\/app\/(tug-command|tug-job-board|tug-job-intake|tug-assignment|tug-readiness|tug-equipment-readiness|tug-crew-readiness|towage-plan|towage-risk-briefing|towage-execution|tug-daily-log|tug-operation-history|tug-operations-offline|tug-demo-journey)(?:\/|$)/.exec(path);
