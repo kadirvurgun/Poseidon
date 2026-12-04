@@ -28,7 +28,8 @@ This page shows the **recorded emergency papers** of the open cargo files in one
 
 ## What the states mean
 - **Not recorded:** nobody wrote this paper in the file. It does not mean that the paper does not exist.
-- **Unknown:** the file is a declaration that nobody could confirm.
+- **Unknown:** the file is not fully reviewed yet.
+- **Ready:** the file meets the cargo rule set of the company. It says nothing about an emergency.
 - **Not ready:** a review in the file ended with a negative result.
 
 ## What you cannot do / caution

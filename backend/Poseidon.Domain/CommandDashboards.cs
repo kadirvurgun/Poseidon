@@ -314,8 +314,8 @@ public static class CommandDashboards
             ["uat_findings_open", "support_items_open"], [], ["role-uat", "pilot-gate", "pilot-mode", "system-health", "data-reconciliation"]),
         new("cyber-incident", VesselOptional, ["cyber_events", "cyber_actions", "cyber_case"], ["cyber_events", "cyber_case"], [],
             ["cyber-readiness", "cyber-control", "safety-events", "dpa-dashboard", "notification-escalation", "system-health"]),
-        // SCREENS-CARGO (62.03, 61.02 section 17). Declared cargo papers and reviewed observations. No approved rule set, classification
-        // source or EmS/MFAG content exists, so no screen can report a ready, compliant or not-applicable cargo.
+        // SCREENS-CARGO (62.03, 61.02 section 17). Declared cargo papers, reviewed observations and the result under the company rule set.
+        // The product holds no IMDG, IMSBC, EmS or MFAG content and no segregation table; the two closed sections say so.
         new("cargo-applicability", VesselRequired, ["cargo_cases", "vessel_types", "cargo_rules"], ["cargo_cases"], [],
             ["imdg-control", "bulk-cargo-readiness", "dangerous-goods-response", "vessel-type-hub", "ship-operations"]) { Mode = ShipMode, Facts = TypeFacts },
         new("imdg-control", VesselRequired, ["cargo_packaged", "cargo_rules"], ["cargo_packaged"], [],

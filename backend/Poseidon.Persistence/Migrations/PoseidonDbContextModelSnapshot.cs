@@ -1506,7 +1506,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("CargoObservations", "cargo", t =>
                         {
-                            t.HasCheckConstraint("CK_CargoObservation_Values", "(\"Kind\"='SEGREGATION' AND \"Outcome\" IN ('UNKNOWN','ATTENTION','FAIL','PASS') OR \"Kind\"='MARKING' AND \"Outcome\" IN ('UNKNOWN','ATTENTION','INCORRECT','CORRECT') OR \"Kind\"='COMPATIBILITY' AND \"Outcome\" IN ('UNKNOWN','REVIEW','FAIL','PASS') OR \"Kind\"='EVIDENCE_COMPLETENESS' AND \"Outcome\" IN ('UNKNOWN') OR \"Kind\"='CREW_COMPETENCE' AND \"Outcome\" IN ('UNKNOWN') OR \"Kind\"='EQUIPMENT' AND \"Outcome\" IN ('UNKNOWN') OR \"Kind\"='BULK_CONDITION' AND \"Outcome\" IN ('UNKNOWN') OR \"Kind\"='GRAIN_PLAN' AND \"Outcome\" IN ('UNKNOWN')) AND \"VersionNo\">0 AND \"Revision\">0 AND char_length(\"Description\")>=10 AND \"Supersedes\" IS DISTINCT FROM \"Id\"");
+                            t.HasCheckConstraint("CK_CargoObservation_Values", "(\"Kind\"='SEGREGATION' AND \"Outcome\" IN ('UNKNOWN','ATTENTION','FAIL','PASS','NOT_APPLICABLE') OR \"Kind\"='MARKING' AND \"Outcome\" IN ('UNKNOWN','ATTENTION','INCORRECT','CORRECT','NOT_APPLICABLE') OR \"Kind\"='COMPATIBILITY' AND \"Outcome\" IN ('UNKNOWN','REVIEW','FAIL','PASS','NOT_APPLICABLE') OR \"Kind\"='EVIDENCE_COMPLETENESS' AND \"Outcome\" IN ('UNKNOWN','ATTENTION','FAIL','PASS','NOT_APPLICABLE') OR \"Kind\"='CREW_COMPETENCE' AND \"Outcome\" IN ('UNKNOWN','ATTENTION','FAIL','PASS','NOT_APPLICABLE') OR \"Kind\"='EQUIPMENT' AND \"Outcome\" IN ('UNKNOWN','ATTENTION','FAIL','PASS','NOT_APPLICABLE') OR \"Kind\"='BULK_CONDITION' AND \"Outcome\" IN ('UNKNOWN','ATTENTION','FAIL','PASS','NOT_APPLICABLE') OR \"Kind\"='GRAIN_PLAN' AND \"Outcome\" IN ('UNKNOWN','ATTENTION','FAIL','PASS','NOT_APPLICABLE')) AND \"VersionNo\">0 AND \"Revision\">0 AND char_length(\"Description\")>=10 AND \"Supersedes\" IS DISTINCT FROM \"Id\"");
                         });
                 });
 
@@ -1524,6 +1524,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<Guid>("ActorId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("AnswersJson")
+                        .HasColumnType("text");
+
                     b.Property<Guid?>("ObservationId")
                         .HasColumnType("uuid");
 
@@ -1536,6 +1539,12 @@ namespace Poseidon.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
+
+                    b.Property<Guid?>("RuleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("RuleRevision")
+                        .HasColumnType("bigint");
 
                     b.Property<DateTimeOffset>("SavedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1552,17 +1561,18 @@ namespace Poseidon.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("\"ObservationId\" IS NOT NULL");
 
+                    b.HasIndex("TenantId", "RuleId");
+
                     b.HasIndex("TenantId", "CaseId", "ObservationId");
 
                     b.HasIndex("TenantId", "CaseId", "VersionNo")
-                        .IsUnique()
                         .HasFilter("\"ObservationId\" IS NULL");
 
                     b.HasIndex("TenantId", "CaseId", "VesselId");
 
                     b.ToTable("CargoReviews", "cargo", t =>
                         {
-                            t.HasCheckConstraint("CK_CargoReview_Values", "(\"ObservationId\" IS NULL AND \"Result\" IN ('REJECTED','INCONCLUSIVE') OR \"ObservationId\" IS NOT NULL AND \"Result\" IN ('UNKNOWN','FAIL')) AND \"VersionNo\">0 AND \"Revision\">0 AND char_length(\"Reason\")>=10");
+                            t.HasCheckConstraint("CK_CargoReview_Values", "(\"ObservationId\" IS NULL AND \"Result\" IN ('VERIFIED','REJECTED','INCONCLUSIVE') OR \"ObservationId\" IS NOT NULL AND \"Result\" IN ('UNKNOWN','FAIL','PASS','NOT_APPLICABLE')) AND \"VersionNo\">0 AND \"Revision\">0 AND char_length(\"Reason\")>=10 AND (\"Result\" IN ('VERIFIED','PASS','NOT_APPLICABLE'))=(\"RuleId\" IS NOT NULL) AND (\"RuleId\" IS NULL)=(\"RuleRevision\" IS NULL) AND (\"RuleId\" IS NULL)=(\"AnswersJson\" IS NULL)");
                         });
                 });
 
@@ -2361,7 +2371,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("CompanyRules", "config", t =>
                         {
-                            t.HasCheckConstraint("CK_CompanyRule_State", "\"Revision\">0 AND \"Kind\" IN ('MOC_IMPACT_METHOD','ARRIVAL_CHECKLIST','VOYAGE_CLOSURE_RULE','GOVERNANCE_REVIEW_POLICY','GOVERNANCE_MANDATE_POLICY','GOVERNANCE_INDEPENDENCE_POLICY') AND \"State\" IN ('DRAFT','APPROVED','SUPERSEDED','WITHDRAWN') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovalReason\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndedAt\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndReason\" IS NULL) AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\"<>'DRAFT' OR \"ApprovedBy\" IS NULL) AND (\"State\" IN ('SUPERSEDED','WITHDRAWN'))=(\"EndedBy\" IS NOT NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)");
+                            t.HasCheckConstraint("CK_CompanyRule_State", "\"Revision\">0 AND \"Kind\" IN ('MOC_IMPACT_METHOD','ARRIVAL_CHECKLIST','VOYAGE_CLOSURE_RULE','GOVERNANCE_REVIEW_POLICY','GOVERNANCE_MANDATE_POLICY','GOVERNANCE_INDEPENDENCE_POLICY','CARGO_RULE_SET','SAFETY_CULTURE_METHOD','CUSTOMER_VALUE_METHOD','COPILOT_USE_RULE') AND \"State\" IN ('DRAFT','APPROVED','SUPERSEDED','WITHDRAWN') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovalReason\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndedAt\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndReason\" IS NULL) AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\"<>'DRAFT' OR \"ApprovedBy\" IS NULL) AND (\"State\" IN ('SUPERSEDED','WITHDRAWN'))=(\"EndedBy\" IS NOT NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)");
                         });
                 });
 
@@ -21327,6 +21337,12 @@ namespace Poseidon.Persistence.Migrations
 
             modelBuilder.Entity("Poseidon.Persistence.CargoReview", b =>
                 {
+                    b.HasOne("Poseidon.Persistence.CompanyRule", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RuleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_CargoReview_Rule");
+
                     b.HasOne("Poseidon.Persistence.CargoObservation", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "CaseId", "ObservationId")

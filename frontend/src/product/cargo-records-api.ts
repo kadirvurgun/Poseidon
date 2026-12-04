@@ -1,8 +1,9 @@
 import { request } from './api'
+import { ruleAnswers, ruleRef, type RuleAnswer, type RuleRef } from './company-rule-api'
 import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check, type HrCommand } from './hr-api'
 
 // SCREENS-CARGO client contract (62.03; 61.02 §17). Closed server shapes only: an unknown state or an extra member is a contract failure (502).
-// No decoder knows a ready cargo, a confirmed classification, a passed review or a rule that does not apply, because the server cannot record them.
+// A positive decision without its rule version and answers, and a ready file that still has a reason or no end of validity, are contract failures.
 const long: Check<string> = (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 2000
 const code: Check<string> = (v): v is string => typeof v === 'string' && /^[A-Z0-9_]{1,80}$/.test(v)
 const field: Check<string> = (v): v is string => typeof v === 'string' && /^[A-Za-z_]{1,80}$/.test(v)
@@ -18,8 +19,9 @@ export const bulkPurposes = ['SHIPPER_DECLARATION', 'SCHEDULE', 'SAMPLING', 'LAB
 export const purposes = ['DECLARATION', 'PACKING_CERTIFICATE', 'MANIFEST', 'STOWAGE_PLAN', 'CLASSIFICATION', 'COMPATIBILITY', ...responsePurposes, ...bulkPurposes, 'OTHER_SOURCE'] as const
 export const causes = ['DUPLICATE', 'WRONG_VESSEL', 'NOT_OCCURRED', 'ERRONEOUS_SOURCE'] as const
 export const controlKinds = ['SEGREGATION', 'MARKING', 'COMPATIBILITY', 'EVIDENCE_COMPLETENESS', 'CREW_COMPETENCE', 'EQUIPMENT', 'BULK_CONDITION', 'GRAIN_PLAN'] as const
-export const outcomes = (kind: string): readonly string[] => kind === 'MARKING' ? ['UNKNOWN', 'ATTENTION', 'INCORRECT', 'CORRECT'] : kind === 'SEGREGATION' ? ['UNKNOWN', 'ATTENTION', 'FAIL', 'PASS']
-  : kind === 'COMPATIBILITY' ? ['UNKNOWN', 'REVIEW', 'FAIL', 'PASS'] : ['UNKNOWN']
+// Every outcome a record can have; which ones a person may choose now comes with the list.
+export const outcomes = (kind: string): readonly string[] => kind === 'MARKING' ? ['UNKNOWN', 'ATTENTION', 'INCORRECT', 'CORRECT', 'NOT_APPLICABLE'] : kind === 'COMPATIBILITY' ? ['UNKNOWN', 'REVIEW', 'FAIL', 'PASS', 'NOT_APPLICABLE']
+  : ['UNKNOWN', 'ATTENTION', 'FAIL', 'PASS', 'NOT_APPLICABLE']
 
 export type Temperature = { kind: typeof temperatureKinds[number]; value: string | null; unit: typeof temperatureUnits[number]; quality: typeof qualities[number] }
 export type Amount = { basis: typeof bases[number]; value: string | null; unit: string }
@@ -40,29 +42,37 @@ const content = rec<CargoContent>({ code: text, cargoName: text, form: one(forms
 
 const states = one(['DRAFT', 'SUBMITTED', 'CLOSED', 'RETRACTION_REQUESTED', 'RETRACTED'])
 export type CargoCase = { id: string; state: 'DRAFT' | 'SUBMITTED' | 'CLOSED' | 'RETRACTION_REQUESTED' | 'RETRACTED'; retractionCause: typeof causes[number] | null; versionNo: number; revision: number; version: number; content: CargoContent
-  missingFields: string[]; result: 'NOT_READY' | 'UNKNOWN'; reasons: string[]; applicability: 'UNRESOLVED'; classification: 'REJECTED' | 'INCONCLUSIVE' | null; linksWithheld: boolean; authoredByYou: boolean; observedByYou: boolean; canEdit: boolean; savedAt: string }
-const row0 = rec<CargoCase>({ id: guid, state: states, retractionCause: nul(one(causes)), versionNo: int, revision: int, version: int, content, missingFields: arr(field, 60), result: one(['NOT_READY', 'UNKNOWN']), reasons: codes, applicability: one(['UNRESOLVED']),
-  classification: nul(one(['REJECTED', 'INCONCLUSIVE'])), linksWithheld: bool, authoredByYou: bool, observedByYou: bool, canEdit: bool, savedAt: time })
+  missingFields: string[]; result: 'NOT_READY' | 'UNKNOWN' | 'READY'; reasons: string[]; applicability: 'UNRESOLVED' | 'APPLICABLE'; validUntil: string | null; classification: 'VERIFIED' | 'REJECTED' | 'INCONCLUSIVE' | null; linksWithheld: boolean; authoredByYou: boolean; observedByYou: boolean; canEdit: boolean; savedAt: string }
+const row0 = rec<CargoCase>({ id: guid, state: states, retractionCause: nul(one(causes)), versionNo: int, revision: int, version: int, content, missingFields: arr(field, 60), result: one(['NOT_READY', 'UNKNOWN', 'READY']), reasons: codes, applicability: one(['UNRESOLVED', 'APPLICABLE']), validUntil: nul(time),
+  classification: nul(one(['VERIFIED', 'REJECTED', 'INCONCLUSIVE'])), linksWithheld: bool, authoredByYou: bool, observedByYou: bool, canEdit: bool, savedAt: time })
 // A result without a reason would look like a finding nobody can trace.
-const row: Check<CargoCase> = (v): v is CargoCase => row0(v) && v.reasons.length > 0
-export type Rights = { details: boolean; logistics: boolean; write: boolean; submit: boolean; observe: boolean; verifyClassification: boolean; reviewObservation: boolean; verifyRetraction: boolean }
-const rights = rec<Rights>({ details: bool, logistics: bool, write: bool, submit: bool, observe: bool, verifyClassification: bool, reviewObservation: bool, verifyRetraction: bool })
+const row: Check<CargoCase> = (v): v is CargoCase => row0(v) && (v.result === 'READY') === (v.reasons.length === 0) && (v.result === 'READY') === (v.validUntil !== null) &&
+  (v.result !== 'READY' || v.state === 'SUBMITTED' && v.classification === 'VERIFIED' && v.applicability === 'APPLICABLE')
+export type Rights = { details: boolean; logistics: boolean; write: boolean; submit: boolean; observe: boolean; verifyClassification: boolean; reviewObservation: boolean; verifyRetraction: boolean
+  confirmClassification: boolean; acceptPass: boolean; acceptNotApplicable: boolean }
+const rights = rec<Rights>({ details: bool, logistics: bool, write: bool, submit: bool, observe: bool, verifyClassification: bool, reviewObservation: bool, verifyRetraction: bool,
+  confirmClassification: bool, acceptPass: bool, acceptNotApplicable: bool })
 export type Option = { id: string; label: string }
 const options = arr(rec<Option>({ id: guid, label: text }), 500)
-export type CargoList = { vesselId: string; items: CargoCase[]; truncated: boolean; voyages: Option[]; documents: Option[]; rights: Rights; missingSources: string[] }
-const list0 = rec<CargoList>({ vesselId: guid, items: arr(row, 100), truncated: bool, voyages: options, documents: options, rights, missingSources: codes })
-const list: Check<CargoList> = (v): v is CargoList => list0(v) && v.missingSources.length > 0
+export type CargoList = { vesselId: string; items: CargoCase[]; truncated: boolean; voyages: Option[]; documents: Option[]; rights: Rights; missingSources: string[]; rule: RuleRef | null; requiredPapers: string[]
+  outcomes: { kind: typeof controlKinds[number]; outcomes: string[] }[] }
+const list0 = rec<CargoList>({ vesselId: guid, items: arr(row, 100), truncated: bool, voyages: options, documents: options, rights, missingSources: codes, rule: nul(ruleRef), requiredPapers: arr(one(purposes), 20),
+  outcomes: arr(rec<CargoList['outcomes'][number]>({ kind: one(controlKinds), outcomes: arr(code, 5) }), 8) })
+const list: Check<CargoList> = (v): v is CargoList => list0(v) && v.missingSources.length > 0 && v.outcomes.length === controlKinds.length && v.outcomes.every(o => o.outcomes.every(x => outcomes(o.kind).includes(x))) &&
+  (v.rule === null ? !v.rights.confirmClassification && !v.rights.acceptPass && !v.rights.acceptNotApplicable && v.items.every(i => i.result !== 'READY') : v.rule.kind === 'CARGO_RULE_SET' && v.rule.state === 'APPROVED')
 
 const actions = ['SAVE', 'SUBMIT', 'CORRECT', 'CLOSE', 'REOPEN', 'REQUEST_RETRACTION', 'ACCEPT_RETRACTION', 'REJECT_RETRACTION', 'REVIEW_CLASSIFICATION', 'OBSERVE', 'REVIEW_OBSERVATION'] as const
 export type CargoStep = { revision: number; versionNo: number; state: string; action: string; cause: typeof causes[number] | null; reason: string | null; actorId: string; actorIsYou: boolean; savedAt: string; content: CargoContent | null }
 const step = rec<CargoStep>({ revision: int, versionNo: int, state: states, action: one(actions), cause: nul(one(causes)), reason: nul(long), actorId: guid, actorIsYou: bool, savedAt: time, content: nul(content) })
-export type Review = { versionNo: number; result: string; reason: string; actorId: string; actorIsYou: boolean; savedAt: string }
-const review = (results: readonly string[]) => rec<Review>({ versionNo: int, result: one(results), reason: long, actorId: guid, actorIsYou: bool, savedAt: time })
+export type Review = { versionNo: number; result: string; reason: string; actorId: string; actorIsYou: boolean; savedAt: string; rule: RuleRef | null; answers: RuleAnswer[] | null }
+const review = (results: readonly string[]): Check<Review> => { const shape = rec<Review>({ versionNo: int, result: one(results), reason: long, actorId: guid, actorIsYou: bool, savedAt: time, rule: nul(ruleRef), answers: nul(ruleAnswers) })
+  return (v): v is Review => shape(v) && ['VERIFIED', 'PASS', 'NOT_APPLICABLE'].includes(v.result) === (v.rule !== null && v.answers !== null) && (v.rule === null) === (v.answers === null) }
 export type Observation = { id: string; versionNo: number; kind: typeof controlKinds[number]; outcome: string; description: string; observedAt: string; supersedes: string | null; correctedBy: string | null; actorId: string; actorIsYou: boolean; savedAt: string; review: Review | null }
-const observation0 = rec<Observation>({ id: guid, versionNo: int, kind: one(controlKinds), outcome: code, description: long, observedAt: time, supersedes: nul(guid), correctedBy: nul(guid), actorId: guid, actorIsYou: bool, savedAt: time, review: nul(review(['UNKNOWN', 'FAIL'])) })
-const observation: Check<Observation> = (v): v is Observation => observation0(v) && outcomes(v.kind).includes(v.outcome)
+const observation0 = rec<Observation>({ id: guid, versionNo: int, kind: one(controlKinds), outcome: code, description: long, observedAt: time, supersedes: nul(guid), correctedBy: nul(guid), actorId: guid, actorIsYou: bool, savedAt: time, review: nul(review(['UNKNOWN', 'FAIL', 'PASS', 'NOT_APPLICABLE'])) })
+const observation: Check<Observation> = (v): v is Observation => observation0(v) && outcomes(v.kind).includes(v.outcome) &&
+  (v.review?.result !== 'PASS' || v.outcome === 'PASS' || v.outcome === 'CORRECT') && (v.review?.result !== 'NOT_APPLICABLE' || v.outcome === 'NOT_APPLICABLE')
 export type CargoView = { case: CargoCase; history: CargoStep[]; historyTruncated: boolean; observations: Observation[] | null; classificationReviews: Review[] | null; rights: Rights }
-const view = rec<CargoView>({ case: row, history: arr(step, 100), historyTruncated: bool, observations: nul(arr(observation, 2000)), classificationReviews: nul(arr(review(['REJECTED', 'INCONCLUSIVE']), 2000)), rights })
+const view = rec<CargoView>({ case: row, history: arr(step, 100), historyTruncated: bool, observations: nul(arr(observation, 2000)), classificationReviews: nul(arr(review(['VERIFIED', 'REJECTED', 'INCONCLUSIVE']), 2000)), rights })
 
 export type ShipDocument = { id: string; code: string; title: string; currentRevision: number | null; href: string }
 const href: Check<string> = (v): v is string => typeof v === 'string' && /^\/app\/document-compare\/[0-9a-f-]{36}\?document=[0-9a-f-]{36}$/.test(v)

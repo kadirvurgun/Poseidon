@@ -343,7 +343,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Correction", null, cargoObservation.Supersedes != null ? "true" : "false"), Field("Description", null, null, "ValuesWithheld"), Field("Binding", null, "DeclaredUnverified")));
         if (entry.Entity is CargoReview cargoReview)
             return new(cargoReview.VesselId, cargoReview.CaseId, "CargoReview", null, cargoReview.Revision, Fields(
-                Field("ReviewResult", null, Closed(cargoReview.Result, cargoReview.ObservationId == null ? CargoClassificationPolicy.Storable : CargoObservationPolicy.Storable)),
+                Field("ReviewResult", null, Closed(cargoReview.Result, cargoReview.ObservationId == null ? CargoClassificationPolicy.Results : CargoObservationPolicy.Reviews)),
+                Field("RuleRevision", null, cargoReview.RuleRevision == null ? null : Number(cargoReview.RuleRevision.Value)), Field("Answers", null, null, "ValuesWithheld"),
                 Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "DeclaredUnverified")));
         if(entry.Entity is CrewRotationPlan rotationPlan)
             return new(rotationPlan.VesselId,rotationPlan.Id,"CrewRotationPlan",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,rotationPlan.Revision,Fields(

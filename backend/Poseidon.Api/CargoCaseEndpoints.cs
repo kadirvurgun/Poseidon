@@ -7,7 +7,7 @@ using static Poseidon.Api.CrewComplianceEndpoints;
 namespace Poseidon.Api;
 
 // 13.05 screens cargo-applicability, imdg-control, bulk-cargo-readiness (62.03) and dangerous-goods-response (61.02 §17). One person
-// records what the papers say, another person reviews. Steps that need an approved rule set or classification source are refused here.
+// records what the papers say, another person reviews. A positive decision answers the approved cargo rule set of the company; without one it is refused here.
 public static class CargoCaseEndpoints
 {
     private const string ReadAction = "CargoCaseRead", WriteAction = "CargoCaseCommand", ResponseAction = "DangerousGoodsResponseRead";
@@ -44,8 +44,15 @@ public static class CargoCaseEndpoints
     private static bool Submits(HttpContext h, TrustedActor? a, Guid vessel) => Writes(a, vessel) && CertificateRenewalEndpoints.Human(h, a!);
     private static bool Observes(HttpContext h, TrustedActor? a, Guid vessel) => ReadsDetails(a) && a!.HasWriteAttribution && CertificateRenewalEndpoints.Human(h, a) && a.Permissions.Contains(CargoObservationPolicy.RecordPermission) && a.CanEditVessel(vessel);
     private static bool Decides(HttpContext h, TrustedActor? a, string permission) => ReadsDetails(a) && a!.HasWriteAttribution && CertificateRenewalEndpoints.Human(h, a) && a.Permissions.Contains(permission);
-    private static CargoRights Rights(HttpContext h, TrustedActor a, Guid vessel) => new(ReadsDetails(a), ReadsLogistics(a), Writes(a, vessel), Submits(h, a, vessel), Observes(h, a, vessel),
-        Decides(h, a, CargoClassificationPolicy.VerifyPermission), Decides(h, a, CargoObservationPolicy.ReviewPermission), Decides(h, a, CargoCasePolicy.RetractionPermission));
+    private static bool Mandated(HttpContext h, TrustedActor a, CargoReadinessPolicy.Rule? rule, string approval) => rule != null &&
+        CompanyRulePolicy.Mandated(rule.Content, approval, a.Id, ManagementReviewEndpoints.People(h, a.TenantId).SingleOrDefault(p => p.Id == a.Id)?.Roles ?? []);
+    private static CargoRights Rights(HttpContext h, TrustedActor a, Guid vessel, CargoReadinessPolicy.Rule? rule)
+    {
+        bool verifies = Decides(h, a, CargoClassificationPolicy.VerifyPermission), reviews = Decides(h, a, CargoObservationPolicy.ReviewPermission);
+        return new(ReadsDetails(a), ReadsLogistics(a), Writes(a, vessel), Submits(h, a, vessel), Observes(h, a, vessel), verifies, reviews, Decides(h, a, CargoCasePolicy.RetractionPermission),
+            verifies && Mandated(h, a, rule, CompanyRulePolicy.ConfirmClassification), reviews && Mandated(h, a, rule, CompanyRulePolicy.AcceptPass), reviews && Mandated(h, a, rule, CompanyRulePolicy.AcceptNotApplicable));
+    }
+    private static CargoReadinessPolicy.Rule? Rule(CompanyRule? r) => r == null ? null : new(r.Id, CompanyRuleEndpoints.Content(r));
 
     private static CargoContent Content(CargoCaseRevision r) => JsonSerializer.Deserialize<CargoContent>(r.ContentJson!, Json)!;
     private static Guid[] Linked(CargoContent c) => c.Details.Documents.Where(d => d.DocumentId != null).Select(d => d.DocumentId!.Value).Distinct().ToArray();
@@ -77,22 +84,28 @@ public static class CargoCaseEndpoints
     private static async Task<HashSet<Guid>> Observed(PoseidonDbContext db, Guid[] cases, Guid actor, CancellationToken ct) =>
         (await db.CargoObservations.AsNoTracking().Where(o => cases.Contains(o.CaseId) && o.ActorId == actor).Select(o => o.CaseId).Distinct().ToArrayAsync(ct)).ToHashSet();
 
-    private static async Task<CargoCaseDto[]> Rows(PoseidonDbContext db, TrustedActor actor, Guid vessel, CargoCase[] heads, CancellationToken ct)
+    private static async Task<CargoCaseDto[]> Rows(PoseidonDbContext db, TrustedActor actor, Guid vessel, CargoCase[] heads, CargoReadinessPolicy.Rule? rule, DateTimeOffset now, CancellationToken ct)
     {
         var ids = heads.Select(x => x.Id).ToArray(); var contents = await Contents(db, heads, ct); var documents = await Visible(db, actor, vessel, contents.Values, ct);
         var authored = await Authored(db, ids, actor.Id, ct); var observed = await Observed(db, ids, actor.Id, ct);
-        var reviews = await db.CargoReviews.AsNoTracking().Where(r => ids.Contains(r.CaseId)).Select(r => new { r.CaseId, r.ObservationId, r.VersionNo, r.Result }).ToArrayAsync(ct);
-        var results = reviews.Where(r => r.ObservationId != null).ToDictionary(r => r.ObservationId!.Value, r => r.Result);
-        var observations = (await db.CargoObservations.AsNoTracking().Where(o => ids.Contains(o.CaseId)).Select(o => new { o.CaseId, o.Id, o.Supersedes, o.VersionNo }).ToArrayAsync(ct))
-            .ToLookup(o => o.CaseId, o => new CargoReadinessPolicy.Observation(o.Id, o.Supersedes, o.VersionNo, results.GetValueOrDefault(o.Id)));
+        var reviews = await db.CargoReviews.AsNoTracking().Where(r => ids.Contains(r.CaseId)).Select(r => new { r.CaseId, r.ObservationId, r.VersionNo, r.Result, r.RuleId, r.SavedAt }).ToArrayAsync(ct);
+        var results = reviews.Where(r => r.ObservationId != null).ToDictionary(r => r.ObservationId!.Value);
+        var observations = (await db.CargoObservations.AsNoTracking().Where(o => ids.Contains(o.CaseId)).Select(o => new { o.CaseId, o.Id, o.Supersedes, o.VersionNo, o.Kind, o.ObservedAt }).ToArrayAsync(ct))
+            .ToLookup(o => o.CaseId, o => new CargoReadinessPolicy.Observation(o.Id, o.Supersedes, o.VersionNo, o.Kind, results.GetValueOrDefault(o.Id)?.Result, o.ObservedAt, results.GetValueOrDefault(o.Id)?.RuleId));
+        // A reader who cannot open voyages gets the same answer for a missing, a cancelled and a running voyage.
+        var linked = contents.Values.Where(c => c.Logistics.VoyageId != null).Select(c => c.Logistics.VoyageId!.Value).Distinct().ToArray();
+        var voyages = linked.Length == 0 || !VoyageEndpoints.Reads(actor) ? [] : (await db.Voyages.AsNoTracking().Where(v => v.VesselId == vessel && linked.Contains(v.Id) && v.State != VoyagePolicy.Cancelled && v.State != VoyagePolicy.Closed)
+            .Select(v => v.Id).ToArrayAsync(ct)).ToHashSet();
         bool details = ReadsDetails(actor), logistics = ReadsLogistics(actor), writes = Writes(actor, vessel), links = VoyageEndpoints.Reads(actor) && ControlledDocumentEndpoints.CanReadDocuments(actor);
         return heads.Select(x => {
             var content = contents[x.Id]; var hidden = HiddenLinks(content, actor, documents);
-            var classification = x.State == CargoCasePolicy.Draft ? null : reviews.SingleOrDefault(r => r.CaseId == x.Id && r.ObservationId == null && r.VersionNo == x.VersionNo)?.Result;
+            var decisions = reviews.Where(r => r.CaseId == x.Id && r.ObservationId == null).Select(r => new CargoReadinessPolicy.Classification(r.VersionNo, r.Result, r.SavedAt, r.RuleId)).ToArray();
+            var classification = x.State == CargoCasePolicy.Draft ? null : CargoReadinessPolicy.Latest(decisions, x.VersionNo) is { } last && last.Version == x.VersionNo ? last.Result : null;
             // The gaps of the whole declaration decide the reasons; the names of the gaps follow the rights of the reader.
-            var (result, reasons) = CargoReadinessPolicy.Assess(x.State, CargoCasePolicy.Missing(content, true, true).Length > 0, classification, CargoReadinessPolicy.Failed([.. observations[x.Id]], x.VersionNo));
-            return new CargoCaseDto(x.Id, x.State, x.RetractionCause, x.VersionNo, x.Revision, x.Version, Shown(content, actor, documents), CargoCasePolicy.Missing(content, details, logistics), result, reasons,
-                CargoReadinessPolicy.Unresolved, classification, hidden || !links, authored.Contains(x.Id), observed.Contains(x.Id), writes && x.State == CargoCasePolicy.Draft && !hidden, x.SavedAt);
+            var verdict = CargoReadinessPolicy.Assess(new(x.State, x.VersionNo, x.Form, CargoCasePolicy.Missing(content, true, true).Length > 0, content.Details.Documents, content.Logistics.VoyageId is { } voyage && voyages.Contains(voyage),
+                decisions, [.. observations[x.Id]]), rule, now);
+            return new CargoCaseDto(x.Id, x.State, x.RetractionCause, x.VersionNo, x.Revision, x.Version, Shown(content, actor, documents), CargoCasePolicy.Missing(content, details, logistics), verdict.Result, verdict.Reasons,
+                verdict.Applicability, verdict.ValidUntil, classification, hidden || !links, authored.Contains(x.Id), observed.Contains(x.Id), writes && x.State == CargoCasePolicy.Draft && !hidden, x.SavedAt);
         }).ToArray();
     }
 
@@ -102,12 +115,14 @@ public static class CargoCaseEndpoints
         if (await VoyageAccess.Denied(h, db, ReadAction, vessel, Reads(actor)) is { } denied) return denied;
         var heads = await db.CargoCases.AsNoTracking().Where(x => x.VesselId == vessel).OrderBy(x => x.State == CargoCasePolicy.Closed || x.State == CargoCasePolicy.Retracted).ThenByDescending(x => x.SavedAt).ThenBy(x => x.Id)
             .Take(Limit + 1).ToArrayAsync(ct);
-        var rows = await Rows(db, actor!, vessel, heads.Take(Limit).ToArray(), ct);
+        var current = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Cargo, ct); var rule = Rule(current);
+        var rows = await Rows(db, actor!, vessel, heads.Take(Limit).ToArray(), rule, Now(h), ct);
         var voyages = !ReadsLogistics(actor) || !VoyageEndpoints.Reads(actor) ? [] : await db.Voyages.AsNoTracking().Where(v => v.VesselId == vessel).OrderByDescending(v => v.SavedAt).ThenBy(v => v.Id).Take(200)
             .Select(v => new CargoOption(v.Id, v.Code)).ToArrayAsync(ct);
         var documents = !ReadsDetails(actor) ? [] : await Documents(db, actor!, vessel).OrderBy(d => d.Code).ThenBy(d => d.Id).Take(500).Select(d => new CargoOption(d.Id, d.Code + " - " + d.Title)).ToArrayAsync(ct);
         await Audit(h, ReadAction, "Success", vessel);
-        return Results.Ok(new CargoCaseList(vessel, rows, heads.Length > Limit, voyages, documents, Rights(h, actor!, vessel), CargoReadinessPolicy.MissingSources));
+        return Results.Ok(new CargoCaseList(vessel, rows, heads.Length > Limit, voyages, documents, Rights(h, actor!, vessel, rule), CargoReadinessPolicy.MissingSources, CompanyRuleEndpoints.Ref(current), rule?.Content.RequiredInputs ?? [],
+            [.. CargoObservationPolicy.Kinds.Select(k => new CargoKindOutcomes(k, CargoObservationPolicy.Offered(k, rule?.Content)))]));
     }
 
     private static async Task<IResult> Detail(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db)
@@ -116,18 +131,21 @@ public static class CargoCaseEndpoints
         if (await VoyageAccess.Denied(h, db, ReadAction, vessel, Reads(actor)) is { } denied) return denied;
         var head = await db.CargoCases.AsNoTracking().SingleOrDefaultAsync(x => x.VesselId == vessel && x.Id == id, ct);
         if (head == null) return await Fail(h, ReadAction, 404, "resource_not_found");
-        var row = (await Rows(db, actor!, vessel, [head], ct))[0]; var details = ReadsDetails(actor);
+        var rule = Rule(await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Cargo, ct)); var row = (await Rows(db, actor!, vessel, [head], rule, Now(h), ct))[0]; var details = ReadsDetails(actor);
         var history = await db.CargoCaseRevisions.AsNoTracking().Where(r => r.CaseId == id && r.Revision <= head.Revision).OrderByDescending(r => r.Revision).Take(Limit + 1).ToArrayAsync(ct);
         var contents = history.Take(Limit).Where(r => r.ContentJson != null).ToDictionary(r => r.Revision, Content); var documents = await Visible(db, actor!, vessel, contents.Values, ct);
         var reviews = !details ? [] : await db.CargoReviews.AsNoTracking().Where(r => r.CaseId == id && r.Revision <= head.Revision).OrderByDescending(r => r.Revision).ToArrayAsync(ct);
         var observations = !details ? [] : await db.CargoObservations.AsNoTracking().Where(o => o.CaseId == id && o.Revision <= head.Revision).OrderByDescending(o => o.Revision).ToArrayAsync(ct);
-        CargoReviewDto review(CargoReview r) => new(r.VersionNo, r.Result, r.Reason, r.ActorId, r.ActorId == actor!.Id, r.SavedAt);
+        var used = reviews.Where(r => r.RuleId != null).Select(r => r.RuleId!.Value).Distinct().ToArray();
+        var rules = used.Length == 0 ? [] : (await db.CompanyRules.AsNoTracking().Where(r => used.Contains(r.Id)).ToArrayAsync(ct)).ToDictionary(r => r.Id, CompanyRuleEndpoints.Ref);
+        CargoReviewDto review(CargoReview r) => new(r.VersionNo, r.Result, r.Reason, r.ActorId, r.ActorId == actor!.Id, r.SavedAt, r.RuleId is { } pinned ? rules.GetValueOrDefault(pinned) : null,
+            r.AnswersJson == null ? null : JsonSerializer.Deserialize<RuleAnswer[]>(r.AnswersJson, Json));
         await Audit(h, ReadAction, "Success", id);
         return Results.Ok(new CargoCaseView(row, history.Take(Limit).Select(r => new CargoCaseRevisionDto(r.Revision, r.VersionNo, r.State, r.Action, r.Cause, details ? r.Reason : null, r.ActorId, r.ActorId == actor!.Id, r.SavedAt,
                 contents.TryGetValue(r.Revision, out var c) ? Shown(c, actor!, documents) : null)).ToArray(), history.Length > Limit,
             !details ? null : observations.Select(o => new CargoObservationDto(o.Id, o.VersionNo, o.Kind, o.Outcome, o.Description, o.ObservedAt, o.Supersedes, observations.FirstOrDefault(n => n.Supersedes == o.Id)?.Id,
                 o.ActorId, o.ActorId == actor!.Id, o.SavedAt, reviews.Where(r => r.ObservationId == o.Id).Select(review).FirstOrDefault())).ToArray(),
-            !details ? null : reviews.Where(r => r.ObservationId == null).Select(review).ToArray(), Rights(h, actor!, vessel)));
+            !details ? null : reviews.Where(r => r.ObservationId == null).Select(review).ToArray(), Rights(h, actor!, vessel, rule)));
     }
 
     private static async Task<IResult> Response(Guid vessel, HttpContext h, PoseidonDbContext db)
@@ -136,7 +154,7 @@ public static class CargoCaseEndpoints
         if (await VoyageAccess.Denied(h, db, ResponseAction, vessel, ReadsResponse(actor)) is { } denied) return denied;
         // Open files of every form: a file whose form is unknown is never left out of an emergency view.
         var heads = await db.CargoCases.AsNoTracking().Where(x => x.VesselId == vessel && x.State != CargoCasePolicy.Closed && x.State != CargoCasePolicy.Retracted).OrderBy(x => x.Code).Take(Limit + 1).ToArrayAsync(ct);
-        var rows = await Rows(db, actor!, vessel, heads.Take(Limit).ToArray(), ct);
+        var rows = await Rows(db, actor!, vessel, heads.Take(Limit).ToArray(), Rule(await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Cargo, ct)), Now(h), ct);
         var ids = rows.SelectMany(r => r.Content.Details?.Documents ?? []).Where(d => d.DocumentId != null).Select(d => d.DocumentId!.Value).Distinct().ToArray();
         var documents = ids.Length == 0 ? [] : await Documents(db, actor!, vessel).Where(d => ids.Contains(d.Id)).OrderBy(d => d.Code).ThenBy(d => d.Id)
             .Select(d => new { d.Id, d.Code, d.Title, d.CurrentRevision }).ToArrayAsync(ct);
@@ -207,9 +225,13 @@ public static class CargoCaseEndpoints
                 var ct = h.RequestAborted; var (head, error) = await Head(h, db, actor, vessel, id, command.ExpectedVersion); if (head == null) return new(error);
                 if (CargoCasePolicy.Next(head.State, command.Action, head.PriorState) is not { } next) return new(await Fail(h, WriteAction, 409, "invalid_transition"));
                 if (CargoCasePolicy.RetractionDecisions.Contains(command.Action) && (await Authored(db, [id], actor.Id, ct)).Count > 0) return new(await Fail(h, WriteAction, 403, "separation_of_duties"));
-                if (command.Action == CargoCasePolicy.Close && (await Contents(db, [head], ct))[id].Logistics.VoyageId is { } voyage &&
-                    await db.Voyages.AsNoTracking().SingleOrDefaultAsync(v => v.VesselId == vessel && v.Id == voyage, ct) is { } linked && VoyageEndpoints.Phase(linked) == VoyagePolicy.Underway)
-                    return new(await Fail(h, WriteAction, 409, "cargo_operation_active"));
+                if (command.Action == CargoCasePolicy.Close && (await Contents(db, [head], ct))[id].Logistics.VoyageId is { } voyage)
+                {
+                    // Whether a voyage is under way is told only to an account that may open voyages; every other account gets one answer for every voyage.
+                    if (!VoyageEndpoints.Reads(actor)) return new(await Fail(h, WriteAction, 409, "linked_resource_unavailable"));
+                    if (await db.Voyages.AsNoTracking().SingleOrDefaultAsync(v => v.VesselId == vessel && v.Id == voyage, ct) is { } linked && VoyageEndpoints.Phase(linked) == VoyagePolicy.Underway)
+                        return new(await Fail(h, WriteAction, 409, "cargo_operation_active"));
+                }
                 head.Revision = checked(head.Revision + 1); head.PriorState = next == CargoCasePolicy.RetractionRequested ? head.State : null;
                 head.RetractionCause = next switch { CargoCasePolicy.RetractionRequested => command.Cause, CargoCasePolicy.Retracted => head.RetractionCause, _ => null };
                 if (command.Action == CargoCasePolicy.Submit) head.VersionNo = checked(head.VersionNo + 1);
@@ -219,32 +241,53 @@ public static class CargoCaseEndpoints
 
     private static Task<IResult> ReviewClassification(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db) =>
         Command<CargoReviewCommand>(h, db, WriteAction, "CargoClassificationReview", vessel, a => Decides(h, a, CargoClassificationPolicy.VerifyPermission), new { id },
-            c => CargoClassificationPolicy.Results.Contains(c.Result) && CyberAccess.Reason(c.Reason, true), async (actor, command) => {
+            c => CargoClassificationPolicy.Results.Contains(c.Result) && Shaped(c), async (actor, command) => {
                 var ct = h.RequestAborted; var (head, error) = await Head(h, db, actor, vessel, id, command.ExpectedVersion); if (head == null) return new(error);
-                if (head.State != CargoCasePolicy.Submitted || await db.CargoReviews.AnyAsync(r => r.CaseId == id && r.ObservationId == null && r.VersionNo == head.VersionNo, ct)) return new(await Fail(h, WriteAction, 409, "invalid_transition"));
+                var current = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Cargo, ct);
+                var decisions = await db.CargoReviews.AsNoTracking().Where(r => r.CaseId == id && r.ObservationId == null).Select(r => new CargoReadinessPolicy.Classification(r.VersionNo, r.Result, r.SavedAt, r.RuleId)).ToArrayAsync(ct);
+                if (head.State != CargoCasePolicy.Submitted || !CargoReadinessPolicy.MayReview(CargoReadinessPolicy.Latest(decisions, head.VersionNo), head.VersionNo, command.Result, Rule(current), Now(h)))
+                    return new(await Fail(h, WriteAction, 409, "invalid_transition"));
                 if ((await Authored(db, [id], actor.Id, ct)).Count > 0) return new(await Fail(h, WriteAction, 403, "separation_of_duties"));
-                if (!CargoClassificationPolicy.Storable.Contains(command.Result)) return new(await Fail(h, WriteAction, 422, "classification_source_unavailable"));
-                return await Reviewed(h, db, actor, head, null, command, CargoCasePolicy.Review);
+                if (Refusal(h, actor, current, head, CompanyRulePolicy.CargoClassification, command) is { } refusal) return new(await Fail(h, WriteAction, refusal.Status, refusal.Code));
+                return await Reviewed(h, db, actor, head, null, command, CargoCasePolicy.Review, current);
             });
 
     private static Task<IResult> ReviewObservation(Guid vessel, Guid id, Guid observation, HttpContext h, PoseidonDbContext db) =>
         Command<CargoReviewCommand>(h, db, WriteAction, "CargoObservationReview", vessel, a => Decides(h, a, CargoObservationPolicy.ReviewPermission), new { id, observation },
-            c => CargoObservationPolicy.Reviews.Contains(c.Result) && CyberAccess.Reason(c.Reason, true), async (actor, command) => {
+            c => CargoObservationPolicy.Reviews.Contains(c.Result) && Shaped(c), async (actor, command) => {
                 var ct = h.RequestAborted; var (head, error) = await Head(h, db, actor, vessel, id, command.ExpectedVersion); if (head == null) return new(error);
                 var row = await db.CargoObservations.AsNoTracking().SingleOrDefaultAsync(o => o.CaseId == id && o.Id == observation, ct);
                 if (row == null) return new(await Fail(h, WriteAction, 404, "resource_not_found"));
                 if (head.State != CargoCasePolicy.Submitted || row.VersionNo != head.VersionNo || await db.CargoObservations.AnyAsync(o => o.CaseId == id && o.Supersedes == observation, ct) ||
                     await db.CargoReviews.AnyAsync(r => r.CaseId == id && r.ObservationId == observation, ct)) return new(await Fail(h, WriteAction, 409, "invalid_transition"));
                 if ((await Authored(db, [id], actor.Id, ct)).Count > 0 || (await Observed(db, [id], actor.Id, ct)).Count > 0) return new(await Fail(h, WriteAction, 403, "separation_of_duties"));
-                if (!CargoObservationPolicy.Storable.Contains(command.Result)) return new(await Fail(h, WriteAction, 422, command.Result == CargoObservationPolicy.NotApplicable ? "applicability_source_unavailable" : "control_rule_unavailable"));
-                return await Reviewed(h, db, actor, head, observation, command, CargoCasePolicy.ReviewObservation);
+                if (!CargoObservationPolicy.Supports(row.Outcome, command.Result)) return new(await Fail(h, WriteAction, 422, "cargo_observation_not_met"));
+                var current = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Cargo, ct);
+                if (Refusal(h, actor, current, head, row.Kind, command) is { } refusal) return new(await Fail(h, WriteAction, refusal.Status, refusal.Code));
+                return await Reviewed(h, db, actor, head, observation, command, CargoCasePolicy.ReviewObservation, current);
             });
 
-    private static Task<Applied> Reviewed(HttpContext h, PoseidonDbContext db, TrustedActor actor, CargoCase head, Guid? observation, CargoReviewCommand command, string action)
+    // Only a positive decision carries a rule and answers.
+    private static bool Shaped(CargoReviewCommand c) => CyberAccess.Reason(c.Reason, true) && (CargoObservationPolicy.Positive(c.Result) || c is { RuleId: null, Answers: null });
+    // A positive decision needs the approved rule set, the person it names for this step, a cargo form it covers and a good answer to every required question.
+    private static (int Status, string Code)? Refusal(HttpContext h, TrustedActor actor, CompanyRule? current, CargoCase head, string area, CargoReviewCommand c)
     {
+        if (!CargoObservationPolicy.Positive(c.Result)) return null;
+        if (current == null) return (422, "rule_not_approved");
+        if (current.Id != c.RuleId) return (409, "rule_changed");
+        var rule = Rule(current)!;
+        if (!Mandated(h, actor, rule, c.Result switch { CargoObservationPolicy.Pass => CompanyRulePolicy.AcceptPass, CargoObservationPolicy.NotApplicable => CompanyRulePolicy.AcceptNotApplicable, _ => CompanyRulePolicy.ConfirmClassification }))
+            return (403, "cargo_mandate_required");
+        if (!rule.Content.AcceptableAreas.Contains(head.Form)) return (422, "cargo_form_not_covered");
+        return CargoReadinessPolicy.Refusal(rule.Content, area, c.Result, c.Answers) is { } code ? (code == "invalid_request" ? 400 : 422, code) : null;
+    }
+
+    private static Task<Applied> Reviewed(HttpContext h, PoseidonDbContext db, TrustedActor actor, CargoCase head, Guid? observation, CargoReviewCommand command, string action, CompanyRule? current)
+    {
+        var rule = CargoObservationPolicy.Positive(command.Result) ? current : null;
         head.Revision = checked(head.Revision + 1);
         db.CargoReviews.Add(new() { TenantId = head.TenantId, CaseId = head.Id, Revision = head.Revision, VesselId = head.VesselId, VersionNo = head.VersionNo, ObservationId = observation, Result = command.Result, Reason = command.Reason,
-            ActorId = actor.Id, SavedAt = Now(h) });
+            RuleId = rule?.Id, RuleRevision = rule?.Revision, AnswersJson = rule == null ? null : JsonSerializer.Serialize(command.Answers, Json), ActorId = actor.Id, SavedAt = Now(h) });
         return Commit(h, db, actor, head, action);
     }
 
@@ -255,6 +298,8 @@ public static class CargoCaseEndpoints
             async (actor, command) => {
                 var ct = h.RequestAborted; var (head, error) = await Head(h, db, actor, vessel, id, command.ExpectedVersion); if (head == null) return new(error);
                 if (head.State != CargoCasePolicy.Submitted) return new(await Fail(h, WriteAction, 409, "invalid_transition"));
+                // Further outcomes, and "not applicable", can be reported only where the rule set of the company has questions for them.
+                if (!CargoObservationPolicy.Offered(command.Kind, Rule(await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Cargo, ct))?.Content).Contains(command.Outcome)) return new(await Fail(h, WriteAction, 422, "control_rule_unavailable"));
                 if (await db.CargoObservations.AnyAsync(o => o.Id == command.Id, ct)) return new(await Fail(h, WriteAction, 409, "version_conflict"));
                 // A correction stays in the same check of the same submitted version, and an observation is corrected once.
                 if (command.Supersedes is { } earlier && (!await db.CargoObservations.AnyAsync(o => o.CaseId == id && o.Id == earlier && o.VersionNo == head.VersionNo && o.Kind == command.Kind, ct) ||

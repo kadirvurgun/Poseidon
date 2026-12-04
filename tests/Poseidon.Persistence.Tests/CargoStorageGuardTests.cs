@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Poseidon.Persistence.Tests;
 
-// SCREENS-CARGO: history is append-only, a declaration is never deleted or moved, and no confirmed, passed or not-applicable result is storable.
+// SCREENS-CARGO: history is append-only, a declaration is never deleted or moved, and a confirmed, passed or not-applicable result is storable only with its rule and answers.
 [Trait("Category", "Unit")]
 [Trait("Requirement", "SCREENS-CARGO")]
 public sealed class CargoStorageGuardTests
@@ -38,15 +38,12 @@ public sealed class CargoStorageGuardTests
     }
 
     [Fact]
-    public void Model_cannot_store_a_confirmed_or_passed_result()
+    public void Model_stores_a_positive_decision_only_with_its_rule_and_no_readiness_at_all()
     {
-        using var db = Context(); var model = db.GetService<IDesignTimeModel>().Model;
-        var review = string.Join(" ", model.FindEntityType(typeof(CargoReview))!.GetCheckConstraints().Select(c => c.Sql));
-        Assert.Contains("\"Result\" IN ('REJECTED','INCONCLUSIVE')", review, StringComparison.Ordinal); Assert.Contains("\"Result\" IN ('UNKNOWN','FAIL')", review, StringComparison.Ordinal);
-        foreach (var value in new[] { "VERIFIED", "PASS", "NOT_APPLICABLE" }) Assert.DoesNotContain($"'{value}'", review, StringComparison.Ordinal);
-        var observation = string.Join(" ", model.FindEntityType(typeof(CargoObservation))!.GetCheckConstraints().Select(c => c.Sql));
-        Assert.Contains("\"Kind\"='CREW_COMPETENCE' AND \"Outcome\" IN ('UNKNOWN')", observation, StringComparison.Ordinal);
-        // No column for a limit, a rule result or a readiness verdict exists in the schema.
+        using var db = Context(); var model = db.GetService<IDesignTimeModel>().Model; var entity = model.FindEntityType(typeof(CargoReview))!;
+        Assert.Contains("(\"Result\" IN ('VERIFIED','PASS','NOT_APPLICABLE'))=(\"RuleId\" IS NOT NULL) AND (\"RuleId\" IS NULL)=(\"RuleRevision\" IS NULL) AND (\"RuleId\" IS NULL)=(\"AnswersJson\" IS NULL)", string.Join(" ", entity.GetCheckConstraints().Select(c => c.Sql)), StringComparison.Ordinal);
+        Assert.Contains(entity.GetForeignKeys(), k => k.PrincipalEntityType.ClrType == typeof(CompanyRule));
+        // No column for a limit, a rule result or a readiness verdict exists in the schema; a ready result is read, never saved.
         Assert.DoesNotContain(model.GetEntityTypes().Where(e => e.GetSchema() == "cargo").SelectMany(e => e.GetProperties()), p => new[] { "Limit", "Ready", "Applicab", "Score" }.Any(x => p.Name.Contains(x, StringComparison.Ordinal)));
     }
 }

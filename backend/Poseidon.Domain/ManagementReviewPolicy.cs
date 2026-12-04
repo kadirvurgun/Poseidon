@@ -177,8 +177,7 @@ public static partial class ManagementReviewPolicy
     // After the minutes are approved the root follows its open commitments.
     public static string Follow(ReviewStanding s, string state) => state is not (Approved or FollowUp) ? state : Commitments(s).Any(c => c.State is not ("CLOSED" or "CANCELLED")) ? FollowUp : Approved;
 
-    private static bool Mandated(ReviewStanding s, string approval) => s.CanApprove && s.Rules!.Mandate.Mandates.Any(m => m.Approvals.Contains(approval) &&
-        (m.PersonId == s.Actor || m.Role == CompanyRulePolicy.PermissionHolder || m.Role != null && s.Roles.Contains(m.Role)));
+    private static bool Mandated(ReviewStanding s, string approval) => s.CanApprove && CompanyRulePolicy.Mandated(s.Rules!.Mandate, approval, s.Actor, s.Roles);
     // Nobody reviews a text they wrote in any revision or submitted in any cycle.
     private static bool Wrote(ReviewStanding s, string kind, string key) => s.Items.Any(i => i.Kind == kind && i.Key == key && i.ActorId == s.Actor) ||
         s.Steps.Any(x => x.Target == kind && x.ItemKey == key && x.Action == "SUBMIT" && x.ActorId == s.Actor);

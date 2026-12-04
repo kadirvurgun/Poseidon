@@ -9,8 +9,9 @@ public sealed record CargoCaseCommand([property: JsonRequired] Guid Id, uint? Ex
 // Cause only with REQUEST_RETRACTION.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CargoStateCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Action, string? Cause, string? Reason);
+// RuleId and Answers only with VERIFIED, PASS and NOT_APPLICABLE: the rule version the person answered.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record CargoReviewCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Result, [property: JsonRequired] string Reason);
+public sealed record CargoReviewCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Result, [property: JsonRequired] string Reason, Guid? RuleId = null, RuleAnswer[]? Answers = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CargoObservationCommand([property: JsonRequired] Guid Id, [property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Kind, [property: JsonRequired] string Outcome,
     [property: JsonRequired] string Description, [property: JsonRequired] DateTimeOffset ObservedAt, Guid? Supersedes);
@@ -18,15 +19,20 @@ public sealed record CargoObservationCommand([property: JsonRequired] Guid Id, [
 public sealed record CargoOption(Guid Id, string Label);
 // Details and Logistics are null for a reader without that right. A null part is withheld, it is not empty.
 public sealed record CargoContentDto(string Code, string CargoName, string Form, string DeclaredBy, DateTimeOffset? DeclaredAt, CargoDetails? Details, CargoLogistics? Logistics);
-// Result: NOT_READY or UNKNOWN. Applicability: always UNRESOLVED. Classification: the review of the submitted version, null while there is none.
+// Result: NOT_READY, UNKNOWN or READY (no reasons, ValidUntil set). Applicability: UNRESOLVED or APPLICABLE. Both only against the current approved
+// cargo rule set. Classification: the last review of the submitted version, null while there is none.
 // LinksWithheld: voyages or documents may be linked that this reader cannot open. AuthoredByYou/ObservedByYou: this account can never decide here.
 public sealed record CargoCaseDto(Guid Id, string State, string? RetractionCause, long VersionNo, long Revision, uint Version, CargoContentDto Content, string[] MissingFields, string Result, string[] Reasons,
-    string Applicability, string? Classification, bool LinksWithheld, bool AuthoredByYou, bool ObservedByYou, bool CanEdit, DateTimeOffset SavedAt);
-public sealed record CargoRights(bool Details, bool Logistics, bool Write, bool Submit, bool Observe, bool VerifyClassification, bool ReviewObservation, bool VerifyRetraction);
-public sealed record CargoCaseList(Guid VesselId, CargoCaseDto[] Items, bool Truncated, CargoOption[] Voyages, CargoOption[] Documents, CargoRights Rights, string[] MissingSources);
+    string Applicability, DateTimeOffset? ValidUntil, string? Classification, bool LinksWithheld, bool AuthoredByYou, bool ObservedByYou, bool CanEdit, DateTimeOffset SavedAt);
+public sealed record CargoRights(bool Details, bool Logistics, bool Write, bool Submit, bool Observe, bool VerifyClassification, bool ReviewObservation, bool VerifyRetraction, bool ConfirmClassification, bool AcceptPass, bool AcceptNotApplicable);
+// Rule: the approved cargo rule set, null while there is none. RequiredPapers and Outcomes follow from it.
+public sealed record CargoKindOutcomes(string Kind, string[] Outcomes);
+public sealed record CargoCaseList(Guid VesselId, CargoCaseDto[] Items, bool Truncated, CargoOption[] Voyages, CargoOption[] Documents, CargoRights Rights, string[] MissingSources, CompanyRuleRefDto? Rule, string[] RequiredPapers,
+    CargoKindOutcomes[] Outcomes);
 
 public sealed record CargoCaseRevisionDto(long Revision, long VersionNo, string State, string Action, string? Cause, string? Reason, Guid ActorId, bool ActorIsYou, DateTimeOffset SavedAt, CargoContentDto? Content);
-public sealed record CargoReviewDto(long VersionNo, string Result, string Reason, Guid ActorId, bool ActorIsYou, DateTimeOffset SavedAt);
+// Rule and Answers of a confirmed, passed or not applicable decision: the version that was used then.
+public sealed record CargoReviewDto(long VersionNo, string Result, string Reason, Guid ActorId, bool ActorIsYou, DateTimeOffset SavedAt, CompanyRuleRefDto? Rule, RuleAnswer[]? Answers);
 public sealed record CargoObservationDto(Guid Id, long VersionNo, string Kind, string Outcome, string Description, DateTimeOffset ObservedAt, Guid? Supersedes, Guid? CorrectedBy, Guid ActorId, bool ActorIsYou,
     DateTimeOffset SavedAt, CargoReviewDto? Review);
 // Observations and ClassificationReviews are null for a reader without the detail right.

@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Bu sayfa bir geminin bütün **yük dosyalarını** gösterir. Her dosya bir yükün beyanını, belgelerini, seferini ve geçmişini tutar. Hangi yük kuralının geçerli olduğuna sayfa karar vermez; sonuç **Belirlenmedi** kalır.
+Bu sayfa bir geminin bütün **yük dosyalarını** gösterir. Her dosya bir yükün beyanını, belgelerini, seferini ve geçmişini tutar. Sonuç, şirketin onayladığı yük kural setinden ve kişilerin incelemelerinden çıkar. Sayfa kendi başına karar vermez.
 
 ## Kim kullanır
 - **Kaptan ve gemi zabitleri:** yük belgelerinde yazanı ve gemide gördüklerini kaydetmek için.
@@ -20,6 +20,7 @@ Bu sayfa bir geminin bütün **yük dosyalarını** gösterir. Her dosya bir yü
 - Yazmak için bu üç izinle birlikte `cargo.case.write` gerekir ve gemi düzenleme kapsamınızda olmalıdır.
 - Gözlem için `cargo.observation.record`; incelemeler için `cargo.classification.verify`, `cargo.observation.review` veya `cargo.retraction.verify` gerekir.
 - Bu izinler hiçbir hazır rolde yoktur; kiracı yöneticisi verir.
+- Olumlu sonuç için şirketin, **Parametreler ve sistem tanımları** sayfasının **Şirket kuralları** sekmesinde onaylı bir **Yük kural seti** olmalıdır. Kural, inceleyen kişiyi o adım için belirtmelidir.
 
 ## Adım adım
 1. Sayfayı açıp bir gemi seçin. Üstte geminin kayıtlı türü ve IMO numarası görünür.
@@ -29,17 +30,21 @@ Bu sayfa bir geminin bütün **yük dosyalarını** gösterir. Her dosya bir yü
 5. Beyan hazır olunca **Onaya gönder** düğmesine basın. Dosya eksik olsa da gönderilir, ama eksikler görünür kalır.
 6. Düzeltme gerekirse **Düzeltme başlat** adımına gerekçe yazın; yeni sürüm açılır, eski sürüm geçmişte kalır.
 7. Dosya yanlış açıldıysa **Geri çekme iste** adımında nedeni seçin. Kararı, dosyayı yazmamış başka bir kişi verir.
+8. Hazır sonucu için açık bir sefer bağlayın ve istenen belgeleri kaydedin. Kuralda belirtilen kişiler sınıflandırmayı onaylar ve her zorunlu kontrolü kabul eder. Adımlar **IMDG yük kontrolü** sayfasında anlatılır.
 
 ## Durumlar ne anlama gelir
 - **Taslak:** dosya düzenlenebilir; eksik bilgiyle kaydedilebilir.
 - **Gönderildi:** metin kilitlidir; gözlem ve inceleme yapılabilir.
 - **Geri çekme istendi:** başka bir kişinin kararı bekleniyor.
 - **Geri çekildi** ve kapatılmış dosyalar geçmişte kalır, silinmez.
-- **Bilinmiyor:** olumlu sonuç için gereken kaynak yok. Hazır veya uygulanmaz anlamına gelmez.
+- **Bilinmiyor:** açık bir nokta var; nedenleri dosyada yazar. Hazır veya uygulanmaz anlamına gelmez.
+- **Hazır:** dosya, gösterilen zamana kadar şirketin yük kural setini karşılıyor. Bir yük operasyonunu veya seferi serbest bırakmaz.
 - **Hazır değil:** bir inceleme olumsuz bitti.
 
 ## Yapamazsınız / dikkat
-- Olumlu sonuç verilemez: üründe uzman onaylı yük kural seti, IMDG ve IMSBC içeriği ve ayrım tablosu yoktur.
+- Üründe IMDG ve IMSBC içeriği ile ayrım tablosu yoktur. Bunları gemideki yayınlardan kontrol edin; şirketin kural seti uzman onayı değildir.
+- Kural setinin yeni sürümünden sonra veya süre dolunca dosya, kişiler yeniden karar verene kadar **Bilinmiyor** olur.
+- Karşılanmayan bir kontrol veya reddedilen bir sınıflandırma, düzeltmeden sonra da yeniden incelenene kadar **Hazır değil** kalır.
 - Dosyanın bir sürümünü yazan, gönderen veya dosyaya gözlem ekleyen kişi o gözlemleri inceleyemez.
 - Bilinmeyen değeri boş bırakın; sıfır veya tahmin yazmayın.
 - Bağlı sefer sürerken dosya kapatılamaz.

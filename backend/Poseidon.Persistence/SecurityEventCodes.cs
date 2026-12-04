@@ -191,6 +191,7 @@ public static class SecurityEventCodes
         "containment_runbook_missing", "closure_sources_missing", "operational_authorization_missing",
         // SCREENS-CARGO.
         "cargo_operation_active", "classification_source_unavailable", "control_rule_unavailable", "applicability_source_unavailable",
+        "cargo_mandate_required", "cargo_questions_open", "cargo_form_not_covered", "cargo_observation_not_met",
     }.ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }

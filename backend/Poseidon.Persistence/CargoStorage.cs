@@ -4,7 +4,7 @@ using Poseidon.Domain;
 namespace Poseidon.Persistence;
 
 // SCREENS-CARGO storage (62.03). The head holds the closed values that lists and checks need. Every step adds one immutable revision;
-// only a saved declaration carries content. No column can hold a limit, a rule result, a confirmed classification or a passed check.
+// only a saved declaration carries content. A confirmed, passed or not applicable decision always names the approved company rule it answered; no column holds a limit or a ready result.
 public sealed class CargoCase : ITenantEntity
 {
     public Guid TenantId { get; set; }
@@ -70,6 +70,10 @@ public sealed class CargoReview : ITenantEntity
     public Guid? ObservationId { get; set; }
     public string Result { get; set; } = CargoObservationPolicy.Unknown;
     public string Reason { get; set; } = "";
+    // Only with VERIFIED, PASS and NOT_APPLICABLE: the rule version and the answers to its questions.
+    public Guid? RuleId { get; set; }
+    public long? RuleRevision { get; set; }
+    public string? AnswersJson { get; set; }
     public Guid ActorId { get; set; }
     public DateTimeOffset SavedAt { get; set; }
 }
@@ -112,15 +116,18 @@ internal static class CargoStorage
             b.Property(x => x.Kind).HasMaxLength(32); b.Property(x => x.Outcome).HasMaxLength(16); b.Property(x => x.Description).HasMaxLength(2000);
         });
         model.Entity<CargoReview>(b => {
-            // VERIFIED, PASS and NOT_APPLICABLE need an approved source or rule set; none exists, so none of them can be stored.
-            b.ToTable("CargoReviews", "cargo", t => t.HasCheckConstraint("CK_CargoReview_Values", "(\"ObservationId\" IS NULL AND " + In("Result", CargoClassificationPolicy.Storable) + " OR \"ObservationId\" IS NOT NULL AND " +
-                In("Result", CargoObservationPolicy.Storable) + ") AND \"VersionNo\">0 AND \"Revision\">0 AND char_length(\"Reason\")>=10"));
+            // The trigger cargo.guard_review also checks that the rule is approved and that the observation supports the decision.
+            b.ToTable("CargoReviews", "cargo", t => t.HasCheckConstraint("CK_CargoReview_Values", "(\"ObservationId\" IS NULL AND " + In("Result", CargoClassificationPolicy.Results) + " OR \"ObservationId\" IS NOT NULL AND " +
+                In("Result", CargoObservationPolicy.Reviews) + ") AND \"VersionNo\">0 AND \"Revision\">0 AND char_length(\"Reason\")>=10" +
+                " AND (\"Result\" IN ('VERIFIED','PASS','NOT_APPLICABLE'))=(\"RuleId\" IS NOT NULL) AND (\"RuleId\" IS NULL)=(\"RuleRevision\" IS NULL) AND (\"RuleId\" IS NULL)=(\"AnswersJson\" IS NULL)"));
             b.HasKey(x => new { x.TenantId, x.CaseId, x.Revision });
+            b.HasOne<CompanyRule>().WithMany().HasForeignKey(x => new { x.TenantId, x.RuleId }).HasConstraintName("FK_CargoReview_Rule").OnDelete(DeleteBehavior.Restrict);
             b.HasIndex(x => new { x.TenantId, x.ObservationId }).IsUnique().HasFilter("\"ObservationId\" IS NOT NULL");
-            b.HasIndex(x => new { x.TenantId, x.CaseId, x.VersionNo }).IsUnique().HasFilter("\"ObservationId\" IS NULL");
+            // A confirmation is repeated when the rule changed or its time is over, so a version can have more than one decision.
+            b.HasIndex(x => new { x.TenantId, x.CaseId, x.VersionNo }).HasFilter("\"ObservationId\" IS NULL");
             b.HasOne<CargoCase>().WithMany().HasForeignKey(x => new { x.TenantId, x.CaseId, x.VesselId }).HasPrincipalKey(x => new { x.TenantId, x.Id, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<CargoObservation>().WithMany().HasForeignKey(x => new { x.TenantId, x.CaseId, x.ObservationId }).HasPrincipalKey(x => new { x.TenantId, x.CaseId, x.Id }).OnDelete(DeleteBehavior.Restrict);
-            b.Property(x => x.Result).HasMaxLength(16); b.Property(x => x.Reason).HasMaxLength(2000);
+            b.Property(x => x.Result).HasMaxLength(16); b.Property(x => x.Reason).HasMaxLength(2000); b.Property(x => x.AnswersJson).HasColumnType("text");
         });
     }
 }
