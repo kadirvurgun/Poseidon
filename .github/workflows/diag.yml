@@ -1,0 +1,45 @@
+# Diagnostic branch only; never merged. The complete gate of "Application foundation" stays required.
+name: Diagnostic new PostgreSQL tests
+on:
+  push:
+    branches: ['diag/**']
+permissions:
+  contents: read
+jobs:
+  new-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        methods:
+          - "*.A_job_is_written_by_one_person_and_published_by_another_human *.Current_mutation_routes_are_exhaustively_classified_and_authorized_in_the_actual_host *.Downtime_open_period_cannot_be_submitted_and_claim_evidence_requires_a_visible_current_pin *.Downtime_requires_real_permissions_Ship_scope_role_source_and_closed_commands_and_never_accepts_generic_lookup_or_client_state *.Fuel_and_downtime_records_link_tanks_suppliers_evidence_and_named_events_only *.Reference_options_require_current_write_and_a_mutable_reference_field *.Seeded_unconfigured_assignment_policy_never_makes_an_officer_reference_current"
+          - "*.A_port_activity_stores_chosen_links_and_refuses_the_port_call_of_another_voyage *.Deck_officer_assignment_is_checked_against_the_logs_own_date *.Downtime_optional_add_missing_fixture_has_no_evidence_claim_financial_or_closure_and_preserves_actual_operator_head_and_receipt *.Downtime_transitive_work_order_plan_and_defect_asset_contexts_remain_pinned_and_source_summaries_exclude_private_actors *.Maintenance_history_lists_only_independently_verified_work_without_actor_identities *.Registered_command_and_read_profiles_are_enforced_by_the_actual_host *.Sof_finalize_is_a_human_appointed_command_producing_an_immutable_final_revision_without_signature"
+          - "*.A_work_order_links_equipment_job_and_a_person_on_board_today *.Deck_officer_of_watch_requires_crew_read_and_a_policy_current_assignment_revision *.Downtime_origins_are_actual_typed_current_sources_once_with_exact_retained_history_and_no_automatic_field_copy *.Equipment_and_spare_facts_are_stored_and_an_older_client_does_not_clear_them *.Noon_port_references_pin_an_exact_owning_port_call_revision_and_report_supersession *.Reliability_requires_an_explicit_period_and_discloses_unlinked_technical_downtime_instead_of_counting_it *.Synthetic_daily_fixtures_seed_no_review_appointment_or_reference"
+          - "*.All_current_mutation_routes_deny_anonymous_or_forged_IdP_privileges_without_business_effects *.Downtime_concurrent_same_key_and_competing_versions_have_one_effect_and_recover_the_exact_committed_facts *.Downtime_page_order_uses_explicit_UTC_start_projection_and_never_lexical_local_offset_order_or_declared_duration *.Every_current_critical_write_requires_a_real_server_role_even_when_read_scope_is_valid *.OpenApi_operations_expose_their_registered_profile *.Review_permission_without_a_server_appointment_or_with_a_wrong_duty_records_nothing *.Unresolvable_or_unreadable_references_stay_unknown_and_write_nothing"
+          - "*.Asset_reliability_gates_each_source_by_its_own_permission_and_never_returns_zero_for_a_hidden_source *.Downtime_lifecycle_flags_loss_of_hire_candidate_and_enforces_recorder_never_verifies_or_closes *.Downtime_preserves_incomplete_source_facts_actual_versions_exact_receipts_history_and_attributed_audit_without_LoH_decision_or_closure *.Every_mapped_endpoint_has_exactly_one_registered_profile_and_matching_host_metadata *.Port_calls_use_the_approved_port_list_and_keep_every_revision *.Reviewed_noon_summary_exposes_only_master_reviewed_exact_revisions_and_marks_unreviewed_data"
+    name: group ${{ strategy.job-index }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-restore
+      - name: New tests
+        env:
+          METHODS: ${{ matrix.methods }}
+        run: |
+          set -f
+          dotnet test --project tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-build --filter-method $METHODS --output Detailed
+  persistence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-restore
+      - run: dotnet test --project tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-build --filter-trait "Category=Integration" --output Detailed
