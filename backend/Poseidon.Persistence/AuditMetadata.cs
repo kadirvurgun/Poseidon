@@ -1162,7 +1162,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
 
     internal static readonly string[] TechnicalRecordOperations = ["DefectLifecycleStart", "DefectLifecycleAssess", "DefectLifecycleSafeguard", "DefectLifecycleLift",
         "DefectLifecycleAction", "DefectLifecycleVerify", "DefectLifecycleEffectiveness", "DefectLifecycleClose",
-        "ServiceReportCreate", "ServiceReportUpdate", "ServiceReportSubmit", "ServiceReportVerify", "ServiceReportAmend"];
+        "ServiceReportCreate", "ServiceReportUpdate", "ServiceReportSubmit", "ServiceReportVerify", "ServiceReportAmend", "MaintenanceJobContentSave", "MaintenanceJobDecision"];
 
     // S8 WP-D (DEV-087/088): closed state/decision/choice codes, revisions and duty only. Plan/briefing content,
     // limits, channels, hazards, barriers, reasons and hashes are withheld; no actor identity is copied.
