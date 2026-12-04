@@ -43,14 +43,11 @@ internal static class RegulatoryReviewAccess
     internal static bool CanReview(TrustedActor? a) => CanRead(a) && a!.HasWriteAttribution && a.Permissions.Contains("regulatory.review.verdict");
 
     // Exactly one membership with ActorKind exact ordinal "Human"; AI, automation, service and unspecified principals fail closed.
-    internal static bool Human(FederationSettings settings, TrustedActor a) {
-        var members = settings.Memberships.Where(m => m.ActorId == a.Id && m.TenantId == a.TenantId).ToArray();
-        return members.Length == 1 && string.Equals(members[0].ActorKind, "Human", StringComparison.Ordinal);
-    }
+    internal static bool Human(HttpContext h, TrustedActor a) => HumanMembership.Is(h, a);
 
     internal static RegulatoryReviewerAuthority[] Reviewers(FederationSettings settings, TrustedActor? a, string scope, DateTimeOffset now) {
-        if (a == null || !CanReview(a) || a.RoleContext == null || !Human(settings, a)) return [];
-        var grants = settings.Memberships.Single(m => m.ActorId == a.Id && m.TenantId == a.TenantId).RegulatoryReviewerAuthorities ?? [];
+        if (a == null || !CanReview(a) || a.RoleContext == null || HumanMembership.Configured(settings, a) is not { } member) return [];
+        var grants = member.RegulatoryReviewerAuthorities ?? [];
         if (grants.Length > 64) return [];
         var roles = a.RoleContext.Split(',');
         return grants.Where(g => g != null && g.Id != Guid.Empty && grants.Count(o => o != null && o.Id == g.Id) == 1 && g.RoleId != Guid.Empty &&
@@ -137,7 +134,7 @@ public static class RegulatoryReviewEndpoints
             : ["GUIDANCE_IS_NOT_STATUTORY_LAW", "NO_CLASS_OR_TYPE_APPROVAL_CLAIM", "REVIEW_NEVER_ACTIVATES_RULES"];
         var terminal = RegulatoryReviewPolicy.Terminal(c.State);
         return new(Summary(c, items, s), items.Select(i => ItemDto(i, s.Items.Contains(i.Id))).ToArray(), matrix,
-            !terminal && RegulatoryReviewAccess.CanManage(a) && RegulatoryReviewAccess.Human(settings, a) && a.CanEditVessel(c.VesselId),
+            !terminal && RegulatoryReviewAccess.CanManage(a) && RegulatoryReviewAccess.Human(h, a) && a.CanEditVessel(c.VesselId),
             !terminal && reviewers.Length > 0 && c.CreatedBy != a.Id, reviewers.Select(RegulatoryReviewAccess.Dto).ToArray(), notices, replayed);
     }
 
@@ -170,8 +167,7 @@ public static class RegulatoryReviewEndpoints
             result.Add(Summary(c, own, await Stale(db, c, own, ct)));
         }
         await TugReadinessHttp.Observe(h, ReadAction, "Success", vessel);
-        var settings = h.RequestServices.GetRequiredService<FederationSettings>();
-        return Results.Ok(new RegulatoryReviewListDto([.. result], RegulatoryReviewAccess.CanManage(a) && RegulatoryReviewAccess.Human(settings, a!) && a!.CanEditVessel(vessel)));
+        return Results.Ok(new RegulatoryReviewListDto([.. result], RegulatoryReviewAccess.CanManage(a) && RegulatoryReviewAccess.Human(h, a!) && a!.CanEditVessel(vessel)));
     }
 
     private static async Task<IResult> Detail(Guid id, HttpContext h, PoseidonDbContext db) {
@@ -217,8 +213,7 @@ public static class RegulatoryReviewEndpoints
     private static async Task<IResult> Create(HttpContext h, PoseidonDbContext db) {
         h.Response.Headers.CacheControl = "no-store";
         var a = TugReadinessHttp.Actor(h); var ct = h.RequestAborted;
-        var settings = h.RequestServices.GetRequiredService<FederationSettings>();
-        if (!RegulatoryReviewAccess.CanManage(a) || !RegulatoryReviewAccess.Human(settings, a)) return await TugReadinessHttp.Fail(h, CommandAction, 403, "permission_denied");
+        if (!RegulatoryReviewAccess.CanManage(a) || !RegulatoryReviewAccess.Human(h, a)) return await TugReadinessHttp.Fail(h, CommandAction, 403, "permission_denied");
         if (h.Request.Query.Count != 0) return await TugReadinessHttp.Fail(h, CommandAction, 400, "invalid_request");
         var (command, key, failure) = await TugReadinessHttp.Read<RegulatoryReviewCreateCommand>(h, CommandAction);
         if (failure != null) return failure;
@@ -335,8 +330,7 @@ public static class RegulatoryReviewEndpoints
     private static async Task<IResult> Close(Guid id, HttpContext h, PoseidonDbContext db) {
         h.Response.Headers.CacheControl = "no-store";
         var a = TugReadinessHttp.Actor(h); var ct = h.RequestAborted;
-        var settings = h.RequestServices.GetRequiredService<FederationSettings>();
-        if (!RegulatoryReviewAccess.CanManage(a) || !RegulatoryReviewAccess.Human(settings, a)) return await TugReadinessHttp.Fail(h, CommandAction, 403, "permission_denied");
+        if (!RegulatoryReviewAccess.CanManage(a) || !RegulatoryReviewAccess.Human(h, a)) return await TugReadinessHttp.Fail(h, CommandAction, 403, "permission_denied");
         if (h.Request.Query.Count != 0) return await TugReadinessHttp.Fail(h, CommandAction, 400, "invalid_request");
         var (command, key, failure) = await TugReadinessHttp.Read<RegulatoryReviewCloseCommand>(h, CommandAction);
         if (failure != null) return failure;

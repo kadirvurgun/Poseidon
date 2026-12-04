@@ -329,6 +329,44 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal("Database", (await admin.GetFromJsonAsync<MembershipAccessDto>($"/api/v1/memberships/{view.Membership.Id}/access", Ct))!.Membership.ManagedBy);
     }
 
+    // An invited person decides like a configured one: the accepted invitation is the proof. Without it, or with a second operator entry
+    // for the same person, the same permission decides nothing. Suspending the membership ends the session.
+    [Fact]
+    [Trait("Requirement", "DECISION-ACTORS-01")]
+    public async Task A_person_who_accepted_an_invitation_can_decide_and_every_unproven_or_double_identity_cannot()
+    {
+        await using var host = UserAdminHost(); var tenant = seed.Tenants[0].Id; var settings = host.Services.GetRequiredService<FederationSettings>();
+        string[] risk = ["hse.risk.read", "hse.risk_method.write", "hse.risk_method.publish"];
+        settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions.Union(risk)] };
+        using var admin = await Member(host, "synthetic"); const string why = "FICTIONAL recorded reason";
+        async Task<RiskMethodDto> Draft(string code) { using var r = await Post(admin, "hse/risk-methods", new RiskMethodCreateCommand(Guid.NewGuid(), RiskMatrix() with { Code = code })); Assert.Equal(HttpStatusCode.OK, r.StatusCode); return (await r.Content.ReadFromJsonAsync<RiskMethodDto>(Ct))!; }
+        RiskMethodDto first = await Draft("FICTIONAL-INV-1"), second = await Draft("FICTIONAL-INV-2");
+        var view = await Created(host, admin, Create("provisioned-decider", ["read-only"], permissions: ["hse.risk.read", "hse.risk_method.publish"])); var account = view.Membership.AccountId;
+        using var member = await Provisioned(host, "provisioned-decider", tenant, account);
+        async Task<bool> Offered(RiskMethodDto m) => (await member.GetFromJsonAsync<RiskMethodListDto>("/api/v1/hse/risk-methods", Ct))!.Items.Single(x => x.Id == m.Id).CanPublish;
+        Task<HttpResponseMessage> Publish(RiskMethodDto m) => Post(member, $"hse/risk-methods/{m.Id}/publish", new RiskMethodPublishCommand(m.Version, m.Hash, why));
+        async Task Refused() { Assert.False(await Offered(second)); using var r = await Publish(second); await AssertCode(r, HttpStatusCode.Forbidden, "permission_denied"); }
+
+        Assert.True(await Offered(first)); using (var published = await Publish(first)) {
+            Assert.Equal(HttpStatusCode.OK, published.StatusCode); Assert.Equal(("PUBLISHED", account), await published.Content.ReadFromJsonAsync<RiskMethodDto>(Ct) is { } m ? (m.Status, m.PublishedBy!.Value) : default);
+        }
+        // An operator entry for the same account under another identity: two kinds of membership, whatever the entry says.
+        var original = settings.Memberships[4];
+        foreach (var kind in new[] { "Human", "AI", "Service" }) {
+            settings.Memberships[4] = original with { ActorId = account, TenantId = tenant, ActorKind = kind }; try { await Refused(); } finally { settings.Memberships[4] = original; }
+        }
+        Assert.True(await Offered(second));
+        // An account from before the invitation flow has no accepted invitation. Arrangement in the test database only.
+        await using (var db = Db()) Assert.Equal(1, await db.MembershipInvitations.Where(i => i.MembershipId == view.Membership.Id).ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, "Superseded"), Ct));
+        await Refused();
+        await using (var db = Db()) {
+            await db.MembershipInvitations.Where(i => i.MembershipId == view.Membership.Id).ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, "Accepted"), Ct);
+            Assert.True(await Offered(second)); await db.AccountMemberships.Where(m => m.Id == view.Membership.Id).ExecuteUpdateAsync(u => u.SetProperty(m => m.Status, "Suspended"), Ct);
+        }
+        using (var suspended = await Publish(second)) Assert.Equal(HttpStatusCode.Unauthorized, suspended.StatusCode);
+        await using var check = Db(); Assert.Equal("DRAFT", (await check.RiskMethods.SingleAsync(m => m.Id == second.Id, Ct)).Status);
+    }
+
     // QA N9: the user-admin destination is projected only with explicit membership.read and tenant-wide scope.
     [Fact]
     [Trait("Requirement", "USER-ADMIN-01")]

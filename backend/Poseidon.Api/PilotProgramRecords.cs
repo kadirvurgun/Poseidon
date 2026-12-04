@@ -29,8 +29,8 @@ internal static class PilotProgramAccess
 
     // Same appointment rule as the DEV-075 pilot gate (PilotAccess.Resolve), gated by the pilot program permission.
     internal static PilotGateAuthority[] Resolve(FederationSettings settings, TrustedActor? actor, DateTimeOffset now) {
-        if (actor == null || !Decide(actor) || actor.RoleContext == null || !PilotAccess.Human(settings, actor)) return [];
-        var grants = settings.Memberships.Single(m => m.ActorId == actor.Id && m.TenantId == actor.TenantId).PilotGateAuthorities ?? [];
+        if (actor == null || !Decide(actor) || actor.RoleContext == null || HumanMembership.Configured(settings, actor) is not { } member) return [];
+        var grants = member.PilotGateAuthorities ?? [];
         if (grants.Length > 64) return [];
         var roles = actor.RoleContext.Split(',');
         return grants.Where(g => g != null && g.Id != Guid.Empty && grants.Count(o => o != null && o.Id == g.Id) == 1 &&
