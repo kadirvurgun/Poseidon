@@ -121,8 +121,8 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
   </>
 }
 
-// Neutral by design: an approved text is not a working connection.
-const State = ({ state, x }: { state: Head['state']; x: IntegrationCopy }) => <span className={`risk-badge risk-badge-${state === 'RETIRED' || state === 'REJECTED' || state === 'RETURNED' ? 'muted' : 'open'}`} data-state={state}>{definitionState(state, x)}</span>
+// Neutral by design: an approved text is not a working connection, and an approved workflow text runs nothing.
+export const State = ({ state, x }: { state: Head['state']; x: IntegrationCopy }) => <span className={`risk-badge risk-badge-${state === 'RETIRED' || state === 'REJECTED' || state === 'RETURNED' ? 'muted' : 'open'}`} data-state={state}>{definitionState(state, x)}</span>
 
 function Detail({ head, x, busy, command, onEdit, children }: { head: Head; x: IntegrationCopy; busy: boolean; command: Command; onEdit: () => void; children: ReactNode }) {
   const { i, r: t } = x, [reason, setReason] = useState(''), ready = !busy && reasonValid(reason), { version: expectedVersion, contentHash } = head

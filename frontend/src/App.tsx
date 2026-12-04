@@ -37,6 +37,7 @@ import { SafetyScreensWorkspace } from './product/SafetyScreensWorkspace';
 import { ManagementOfChangeWorkspace } from './product/ManagementOfChangeWorkspace';
 import { ManagementReviewWorkspace } from './product/ManagementReviewWorkspace';
 import { IntegrationDefinitionWorkspace } from './product/IntegrationDefinitionWorkspace';
+import { WorkflowWorkspace } from './product/WorkflowWorkspace';
 import { TechnicalScreensWorkspace } from './product/TechnicalScreensWorkspace';
 import { PmsCommandCenterWorkspace } from './product/PmsCommandCenterWorkspace';
 import { DepartureReadinessWorkspace } from './product/DepartureReadinessWorkspace';
@@ -166,6 +167,8 @@ function AppRoutes() {
         return <ManagementReviewWorkspace />;
     if (/^\/app\/(connector-catalog|integration-mapping)(?:\/|$)/.test(window.location.pathname))
         return <IntegrationDefinitionWorkspace />;
+    if (/^\/app\/workflow-engine(?:\/|$)/.test(window.location.pathname))
+        return <WorkflowWorkspace />;
     if (/^\/app\/management-of-change(?:\/|$)/.test(window.location.pathname))
         return <ManagementOfChangeWorkspace />;
     if (/^\/app\/(technical-workspace|asset-reliability|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|equipment-component-profile|qr-asset-scan)(?:\/|$)/.test(window.location.pathname))

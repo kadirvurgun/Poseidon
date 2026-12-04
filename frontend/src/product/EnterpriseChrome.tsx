@@ -121,6 +121,7 @@ const labels: Record<string, {
     'integration-hub': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2603"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2603"), icon: Upload, group: 'workspace' },
     'connector-catalog': { tr: sourceText("tr", "pairs.m_1305000000000161"), en: sourceText("en", "pairs.m_1305000000000161"), icon: Upload, group: 'workspace' },
     'integration-mapping': { tr: sourceText("tr", "pairs.m_1305000000000162"), en: sourceText("en", "pairs.m_1305000000000162"), icon: Upload, group: 'workspace' },
+    'workflow-engine': { tr: sourceText("tr", "pairs.m_1305000000000171"), en: sourceText("en", "pairs.m_1305000000000171"), icon: ClipboardList, group: 'workspace' },
     'integration-events': { tr: sourceText("tr", "pairs.m_1305000000000163"), en: sourceText("en", "pairs.m_1305000000000163"), icon: Upload, group: 'workspace' },
     'decision-center': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2604"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2604"), icon: ClipboardList, group: 'operations' },
     'mobile-operations': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2605"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2605"), icon: ClipboardList, group: 'workspace' },
