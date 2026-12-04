@@ -113,9 +113,16 @@ public sealed partial class DirectoryWorkspaceTests
         await using var host = Host(); using var c = Client(host); var author = Guid.NewGuid(); ReviewActor(host.Services, author, ReviewPermissions); await Token(c);
         var draft = await RiskOk<ManagementReviewDto>(await Send(c, ReviewRoute, NewReview()));
         ReviewActor(host.Services, author, ManagementReviewPolicy.ReadPermission); await Token(c);
-        Assert.False((await ReviewView(c, draft.Id)).CanSavePlan);
-        await AssertCode(await Send(c, ReviewRoute, NewReview()), HttpStatusCode.Forbidden, "permission_denied");
-        await AssertCode(await c.GetAsync("/api/v1/governance/review-options", Ct), HttpStatusCode.Forbidden, "permission_denied");
+        var log = new System.Text.StringBuilder("DIAG "); var settings = host.Services.GetRequiredService<FederationSettings>();
+        void Rights(string at) => log.AppendLine(at + " rights: " + string.Join(",", settings.Memberships[0].Permissions!.Where(p => p != "unused")) + " count=" + settings.Memberships.Length);
+        async Task Show(string name, HttpResponseMessage r) { var body = await r.Content.ReadAsStringAsync(Ct); log.AppendLine($"{name}: {(int)r.StatusCode} {r.RequestMessage?.Method} {r.RequestMessage?.RequestUri?.PathAndQuery} {r.Content.Headers.ContentType} {body[..Math.Min(400, body.Length)]}"); }
+        Rights("before");
+        log.AppendLine("CanSavePlan " + (await ReviewView(c, draft.Id)).CanSavePlan);
+        await Show("options-1", await c.GetAsync("/api/v1/governance/review-options", Ct));
+        await Show("create", await Send(c, ReviewRoute, NewReview()));
+        await Show("options-2", await c.GetAsync("/api/v1/governance/review-options", Ct));
+        await Show("list", await c.GetAsync("/api/v1/" + ReviewRoute, Ct));
+        Rights("after"); Assert.Fail(log.ToString());
     }
 
     [Fact]

@@ -1,0 +1,19 @@
+# Diagnostic branch only; never merged. Runs one test class subset on synthetic data and prints its answers.
+name: Diagnostic review options
+on:
+  push:
+    branches: ['diag/**']
+permissions:
+  contents: read
+jobs:
+  one-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-restore
+      - run: dotnet test --project tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-build --filter-method "*A_review_reader_neither_creates_nor_gets_the_choices_of_the_editor" --output Detailed
