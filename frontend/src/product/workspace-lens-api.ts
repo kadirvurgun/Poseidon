@@ -31,6 +31,19 @@ export const lensLabels: Record<string, readonly [
     'risk-template-library': [sourceText("tr", "pairs.m_c086860d120fa851"), sourceText("en", "pairs.m_c086860d120fa851")],
     'departure-signoff': [sourceText("tr", "pairs.m_9d2a4c6e8f0b1d35"), sourceText("en", "pairs.m_9d2a4c6e8f0b1d35")],
     'regulatory-review': [sourceText("tr", "pairs.m_3c8e1f5a7b2d9e40"), sourceText("en", "pairs.m_3c8e1f5a7b2d9e40")],
+    'safety-inbox': [sourceText("tr", "pairs.m_1305000000000101"), sourceText("en", "pairs.m_1305000000000101")],
+    'safety-workspace': [sourceText("tr", "pairs.m_1305000000000102"), sourceText("en", "pairs.m_1305000000000102")],
+    'safety-command': [sourceText("tr", "pairs.m_1305000000000103"), sourceText("en", "pairs.m_1305000000000103")],
+    'dpa-bridge': [sourceText("tr", "pairs.m_1305000000000104"), sourceText("en", "pairs.m_1305000000000104")],
+    'masters-command': [sourceText("tr", "pairs.m_1305000000000105"), sourceText("en", "pairs.m_1305000000000105")],
+    'emergency-readiness': [sourceText("tr", "pairs.m_1305000000000107"), sourceText("en", "pairs.m_1305000000000107")],
+    'safety-barrier-health': [sourceText("tr", "pairs.m_1305000000000108"), sourceText("en", "pairs.m_1305000000000108")],
+    'safety-intelligence': [sourceText("tr", "pairs.m_1305000000000109"), sourceText("en", "pairs.m_1305000000000109")],
+    'safety-performance': [sourceText("tr", "pairs.m_130500000000010a"), sourceText("en", "pairs.m_130500000000010a")],
+    'fleet-control-tower': [sourceText("tr", "pairs.m_130500000000010b"), sourceText("en", "pairs.m_130500000000010b")],
+    'fleet-risk-clusters': [sourceText("tr", "pairs.m_130500000000010c"), sourceText("en", "pairs.m_130500000000010c")],
+    'fleet-learning': [sourceText("tr", "pairs.m_130500000000010d"), sourceText("en", "pairs.m_130500000000010d")],
+    'my-safety-impact': [sourceText("tr", "pairs.m_130500000000010e"), sourceText("en", "pairs.m_130500000000010e")],
     'technical-workspace': [sourceText("tr", "pairs.m_1305000000000001"), sourceText("en", "pairs.m_1305000000000001")],
     'asset-reliability': [sourceText("tr", "pairs.m_130500000000000a"), sourceText("en", "pairs.m_130500000000000a")],
     'job-pool': [sourceText("tr", "pairs.m_1305000000000002"), sourceText("en", "pairs.m_1305000000000002")],
@@ -182,7 +195,8 @@ const vesselQueryKeys: readonly string[] = [...regulatoryScreenKeys, 'command-ce
 export function lensHref(key: string, vessel: string | null) {
     if (!Object.hasOwn(lensLabels, key))
         return null;
-    if (['competency-management', 'watchkeeping', 'emergency-role-readiness', 'crew-eligibility', 'crew-rotation-planner', 'ocimf-crew-matrix', 'fatigue-intelligence', 'audit-ready', 'operational-downtime', 'risk-assessment', 'pms-command-center', 'technical-workspace', 'asset-reliability', 'job-pool', 'maintenance-history', 'running-hours-meter', 'condition-monitoring', 'reliability-analytics', 'spare-parts-catalog', 'inventory-stock', 'supplier-order-tracking', 'departure-signoff', 'regulatory-review', 'service-engineer-report', 'voice-event-draft', 'document-compare', 'work-order-center', 'defects', 'fuel-bunker-log', 'port-activity-sof', 'noon-report', 'deck-daily-log', 'engine-daily-log', 'certificate-command-center', 'renewal-workflow', 'pre-survey-checklist'].includes(key))
+    if (['safety-inbox', 'safety-workspace', 'safety-command', 'dpa-bridge', 'masters-command', 'emergency-readiness', 'safety-barrier-health', 'safety-intelligence',
+        'competency-management', 'watchkeeping', 'emergency-role-readiness', 'crew-eligibility', 'crew-rotation-planner', 'ocimf-crew-matrix', 'fatigue-intelligence', 'audit-ready', 'operational-downtime', 'risk-assessment', 'pms-command-center', 'technical-workspace', 'asset-reliability', 'job-pool', 'maintenance-history', 'running-hours-meter', 'condition-monitoring', 'reliability-analytics', 'spare-parts-catalog', 'inventory-stock', 'supplier-order-tracking', 'departure-signoff', 'regulatory-review', 'service-engineer-report', 'voice-event-draft', 'document-compare', 'work-order-center', 'defects', 'fuel-bunker-log', 'port-activity-sof', 'noon-report', 'deck-daily-log', 'engine-daily-log', 'certificate-command-center', 'renewal-workflow', 'pre-survey-checklist'].includes(key))
         return vessel ? `/app/${key}/${vessel}` : `/app/${key}`;
     if (Object.hasOwn(root, key))
         return vessel ? `/app/${root[key]}/${vessel}` : null;
@@ -195,7 +209,8 @@ const lensesKeys = ['tenantId', 'actorId', 'vesselId', 'mode', 'state', 'version
 // Must equal the server's "review" set (WorkspaceLensPolicy.Available plus the vessel-scoped review
 // items). A key missing here made every lens response invalid ("Menü kullanılamıyor") once a role
 // mapped data-trust-center, industry-assurance or regulatory-review.
-export const reviewKeys: readonly string[] = ['audit', 'audit-ready', 'sources', 'requirements', 'import', 'data-reconciliation', 'certificate-command-center', 'renewal-workflow',
+export const reviewKeys: readonly string[] = ['safety-barrier-health', 'safety-intelligence', 'safety-performance', 'fleet-control-tower', 'fleet-risk-clusters', 'fleet-learning',
+    'audit', 'audit-ready', 'sources', 'requirements', 'import', 'data-reconciliation', 'certificate-command-center', 'renewal-workflow',
     'risk-template-library', 'high-risk-work', 'crew-certificates', 'pre-survey-checklist', 'crew-competence', 'survey-planner', 'safe-manning', 'data-trust-center',
     'industry-assurance', 'regulatory-review', 'analytics-reports', 'metric-catalog', 'auditor-dashboard', 'competency-pool', 'competency-management', 'crew-eligibility',
     'ocimf-crew-matrix', 'fatigue-intelligence', ...regulatoryScreenKeys];
