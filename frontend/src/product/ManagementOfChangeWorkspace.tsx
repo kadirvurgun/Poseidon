@@ -5,16 +5,18 @@ import { Button } from '../components/ui/button'
 import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, vessels as readVessels, type Session, type Vessel } from './api'
+import { ruleCopyOf } from './CompanyRuleParts'
 import { isGuid } from './identifiers'
 import { decodeMoc, emptyMoc, mocApi, mocPath, mocTypes, type Moc, type MocContent, type MocPage, type MocUse } from './moc-api'
+import { MocImpactSection, MocStepsSection } from './MocSteps'
 import { failureKind, freezeRiskCommand, sendRiskCommand, splitList, textOrNull, type RiskAttempt } from './risk-api'
 import { RiskBanner, RiskField, RiskReason, RiskTriState, reasonValid, type RiskIssue } from './RiskWorkspaceParts'
 import { changeState, safetyCopyOf, utc, type SafetyCopy } from './safety-screens-view'
 import { name, word } from './technical-screens-view'
 import './risk-workspace.css'
 
-// 13.05 management-of-change; 50.01 Rev3 §14-15 up to APPROVED. The server decides every state and every allowed step.
-// Approval here is a human record of the plan. Applying, verifying, closing and rolling back a change are not offered.
+// 13.05 management-of-change; 50.01 Rev3 §14-15. The server decides every state and every allowed step. Every step is a record of a person:
+// the product changes nothing on board, and an approval is no work permit.
 export type MocRoute = { vessel: string | null; id: string | null; invalid: boolean }
 export function readMocRoute(location: { pathname: string; search: string }): MocRoute {
   const match = /^\/app\/management-of-change(?:\/([^/]+))?\/?$/.exec(location.pathname), params = new URLSearchParams(location.search)
@@ -78,7 +80,8 @@ function Surface({ route, language, onLanguage, go }: { route: MocRoute; languag
   const command = (method: 'POST' | 'PUT', suffix: string, body: unknown) => { if (vessel) void execute(freezeRiskCommand(method, mocPath(vessel, suffix), body, vessel)) }
   const record = loaded?.record?.id === id ? loaded?.record : undefined, page = loaded?.page
   // A refusal that another person, another scope or a newer risk revision has to resolve says so by name.
-  const reasons: Readonly<Record<string, string>> = { scope_incomplete: x.o.scopeIncomplete, moc_reviews_incomplete: x.o.pendingReviews, risk_assessment_changed: x.o.riskChanged, duplicate_code: x.o.duplicateNo, linked_resource_unavailable: t.linkUnavailable }
+  const reasons: Readonly<Record<string, string>> = { scope_incomplete: x.o.scopeIncomplete, moc_reviews_incomplete: x.o.pendingReviews, risk_assessment_changed: x.o.riskChanged, duplicate_code: x.o.duplicateNo, linked_resource_unavailable: t.linkUnavailable,
+    change_window_closed: x.o.windowClosed, rule_changed: ruleCopyOf(language).ruleChanged, rule_not_approved: ruleCopyOf(language).noneApproved }
   const why = issue.code && Object.hasOwn(reasons, issue.code) ? [reasons[issue.code]] : undefined
 
   return <>
@@ -101,25 +104,26 @@ function Surface({ route, language, onLanguage, go }: { route: MocRoute; languag
               <Button variant="link" onClick={() => go(href(i.vesselId, i.id))}>{name(i.mocNo, i.title)}</Button> <State state={i.state} x={x}/> <Use use={i.currentUse} x={x}/></li>)}</ul>}
               {page && (offset > 0 || page.hasMore) && <EnterpriseActions><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - page.limit))}>{x.c.previous}</Button>
                 <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></EnterpriseActions>}</section>
-            {record && <MocDetail key={`${record.id}:${record.version}`} record={record} x={x} busy={busy || offline} go={go} onCommand={command}
+            {record && <MocDetail key={`${record.id}:${record.version}`} record={record} x={x} language={language} busy={busy || offline} go={go} onCommand={command}
               onEdit={() => setEditor({ id: record.id, mocNo: record.mocNo, content: structuredClone(record.content), record })}/>}
           </div>}
     </main>
   </>
 }
 
-// Approved is a recorded human decision, never a success colour: nothing has been applied.
-const State = ({ state, x }: { state: Moc['state']; x: SafetyCopy }) => <span className={`risk-badge risk-badge-${state === 'APPROVED' ? 'recorded' : ['RETURNED', 'REJECTED', 'CANCELLED'].includes(state) ? 'muted' : 'open'}`} data-state={state}>{changeState(state, x)}</span>
-const Use = ({ use, x }: { use: MocUse; x: SafetyCopy }) => use === 'NOT_APPROVED' ? null : <span className="risk-badge risk-badge-open" data-use={use}>{use === 'REVIEW_REQUIRED' ? x.t.rs_REVIEW_REQUIRED : x.o.notApplied}</span>
+// Every state is a recorded human decision, never a success colour.
+const State = ({ state, x }: { state: Moc['state']; x: SafetyCopy }) => <span className={`risk-badge risk-badge-${['APPROVED', 'VERIFIED', 'CLOSED', 'ROLLED_BACK'].includes(state) ? 'recorded' : ['RETURNED', 'REJECTED', 'CANCELLED'].includes(state) ? 'muted' : 'open'}`} data-state={state}>{changeState(state, x)}</span>
+const Use = ({ use, x }: { use: MocUse; x: SafetyCopy }) => use === 'NOT_APPROVED' ? null : <span className="risk-badge risk-badge-open" data-use={use}>{use === 'REVIEW_REQUIRED' ? x.t.rs_REVIEW_REQUIRED : use === 'APPROVED_NOT_APPLIED' ? x.o.notApplied : use === 'APPLIED_NOT_VERIFIED' ? x.o.notVerified : changeState(use, x)}</span>
 const typeName = (type: string | null, x: SafetyCopy) => type === null ? x.t.notSet : type === 'EQUIPMENT' ? x.e.fc_EQUIPMENT : type === 'PROCEDURE' ? x.e.fc_PROCEDURE : word(x.o, 'ty_', type)
 const reviewName = (type: string, x: SafetyCopy) => type === 'APPROVAL' ? x.o.finalApproval : word(x.o, 'rt_', type)
 const missingName = (code: string, x: SafetyCopy) => { const names: Readonly<Record<string, string>> = { type: x.e.actionKind, title: x.r.fieldTitle, description: x.e.actionDescription, justification: x.o.justification, owner_role: x.s.responsible,
   change_sources: x.o.changeSources, proposed_window: x.o.window, temporary: x.o.temporary, expiry_at: x.t.expiresAt, baseline_refs: x.o.baseline, target_refs: x.o.target, risk_assessment: x.risks, risk_assessment_not_approved: x.o.riskNotApproved,
   rollback_plan: x.o.rollback, verification_criteria: x.o.criteria, communication_plan: x.o.communication, impact_snapshot: x.o.impactMissing }; return Object.hasOwn(names, code) ? names[code] : code }
 
-function MocDetail({ record, x, busy, go, onEdit, onCommand }: { record: Moc; x: SafetyCopy; busy: boolean; go: (href: string) => void; onEdit: () => void; onCommand: (method: 'POST' | 'PUT', suffix: string, body: unknown) => void }) {
+function MocDetail({ record, x, language, busy, go, onEdit, onCommand }: { record: Moc; x: SafetyCopy; language: Locale; busy: boolean; go: (href: string) => void; onEdit: () => void; onCommand: (method: 'POST' | 'PUT', suffix: string, body: unknown) => void }) {
   const [reason, setReason] = useState(''), c = record.content, risk = record.risk, t = x.r, ready = !busy && reasonValid(reason), bound = { contentHash: record.hash }
   const step = (suffix: string, extra: Record<string, unknown> = {}) => onCommand('POST', `/${record.id}/${suffix}`, { expectedVersion: record.version, ...extra, reason: reason.trim() })
+  const send = (suffix: string, body: Record<string, unknown>) => onCommand('POST', `/${record.id}/${suffix}`, body)
   const lines = (items: string[]) => items.length ? <ul>{items.map(i => <li key={i}>{i}</li>)}</ul> : x.t.notSet
   return <section className="risk-panel risk-detail" aria-labelledby="moc-detail-title">
     <h2 id="moc-detail-title">{name(record.mocNo, c.title)}</h2>
@@ -135,7 +139,7 @@ function MocDetail({ record, x, busy, go, onEdit, onCommand }: { record: Moc; x:
       <dt>{x.risks}</dt><dd>{risk ? <Button variant="link" onClick={() => go(`/app/risk-assessment/${record.vesselId}?id=${risk.id}`)}>{name(risk.assessmentNo, risk.title)}</Button> : c.riskAssessmentId ? x.t.sst_ACCESS_REQUIRED : x.t.notSet}</dd>
       <dt>{x.o.rollback}</dt><dd>{c.rollbackPlan ?? x.t.notSet}</dd><dt>{x.o.criteria}</dt><dd>{lines(c.verificationCriteria)}</dd><dt>{x.o.communication}</dt><dd>{c.communicationPlan ?? x.t.notSet}</dd><dt>{x.o.training}</dt><dd>{lines(c.trainingRequirements)}</dd>
     </dl>
-    <p className="risk-note" data-state={record.impactState}>{x.o.impactNote}</p>
+    <MocImpactSection record={record} x={x} language={language} busy={busy} go={go} send={send}/>
     {record.missing.length > 0 && <><h3>{t.blockers}</h3><ul>{record.missing.map(m => <li key={m} data-missing={m}>{missingName(m, x)}</li>)}</ul></>}
     {record.pendingReviews.length > 0 && <><h3>{x.o.pendingReviews}</h3><ul>{record.pendingReviews.map(r => <li key={r}>{reviewName(r, x)}</li>)}</ul></>}
     {record.canEdit && <EnterpriseActions><Button variant="outline" disabled={busy} onClick={onEdit}>{t.edit}</Button></EnterpriseActions>}
@@ -148,6 +152,7 @@ function MocDetail({ record, x, busy, go, onEdit, onCommand }: { record: Moc; x:
       <EnterpriseActions>{record.canApprove && <Button disabled={!ready} onClick={() => step('approve', bound)}>{x.o.finalApproval}</Button>}
         {record.canRevise && <Button variant="outline" disabled={!ready} onClick={() => step('revise')}>{t.revise}</Button>}
         {record.canCancel && <Button variant="outline" disabled={!ready} onClick={() => step('cancel')}>{x.o.cancelChange}</Button>}</EnterpriseActions></div>}
+    <MocStepsSection record={record} x={x} language={language} busy={busy} go={go} send={send}/>
     {record.decisions.length > 0 && <><h3>{t.decisions}</h3><ul>{record.decisions.map(d => <li key={d.id} data-current={d.current}>{reviewName(d.reviewType, x)} · {word(x.e, 'rd_', d.decision)} · {t.revision} {d.submittedRevision}{!d.current && <> · {x.o.earlierCycle}</>} · {d.actorId} · {utc(d.decidedAt)}<br/>{d.reason}</li>)}</ul></>}
     <details><summary>{t.revisions}</summary><ul>{record.revisions.map(r => <li key={r.revision}>{r.revision} · {changeState(r.state, x)} · {utc(r.savedAt)}{r.reason && <> · {r.reason}</>}</li>)}</ul></details>
   </section>

@@ -1,6 +1,6 @@
 import type { Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
-import type { InputKind, Person, Review, ReviewState } from './management-review-api'
+import type { InputKind, Person, Review, ReviewAction, ReviewCommitment, ReviewState } from './management-review-api'
 import { safetyCopyOf } from './safety-screens-view'
 import { name, word } from './technical-screens-view'
 
@@ -13,7 +13,13 @@ export const reviewCopyOf = (language: Locale) => {
 }
 export type ReviewCopy = ReturnType<typeof reviewCopyOf>
 
-export const stateName = (state: ReviewState, x: ReviewCopy) => state === 'CANCELLED' ? x.o.cancelled : state === 'IN_PROGRESS' ? x.m.st_IN_PROGRESS : x.r.st_DRAFT
+export const stateName = (state: ReviewState, x: ReviewCopy) => state === 'CANCELLED' ? x.o.cancelled : state === 'DRAFT' ? x.r.st_DRAFT : state === 'APPROVED' ? x.e.is_APPROVED : state === 'CLOSED' ? x.e.s_CLOSED : x.m[`st_${state}`]
+// A text that a person approved is in force as a company record; everything else stays a proposal or a draft.
+export const textState = (status: string, x: ReviewCopy) => status === 'DRAFT' ? x.r.st_DRAFT : status === 'DEFERRED' ? x.m.ou_DEFERRED : word(x.e, 'is_', status)
+export const commitmentState = (state: ReviewCommitment['state'], x: ReviewCopy) => state === 'CLOSED' || state === 'CANCELLED' || state === 'IN_PROGRESS' ? stateName(state, x) : x.m[`cs_${state}`]
+export const actionName = (action: ReviewAction['action'], x: ReviewCopy) => action === 'SUBMIT' ? x.r.submit : action === 'COMPLETE' ? x.e.sk_COMPLETE : action === 'VERIFY' ? x.e.sk_VERIFY : action === 'EVALUATE' ? x.e.sk_EFFECTIVENESS : x.m[`ac_${action}`]
+export const outcomeName = (outcome: ReviewAction['outcomes'][number], x: ReviewCopy) => outcome === 'INCONCLUSIVE' ? x.e.e_INCONCLUSIVE : outcome === 'EFFECTIVE' ? x.e.e_EFFECTIVE : outcome === 'NOT_EFFECTIVE' || outcome === 'INEFFECTIVE' ? x.e.e_NOT_EFFECTIVE :
+  outcome === 'APPROVED' || outcome === 'RETURNED' || outcome === 'REJECTED' ? word(x.e, 'is_', outcome) : x.m[`ou_${outcome}`]
 // Accounts hold no name (52.02): the role and the start of the account number identify a person. A former member keeps the number only.
 export const personName = (id: string, people: readonly Person[], x: ReviewCopy) => name(people.find(p => p.id === id)?.roles.map(role => word(x.roles, 'bundle_', role)).join(', '), id.slice(0, 8))
 export const agendaName = (key: string, record: Review) => name(key, record.plan?.content.agenda.find(a => a.key === key)?.title)

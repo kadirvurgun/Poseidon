@@ -5,14 +5,17 @@ import type { Locale } from '../i18n'
 import { localizedCopy, localizedText } from '../i18n/messages'
 import { session as readSession } from './api'
 import { fill } from './AnalyticsShell'
+import { checkAnswers, type RuleRef } from './company-rule-api'
+import { answerBody, answered, draftOf, ruleCopyOf, RuleAnswerList, RuleAnswers, RuleLine, type AnswerDraft } from './CompanyRuleParts'
 import { Confirm, History, memberText, Missing, planningCopy, RecordState, say, showInstant, Steps, type Ctx } from './crew-planning-shared'
 import { Facts, HrForm, HrNotice, HrState, reasonField, useHrCommand, useHrData, wall, type Field } from './hr-shared'
 import { useOnline } from './UatWorkspace'
-import { departments, navigationStates, voyageApi, voyageCommand, type ArrivalRow, type Handover, type HandoverList, type Voyage } from './voyage-records-api'
+import { departments, navigationStates, voyageApi, voyageCommand, type Arrival, type ArrivalRow, type Handover, type HandoverList, type Voyage } from './voyage-records-api'
 import './hr.css'
 
 // SCREENS-VOYAGE (60.01 section 8, 9 and 11): the records behind watch-handover, voyage-live and arrival-readiness. Every value is a
-// declaration of a named account. Nothing here is a live position, a fitness result or a clearance, and no state has a "safe" colour.
+// declaration of a named account. Nothing here is a live position or a fitness result, and no state has a "safe" colour.
+// Closing a voyage and releasing an arrival follow the approved rule of the company; the rule version is shown with every result.
 export const voyageCopy = localizedCopy('VoyageRecords_tsx_copy')
 const departure = localizedCopy('DepartureReadiness_tsx_copy'), safety = localizedCopy('SafetyEvents_tsx_copy'), dashboard = localizedCopy('CommandDashboard_tsx_copy')
 export type RecordScreen = 'watch-handover' | 'voyage-live' | 'arrival-readiness'
@@ -20,15 +23,15 @@ export type RecordScreen = 'watch-handover' | 'voyage-live' | 'arrival-readiness
 export const ownSections = { 'watch-handover': 'handover', 'voyage-live': 'voyage', 'arrival-readiness': 'arrival_assessment' } as const
 export const ownSection = (screen: string) => Object.hasOwn(ownSections, screen) ? ownSections[screen as RecordScreen] : null
 
-const itemNote = (v: Copy, reason: string) => reason === 'ARRIVAL_CHECKLIST_NOT_APPROVED' ? v.checklistMissing : reason === 'CONFIDENTIAL_REPORTS_NOT_INCLUDED' ? v.confidentialExcluded : reason.endsWith('_UNAVAILABLE') ? v.sourceMissing : ''
+const itemNote = (v: Copy, reason: string, rule: RuleRef | null) => /^CHECKLIST/.test(reason) ? rule?.items.find(i => i.key === reason.slice(reason.indexOf(':') + 1))?.text ?? '' : reason === 'ARRIVAL_CHECKLIST_NOT_APPROVED' ? v.checklistMissing : reason === 'CONFIDENTIAL_REPORTS_NOT_INCLUDED' ? v.confidentialExcluded : reason.endsWith('_UNAVAILABLE') ? v.sourceMissing : ''
 const copyOf = (language: Locale) => {
   const v = voyageCopy[language], p = planningCopy(language), d = departure[language]
   return { ...p, ...v, reasonHint: p.reasonHint,
     // One word per meaning: states, results and fields keep the label of the screen that owns them.
-    st_ACCEPTED: p.v_Accepted, st_PLANNED: p.v_Planned, st_REVIEW_REQUIRED: d.REVIEW_REQUIRED, nav_AT_ANCHOR: safety[language].ctx_AT_ANCHOR, nav_OTHER: p.v_Other,
+    st_ACCEPTED: p.v_Accepted, st_PLANNED: p.v_Planned, st_REVIEW_REQUIRED: d.REVIEW_REQUIRED, st_READY: d.READY, st_CLOSED: safety[language].s_CLOSED, a_CLOSE: v.closeVoyage, code_rule_changed: ruleCopyOf(language).ruleChanged, code_rule_not_approved: ruleCopyOf(language).noneApproved, nav_AT_ANCHOR: safety[language].ctx_AT_ANCHOR, nav_OTHER: p.v_Other,
     f_navigationState: localizedText(language, 'pairs.m_7f1dab55ffa7a939'), f_visibility: localizedText(language, 'pairs.m_c9db4738338b16ce'), a_DEPARTURE: v.f_actualDepartureAt, a_ARRIVAL: v.f_actualArrivalAt, f_decision: d.decide, f_authorityId: d.authority,
     comp_crew: d.cat_crew, comp_technical: d.cat_technical, comp_statutory: d.cat_statutory, comp_safety: d.cat_safety, comp_emergency: d.cat_emergency,
-    code_code_already_used: p.code_already_used, code_arrival_release_closed: v.releaseClosed, code_arrival_authority_required: v.noAppointment, code_assessment_stale: v.outdated,
+    code_code_already_used: p.code_already_used, code_arrival_release_closed: v.releaseClosed, code_arrival_authority_required: v.noAppointment, code_assessment_stale: d.staleAssessment,
     code_decision_sequence_conflict: p.notice_conflict, accessRequired: localizedText(language, 'copies.TechnicalRecords_tsx_copy.sst_ACCESS_REQUIRED') }
 }
 type Copy = ReturnType<typeof copyOf>
@@ -44,7 +47,7 @@ export function VoyageRecordsPanel({ screen, vessel, language }: { screen: Recor
   // The signature belongs to the account the records were read with; another account on the same browser is refused.
   const head = useHrData(`session:${reload}`, readSession), user = head.data
   const cmd = useHrCommand(user, offline, refresh)
-  const ctx: View = { t: v, v, language, vessel, window: null, reload, refresh, disabled: cmd.busy || offline || user === null || cmd.notice === 'uncertain', run: cmd.run, go: () => undefined }
+  const ctx: View = { t: v, v, language, vessel, window: null, reload, refresh, disabled: cmd.busy || offline || user === null || cmd.notice === 'uncertain', run: cmd.run, go: href => window.location.assign(href) }
   const title = dashboard[language][`sec_${ownSections[screen]}`]
   const Body = { 'watch-handover': Handovers, 'voyage-live': Voyages, 'arrival-readiness': Arrivals }[screen]
   return <section className="technical-panel hr-workspace" aria-label={title} data-testid="voyage-records">
@@ -124,23 +127,23 @@ function Voyages({ ctx }: { ctx: View }) {
   const list = useHrData(`${vessel}:${reload}`, signal => voyageApi.voyages(vessel, signal)), data = list.data
   if (!data) return <HrState t={v} loading={list.loading} error={list.error} retry={ctx.refresh}/>
   return <>
-    <p className="technical-note">{v.voyageNote}</p>{data.truncated && <p className="technical-note">{v.truncated}</p>}
+    <p className="technical-note">{v.voyageNote}</p><RuleLine rule={data.closureRule} kind="VOYAGE_CLOSURE_RULE" language={ctx.language} go={ctx.go}/>{data.truncated && <p className="technical-note">{v.truncated}</p>}
     {data.items.length === 0 ? <p role="status" data-state="empty">{v.empty}</p> : <ul className="hr-list">{data.items.map(x => <li key={x.id} data-record={x.id}>
       <Button type="button" variant="link" aria-expanded={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)}><bdi>{x.content.code}</bdi> · <bdi>{x.content.fromPort ?? v.notRecorded} – {x.content.toPort ?? v.notRecorded}</bdi></Button>
       {' '}<RecordState t={v} state={x.state}/> <Badge tone={x.phase === 'CONFLICT' ? 'danger' : 'neutral'} data-phase={x.phase}>{v[`PHASE_${x.phase}`]}</Badge>
-      {open === x.id && <VoyageDetail key={x.revision} ctx={ctx} item={x} canWrite={data.canWrite}/>}</li>)}</ul>}
+      {open === x.id && <VoyageDetail key={x.revision} ctx={ctx} item={x} canWrite={data.canWrite} rule={data.closureRule}/>}</li>)}</ul>}
     {data.canWrite && <VoyageForm ctx={ctx} key={'new' + reload}/>}
   </>
 }
 const times = (ctx: View, x: Pick<Voyage, 'content' | 'actualDepartureAt' | 'actualArrivalAt'>): [string, ReactNode][] => { const { v, language } = ctx, at = (iso: string | null) => showInstant(language, iso, v)
   return [[v.f_plannedDepartureAt, at(x.content.plannedDepartureAt)], [v.f_actualDepartureAt, at(x.actualDepartureAt)], [v.f_plannedArrivalAt, at(x.content.plannedArrivalAt)], [v.f_actualArrivalAt, at(x.actualArrivalAt)]] }
 
-function VoyageDetail({ ctx, item: x, canWrite }: { ctx: View; item: Voyage; canWrite: boolean }) {
+function VoyageDetail({ ctx, item: x, canWrite, rule }: { ctx: View; item: Voyage; canWrite: boolean; rule: RuleRef | null }) {
   const { v, vessel, language } = ctx, started = (x.actualDepartureAt ?? x.actualArrivalAt) !== null
   const detail = useHrData(`${x.id}:${x.revision}:${ctx.reload}`, signal => voyageApi.voyage(vessel, x.id, signal))
   const step = `vessels/${encodeURIComponent(vessel)}/voyages/${x.id}/state`
   const actual = (event: 'DEPARTURE' | 'ARRIVAL', at: string | null) => <HrForm t={v} id={`${event}-${x.id}`} label={v[`record_${event}`]} submit={v.save} zone="UTC" disabled={ctx.disabled}
-    fields={[{ name: 'occurredAt', kind: 'time', required: at === null, initial: wall(at, 'UTC'), iso: at, hint: at === null ? undefined : v.actualHint }, { ...reasonField(v), required: at !== null || x.state === 'CANCELLED', max: 1000 }]}
+    fields={[{ name: 'occurredAt', kind: 'time', required: at === null, initial: wall(at, 'UTC'), iso: at, hint: at === null ? undefined : v.actualHint }, { ...reasonField(v), required: at !== null || x.state === 'CANCELLED' || x.state === 'CLOSED', max: 1000 }]}
     onSubmit={y => void ctx.run(voyageCommand(vessel, `voyages/${x.id}/actuals`, { expectedVersion: x.version, event, occurredAt: y.occurredAt, reason: y.reason }))}/>
   return <div>
     <Facts items={[...times(ctx, x), [v.f_notes, note(x.content.notes, v)]]}/>
@@ -150,10 +153,20 @@ function VoyageDetail({ ctx, item: x, canWrite }: { ctx: View; item: Voyage; can
       {x.state === 'DRAFT' && x.missingFields.length === 0 && <Steps ctx={ctx} id={x.id} path={step} version={x.version} actions={['PLAN']}/>}
       {x.state === 'PLANNED' && <Steps ctx={ctx} id={x.id} path={step} version={x.version} actions={['REVISE']}/>}
       {actual('DEPARTURE', x.actualDepartureAt)}{actual('ARRIVAL', x.actualArrivalAt)}
-      {x.state !== 'CANCELLED' && !started && <Steps ctx={ctx} id={x.id} path={step} version={x.version} actions={['CANCEL']}/>}</>}
+      {x.state !== 'CANCELLED' && x.state !== 'CLOSED' && !started && <Steps ctx={ctx} id={x.id} path={step} version={x.version} actions={['CANCEL']}/>}</>}
+    {detail.data?.canClose && rule && <CloseForm key={rule.id} ctx={ctx} item={x} rule={rule}/>}
+    {detail.data && detail.data.closures.length > 0 && <section aria-label={v.closures}><h3>{v.closures}</h3><ol className="hr-list">{detail.data.closures.map(c => <li key={c.revision} data-closure={c.revision}>
+      {c.revision} · {showInstant(language, c.recordedAt, v)} · {c.actorIsYou ? v.you : v.otherPerson}<RuleLine rule={c.rule} kind="VOYAGE_CLOSURE_RULE" language={language} go={ctx.go}/><RuleAnswerList items={c.rule.items} answers={c.answers} language={language}/></li>)}</ol></section>}
     {!detail.data ? <HrState t={v} loading={detail.loading} error={detail.error} retry={ctx.refresh}/> : <History ctx={ctx} rows={detail.data.history} extra={i => { const r = detail.data!.history[i]
       return r.action === 'DEPARTURE' || r.action === 'ARRIVAL' ? <><br/>{showInstant(language, r.action === 'DEPARTURE' ? r.actualDepartureAt : r.actualArrivalAt, v)}</> : null }}/>}
   </div>
+}
+// The company rule asks, a person who did not write this voyage answers. A required question that is not settled keeps the voyage open.
+function CloseForm({ ctx, item: x, rule }: { ctx: View; item: Voyage; rule: RuleRef }) {
+  const { v, vessel, language } = ctx, [draft, setDraft] = useState<AnswerDraft>({})
+  return <HrForm t={v} id={'close-' + x.id} label={v.closeVoyage} submit={v.closeVoyage} disabled={ctx.disabled || !answered(rule.items, draft)} fields={[{ ...reasonField(v), max: 1000 }]}
+    onSubmit={y => void ctx.run(voyageCommand(vessel, `voyages/${x.id}/closure`, { expectedVersion: x.version, ruleId: rule.id, answers: answerBody(rule.items, draft), reason: y.reason }))}>
+    <RuleAnswers id={'close-' + x.id} items={rule.items} options={checkAnswers} draft={draft} onChange={setDraft} language={language} disabled={ctx.disabled}/></HrForm>
 }
 function VoyageForm({ ctx, item }: { ctx: View; item?: Voyage }) {
   const { v, vessel } = ctx, c = item?.content, [id] = useState(() => item?.id ?? crypto.randomUUID())
@@ -166,32 +179,51 @@ function VoyageForm({ ctx, item }: { ctx: View; item?: Voyage }) {
 function Arrivals({ ctx }: { ctx: View }) {
   const { v, vessel, reload } = ctx, view = useHrData(`${vessel}:${reload}`, signal => voyageApi.arrival(vessel, signal)), data = view.data
   if (!data) return <HrState t={v} loading={view.loading} error={view.error} retry={ctx.refresh}/>
-  const decide = data.canDecide
+  const d = departure[ctx.language]
   return <>
-    <p className="technical-note">{v.arrivalNote}</p><p className="technical-banner" data-release="closed">{v.releaseClosed}</p>
+    <p className="technical-note">{v.arrivalNote}</p><RuleLine rule={data.checklist} kind="ARRIVAL_CHECKLIST" language={ctx.language} go={ctx.go}/>
     {data.truncated && <p className="technical-note">{v.truncated}</p>}
     {data.voyages.length === 0 && <p role="status" data-state="empty">{v.noVoyage}</p>}
     {data.voyages.map(row => <section key={row.voyage.id} aria-label={row.voyage.content.code} data-record={row.voyage.id}>
       <h3><bdi>{row.voyage.content.code}</bdi> · <bdi>{row.voyage.content.fromPort ?? v.notRecorded} – {row.voyage.content.toPort ?? v.notRecorded}</bdi> <RecordState t={v} state={row.voyage.state}/> <Badge tone="neutral">{v[`PHASE_${row.voyage.phase}`]}</Badge></h3>
       <Facts items={times(ctx, row.voyage)}/>
-      {row.refusal ? <p className="technical-note">{v[`code_${row.refusal}`]}</p> : data.canAssess && <Confirm t={v} label={v.assess} disabled={ctx.disabled} strong={false}
-        onConfirm={() => void ctx.run(voyageCommand(vessel, `voyages/${row.voyage.id}/arrival-assessments`, { expectedVersion: row.voyage.version }))}/>}
+      {row.refusal ? <p className="technical-note">{v[`code_${row.refusal}`]}</p> : data.canAssess && (data.checklist ? <AssessForm key={data.checklist.id + reload} ctx={ctx} row={row} rule={data.checklist}/> : <Confirm t={v} label={v.assess} disabled={ctx.disabled} strong={false}
+        onConfirm={() => void ctx.run(voyageCommand(vessel, `voyages/${row.voyage.id}/arrival-assessments`, { expectedVersion: row.voyage.version, ruleId: null, answers: null }))}/>)}
       <Assessments ctx={ctx} row={row}/>
-      {row.assessments[0]?.current && (decide ? <HrForm t={v} id={'decide-' + row.voyage.id} label={v.f_decision} submit={v.save} disabled={ctx.disabled}
-        fields={[{ name: 'decision', kind: 'select', required: true, options: data.allowedDecisions.map(x => [x, departure[ctx.language][`decision_${x}`]]) },
-          { name: 'authorityId', kind: 'select', required: true, options: data.authorities.map(a => [a.id, `${departure[ctx.language].duty_Master} ${a.id.slice(0, 8)}`]) },
-          { name: 'reason', kind: 'area', required: true, max: 2000, hint: departure[ctx.language].reasonHint }]}
-        onSubmit={x => void ctx.run(voyageCommand(vessel, `arrival-assessments/${row.assessments[0].id}/decisions`, { expectedSequence: row.decisionSequence, ...x }))}/> : <p className="technical-note">{v.noAppointment}</p>)}
-      {row.decisions.length > 0 && <><h4>{departure[ctx.language].decisions}</h4><ol className="hr-list">{row.decisions.map(d => <li key={d.id} data-decision={d.decision}>
-        {departure[ctx.language][`decision_${d.decision}`]} · {departure[ctx.language].duty_Master} · {showInstant(ctx.language, d.recordedAt, v)} · {d.actorIsYou ? v.you : v.otherPerson}{!d.current && <> · {v.outdated}</>}<br/><bdi>{d.reason}</bdi></li>)}</ol></>}
+      {row.assessments[0]?.current && (data.canDecide ? <DecideForm key={row.assessments[0].id} ctx={ctx} row={row} data={data}/> : <p className="technical-note">{v.noAppointment}</p>)}
+      {row.decisions.length > 0 && <><h4>{d.decisions}</h4><ol className="hr-list">{row.decisions.map(x => <li key={x.id} data-decision={x.decision}>
+        {d[`decision_${x.decision}`]} · {d.duty_Master} · {showInstant(ctx.language, x.recordedAt, v)} · {x.actorIsYou ? v.you : v.otherPerson}{x.validUntil && <> · {d.validUntil}: {showInstant(ctx.language, x.validUntil, v)}</>}{!x.current && <> · {v.outdated}</>}<br/><bdi>{x.reason}</bdi>
+        {x.conditions.length > 0 && <><br/>{v.accepted}<ul>{x.conditions.map(c => <li key={c.component} data-condition={c.component}>{say(v, 'comp_' + c.component)}: <bdi>{c.safeguard}</bdi></li>)}</ul></>}</li>)}</ol></>}
     </section>)}
+  </>
+}
+// One answer for every item of the company checklist; an unknown point stays unknown.
+function AssessForm({ ctx, row, rule }: { ctx: View; row: ArrivalRow; rule: RuleRef }) {
+  const { v, vessel, language } = ctx, last = row.assessments[0], [draft, setDraft] = useState<AnswerDraft>(() => last?.rule?.id === rule.id ? draftOf(last.answers) : {})
+  return <HrForm t={v} id={'assess-' + row.voyage.id} label={v.assess} submit={v.assess} disabled={ctx.disabled || !answered(rule.items, draft)} fields={[]}
+    onSubmit={() => void ctx.run(voyageCommand(vessel, `voyages/${row.voyage.id}/arrival-assessments`, { expectedVersion: row.voyage.version, ruleId: rule.id, answers: answerBody(rule.items, draft) }))}>
+    <RuleAnswers id={'assess-' + row.voyage.id} items={rule.items} options={checkAnswers} draft={draft} onChange={setDraft} language={language} disabled={ctx.disabled}/></HrForm>
+}
+// The release is offered only when the server would accept it; every open point then needs its own safeguard of the Master who signs.
+function DecideForm({ ctx, row, data }: { ctx: View; row: ArrivalRow; data: Arrival }) {
+  const { v, vessel, language } = ctx, d = departure[language], form = 'decide-' + row.voyage.id, release = row.releaseRefusal === null, path = `arrival-assessments/${row.assessments[0].id}/decisions`
+  const shared: Field[] = [{ name: 'authorityId', kind: 'select', required: true, options: data.authorities.map(a => [a.id, `${d.duty_Master} ${a.id.slice(0, 8)}`]) }, { name: 'reason', kind: 'area', required: true, max: 2000, hint: d.reasonHint }]
+  const named = { ...v, ...Object.fromEntries(row.releaseConditions.map(c => ['f_safeguard_' + c, `${v.safeguard}: ${say(v, 'comp_' + c)}`])) }
+  return <>
+    <HrForm t={v} id={form} label={d.decide} submit={v.save} disabled={ctx.disabled} fields={[{ name: 'decision', kind: 'select', required: true, options: (['HOLD', 'DENY'] as const).map(x => [x, d[`decision_${x}`]]) }, ...shared]}
+      onSubmit={x => void ctx.run(voyageCommand(vessel, path, { expectedSequence: row.decisionSequence, ...x, conditions: null }))}/>
+    {release ? <HrForm t={named} id={form + '-release'} label={d.decision_RELEASE} submit={d.decision_RELEASE} disabled={ctx.disabled} fields={[...shared, ...row.releaseConditions.map((c): Field => ({ name: 'safeguard_' + c, kind: 'area', required: true, max: 2000, hint: d.reasonHint }))]}
+        onSubmit={x => void ctx.run(voyageCommand(vessel, path, { expectedSequence: row.decisionSequence, decision: 'RELEASE', authorityId: x.authorityId, reason: x.reason, conditions: row.releaseConditions.map(c => ({ component: c, safeguard: x['safeguard_' + c] })) }))}>
+        <p className="technical-note">{v.releaseNote}</p></HrForm>
+      : <p className="technical-banner" data-release={row.releaseRefusal}>{v.releaseNotNow} {say(v, 'code_' + row.releaseRefusal)}</p>}
   </>
 }
 function Assessments({ ctx, row }: { ctx: View; row: ArrivalRow }) {
   const { v, language } = ctx, d = departure[language]
   if (row.assessments.length === 0) return <p role="status" data-state="unknown">{v.noAssessment}</p>
   return <ol className="hr-list">{row.assessments.map((a, i) => <li key={a.id} data-assessment={a.state} data-current={a.current}>
-    <Badge tone={a.state === 'BLOCKED' ? 'danger' : 'warning'}>{say(v, 'st_' + a.state)}</Badge> {d[`mode_${a.mode}`]} · {showInstant(language, a.recordedAt, v)} · {a.actorIsYou ? v.you : v.otherPerson}{!a.current && <> · {v.outdated}</>}
+    <Badge tone={a.state === 'BLOCKED' ? 'danger' : a.state === 'READY' ? 'info' : 'warning'}>{say(v, 'st_' + a.state)}</Badge> {d[`mode_${a.mode}`]} · {showInstant(language, a.recordedAt, v)} · {a.actorIsYou ? v.you : v.otherPerson}{a.validUntil && <> · {d.validUntil}: {showInstant(language, a.validUntil, v)}</>}{!a.current && <> · {v.outdated}</>}
+    {a.rule && <RuleLine rule={a.rule} kind="ARRIVAL_CHECKLIST" language={language} go={ctx.go}/>}
     <details open={i === 0}><summary>{v.openPoints} ({a.items.filter(x => x.result !== 'PASS').length})</summary><ul>{a.items.map(x => <li key={x.component + x.result + x.reason} data-result={x.result ?? 'ACCESS_REQUIRED'}>
-      {say(v, 'comp_' + x.component)}: {x.accessRequired || x.reason === null ? v.accessRequired : <>{d[`result_${x.result!}`]}{x.count! > 1 && <> × {x.count}</>} · {itemNote(v, x.reason)} <bdi dir="ltr"><code>{x.reason}</code></bdi></>}</li>)}</ul></details></li>)}</ol>
+      {say(v, 'comp_' + x.component)}: {x.accessRequired || x.reason === null ? v.accessRequired : <>{d[`result_${x.result!}`]}{x.count! > 1 && <> × {x.count}</>} · {itemNote(v, x.reason, a.rule)} <bdi dir="ltr"><code>{x.reason}</code></bdi></>}</li>)}</ul>{a.rule && <RuleAnswerList items={a.rule.items} answers={a.answers} language={language}/>}</details></li>)}</ol>
 }

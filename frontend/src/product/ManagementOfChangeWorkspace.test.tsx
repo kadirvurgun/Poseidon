@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
@@ -13,7 +13,10 @@ const decision = (n: number, reviewType: string, over = {}) => ({ id: id(100 + n
 const reviews = mocReviewTypes.map((type, n) => decision(n, type))
 const moc = (over = {}) => ({ id: change, vesselId: techVessel, mocNo: 'FICTIONAL-MOC-1', revision: 1, version: 7, state: 'DRAFT', content: emptyMoc(techVessel), hash, vessels, scopeState: 'COMPLETE', risk: null, missing: ['type', 'temporary'],
   pendingReviews: [], impactState: 'UNKNOWN', currentUse: 'NOT_APPROVED', decisions: [], revisions: [{ revision: 1, state: 'DRAFT', reasonCode: 'CREATE', reason: null, savedAt: at }], reviewTypes: [], canEdit: true, canSubmit: false,
-  canReview: false, canApprove: false, canCancel: true, canRevise: false, provenance: 'UserDeclaredUnverified', savedAt: at, sourceVersion: '50.01-Rev3:s14-s15', ...over })
+  canReview: false, canApprove: false, canCancel: true, canRevise: false, provenance: 'UserDeclaredUnverified', savedAt: at, sourceVersion: '50.01-Rev3:s14-s15', method: null, impact: null, rollbackImpact: null, canAssessImpact: false, steps: [], stepActions: [], ...over })
+const method = { id: id(40), kind: 'MOC_IMPACT_METHOD', revision: 2, state: 'APPROVED', title: 'FICTIONAL method', basis: 'FICTIONAL basis', items: [{ key: 'Q-1', text: 'FICTIONAL question', area: 'PERMITS', required: true, allowNotApplicable: null }], acceptableAreas: [], validityMinutes: null, requireDeparture: null, approvedAt: at }
+const impact = (over = {}) => ({ id: id(41), purpose: 'CHANGE', rule: method, answers: [{ key: 'Q-1', answer: 'NOT_AFFECTED', note: null }], state: 'COMPLETE', actorId: id(300), recordedAt: at, ...over })
+const noDetail = { planRef: null, observedAt: null, targets: [], deviations: null, evidenceRefs: [], criteria: [], communication: null, trainingDone: [], temporaryResolution: null }
 const approved = (over = {}) => moc({ state: 'APPROVED', currentUse: 'APPROVED_NOT_APPLIED', missing: [], canEdit: false, canRevise: true, decisions: [...reviews, decision(9, 'APPROVAL')], ...over })
 const inReview = (over = {}) => moc({ state: 'IN_REVIEW', missing: [], pendingReviews: ['SAFETY'], canEdit: false, canCancel: false, ...over })
 const page = (over = {}) => ({ items: [{ id: change, vesselId: techVessel, mocNo: 'FICTIONAL-MOC-1', title: null, type: null, state: 'DRAFT', temporary: null, expiryAt: null, currentUse: 'NOT_APPROVED', savedAt: at }], offset: 0, limit: 25, hasMore: false,
@@ -57,7 +60,9 @@ describe('routes and contracts', () => {
     expect(() => decodeMoc(approved({ impactState: 'NO_IMPACT' }), techVessel)).toThrow()
     expect(() => decodeMoc(moc({ currentUse: 'APPROVED_NOT_APPLIED' }), techVessel)).toThrow()
     expect(() => decodeMoc(moc({ canApprove: true }), techVessel)).toThrow()
-    expect(() => decodeMoc(moc({ canSubmit: true }), techVessel)).toThrow(); expect(decodeMoc(moc({ impactState: 'COMPLETE', canSubmit: true }), techVessel).canSubmit).toBe(true)
+    expect(() => decodeMoc(moc({ canSubmit: true }), techVessel)).toThrow(); expect(decodeMoc(moc({ impactState: 'COMPLETE', impact: impact(), canSubmit: true }), techVessel).canSubmit).toBe(true)
+    for (const given of [null, impact({ state: 'INCOMPLETE' }), impact({ answers: [] }), impact({ purpose: 'ROLLBACK' })]) expect(() => decodeMoc(moc({ impactState: 'COMPLETE', impact: given, canSubmit: true }), techVessel)).toThrow()
+    expect(() => decodeMoc(moc({ stepActions: ['APPLY'] }), techVessel)).toThrow(); expect(() => decodeMoc(moc({ canAssessImpact: true }), techVessel)).toThrow()
     expect(() => decodeMoc(inReview({ canApprove: true }), techVessel)).toThrow()
     expect(() => decodeMoc(moc(), techTenant)).toThrow()
     expect(decodeMocPage(page()).items).toHaveLength(1)
@@ -71,12 +76,31 @@ describe('workspace', () => {
     expect(document.querySelector('[data-missing="temporary"]')).toHaveTextContent('Temporary change')
     expect(screen.queryByRole('button', { name: 'Submit for review' })).toBeNull(); expect(screen.queryByRole('button', { name: 'Final approval' })).toBeNull()
   })
-  it('says why a finished draft cannot be submitted and still offers editing and cancelling', async () => {
+  it('names the missing company method, leads to it and still offers editing and cancelling', async () => {
     open(moc({ missing: ['impact_snapshot'] }))
-    expect(await screen.findByText(/Submission and approval are closed because the impact calculation is not available yet/)).toBeInTheDocument()
-    expect(document.querySelector('[data-missing="impact_snapshot"]')).toHaveTextContent('Impact calculation is not available yet')
+    await screen.findByRole('heading', { name: 'Impact assessment' }); expect(document.querySelector('[data-rule-missing="MOC_IMPACT_METHOD"]')).toHaveTextContent(/Not configured: Method for the impact assessment of a change/)
+    expect(screen.getByRole('button', { name: 'Open company rules' })).toBeEnabled(); expect(document.querySelector('[data-missing="impact_snapshot"]')).toHaveTextContent('The impact assessment is missing or not complete')
     expect(screen.queryByRole('button', { name: 'Submit for review' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Edit draft' })).toBeEnabled(); expect(screen.getByRole('button', { name: 'Cancel change' })).toBeInTheDocument()
+  })
+  it('assesses the impact with the approved method and keeps an unanswered question closed', async () => {
+    const writes = open(moc({ missing: ['impact_snapshot'], method, canAssessImpact: true })), user = userEvent.setup()
+    await user.click(await screen.findByText('Record the impact assessment', { selector: 'summary' })); const save = screen.getByRole('button', { name: 'Record the impact assessment' }); expect(save).toBeDisabled()
+    expect(screen.getByText(/Defined by the company: FICTIONAL method, version 2/)).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Answer: FICTIONAL question'), 'AFFECTED'); expect(save).toBeDisabled()
+    await user.type(screen.getByLabelText('Explanation: FICTIONAL question'), 'FICTIONAL effect'); await user.click(save)
+    expect(writes()[0].url).toContain(`hse/mocs/${change}/impact?vesselId=${techVessel}`)
+    expect(writes()[0].body).toEqual({ expectedVersion: 7, contentHash: hash, ruleId: method.id, answers: [{ key: 'Q-1', answer: 'AFFECTED', note: 'FICTIONAL effect' }] })
+  })
+  it('records work on board only with a target, a time and evidence, and shows the earlier steps', async () => {
+    const content = { ...emptyMoc(techVessel), targetRefs: ['FICTIONAL-T1'], baselineRefs: ['FICTIONAL-B1'] }
+    const writes = open(approved({ state: 'IMPLEMENTING', currentUse: 'APPLIED_NOT_VERIFIED', canRevise: false, canCancel: false, content, stepActions: ['FACT', 'ROLLBACK_REQUEST'], steps: [{ revision: 5, action: 'APPLY', detail: { ...noDetail, planRef: 'FICTIONAL-WO-1' }, reason: 'FICTIONAL start reason', actorId: id(301), recordedAt: at }] })), user = userEvent.setup()
+    expect(await screen.findByText('FICTIONAL-WO-1')).toBeInTheDocument(); expect(document.querySelector('[data-use="APPLIED_NOT_VERIFIED"]')).toHaveTextContent('Applied, not verified')
+    await user.selectOptions(screen.getByLabelText('Next step'), 'FACT'); const save = screen.getByRole('button', { name: 'Record' }); await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL work record'); expect(save).toBeDisabled()
+    fireEvent.change(screen.getByLabelText(/^Done at/), { target: { value: '2026-11-21T09:00' } }); await user.click(screen.getByLabelText('FICTIONAL-T1')); expect(save).toBeDisabled()
+    await user.type(screen.getByLabelText(/^Evidence references/), 'FICTIONAL-E1'); await user.click(save)
+    expect(writes()[0].url).toContain(`hse/mocs/${change}/steps?vesselId=${techVessel}`)
+    expect(writes()[0].body).toEqual({ expectedVersion: 7, contentHash: hash, action: 'FACT', reason: 'FICTIONAL work record', detail: { ...noDetail, observedAt: '2026-11-21T09:00:00Z', targets: ['FICTIONAL-T1'], evidenceRefs: ['FICTIONAL-E1'] } })
   })
   it('sends a review with its reason, exact version and content hash', async () => {
     const writes = open(inReview({ canReview: true, reviewTypes: ['SAFETY'] })), user = userEvent.setup()
@@ -88,13 +112,13 @@ describe('workspace', () => {
     const headers = sent.init.headers as Record<string, string>; expect(headers['X-CSRF-TOKEN']).toBe('synthetic-csrf'); expect(headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/)
   })
   it('explains a refused approval by name when the risk assessment changed', async () => {
-    open(inReview({ impactState: 'COMPLETE', pendingReviews: [], canApprove: true, decisions: reviews }), () => json({ code: 'risk_assessment_changed' }, 409)); const user = userEvent.setup()
+    open(inReview({ impactState: 'COMPLETE', impact: impact(), pendingReviews: [], canApprove: true, decisions: reviews }), () => json({ code: 'risk_assessment_changed' }, 409)); const user = userEvent.setup()
     await user.type(await screen.findByLabelText('Reason (at least 10 characters)'), 'FICTIONAL approval reason'); await user.click(screen.getByRole('button', { name: 'Final approval' }))
     expect(await screen.findByText(/The linked risk assessment changed after submission/)).toBeInTheDocument()
   })
   it('shows an approved change as not applied and an expired one as needing a review', async () => {
     open(approved({ currentUse: 'REVIEW_REQUIRED' }))
-    expect(await screen.findByText(/Approval does not apply the change and is not a work permit/)).toBeInTheDocument()
+    expect(await screen.findByText(/An approval is not a work permit, and the product changes nothing on board/)).toBeInTheDocument()
     expect(document.querySelector('[data-use="REVIEW_REQUIRED"]')).toHaveTextContent('Review required')
   })
   it('creates a draft with unanswered fields left empty', async () => {

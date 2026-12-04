@@ -33,6 +33,12 @@ const effective = (patch: Record<string, unknown> = {}) => ({ requestedKey: key,
   scopeId: tenantId, valueClass: 'SETTING', valueMode: null, sourceRevisionId: null, sourceScopeId: null, contentHash: null, ownerVerification: 'OWNER_ADAPTER_NOT_REGISTERED',
   applicabilityHash: 'd'.repeat(64), ...unconfigured, ...patch })
 
+const content = { title: 'Synthetic closing rule', basis: 'Synthetic company document', items: [{ key: 'Q-1', text: 'Synthetic question', area: null, required: true, allowNotApplicable: false }], acceptableAreas: [], validityMinutes: null, requireDeparture: true, minimumPresent: null,
+  requiredInputs: [], mandates: [], chairMayApproveMinutes: null, participantMayDecide: null, verifierMayEvaluate: null }
+const companyRule = (patch: Record<string, unknown> = {}) => ({ id: changeId, kind: 'VOYAGE_CLOSURE_RULE', revision: 1, version: 5, state: 'DRAFT', content, hash: 'E'.repeat(64), missing: [], actorId: otherId, savedAt: at, provenance: 'SyntheticUnverified',
+  approvedBy: null, approvedAt: null, approvalReason: null, endedAt: null, endReason: null, canEdit: true, canApprove: true, canWithdraw: true, ...patch })
+const ruleList = (item: unknown) => ({ items: [item], people: [], roles: ['master'], canDraft: true, canApprove: true })
+let rules: unknown = null
 const fetcher = vi.fn()
 let posts: { url: string; init: RequestInit }[] = [], inventoryReply: () => Response, detail: unknown, list: unknown[], postReply: () => Response
 beforeEach(async () => {
@@ -45,6 +51,7 @@ beforeEach(async () => {
     if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
     if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
     if (init?.method === 'POST') { posts.push({ url, init }); return postReply() }
+    if (url.endsWith('company-rules')) return json(rules)
     if (url.endsWith('parameter-inventory')) return inventoryReply()
     if (url.endsWith('parameter-definitions')) return json({ items: [{ key, definitionVersion: 1, ownerVerification: 'OWNER_ADAPTER_NOT_REGISTERED', runtimeStatus: 'FOUNDATION_REGISTERED_OWNER_ADAPTER_NOT_REGISTERED' }] })
     if (url.includes('effective-parameters?')) return json(effective())
@@ -86,7 +93,7 @@ it('reads only closed routes', () => {
   expect(readParameterRoute(`${base}/definitions/${key}`)).toMatchObject({ view: 'definition', key, invalid: false })
   expect(readParameterRoute(`${base}/new/${key}?change=${changeId}&revision=${approvedId}`)).toMatchObject({ view: 'new', change: changeId, invalid: false })
   expect(readParameterRoute(`${base}/changes/${changeId}`)).toMatchObject({ view: 'change', id: changeId, invalid: false })
-  for (const view of ['schedule', 'registry', 'consumers']) expect(readParameterRoute(`${base}/${view}`)).toMatchObject({ view, invalid: false })
+  for (const view of ['schedule', 'registry', 'consumers', 'rules']) expect(readParameterRoute(`${base}/${view}`)).toMatchObject({ view, invalid: false })
   for (const bad of ['?risk=LOW', '?tenantId=1', '?q=a&q=b', '/definitions/..%2F', `/new/${key}?change=${changeId}`, '/changes/1', '/changes?all=2', '/unknown', '/registry?x=1', '?offset=-1'])
     expect(readParameterRoute(base + bad).invalid, bad).toBe(true)
   const items = decodeInventory(inventory()).items, none = { q: '', owner: '', risk: '', kind: '', status: '', offset: 0 }
@@ -232,4 +239,28 @@ it('shows a closed page without permission', async () => {
   open()
   expect(await screen.findByText('You are not authorized to view parameters.')).toBeVisible()
   expect(screen.queryByRole('table')).toBeNull()
+})
+
+it('approves the company rule of another person with its exact version and content', async () => {
+  rules = ruleList(companyRule()); open('/rules'); const user = userEvent.setup()
+  const card = within(await screen.findByRole('region', { name: 'Rule for closing a voyage' })); expect(card.getByText('No approved version')).toBeInTheDocument(); expect(card.getByText(/Fictional example for testing/)).toBeInTheDocument()
+  const approve = card.getByRole('button', { name: 'Approve as company rule' }); expect(approve).toBeDisabled()
+  await user.type(card.getByLabelText('Reason (at least 10 characters)'), 'Synthetic approval reason'); await user.click(approve)
+  await waitFor(() => expect(posts).toHaveLength(1)); expect(posts[0].url).toMatch(new RegExp(`company-rules/${changeId}/decision$`))
+  expect(JSON.parse(String(posts[0].init.body))).toEqual({ expectedVersion: 5, contentHash: 'E'.repeat(64), decision: 'APPROVE', reason: 'Synthetic approval reason' })
+})
+
+it('lets nobody approve the own version, names the open points and saves an unanswered field as open', async () => {
+  rules = ruleList(companyRule({ canApprove: false, canWithdraw: false })); const first = open('/rules')
+  expect(await screen.findByText(/You worked on this version/)).toBeInTheDocument(); expect(screen.queryByRole('button', { name: 'Approve as company rule' })).toBeNull(); first.unmount()
+  rules = ruleList(companyRule({ canApprove: false, missing: ['items'], content: { ...content, items: [] } })); open('/rules'); const user = userEvent.setup()
+  const card = within(await screen.findByRole('region', { name: 'Rule for closing a voyage' })); expect(card.getByText('No question is entered')).toBeInTheDocument()
+  await user.click(card.getByText('Edit draft')); await user.click(card.getByRole('button', { name: 'Add question' })); await user.type(card.getByLabelText('Question'), 'Synthetic new question'); await user.click(card.getByRole('button', { name: 'Save draft' }))
+  await waitFor(() => expect(posts).toHaveLength(1))
+  expect(JSON.parse(String(posts[0].init.body))).toMatchObject({ id: changeId, kind: 'VOYAGE_CLOSURE_RULE', expectedVersion: 5, content: { items: [{ key: 'Q-1', text: 'Synthetic new question', area: null, required: null, allowNotApplicable: null }] } })
+})
+
+it('refuses a company rule that calls itself approved by its own author', async () => {
+  rules = ruleList(companyRule({ state: 'APPROVED', approvedBy: otherId, approvedAt: at, approvalReason: 'Synthetic', canEdit: false, canApprove: false })); open('/rules')
+  expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0); expect(screen.queryByText('Synthetic closing rule')).toBeNull()
 })

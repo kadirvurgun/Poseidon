@@ -8,7 +8,7 @@ export type SourceState = 'AVAILABLE' | 'UNKNOWN' | 'ACCESS_REQUIRED'
 export const workOwners = ['SAFETY_EVENT', 'SAFETY_ACTION', 'RISK_ASSESSMENT', 'CHANGE', 'DEFECT'] as const
 export type WorkOwner = typeof workOwners[number]
 export const workSteps = ['COMPLETE_REPORT', 'TRIAGE', 'CLOSE_EVENT', 'TRACK_ACTIONS', 'REVIEW_INVESTIGATION', 'INVESTIGATE', 'COMPLETE_ACTION', 'VERIFY_ACTION', 'ADD_FOLLOW_UP', 'REVIEW_EFFECTIVENESS',
-  'RESOLVE_DISPUTE', 'ACKNOWLEDGE_RISK', 'REVIEW_RISK', 'PREPARE_RISK', 'PREPARE_CHANGE', 'REVIEW_CHANGE', 'APPROVE_CHANGE', 'AWAIT_IMPACT', 'CONTINUE_DEFECT'] as const
+  'RESOLVE_DISPUTE', 'ACKNOWLEDGE_RISK', 'REVIEW_RISK', 'PREPARE_RISK', 'PREPARE_CHANGE', 'REVIEW_CHANGE', 'APPROVE_CHANGE', 'AWAIT_IMPACT', 'IMPLEMENT_CHANGE', 'VERIFY_CHANGE', 'CLOSE_CHANGE', 'DECIDE_ROLLBACK', 'CONTINUE_DEFECT'] as const
 export type WorkStep = typeof workSteps[number]
 export type WorkRow = { owner: WorkOwner; key: string; id: string; vesselId: string; reference: string | null; title: string | null; state: string; severity: string | null; dueDate: string | null; overdue: boolean
   nextAction: WorkStep; mine: boolean; recordedAt: string }

@@ -7,9 +7,9 @@ import { technicalScreensApi } from './technical-screens-api'
 import { Grid, Missing, name, Panel, Read, Unavailable, word, type Column, type Go } from './technical-screens-view'
 
 // 61.03 Rev3 §36-38: steps that need a person other than the one who did the work, or a decision ashore.
-export const shoreSteps: readonly WorkStep[] = ['TRIAGE', 'INVESTIGATE', 'REVIEW_INVESTIGATION', 'CLOSE_EVENT', 'ADD_FOLLOW_UP', 'VERIFY_ACTION', 'REVIEW_EFFECTIVENESS', 'REVIEW_RISK', 'REVIEW_CHANGE', 'APPROVE_CHANGE']
+export const shoreSteps: readonly WorkStep[] = ['TRIAGE', 'INVESTIGATE', 'REVIEW_INVESTIGATION', 'CLOSE_EVENT', 'ADD_FOLLOW_UP', 'VERIFY_ACTION', 'REVIEW_EFFECTIVENESS', 'REVIEW_RISK', 'REVIEW_CHANGE', 'APPROVE_CHANGE', 'VERIFY_CHANGE', 'CLOSE_CHANGE', 'DECIDE_ROLLBACK']
 // Steps that are done on board, and prepared changes that wait for an impact calculation.
-export const onboardSteps: readonly WorkStep[] = ['COMPLETE_REPORT', 'COMPLETE_ACTION', 'TRACK_ACTIONS', 'PREPARE_RISK', 'ACKNOWLEDGE_RISK', 'RESOLVE_DISPUTE', 'PREPARE_CHANGE', 'AWAIT_IMPACT', 'CONTINUE_DEFECT']
+export const onboardSteps: readonly WorkStep[] = ['COMPLETE_REPORT', 'COMPLETE_ACTION', 'TRACK_ACTIONS', 'PREPARE_RISK', 'ACKNOWLEDGE_RISK', 'RESOLVE_DISPUTE', 'PREPARE_CHANGE', 'AWAIT_IMPACT', 'IMPLEMENT_CHANGE', 'CONTINUE_DEFECT']
 
 function Rows({ rows, x, go }: { rows: WorkRow[]; x: SafetyCopy; go: Go }) {
   const [owner, setOwner] = useState<WorkOwner | ''>(''), shown = owner ? rows.filter(r => r.owner === owner) : rows

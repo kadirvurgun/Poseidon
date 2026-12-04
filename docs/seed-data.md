@@ -392,3 +392,10 @@ terminal row claims a delivery outcome (`SENT`) that never happened. `identity.T
 either: a tenant lifetime is an attributed administrator setting; without a row the 24 h 54.01 source default applies.
 No SMTP host, user or password is seeded or committed (operator secret reference only). Default seed import and its
 audit totals are unchanged.
+
+## OPEN-GOVERNANCE — company rules (`config.CompanyRules`), opt-in
+
+`CompanyRuleFixtures` is loaded only with `--demo-fixtures`. It adds one complete **DRAFT** per tenant and rule kind that has no rule yet. Every
+title and basis says FICTIONAL, the provenance is `SyntheticUnverified`, and the rules tab shows "Fictional example for testing". No approval is
+seeded: a person approves the draft, and only then the step it belongs to opens. The import adds missing rows only and never overwrites a rule of
+the company. Impact assessments, steps, closings, releases and approvals get no seed rows, because each of them is a record of a person.

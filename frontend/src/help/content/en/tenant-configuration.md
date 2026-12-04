@@ -32,6 +32,9 @@ This page answers two questions: "Which fields are configurable?" and "Where are
 8. To return to an earlier value press **Propose this value again** in the **History** of the record. This is a new proposal and needs a new decision.
 9. The **System definitions** tab counts definitions by owner document. The **Usage health** tab shows which definitions have a registered owner check.
 
+10. Use the **Company rules** tab for rules that the sources leave to the company: impact method, arrival checklist, voyage closing and three rules for management reviews. Press **Enter a new version**, name the basis and fill in the questions.
+11. Another person writes a reason and presses **Approve as company rule**. The steps that need this rule then open. Records keep the version they were made with.
+
 ## What the states mean
 - **Implemented:** the definition is registered in the product. It does not mean that an effective value exists.
 - **Managed on its owner page:** the value is edited on another page; use the link.
@@ -47,7 +50,9 @@ This page answers two questions: "Which fields are configurable?" and "Where are
 - Records are never deleted or changed. A past value gives no permission today.
 - Approval gives nobody authority over ship or tug operations.
 - Impact analysis, multiple approval, schedule cancellation, activation and usage reports do not exist yet. The page shows them as unknown or not configured.
-- Fictional sample proposals can never be approved.
+- Fictional sample proposals can never be approved. Fictional example company rules can be approved for a test; replace them before real use.
+- Nobody can approve a company rule version that they worked on. An approved version cannot be changed; enter a new one.
+- A company rule is not an expert approval and not proof of legal compliance.
 
 ## If something goes wrong
 - **A proposal for the same scope is already waiting:** open the record and have it decided first.
