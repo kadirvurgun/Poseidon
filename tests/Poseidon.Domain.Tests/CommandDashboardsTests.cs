@@ -14,7 +14,7 @@ public sealed class CommandDashboardsTests
     [Fact]
     public void Registry_names_only_known_sections_metrics_and_screens()
     {
-        Assert.Equal(54, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
+        Assert.Equal(55, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
         Assert.Equal(CommandDashboards.Sections.Length, CommandDashboards.Sections.Select(s => s.Key).Distinct().Count());
         Assert.All(CommandDashboards.Screens, screen => {
             Assert.Equal(screen.Sections.Length, screen.Sections.Distinct().Count());
@@ -64,7 +64,10 @@ public sealed class CommandDashboardsTests
         string[] missing(string id) => CommandDashboards.Find(id)!.Sections.Where(k => !CommandDashboards.Section(k).Configured).ToArray();
         Assert.Equal(["knowledge_review"], missing("controlled-knowledge"));
         Assert.Equal(["evidence_set"], missing("evidence-quality"));
-        Assert.Equal(["connector_records"], missing("integration-hub"));
+        Assert.Equal(["connector_events"], missing("integration-hub")); Assert.Equal(["connector_events"], missing("integration-events"));
+        // Definitions are maintained on their own screens; the hub and the exchange list hold records only and no definition list as a queue.
+        Assert.False(CommandDashboards.Find("integration-events")!.Queue);
+        Assert.All(new[] { "import_batches", "reconciliations", "assurance_imports", "offline_receipts", "invitation_deliveries" }, key => Assert.Equal(CommandDashboards.Record, CommandDashboards.Section(key).Kind));
         Assert.Equal(["workflow_tasks", "ai_suggestions"], missing("decision-center"));
         Assert.Equal(["device_queue", "equipment_labels"], missing("mobile-operations"));
         Assert.Equal(["release_records"], missing("production-readiness"));
@@ -74,7 +77,7 @@ public sealed class CommandDashboardsTests
         Assert.All(new[] { "pilot-mode", "production-readiness" }, id => Assert.All(CommandDashboards.Find(id)!.Sections, key => Assert.Equal("ADMINISTRATION", CommandDashboards.Section(key).Group)));
         Assert.All(CommandDashboards.Sections.Where(s => s.Key.EndsWith("_decisions", StringComparison.Ordinal)), s => Assert.Equal(CommandDashboards.Record, s.Kind));
         // Screens whose record does not exist in the product are not offered under another name.
-        Assert.All(new[] { "connector-catalog", "integration-mapping", "integration-events", "poseidon-copilot", "recommendation-inbox", "qr-asset-scan", "workflow-engine", "commercial-packages" },
+        Assert.All(new[] { "connector-catalog", "integration-mapping", "poseidon-copilot", "recommendation-inbox", "qr-asset-scan", "workflow-engine", "commercial-packages" },
             id => Assert.Null(CommandDashboards.Find(id)));
     }
 

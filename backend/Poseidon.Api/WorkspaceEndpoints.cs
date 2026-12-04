@@ -78,6 +78,8 @@ public static class WorkspaceEndpoints
         if (SafetyWorkEndpoints.CanRead(actor)) destinations = [.. destinations, new("safety-inbox", "/app/safety-inbox"), new("safety-workspace", "/app/safety-workspace"),
             new("safety-command", "/app/safety-command"), new("dpa-bridge", "/app/dpa-bridge"), new("masters-command", "/app/masters-command")];
         if (ManagementReviewEndpoints.CanRead(actor)) destinations = [.. destinations, new("management-review", "/app/management-review"), new("management-governance", "/app/management-governance")];
+        if (IntegrationDefinitionEndpoints.CanRead(actor, IntegrationPolicy.Connector)) destinations = [.. destinations, new("connector-catalog", "/app/connector-catalog")];
+        if (IntegrationDefinitionEndpoints.CanRead(actor, IntegrationPolicy.Mapping)) destinations = [.. destinations, new("integration-mapping", "/app/integration-mapping")];
         if (MocEndpoints.CanRead(actor)) destinations = [.. destinations, new("management-of-change", "/app/management-of-change")];
         if (TechnicalScreenEndpoints.CanReadAssets(actor)) destinations = [.. destinations, new("emergency-readiness", "/app/emergency-readiness")];
         if (SafetyInsightEndpoints.CanReadControls(actor)) destinations = [.. destinations, new("safety-barrier-health", "/app/safety-barrier-health")];

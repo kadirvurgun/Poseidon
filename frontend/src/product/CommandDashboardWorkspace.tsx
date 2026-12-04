@@ -31,7 +31,7 @@ const technical = localizedCopy('TechnicalRecords_tsx_copy'), safety = localized
   field = localizedCopy('FieldOps_tsx_copy'), risk = localizedCopy('RiskWorkspace_tsx_copy'), towage = localizedCopy('Towage_tsx_copy'), regulatory = localizedCopy('RegulatoryReview_tsx_copy'),
   pms = localizedCopy('PmsWorkspace_tsx_copy'), workOrder = localizedCopy('WorkOrderExecution_tsx_copy'), users = localizedCopy('UserAdmin_tsx_copy'),
   documents = localizedCopy('S9Wpc_tsx_copy'), trust = localizedCopy('DataTrust_tsx_copy'), reconciliation = localizedCopy('DataReconciliation_tsx_copy'), assurance = localizedCopy('IndustryAssurance_tsx_copy'),
-  manning = localizedCopy('CrewCompliance_tsx_copy'), uat = localizedCopy('UatPilotGate_tsx_copy'), pilot = localizedCopy('PilotProgram_tsx_copy'), conflicts = localizedCopy('ConflictCenter_tsx_copy')
+  manning = localizedCopy('CrewCompliance_tsx_copy'), uat = localizedCopy('UatPilotGate_tsx_copy'), pilot = localizedCopy('PilotProgram_tsx_copy'), conflicts = localizedCopy('ConflictCenter_tsx_copy'), integration = localizedCopy('Integration_tsx_copy')
 const pick = (copy: object, name: string): string | undefined => { const value = (copy as Record<string, unknown>)[name]; return typeof value === 'string' ? value : undefined }
 
 // A state is named with the words of its owning module; an unknown code stays visible as the code.
@@ -47,6 +47,7 @@ export function rowStateText(language: Locale, row: CommandRow): string {
     : row.kind === 'ServiceReport' ? pick(technical[language], 'ss_' + s)
     : row.kind === 'MaintenancePostponement' ? pick(pms[language], 'st_' + s)
     : row.kind === 'WorkOrder' ? pick(workOrder[language], 'state' + s)
+    : row.kind === 'IntegrationDefinition' ? pick(integration[language], 'st_' + s) ?? pick(risk[language], 'st_' + s)
     : row.kind === 'InvitationDelivery' ? pick(users[language], 'delivery_' + s)
     : row.kind === 'ControlledDocument' ? pick(documents[language], 'ps_' + s) ?? pick(documents[language], 'is_' + s)
     : row.kind === 'ControlEvidence' ? pick(trust[language], 'ver_' + s)
@@ -89,6 +90,7 @@ function certificateFact(language: Locale, { key, value }: { key: string; value:
 // Recorded values keep the field names and the code labels of the owning module; the value itself is never converted.
 export function factText(language: Locale, kind: string, fact: { key: string; value: string }): { label: string; value: string } {
   if (['Certificate', 'AuditPack', 'PreSurveyChecklist'].includes(kind)) return certificateFact(language, fact)
+  if (['ImportBatch', 'AssuranceImport', 'InvitationDelivery', 'OfflineReceipt'].includes(kind)) return { label: pick(commandCopy[language], 'fact_' + fact.key) ?? fact.key, value: fact.value }
   if (kind === 'CrewAssignment' || kind === 'DutyLedger') return { label: pick(commandCopy[language], 'fact_' + fact.key) ?? fact.key, value: fact.value }
   if (kind === 'Voyage' || kind === 'WatchHandover') return { label: voyageFact(language, fact.key), value: fact.value }
   const daily = kind.endsWith('DailyLog') ? kind.slice(0, -8) as DailyKind : null, ship = kind === 'PortActivity' ? 'Port' : kind === 'FuelRecord' ? 'Fuel' : null
@@ -104,6 +106,8 @@ const sectionNotes: Record<string, 'note_types' | 'note_position' | 'note_handov
   certificate_register: 'note_certificates', survey_certificates: 'note_certificates', ism_certificates: 'note_certificate_words', mlc_certificates: 'note_certificate_words', security_certificates: 'note_certificate_words',
   ballast_certificates: 'note_certificate_words', loadline_certificates: 'note_certificate_words', marpol_certificates: 'note_certificate_words', audit_packs: 'note_packs', draught_records: 'note_draught' }
 const titleText = (language: Locale, row: CommandRow) => row.kind === 'SafetyEvent' && row.title ? pick(safety[language], 'cat_' + row.title) ?? row.title
+  // The title of an import batch is the kind of data in the file.
+  : row.kind === 'ImportBatch' && row.title ? pick(integration[language], 'ts_' + row.title) ?? row.title
   // The title of an offline row is the source code of the conflict screen.
   : row.kind.startsWith('Offline') && row.title ? pick(conflicts[language].sources, row.title) ?? (row.title === 'safetyEvent' ? linkText(language, 'safety-events') : row.title)
   : row.kind === 'WatchHandover' ? voyageWord(language, 'dep_' + row.title) ?? row.title : row.title
@@ -121,7 +125,7 @@ export const commandTitles: Record<CommandScreenId, string> = {
   'bulk-workspace': 'pairs.m_5c0a1d3e7b9f250a', 'container-workspace': 'pairs.m_5c0a1d3e7b9f250b', 'special-ship-profile': 'pairs.m_5c0a1d3e7b9f250c',
   'voyage-live': 'pairs.m_5c0a1d3e7b9f250d', 'arrival-readiness': 'pairs.m_5c0a1d3e7b9f250e', 'environmental-ops': 'pairs.m_5c0a1d3e7b9f250f',
   'colreg-navigation': 'pairs.m_5c0a1d3e7b9f2510', 'watch-handover': 'pairs.m_5c0a1d3e7b9f2511',
-  'controlled-knowledge': 'pairs.m_5c0a1d3e7b9f2601', 'evidence-quality': 'pairs.m_5c0a1d3e7b9f2602', 'integration-hub': 'pairs.m_5c0a1d3e7b9f2603', 'decision-center': 'pairs.m_5c0a1d3e7b9f2604', 'mobile-operations': 'pairs.m_5c0a1d3e7b9f2605', 'mobile-task-center': 'pairs.m_13a0000000000001', 'seafarer-welfare': 'pairs.m_13a0000000000002', 'pilot-mode': 'pairs.m_5c0a1d3e7b9f2607', 'production-readiness': 'pairs.m_5c0a1d3e7b9f2608', 'cyber-incident': 'pairs.m_5c0a1d3e7b9f2609',
+  'controlled-knowledge': 'pairs.m_5c0a1d3e7b9f2601', 'evidence-quality': 'pairs.m_5c0a1d3e7b9f2602', 'integration-hub': 'pairs.m_5c0a1d3e7b9f2603', 'integration-events': 'pairs.m_1305000000000163', 'decision-center': 'pairs.m_5c0a1d3e7b9f2604', 'mobile-operations': 'pairs.m_5c0a1d3e7b9f2605', 'mobile-task-center': 'pairs.m_13a0000000000001', 'seafarer-welfare': 'pairs.m_13a0000000000002', 'pilot-mode': 'pairs.m_5c0a1d3e7b9f2607', 'production-readiness': 'pairs.m_5c0a1d3e7b9f2608', 'cyber-incident': 'pairs.m_5c0a1d3e7b9f2609',
   'cyber-control': 'pairs.m_5c0a1d3e7b9f260a', 'cyber-readiness': 'pairs.m_5c0a1d3e7b9f260b', 'cyber-readiness-dashboard': 'pairs.m_5c0a1d3e7b9f260c',
   'psc-readiness-2026': 'pairs.m_5c0a1d3e7b9f2701', 'statutory-readiness': 'pairs.m_5c0a1d3e7b9f2702', 'cert-document-register': 'pairs.m_5c0a1d3e7b9f2703', 'inspection-memory': 'pairs.m_5c0a1d3e7b9f2704', 'assurance-review': 'pairs.m_5c0a1d3e7b9f2705', 'auditor-mode': 'pairs.m_5c0a1d3e7b9f2706', 'ism-certification': 'pairs.m_5c0a1d3e7b9f2707', 'mlc-certification': 'pairs.m_5c0a1d3e7b9f2708', 'isps-security': 'pairs.m_5c0a1d3e7b9f2709', 'bwm-compliance': 'pairs.m_5c0a1d3e7b9f270a', 'loadline-control': 'pairs.m_5c0a1d3e7b9f270b', 'environmental-records': 'pairs.m_5c0a1d3e7b9f270c',
 }

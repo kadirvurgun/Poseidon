@@ -49,6 +49,26 @@ internal static class RiskCommands
     internal static IQueryable<Vessel> Vessels(PoseidonDbContext db, TrustedActor actor, Guid vessel) =>
         actor.Scope(db.Vessels.AsNoTracking()).Where(v => v.Id == vessel);
 
+    // One strict JSON object of the expected shape; null for anything else.
+    internal static async Task<T?> Body<T>(HttpContext h, CancellationToken ct) where T : class
+    {
+        try
+        {
+            if (!h.Request.HasJsonContentType() || h.Request.ContentLength > MaxBody) throw new JsonException();
+            using var buffer = new MemoryStream(); var chunk = new byte[8192]; int count;
+            while ((count = await h.Request.Body.ReadAsync(chunk, ct)) > 0)
+            {
+                if (buffer.Length + count > MaxBody) throw new JsonException();
+                buffer.Write(chunk, 0, count);
+            }
+            using var document = JsonDocument.Parse(buffer.ToArray(), new() { MaxDepth = 16 });
+            if (document.RootElement.ValueKind != JsonValueKind.Object) throw new JsonException();
+            ApplicabilityEngine.RejectDuplicateKeys(document.RootElement);
+            return document.RootElement.Deserialize<T>(Json) ?? throw new JsonException();
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidDataException or InvalidOperationException or FormatException or NotSupportedException) { return null; }
+    }
+
     internal static async Task<IResult> Run<T>(HttpContext h, PoseidonDbContext db, string operation, string auditAction, bool vesselScoped,
         Guid? routeId, Guid? subId, Func<TrustedActor, Guid?, bool> allowed, Func<T, Guid?> resourceOf,
         Func<RiskContext<T>, Task<RiskOutcome>> apply, Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> read) where T : class
@@ -64,23 +84,7 @@ internal static class RiskCommands
         var keys = h.Request.Headers["Idempotency-Key"];
         if (keys.Count != 1 || !Guid.TryParseExact(keys[0], "D", out var parsedKey) || parsedKey == Guid.Empty) return await Fail(h, auditAction, 400, "invalid_idempotency_key", routeId);
         var key = parsedKey.ToString("D");
-        T command;
-        try
-        {
-            if (!h.Request.HasJsonContentType() || h.Request.ContentLength > MaxBody) throw new JsonException();
-            using var buffer = new MemoryStream(); var chunk = new byte[8192]; int count;
-            while ((count = await h.Request.Body.ReadAsync(chunk, ct)) > 0)
-            {
-                if (buffer.Length + count > MaxBody) throw new JsonException();
-                buffer.Write(chunk, 0, count);
-            }
-            using var document = JsonDocument.Parse(buffer.ToArray(), new() { MaxDepth = 16 });
-            if (document.RootElement.ValueKind != JsonValueKind.Object) throw new JsonException();
-            ApplicabilityEngine.RejectDuplicateKeys(document.RootElement);
-            command = document.RootElement.Deserialize<T>(Json) ?? throw new JsonException();
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidDataException or InvalidOperationException or FormatException or NotSupportedException)
-        { return await Fail(h, auditAction, 400, "invalid_request", routeId); }
+        if (await Body<T>(h, ct) is not { } command) return await Fail(h, auditAction, 400, "invalid_request", routeId);
         var resource = resourceOf(command) ?? routeId ?? Guid.Empty;
         if (resource == Guid.Empty) return await Fail(h, auditAction, 400, "invalid_request");
         var fingerprint = RegisterStorage.Hash(JsonSerializer.Serialize(new { operation, vessel, routeId, subId, command }, Json));
