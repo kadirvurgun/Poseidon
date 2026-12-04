@@ -31,6 +31,8 @@ Son bağımsız QA: Copilot `fca12c04` ve birleştirme `d4594e5b` ACCEPT-WITH-NO
 
 Persistence 144/144, API 89/90. Düşen `A_crew_assignment_is_named_without_the_person_...` test hatasıydı: kişi adı yazma yetkisi kaldırıldıktan sonra kayıt açılıyordu, sunucu haklı reddetti (`RecordReferenceApiTests.cs:205`). Kişi artık yetki kaldırılmadan kaydedilir; sunucu kuralı değişmedi.
 
+Sonraki koşular: 47438346183 (`5be12a12`) persistence 145/145, API 89/90; aynı test bu kez iş emri adlarını okumak için gereken üç yetkiden ikisi eksik olduğundan düştü. 47440366830 (`989ead0b`) yalnız bu test: geçti. Geri dönüş testi `Wave8MigrationTests` gerçek sunucuda geçti.
+
 ## Açık
 
 - Copilot P2: kısmen kaynaklı cümlede hangi sözlerin kaynağı olduğu gösterilmiyor. Gerçek şirket verisiyle açılmadan önce yapılmalı (`OPEN-KNOWLEDGE.md`).
