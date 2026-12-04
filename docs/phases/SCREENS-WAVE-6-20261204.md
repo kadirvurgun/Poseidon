@@ -67,3 +67,7 @@ Yüksek veya orta bulgu yok. Bağımsız veri akışı taraması (1293 okuma, 95
 Kapatılan notlar: iptalden yeniden açma API testi, kılavuzda iptal ve yeniden açma, takip edilmeyen takdir kaydında yazmayı durduran koruma. Bu üç küçük değişiklik QA görmedi.
 
 Açık, düşük: yeniden açılan önerinin sorumlusu yetkisini yitirmişse yeniden planlanana kadar kimse ilerletemez; `MigrationRollbackTests` yalnız yabancı anahtarlara bakar; parametre kararının commit öncesi insan denetimi yönetim ekranından açılan üyeliklerde istek başındaki durumu görür.
+
+## CI, `85de62c9` (04.12.2026, pull_request 47356388894): testler geçti, son kapı kırmızı
+
+1351 PostgreSQL testinin hepsi geçti, 434 kritik işlemin hepsi gözlendi. Kapı yalnız dalga 3'ün iki denetim özetindeki 14 satırda durdu (20.325 satır içinde); düzeltmesi birleştirildi.

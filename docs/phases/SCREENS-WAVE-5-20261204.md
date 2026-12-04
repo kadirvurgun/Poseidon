@@ -58,3 +58,7 @@ Teşhis dalında (47348090040 ve 47350693064; yalnız yeni veya değişen testle
 - Test hatası: sorumlu olarak sunulan test hesabı insan olarak işaretli değildi, sunucu onu doğru reddetti. Düzeltmeden sonra entegrasyon testleri geçti.
 
 Tam kapı koşusu bu commit'in CI'ındadır.
+
+## CI, `e7688878` (04.12.2026): kırmızı
+
+Süre yetti (2396 ve 3675 sn). 1332 testin 1331'i geçti; düşen `Welfare_screen_...` test hatasıydı (kurgusal kişi gemiyle aynı kimliği taşır). Düzeltmesi yalnız dalga 6'ya yazılmıştı, buraya taşındı. Dalga 3'ün denetim özeti düzeltmesi de birleştirildi.

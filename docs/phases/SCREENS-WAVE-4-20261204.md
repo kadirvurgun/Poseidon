@@ -68,3 +68,7 @@ Gizli tarama temiz, kalıcılık testleri 144/144 geçti (indeks karşılaştır
 ## CI, `0a3173a0` (04.12.2026): kırmızı, API PostgreSQL testleri ilk kez koştu
 
 1322 testin 1320'si geçti. Düşenler test hatasıydı: (1) `HrShiftApiTests.cs:97`, test kodu küçük harfli üretiyordu, sunucu büyük harfle saklar; test verisi düzeltildi. (2) Dalga 3'ün yönetim gözden geçirmesi testi; nedeni ve düzeltmesi `SCREENS-WAVE-3-20261204.md` içinde. Beş gruplu kapı bağımsız QA'dan ACCEPT aldı (süre bütçesi artışı QA görmedi).
+
+## CI, `2c7c1017` (04.12.2026): testler geçti, son kapı kırmızı
+
+1322 testin hepsi geçti, 399 kritik işlemin hepsi gözlendi (47352217556, 47352230853). Kapı dalga 3'ün iki denetim özetinde durdu; düzeltmesi birleştirildi.
