@@ -3,7 +3,8 @@ using Xunit;
 
 namespace Poseidon.Domain.Tests;
 
-// SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126; 61.03 §14-27. SCREENS-READONLY-A: 17 vessel and operation screens. AUTHORED; execution DEFERRED.
+// SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126; 61.03 §14-27. SCREENS-READONLY-A: 17 vessel and operation screens.
+// SCREENS-READONLY-B: 9 document, evidence, integration, decision, offline, review, pilot and cyber screens. AUTHORED; execution DEFERRED.
 public sealed class CommandDashboardsTests
 {
     private static CommandRow Row(string section, DateOnly? due = null, DateTimeOffset? at = null, string? severity = null) =>
@@ -12,7 +13,7 @@ public sealed class CommandDashboardsTests
     [Fact]
     public void Registry_names_only_known_sections_metrics_and_screens()
     {
-        Assert.Equal(29, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
+        Assert.Equal(38, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
         Assert.Equal(CommandDashboards.Sections.Length, CommandDashboards.Sections.Select(s => s.Key).Distinct().Count());
         Assert.All(CommandDashboards.Screens, screen => {
             Assert.Equal(screen.Sections.Length, screen.Sections.Distinct().Count());
@@ -33,7 +34,8 @@ public sealed class CommandDashboardsTests
         Assert.Equal(CommandDashboards.Screens.Length, CommandDashboards.Screens.Select(s => s.VesselType + ':' + string.Join(',', s.Sections.Order())).Distinct().Count());
         Assert.All(CommandDashboards.Find("crew-dashboard")!.Sections, key => Assert.Equal("OWN", CommandDashboards.Section(key).Group));
         Assert.All(CommandDashboards.Find("admin-dashboard")!.Sections, key => Assert.Equal("ADMINISTRATION", CommandDashboards.Section(key).Group));
-        Assert.DoesNotContain(CommandDashboards.Screens.Where(s => s.Id != "crew-dashboard").SelectMany(s => s.Sections), key => CommandDashboards.Section(key).Group == "OWN");
+        Assert.All(CommandDashboards.Find("mobile-operations")!.Sections, key => Assert.Equal("OWN", CommandDashboards.Section(key).Group));
+        Assert.DoesNotContain(CommandDashboards.Screens.Where(s => s.Scope != CommandDashboards.Self).SelectMany(s => s.Sections), key => CommandDashboards.Section(key).Group == "OWN");
     }
 
     // SCREENS-READONLY-A: the ship, arrival, COLREG and type screens state what is missing and never own a verdict.
@@ -53,6 +55,26 @@ public sealed class CommandDashboardsTests
         Assert.Equal(6, types.Select(s => s.VesselType).Distinct().Count());
         Assert.All(types, s => { Assert.Equal(CommandDashboards.ShipMode, s.Mode); Assert.Contains("vessel_types_missing", s.Sections); Assert.Contains("type_profile", s.Sections); });
         Assert.All(CommandDashboards.Screens, s => Assert.All(s.Facts, f => Assert.Contains(f, VesselProfileFieldPolicy.Paths)));
+    }
+
+    // SCREENS-READONLY-B: each screen names the source it does not have, and a company screen holds company records only.
+    [Fact]
+    public void Document_decision_and_pilot_screens_name_their_missing_sources_and_keep_decisions_out_of_the_queue()
+    {
+        string[] missing(string id) => CommandDashboards.Find(id)!.Sections.Where(k => !CommandDashboards.Section(k).Configured).ToArray();
+        Assert.Equal(["knowledge_review"], missing("controlled-knowledge"));
+        Assert.Equal(["evidence_set"], missing("evidence-quality"));
+        Assert.Equal(["connector_records"], missing("integration-hub"));
+        Assert.Equal(["workflow_tasks", "ai_suggestions"], missing("decision-center"));
+        Assert.Equal(["device_queue", "equipment_labels"], missing("mobile-operations"));
+        Assert.Equal(["management_meeting"], missing("management-review"));
+        Assert.Equal(["release_records"], missing("production-readiness"));
+        Assert.Equal(["cyber_case"], missing("cyber-incident"));
+        Assert.All(new[] { "pilot-mode", "production-readiness" }, id => Assert.All(CommandDashboards.Find(id)!.Sections, key => Assert.Equal("ADMINISTRATION", CommandDashboards.Section(key).Group)));
+        Assert.All(CommandDashboards.Sections.Where(s => s.Key.EndsWith("_decisions", StringComparison.Ordinal)), s => Assert.Equal(CommandDashboards.Record, s.Kind));
+        // Screens whose record does not exist in the product are not offered under another name.
+        Assert.All(new[] { "connector-catalog", "integration-mapping", "integration-events", "poseidon-copilot", "recommendation-inbox", "qr-asset-scan", "workflow-engine", "commercial-packages", "cyber-readiness" },
+            id => Assert.Null(CommandDashboards.Find(id)));
     }
 
     [Theory]
@@ -107,7 +129,7 @@ public sealed class CommandDashboardsTests
     [Fact]
     public void Vessel_address_rule_covers_vessel_screens_only()
     {
-        Assert.Equal(["fleet-dashboard", "crew-dashboard", "admin-dashboard"], CommandDashboards.Screens.Where(s => !CommandDashboards.VesselHref(s.Id)).Select(s => s.Id));
+        Assert.Equal(["fleet-dashboard", "crew-dashboard", "admin-dashboard", "mobile-operations", "pilot-mode", "production-readiness"], CommandDashboards.Screens.Where(s => !CommandDashboards.VesselHref(s.Id)).Select(s => s.Id));
         Assert.False(CommandDashboards.VesselHref("today"));
     }
 }
