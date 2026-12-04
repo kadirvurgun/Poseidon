@@ -8,7 +8,9 @@ import { isGuid } from './identifiers'
 import { connectorPath, decodeConnector, decodeDryRun, decodeMapping, integrationApi, mappingPath, type Connector, type ConnectorContent, type ConnectorOptions, type ConnectorPage, type DryRun, type Head, type Mapping,
   type MappingContent, type MappingOptions, type MappingPage, type SampleValue } from './integration-definition-api'
 import { ConnectorCreate, ConnectorEditor, MappingCreate, MappingEditor, SampleForm } from './IntegrationDefinitionForms'
-import { authName, definitionState, eventName, integrationCopyOf, missingText, protocolName, refusalText, schemaName, stepName, targetName, type IntegrationCopy } from './integration-definition-view'
+import { authName, blockerText, definitionState, eventName, healthText, integrationCopyOf, missingText, protocolName, refusalText, runtimeText, schemaName, stepName, targetName, type IntegrationCopy } from './integration-definition-view'
+import { integrationRunApi, type ActivationPage, type Run, type RunOptions, type RunPage } from './integration-run-api'
+import { ConnectorUses, RunDetail, RunList, runsHref } from './IntegrationRuns'
 import { personName } from './management-review-view'
 import { failureKind, freezeRiskCommand, sendRiskCommand, type RiskAttempt } from './risk-api'
 import { RiskBanner, RiskReason, reasonValid, type RiskIssue } from './RiskWorkspaceParts'
@@ -17,17 +19,19 @@ import { name, word } from './technical-screens-view'
 import './risk-workspace.css'
 
 // connector-catalog and integration-mapping; 63.02 §3-7. Two lists of definitions with the same life: draft, review by another person, new
-// version, retirement. Approval covers the text. No control here opens, tests, starts or pauses a connection, because none can exist.
+// version, retirement. Approval covers the text. The
+// catalog also has the use of an approved connector for a vessel and the runs of all connections.
 export type DefinitionScreen = 'connector-catalog' | 'integration-mapping'
-export type DefinitionRoute = { screen: DefinitionScreen; id: string | null; invalid: boolean }
+export type DefinitionRoute = { screen: DefinitionScreen; id: string | null; run: string | null; runs: boolean; invalid: boolean }
 export function readDefinitionRoute(location: { pathname: string; search: string }): DefinitionRoute {
-  const match = /^\/app\/(connector-catalog|integration-mapping)(\/.*)?$/.exec(location.pathname), params = new URLSearchParams(location.search), id = params.get('id')?.toLowerCase() ?? null
-  const invalid = !match || !!match[2] && match[2] !== '/' || [...params.keys()].some(k => k !== 'id') || params.getAll('id').length > 1 || id !== null && !isGuid(id)
-  return { screen: (match?.[1] ?? 'connector-catalog') as DefinitionScreen, id: invalid ? null : id, invalid }
+  const match = /^\/app\/(connector-catalog|integration-mapping)(\/.*)?$/.exec(location.pathname), params = new URLSearchParams(location.search), id = params.get('id')?.toLowerCase() ?? null, run = params.get('run')?.toLowerCase() ?? null, tab = params.get('tab')
+  const invalid = !match || !!match[2] && match[2] !== '/' || [...params.keys()].length > 1 || [...params.keys()].some(k => k !== 'id' && (match[1] !== 'connector-catalog' || k !== 'run' && k !== 'tab')) ||
+    id !== null && !isGuid(id) || run !== null && !isGuid(run) || tab !== null && tab !== 'runs'
+  return { screen: (match?.[1] ?? 'connector-catalog') as DefinitionScreen, id: invalid ? null : id, run: invalid ? null : run, runs: !invalid && (run !== null || tab !== null), invalid }
 }
-type Connectors = { page: ConnectorPage; record?: Connector; options?: ConnectorOptions }
+type Connectors = { page: ConnectorPage; record?: Connector; options?: ConnectorOptions; uses?: { options: RunOptions; page: ActivationPage } }
 type Mappings = { page: MappingPage; record?: Mapping; options?: MappingOptions }
-type Loaded = { user: Session } & ({ connectors: Connectors; mappings?: undefined } | { mappings: Mappings; connectors?: undefined })
+type Loaded = { user: Session; connectors?: Connectors; mappings?: Mappings; runs?: { page: RunPage; record?: Run } }
 type Form = 'create' | 'edit' | null
 type Command = (method: 'POST' | 'PUT', suffix: string, body: unknown) => void
 
@@ -40,14 +44,14 @@ export function IntegrationDefinitionWorkspace() {
     if (/^\/app\/(connector-catalog|integration-mapping)(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readDefinitionRoute(window.location)) }
     else window.location.assign(target)
   }, [])
-  return <Surface key={`${route.screen}:${route.id ?? ''}`} route={route} language={language} onLanguage={setLanguage} go={navigate}/>
+  return <Surface key={`${route.screen}:${route.id ?? ''}:${route.run ?? ''}:${route.runs}`} route={route} language={language} onLanguage={setLanguage} go={navigate}/>
 }
 
 function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; language: Locale; onLanguage: (value: Locale) => void; go: (href: string) => void }) {
-  const { screen, id, invalid } = route, x = integrationCopyOf(language), { r: t, i } = x, title = x.titles[screen], catalog = screen === 'connector-catalog'
-  const [loaded, setLoaded] = useState<Loaded | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0), [offset, setOffset] = useState(0)
+  const { screen, id, run, runs, invalid } = route, x = integrationCopyOf(language), { r: t, i } = x, title = x.titles[screen], catalog = screen === 'connector-catalog'
+  const [loaded, setLoaded] = useState<Loaded | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0), [offset, setOffset] = useState(0), [useOffset, setUseOffset] = useState(0)
   const [form, setForm] = useState<Form>(null), [issue, setIssue] = useState<{ kind: RiskIssue; code: string | null }>({ kind: null, code: null }), [busy, setBusy] = useState(false)
-  const [pending, setPending] = useState<RiskAttempt | null>(null), [offline, setOffline] = useState(() => navigator.onLine === false)
+  const [pending, setPending] = useState<{ frozen: RiskAttempt; back?: string } | null>(null), [offline, setOffline] = useState(() => navigator.onLine === false)
   useEffect(() => { const on = () => setOffline(false), off = () => setOffline(true); window.addEventListener('online', on); window.addEventListener('offline', off)
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) } }, [])
   useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
@@ -56,26 +60,31 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
     const controller = new AbortController(), signal = controller.signal
     ;(async (): Promise<Loaded> => {
       const user = await readSession(signal)
+      if (runs) { const [page, record] = await Promise.all([integrationRunApi.runs(offset, signal), run ? integrationRunApi.run(run, signal) : undefined]); return { user, runs: { page, record } } }
       if (catalog) {
-        const [page, record] = await Promise.all([integrationApi.connectors(offset, signal), id ? integrationApi.connector(id, signal) : undefined])
-        return { user, connectors: { page, record, options: page.canWrite ? await integrationApi.connectorOptions(signal) : undefined } }
+        // A person without the right to see runs still reads the definition.
+        const uses = async (connector: string) => { try { const [options, page] = await Promise.all([integrationRunApi.options(connector, signal), integrationRunApi.activations(connector, useOffset, signal)]); return { options, page } }
+          catch (error) { if (error instanceof ApiError && error.status === 403) return undefined; throw error } }
+        const [page, record, used] = await Promise.all([integrationApi.connectors(offset, signal), id ? integrationApi.connector(id, signal) : undefined, id ? uses(id) : undefined])
+        return { user, connectors: { page, record, uses: used, options: page.canWrite ? await integrationApi.connectorOptions(signal) : undefined } }
       }
       const [page, record] = await Promise.all([integrationApi.mappings(offset, signal), id ? integrationApi.mapping(id, signal) : undefined])
       return { user, mappings: { page, record, options: page.canWrite ? await integrationApi.mappingOptions(signal) : undefined } }
     })().then(value => { if (!signal.aborted) { setFailed(null); setLoaded(value) } })
       .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
-  }, [catalog, id, invalid, offset, attempt])
+  }, [catalog, id, run, runs, invalid, offset, useOffset, attempt])
   const reload = () => { setFailed(null); setIssue({ kind: null, code: null }); setPending(null); setForm(null); setAttempt(n => n + 1) }
 
-  const execute = async (frozen: RiskAttempt) => {
+  const here = `/app/${screen}` + (id ? `?id=${id}` : run ? `?run=${run}` : runs ? '?tab=runs' : '')
+  const execute = async (frozen: RiskAttempt, back?: string) => {
     if (!loaded?.user.csrfToken) return
-    setBusy(true); setPending(frozen); setIssue({ kind: null, code: null })
+    setBusy(true); setPending({ frozen, back }); setIssue({ kind: null, code: null })
     try {
-      const answer = await sendRiskCommand<unknown>(frozen, loaded.user.csrfToken, new AbortController().signal), saved = (catalog ? decodeConnector(answer) : decodeMapping(answer)).head.id
+      const answer = await sendRiskCommand<unknown>(frozen, loaded.user.csrfToken, new AbortController().signal), target = back ?? `/app/${screen}?id=${(catalog ? decodeConnector(answer) : decodeMapping(answer)).head.id}`
       setPending(null); setForm(null)
       // Receipt confirmed: the canonical resource identity stays in the URL and the record is read again.
-      if (saved === id) setAttempt(n => n + 1); else go(`/app/${screen}?id=${saved}`)
+      if (target === here) setAttempt(n => n + 1); else go(target)
     } catch (error) {
       const kind = failureKind(error)
       setIssue({ kind, code: error instanceof ApiError ? error.code : null })
@@ -84,6 +93,7 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
     } finally { setBusy(false) }
   }
   const command: Command = (method, suffix, body) => void execute(freezeRiskCommand(method, (catalog ? connectorPath : mappingPath) + suffix, body, id ?? ''))
+  const send = (path: string, body: unknown, back: string) => void execute(freezeRiskCommand('POST', path, body, id ?? run ?? ''), back)
   const locked = busy || offline, close = () => setForm(null), { connectors, mappings } = loaded ?? {}, page = connectors?.page ?? mappings?.page, why = refusalText(issue.code, x)
   const head = [connectors?.record, mappings?.record].find(r => r?.head.id === id)?.head, options = connectors?.options ?? mappings?.options
   const save = (content: ConnectorContent | MappingContent) => { if (head) command('PUT', `/${head.id}/draft`, { expectedVersion: head.version, content }) }
@@ -94,13 +104,15 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
     <main id="definition-main" tabIndex={-1} className="risk-workspace" data-testid={screen}>
       <EnterprisePageHeader eyebrow={x.eyebrow} title={title} description={<span className="risk-gate-notice">{catalog ? i.noticeConnector : i.noticeMapping}</span>} actions={options && !form && !offline ?
         <Button onClick={() => setForm('create')}>{catalog ? i.newConnector : i.newMapping}</Button> : undefined}/>
-      <p className="risk-banner" role="note" data-state="NOT_CONFIGURED">{i.notConnected}</p>
+      {catalog && <EnterpriseActions><Button variant={runs ? 'outline' : undefined} aria-current={runs ? undefined : 'page'} onClick={() => go(`/app/${screen}`)}>{i.definitions}</Button><Button variant={runs ? undefined : 'outline'} aria-current={runs ? 'page' : undefined} onClick={() => go(runsHref)}>{i.runs}</Button></EnterpriseActions>}
       {connectors?.page.allowList === 'NOT_CONFIGURED' && <p className="risk-banner" role="note" data-state="ALLOW_LIST_NOT_CONFIGURED">{i.allowListMissing}</p>}
       {offline && <RiskBanner issue="offline" t={t}/>}
-      {pending && issue.kind === 'offline' && <Button variant="outline" disabled={locked} onClick={() => void execute(pending)}>{t.retry}</Button>}
+      {pending && issue.kind === 'offline' && <Button variant="outline" disabled={locked} onClick={() => void execute(pending.frozen, pending.back)}>{t.retry}</Button>}
       {why ? <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div> : <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload}/>}
       {invalid ? <p role="alert">{x.t.invalidRoute}</p>
         : failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? t.offline : i.readFailed}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
+        : loaded?.runs ? <div className="risk-layout"><RunList page={loaded.runs.page} current={run} x={x} go={go} setOffset={setOffset}/>
+            {loaded.runs.record && <RunDetail key={`${run}:${loaded.runs.record.version}`} record={loaded.runs.record} x={x} busy={locked} send={send} go={go} reload={reload}/>}</div>
         : !loaded || !page ? <p role="status">{t.loading}</p>
         : form === 'create' && connectors?.options ? <ConnectorCreate options={connectors.options} {...create}/>
         : form === 'create' && mappings?.options ? <MappingCreate options={mappings.options} {...create}/>
@@ -109,13 +121,13 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
         : <div className="risk-layout">
             <section className="risk-panel" aria-label={x.s.list}>{!page.items.length ? <p role="status">{t.empty}</p> : <ul className="risk-list">
               {connectors?.page.items.map(v => <li key={v.id} aria-current={v.id === id ? 'true' : undefined}><Button variant="link" onClick={() => go(`/app/${screen}?id=${v.id}`)}>{name(v.code, v.name)}</Button> <State state={v.state} x={x}/><br/>
-                <small>{i.versionNo} {v.versionNo} · {v.company.code} · {v.connectorType ? word(i, 'ct_', v.connectorType) : x.t.notSet} · {i.notConfigured}</small></li>)}
+                <small>{i.versionNo} {v.versionNo} · {v.company.code} · {v.connectorType ? word(i, 'ct_', v.connectorType) : x.t.notSet} · {runtimeText(v.runtimeState, x)}{v.healthState !== 'UNKNOWN' && <> · {healthText(v.healthState, x)}</>}</small></li>)}
               {mappings?.page.items.map(v => <li key={v.id} aria-current={v.id === id ? 'true' : undefined}><Button variant="link" onClick={() => go(`/app/${screen}?id=${v.id}`)}>{v.code}</Button> <State state={v.state} x={x}/><br/>
-                <small>{i.versionNo} {v.versionNo} · {i.connector}: {v.connector.code} · {schemaName(v.targetSchema, x)} · {i.entries}: {v.entries} · {i.notConfigured}</small></li>)}</ul>}
+                <small>{i.versionNo} {v.versionNo} · {i.connector}: {v.connector.code} · {schemaName(v.targetSchema, x)} · {i.entries}: {v.entries} · {runtimeText(v.runtimeState, x)}</small></li>)}</ul>}
               {(offset > 0 || page.hasMore) && <EnterpriseActions><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - page.limit))}>{x.c.previous}</Button>
                 <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></EnterpriseActions>}</section>
             {head && <Detail key={`${head.id}:${head.version}`} head={head} x={x} busy={locked} command={command} onEdit={() => setForm('edit')}>
-              {connectors?.record ? <ConnectorDetail record={connectors.record} x={x}/> : mappings?.record && <MappingDetail record={mappings.record} user={loaded.user} x={x} busy={locked} go={go}/>}</Detail>}
+              {connectors?.record ? <><ConnectorDetail record={connectors.record} x={x}/>{connectors.uses && <ConnectorUses key={connectors.uses.page.items.map(a => a.id).join()} {...connectors.uses} x={x} busy={locked} send={send} go={go} setOffset={setUseOffset}/>}</> : mappings?.record && <MappingDetail record={mappings.record} user={loaded.user} x={x} busy={locked} go={go}/>}</Detail>}
           </div>}
     </main>
   </>
@@ -132,8 +144,8 @@ function Detail({ head, x, busy, command, onEdit, children }: { head: Head; x: I
     <h2 id="definition-title">{head.code}</h2>
     <p><State state={head.state} x={x}/> {i.versionNo} {head.versionNo}{head.provenance === 'SyntheticUnverified' && <> · <code>{head.provenance}</code></>}</p>
     <dl className="risk-facts"><dt>{x.m.company}</dt><dd>{name(head.company.code, head.company.name)}</dd><dt>{i.approvedVersion}</dt><dd>{head.approvedVersionNo ?? x.t.notSet}</dd>
-      <dt>{i.runtime}</dt><dd data-state={head.runtimeState}>{i.notConfigured}</dd><dt>{i.health}</dt><dd data-state={head.healthState}>{x.t.unknown}</dd></dl>
-    <h3>{i.activation}</h3><ul>{head.activationBlockers.map(code => <li key={code} data-blocker={code}>{word(i, 'ab_', code)}</li>)}</ul>
+      <dt>{i.runtime}</dt><dd data-state={head.runtimeState}>{runtimeText(head.runtimeState, x)}</dd><dt>{i.health}</dt><dd data-state={head.healthState}>{healthText(head.healthState, x)}</dd></dl>
+    {head.activationBlockers.length > 0 && <><h3>{i.activation}</h3><ul>{head.activationBlockers.map(code => <li key={code} data-blocker={code}>{blockerText(code, x)}</li>)}</ul></>}
     {children}
     {head.missing.length > 0 && <><h3>{t.blockers}</h3><ul>{head.missing.map(code => <li key={code} data-missing={code}>{missingText(code, x)}</li>)}</ul></>}
     <EnterpriseActions>{head.canEdit && <Button variant="outline" disabled={busy} onClick={onEdit}>{t.edit}</Button>}

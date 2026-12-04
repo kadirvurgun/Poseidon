@@ -40,6 +40,8 @@ public static class DemoFixtureCommand
         await AccountMembershipFixtures.AddMissingAsync(db, seed.Tenants, ct);
         // FICTIONAL settings a tester completes and a second account approves: a working calendar and an approver mapping per company.
         await WorkflowFixtures.AddMissingSettingsAsync(db, seed.Companies, ct);
+        // FICTIONAL connector and mapping drafts for the fictional partner and for files; a tester completes them and a second account approves.
+        await IntegrationFixtures.AddMissingSamplesAsync(db, seed.Companies, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }

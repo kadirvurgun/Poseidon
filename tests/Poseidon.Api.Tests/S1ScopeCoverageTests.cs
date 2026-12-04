@@ -88,9 +88,10 @@ public sealed partial class DirectoryWorkspaceTests
         // SCREENS-CARGO adds 6 (declaration file save/state, retraction review, classification review, observation record/review).
         // SCREENS-WORKFLOW adds 6 definition commands (create, draft, submit, decide, revise, retire) and 1 observation (simulation).
         // OPEN-AUTOMATION workflow adds 14 (definition publish/unpublish; setting create/draft/submit/decide/revise/retire; run start/advance/cancel/assign; task vote/reassign).
-        Assert.Equal(435, observed.Count);
-        Assert.Equal(423, observed.Count(x => x.IsCritical));
-        Assert.Equal(448, S1SecurityContract.CriticalOperationIds.Count);
+        // OPEN-AUTOMATION integration adds 7 (activation create/state; run start/file/review/cancel/replay).
+        Assert.Equal(442, observed.Count);
+        Assert.Equal(430, observed.Count(x => x.IsCritical));
+        Assert.Equal(455, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(12, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");

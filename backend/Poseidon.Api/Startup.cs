@@ -36,7 +36,15 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         // Fallbacks (kept for hosts that remove the real sources): answer UNKNOWN, never zero or healthy.
         Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<IPmsWorkOrderStateSource, UnavailablePmsWorkOrderStateSource>(services);
         Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<IPmsSpareGapSource, UnavailablePmsSpareGapSource>(services);
-        services.AddSingleton(IntegrationEndpointPolicies.Load(configuration)); // 63.02 s5: addresses an operator allows; nothing connects to them
+        // 63.02 s5 and s9-14: addresses and secret names an operator allows, and the worker that carries out runs of approved connectors.
+        var integrationTestPartner = IntegrationTestPartner.Enabled(configuration, hostEnvironment);
+        services.AddSingleton(IntegrationEndpointPolicies.Load(configuration, integrationTestPartner));
+        services.AddSingleton(IntegrationSecrets.Load(configuration));
+        services.AddSingleton(configuration.GetSection("Integration:Runtime").Get<IntegrationRuntimeSettings>() ?? new());
+        services.AddSingleton(sp => new IntegrationGate(sp.GetRequiredService<IntegrationEndpointPolicies>(), sp.GetRequiredService<IntegrationSecrets>(), sp.GetRequiredService<IntegrationRuntimeSettings>(), integrationTestPartner));
+        services.AddSingleton<IIntegrationTransport>(sp => new IntegrationTransport(integrationTestPartner, sp.GetRequiredService<ILogger<IntegrationTransport>>()));
+        services.AddSingleton(sp => ActivatorUtilities.CreateInstance<IntegrationRunWorker>(sp));
+        services.AddHostedService(sp => sp.GetRequiredService<IntegrationRunWorker>());
         services.AddSingleton(configuration.GetSection("Notifications").Get<NotificationSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         services.AddScoped<NotificationEngine>();
         services.AddSingleton(configuration.GetSection("DailyOffline").Get<DailyOfflineSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
@@ -303,6 +311,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapManagementOfChange(); // 50.01 Rev3 s14-15
             endpoints.MapManagementReviews(); // 63.04 s4-10
             endpoints.MapIntegrationDefinitions(); // 63.02 s3-7
+            endpoints.MapIntegrationRuns(); // 63.02 s9-14
             endpoints.MapRecommendations(); // 17.01 s34
             endpoints.MapRecognition(); // 57.01
             endpoints.MapWorkflows(); // 54.03: steps, texts, company settings and runs

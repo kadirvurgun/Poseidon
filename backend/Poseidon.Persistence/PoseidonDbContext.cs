@@ -82,6 +82,9 @@ public sealed class PoseidonDbContext(
     public DbSet<WorkflowDefinition> WorkflowDefinitions => Set<WorkflowDefinition>();
     public DbSet<WorkflowDefinitionRevision> WorkflowDefinitionRevisions => Set<WorkflowDefinitionRevision>();
     public DbSet<WorkflowDefinitionDecision> WorkflowDefinitionDecisions => Set<WorkflowDefinitionDecision>();
+    public DbSet<IntegrationActivation> IntegrationActivations => Set<IntegrationActivation>();
+    public DbSet<IntegrationRun> IntegrationRuns => Set<IntegrationRun>();
+    public DbSet<IntegrationRunEvent> IntegrationRunEvents => Set<IntegrationRunEvent>();
     public DbSet<WorkflowSetting> WorkflowSettings => Set<WorkflowSetting>();
     public DbSet<WorkflowSettingRevision> WorkflowSettingRevisions => Set<WorkflowSettingRevision>();
     public DbSet<WorkflowSettingDecision> WorkflowSettingDecisions => Set<WorkflowSettingDecision>();
@@ -704,6 +707,10 @@ public sealed class PoseidonDbContext(
         RecognitionStorage.Configure(model);
         WorkflowStorage.Configure(model);
         WorkflowRunStorage.Configure(model);
+        IntegrationRunStorage.Configure(model);
+        model.Entity<IntegrationActivation>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<IntegrationRun>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<IntegrationRunEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<MocRecord>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<MocVessel>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<ManagementReview>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
@@ -1138,6 +1145,7 @@ public sealed class PoseidonDbContext(
         RecognitionStorage.Guard(changes);
         WorkflowStorage.Guard(changes);
         WorkflowRunStorage.Guard(changes);
+        IntegrationRunStorage.Guard(changes);
         PmsStorage.Guard(changes);
         WorkOrderExecutionStorage.Guard(changes);
         TechnicalRecordStorage.Guard(changes);

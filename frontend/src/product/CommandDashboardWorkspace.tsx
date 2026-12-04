@@ -22,6 +22,7 @@ import { shipOpsOptionLabel } from './ship-operation-copy'
 import { shipOpsFields } from './ship-operation-fields'
 import { ownSection, VoyageRecordsPanel, voyageCopy, voyageFact, voyageWord, type RecordScreen } from './VoyageRecordsPanel'
 import { lensLabels } from './workspace-lens-api'
+import { runErrorText } from './integration-definition-view'
 import { subjectName, workflowCopyOf } from './workflow-view'
 import { searchWorkspace, type SearchItem } from './workspace-search-api'
 
@@ -50,6 +51,7 @@ export function rowStateText(language: Locale, row: CommandRow): string {
     : row.kind === 'MaintenancePostponement' ? pick(pms[language], 'st_' + s)
     : row.kind === 'WorkOrder' ? pick(workOrder[language], 'state' + s)
     : row.kind === 'IntegrationDefinition' ? pick(integration[language], 'st_' + s) ?? pick(risk[language], 'st_' + s)
+    : row.kind === 'IntegrationRun' ? pick(integration[language], 'rs_' + s)
     : row.kind === 'WorkflowTask' ? pick(workflow[language], 'ph_' + s)
     : row.kind === 'InvitationDelivery' ? pick(users[language], 'delivery_' + s)
     : row.kind === 'ControlledDocument' ? pick(documents[language], 'ps_' + s) ?? pick(documents[language], 'is_' + s)
@@ -79,7 +81,7 @@ const severityText = (language: Locale, row: CommandRow) => (row.kind.startsWith
 // The type workspaces that list a vessel are named by their own titles.
 const typeScreens: Record<string, CommandScreenId> = { TYPE_TANKER: 'tanker-workspace', TYPE_OIL_TANKER: 'oil-tanker-workspace', TYPE_CHEMICAL_TANKER: 'chemical-tanker-workspace',
   TYPE_GAS_TANKER: 'gas-tanker-workspace', TYPE_BULK: 'bulk-workspace', TYPE_CONTAINER: 'container-workspace' }
-const reasonText = (language: Locale, code: string) => (code.startsWith('WORKFLOW_') ? subjectName(code.slice(9), workflowCopyOf(language)) : undefined) ?? pick(commandCopy[language], 'why_' + code) ?? cyberWord(language, 'why_' + code) ?? cargoWord(language, 'why_' + code) ??
+const reasonText = (language: Locale, code: string) => (code.startsWith('WORKFLOW_') ? subjectName(code.slice(9), workflowCopyOf(language)) : undefined) ?? (code.startsWith('INTEGRATION_') ? runErrorText(code.slice(12), integration[language]) : undefined) ?? pick(commandCopy[language], 'why_' + code) ?? cyberWord(language, 'why_' + code) ?? cargoWord(language, 'why_' + code) ??
   (code.startsWith('PHASE_') ? pick(voyageCopy[language], code) : code.startsWith('MODE_') ? pick(departure[language], 'mode_' + code.slice(5)) : code === 'ASSESSMENT_OUTDATED' ? voyageCopy[language].outdated : undefined) ??
   (Object.hasOwn(typeScreens, code) ? localizedText(language, commandTitles[typeScreens[code]]) : code === 'FIELDS_UNREADABLE' ? commandCopy[language].unreadable : undefined) ??
   (code.startsWith('EVIDENCE_') ? pick(trust[language], 'fresh_' + code.slice(9)) : code.startsWith('SOURCE_FRESHNESS_') ? pick(technical[language], 'fr_' + code.slice(17)) : code === 'OVERDUE' ? analytics[language].val_OVERDUE : pick(technical[language], 'al_' + code)) ?? code
@@ -94,7 +96,7 @@ function certificateFact(language: Locale, { key, value }: { key: string; value:
 // Recorded values keep the field names and the code labels of the owning module; the value itself is never converted.
 export function factText(language: Locale, kind: string, fact: { key: string; value: string }): { label: string; value: string } {
   if (['Certificate', 'AuditPack', 'PreSurveyChecklist'].includes(kind)) return certificateFact(language, fact)
-  if (['ImportBatch', 'AssuranceImport', 'InvitationDelivery', 'OfflineReceipt'].includes(kind)) return { label: pick(commandCopy[language], 'fact_' + fact.key) ?? fact.key, value: fact.value }
+  if (['ImportBatch', 'IntegrationRun', 'AssuranceImport', 'InvitationDelivery', 'OfflineReceipt'].includes(kind)) return { label: pick(commandCopy[language], 'fact_' + fact.key) ?? fact.key, value: fact.value }
   if (kind === 'CrewAssignment' || kind === 'DutyLedger') return { label: pick(commandCopy[language], 'fact_' + fact.key) ?? fact.key, value: fact.value }
   if (kind === 'Voyage' || kind === 'WatchHandover') return { label: voyageFact(language, fact.key), value: fact.value }
   const daily = kind.endsWith('DailyLog') ? kind.slice(0, -8) as DailyKind : null, ship = kind === 'PortActivity' ? 'Port' : kind === 'FuelRecord' ? 'Fuel' : null
@@ -110,8 +112,8 @@ const sectionNotes: Record<string, 'note_types' | 'note_position' | 'note_handov
   certificate_register: 'note_certificates', survey_certificates: 'note_certificates', ism_certificates: 'note_certificate_words', mlc_certificates: 'note_certificate_words', security_certificates: 'note_certificate_words',
   ballast_certificates: 'note_certificate_words', loadline_certificates: 'note_certificate_words', marpol_certificates: 'note_certificate_words', audit_packs: 'note_packs', draught_records: 'note_draught' }
 const titleText = (language: Locale, row: CommandRow) => row.kind === 'SafetyEvent' && row.title ? pick(safety[language], 'cat_' + row.title) ?? row.title
-  // The title of an import batch is the kind of data in the file.
-  : row.kind === 'ImportBatch' && row.title ? pick(integration[language], 'ts_' + row.title) ?? row.title
+  // The title of an import batch or a run is the kind of data in it.
+  : (row.kind === 'ImportBatch' || row.kind === 'IntegrationRun') && row.title ? pick(integration[language], 'ts_' + row.title) ?? row.title
   // The title of an offline row is the source code of the conflict screen.
   : row.kind.startsWith('Offline') && row.title ? pick(conflicts[language].sources, row.title) ?? (row.title === 'safetyEvent' ? linkText(language, 'safety-events') : row.title)
   : row.kind === 'WatchHandover' ? voyageWord(language, 'dep_' + row.title) ?? row.title : row.title
