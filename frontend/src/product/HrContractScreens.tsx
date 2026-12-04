@@ -8,6 +8,7 @@ import { contractApi, contractStates, exitStates, movementReasons, ranks, transf
 import { BalanceFacts, CompanySelect, EmploymentPicker, LeaveBadge, leaveCopy, referenceFields, StateSelect, type LeaveCtx } from './HrLeaveScreens'
 import { Changes, companyName, companyZone, Facts, HrForm, HrState, hrCopy, options, PersonName, reasonField, showTime, useHrData, value, wall, word, type Field, type HrCopy } from './hr-shared'
 import { leaveApi } from './hr-leave-api'
+import { ContractDocument } from './HrContractDocument'
 import { ruleCopy } from './HrRuleScreens'
 import { showDay } from './hr-format'
 import type { Ctx } from './PeopleWorkspace'
@@ -175,6 +176,7 @@ function ContractCard({ ctx, id }: { ctx: ContractCtx; id: string }) {
       [t.evidence, <LeaveBadge key="e" t={t} state={c.evidenceState}/>], [t.submittedAt, at(c.submittedAt)], [t.approvedAt, at(c.activatedAt)]]}/>
     {c.endLastDay && <section aria-label={t.a_RequestEnd}><h3>{t.a_RequestEnd}</h3><Facts items={[[t.f_lastDay, day(c.endLastDay)], [t.f_sourceRef, <bdi key="r">{c.endSourceRef}</bdi>], [t.f_reasonCode, word(t, 'r_' + c.endReasonCode)]]}/></section>}
     {own && <p data-state="separation">{t.authorsHint}</p>}
+    <ContractDocument ctx={ctx} contract={c}/>
     {can('Edit') && <HrForm key={`edit-${c.version}`} t={t} id="contract-edit" label={t.edit} submit={t.saveDraft} disabled={disabled} fields={contractFields(t, types, c)}
       onSubmit={v => void run(hrCommand('PUT', `contracts/${id}`, { expectedVersion: c.version, ...contractBody(v) }))}/>}
     <Steps ctx={ctx} path={`contracts/${id}`} version={c.version} steps={[step('Submit', 'status', false, t.authorsHint), step('Cancel', 'status', true), step('VerifyEvidence', 'evidence', false), step('RejectEvidence', 'evidence', true),

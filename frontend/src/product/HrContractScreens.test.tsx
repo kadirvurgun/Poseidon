@@ -17,7 +17,7 @@ const json = (value: unknown, status = 200) => new Response(JSON.stringify(value
 const person = { id: personId, displayName: 'FICTIONAL Person', nameState: 'Visible' }
 const contract = (patch: object = {}) => ({ id, employmentId, personId, legalEntityId: companyId, contractTypeId: typeId, contractTypeCode: 'SYN', contractTypeName: 'FICTIONAL type', previousContractId: null,
   replacedById: null, kind: 'Initial', code: 'CT-1', rank: 'Primary', validFrom: '2027-01-01', lastDay: '2027-12-31', effectiveLastDay: '2027-12-31', zoneId: 'Europe/Istanbul', sourceKind: 'Document', sourceRef: 'REG-1',
-  evidenceState: 'Verified', state: 'Active', phase: 'Running', attention: 'NoticeNotConfigured', endLastDay: null, endSourceRef: null, endReasonCode: null, submittedAt: at, activatedAt: at, revision: 4, version: 9,
+  evidenceState: 'Verified', state: 'Active', phase: 'Running', attention: 'NoticeNotConfigured', endLastDay: null, endSourceRef: null, endReasonCode: null, submittedAt: at, activatedAt: at, documentFileId: null, revision: 4, version: 9,
   allowedActions: ['Renew', 'Correct', 'RequestEnd'], person, stateChanges: [], ...patch })
 const impact = (patch: object = {}) => ({ items: [{ kind: 'LeaveRequest', recordId: leaveId, state: 'Submitted', from: at, to: '2027-02-09T05:00:00Z', blocks: false }], hidden: 0, blocked: false, changedSinceSubmission: false, ...patch })
 const exit = (patch: object = {}) => ({ id, employmentId, personId, legalEntityId: companyId, endAt: at, reasonCode: 'PersonDecision', handoverRef: null, state: 'InReview', submittedAt: at, approvedAt: null, appliedAt: null,
@@ -34,6 +34,8 @@ const noLeave = { read: false, write: false, approve: false, cancelApprove: fals
 const all = { read: true, write: true, verify: true, activate: true, typeWrite: true, transferRead: true, transferWrite: true, transferApprove: true }
 const none = Object.fromEntries(Object.keys(all).map(k => [k, false])) as typeof all
 
+const noFiles = { items: [] as object[], canUpload: false, canOpen: false, available: true, maxBytes: 1048576, allowedTypes: ['application/pdf', 'image/jpeg', 'image/png'] }
+let files = noFiles
 const fetcher = vi.fn()
 let capabilities = caps, contracts = all, row = contract(), plan = exit(), move = transfer(), job = employment(), reply = () => json({ id })
 let writes: { url: string; init: RequestInit }[] = []
@@ -45,7 +47,7 @@ const list = (item: { stateChanges: unknown }, patch: object = {}) => json({ ite
 beforeEach(async () => {
   await changeAppLanguage('en', false)
   Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
-  capabilities = caps; contracts = all; row = contract(); plan = exit(); move = transfer(); job = employment(); reply = () => json({ id }); writes = []
+  capabilities = caps; contracts = all; row = contract(); plan = exit(); move = transfer(); job = employment(); reply = () => json({ id }); writes = []; files = noFiles
   fetcher.mockReset()
   fetcher.mockImplementation(async (url: string, init?: RequestInit) => {
     if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
@@ -55,6 +57,7 @@ beforeEach(async () => {
       shifts: { templateRead: false, templateWrite: false, templateApprove: false, rosterRead: false, rosterWrite: false, rosterApprove: false, attendanceRead: false, attendanceCapture: false, attendanceVerify: false }, rules: { read: false, write: false, approve: false } })
     if (url.includes('hr/contract-types')) return json({ items: [contractType()], truncated: false })
     if (/hr\/contracts(?:\?|$)/.test(url)) return list(row, { allowedActions: [] })
+    if (/hr\/contracts\/[^/]+\/files$/.test(url)) return json(files)
     if (url.includes('hr/contracts/')) return json(row)
     if (/hr\/exit-plans(?:\?|$)/.test(url)) return list(plan, { allowedActions: [], impact: null })
     if (url.includes('hr/exit-plans/')) return json(plan)
@@ -209,4 +212,33 @@ it('is readable in Turkish', async () => {
   expect(contractCopy.tr.v_EndRequested).toBe('Bitiş istendi')
   expect(await screen.findByRole('heading', { name: 'Sözleşmeler' })).toBeTruthy()
   expect(await screen.findByText(/bildirim günü yapılandırılmadı/)).toBeTruthy()
+})
+
+it('shows the document of a draft, sends exactly the chosen bytes and keeps no file name', async () => {
+  const fileId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', stored = { id: fileId, contractId: id, name: 'contract.pdf', mime: 'application/pdf', length: 4, state: 'CleanTransport', current: true, createdAt: at, version: 1 }
+  row = contract({ state: 'Draft', phase: null, attention: null, activatedAt: null, submittedAt: null, evidenceState: 'PendingVerification', allowedActions: ['Edit', 'Submit'] })
+  files = { ...files, canUpload: true }
+  reply = () => json({ ...stored, state: writes.at(-1)!.init.method === 'PUT' ? 'CleanTransport' : 'Pending', current: false })
+  open(`contracts/${id}`)
+  const form = await screen.findByRole('form', { name: 'Add document' }), input = within(form).getByLabelText('Choose a PDF, PNG or JPEG file')
+  const chosen = new File(['%PDF'], 'FICTIONAL private name.pdf', { type: 'application/pdf' })
+  Object.defineProperty(chosen, 'arrayBuffer', { value: async () => new Uint8Array([37, 80, 68, 70]).buffer }) // jsdom has no File.arrayBuffer
+  vi.spyOn(crypto.subtle, 'digest').mockResolvedValue(new Uint8Array(32).buffer) // jsdom buffers belong to another realm
+  await userEvent.upload(input, chosen)
+  await userEvent.click(within(form).getByRole('button', { name: 'Add document' }))
+  await waitFor(() => expect(writes).toHaveLength(2))
+  expect(body()).toEqual({ mime: 'application/pdf', length: 4, checksum: expect.stringMatching(/^[A-F0-9]{64}$/) })
+  expect(writes[1].url).toContain(`contracts/${id}/files/${fileId}/bytes`)
+  expect(JSON.stringify(writes.map(w => [w.url, w.init.headers]))).not.toContain('private name')
+})
+it('never offers a document the reader may not open and says when files are not set up', async () => {
+  files = { ...files, items: [{ id: leaveId, contractId: id, name: 'contract.pdf', mime: 'application/pdf', length: 4, state: 'CleanTransport', current: true, createdAt: at, version: 1 }] }
+  open(`contracts/${id}`)
+  expect(await screen.findByText(contractCopy.en.documentNoOpen)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Open document' })).toBeNull(); expect(screen.queryByRole('form', { name: 'Add document' })).toBeNull()
+})
+it('states that file storage is not configured instead of showing an empty upload', async () => {
+  files = { ...files, available: false, maxBytes: 0 }
+  open(`contracts/${id}`)
+  expect(await screen.findByText(contractCopy.en.documentUnavailable)).toBeInTheDocument()
 })

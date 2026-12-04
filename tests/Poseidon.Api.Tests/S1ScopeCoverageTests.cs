@@ -88,9 +88,10 @@ public sealed partial class DirectoryWorkspaceTests
         // SCREENS-CARGO adds 6 (declaration file save/state, retraction review, classification review, observation record/review).
         // SCREENS-WORKFLOW adds 6 definition commands (create, draft, submit, decide, revise, retire) and 1 observation (simulation).
         // OPEN-HR adds 5 (company HR setting create/update/status/decision; calculated leave credit).
-        Assert.Equal(426, observed.Count);
-        Assert.Equal(414, observed.Count(x => x.IsCritical));
-        Assert.Equal(439, S1SecurityContract.CriticalOperationIds.Count);
+        // OPEN-HR: contract document stage, upload and access (access is an observation).
+        Assert.Equal(429, observed.Count);
+        Assert.Equal(416, observed.Count(x => x.IsCritical));
+        Assert.Equal(441, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(12, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");

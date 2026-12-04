@@ -59,7 +59,8 @@ public sealed class S3ObjectSettings
 // finalized until the actual provider version has been read back and SHA256 checked.
 public sealed class FileObjects(SecureFileSettings settings, LocalFileObjects local, IHostEnvironment environment)
 {
-    public bool Owns(FileStage stage) => stage.StorageReference == (settings.Adapter == "S3" ? settings.S3.ContextHash() : null);
+    public bool Owns(FileStage stage) => Owns(stage.StorageReference);
+    public bool Owns(string? reference) => reference == (settings.Adapter == "S3" ? settings.S3.ContextHash() : null);
     private static string Key(Guid tenant, Guid id)
     {
         if (tenant == Guid.Empty || id == Guid.Empty) throw new IOException("file_storage_unavailable");

@@ -2,7 +2,7 @@
 key: people-workspace
 title: Personel ve organizasyon
 roles: [Shore Operations, Tenant Admin]
-permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read, hr.leave.read, hr.absence.read, hr.leave.calendar.read, hr.contract.read, hr.transfer.read, hr.shift.roster.read, hr.shift.template.read, hr.rule.read]
+permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read, hr.leave.read, hr.absence.read, hr.leave.calendar.read, hr.contract.read, hr.transfer.read, hr.shift.roster.read, hr.shift.template.read, hr.contract.document.read, hr.rule.read]
 related: [crew-assignments, companies, user-admin]
 screenshots: []
 reviewed: false
@@ -64,6 +64,7 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 34. Şirketin kendi kurallarını girmek için **Ayarlar**'ı açın. Şirketi ve **İzin hakkı**'nı seçin; kodu, adı ve ilk günü girin. Sonra izin türünü, izin yılını ve her hizmet kademesi için dakikayı yazın. **Taslağı kaydet**'e basın. Yetkili başka bir kişi **Onayla**'ya basar.
 35. Onaylı ayarı değiştirmek için **Yeni sürüm hazırla**'ya basın ve daha sonraki bir ilk gün girin. Önceki sonuçlar hesaplandıkları sürümle kalır.
 36. İstihdamın **İzin bakiyesi** sayfasını açıp **İzin hakkını hesapla**'ya basın. Son günü girin. Yetkili başka bir kişi hesaplanan dakikayı kontrol eder ve **Onayla**'ya basar.
+37. Sözleşmenin dosyasını eklemek için taslağını açın. **Sözleşme belgesi** bölümünde dosyayı seçip **Belge ekle**'ye basın. Belge açma yetkisi olan kişi **Belgeyi aç**'a basar.
 
 ## Durumlar ne anlama gelir
 - **Taslak:** hazırlandı, ama doğrulanmadı veya onaylanmadı.
@@ -76,6 +77,7 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 - **Hesaplanan izin:** dakikalar onaylı şirket kuralından gelir. Kayıtta kural, sürümü ve kapsadığı günler görünür.
 - **Kaydedildi, doğrulanmadı / Dönüş doğrulanmadı:** devamsızlığı veya dönüşü bir kişi girdi, ikinci kişi henüz kontrol etmedi.
 - **Belge kontrol edilmedi:** belge numarası girildi, ama başka bir kişi henüz doğrulamadı.
+- **Tarandı ve saklandı:** dosya virüs taramasından geçti. İçeriğinin kontrol edildiği anlamına gelmez.
 - **Yerine yenisi geçti / Erken bitti:** yeni bir sözleşme sürümü veya sözleşmenin bitişi onaylandı. Eski içerik okunabilir kalır.
 - **Bitiş istendi:** ikinci kişi bitişi onaylayana kadar sözleşme geçerlidir.
 - **Sözleşme süresi geçti:** son gün geride kaldı. İstihdam, kendi planı uygulanana kadar sürer.
@@ -109,7 +111,8 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 - Onaylı izin planı devamsızlığı kanıtlamaz. Devamsızlık kaydı da planı veya bakiyeyi değiştirmez.
 - İzin onayı gemi görevini, atamaları veya geminin hazırlık durumunu değiştirmez. Mürettebat planını ayrıca değiştirin.
 - Hastalık, tanı veya sağlık belgesi bilgisi yazmayın. Kaynak alanına yalnız boşluksuz, kısa belge numarası girilir.
-- Ücret, banka bilgisi, kimlik numarası, ve sözleşme dosyası bu sayfada tutulmaz. Sözleşmede yalnız tarihler, tür ve belge numarası bulunur.
+- Ücret, banka bilgisi ve kimlik numarası bu sayfada tutulmaz. Sözleşmede tarihler, tür, belge numarası ve eklendiyse dosyası bulunur.
+- Sözleşme dosyası yalnız taslağa eklenir. İçeriğini yalnız sözleşme belgesi açma yetkisi ayrıca verilmiş kişiler görür.
 - POSEIDON vardiyalarda çalışma süresi sınırını, molayı, dinlenmeyi, fazla mesaiyi veya resmî tatili denetlemez. Yayımlanmış plan yasaya uygunluğu kanıtlamaz.
 - Vardiyalar kara personeli içindir. Gemi personelinin saatlerini buraya girmeyin. Onlar çalışma ve dinlenme ekranında tutulur.
 - Başlamış vardiya eklenmez, değiştirilmez ve kaldırılmaz. Gerçekte olanı devam kaydı olarak girin.
@@ -125,6 +128,8 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 - **İstihdam ilk kuraldan önce başladı:** onaylı bir açılış bakiyesi girin. Hesaplama ertesi gün başlar.
 - **Hesaplamadan sonra kayıtlar değişti:** kaydı reddedip yeniden hesaplayın.
 - **Bakiye bu talep için yeterli değil:** **İzin bakiyesi**'ne bakın; bekleyen ve onaylı talepler zaten düşülmüştür.
+- **Dosya kabul edilmedi:** dosyanın sağlam bir PDF, PNG veya JPEG olduğunu ve boyut sınırını aşmadığını kontrol edin. Sonra yeniden seçin.
+- **Şu anda dosya eklenemez ve açılamaz:** sistem yöneticisinden dosya deposunu ve virüs tarayıcısını kurmasını isteyin.
 - **Belge başka bir kişi tarafından kontrol edilmedi:** onaylayan kişi önce **Belgeyi doğrula**'ya basar.
 - **Kişinin bu dönemde zaten bir ana sözleşmesi var:** diğer sözleşmeyi bitirin veya düzeltin ya da başka gün seçin.
 - **Bağlı kayıtlar onaya gönderildikten sonra değişti:** onaylayan kişi planı geri gönderir. Listeyi yeniden kontrol edip tekrar gönderin.

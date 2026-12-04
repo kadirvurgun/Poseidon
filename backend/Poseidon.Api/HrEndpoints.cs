@@ -138,6 +138,7 @@ public static partial class HrEndpoints
         MapContracts(g);
         MapMovements(g);
         MapShifts(g);
+        MapContractFiles(g);
         MapRules(g);
     }
 

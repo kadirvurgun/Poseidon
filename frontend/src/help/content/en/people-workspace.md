@@ -2,7 +2,7 @@
 key: people-workspace
 title: People and organization
 roles: [Shore Operations, Tenant Admin]
-permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read, hr.leave.read, hr.absence.read, hr.leave.calendar.read, hr.contract.read, hr.transfer.read, hr.shift.roster.read, hr.shift.template.read, hr.rule.read]
+permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read, hr.leave.read, hr.absence.read, hr.leave.calendar.read, hr.contract.read, hr.transfer.read, hr.shift.roster.read, hr.shift.template.read, hr.contract.document.read, hr.rule.read]
 related: [crew-assignments, companies, user-admin]
 screenshots: []
 reviewed: false
@@ -64,6 +64,7 @@ This page keeps the basic HR records: people, employment, companies, departments
 34. Open **Settings** to enter the company's own rules. Choose the company, choose **Leave entitlement** and enter the code, the name and the first day. Then enter the leave type, the leave year and the minutes for each step of service. Press **Save draft**. Another authorized person presses **Approve**.
 35. To change an approved setting, press **Prepare new version** and enter a later first day. Earlier results keep the version they were calculated with.
 36. Open **Leave balance** of an employment and press **Calculate leave**. Enter the last day. Another authorized person checks the calculated minutes and presses **Approve**.
+37. To add the file of a contract, open its draft. Under **Contract document** choose the file and press **Add document**. Anyone who may open contract documents presses **Open document**.
 
 ## What the states mean
 - **Draft:** prepared but not verified or approved.
@@ -76,6 +77,7 @@ This page keeps the basic HR records: people, employment, companies, departments
 - **Calculated leave:** the minutes come from an approved company rule. The entry shows the rule, its version and its days.
 - **Recorded, not verified / Return not verified:** one person entered the absence or the return, and a second person has not checked it.
 - **Document not checked:** the document number was entered, but nobody else has confirmed it.
+- **Scanned and stored:** the file passed the virus scan. This does not mean that its content was checked.
 - **Replaced / Ended early:** a newer contract version was approved, or the end of the contract was approved. The old content stays readable.
 - **End requested:** the contract is still valid until a second person approves the end.
 - **The contract period has passed:** the last day is over. The employment continues until its own plan is carried out.
@@ -109,7 +111,8 @@ This page keeps the basic HR records: people, employment, companies, departments
 - An approved leave plan does not prove an absence, and an absence does not change the plan or the balance.
 - Approving leave does not change crew duty, assignments or vessel readiness. Change the crew plan separately.
 - Never enter an illness, a diagnosis or a medical document. References are short document numbers without spaces.
-- Pay, bank details, identity numbers, and contract files are not kept on this page. A contract holds only its dates, type and document number.
+- Pay, bank details and identity numbers are not kept on this page. A contract holds its dates, type, document number and, if added, its file.
+- A contract file can be added only to a draft. Only people with the separate right to open contract documents see its content.
 - POSEIDON does not check working time limits, breaks, rest, overtime or public holidays for shifts. A published plan does not prove that it follows the law.
 - Shifts are for shore staff. Do not enter crew hours here. They belong on the crew work and rest screen.
 - A shift that has started is not added, changed or removed. Record what really happened as attendance.
@@ -125,6 +128,8 @@ This page keeps the basic HR records: people, employment, companies, departments
 - **The employment began before the first rule:** enter an approved opening balance. Calculation starts the day after it.
 - **The records changed after the calculation:** reject the entry and calculate again.
 - **The balance is not enough for this request:** check **Leave balance**; waiting and approved requests are already deducted.
+- **The file was not accepted:** check that it is a sound PDF, PNG or JPEG file and within the size limit. Then choose it again.
+- **Files cannot be added or opened now:** ask the system administrator to set up the file storage and the virus scanner.
 - **The document has not been checked by another person:** the approver first presses **Confirm document**.
 - **The person already has a main contract in this period:** end or correct the other contract, or choose other days.
 - **The dependent records changed after submission:** the approver returns the plan. Check the list again and submit it again.

@@ -102,6 +102,17 @@ public static class SecureFileEndpoints
             !root.Equals(Path.GetFullPath(p!), StringComparison.OrdinalIgnoreCase) &&
             !root.StartsWith(Path.GetFullPath(p!).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
     }
+    // Quarantine spool, checksum, content validation and virus scan, shared with the company-scoped contract files.
+    internal static async Task ReceiveAsync(FileObjects objects, SecureFileSettings pinned, Guid tenant, Guid id, string mime, long length, string checksum, Stream body, CancellationToken ct)
+    {
+        await using var stream = objects.Create(tenant, id);
+        var observed = await SecureFilePolicy.CopyAsync(body, stream, Math.Min(pinned.MaxBytes, length), ct);
+        await stream.FlushAsync(ct);
+        if (observed.Length != length || observed.Checksum != checksum) throw new InvalidDataException("file_checksum_invalid");
+        stream.Position = 0; await DocumentBinaryPolicy.ValidateAsync(stream, mime, pinned.MaxPixels, ct);
+        stream.Position = 0; await new ClamdScanner(pinned).ScanAsync(stream, ct);
+        // Same exclusive immutable handle for validation and scan. No caller-provided clean assertion.
+    }
     private static async Task<bool> Csrf(HttpContext h)
     {
         try { await h.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(h); return true; }
@@ -221,14 +232,7 @@ public static class SecureFileEndpoints
             settings.RetentionReference == retentionReference && stage.StorageReference == (settings.Adapter == "S3" ? settings.S3.ContextHash() : null);
         if (!PolicyUnchanged()) return await Failure(h, 503, "file_settings_unavailable", id);
         try {
-            await using (var stream = objects.Create(a.TenantId, id)) {
-                var observed = await SecureFilePolicy.CopyAsync(h.Request.Body, stream, Math.Min(pinned.MaxBytes, stage.ExpectedLength), ct);
-                await stream.FlushAsync(ct);
-                if (observed.Length != stage.ExpectedLength || observed.Checksum != stage.ExpectedChecksum) throw new InvalidDataException("file_checksum_invalid");
-                stream.Position = 0; await DocumentBinaryPolicy.ValidateAsync(stream, stage.Mime, maxPixels, ct);
-                stream.Position = 0; await new ClamdScanner(pinned).ScanAsync(stream, ct);
-                // Same exclusive immutable handle for validation and scan. No caller-provided clean assertion.
-            }
+            await ReceiveAsync(objects, pinned, a.TenantId, id, stage.Mime, stage.ExpectedLength, stage.ExpectedChecksum, h.Request.Body, ct);
             var current = h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User);
             if (current == null || current.Id != a.Id || current.TenantId != a.TenantId || !Write(current, vessel, h) || !await Scope(db, current, vessel, h, ct))
                 return await Failure(h, 403, "permission_denied", id);

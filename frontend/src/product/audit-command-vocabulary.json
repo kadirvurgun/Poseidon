@@ -396,6 +396,8 @@
     "HrUpdateShiftTemplate": "PREPARATION_COMMAND",
     "HrDecideShiftTemplate": "PREPARATION_COMMAND",
     "HrChangeShiftTemplateStatus": "PREPARATION_COMMAND",
+    "HrStageContractFile": "PREPARATION_COMMAND",
+    "HrUploadContractFile": "PREPARATION_COMMAND",
     "HrCreateRuleSet": "PREPARATION_COMMAND",
     "HrUpdateRuleSet": "PREPARATION_COMMAND",
     "HrDecideRuleSet": "PREPARATION_COMMAND",
