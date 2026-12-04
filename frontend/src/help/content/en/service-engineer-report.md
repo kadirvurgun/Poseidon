@@ -39,7 +39,7 @@ This page records and lists the **reports of service and engineer visits** on th
 - An **Unknown** measurement result does not mean "Within limits".
 
 ## What you cannot do / caution
-- You cannot verify a report you authored or submitted; the server rejects it.
+- You cannot verify or return a report that you wrote, amended or submitted at any time. An amendment carries the earlier text over, so this also applies to later revisions.
 - A verified report does not close a defect or a work order, and it does not show that the equipment is safe.
 - Evidence originals are not changed; an amendment opens a new revision and the old revision stays in history (13.03 §1).
 - Nothing is recorded while offline. When the connection returns, **Retry the same command** sends the same command again.

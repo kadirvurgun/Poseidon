@@ -69,7 +69,7 @@ public static class UatEndpoints
             return await TugReadinessHttp.Fail(h, ReadAction, 400, "invalid_query");
         var scope = h.Request.Query["scope"].ToString();
         var s = await UatReader.Evaluate(db, scope, ct);
-        var human = PilotAccess.Human(Settings(h), a);
+        var human = PilotAccess.Human(h, a);
         await TugReadinessHttp.Observe(h, ReadAction, "Success");
         return Results.Ok(new UatSummaryView(scope, UatScenarioCatalog.Version, s.Threshold == null ? null : UatReader.Dto(s.Threshold), s.Threshold?.Sequence ?? 0, s.Gate,
             s.Runs.Take(100).Select(UatReader.Dto).ToArray(), s.Findings.Where(f => f.State == UatPolicy.Open).Take(200).Select(UatReader.Dto).ToArray(),
@@ -92,7 +92,7 @@ public static class UatEndpoints
         var run = await db.UatRuns.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, ct);
         if (run == null) return await TugReadinessHttp.Fail(h, ReadAction, 404, "resource_not_found");
         await TugReadinessHttp.Observe(h, ReadAction, "Success", id);
-        return Results.Ok(await DetailView(db, a, PilotAccess.Human(Settings(h), a), run, ct));
+        return Results.Ok(await DetailView(db, a, PilotAccess.Human(h, a), run, ct));
     }
 
     // Shared write preamble: permission, human principal, no query string, CSRF/idempotency/strict JSON.
@@ -100,7 +100,7 @@ public static class UatEndpoints
         h.Response.Headers.CacheControl = "no-store";
         var a = TugReadinessHttp.Actor(h);
         if (!permitted(a)) return (null, null, "", await TugReadinessHttp.Fail(h, CommandAction, 403, "permission_denied"));
-        if (!PilotAccess.Human(Settings(h), a)) return (null, null, "", await TugReadinessHttp.Fail(h, CommandAction, 403, "human_actor_required"));
+        if (!PilotAccess.Human(h, a)) return (null, null, "", await TugReadinessHttp.Fail(h, CommandAction, 403, "human_actor_required"));
         if (h.Request.Query.Count > 0) return (null, null, "", await TugReadinessHttp.Fail(h, CommandAction, 400, "invalid_request"));
         var (command, key, failure) = await TugReadinessHttp.Read<T>(h, CommandAction);
         return (a, command, key, failure);

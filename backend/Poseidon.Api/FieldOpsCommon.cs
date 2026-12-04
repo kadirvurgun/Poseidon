@@ -14,10 +14,7 @@ internal static class FieldOpsCommands
 {
     private const int MaxBody = 262144;
 
-    internal static bool Human(HttpContext h, TrustedActor a) {
-        var members = h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m => m.ActorId == a.Id && m.TenantId == a.TenantId).ToArray();
-        return members.Length == 1 && string.Equals(members[0].ActorKind, "Human", StringComparison.Ordinal);
-    }
+    internal static bool Human(HttpContext h, TrustedActor a) => HumanMembership.Is(h, a);
 
     internal static async Task<IResult> Run<T>(HttpContext h, PoseidonDbContext db, string operation, string auditAction, Guid? routeId,
         Func<TrustedActor, bool> canRead, Func<PoseidonDbContext, TrustedActor, IQueryable<Vessel>> vessels,

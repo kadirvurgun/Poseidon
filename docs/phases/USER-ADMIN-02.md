@@ -75,3 +75,5 @@ locales English fallback.
 
 ## Next step
 CI on push, independent security QA, then integration into the next bundle PR.
+
+Update 2026-12-04, see [DECISION-ACTORS-01](DECISION-ACTORS-01.md): an active membership whose invitation was accepted counts as one person for human decisions. Appointments still come only from the operator configuration.

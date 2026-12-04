@@ -110,6 +110,89 @@ public sealed class DecisionActorPolicyTests
         }
     }
 
+    // An invited account is a person only with the whole proof in this request's own snapshot. Every other combination stays closed.
+    [Fact]
+    [Trait("Requirement", "DECISION-ACTORS-01")]
+    public void An_invited_account_counts_as_a_person_only_with_an_accepted_invitation_and_no_other_membership()
+    {
+        const string issuer = "https://fictional.example", subject = "fictional-invited"; var actor = Actor([.. HrEndpoints.DecisionPermissions, "hse.risk_method.publish"]);
+        var grant = new ProvisionedGrant(1, ["read-only"], [], ["directory.read"], true, false, null, []);
+        var snapshot = new MembershipSnapshot(actor.Id, Guid.NewGuid(), Tenant, MembershipStatus.Active, 1, null, null, [], false, grant, true);
+        bool Person(MembershipSnapshot? s, bool denied = false, params Membership[] configured) => HumanMembership.Is(new FederationSettings { Memberships = configured }, new(issuer, subject, s, denied), actor);
+        Membership Entry(string entrySubject, Guid id, string kind, Guid? tenant = null) => new(issuer, entrySubject, id, tenant ?? Tenant, []) { ActorKind = kind };
+
+        Assert.True(Person(snapshot));
+        Assert.True(Person(snapshot, configured: Entry("fictional-other", Guid.NewGuid(), "AI"))); // somebody else's entry changes nothing
+        Assert.False(HumanMembership.Is(new FederationSettings(), null, actor)); Assert.False(Person(null)); Assert.False(Person(snapshot, denied: true));
+        Assert.False(Person(snapshot with { InvitationAccepted = false })); Assert.False(Person(snapshot with { Grant = null })); Assert.False(Person(snapshot with { IdentityConflict = true }));
+        foreach (var status in Enum.GetValues<MembershipStatus>()) Assert.Equal(status == MembershipStatus.Active, Person(snapshot with { Status = status }));
+        Assert.False(Person(snapshot with { AccountId = Guid.NewGuid() })); Assert.False(Person(snapshot with { TenantId = Guid.NewGuid() }));
+        foreach (var kind in new[] { "Human", "AI", "Service", "Unspecified" })
+        {
+            Assert.False(Person(snapshot, configured: Entry("fictional-other", actor.Id, kind))); // both kinds of membership for one actor
+            Assert.False(Person(snapshot, configured: Entry(subject, Guid.NewGuid(), kind, Guid.NewGuid()))); // the operator entry governs this identity
+            Assert.False(Person(snapshot, configured: [Entry("fictional-a", actor.Id, kind), Entry("fictional-b", actor.Id, kind)]));
+        }
+        // An imported operator membership keeps the operator rule: its snapshot holds no database grant.
+        var imported = snapshot with { Grant = null, InvitationAccepted = false };
+        Assert.True(Person(imported, configured: Entry(subject, actor.Id, "Human"))); Assert.False(Person(imported, configured: Entry(subject, actor.Id, "AI")));
+
+        // The same rule answers in the request: commands and flags of every module use it.
+        var h = Context(actor); Assert.False(HumanMembership.Is(h, actor)); h.Items[MembershipSession.OverlayItem] = new MembershipOverlay(issuer, subject, snapshot, false);
+        Assert.True(CertificateRenewalEndpoints.Human(h, actor)); Assert.True(FieldOpsCommands.Human(h, actor)); Assert.True(CertificateExtractionAccess.Human(h, actor)); Assert.True(PilotAccess.Human(h, actor));
+        Assert.True(RegulatoryReviewAccess.Human(h, actor)); Assert.True(HrEndpoints.Decides(h, actor, "hr.leave.approve")); Assert.True(RiskTemplateEndpoints.CanPublishMethod(h, actor));
+        Assert.False(CertificateRenewalEndpoints.Human(h, Actor())); // never for another actor of the same request
+    }
+
+    // An appointment is an operator record. The accepted invitation makes a person, not a Product Owner or a qualified reviewer.
+    [Fact]
+    [Trait("Requirement", "DECISION-ACTORS-01")]
+    public void An_invited_account_gets_no_appointment()
+    {
+        var actor = Actor("pilot.gate.read", "pilot.gate.decide", "pilot.program.read", "pilot.program.decide", "regulatory.review.read", "regulatory.review.verdict"); var settings = new FederationSettings();
+        Assert.Null(HumanMembership.Configured(settings, actor)); Assert.Empty(PilotAccess.Resolve(settings, actor, DateTimeOffset.UnixEpoch)); Assert.Empty(PilotProgramAccess.Resolve(settings, actor, DateTimeOffset.UnixEpoch));
+        foreach (var scope in RegulatoryReviewPolicy.Scopes) Assert.Empty(RegulatoryReviewAccess.Reviewers(settings, actor, scope, DateTimeOffset.UnixEpoch));
+    }
+
+    [Theory]
+    [Trait("Requirement", "DECISION-ACTORS-01")]
+    [InlineData(true, "Human")]
+    [InlineData(false, "AI")]
+    [InlineData(false, "Service")]
+    [InlineData(false, "Unspecified")]
+    [InlineData(false, "Human", "Human")]
+    [InlineData(false)]
+    public void A_risk_decision_is_offered_only_to_exactly_one_human_membership(bool offered, params string[] kinds)
+    {
+        var actor = Actor("hse.risk.read", "hse.risk.approve", "hse.risk_template.read", "hse.risk_template.publish", "hse.risk_method.publish"); var h = Context(actor, kinds);
+        Assert.Equal((offered, offered, offered), (RiskAssessmentEndpoints.CanApprove(h, actor), RiskTemplateEndpoints.CanPublish(h, actor), RiskTemplateEndpoints.CanPublishMethod(h, actor)));
+        var reader = Actor("hse.risk.read", "hse.risk_template.read"); var r = Context(reader, "Human"); // the human membership never replaces the permission
+        Assert.Equal((false, false, false), (RiskAssessmentEndpoints.CanApprove(r, reader), RiskTemplateEndpoints.CanPublish(r, reader), RiskTemplateEndpoints.CanPublishMethod(r, reader)));
+        Assert.False(RiskAssessmentEndpoints.CanApprove(r, null)); Assert.False(RiskTemplateEndpoints.CanPublish(r, null)); Assert.False(RiskTemplateEndpoints.CanPublishMethod(r, null));
+    }
+
+    // A wrote revision 1, B submitted it and C published it. D revises it: the copy still contains A's text.
+    [Fact]
+    [Trait("Requirement", "DECISION-ACTORS-01")]
+    public void Every_author_and_submitter_of_any_revision_stays_excluded_from_publishing_a_risk_template()
+    {
+        Guid a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid(), d = Guid.NewGuid();
+        RiskTemplateRevision[] revisions = [new() { Revision = 1, AuthorsJson = RiskCommands.WithAuthor("[]", a), SubmittedBy = b, PublishedBy = c }, new() { Revision = 2, AuthorsJson = RiskCommands.WithAuthor("[]", d) }];
+        var authors = RiskTemplateEndpoints.Authors(revisions); Assert.Equal(new[] { a, b, d }.Order(), authors.Order());
+        foreach (var excluded in new[] { a, b, d }) Assert.Equal("separation_of_duties", RiskPolicy.TemplateReview(RiskPolicy.InReview, "PUBLISH", excluded, authors, d, "FICTIONAL recorded reason").Failure);
+        Assert.Equal(RiskPolicy.Published, RiskPolicy.TemplateReview(RiskPolicy.InReview, "PUBLISH", c, authors, d, "FICTIONAL recorded reason").ToState);
+    }
+
+    // Service reports and towage plans use the same revision codes as the risk assessment; a reviewer's own revision does not make an author.
+    [Fact]
+    [Trait("Requirement", "DECISION-ACTORS-01")]
+    public void The_revision_history_names_every_author_of_a_service_report_and_a_towage_plan()
+    {
+        Guid a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid(), d = Guid.NewGuid();
+        foreach (var decision in new[] { "VERIFY", "APPROVE", "RETURN" })
+            Assert.Equal(new[] { a, b, d }.Order(), RiskPolicy.Authors([(a, "CREATE"), (a, "EDIT"), (b, "SUBMIT"), (c, decision), (d, "AMEND"), (d, "SUBMIT")]).Order());
+    }
+
     // F5 with three people: A writes, B submits, A edits after a return, C submits. B did not edit and still does not review.
     [Fact]
     [Trait("Requirement", "SCREENS-MOC")]

@@ -59,7 +59,7 @@ internal static class DelegationAuthority
 }
 
 public sealed record MembershipSnapshot(Guid AccountId, Guid MembershipId, Guid TenantId, MembershipStatus Status, long AccessRevision,
-    string? RoleContext, Guid? ActiveCompanyId, VesselGrant[] VesselGrants, bool IdentityConflict, ProvisionedGrant? Grant = null);
+    string? RoleContext, Guid? ActiveCompanyId, VesselGrant[] VesselGrants, bool IdentityConflict, ProvisionedGrant? Grant = null, bool InvitationAccepted = false);
 
 // USER-ADMIN-01: current (latest immutable revision) grant of an admin-provisioned membership. Permissions are the
 // effective snapshot stored at grant time (already bounded by the granting administrator); they still pass the
@@ -122,6 +122,35 @@ public static class MembershipSession
     }
 }
 
+// The one rule for "a person, not an AI, service or automation identity". It costs no query: the configuration is in
+// memory and the database state is the snapshot MembershipSessionGate already read for this request.
+// 1. Operator entry: exactly one for this tenant and actor, with ActorKind exact ordinal "Human".
+// 2. Invited account (USER-ADMIN-02): exactly one active database membership whose invitation was accepted, i.e. an
+//    interactive, IdP-validated sign-in used a single-use token. The database holds Human accounts only, and service
+//    identities have no interactive sign-in (52.02 paragraph:136, 219-221).
+// Both kinds together, several entries, a conflict, an inactive membership or no accepted invitation is not a person.
+// Appointments (decision authorities) stay in the operator configuration; this rule grants none.
+internal static class HumanMembership
+{
+    internal static Membership? Configured(FederationSettings settings, TrustedActor a)
+    {
+        var members = settings.Memberships.Where(m => m.TenantId == a.TenantId && m.ActorId == a.Id).Take(2).ToArray();
+        return members.Length == 1 && string.Equals(members[0].ActorKind, "Human", StringComparison.Ordinal) ? members[0] : null;
+    }
+
+    internal static bool Is(HttpContext h, TrustedActor a) =>
+        Is(h.RequestServices.GetRequiredService<FederationSettings>(), h.Items[MembershipSession.OverlayItem] as MembershipOverlay, a);
+
+    internal static bool Is(FederationSettings settings, MembershipOverlay? overlay, TrustedActor a)
+    {
+        var snapshot = overlay?.Snapshot;
+        if (settings.Memberships.Any(m => m.TenantId == a.TenantId && m.ActorId == a.Id)) return snapshot?.Grant == null && Configured(settings, a) != null;
+        return overlay is { Denied: false } && snapshot is { IdentityConflict: false, Status: MembershipStatus.Active, Grant: not null, InvitationAccepted: true } &&
+            snapshot.AccountId == a.Id && snapshot.TenantId == a.TenantId &&
+            !settings.Memberships.Any(m => m.Issuer == overlay.Issuer && m.Subject == overlay.Subject);
+    }
+}
+
 // Reads persisted lifecycle state with a dedicated read-only context bound to the operator
 // tenant. It never writes and never exposes an administrative/cross-tenant query.
 public sealed class MembershipStateReader(IConfiguration configuration, IHostEnvironment environment)
@@ -144,8 +173,10 @@ public sealed class MembershipStateReader(IConfiguration configuration, IHostEnv
             .Select(g => new VesselGrant(g.VesselId, g.CanEdit)).ToArrayAsync(ct);
         var provisioned = membership[0].Source == ProvisionedGrants.Source
             ? (await ProvisionedGrants.LoadAsync(db, [membership[0].Id], ct)).GetValueOrDefault(membership[0].Id) : null;
+        // Proof for HumanMembership: accounts provisioned before USER-ADMIN-02 became active without an acceptance.
+        var accepted = provisioned != null && await db.MembershipInvitations.AsNoTracking().AnyAsync(i => i.MembershipId == membership[0].Id && i.Status == "Accepted", ct);
         return new(identity.ActorId, membership[0].Id, identity.TenantId, status, membership[0].AccessRevision,
-            membership[0].RoleContext, membership[0].ActiveCompanyId, grants, false, provisioned);
+            membership[0].RoleContext, membership[0].ActiveCompanyId, grants, false, provisioned, accepted);
     }
 
     private static MembershipSnapshot Conflict(ConfiguredIdentity identity) =>

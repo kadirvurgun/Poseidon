@@ -57,11 +57,11 @@ public static class RiskTemplateEndpoints
     private static bool TenantWide(TrustedActor? a) => a?.CanRead == true && (a.TenantWideRead || a.TenantWideManage);
     internal static bool CanRead(TrustedActor? a) => a?.CanRead == true && a.Permissions.Contains("hse.risk_template.read");
     internal static bool CanWrite(TrustedActor? a) => CanRead(a) && TenantWide(a) && a!.HasWriteAttribution && a.Permissions.Contains("hse.risk_template.write");
-    internal static bool CanPublish(TrustedActor? a) => CanRead(a) && TenantWide(a) && a!.HasWriteAttribution && a.Permissions.Contains("hse.risk_template.publish");
+    internal static bool CanPublish(HttpContext h, TrustedActor? a) => CanRead(a) && TenantWide(a) && a!.HasWriteAttribution && a.Permissions.Contains("hse.risk_template.publish") && HumanMembership.Is(h, a);
     internal static bool CanSuggest(TrustedActor? a) => CanRead(a) && a!.HasWriteAttribution && a.Permissions.Contains("hse.risk_template.suggest");
     internal static bool CanReadMethods(TrustedActor? a) => CanRead(a) || RiskAssessmentEndpoints.CanRead(a);
     internal static bool CanWriteMethod(TrustedActor? a) => a?.CanRead == true && TenantWide(a) && a.HasWriteAttribution && a.Permissions.Contains("hse.risk_method.write");
-    internal static bool CanPublishMethod(TrustedActor? a) => a?.CanRead == true && TenantWide(a) && a.HasWriteAttribution && a.Permissions.Contains("hse.risk_method.publish");
+    internal static bool CanPublishMethod(HttpContext h, TrustedActor? a) => a?.CanRead == true && TenantWide(a) && a.HasWriteAttribution && a.Permissions.Contains("hse.risk_method.publish") && HumanMembership.Is(h, a);
 
     public static void MapRiskTemplates(this IEndpointRouteBuilder app)
     {
@@ -70,25 +70,25 @@ public static class RiskTemplateEndpoints
         g.MapGet("/risk-templates/applicable", (HttpContext h, PoseidonDbContext db) => Applicable(h, db)).WithName("RiskTemplateApplicable").Produces<RiskApplicableTemplatesDto>();
         g.MapGet("/risk-templates/{id:guid}", (Guid id, HttpContext h, PoseidonDbContext db) => Detail(id, h, db)).WithName("RiskTemplateRead").Produces<RiskTemplateDetailDto>();
         g.MapPost("/risk-templates", (HttpContext h, PoseidonDbContext db) => RiskCommands.Run<RiskTemplateCreateCommand>(h, db, "RiskTemplateCreate", Command, false, null, null,
-                (a, _) => CanWrite(a), c => c.Id, Create, Fresh)).WithName("RiskTemplateCreate").Accepts<RiskTemplateCreateCommand>("application/json").Produces<RiskTemplateDetailDto>();
+                (a, _) => CanWrite(a), c => c.Id, Create, Fresh(h))).WithName("RiskTemplateCreate").Accepts<RiskTemplateCreateCommand>("application/json").Produces<RiskTemplateDetailDto>();
         g.MapPut("/risk-templates/{id:guid}", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<RiskTemplateUpdateCommand>(h, db, "RiskTemplateUpdate", Command, false, id, null,
-                (a, _) => CanWrite(a), _ => id, Update, Fresh)).WithName("RiskTemplateUpdate").Accepts<RiskTemplateUpdateCommand>("application/json").Produces<RiskTemplateDetailDto>();
+                (a, _) => CanWrite(a), _ => id, Update, Fresh(h))).WithName("RiskTemplateUpdate").Accepts<RiskTemplateUpdateCommand>("application/json").Produces<RiskTemplateDetailDto>();
         g.MapPost("/risk-templates/{id:guid}/submit", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<RiskTemplateSubmitCommand>(h, db, "RiskTemplateSubmit", Command, false, id, null,
-                (a, _) => CanWrite(a), _ => id, Submit, Fresh)).WithName("RiskTemplateSubmit").Accepts<RiskTemplateSubmitCommand>("application/json").Produces<RiskTemplateDetailDto>().Produces<RiskFailure>(422);
+                (a, _) => CanWrite(a), _ => id, Submit, Fresh(h))).WithName("RiskTemplateSubmit").Accepts<RiskTemplateSubmitCommand>("application/json").Produces<RiskTemplateDetailDto>().Produces<RiskFailure>(422);
         g.MapPost("/risk-templates/{id:guid}/review", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<RiskTemplateReviewCommand>(h, db, "RiskTemplateReview", Command, false, id, null,
-                (a, _) => CanPublish(a), _ => id, Review, Fresh)).WithName("RiskTemplateReview").Accepts<RiskTemplateReviewCommand>("application/json").Produces<RiskTemplateDetailDto>();
+                (a, _) => CanPublish(h, a), _ => id, Review, Fresh(h))).WithName("RiskTemplateReview").Accepts<RiskTemplateReviewCommand>("application/json").Produces<RiskTemplateDetailDto>();
         g.MapPost("/risk-templates/{id:guid}/revise", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<RiskTemplateReviseCommand>(h, db, "RiskTemplateRevise", Command, false, id, null,
-                (a, _) => CanWrite(a), _ => id, Revise, Fresh)).WithName("RiskTemplateRevise").Accepts<RiskTemplateReviseCommand>("application/json").Produces<RiskTemplateDetailDto>();
+                (a, _) => CanWrite(a), _ => id, Revise, Fresh(h))).WithName("RiskTemplateRevise").Accepts<RiskTemplateReviseCommand>("application/json").Produces<RiskTemplateDetailDto>();
         g.MapPost("/risk-templates/{id:guid}/suggestions", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<RiskTemplateSuggestCommand>(h, db, "RiskTemplateSuggest", Command, false, id, null,
-                (a, _) => CanSuggest(a), _ => id, Suggest, FreshForSuggester)).WithName("RiskTemplateSuggest").Accepts<RiskTemplateSuggestCommand>("application/json").Produces<RiskTemplateDetailDto>();
+                (a, _) => CanSuggest(a), _ => id, Suggest, Fresh(h))).WithName("RiskTemplateSuggest").Accepts<RiskTemplateSuggestCommand>("application/json").Produces<RiskTemplateDetailDto>();
         g.MapPost("/risk-templates/{id:guid}/suggestions/{suggestionId:guid}/review", (Guid id, Guid suggestionId, HttpContext h, PoseidonDbContext db) =>
-                RiskCommands.Run<RiskTemplateSuggestionReviewCommand>(h, db, "RiskTemplateSuggestionReview", Command, false, id, suggestionId, (a, _) => CanWrite(a), _ => id, SuggestionReview, Fresh))
+                RiskCommands.Run<RiskTemplateSuggestionReviewCommand>(h, db, "RiskTemplateSuggestionReview", Command, false, id, suggestionId, (a, _) => CanWrite(a), _ => id, SuggestionReview, Fresh(h)))
             .WithName("RiskTemplateSuggestionReview").Accepts<RiskTemplateSuggestionReviewCommand>("application/json").Produces<RiskTemplateDetailDto>();
         g.MapGet("/risk-methods", (HttpContext h, PoseidonDbContext db) => Methods(h, db)).WithName("RiskMethodList").Produces<RiskMethodListDto>();
         g.MapPost("/risk-methods", (HttpContext h, PoseidonDbContext db) => RiskCommands.Run<RiskMethodCreateCommand>(h, db, "RiskMethodCreate", Command, false, null, null,
-                (a, _) => CanWriteMethod(a), c => c.Id, MethodCreate, FreshMethod)).WithName("RiskMethodCreate").Accepts<RiskMethodCreateCommand>("application/json").Produces<RiskMethodDto>();
+                (a, _) => CanWriteMethod(a), c => c.Id, MethodCreate, FreshMethod(h))).WithName("RiskMethodCreate").Accepts<RiskMethodCreateCommand>("application/json").Produces<RiskMethodDto>();
         g.MapPost("/risk-methods/{id:guid}/publish", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<RiskMethodPublishCommand>(h, db, "RiskMethodPublish", Command, false, id, null,
-                (a, _) => CanPublishMethod(a), _ => id, MethodPublish, FreshMethod)).WithName("RiskMethodPublish").Accepts<RiskMethodPublishCommand>("application/json").Produces<RiskMethodDto>();
+                (a, _) => CanPublishMethod(h, a), _ => id, MethodPublish, FreshMethod(h))).WithName("RiskMethodPublish").Accepts<RiskMethodPublishCommand>("application/json").Produces<RiskMethodDto>();
     }
 
     private static RiskTemplateContent Content(string json) => JsonSerializer.Deserialize<RiskTemplateContent>(json, RiskCommands.Json) ?? throw new InvalidDataException("risk_template_unavailable");
@@ -133,16 +133,21 @@ public static class RiskTemplateEndpoints
         if (r.Version != c.Command.ExpectedVersion || r.Hash != c.Command.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
         var x = RiskPolicy.TemplateSubmit(r.Status, RiskPolicy.TemplateBlockers(Content(r.ContentJson), r.Revision));
         if (x.ToState == null) return x.Failure == "risk_record_incomplete" ? RiskOutcome.Fail(422, x.Failure, x.Blockers) : RiskOutcome.Fail(409, x.Failure!);
-        r.Status = x.ToState; r.SubmittedBy = c.Actor.Id; r.ActorId = c.Actor.Id; r.SavedAt = c.Now; r.Hash = Hash(t, r); await c.Db.SaveChangesAsync(c.Ct);
+        r.Status = x.ToState; r.SubmittedBy = c.Actor.Id; r.AuthorsJson = RiskCommands.WithAuthor(r.AuthorsJson, c.Actor.Id); r.ActorId = c.Actor.Id; r.SavedAt = c.Now; r.Hash = Hash(t, r); await c.Db.SaveChangesAsync(c.Ct);
         return RiskOutcome.Ok(t.Id, r.Revision);
     }
+
+    // A new revision starts from the published content, so whoever wrote or submitted any revision of the template never publishes or returns it.
+    internal static Guid[] Authors(IEnumerable<RiskTemplateRevision> revisions) =>
+        [.. revisions.SelectMany(r => r.SubmittedBy is { } submitter ? RiskCommands.AuthorIds(r.AuthorsJson).Append(submitter) : RiskCommands.AuthorIds(r.AuthorsJson)).Distinct()];
 
     private static async Task<RiskOutcome> Review(RiskContext<RiskTemplateReviewCommand> c)
     {
         var cmd = c.Command; var (t, r) = await Tracked(c.Db, c.RouteId!.Value, cmd.Revision, c.Ct);
         if (t == null || r == null) return RiskOutcome.Fail(404, "resource_not_found");
         if (r.Version != cmd.ExpectedVersion || r.Hash != cmd.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
-        var x = RiskPolicy.TemplateReview(r.Status, cmd.Decision, c.Actor.Id, RiskCommands.AuthorIds(r.AuthorsJson), r.SubmittedBy, cmd.Reason);
+        var authors = Authors(await c.Db.RiskTemplateRevisions.AsNoTracking().Where(x => x.TemplateId == t.Id).ToArrayAsync(c.Ct));
+        var x = RiskPolicy.TemplateReview(r.Status, cmd.Decision, c.Actor.Id, authors, r.SubmittedBy, cmd.Reason);
         if (x.ToState == null) return RiskOutcome.Fail(x.Failure == "separation_of_duties" ? 403 : x.Failure == "invalid_reason" ? 400 : 409, x.Failure!);
         if (x.ToState == RiskPolicy.Published)
         {
@@ -263,7 +268,7 @@ public static class RiskTemplateEndpoints
                 SuggestionCount(suggestions.Where(s => s.TemplateId == t.Id).Select(s => s.Status)));
         }).ToArray();
         await RiskCommands.Audit(h, Read, "Success");
-        return Results.Json(new RiskTemplatePageDto(items, offset, 25, templates.Length > 25, CanWrite(actor), CanPublish(actor), RiskPolicy.WorkTypes), RiskCommands.Json);
+        return Results.Json(new RiskTemplatePageDto(items, offset, 25, templates.Length > 25, CanWrite(actor), CanPublish(h, actor), RiskPolicy.WorkTypes), RiskCommands.Json);
     }
 
     // Suggestions for an assessment: only CURRENT published revisions that apply to the vessel kind.
@@ -297,19 +302,17 @@ public static class RiskTemplateEndpoints
     private static async Task<IResult> Detail(Guid id, HttpContext h, PoseidonDbContext db)
     {
         var (actor, failure) = await Gate(h, db, CanRead); if (failure != null) return failure;
-        var dto = await Describe(db, actor!, id, RiskCommands.Now(h), h.RequestAborted);
+        var dto = await Describe(db, actor!, id, RiskCommands.Now(h), CanPublish(h, actor), h.RequestAborted);
         if (dto == null) return await RiskCommands.Fail(h, Read, 404, "resource_not_found", id);
         await RiskCommands.Audit(h, Read, "Success", id);
         return Results.Json(dto, RiskCommands.Json);
     }
 
-    private static async Task<object?> Fresh(PoseidonDbContext db, TrustedActor actor, Guid? _, Guid id, CancellationToken ct) =>
-        CanRead(actor) ? await Describe(db, actor, id, db.Clock.GetUtcNow(), ct) : null;
     // A suggester may lack template read; the receipt then confirms only the template identity.
-    private static async Task<object?> FreshForSuggester(PoseidonDbContext db, TrustedActor actor, Guid? vessel, Guid id, CancellationToken ct) =>
-        await Fresh(db, actor, vessel, id, ct);
+    private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> Fresh(HttpContext h) => async (db, actor, _, id, ct) =>
+        CanRead(actor) ? await Describe(db, actor, id, db.Clock.GetUtcNow(), CanPublish(h, actor), ct) : null;
 
-    internal static async Task<RiskTemplateDetailDto?> Describe(PoseidonDbContext db, TrustedActor actor, Guid id, DateTimeOffset now, CancellationToken ct)
+    internal static async Task<RiskTemplateDetailDto?> Describe(PoseidonDbContext db, TrustedActor actor, Guid id, DateTimeOffset now, bool publish, CancellationToken ct)
     {
         var t = await db.RiskTemplates.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
         if (t == null) return null;
@@ -318,14 +321,14 @@ public static class RiskTemplateEndpoints
         var decisions = await db.RiskTemplateDecisions.AsNoTracking().Where(d => d.TemplateId == id).OrderBy(d => d.DecidedAt)
             .Select(d => new RiskTemplateDecisionDto(d.Id, d.Revision, d.Decision, d.ActorId, d.Reason, d.EffectiveFrom, d.DecidedAt)).ToArrayAsync(ct);
         var suggestions = await db.RiskTemplateSuggestions.AsNoTracking().Where(s => s.TemplateId == id).OrderByDescending(s => s.CreatedAt).Take(100).ToArrayAsync(ct);
-        var write = CanWrite(actor); var publish = CanPublish(actor);
+        var write = CanWrite(actor); var authors = Authors(revisions);
         var items = revisions.Select(r =>
         {
-            var content = Content(r.ContentJson); var blockers = RiskPolicy.TemplateBlockers(content, r.Revision); var authors = RiskCommands.AuthorIds(r.AuthorsJson);
+            var content = Content(r.ContentJson); var blockers = RiskPolicy.TemplateBlockers(content, r.Revision);
             var editable = write && r.Status is RiskPolicy.Draft or RiskPolicy.Returned;
             return new RiskTemplateRevisionDto(t.Id, t.TemplateCode, r.Revision, r.Version, r.Status, RiskPolicy.EffectiveState(r.Status, r.EffectiveFrom, r.Revision, published, now),
                 r.EffectiveFrom, content, r.Hash, blockers, r.PublishedBy, r.PublishedAt, r.SupersededByRevision, editable, editable && blockers.Length == 0,
-                publish && r.Status == RiskPolicy.InReview && !authors.Contains(actor.Id) && r.SubmittedBy != actor.Id, r.ActorId, r.SavedAt, r.Provenance);
+                publish && r.Status == RiskPolicy.InReview && !authors.Contains(actor.Id), r.ActorId, r.SavedAt, r.Provenance);
         }).ToArray();
         var latest = revisions.First(r => r.Revision == t.LatestRevision);
         return new(t.Id, t.TemplateCode, t.LatestRevision, t.Version, items, decisions,
@@ -338,17 +341,17 @@ public static class RiskTemplateEndpoints
     private static async Task<IResult> Methods(HttpContext h, PoseidonDbContext db)
     {
         var (actor, failure) = await Gate(h, db, CanReadMethods); if (failure != null) return failure;
-        var rows = await db.RiskMethods.AsNoTracking().OrderBy(m => m.Code).ThenByDescending(m => m.Revision).Take(200).ToArrayAsync(h.RequestAborted);
+        var publish = CanPublishMethod(h, actor); var rows = await db.RiskMethods.AsNoTracking().OrderBy(m => m.Code).ThenByDescending(m => m.Revision).Take(200).ToArrayAsync(h.RequestAborted);
         await RiskCommands.Audit(h, Read, "Success");
-        return Results.Json(new RiskMethodListDto([.. rows.Select(m => MethodDto(m, actor!))], CanWriteMethod(actor), CanPublishMethod(actor)), RiskCommands.Json);
+        return Results.Json(new RiskMethodListDto([.. rows.Select(m => MethodDto(m, actor!, publish))], CanWriteMethod(actor), publish), RiskCommands.Json);
     }
-    private static RiskMethodDto MethodDto(RiskMethod m, TrustedActor actor) => new(m.Id, m.Code, m.Revision, m.Version, m.Status,
+    private static RiskMethodDto MethodDto(RiskMethod m, TrustedActor actor, bool publish) => new(m.Id, m.Code, m.Revision, m.Version, m.Status,
         JsonSerializer.Deserialize<RiskMethodContent>(m.ContentJson, RiskCommands.Json)!, m.Hash, m.ActorId, m.SavedAt, m.PublishedBy, m.PublishedAt,
-        m.Status == RiskPolicy.Draft && CanPublishMethod(actor) && m.ActorId != actor.Id);
-    private static async Task<object?> FreshMethod(PoseidonDbContext db, TrustedActor actor, Guid? _, Guid id, CancellationToken ct)
+        m.Status == RiskPolicy.Draft && publish && m.ActorId != actor.Id);
+    private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> FreshMethod(HttpContext h) => async (db, actor, _, id, ct) =>
     {
         if (!CanReadMethods(actor)) return null;
         var m = await db.RiskMethods.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
-        return m == null ? null : MethodDto(m, actor);
-    }
+        return m == null ? null : MethodDto(m, actor, CanPublishMethod(h, actor));
+    };
 }

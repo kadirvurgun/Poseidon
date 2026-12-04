@@ -38,7 +38,7 @@ Römorkaj operasyon planı, gönderilmiş bir römorkör işi için **römorkör
 - **Bu plan kaydedildikten sonra römorkör talebi değişti.:** plan eski talep revizyonuna dayanıyor; gözden geçirilmelidir.
 
 ## Yapamazsınız / dikkat
-- Planı yazan veya onaya gönderen kişi aynı planı onaylayamaz.
+- Planı herhangi bir zamanda yazan, değişikliğe açan veya onaya gönderen kişi onu sonraki revizyonlarda da onaylayamaz ve iade edemez.
 - Zorunlu bölümler eksikken plan onaya gönderilemez; eksik taslak kaydedilebilir.
 - Sistem limit, kanal veya eşik değeri önermez; her değer kaynağıyla birlikte planlayıcıdan gelir.
 - Onaylı plan da operasyona başlama izni değildir; başlama için güncel brifing teyitleri ve Tug Master'ın GO kaydı gerekir (13.03 §3).

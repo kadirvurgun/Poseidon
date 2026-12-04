@@ -1,0 +1,38 @@
+# SCREENS-WAVE-4 — eksik analiz ekranları, dördüncü dalga
+
+**Durum:** LOCALLY_VALIDATED_QA_AND_CI_PENDING, kabul edilmedi. Canonical sayım değişmez (114/121 iş, 932/970 SP).
+
+Dal `integration/full-screens-4-20261204` (taban: dalga 3 `3909cc7d`). "Açıldı" = rota, sunucu yetkisi, gerçek kayıt ve kılavuz var; alan bütünlüğü ve PO kabulü değil.
+
+| Paket | Ekran | Rapor |
+|---|---|---|
+| İK sözleşme, ayrılma, şirketler arası geçiş (52.01) | `people-workspace` içinde bölüm | `SCREENS-HR-CONTRACT.md` |
+| İK vardiya şablonu, çizelge, gerçekleşen saat (52.01 Rev6) | `people-workspace` içinde bölüm | `SCREENS-HR-SHIFT.md` |
+| Siber envanter, kontrol, olay dosyası, hazırlık (63.06) | `cyber-control`, `cyber-incident`, `cyber-readiness`, `cyber-readiness-dashboard` | `SCREENS-CYBER.md` |
+| Karar veren hesap ve yazar dışlama düzeltmeleri | ekran yok | `DECISION-ACTORS-01.md` |
+
+S1 yazma kapsamı 39 işlem genişledi (kullanıcı onayı 04.12.2026): 384 yazma rotası, 374 kritik rota, 399 kritik işlem. Dört yeni migration. Yeni yetkiler hiçbir rol paketinde yok.
+
+## Birleştirmede değişenler
+
+- Sözleşme, ayrılma ve geçiş kararları ile planın uygulanması dalga 3'ün ortak "tek insan üyeliği" kapısına bağlandı; vardiya kararları aynı kapıyı kullanır (`human_actor_required`). AI ve servis hesabı için test eklendi.
+- `20261204091142_HrShift`, `CK_HrStateChange` kısıtını sözleşme türlerini silmeden genişletir (iki paket aynı kısıtı ayrı ayrı yazmıştı).
+- İstihdam artık yalnız onaylı ayrılma planı veya geçişle sona erer; eski tek kişilik uç `409 hr_exit_plan_required` döner.
+
+## Doğrulama (yerel, 04.12.2026, Windows, Docker kapalı)
+
+| Kontrol | Sonuç |
+|---|---|
+| Release build | 0 hata, 0 uyarı |
+| EF bekleyen model farkı | yok |
+| Domain / Persistence / API (Integration hariç) | 1896 / 220 / 609 geçti |
+| Typecheck, lint | temiz (karar düzeltmeleri birleşmeden önce; o paket ürün arayüzü kodu değiştirmez) |
+| Vitest, tam koşu | 3478 testte 23 hata: iki İK test dosyasının sahte yanıtında diğer paketin yeni alanı eksikti. Düzeltildi; İK ve kılavuz dosyaları 1050/1050 geçti. Tam koşu tekrarlanmadı |
+| Script testleri | 694 koşu, 15 atlandı, 2 hata (`test_bundle_object_root`, bilinen yerel ortam farkı) |
+| PostgreSQL testleri, migration'lar gerçek sunucuda, S1 kritik yazma gözlemi, tarayıcı, üretim derlemesi | DEFERRED, CI |
+
+Rota envanteri: 196 ekranın 164'ü rotalı, 5'i yalnız API, 27'si yok (dalga 5 öncesi).
+
+## Açık
+
+Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan incelemesi, PO kabulü. Paketlerin eksikleri kendi raporlarında.
