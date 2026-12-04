@@ -1,0 +1,75 @@
+import { useCallback, useState } from 'react'
+import { Badge } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { criticalSpareApi, type CriticalSpare, type Requisition } from './critical-spares-api'
+import { cardHref, type ScreenProps } from './TechnicalMaintenanceScreens'
+import { technicalScreensApi, type Metric, type ReliabilityEntry } from './technical-screens-api'
+import { Grid, Missing, name, Panel, Read, Unavailable, word, type Column, type Copy } from './technical-screens-view'
+
+const Pages = ({ offset, hasMore, onOffset, x }: { offset: number; hasMore: boolean; onOffset: (value: number) => void; x: Copy }) => offset === 0 && !hasMore ? null :
+  <nav className="technical-actions" aria-label={x.c.pages}><Button variant="outline" disabled={offset === 0} onClick={() => onOffset(Math.max(0, offset - 25))}>{x.c.previous}</Button>
+    <span>{offset / 25 + 1}</span><Button variant="outline" disabled={!hasMore} onClick={() => onOffset(offset + 25)}>{x.c.next}</Button></nav>
+const Quantity = ({ value, unit, x }: { value: string | null; unit: string; x: Copy }) => <>{value === null ? x.t.unknown : `${value} ${unit}`}</>
+
+// 13.05 spare-parts-catalog and inventory-stock are two views of the one existing spare register (DEV-110).
+// There is no second stock ledger: counts, use and requisitions are still recorded on /app/critical-spares.
+export function SparesScreen({ vessel, x, go, stock }: ScreenProps & { stock: boolean }) {
+  const [offset, setOffset] = useState(0)
+  const load = useCallback((signal: AbortSignal) => criticalSpareApi.list(vessel, offset, signal), [vessel, offset])
+  const limit = (value: string | null, unit: string) => value === null ? x.c.unconfigured : `${value} ${unit}`
+  const part: Column<CriticalSpare>[] = [[x.c.partNumber, s => <code>{s.definition.partNumber}</code>], [x.c.name, s => s.definition.name]]
+  const columns: Column<CriticalSpare>[] = stock ? [...part, [x.location, s => s.definition.location],
+    [x.s.counted, s => s.count && <>{s.count.quantity} {s.definition.unit}<br/><time dateTime={s.count.countedAt}>{new Date(s.count.countedAt).toLocaleString(x.language)}</time></>],
+    [x.s.consumed, s => <Quantity value={s.stock.consumedSinceCount} unit={s.definition.unit} x={x}/>], [x.c.projected, s => <Quantity value={s.stock.projected} unit={s.definition.unit} x={x}/>],
+    [x.c.minMax, s => `${limit(s.stock.minimum, s.definition.unit)} / ${limit(s.stock.maximum, s.definition.unit)}`], [x.c.demand, s => String(s.openWorkOrderDemand)],
+    [x.c.stock, s => <Badge tone={s.stock.state === 'LOW_STOCK' ? 'danger' : s.stock.state === 'ABOVE_MINIMUM' ? 'neutral' : 'warning'} data-state={s.stock.state}>{word(x.c, 'stock', s.stock.state)}</Badge>]]
+    : [...part, [x.c.unit, s => s.definition.unit], [x.c.criticality, s => word(x.c, 'crit', s.definition.criticality)],
+      [x.equipment, s => s.definition.assetId && <Button variant="link" onClick={() => go(cardHref(vessel, s.definition.assetId!))}>{x.s.openCard}</Button>],
+      [x.c.equipmentCriticality, s => word(x.p, 'crit_', s.equipmentCriticality)], [x.c.minMax, s => `${limit(s.definition.minQuantity, s.definition.unit)} / ${limit(s.definition.maxQuantity, s.definition.unit)}`],
+      [x.location, s => s.definition.location], [x.s.provenance, s => <code>{s.provenance}</code>]]
+  const title = x.s.list
+  return <><Read load={load} x={x}>{page => <Panel title={title}><p className="technical-note">{x.c.qualification}</p>
+    <Grid rows={page.items} id={s => s.id} columns={columns} search={s => [s.definition.partNumber, s.definition.name, s.definition.location].join(' ')} caption={title} x={x}/>
+    <Pages offset={offset} hasMore={page.hasMore} onOffset={setOffset} x={x}/>
+    <Button variant="outline" onClick={() => go(`/app/critical-spares/${vessel}`)}>{page.canWrite ? x.s.editSpares : x.t.openSource}</Button></Panel>}</Read>
+    <Missing fields={stock ? ['RESERVED', 'REORDER', 'LOT', 'VARIANCE'] : ['MANUFACTURER', 'PRICE', 'SUPPLIER', 'SHELF_LIFE', 'HAZMAT']} x={x}/></>
+}
+
+// 13.05 supplier-order-tracking. 63.01: purchase orders belong to the ERP only. Until an ERP order feed exists the screen shows
+// the approved export references of this product and names every order field as unknown.
+export function OrdersScreen({ vessel, x, go }: ScreenProps) {
+  const [offset, setOffset] = useState(0)
+  const load = useCallback((signal: AbortSignal) => criticalSpareApi.requisitions(vessel, offset, signal), [vessel, offset])
+  const columns: Column<Requisition>[] = [[x.c.partNumber, r => <code>{r.partNumber}</code>], [x.c.name, r => r.name], [x.status, r => <Badge tone="neutral" data-state={r.state}>{word(x.c, 'req', r.state)}</Badge>],
+    [x.c.proposedQuantity, r => <Quantity value={r.proposedQuantity} unit={r.unit} x={x}/>], [x.c.approvedQuantity, r => r.approvedQuantity && `${r.approvedQuantity} ${r.unit}`],
+    [x.s.decided, r => r.decidedAt && <time dateTime={r.decidedAt}>{new Date(r.decidedAt).toLocaleString(x.language)}</time>], [x.c.erpReference, r => r.erpReference && <code>{r.erpReference.referenceId}</code>],
+    [x.s.orderState, r => r.state === 'APPROVED_FOR_ERP_EXPORT' ? <Badge tone="warning" data-state="UNKNOWN">{x.t.unknown}</Badge> : x.s.notOrdered]]
+  return <><p className="technical-banner" role="note">{x.c.erpBoundary}</p>
+    <Read load={load} x={x}>{page => <Panel title={x.s.list}><Grid rows={page.items} id={r => r.id} columns={columns} search={r => r.partNumber + ' ' + r.name} caption={x.s.list} x={x}/>
+      <Pages offset={offset} hasMore={page.hasMore} onOffset={setOffset} x={x}/>
+      <Button variant="outline" onClick={() => go(`/app/critical-spares/${vessel}?tab=requisitions`)}>{x.t.openSource}</Button></Panel>}</Read>
+    <Missing fields={['ORDER_NO', 'SUPPLIER', 'ORDER_DATES', 'SHIPMENT']} x={x}/></>
+}
+
+const day = (offset: number) => new Date(Date.now() - offset * 86400000).toISOString().slice(0, 10)
+const MetricCell = ({ metric, x }: { metric: Metric; x: Copy }) => <span data-state={metric.state}>{metric.state === 'KNOWN' ? metric.value : metric.state === 'NOT_ESTIMABLE' ? x.s.notEstimable : x.t.unknown}</span>
+// 13.05 reliability-analytics (PMS_RELIABILITY_V1, server calculated). The period is chosen by the user; nothing is estimated here.
+export function ReliabilityScreen({ vessel, x, go }: ScreenProps) {
+  const [draft, setDraft] = useState(() => ({ from: day(365), to: day(0) })), [today] = useState(() => day(0)), [period, setPeriod] = useState<{ from: string; to: string } | null>(null)
+  const load = useCallback((signal: AbortSignal) => technicalScreensApi.reliability(vessel, `${period!.from}T00:00:00Z`, `${period!.to}T00:00:00Z`, signal), [vessel, period])
+  const number = (value: number | null) => value === null ? x.t.unknown : String(value)
+  const columns: Column<ReliabilityEntry>[] = [[x.s.rank, r => number(r.result.badActorRank)], [x.equipment, r => <Button variant="link" onClick={() => go(cardHref(vessel, r.result.assetId))}>{name(r.assetCode, r.assetName) || x.s.openCard}</Button>],
+    [x.s.failures, r => number(r.result.failureCount)], [x.s.restored, r => number(r.result.restoredFailureCount)], [x.s.openFailures, r => number(r.result.openFailureCount)],
+    [x.s.unconfirmed, r => String(r.result.unconfirmedFailures)], [x.s.downtimeHours, r => <MetricCell metric={r.result.downtimeHours} x={x}/>], [x.s.mtbf, r => <MetricCell metric={r.result.mtbfHours} x={x}/>],
+    [x.s.mttr, r => <MetricCell metric={r.result.mttrHours} x={x}/>], [x.s.repeatRate, r => <MetricCell metric={r.result.repeatDefectRate} x={x}/>],
+    [x.s.missingReasons, r => <ul>{r.result.missingReasons.map(code => <li key={code}>{word(x.s, 'mr_', code)}</li>)}</ul>]]
+  return <><Panel title={x.s.period}><form className="technical-filters" onSubmit={e => { e.preventDefault(); setPeriod({ ...draft }) }}>
+    <label className="pms-field"><span>{x.s.periodFrom}</span><input type="date" required max={draft.to} value={draft.from} onChange={e => setDraft({ ...draft, from: e.target.value })}/></label>
+    <label className="pms-field"><span>{x.s.periodToExclusive}</span><input type="date" required min={draft.from} max={today} value={draft.to} onChange={e => setDraft({ ...draft, to: e.target.value })}/></label>
+    <Button type="submit" disabled={!draft.from || !draft.to || draft.from >= draft.to}>{x.s.calculate}</Button></form></Panel>
+    {period && <Read load={load} x={x}>{view => <Panel title={x.s.list}>{view.state === 'UNKNOWN' ? <Unavailable reason={view.reason} x={x}/> : <>
+      <p className="technical-note">{x.s.resultsNote} <code>{view.algorithm}</code></p>
+      {view.downtimesWithoutDefect > 0 && <p role="status">{x.s.withoutDefect.replace('{{count}}', String(view.downtimesWithoutDefect))}</p>}
+      {view.defectsWithoutEquipment > 0 && <p role="status">{x.s.withoutEquipment.replace('{{count}}', String(view.defectsWithoutEquipment))}</p>}
+      <Grid rows={view.items} id={r => r.result.assetId} columns={columns} search={r => name(r.assetCode, r.assetName)} caption={x.s.list} x={x}/></>}</Panel>}</Read>}</>
+}

@@ -36,6 +36,50 @@ public sealed partial class ApiSecurityAuditLiteralCodeTests
         Assert.Empty(unregistered);
     }
 
+    // A refused business command is audited with its own code before the problem is returned (HrEndpoints.Run and the
+    // same pipelines). CI run 47216404673: unregistered hr_department_* codes turned 409 answers into audit failures.
+    [Fact]
+    public void Every_literal_command_refusal_code_is_registered()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root != null && !File.Exists(Path.Combine(root.FullName, "Poseidon.slnx"))) root = root.Parent;
+        Assert.NotNull(root);
+        var codes = Directory.EnumerateFiles(Path.Combine(root.FullName, "backend", "Poseidon.Api"), "*.cs")
+            .SelectMany(file => Refusal().Matches(File.ReadAllText(file)))
+            .SelectMany(match => match.Groups["code"].Captures.Select(c => c.Value)).Distinct().Order().ToArray();
+        Assert.True(codes.Length > 20, $"Scanner matched only {codes.Length} refusal codes.");
+        Assert.Contains("hr_department_cycle", codes);
+        Assert.All(codes, code => Assert.True(SecurityEventCodes.Results.Contains(code), $"Unregistered refusal code: {code}"));
+    }
+
+    // The endpoint passes these codes on through a variable, so the API scan above cannot see them.
+    [Fact]
+    public void Every_refusal_code_returned_by_a_domain_policy_is_registered()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root != null && !File.Exists(Path.Combine(root.FullName, "Poseidon.slnx"))) root = root.Parent;
+        Assert.NotNull(root);
+        var codes = new HashSet<(string Method, string Code)>();
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(root.FullName, "backend", "Poseidon.Domain"), "*.cs"))
+            foreach (Match method in PolicyRefusal().Matches(File.ReadAllText(file).ReplaceLineEndings("\n")))
+                foreach (Match code in ReturnedCode().Matches(method.Groups["body"].Value))
+                    codes.Add(($"{Path.GetFileName(file)}: {method.Groups["name"].Value}", code.Groups["code"].Value));
+        Assert.True(codes.Count > 20, $"Scanner matched only {codes.Count} policy refusal codes.");
+        Assert.Contains(codes, c => c.Code == "hr_department_parent_inactive");
+        Assert.Contains(codes, c => c.Code == "hr_effective_in_future");
+        Assert.All(codes, c => Assert.True(SecurityEventCodes.Results.Contains(c.Code), $"Unregistered refusal code: {c.Method}/{c.Code}"));
+    }
+
+    // Block body up to the closing brace at member indentation, or an expression body up to its semicolon.
+    [GeneratedRegex("""public static string\?? (?<name>\w*(?:Rejection|Refusal|Failure))\((?<body>[^{;]*?(?:=>[^;]*;|\n    \{.*?\n    \}))""", RegexOptions.Singleline)]
+    private static partial Regex PolicyRefusal();
+
+    [GeneratedRegex("""(?:return|\?|:|=>)\s*"(?<code>[a-z]+(?:_[a-z]+)+)["]""")]
+    private static partial Regex ReturnedCode();
+
+    [GeneratedRegex(""""Outcome\.Fail\(\s*\d+\s*,\s*(?:[^;"]*\?\s*)?"(?<code>[a-z_]+)"(?:\s*:\s*"(?<code>[a-z_]+)")?"""")]
+    private static partial Regex Refusal();
+
     [GeneratedRegex(""""\.(?:Try)?WriteAsync\(\s*\w+\s*,\s*"(?<action>\w+)"\s*,\s*"(?<result>\w+)"""")]
     private static partial Regex LiteralPair();
 }

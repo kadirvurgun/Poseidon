@@ -238,11 +238,11 @@ public sealed partial class DirectoryWorkspaceTests
         }
     }
 
-    internal static readonly string[] ProfileProbePermissions = ["crew.credential.verify", "crew.competence.read", "crew.competence.write", "crew.competence.assess", "crew.eligibility.read", "crew.safe_manning.read", "crew.safe_manning.decide", "applicability.evaluate", "applicability.override.approve", "applicability.override.author", "applicability.override.revoke", "applicability.read", "audit.read",
+    internal static readonly string[] ProfileProbePermissions = ["competence.catalog.edit", "competence.catalog.publish", "crew.work_rest.read", "crew.work_rest.write", "crew.work_rest.verify", "crew.emergency_role.read", "crew.emergency_role.write", "crew.rotation.read", "crew.rotation.write", "crew.rotation.review", "crew.credential.verify", "crew.competence.read", "crew.competence.write", "crew.competence.assess", "crew.eligibility.read", "crew.safe_manning.read", "crew.safe_manning.decide", "applicability.evaluate", "applicability.override.approve", "applicability.override.author", "applicability.override.revoke", "applicability.read", "audit.read",
         "config.approve", "config.draft", "config.read", "config.reject", "config.resolve",
         "hr.actual.record", "hr.assignment.approve", "hr.assignment.read", "hr.assignment.write", "hr.employment.approve",
         "hr.employment.read", "hr.employment.write", "hr.legal_entity.identifier.read", "hr.legal_entity.read",
-        "hr.legal_entity.write", "hr.person.read", "hr.person.verify", "hr.person.write",
+        "hr.legal_entity.write", "hr.organization.approve", "hr.organization.read", "hr.organization.write", "hr.person.read", "hr.person.verify", "hr.person.write",
         "certificate.extract", "certificate.read", "certificate.renewal.complete", "certificate.renewal.owner", "certificate.renewal.verify", "certificate.renewal.write", "certificate.survey.plan", "certificate.survey.review", "certificate.verify.record",
         "certificate.write", "control.approve", "control.owner.eligible", "control.read", "control.write", "crew.assessment.read", "crew.assignment.declare",
         "crew.catalog.govern", "crew.certificate.read", "crew.certificate.write", "crew.documents.read", "crew.documents.write",
@@ -261,7 +261,7 @@ public sealed partial class DirectoryWorkspaceTests
         "rules.review", "rules.write", "system.health.read", "tug.owner.eligible", "tug.plan.write", "tug.execution.verify", "pilot.metrics.read", "pilot.metrics.contribute", "import.reconciliation.sign", "drydock.read", "drydock.write", "drydock.verify", "tug.read", "tug.write",
         "workorder.read", "workorder.write", "workorder.release", "workorder.execute", "workorder.verify", "workorder.close",
         "spare.read", "spare.write", "requisition.propose", "requisition.approve", "workspace.search",
-        "membership.read", "membership.manage", "membership.security.suspend",
+        "membership.read", "membership.manage", "membership.security.suspend", "reporting.run.export",
         "document.publish", "document.isps.read", "document.restricted.download", "document.acknowledge", "voice.draft.read", "voice.draft.write", "evidence.verify", "record.hold", "record.retention.manage", "record.purge.request", "record.purge.approve",
         "hse.risk.read", "hse.risk.write", "hse.risk.approve", "hse.risk.acknowledge", "hse.risk_template.read", "hse.risk_template.write", "hse.risk_template.publish", "hse.risk_template.suggest", "hse.risk_method.write", "hse.risk_method.publish", "hse.high_risk_work.read", "departure.readiness.read", "departure.decide",
         "hse.safety_event.read", "hse.safety_event.report", "hse.safety_event.triage", "hse.safety_event.identity.read", "hse.safety_event.investigate", "hse.safety_event.review", "hse.safety_action.write", "hse.safety_action.verify", "hse.safety_action.effectiveness",

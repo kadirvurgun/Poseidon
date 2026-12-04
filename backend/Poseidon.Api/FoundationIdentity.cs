@@ -185,9 +185,10 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "pilot.program.triage", "pilot.program.decide", "tug.execution.verify", "assurance.inspection.read", "assurance.inspection.import", "assurance.import.accept", "assurance.evidence.write", "assurance.finding.link",
         "assurance.mapping.write", "drydock.read", "drydock.write", "drydock.verify", "voice.draft.read", "voice.draft.write", "document.isps.read", "document.restricted.download",
         "document.acknowledge", "departure.readiness.read", "departure.decide", "crew.credential.verify", "crew.competence.read", "crew.competence.write", "crew.competence.assess", "crew.eligibility.read",
+        "competence.catalog.edit", "competence.catalog.publish", "crew.work_rest.read", "crew.work_rest.write", "crew.work_rest.verify", "crew.emergency_role.read", "crew.emergency_role.write", "crew.rotation.read", "crew.rotation.write", "crew.rotation.review",
         "crew.safe_manning.read", "crew.safe_manning.decide", "document.publish", "evidence.verify", "record.hold", "record.retention.manage", "record.purge.request", "record.purge.approve",
         "hr.legal_entity.read", "hr.legal_entity.write", "hr.legal_entity.identifier.read", "hr.person.read", "hr.person.write", "hr.person.verify", "hr.employment.read", "hr.employment.write",
-        "hr.employment.approve", "hr.assignment.read", "hr.assignment.write", "hr.assignment.approve", "hr.actual.record", "config.read", "config.resolve", "config.draft",
+        "hr.employment.approve", "hr.organization.read", "hr.organization.write", "hr.organization.approve", "hr.assignment.read", "hr.assignment.write", "hr.assignment.approve", "hr.actual.record", "config.read", "config.resolve", "config.draft",
         "config.approve", "config.reject", "hse.risk.read", "hse.risk.write", "hse.risk.approve", "hse.risk.acknowledge", "hse.high_risk_work.read", "hse.safety_event.read",
         "hse.safety_event.report", "hse.safety_event.triage", "hse.safety_event.identity.read", "hse.safety_event.investigate", "hse.safety_event.review", "hse.safety_action.write", "hse.safety_action.verify", "hse.safety_action.effectiveness",
         "hse.risk_template.read", "hse.risk_template.write", "hse.risk_template.publish", "hse.risk_template.suggest", "hse.risk_method.write", "hse.risk_method.publish", "operations.downtime.read", "operations.downtime.write",
@@ -206,7 +207,7 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "tug.write", "tug.plan.write", "tug.owner.eligible", "crew.read", "crew.write", "crew.identity.read", "crew.identity.write", "crew.history.read",
         "directory.read", "directory.write", "workspace.search", "regulatory.draft.read", "regulatory.draft.write", "audit.read", "file.read", "file.write",
         "equipment.read", "equipment.write", "equipment.history.read", "maintenance.read", "maintenance.write", "maintenance.history.read", "maintenance.owner.eligible", "membership.read",
-        "membership.manage", "membership.security.suspend",
+        "membership.manage", "membership.security.suspend", "reporting.run.export",
     ];
     private static readonly HashSet<string> Known = new(KnownPermissions, StringComparer.Ordinal);
     public static string[] TrustedPermissions(string[]? permissions) => (permissions ?? []).Where(x => x != null && Known.Contains(x)).Distinct().ToArray();

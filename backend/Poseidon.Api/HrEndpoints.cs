@@ -23,15 +23,17 @@ public sealed record HrLegalEntitySummaryDto(Guid Id, string Code, string Name, 
 public sealed record HrLegalEntityDto(Guid Id, string Code, string Name, string? LegalName, string? CountryCode, string? HrTimeZone, string? BaseLocale,
     string Status, DateTimeOffset? EffectiveFrom, DateTimeOffset? EffectiveTo, long Revision, uint Version, string[] MissingForActivation,
     HrLegalEntityIdentifierDto[] Identifiers, HrLegalEntityRoleDto[] Roles, bool CanEdit, HrStateChangeDto[]? StateChanges = null);
-public sealed record HrPersonDto(Guid Id, string PersonType, string MasterState, long Revision, uint Version, bool CanEdit, bool CanVerify);
+// DisplayName/NameState/CrewRecords are filled only by the detail read: the name follows the crew identity field policy.
+public sealed record HrPersonDto(Guid Id, string PersonType, string MasterState, long Revision, uint Version, bool CanEdit, bool CanVerify,
+    string? DisplayName = null, string? NameState = null, HrCrewRecordDto[]? CrewRecords = null);
 public sealed record HrEmploymentDto(Guid Id, Guid PersonId, Guid LegalEntityId, string EmployeeNo, string EmploymentType, DateTimeOffset StartAt,
-    DateTimeOffset? EndAt, string State, DateTimeOffset? ActivatedAt, long Revision, uint Version, HrStateChangeDto[]? StateChanges = null);
+    DateTimeOffset? EndAt, string State, DateTimeOffset? ActivatedAt, long Revision, uint Version, HrStateChangeDto[]? StateChanges = null, HrPersonLabelDto? Person = null);
 public sealed record HrAssignmentPlanDto(DateTimeOffset PlannedFrom, DateTimeOffset PlannedTo, string PlannedZoneId, string State, DateTimeOffset PlannedAt, DateTimeOffset? ApprovedAt);
 public sealed record HrActualEventDto(Guid Id, string Kind, DateTimeOffset OccurredAt, string OriginZoneId, string Origin, string Quality, string Disposition, DateTimeOffset RecordedAt);
 public sealed record HrActualSessionDto(DateTimeOffset ActualFrom, DateTimeOffset? ActualTo);
 public sealed record HrAssignmentActualDto(string Status, DateTimeOffset? ActualFrom, DateTimeOffset? ActualTo, int PendingReconciliation, HrActualSessionDto[] Sessions, HrActualEventDto[] Events);
 public sealed record HrAssignmentDto(Guid Id, Guid EmploymentId, Guid PersonId, Guid LegalEntityId, string Kind, Guid? VesselId, Guid? PositionId,
-    HrAssignmentPlanDto Plan, HrAssignmentActualDto Actual, long Revision, uint Version, HrStateChangeDto[]? StateChanges = null);
+    HrAssignmentPlanDto Plan, HrAssignmentActualDto Actual, long Revision, uint Version, HrStateChangeDto[]? StateChanges = null, HrPersonLabelDto? Person = null);
 public sealed record HrListDto<T>(T[] Items, bool Truncated);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -54,7 +56,7 @@ public sealed record HrAssignmentCreateCommand(Guid? EmploymentId, string? Kind,
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record HrActualEventCommand(string? Kind, DateTimeOffset? OccurredAt, string? OriginZoneId, string? Origin, string? SourceSystem, string? SourceEventId);
 
-public static class HrEndpoints
+public static partial class HrEndpoints
 {
     private const string ReadAction = "HrRead", CommandAction = "HrCommand";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { MaxDepth = 4 };
@@ -123,6 +125,7 @@ public static class HrEndpoints
             Run<HrStatusCommand>(h, "HrAssignmentStatus", "hr.assignment.write", id, null, AssignmentStatus, AssignmentRepresentation)), "HrChangeAssignmentStatus");
         Command<HrActualEventCommand, HrAssignmentDto>(g.MapPost("/assignments/{id:guid}/actual-events", (Guid id, HttpContext h) =>
             Run<HrActualEventCommand>(h, "HrActualEventRecord", "hr.actual.record", id, null, RecordActual, ActualRepresentation, SameActualEvent)), "HrRecordActualEvent");
+        MapWorkspaceScreens(g);
     }
 
     private static void Command<TCommand, TResult>(RouteHandlerBuilder route, string name) where TCommand : notnull where TResult : notnull => route.WithName(name)
@@ -245,7 +248,7 @@ public static class HrEndpoints
                     "HrRoleAdd" => "hr_role_overlap", "HrEmploymentCreate" => "hr_employee_no_overlap",
                     "HrAssignmentStatus" => "hr_assignment_overlap", _ => "version_conflict"
                 },
-                "23505" => action switch { "HrIdentifierAdd" => "hr_identifier_duplicate", "HrActualEventRecord" => "hr_event_conflict", _ => "version_conflict" },
+                "23505" => action switch { "HrIdentifierAdd" => "hr_identifier_duplicate", "HrDepartmentCreate" => "hr_department_code_duplicate", "HrActualEventRecord" => "hr_event_conflict", _ => "version_conflict" },
                 _ => "version_conflict"
             };
             return await Fail(h, CommandAction, 409, code, routeId);
@@ -761,7 +764,7 @@ public static class HrEndpoints
     private static async Task<IResult> GetPerson(Guid id, HttpContext h)
     {
         var (a, denied) = await Reader(h, "hr.person.read", id); if (denied != null) return denied;
-        return await Found(h, await Person(h.RequestServices.GetRequiredService<PoseidonDbContext>(), a!, id, h.RequestAborted), id);
+        return await Found(h, await PersonDetail(h, a!, id), id);
     }
     private static async Task<IResult> PersonRevisions(Guid id, HttpContext h)
     {
@@ -773,7 +776,7 @@ public static class HrEndpoints
     }
     private static async Task<IResult> ListEmployments(HttpContext h)
     {
-        var (_, denied) = await Reader(h, "hr.employment.read"); if (denied != null) return denied;
+        var (a, denied) = await Reader(h, "hr.employment.read"); if (denied != null) return denied;
         if (!Filters(h, ["personId", "legalEntityId"], out var f) || f.Count == 0) return await Fail(h, ReadAction, 400, "invalid_query");
         var db = h.RequestServices.GetRequiredService<PoseidonDbContext>();
         var query = db.Employments.AsNoTracking();
@@ -781,14 +784,16 @@ public static class HrEndpoints
         if (f.TryGetValue("legalEntityId", out var entity)) query = query.Where(x => x.LegalEntityId == entity);
         var rows = await query.OrderBy(x => x.StartAt).ThenBy(x => x.Id).Take(201).ToArrayAsync(h.RequestAborted);
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, ReadAction, "Success");
-        return Results.Ok(new HrListDto<HrEmploymentDto>(rows.Take(200).Select(EmploymentDto).ToArray(), rows.Length > 200));
+        var people = await Labels(h, a!, rows.Select(x => x.PersonId));
+        return Results.Ok(new HrListDto<HrEmploymentDto>(rows.Take(200).Select(x => EmploymentDto(x) with { Person = people.GetValueOrDefault(x.PersonId) }).ToArray(), rows.Length > 200));
     }
     private static async Task<IResult> GetEmployment(Guid id, HttpContext h)
     {
-        var (_, denied) = await Reader(h, "hr.employment.read", id); if (denied != null) return denied;
+        var (a, denied) = await Reader(h, "hr.employment.read", id); if (denied != null) return denied;
         var db = h.RequestServices.GetRequiredService<PoseidonDbContext>();
         return await Found(h, await db.Employments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, h.RequestAborted) is { } row
-            ? EmploymentDto(row) with { StateChanges = await StateChanges(db, ["Employment"], [row.Id], h.RequestAborted) } : null, id);
+            ? EmploymentDto(row) with { StateChanges = await StateChanges(db, ["Employment"], [row.Id], h.RequestAborted),
+                Person = (await Labels(h, a!, [row.PersonId])).GetValueOrDefault(row.PersonId) } : null, id);
     }
     private static async Task<IResult> ListAssignments(HttpContext h)
     {
@@ -802,13 +807,16 @@ public static class HrEndpoints
         if (f.TryGetValue("vesselId", out var vessel)) query = query.Where(x => x.VesselId == vessel);
         var rows = await query.OrderBy(x => x.PlannedFrom).ThenBy(x => x.Id).Take(201).ToArrayAsync(h.RequestAborted);
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, ReadAction, "Success");
-        return Results.Ok(new HrListDto<HrAssignmentDto>(await Assignments(db, rows.Take(200).ToArray(), h.RequestAborted), rows.Length > 200));
+        var people = await Labels(h, a, rows.Select(x => x.PersonId));
+        var items = await Assignments(db, rows.Take(200).ToArray(), h.RequestAborted);
+        return Results.Ok(new HrListDto<HrAssignmentDto>(items.Select(x => x with { Person = people.GetValueOrDefault(x.PersonId) }).ToArray(), rows.Length > 200));
     }
     private static async Task<IResult> GetAssignment(Guid id, HttpContext h)
     {
         var (a, denied) = await Reader(h, "hr.assignment.read", id); if (denied != null) return denied;
         var db = h.RequestServices.GetRequiredService<PoseidonDbContext>();
         return await Found(h, await Assignment(db, a!, id, h.RequestAborted) is { } row
-            ? row with { StateChanges = await StateChanges(db, ["PlannedAssignment"], [row.Id], h.RequestAborted) } : null, id);
+            ? row with { StateChanges = await StateChanges(db, ["PlannedAssignment"], [row.Id], h.RequestAborted),
+                Person = (await Labels(h, a!, [row.PersonId])).GetValueOrDefault(row.PersonId) } : null, id);
     }
 }

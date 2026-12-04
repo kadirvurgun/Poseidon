@@ -47,7 +47,7 @@ public static partial class OperationalDowntimeEndpoints
     }
     private static Task Audit(HttpContext h,string result,Guid? id=null)=>h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h,h.Request.Method=="GET"?"DowntimeRead":"DowntimeCommand",result,resourceId:id);
     private static async Task<IResult> Fail(HttpContext h,int status,string code){await Audit(h,code);return Results.Json(new{code},statusCode:status);}
-    private static DowntimeOriginPin? Origin(string? json)=>json==null?null:JsonSerializer.Deserialize<DowntimeOriginPin>(json,Json)??throw new InvalidDataException("downtime_origin_unavailable");
+    internal static DowntimeOriginPin? Origin(string? json)=>json==null?null:JsonSerializer.Deserialize<DowntimeOriginPin>(json,Json)??throw new InvalidDataException("downtime_origin_unavailable");
     internal static DowntimeRecordDto Dto(Downtime row,bool current,bool canWrite,DateTimeOffset now)=>Dto(row.Id,row.VesselId,row.Revision,row.Version,row.FieldsJson,
         Origin(row.OriginJson),row.SourceVersion,row.Hash,row.Provenance,row.SavedAt,current,canWrite,now,row.ClosureState,row.ClaimEvidenceJson);
     private static DowntimeRecordDto Dto(DowntimeRevision row,bool current,bool canWrite,DateTimeOffset now)=>Dto(row.DowntimeId,row.VesselId,row.Revision,checked((uint)row.RecordVersion),row.FieldsJson,

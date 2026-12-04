@@ -43,11 +43,14 @@ export function vesselContextHref(path: string, vessel: string, kind: 'Ship' | '
         return `/app/offline-conflict-center?vessel=${id}`;
     if (/^\/app\/today(?:\/|$)/.test(path))
         return `/app/today/${id}`;
+    const command = /^\/app\/(command-center|production-home|command-bridge|fleet-dashboard|vessel-dashboard|master-dashboard|dpa-dashboard|chief-engineer-dashboard|chief-officer-dashboard|auditor-dashboard)\/?$/.exec(path);
+    if (command)
+        return `/app/${command[1]}?vessel=${id}`;
     if (/^\/app\/risk-assessment(?:\/|$)/.test(path))
         return `/app/risk-assessment/${id}`;
     if (/^\/app\/operational-downtime(?:\/|$)/.test(path))
         return kind === 'Ship' ? `/app/operational-downtime/${id}` : `/app/fleet/${id}`;
-    const family = /^\/app\/(audit-ready|departure-signoff|pms-command-center|service-engineer-report|voice-event-draft|document-compare|work-order-center|defects|crew-roster|equipment-hierarchy|maintenance-plan|excel-migration)(?:\/|$)/.exec(path);
+    const family = /^\/app\/(audit-ready|departure-signoff|pms-command-center|technical-workspace|asset-reliability|equipment-component-profile|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|service-engineer-report|voice-event-draft|document-compare|work-order-center|defects|crew-roster|equipment-hierarchy|maintenance-plan|excel-migration|competency-management|watchkeeping|emergency-role-readiness|crew-eligibility|crew-rotation-planner|ocimf-crew-matrix|fatigue-intelligence)(?:\/|$)/.exec(path);
     if (family)
         return `/app/${family[1]}/${id}`;
     const tug = /^\/app\/(tug-command|tug-job-board|tug-job-intake|tug-assignment|tug-readiness|tug-equipment-readiness|tug-crew-readiness|towage-plan|towage-risk-briefing|towage-execution|tug-daily-log|tug-operation-history|tug-operations-offline|tug-demo-journey)(?:\/|$)/.exec(path);

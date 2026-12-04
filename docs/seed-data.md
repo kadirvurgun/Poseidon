@@ -252,7 +252,7 @@ FleetCatalogDraftFixtures.AddMissingAsync yalnız explicit administrative contex
 
 ## PLAN-1511-5201-01 — 18.11.2026, normal seed'e bağlandı
 
-`HrFixtures.AddMissingAsync` normal `SeedImporter` içinde `CrewFixtures` sonrasında çalışır ve yalnız eksik deterministik kayıtları ekler (operatör düzenlemeleri yeniden yazılmaz): her sentetik şirket için `Other / SYNTHETIC-FIXTURE` tanımlayıcısı ve `Employer` rolü (`Synthetic`, `Unverified`); her sentetik gemi için o geminin sentetik Person kaydına (Person.Id = Vessel.Id) bağlı `Draft` employment (`SYN-<gemi kodu>`) ve `Planned` gemi ataması. Tüzel kişiler incomplete `Draft` kalır (legal name/ülke/saat dilimi seed edilmez). Doğrulanmış kişi, aktif employment, onaylı atama, fiilî olay, operator/sahip rolü, gerçek sicil numarası veya kişi verisi seed edilmez. Tekrar import satır/audit sayısını değiştirmez (`HrPersistenceTests.Seed_is_idempotent_unverified_and_contains_no_approved_or_actual_records`). [Görev](tasks/plan-1511-5201-01.md).
+`HrFixtures.AddMissingAsync` normal `SeedImporter` içinde `CrewFixtures` sonrasında çalışır ve yalnız eksik deterministik kayıtları ekler (operatör düzenlemeleri yeniden yazılmaz): her sentetik şirket için `Other / SYNTHETIC-FIXTURE` tanımlayıcısı ve `Employer` rolü (`Synthetic`, `Unverified`); her sentetik gemi için o geminin sentetik Person kaydına (Person.Id = Vessel.Id) bağlı `Draft` employment (`SYN-<gemi kodu>`) ve `Planned` gemi ataması. SCREENS-HR (03.12.2026) her sentetik şirkete bir `Draft` departman (`SYN-OPS`, başlangıç tarihi yok) ekler; onaylı departman seed edilmez, normal seed audit sayısı 113→115 olur. Tüzel kişiler incomplete `Draft` kalır (legal name/ülke/saat dilimi seed edilmez). Doğrulanmış kişi, aktif employment, onaylı atama, fiilî olay, operator/sahip rolü, gerçek sicil numarası veya kişi verisi seed edilmez. Tekrar import satır/audit sayısını değiştirmez (`HrPersistenceTests.Seed_is_idempotent_unverified_and_contains_no_approved_or_actual_records`). [Görev](tasks/plan-1511-5201-01.md).
 
 ControlledDocumentFixtures.AddMissingAsync (PLAN-1511-5802) yalnız explicit administrative context ve caller-owned audited SaveChanges ile her gemi için bir boş FICTIONAL/SyntheticUnverified kontrollü belge kabuğu ve tek SYNTHETIC_SEED CREATED custody olayı ekler. Pending/persisted tekrarlar atlanır. Revizyon, dosya, karantina çıkışı, yayın, doğrulama, legal hold, saklama politikası, imha kararı veya domain bağlantısı seed edilmez; saklama UNCONFIGURED kalır ve imha kapalıdır. Normal SeedImporter/startup çağrısına bağlanmadı; mevcut seed/audit sayımları değişmedi.
 
@@ -314,6 +314,14 @@ DB CHECK `CK_UatRun_Synthetic` rejects a synthetic run leaving OPEN. UAT thresho
 are human records and are never seeded. Add-missing; operator edits are preserved. Real-PostgreSQL test
 `Readers_without_permission_are_denied_unknown_runs_are_not_found_and_the_uat_fixture_is_opt_in_fictional_and_open` is
 AUTHORED, execution DEFERRED to CI.
+
+## SCREENS-CREW — crew planning fixture (optional)
+
+`CrewPlanningFixtures.AddMissingAsync` is an explicit administrative fixture, not wired into normal startup/seed import (default
+seed and audit totals unchanged). Per tenant it adds one incomplete FICTIONAL competence definition (`DRAFT`). Per synthetic crew
+assignment it adds one unverified work/rest draft for 2026-01-01 (4 h of work, the remaining 20 h are not recorded), one vacant
+emergency duty and one incomplete rotation plan. Nothing is submitted, verified, published or acknowledged. Add-missing; operator
+edits are preserved. Real-PostgreSQL test `Crew_planning_fixture_is_add_missing_and_seeds_only_drafts` is AUTHORED, execution DEFERRED.
 
 ## PILOT-KIT DEV-076..079/095/096/121 — pilot program fixture (optional)
 

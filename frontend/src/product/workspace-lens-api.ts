@@ -31,9 +31,34 @@ export const lensLabels: Record<string, readonly [
     'risk-template-library': [sourceText("tr", "pairs.m_c086860d120fa851"), sourceText("en", "pairs.m_c086860d120fa851")],
     'departure-signoff': [sourceText("tr", "pairs.m_9d2a4c6e8f0b1d35"), sourceText("en", "pairs.m_9d2a4c6e8f0b1d35")],
     'regulatory-review': [sourceText("tr", "pairs.m_3c8e1f5a7b2d9e40"), sourceText("en", "pairs.m_3c8e1f5a7b2d9e40")],
+    'technical-workspace': [sourceText("tr", "pairs.m_1305000000000001"), sourceText("en", "pairs.m_1305000000000001")],
+    'asset-reliability': [sourceText("tr", "pairs.m_130500000000000a"), sourceText("en", "pairs.m_130500000000000a")],
+    'job-pool': [sourceText("tr", "pairs.m_1305000000000002"), sourceText("en", "pairs.m_1305000000000002")],
+    'maintenance-history': [sourceText("tr", "pairs.m_1305000000000003"), sourceText("en", "pairs.m_1305000000000003")],
+    'running-hours-meter': [sourceText("tr", "pairs.m_1305000000000005"), sourceText("en", "pairs.m_1305000000000005")],
+    'condition-monitoring': [sourceText("tr", "pairs.m_1305000000000008"), sourceText("en", "pairs.m_1305000000000008")],
+    'reliability-analytics': [sourceText("tr", "pairs.m_130500000000000b"), sourceText("en", "pairs.m_130500000000000b")],
+    'spare-parts-catalog': [sourceText("tr", "pairs.m_1305000000000006"), sourceText("en", "pairs.m_1305000000000006")],
+    'inventory-stock': [sourceText("tr", "pairs.m_1305000000000007"), sourceText("en", "pairs.m_1305000000000007")],
+    'supplier-order-tracking': [sourceText("tr", "pairs.m_1305000000000009"), sourceText("en", "pairs.m_1305000000000009")],
     'pms-command-center': [sourceText("tr", "pairs.m_8c3e1f0a5d2b7c41"), sourceText("en", "pairs.m_8c3e1f0a5d2b7c41")],
     'service-engineer-report': [sourceText("tr", "pairs.m_8c3e1f0a5d2b7c42"), sourceText("en", "pairs.m_8c3e1f0a5d2b7c42")],
     'safety-events': [sourceText("tr", "pairs.m_8a32195b2423b0ae"), sourceText("en", "pairs.m_8a32195b2423b0ae")],
+    'command-center': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2401"), sourceText("en", "pairs.m_5c0a1d3e7b9f2401")],
+    'production-home': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2402"), sourceText("en", "pairs.m_5c0a1d3e7b9f2402")],
+    'command-bridge': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2403"), sourceText("en", "pairs.m_5c0a1d3e7b9f2403")],
+    'fleet-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2404"), sourceText("en", "pairs.m_5c0a1d3e7b9f2404")],
+    'vessel-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2405"), sourceText("en", "pairs.m_5c0a1d3e7b9f2405")],
+    'master-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2406"), sourceText("en", "pairs.m_5c0a1d3e7b9f2406")],
+    'dpa-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2407"), sourceText("en", "pairs.m_5c0a1d3e7b9f2407")],
+    'chief-engineer-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2408"), sourceText("en", "pairs.m_5c0a1d3e7b9f2408")],
+    'chief-officer-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2409"), sourceText("en", "pairs.m_5c0a1d3e7b9f2409")],
+    'crew-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f240a"), sourceText("en", "pairs.m_5c0a1d3e7b9f240a")],
+    'auditor-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f240b"), sourceText("en", "pairs.m_5c0a1d3e7b9f240b")],
+    'admin-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f240c"), sourceText("en", "pairs.m_5c0a1d3e7b9f240c")],
+    'executive-dashboard': [sourceText("tr", "pairs.m_7e51a0c3d9b84f10"), sourceText("en", "pairs.m_7e51a0c3d9b84f10")],
+    'analytics-reports': [sourceText("tr", "pairs.m_7e51a0c3d9b84f11"), sourceText("en", "pairs.m_7e51a0c3d9b84f11")],
+    'metric-catalog': [sourceText("tr", "pairs.m_7e51a0c3d9b84f12"), sourceText("en", "pairs.m_7e51a0c3d9b84f12")],
     'data-trust-center': [sourceText("tr", "pairs.m_a51d0c7e3f9b2481"), sourceText("en", "pairs.m_a51d0c7e3f9b2481")],
     'industry-assurance': [sourceText("tr", "pairs.m_b62e1f8d4a0c3592"), sourceText("en", "pairs.m_b62e1f8d4a0c3592")],
     'voice-event-draft': [sourceText("tr", "pairs.m_9a7c51e0d3b2f461"), sourceText("en", "pairs.m_9a7c51e0d3b2f461")],
@@ -41,7 +66,9 @@ export const lensLabels: Record<string, readonly [
     'role-uat': [sourceText("tr", "pairs.m_5b1e7c9d3a2f4e60"), sourceText("en", "pairs.m_5b1e7c9d3a2f4e60")],
     'pilot-gate': [sourceText("tr", "pairs.m_5b1e7c9d3a2f4e61"), sourceText("en", "pairs.m_5b1e7c9d3a2f4e61")],
     'pilot-program': [sourceText("tr", "pairs.m_5b1e7c9d3a2f4e62"), sourceText("en", "pairs.m_5b1e7c9d3a2f4e62")],
+    'people-workspace': [sourceText("tr", "pairs.m_5201a0b000000001"), sourceText("en", "pairs.m_5201a0b000000001")], 'crew-assignments': [sourceText("tr", "pairs.m_5201a0b000000002"), sourceText("en", "pairs.m_5201a0b000000002")],
     'user-admin': [sourceText("tr", "pairs.m_7c3d9a1e5b2f4a68"), sourceText("en", "pairs.m_7c3d9a1e5b2f4a68")],
+    'tenant-configuration': [sourceText("tr", "pairs.m_54010c24e7a1b301"), sourceText("en", "pairs.m_54010c24e7a1b301")],
     'high-risk-work': [sourceText("tr", "pairs.m_04076d4cdaa5ec7d"), sourceText("en", "pairs.m_04076d4cdaa5ec7d")],
     'work-order-center': [sourceText("tr", "pairs.m_8b20599d8e3aae73"), sourceText("en", "pairs.m_8b20599d8e3aae73")],
     'critical-spares': [sourceText("tr", "pairs.m_5e7a1c0d2b4f9b10"), sourceText("en", "pairs.m_5e7a1c0d2b4f9b10")],
@@ -55,6 +82,14 @@ export const lensLabels: Record<string, readonly [
     'data-reconciliation': [sourceText("tr", "pairs.m_e5831d38d264db25"), sourceText("en", "pairs.m_e5831d38d264db25")],
     audit: [sourceText("tr", "pairs.m_9f8662ba28b5b4fc"), sourceText("en", "pairs.m_9f8662ba28b5b4fc")],
     'audit-ready': [sourceText("tr", "pairs.m_372c48ba7e84c124"), sourceText("en", "pairs.m_372c48ba7e84c124")], sources: [sourceText("tr", "pairs.m_d52797a6e362de20"), sourceText("en", "pairs.m_d52797a6e362de20")], requirements: [sourceText("tr", "pairs.m_d6ad4bb19c60b2b2"), sourceText("en", "pairs.m_d6ad4bb19c60b2b2")],
+    'competency-pool': [sourceText("tr", "pairs.m_5300a0b000000001"), sourceText("en", "pairs.m_5300a0b000000001")],
+    'competency-management': [sourceText("tr", "pairs.m_5300a0b000000002"), sourceText("en", "pairs.m_5300a0b000000002")],
+    'watchkeeping': [sourceText("tr", "pairs.m_5300a0b000000003"), sourceText("en", "pairs.m_5300a0b000000003")],
+    'emergency-role-readiness': [sourceText("tr", "pairs.m_5300a0b000000004"), sourceText("en", "pairs.m_5300a0b000000004")],
+    'crew-eligibility': [sourceText("tr", "pairs.m_5300a0b000000005"), sourceText("en", "pairs.m_5300a0b000000005")],
+    'crew-rotation-planner': [sourceText("tr", "pairs.m_5300a0b000000006"), sourceText("en", "pairs.m_5300a0b000000006")],
+    'ocimf-crew-matrix': [sourceText("tr", "pairs.m_5300a0b000000007"), sourceText("en", "pairs.m_5300a0b000000007")],
+    'fatigue-intelligence': [sourceText("tr", "pairs.m_5300a0b000000008"), sourceText("en", "pairs.m_5300a0b000000008")],
     'crew-certificates': [sourceText("tr", "pairs.m_57a1c0ce00000001"), sourceText("en", "pairs.m_57a1c0ce00000001")], 'crew-competence': [sourceText("tr", "pairs.m_57a1c0ce00000002"), sourceText("en", "pairs.m_57a1c0ce00000002")], 'safe-manning': [sourceText("tr", "pairs.m_57a1c0ce00000003"), sourceText("en", "pairs.m_57a1c0ce00000003")],
     'tug-command': [sourceText("tr", "pairs.m_21739423fc15322f"), sourceText("en", "pairs.m_21739423fc15322f")], 'tug-job-board': [sourceText("tr", "pairs.m_326009e7c4fb72c6"), sourceText("en", "pairs.m_326009e7c4fb72c6")], 'tug-job-intake': [sourceText("tr", "pairs.m_967bfbc16e73959c"), sourceText("en", "pairs.m_967bfbc16e73959c")],
     'tug-assignment': [sourceText("tr", "pairs.m_e933a2eb7a19d5c1"), sourceText("en", "pairs.m_e933a2eb7a19d5c1")],
@@ -71,19 +106,28 @@ export const lensLabels: Record<string, readonly [
     'towage-risk-briefing': [sourceText("tr", "pairs.m_b75bd8b78f08cd52"), sourceText("en", "pairs.m_b75bd8b78f08cd52")],
 };
 const root: Record<string, string> = { crew: 'crew-roster', 'crew-certificates': 'crew-certificates', 'crew-competence': 'training-position-matrix', 'safe-manning': 'safe-manning', equipment: 'equipment-hierarchy', maintenance: 'maintenance-plan', import: 'excel-migration', 'data-reconciliation': 'data-reconciliation' };
+// Same set as CommandDashboards.VesselHref on the server.
+const vesselQueryKeys = ['command-center', 'production-home', 'command-bridge', 'vessel-dashboard', 'master-dashboard', 'dpa-dashboard', 'chief-engineer-dashboard', 'chief-officer-dashboard', 'auditor-dashboard'];
 export function lensHref(key: string, vessel: string | null) {
     if (!Object.hasOwn(lensLabels, key))
         return null;
-    if (['audit-ready', 'operational-downtime', 'risk-assessment', 'pms-command-center', 'departure-signoff', 'regulatory-review', 'service-engineer-report', 'voice-event-draft', 'document-compare', 'work-order-center', 'defects', 'fuel-bunker-log', 'port-activity-sof', 'noon-report', 'deck-daily-log', 'engine-daily-log', 'certificate-command-center', 'renewal-workflow', 'pre-survey-checklist'].includes(key))
+    if (['competency-management', 'watchkeeping', 'emergency-role-readiness', 'crew-eligibility', 'crew-rotation-planner', 'ocimf-crew-matrix', 'fatigue-intelligence', 'audit-ready', 'operational-downtime', 'risk-assessment', 'pms-command-center', 'technical-workspace', 'asset-reliability', 'job-pool', 'maintenance-history', 'running-hours-meter', 'condition-monitoring', 'reliability-analytics', 'spare-parts-catalog', 'inventory-stock', 'supplier-order-tracking', 'departure-signoff', 'regulatory-review', 'service-engineer-report', 'voice-event-draft', 'document-compare', 'work-order-center', 'defects', 'fuel-bunker-log', 'port-activity-sof', 'noon-report', 'deck-daily-log', 'engine-daily-log', 'certificate-command-center', 'renewal-workflow', 'pre-survey-checklist'].includes(key))
         return vessel ? `/app/${key}/${vessel}` : `/app/${key}`;
     if (Object.hasOwn(root, key))
         return vessel ? `/app/${root[key]}/${vessel}` : null;
-    return `/app/${key}${vessel && (key.startsWith('tug-') || key.startsWith('towage-') || key === 'drydock-planning') ? `?vessel=${vessel}` : vessel && key === 'today' ? `/${vessel}` : ''}`;
+    return `/app/${key}${vessel && (key.startsWith('tug-') || key.startsWith('towage-') || key === 'drydock-planning' || vesselQueryKeys.includes(key)) ? `?vessel=${vessel}` : vessel && key === 'today' ? `/${vessel}` : ''}`;
 }
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const text = (v: unknown, max: number): v is string => typeof v === 'string' && v.length > 0 && v.length <= max && v.trim() === v && !/\p{Cc}/u.test(v);
 function invalid(): never { throw new ApiError(502, 'invalid_navigation'); }
 const lensesKeys = ['tenantId', 'actorId', 'vesselId', 'mode', 'state', 'version', 'lenses', 'canSearch'];
+// Must equal the server's "review" set (WorkspaceLensPolicy.Available plus the vessel-scoped review
+// items). A key missing here made every lens response invalid ("Menü kullanılamıyor") once a role
+// mapped data-trust-center, industry-assurance or regulatory-review.
+export const reviewKeys: readonly string[] = ['audit', 'audit-ready', 'sources', 'requirements', 'import', 'data-reconciliation', 'certificate-command-center', 'renewal-workflow',
+    'risk-template-library', 'high-risk-work', 'crew-certificates', 'pre-survey-checklist', 'crew-competence', 'survey-planner', 'safe-manning', 'data-trust-center',
+    'industry-assurance', 'regulatory-review', 'analytics-reports', 'metric-catalog', 'auditor-dashboard', 'competency-pool', 'competency-management', 'crew-eligibility',
+    'ocimf-crew-matrix', 'fatigue-intelligence'];
 const closed = (v: Record<string, unknown>, keys: string[]) => Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));
 export function decodeLenses(value: unknown, tenant: string, actor: string, vessel: string | null): Lenses {
     // DEV-022: closed shapes at every level; a hidden count or denied-item list is rejected, never ignored.
@@ -97,13 +141,13 @@ export function decodeLenses(value: unknown, tenant: string, actor: string, vess
     const lenses: Lens[] = [];
     for (const row of value.lenses) {
         if (!object(row) || !closed(row, ['reference', 'tr', 'en', 'items']) || !isGuid(row.reference) || lenses.some(x => x.reference === String(row.reference).toLowerCase()) ||
-            !text(row.tr, 200) || !text(row.en, 200) || !Array.isArray(row.items) || row.items.length > 20)
+            !text(row.tr, 200) || !text(row.en, 200) || !Array.isArray(row.items) || row.items.length > Object.keys(lensLabels).length)
             invalid();
         const items: LensItem[] = [];
         for (const item of row.items) {
             if (!object(item) || !closed(item, ['key', 'href', 'group']) || typeof item.key !== 'string' || !Object.hasOwn(lensLabels, item.key) || typeof item.href !== 'string' || items.some(x => x.key === item.key) ||
                 item.href !== lensHref(item.key, vessel) || (item.group !== 'daily' && item.group !== 'review') ||
-                item.group !== (['audit', 'audit-ready', 'sources', 'requirements', 'import', 'data-reconciliation', 'certificate-command-center', 'renewal-workflow', 'risk-template-library', 'high-risk-work', 'crew-certificates', 'pre-survey-checklist', 'crew-competence', 'survey-planner', 'safe-manning'].includes(item.key) ? 'review' : 'daily') ||
+                item.group !== (reviewKeys.includes(item.key) ? 'review' : 'daily') ||
                 (value.mode === 'Ship' && (item.key.startsWith('tug-') || item.key.startsWith('towage-'))) || (value.mode === 'Tug' && ['fuel-bunker-log', 'port-activity-sof', 'operational-downtime'].includes(item.key)))
                 invalid();
             items.push({ key: item.key, href: item.href as string, group: item.group });

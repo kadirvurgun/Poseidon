@@ -51,6 +51,31 @@ def extract():
     return definitions, risks
 
 
+def canonical(value):
+    return None if value is None else json.dumps(value, separators=(',', ':'), ensure_ascii=False)
+
+
+def owner_documents():
+    """Owner number (for example 52.01) -> newest controlled source file name; a plain file lookup, no content is read."""
+    found = {}
+    for path in sorted((ROOT / 'analiz/POSEIDON GUNCEL 30.10.2026').rglob('*.docx'), key=lambda p: ('son analizler' in p.as_posix(), p.name)):
+        match = re.match(r'(\d\d\.\d\d)_', path.name)
+        if match:
+            found[match.group(1)] = path.name
+    return found
+
+
+def source_shape(d, documents):
+    # Read-only definition facts for the registry screen (CFG-S01/S06). A fact the source does not declare stays null.
+    schema = d.get('typeSchema') or {}
+    scopes = d.get('allowedSecurityScopes') or (d['scopeContract'] if isinstance(d.get('scopeContract'), list) else [])
+    return {
+        'ownerDocument': documents.get(d['owner'][:5]), 'valueType': schema.get('type'), 'unit': schema.get('unit'),
+        'minimum': canonical(schema.get('minimum')), 'maximum': canonical(schema.get('maximum')), 'allowedScopes': scopes,
+        'requiredSelectors': d.get('requiredSelectors') or [], 'fallback': d['fallback'], 'sourceDefault': canonical(d['approvedProductDefault']),
+    }
+
+
 def registry_entry(d, risk):
     schema = d.get('typeSchema') or {}
     default = d.get('approvedProductDefault')
@@ -70,9 +95,11 @@ def main():
     definitions, risks = extract()
     by_key = {d['key']: d for d in definitions}
     registry = [registry_entry(by_key[k], risks.get(k)) for k in FOUNDATION]
+    documents = owner_documents()
     inventory = [{'ordinal': i, 'key': d['key'], 'classification': d['classification'], 'ownerDomain': d['owner'],
                   'sourceLocator': d['_locator'], 'risk': risks.get(d['key']),
-                  'status': 'IMPLEMENTED_FOUNDATION' if d['key'] in FOUNDATION else 'NOT_IMPLEMENTED'}
+                  'status': 'IMPLEMENTED_FOUNDATION' if d['key'] in FOUNDATION else 'NOT_IMPLEMENTED',
+                  **source_shape(d, documents)}
                  for i, d in enumerate(definitions, 1)]
     contract = {
         'schemaVersion': 'poseidon.parameters.v1', 'trackingId': 'PLAN-1511-5401',

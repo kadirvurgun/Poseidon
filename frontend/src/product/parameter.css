@@ -1,0 +1,40 @@
+/* 54.01 parameter screens: wrap-safe at 320px; tables become labelled blocks on narrow viewports. Colours come from theme tokens. */
+.parameter-workspace main { min-width: 0; }
+.parameter-workspace main code,
+.parameter-workspace main bdi,
+.parameter-wrap { overflow-wrap: anywhere; word-break: break-word; }
+.parameter-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+.parameter-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.parameter-table { overflow-x: auto; border: 1px solid var(--border); border-radius: max(0px, calc(8px + var(--radius-delta))); }
+.parameter-table table { width: 100%; border-collapse: collapse; }
+.parameter-table th,
+.parameter-table td { padding: 0.5rem 0.75rem; text-align: start; vertical-align: top; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.parameter-table th [data-slot="button"] { white-space: normal; text-align: start; }
+.parameter-effective ul { margin: 0; padding-inline-start: 1rem; }
+.parameter-effective p { margin: 0; }
+.parameter-form { display: grid; gap: 0.5rem; max-width: 48rem; }
+.parameter-form input:not([type="checkbox"]),
+.parameter-form select,
+.parameter-form textarea { width: 100%; min-width: 0; }
+.parameter-form fieldset { min-width: 0; display: grid; gap: 0.5rem; }
+.parameter-field { display: grid; gap: 0.25rem; }
+.parameter-check { display: flex; align-items: center; gap: 0.5rem; }
+.parameter-cards { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
+.parameter-cards > li { padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: max(0px, calc(8px + var(--radius-delta))); background: var(--card); min-width: 0; }
+.parameter-facts > div { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); gap: 0.25rem 0.75rem; }
+.parameter-facts dt { color: var(--muted-foreground); }
+.parameter-facts dd { margin: 0; min-width: 0; }
+.parameter-diff { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+@media (max-width: 48rem) {
+  .parameter-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .parameter-table table,
+  .parameter-table tbody,
+  .parameter-table tr,
+  .parameter-table th,
+  .parameter-table td { display: block; width: auto; }
+  .parameter-table th,
+  .parameter-table td { border-bottom: 0; padding: 0.25rem 0.75rem; }
+  .parameter-table tr { border-bottom: 1px solid var(--border); padding: 0.5rem 0; }
+  .parameter-table td::before { content: attr(data-label) ": "; color: var(--muted-foreground); }
+  .parameter-facts > div { grid-template-columns: minmax(0, 1fr); }
+}

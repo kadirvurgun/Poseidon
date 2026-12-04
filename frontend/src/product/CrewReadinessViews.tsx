@@ -1,0 +1,150 @@
+import { useState } from 'react'
+import { Badge } from '../components/ui/badge'
+import { credentialTone, eligibilityTone } from './crew-compliance-api'
+import { Facts, HrForm, HrState, useHrData, type Field } from './hr-shared'
+import { crewPath, crewPlanningApi, planningCommand, planningReasons, type Duty, type EmergencyRoles, type Plan, type RequirementOption, type Rotation } from './crew-planning-api'
+import { checkText, choices, GapBadge, MemberHead, MemberName, memberText, Missing, ReasonText, RecordState, say, showInstant, Steps, type Ctx, type PlanCopy } from './crew-planning-shared'
+
+type Option = readonly [string, string]
+const requirementText = (t: PlanCopy, r: RequirementOption) => `${say(t, 'type_' + r.requirementType)}: ${r.reference}`
+
+// 58.04 paragraph:637-717. The advisory evaluation with every reason; the decision stays with the responsible person.
+export function CrewEligibilityView({ ctx }: { ctx: Ctx }) {
+  const { t, vessel, window: w, reload, refresh } = ctx
+  const { data, error, loading } = useHrData(`eligibility:${vessel}:${w?.from}:${w?.to}:${reload}`, signal => crewPlanningApi.eligibility(vessel, w, signal))
+  if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
+  const requirement = (id: string | null) => { const r = data.requirements.find(x => x.id === id); return r ? requirementText(t, r) : null }
+  return <section aria-label={t.members}><h2>{t.members}</h2><p>{t.dates}: <bdi>{data.window.from} – {data.window.to}</bdi></p>
+    <p><a href={`/app/safe-manning/${vessel}`}>{t.titleManning}</a> · <a href={`/app/competency-management/${vessel}`}>{t.competenceTitle}</a> · <a href={`/app/watchkeeping/${vessel}`}>{t.ledgers}</a></p>
+    {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+    {data.rows.length === 0 ? <p data-state="empty">{t.noMembers}</p> : <ul className="hr-list">{data.rows.map(r => { const met = r.gaps.filter(g => g.state === 'SATISFIED'); return <li key={r.member.assignmentId} data-assignment={r.member.assignmentId}>
+      <MemberHead t={t} m={r.member}><Badge tone={eligibilityTone(r.state)} data-eligibility={r.state}>{say(t, 'state_' + r.state)}</Badge></MemberHead>
+      <h4>{t.colReasons}</h4><ul className="hr-list">{r.reasons.map((x, i) => <li key={i} data-reason={x.code}>
+        <Badge tone={x.severity === 'INFO' ? 'neutral' : eligibilityTone(x.severity)}>{say(t, 'state_' + x.severity)}</Badge> {say(t, 'dim_' + x.dimension)}: <ReasonText t={t} code={x.code}/>
+        {requirement(x.requirementId) && <> · <bdi>{requirement(x.requirementId)}</bdi></>}</li>)}</ul>
+      {met.length > 0 && <details><summary>{t.satisfiedItems} ({met.length})</summary><ul className="hr-list">{met.map(g => <li key={g.requirementId}>
+        <GapBadge t={t} state={g.state}/> <bdi>{requirement(g.requirementId) ?? say(t, 'type_' + g.type)}</bdi> · <ReasonText t={t} code={g.reason}/></li>)}</ul></details>}
+    </li> })}</ul>}
+  </section>
+}
+
+// 61.02 paragraph:198, 2250-2278. Planned duties of the muster list; never who is present.
+export function EmergencyRolesView({ ctx }: { ctx: Ctx }) {
+  const { t, vessel, window: w, reload, refresh } = ctx
+  const { data, error, loading } = useHrData(`emergency:${vessel}:${w?.from}:${w?.to}:${reload}`, signal => crewPlanningApi.emergencyRoles(vessel, w, signal))
+  if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
+  const person = (id: string | null) => {
+    if (!id) return t.notAssigned
+    const m = data.members.find(x => x.assignmentId === id)
+    return m ? memberText(t, m) : `${t.presence_OutsidePeriod} (${id.slice(0, 8)})`
+  }
+  const requirement = (id: string | null) => {
+    if (!id) return t.notRecorded
+    const r = data.requirements.find(x => x.id === id)
+    return r ? requirementText(t, r) : t.hidden
+  }
+  return <section aria-label={t.duties}><h2>{t.duties}</h2><p>{t.dates}: <bdi>{data.window.from} – {data.window.to}</bdi> · <a href={`/app/crew-roster/${vessel}`}>{t.openRoster}</a></p>
+    {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+    {data.duties.length === 0 ? <p data-state="empty">{t.noDuties}</p> : <ul className="hr-list">{data.duties.map(d => <li key={d.id} data-duty={d.id}>
+      <h3><bdi>{d.scenario}</bdi> · <bdi dir="ltr">{d.dutyCode}</bdi> {d.result === 'RETIRED' ? <RecordState t={t} state="RETIRED"/>
+        : <Badge tone={d.result === 'FAIL' ? 'danger' : 'warning'} data-result={d.result}>{d.result === 'FAIL' ? t.dutyGap : t.dutyUnconfirmed}</Badge>}</h3>
+      <Facts items={[[t.f_duty, d.duty ?? t.notRecorded], [t.f_assemblyPoint, d.assemblyPoint ?? t.notRecorded], [t.primary, person(d.primaryAssignmentId)], [t.substitute, person(d.substituteAssignmentId)],
+        [t.requirement, requirement(d.requirementId)], [t.f_vacancyReason, d.vacancyReason ?? t.none]]}/>
+      {d.checks.length > 0 && <ul className="hr-list" aria-label={t.checks}>{d.checks.map(c => <li key={c.code} data-check={c.code}>{checkText(t, c.code)} ·{' '}
+        <Badge tone={c.state === 'FAIL' ? 'danger' : c.state === 'UNKNOWN' ? 'warning' : 'neutral'} data-check-state={c.state}>{say(t, 'check_' + c.state)}</Badge></li>)}</ul>}
+      {data.canWrite && <DutyForm key={d.version} ctx={ctx} data={data} duty={d}/>}</li>)}</ul>}
+    {data.canWrite && <DutyForm ctx={ctx} data={data} duty={null}/>}
+  </section>
+}
+
+function DutyForm({ ctx, data, duty: d }: { ctx: Ctx; data: EmergencyRoles; duty: Duty | null }) {
+  const { t, vessel, disabled, run } = ctx, [id] = useState(() => d?.id ?? crypto.randomUUID())
+  // A person outside the dates stays selectable for this duty, so that saving another field does not remove the person silently.
+  const people = (current: string | null | undefined): Option[] => [...data.members.map((m): Option => [m.assignmentId, memberText(t, m)]),
+    ...current && !data.members.some(m => m.assignmentId === current) ? [[current, `${t.presence_OutsidePeriod} (${current.slice(0, 8)})`] as Option] : []]
+  const needs: Option[] = [...data.requirements.map((r): Option => [r.id, requirementText(t, r)]), ...d?.requirementId && !data.requirements.some(r => r.id === d.requirementId) ? [[d.requirementId, t.hidden] as Option] : []]
+  const fixed: Field[] = d ? [] : [{ name: 'scenario', required: true, max: 64, hint: t.scenarioHint }, { name: 'dutyCode', required: true, max: 64 }]
+  const status: Field[] = d ? [{ name: 'status', kind: 'select', required: true, options: choices(t, 'st_', ['ACTIVE', 'RETIRED']), initial: d.status }] : []
+  return <HrForm t={t} id={`duty-${d?.id ?? 'new'}`} label={d ? t.edit : t.newDuty} submit={t.save} disabled={disabled} fields={[...fixed, { name: 'duty', initial: d?.duty ?? '' }, { name: 'assemblyPoint', initial: d?.assemblyPoint ?? '' },
+    { name: 'primaryAssignmentId', kind: 'select', options: people(d?.primaryAssignmentId), initial: d?.primaryAssignmentId ?? '' },
+    { name: 'substituteAssignmentId', kind: 'select', options: people(d?.substituteAssignmentId), initial: d?.substituteAssignmentId ?? '', hint: t.substituteHint },
+    { name: 'requirementId', kind: 'select', options: needs, initial: d?.requirementId ?? '' }, { name: 'vacancyReason', max: 500, initial: d?.vacancyReason ?? '', hint: t.vacancyHint }, ...status]}
+    onSubmit={v => void run(planningCommand(crewPath(vessel, 'emergency-roles'), { id, expectedVersion: d?.version ?? null, scenario: d?.scenario ?? v.scenario, dutyCode: d?.dutyCode ?? v.dutyCode, duty: v.duty,
+      assemblyPoint: v.assemblyPoint, primaryAssignmentId: v.primaryAssignmentId, substituteAssignmentId: v.substituteAssignmentId, requirementId: v.requirementId, vacancyReason: v.vacancyReason, status: v.status ?? 'ACTIVE' }))}/>
+}
+
+// 52.01 paragraph:1908-1980. A plan is a proposal: it opens no assignment, sign-on or travel, and approval stays closed.
+export function RotationView({ ctx }: { ctx: Ctx }) {
+  const { t, vessel, reload, refresh, language } = ctx
+  const { data, error, loading } = useHrData(`rotation:${vessel}:${reload}`, signal => crewPlanningApi.rotation(vessel, signal))
+  if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
+  const assignment = (id: string | null) => {
+    if (!id) return t.notRecorded
+    const a = data.assignments.find(x => x.assignmentId === id)
+    return a ? `${memberText(t, a)} · ${a.vesselName} · ${a.from ?? t.notRecorded} – ${a.to ?? t.openEnded}` : id.slice(0, 8)
+  }
+  const position = (id: string | null) => { const p = data.positions.find(x => x.id === id); return p ? [p.code, p.rank].filter(Boolean).join(' · ') : id?.slice(0, 8) ?? t.notRecorded }
+  const here = data.assignments.filter(a => a.vesselId.toLowerCase() === vessel)
+  return <>
+    <section aria-label={t.approvalClosed}><h2>{t.approvalClosed}</h2><p>{t.approvalClosedText}</p><ul>{data.approvalBlockers.map(b => <li key={b} data-blocker={b}>{say(t, 'b_' + b)}</li>)}</ul></section>
+    {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+    <section aria-label={t.currentCrew}><h2>{t.currentCrew}</h2>{here.length === 0 ? <p data-state="empty">{t.noMembers}</p> : <ul className="hr-list">{here.map(a => <li key={a.assignmentId}><MemberName t={t} m={a}/> · {a.positionCode ?? t.notRecorded}
+      <p><bdi>{a.from ?? t.notRecorded} – {a.to ?? t.openEnded}</bdi> · {t.contractEnd}: {a.contractEndDate ?? t.notRecorded}</p></li>)}</ul>}</section>
+    <section aria-label={t.plans}><h2>{t.plans}</h2>
+      {data.plans.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{data.plans.map(p => {
+        const draft = ['DRAFT', 'RETURNED'].includes(p.state), reviews = p.state === 'SUBMITTED' && data.canReview && !p.preparedByYou
+        return <li key={p.id} data-plan={p.id}><h3><MemberName t={t} m={p}/> · {say(t, 'pr_' + p.planningReason)} <RecordState t={t} state={p.state}/></h3>
+          <Facts items={[[t.f_positionId, position(p.positionId)], [t.f_plannedReliefOn, p.plannedReliefOn ?? t.notRecorded], [t.f_proposedFrom, p.proposedFrom ?? t.notRecorded], [t.f_proposedTo, p.proposedTo ?? t.notRecorded],
+            [t.f_currentAssignmentId, assignment(p.currentAssignmentId)], [t.f_outgoingAssignmentId, assignment(p.outgoingAssignmentId)], [t.f_travelLeadDays, p.travelLeadDays ?? t.notRecorded], [t.f_notes, p.notes ?? t.none],
+            [t.savedAt, showInstant(language, p.savedAt, t)]]}/>
+          {p.stateReason && <p>{t.f_reason}: <bdi>{p.stateReason}</bdi></p>}
+          {draft && <Missing t={t} fields={p.missingFields} label={t.missingBeforeSubmit}/>}
+          {p.state === 'SUBMITTED' && !reviews && <p role="status">{t.independent}</p>}
+          <Steps ctx={ctx} id={p.id} path={crewPath(vessel, `rotation-plans/${p.id}/state`)} version={p.version}
+            actions={[...draft && data.canWrite && p.missingFields.length === 0 ? ['SUBMIT'] : [], ...reviews ? ['RETURN', 'REJECT'] : [], ...(draft || p.state === 'SUBMITTED') && data.canWrite ? ['CANCEL'] : []]}/>
+          {draft && data.canWrite && <PlanForm key={p.version} ctx={ctx} data={data} plan={p}/>}</li> })}</ul>}
+      {data.canWrite && <PlanForm ctx={ctx} data={data} plan={null}/>}
+    </section>
+  </>
+}
+
+function PlanForm({ ctx, data, plan: p }: { ctx: Ctx; data: Rotation; plan: Plan | null }) {
+  const { t, vessel, disabled, run } = ctx, [id] = useState(() => p?.id ?? crypto.randomUUID())
+  const line = (a: Rotation['assignments'][number]): Option => [a.assignmentId, `${memberText(t, a)} · ${a.vesselName}`]
+  // A stored link that is no longer listed stays selectable, so that an edit never drops it silently.
+  const keep = (list: Option[], current: string | null | undefined): Option[] => current && !list.some(([k]) => k === current) ? [...list, [current, current.slice(0, 8)]] : list
+  // One entry per person, labelled with the first visible declaration of that person.
+  const people = data.assignments.filter((a, i, all) => all.findIndex(x => x.personId === a.personId) === i).map((a): Option => [a.personId, line(a)[1]])
+  const who: Field[] = p ? [] : [{ name: 'personId', kind: 'select', required: true, options: people }]
+  return <HrForm t={t} id={`plan-${p?.id ?? 'new'}`} label={p ? t.edit : t.newPlan} submit={t.saveDraft} disabled={disabled} fields={[...who,
+    { name: 'planningReason', kind: 'select', required: true, options: choices(t, 'pr_', planningReasons), initial: p?.planningReason ?? '' },
+    { name: 'positionId', kind: 'select', options: keep(data.positions.map((x): Option => [x.id, [x.code, x.rank].filter(Boolean).join(' · ')]), p?.positionId), initial: p?.positionId ?? '' },
+    { name: 'currentAssignmentId', kind: 'select', options: keep((p ? data.assignments.filter(a => a.personId === p.personId) : data.assignments).map(line), p?.currentAssignmentId), initial: p?.currentAssignmentId ?? '', hint: t.currentHint },
+    { name: 'outgoingAssignmentId', kind: 'select', options: keep(data.assignments.filter(a => a.vesselId.toLowerCase() === vessel).map(line), p?.outgoingAssignmentId), initial: p?.outgoingAssignmentId ?? '', hint: t.outgoingHint },
+    { name: 'plannedReliefOn', kind: 'date', initial: p?.plannedReliefOn ?? '' }, { name: 'proposedFrom', kind: 'date', initial: p?.proposedFrom ?? '' }, { name: 'proposedTo', kind: 'date', initial: p?.proposedTo ?? '' },
+    { name: 'travelLeadDays', kind: 'number', max: 365, initial: p?.travelLeadDays?.toString() ?? '' }, { name: 'notes', kind: 'area', max: 2000, initial: p?.notes ?? '', hint: t.reasonHint }]}
+    onSubmit={v => void run(planningCommand(crewPath(vessel, 'rotation-plans'), { id, expectedVersion: p?.version ?? null, personId: p?.personId ?? v.personId, currentAssignmentId: v.currentAssignmentId,
+      outgoingAssignmentId: v.outgoingAssignmentId, positionId: v.positionId, planningReason: v.planningReason, plannedReliefOn: v.plannedReliefOn, proposedFrom: v.proposedFrom, proposedTo: v.proposedTo,
+      travelLeadDays: v.travelLeadDays === null ? null : Number(v.travelLeadDays), notes: v.notes }))}/>
+}
+
+// 53.01 paragraph:1998-2060. Declared facts in assignment order. No threshold, no month conversion and no result.
+export function OcimfView({ ctx }: { ctx: Ctx }) {
+  const { t, vessel, window: w, reload, refresh } = ctx
+  const { data, error, loading } = useHrData(`ocimf:${vessel}:${w?.from}:${reload}`, signal => crewPlanningApi.ocimf(vessel, w?.from ?? '', signal))
+  if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
+  return <>
+    <section aria-label={t.matrixDate}><h2><bdi>{data.vesselName}</bdi> · <bdi>{data.matrixDate}</bdi></h2><p data-state="not-configured">{t.ocimfRule}</p>
+      <p>{t.fieldsUnavailable}</p><ul>{data.unavailableFields.map(f => <li key={f} data-unavailable={f}>{say(t, 'o_' + f)}</li>)}</ul></section>
+    {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+    <section aria-label={t.members}><h2>{t.members}</h2>{data.rows.length === 0 ? <p data-state="empty">{t.noMembers}</p> : <ul className="hr-list">{data.rows.map(r => {
+      const months = (v: string | null) => r.experienceState === 'WITHHELD' ? t.hidden : r.experienceState === 'UNAVAILABLE' ? t.unreadable : v ?? t.notRecorded
+      return <li key={r.member.assignmentId} data-assignment={r.member.assignmentId}><MemberHead t={t} m={r.member}/>
+        <Facts items={[[t.daysOnVessel, r.declaredDaysOnVessel ?? t.unknown], [t.daysInScope, r.declaredDaysInScope ?? t.unknown], [t.seaMonths, months(r.declaredSeaServiceMonths)],
+          [t.tankerMonths, months(r.declaredTankerMonths)], [t.companyMonths, months(r.declaredCompanyMonths)]]}/>
+        {r.experienceState === 'DECLARED_UNVERIFIED' && <p>{t.declaredNotVerified}</p>}
+        <h4>{t.titleCertificates}</h4>{r.certificateState === 'WITHHELD' ? <p data-state="withheld">{t.hidden}</p> : r.certificates.length === 0 ? <p data-state="empty">{t.r_missing}</p> : <ul className="hr-list">{r.certificates.map((c, i) => <li key={i}>
+          <bdi>{[c.typeReference, c.stcwReference, c.tankerRelevance].filter(Boolean).join(' · ') || t.notRecorded}</bdi> · {t.colExpiry}: {c.expiryDate ?? t.notRecorded}{' '}
+          <Badge tone={credentialTone(c.status)}>{say(t, 'cert_' + c.status)}</Badge></li>)}</ul>}</li> })}</ul>}</section>
+  </>
+}

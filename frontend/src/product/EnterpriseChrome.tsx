@@ -4,7 +4,7 @@ import { localizedLabel, localizedText, sourceText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Anchor, ArrowLeft, BookOpen, ArrowUpRight, Building2, ChevronRight, CircleHelp, ClipboardList, FileCheck2, FolderCheck, Gauge, LayoutDashboard, Menu, Search, ShieldCheck, Ship, UserCog, Users, Wrench, Upload, Waves, X } from 'lucide-react';
+import { Anchor, ArrowLeft, BookOpen, ArrowUpRight, Building2, ChevronRight, CircleHelp, ClipboardList, FileCheck2, FolderCheck, Gauge, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, Ship, SlidersHorizontal, UserCog, Users, Wrench, Upload, Waves, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import type { Session } from './directory-contract';
@@ -16,6 +16,8 @@ import { useEnterpriseNavigation } from './enterprise-navigation';
 import { enterpriseFocusTargets } from './enterprise-focus';
 import { EnterpriseSidebarNav } from './EnterpriseSidebarNav';
 import { AppearanceControls } from '../theme/AppearanceControls';
+import { submitSignOut } from './sign-out';
+import './sign-in.css';
 import { HelpPanel } from '../help/HelpPanel';
 import { preloadHelp } from '../help/help-content';
 import { localizedCopy } from '../i18n/messages';
@@ -31,9 +33,34 @@ const labels: Record<string, {
     'risk-template-library': { tr: sourceText("tr", "pairs.m_c086860d120fa851"), en: sourceText("en", "pairs.m_c086860d120fa851"), icon: FolderCheck, group: 'assurance' },
     'departure-signoff': { tr: sourceText("tr", "pairs.m_9d2a4c6e8f0b1d35"), en: sourceText("en", "pairs.m_9d2a4c6e8f0b1d35"), icon: ShieldCheck, group: 'operations' },
     'regulatory-review': { tr: sourceText("tr", "pairs.m_3c8e1f5a7b2d9e40"), en: sourceText("en", "pairs.m_3c8e1f5a7b2d9e40"), icon: FolderCheck, group: 'assurance' },
+    'technical-workspace': { tr: sourceText("tr", "pairs.m_1305000000000001"), en: sourceText("en", "pairs.m_1305000000000001"), icon: Wrench, group: 'operations' },
+    'asset-reliability': { tr: sourceText("tr", "pairs.m_130500000000000a"), en: sourceText("en", "pairs.m_130500000000000a"), icon: Gauge, group: 'operations' },
+    'job-pool': { tr: sourceText("tr", "pairs.m_1305000000000002"), en: sourceText("en", "pairs.m_1305000000000002"), icon: ClipboardList, group: 'operations' },
+    'maintenance-history': { tr: sourceText("tr", "pairs.m_1305000000000003"), en: sourceText("en", "pairs.m_1305000000000003"), icon: FolderCheck, group: 'operations' },
+    'running-hours-meter': { tr: sourceText("tr", "pairs.m_1305000000000005"), en: sourceText("en", "pairs.m_1305000000000005"), icon: Gauge, group: 'operations' },
+    'condition-monitoring': { tr: sourceText("tr", "pairs.m_1305000000000008"), en: sourceText("en", "pairs.m_1305000000000008"), icon: Gauge, group: 'operations' },
+    'reliability-analytics': { tr: sourceText("tr", "pairs.m_130500000000000b"), en: sourceText("en", "pairs.m_130500000000000b"), icon: Gauge, group: 'operations' },
+    'spare-parts-catalog': { tr: sourceText("tr", "pairs.m_1305000000000006"), en: sourceText("en", "pairs.m_1305000000000006"), icon: ClipboardList, group: 'operations' },
+    'inventory-stock': { tr: sourceText("tr", "pairs.m_1305000000000007"), en: sourceText("en", "pairs.m_1305000000000007"), icon: ClipboardList, group: 'operations' },
+    'supplier-order-tracking': { tr: sourceText("tr", "pairs.m_1305000000000009"), en: sourceText("en", "pairs.m_1305000000000009"), icon: ClipboardList, group: 'operations' },
     'pms-command-center': { tr: sourceText("tr", "pairs.m_8c3e1f0a5d2b7c41"), en: sourceText("en", "pairs.m_8c3e1f0a5d2b7c41"), icon: Gauge, group: 'operations' },
     'service-engineer-report': { tr: sourceText("tr", "pairs.m_8c3e1f0a5d2b7c42"), en: sourceText("en", "pairs.m_8c3e1f0a5d2b7c42"), icon: FileCheck2, group: 'operations' },
     'safety-events': { tr: sourceText("tr", "pairs.m_8a32195b2423b0ae"), en: sourceText("en", "pairs.m_8a32195b2423b0ae"), icon: ShieldCheck, group: 'assurance' },
+    'command-center': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2401"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2401"), icon: Gauge, group: 'operations' },
+    'production-home': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2402"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2402"), icon: LayoutDashboard, group: 'operations' },
+    'command-bridge': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2403"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2403"), icon: Anchor, group: 'operations' },
+    'fleet-dashboard': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2404"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2404"), icon: Ship, group: 'operations' },
+    'vessel-dashboard': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2405"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2405"), icon: Ship, group: 'operations' },
+    'master-dashboard': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2406"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2406"), icon: Anchor, group: 'operations' },
+    'dpa-dashboard': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2407"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2407"), icon: ShieldCheck, group: 'operations' },
+    'chief-engineer-dashboard': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2408"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2408"), icon: Wrench, group: 'operations' },
+    'chief-officer-dashboard': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2409"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2409"), icon: ClipboardList, group: 'operations' },
+    'crew-dashboard': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f240a"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f240a"), icon: Users, group: 'operations' },
+    'auditor-dashboard': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f240b"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f240b"), icon: FileCheck2, group: 'assurance' },
+    'admin-dashboard': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f240c"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f240c"), icon: SlidersHorizontal, group: 'workspace' },
+    'executive-dashboard': { tr: sourceText("tr", "pairs.m_7e51a0c3d9b84f10"), en: sourceText("en", "pairs.m_7e51a0c3d9b84f10"), icon: LayoutDashboard, group: 'operations' },
+    'analytics-reports': { tr: sourceText("tr", "pairs.m_7e51a0c3d9b84f11"), en: sourceText("en", "pairs.m_7e51a0c3d9b84f11"), icon: ClipboardList, group: 'assurance' },
+    'metric-catalog': { tr: sourceText("tr", "pairs.m_7e51a0c3d9b84f12"), en: sourceText("en", "pairs.m_7e51a0c3d9b84f12"), icon: Gauge, group: 'assurance' },
     'data-trust-center': { tr: sourceText("tr", "pairs.m_a51d0c7e3f9b2481"), en: sourceText("en", "pairs.m_a51d0c7e3f9b2481"), icon: Gauge, group: 'assurance' },
     'industry-assurance': { tr: sourceText("tr", "pairs.m_b62e1f8d4a0c3592"), en: sourceText("en", "pairs.m_b62e1f8d4a0c3592"), icon: FileCheck2, group: 'assurance' },
     'voice-event-draft': { tr: sourceText("tr", "pairs.m_9a7c51e0d3b2f461"), en: sourceText("en", "pairs.m_9a7c51e0d3b2f461"), icon: ClipboardList, group: 'assurance' },
@@ -42,6 +69,7 @@ const labels: Record<string, {
     'pilot-gate': { tr: sourceText("tr", "pairs.m_5b1e7c9d3a2f4e61"), en: sourceText("en", "pairs.m_5b1e7c9d3a2f4e61"), icon: FolderCheck, group: 'assurance' },
     'pilot-program': { tr: sourceText("tr", "pairs.m_5b1e7c9d3a2f4e62"), en: sourceText("en", "pairs.m_5b1e7c9d3a2f4e62"), icon: FolderCheck, group: 'assurance' },
     'user-admin': { tr: sourceText("tr", "pairs.m_7c3d9a1e5b2f4a68"), en: sourceText("en", "pairs.m_7c3d9a1e5b2f4a68"), icon: UserCog, group: 'workspace' },
+    'tenant-configuration': { tr: sourceText("tr", "pairs.m_54010c24e7a1b301"), en: sourceText("en", "pairs.m_54010c24e7a1b301"), icon: SlidersHorizontal, group: 'workspace' },
     'high-risk-work': { tr: sourceText("tr", "pairs.m_04076d4cdaa5ec7d"), en: sourceText("en", "pairs.m_04076d4cdaa5ec7d"), icon: ShieldCheck, group: 'assurance' },
     'work-order-center': { tr: sourceText("tr", "pairs.m_8b20599d8e3aae73"), en: sourceText("en", "pairs.m_8b20599d8e3aae73"), icon: ClipboardList, group: 'operations' },
     'critical-spares': { tr: sourceText("tr", "pairs.m_5e7a1c0d2b4f9b10"), en: sourceText("en", "pairs.m_5e7a1c0d2b4f9b10"), icon: ClipboardList, group: 'operations' },
@@ -80,6 +108,16 @@ const labels: Record<string, {
     'system-health': { tr: sourceText("tr", "pairs.m_4e40e458d82d0a06"), en: sourceText("en", "pairs.m_4e40e458d82d0a06"), icon: Gauge, group: 'workspace' },
     'notification-escalation': { tr: sourceText("tr", "pairs.m_11fcfe7e5ea66ca5"), en: sourceText("en", "pairs.m_11fcfe7e5ea66ca5"), icon: ClipboardList, group: 'workspace' },
     'offline-conflict-center': { tr: sourceText("tr", "pairs.m_494839deca172186"), en: sourceText("en", "pairs.m_494839deca172186"), icon: ClipboardList, group: 'workspace' },
+    'people-workspace': { tr: sourceText("tr", "pairs.m_5201a0b000000001"), en: sourceText("en", "pairs.m_5201a0b000000001"), icon: Users, group: 'operations' },
+    'crew-assignments': { tr: sourceText("tr", "pairs.m_5201a0b000000002"), en: sourceText("en", "pairs.m_5201a0b000000002"), icon: ClipboardList, group: 'operations' },
+    'competency-pool': { tr: sourceText("tr", "pairs.m_5300a0b000000001"), en: sourceText("en", "pairs.m_5300a0b000000001"), icon: BookOpen, group: 'operations' },
+    'competency-management': { tr: sourceText("tr", "pairs.m_5300a0b000000002"), en: sourceText("en", "pairs.m_5300a0b000000002"), icon: ClipboardList, group: 'operations' },
+    'watchkeeping': { tr: sourceText("tr", "pairs.m_5300a0b000000003"), en: sourceText("en", "pairs.m_5300a0b000000003"), icon: Waves, group: 'operations' },
+    'emergency-role-readiness': { tr: sourceText("tr", "pairs.m_5300a0b000000004"), en: sourceText("en", "pairs.m_5300a0b000000004"), icon: ShieldCheck, group: 'operations' },
+    'crew-eligibility': { tr: sourceText("tr", "pairs.m_5300a0b000000005"), en: sourceText("en", "pairs.m_5300a0b000000005"), icon: FileCheck2, group: 'operations' },
+    'crew-rotation-planner': { tr: sourceText("tr", "pairs.m_5300a0b000000006"), en: sourceText("en", "pairs.m_5300a0b000000006"), icon: Users, group: 'operations' },
+    'ocimf-crew-matrix': { tr: sourceText("tr", "pairs.m_5300a0b000000007"), en: sourceText("en", "pairs.m_5300a0b000000007"), icon: ClipboardList, group: 'operations' },
+    'fatigue-intelligence': { tr: sourceText("tr", "pairs.m_5300a0b000000008"), en: sourceText("en", "pairs.m_5300a0b000000008"), icon: Gauge, group: 'operations' },
     'crew-certificates': { tr: sourceText("tr", "pairs.m_57a1c0ce00000001"), en: sourceText("en", "pairs.m_57a1c0ce00000001"), icon: FileCheck2, group: 'operations' },
     'crew-competence': { tr: sourceText("tr", "pairs.m_57a1c0ce00000002"), en: sourceText("en", "pairs.m_57a1c0ce00000002"), icon: ClipboardList, group: 'operations' },
     'safe-manning': { tr: sourceText("tr", "pairs.m_57a1c0ce00000003"), en: sourceText("en", "pairs.m_57a1c0ce00000003"), icon: ShieldCheck, group: 'operations' },
@@ -100,6 +138,7 @@ function isHelpShortcut(event: KeyboardEvent): boolean {
         return false;
     return !document.querySelector('[aria-modal="true"], dialog[open]');
 }
+const signOutCopy = localizedCopy('SignIn_tsx_copy');
 type Props = {
     session: Session | null;
     vessel?: string | null;
@@ -113,6 +152,7 @@ type Props = {
     parentManagesFocus?: boolean;
 };
 export function EnterpriseChrome({ session, vessel = null, language, onLanguageChange, onNavigate, title, mainId, drawer: controlledDrawer, onDrawerChange, parentManagesFocus = false }: Props) {
+    const [signOutFailed, setSignOutFailed] = useState(false);
     const en = language === 'en';
     const navigation = useEnterpriseNavigation(session);
     const [localDrawer, setLocalDrawer] = useState(false);
@@ -124,7 +164,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const currentLens = roleLens?.owner === session && roleLens.vessel === vessel && roleLens.epoch === navigation.epoch ? roleLens : null;
     // A service-observation utility remains separately granted by the server;
     // selecting a role lens never grants it or hides it from an assigned operator.
-    const menuItems = currentLens ? [...currentLens.items, ...navigation.destinations.filter(item => ['system-health', 'notification-escalation', 'offline-conflict-center', 'user-admin'].includes(item.key) && !currentLens.items.some(lens => lens.key === item.key))] : navigation.destinations;
+    const menuItems = currentLens ? [...currentLens.items, ...navigation.destinations.filter(item => ['system-health', 'notification-escalation', 'offline-conflict-center', 'user-admin', 'tenant-configuration', 'role-uat', 'pilot-gate', 'pilot-program'].includes(item.key) && !currentLens.items.some(lens => lens.key === item.key))] : navigation.destinations;
     const menuButton = useRef<HTMLButtonElement>(null);
     // USER-GUIDE-01 UG-1: page guide panel. Opening it issues no API request, command or AI call.
     const helpButton = useRef<HTMLButtonElement>(null);
@@ -243,6 +283,8 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
         {navigation.canSearch && <Button variant="outline" className="enterprise-search-trigger" aria-keyshortcuts="Control+K Meta+K" aria-label={localizedText(en, "pairs.m_a959c1a640f4b9b6")} onClick={() => { if (session)
         setSearchOwner({ owner: session }); }}><Search /><span>{localizedText(en, "pairs.m_a959c1a640f4b9b6")}</span><kbd aria-hidden="true" data-shortcut="⌘ / Ctrl K" /></Button>}
         <LanguageSelector locale={language} onChange={onLanguageChange} />
+        {session?.authenticated && <Button variant="ghost" className="enterprise-signout" title={signOutCopy[language].signout} onClick={() => { if (!submitSignOut(session.csrfToken)) setSignOutFailed(true); }}><LogOut aria-hidden="true"/><span>{signOutCopy[language].signout}</span></Button>}
+        {signOutFailed && <span role="alert" className="sr-only">{signOutCopy[language].signoutFailed}</span>}
       </div>
       <WorkspaceContextBar session={session} vessel={vessel} language={language} onNavigate={move}/>
     </header>

@@ -157,6 +157,29 @@ public sealed class HrActualEvent : ITenantEntity
     public DateTimeOffset RecordedAt { get; set; }
 }
 
+// 52.01 paragraph:28-30/124-129: functional unit of one legal entity. It is neither an employer nor a workplace and it
+// grants no access. Code, company and authorship are immutable; name and parent change only while it is a draft.
+public sealed class HrDepartment : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid Id { get; set; }
+    public Guid LegalEntityId { get; set; }
+    public required string Code { get; set; }
+    public required string Name { get; set; }
+    public Guid? ParentId { get; set; }
+    public string State { get; set; } = "Draft";
+    public DateTimeOffset? EffectiveFrom { get; set; }
+    public DateTimeOffset? EffectiveTo { get; set; }
+    public required string CreatedBy { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    // Last person who prepared the draft; the approver must differ from both.
+    public required string PreparedBy { get; set; }
+    public string? ApprovedBy { get; set; }
+    public DateTimeOffset? ApprovedAt { get; set; }
+    public long Revision { get; set; } = 1;
+    public uint Version { get; set; }
+}
+
 internal static class HrStorage
 {
     internal const string Schema = "hr";
@@ -227,7 +250,7 @@ internal static class HrStorage
         });
         model.Entity<HrStateChange>(b => {
             b.ToTable("StateChanges", Schema, t => t.HasCheckConstraint("CK_HrStateChange",
-                "\"SubjectKind\" IN ('LegalEntityIdentifier','LegalEntityRole','Employment','PlannedAssignment') AND \"FromState\" <> \"ToState\" AND length(btrim(\"Reason\")) > 0"));
+                "\"SubjectKind\" IN ('LegalEntityIdentifier','LegalEntityRole','Employment','PlannedAssignment','Department') AND \"FromState\" <> \"ToState\" AND length(btrim(\"Reason\")) > 0"));
             b.HasKey(x => new { x.TenantId, x.Id });
             b.HasOne<Company>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId }).OnDelete(DeleteBehavior.Restrict);
             b.HasIndex(x => new { x.TenantId, x.SubjectKind, x.SubjectId, x.RecordedAt });
@@ -248,6 +271,22 @@ internal static class HrStorage
             b.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.EmployeeNo });
             b.Property(x => x.EmployeeNo).HasMaxLength(64); b.Property(x => x.EmploymentType).HasMaxLength(16);
             b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.CreatedBy).HasMaxLength(200); b.Property(x => x.ActivatedBy).HasMaxLength(200);
+            b.Property(x => x.Version).IsRowVersion();
+        });
+        model.Entity<HrDepartment>(b => {
+            b.ToTable("Departments", Schema, t => {
+                t.HasCheckConstraint("CK_HrDepartment_Period", "\"EffectiveTo\" IS NULL OR (\"EffectiveFrom\" IS NOT NULL AND \"EffectiveTo\" > \"EffectiveFrom\")");
+                t.HasCheckConstraint("CK_HrDepartment_State", "\"State\" IN ('Draft','Active','Retired','Cancelled') AND (\"ParentId\" IS NULL OR \"ParentId\" <> \"Id\") AND (\"State\" NOT IN ('Active','Retired') OR (\"EffectiveFrom\" IS NOT NULL AND \"ApprovedBy\" IS NOT NULL AND \"ApprovedAt\" IS NOT NULL AND \"ApprovedBy\" <> \"CreatedBy\" AND \"ApprovedBy\" <> \"PreparedBy\")) AND ((\"State\" = 'Retired') = (\"EffectiveTo\" IS NOT NULL))");
+            });
+            b.HasKey(x => new { x.TenantId, x.Id });
+            b.HasAlternateKey(x => new { x.TenantId, x.Id, x.LegalEntityId });
+            b.HasOne<Company>().WithMany().HasForeignKey(x => new { x.TenantId, x.LegalEntityId }).OnDelete(DeleteBehavior.Restrict);
+            // The parent belongs to the same legal entity by key, not only by application check.
+            b.HasOne<HrDepartment>().WithMany().HasForeignKey(x => new { x.TenantId, x.ParentId, x.LegalEntityId })
+                .HasPrincipalKey(x => new { x.TenantId, x.Id, x.LegalEntityId }).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(x => new { x.TenantId, x.LegalEntityId, x.Code }).IsUnique();
+            b.Property(x => x.Code).HasMaxLength(64); b.Property(x => x.Name).HasMaxLength(200); b.Property(x => x.State).HasMaxLength(16);
+            b.Property(x => x.CreatedBy).HasMaxLength(200); b.Property(x => x.PreparedBy).HasMaxLength(200); b.Property(x => x.ApprovedBy).HasMaxLength(200);
             b.Property(x => x.Version).IsRowVersion();
         });
         model.Entity<HrAssignment>(b => {

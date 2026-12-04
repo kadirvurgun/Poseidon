@@ -1,0 +1,136 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { changeAppLanguage } from '../i18n'
+import { AnalyticsReportsWorkspace, rowHref } from './AnalyticsReportsWorkspace'
+import { decodeExecutiveDashboard, decodeReportLibrary, decodeReportResult, defaultPeriod, readReportRoute, reportHref } from './analytics-api'
+import { ExecutiveDashboardWorkspace, indicatorHref, readDashboardRoute } from './ExecutiveDashboardWorkspace'
+import { MetricCatalogWorkspace } from './MetricCatalogWorkspace'
+
+// SCREENS-REPORTS UI. Synthetic values only. AUTHORED; execution DEFERRED.
+const ship = '11111111-1111-4111-8111-111111111111', tug = '22222222-2222-4222-8222-222222222222', source = '33333333-3333-4333-8333-333333333333'
+const at = '2026-12-04T08:00:00Z'
+const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
+const vessels = [{ id: ship, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship' }, { id: tug, code: 'FIC-2', name: 'FICTIONAL tug', kind: 'Tug' }]
+const scope = (patch: Record<string, unknown> = {}) => ({ kind: 'TENANT_VISIBLE', vesselId: null, expectedSources: 2, readSources: 1, withheldSources: 0, unreadableSources: 0, notCollectedSources: 1, ...patch })
+const metric = (metricId: string, patch: Record<string, unknown> = {}) => ({ metricId, definitionVersion: 1, ownerModule: 'FICTIONAL owner', state: 'VALUE', value: '3', unitCode: 'defect',
+  quality: 'PARTIAL', asOf: at, sourceProjectionId: 'projection.fictional.v1', sourceWatermark: at, scope: scope(), unknownCount: 1, reasons: ['PARTIAL_SOURCE_COVERAGE', 'SOURCE_NOT_COLLECTED'],
+  basis: 'DECLARED_UNVERIFIED', freshnessRule: 'LIVE_READ', source: '55.01', ...patch })
+const value = (vesselId: string, patch: Record<string, unknown> = {}) => ({ vesselId, state: 'VALUE', value: '3', quality: 'COMPLETE', unknownCount: 0, reasons: [], ...patch })
+const unknownMetric = { state: 'UNKNOWN', value: null, quality: 'UNKNOWN', sourceWatermark: null }
+const missing = { state: 'UNKNOWN', value: null, quality: 'UNKNOWN', unknownCount: 1, reasons: ['SOURCE_NOT_COLLECTED'] }
+const dashboard = () => ({ contractVersion: 'executive-dashboard.v1', asOf: at, vesselId: null, vessels, indicators: [
+  { metric: metric('technical.defects.open'), byVessel: [value(ship), value(tug, missing)] },
+  { metric: metric('tug.jobs.open', { ...unknownMetric, scope: scope({ expectedSources: 1, readSources: 0 }), reasons: ['SOURCE_NOT_COLLECTED'] }), byVessel: [value(tug, missing)] }] })
+const reports = () => ({ contractVersion: 'standard-reports.v1', canExport: true, vessels, items: [
+  { id: 'STD-02', datasetState: 'ACTIVE', columns: ['vesselCode', 'expiryDate', 'dateState'], filters: ['vesselId', 'from', 'to'], periodField: 'expiryDate', defaultPeriodDays: 30, ownerModule: 'FICTIONAL owner', source: '55.01' },
+  { id: 'STD-04', datasetState: 'DATASET_NOT_ACTIVE', columns: [], filters: [], periodField: null, defaultPeriodDays: null, ownerModule: '55.01', source: '55.01' }] })
+const report = (patch: Record<string, unknown> = {}) => ({ contractVersion: 'standard-reports.v1', reportId: 'STD-02', asOf: at, vesselId: null, from: null, to: null,
+  columns: ['vesselCode', 'expiryDate', 'dateState'], rows: [{ vesselId: ship, sourceId: source, cells: ['FIC-1', null, 'REVIEW_REQUIRED'], withheld: [] }], total: 1, offset: 0, limit: 50, hasMore: false,
+  coverage: { vessels: 2, read: 1, notCollected: 1, unreadable: 0, partial: false }, basis: 'DECLARED_UNVERIFIED', ...patch })
+const empty = { vessel: '', from: '', to: '', offset: 0 }
+const fetcher = vi.fn()
+let replies: Record<string, () => Response> = {}
+
+beforeEach(async () => {
+  await changeAppLanguage('en', false)
+  replies = { 'executive-dashboard': () => json(dashboard()), 'standard-reports': () => json(reports()), 'standard-reports/STD-02': () => json(report()) }
+  fetcher.mockReset()
+  fetcher.mockImplementation(async (input: string) => {
+    const path = String(input).split('?')[0]
+    if (path.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId: ship, tenantId: tug, csrfToken: 'synthetic-only' })
+    if (path.endsWith('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+    const key = Object.keys(replies).find(k => path.endsWith('/' + k))
+    return key ? replies[key]() : json({}, 404)
+  })
+  vi.stubGlobal('fetch', fetcher)
+})
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceState(null, '', '/') })
+
+it('decoders fail closed on a false zero, a foreign vessel, a filled inactive report or a withheld value', () => {
+  expect(decodeExecutiveDashboard(dashboard()).indicators).toHaveLength(2)
+  const zero = dashboard(); zero.indicators[1].byVessel = [value(tug, { ...missing, value: '0' })]
+  expect(() => decodeExecutiveDashboard(zero)).toThrow()
+  const foreign = dashboard(); foreign.indicators[0].byVessel = [value(source)]
+  expect(() => decodeExecutiveDashboard(foreign)).toThrow()
+  expect(() => decodeExecutiveDashboard(dashboard(), ship)).toThrow()
+  expect(decodeReportLibrary(reports()).items).toHaveLength(2)
+  const filled = reports(); filled.items[1].columns = ['vesselCode']
+  expect(() => decodeReportLibrary(filled)).toThrow()
+  expect(decodeReportResult(report(), 'STD-02', empty).rows).toHaveLength(1)
+  expect(() => decodeReportResult(report(), 'STD-02', { ...empty, vessel: ship })).toThrow()
+  expect(() => decodeReportResult(report({ rows: [{ vesselId: ship, sourceId: source, cells: ['FIC-1', '2027-01-01', 'VALID'], withheld: ['expiryDate'] }] }), 'STD-02', empty)).toThrow()
+  expect(() => decodeReportResult(report({ coverage: { vessels: 3, read: 1, notCollected: 1, unreadable: 0, partial: false } }), 'STD-02', empty)).toThrow()
+})
+
+it('reads closed routes and builds source links', () => {
+  expect(readDashboardRoute(`/app/executive-dashboard?vessel=${ship}`)).toEqual({ vessel: ship, invalid: false })
+  expect(readDashboardRoute('/app/executive-dashboard?tenant=x').invalid).toBe(true)
+  expect(readReportRoute('/app/analytics-reports/std-02?from=2026-02-01&to=2026-01-01').invalid).toBe(true)
+  expect(readReportRoute('/app/analytics-reports/std-11').invalid).toBe(true)
+  expect(readReportRoute(reportHref('STD-02', { vessel: ship, from: '2026-01-01', offset: 50 }))).toEqual({ id: 'STD-02', invalid: false, filter: { vessel: ship, from: '2026-01-01', to: '', offset: 50 } })
+  expect(defaultPeriod(decodeReportLibrary(reports()).items[0], new Date('2026-12-04T23:00:00Z'))).toEqual({ from: '2026-12-04', to: '2027-01-03' })
+  expect(indicatorHref('tug.jobs.open', tug)).toBe(`/app/tug-job-board?vessel=${tug}`)
+  expect(rowHref('STD-05', { vesselId: ship, sourceId: source, cells: [], withheld: [] })).toBe(`/app/safety-events?vessel=${ship}&event=${source}`)
+})
+
+it('dashboard shows a partial count as a lower bound and missing data as unknown without a bar', async () => {
+  history.replaceState(null, '', '/app/executive-dashboard')
+  render(<ExecutiveDashboardWorkspace/>)
+  const breakdown = await screen.findByTestId('dashboard-breakdown')
+  const tiles = document.querySelectorAll('.analytics-tile')
+  expect(tiles[0]).toHaveTextContent('At least 3')
+  expect(tiles[1].querySelector('.analytics-value')).toHaveTextContent(/^Unknown$/)
+  const [known, unknown] = within(breakdown).getAllByRole('listitem')
+  expect(known.querySelector('.analytics-track > span')).not.toBeNull()
+  expect(unknown).toHaveTextContent('Unknown'); expect(unknown.querySelector('.analytics-track > span')).toBeNull()
+  await userEvent.click(within(tiles[1] as HTMLElement).getByRole('button', { name: 'Show by vessel' }))
+  expect(within(screen.getByTestId('dashboard-breakdown')).getAllByRole('listitem')).toHaveLength(1)
+  // Tug jobs do not apply to the ship: neither zero nor unknown.
+  expect(within(screen.getByRole('table')).getByRole('row', { name: /FIC-1/ })).toHaveTextContent('Not in scope')
+})
+
+it('dashboard keeps access denial separate from an error and from an empty result', async () => {
+  replies['executive-dashboard'] = () => json({ code: 'permission_denied' }, 403)
+  history.replaceState(null, '', '/app/executive-dashboard')
+  render(<ExecutiveDashboardWorkspace/>)
+  expect(await screen.findByText('You do not have permission for this data.')).toBeInTheDocument()
+  expect(document.querySelector('.analytics-tile')).toBeNull()
+})
+
+it('library offers only active reports and never presents an inactive one as empty', async () => {
+  history.replaceState(null, '', '/app/analytics-reports')
+  render(<AnalyticsReportsWorkspace/>)
+  expect(await screen.findByText('Dataset not active')).toBeInTheDocument()
+  expect(screen.getAllByRole('button', { name: /^Open report/ })).toHaveLength(1)
+})
+
+it('report table shows unknown cells and coverage, applies filters to the URL and exports with the same filters', async () => {
+  history.replaceState(null, '', '/app/analytics-reports/std-02')
+  render(<AnalyticsReportsWorkspace/>)
+  const table = await screen.findByTestId('report-table')
+  expect(within(table).getByText('Unknown')).toBeInTheDocument(); expect(within(table).getByText('Review required')).toBeInTheDocument()
+  expect(screen.getByTestId('report-coverage')).toHaveTextContent('1 of 2 vessels have no record')
+  replies['standard-reports/STD-02/export'] = () => json({ code: 'report_row_limit_exceeded' }, 422)
+  await userEvent.click(screen.getByRole('button', { name: 'Download CSV' }))
+  expect(await screen.findByText(/no partial file is created/)).toBeInTheDocument()
+  replies['standard-reports/STD-02'] = () => json(report({ vesselId: ship, rows: [], total: 0, coverage: { vessels: 1, read: 1, notCollected: 0, unreadable: 0, partial: false } }))
+  await userEvent.selectOptions(document.getElementById('report-vessel')!, ship)
+  await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
+  await waitFor(() => expect(window.location.search).toBe(`?vessel=${ship}`))
+  expect(await screen.findByText(/does not prove that there is nothing to do/)).toBeInTheDocument()
+  expect(fetcher.mock.calls.some(([url]) => String(url).endsWith(`STD-02?vesselId=${ship}`))).toBe(true)
+})
+
+it('metric catalog shows definition and live computability; one failed metric stays unknown', async () => {
+  const definition = (id: string, scopes: string[]) => ({ id, version: 1, ownerModule: 'FICTIONAL owner', label: 'FICTIONAL', unitCode: 'defect', sourceProjectionId: 'projection.fictional.v1', aggregation: 'COUNT',
+    minCohort: 1, freshnessRule: 'LIVE_READ', requiredPermissions: ['directory.read'], allowedActions: ['view'], scopes, basis: 'DECLARED_UNVERIFIED', source: '55.01' })
+  replies['metrics/definitions'] = () => json({ contractVersion: 'metrics.v1', items: [definition('technical.defects.open', ['TENANT_VISIBLE', 'VESSEL']), definition('pilot.sync.conflicts', ['PILOT_WINDOW'])] })
+  replies['metrics/scalar'] = () => json({ code: 'unavailable' }, 503)
+  history.replaceState(null, '', '/app/metric-catalog')
+  render(<MetricCatalogWorkspace/>)
+  expect(await screen.findByText('The status could not be read')).toBeInTheDocument()
+  expect(screen.getByText('Defects not closed')).toBeInTheDocument()
+  expect(screen.getByText(/Calculated only for a pilot period/)).toBeInTheDocument()
+  expect(fetcher.mock.calls.filter(([url]) => String(url).includes('metrics/scalar'))).toHaveLength(1)
+})

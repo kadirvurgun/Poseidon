@@ -21,6 +21,7 @@ import { useEffect, useState } from 'react';
 import { getSystemStatus } from './api';
 import { AgentsDashboard } from './agents/AgentsDashboard';
 import { ProductApp } from './product/ProductApp';
+import { SignInGate } from './product/SignInGate';
 import { SystemHealthWorkspace } from './product/SystemHealthWorkspace';
 import { NotificationWorkspace } from './product/NotificationWorkspace';
 import { ConflictCenterWorkspace } from './product/ConflictCenterWorkspace';
@@ -30,6 +31,7 @@ import { DefectWorkspace } from './product/DefectWorkspace';
 import { WorkOrderWorkspace } from './product/WorkOrderWorkspace';
 import { DowntimeWorkspace } from './product/DowntimeWorkspace';
 import { RiskAssessmentWorkspace } from './product/RiskAssessmentWorkspace';
+import { TechnicalScreensWorkspace } from './product/TechnicalScreensWorkspace';
 import { PmsCommandCenterWorkspace } from './product/PmsCommandCenterWorkspace';
 import { DepartureReadinessWorkspace } from './product/DepartureReadinessWorkspace';
 import { RegulatoryReviewWorkspace } from './product/RegulatoryReviewWorkspace';
@@ -40,18 +42,35 @@ import { UatWorkspace } from './product/UatWorkspace';
 import { PilotGateWorkspace } from './product/PilotGateWorkspace';
 import { PilotProgramWorkspace } from './product/PilotProgramWorkspace';
 import { UserAdminWorkspace } from './product/UserAdminWorkspace';
+import { ParameterWorkspace } from './product/ParameterWorkspace';
+import { PeopleWorkspace } from './product/PeopleWorkspace';
+import { CrewAssignmentsWorkspace } from './product/CrewAssignmentsWorkspace';
+import { CrewPlanningWorkspace } from './product/CrewPlanningWorkspace';
+import { crewPlanningKeys } from './product/crew-planning-api';
 import { AcceptInvitationPage } from './product/AcceptInvitationPage';
 import { RiskTemplateLibraryWorkspace } from './product/RiskTemplateLibraryWorkspace';
 import { CriticalSparesWorkspace } from './product/CriticalSparesWorkspace';
 import { AuditReadyWorkspace } from './product/AuditReadyWorkspace';
 import { SurveyWorkspace } from './product/SurveyWorkspace';
 import { ShipDemoJourney } from './product/ShipDemoJourney';
+import { CommandDashboardWorkspace } from './product/CommandDashboardWorkspace';
+import { readCommandRoute } from './product/command-dashboard-api';
+import { ExecutiveDashboardWorkspace } from './product/ExecutiveDashboardWorkspace';
+import { AnalyticsReportsWorkspace } from './product/AnalyticsReportsWorkspace';
+import { MetricCatalogWorkspace } from './product/MetricCatalogWorkspace';
 import { DataReconciliationWorkspace } from './product/DataReconciliationWorkspace';
 import { AppearanceControls } from './theme/AppearanceControls';
 import { HelpCenterWorkspace } from './help/HelpCenterWorkspace';
 type Connection = 'loading' | 'available' | 'error';
 const content = localizedCopy("App_tsx_content");
 export function App() {
+    // UAT-DEPLOY-01: a signed-out visitor gets one full-page sign-in screen on every /app page.
+    const path = window.location.pathname;
+    if (path === '/app' || path.startsWith('/app/'))
+        return <SignInGate><AppRoutes /></SignInGate>;
+    return <AppRoutes />;
+}
+function AppRoutes() {
     // S10 WP-C DEV-120 ship buyer demo journey (read-only guide over existing screens).
     if (/^\/app\/ship-demo(?:\/|$)/.test(window.location.pathname))
         return <ShipDemoJourney />;
@@ -96,6 +115,16 @@ export function App() {
     // S9 WP-B DEV-060/061 safety events, investigation and action tracking.
     if (/^\/app\/safety-events(?:\/|$)/.test(window.location.pathname))
         return <SafetyEventsWorkspace />;
+    // SCREENS-REPORTS: 13.05 executive-dashboard, 55.01 report library/run and metric catalog (read-only).
+    // SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126 (read-only command and role screens over one server read).
+    if (readCommandRoute(window.location.pathname).screen)
+        return <CommandDashboardWorkspace />;
+    if (/^\/app\/executive-dashboard(?:\/|$)/.test(window.location.pathname))
+        return <ExecutiveDashboardWorkspace />;
+    if (/^\/app\/analytics-reports(?:\/|$)/.test(window.location.pathname))
+        return <AnalyticsReportsWorkspace />;
+    if (/^\/app\/metric-catalog(?:\/|$)/.test(window.location.pathname))
+        return <MetricCatalogWorkspace />;
     // S10 WP-A DEV-065 data trust center and DEV-113 industry assurance (SIRE 2.0 synthetic schema).
     if (/^\/app\/data-trust-center(?:\/|$)/.test(window.location.pathname))
         return <DataTrustCenterWorkspace />;
@@ -111,6 +140,8 @@ export function App() {
         return <DepartureReadinessWorkspace />;
     if (/^\/app\/regulatory-review(?:\/|$)/.test(window.location.pathname))
         return <RegulatoryReviewWorkspace />;
+    if (/^\/app\/(technical-workspace|asset-reliability|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|equipment-component-profile)(?:\/|$)/.test(window.location.pathname))
+        return <TechnicalScreensWorkspace />;
     if (/^\/app\/pms-command-center(?:\/|$)/.test(window.location.pathname))
         return <PmsCommandCenterWorkspace />;
     if (/^\/app\/service-engineer-report(?:\/|$)/.test(window.location.pathname))
@@ -126,8 +157,14 @@ export function App() {
     // USER-ADMIN-02: invitation acceptance; reached only through an invitation link, never a navigation destination.
     if (/^\/app\/accept-invitation\/?$/.test(window.location.pathname))
         return <AcceptInvitationPage />;
+    if (/^\/app\/people-workspace(?:\/|$)/.test(window.location.pathname))
+        return <PeopleWorkspace />;
+    if (/^\/app\/crew-assignments(?:\/|$)/.test(window.location.pathname))
+        return <CrewAssignmentsWorkspace />;
     if (/^\/app\/user-admin(?:\/|$)/.test(window.location.pathname))
         return <UserAdminWorkspace />;
+    if (/^\/app\/tenant-configuration(?:\/|$)/.test(window.location.pathname))
+        return <ParameterWorkspace />;
     if (/^\/app\/document-compare(?:\/|$)/.test(window.location.pathname))
         return <DocumentCompareWorkspace />;
     if (/^\/app\/work-order-center(?:\/|$)/.test(window.location.pathname))
@@ -140,6 +177,10 @@ export function App() {
         return <RiskTemplateLibraryWorkspace />;
     if (/^\/app\/critical-spares(?:\/|$)/.test(window.location.pathname))
         return <CriticalSparesWorkspace />;
+    // SCREENS-CREW: the crew and competence screens of 13.05 at their own Screen ID routes.
+    const planning = crewPlanningKeys.find(key => window.location.pathname === `/app/${key}` || window.location.pathname.startsWith(`/app/${key}/`));
+    if (planning)
+        return <CrewPlanningWorkspace screen={planning} />;
     const crew = /^\/app\/crew-roster\/([0-9a-fA-F-]{36})(?:\/crew-profile\/([0-9a-fA-F-]{36}))?\/?$/.exec(window.location.pathname);
     if (crew)
         return <CrewWorkspace key={`${crew[1]}:${crew[2] ?? ''}`} vessel={crew[1]} assignment={crew[2]}/>;

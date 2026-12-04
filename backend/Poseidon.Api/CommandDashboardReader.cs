@@ -1,0 +1,392 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Poseidon.Domain;
+using Poseidon.Persistence;
+
+namespace Poseidon.Api;
+
+// Total is null unless the source was read. ReadVessels: vessels with at least one record in the owning module, so a
+// total over a partly recorded fleet is never read as a complete one. Partial: some records could not be shown or read.
+public sealed record CommandSectionDto(string Key, string Group, string Kind, string State, string? Reason, int ReadVessels, int ExpectedVessels,
+    int? Total, bool Partial, CommandRow[] Rows);
+
+// SCREENS-COMMAND: every section reuses the owning module's read predicate, states and route. The caller has applied
+// tenant and vessel scope and runs the reader inside one read-only snapshot.
+internal sealed class CommandDashboardReader(HttpContext http, PoseidonDbContext db, TrustedActor actor, MetricVessel[] vessels, Guid? selected, DateTimeOffset now, CancellationToken ct)
+{
+    private const int MaxOwnDocuments = 500;
+    private sealed record TechnicalSource(PmsSection[] Sections, Dictionary<Guid, DateOnly?> Due, Dictionary<Guid, (string? Reference, string? Title)> Names);
+
+    private readonly DateOnly today = DateOnly.FromDateTime(now.UtcDateTime);
+    private readonly Guid[] all = vessels.Select(v => v.Id).ToArray();
+    private readonly Guid[] tugs = vessels.Where(v => v.Kind == VesselKind.Tug).Select(v => v.Id).ToArray();
+    // The vessel that owns a job may differ from the assigned tug. The selected vessel filters the tug; the job vessel only has to be visible.
+    private readonly IQueryable<Guid> jobVessels = actor.Scope(db.Vessels.AsNoTracking()).Where(v => v.Kind == VesselKind.Tug).Select(v => v.Id);
+    private readonly OperationalMetricReader metrics = new(db, actor, now, ct);
+    private TechnicalSource? technical;
+    private bool technicalFailed;
+    // Rows that compete for the merged work queue; in-memory sections contribute all rows, not only the displayed ones.
+    internal List<CommandRow> Candidates { get; } = [];
+
+    internal static bool CanRead(TrustedActor a, string section) => a.CanRead && section switch
+    {
+        "departure_decisions" => DepartureAuthorities.CanRead(a),
+        "tug_decisions" or "tug_assignments_pending" or "towage_plans_in_review" or "tug_jobs_open" => a.CanReadTug,
+        "deck_log_reviews" => a.CanSeeShip && DailyOperationsEndpoints.CanRead(a, "Deck"),
+        "engine_log_reviews" => a.CanSeeShip && DailyOperationsEndpoints.CanRead(a, "Engine"),
+        "port_sof_open" => ShipOperationsEndpoints.CanRead(a, "Port"),
+        "critical_overdue_jobs" or "overdue_jobs" => MaintenanceCurrentReader.Permitted(a),
+        "open_work_orders" => WorkOrderEndpoints.CanRead(a),
+        "condition_alerts" => DefectEndpoints.CanRead(a),
+        "critical_spare_gaps" => PmsCommandCenterEndpoints.CanRead(a) && CriticalSpareEndpoints.CanRead(a),
+        "service_reports_submitted" => ServiceReportEndpoints.CanRead(a),
+        "postponements_requested" => MaintenancePostponementEndpoints.CanRead(a),
+        "risk_reviews" => RiskAssessmentEndpoints.CanRead(a),
+        "certificates" => CertificateReader.Read(a),
+        // Work of the safety team (triage, investigation, review); other readers see the open event list instead.
+        "safety_events_triage" or "safety_investigations_review" => SafetyEventAccess.Team(a),
+        "safety_events_open" or "safety_actions" or "own_actions" => SafetyEventAccess.Reader(a),
+        "own_reports" => SafetyEventAccess.Any(a),
+        "own_documents" => ControlledDocumentEndpoints.CanReadDocuments(a) && a.HasWriteAttribution && a.Permissions.Contains(ControlledDocumentSecurityPolicy.AcknowledgePermission),
+        "assurance_findings" => AssuranceAccess.Reader(a),
+        "regulatory_reviews" => RegulatoryReviewAccess.CanRead(a),
+        "invitations_pending" or "invitation_deliveries_failed" => MembershipEndpoints.ShowsUserAdministration(a),
+        "parameter_decisions_pending" => ParameterEndpoints.Can(a, "config.read"),
+        "notification_dispatch" => SystemHealthEndpoints.Permitted(a),
+        _ => false
+    };
+
+    // null: the caller may not read the section, or it does not exist for the selected vessel type. It is omitted.
+    internal async Task<CommandSectionDto?> Read(string key)
+    {
+        var d = CommandDashboards.Section(key);
+        if (!d.Configured) return Empty(d, CommandDashboards.NotConfigured, "SOURCE_NOT_CONFIGURED");
+        if (!CanRead(actor, key)) return null;
+        if (d.TugOnly && tugs.Length == 0) return null;
+        if (d.VesselBound) return selected is { } vessel ? await Technical(d, vessel) : Empty(d, CommandDashboards.NeedsVessel, "VESSEL_REQUIRED");
+        return await (key switch
+        {
+            "departure_decisions" => Departures(d),
+            "tug_decisions" => TugDecisions(d),
+            "tug_assignments_pending" => TugAssignments(d),
+            "towage_plans_in_review" => TowagePlans(d),
+            "tug_jobs_open" => TugJobs(d),
+            "deck_log_reviews" => DailyReviews(d, "Deck", "deck-daily-log"),
+            "engine_log_reviews" => DailyReviews(d, "Engine", "engine-daily-log"),
+            "port_sof_open" => PortActivities(d),
+            "service_reports_submitted" => ServiceReports(d),
+            "postponements_requested" => Postponements(d),
+            "risk_reviews" => RiskReviews(d),
+            "certificates" => Certificates(d),
+            "safety_events_triage" => SafetyEvents(d, metrics.VisibleEvents(all).Where(e => e.State == SafetyEventPolicy.Submitted)),
+            "safety_events_open" => SafetyEvents(d, metrics.VisibleEvents(all).Where(e => e.State != SafetyEventPolicy.Closed)),
+            "safety_investigations_review" => Investigations(d),
+            "safety_actions" => Actions(d, null),
+            "own_actions" => Actions(d, actor.Id),
+            "own_reports" => OwnReports(d),
+            "own_documents" => OwnDocuments(d),
+            "assurance_findings" => Findings(d),
+            "regulatory_reviews" => RegulatoryReviews(d),
+            "invitations_pending" => Invitations(d),
+            "invitation_deliveries_failed" => Deliveries(d),
+            "parameter_decisions_pending" => Parameters(d),
+            "notification_dispatch" => Dispatch(d),
+            _ => throw new ArgumentOutOfRangeException(nameof(key))
+        });
+    }
+
+    internal static CommandSectionDto Empty(CommandSectionDefinition d, string state, string reason, int expected = 0) =>
+        new(d.Key, d.Group, d.Kind, state, reason, 0, expected, null, false, []);
+    private static string Short(Guid id) => id.ToString("N")[..8];
+    private static string SafetyHref(Guid vessel, Guid id) => $"/app/safety-events?vessel={vessel}&event={id}";
+
+    // recorded: one value per owning record (its vessel, or its id for tenant records). No record at all is NOT_COLLECTED,
+    // never zero. matching is ordered like the merged queue, so its first page holds the section's queue candidates.
+    private async Task<CommandSectionDto> Rows<T>(CommandSectionDefinition d, Guid[] expected, IQueryable<Guid> recorded, IQueryable<T> matching, Func<T, CommandRow> map)
+    {
+        var read = await recorded.Distinct().CountAsync(ct);
+        if (read == 0) return Empty(d, CommandDashboards.NotCollected, "SOURCE_NOT_COLLECTED", expected.Length);
+        var total = await matching.CountAsync(ct);
+        var rows = (await matching.Take(CommandDashboards.MaxRows).ToArrayAsync(ct)).Select(map).ToArray();
+        Candidates.AddRange(rows);
+        return new(d.Key, d.Group, d.Kind, CommandDashboards.Available, null, expected.Length == 0 ? 0 : read, expected.Length, total, false, rows);
+    }
+    private CommandSectionDto InMemory(CommandSectionDefinition d, int read, int expected, CommandRow[] rows, bool partial)
+    {
+        Candidates.AddRange(rows);
+        return new(d.Key, d.Group, d.Kind, CommandDashboards.Available, null, read, expected, rows.Length, partial, rows.Take(CommandDashboards.MaxRows).ToArray());
+    }
+
+    // One vessel: its latest records. Several vessels: only the latest record of each, so one vessel cannot hide another.
+    private Task<CommandSectionDto> Departures(CommandSectionDefinition d)
+    {
+        var rows = db.DepartureDecisions.AsNoTracking().Where(x => all.Contains(x.VesselId));
+        var shown = selected != null ? rows : rows.Where(x => !db.DepartureDecisions.Any(n => n.VesselId == x.VesselId && n.RecordedAt > x.RecordedAt));
+        return Rows(d, all, rows.Select(x => x.VesselId), shown.OrderByDescending(x => x.RecordedAt).ThenBy(x => x.Id)
+                .Select(x => new { x.Id, x.VesselId, x.Decision, x.WindowFrom, x.WindowTo, x.RecordedAt }),
+            x => {
+                string from = StandardReports.Date(x.WindowFrom), to = StandardReports.Date(x.WindowTo);
+                return new(d.Key, "DepartureDecision", x.Id, x.VesselId, $"{from} - {to}", null, x.Decision, null, null, x.RecordedAt,
+                    [CommandDashboards.DecisionReason(x.WindowTo, today)], $"/app/departure-signoff/{x.VesselId}?from={from}&to={to}");
+            });
+    }
+
+    private Task<CommandSectionDto> TugDecisions(CommandSectionDefinition d)
+    {
+        var rows = db.TugReadinessDecisions.AsNoTracking().Where(x => jobVessels.Contains(x.VesselId) && tugs.Contains(x.TugId));
+        return Rows(d, tugs, rows.Select(x => x.TugId), rows.OrderByDescending(x => x.RecordedAt).ThenBy(x => x.Id)
+                .Select(x => new { x.Id, x.VesselId, x.TugId, x.AssignmentId, x.Decision, x.RecordedAt }),
+            x => new(d.Key, "TugReadinessDecision", x.Id, x.TugId, null, null, x.Decision, null, null, x.RecordedAt, [CommandDashboards.CurrentUseNotChecked],
+                $"/app/tug-readiness?vessel={x.VesselId}&assignment={x.AssignmentId}"));
+    }
+
+    private Task<CommandSectionDto> TugAssignments(CommandSectionDefinition d)
+    {
+        var rows = db.TugAssignmentProposals.AsNoTracking().Where(p => jobVessels.Contains(p.VesselId) && tugs.Contains(p.TugId));
+        return Rows(d, tugs, rows.Select(p => p.TugId), rows.Where(p => p.State == TugAssignmentWorkflow.Proposed && p.MasterAck == TugAssignmentWorkflow.Pending)
+                .Join(db.TugJobs.AsNoTracking(), p => new { p.VesselId, Id = p.JobId }, j => new { j.VesselId, j.Id }, (p, j) => new { p.Id, p.VesselId, p.TugId, p.JobId, p.PlannedStart, j.JobNumber })
+                .OrderBy(x => x.PlannedStart).ThenBy(x => x.Id),
+            x => new(d.Key, "TugAssignment", x.Id, x.TugId, x.JobNumber, null, "PENDING", null, null, x.PlannedStart, [], $"/app/tug-assignment?vessel={x.VesselId}&job={x.JobId}"));
+    }
+
+    private Task<CommandSectionDto> TowagePlans(CommandSectionDefinition d)
+    {
+        var rows = db.TowagePlans.AsNoTracking().Where(p => tugs.Contains(p.VesselId));
+        return Rows(d, tugs, rows.Select(p => p.VesselId), rows.Where(p => p.State == TowagePlanPolicy.InReview)
+                .Join(db.TugJobs.AsNoTracking(), p => new { p.VesselId, Id = p.JobId }, j => new { j.VesselId, j.Id }, (p, j) => new { p.Id, p.VesselId, p.JobId, p.State, p.SavedAt, j.JobNumber })
+                .OrderBy(x => x.SavedAt).ThenBy(x => x.Id),
+            x => new(d.Key, "TowagePlan", x.Id, x.VesselId, x.JobNumber, null, x.State, null, null, x.SavedAt, [], $"/app/towage-plan?vessel={x.VesselId}&job={x.JobId}"));
+    }
+
+    private Task<CommandSectionDto> TugJobs(CommandSectionDefinition d) =>
+        Rows(d, tugs, db.TugJobs.AsNoTracking().Where(j => tugs.Contains(j.VesselId)).Select(j => j.VesselId),
+            metrics.OpenTugJobs(tugs).OrderBy(j => j.RequestedStart).ThenBy(j => j.Id).Select(j => new { j.Id, j.VesselId, j.JobNumber, j.RequestedStart }),
+            j => new(d.Key, "TugJob", j.Id, j.VesselId, j.JobNumber, null, "OPEN", null, null, j.RequestedStart,
+                j.RequestedStart == null ? [CommandDashboards.DateNotRecorded] : [], $"/app/tug-job-detail/{j.Id}?vessel={j.VesselId}"));
+
+    // The current revision has no review event. Whether the caller may review it is decided on the owning screen.
+    private Task<CommandSectionDto> DailyReviews(CommandSectionDefinition d, string kind, string route)
+    {
+        var logs = db.DailyOperations.AsNoTracking().Where(o => all.Contains(o.VesselId) && o.Kind == kind);
+        return Rows(d, all, logs.Select(o => o.VesselId),
+            logs.Where(o => !db.DailyReviewEvents.Any(e => e.VesselId == o.VesselId && e.Kind == o.Kind && e.RecordId == o.Id && e.RecordRevision == o.Revision))
+                .OrderBy(o => o.SavedAt).ThenBy(o => o.Id).Select(o => new { o.Id, o.VesselId, o.SavedAt }),
+            o => new(d.Key, kind + "DailyLog", o.Id, o.VesselId, null, null, "REVIEW_NOT_RECORDED", null, null, o.SavedAt, [], $"/app/{route}/{o.VesselId}?id={o.Id}"));
+    }
+
+    private Task<CommandSectionDto> PortActivities(CommandSectionDefinition d)
+    {
+        var rows = db.ShipOperations.AsNoTracking().Where(o => all.Contains(o.VesselId) && o.Kind == "Port");
+        return Rows(d, all, rows.Select(o => o.VesselId), rows.Where(o => o.SofState == null || o.SofState != ShipOperationsLifecycle.SofFinal)
+                .OrderBy(o => o.SavedAt).ThenBy(o => o.Id).Select(o => new { o.Id, o.VesselId, o.SofState, o.SavedAt }),
+            o => new(d.Key, "PortActivity", o.Id, o.VesselId, null, null, o.SofState ?? ShipOperationsLifecycle.SofDraft, null, null, o.SavedAt, [], $"/app/port-activity-sof/{o.VesselId}?id={o.Id}"));
+    }
+
+    private Task<CommandSectionDto> ServiceReports(CommandSectionDefinition d)
+    {
+        var rows = db.ServiceReports.AsNoTracking().Where(r => all.Contains(r.VesselId));
+        return Rows(d, all, rows.Select(r => r.VesselId), rows.Where(r => r.State == ServiceReportPolicy.Submitted).OrderBy(r => r.SavedAt).ThenBy(r => r.Id)
+                .Select(r => new { r.Id, r.VesselId, r.ReportNo, r.State, r.SavedAt }),
+            r => new(d.Key, "ServiceReport", r.Id, r.VesselId, r.ReportNo, null, r.State, null, null, r.SavedAt, [], $"/app/service-engineer-report/{r.VesselId}?id={r.Id}"));
+    }
+
+    private Task<CommandSectionDto> Postponements(CommandSectionDefinition d) =>
+        Rows(d, all, db.MaintenancePlans.AsNoTracking().Where(p => all.Contains(p.VesselId)).Select(p => p.VesselId),
+            db.MaintenancePostponements.AsNoTracking().Where(p => all.Contains(p.VesselId) && p.State == MaintenancePostponementPolicy.Requested)
+                .Join(db.Assets.AsNoTracking(), p => new { p.VesselId, Id = p.AssetId }, a => new { a.VesselId, a.Id },
+                    (p, a) => new { p.Id, p.VesselId, p.PlanId, p.State, p.OriginalDue, p.RequestedAt, a.Code, a.Name })
+                .OrderBy(p => p.OriginalDue).ThenBy(p => p.RequestedAt).ThenBy(p => p.Id),
+            p => new(d.Key, "MaintenancePostponement", p.Id, p.VesselId, p.Code, p.Name, p.State, null, p.OriginalDue, p.RequestedAt,
+                CommandDashboards.DueReasons(p.OriginalDue, today), $"/app/maintenance-plan/{p.VesselId}?id={p.PlanId}"));
+
+    private Task<CommandSectionDto> RiskReviews(CommandSectionDefinition d)
+    {
+        var rows = db.RiskAssessments.AsNoTracking().Where(r => all.Contains(r.VesselId));
+        return Rows(d, all, rows.Select(r => r.VesselId), rows.Where(r => r.State == RiskPolicy.InReview).OrderBy(r => r.SavedAt).ThenBy(r => r.Id)
+                .Select(r => new { r.Id, r.VesselId, r.AssessmentNo, r.State, r.SavedAt, r.ContentJson }),
+            r => new(d.Key, "RiskAssessment", r.Id, r.VesselId, r.AssessmentNo, RiskTitle(r.ContentJson), r.State, null, null, r.SavedAt, [], $"/app/risk-assessment/{r.VesselId}?id={r.Id}"));
+    }
+    private static string? RiskTitle(string json)
+    {
+        try { return JsonSerializer.Deserialize<RiskAssessmentContent>(json, RiskCommands.Json)?.Title; }
+        catch (JsonException) { return null; }
+    }
+
+    private Task<CommandSectionDto> SafetyEvents(CommandSectionDefinition d, IQueryable<SafetyEvent> matching) =>
+        Rows(d, all, metrics.VisibleEvents(all).Select(e => e.VesselId), matching.OrderBy(e => e.SubmittedAt).ThenBy(e => e.Id)
+                .Select(e => new { e.Id, e.VesselId, e.EventNo, e.Category, e.State, e.Severity, e.SubmittedAt }),
+            e => new(d.Key, "SafetyEvent", e.Id, e.VesselId, e.EventNo, e.Category, e.State, e.Severity, null, e.SubmittedAt, [], SafetyHref(e.VesselId, e.Id)));
+
+    private Task<CommandSectionDto> Investigations(CommandSectionDefinition d)
+    {
+        var events = metrics.VisibleEvents(all);
+        return Rows(d, all, events.Select(e => e.VesselId), db.SafetyInvestigations.AsNoTracking().Where(i => i.State == "SUBMITTED")
+                .Join(events, i => new { i.VesselId, Id = i.EventId }, e => new { e.VesselId, e.Id }, (i, e) => new { e.Id, e.VesselId, e.EventNo, e.Severity, i.State, i.SavedAt })
+                .OrderBy(x => x.SavedAt).ThenBy(x => x.Id),
+            x => new(d.Key, "SafetyInvestigation", x.Id, x.VesselId, x.EventNo, null, x.State, x.Severity, null, x.SavedAt, [], SafetyHref(x.VesselId, x.Id)));
+    }
+
+    private Task<CommandSectionDto> Actions(CommandSectionDefinition d, Guid? owner)
+    {
+        var events = metrics.VisibleEvents(all);
+        return Rows(d, all, events.Select(e => e.VesselId), db.SafetyActions.AsNoTracking().Where(a => a.State == "OPEN" && (owner == null || a.OwnerId == owner))
+                .Join(events, a => new { a.VesselId, Id = a.EventId }, e => new { e.VesselId, e.Id }, (a, e) => new { a.Id, a.VesselId, a.EventId, e.EventNo, a.Title, a.State, a.DueDate, a.CreatedAt })
+                .OrderBy(x => x.DueDate).ThenBy(x => x.CreatedAt).ThenBy(x => x.Id),
+            x => new(d.Key, "SafetyAction", x.Id, x.VesselId, x.EventNo, x.Title, x.State, null, x.DueDate, x.CreatedAt, CommandDashboards.DueReasons(x.DueDate, today), SafetyHref(x.VesselId, x.EventId)));
+    }
+
+    // NAMED reports of the caller only. The confidential reporter binding is never used to build a list.
+    private Task<CommandSectionDto> OwnReports(CommandSectionDefinition d)
+    {
+        var rows = db.SafetyEvents.AsNoTracking().Where(e => all.Contains(e.VesselId) && e.ReportedBy == actor.Id);
+        return Rows(d, all, rows.Select(e => e.VesselId), rows.Where(e => e.State == SafetyEventPolicy.Draft || e.State == SafetyEventPolicy.Returned)
+                .OrderBy(e => e.SavedAt).ThenBy(e => e.Id).Select(e => new { e.Id, e.VesselId, e.EventNo, e.Category, e.State, e.SavedAt }),
+            e => new(d.Key, "SafetyEvent", e.Id, e.VesselId, e.EventNo, e.Category, e.State, null, null, e.SavedAt, [], SafetyHref(e.VesselId, e.Id)));
+    }
+
+    private Task<CommandSectionDto> Findings(CommandSectionDefinition d)
+    {
+        var inspections = db.AssuranceInspections.AsNoTracking().Where(i => all.Contains(i.VesselId));
+        return Rows(d, all, inspections.Select(i => i.VesselId), db.AssuranceFindings.AsNoTracking().Where(f => f.State == "OPEN")
+                .Join(inspections, f => new { f.VesselId, Id = f.InspectionId }, i => new { i.VesselId, i.Id }, (f, i) => new { f.Id, f.VesselId, f.InspectionId, f.QuestionRef, f.State, f.CreatedAt, i.ReferenceNo })
+                .OrderBy(x => x.CreatedAt).ThenBy(x => x.Id),
+            x => new(d.Key, "AssuranceFinding", x.Id, x.VesselId, x.ReferenceNo, x.QuestionRef, x.State, null, null, x.CreatedAt, [], $"/app/industry-assurance?vessel={x.VesselId}&inspection={x.InspectionId}"));
+    }
+
+    private Task<CommandSectionDto> RegulatoryReviews(CommandSectionDefinition d)
+    {
+        var rows = db.RegulatoryReviewCampaigns.AsNoTracking().Where(c => all.Contains(c.VesselId));
+        return Rows(d, all, rows.Select(c => c.VesselId), rows.Where(c => c.State == RegulatoryReviewPolicy.Open || c.State == RegulatoryReviewPolicy.InReview)
+                .OrderBy(c => c.CreatedAt).ThenBy(c => c.Id).Select(c => new { c.Id, c.VesselId, c.Scope, c.State, c.CreatedAt }),
+            c => new(d.Key, "RegulatoryReview", c.Id, c.VesselId, c.Scope, null, c.State, null, null, c.CreatedAt, [], $"/app/regulatory-review/{c.VesselId}?scope={c.Scope}"));
+    }
+
+    // Certificates that are not plainly VALID by their declared dates. An undated certificate stays visible.
+    private async Task<CommandSectionDto> Certificates(CommandSectionDefinition d)
+    {
+        var source = await metrics.CertificateRows(all);
+        if (source.Count == 0) return Empty(d, CommandDashboards.NotCollected, "SOURCE_NOT_COLLECTED", all.Length);
+        var readable = source.Values.OfType<VesselCertificateRows>().ToArray();
+        if (readable.Length == 0) return Empty(d, CommandDashboards.Unavailable, "SOURCE_UNREADABLE", all.Length);
+        if (readable.All(r => r.Hidden && r.Rows.Length == 0)) return Empty(d, CommandDashboards.Unavailable, "SOURCE_WITHHELD", all.Length);
+        var rows = readable.SelectMany(r => r.Rows).Where(r => r.Calendar.State != "VALID").Select(r => {
+                var content = CertificateReader.Content(r.Revision);
+                var expiry = content.Metadata.Declaration.ExpiryDate;
+                return new CommandRow(d.Key, "Certificate", r.Revision.CertificateId, r.Revision.VesselId, null, content.DocumentName ?? content.Metadata.Declaration.CertificateTypeReference,
+                    r.Calendar.State, null, expiry, r.Revision.SavedAt, expiry == null ? [CommandDashboards.DateNotRecorded] : CommandDashboards.DueReasons(expiry, today),
+                    $"/app/certificate-command-center/{r.Revision.VesselId}?id={r.Revision.CertificateId}");
+            }).OrderBy(r => r.DueDate ?? DateOnly.MaxValue).ThenBy(r => r.At).ThenBy(r => r.SourceId).ToArray();
+        return InMemory(d, readable.Length, all.Length, rows, readable.Length < source.Count || readable.Any(r => r.Hidden));
+    }
+
+    // EFFECTIVE documents the caller may open and has not acknowledged for the current revision. The product holds no
+    // distribution list, so this is not a claim that the caller is obliged to acknowledge them.
+    private async Task<CommandSectionDto> OwnDocuments(CommandSectionDefinition d)
+    {
+        bool isps = ControlledDocumentEndpoints.Isps(actor), restricted = ControlledDocumentEndpoints.RestrictedContent(actor);
+        var documents = db.ControlledDocuments.AsNoTracking().Where(x => all.Contains(x.VesselId) && (!x.IspsRestricted || isps));
+        var read = await documents.Select(x => x.VesselId).Distinct().CountAsync(ct);
+        if (read == 0) return Empty(d, CommandDashboards.NotCollected, "SOURCE_NOT_COLLECTED", all.Length);
+        var open = await documents.Join(db.ControlledDocumentRevisions.AsNoTracking(), x => new { DocumentId = x.Id, Revision = x.CurrentRevision }, r => new { r.DocumentId, Revision = (long?)r.Revision },
+                (x, r) => new { x.Id, x.VesselId, x.Code, x.Title, x.Classification, x.DisposalState, r.Revision, r.PublicationState, r.IntakeState, r.PublishedAt })
+            .Where(x => x.PublicationState == "EFFECTIVE" && !db.ControlledDocumentAcknowledgements.Any(k => k.DocumentId == x.Id && k.Revision == x.Revision && k.ActorId == actor.Id))
+            .OrderBy(x => x.PublishedAt).ThenBy(x => x.Id).Take(MaxOwnDocuments + 1).ToArrayAsync(ct);
+        if (open.Length > MaxOwnDocuments) return Empty(d, CommandDashboards.Unavailable, "QUERY_LIMIT_EXCEEDED", all.Length);
+        return InMemory(d, read, all.Length, open.Where(x => ControlledDocumentSecurityPolicy.ContentBlocker(x.Classification, restricted, x.IntakeState, x.DisposalState) == null)
+            .Select(x => new CommandRow(d.Key, "ControlledDocument", x.Id, x.VesselId, $"{x.Code} r{x.Revision}", x.Title, "ACKNOWLEDGEMENT_NOT_RECORDED", null, null, x.PublishedAt, [],
+                $"/app/document-compare/{x.VesselId}?document={x.Id}")).ToArray(), partial: false);
+    }
+
+    // Administration rows carry record identifiers and closed codes only: no name, e-mail, subject or token.
+    private Task<CommandSectionDto> Invitations(CommandSectionDefinition d) =>
+        Rows(d, [], db.MembershipInvitations.AsNoTracking().Select(i => i.Id), db.MembershipInvitations.AsNoTracking().Where(i => i.Status == "Pending")
+                .OrderBy(i => i.ExpiresAt).ThenBy(i => i.Id).Select(i => new { i.Id, i.MembershipId, i.ExpiresAt, i.CreatedAt }),
+            i => new(d.Key, "MembershipInvitation", i.Id, null, Short(i.MembershipId), null, i.ExpiresAt <= now ? "EXPIRED" : "PENDING", null,
+                DateOnly.FromDateTime(i.ExpiresAt.UtcDateTime), i.CreatedAt, [], $"/app/user-admin/{i.MembershipId}"));
+
+    private Task<CommandSectionDto> Deliveries(CommandSectionDefinition d) =>
+        Rows(d, [], db.InvitationDeliveries.AsNoTracking().Select(x => x.Id),
+            db.InvitationDeliveries.AsNoTracking().Where(x => (x.State == "FAILED" || x.State == "NOT_CONFIGURED") && db.MembershipInvitations.Any(i => i.Id == x.InvitationId && i.Status == "Pending"))
+                .OrderBy(x => x.CreatedAt).ThenBy(x => x.Id).Select(x => new { x.Id, x.MembershipId, x.State, x.LastErrorCode, x.CreatedAt }),
+            x => new(d.Key, "InvitationDelivery", x.Id, null, Short(x.MembershipId), null, x.State, null, null, x.CreatedAt,
+                x.LastErrorCode == null ? [] : [x.LastErrorCode.ToUpperInvariant()], $"/app/user-admin/{x.MembershipId}"));
+
+    private Task<CommandSectionDto> Parameters(CommandSectionDefinition d) =>
+        Rows(d, [], db.ParameterRoots.AsNoTracking().Select(r => r.Id), db.ParameterRoots.AsNoTracking().Where(r => r.PendingRevisionId != null)
+                .Join(db.ParameterRevisions.AsNoTracking(), r => r.PendingRevisionId, v => (Guid?)v.Id, (r, v) => new { r.Id, r.Key, v.AuthoredAt })
+                .OrderBy(x => x.AuthoredAt).ThenBy(x => x.Id),
+            x => new(d.Key, "ParameterRevision", x.Id, null, x.Key, null, "PENDING", null, null, x.AuthoredAt, [], "/app/tenant-configuration"));
+
+    // Vessels whose configured notification scheduler did not complete on time. An unscheduled vessel is not a failure.
+    private async Task<CommandSectionDto> Dispatch(CommandSectionDefinition d)
+    {
+        var settings = http.RequestServices.GetRequiredService<NotificationSchedulerSettings>();
+        var scheduled = settings.Snapshot()?.Where(s => s.TenantId == actor.TenantId && all.Contains(s.VesselId)).Select(s => s.VesselId).ToArray();
+        if (scheduled is not { Length: > 0 }) return Empty(d, CommandDashboards.NotConfigured, "SOURCE_NOT_CONFIGURED");
+        var states = await db.NotificationDispatchStates.AsNoTracking().Where(s => scheduled.Contains(s.VesselId)).ToDictionaryAsync(s => s.VesselId, ct);
+        var rows = new List<CommandRow>();
+        foreach (var vessel in scheduled)
+        {
+            var dispatch = states.GetValueOrDefault(vessel);
+            string? state = SystemHealthEndpoints.DispatchState(dispatch, settings, now) switch { "NotObserved" => "NOT_OBSERVED", "LeaseExpired" => "LEASE_EXPIRED", "Overdue" => "OVERDUE", _ => null };
+            if (state != null) rows.Add(new(d.Key, "NotificationDispatch", vessel, vessel, null, null, state, null, null, dispatch?.LastCompletedAt, [], "/app/system-health"));
+        }
+        return InMemory(d, scheduled.Length, all.Length, rows.OrderBy(r => r.At ?? DateTimeOffset.MaxValue).ThenBy(r => r.SourceId).ToArray(), partial: false);
+    }
+
+    // The PMS command center composition for the selected vessel: same sections, counts and reasons as its own screen.
+    private async Task<CommandSectionDto> Technical(CommandSectionDefinition d, Guid vessel)
+    {
+        if (technical == null && !technicalFailed)
+        {
+            try { technical = await LoadTechnical(vessel); }
+            catch (Exception e) when (e is JsonException or InvalidDataException) { technicalFailed = true; }
+        }
+        if (technical == null) return Empty(d, CommandDashboards.Unavailable, "SOURCE_UNREADABLE", 1);
+        var section = technical.Sections.Single(s => s.Key == d.Key);
+        if (section.Count == null) return Empty(d, CommandDashboards.Unavailable, section.Reason ?? "SOURCE_UNREADABLE", 1);
+        // Neither an exception nor a quiet record: the owning module holds nothing for this list.
+        if (section.Count == 0 && section.QuietCount == 0) return Empty(d, CommandDashboards.NotCollected, "SOURCE_NOT_COLLECTED", 1);
+        var rows = section.Items.Select(i => {
+            var name = technical.Names.GetValueOrDefault(i.SourceId);
+            var state = i.Kind == "WorkOrder" ? i.Why.FirstOrDefault()?.Detail ?? "OPEN" : "OPEN";
+            string[] stale = i.Freshness == PmsCommandCenterPolicy.Current ? [] : ["SOURCE_FRESHNESS_" + i.Freshness];
+            return new CommandRow(d.Key, i.Kind, i.SourceId, vessel, name.Reference, name.Title, state, i.Severity, technical.Due.GetValueOrDefault(i.SourceId), i.ObservedAt,
+                [.. i.Why.Select(w => w.Code).Distinct(), .. stale], i.Kind switch {
+                    "MaintenancePlan" => $"/app/maintenance-plan/{vessel}?id={i.SourceId}", "Defect" => $"/app/defects/{vessel}?id={i.SourceId}",
+                    "WorkOrder" => $"/app/work-order-center/{vessel}", "CriticalSpare" => $"/app/critical-spares/{vessel}", _ => null });
+        }).ToArray();
+        return InMemory(d, 1, 1, rows, partial: false);
+    }
+
+    private async Task<TechnicalSource> LoadTechnical(Guid vessel)
+    {
+        var (sections, plans) = await PmsCommandCenterEndpoints.Compose(http, db, actor, vessel, now, ct);
+        var names = new Dictionary<Guid, (string? Reference, string? Title)>();
+        Guid[] Ids(string kind) => sections.SelectMany(s => s.Items).Where(i => i.Kind == kind).Select(i => i.SourceId).Distinct().ToArray();
+        var assetIds = (plans ?? []).Select(p => p.Row.AssetId).Distinct().ToArray();
+        var assets = await db.Assets.AsNoTracking().Where(a => a.VesselId == vessel && assetIds.Contains(a.Id)).Select(a => new { a.Id, a.Code, a.Name }).ToDictionaryAsync(a => a.Id, ct);
+        foreach (var plan in plans ?? [])
+            if (assets.TryGetValue(plan.Row.AssetId, out var asset)) names[plan.Row.Id] = (asset.Code, asset.Name);
+        var orders = Ids("WorkOrder");
+        foreach (var w in await db.WorkOrders.AsNoTracking().Where(w => w.VesselId == vessel && orders.Contains(w.Id)).Select(w => new { w.Id, w.FieldsJson }).ToArrayAsync(ct))
+            names[w.Id] = (Known(() => WorkOrderPolicy.ReadFields(w.FieldsJson).TryGetValue("work_order_no", out var f) && f.State == "Known" ? f.Value : null), null);
+        var defects = Ids("Defect");
+        foreach (var x in await db.Defects.AsNoTracking().Where(x => x.VesselId == vessel && defects.Contains(x.Id)).Select(x => new { x.Id, x.FieldsJson }).ToArrayAsync(ct))
+            names[x.Id] = (Known(() => DefectPolicy.ReadFields(x.FieldsJson).TryGetValue("defect_no", out var f) && f.State == "Known" ? f.Value : null), null);
+        var spares = Ids("CriticalSpare");
+        if (spares.Length > 0)
+            foreach (var r in await CriticalSpareEndpoints.CurrentRevisions(db, vessel).Where(r => spares.Contains(r.SpareId)).ToArrayAsync(ct))
+            {
+                var definition = CriticalSpareEndpoints.Content(r).Definition;
+                names[r.SpareId] = (definition.PartNumber, definition.Name);
+            }
+        return new(sections, (plans ?? []).ToDictionary(p => p.Row.Id, p => p.Row.Due.NextDueDate), names);
+    }
+    // A record whose fields cannot be decoded is still listed by its owner; here it only has no number.
+    private static string? Known(Func<string?> read)
+    {
+        try { return read(); }
+        catch (Exception e) when (e is InvalidDataException or JsonException) { return null; }
+    }
+}

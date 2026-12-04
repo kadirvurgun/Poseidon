@@ -63,6 +63,16 @@ public sealed class ParameterRegistryTests
         Assert.True(implemented.SetEquals(ParameterRegistry.Definitions.Select(x => x.Key)));
         Assert.All(inventory, x => Assert.Contains(x.GetProperty("status").GetString(), new[] { "IMPLEMENTED_FOUNDATION", "NOT_IMPLEMENTED" }));
         Assert.All(inventory, x => Assert.StartsWith("paragraph:", x.GetProperty("sourceLocator").GetString()));
+        // CFG-S01/S06: every definition, implemented or not, carries its typed source shape and owner document. Two control.*
+        // rows name a function ("Security/Privacy", "Privacy+DPA") instead of a document in the source; nothing is invented for them.
+        Assert.Equal(new[] { "control.ai.narrativeEnabled", "control.security.purposePolicyRef" }, inventory
+            .Where(x => x.GetProperty("ownerDocument").ValueKind == JsonValueKind.Null).Select(x => x.GetProperty("key").GetString()).Order(StringComparer.Ordinal));
+        Assert.All(inventory, x =>
+        {
+            Assert.Equal(JsonValueKind.Array, x.GetProperty("allowedScopes").ValueKind);
+            Assert.Equal(JsonValueKind.Array, x.GetProperty("requiredSelectors").ValueKind);
+            Assert.Contains(x.GetProperty("fallback").GetString(), new[] { "APPROVED_DEFAULT", "BLOCK", "EXPLICIT_PUBLISHED_SOURCE_ONLY" });
+        });
     }
 
     [Fact] // P5401-AC-02: DEV-020 freshness policies have no default and resolve UNCONFIGURED.

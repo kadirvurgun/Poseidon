@@ -92,7 +92,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddFoundationIdentity(configuration, hostEnvironment);
         services.AddScoped<SecurityAudit>();
         // S7 WP-A: advisory crew eligibility (stable consumer contract ICrewEligibilityEvaluator).
-        services.AddSingleton<ICrewWorkRestSource, UnavailableCrewWorkRestSource>();
+        services.AddScoped<ICrewWorkRestSource, LedgerCrewWorkRestSource>();
         services.AddScoped<CrewEligibilityEvaluator>();
         services.AddScoped<ICrewEligibilityEvaluator>(sp => sp.GetRequiredService<CrewEligibilityEvaluator>());
         // S7 integration: WP-B tug crew readiness (DEV-086) reads the WP-A engine; advisory only, UNKNOWN never PASS.
@@ -225,6 +225,9 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapAuditReady();
             endpoints.MapToday();
             endpoints.MapMetrics();
+            endpoints.MapCommandDashboards(); // SCREENS-COMMAND 13.05 screens 5-14, 68, 126
+            endpoints.MapExecutiveDashboard(); // SCREENS-REPORTS 13.05 executive-dashboard
+            endpoints.MapStandardReports(); // SCREENS-REPORTS 55.01 RPT 01/04
             endpoints.MapSystemHealth();
             endpoints.MapNotifications();
             endpoints.MapDailyOperations();
@@ -252,6 +255,9 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapCrewSelection();
             endpoints.MapCredentials();
             endpoints.MapCrewCompliance();
+            endpoints.MapCompetencePool();
+            endpoints.MapCrewPlanning();
+            endpoints.MapCrewWorkRest();
             endpoints.MapImports();
             endpoints.MapLegacyCrewImports();
             endpoints.MapTechnical();
@@ -278,6 +284,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapServiceReports();
             endpoints.MapVoiceEventDrafts();
             endpoints.MapPmsCommandCenter();
+            endpoints.MapTechnicalScreens();
             endpoints.MapDepartureReadiness(); // S9 WP-A DEV-058/059
             endpoints.MapRegulatoryReviews(); // S11 WP-C DEV-073/093
             endpoints.MapMaintenanceObservations();

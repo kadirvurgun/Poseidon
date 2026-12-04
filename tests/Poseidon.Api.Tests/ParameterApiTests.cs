@@ -266,4 +266,106 @@ public sealed partial class DirectoryWorkspaceTests
             Assert.False(await db.ParameterCommandReceipts.AnyAsync(x => x.ActorId == actorId && x.Action == ParameterWriter.Propose && x.RootId == foreignRoot, Ct));
         }
     }
+
+    [Fact] // CFG-S01: 354 definitions, only implemented ones carry a state; no invented value.
+    [Trait("Requirement", "PLAN-1511-5401")]
+    public async Task Parameter_inventory_lists_every_source_definition_and_keeps_unimplemented_ones_read_only()
+    {
+        await using var host = Host(); using var client = Client(host); await Token(client);
+        async Task<bool> Destination() => (await client.GetFromJsonAsync<JsonElement>("/api/v1/workspace", Ct)).GetProperty("destinations").EnumerateArray()
+            .Any(d => d.GetProperty("key").GetString() == "tenant-configuration" && d.GetProperty("href").GetString() == "/app/tenant-configuration");
+        ParameterActor(host, actorId);
+        using (var denied = await client.GetAsync("/api/v1/parameter-inventory", Ct)) { Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode); Assert.Equal("permission_denied", await Code(denied)); }
+        Assert.False(await Destination());
+
+        ParameterActor(host, actorId, "config.read");
+        Assert.True(await Destination());
+        var readOnly = await client.GetFromJsonAsync<JsonElement>("/api/v1/parameter-inventory", Ct);
+        Assert.False(readOnly.GetProperty("canResolve").GetBoolean()); Assert.False(readOnly.GetProperty("canDraft").GetBoolean()); Assert.False(readOnly.GetProperty("canApprove").GetBoolean());
+        Assert.All(readOnly.GetProperty("items").EnumerateArray(), x => Assert.Equal(JsonValueKind.Null, x.GetProperty("effective").ValueKind));
+
+        ParameterActor(host, actorId, ConfigPermissions);
+        var body = await client.GetFromJsonAsync<JsonElement>("/api/v1/parameter-inventory", Ct);
+        var items = body.GetProperty("items").EnumerateArray().ToArray();
+        Assert.Equal(ParameterRegistry.SourceDefinitionCount, items.Length);
+        Assert.Equal(ParameterRegistry.SourceSha256, body.GetProperty("source").GetProperty("sha256").GetString());
+        Assert.True(body.GetProperty("canDraft").GetBoolean());
+        JsonElement Item(string key) => Assert.Single(items, x => x.GetProperty("key").GetString() == key);
+        var implemented = items.Where(x => x.GetProperty("status").GetString() == "IMPLEMENTED").Select(x => x.GetProperty("key").GetString()!).ToHashSet();
+        Assert.True(implemented.SetEquals(ParameterRegistry.Definitions.Select(x => x.Key)));
+        Assert.All(items.Where(x => !implemented.Contains(x.GetProperty("key").GetString()!)), x =>
+        {
+            Assert.False(x.GetProperty("writable").GetBoolean()); Assert.Equal(JsonValueKind.Null, x.GetProperty("effective").ValueKind);
+            Assert.False(string.IsNullOrWhiteSpace(x.GetProperty("ownerDomain").GetString()));
+        });
+        Assert.Equal("SELECTOR_REQUIRED", Item("ops.source.freshness_policy_ref").GetProperty("effectiveState").GetString());
+        Assert.Equal("SCOPE_REQUIRED", Item("mobile.offline.idleLockSeconds").GetProperty("effectiveState").GetString());
+        var cache = Item("regulatory.cache.max_age_seconds").GetProperty("effective");
+        Assert.Equal("UNCONFIGURED", cache.GetProperty("status").GetString()); Assert.Equal(JsonValueKind.Null, cache.GetProperty("value").ValueKind);
+        Assert.False(cache.GetProperty("positiveUseAllowed").GetBoolean());
+        Assert.False(Item("safety.deferral.max_count").GetProperty("writable").GetBoolean());
+        using var query = await client.GetAsync("/api/v1/parameter-inventory?tenantId=" + seed.Tenants[1].Id, Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, query.StatusCode);
+    }
+
+    [Fact] // CFG-S03/S04/S05 queue projection: pending, current and scheduled selections of the caller's tenant only.
+    [Trait("Requirement", "PLAN-1511-5401")]
+    public async Task Parameter_change_list_separates_pending_current_and_scheduled_and_hides_other_tenants()
+    {
+        await using var host = Host(); using var client = Client(host); await Token(client);
+        var author = actorId; var approver = Guid.NewGuid(); const string key = "pms.measurement.freshness_minutes";
+        var selectors = new Dictionary<string, string> { ["equipmentTypeId"] = "synthetic-type", ["measurementPointId"] = "point-" + Guid.NewGuid().ToString("N") };
+        var exact = $"/api/v1/parameter-changes?key={key}&scopeKind=TENANT&applicability={Applicability(selectors)}";
+        async Task<JsonElement> List(string url) => (await client.GetFromJsonAsync<JsonElement>(url, Ct)).GetProperty("items");
+        async Task<JsonElement> Run(Guid actor, string path, object payload)
+        {
+            ParameterActor(host, actor, ConfigPermissions);
+            using var response = await Send(client, path, payload); Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        }
+        Task<JsonElement> Propose(uint version, int value, DateTimeOffset? from) => Run(author, "parameter-changes", new { expectedVersion = version, key, definitionVersion = 1, scopeKind = "TENANT",
+            applicability = selectors, valueMode = "VALUE", value, effectiveFrom = from, reason = "Synthetic list projection proposal" });
+        Task<JsonElement> Approve(JsonElement command) => Run(approver, $"parameter-changes/{command.GetProperty("changeId").GetGuid()}/commands/approve",
+            new { expectedVersion = command.GetProperty("version").GetUInt32(), revisionId = command.GetProperty("revisionId").GetGuid(), reason = "Synthetic independent approval" });
+
+        ParameterActor(host, author, ConfigPermissions);
+        Assert.Equal(0, (await List(exact)).GetArrayLength());
+        var first = await Propose(0, 30, null);
+        var pending = Assert.Single((await List(exact)).EnumerateArray());
+        Assert.Equal(first.GetProperty("version").GetUInt32(), pending.GetProperty("version").GetUInt32());
+        Assert.Equal(author, pending.GetProperty("pending").GetProperty("authorId").GetGuid()); Assert.Equal("IN_REVIEW", pending.GetProperty("pending").GetProperty("state").GetString());
+        Assert.Equal(JsonValueKind.Null, pending.GetProperty("current").ValueKind);
+        Assert.Single((await List($"/api/v1/parameter-changes?key={key}&state=PENDING")).EnumerateArray(), x => x.GetProperty("id").GetGuid() == first.GetProperty("changeId").GetGuid());
+
+        var selected = await Approve(first);
+        var future = await Approve(await Propose(selected.GetProperty("version").GetUInt32(), 60, ParameterValuePolicy.Micro(DateTimeOffset.UtcNow.AddDays(2))));
+        var row = Assert.Single((await List($"/api/v1/parameter-changes?key={key}&state=SCHEDULED")).EnumerateArray(), x => x.GetProperty("id").GetGuid() == future.GetProperty("changeId").GetGuid());
+        Assert.Equal(JsonValueKind.Null, row.GetProperty("pending").ValueKind);
+        Assert.Equal(30, row.GetProperty("current").GetProperty("value").GetInt32());
+        Assert.Equal(60, Assert.Single(row.GetProperty("scheduled").EnumerateArray()).GetProperty("value").GetInt32());
+        Assert.DoesNotContain((await List($"/api/v1/parameter-changes?key={key}&state=PENDING")).EnumerateArray(), x => x.GetProperty("id").GetGuid() == future.GetProperty("changeId").GetGuid());
+
+        // Another tenant's root is not listed; a foreign vessel context is not found.
+        Guid foreignRoot;
+        await using (var other = Db(seed.Tenants[1].Id))
+        {
+            var definition = ParameterRegistry.Find(key)!;
+            var (proposal, _) = ParameterValuePolicy.Propose(definition, 1, "TENANT", selectors, "VALUE", JsonDocument.Parse("45").RootElement, null, null, "Synthetic foreign tenant value", DateTimeOffset.UtcNow.AddSeconds(-1));
+            foreignRoot = (await ParameterWriter.ProposeAsync(other, Guid.NewGuid(), "foreign-" + Guid.NewGuid().ToString("N"), 0, definition, proposal!, seed.Tenants[1].Id,
+                ParameterValuePolicy.Micro(DateTimeOffset.UtcNow), () => Task.FromResult(true), Ct)).RootId;
+        }
+        Assert.NotEqual(Guid.Empty, foreignRoot);
+        Assert.Equal(future.GetProperty("changeId").GetGuid(), Assert.Single((await List(exact)).EnumerateArray()).GetProperty("id").GetGuid());
+        var foreignVessel = seed.Vessels.First(v => v.TenantId == seed.Tenants[1].Id);
+        foreach (var (query, status) in new[] { ("?state=APPROVED", HttpStatusCode.BadRequest), ("?offset=-1", HttpStatusCode.BadRequest), ("?tenantId=1", HttpStatusCode.BadRequest),
+            ("?scopeKind=TENANT", HttpStatusCode.BadRequest), ($"?key={key}&scopeKind=TENANT", HttpStatusCode.BadRequest), ("?key=unknown.parameter", HttpStatusCode.NotFound),
+            ($"?key=mobile.offline.idleLockSeconds&scopeKind=VESSEL&scopeId={foreignVessel.Id:D}", HttpStatusCode.NotFound) })
+        {
+            using var response = await client.GetAsync("/api/v1/parameter-changes" + query, Ct);
+            Assert.Equal(status, response.StatusCode);
+        }
+        ParameterActor(host, author);
+        using var denied = await client.GetAsync("/api/v1/parameter-changes", Ct);
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+    }
 }

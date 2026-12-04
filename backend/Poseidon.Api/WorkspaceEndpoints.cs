@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Poseidon.Domain;
 using Poseidon.Persistence;
 
 namespace Poseidon.Api;
@@ -23,6 +24,12 @@ public static class WorkspaceEndpoints
         if (WorkOrderEndpoints.CanRead(actor)) destinations = [.. destinations, new("work-order-center", "/app/work-order-center")];
         // DEV-056/DEV-103: the same server predicates as their endpoints.
         if (PmsCommandCenterEndpoints.CanRead(actor)) destinations = [.. destinations, new("pms-command-center", "/app/pms-command-center")];
+        // 13.05 "Teknik ve PMS" screens: each key needs every read permission its screen depends on.
+        if (TechnicalScreenEndpoints.CanReadAssets(actor)) destinations = [.. destinations, new("technical-workspace", "/app/technical-workspace"), new("asset-reliability", "/app/asset-reliability")];
+        if (MeasurementPointEndpoints.CanRead(actor)) destinations = [.. destinations, new("job-pool", "/app/job-pool"), new("running-hours-meter", "/app/running-hours-meter"), new("condition-monitoring", "/app/condition-monitoring")];
+        if (TechnicalScreenEndpoints.CanReadHistory(actor)) destinations = [.. destinations, new("maintenance-history", "/app/maintenance-history")];
+        if (TechnicalScreenEndpoints.CanReadAnalytics(actor)) destinations = [.. destinations, new("reliability-analytics", "/app/reliability-analytics")];
+        if (CriticalSpareEndpoints.CanRead(actor)) destinations = [.. destinations, new("spare-parts-catalog", "/app/spare-parts-catalog"), new("inventory-stock", "/app/inventory-stock"), new("supplier-order-tracking", "/app/supplier-order-tracking")];
         // S9 DEV-058/059: the same server predicate as the departure readiness endpoint.
         if (DepartureAuthorities.CanRead(actor)) destinations = [.. destinations, new("departure-signoff", "/app/departure-signoff")];
         // S11 DEV-073/093: the same server predicate as the regulatory review endpoints.
@@ -37,6 +44,18 @@ public static class WorkspaceEndpoints
         if (PilotProgramAccess.Read(actor)) destinations = [.. destinations, new("pilot-program", "/app/pilot-program")];
         // USER-ADMIN-01 (QA N9): explicit membership.read with tenant-wide scope.
         if (MembershipEndpoints.ShowsUserAdministration(actor)) destinations = [.. destinations, new("user-admin", "/app/user-admin")];
+        // 54.01 CFG-S01..S07 (module 24): the same server predicate as the parameter reads (config.read, tenant-wide).
+        if (ParameterEndpoints.Can(actor, "config.read")) destinations = [.. destinations, new("tenant-configuration", "/app/tenant-configuration")];
+        // 52.01 HR01/HR04/HR05 and 13.05 crew-assignments: the same tenant-wide predicates as GET /api/v1/hr/*.
+        if (HrEndpoints.ShowsPeople(actor)) destinations = [.. destinations, new("people-workspace", "/app/people-workspace")];
+        if (HrEndpoints.Allowed(actor, "hr.assignment.read")) destinations = [.. destinations, new("crew-assignments", "/app/crew-assignments")];
+        // SCREENS-CREW: the same server predicates as the endpoints each screen reads first.
+        if (CrewComplianceEndpoints.CompetenceRead(actor)) destinations = [.. destinations, new("competency-pool", "/app/competency-pool"),
+            new("competency-management", "/app/competency-management"), new("ocimf-crew-matrix", "/app/ocimf-crew-matrix")];
+        if (CrewPlanningEndpoints.Has(actor, "crew.work_rest.read")) destinations = [.. destinations, new("watchkeeping", "/app/watchkeeping"), new("fatigue-intelligence", "/app/fatigue-intelligence")];
+        if (CrewPlanningEndpoints.Has(actor, "crew.emergency_role.read")) destinations = [.. destinations, new("emergency-role-readiness", "/app/emergency-role-readiness")];
+        if (CrewPlanningEndpoints.Has(actor, "crew.eligibility.read")) destinations = [.. destinations, new("crew-eligibility", "/app/crew-eligibility")];
+        if (CrewPlanningEndpoints.Has(actor, "crew.rotation.read")) destinations = [.. destinations, new("crew-rotation-planner", "/app/crew-rotation-planner")];
         if (OperationalDowntimeEndpoints.CanRead(actor)) destinations = [.. destinations, new("operational-downtime", "/app/operational-downtime")];
         // DEV-105/DEV-106: the same server predicates as the risk endpoints.
         if (RiskAssessmentEndpoints.CanRead(actor)) destinations = [.. destinations, new("risk-assessment", "/app/risk-assessment")];
@@ -52,6 +71,14 @@ public static class WorkspaceEndpoints
         // S10 WP-A DEV-065 / DEV-113: same server predicates as GET /api/v1/data-trust and GET /api/v1/industry-assurance.
         if (DataTrustSignalSource.CanRead(actor)) destinations = [.. destinations, new("data-trust-center", "/app/data-trust-center")];
         if (AssuranceAccess.Reader(actor)) destinations = [.. destinations, new("industry-assurance", "/app/industry-assurance")];
+        // SCREENS-REPORTS: executive-dashboard endpoint predicate; the report library and metric catalog open with it.
+        if (ExecutiveDashboardEndpoints.CanRead(actor)) destinations = [.. destinations, new("executive-dashboard", "/app/executive-dashboard"),
+            new("analytics-reports", "/app/analytics-reports"), new("metric-catalog", "/app/metric-catalog")];
+        // SCREENS-COMMAND: the same predicate as GET /api/v1/command-dashboards/{screen}; an entry grants no authority.
+        NavigationDto[] command = [new("command-center", "/app/command-center"), new("production-home", "/app/production-home"), new("command-bridge", "/app/command-bridge"), new("fleet-dashboard", "/app/fleet-dashboard"),
+            new("vessel-dashboard", "/app/vessel-dashboard"), new("master-dashboard", "/app/master-dashboard"), new("dpa-dashboard", "/app/dpa-dashboard"), new("chief-engineer-dashboard", "/app/chief-engineer-dashboard"),
+            new("chief-officer-dashboard", "/app/chief-officer-dashboard"), new("crew-dashboard", "/app/crew-dashboard"), new("auditor-dashboard", "/app/auditor-dashboard"), new("admin-dashboard", "/app/admin-dashboard")];
+        destinations = [.. destinations, .. command.Where(d => CommandDashboardEndpoints.CanOpen(actor, CommandDashboards.Find(d.Key)))];
         if (CertificateReader.Read(actor)) destinations = [.. destinations,
             new("certificate-command-center", "/app/certificate-command-center"), new("renewal-workflow", "/app/renewal-workflow"),
             // DEV-104/DEV-112: same server read authority as their endpoints (certificate.read).

@@ -81,7 +81,7 @@ function CommandCenterSurface({ vessel, invalid, language, onLanguage, onNavigat
   </div>
 }
 
-function CommandSection({ section, vessel, t, onNavigate }: { section: PmsSection; vessel: string; t: TechnicalCopy; onNavigate: (href: string) => void }) {
+export function CommandSection({ section, vessel, t, onNavigate }: { section: PmsSection; vessel: string; t: TechnicalCopy; onNavigate: (href: string) => void }) {
   const unknown = section.state === 'UNKNOWN' || section.state === 'ACCESS_REQUIRED'
   return <section className="technical-panel technical-section" data-state={section.state} data-section={section.key} aria-label={label(t, 'sec_', section.key)}>
     <h2>{label(t, 'sec_', section.key)} {!unknown && <span>({section.count})</span>}</h2>

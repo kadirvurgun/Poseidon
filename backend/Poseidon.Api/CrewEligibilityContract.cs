@@ -22,8 +22,8 @@ public interface ICrewEligibilityEvaluator
     Task<SafeManningEvaluation> EvaluateVesselAsync(TrustedActor actor, Guid vesselId, CrewEligibilityWindow window, CancellationToken ct);
 }
 
-// Work/rest hours (58.04) have no owning source module yet. The default source
-// reports UNKNOWN, which makes every evaluation REVIEW_REQUIRED, never ELIGIBLE.
+// Work/rest hours (58.04). The registered source reads the verified duty records (LedgerCrewWorkRestSource); while no rule
+// pack is approved it reports UNKNOWN with a reason, which makes every evaluation REVIEW_REQUIRED, never ELIGIBLE.
 public interface ICrewWorkRestSource
 {
     Task<CrewWorkRestFact> ReadAsync(Guid vesselId, Guid assignmentId, CrewEligibilityWindow window, CancellationToken ct);

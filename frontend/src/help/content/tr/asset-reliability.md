@@ -1,0 +1,41 @@
+---
+key: asset-reliability
+title: Varlık güvenilirliği
+roles: [Chief Engineer, Technical Superintendent]
+permissions: [equipment.read]
+related: [technical-workspace, reliability-analytics, condition-monitoring, defects]
+screenshots: []
+reviewed: false
+---
+## Bu sayfa ne işe yarar
+Her ekipmanın kimliğini, kritikliğini, son doğrulanmış bakımını, sonraki vadesini ve açık arızalarını listeler. Ekipman adına basınca açılan **ekipman ve bileşen kartı** tek ekipmanın bilgilerini, bakım planlarını, ölçüm noktalarını ve alt bileşenlerini toplar.
+
+## Kim kullanır
+- **Chief Engineer / Technical Superintendent:** ekipman bazında bakım ve arıza durumunu izlemek için.
+
+## Başlamadan önce
+- Ekipman okuma yetkisi (`equipment.read`) gerekir. Bakım, iş emri ve arıza sütunları kendi okuma yetkilerine bağlıdır.
+- Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
+
+## Adım adım
+1. Listeden gemiyi seçin.
+2. **Ara** kutusuna ekipman kodu, adı, üreticisi veya seri numarası yazın.
+3. Ekipman adına basın; ekipman kartı açılır.
+4. Kartta planları, ölçüm noktalarını ve bileşenleri inceleyin.
+5. Düzenlemek için **Kaynak kaydı aç** ile ekipman hiyerarşisine gidin.
+
+## Durumlar ne anlama gelir
+- **Son bakım:** bağımsız doğrulanmış en yeni işin beyan edilen bitiş tarihi. Tarih beyan edilmediyse **Kaydedilmedi** yazar.
+- **Kritiklik bilinmiyor:** ekipman kritikliği beyan edilmemiş.
+- **Bu üründe tutulmayanlar:** kaynak analizde geçen ama kaydı veya bağlı kaynağı olmayan alanlar. Değerleri bilinmiyor; boş veya sıfır değildir.
+
+## Yapamazsınız / dikkat
+- Güvenilirlik puanı veya ekipman durumu üretilmez.
+- Kondisyon, yedeklilik ve servise dönüş doğrulaması bu listede tutulmaz.
+
+## Sorun olursa
+- **Kayıt yüklenemedi:** bağlantıyı kontrol edip **Yeniden yükle** düğmesini kullanın.
+- **Bu işlem veya kayıt için sunucu yetkiniz yok:** rol ve gemi bağlamınızı kontrol edin; gerekirse kiracı yöneticisine başvurun.
+- **Uygulama hatası:** Correlation ID, ekran, zaman ve adımlarla destek ekibine bildirin.
+
+## İlgili sayfalar
