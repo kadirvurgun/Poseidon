@@ -14,7 +14,7 @@ public sealed class CommandDashboardsTests
     [Fact]
     public void Registry_names_only_known_sections_metrics_and_screens()
     {
-        Assert.Equal(50, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
+        Assert.Equal(53, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
         Assert.Equal(CommandDashboards.Sections.Length, CommandDashboards.Sections.Select(s => s.Key).Distinct().Count());
         Assert.All(CommandDashboards.Screens, screen => {
             Assert.Equal(screen.Sections.Length, screen.Sections.Distinct().Count());
@@ -23,8 +23,6 @@ public sealed class CommandDashboardsTests
             Assert.All(screen.Anchors, key => { Assert.Contains(key, screen.Sections); Assert.True(CommandDashboards.Section(key).Configured); });
             Assert.All(screen.Metrics, id => Assert.Contains(id, MetricRegistry.Operational));
         });
-        // No cyber assessment record exists in the product, so no cyber screen is offered.
-        Assert.Null(CommandDashboards.Find("cyber-readiness-dashboard"));
         Assert.Null(CommandDashboards.Find("Master-Dashboard"));
         Assert.Null(CommandDashboards.Find(null));
     }
@@ -70,11 +68,13 @@ public sealed class CommandDashboardsTests
         Assert.Equal(["device_queue", "equipment_labels"], missing("mobile-operations"));
         Assert.Equal(["management_meeting"], missing("management-review"));
         Assert.Equal(["release_records"], missing("production-readiness"));
-        Assert.Equal(["cyber_case"], missing("cyber-incident"));
+        Assert.Empty(missing("cyber-incident"));
+        // SCREENS-CYBER: the records exist, the set of required controls and the recovery sources do not.
+        Assert.All(new[] { "cyber-control", "cyber-readiness", "cyber-readiness-dashboard" }, id => Assert.Equal(["cyber_requirements"], missing(id)));
         Assert.All(new[] { "pilot-mode", "production-readiness" }, id => Assert.All(CommandDashboards.Find(id)!.Sections, key => Assert.Equal("ADMINISTRATION", CommandDashboards.Section(key).Group)));
         Assert.All(CommandDashboards.Sections.Where(s => s.Key.EndsWith("_decisions", StringComparison.Ordinal)), s => Assert.Equal(CommandDashboards.Record, s.Kind));
         // Screens whose record does not exist in the product are not offered under another name.
-        Assert.All(new[] { "connector-catalog", "integration-mapping", "integration-events", "poseidon-copilot", "recommendation-inbox", "qr-asset-scan", "workflow-engine", "commercial-packages", "cyber-readiness" },
+        Assert.All(new[] { "connector-catalog", "integration-mapping", "integration-events", "poseidon-copilot", "recommendation-inbox", "qr-asset-scan", "workflow-engine", "commercial-packages" },
             id => Assert.Null(CommandDashboards.Find(id)));
     }
 
