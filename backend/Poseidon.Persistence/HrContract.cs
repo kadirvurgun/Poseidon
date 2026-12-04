@@ -4,7 +4,7 @@ using Poseidon.Domain;
 
 namespace Poseidon.Persistence;
 
-// SCREENS-HR-CONTRACT / 52.01 Rev6 HR06-HR08. No wage, bank, identity document, health or file content is stored. None of these
+// SCREENS-HR-CONTRACT / 52.01 Rev6 HR06-HR08. No wage, bank, identity document or health content is stored. None of these
 // records changes crew duty, assignments, leave, accounts or vessel readiness.
 
 // A company's own contract type. NoticeDays is a follow-up hint only; null means the company did not configure one.
@@ -45,6 +45,8 @@ public sealed class HrContract : ITenantEntity
     public required string ZoneId { get; set; }
     public string? SourceKind { get; set; }
     public string? SourceRef { get; set; }
+    // The uploaded document of this version. A renewal or a correction starts without one.
+    public Guid? DocumentFileId { get; set; }
     public string EvidenceState { get; set; } = "NotProvided";
     public string? EvidenceDecidedBy { get; set; }
     public DateTimeOffset? EvidenceDecidedAt { get; set; }
@@ -128,7 +130,7 @@ internal static class HrContractStorage
 {
     private static readonly string[] TypeFixed = ["LegalEntityId", "Code", "Name", "NoticeDays", "CreatedBy", "CreatedAt"];
     private static readonly string[] ContractFixed = ["EmploymentId", "PersonId", "LegalEntityId", "PreviousContractId", "Kind", "CreatedBy", "CreatedAt"];
-    private static readonly string[] ContractContent = ["ContractTypeId", "Code", "Rank", "ValidFrom", "LastDay", "ZoneId", "SourceKind", "SourceRef", "Authors"];
+    private static readonly string[] ContractContent = ["ContractTypeId", "Code", "Rank", "ValidFrom", "LastDay", "ZoneId", "SourceKind", "SourceRef", "DocumentFileId", "Authors"];
     private static readonly string[] ExitFixed = ["EmploymentId", "PersonId", "LegalEntityId", "CreatedBy", "CreatedAt"], ExitContent = ["EndAt", "ReasonCode", "HandoverRef", "Authors"];
     private static readonly string[] TransferFixed = ["PersonId", "SourceEmploymentId", "SourceLegalEntityId", "TargetEmploymentId", "TargetLegalEntityId", "BoundaryAt", "CreatedBy", "CreatedAt"];
     private static readonly string[] TransferContent = ["ReasonCode", "ChecklistRef", "Authors"];

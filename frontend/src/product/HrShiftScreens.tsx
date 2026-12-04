@@ -1,42 +1,30 @@
 import { useState, type ReactNode } from 'react'
-import { localizedCopy } from '../i18n/messages'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions } from './EnterprisePatterns'
 import { isGuid } from './identifiers'
-import { hrApi, hrCommand, type HrWorkspace, type StateChange } from './hr-api'
-import { reasonCodes } from './hr-leave-api'
-import { maxBatch, rosterStates, shiftApi, workCategories, type Attendance, type AttendanceAction, type AttendanceRow, type Roster, type RosterAction, type RosterSummary, type Shift,
+import { hrApi, hrCommand, type HrWorkspace } from './hr-api'
+import { minutes } from './hr-format'
+import { MyShiftPage, RosterCases, RuleUsed, SheetFollowUp, Violations } from './HrShiftCase'
+import { coded, dayText, Missing, reasonCodeField, ShiftBadge, shiftBase, type ShiftCtx } from './hr-shift-parts'
+import { maxBatch, rosterStates, shiftApi, workCategories, type Attendance, type AttendanceRow, type Roster, type RosterAction, type RosterSummary, type Shift,
   type ShiftTemplate } from './hr-shift-api'
-import { Changes, companyName, Facts, HrForm, HrState, options, PersonName, showTime, sourceFields, useHrData, value, vesselName, wall, word, type Field, type HrCopy } from './hr-shared'
-import type { leaveCopy } from './HrLeaveScreens'
+import { Changes, companyName, Facts, HrForm, HrState, options, PersonName, showTime, sourceFields, useHrData, value, vesselName, wall, word, type Field } from './hr-shared'
 import type { Ctx } from './PeopleWorkspace'
 
 // SCREENS-HR-SHIFT: the shift section of people-workspace (52.01, paragraph:459-529, 547-582). 13.05 gives it no own screen.
 // A plan never proves attendance, an attendance never changes the plan, and neither is a crew work/rest record.
-export const shiftCopy = localizedCopy('HrShift_tsx_copy')
-type ShiftCopy = (typeof shiftCopy)['en']
-const base = '/app/people-workspace/shifts'
-export type ShiftRoute = { page: 'rosters' | 'templates' } | { page: 'roster' | 'attendance'; id: string }
+const base = shiftBase
+export type ShiftRoute = { page: 'rosters' | 'templates' | 'mine' } | { page: 'roster' | 'attendance'; id: string }
 export function readShiftRoute(tail: string[]): ShiftRoute | null {
   const [a, b] = tail
   if (tail.length === 0) return { page: 'rosters' }
-  if (tail.length === 1 && a === 'templates') return { page: 'templates' }
+  if (tail.length === 1 && (a === 'templates' || a === 'mine')) return { page: a }
   if (!isGuid(a) || tail.length > 2 || b !== undefined && b !== 'attendance') return null
   return { page: b ? 'attendance' : 'roster', id: a.toLowerCase() }
 }
-export const shiftHome = ({ shifts }: HrWorkspace) => shifts.rosterRead ? base : shifts.templateRead ? `${base}/templates` : null
+export const shiftHome = ({ shifts }: HrWorkspace) => shifts.rosterRead ? base : shifts.templateRead ? `${base}/templates` : shifts.self ? `${base}/mine` : null
 
-// The reason codes and a few field names are the ones of the leave section.
-type ShiftCtx = Omit<Ctx, 't'> & { t: HrCopy & (typeof leaveCopy)['en'] & ShiftCopy }
-// Anything that still waits for a person is a warning. No shift state uses a "ready" colour.
-function ShiftBadge({ t, state }: { t: HrCopy; state: string }) {
-  return <Badge tone={['Draft', 'InReview', 'Recorded', 'Returned'].includes(state) ? 'warning' : ['Active', 'Published', 'Verified'].includes(state) ? 'info' : 'neutral'} data-status={state}>{value(t, state)}</Badge>
-}
-const coded = (t: HrCopy, changes: StateChange[] | null) => changes?.map(c => ({ ...c, reason: (t as Record<string, string>)['r_' + c.reason] ?? c.reason })) ?? null
-const reasonCodeField = (t: ShiftCtx['t']): Field => ({ name: 'reasonCode', kind: 'select', required: true, options: reasonCodes.map(x => [x, word(t, 'r_' + x)] as const), hint: t.reasonCodeHint })
-// Days of a roster are calendar days and not instants: a time zone never moves them.
-const dayText = (language: string, day: string) => new Intl.DateTimeFormat(language, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(day + 'T00:00:00Z'))
 export const daysOf = (from: string, to: string) => {
   const out: string[] = []
   for (let at = Date.parse(from + 'T00:00:00Z'); at <= Date.parse(to + 'T00:00:00Z') && out.length < maxBatch; at += 86400000) out.push(new Date(at).toISOString().slice(0, 10))
@@ -44,20 +32,16 @@ export const daysOf = (from: string, to: string) => {
 }
 const unit = (t: ShiftCtx['t'], r: RosterSummary) => r.departmentName ? <bdi>{r.departmentCode} · {r.departmentName}</bdi> : t.wholeCompany
 const numberOrNull = (v: string | null | undefined) => v ? Number(v) : null
-// A rule that does not exist is named here; its absence is never shown as a passed check.
-function Missing({ t, rules }: { t: ShiftCtx['t']; rules: string[] }) {
-  return <section aria-label={t.rulesMissing} data-state="unconfigured"><h3>{t.rulesMissing}</h3><p>{t.rulesMissingHint}</p><ul>{rules.map(x => <li key={x} data-rule={x}>{word(t, 'rule_' + x)}</li>)}</ul></section>
-}
 
 export function ShiftScreens({ ctx: shared, route }: { ctx: Ctx; route: ShiftRoute }) {
-  const ctx = shared as ShiftCtx, { t, ws, go } = ctx, can = ws.shifts, id = 'id' in route ? route.id : '', tab = route.page === 'templates' ? 'templates' : 'rosters'
-  const tabs = [['rosters', base, t.rosters, can.rosterRead], ['templates', `${base}/templates`, t.templates, can.templateRead]] as const
-  const allowed = route.page === 'templates' ? can.templateRead : route.page === 'attendance' ? can.attendanceRead : can.rosterRead
+  const ctx = shared as ShiftCtx, { t, ws, go } = ctx, can = ws.shifts, id = 'id' in route ? route.id : '', tab = route.page === 'templates' || route.page === 'mine' ? route.page : 'rosters'
+  const tabs = [['rosters', base, t.rosters, can.rosterRead], ['templates', `${base}/templates`, t.templates, can.templateRead], ['mine', `${base}/mine`, t.myShifts, can.self]] as const
+  const allowed = route.page === 'mine' ? can.self : route.page === 'templates' ? can.templateRead : route.page === 'attendance' ? can.attendanceRead : can.rosterRead
   return <>
     <nav aria-label={t.shifts}><EnterpriseActions align="start">{tabs.filter(x => x[3]).map(([key, href, label]) =>
       <Button key={key} variant="outline" aria-current={tab === key ? 'page' : undefined} onClick={() => go(href)}>{label}</Button>)}</EnterpriseActions></nav>
     <p>{t.shiftBoundary}</p>
-    {!allowed ? <p role="alert" data-state="forbidden">{t.forbidden}</p> : route.page === 'rosters' ? <Rosters ctx={ctx}/> : route.page === 'templates' ? <Templates ctx={ctx}/>
+    {!allowed ? <p role="alert" data-state="forbidden">{t.forbidden}</p> : route.page === 'mine' ? <MyShiftPage ctx={ctx}/> : route.page === 'rosters' ? <Rosters ctx={ctx}/> : route.page === 'templates' ? <Templates ctx={ctx}/>
       : route.page === 'roster' ? <RosterCard key={id} ctx={ctx} id={id}/> : <AttendanceList key={id} ctx={ctx} id={id}/>}
   </>
 }
@@ -73,9 +57,10 @@ const templateFields = (t: ShiftCtx['t'], x?: ShiftTemplate): Field[] => [
   { name: 'name', required: true, max: 200, initial: x?.name }, { name: 'workCategory', kind: 'select', required: true, options: options(t, workCategories), initial: x?.workCategory, hint: t.workCategoryHint },
   { name: 'startTime', required: true, max: 5, initial: x?.startTime, hint: t.clockHint }, { name: 'endTime', required: true, max: 5, initial: x?.endTime, hint: t.clockHint },
   { name: 'endDayOffset', kind: 'number', required: true, max: 7, initial: String(x?.endDayOffset ?? 0), hint: t.offsetHint },
-  { name: 'requiredCount', kind: 'number', required: true, min: 1, max: 500, initial: String(x?.requiredCount ?? 1) }]
+  { name: 'requiredCount', kind: 'number', required: true, min: 1, max: 500, initial: String(x?.requiredCount ?? 1) },
+  { name: 'breakMinutes', kind: 'number', max: 1440, initial: x?.breakMinutes?.toString(), hint: t.breakHint }]
 const templateBody = (v: Record<string, string | null>) => ({ name: v.name, workCategory: v.workCategory, startTime: v.startTime, endTime: v.endTime, endDayOffset: numberOrNull(v.endDayOffset),
-  requiredCount: numberOrNull(v.requiredCount) })
+  requiredCount: numberOrNull(v.requiredCount), breakMinutes: numberOrNull(v.breakMinutes) })
 
 function Templates({ ctx }: { ctx: ShiftCtx }) {
   const { t, ws, reload, refresh, disabled, run } = ctx, [company, setCompany] = useState('')
@@ -97,7 +82,7 @@ function TemplateRow({ ctx, row: x }: { ctx: ShiftCtx; row: ShiftTemplate }) {
       onSubmit={v => void run(hrCommand('POST', `shift-templates/${x.id}/${route}`, { expectedVersion: x.version, action, reasonCode: v.reasonCode ?? null }))}/>
   return <li data-shift-template={x.id}><strong><bdi>{x.code}</bdi> · <bdi>{x.name}</bdi></strong> <ShiftBadge t={t} state={x.state}/>
     <p>{companyName(ws, x.legalEntityId)} · {t.versionNo} {x.revisionNo} · {value(t, x.workCategory)} · <bdi dir="ltr">{x.startTime}–{x.endTime}{x.endDayOffset > 0 && ` (+${x.endDayOffset})`}</bdi>
-      {' · '}{t.f_requiredCount}: {x.requiredCount}</p>
+      {' · '}{t.f_requiredCount}: {x.requiredCount} · {t.f_breakMinutes}: {x.breakMinutes === null ? t.notRecorded : minutes(language, x.breakMinutes)}</p>
     {x.state === 'Draft' && ws.shifts.templateApprove && !x.allowedActions.includes('Approve') && <p data-state="separation">{t.otherPerson}</p>}
     {x.allowedActions.includes('Edit') && <HrForm key={`edit-${x.version}`} t={t} id={`shift-template-edit-${x.id}`} label={t.edit} submit={t.saveDraft} disabled={disabled} fields={templateFields(t, x)}
       onSubmit={v => void run(hrCommand('PUT', `shift-templates/${x.id}`, { expectedVersion: x.version, ...templateBody(v) }))}/>}
@@ -161,16 +146,18 @@ function RosterCard({ ctx, id }: { ctx: ShiftCtx; id: string }) {
       [t.submittedAt, at(r.submittedAt)], [t.publishedAt, at(r.publishedAt)]]}/>
     <p>{r.state === 'Published' ? t.publishedOnly : r.state === 'Superseded' ? t.supersededOnly : t.draftOnly}</p>
     {data.blocker && <p role="status" data-blocker={data.blocker}>{t.blockedBy} {word(t, 'code_' + data.blocker)}</p>}
+    <RuleUsed ctx={ctx} rule={data.workTimeRule}/><Violations ctx={ctx} rows={data.violations}/>
     {r.state === 'InReview' && can.rosterApprove && !data.allowedActions.includes('Publish') && <p data-state="separation">{t.otherPerson}</p>}
     {data.hiddenConflicts.length > 0 && <p data-state="hidden-conflicts">{t.conflictsHidden} {data.hiddenConflicts.map(x => word(t, 'c_' + x)).join(' · ')}</p>}
     <section aria-label={t.shifts}><h3>{t.shifts}</h3>{data.shifts.length === 0 ? <p data-state="empty">{t.noShifts}</p>
       : <ul className="hr-list">{data.shifts.map(s => <ShiftRow key={s.id} ctx={ctx} data={data} shift={s}/>)}</ul>}</section>
-    {data.allowedActions.includes('Amend') && <><AddShifts key={`add-${r.version}`} ctx={ctx} data={data}/><AssignPerson key={`assign-${r.version}`} ctx={ctx} data={data}/></>}
+    {data.allowedActions.includes('Amend') && <><AddShifts key={`add-${r.version}`} ctx={ctx} data={data}/><GenerateShifts key={`generate-${r.version}`} ctx={ctx} data={data}/><AssignPerson key={`assign-${r.version}`} ctx={ctx} data={data}/></>}
     {step('Submit', 'status', t.submitRosterHint)}{step('Publish', 'decision', t.publishHint)}{step('Return', 'decision')}{step('Withdraw', 'status')}
     {data.allowedActions.includes('Revise') && <HrForm t={t} id="roster-Revise" label={t.a_Revise} submit={t.a_Revise} disabled={disabled} fields={[]}
       onSubmit={() => void run(hrCommand('POST', `shift-rosters/${id}/revisions`, { expectedVersion: r.version }), x => `${base}/${x}`)}><p>{t.reviseHint}</p></HrForm>}
     {step('Cancel', 'status')}
-    <Missing t={t} rules={data.notConfigured}/>
+    {['Published', 'Superseded'].includes(r.state) && <RosterCases ctx={ctx} data={data}/>}
+    <Missing ctx={ctx} rules={data.notConfigured}/>
     <section aria-label={t.versions}><h3>{t.versions}</h3><ul className="hr-list">{data.versions.map(v => <li key={v.id}>
       <Button type="button" variant="link" aria-current={v.id === id ? 'page' : undefined} onClick={() => go(`${base}/${v.id}`)}>{t.versionNo} {v.revisionNo}</Button> <ShiftBadge t={t} state={v.state}/>
       {v.publishedAt && <> {at(v.publishedAt)}</>}</li>)}</ul></section>
@@ -183,7 +170,7 @@ function ShiftRow({ ctx, data, shift: s }: { ctx: ShiftCtx; data: Roster; shift:
   const amend = (body: Record<string, unknown>) => void run(hrCommand('POST', `shift-rosters/${data.id}/amendments`, { expectedVersion: r.version, ...body }))
   return <li data-shift={s.id}><strong>{dayText(language, s.workDate)} · <bdi>{s.templateName}</bdi></strong> <span data-filled={s.people.length >= s.requiredCount}>{t.filled}: {s.people.length} / {s.requiredCount}</span>
     <p>{value(t, s.workCategory)} · {at(s.startAt)} – {at(s.endAt)}</p>
-    {s.people.length > 0 && <ul>{s.people.map(p => <li key={p.assignmentId} data-assigned={p.assignmentId}><PersonName t={t} person={p.person}/>
+    {s.people.length > 0 && <ul>{s.people.map(p => <li key={p.assignmentId} data-assigned={p.assignmentId}><PersonName t={t} person={p.person}/>{p.acknowledgement && <> · <span data-answer={p.acknowledgement}>{word(t, 'answer_' + p.acknowledgement)}</span></>}
       {p.conflicts.map(c => <span key={c}> <Badge tone="warning" data-conflict={c}>{word(t, 'c_' + c)}</Badge></span>)}
       {edit && <> <Button type="button" variant="link" disabled={disabled} onClick={() => amend({ action: 'Unassign', assignmentIds: [p.assignmentId] })}>{t.takeOut}</Button></>}</li>)}</ul>}
     {edit && <Button type="button" variant="link" disabled={disabled} onClick={() => amend({ action: 'RemoveShifts', shiftIds: [s.id] })}>{t.removeShift}</Button>}</li>
@@ -202,6 +189,22 @@ function AddShifts({ ctx, data }: { ctx: ShiftCtx; data: Roster }) {
     onSubmit={v => void run(hrCommand('POST', `shift-rosters/${data.id}/amendments`, { expectedVersion: r.version, action: 'AddShifts', templateId: v.templateId, workDates: [...picked].sort(),
       requiredCount: numberOrNull(v.requiredCount), fold: numberOrNull(v.fold) }))}>
     <p>{t.daysHint}</p><Picks label={t.days} items={daysOf(r.periodFrom, r.periodTo).map(d => [d, dayText(language, d)])} picked={picked} onChange={setPicked}/></HrForm>
+}
+
+const weekdays = [1, 2, 3, 4, 5, 6, 7]
+function GenerateShifts({ ctx, data }: { ctx: ShiftCtx; data: Roster }) {
+  const { t, ws, reload, disabled, run, language } = ctx, r = data.roster, readable = ws.shifts.templateRead, [picked, setPicked] = useState<string[]>([])
+  const { data: templates } = useHrData(`pattern-templates:${r.legalEntityId}:${reload}`, async signal => readable ? (await shiftApi.templates({ legalEntityId: r.legalEntityId, state: 'Active' }, signal)).items : [])
+  if (!templates || templates.length === 0) return null
+  // 4 January 2027 is a Monday; only the name of the day is used.
+  const name = (d: number) => new Intl.DateTimeFormat(language, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2027, 0, 3 + d)))
+  return <HrForm t={t} id="roster-generate" label={t.addPattern} submit={t.addPattern} disabled={disabled || picked.length === 0} fields={[
+    { name: 'templateId', kind: 'select', required: true, options: templates.map(x => [x.id, `${x.code} · ${x.name} (${x.startTime}–${x.endTime})`] as const) },
+    { name: 'from', kind: 'date', required: true, initial: r.periodFrom }, { name: 'to', kind: 'date', required: true, initial: r.periodTo }, { name: 'everyWeeks', kind: 'number', required: true, min: 1, max: 8, initial: '1', hint: t.everyWeeksHint },
+    { name: 'skipHolidays', kind: 'select', required: true, options: [['true', t.skipYes], ['false', t.skipNo]], hint: t.skipHint }, { name: 'requiredCount', kind: 'number', min: 1, max: 500, hint: t.countHint }]}
+    onSubmit={v => void run(hrCommand('POST', `shift-rosters/${data.id}/amendments`, { expectedVersion: r.version, action: 'GenerateShifts', templateId: v.templateId, from: v.from, to: v.to, weekdays: picked.map(Number).sort(),
+      everyWeeks: numberOrNull(v.everyWeeks), skipHolidays: v.skipHolidays === 'true', requiredCount: numberOrNull(v.requiredCount) }))}>
+    <p>{t.patternHint}</p><Picks label={t.weekdays} items={weekdays.map(d => [String(d), name(d)])} picked={picked} onChange={setPicked}/></HrForm>
 }
 
 function AssignPerson({ ctx, data }: { ctx: ShiftCtx; data: Roster }) {
@@ -229,30 +232,42 @@ function AttendanceList({ ctx, id }: { ctx: ShiftCtx; id: string }) {
   return <section aria-label={t.attendance}>{ws.shifts.rosterRead && <EnterpriseActions align="start"><Button variant="outline" onClick={() => go(`${base}/${id}`)}>{t.roster}</Button></EnterpriseActions>}
     <h2>{t.attendance} · {dayText(language, r.periodFrom)} – {dayText(language, r.periodTo)} <ShiftBadge t={t} state={r.state}/></h2>
     <p>{companyName(ws, r.legalEntityId)} · {unit(t, r)} · {t.versionNo} {r.revisionNo}</p><p>{t.attendanceHint}</p>
+    <SheetFollowUp ctx={ctx} data={data}/>
     {data.rows.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{data.rows.map(x => <AttendanceItem key={x.assignmentId} ctx={ctx} row={x} zone={r.zoneId}/>)}</ul>}
-    <Missing t={t} rules={data.notConfigured}/>
+    <Missing ctx={ctx} rules={data.notConfigured}/>
   </section>
 }
 const actualFields = (t: ShiftCtx['t'], zone: string, a?: Attendance): Field[] => [
   { name: 'actualFrom', kind: 'time', required: true, initial: a && wall(a.actualFrom, zone), iso: a?.actualFrom }, { name: 'actualTo', kind: 'time', initial: a && wall(a.actualTo, zone), iso: a?.actualTo, hint: t.openEndHint },
+  { name: 'breakMinutes', kind: 'number', max: 1440, initial: a?.breakMinutes?.toString(), hint: t.actualBreakHint },
   ...sourceFields(t).map(f => f.name === 'sourceRef' ? { ...f, required: true, max: 64, initial: a?.sourceRef, hint: t.referenceHint } : { ...f, initial: a?.sourceKind })]
-const actualBody = (v: Record<string, string | null>) => ({ actualFrom: v.actualFrom, actualTo: v.actualTo, sourceKind: v.sourceKind, sourceRef: v.sourceRef })
+const actualBody = (v: Record<string, string | null>) => ({ actualFrom: v.actualFrom, actualTo: v.actualTo, breakMinutes: numberOrNull(v.breakMinutes), sourceKind: v.sourceKind, sourceRef: v.sourceRef })
 
 function AttendanceItem({ ctx, row: x, zone }: { ctx: ShiftCtx; row: AttendanceRow; zone: string }) {
-  const { t, ws, disabled, run, language } = ctx, a = x.attendance, at = (iso: string | null) => showTime(language, iso, zone, t)
-  const step = (action: Exclude<AttendanceAction, 'Edit'>) => a?.allowedActions.includes(action) &&
-    <HrForm t={t} id={`attendance-${action}-${a.id}`} label={word(t, 'at_' + action)} submit={word(t, 'at_' + action)} disabled={disabled} fields={action === 'Verify' ? [] : [reasonCodeField(t)]}
-      onSubmit={v => void run(hrCommand('POST', `shift-attendance/${a.id}/decision`, { expectedVersion: a.version, action, reasonCode: v.reasonCode ?? null }))}>{action === 'Verify' && <p>{t.verifyHint}</p>}</HrForm>
-  const recorded: [string, ReactNode][] = a ? [[t.f_sourceRef, <bdi key="s">{value(t, a.sourceKind)} · {a.sourceRef}</bdi>], [t.personStatement, t.notRecorded], [t.verifiedAt, at(a.verifiedAt)]] : []
-  return <li data-attendance={x.assignmentId}><strong>{dayText(language, x.workDate)} · <PersonName t={t} person={x.person}/></strong> {a ? <ShiftBadge t={t} state={a.state}/> : <span data-state="no-record">{t.noRecord}</span>}
-    <Facts items={[[t.plan, <>{at(x.plannedFrom)} – {at(x.plannedTo)}</>], [t.actual, a ? <>{at(a.actualFrom)} – {a.actualTo ? at(a.actualTo) : t.endUnknown}</> : t.notRecorded], ...recorded]}/>
+  const { t, ws, disabled, run, language } = ctx, at = (iso: string | null) => showTime(language, iso, zone, t)
+  return <li data-attendance={x.assignmentId}><strong>{dayText(language, x.workDate)} · <PersonName t={t} person={x.person}/></strong> {!x.attendance && <span data-state="no-record">{t.noRecord}</span>}
+    <Facts items={[[t.plan, <>{at(x.plannedFrom)} – {at(x.plannedTo)}</>], [t.actual, x.attendance ? null : t.notRecorded]].filter(f => f[1] !== null) as [string, ReactNode][]}/>
+    {x.attendance && <AttendanceRecord ctx={ctx} record={x.attendance} zone={zone}/>}
+    {x.correction && <section aria-label={t.openCorrection} data-correction={x.correction.id}><h4>{t.openCorrection}</h4><p>{t.openCorrectionHint}</p><AttendanceRecord ctx={ctx} record={x.correction} zone={zone}/></section>}
     {x.annulledCount > 0 && <p>{t.annulledBefore}: {x.annulledCount}</p>}
-    {a?.state === 'Recorded' && ws.shifts.attendanceVerify && !a.allowedActions.includes('Return') && <p data-state="separation">{t.otherPerson}</p>}
     {x.canRecord && <HrForm t={t} id={`attendance-new-${x.assignmentId}`} label={t.recordAttendance} submit={t.save} disabled={disabled} zone={zone} fields={actualFields(t, zone)}
       onSubmit={v => void run(hrCommand('POST', 'shift-attendance', { assignmentId: x.assignmentId, ...actualBody(v) }))}/>}
-    {a?.allowedActions.includes('Edit') && <HrForm key={`edit-${a.version}`} t={t} id={`attendance-edit-${a.id}`} label={t.correct} submit={t.save} disabled={disabled} zone={zone} fields={actualFields(t, zone, a)}
+    {x.workRestVesselIds.length > 0 && <p>{t.crewWorkRest} {x.workRestVesselIds.map(v => <span key={v}> <a href={`/app/watchkeeping/${v}`}>{vesselName(ws, t, v)}</a></span>)}</p>}</li>
+}
+function AttendanceRecord({ ctx, record: a, zone }: { ctx: ShiftCtx; record: Attendance; zone: string }) {
+  const { t, ws, disabled, run, language } = ctx, at = (iso: string | null) => showTime(language, iso, zone, t)
+  const step = (action: 'Verify' | 'Return' | 'Annul') => a.allowedActions.includes(action) &&
+    <HrForm t={t} id={`attendance-${action}-${a.id}`} label={word(t, 'at_' + action)} submit={word(t, 'at_' + action)} disabled={disabled} fields={action === 'Verify' ? [] : [reasonCodeField(t)]}
+      onSubmit={v => void run(hrCommand('POST', `shift-attendance/${a.id}/decision`, { expectedVersion: a.version, action, reasonCode: v.reasonCode ?? null }))}>{action === 'Verify' && <p>{t.verifyHint}</p>}</HrForm>
+  return <div data-record={a.id}><ShiftBadge t={t} state={a.state}/>
+    <Facts items={[[t.actual, <>{at(a.actualFrom)} – {a.actualTo ? at(a.actualTo) : t.endUnknown}</>], [t.f_breakMinutes, a.breakMinutes === null ? t.notRecorded : minutes(language, a.breakMinutes)],
+      [t.workedHours, a.workedMinutes === null ? t.unknownHours : minutes(language, a.workedMinutes)], [t.f_sourceRef, <bdi key="s">{value(t, a.sourceKind)} · {a.sourceRef}</bdi>],
+      [t.personStatement, a.statement ? word(t, 'answer_' + a.statement) : t.notRecorded], [t.verifiedAt, at(a.verifiedAt)]]}/>
+    {a.state === 'Recorded' && ws.shifts.attendanceVerify && !a.allowedActions.includes('Return') && <p data-state="separation">{t.otherPerson}</p>}
+    {a.allowedActions.includes('Edit') && <HrForm key={`edit-${a.version}`} t={t} id={`attendance-edit-${a.id}`} label={t.correct} submit={t.save} disabled={disabled} zone={zone} fields={actualFields(t, zone, a)}
       onSubmit={v => void run(hrCommand('PUT', `shift-attendance/${a.id}`, { expectedVersion: a.version, ...actualBody(v) }))}/>}
+    {a.allowedActions.includes('Correct') && <HrForm key={`correct-${a.version}`} t={t} id={`attendance-correct-${a.id}`} label={t.correctVerified} submit={t.save} disabled={disabled} zone={zone} fields={actualFields(t, zone, a)}
+      onSubmit={v => void run(hrCommand('POST', 'shift-attendance', { assignmentId: a.assignmentId, correctsId: a.id, ...actualBody(v) }))}><p>{t.correctVerifiedHint}</p></HrForm>}
     {step('Verify')}{step('Return')}{step('Annul')}
-    {x.workRestVesselIds.length > 0 && <p>{t.crewWorkRest} {x.workRestVesselIds.map(v => <span key={v}> <a href={`/app/watchkeeping/${v}`}>{vesselName(ws, t, v)}</a></span>)}</p>}
-    {a && <details><summary>{t.stateHistory}</summary><Changes t={t} language={language} changes={coded(t, a.stateChanges)}/></details>}</li>
+    <details><summary>{t.stateHistory}</summary><Changes t={t} language={language} changes={coded(t, a.stateChanges)}/></details></div>
 }

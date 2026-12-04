@@ -39,6 +39,10 @@ public sealed class DemoFixtureCommandPostgresTests : IAsyncLifetime
         Assert.Empty(await first.TowageExecutions.Where(x => tugs.Contains(x.VesselId)).ToArrayAsync(ct));
         var rules = await first.CompanyRules.ToArrayAsync(ct); Assert.Equal(seed.Tenants.Count() * Poseidon.Domain.CompanyRulePolicy.Kinds.Length, rules.Length);
         Assert.All(rules, r => Assert.Equal(("DRAFT", "SyntheticUnverified", (Guid?)null), (r.State, r.Provenance, r.ApprovedBy)));
+        var hrRules = await first.HrRuleSets.ToArrayAsync(ct);
+        Assert.NotEmpty(hrRules);
+        Assert.All(hrRules, r => { Assert.Equal("Draft", r.State); Assert.Null(r.ApprovedBy); Assert.StartsWith("FICTIONAL", r.Name, StringComparison.Ordinal); });
+        Assert.Empty(await first.HrLeaveBalanceEntries.ToArrayAsync(ct));
         var memberships = await first.AccountMemberships.Where(m => m.Source == "SyntheticUnverified").ToArrayAsync(ct);
         Assert.Equal(seed.Tenants.Count(), memberships.Length);
         Assert.All(memberships, m => Assert.Equal(0, m.AccessRevision));

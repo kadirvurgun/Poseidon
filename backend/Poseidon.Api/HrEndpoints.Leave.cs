@@ -17,10 +17,15 @@ public sealed record HrLeaveRequestDto(Guid Id, Guid EmploymentId, Guid PersonId
     DateTimeOffset FromAt, DateTimeOffset ToAt, string ZoneId, int? DeclaredMinutes, bool PersonInformed, string State, string? Phase, DateTimeOffset? SubmittedAt, DateTimeOffset? DecidedAt,
     long Revision, uint Version, string[] AllowedActions, HrPersonLabelDto? Person = null, HrStateChangeDto[]? StateChanges = null);
 public sealed record HrLeaveBalanceEntryDto(Guid Id, Guid EmploymentId, Guid LeaveTypeId, string Kind, int Minutes, DateTimeOffset AsOf, string SourceKind, string SourceRef, string State,
-    string ProposedBy, DateTimeOffset ProposedAt, string? DecidedBy, DateTimeOffset? DecidedAt, uint Version, string[] AllowedActions);
-// Every total is null while no approved opening exists: an unconfigured balance is neither zero nor unlimited.
+    string ProposedBy, DateTimeOffset ProposedAt, string? DecidedBy, DateTimeOffset? DecidedAt, uint Version, string[] AllowedActions, HrLeaveAccrualDto? Accrual = null);
+// What a calculated entry is made of; it keeps the setting version of that day.
+public sealed record HrLeaveAccrualDto(Guid RuleSetId, string RuleCode, string RuleName, int RuleRevisionNo, string PeriodFrom, string PeriodTo, int CreditedMinutes, int LapsedMinutes);
+// The company setting that governs today, or the closed code of why there is none. Blocked says why nothing can be calculated now.
+public sealed record HrLeaveEntitlementDto(Guid? RuleSetId, string? RuleCode, string? RuleName, int? RuleRevisionNo, string? Missing, string? AccruedThrough, bool CanCalculate, string? Blocked);
+// Every total is null while neither an approved opening nor an approved calculation exists: an unconfigured balance is neither zero nor unlimited.
 public sealed record HrLeaveBalanceDto(Guid LeaveTypeId, string LeaveTypeCode, string LeaveTypeName, string LeaveTypeState, bool Configured, DateTimeOffset? AsOf, long? CreditedMinutes,
-    long? ReservedMinutes, long? UsedMinutes, long? AvailableMinutes, HrLeaveBalanceEntryDto[] Entries);
+    long? ReservedMinutes, long? UsedMinutes, long? AvailableMinutes, HrLeaveBalanceEntryDto[] Entries,
+    HrLeaveEntitlementDto Entitlement);
 public sealed record HrAbsenceDto(Guid Id, Guid EmploymentId, Guid PersonId, Guid LegalEntityId, Guid? LeaveRequestId, DateTimeOffset ActualFrom, DateTimeOffset? ActualTo, string ZoneId,
     string ReasonCategory, string SourceKind, string SourceRef, string State, DateTimeOffset? ReturnAt, DateTimeOffset RecordedAt, DateTimeOffset? VerifiedAt, long Revision, uint Version,
     string[] AllowedActions, HrPersonLabelDto? Person = null, HrStateChangeDto[]? StateChanges = null);
@@ -103,7 +108,7 @@ public static partial class HrEndpoints
     private static Outcome Reject(string code) => Outcome.Fail(code switch
     {
         "separation_of_duties" => 403,
-        "hr_period_outside_employment" or "hr_leave_minutes_required" or "hr_leave_before_opening" or "hr_leave_balance_insufficient" or
+        "hr_period_outside_employment" or "hr_placement_start_earlier" or "hr_placement_manager_circular" or "hr_checklist_open" or "hr_checklist_not_started" or "hr_leave_minutes_required" or "hr_leave_before_opening" or "hr_leave_balance_insufficient" or
             "hr_contract_evidence_missing" or "hr_contract_evidence_not_verified" or "hr_contract_renewal_start" or "hr_contract_end_outside_period" or
             "hr_transfer_checklist_missing" or "hr_transfer_other_person" or "hr_transfer_same_company" => 422,
         _ => 409
@@ -198,7 +203,7 @@ public static partial class HrEndpoints
             .Select(x => new { x.Kind, x.Minutes, x.AsOf }).ToArrayAsync(ct);
         var held = await db.HrLeaveRequests.AsNoTracking().Where(x => x.EmploymentId == employment && x.LeaveTypeId == type && (exceptRequest == null || x.Id != exceptRequest) && HeldLeave.Contains(x.State))
             .Select(x => new { x.State, x.DeclaredMinutes }).ToArrayAsync(ct);
-        return new(entries.SingleOrDefault(x => x.Kind == "Opening")?.AsOf, entries.Sum(x => (long)x.Minutes),
+        return new(entries.SingleOrDefault(x => x.Kind == "Opening")?.AsOf ?? entries.Where(x => x.Kind == "Accrual").Select(x => (DateTimeOffset?)x.AsOf).Min(), entries.Sum(x => (long)x.Minutes),
             held.Where(x => x.State == "Submitted").Sum(x => (long)(x.DeclaredMinutes ?? 0)), held.Where(x => x.State != "Submitted").Sum(x => (long)(x.DeclaredMinutes ?? 0)));
     }
 
@@ -303,7 +308,9 @@ public static partial class HrEndpoints
         if (target == "Approved")
         {
             var opening = await c.Db.HrLeaveBalanceEntries.AnyAsync(x => x.EmploymentId == row.EmploymentId && x.LeaveTypeId == row.LeaveTypeId && x.Kind == "Opening" && x.State == "Approved", c.Ct);
-            if (HrLeaveBalancePolicy.ApprovalRejection(row.Kind, opening) is { } rejected) return Reject(rejected);
+            var accrual = await c.Db.HrLeaveBalanceEntries.AnyAsync(x => x.EmploymentId == row.EmploymentId && x.LeaveTypeId == row.LeaveTypeId && x.Kind == "Accrual" && x.State == "Approved", c.Ct);
+            if (HrLeaveBalancePolicy.ApprovalRejection(row.Kind, opening, accrual) is { } rejected) return Reject(rejected);
+            if (row.Kind == "Accrual" && await AccrualChanged(c, row) is { } changed) return Reject(changed);
         }
         StateChange(c, row.LegalEntityId, "LeaveBalanceEntry", row.Id, row.State, target, cmd.ReasonCode ?? HrLeavePolicy.NoReason);
         (row.State, row.DecidedBy, row.DecidedAt, row.Revision) = (target, c.ActorId, c.Now, checked(row.Revision + 1));
@@ -416,14 +423,14 @@ public static partial class HrEndpoints
     private static async Task<object?> LeaveRequestRepresentation(Ctx c, Guid id) =>
         await c.Db.HrLeaveRequests.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row ? (await LeaveRequests(c.Http, c.Db, c.Actor, [row], c.Now, c.Ct))[0] : null;
 
-    private static HrLeaveBalanceEntryDto LeaveBalanceEntryDto(HttpContext h, TrustedActor a, HrLeaveBalanceEntry x)
+    private static HrLeaveBalanceEntryDto LeaveBalanceEntryDto(HttpContext h, TrustedActor a, HrLeaveBalanceEntry x, HrRuleSet? rule)
     {
         var decides = Decides(h, a, "hr.leave.balance.approve") && x.State == "Proposed" && a.Id.ToString() != x.ProposedBy;
         return new(x.Id, x.EmploymentId, x.LeaveTypeId, x.Kind, x.Minutes, x.AsOf, x.SourceKind, x.SourceRef, x.State, x.ProposedBy, x.ProposedAt, x.DecidedBy, x.DecidedAt, x.Version,
-            Actions((decides, "Approve"), (decides, "Reject")));
+            Actions((decides, "Approve"), (decides, "Reject")), rule == null ? null : new(rule.Id, rule.Code, rule.Name, rule.RevisionNo, Day(x.PeriodFrom!.Value), Day(x.PeriodTo!.Value), x.CreditedMinutes!.Value, x.LapsedMinutes!.Value));
     }
-    private static async Task<object?> LeaveBalanceRepresentation(Ctx c, Guid id) =>
-        await c.Db.HrLeaveBalanceEntries.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row ? LeaveBalanceEntryDto(c.Http, c.Actor, row) : null;
+    private static async Task<object?> LeaveBalanceRepresentation(Ctx c, Guid id) => await c.Db.HrLeaveBalanceEntries.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row
+        ? LeaveBalanceEntryDto(c.Http, c.Actor, row, row.RuleSetId is { } rule ? await c.Db.HrRuleSets.AsNoTracking().SingleAsync(x => x.Id == rule, c.Ct) : null) : null;
 
     private static HrAbsenceDto AbsenceDto(HttpContext h, TrustedActor a, HrAbsence x)
     {
@@ -503,13 +510,23 @@ public static partial class HrEndpoints
         var types = await db.HrLeaveTypes.AsNoTracking().Where(x => x.LegalEntityId == employment.LegalEntityId && x.BalanceMode == "CompanyLedger" && (x.State == "Active" || x.State == "Retired"))
             .OrderBy(x => x.Code).ThenBy(x => x.Id).Take(101).ToArrayAsync(ct);
         var entries = (await db.HrLeaveBalanceEntries.AsNoTracking().Where(x => x.EmploymentId == id).OrderBy(x => x.ProposedAt).ThenBy(x => x.Id).ToArrayAsync(ct)).ToLookup(x => x.LeaveTypeId);
+        var ruleIds = entries.SelectMany(x => x).Where(x => x.RuleSetId != null).Select(x => x.RuleSetId!.Value).Distinct().ToArray();
+        var rules = await db.HrRuleSets.AsNoTracking().Where(x => ruleIds.Contains(x.Id) || x.LegalEntityId == employment.LegalEntityId && x.Kind == "LeaveEntitlement").ToDictionaryAsync(x => x.Id, ct);
         var items = new List<HrLeaveBalanceDto>();
         foreach (var type in types.Take(100))
         {
             var balance = await LeaveBalance(db, id, type.Id, null, ct);
+            var input = await AccrualData(db, employment, type.Id, ct);
+            var today = HrContractPolicy.Day(Clock(h), input.Zone);
+            var (governing, missing) = input.Select(today);
+            var (next, blocked) = NextAccrual(input, today);
+            var rule = governing == null ? null : rules[governing.Id];
+            var through = input.Entries.Where(x => x.Kind == "Accrual" && x.State == "Approved").Select(x => x.PeriodTo).Max();
             long? Known(long value) => balance.Configured ? value : null;
             items.Add(new(type.Id, type.Code, type.Name, type.State, balance.Configured, balance.AsOf, Known(balance.Credited), Known(balance.Reserved), Known(balance.Used), Known(balance.Available),
-                entries[type.Id].Select(x => LeaveBalanceEntryDto(h, actor!, x)).ToArray()));
+                entries[type.Id].Select(x => LeaveBalanceEntryDto(h, actor!, x, x.RuleSetId is { } id ? rules[id] : null)).ToArray(),
+                new(rule?.Id, rule?.Code, rule?.Name, rule?.RevisionNo, missing, through is { } last ? Day(last) : null,
+                    Writes(actor!, "hr.leave.balance.write") && type.State == "Active" && employment.State is "Active" or "Ended" && next != null, blocked)));
         }
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, ReadAction, "Success", resourceId: id);
         return Results.Ok(new HrListDto<HrLeaveBalanceDto>(items.ToArray(), types.Length > 100));

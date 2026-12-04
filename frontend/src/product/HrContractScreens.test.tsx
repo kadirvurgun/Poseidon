@@ -5,6 +5,7 @@ import { PeopleWorkspace, readPeopleRoute } from './PeopleWorkspace'
 import { contractCopy } from './HrContractScreens'
 import { decodeHr } from './hr-api'
 import { contractShape, contractTypeShape, exitPlanShape, transferShape } from './hr-contract-api'
+import { placementApi } from './hr-placement-api'
 import { changeAppLanguage } from '../i18n'
 
 // SCREENS-HR-CONTRACT: contracts, leaving and company transfer in people-workspace. Fictional people and companies only.
@@ -17,7 +18,7 @@ const json = (value: unknown, status = 200) => new Response(JSON.stringify(value
 const person = { id: personId, displayName: 'FICTIONAL Person', nameState: 'Visible' }
 const contract = (patch: object = {}) => ({ id, employmentId, personId, legalEntityId: companyId, contractTypeId: typeId, contractTypeCode: 'SYN', contractTypeName: 'FICTIONAL type', previousContractId: null,
   replacedById: null, kind: 'Initial', code: 'CT-1', rank: 'Primary', validFrom: '2027-01-01', lastDay: '2027-12-31', effectiveLastDay: '2027-12-31', zoneId: 'Europe/Istanbul', sourceKind: 'Document', sourceRef: 'REG-1',
-  evidenceState: 'Verified', state: 'Active', phase: 'Running', attention: 'NoticeNotConfigured', endLastDay: null, endSourceRef: null, endReasonCode: null, submittedAt: at, activatedAt: at, revision: 4, version: 9,
+  evidenceState: 'Verified', state: 'Active', phase: 'Running', attention: 'NoticeNotConfigured', endLastDay: null, endSourceRef: null, endReasonCode: null, submittedAt: at, activatedAt: at, documentFileId: null, revision: 4, version: 9,
   allowedActions: ['Renew', 'Correct', 'RequestEnd'], person, stateChanges: [], ...patch })
 const impact = (patch: object = {}) => ({ items: [{ kind: 'LeaveRequest', recordId: leaveId, state: 'Submitted', from: at, to: '2027-02-09T05:00:00Z', blocks: false }], hidden: 0, blocked: false, changedSinceSubmission: false, ...patch })
 const exit = (patch: object = {}) => ({ id, employmentId, personId, legalEntityId: companyId, endAt: at, reasonCode: 'PersonDecision', handoverRef: null, state: 'InReview', submittedAt: at, approvedAt: null, appliedAt: null,
@@ -34,6 +35,17 @@ const noLeave = { read: false, write: false, approve: false, cancelApprove: fals
 const all = { read: true, write: true, verify: true, activate: true, typeWrite: true, transferRead: true, transferWrite: true, transferApprove: true }
 const none = Object.fromEntries(Object.keys(all).map(k => [k, false])) as typeof all
 
+const noFiles = { items: [] as object[], canUpload: false, canOpen: false, available: true, maxBytes: 1048576, allowedTypes: ['application/pdf', 'image/jpeg', 'image/png'] }
+let files = noFiles
+const departmentId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', ruleRef = { id: typeId, code: 'SYN-CL', name: 'FICTIONAL checklist', revisionNo: 2 }
+const place = (patch: object = {}) => ({ id, employmentId, personId, legalEntityId: companyId, employeeNo: 'SYN-1', departmentId, departmentName: 'FICTIONAL Operations', positionTitle: 'FICTIONAL planner', departmentRole: 'Head',
+  managerEmploymentId: targetId, managerEmployeeNo: 'SYN-9', manager: person, managerLeft: false, effectiveFrom: '2027-01-01', effectiveTo: null, phase: 'Current', sourceRef: null, state: 'Approved', submittedAt: at, approvedAt: at,
+  revision: 3, version: 6, allowedActions: [] as string[], person, stateChanges: [], ...patch })
+const item = (number: number, patch: object = {}) => ({ number, title: 'FICTIONAL item ' + number, category: 'Handover', required: true, state: 'Open', reference: null, at: null, allowedActions: ['Complete'], ...patch })
+const checklist = (patch: object = {}) => ({ rule: ruleRef, allowedActions: [], checklist: { id: leaveId, process: 'Exit', subjectId: id, rule: ruleRef, settled: false, createdAt: at, revision: 1, version: 4,
+  steps: [item(1), item(2, { required: false, allowedActions: ['Complete', 'NotApplicable'] })], ...patch } })
+const unconfigured = { rule: null as object | null, checklist: null as object | null, allowedActions: [] as string[] }
+let places: object[] = [], steps: object = unconfigured, due: object[] = []
 const fetcher = vi.fn()
 let capabilities = caps, contracts = all, row = contract(), plan = exit(), move = transfer(), job = employment(), reply = () => json({ id })
 let writes: { url: string; init: RequestInit }[] = []
@@ -45,16 +57,22 @@ const list = (item: { stateChanges: unknown }, patch: object = {}) => json({ ite
 beforeEach(async () => {
   await changeAppLanguage('en', false)
   Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
-  capabilities = caps; contracts = all; row = contract(); plan = exit(); move = transfer(); job = employment(); reply = () => json({ id }); writes = []
+  capabilities = caps; contracts = all; row = contract(); plan = exit(); move = transfer(); job = employment(); reply = () => json({ id }); writes = []; files = noFiles; places = []; steps = unconfigured; due = []
   fetcher.mockReset()
   fetcher.mockImplementation(async (url: string, init?: RequestInit) => {
     if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
     if (init?.method === 'POST' || init?.method === 'PUT') { writes.push({ url, init }); return reply() }
     if (url.endsWith('hr/workspace')) return json({ capabilities, legalEntities: [{ id: companyId, code: 'DEMO', name: 'FICTIONAL company', status: 'Active', hrTimeZone: 'Europe/Istanbul' },
       { id: otherCompany, code: 'OTHER', name: 'FICTIONAL other', status: 'Active', hrTimeZone: 'Europe/Istanbul' }], vessels: [], positions: [], truncated: false, leave: noLeave, contracts,
-      shifts: { templateRead: false, templateWrite: false, templateApprove: false, rosterRead: false, rosterWrite: false, rosterApprove: false, attendanceRead: false, attendanceCapture: false, attendanceVerify: false } })
+      shifts: { templateRead: false, templateWrite: false, templateApprove: false, rosterRead: false, rosterWrite: false, rosterApprove: false, attendanceRead: false, attendanceCapture: false, attendanceVerify: false, self: false, accountWrite: false, accountApprove: false }, rules: { read: false, write: false, approve: false } })
     if (url.includes('hr/contract-types')) return json({ items: [contractType()], truncated: false })
+    if (url.includes('hr/placements?')) return json({ items: places, truncated: false })
+    if (url.includes('hr/checklists?')) return json(steps)
+    if (url.includes('hr/contract-attention')) return json({ items: due, truncated: false })
+    if (url.includes('hr/departments?')) return json({ items: [{ id: departmentId, legalEntityId: companyId, code: 'OPS', name: 'FICTIONAL Operations', parentId: null, state: 'Active', effectiveFrom: at, effectiveTo: null,
+      approvedAt: at, revision: 2, version: 2, stateChanges: null }], truncated: false })
     if (/hr\/contracts(?:\?|$)/.test(url)) return list(row, { allowedActions: [] })
+    if (/hr\/contracts\/[^/]+\/files$/.test(url)) return json(files)
     if (url.includes('hr/contracts/')) return json(row)
     if (/hr\/exit-plans(?:\?|$)/.test(url)) return list(plan, { allowedActions: [], impact: null })
     if (url.includes('hr/exit-plans/')) return json(plan)
@@ -152,7 +170,7 @@ it('lists open leave beside the exit plan and offers no way to close it there', 
   expect(section.getByText('This step closes none of these records. Follow each of them up on its own page.')).toBeTruthy()
   expect(section.getByText('Waiting for approval')).toBeTruthy()
   expect(section.getByText(/Records you are not authorized to see: 2/)).toBeTruthy()
-  expect(section.getByText(/Department roles are not recorded per person/)).toBeTruthy()
+  expect(section.getByText(/Ending an account link does not close the account/)).toBeTruthy()
   expect(section.getAllByRole('alert')).toHaveLength(2)
   expect(section.getAllByRole('button')).toHaveLength(1) // only the link to the leave request
   expect(screen.queryByRole('form', { name: 'Approve', hidden: true })).toBeNull()
@@ -209,4 +227,98 @@ it('is readable in Turkish', async () => {
   expect(contractCopy.tr.v_EndRequested).toBe('Bitiş istendi')
   expect(await screen.findByRole('heading', { name: 'Sözleşmeler' })).toBeTruthy()
   expect(await screen.findByText(/bildirim günü yapılandırılmadı/)).toBeTruthy()
+})
+
+it('shows the document of a draft, sends exactly the chosen bytes and keeps no file name', async () => {
+  const fileId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', stored = { id: fileId, contractId: id, name: 'contract.pdf', mime: 'application/pdf', length: 4, state: 'CleanTransport', current: true, createdAt: at, version: 1 }
+  row = contract({ state: 'Draft', phase: null, attention: null, activatedAt: null, submittedAt: null, evidenceState: 'PendingVerification', allowedActions: ['Edit', 'Submit'] })
+  files = { ...files, canUpload: true }
+  reply = () => json({ ...stored, state: writes.at(-1)!.init.method === 'PUT' ? 'CleanTransport' : 'Pending', current: false })
+  open(`contracts/${id}`)
+  const form = await screen.findByRole('form', { name: 'Add document' }), input = within(form).getByLabelText('Choose a PDF, PNG or JPEG file')
+  const chosen = new File(['%PDF'], 'FICTIONAL private name.pdf', { type: 'application/pdf' })
+  Object.defineProperty(chosen, 'arrayBuffer', { value: async () => new Uint8Array([37, 80, 68, 70]).buffer }) // jsdom has no File.arrayBuffer
+  vi.spyOn(crypto.subtle, 'digest').mockResolvedValue(new Uint8Array(32).buffer) // jsdom buffers belong to another realm
+  await userEvent.upload(input, chosen)
+  await userEvent.click(within(form).getByRole('button', { name: 'Add document' }))
+  await waitFor(() => expect(writes).toHaveLength(2))
+  expect(body()).toEqual({ mime: 'application/pdf', length: 4, checksum: expect.stringMatching(/^[A-F0-9]{64}$/) })
+  expect(writes[1].url).toContain(`contracts/${id}/files/${fileId}/bytes`)
+  expect(JSON.stringify(writes.map(w => [w.url, w.init.headers]))).not.toContain('private name')
+})
+it('never offers a document the reader may not open and says when files are not set up', async () => {
+  files = { ...files, items: [{ id: leaveId, contractId: id, name: 'contract.pdf', mime: 'application/pdf', length: 4, state: 'CleanTransport', current: true, createdAt: at, version: 1 }] }
+  open(`contracts/${id}`)
+  expect(await screen.findByText(contractCopy.en.documentNoOpen)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Open document' })).toBeNull(); expect(screen.queryByRole('form', { name: 'Add document' })).toBeNull()
+})
+it('states that file storage is not configured instead of showing an empty upload', async () => {
+  files = { ...files, available: false, maxBytes: 0 }
+  open(`contracts/${id}`)
+  expect(await screen.findByText(contractCopy.en.documentUnavailable)).toBeInTheDocument()
+})
+
+it('plans a new department, position and manager and shows a manager who has left', async () => {
+  capabilities = { ...caps, organizationRead: true }; places = [place({ managerLeft: true })]
+  const user = userEvent.setup(); open(`employment/${employmentId}`)
+  const section = within(await screen.findByRole('region', { name: 'Department, position and manager' }))
+  expect(await section.findByText('FICTIONAL Operations')).toBeTruthy(); expect(section.getByText(/no longer active/)).toBeTruthy()
+  const f = await form('Plan a change')
+  await user.selectOptions(f.getByLabelText(/^Department \*/), departmentId); await user.type(f.getByLabelText(/^Position/), 'FICTIONAL lead'); await user.type(f.getByLabelText(/^Valid from/), '2027-03-01')
+  expect(f.queryByRole('option', { name: /SYN-1/, hidden: true })).toBeNull() // nobody is the own manager
+  await user.click(f.getByRole('button', { name: 'Save draft' }))
+  await waitFor(() => expect(writes).toHaveLength(1))
+  expect(writes[0].url).toMatch(/hr\/placements$/)
+  expect(body(0)).toEqual({ employmentId, departmentId, positionTitle: 'FICTIONAL lead', departmentRole: 'Member', managerEmploymentId: null, effectiveFrom: '2027-03-01', sourceRef: null })
+})
+
+it('offers the approval of a place only to the person the server names and hides a department without permission', async () => {
+  places = [place({ state: 'InReview', phase: null, approvedAt: null, departmentName: null, allowedActions: ['Approve', 'Return', 'Cancel'] })]
+  const user = userEvent.setup(); open(`employment/${employmentId}`)
+  expect(await screen.findByText('Department not visible with your permissions')).toBeTruthy()
+  expect(screen.getByText(/An active department is needed/)).toBeTruthy(); expect(reads('hr/departments')).toHaveLength(0)
+  await user.click((await form('Approve')).getByRole('button', { name: 'Approve' }))
+  await waitFor(() => expect(writes).toHaveLength(1))
+  expect(writes[0].url).toMatch(new RegExp(`hr/placements/${id}/decision$`)); expect(body(0)).toEqual({ expectedVersion: 6, action: 'Approve', reasonCode: null })
+})
+
+it('follows the company checklist of an end and never calls an unconfigured one settled', async () => {
+  const user = userEvent.setup(); open(`contracts/leaving/${id}`)
+  expect(await screen.findByText(/This does not mean that everything is settled/)).toBeTruthy(); expect(screen.getByText('A person with settings permission can enter it.')).toBeTruthy()
+  expect(document.querySelector('[data-state="settled"]')).toBeNull()
+  steps = checklist(); await user.click(screen.getByRole('button', { name: 'Refresh' }))
+  expect(await screen.findByText('Required items are still open.')).toBeTruthy(); expect(screen.getByText(/SYN-CL · FICTIONAL checklist/)).toBeTruthy()
+  expect(document.querySelectorAll('[data-step="1"] form')).toHaveLength(1)
+  const f = within(document.querySelector<HTMLElement>('[data-step="1"]')!)
+  await user.type(f.getByLabelText('Reference'), 'HND-1'); await user.click(f.getByRole('button', { name: 'Mark as done', hidden: true }))
+  await waitFor(() => expect(writes).toHaveLength(1))
+  expect(writes[0].url).toMatch(new RegExp(`hr/checklists/${leaveId}/steps$`)); expect(body(0)).toEqual({ expectedVersion: 4, number: 1, action: 'Complete', reference: 'HND-1' })
+})
+
+it('refuses a checklist that claims to be settled with an open required item', async () => {
+  steps = checklist({ settled: true })
+  await expect(placementApi.checklist('Exit', id, new AbortController().signal)).rejects.toThrow()
+})
+
+it('links the follow-up of an end to the place where a person settles it', async () => {
+  plan = exit({ impact: impact({ items: ['AccountLink', 'DepartmentHead', 'ReportingPerson'].map(kind => ({ kind, recordId: kind === 'ReportingPerson' ? targetId : id, state: 'Open', from: null, to: null, blocks: false })) }) })
+  const user = userEvent.setup(); open(`contracts/leaving/${id}`)
+  expect(await screen.findByRole('button', { name: /^Head of department, no successor/ })).toBeTruthy(); expect(screen.getByRole('button', { name: 'User account link' })).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Person who needs a new manager' }))
+  expect(window.location.pathname).toBe(`/app/people-workspace/employment/${targetId}`)
+})
+
+it('names the contracts that need action on the contract page', async () => {
+  due = [contract({ attention: 'EndingSoon', allowedActions: [] })]; open('contracts')
+  const section = within(await screen.findByRole('region', { name: 'Contracts that need action' }))
+  expect(await section.findByText('The contract ends soon.')).toBeTruthy(); expect(reads('hr/contract-attention')).toHaveLength(1)
+})
+
+it('points to those contracts from the people page and stays silent when nothing is due', async () => {
+  open('')
+  await waitFor(() => expect(reads('hr/contract-attention')).toHaveLength(1))
+  expect(screen.queryByRole('button', { name: /Contracts that need action/ })).toBeNull()
+  due = [contract({ attention: 'Expired', allowedActions: [] })]; await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Contracts that need action: 1' }))
+  expect(window.location.pathname).toBe('/app/people-workspace/contracts')
 })
