@@ -21,7 +21,7 @@ public sealed record TugCrewReadinessView(Guid TugId, Guid AssignmentId, string 
 public sealed record TowEquipmentAssessment(Guid TugId, string State, TowEquipmentRow[] Items, TugReadinessCheck[] Checks, DateTimeOffset AssessedAt);
 public sealed record TowEquipmentRow(Guid Id, long Revision, uint Version, TowEquipmentInputs Inputs, string Provenance, DateTimeOffset SavedAt,
     TugReadinessCheck Check, TowEquipmentVerificationDto[] Verifications);
-public sealed record TowEquipmentVerificationDto(Guid Id, long ItemRevision, string Outcome, string? Reason, string Duty, DateTimeOffset RecordedAt);
+public sealed record TowEquipmentVerificationDto(Guid Id, long ItemRevision, string Outcome, string? Reason, string Duty, DateTimeOffset RecordedAt, Guid ActorId);
 public sealed record TugConflictReason(string Kind, string Result, string Reason, Guid? SourceId);
 
 internal static class TugReadinessAssessor
@@ -49,7 +49,7 @@ internal static class TugReadinessAssessor
             var evidence = new TowEquipmentEvidence(current?.Outcome, due, certificate != null, certificate?.ExpiryDate);
             return new TowEquipmentRow(x.Id, x.Revision, x.Version, x.Inputs(), x.Provenance, x.SavedAt,
                 TowEquipmentPolicy.Assess(x.Id, x.Revision, x.Inputs(), evidence, date),
-                own.Take(8).Select(v => new TowEquipmentVerificationDto(v.Id, v.ItemRevision, v.Outcome, v.Reason, v.Duty, v.RecordedAt)).ToArray());
+                own.Take(8).Select(v => new TowEquipmentVerificationDto(v.Id, v.ItemRevision, v.Outcome, v.Reason, v.Duty, v.RecordedAt, v.ActorId)).ToArray());
         }).ToArray();
         var checks = rows.Select(r => r.Check).Concat(TowEquipmentPolicy.Missing(items.Select(x => x.Kind))).ToArray();
         // Open critical defects on the tug block positive readiness; undetermined criticality stays UNKNOWN.

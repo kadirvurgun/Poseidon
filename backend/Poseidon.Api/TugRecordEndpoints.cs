@@ -12,6 +12,12 @@ public sealed record TugNameDto(Guid Id, string Code, string Name);
 public sealed record TugPersonDto(Guid Id, string[] Roles, string? Name, string NameState);
 public sealed record TugRoleDto(Guid Id, string? Bundle, string? Tr, string? En, bool Eligible);
 public sealed record TugDirectoryDto(Guid VesselId, Guid ActorId, TugNameDto[] Tugs, bool HasMoreTugs, TugPersonDto[] People, TugRoleDto[] Roles);
+// What the records of one tug say now. State: RECORDED | NOT_RECORDED for the fuel, AVAILABLE | ACCESS_REQUIRED for the crew. Attention: people with an open point in the advisory evaluation, null without the right to read it.
+public sealed record TugFuelFactDto(string State, string? Quantity, string? Unit, DateOnly? LogDate, string? LogState);
+public sealed record TugCrewPersonDto(Guid AssignmentId, string? Name, string NameState, string? Position, string? Rank, string Presence);
+public sealed record TugCrewFactDto(string State, TugCrewPersonDto[] People, int? Attention, bool Truncated);
+public sealed record TugJobFactDto(int Open, int NextFourHours, Guid? NextId, string? NextNumber, DateTimeOffset? NextStart);
+public sealed record TugFactsDto(Guid VesselId, TugFuelFactDto Fuel, TugCrewFactDto Crew, TugJobFactDto Jobs, DateTimeOffset? LastSyncAt, DateTimeOffset ObservedAt);
 public sealed record TugChoiceDto(Guid Id, string Label, string? State, long Revision);
 // State: AVAILABLE | ACCESS_REQUIRED (the caller may not read the linked module).
 public sealed record TugChoicesDto(Guid VesselId, string Field, string State, TugChoiceDto[] Items, bool HasMore);
@@ -44,6 +50,7 @@ public static class TugRecordEndpoints
     {
         var g = app.MapGroup("/api/v1").RequireAuthorization("DirectoryRead");
         g.MapGet("/tug-directory", Directory).WithName("TugDirectory").Produces<TugDirectoryDto>();
+        g.MapGet("/tug-facts", TugFacts).WithName("TugFacts").Produces<TugFactsDto>();
         g.MapGet("/tug-choices", Choices).WithName("TugChoices").Produces<TugChoicesDto>();
         g.MapGet("/tug-jobs/{id:guid}/record", Record).WithName("TugJobRecord").Produces<TugJobRecordDto>();
         g.MapPost("/tug-jobs/{id:guid}/closure", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<TugClosureRequestCommand>(h, db, "TugClosureRequest", Command, true, id, null,
@@ -96,6 +103,41 @@ public static class TugRecordEndpoints
         return Results.Json(new TugDirectoryDto(vessel, a.Id, [.. tugs.Take(MaxTugs)], tugs.Length > MaxTugs, [.. people.Select(p => {
             var label = links.TryGetValue(p.Id, out var person) ? names.GetValueOrDefault(person) : null;
             return new TugPersonDto(p.Id, p.Roles, label?.DisplayName, !named ? "Restricted" : label?.NameState ?? "NotLinked"); })], roles), RiskCommands.Json);
+    }
+
+    // ---- facts of one tug ----
+    private static async Task<IResult> TugFacts(HttpContext h, PoseidonDbContext db)
+    {
+        h.Response.Headers.CacheControl = "no-store"; var ct = h.RequestAborted;
+        if (!RiskCommands.Query(h, true, out var tug)) return await RiskCommands.Fail(h, DirectoryRead, 400, "invalid_query");
+        var a = RiskCommands.Actor(h); if (a?.CanReadTug != true || db.TenantId != a.TenantId) return await RiskCommands.Fail(h, DirectoryRead, 403, "permission_denied");
+        if (!await TugReadinessHttp.Tugs(db, a).AnyAsync(v => v.Id == tug, ct)) return await RiskCommands.Fail(h, DirectoryRead, 404, "resource_not_found");
+        var now = RiskCommands.Now(h);
+        // The last daily log that states a quantity. A newer log without one does not turn it into an empty tank.
+        var fuel = new TugFuelFactDto("NOT_RECORDED", null, null, null, null);
+        foreach (var log in await db.TugDailyLogs.AsNoTracking().Where(l => l.VesselId == tug).OrderByDescending(l => l.LogDate).ThenByDescending(l => l.SavedAt).Take(30).Select(l => new { l.LogDate, l.State, l.ContentJson }).ToArrayAsync(ct))
+        {
+            TugDailyFuel? stated; try { stated = JsonSerializer.Deserialize<TugDailyLogContent>(log.ContentJson, FieldOpsJson.Options)?.Fuel; } catch (JsonException) { continue; }
+            if (stated?.Quantity == null) continue;
+            fuel = new("RECORDED", stated.Quantity, stated.Unit, log.LogDate, log.State); break;
+        }
+        var synced = await db.TugDailyLogs.AsNoTracking().Where(l => l.VesselId == tug && l.CapturedAt != null).MaxAsync(l => (DateTimeOffset?)l.SyncedAt, ct);
+        var crew = new TugCrewFactDto("ACCESS_REQUIRED", [], null, false);
+        if (CrewComplianceEndpoints.CrewRead(a))
+        {
+            var today = DateOnly.FromDateTime(now.UtcDateTime); var window = new CrewEligibilityWindow(today, today); var found = await CrewPlanningEndpoints.Members(h, db, a, tug, window, ct); int? attention = null;
+            if (a.Permissions.Contains("crew.eligibility.read"))
+            {
+                var evaluator = h.RequestServices.GetRequiredService<CrewEligibilityEvaluator>(); attention = 0;
+                foreach (var assignment in found.Assignments) if ((await evaluator.CoreAsync(assignment, window, now, ct)).State != CrewEligibilityStates.Eligible) attention++;
+            }
+            crew = new("AVAILABLE", [.. found.Members.Select(m => new TugCrewPersonDto(m.AssignmentId, m.DisplayName, m.NameState, m.PositionCode, m.Rank, m.Presence))], attention, found.Truncated);
+        }
+        var jobs = db.TugJobs.AsNoTracking().Where(j => j.VesselId == tug && j.Status == TugJobLifecycle.Submitted); var soon = now.AddHours(4);
+        var next = await jobs.Where(j => j.RequestedStart >= now).OrderBy(j => j.RequestedStart).ThenBy(j => j.Id).Select(j => new { j.Id, j.JobNumber, j.RequestedStart }).FirstOrDefaultAsync(ct);
+        var dto = new TugFactsDto(tug, fuel, crew, new(await jobs.CountAsync(ct), await jobs.CountAsync(j => j.RequestedStart >= now && j.RequestedStart < soon, ct), next?.Id, next?.JobNumber, next?.RequestedStart), synced, now);
+        await RiskCommands.Audit(h, DirectoryRead, "Success", tug);
+        return Results.Json(dto, RiskCommands.Json);
     }
 
     // ---- choices ----
