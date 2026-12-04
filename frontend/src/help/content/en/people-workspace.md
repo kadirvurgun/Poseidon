@@ -2,19 +2,20 @@
 key: people-workspace
 title: People and organization
 roles: [Shore Operations, Tenant Admin]
-permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read, hr.leave.read, hr.absence.read, hr.leave.calendar.read, hr.contract.read, hr.transfer.read]
+permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read, hr.leave.read, hr.absence.read, hr.leave.calendar.read, hr.contract.read, hr.transfer.read, hr.shift.roster.read, hr.shift.template.read]
 related: [crew-assignments, companies, user-admin]
 screenshots: []
 reviewed: false
 ---
 ## What this page is for
-This page keeps the basic HR records: people, employment, companies, departments and the positions declared on each vessel. The **Leave** section adds leave requests, leave balance and actual absence. The **Contracts and changes** section adds contracts, leaving and company transfers. The page answers: "Who works for which company, since when, and in which unit?" There is one record per person. A seafarer on a vessel's crew roster and the person on this page are the same record.
+This page keeps the basic HR records: people, employment, companies, departments and the positions declared on each vessel. The **Leave** section adds leave requests, leave balance and actual absence. The **Contracts and changes** section adds contracts, leaving and company transfers. The **Shifts** section adds shift plans for shore staff and their actual attendance. The page answers: "Who works for which company, since when, and in which unit?" There is one record per person. A seafarer on a vessel's crew roster and the person on this page are the same record.
 
 ## Who uses it
 - **HR:** adds people, employment and department drafts and corrects company details.
 - **An approver other than the preparer:** verifies people and approves employment and departments.
 - **HR and a second authorized person:** one prepares a leave request, a balance entry or an absence, the other decides.
 - **For a contract, a leaving plan or a transfer:** people who never wrote or changed it decide. A company transfer needs two of them.
+- **A planner and a second authorized person:** one prepares shift templates, shift plans and attendance, the other approves, publishes or verifies.
 - Other authorized users only read.
 
 ## Before you start
@@ -22,6 +23,7 @@ This page keeps the basic HR records: people, employment, companies, departments
 - What you see depends on your permissions. A section you may not read says "Not visible with your permissions."
 - Leave has its own permissions. Seeing employment does not let you see leave, and seeing who is away does not show the leave type or the reason.
 - Contracts and company transfers have their own permissions too. Leaving plans are shown to everyone who may see employment.
+- Shifts have their own permissions too. A conflict with leave, absence or a vessel assignment is shown only if you may see that record.
 - Names are stored encrypted and appear only with the crew identity permission. Without it you see "Name hidden".
 - Pages can be changed only with a live server connection.
 
@@ -52,6 +54,13 @@ This page keeps the basic HR records: people, employment, companies, departments
 24. At or after the end time, press **Carry out**. Only now is the employment ended.
 25. To move a person to another company, first add a draft employment in that company on the person card. Open the current employment and press **New company transfer**. Choose the draft, the reason and the checklist number.
 26. Submit the transfer. One authorized person presses **Approve for leaving company**, a different one **Approve for receiving company**. After the transfer time, press **Carry out**.
+27. Open **Shifts**, then **Shift templates**. Press **Add shift template**. Enter the company, a code, a name, the start and end time and the number of people needed. Another authorized person presses **Approve**.
+28. In **Shift plans** open **New shift plan**. Choose the company, the department if needed, the first day and the last day. Press **Save draft**.
+29. Open **Add shifts**, choose the template and tick each day. Then open **Assign a person**, choose the employment and tick the shifts.
+30. If the plan says that it cannot be sent, correct what it names. Then press **Submit for approval**.
+31. Another authorized person opens the plan and presses **Publish**, or **Send back** with a reason.
+32. To change a published plan, press **New version**. Change the copy and send it for approval. The published version stays in force until the new one is published.
+33. After the shift has started, open the published plan and press **Attendance**. Press **Record attendance**, enter the real times and the source. Another authorized person presses **Verify attendance**.
 
 ## What the states mean
 - **Draft:** prepared but not verified or approved.
@@ -69,6 +78,10 @@ This page keeps the basic HR records: people, employment, companies, departments
 - **Notice days not configured:** the company entered no reminder period. POSEIDON does not fill one in.
 - **One side approved:** a company transfer still needs the second approval.
 - **Carried out:** the leaving plan or the transfer has changed the employment.
+- **Waiting for publication:** the shift plan was sent and is not in force yet.
+- **Published / Replaced:** this version of the shift plan is in force, or a later version took its place.
+- **No record:** nobody has entered attendance for this shift. It does not mean that the person was absent.
+- **Not set up:** POSEIDON has no such rule, so nothing was checked against it.
 - **Not recorded:** nobody has entered this information. It is not a negative answer.
 - **Name hidden / Name not recorded / Name cannot be read:** you may not see the name, no name was entered, or the protected storage cannot open it.
 
@@ -81,6 +94,7 @@ This page keeps the basic HR records: people, employment, companies, departments
 - Department roles are not recorded per person, and user accounts are not linked to people here. Check both separately when somebody leaves.
 - Legal notice periods and severance are not calculated. Leave balance is not carried to another company.
 - A move inside the same company is not a company transfer and cannot be recorded here yet.
+- For shifts this includes everybody who ever changed the content, not only the last person.
 - An approved department is not edited or moved here. That needs an approved organization change, which is not available yet.
 - A department gives no access rights. Access is granted on the Users and permissions page.
 - Do not write health, identity document or other personal details in reasons or source references.
@@ -90,7 +104,10 @@ This page keeps the basic HR records: people, employment, companies, departments
 - An approved leave plan does not prove an absence, and an absence does not change the plan or the balance.
 - Approving leave does not change crew duty, assignments or vessel readiness. Change the crew plan separately.
 - Never enter an illness, a diagnosis or a medical document. References are short document numbers without spaces.
-- Pay, bank details, identity numbers, contract files and shifts are not kept on this page. A contract holds only its dates, type and document number.
+- Pay, bank details, identity numbers, and contract files are not kept on this page. A contract holds only its dates, type and document number.
+- POSEIDON does not check working time limits, breaks, rest, overtime or public holidays for shifts. A published plan does not prove that it follows the law.
+- Shifts are for shore staff. Do not enter crew hours here. They belong on the crew work and rest screen.
+- A shift that has started is not added, changed or removed. Record what really happened as attendance.
 
 ## If something goes wrong
 - **The person record is not verified:** employment can be approved only after the person is verified.
@@ -106,6 +123,9 @@ This page keeps the basic HR records: people, employment, companies, departments
 - **An approved assignment continues after the end / The person still has assignments after this end date:** change the assignment on the crew assignments page first.
 - **This time is still in the future:** carry out the plan or the transfer at or after that time.
 - **This employment is part of an open company transfer:** finish or withdraw the transfer first.
+- **Some places are not filled:** assign more people, or remove the shift and add it with a smaller number.
+- **A person is not available at that time:** the person has approved leave, a verified absence or a vessel assignment. Choose somebody else.
+- **The end is not known yet:** enter the end of the attendance before another person verifies it.
 - **The record changed meanwhile:** press **Refresh** and make the change again.
 - **The outcome is unknown:** press **Try again**. The same request is not recorded twice.
 

@@ -80,9 +80,11 @@ public sealed partial class DirectoryWorkspaceTests
         // SCREENS-MGMT-REVIEW adds 4 (63.04 s6-10 review create/draft save/meeting fact/cancel).
         // SCREENS-HR-CONTRACT adds 16 (contract type create/status; contract create/update/status/evidence/decision/end;
         // exit plan create/update/status/decision; transfer create/update/status/decision).
-        Assert.Equal(361, observed.Count);
-        Assert.Equal(351, observed.Count(x => x.IsCritical));
-        Assert.Equal(376, S1SecurityContract.CriticalOperationIds.Count);
+        // SCREENS-HR-SHIFT adds 12 (shift template create/update/status/decision; roster create/revise/amend/status/decision;
+        // attendance create/update/decision).
+        Assert.Equal(373, observed.Count);
+        Assert.Equal(363, observed.Count(x => x.IsCritical));
+        Assert.Equal(388, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(10, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");

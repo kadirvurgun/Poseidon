@@ -2,19 +2,20 @@
 key: people-workspace
 title: Personel ve organizasyon
 roles: [Shore Operations, Tenant Admin]
-permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read, hr.leave.read, hr.absence.read, hr.leave.calendar.read, hr.contract.read, hr.transfer.read]
+permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read, hr.leave.read, hr.absence.read, hr.leave.calendar.read, hr.contract.read, hr.transfer.read, hr.shift.roster.read, hr.shift.template.read]
 related: [crew-assignments, companies, user-admin]
 screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, departmanlar ve her gemide beyan edilen pozisyonlar. **İzin** bölümünde izin talepleri, izin bakiyesi ve gerçek devamsızlık da tutulur. **Sözleşme ve değişiklikler** bölümünde sözleşmeler, ayrılışlar ve şirket geçişleri vardır. Sayfa şu soruyu yanıtlar: "Kim, hangi şirkette, ne zamandan beri, hangi birimde çalışıyor?" Her kişinin tek kaydı vardır. Geminin mürettebat listesindeki gemi adamı ile bu sayfadaki kişi aynı kayıttır.
+Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, departmanlar ve her gemide beyan edilen pozisyonlar. **İzin** bölümünde izin talepleri, izin bakiyesi ve gerçek devamsızlık da tutulur. **Sözleşme ve değişiklikler** bölümünde sözleşmeler, ayrılışlar ve şirket geçişleri vardır. **Vardiyalar** bölümünde kara personelinin vardiya planları ve gerçek devam kayıtları bulunur. Sayfa şu soruyu yanıtlar: "Kim, hangi şirkette, ne zamandan beri, hangi birimde çalışıyor?" Her kişinin tek kaydı vardır. Geminin mürettebat listesindeki gemi adamı ile bu sayfadaki kişi aynı kayıttır.
 
 ## Kim kullanır
 - **İK:** kişi, istihdam ve departman taslağı ekler, şirket bilgilerini düzeltir.
 - **Kaydı hazırlayandan başka bir onaylayan:** kişiyi doğrular, istihdamı ve departmanı onaylar.
 - **İK ve yetkili ikinci bir kişi:** biri izin talebini, bakiye girişini veya devamsızlığı hazırlar, diğeri karar verir.
 - **Sözleşme, bitiş planı veya geçiş için:** kaydı hiç yazmamış ve değiştirmemiş kişiler karar verir. Şirket geçişi için bunlardan iki kişi gerekir.
+- **Planlayan ve yetkili ikinci bir kişi:** biri vardiya şablonunu, planı ve devam kaydını hazırlar; diğeri onaylar, yayımlar veya doğrular.
 - Yetkisi olan diğer kullanıcılar yalnız okur.
 
 ## Başlamadan önce
@@ -22,6 +23,7 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 - Gördükleriniz yetkinize bağlıdır. Okuyamadığınız bölümde "Yetkinizle görünmez." yazar.
 - İznin kendi yetkileri vardır. İstihdamı görmek izni görmek anlamına gelmez. Kimin olmadığını görmek de izin türünü veya nedenini göstermez.
 - Sözleşmelerin ve şirket geçişlerinin de kendi yetkileri vardır. Bitiş planlarını istihdamı görebilen herkes görür.
+- Vardiyaların da kendi yetkileri vardır. İzin, devamsızlık veya gemi görevlendirmesiyle çakışma, yalnız o kaydı görme yetkiniz varsa gösterilir.
 - Adlar şifreli saklanır ve yalnız mürettebat kimlik yetkisiyle görünür. Yetkiniz yoksa "Ad gizli" görürsünüz.
 - Değişiklik için sunucu bağlantısı gerekir.
 
@@ -52,6 +54,13 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 24. Bitiş zamanında veya sonrasında **Uygula**'ya basın. İstihdam ancak o zaman biter.
 25. Kişiyi başka bir şirkete geçirmek için önce kişi kartında o şirkette taslak bir istihdam ekleyin. Mevcut istihdamı açıp **Yeni şirket geçişi**'ne basın. Taslağı, nedeni ve kontrol listesi numarasını girin.
 26. Geçişi onaya gönderin. Yetkili bir kişi **Ayrılınan şirket için onayla**'ya, başka bir kişi **Geçilen şirket için onayla**'ya basar. Geçiş zamanından sonra **Uygula**'ya basın.
+27. **Vardiyalar** bölümünü, sonra **Vardiya şablonları**'nı açın. **Vardiya şablonu ekle**'ye basın. Şirketi, kodu, adı, başlangıç ve bitiş saatini ve gereken kişi sayısını girin. Yetkili başka bir kişi **Onayla**'ya basar.
+28. **Vardiya planları** içinde **Yeni vardiya planı**'nı açın. Şirketi, gerekiyorsa departmanı, ilk ve son günü seçin. **Taslağı kaydet**'e basın.
+29. **Vardiya ekle**'yi açın, şablonu seçin ve her günü işaretleyin. Sonra **Kişi ata**'yı açın, istihdamı seçin ve vardiyaları işaretleyin.
+30. Plan gönderilemeyeceğini söylüyorsa belirttiği eksiği giderin. Sonra **Onaya gönder**'e basın.
+31. Yetkili başka bir kişi planı açar ve **Yayımla**'ya ya da neden seçerek **Geri gönder**'e basar.
+32. Yayımlanmış planı değiştirmek için **Yeni sürüm**'e basın. Kopyayı değiştirip onaya gönderin. Yeni sürüm yayımlanana kadar yayımlanmış sürüm yürürlükte kalır.
+33. Vardiya başladıktan sonra yayımlanmış planı açıp **Devam kaydı**'na basın. **Devam kaydı gir**'i açın, gerçek saatleri ve kaynağı girin. Yetkili başka bir kişi **Devam kaydını doğrula**'ya basar.
 
 ## Durumlar ne anlama gelir
 - **Taslak:** hazırlandı, ama doğrulanmadı veya onaylanmadı.
@@ -69,6 +78,10 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 - **Bildirim günü yapılandırılmadı:** şirket hatırlatma süresi girmemiş. POSEIDON kendiliğinden bir süre koymaz.
 - **Bir taraf onayladı:** şirket geçişi ikinci onayı bekliyor.
 - **Uygulandı:** bitiş planı veya geçiş istihdamı değiştirdi.
+- **Yayım bekliyor:** vardiya planı gönderildi, henüz yürürlükte değil.
+- **Yayımlandı / Yerine yenisi geldi:** vardiya planının bu sürümü yürürlükte ya da yerini daha yeni bir sürüm aldı.
+- **Kayıt yok:** bu vardiya için kimse devam kaydı girmedi. Kişinin gelmediği anlamına gelmez.
+- **Tanımlanmamış:** POSEIDON'da böyle bir kural yok; bu yüzden ona göre denetim yapılmadı.
 - **Kayıtlı değil:** bu bilgiyi henüz kimse girmedi. Olumsuz bir yanıt değildir.
 - **Ad gizli / Ad kayıtlı değil / Ad okunamıyor:** adı görme yetkiniz yok, ad girilmemiş ya da korumalı depolama adı açamıyor.
 
@@ -81,6 +94,7 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 - Departman rolleri kişi bazında kayıtlı değildir ve kullanıcı hesapları burada kişilere bağlı değildir. Biri ayrılırken ikisini de ayrıca kontrol edin.
 - Yasal bildirim süresi ve tazminat hesaplanmaz. İzin bakiyesi başka şirkete aktarılmaz.
 - Aynı şirket içindeki yer değişikliği şirket geçişi değildir ve henüz burada kaydedilemez.
+- Vardiyalarda bu kural yalnız son kişiyi değil, içeriği herhangi bir zamanda değiştiren herkesi kapsar.
 - Onaylı departman burada düzenlenmez ve taşınmaz. Bunun için onaylı bir organizasyon değişikliği gerekir; bu özellik henüz yok.
 - Departman erişim yetkisi vermez. Yetki, Kullanıcılar ve yetkiler sayfasında verilir.
 - Gerekçe ve kaynak alanlarına sağlık, kimlik belgesi veya başka kişisel bilgi yazmayın.
@@ -90,7 +104,10 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 - Onaylı izin planı devamsızlığı kanıtlamaz. Devamsızlık kaydı da planı veya bakiyeyi değiştirmez.
 - İzin onayı gemi görevini, atamaları veya geminin hazırlık durumunu değiştirmez. Mürettebat planını ayrıca değiştirin.
 - Hastalık, tanı veya sağlık belgesi bilgisi yazmayın. Kaynak alanına yalnız boşluksuz, kısa belge numarası girilir.
-- Ücret, banka bilgisi, kimlik numarası, sözleşme dosyası ve vardiya bu sayfada tutulmaz. Sözleşmede yalnız tarihler, tür ve belge numarası bulunur.
+- Ücret, banka bilgisi, kimlik numarası, ve sözleşme dosyası bu sayfada tutulmaz. Sözleşmede yalnız tarihler, tür ve belge numarası bulunur.
+- POSEIDON vardiyalarda çalışma süresi sınırını, molayı, dinlenmeyi, fazla mesaiyi veya resmî tatili denetlemez. Yayımlanmış plan yasaya uygunluğu kanıtlamaz.
+- Vardiyalar kara personeli içindir. Gemi personelinin saatlerini buraya girmeyin. Onlar çalışma ve dinlenme ekranında tutulur.
+- Başlamış vardiya eklenmez, değiştirilmez ve kaldırılmaz. Gerçekte olanı devam kaydı olarak girin.
 
 ## Sorun olursa
 - **Kişi kaydı doğrulanmamış:** istihdam, kişi doğrulandıktan sonra onaylanabilir.
@@ -106,6 +123,9 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 - **Onaylı bir atama bitişten sonra da sürüyor:** önce mürettebat atamaları sayfasında atamayı değiştirin.
 - **Bu zaman henüz gelmedi:** planı veya geçişi o zamanda veya sonrasında uygulayın.
 - **Bu istihdam açık bir şirket geçişine bağlı:** önce geçişi bitirin veya geri çekin.
+- **Bazı yerler boş:** daha çok kişi atayın ya da vardiyayı kaldırıp daha küçük bir sayıyla yeniden ekleyin.
+- **Bir kişi o saatte uygun değil:** kişinin onaylı izni, doğrulanmış devamsızlığı veya gemi görevlendirmesi var. Başka birini seçin.
+- **Bitiş henüz bilinmiyor:** başka bir kişi doğrulamadan önce devam kaydının bitişini girin.
 - **Kayıt bu arada değişti:** **Yenile**'ye basın ve değişikliği yeniden yapın.
 - **Sonuç bilinmiyor:** **Yeniden dene**'ye basın. Aynı istek iki kez kaydedilmez.
 

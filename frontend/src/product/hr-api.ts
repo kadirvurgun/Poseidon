@@ -57,8 +57,10 @@ export type PositionOption = { id: string; vesselId: string; code: string; rank:
 export type LeaveCapabilities = { read: boolean; write: boolean; approve: boolean; cancelApprove: boolean; typeWrite: boolean; balanceWrite: boolean; balanceApprove: boolean
   calendarRead: boolean; absenceRead: boolean; absenceCapture: boolean; absenceVerify: boolean }
 export type ContractCapabilities = { read: boolean; write: boolean; verify: boolean; activate: boolean; typeWrite: boolean; transferRead: boolean; transferWrite: boolean; transferApprove: boolean }
+export type ShiftCapabilities = { templateRead: boolean; templateWrite: boolean; templateApprove: boolean; rosterRead: boolean; rosterWrite: boolean; rosterApprove: boolean
+  attendanceRead: boolean; attendanceCapture: boolean; attendanceVerify: boolean }
 export type HrWorkspace = { capabilities: Capabilities; legalEntities: CompanyOption[]; vessels: VesselOption[]; positions: PositionOption[]; truncated: boolean; leave: LeaveCapabilities
-  contracts: ContractCapabilities }
+  contracts: ContractCapabilities; shifts: ShiftCapabilities }
 export const workspaceShape = rec<HrWorkspace>({
   capabilities: rec<Capabilities>({ legalEntityRead: bool, legalEntityWrite: bool, personRead: bool, personWrite: bool, personVerify: bool, identityWrite: bool,
     employmentRead: bool, employmentWrite: bool, employmentApprove: bool, organizationRead: bool, organizationWrite: bool, organizationApprove: bool,
@@ -70,6 +72,8 @@ export const workspaceShape = rec<HrWorkspace>({
   contracts: rec<ContractCapabilities>({ read: bool, write: bool, verify: bool, activate: bool, typeWrite: bool, transferRead: bool, transferWrite: bool, transferApprove: bool }),
   leave: rec<LeaveCapabilities>({ read: bool, write: bool, approve: bool, cancelApprove: bool, typeWrite: bool, balanceWrite: bool, balanceApprove: bool, calendarRead: bool, absenceRead: bool,
     absenceCapture: bool, absenceVerify: bool }),
+  shifts: rec<ShiftCapabilities>({ templateRead: bool, templateWrite: bool, templateApprove: bool, rosterRead: bool, rosterWrite: bool, rosterApprove: bool,
+    attendanceRead: bool, attendanceCapture: bool, attendanceVerify: bool }),
 })
 
 export type PersonItem = PersonLabel & { personType: typeof personTypes[number]; masterState: typeof masterStates[number]

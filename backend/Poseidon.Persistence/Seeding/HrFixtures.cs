@@ -41,6 +41,11 @@ internal static class HrFixtures
             if (await db.HrContractTypes.FindAsync([company.TenantId, contractType], ct) == null)
                 db.HrContractTypes.Add(new() { TenantId = company.TenantId, Id = contractType, LegalEntityId = company.Id, Code = "SYN-CONTRACT",
                     Name = "Synthetic contract", CreatedBy = actor, CreatedAt = SyntheticStart });
+            // One draft shift template. No approval, roster, assigned person or attendance is ever seeded.
+            var shiftTemplate = Id(company.Id, "shift-template");
+            if (await db.HrShiftTemplates.FindAsync([company.TenantId, shiftTemplate], ct) == null)
+                db.HrShiftTemplates.Add(new() { TenantId = company.TenantId, Id = shiftTemplate, SeriesId = shiftTemplate, LegalEntityId = company.Id, Code = "SYN-SHIFT",
+                    Name = "Synthetic office shift", WorkCategory = "Other", StartTime = new(8, 0), EndTime = new(16, 0), RequiredCount = 1, Authors = [actor], CreatedBy = actor, CreatedAt = SyntheticStart });
         }
         foreach (var vessel in vessels)
         {
