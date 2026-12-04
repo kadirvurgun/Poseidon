@@ -5,8 +5,11 @@ import { EnterpriseActions } from './EnterprisePatterns'
 import { isGuid } from './identifiers'
 import { hrApi, hrCommand, type Employment, type HrWorkspace, type Listed, type StateChange } from './hr-api'
 import { contractApi, contractStates, exitStates, movementReasons, ranks, transferStates, type Contract, type ContractAction, type ContractType, type Dependant, type ExitPlan, type Impact, type Transfer } from './hr-contract-api'
-import { CompanySelect, EmploymentPicker, LeaveBadge, leaveCopy, referenceFields, StateSelect, type LeaveCtx } from './HrLeaveScreens'
+import { BalanceFacts, CompanySelect, EmploymentPicker, LeaveBadge, leaveCopy, referenceFields, StateSelect, type LeaveCtx } from './HrLeaveScreens'
 import { Changes, companyName, companyZone, Facts, HrForm, HrState, hrCopy, options, PersonName, reasonField, showTime, useHrData, value, wall, word, type Field, type HrCopy } from './hr-shared'
+import { leaveApi } from './hr-leave-api'
+import { ruleCopy } from './HrRuleScreens'
+import { showDay } from './hr-format'
 import type { Ctx } from './PeopleWorkspace'
 
 // SCREENS-HR-CONTRACT: contracts, leaving and company transfer inside people-workspace (52.01 HR06-HR08). 13.05 gives them no own screen.
@@ -28,8 +31,7 @@ export function readContractRoute(tail: string[]): ContractRoute | null {
 export const contractHome = ({ contracts, capabilities }: HrWorkspace) => contracts.read ? base : capabilities.employmentRead ? `${base}/leaving` : contracts.transferRead ? `${base}/transfers` : null
 
 type ContractCtx = Omit<LeaveCtx, 't'> & { t: LeaveCtx['t'] & ContractCopy }
-const merge = (ctx: Ctx): ContractCtx => ({ ...ctx, t: { ...hrCopy[ctx.language], ...leaveCopy[ctx.language], ...contractCopy[ctx.language] } as ContractCtx['t'] })
-const showDay = (language: string, day: string | null, open: string) => day === null ? open : new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(day))
+const merge = (ctx: Ctx): ContractCtx => ({ ...ctx, t: { ...hrCopy[ctx.language], ...leaveCopy[ctx.language], ...ruleCopy[ctx.language], ...contractCopy[ctx.language] } as ContractCtx['t'] })
 // The server keeps closed codes; the reason of a replacement is the kind of the newer version.
 export const movementReason = (copy: HrCopy, changes: StateChange[] | null) => {
   const t = copy as Record<string, string>
@@ -217,6 +219,16 @@ function ImpactList({ ctx: { t, go, language }, impact, zone, open }: { ctx: Con
     <p data-state="unrecorded">{t.notInList}</p></section>
 }
 
+// Shown for follow-up only: no balance is paid, closed or moved by leaving or by a transfer.
+function RemainingLeave({ ctx, employmentId }: { ctx: ContractCtx; employmentId: string }) {
+  const { t, ws, reload, refresh, go } = ctx
+  const { data, error, loading } = useHrData(`remaining:${employmentId}:${reload}`, async signal => ws.leave.read ? await leaveApi.balances(employmentId, signal) : null)
+  return <section aria-label={t.remaining}><h3>{t.remaining}</h3><p>{t.remainingHint}</p>
+    {!ws.leave.read ? <p data-state="hidden">{t.hidden}</p> : !data ? <HrState t={t} loading={loading} error={error} retry={refresh}/> : data.items.length === 0 ? <p data-state="empty">{t.noLedgerTypes}</p>
+      : <>{data.items.map(b => <section key={b.leaveTypeId} aria-label={b.leaveTypeName} data-balance-type={b.leaveTypeId}><h4><bdi>{b.leaveTypeCode} · {b.leaveTypeName}</bdi></h4><BalanceFacts ctx={ctx} row={b}/></section>)}
+        <Button type="button" variant="link" onClick={() => go(`${people}/leave/balance/${employmentId}`)}>{t.balances}</Button></>}</section>
+}
+
 // ---------- Leaving ----------
 const exitFields = (t: ContractCtx['t'], zone: string, x?: ExitPlan): Field[] => [{ name: 'endAt', kind: 'time', required: true, initial: x && wall(x.endAt, zone), iso: x?.endAt }, reasonCode(t, x?.reasonCode),
   { name: 'handoverRef', max: 64, initial: x?.handoverRef ?? '', hint: t.referenceHint }]
@@ -244,7 +256,7 @@ function ExitCard({ ctx, id }: { ctx: ContractCtx; id: string }) {
     <h2>{t.exitPlan} · <PersonName t={t} person={x.person}/> <LeaveBadge t={t} state={x.state}/></h2><p>{t.exitHint}</p>
     <Facts items={[[t.f_legalEntityId, companyName(ws, x.legalEntityId)], [t.f_endAt, at(x.endAt)], [t.f_reasonCode, word(t, 'r_' + x.reasonCode)], [t.f_handoverRef, x.handoverRef ? <bdi key="h">{x.handoverRef}</bdi> : t.notRecorded],
       [t.submittedAt, at(x.submittedAt)], [t.approvedAt, at(x.approvedAt)], [t.appliedAt, at(x.appliedAt)]]}/>
-    <ImpactList ctx={ctx} impact={x.impact!} zone={zone} open={x.state !== 'Applied' && x.state !== 'Cancelled'}/>
+    <ImpactList ctx={ctx} impact={x.impact!} zone={zone} open={x.state !== 'Applied' && x.state !== 'Cancelled'}/><RemainingLeave ctx={ctx} employmentId={x.employmentId}/>
     {x.state === 'InReview' && ws.capabilities.employmentApprove && !x.allowedActions.includes('Return') && <p data-state="separation">{t.authorsHint}</p>}
     {x.allowedActions.includes('Edit') && <HrForm key={`edit-${x.version}`} t={t} id="exit-edit" label={t.edit} submit={t.saveDraft} zone={zone} disabled={disabled} fields={exitFields(t, zone, x)}
       onSubmit={v => void run(hrCommand('PUT', `exit-plans/${id}`, { expectedVersion: x.version, ...exitBody(v) }))}/>}
@@ -288,7 +300,7 @@ function TransferCard({ ctx, id }: { ctx: ContractCtx; id: string }) {
     <Facts items={[[t.r_SourceSide, companyName(ws, x.sourceLegalEntityId)], [t.r_TargetSide, companyName(ws, x.targetLegalEntityId)], [t.f_boundaryAt, at(x.boundaryAt)], [t.f_reasonCode, word(t, 'r_' + x.reasonCode)],
       [t.f_checklistRef, x.checklistRef ? <bdi key="c">{x.checklistRef}</bdi> : t.notRecorded], [t.submittedAt, at(x.submittedAt)], [t.sourceApprovedAt, at(x.sourceApprovedAt)], [t.targetApprovedAt, at(x.targetApprovedAt)],
       [t.appliedAt, at(x.appliedAt)]]}/>
-    <ImpactList ctx={ctx} impact={x.impact!} zone={zone} open={x.state !== 'Applied' && x.state !== 'Cancelled'}/>
+    <ImpactList ctx={ctx} impact={x.impact!} zone={zone} open={x.state !== 'Applied' && x.state !== 'Cancelled'}/><RemainingLeave ctx={ctx} employmentId={x.sourceEmploymentId}/>
     {deciding && ws.contracts.transferApprove && !x.allowedActions.some(a => a === 'ApproveSource' || a === 'ApproveTarget') && <p data-state="separation">{t.authorsHint}</p>}
     {x.allowedActions.includes('Edit') && <HrForm key={`edit-${x.version}`} t={t} id="transfer-edit" label={t.edit} submit={t.saveDraft} disabled={disabled} fields={transferFields(t, x)}
       onSubmit={v => void run(hrCommand('PUT', `transfers/${id}`, { expectedVersion: x.version, reasonCode: v.reasonCode, checklistRef: v.checklistRef }))}/>}

@@ -5,6 +5,7 @@ import { PeopleWorkspace, readPeopleRoute } from './PeopleWorkspace'
 import { awayOn, dayStart, leaveCopy } from './HrLeaveScreens'
 import { decodeHr } from './hr-api'
 import { absenceShape, awayShape, leaveBalanceShape, leaveRequestShape, type AwayItem } from './hr-leave-api'
+import { ruleSetShape } from './hr-rule-api'
 import { changeAppLanguage } from '../i18n'
 
 // SCREENS-HR-LEAVE: the leave section of people-workspace. Fictional people and companies only.
@@ -17,8 +18,16 @@ const person = { id: personId, displayName: 'FICTIONAL Person', nameState: 'Visi
 const request = (patch: object = {}) => ({ id, employmentId, personId, legalEntityId: companyId, leaveTypeId: typeId, leaveTypeCode: 'SYN', leaveTypeName: 'FICTIONAL leave', balanceMode: 'CompanyLedger',
   fromAt: from, toAt: to, zoneId: 'Europe/Istanbul', declaredMinutes: 2400, personInformed: true, state: 'Submitted', phase: null, submittedAt: from, decidedAt: null, revision: 2, version: 9,
   allowedActions: ['Approve', 'Reject'], person, stateChanges: [], ...patch })
+const noRule = { ruleSetId: null, ruleCode: null, ruleName: null, ruleRevisionNo: null, missing: 'hr_leave_rule_missing', accruedThrough: null, canCalculate: false, blocked: 'hr_leave_rule_missing' }
+const withRule = { ruleSetId: id, ruleCode: 'SYN-R', ruleName: 'FICTIONAL rule', ruleRevisionNo: 2, missing: null, accruedThrough: '2026-12-31', canCalculate: true, blocked: null }
+const accrual = { ruleSetId: id, ruleCode: 'SYN-R', ruleName: 'FICTIONAL rule', ruleRevisionNo: 1, periodFrom: '2026-01-01', periodTo: '2026-12-31', creditedMinutes: 4800, lapsedMinutes: 0 }
 const balance = (patch: object = {}) => ({ leaveTypeId: typeId, leaveTypeCode: 'SYN', leaveTypeName: 'FICTIONAL leave', leaveTypeState: 'Active', configured: false, asOf: null, creditedMinutes: null,
-  reservedMinutes: null, usedMinutes: null, availableMinutes: null, entries: [], ...patch })
+  reservedMinutes: null, usedMinutes: null, availableMinutes: null, entries: [], entitlement: noRule, ...patch })
+const entry = (patch: object = {}) => ({ id, employmentId, leaveTypeId: typeId, kind: 'Accrual', minutes: 4800, asOf: from, sourceKind: 'Document', sourceRef: 'SYN', state: 'Proposed', proposedBy: actorId, proposedAt: from,
+  decidedBy: null, decidedAt: null, version: 6, allowedActions: [], accrual, ...patch })
+const rule = (patch: object = {}) => ({ id, seriesId: id, revisionNo: 1, legalEntityId: companyId, kind: 'LeaveEntitlement', code: 'SYN-R', name: 'FICTIONAL rule', effectiveFrom: '2026-01-01', effectiveTo: null,
+  leave: { leaveTypeId: typeId, countryCode: null, contractTypeId: null, employmentType: null, basis: 'EmploymentYear', grant: 'PeriodStart', prorate: false, carryOver: 'Limited', carryOverMinutes: 2400,
+    tiers: [{ fromYears: 0, minutes: 4800 }, { fromYears: 5, minutes: 7200 }] }, state: 'Draft', approvedAt: null, revision: 1, version: 8, allowedActions: ['Edit', 'Cancel'], stateChanges: [], ...patch })
 const absence = (patch: object = {}) => ({ id, employmentId, personId, legalEntityId: companyId, leaveRequestId: null, actualFrom: from, actualTo: null, zoneId: 'UTC', reasonCategory: 'NotProvided',
   sourceKind: 'Document', sourceRef: 'REG-1', state: 'Verified', returnAt: null, recordedAt: from, verifiedAt: from, revision: 2, version: 4, allowedActions: ['RecordReturn'], person, stateChanges: [], ...patch })
 const employment = { id: employmentId, personId, legalEntityId: companyId, employeeNo: 'SYN-1', employmentType: 'Employee', startAt: '2026-01-01T00:00:00Z', endAt: null, state: 'Active', activatedAt: from,
@@ -31,6 +40,7 @@ const none = Object.fromEntries(Object.keys(all).map(k => [k, false])) as typeof
 const item = (patch: object = {}) => ({ kind: 'PlannedLeave', personId, person, legalEntityId: companyId, from, to, zoneId: 'UTC', state: 'Approved', recordId: id, ...patch })
 
 const fetcher = vi.fn()
+let rules = { read: true, write: true, approve: true }, settings = [rule()]
 let leave = all, row = request(), balances = [balance()], away: unknown[] = [], fact = absence(), reply = () => json({ id })
 let writes: { url: string; init: RequestInit }[] = []
 const body = (i: number) => JSON.parse(String(writes[i].init.body)) as Record<string, unknown>
@@ -40,6 +50,7 @@ const form = (name: string) => screen.findByRole('form', { name, hidden: true })
 beforeEach(async () => {
   await changeAppLanguage('en', false)
   Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
+  rules = { read: true, write: true, approve: true }; settings = [rule()]
   leave = all; row = request(); balances = [balance()]; away = []; fact = absence(); reply = () => json({ id }); writes = []
   fetcher.mockReset()
   fetcher.mockImplementation(async (url: string, init?: RequestInit) => {
@@ -48,12 +59,13 @@ beforeEach(async () => {
     if (url.endsWith('hr/workspace')) return json({ capabilities: caps, legalEntities: [{ id: companyId, code: 'DEMO', name: 'FICTIONAL company', status: 'Active', hrTimeZone: 'Europe/Istanbul' }],
       vessels: [], positions: [], truncated: false, leave, contracts: { read: false, write: false, verify: false, activate: false, typeWrite: false, transferRead: false, transferWrite: false, transferApprove: false },
       shifts: { templateRead: false, templateWrite: false, templateApprove: false, rosterRead: false, rosterWrite: false, rosterApprove: false,
-        attendanceRead: false, attendanceCapture: false, attendanceVerify: false } })
+        attendanceRead: false, attendanceCapture: false, attendanceVerify: false }, rules })
     if (/hr\/leave-requests(?:\?|$)/.test(url)) return json({ items: [{ ...row, stateChanges: null }], truncated: false })
     if (url.endsWith(`hr/leave-requests/${id}`)) return json(row)
     if (url.includes('hr/leave-balances?')) return json({ items: balances, truncated: false })
     if (/hr\/absences(?:\?|$)/.test(url)) return json({ items: [], truncated: false })
     if (url.endsWith(`hr/absences/${id}`)) return json(fact)
+    if (url.includes('hr/rule-sets')) return json({ items: settings, truncated: false })
     if (url.includes('hr/leave-types')) return json({ items: [leaveType], truncated: false })
     if (url.endsWith(`hr/employments/${employmentId}`)) return json(employment)
     if (url.includes('hr/employments?')) return json({ items: [employment], truncated: false })
@@ -73,6 +85,12 @@ it('accepts only closed shapes; an unconfigured balance carries no number', () =
   expect(() => decodeHr(leaveBalanceShape, balance({ availableMinutes: 0 }))).toThrow()
   expect(() => decodeHr(leaveBalanceShape, balance({ configured: true }))).toThrow()
   expect(decodeHr(leaveBalanceShape, balance({ configured: true, asOf: from, creditedMinutes: 10, reservedMinutes: 0, usedMinutes: 20, availableMinutes: -10 })).availableMinutes).toBe(-10)
+  // A calculated entry always names its rule version, and a balance names a rule or the reason why there is none.
+  expect(decodeHr(leaveBalanceShape, balance({ entries: [entry()], entitlement: withRule })).entries[0].accrual?.ruleRevisionNo).toBe(1)
+  expect(() => decodeHr(leaveBalanceShape, balance({ entries: [entry({ accrual: null })] }))).toThrow()
+  expect(() => decodeHr(leaveBalanceShape, balance({ entitlement: { ...withRule, missing: 'hr_leave_rule_missing' } }))).toThrow()
+  expect(decodeHr(ruleSetShape, rule()).leave?.tiers).toHaveLength(2)
+  expect(() => decodeHr(ruleSetShape, rule({ leave: null }))).toThrow()
   expect(() => decodeHr(absenceShape, absence({ reasonCategory: 'Sickness' }))).toThrow()
   expect(decodeHr(awayShape, { from, to, items: [item()], truncated: false }).items).toHaveLength(1)
   expect(() => decodeHr(awayShape, { from, to, items: [item({ kind: 'ActualAbsence' })], truncated: false })).toThrow()
@@ -198,4 +216,49 @@ it('has a text for every closed value in Turkish', async () => {
   open('leave')
   expect(await screen.findByRole('heading', { name: 'İzin talepleri' })).toBeTruthy()
   expect(screen.getAllByText('Onay bekliyor').length).toBeGreaterThan(0)
+})
+
+it('names the missing rule with a way to the settings and shows no number', async () => {
+  const user = userEvent.setup(); open(`leave/balance/${employmentId}`)
+  expect(await screen.findByText(/No approved company rule for this leave type applies/)).toBeTruthy()
+  expect(document.querySelector('[data-balance="available"]')).toBeNull()
+  expect(screen.queryByRole('form', { name: 'Calculate leave', hidden: true })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Open settings' }))
+  expect(window.location.pathname).toBe('/app/people-workspace/settings')
+})
+
+it('calculates leave with the approved rule and keeps the rule version on the entry', async () => {
+  balances = [balance({ configured: true, asOf: from, creditedMinutes: 4800, reservedMinutes: 0, usedMinutes: 0, availableMinutes: 4800, entries: [entry({ state: 'Approved', decidedBy: personId, decidedAt: to })], entitlement: withRule })]
+  const user = userEvent.setup(); open(`leave/balance/${employmentId}`)
+  const f = within(await form('Calculate leave'))
+  expect(document.querySelector(`[data-accrual="${id}"]`)?.textContent).toContain('Version 1')
+  await user.type(f.getByLabelText(/^Calculate up to/), '2026-12-31'); await user.click(f.getByRole('button', { name: 'Calculate leave' }))
+  await waitFor(() => expect(writes).toHaveLength(1))
+  expect(writes[0].url).toMatch(/hr\/leave-accruals$/)
+  expect(body(0)).toEqual({ employmentId, leaveTypeId: typeId, through: '2026-12-31' })
+})
+
+it('writes a setting with every value the company stated and offers no approval to its author', async () => {
+  const user = userEvent.setup(); open('settings')
+  expect(await screen.findByText('FICTIONAL rule')).toBeTruthy()
+  expect(screen.queryByRole('form', { name: 'Approve', hidden: true })).toBeNull()
+  const f = within(await form('Leave entitlement'))
+  await user.type(f.getByLabelText(/^Code/), 'SYN-NEW'); await user.type(f.getByLabelText(/^Name/), 'FICTIONAL new'); await user.type(f.getByLabelText(/^Valid from/), '2027-01-01')
+  await user.selectOptions(f.getByLabelText(/^Leave type/), typeId); await user.selectOptions(f.getByLabelText(/^Leave year/), 'CalendarYear'); await user.selectOptions(f.getByLabelText(/^When leave is added/), 'Monthly')
+  await user.selectOptions(f.getByLabelText(/^Share for a part year/), 'true'); await user.selectOptions(f.getByLabelText(/^Unused leave/), 'None'); await user.type(f.getByLabelText(/^Minutes per leave year \(1\)/), '4800')
+  await user.type(f.getByLabelText(/^From full years of service \(2\)/), '5'); await user.type(f.getByLabelText(/^Minutes per leave year \(2\)/), '7200')
+  await user.click(f.getByRole('button', { name: 'Save draft' }))
+  await waitFor(() => expect(writes).toHaveLength(1))
+  expect(writes[0].url).toMatch(/hr\/rule-sets$/)
+  expect(body(0)).toEqual({ legalEntityId: companyId, kind: 'LeaveEntitlement', code: 'SYN-NEW', revisionOfId: null, name: 'FICTIONAL new', effectiveFrom: '2027-01-01',
+    leave: { leaveTypeId: typeId, countryCode: null, contractTypeId: null, employmentType: null, basis: 'CalendarYear', grant: 'Monthly', prorate: true, carryOver: 'None', carryOverMinutes: null,
+      tiers: [{ fromYears: 0, minutes: 4800 }, { fromYears: 5, minutes: 7200 }] } })
+})
+
+it('sends the approval of an independent person and hides the settings without permission', async () => {
+  settings = [rule({ allowedActions: ['Approve'] })]
+  const user = userEvent.setup(); open('settings')
+  await user.click(within(await form('Approve')).getByRole('button', { name: 'Approve' }))
+  await waitFor(() => expect(writes).toHaveLength(1))
+  expect(writes[0].url).toMatch(new RegExp(`hr/rule-sets/${id}/decision$`)); expect(body(0)).toEqual({ expectedVersion: 8, action: 'Approve', reasonCode: null })
 })

@@ -1,0 +1,90 @@
+import { useState, type ReactNode } from 'react'
+import { localizedCopy } from '../i18n/messages'
+import { hrCommand } from './hr-api'
+import { leaveApi, type LeaveType } from './hr-leave-api'
+import { contractApi, type ContractType } from './hr-contract-api'
+import { carryOvers, leaveBases, leaveGrants, ruleApi, ruleEmploymentTypes, ruleKinds, ruleReasons, type RuleSet } from './hr-rule-api'
+import { coded, CompanySelect, LeaveBadge, type LeaveCtx } from './HrLeaveScreens'
+import { minutes, showDay } from './hr-format'
+import { Changes, companyName, Facts, HrForm, HrState, options, useHrData, value, word, type Field } from './hr-shared'
+import type { Ctx } from './PeopleWorkspace'
+
+// OPEN-HR: the settings page of people-workspace. A setting is the company's own rule: one person writes it, another one approves it.
+export const ruleCopy = localizedCopy('HrRule_tsx_copy')
+export const settingsPath = '/app/people-workspace/settings'
+type RuleCtx = Omit<LeaveCtx, 't'> & { t: LeaveCtx['t'] & (typeof ruleCopy)['en'] }
+type Values = Record<string, string | null>
+type Choices = { leaveTypes: LeaveType[]; contractTypes: ContractType[] }
+const n = (v: string | null | undefined) => v === null || v === undefined ? null : Number(v)
+
+// ---------- Content of each kind ----------
+const steps = [1, 2, 3, 4, 5, 6, 7, 8], shownSteps = (x?: RuleSet) => steps.slice(0, Math.max(4, Math.min(8, (x?.leave?.tiers.length ?? 0) + 1)))
+const leaveFields = ({ t }: RuleCtx, { leaveTypes, contractTypes }: Choices, x?: RuleSet): Field[] => [
+  { name: 'leaveTypeId', kind: 'select', required: true, initial: x?.leave?.leaveTypeId, options: leaveTypes.filter(v => v.balanceMode === 'CompanyLedger' && v.state !== 'Cancelled').map(v => [v.id, `${v.code} · ${v.name}`] as const), hint: t.leaveTypeHint },
+  { name: 'countryCode', max: 2, initial: x?.leave?.countryCode ?? '', hint: t.ruleCountryHint },
+  { name: 'contractTypeId', kind: 'select', initial: x?.leave?.contractTypeId ?? '', options: contractTypes.filter(v => v.state !== 'Cancelled').map(v => [v.id, `${v.code} · ${v.name}`] as const), hint: t.scopeHint },
+  { name: 'employmentType', kind: 'select', initial: x?.leave?.employmentType ?? '', options: options(t, ruleEmploymentTypes), hint: t.scopeHint },
+  { name: 'basis', kind: 'select', required: true, initial: x?.leave?.basis, options: options(t, leaveBases) }, { name: 'grant', kind: 'select', required: true, initial: x?.leave?.grant, options: options(t, leaveGrants) },
+  { name: 'prorate', kind: 'select', required: true, initial: x?.leave ? String(x.leave.prorate) : '', options: [['true', t.yes], ['false', t.no]], hint: t.prorateHint },
+  { name: 'carryOver', kind: 'select', required: true, initial: x?.leave?.carryOver, options: carryOvers.map(v => [v, word(t, 'carry_' + v)] as const) },
+  { name: 'carryOverMinutes', kind: 'number', initial: x?.leave?.carryOverMinutes?.toString(), hint: t.carryOverHint },
+  ...shownSteps(x).flatMap((s, i): Field[] => [{ name: `years${s}`, label: `${t.tierYears} (${s})`, kind: 'number', max: 60, required: i === 0, initial: x?.leave?.tiers[i]?.fromYears.toString() ?? (i === 0 ? '0' : ''), hint: i === 0 ? t.tierHint : undefined },
+    { name: `minutes${s}`, label: `${t.tierMinutes} (${s})`, kind: 'number', required: i === 0, initial: x?.leave?.tiers[i]?.minutes.toString(), hint: i === 0 ? t.tierMinutesHint : undefined }])]
+const leaveBody = (v: Values) => ({ leave: { leaveTypeId: v.leaveTypeId, countryCode: v.countryCode?.toUpperCase() ?? null, contractTypeId: v.contractTypeId, employmentType: v.employmentType, basis: v.basis, grant: v.grant,
+  prorate: v.prorate === 'true', carryOver: v.carryOver, carryOverMinutes: n(v.carryOverMinutes),
+  // A half filled step is sent as it is, so that the server refuses it instead of dropping it silently.
+  tiers: steps.filter(s => (v[`years${s}`] ?? null) !== null || (v[`minutes${s}`] ?? null) !== null).map(s => ({ fromYears: n(v[`years${s}`]), minutes: n(v[`minutes${s}`]) })) } })
+const leaveFacts = ({ t, language }: RuleCtx, { leaveTypes, contractTypes }: Choices, { leave: x }: RuleSet): [string, ReactNode][] => x === null ? [] : [
+  [t.f_leaveTypeId, named(leaveTypes, x.leaveTypeId)], [t.f_countryCode, x.countryCode ?? t.all], [word(t, 'f_contractTypeId'), x.contractTypeId ? named(contractTypes, x.contractTypeId) : t.all],
+  [t.f_employmentType, x.employmentType ? value(t, x.employmentType) : t.all], [t.f_basis, value(t, x.basis)], [t.f_grant, value(t, x.grant)], [t.f_prorate, x.prorate ? t.yes : t.no],
+  [t.f_carryOver, word(t, 'carry_' + x.carryOver) + (x.carryOverMinutes === null ? '' : ` (${minutes(language, x.carryOverMinutes)})`)],
+  ...x.tiers.map((tier): [string, ReactNode] => [`${t.tierYears}: ${new Intl.NumberFormat(language).format(tier.fromYears)}`, minutes(language, tier.minutes)])]
+const named = (rows: { id: string; code: string; name: string }[], id: string) => { const x = rows.find(r => r.id === id); return <bdi>{x ? `${x.code} · ${x.name}` : id.slice(0, 8)}</bdi> }
+const kinds: Record<RuleSet['kind'], { fields: typeof leaveFields; body: (v: Values) => object; facts: typeof leaveFacts; ready: (x: Choices) => boolean; needs: 'needsLeaveType' }> = {
+  LeaveEntitlement: { fields: leaveFields, body: leaveBody, facts: leaveFacts, ready: x => x.leaveTypes.some(v => v.balanceMode === 'CompanyLedger' && v.state !== 'Cancelled'), needs: 'needsLeaveType' },
+}
+
+// ---------- Page ----------
+export function RuleScreens({ ctx: shared }: { ctx: Ctx }) {
+  const ctx = shared as RuleCtx, { t, ws, reload, refresh, disabled, run } = ctx
+  const [company, setCompany] = useState(ws.legalEntities.length === 1 ? ws.legalEntities[0].id : ''), [kind, setKind] = useState<RuleSet['kind']>(ruleKinds[0])
+  const { data, error, loading } = useHrData(`rules:${reload}:${company}`, async signal => {
+    const [rules, leaveTypes, contractTypes] = await Promise.all([ruleApi.list(company, signal), ws.leave.read ? leaveApi.types(company, signal) : null, ws.contracts.read ? contractApi.types(company, signal) : null])
+    return { rules, choices: { leaveTypes: leaveTypes?.items ?? [], contractTypes: contractTypes?.items ?? [] } }
+  })
+  if (!ws.rules.read) return <p role="alert" data-state="forbidden">{t.forbidden}</p>
+  const add = kinds[kind]
+  return <section aria-label={t.settings}><h2>{t.settings}</h2><p>{t.settingsHint}</p>
+    <div className="hr-filters"><CompanySelect ctx={ctx} id="rule-company" selected={company} onChange={setCompany} all={t.all}/></div>
+    <HrState t={t} loading={loading} error={error} retry={refresh}/>
+    {data && (data.rules.items.length === 0 ? <p data-state="empty">{t.noSettings}</p> : <ul className="hr-list">{data.rules.items.map(x => <RuleRow key={x.id} ctx={ctx} choices={data.choices} row={x}/>)}</ul>)}
+    {data?.rules.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+    {data && ws.rules.write && <section aria-label={t.addSetting}><h3>{t.addSetting}</h3>
+      {!company ? <p data-state="company">{t.chooseCompany}</p> : <>
+        <div className="hr-filters"><label htmlFor="rule-kind">{t.settingKind}</label>
+          <select id="rule-kind" value={kind} onChange={e => setKind(e.target.value as RuleSet['kind'])}>{options(t, ruleKinds).map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select></div>
+        {!add.ready(data.choices) ? <p data-state="needs">{t[add.needs]}</p> : <HrForm key={`${company}-${kind}`} t={t} id="rule-new" label={value(t, kind)} submit={t.saveDraft} disabled={disabled}
+          fields={[{ name: 'code', required: true, max: 64, hint: t.typeCodeHint }, { name: 'name', required: true, max: 200 }, { name: 'effectiveFrom', kind: 'date', required: true, hint: t.ruleFromHint }, ...add.fields(ctx, data.choices)]}
+          onSubmit={v => void run(hrCommand('POST', 'rule-sets', { legalEntityId: company, kind, code: v.code, revisionOfId: null, name: v.name, effectiveFrom: v.effectiveFrom, ...add.body(v) }))}><p>{t.independent}</p></HrForm>}</>}
+    </section>}
+  </section>
+}
+
+function RuleRow({ ctx, choices, row: x }: { ctx: RuleCtx; choices: Choices; row: RuleSet }) {
+  const { t, ws, disabled, run, language } = ctx, kind = kinds[x.kind], can = (a: RuleSet['allowedActions'][number]) => x.allowedActions.includes(a)
+  const fields = (from: string): Field[] => [{ name: 'name', required: true, max: 200, initial: x.name }, { name: 'effectiveFrom', kind: 'date', required: true, initial: from, hint: t.ruleFromHint }, ...kind.fields(ctx, choices, x)]
+  const step = (action: 'Approve' | 'Cancel' | 'Retire', route: 'status' | 'decision', label: string, hint?: string) => can(action) && <HrForm t={t} id={`rule-${action}-${x.id}`} label={label} submit={label} disabled={disabled}
+    fields={action === 'Approve' ? [] : [{ name: 'reasonCode', kind: 'select', required: true, options: ruleReasons.map(r => [r, word(t, 'r_' + r)] as const) }]}
+    onSubmit={v => void run(hrCommand('POST', `rule-sets/${x.id}/${route}`, { expectedVersion: x.version, action, reasonCode: v.reasonCode ?? null }))}>{hint && <p>{hint}</p>}</HrForm>
+  return <li data-rule={x.id}><h3>{value(t, x.kind)} · <bdi>{x.code}</bdi> · <bdi>{x.name}</bdi> <LeaveBadge t={t} state={x.state}/></h3>
+    <p>{companyName(ws, x.legalEntityId)} · {t.ruleVersion} {new Intl.NumberFormat(language).format(x.revisionNo)} · {showDay(language, x.effectiveFrom, '')} – {showDay(language, x.effectiveTo, t.openEnded)}</p>
+    <Facts items={kind.facts(ctx, choices, x)}/>
+    {x.state === 'Draft' && ws.rules.approve && !can('Approve') && <p data-state="separation">{t.independent}</p>}
+    {can('Edit') && <HrForm key={`edit-${x.version}`} t={t} id={`rule-edit-${x.id}`} label={t.edit} submit={t.saveDraft} disabled={disabled} fields={fields(x.effectiveFrom)}
+      onSubmit={v => void run(hrCommand('PUT', `rule-sets/${x.id}`, { expectedVersion: x.version, name: v.name, effectiveFrom: v.effectiveFrom, ...kind.body(v) }))}/>}
+    {step('Approve', 'decision', t.approve, t.approveRuleHint)}
+    {can('Revise') && <HrForm key={`revise-${x.version}`} t={t} id={`rule-revise-${x.id}`} label={t.newVersion} submit={t.saveDraft} disabled={disabled} fields={fields('')}
+      onSubmit={v => void run(hrCommand('POST', 'rule-sets', { legalEntityId: null, kind: null, code: null, revisionOfId: x.id, name: v.name, effectiveFrom: v.effectiveFrom, ...kind.body(v) }))}><p>{t.newVersionHint}</p></HrForm>}
+    {step('Cancel', 'status', t.cancelRecord)}{step('Retire', 'decision', t.retire, t.retireHint)}
+    <details><summary>{t.stateHistory}</summary><Changes t={t} language={language} changes={coded(t, x.stateChanges)}/></details></li>
+}

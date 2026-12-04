@@ -1,4 +1,5 @@
 import { request } from './api'
+import { calendar } from './date-validation'
 import { arr, bool, changeShape, decodeHr, guid, int, labelShape, listed, nul, one, rec, sourceKinds, text, time, type Listed, type PersonLabel, type StateChange, type Check } from './hr-api'
 
 // SCREENS-HR-LEAVE / 52.01 HR09. Closed shapes as in hr-api; which step is possible is decided only by the server (allowedActions).
@@ -27,17 +28,26 @@ export const leaveRequestShape = rec<LeaveRequest>({ id: guid, employmentId: gui
   phase: nul(one(['Upcoming', 'Running', 'Past'])), submittedAt: nul(time), decidedAt: nul(time), revision: int, version: int, allowedActions: arr(one(requestActions), 8),
   person: nul(labelShape), stateChanges: nul(arr(changeShape)) })
 
-export type BalanceEntry = { id: string; employmentId: string; leaveTypeId: string; kind: typeof entryKinds[number]; minutes: number; asOf: string; sourceKind: typeof sourceKinds[number]; sourceRef: string
+// A calculated entry names the approved company rule version it was calculated with.
+export type Accrual = { ruleSetId: string; ruleCode: string; ruleName: string; ruleRevisionNo: number; periodFrom: string; periodTo: string; creditedMinutes: number; lapsedMinutes: number }
+export type Entitlement = { ruleSetId: string | null; ruleCode: string | null; ruleName: string | null; ruleRevisionNo: number | null; missing: string | null; accruedThrough: string | null; canCalculate: boolean; blocked: string | null }
+const accrualShape = rec<Accrual>({ ruleSetId: guid, ruleCode: text, ruleName: text, ruleRevisionNo: int, periodFrom: calendar, periodTo: calendar, creditedMinutes: int, lapsedMinutes: int })
+const entitlement0 = rec<Entitlement>({ ruleSetId: nul(guid), ruleCode: nul(text), ruleName: nul(text), ruleRevisionNo: nul(int), missing: nul(text), accruedThrough: nul(calendar), canCalculate: bool, blocked: nul(text) })
+// Either the governing rule is named or the reason why there is none.
+const entitlementShape: Check<Entitlement> = (v): v is Entitlement => entitlement0(v) && [v.ruleSetId, v.ruleCode, v.ruleName, v.ruleRevisionNo].every(x => (x !== null) === (v.missing === null))
+export type BalanceEntry = { id: string; employmentId: string; leaveTypeId: string; kind: typeof entryKinds[number] | 'Accrual'; minutes: number; asOf: string; sourceKind: typeof sourceKinds[number]; sourceRef: string; accrual: Accrual | null
   state: 'Proposed' | 'Approved' | 'Rejected'; proposedBy: string; proposedAt: string; decidedBy: string | null; decidedAt: string | null; version: number; allowedActions: ('Approve' | 'Reject')[] }
 export type LeaveBalance = { leaveTypeId: string; leaveTypeCode: string; leaveTypeName: string; leaveTypeState: 'Active' | 'Retired'; configured: boolean; asOf: string | null
-  creditedMinutes: number | null; reservedMinutes: number | null; usedMinutes: number | null; availableMinutes: number | null; entries: BalanceEntry[] }
+  creditedMinutes: number | null; reservedMinutes: number | null; usedMinutes: number | null; availableMinutes: number | null; entries: BalanceEntry[]; entitlement: Entitlement }
 const balance0 = rec<LeaveBalance>({ leaveTypeId: guid, leaveTypeCode: text, leaveTypeName: text, leaveTypeState: one(['Active', 'Retired']), configured: bool, asOf: nul(time),
   creditedMinutes: nul(signed), reservedMinutes: nul(int), usedMinutes: nul(int), availableMinutes: nul(signed),
-  entries: arr(rec<BalanceEntry>({ id: guid, employmentId: guid, leaveTypeId: guid, kind: one(entryKinds), minutes: signed, asOf: time, sourceKind: one(sourceKinds), sourceRef: text,
+  entitlement: entitlementShape,
+  entries: arr(rec<BalanceEntry>({ id: guid, employmentId: guid, leaveTypeId: guid, accrual: nul(accrualShape), kind: one([...entryKinds, 'Accrual']), minutes: signed, asOf: time, sourceKind: one(sourceKinds), sourceRef: text,
     state: one(['Proposed', 'Approved', 'Rejected']), proposedBy: text, proposedAt: time, decidedBy: nul(text), decidedAt: nul(time), version: int, allowedActions: arr(one(['Approve', 'Reject']), 2) })) })
 // A balance without an approved opening carries no number at all, and a configured one carries every number.
 export const leaveBalanceShape: Check<LeaveBalance> = (v): v is LeaveBalance => balance0(v) &&
-  [v.asOf, v.creditedMinutes, v.reservedMinutes, v.usedMinutes, v.availableMinutes].every(x => (x !== null) === v.configured)
+  [v.asOf, v.creditedMinutes, v.reservedMinutes, v.usedMinutes, v.availableMinutes].every(x => (x !== null) === v.configured) &&
+  v.entries.every(x => (x.kind === 'Accrual') === (x.accrual !== null))
 
 const absenceActions = ['Cancel', 'RecordReturn', 'Verify', 'Annul', 'VerifyReturn', 'RefuseReturn'] as const
 export type AbsenceAction = typeof absenceActions[number]

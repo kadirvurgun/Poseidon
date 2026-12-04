@@ -19,14 +19,15 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             LegalEntityFieldRevision or LegalEntityIdentifier or LegalEntityRole or HrDepartment or HrLeaveType or HrContractType => "Tenant",
             HrStateChange s when s.SubjectKind is "Employment" or "PlannedAssignment" or "LeaveRequest" or "LeaveBalanceEntry" or "Absence" or "Contract" or "ContractEvidence" or "ExitPlan" or "Transfer" => "TenantPerson",
             HrShiftAssignment or HrShiftAttendance or HrStateChange { SubjectKind: "ShiftAttendance" } => "TenantPerson",
-            HrShiftTemplate or HrShiftRoster or HrShift => "Tenant",
+            HrShiftTemplate or HrShiftRoster or HrShift or HrRuleSet => "Tenant",
+            CommandReceipt { Action: "HrRuleSetCreate" or "HrRuleSetUpdate" or "HrRuleSetStatus" or "HrRuleSetDecision" } => "Tenant",
             HrStateChange => "Tenant",
             CommandReceipt { Action: "HrShiftAttendanceCreate" or "HrShiftAttendanceUpdate" or "HrShiftAttendanceDecision" } => "TenantPerson",
             CommandReceipt { Action: "HrShiftTemplateCreate" or "HrShiftTemplateUpdate" or "HrShiftTemplateStatus" or "HrShiftTemplateDecision" or
                 "HrShiftRosterCreate" or "HrShiftRosterRevise" or "HrShiftRosterAmend" or "HrShiftRosterStatus" or "HrShiftRosterDecision" } => "Tenant",
             CommandReceipt r when r.Action is "HrPersonCreate" or "HrPersonUpdate" or "HrPersonVerify" or "HrEmploymentCreate" or "HrEmploymentStatus" or "HrAssignmentCreate" or "HrAssignmentStatus" or "HrActualEventRecord" or
                 "HrLeaveRequestCreate" or "HrLeaveRequestUpdate" or "HrLeaveRequestStatus" or "HrLeaveRequestDecision" or "HrLeaveRequestCancellation" or
-                "HrLeaveBalanceCreate" or "HrLeaveBalanceDecision" or "HrAbsenceCreate" or "HrAbsenceStatus" or "HrAbsenceDecision" or
+                "HrLeaveBalanceCreate" or "HrLeaveBalanceAccrue" or "HrLeaveBalanceDecision" or "HrAbsenceCreate" or "HrAbsenceStatus" or "HrAbsenceDecision" or
                 "HrContractCreate" or "HrContractUpdate" or "HrContractStatus" or "HrContractEvidence" or "HrContractDecision" or "HrContractEnd" or
                 "HrExitPlanCreate" or "HrExitPlanUpdate" or "HrExitPlanStatus" or "HrExitPlanDecision" or
                 "HrTransferCreate" or "HrTransferUpdate" or "HrTransferStatus" or "HrTransferDecision" => "TenantPerson",
@@ -1532,6 +1533,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             HrTransfer x => new(null, x.Id, "HrTransfer", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, x.Revision, Fields(
                 State(entry, "State", Poseidon.Domain.HrMovementPolicy.TransferStates), Field("SourceLegalEntityId", null, x.SourceLegalEntityId.ToString("D")),
                 Field("TargetLegalEntityId", null, x.TargetLegalEntityId.ToString("D")), Field("ReasonCode", null, null, "ValuesWithheld"))),
+            HrRuleSet r => new(null, r.Id, "HrRuleSet", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, r.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrRulePolicy.States), Field("Kind", null, Closed(r.Kind, Poseidon.Domain.HrRulePolicy.Kinds)), Field("LegalEntityId", null, r.LegalEntityId.ToString("D")),
+                Field("Content", null, null, "ValuesWithheld"))),
             HrShiftTemplate s => new(null, s.Id, "HrShiftTemplate", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, s.Revision, Fields(
                 State(entry, "State", Poseidon.Domain.HrShiftPolicy.TemplateStates), Field("LegalEntityId", null, s.LegalEntityId.ToString("D")), Field("Name", null, null, "ValuesWithheld"),
                 Field("Times", null, null, "ValuesWithheld"))),

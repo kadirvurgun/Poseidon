@@ -368,6 +368,7 @@ public sealed class PoseidonDbContext(
     public DbSet<HrShift> HrShifts => Set<HrShift>();
     public DbSet<HrShiftAssignment> HrShiftAssignments => Set<HrShiftAssignment>();
     public DbSet<HrShiftAttendance> HrShiftAttendances => Set<HrShiftAttendance>();
+    public DbSet<HrRuleSet> HrRuleSets => Set<HrRuleSet>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -401,6 +402,7 @@ public sealed class PoseidonDbContext(
         HrLeaveStorage.Configure(model);
         HrContractStorage.Configure(model);
         HrShiftStorage.Configure(model);
+        HrRuleStorage.Configure(model);
         model.Entity<LegalEntityFieldRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<PersonFieldRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<LegalEntityIdentifier>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -423,6 +425,7 @@ public sealed class PoseidonDbContext(
         model.Entity<HrShift>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<HrShiftAssignment>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<HrShiftAttendance>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrRuleSet>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         VesselCertificateStorage.Configure(model);
         ShipOperationsStorage.Configure(model);
         model.Entity<ShipOperation>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
@@ -940,6 +943,7 @@ public sealed class PoseidonDbContext(
             HrShiftTemplate st => receipt.Action.StartsWith("HrShiftTemplate", StringComparison.Ordinal) && st.Id == receipt.ResourceId && st.TenantId == receipt.TenantId,
             HrShiftRoster sr => receipt.Action.StartsWith("HrShiftRoster", StringComparison.Ordinal) && sr.Id == receipt.ResourceId && sr.TenantId == receipt.TenantId,
             HrShiftAttendance sa => receipt.Action.StartsWith("HrShiftAttendance", StringComparison.Ordinal) && sa.Id == receipt.ResourceId && sa.TenantId == receipt.TenantId,
+            HrRuleSet rs => receipt.Action.StartsWith("HrRuleSet", StringComparison.Ordinal) && rs.Id == receipt.ResourceId && rs.TenantId == receipt.TenantId,
             HrAssignment a => receipt.Action.StartsWith("HrAssignment", StringComparison.Ordinal) && a.Id == receipt.ResourceId && a.TenantId == receipt.TenantId,
             Vessel v => receipt.Action.StartsWith("Vessel", StringComparison.Ordinal) && v.Id == receipt.ResourceId && v.TenantId == receipt.TenantId,
             RegulatoryDraft d => receipt.Action == "ProfileSave" && d.VesselId == receipt.ResourceId && d.TenantId == receipt.TenantId,
@@ -979,7 +983,7 @@ public sealed class PoseidonDbContext(
         "HrLeaveTypeCreate" or "HrLeaveTypeStatus" => TenantResource(HrLeaveTypes, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrLeaveRequestCreate" or "HrLeaveRequestUpdate" or "HrLeaveRequestStatus" or "HrLeaveRequestDecision" or "HrLeaveRequestCancellation" =>
             TenantResource(HrLeaveRequests, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
-        "HrLeaveBalanceCreate" or "HrLeaveBalanceDecision" => TenantResource(HrLeaveBalanceEntries, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "HrLeaveBalanceCreate" or "HrLeaveBalanceAccrue" or "HrLeaveBalanceDecision" => TenantResource(HrLeaveBalanceEntries, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrAbsenceCreate" or "HrAbsenceStatus" or "HrAbsenceDecision" => TenantResource(HrAbsences, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrContractTypeCreate" or "HrContractTypeStatus" => TenantResource(HrContractTypes, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrContractCreate" or "HrContractUpdate" or "HrContractStatus" or "HrContractEvidence" or "HrContractDecision" or "HrContractEnd" =>
@@ -989,6 +993,7 @@ public sealed class PoseidonDbContext(
         "HrShiftTemplateCreate" or "HrShiftTemplateUpdate" or "HrShiftTemplateStatus" or "HrShiftTemplateDecision" => TenantResource(HrShiftTemplates, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrShiftRosterCreate" or "HrShiftRosterRevise" or "HrShiftRosterAmend" or "HrShiftRosterStatus" or "HrShiftRosterDecision" => TenantResource(HrShiftRosters, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrShiftAttendanceCreate" or "HrShiftAttendanceUpdate" or "HrShiftAttendanceDecision" => TenantResource(HrShiftAttendances, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "HrRuleSetCreate" or "HrRuleSetUpdate" or "HrRuleSetStatus" or "HrRuleSetDecision" => TenantResource(HrRuleSets, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrPersonCreate" or "HrPersonUpdate" or "HrPersonVerify" => TenantResource(Persons, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrEmploymentCreate" or "HrEmploymentStatus" => TenantResource(Employments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrAssignmentCreate" or "HrAssignmentStatus" => TenantResource(HrAssignments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
@@ -1118,6 +1123,7 @@ public sealed class PoseidonDbContext(
         MocStorage.Guard(changes);
         ManagementReviewStorage.Guard(changes);
         HrShiftStorage.Guard(changes);
+        HrRuleStorage.Guard(changes);
         IntegrationStorage.Guard(changes);
         RecommendationStorage.Guard(changes);
         RecognitionStorage.Guard(changes);

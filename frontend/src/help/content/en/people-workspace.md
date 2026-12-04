@@ -2,7 +2,7 @@
 key: people-workspace
 title: People and organization
 roles: [Shore Operations, Tenant Admin]
-permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read, hr.leave.read, hr.absence.read, hr.leave.calendar.read, hr.contract.read, hr.transfer.read, hr.shift.roster.read, hr.shift.template.read]
+permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read, hr.leave.read, hr.absence.read, hr.leave.calendar.read, hr.contract.read, hr.transfer.read, hr.shift.roster.read, hr.shift.template.read, hr.rule.read]
 related: [crew-assignments, companies, user-admin]
 screenshots: []
 reviewed: false
@@ -61,6 +61,9 @@ This page keeps the basic HR records: people, employment, companies, departments
 31. Another authorized person opens the plan and presses **Publish**, or **Send back** with a reason.
 32. To change a published plan, press **New version**. Change the copy and send it for approval. The published version stays in force until the new one is published.
 33. After the shift has started, open the published plan and press **Attendance**. Press **Record attendance**, enter the real times and the source. Another authorized person presses **Verify attendance**.
+34. Open **Settings** to enter the company's own rules. Choose the company, choose **Leave entitlement** and enter the code, the name and the first day. Then enter the leave type, the leave year and the minutes for each step of service. Press **Save draft**. Another authorized person presses **Approve**.
+35. To change an approved setting, press **Prepare new version** and enter a later first day. Earlier results keep the version they were calculated with.
+36. Open **Leave balance** of an employment and press **Calculate leave**. Enter the last day. Another authorized person checks the calculated minutes and presses **Approve**.
 
 ## What the states mean
 - **Draft:** prepared but not verified or approved.
@@ -70,6 +73,7 @@ This page keeps the basic HR records: people, employment, companies, departments
 - **Waiting for approval:** a leave request or a balance entry was sent and a second person has not decided yet. The minutes of a waiting request are already held back from the balance.
 - **Cancellation requested:** the leave is still valid until a second person approves the cancellation.
 - **Balance not configured:** no approved opening balance exists. It means neither zero nor unlimited.
+- **Calculated leave:** the minutes come from an approved company rule. The entry shows the rule, its version and its days.
 - **Recorded, not verified / Return not verified:** one person entered the absence or the return, and a second person has not checked it.
 - **Document not checked:** the document number was entered, but nobody else has confirmed it.
 - **Replaced / Ended early:** a newer contract version was approved, or the end of the contract was approved. The old content stays readable.
@@ -92,14 +96,15 @@ This page keeps the basic HR records: people, employment, companies, departments
 - An approved contract is never edited. Prepare a correction instead.
 - Ending an employment does not close open leave, absences, assignments or contracts. They are listed and somebody must settle each one. An approved assignment after the end blocks the plan.
 - Department roles are not recorded per person, and user accounts are not linked to people here. Check both separately when somebody leaves.
-- Legal notice periods and severance are not calculated. Leave balance is not carried to another company.
+- Legal notice periods and severance are not calculated. Leave balance is shown on the leaving plan and the transfer, but it is not paid, closed or moved.
 - A move inside the same company is not a company transfer and cannot be recorded here yet.
 - For shifts this includes everybody who ever changed the content, not only the last person.
 - An approved department is not edited or moved here. That needs an approved organization change, which is not available yet.
 - A department gives no access rights. Access is granted on the Users and permissions page.
 - Do not write health, identity document or other personal details in reasons or source references.
 - Records are not deleted. A mistaken record is cancelled, ended or retired and stays in the history.
-- POSEIDON does not calculate legal leave entitlement, working days or public holidays. Balances and working minutes are entered by people.
+- Leave is calculated only with the company's own approved rule. POSEIDON does not know the law and does not check the rule against it.
+- Working minutes of a request are entered by people.
 - Leave that has started cannot be cancelled. A submitted request is not edited: withdraw it and make a new one.
 - An approved leave plan does not prove an absence, and an absence does not change the plan or the balance.
 - Approving leave does not change crew duty, assignments or vessel readiness. Change the crew plan separately.
@@ -116,6 +121,9 @@ This page keeps the basic HR records: people, employment, companies, departments
 - **The start date is in the future:** approve the department on or after that date.
 - **The person already has leave in this period:** withdraw or cancel the other request, or choose other dates.
 - **No approved opening balance exists for this leave type:** enter the opening balance and have it approved first.
+- **No approved company rule for this leave type applies:** press **Open settings** and enter the rule, or ask the person who may do so.
+- **The employment began before the first rule:** enter an approved opening balance. Calculation starts the day after it.
+- **The records changed after the calculation:** reject the entry and calculate again.
 - **The balance is not enough for this request:** check **Leave balance**; waiting and approved requests are already deducted.
 - **The document has not been checked by another person:** the approver first presses **Confirm document**.
 - **The person already has a main contract in this period:** end or correct the other contract, or choose other days.

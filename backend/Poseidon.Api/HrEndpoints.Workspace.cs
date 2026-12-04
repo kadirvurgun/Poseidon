@@ -27,7 +27,7 @@ public sealed record HrCompanyOptionDto(Guid Id, string Code, string Name, strin
 public sealed record HrVesselOptionDto(Guid Id, string Code, string Name);
 public sealed record HrPositionOptionDto(Guid Id, Guid VesselId, string Code, string? Rank, string? Capacity, string? Department, string Provenance);
 public sealed record HrWorkspaceDto(HrCapabilitiesDto Capabilities, HrCompanyOptionDto[] LegalEntities, HrVesselOptionDto[] Vessels, HrPositionOptionDto[] Positions, bool Truncated,
-    HrLeaveCapabilitiesDto Leave, HrContractCapabilitiesDto Contracts, HrShiftCapabilitiesDto Shifts);
+    HrLeaveCapabilitiesDto Leave, HrContractCapabilitiesDto Contracts, HrShiftCapabilitiesDto Shifts, HrRuleCapabilitiesDto Rules);
 
 public sealed record HrDepartmentDto(Guid Id, Guid LegalEntityId, string Code, string Name, Guid? ParentId, string State, DateTimeOffset? EffectiveFrom,
     DateTimeOffset? EffectiveTo, DateTimeOffset? ApprovedAt, long Revision, uint Version, HrStateChangeDto[]? StateChanges = null);
@@ -45,7 +45,7 @@ public static partial class HrEndpoints
 
     // The people workspace opens for any of its tabs; every tab re-checks its own permission on the server.
     internal static bool ShowsPeople(TrustedActor? a) =>
-        Allowed(a, "hr.person.read") || Allowed(a, "hr.legal_entity.read") || Allowed(a, "hr.organization.read") || ShowsLeave(a) || ShowsContracts(a) || ShowsShifts(a);
+        Allowed(a, "hr.person.read") || Allowed(a, "hr.legal_entity.read") || Allowed(a, "hr.organization.read") || ShowsLeave(a) || ShowsContracts(a) || ShowsShifts(a) || ShowsRules(a);
 
     private static void MapWorkspaceScreens(RouteGroupBuilder g)
     {
@@ -118,7 +118,7 @@ public static partial class HrEndpoints
                 Can("hr.organization.read"), Write("hr.organization.write"), Decide("hr.organization.approve"),
                 Can("hr.assignment.read"), Write("hr.assignment.write"), Decide("hr.assignment.approve"), Write("hr.actual.record")),
             companies.Take(500).ToArray(), vessels.Take(500).ToArray(), positions.Take(2000).ToArray(),
-            companies.Length > 500 || vessels.Length > 500 || positions.Length > 2000, LeaveCapabilities(h, a), ContractCapabilities(h, a), ShiftCapabilities(h, a)));
+            companies.Length > 500 || vessels.Length > 500 || positions.Length > 2000, LeaveCapabilities(h, a), ContractCapabilities(h, a), ShiftCapabilities(h, a), RuleCapabilities(h, a)));
     }
 
     private sealed record PeopleQuery(string? Text, string? PersonType, string? MasterState, Guid? LegalEntityId, int Offset);

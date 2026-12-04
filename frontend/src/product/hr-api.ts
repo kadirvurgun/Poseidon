@@ -59,8 +59,9 @@ export type LeaveCapabilities = { read: boolean; write: boolean; approve: boolea
 export type ContractCapabilities = { read: boolean; write: boolean; verify: boolean; activate: boolean; typeWrite: boolean; transferRead: boolean; transferWrite: boolean; transferApprove: boolean }
 export type ShiftCapabilities = { templateRead: boolean; templateWrite: boolean; templateApprove: boolean; rosterRead: boolean; rosterWrite: boolean; rosterApprove: boolean
   attendanceRead: boolean; attendanceCapture: boolean; attendanceVerify: boolean }
+export type RuleCapabilities = { read: boolean; write: boolean; approve: boolean }
 export type HrWorkspace = { capabilities: Capabilities; legalEntities: CompanyOption[]; vessels: VesselOption[]; positions: PositionOption[]; truncated: boolean; leave: LeaveCapabilities
-  contracts: ContractCapabilities; shifts: ShiftCapabilities }
+  contracts: ContractCapabilities; shifts: ShiftCapabilities; rules: RuleCapabilities }
 export const workspaceShape = rec<HrWorkspace>({
   capabilities: rec<Capabilities>({ legalEntityRead: bool, legalEntityWrite: bool, personRead: bool, personWrite: bool, personVerify: bool, identityWrite: bool,
     employmentRead: bool, employmentWrite: bool, employmentApprove: bool, organizationRead: bool, organizationWrite: bool, organizationApprove: bool,
@@ -74,6 +75,7 @@ export const workspaceShape = rec<HrWorkspace>({
     absenceCapture: bool, absenceVerify: bool }),
   shifts: rec<ShiftCapabilities>({ templateRead: bool, templateWrite: bool, templateApprove: bool, rosterRead: bool, rosterWrite: bool, rosterApprove: bool,
     attendanceRead: bool, attendanceCapture: bool, attendanceVerify: bool }),
+  rules: rec<RuleCapabilities>({ read: bool, write: bool, approve: bool }),
 })
 
 export type PersonItem = PersonLabel & { personType: typeof personTypes[number]; masterState: typeof masterStates[number]

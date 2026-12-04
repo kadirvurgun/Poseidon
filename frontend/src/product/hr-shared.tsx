@@ -113,7 +113,7 @@ export function Facts({ items }: { items: [string, ReactNode][] }) {
 // A text/date/zone form. `zone` is the zone the wall-clock fields are written in; an impossible or repeated hour is refused.
 export type Field = {
   // Stored instant behind `initial`: an untouched time field is sent back exactly, without losing its seconds.
-  iso?: string | null; name: string; kind?: 'text' | 'time' | 'zone' | 'select' | 'date' | 'number' | 'area'; options?: readonly (readonly [string, string])[]; required?: boolean; max?: number; min?: number; initial?: string; hint?: string }
+  iso?: string | null; name: string; label?: string; kind?: 'text' | 'time' | 'zone' | 'select' | 'date' | 'number' | 'area'; options?: readonly (readonly [string, string])[]; required?: boolean; max?: number; min?: number; initial?: string; hint?: string }
 export function HrForm({ t, id, label, submit, fields, zone: fixedZone, disabled, onSubmit, children, after, open }: {
   t: HrCopy; id: string; label: string; submit: string; fields: Field[]; zone?: string; disabled: boolean; children?: ReactNode; after?: ReactNode; open?: boolean
   // Empty optional values arrive as null; time values arrive as UTC instants.
@@ -140,7 +140,7 @@ export function HrForm({ t, id, label, submit, fields, zone: fixedZone, disabled
       {children}
       {fields.map(f => { const fid = `${id}-${f.name}`, bad = invalid.includes(f.name), set = (v: string) => setValues(x => ({ ...x, [f.name]: v }))
         const aria = { id: fid, 'aria-invalid': bad, 'aria-describedby': f.hint || bad ? fid + '-hint' : undefined, required: f.required }
-        return <EnterpriseField key={f.name} label={<>{word(t, 'f_' + f.name)}{f.required && ' *'}{f.kind === 'time' && <small> ({zone || '?'})</small>}</>} htmlFor={fid}>
+        return <EnterpriseField key={f.name} label={<>{f.label ?? word(t, 'f_' + f.name)}{f.required && ' *'}{f.kind === 'time' && <small> ({zone || '?'})</small>}</>} htmlFor={fid}>
           {f.kind === 'select' ? <select {...aria} value={values[f.name] ?? ''} onChange={e => set(e.target.value)}><option value="">{f.required ? t.choose : t.none}</option>
             {f.options?.map(([k, text]) => <option key={k} value={k}>{text}</option>)}</select>
             : f.kind === 'area' ? <textarea {...aria} maxLength={f.max ?? 200} value={values[f.name] ?? ''} onChange={e => set(e.target.value)}/>

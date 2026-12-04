@@ -29,7 +29,7 @@ beforeEach(async () => {
       leave: { read: false, write: false, approve: false, cancelApprove: false, typeWrite: false, balanceWrite: false, balanceApprove: false,
         calendarRead: false, absenceRead: false, absenceCapture: false, absenceVerify: false }, contracts: { read: false, write: false, verify: false, activate: false, typeWrite: false, transferRead: false, transferWrite: false, transferApprove: false },
       shifts: { templateRead: false, templateWrite: false, templateApprove: false, rosterRead: false, rosterWrite: false, rosterApprove: false,
-        attendanceRead: false, attendanceCapture: false, attendanceVerify: false } })
+        attendanceRead: false, attendanceCapture: false, attendanceVerify: false }, rules: { read: false, write: false, approve: false } })
     if (url.includes('hr/assignments?')) return json({ items, truncated: false })
     if (url.endsWith(`hr/assignments/${id}`)) return json(row())
     if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })

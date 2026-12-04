@@ -35,7 +35,7 @@ beforeEach(async () => {
       leave: { read: false, write: false, approve: false, cancelApprove: false, typeWrite: false, balanceWrite: false, balanceApprove: false,
         calendarRead: false, absenceRead: false, absenceCapture: false, absenceVerify: false }, contracts: { read: false, write: false, verify: false, activate: false, typeWrite: false, transferRead: false, transferWrite: false, transferApprove: false },
       shifts: { templateRead: false, templateWrite: false, templateApprove: false, rosterRead: false, rosterWrite: false, rosterApprove: false,
-        attendanceRead: false, attendanceCapture: false, attendanceVerify: false } }) : json({ code: 'permission_denied' }, status)
+        attendanceRead: false, attendanceCapture: false, attendanceVerify: false }, rules: { read: false, write: false, approve: false } }) : json({ code: 'permission_denied' }, status)
     if (url.includes('hr/people?')) return json({ items, offset: 0, hasMore: false, windowTruncated: false, searchAvailable: true })
     if (url.endsWith(`hr/people/${personId}`)) return json(detail)
     if (url.includes('hr/departments?')) return json({ items: [department], truncated: false })

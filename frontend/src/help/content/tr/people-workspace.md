@@ -2,7 +2,7 @@
 key: people-workspace
 title: Personel ve organizasyon
 roles: [Shore Operations, Tenant Admin]
-permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read, hr.leave.read, hr.absence.read, hr.leave.calendar.read, hr.contract.read, hr.transfer.read, hr.shift.roster.read, hr.shift.template.read]
+permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read, hr.leave.read, hr.absence.read, hr.leave.calendar.read, hr.contract.read, hr.transfer.read, hr.shift.roster.read, hr.shift.template.read, hr.rule.read]
 related: [crew-assignments, companies, user-admin]
 screenshots: []
 reviewed: false
@@ -61,6 +61,9 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 31. Yetkili başka bir kişi planı açar ve **Yayımla**'ya ya da neden seçerek **Geri gönder**'e basar.
 32. Yayımlanmış planı değiştirmek için **Yeni sürüm**'e basın. Kopyayı değiştirip onaya gönderin. Yeni sürüm yayımlanana kadar yayımlanmış sürüm yürürlükte kalır.
 33. Vardiya başladıktan sonra yayımlanmış planı açıp **Devam kaydı**'na basın. **Devam kaydı gir**'i açın, gerçek saatleri ve kaynağı girin. Yetkili başka bir kişi **Devam kaydını doğrula**'ya basar.
+34. Şirketin kendi kurallarını girmek için **Ayarlar**'ı açın. Şirketi ve **İzin hakkı**'nı seçin; kodu, adı ve ilk günü girin. Sonra izin türünü, izin yılını ve her hizmet kademesi için dakikayı yazın. **Taslağı kaydet**'e basın. Yetkili başka bir kişi **Onayla**'ya basar.
+35. Onaylı ayarı değiştirmek için **Yeni sürüm hazırla**'ya basın ve daha sonraki bir ilk gün girin. Önceki sonuçlar hesaplandıkları sürümle kalır.
+36. İstihdamın **İzin bakiyesi** sayfasını açıp **İzin hakkını hesapla**'ya basın. Son günü girin. Yetkili başka bir kişi hesaplanan dakikayı kontrol eder ve **Onayla**'ya basar.
 
 ## Durumlar ne anlama gelir
 - **Taslak:** hazırlandı, ama doğrulanmadı veya onaylanmadı.
@@ -70,6 +73,7 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 - **Onay bekliyor:** izin talebi veya bakiye girişi gönderildi, ikinci kişi henüz karar vermedi. Bekleyen talebin dakikaları bakiyeden ayrılmıştır.
 - **İptal istendi:** ikinci kişi iptali onaylayana kadar izin geçerlidir.
 - **Bakiye tanımlı değil:** onaylı açılış bakiyesi yok. Bu, sıfır da sınırsız da demek değildir.
+- **Hesaplanan izin:** dakikalar onaylı şirket kuralından gelir. Kayıtta kural, sürümü ve kapsadığı günler görünür.
 - **Kaydedildi, doğrulanmadı / Dönüş doğrulanmadı:** devamsızlığı veya dönüşü bir kişi girdi, ikinci kişi henüz kontrol etmedi.
 - **Belge kontrol edilmedi:** belge numarası girildi, ama başka bir kişi henüz doğrulamadı.
 - **Yerine yenisi geçti / Erken bitti:** yeni bir sözleşme sürümü veya sözleşmenin bitişi onaylandı. Eski içerik okunabilir kalır.
@@ -92,14 +96,15 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 - Onaylı sözleşme düzenlenmez. Bunun yerine düzeltme hazırlayın.
 - İstihdamın bitmesi açık izni, devamsızlığı, atamayı veya sözleşmeyi kapatmaz. Bunlar listelenir ve her birini bir kişi sonuçlandırır. Bitişten sonra süren onaylı atama planı engeller.
 - Departman rolleri kişi bazında kayıtlı değildir ve kullanıcı hesapları burada kişilere bağlı değildir. Biri ayrılırken ikisini de ayrıca kontrol edin.
-- Yasal bildirim süresi ve tazminat hesaplanmaz. İzin bakiyesi başka şirkete aktarılmaz.
+- Yasal bildirim süresi ve tazminat hesaplanmaz. İzin bakiyesi bitiş planında ve geçişte gösterilir; ama ödenmez, kapatılmaz ve taşınmaz.
 - Aynı şirket içindeki yer değişikliği şirket geçişi değildir ve henüz burada kaydedilemez.
 - Vardiyalarda bu kural yalnız son kişiyi değil, içeriği herhangi bir zamanda değiştiren herkesi kapsar.
 - Onaylı departman burada düzenlenmez ve taşınmaz. Bunun için onaylı bir organizasyon değişikliği gerekir; bu özellik henüz yok.
 - Departman erişim yetkisi vermez. Yetki, Kullanıcılar ve yetkiler sayfasında verilir.
 - Gerekçe ve kaynak alanlarına sağlık, kimlik belgesi veya başka kişisel bilgi yazmayın.
 - Kayıtlar silinmez. Hatalı kayıt iptal edilir, sonlandırılır veya kullanımdan kaldırılır ve geçmişte kalır.
-- POSEIDON yasal izin hakkını, iş günlerini veya resmî tatilleri hesaplamaz. Bakiyeyi ve çalışma dakikasını kişiler girer.
+- İzin yalnız şirketin kendi onaylı kuralıyla hesaplanır. POSEIDON yasayı bilmez ve kuralı yasaya göre denetlemez.
+- Talebin çalışma dakikasını kişiler girer.
 - Başlamış izin iptal edilemez. Gönderilmiş talep düzenlenmez: geri çekip yenisini hazırlayın.
 - Onaylı izin planı devamsızlığı kanıtlamaz. Devamsızlık kaydı da planı veya bakiyeyi değiştirmez.
 - İzin onayı gemi görevini, atamaları veya geminin hazırlık durumunu değiştirmez. Mürettebat planını ayrıca değiştirin.
@@ -116,6 +121,9 @@ Bu sayfada temel İK kayıtları tutulur: kişiler, istihdam, şirketler, depart
 - **Başlangıç tarihi gelecekte:** departmanı o tarihte veya sonrasında onaylayın.
 - **Kişinin bu dönemde zaten izni var:** diğer talebi geri çekin veya iptal edin ya da başka tarih seçin.
 - **Bu izin türü için onaylı açılış bakiyesi yok:** önce açılış bakiyesini girin ve onaylatın.
+- **Bu izin türü için geçerli onaylı şirket kuralı yok:** **Ayarları aç**'a basıp kuralı girin ya da yetkili kişiden isteyin.
+- **İstihdam ilk kuraldan önce başladı:** onaylı bir açılış bakiyesi girin. Hesaplama ertesi gün başlar.
+- **Hesaplamadan sonra kayıtlar değişti:** kaydı reddedip yeniden hesaplayın.
 - **Bakiye bu talep için yeterli değil:** **İzin bakiyesi**'ne bakın; bekleyen ve onaylı talepler zaten düşülmüştür.
 - **Belge başka bir kişi tarafından kontrol edilmedi:** onaylayan kişi önce **Belgeyi doğrula**'ya basar.
 - **Kişinin bu dönemde zaten bir ana sözleşmesi var:** diğer sözleşmeyi bitirin veya düzeltin ya da başka gün seçin.

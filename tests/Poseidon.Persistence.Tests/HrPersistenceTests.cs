@@ -463,6 +463,21 @@ public sealed class HrPersistenceTests(HrPostgresFixture fixture) : IClassFixtur
         db.HrLeaveBalanceEntries.Add(Opening("approver")); await db.SaveChangesAsync(Ct); db.ChangeTracker.Clear();
         await Refused("23505", Opening("approver"));
 
+        // OPEN-HR: a calculated entry names its setting of the same company, its days and what it is made of.
+        HrRuleSet Rule(Guid entity, string state = "Draft", string? approvedBy = null) => new() { TenantId = tenant, Id = Guid.NewGuid(), SeriesId = Guid.NewGuid(), LegalEntityId = entity, Kind = "LeaveEntitlement",
+            Code = "QA-" + Guid.NewGuid().ToString("N")[..6], Name = "FICTIONAL rule", EffectiveFrom = DateOnly.FromDateTime(start.UtcDateTime), Content = "{}", State = state, Authors = ["creator", "editor"], CreatedBy = "creator", CreatedAt = T0,
+            ApprovedBy = approvedBy, ApprovedAt = approvedBy == null ? null : T0 };
+        foreach (var author in new[] { "creator", "editor" }) await Refused("23514", Rule(company.Id, "Active", author));
+        await Refused("23514", Rule(company.Id, "Active"));
+        var rule = Rule(company.Id, "Active", "approver"); var foreignRule = Rule(SeedCompany.Id); db.HrRuleSets.AddRange(rule, foreignRule); await db.SaveChangesAsync(Ct); db.ChangeTracker.Clear();
+        (await db.HrRuleSets.SingleAsync(x => x.Id == rule.Id, Ct)).Content = "{ }"; await Blocked();
+        HrLeaveBalanceEntry Accrual(Guid? ruleId, int minutes = 60, int lapsed = 40, int day = 0) => new() { TenantId = tenant, Id = Guid.NewGuid(), EmploymentId = employment.Id, PersonId = employment.PersonId, LegalEntityId = company.Id,
+            LeaveTypeId = type.Id, Kind = "Accrual", Minutes = minutes, AsOf = start, SourceKind = "Document", SourceRef = "REG-1", ProposedBy = "creator", ProposedAt = T0, RuleSetId = ruleId,
+            PeriodFrom = DateOnly.FromDateTime(start.UtcDateTime).AddDays(day), PeriodTo = DateOnly.FromDateTime(start.UtcDateTime).AddDays(day + 1), CreditedMinutes = 100, LapsedMinutes = lapsed };
+        await Refused("23514", Accrual(null)); await Refused("23514", Accrual(rule.Id, 61)); await Refused("23503", Accrual(foreignRule.Id));
+        db.HrLeaveBalanceEntries.Add(Accrual(rule.Id)); await db.SaveChangesAsync(Ct); db.ChangeTracker.Clear();
+        await Refused("23505", Accrual(rule.Id));
+
         HrAbsence Absence(int from, int? to, string verifiedBy = "verifier") => new() { TenantId = tenant, Id = Guid.NewGuid(), EmploymentId = employment.Id, PersonId = employment.PersonId,
             LegalEntityId = company.Id, ActualFrom = start.AddDays(from), ActualTo = to is { } d ? start.AddDays(d) : null, ZoneId = "UTC", ReasonCategory = "NotProvided", SourceKind = "UserDeclared",
             SourceRef = "REG-2", State = "Verified", RecordedBy = "recorder", RecordedAt = T0, VerifiedBy = verifiedBy, VerifiedAt = T0 };

@@ -49,6 +49,9 @@ public static class HrShiftPolicy
         return (new DateTimeOffset(local, offset).ToUniversalTime(), null);
     }
 
+    // The first instant of a calendar day; where a clock change skips midnight, the day starts one hour later.
+    public static DateTimeOffset DayStart(DateOnly day, string zoneId) => Instant(day, TimeOnly.MinValue, zoneId, 0).At ?? Instant(day, new(1, 0), zoneId, 0).At ?? new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+
     public static (HrPeriod? Window, string? Rejection) Window(DateOnly day, TimeOnly start, TimeOnly end, int endDayOffset, string zoneId, int? fold)
     {
         var from = Instant(day, start, zoneId, fold);

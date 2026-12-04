@@ -78,7 +78,7 @@ public static partial class HrEndpoints
     // An approval, a decision or an independent check is the act of one person: the caller's account has exactly one membership and it is
     // a human one. These permissions open a decision route of their own; DecisionDenied covers decisions inside a status route.
     internal static readonly string[] DecisionPermissions = ["hr.person.verify", "hr.leave.approve", "hr.leave.cancel.approve", "hr.leave.balance.approve", "hr.absence.verify",
-        "hr.contract.verify", "hr.contract.activate", "hr.employment.approve", "hr.transfer.approve"];
+        "hr.contract.verify", "hr.contract.activate", "hr.employment.approve", "hr.transfer.approve", "hr.rule.approve"];
     internal static bool Decides(HttpContext h, TrustedActor a, string permission) => a.HasWriteAttribution && Allowed(a, permission) && CertificateRenewalEndpoints.Human(h, a);
     private static Outcome? DecisionDenied(Ctx c, string permission) => !c.Actor.Permissions.Contains(permission) ? Outcome.Fail(403, "permission_denied") :
         CertificateRenewalEndpoints.Human(c.Http, c.Actor) ? null : Outcome.Fail(403, "human_actor_required");
@@ -138,6 +138,7 @@ public static partial class HrEndpoints
         MapContracts(g);
         MapMovements(g);
         MapShifts(g);
+        MapRules(g);
     }
 
     private static void Command<TCommand, TResult>(RouteHandlerBuilder route, string name) where TCommand : notnull where TResult : notnull => route.WithName(name)
@@ -263,7 +264,8 @@ public static partial class HrEndpoints
                     "HrShiftAttendanceDecision" => "hr_attendance_conflict", _ => "version_conflict"
                 },
                 "23505" => action switch { "HrIdentifierAdd" => "hr_identifier_duplicate", "HrDepartmentCreate" => "hr_department_code_duplicate", "HrActualEventRecord" => "hr_event_conflict",
-                    "HrLeaveTypeCreate" => "hr_leave_type_code_duplicate", "HrLeaveBalanceDecision" => "hr_leave_opening_exists",
+                    "HrLeaveTypeCreate" => "hr_leave_type_code_duplicate", "HrLeaveBalanceDecision" => "hr_leave_opening_exists", "HrLeaveBalanceAccrue" => "hr_leave_accrual_open",
+                    "HrRuleSetCreate" => command is HrRuleSetCreateCommand { RevisionOfId: null } ? "hr_rule_code_duplicate" : "hr_rule_revision_open",
                     "HrContractTypeCreate" => "hr_contract_type_code_duplicate", "HrContractCreate" => "hr_contract_successor_open", "HrExitPlanCreate" => "hr_exit_plan_open",
                     "HrTransferStatus" => "hr_transfer_reserved",
                     "HrShiftTemplateCreate" => command is HrShiftTemplateCreateCommand { RevisionOfId: null } ? "hr_shift_template_code_duplicate" : "hr_shift_revision_open",

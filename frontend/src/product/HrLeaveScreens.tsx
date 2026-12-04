@@ -8,6 +8,8 @@ import { hrApi, hrCommand, zonedToIso, type HrWorkspace, type Listed, type State
 import { absenceCategories, absenceStates, balanceModes, entryKinds, leaveApi, reasonCodes, requestStates, type Absence, type AbsenceAction, type AwayItem, type LeaveAction, type LeaveBalance,
   type LeaveRequest, type LeaveType } from './hr-leave-api'
 import { Changes, companyName, companyZone, Facts, HrForm, HrState, options, PersonName, reasonField, showTime, sourceFields, useHrData, value, wall, word, type Field, type HrCopy } from './hr-shared'
+import { minutes, showDay } from './hr-format'
+import type { ruleCopy } from './HrRuleScreens'
 import type { Ctx } from './PeopleWorkspace'
 
 // SCREENS-HR-LEAVE: the leave section of people-workspace (52.01 HR09, paragraph:345-401, 1454-1545). 13.05 gives it no own screen.
@@ -30,18 +32,14 @@ export function readLeaveRoute(tail: string[]): LeaveRoute | null {
 }
 export const leaveHome = ({ leave }: HrWorkspace) => leave.read ? base : leave.calendarRead ? `${base}/away` : leave.absenceRead ? `${base}/absences` : null
 
-export type LeaveCtx = Omit<Ctx, 't'> & { t: HrCopy & LeaveCopy }
+export type LeaveCtx = Omit<Ctx, 't'> & { t: HrCopy & LeaveCopy & (typeof ruleCopy)['en'] }
 const waiting = ['Draft', 'Submitted', 'CancelRequested', 'Recorded', 'ReturnRecorded', 'Proposed', 'InReview', 'EndRequested', 'PartlyApproved', 'PendingVerification', 'NotProvided']
 // Anything that still waits for a person is a warning. No leave state uses a "ready" colour.
 export function LeaveBadge({ t, state }: { t: HrCopy; state: string }) {
   return <Badge tone={waiting.includes(state) ? 'warning' : ['Approved', 'Verified', 'Active'].includes(state) ? 'info' : 'neutral'} data-status={state}>{value(t, state)}</Badge>
 }
-const minutes = (language: string, n: number) => {
-  const unit = (v: number, u: string) => new Intl.NumberFormat(language, { style: 'unit', unit: u, unitDisplay: 'short' }).format(v)
-  return Math.abs(n) < 60 ? unit(n, 'minute') : `${unit(Math.trunc(n / 60), 'hour')}${n % 60 ? ' ' + unit(Math.abs(n % 60), 'minute') : ''}`
-}
 // The server keeps a closed code; the reader sees its text.
-const coded = (t: HrCopy, changes: StateChange[] | null) => changes?.map(c => ({ ...c, reason: (t as Record<string, string>)['r_' + c.reason] ?? c.reason })) ?? null
+export const coded = (t: HrCopy, changes: StateChange[] | null) => changes?.map(c => ({ ...c, reason: (t as Record<string, string>)['r_' + c.reason] ?? c.reason })) ?? null
 const reasonCodeField = (t: HrCopy): Field => ({ name: 'reasonCode', kind: 'select', required: true, options: reasonCodes.map(x => [x, word(t, 'r_' + x)] as const), hint: word(t, 'reasonCodeHint') })
 const numberOrNull = (v: string | null) => v === null ? null : Number(v)
 
@@ -201,13 +199,14 @@ function TypeRow({ ctx, row: x }: { ctx: LeaveCtx; row: LeaveType }) {
 }
 
 // ---------- Balance ----------
-function BalanceFacts({ ctx, row: b }: { ctx: LeaveCtx; row: LeaveBalance }) {
-  const { t, language } = ctx
-  // Without an approved opening there is no number to show: not zero and not unlimited.
-  if (!b.configured) return <p data-state="unconfigured">{t.notConfigured}</p>
-  const m = (n: number | null) => minutes(language, n ?? 0)
-  return <Facts items={[[t.f_asOf, showTime(language, b.asOf, null, t)], [t.credited, m(b.creditedMinutes)], [t.reserved, m(b.reservedMinutes)], [t.used, m(b.usedMinutes)],
-    [t.available, <strong key="a" data-balance="available">{m(b.availableMinutes)}</strong>]]}/>
+export function BalanceFacts({ ctx, row: b }: { ctx: LeaveCtx; row: LeaveBalance }) {
+  const { t, ws, language, go } = ctx, e = b.entitlement, m = (n: number | null) => minutes(language, n ?? 0)
+  const rule = e.missing !== null ? <p data-state="rule-missing">{word(t, 'code_' + e.missing)} {ws.rules.read && <Button type="button" variant="link" onClick={() => go('/app/people-workspace/settings')}>{t.openSettings}</Button>}</p>
+    : <Facts items={[[t.entitlement, <bdi key="r">{e.ruleCode} · {e.ruleName} · {t.ruleVersion} {e.ruleRevisionNo}</bdi>], [t.accruedThrough, showDay(language, e.accruedThrough, t.none)]]}/>
+  // Without an approved opening or calculation there is no number to show: not zero and not unlimited.
+  if (!b.configured) return <><p data-state="unconfigured">{t.notConfigured}</p>{rule}</>
+  return <>{rule}<Facts items={[[t.f_asOf, showTime(language, b.asOf, null, t)], [t.credited, m(b.creditedMinutes)], [t.reserved, m(b.reservedMinutes)], [t.used, m(b.usedMinutes)],
+    [t.available, <strong key="a" data-balance="available">{m(b.availableMinutes)}</strong>]]}/></>
 }
 function Balances({ ctx, id }: { ctx: LeaveCtx; id: string }) {
   const { t, ws, reload, refresh, disabled, run, go, language } = ctx, employmentRead = ws.capabilities.employmentRead
@@ -224,11 +223,16 @@ function Balances({ ctx, id }: { ctx: LeaveCtx; id: string }) {
       <h3><bdi>{b.leaveTypeCode} · {b.leaveTypeName}</bdi></h3><BalanceFacts ctx={ctx} row={b}/>
       {b.entries.length > 0 && <ul className="hr-list" aria-label={t.entries}>{b.entries.map(e => <li key={e.id} data-entry={e.id}>
         {value(t, e.kind)} · {minutes(language, e.minutes)} <LeaveBadge t={t} state={e.state}/>
+        {e.accrual && <p data-accrual={e.accrual.ruleSetId}><bdi>{e.accrual.ruleCode} · {e.accrual.ruleName}</bdi> · {t.ruleVersion} {e.accrual.ruleRevisionNo} · {showDay(language, e.accrual.periodFrom, '')} – {showDay(language, e.accrual.periodTo, '')}
+          {' · '}{t.accrued}: {minutes(language, e.accrual.creditedMinutes)} · {t.lapsed}: {minutes(language, e.accrual.lapsedMinutes)}</p>}
         <p>{t.f_asOf}: {showTime(language, e.asOf, null, t)} · {value(t, e.sourceKind)} (<bdi>{e.sourceRef}</bdi>) · {t.by} <bdi dir="ltr"><code>{e.proposedBy.slice(0, 8)}</code></bdi>
           {e.decidedBy && <> → <bdi dir="ltr"><code>{e.decidedBy.slice(0, 8)}</code></bdi> {showTime(language, e.decidedAt, null, t)}</>}</p>
         {e.allowedActions.map(action => <HrForm key={action} t={t} id={`leave-entry-${action}-${e.id}`} label={word(t, 'a_' + action)} submit={word(t, 'a_' + action)} disabled={disabled}
           fields={action === 'Reject' ? [reasonCodeField(t)] : []}
           onSubmit={v => void run(hrCommand('POST', `leave-balance-entries/${e.id}/decision`, { expectedVersion: e.version, action, reasonCode: v.reasonCode ?? null }))}/>)}</li>)}</ul>}
+      {b.entitlement.blocked && b.entitlement.blocked !== b.entitlement.missing && <p data-state="accrual-blocked">{word(t, 'code_' + b.entitlement.blocked)}</p>}
+      {b.entitlement.canCalculate && <HrForm t={t} id={`leave-accrual-${b.leaveTypeId}`} label={t.calculate} submit={t.calculate} disabled={disabled} fields={[{ name: 'through', kind: 'date', required: true, hint: t.throughHint }]}
+        onSubmit={v => void run(hrCommand('POST', 'leave-accruals', { employmentId: id, leaveTypeId: b.leaveTypeId, through: v.through }))}><p>{t.calculateHint}</p></HrForm>}
     </section>)}
     {data.balances.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
     {ws.leave.balanceWrite && active.length > 0 && <HrForm t={t} id="leave-entry" label={t.addEntry} submit={t.propose} disabled={disabled} zone={data.employment ? companyZone(ws, data.employment.legalEntityId) : 'UTC'}
