@@ -203,8 +203,9 @@ public static class CargoReadinessPolicy
             var listed = f.Documents.Where(d => d.Purpose == purpose).ToArray(); var papers = listed.Where(d => d.DocumentId is not { } id || f.CurrentDocuments.Contains(id)).ToArray();
             if (listed.Length == 0) Because("REQUIRED_PAPER_MISSING");
             else if (papers.Length == 0) Because("REQUIRED_PAPER_NOT_CURRENT");
-            // The paper that stays valid longest counts. Only a paper that says it has no end date sets no limit of its own.
-            else if (papers.Any(d => d.NoExpiry == true)) continue;
+            // The paper that stays valid longest counts. Only a paper that says it has no end date sets no limit of its own, and that statement
+            // does not count beside an expired paper or a linked document out of force for the same purpose: it would only cover the gap.
+            else if (papers.Any(d => d.NoExpiry == true) && papers.Length == listed.Length && !papers.Any(d => d.ValidUntil < today)) continue;
             else if (papers.Max(d => d.ValidUntil) is { } last && (last >= today || papers.All(d => d.ValidUntil != null))) limits.Add(new(last.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero));
             // 62.03 paragraph 154: an unknown end date supports no positive result, also beside an expired paper.
             else Because("REQUIRED_PAPER_DATE_UNKNOWN");

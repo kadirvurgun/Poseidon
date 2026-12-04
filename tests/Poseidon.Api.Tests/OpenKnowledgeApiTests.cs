@@ -230,7 +230,7 @@ public sealed partial class DirectoryWorkspaceTests
         var root = Path.Combine(Path.GetTempPath(), "poseidon-copilot-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
         try
         {
-            var service = new RecordingCopilot(); using var peer = new ScanPeer("stream: OK\0"); await using var host = CopilotHost(FileHost(root, peer.Port), service); using var c = Client(host); var rule = await CopilotRule(c, host.Services, CopilotPolicy.Documents);
+            var service = new RecordingCopilot(); using var peer = new ScanPeer("stream: OK\0", repeat: true); await using var host = CopilotHost(FileHost(root, peer.Port), service); using var c = Client(host); var rule = await CopilotRule(c, host.Services, CopilotPolicy.Documents);
             await PublishedDocument(c, host.Services, "FICTIONAL open procedure"); await PublishedDocument(c, host.Services, "FICTIONAL security plan", isps: true);
             await KnowledgeActor(c, host.Services, Guid.NewGuid(), "Human", CopilotPolicy.ReadPermission);
             // The person sees both documents in the list, and the question names the restricted one.

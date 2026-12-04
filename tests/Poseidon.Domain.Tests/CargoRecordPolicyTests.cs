@@ -148,6 +148,9 @@ public sealed class CargoRecordPolicyTests
         var undated = Paper with { ValidUntil = null }; var expired = Paper with { ValidUntil = new DateOnly(2026, 12, 3) };
         foreach (var papers in new[] { new[] { undated }, [undated with { NoExpiry = false }], [expired, undated], [undated, expired] }) { var a = assess(papers); Assert.Equal(("UNKNOWN", "REQUIRED_PAPER_DATE_UNKNOWN"), (a.Result, Assert.Single(a.Reasons))); Assert.Null(a.ValidUntil); }
         Assert.Equal(["RESULT_EXPIRED"], assess(expired).Reasons); Assert.Equal("READY", assess(undated with { NoExpiry = true }).Result); Assert.Equal("READY", assess(Paper, undated).Result); Assert.Equal("READY", assess(Paper, expired).Result);
+        // The statement "no end date" does not cover an expired paper or a linked document that is out of force.
+        var endless = undated with { NoExpiry = true }; foreach (var papers in new[] { new[] { expired, endless }, [endless, expired], [Paper with { DocumentId = Guid.NewGuid() }, endless] }) { var a = assess(papers); Assert.Equal(("UNKNOWN", "REQUIRED_PAPER_DATE_UNKNOWN"), (a.Result, Assert.Single(a.Reasons))); }
+        Assert.Equal("READY", assess(Paper, endless).Result);
         // The last day of a paper still counts, the next day does not.
         Assert.Equal(new DateTimeOffset(2026, 12, 5, 0, 0, 0, TimeSpan.Zero), assess(Paper with { ValidUntil = new DateOnly(2026, 12, 4) }).ValidUntil);
         // A linked document counts only while it is in force and the reader can see it.

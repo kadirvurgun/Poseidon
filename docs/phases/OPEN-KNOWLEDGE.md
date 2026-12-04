@@ -81,3 +81,11 @@ Kararlar: başlangıç değeri dönem başına değil toplamda tektir, çünkü 
 - Vitest (tam): 3613 geçti, 9 kaldı. Kalanların hepsi `scripts/offline-shell-build.test.ts` içinde; yerel Node 22 için bilinen durum, CI'da doğrulanmalı.
 - PostgreSQL testleri (`OpenKnowledgeApiTests`, güncellenen `CargoRecordTests` ve diğerleri): DEFERRED, yerelde çalıştırılmadı.
 - Gerçek yapay zekâ servisi hiç çağrılmadı; istek ve yanıt sahte bir HTTP işleyicisiyle sınandı.
+
+## Yeniden bağımsız QA, `982809c4` (04.12.2026): ACCEPT-WITH-NOTES
+
+- Teşhis koşusu 47405456514: persistence 144/144, API 37/38. Düşen `Security_documents_are_never_sent_...` test hatasıydı: sahte tarayıcı tek bağlantı yanıtlıyordu, test iki dosya yükler. Düzeltildi; ISPS korumasının PostgreSQL kanıtı yeni koşuyu bekler.
+- N2 düzeltildi: "bitiş tarihi yok" beyanı, aynı amaçta süresi geçmiş veya yürürlükte olmayan bir belge varken sayılmaz (`REQUIRED_PAPER_DATE_UNKNOWN`).
+- **N1 açık, gerçek yapay zekâ servisi (`ANTHROPIC`) açılmadan düzeltilmelidir:** kaynaksız olduğu için çıkarılan bir satır, gösterilen komşu satırın anlamını tersine çevirebilir.
+- N3 açık: migration boş tablolar varsayar. Bu paketin önceki bir sürümü çalışmış veritabanında önce satırlara bakılır (UAT'de hiç çalışmadı).
+- N4 açık: numaralı yanıtlar tümüyle düşebilir; yanıttan sonra kaydın yalnız alıntılanan sözleri karşılaştırılır; üyelik denetiminde veritabanı hatası olağan 503'e çevrilmez.
