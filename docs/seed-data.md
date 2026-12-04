@@ -409,3 +409,9 @@ the company. Impact assessments, steps, closings, releases and approvals get no 
 `CompanyRuleFixtures` also adds one FICTIONAL **DRAFT** for `CARGO_RULE_SET`, `SAFETY_CULTURE_METHOD`, `CUSTOMER_VALUE_METHOD`, `COPILOT_USE_RULE` and
 `CONFIDENTIAL_REPORTING_RULE`. The assistant draft allows only the test service without AI. Learning cards, published measures, measured values, cargo
 reviews and answers get no seed rows: each of them is a record or a decision of a person, and answers are never stored.
+
+## FIELDS-SAFETY — muster list draft (`hse.SafetyRecords`), opt-in
+
+`SafetyRecordFixtures` is loaded only with `--demo-fixtures`. It adds one FICTIONAL, incomplete muster list **DRAFT** per seeded ship (scenario fire,
+two duties without a person, no date). It cannot be submitted before a tester chooses the people, and a second account approves it. Drills, support
+requests, acknowledgements, departure information and event files get no seed rows, because each of them is a record of a person. Add-missing only.

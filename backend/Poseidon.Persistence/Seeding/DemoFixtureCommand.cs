@@ -46,6 +46,8 @@ public static class DemoFixtureCommand
         await WorkflowFixtures.AddMissingSettingsAsync(db, seed.Companies, ct);
         // FICTIONAL connector and mapping drafts for the fictional partner and for files; a tester completes them and a second account approves.
         await IntegrationFixtures.AddMissingSamplesAsync(db, seed.Companies, ct);
+        // One FICTIONAL muster list draft without people per ship; a tester completes it and a second account approves it.
+        await SafetyRecordFixtures.AddMissingAsync(db, seed.Vessels, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }
