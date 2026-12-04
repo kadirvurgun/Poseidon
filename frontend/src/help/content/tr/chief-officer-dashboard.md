@@ -1,7 +1,7 @@
 ---
 key: chief-officer-dashboard
 title: Birinci zabit panosu
-roles: [Chief Officer, Master]
+roles: [Crew / OOW, Master]
 permissions: [directory.read]
 related: [deck-daily-log, risk-assessment, certificate-command-center, safety-events]
 screenshots: []

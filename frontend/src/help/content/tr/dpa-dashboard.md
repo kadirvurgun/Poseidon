@@ -1,7 +1,7 @@
 ---
 key: dpa-dashboard
 title: DPA panosu
-roles: [DPA / HSE]
+roles: [DPA / HSEQ]
 permissions: [directory.read]
 related: [safety-events, command-bridge, document-compare, audit-ready]
 screenshots: []

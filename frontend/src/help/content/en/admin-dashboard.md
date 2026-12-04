@@ -1,7 +1,7 @@
 ---
 key: admin-dashboard
 title: Administrator dashboard
-roles: [Tenant Administrator]
+roles: [Tenant Admin]
 permissions: [directory.read]
 related: [user-admin, tenant-configuration, system-health, audit]
 screenshots: []

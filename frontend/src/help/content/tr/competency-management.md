@@ -1,7 +1,7 @@
 ---
 key: competency-management
 title: Yetkinlik yönetimi
-roles: [Kaptan, Gemi Yönetimi, Mürettebat Planlama]
+roles: [Master, Shore Operations]
 permissions: [crew.read, crew.competence.read]
 related: [competency-pool, crew-eligibility, emergency-role-readiness]
 screenshots: []

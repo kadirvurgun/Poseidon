@@ -1,7 +1,7 @@
 ---
 key: fatigue-intelligence
 title: Fatigue and work/rest
-roles: [Master, Officer, Vessel Management]
+roles: [Master, Crew / OOW, Shore Operations]
 permissions: [crew.read, crew.work_rest.read]
 related: [watchkeeping, crew-eligibility]
 screenshots: []

@@ -36,6 +36,25 @@ public sealed partial class ApiSecurityAuditLiteralCodeTests
         Assert.Empty(unregistered);
     }
 
+    // A refused business command is audited with its own code before the problem is returned (HrEndpoints.Run and the
+    // same pipelines). CI run 47216404673: unregistered hr_department_* codes turned 409 answers into audit failures.
+    [Fact]
+    public void Every_literal_command_refusal_code_is_registered()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root != null && !File.Exists(Path.Combine(root.FullName, "Poseidon.slnx"))) root = root.Parent;
+        Assert.NotNull(root);
+        var codes = Directory.EnumerateFiles(Path.Combine(root.FullName, "backend", "Poseidon.Api"), "*.cs")
+            .SelectMany(file => Refusal().Matches(File.ReadAllText(file)))
+            .SelectMany(match => match.Groups["code"].Captures.Select(c => c.Value)).Distinct().Order().ToArray();
+        Assert.True(codes.Length > 20, $"Scanner matched only {codes.Length} refusal codes.");
+        Assert.Contains("hr_department_cycle", codes);
+        Assert.All(codes, code => Assert.True(SecurityEventCodes.Results.Contains(code), $"Unregistered refusal code: {code}"));
+    }
+
+    [GeneratedRegex(""""Outcome\.Fail\(\s*\d+\s*,\s*(?:[^;"]*\?\s*)?"(?<code>[a-z_]+)"(?:\s*:\s*"(?<code>[a-z_]+)")?"""")]
+    private static partial Regex Refusal();
+
     [GeneratedRegex(""""\.(?:Try)?WriteAsync\(\s*\w+\s*,\s*"(?<action>\w+)"\s*,\s*"(?<result>\w+)"""")]
     private static partial Regex LiteralPair();
 }

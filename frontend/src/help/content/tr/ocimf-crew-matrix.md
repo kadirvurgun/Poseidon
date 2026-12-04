@@ -1,7 +1,7 @@
 ---
 key: ocimf-crew-matrix
 title: OCIMF mürettebat matrisi
-roles: [Gemi Yönetimi, Mürettebat Planlama, Denetim Hazırlığı]
+roles: [Shore Operations, Regulatory / Assurance]
 permissions: [crew.read, crew.competence.read, crew.certificate.read, crew.identity.read]
 related: [competency-management, crew-assignments]
 screenshots: []

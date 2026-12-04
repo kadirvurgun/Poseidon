@@ -1,7 +1,7 @@
 ---
 key: admin-dashboard
 title: Sistem yöneticisi panosu
-roles: [Tenant Administrator]
+roles: [Tenant Admin]
 permissions: [directory.read]
 related: [user-admin, tenant-configuration, system-health, audit]
 screenshots: []

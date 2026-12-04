@@ -1,7 +1,7 @@
 ---
 key: ocimf-crew-matrix
 title: OCIMF crew matrix
-roles: [Vessel Management, Crew Planner, Inspection Preparation]
+roles: [Shore Operations, Regulatory / Assurance]
 permissions: [crew.read, crew.competence.read, crew.certificate.read, crew.identity.read]
 related: [competency-management, crew-assignments]
 screenshots: []

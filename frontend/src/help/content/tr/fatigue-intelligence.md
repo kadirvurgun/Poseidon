@@ -1,7 +1,7 @@
 ---
 key: fatigue-intelligence
 title: Yorgunluk ve çalışma/dinlenme
-roles: [Kaptan, Zabit, Gemi Yönetimi]
+roles: [Master, Crew / OOW, Shore Operations]
 permissions: [crew.read, crew.work_rest.read]
 related: [watchkeeping, crew-eligibility]
 screenshots: []

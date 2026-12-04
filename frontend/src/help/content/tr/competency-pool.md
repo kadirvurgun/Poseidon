@@ -1,7 +1,7 @@
 ---
 key: competency-pool
 title: Personel yetkinlik havuzu
-roles: [Yetkinlik Sorumlusu, Yayımlayan, Gemi Yönetimi]
+roles: [Shore Operations]
 permissions: [crew.read, crew.competence.read, competence.catalog.edit, competence.catalog.publish]
 related: [competency-management, crew-assignments]
 screenshots: []

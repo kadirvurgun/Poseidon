@@ -1,7 +1,7 @@
 ---
 key: crew-eligibility
 title: Göreve uygunluk
-roles: [Kaptan, Gemi Yönetimi, Mürettebat Planlama]
+roles: [Master, Shore Operations]
 permissions: [crew.read, crew.eligibility.read]
 related: [competency-management, watchkeeping, emergency-role-readiness]
 screenshots: []
