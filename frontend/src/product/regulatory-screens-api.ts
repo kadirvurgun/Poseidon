@@ -7,7 +7,7 @@ import type { regulatoryScreenKeys } from './workspace-lens-api'
 // SCREENS-COMPLIANCE-1: closed decoder for GET /api/v1/regulatory-screens/{screen}. The server owns every state and count;
 // a shape that could look like a false "applicable", "verified" or empty list fails closed.
 export type RegulatoryScreenId = typeof regulatoryScreenKeys[number]
-type Section = 'SUMMARY' | 'PROFILE' | 'COVERAGE' | 'REQUIREMENTS' | 'SOURCES' | 'PLAN' | 'SCHEMA' | 'CHANGES' | 'IMPACT' | 'RADAR'
+type Section = 'SUMMARY' | 'PROFILE' | 'COVERAGE' | 'REQUIREMENTS' | 'SOURCES' | 'PLAN' | 'SCHEMA' | 'CHANGES' | 'IMPACT' | 'RADAR' | 'REASONS' | 'CONTROLS' | 'GATES' | 'RULES'
 export const families = ['ISM', 'SOLAS', 'STCW', 'MLC', 'MARPOL'] as const
 export const familyFilters = [...families, 'OTHER', 'UNDECLARED'] as const
 // Same registry as RegulatoryScreens.Screens on the server.
@@ -35,6 +35,10 @@ export const regulatoryScreens: Record<RegulatoryScreenId, { sections: readonly 
   'regulatory-versioning': { sections: ['SOURCES', 'CHANGES'] },
   'regulatory-impact': { sections: ['IMPACT'] },
   'regulatory-change-radar': { sections: ['RADAR'] },
+  'why-engine': { sections: ['REASONS'] },
+  'operational-control-library': { sections: ['CONTROLS'] },
+  'verification-gates': { sections: ['GATES'] },
+  'applicability-rule-builder': { sections: ['RULES'] },
 }
 
 export type Declared = { state: 'Missing' | 'Unknown' | 'Known'; value: string | null }
@@ -59,10 +63,18 @@ export type FieldChange = { field: string; before: Declared; after: Declared }
 export type Change = { kind: string; id: string; revision: number; savedAt: string; label: string | null; state: string | null; changes: FieldChange[]; href: string | null }
 export type Impact = { kind: string; id: string; label: string | null; upstreamKind: string; upstreamId: string; pinnedRevision: number; currentRevision: number; href: string | null }
 export type Radar = { kind: string; id: string; label: string | null; state: string | null; effectiveDate: string | null; savedAt: string; href: string | null }
+export type Factor = { path: string; field: string; operator: string | null; truth: 'TRUE' | 'FALSE' | 'UNKNOWN'; reason: string }
+export type Reason = { ruleId: string; revision: number; requirementId: string | null; label: string | null; result: 'REVIEW_REQUIRED' | 'APPLICABLE' | 'NOT_APPLICABLE'; factors: Factor[]; blockers: string[]; href: string | null }
+export const openSteps = ['APPLICABILITY_NOT_DECIDED', 'CONTROL_NOT_LINKED', 'CONTROL_NOT_PUBLISHED', 'EVIDENCE_NOT_LINKED', 'VERIFICATION_NOT_RECORDED'] as const
+export type Gate = { requirementId: string; revision: number; href: string; family: string; clause: string | null; label: string | null; applicability: string; control: Control | null; openSteps: typeof openSteps[number][] }
+export type Criterion = { path: string; field: string; operator: string; value: string | null }
+export type RuleRow = { id: string; revision: number; state: 'READABLE' | 'INCOMPLETE' | 'UNREADABLE'; titleTr: string | null; titleEn: string | null; label: string | null; reviewStatus: string; qualification: string | null
+  effectiveFrom: string | null; effectiveTo: string | null; exampleOnly: boolean; scope: Criterion[]; criteria: Criterion[]; result: string | null; savedAt: string; href: string | null }
 export type SchemaField = { key: string; owner: string; known: number | null; unknown: number | null; missing: number | null }
 export type RegulatoryScreen = { screenId: RegulatoryScreenId; asOf: string; family: string | null; vesselId: string | null; sourceId: string | null; vessels: AnalyticsVessel[]; truncated: boolean; assessment: Assessment
   profile: Fact[] | null; summary: Summary | null; coverage: Coverage[] | null; plan: PlanSource[] | null; schema: SchemaField[] | null; requirements: Page<Requirement> | null; sources: Page<SourceRow> | null
-  changes: Page<Change> | null; impact: Page<Impact> | null; radar: Page<Radar> | null }
+  changes: Page<Change> | null; impact: Page<Impact> | null; radar: Page<Radar> | null
+  reasons: Page<Reason> | null; controls: Page<Control> | null; gates: Page<Gate> | null; rules: Page<RuleRow> | null }
 
 type Raw = Record<string, unknown>
 type Check = (x: unknown) => boolean
@@ -114,26 +126,46 @@ const radar = shape({ kind: one('FUTURE_SOURCE', 'FUTURE_REQUIREMENT', 'PENDING_
   effectiveDate: nullable(x => typeof x === 'string' && calendar(x)), savedAt: time, href: nullable(internal) }, x => (x.kind as string).startsWith('FUTURE_') === (x.effectiveDate !== null))
 const schema = shape({ key: word, owner: one('REQUIREMENT', 'VESSEL_PROFILE', 'CONTROL', 'COMPUTED', 'EVIDENCE', 'VERIFICATION', 'APPLICABILITY', 'NOT_STORED'), known: nullable(count), unknown: nullable(count), missing: nullable(count) },
   x => (x.known === null) === (x.unknown === null) && (x.known === null) === (x.missing === null))
+const factor = shape({ path: text, field: word, operator: nullable(code), truth: one('TRUE', 'FALSE', 'UNKNOWN'), reason: text })
+// The server repeats the recorded result; the browser never derives one from the factors.
+const reason = shape({ ruleId: guid, revision, requirementId: nullable(guid), label: nullable(text), result: one('REVIEW_REQUIRED', 'APPLICABLE', 'NOT_APPLICABLE'), factors: list(factor, 256), blockers: list(text, 64), href: nullable(internal) })
+const gate = shape({ requirementId: guid, revision, href: internal, family, clause: nullable(text), label: nullable(text), applicability: one('NOT_ASSESSED', 'REVIEW_REQUIRED', 'APPLICABLE'), control: nullable(control),
+  openSteps: list(one(...openSteps), 5) }, x => {
+  const steps = x.openSteps as string[], linked = x.control as Control | null
+  // An undecided requirement, a missing control, missing evidence and a missing verification always stay visible as open steps.
+  return new Set(steps).size === steps.length && steps.includes('APPLICABILITY_NOT_DECIDED') === (x.applicability !== 'APPLICABLE') && steps.includes('CONTROL_NOT_LINKED') === (linked === null) &&
+    (linked === null || steps.includes('VERIFICATION_NOT_RECORDED') === (linked.verification !== 'VERIFIED') && steps.includes('EVIDENCE_NOT_LINKED') === (linked.evidence === 0))
+})
+const day: Check = x => typeof x === 'string' && calendar(x)
+const criterion = shape({ path: x => typeof x === 'string' && x.length <= 200, field: word, operator: code, value: nullable(x => typeof x === 'string' && x.length <= 32768) })
+const rule = shape({ id: guid, revision, state: one('READABLE', 'INCOMPLETE', 'UNREADABLE'), titleTr: nullable(text), titleEn: nullable(text), label: nullable(text), reviewStatus: code, qualification: nullable(code),
+  effectiveFrom: nullable(day), effectiveTo: nullable(day), exampleOnly: flag, scope: list(criterion, 8), criteria: list(criterion, 128), result: nullable(one('REVIEW_REQUIRED', 'APPLICABLE', 'NOT_APPLICABLE')), savedAt: time,
+  href: nullable(internal) }, x => (x.state === 'READABLE') === (x.result !== null) && (x.state === 'READABLE') === ((x.criteria as unknown[]).length > 0))
 const assessment = shape({ state: one('VESSEL_NOT_SELECTED', 'WITHHELD', 'NOT_ASSESSED', 'REVIEW_REQUIRED', 'CURRENT'), evaluatedAt: nullable(time), blockers: list(text, 64), href: nullable(internal) })
 const anything: Check = () => true
 const screenShape = shape({ contractVersion: x => x === 'regulatory-screen.v1', screenId: word, asOf: time, family: nullable(family), vesselId: nullable(guid), sourceId: nullable(guid), vessels: anything, truncated: flag, assessment,
   profile: nullable(list(fact, 8)), summary: nullable(summary), coverage: nullable(list(coverage, 100)), plan: nullable(list(planSource, 100)), schema: nullable(list(schema, 64)), requirements: nullable(page(requirement)),
-  sources: nullable(page(sourceRow)), changes: nullable(page(change)), impact: nullable(page(impact)), radar: nullable(page(radar)) })
+  sources: nullable(page(sourceRow)), changes: nullable(page(change)), impact: nullable(page(impact)), radar: nullable(page(radar)),
+  reasons: nullable(page(reason)), controls: nullable(page(control)), gates: nullable(page(gate)), rules: nullable(page(rule)) })
 
 export type RegulatoryRoute = { screen: RegulatoryScreenId | null; vessel: string | null; source: string | null; family: string | null; query: string; offset: number; invalid: boolean }
 export function decodeRegulatoryScreen(x: unknown, route: RegulatoryRoute): RegulatoryScreen {
   if (!screenShape(x) || !route.screen) fail()
   const s = x as RegulatoryScreen, definition = regulatoryScreens[route.screen], uses = (name: Section) => definition.sections.includes(name)
   const timeline = uses('CHANGES') && (route.source !== null || !uses('SOURCES'))
-  const expected: [unknown, boolean][] = [[s.profile, uses('PROFILE') && route.vessel !== null], [s.summary, uses('SUMMARY')], [s.coverage, uses('COVERAGE')], [s.plan, uses('PLAN')], [s.schema, uses('SCHEMA')],
-    [s.requirements, uses('REQUIREMENTS')], [s.sources, uses('SOURCES') && !timeline], [s.changes, timeline], [s.impact, uses('IMPACT')], [s.radar, uses('RADAR')]]
   const unread = s.assessment.state === 'VESSEL_NOT_SELECTED' || s.assessment.state === 'WITHHELD'
+  const expected: [unknown, boolean][] = [[s.profile, uses('PROFILE') && route.vessel !== null], [s.summary, uses('SUMMARY')], [s.coverage, uses('COVERAGE')], [s.plan, uses('PLAN')], [s.schema, uses('SCHEMA')],
+    [s.requirements, uses('REQUIREMENTS')], [s.sources, uses('SOURCES') && !timeline], [s.changes, timeline], [s.impact, uses('IMPACT')], [s.radar, uses('RADAR')],
+    [s.reasons, uses('REASONS') && !unread], [s.controls, uses('CONTROLS') && !unread], [s.gates, uses('GATES') && !unread]]
   const vessels = decodeVessels(s.vessels)
   if (s.screenId !== route.screen || s.vesselId !== route.vessel || s.sourceId !== route.source || s.family !== (definition.family ?? route.family) || expected.some(([value, used]) => (value !== null) !== used) ||
+    // Rule bodies have their own read permission: null on the rule screen means withheld, never empty.
+    s.rules !== null && !uses('RULES') ||
     (s.assessment.state === 'VESSEL_NOT_SELECTED') !== (route.vessel === null) || route.vessel !== null && !s.truncated && !vessels.some(v => v.id === route.vessel) ||
     // Without a readable vessel assessment there is no applicability or control count at all, not a zero.
     [s.summary, ...s.coverage ?? []].some(part => part !== null && ((part.applicability === null) !== unread || (part.binding === null) !== unread)) ||
-    [s.requirements, s.sources, s.changes, s.impact, s.radar].some(part => part !== null && part.offset !== route.offset) ||
+    [s.requirements, s.sources, s.changes, s.impact, s.radar, s.reasons, s.controls, s.gates, s.rules].some(part => part !== null && part.offset !== route.offset) ||
+    s.assessment.state !== 'CURRENT' && (s.reasons?.items.some(r => r.result !== 'REVIEW_REQUIRED') || s.gates?.items.some(g => g.applicability === 'APPLICABLE')) ||
     s.requirements?.items.some(r => s.assessment.state !== 'CURRENT' && (r.applicability === 'APPLICABLE' || r.applicability === 'NOT_APPLICABLE'))) fail()
   return { ...s, vessels }
 }

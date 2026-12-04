@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Poseidon.Domain;
 using Poseidon.Persistence;
@@ -31,9 +32,12 @@ internal sealed class RegulatoryScreenReader(HttpContext h, PoseidonDbContext db
         // regulatory-versioning lists the sources until one is selected, then its timeline; the change register is always a timeline.
         var timeline = Uses(RegulatoryScreens.Changes) && (query.Source != null || !Uses(RegulatoryScreens.Sources));
         if (!timeline) await LoadRegisters();
-        if (!timeline && Uses(RegulatoryScreens.Sources, RegulatoryScreens.Impact, RegulatoryScreens.Radar)) await LoadRules();
+        // The rule body needs the read permission of the rule endpoints, not only the register permission.
+        var ruleBodies = Uses(RegulatoryScreens.Rules) && LifecycleApplicabilityEndpoints.Read(actor);
+        if (!timeline && (ruleBodies || Uses(RegulatoryScreens.Sources, RegulatoryScreens.Impact, RegulatoryScreens.Radar))) await LoadRules();
         if (query.Vessel is { } vessel && ControlEvidenceEndpoints.Read(actor) &&
-            Uses(RegulatoryScreens.Requirements, RegulatoryScreens.Coverage, RegulatoryScreens.Summary, RegulatoryScreens.Impact)) await LoadVessel(vessel);
+            Uses(RegulatoryScreens.Requirements, RegulatoryScreens.Coverage, RegulatoryScreens.Summary, RegulatoryScreens.Impact,
+                RegulatoryScreens.Reasons, RegulatoryScreens.Controls, RegulatoryScreens.Gates)) await LoadVessel(vessel);
         var selected = requirements.Where(r => Matches(r)).ToArray();
         return new(RegulatoryScreenEndpoints.ContractVersion, screen.Id, asOf, query.Family, query.Vessel, query.Source, ExecutiveDashboardEndpoints.VesselRows(vessels),
             truncated || vessels.Length > MetricRegistry.MaxSourceVessels, AssessmentState(),
@@ -46,7 +50,12 @@ internal sealed class RegulatoryScreenReader(HttpContext h, PoseidonDbContext db
             Uses(RegulatoryScreens.Sources) && !timeline ? Sources() : null,
             timeline ? await Changes() : null,
             Uses(RegulatoryScreens.Impact) ? Page(Impact()) : null,
-            Uses(RegulatoryScreens.Radar) ? Page(Radar()) : null);
+            Uses(RegulatoryScreens.Radar) ? Page(Radar()) : null,
+            // null: no vessel is selected or the caller may not read its controls (see Assessment), or may not read rule bodies.
+            Uses(RegulatoryScreens.Reasons) && review != null ? Reasons(review) : null,
+            Uses(RegulatoryScreens.Controls) && review != null ? await ControlPage(query.Vessel!.Value) : null,
+            Uses(RegulatoryScreens.Gates) && review != null ? await Gates() : null,
+            ruleBodies ? await RulePage() : null);
     }
 
     private PageDto<T> Page<T>(IReadOnlyCollection<T> rows) =>
@@ -235,6 +244,64 @@ internal sealed class RegulatoryScreenReader(HttpContext h, PoseidonDbContext db
         }
         return items;
     }
+
+    private static string Truth(RuleTruth value) => value switch { RuleTruth.True => "TRUE", RuleTruth.False => "FALSE", _ => "UNKNOWN" };
+    private static IEnumerable<RegulatoryFactorDto> Factors(PredicateReason reason) => reason.Field is { } field
+        ? [new(reason.Path, field, reason.Operator, Truth(reason.Truth), reason.Reason)] : (reason.Children ?? []).SelectMany(child => Factors(child));
+
+    // The recorded evaluation as it was saved: nothing is evaluated again and no fact value is added.
+    private PageDto<RegulatoryReasonDto> Reasons(ComplianceApplicabilityDto recorded)
+    {
+        var heads = requirements.ToDictionary(r => r.Record.Id);
+        var page = Page(recorded.Results);
+        return new(page.Items.Select(x => new RegulatoryReasonDto(x.RuleId, x.Revision, x.RequirementId,
+            x.RequirementId is { } id && heads.TryGetValue(id, out var owner) ? Known(owner.Record.Content.Instrument) : null,
+            RegulatoryScreens.Applicability(recorded.Current, [x.Prediction.Result]), Factors(x.Prediction.Reason).ToArray(), x.Prediction.Blockers, RuleHref(x.RequirementId, x.SourceId))).ToArray(),
+            page.Offset, page.Limit, page.HasMore);
+    }
+
+    // Every effective control of the vessel, with or without a requirement link. A retired control has no effective revision.
+    private async Task<PageDto<RegulatoryControlDto>> ControlPage(Guid vessel)
+    {
+        var ids = await ControlEvidenceEndpoints.EffectiveVisible(db, vessel, actor).Where(r => r.Kind == "Control").OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id)
+            .Skip(query.Offset).Take(RegulatoryScreens.PageSize + 1).Select(r => r.Id).ToArrayAsync(ct);
+        var items = await Controls(ids.Take(RegulatoryScreens.PageSize).ToArray());
+        return new(ids.Take(RegulatoryScreens.PageSize).Select(id => items[id]).ToArray(), query.Offset, RegulatoryScreens.PageSize, ids.Length > RegulatoryScreens.PageSize);
+    }
+
+    // A requirement without a control keeps its own row. Only a current recorded NOT_APPLICABLE result removes a requirement.
+    private async Task<PageDto<RegulatoryGateDto>> Gates()
+    {
+        var page = Page(requirements.Select(r => (Requirement: r, Assessment: Assess(r)!)).Where(x => x.Assessment.Applicability != RegulatoryScreens.NotApplicable)
+            .SelectMany(x => x.Assessment.Links.Select(l => (Guid?)l.ControlId).Distinct().DefaultIfEmpty().Select(control => (x.Requirement, x.Assessment.Applicability, Control: control))).ToArray());
+        var controls = await Controls(page.Items.Where(x => x.Control != null).Select(x => x.Control!.Value).Distinct().ToArray());
+        return new(page.Items.Select(x => {
+            var control = x.Control is { } id ? controls.GetValueOrDefault(id) : null;
+            return new RegulatoryGateDto(x.Requirement.Record.Id, x.Requirement.Record.Revision, RequirementHref(x.Requirement.Record.Id), x.Requirement.Family, x.Requirement.Clause,
+                Known(x.Requirement.Record.Content.Instrument), x.Applicability, control,
+                RegulatoryScreens.OpenSteps(x.Applicability, control != null, control?.State, control?.Evidence ?? 0, control?.Verification));
+        }).ToArray(), page.Offset, page.Limit, page.HasMore);
+    }
+
+    private async Task<PageDto<RegulatoryRuleDto>> RulePage()
+    {
+        var heads = requirements.ToDictionary(r => r.Record.Id);
+        var page = Page(rules);
+        var ids = page.Items.Select(r => r.Id).ToArray();
+        var bodies = await db.RuleRevisions.AsNoTracking().Where(r => ids.Contains(r.Id) && db.RuleDrafts.Any(d => d.Id == r.Id && d.Revision == r.Revision))
+            .Select(r => new { r.Id, r.RuleJson, r.ReviewStatus }).ToDictionaryAsync(r => r.Id, ct);
+        return new(page.Items.Select(r => {
+            var body = bodies[r.Id];
+            ApplicabilityRule? rule = null;
+            try { rule = body.RuleJson == null ? null : ApplicabilityEngine.Parse(body.RuleJson); }
+            catch (Exception e) when (e is JsonException or InvalidOperationException) { }
+            return new RegulatoryRuleDto(r.Id, r.Revision, rule != null ? "READABLE" : body.RuleJson == null ? "INCOMPLETE" : "UNREADABLE", Title(rule?.TitleTr), Title(rule?.TitleEn), Label(r, heads),
+                body.ReviewStatus, qualifications.GetValueOrDefault(r.Id) is { } q && q.RuleRevision == r.Revision ? q.State : null, rule?.Lifecycle.EffectiveFrom, rule?.Lifecycle.EffectiveTo,
+                rule?.ExampleOnly == true, rule == null ? [] : RegulatoryScreens.Scope(rule.Scope), rule == null ? [] : RegulatoryScreens.Criteria(rule.When), rule?.Then.GetProperty("result").GetString(), r.SavedAt,
+                RuleHref(r.RequirementId, r.SourceId));
+        }).ToArray(), page.Offset, page.Limit, page.HasMore);
+    }
+    private static string? Title(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
     private PageDto<RegulatorySourceRowDto> Sources()
     {

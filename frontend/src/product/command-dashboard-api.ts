@@ -16,6 +16,7 @@ export const commandScopes = {
   'voyage-live': 'VESSEL_REQUIRED', 'arrival-readiness': 'VESSEL_REQUIRED', 'environmental-ops': 'VESSEL_REQUIRED', 'colreg-navigation': 'VESSEL_REQUIRED',
   'watch-handover': 'VESSEL_REQUIRED',
   'controlled-knowledge': 'VESSEL_OPTIONAL', 'evidence-quality': 'VESSEL_REQUIRED', 'integration-hub': 'VESSEL_OPTIONAL', 'decision-center': 'VESSEL_OPTIONAL', 'mobile-operations': 'SELF', 'management-review': 'VESSEL_OPTIONAL', 'pilot-mode': 'TENANT', 'production-readiness': 'TENANT', 'cyber-incident': 'VESSEL_OPTIONAL',
+  'psc-readiness-2026': 'VESSEL_REQUIRED', 'statutory-readiness': 'VESSEL_REQUIRED', 'cert-document-register': 'VESSEL_OPTIONAL', 'inspection-memory': 'VESSEL_OPTIONAL', 'assurance-review': 'VESSEL_OPTIONAL', 'auditor-mode': 'VESSEL_REQUIRED', 'ism-certification': 'VESSEL_OPTIONAL', 'mlc-certification': 'VESSEL_OPTIONAL', 'isps-security': 'VESSEL_OPTIONAL', 'bwm-compliance': 'VESSEL_REQUIRED', 'loadline-control': 'VESSEL_REQUIRED', 'environmental-records': 'VESSEL_REQUIRED',
 } as const
 export type CommandScreenId = keyof typeof commandScopes
 export const sectionGroups = ['FLEET', 'OPERATIONS', 'TECHNICAL', 'ASSURANCE', 'OWN', 'ADMINISTRATION'] as const
@@ -89,7 +90,7 @@ export function decodeCommandDashboard(x: unknown, screen: CommandScreenId, vess
 
 // /app/<screen>[?vessel=<id>]. Own and tenant screens take no vessel; anything else is refused, never silently widened.
 export function readCommandRoute(href: string): { screen: CommandScreenId | null; vessel: string | null; invalid: boolean } {
-  const url = new URL(href, window.location.origin), id = /^\/app\/([a-z-]+)\/?$/.exec(url.pathname)?.[1], p = url.searchParams, vessel = p.get('vessel')
+  const url = new URL(href, window.location.origin), id = /^\/app\/([a-z0-9-]+)\/?$/.exec(url.pathname)?.[1], p = url.searchParams, vessel = p.get('vessel')
   const screen = id && Object.hasOwn(commandScopes, id) ? id as CommandScreenId : null
   const invalid = !screen || [...p.keys()].some(k => k !== 'vessel') || p.getAll('vessel').length > 1 || vessel !== null && (!isGuid(vessel) || !commandScopes[screen].startsWith('VESSEL'))
   return { screen, vessel: invalid ? null : vessel?.toLowerCase() ?? null, invalid }

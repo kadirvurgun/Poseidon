@@ -28,13 +28,23 @@ public sealed record RegulatoryFieldChangeDto(string Field, TextInput Before, Te
 public sealed record RegulatoryChangeDto(string Kind, Guid Id, long Revision, DateTimeOffset SavedAt, string? Label, string? State, RegulatoryFieldChangeDto[] Changes, string? Href);
 public sealed record RegulatoryImpactDto(string Kind, Guid Id, string? Label, string UpstreamKind, Guid UpstreamId, long PinnedRevision, long CurrentRevision, string? Href);
 public sealed record RegulatoryRadarDto(string Kind, Guid Id, string? Label, string? State, DateOnly? EffectiveDate, DateTimeOffset SavedAt, string? Href);
+// One compared field of a recorded evaluation. Truth: TRUE, FALSE or UNKNOWN; Reason is the evaluator's own code.
+public sealed record RegulatoryFactorDto(string Path, string Field, string? Operator, string Truth, string Reason);
+// Result follows the applicability rule of the requirement rows: a result that is not current is REVIEW_REQUIRED.
+public sealed record RegulatoryReasonDto(Guid RuleId, long Revision, Guid? RequirementId, string? Label, string Result, RegulatoryFactorDto[] Factors, string[] Blockers, string? Href);
+// One requirement and control pair; Control is null when no control is linked. OpenSteps grants and opens nothing.
+public sealed record RegulatoryGateDto(Guid RequirementId, long Revision, string Href, string Family, string? Clause, string? Label, string Applicability, RegulatoryControlDto? Control, string[] OpenSteps);
+// State: READABLE, INCOMPLETE (no rule body saved) or UNREADABLE. Qualification is the head event recorded for this rule revision.
+public sealed record RegulatoryRuleDto(Guid Id, long Revision, string State, string? TitleTr, string? TitleEn, string? Label, string ReviewStatus, string? Qualification,
+    string? EffectiveFrom, string? EffectiveTo, bool ExampleOnly, RegulatoryCriterion[] Scope, RegulatoryCriterion[] Criteria, string? Result, DateTimeOffset SavedAt, string? Href);
 // Known/Unknown/Missing are null for a field whose owner is not the requirement register.
 public sealed record RegulatorySchemaDto(string Key, string Owner, int? Known, int? Unknown, int? Missing);
 // One read for every regulatory screen. A section the screen does not use is null. Truncated: a source list exceeded the read limit, every count is a lower bound.
 public sealed record RegulatoryScreenDto(string ContractVersion, string ScreenId, DateTimeOffset AsOf, string? Family, Guid? VesselId, Guid? SourceId, DashboardVesselDto[] Vessels, bool Truncated,
     RegulatoryAssessmentDto Assessment, RegulatoryFactDto[]? Profile, RegulatorySummaryDto? Summary, RegulatoryCoverageDto[]? Coverage, RegulatoryPlanSource[]? Plan, RegulatorySchemaDto[]? Schema,
     PageDto<RegulatoryRequirementRowDto>? Requirements, PageDto<RegulatorySourceRowDto>? Sources, PageDto<RegulatoryChangeDto>? Changes,
-    PageDto<RegulatoryImpactDto>? Impact, PageDto<RegulatoryRadarDto>? Radar);
+    PageDto<RegulatoryImpactDto>? Impact, PageDto<RegulatoryRadarDto>? Radar,
+    PageDto<RegulatoryReasonDto>? Reasons, PageDto<RegulatoryControlDto>? Controls, PageDto<RegulatoryGateDto>? Gates, PageDto<RegulatoryRuleDto>? Rules);
 
 // SCREENS-COMPLIANCE-1: composition only. Requirement lifecycle, applicability, control and verification states come from
 // their owning projections; nothing is stored, qualified, approved or judged compliant here.

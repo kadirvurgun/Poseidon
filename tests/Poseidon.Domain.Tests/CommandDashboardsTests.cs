@@ -4,7 +4,8 @@ using Xunit;
 namespace Poseidon.Domain.Tests;
 
 // SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126; 61.03 §14-27. SCREENS-READONLY-A: 17 vessel and operation screens.
-// SCREENS-READONLY-B: 9 document, evidence, integration, decision, offline, review, pilot and cyber screens. AUTHORED; execution DEFERRED.
+// SCREENS-READONLY-B: 9 document, evidence, integration, decision, offline, review, pilot and cyber screens.
+// SCREENS-COMPLIANCE-2: 12 certificate, survey, audit and environmental screens. AUTHORED; execution DEFERRED.
 public sealed class CommandDashboardsTests
 {
     private static CommandRow Row(string section, DateOnly? due = null, DateTimeOffset? at = null, string? severity = null) =>
@@ -13,7 +14,7 @@ public sealed class CommandDashboardsTests
     [Fact]
     public void Registry_names_only_known_sections_metrics_and_screens()
     {
-        Assert.Equal(38, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
+        Assert.Equal(50, CommandDashboards.Screens.Select(s => s.Id).Distinct().Count());
         Assert.Equal(CommandDashboards.Sections.Length, CommandDashboards.Sections.Select(s => s.Key).Distinct().Count());
         Assert.All(CommandDashboards.Screens, screen => {
             Assert.Equal(screen.Sections.Length, screen.Sections.Distinct().Count());
@@ -75,6 +76,52 @@ public sealed class CommandDashboardsTests
         // Screens whose record does not exist in the product are not offered under another name.
         Assert.All(new[] { "connector-catalog", "integration-mapping", "integration-events", "poseidon-copilot", "recommendation-inbox", "qr-asset-scan", "workflow-engine", "commercial-packages", "cyber-readiness" },
             id => Assert.Null(CommandDashboards.Find(id)));
+    }
+
+    // SCREENS-COMPLIANCE-2: a certificate screen names the records it does not have; none of them can look complete or ready.
+    [Fact]
+    public void Certificate_and_audit_screens_name_their_missing_sources()
+    {
+        string[] missing(string id) => CommandDashboards.Find(id)!.Sections.Where(k => !CommandDashboards.Section(k).Configured).ToArray();
+        Assert.Equal(["required_certificates", "authority_inspections"], missing("psc-readiness-2026"));
+        Assert.Equal(["required_certificates"], missing("statutory-readiness"));
+        Assert.Equal(["required_certificates"], missing("cert-document-register"));
+        Assert.Equal(["authority_inspections", "approved_lessons"], missing("inspection-memory"));
+        Assert.Equal(["audit_programme"], missing("assurance-review"));
+        Assert.Equal(["auditor_assignment"], missing("auditor-mode"));
+        Assert.Equal(["ism_company_records"], missing("ism-certification"));
+        Assert.Equal(["dmlc_records"], missing("mlc-certification"));
+        Assert.Equal(["security_records"], missing("isps-security"));
+        Assert.Equal(["ballast_records"], missing("bwm-compliance"));
+        Assert.Equal(["loadline_measurement"], missing("loadline-control"));
+        Assert.Equal(["environmental_record_book"], missing("environmental-records"));
+        // Security plans and welfare or complaint records are no source of any screen.
+        Assert.DoesNotContain(CommandDashboards.Find("isps-security")!.Sections, k => k.StartsWith("documents_", StringComparison.Ordinal));
+        Assert.All(new[] { "seafarer-welfare", "bulk-cargo-readiness", "imdg-control", "cargo-applicability" }, id => Assert.Null(CommandDashboards.Find(id)));
+    }
+
+    [Theory]
+    [InlineData("ism_certificates", "Safety Management Certificate", true)]
+    [InlineData("ism_certificates", "Emniyetli Yönetim Sertifikası", true)]
+    [InlineData("ism_certificates", "Document of Compliance", false)]
+    [InlineData("ism_certificates", "Prism certificate", false)]
+    [InlineData("mlc_certificates", "MLC, 2006", true)]
+    [InlineData("mlc_certificates", "Denizcilik Çalışma Sertifikası", true)]
+    [InlineData("security_certificates", "International Ship Security Certificate", true)]
+    [InlineData("security_certificates", "Social security card", false)]
+    [InlineData("ballast_certificates", "Balast Suyu Yönetimi Sertifikası", true)]
+    [InlineData("ballast_certificates", "Ballast pump test", false)]
+    [InlineData("loadline_certificates", "International Load-Line Certificate", true)]
+    [InlineData("loadline_certificates", "YÜKLEME SINIRI SERTİFİKASI", true)]
+    [InlineData("marpol_certificates", "IOPP", true)]
+    [InlineData("marpol_certificates", "Oil bunker insurance", false)]
+    [InlineData("marpol_certificates", " ", false)]
+    [InlineData("marpol_certificates", null, false)]
+    public void Certificate_family_is_read_only_from_whole_declared_words(string section, string? declared, bool expected)
+    {
+        Assert.True(CertificateFamilies.Known(section));
+        Assert.Equal(expected, CertificateFamilies.Matches(section, null, declared));
+        Assert.False(CertificateFamilies.Known("certificate_register"));
     }
 
     [Theory]

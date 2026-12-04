@@ -50319,6 +50319,62 @@
           }
         }
       },
+      "PageDtoOfRegulatoryControlDto": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegulatoryControlDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PageDtoOfRegulatoryGateDto": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegulatoryGateDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
       "PageDtoOfRegulatoryImpactDto": {
         "required": [
           "items",
@@ -50375,6 +50431,34 @@
           }
         }
       },
+      "PageDtoOfRegulatoryReasonDto": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegulatoryReasonDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
       "PageDtoOfRegulatoryRequirementRowDto": {
         "required": [
           "items",
@@ -50416,6 +50500,34 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RegulatoryRevisionDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PageDtoOfRegulatoryRuleDto": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegulatoryRuleDto"
             }
           },
           "offset": {
@@ -56638,6 +56750,32 @@
           }
         }
       },
+      "RegulatoryCriterion": {
+        "required": [
+          "path",
+          "field",
+          "operator",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "operator": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "RegulatoryDraftContent": {
         "type": "object",
         "properties": {
@@ -56778,6 +56916,36 @@
           }
         }
       },
+      "RegulatoryFactorDto": {
+        "required": [
+          "path",
+          "field",
+          "operator",
+          "truth",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "operator": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "truth": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "RegulatoryFieldChangeDto": {
         "required": [
           "field",
@@ -56794,6 +56962,67 @@
           },
           "after": {
             "$ref": "#/components/schemas/TextInput"
+          }
+        }
+      },
+      "RegulatoryGateDto": {
+        "required": [
+          "requirementId",
+          "revision",
+          "href",
+          "family",
+          "clause",
+          "label",
+          "applicability",
+          "control",
+          "openSteps"
+        ],
+        "type": "object",
+        "properties": {
+          "requirementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "href": {
+            "type": "string"
+          },
+          "family": {
+            "type": "string"
+          },
+          "clause": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "applicability": {
+            "type": "string"
+          },
+          "control": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RegulatoryControlDto"
+              }
+            ]
+          },
+          "openSteps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -56971,6 +57200,63 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "href": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RegulatoryReasonDto": {
+        "required": [
+          "ruleId",
+          "revision",
+          "requirementId",
+          "label",
+          "result",
+          "factors",
+          "blockers",
+          "href"
+        ],
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "requirementId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "result": {
+            "type": "string"
+          },
+          "factors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegulatoryFactorDto"
+            }
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "href": {
             "type": [
@@ -57673,6 +57959,110 @@
           }
         }
       },
+      "RegulatoryRuleDto": {
+        "required": [
+          "id",
+          "revision",
+          "state",
+          "titleTr",
+          "titleEn",
+          "label",
+          "reviewStatus",
+          "qualification",
+          "effectiveFrom",
+          "effectiveTo",
+          "exampleOnly",
+          "scope",
+          "criteria",
+          "result",
+          "savedAt",
+          "href"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          },
+          "titleTr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "titleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reviewStatus": {
+            "type": "string"
+          },
+          "qualification": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "effectiveFrom": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "effectiveTo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "exampleOnly": {
+            "type": "boolean"
+          },
+          "scope": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegulatoryCriterion"
+            }
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegulatoryCriterion"
+            }
+          },
+          "result": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "href": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "RegulatorySchemaDto": {
         "required": [
           "key",
@@ -57732,7 +58122,11 @@
           "sources",
           "changes",
           "impact",
-          "radar"
+          "radar",
+          "reasons",
+          "controls",
+          "gates",
+          "rules"
         ],
         "type": "object",
         "properties": {
@@ -57871,6 +58265,46 @@
               },
               {
                 "$ref": "#/components/schemas/PageDtoOfRegulatoryRadarDto"
+              }
+            ]
+          },
+          "reasons": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PageDtoOfRegulatoryReasonDto"
+              }
+            ]
+          },
+          "controls": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PageDtoOfRegulatoryControlDto"
+              }
+            ]
+          },
+          "gates": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PageDtoOfRegulatoryGateDto"
+              }
+            ]
+          },
+          "rules": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PageDtoOfRegulatoryRuleDto"
               }
             ]
           }

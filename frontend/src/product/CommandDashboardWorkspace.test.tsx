@@ -180,3 +180,22 @@ it('names states with the words of the owning module and keeps an unknown code v
   expect(rowStateText('en', row({ kind: 'MembershipInvitation', state: 'PENDING' }))).toBe('Waiting')
   expect(rowStateText('en', row({ kind: 'DepartureDecision', state: 'FICTIONAL_STATE' }))).toBe('FICTIONAL_STATE')
 })
+
+it('opens the numbered route and shows a certificate by declared values, without a validity word', async () => {
+  expect(readCommandRoute(`/app/psc-readiness-2026?vessel=${ship}`)).toEqual({ screen: 'psc-readiness-2026', vessel: ship, invalid: false })
+  const certificate = row({ section: 'security_certificates', kind: 'Certificate', reference: null, title: 'FICTIONAL Ship Security certificate', state: 'VALID', dueDate: '2027-12-01', reasons: ['CERTIFICATE_FILE_NOT_LINKED'],
+    href: `/app/certificate-command-center/${ship}?id=${source}`, facts: [{ key: 'verification', value: 'NOT_RECORDED' }, { key: 'issuer', value: 'FICTIONAL issuer' }] })
+  open(`/app/isps-security?vessel=${ship}`, dashboard('isps-security', { sections: [section({ key: 'security_certificates', kind: 'RECORD', rows: [certificate] }), missing('security_records', 'NOT_CONFIGURED', { kind: 'RECORD' })] }))
+  expect(await screen.findByRole('button', { name: 'FICTIONAL Ship Security certificate' })).toBeVisible()
+  const list = document.querySelector<HTMLElement>('[data-section="security_certificates"]')!
+  expect(list).toHaveTextContent('No certificate file is linked'); expect(list).toHaveTextContent('FICTIONAL issuer'); expect(list).toHaveTextContent('uses only the words of the declared certificate fields')
+  expect(list).not.toHaveTextContent(/\bvalid\b/i)
+  expect(document.querySelector('[data-section="security_records"]')).toHaveTextContent('not configured. The state is unknown')
+})
+
+it('names renewal, checklist and audit pack rows with the words of their modules', () => {
+  expect(rowStateText('en', row({ kind: 'AuditPack', state: 'COMPILED' }))).toBe('Compiled by the system')
+  expect(rowStateText('en', row({ kind: 'PreSurveyChecklist', state: 'PREPARED_PENDING_HUMAN_CONFIRMATION' }))).toBe('Prepared, pending human confirmation')
+  expect(rowStateText('en', row({ kind: 'CertificateRenewal', state: 'DRAFT' }))).not.toBe('DRAFT')
+  expect(factText('en', 'AuditPack', { key: 'item_count', value: '2' })).toEqual({ label: 'Number of records', value: '2' })
+})

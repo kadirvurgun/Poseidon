@@ -15985,6 +15985,22 @@ export interface components {
             limit: number;
             hasMore: boolean;
         };
+        PageDtoOfRegulatoryControlDto: {
+            items: components["schemas"]["RegulatoryControlDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+        };
+        PageDtoOfRegulatoryGateDto: {
+            items: components["schemas"]["RegulatoryGateDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+        };
         PageDtoOfRegulatoryImpactDto: {
             items: components["schemas"]["RegulatoryImpactDto"][];
             /** Format: int32 */
@@ -16001,6 +16017,14 @@ export interface components {
             limit: number;
             hasMore: boolean;
         };
+        PageDtoOfRegulatoryReasonDto: {
+            items: components["schemas"]["RegulatoryReasonDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+        };
         PageDtoOfRegulatoryRequirementRowDto: {
             items: components["schemas"]["RegulatoryRequirementRowDto"][];
             /** Format: int32 */
@@ -16011,6 +16035,14 @@ export interface components {
         };
         PageDtoOfRegulatoryRevisionDto: {
             items: components["schemas"]["RegulatoryRevisionDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+        };
+        PageDtoOfRegulatoryRuleDto: {
+            items: components["schemas"]["RegulatoryRuleDto"][];
             /** Format: int32 */
             offset: number;
             /** Format: int32 */
@@ -17612,6 +17644,12 @@ export interface components {
             applicability: null | components["schemas"]["RegulatoryCountDto"][];
             binding: null | components["schemas"]["RegulatoryCountDto"][];
         };
+        RegulatoryCriterion: {
+            path: string;
+            field: string;
+            operator: string;
+            value: null | string;
+        };
         RegulatoryDraftContent: {
             imo?: components["schemas"]["TextInput"];
             flag?: components["schemas"]["TextInput"];
@@ -17653,10 +17691,30 @@ export interface components {
             state: string;
             value: null | string;
         };
+        RegulatoryFactorDto: {
+            path: string;
+            field: string;
+            operator: null | string;
+            truth: string;
+            reason: string;
+        };
         RegulatoryFieldChangeDto: {
             field: string;
             before: components["schemas"]["TextInput"];
             after: components["schemas"]["TextInput"];
+        };
+        RegulatoryGateDto: {
+            /** Format: uuid */
+            requirementId: string;
+            /** Format: int64 */
+            revision: number;
+            href: string;
+            family: string;
+            clause: null | string;
+            label: null | string;
+            applicability: string;
+            control: null | components["schemas"]["RegulatoryControlDto"];
+            openSteps: string[];
         };
         RegulatoryImpactDto: {
             kind: string;
@@ -17702,6 +17760,19 @@ export interface components {
             effectiveDate: null | string;
             /** Format: date-time */
             savedAt: string;
+            href: null | string;
+        };
+        RegulatoryReasonDto: {
+            /** Format: uuid */
+            ruleId: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uuid */
+            requirementId: null | string;
+            label: null | string;
+            result: string;
+            factors: components["schemas"]["RegulatoryFactorDto"][];
+            blockers: string[];
             href: null | string;
         };
         RegulatoryRequirementRowDto: {
@@ -17883,6 +17954,27 @@ export interface components {
             provenance: string;
             content: components["schemas"]["RegulatoryDraftContent"];
         };
+        RegulatoryRuleDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            state: string;
+            titleTr: null | string;
+            titleEn: null | string;
+            label: null | string;
+            reviewStatus: string;
+            qualification: null | string;
+            effectiveFrom: null | string;
+            effectiveTo: null | string;
+            exampleOnly: boolean;
+            scope: components["schemas"]["RegulatoryCriterion"][];
+            criteria: components["schemas"]["RegulatoryCriterion"][];
+            result: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            href: null | string;
+        };
         RegulatorySchemaDto: {
             key: string;
             owner: string;
@@ -17916,6 +18008,10 @@ export interface components {
             changes: null | components["schemas"]["PageDtoOfRegulatoryChangeDto"];
             impact: null | components["schemas"]["PageDtoOfRegulatoryImpactDto"];
             radar: null | components["schemas"]["PageDtoOfRegulatoryRadarDto"];
+            reasons: null | components["schemas"]["PageDtoOfRegulatoryReasonDto"];
+            controls: null | components["schemas"]["PageDtoOfRegulatoryControlDto"];
+            gates: null | components["schemas"]["PageDtoOfRegulatoryGateDto"];
+            rules: null | components["schemas"]["PageDtoOfRegulatoryRuleDto"];
         };
         RegulatorySourcePinDto: {
             /** Format: uuid */

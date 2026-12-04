@@ -9,7 +9,7 @@ import { enterpriseSections } from './enterprise-sections'
 import { lensHref, lensLabels, regulatoryScreenKeys, reviewKeys } from './workspace-lens-api'
 import { vesselContextHref } from './WorkspaceVesselSwitcher'
 
-// SCREENS-COMPLIANCE-1 UI. Synthetic values only. AUTHORED; execution DEFERRED.
+// SCREENS-COMPLIANCE-1 and SCREENS-COMPLIANCE-2 UI. Synthetic values only. AUTHORED; execution DEFERRED.
 const ship = '11111111-1111-4111-8111-111111111111', id = '33333333-3333-4333-8333-333333333333', source = '44444444-4444-4444-8444-444444444444'
 const at = '2026-12-04T08:00:00Z'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
@@ -25,7 +25,7 @@ const plan = { id: 'ISM-8', sourceCode: 'SRC-ISM', family: 'ISM', clause: '8', m
 const coverage = (patch: Record<string, unknown> = {}) => ({ family: 'ISM', clause: '8', planned: [plan], recorded: 0, lifecycle: [], applicability: null, binding: null, ...patch })
 const body = (screenId: RegulatoryScreenId, patch: Record<string, unknown> = {}) => ({ contractVersion: 'regulatory-screen.v1', screenId, asOf: at, family: regulatoryScreens[screenId].family ?? null, vesselId: null, sourceId: null,
   vessels: [{ id: ship, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship' }], truncated: false, assessment: { state: 'VESSEL_NOT_SELECTED', evaluatedAt: null, blockers: [], href: null }, profile: null, summary: null, coverage: null,
-  plan: null, schema: null, requirements: null, sources: null, changes: null, impact: null, radar: null, ...patch })
+  plan: null, schema: null, requirements: null, sources: null, changes: null, impact: null, radar: null, reasons: null, controls: null, gates: null, rules: null, ...patch })
 const ism = (patch: Record<string, unknown> = {}) => body('ism-requirements', { summary: summary(), requirements: page([requirement()]), ...patch })
 // A vessel with a current recorded evaluation.
 const assessed = (row: Record<string, unknown>) => ism({ vesselId: ship, assessment: { state: 'CURRENT', evaluatedAt: at, blockers: [], href: `/app/fleet/${ship}/passport` },
@@ -76,7 +76,7 @@ it('reads closed routes and keeps filters in the address', () => {
 it('every screen is one menu destination, one title and one review lens entry', () => {
   expect(Object.keys(regulatoryScreens)).toEqual([...regulatoryScreenKeys])
   const placed = enterpriseSections.filter(s => ['compliance', 'code-libraries', 'regulatory-change'].includes(s.key)).flatMap(s => s.keys)
-  expect(placed).toEqual([...regulatoryScreenKeys])
+  expect([...placed].sort()).toEqual([...regulatoryScreenKeys].sort())
   for (const key of regulatoryScreenKeys) {
     expect(enterpriseDestinationKeys).toContain(key); expect(reviewKeys).toContain(key)
     expect(localizedText('en', regulatoryTitles[key])).toBe(lensLabels[key][1]); expect(localizedText('tr', regulatoryTitles[key])).toBe(lensLabels[key][0])
@@ -131,4 +131,53 @@ it('a denied read and a broken contract show no list', async () => {
   reply = () => json({ code: 'permission_denied' }, 403); history.replaceState(null, '', '/app/regulatory-impact'); render(<RegulatoryScreensWorkspace/>)
   expect((await screen.findByRole('alert')).textContent).toContain('permission')
   expect(screen.queryByTestId('regulatory-impact')).toBeNull()
+})
+
+const current = { vesselId: ship, assessment: { state: 'CURRENT', evaluatedAt: at, blockers: [], href: `/app/fleet/${ship}/passport` } }
+const gate = (patch: Record<string, unknown> = {}) => ({ requirementId: id, revision: 1, href: `/app/requirements/${id}`, family: 'ISM', clause: '7', label: 'FICTIONAL ISM Code 7', applicability: 'APPLICABLE', control: null, openSteps: ['CONTROL_NOT_LINKED'], ...patch })
+const reason = (patch: Record<string, unknown> = {}) => ({ ruleId: id, revision: 1, requirementId: source, label: 'FICTIONAL requirement', result: 'REVIEW_REQUIRED', blockers: [], href: `/app/requirements/${source}`,
+  factors: [{ path: '$.when.all[0]', field: 'vessel.flag', operator: 'EQ', truth: 'UNKNOWN', reason: 'FACT_UNKNOWN' }], ...patch })
+const rule = (patch: Record<string, unknown> = {}) => ({ id, revision: 1, state: 'READABLE', titleTr: null, titleEn: 'FICTIONAL rule', label: null, reviewStatus: 'BLOCKED_SOURCE_ADMISSION', qualification: null, effectiveFrom: '2000-01-01', effectiveTo: null,
+  exampleOnly: true, scope: [], criteria: [{ path: 'all.0', field: 'vessel.gt', operator: 'GTE', value: '500' }], result: 'APPLICABLE', savedAt: at, href: null, ...patch })
+
+it('decoder refuses a step that hides a missing record and an old result of a stale evaluation', () => {
+  const route = readRegulatoryRoute(`/app/verification-gates?vessel=${ship}`)
+  const decode = (patch: Record<string, unknown>, head: Record<string, unknown> = current) => decodeRegulatoryScreen(body('verification-gates', { ...head, gates: page([gate(patch)]) }), route)
+  expect(decode({}).gates?.items).toHaveLength(1)
+  expect(decode({ control: control(), openSteps: [] }).gates?.items[0].openSteps).toEqual([])
+  for (const patch of [{ openSteps: [] }, { applicability: 'REVIEW_REQUIRED' }, { control: control({ verification: 'UNVERIFIED', lastVerifiedAt: null }), openSteps: [] }, { control: control({ evidence: 0 }), openSteps: [] },
+    { openSteps: ['CONTROL_NOT_LINKED', 'CONTROL_NOT_LINKED'] }, { applicability: 'NOT_APPLICABLE' }, { passed: true }]) expect(() => decode(patch), JSON.stringify(patch)).toThrow()
+  const stale = { vesselId: ship, assessment: { state: 'REVIEW_REQUIRED', evaluatedAt: at, blockers: ['RULE_CHANGED'], href: `/app/fleet/${ship}/passport` } }
+  expect(() => decode({}, stale)).toThrow()
+  const why = readRegulatoryRoute(`/app/why-engine?vessel=${ship}`)
+  expect(() => decodeRegulatoryScreen(body('why-engine', { ...stale, reasons: page([reason({ result: 'APPLICABLE' })]) }), why)).toThrow()
+  // Nothing was read without a vessel: a list, even an empty one, is refused.
+  expect(() => decodeRegulatoryScreen(body('why-engine', { reasons: page([]) }), readRegulatoryRoute('/app/why-engine'))).toThrow()
+})
+
+it('lists the open steps of a requirement and never turns a closed list into an approval', async () => {
+  open(`/app/verification-gates?vessel=${ship}`, body('verification-gates', { ...current, gates: page([gate(), gate({ requirementId: source, href: `/app/requirements/${source}`, control: control(), openSteps: [] })]) }))
+  const rows = await screen.findAllByTestId('regulatory-gate')
+  expect(rows[0]).toHaveTextContent('No control is linked'); expect(rows[1]).toHaveTextContent('This is not an approval and not a proof of compliance')
+})
+
+it('shows an unknown criterion as unknown with its recorded reason code', async () => {
+  open(`/app/why-engine?vessel=${ship}`, body('why-engine', { ...current, reasons: page([reason()]) }))
+  const row = await screen.findByTestId('regulatory-reason')
+  expect(row.getAttribute('data-result')).toBe('REVIEW_REQUIRED')
+  expect(row.querySelector('[data-truth="UNKNOWN"]')).toHaveTextContent('Unknown'); expect(row).toHaveTextContent('FACT_UNKNOWN'); expect(row).not.toHaveTextContent('Not met')
+})
+
+it('keeps withheld rule criteria apart from an empty list and offers no rule action', async () => {
+  open('/app/applicability-rule-builder', body('applicability-rule-builder'))
+  expect(await screen.findByText('You do not have permission to read the rule criteria.')).toBeVisible()
+})
+
+it('shows saved criteria, an unreadable rule and the example mark', async () => {
+  const broken = { id: source, state: 'UNREADABLE', titleEn: null, effectiveFrom: null, exampleOnly: false, criteria: [], result: null }
+  open('/app/applicability-rule-builder', body('applicability-rule-builder', { rules: page([rule(), rule(broken)]) }))
+  const rows = await screen.findAllByTestId('regulatory-rule')
+  expect(rows[0]).toHaveTextContent('vessel.gt'); expect(rows[0]).toHaveTextContent('Example rule'); expect(rows[0]).toHaveTextContent('Review blocked')
+  expect(rows[1]).toHaveTextContent('Its criteria are unknown')
+  expect(() => decodeRegulatoryScreen(body('applicability-rule-builder', { rules: page([rule({ state: 'UNREADABLE' })]) }), readRegulatoryRoute('/app/applicability-rule-builder'))).toThrow()
 })

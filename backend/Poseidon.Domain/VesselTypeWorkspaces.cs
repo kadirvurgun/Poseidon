@@ -35,7 +35,7 @@ public static class VesselTypeWorkspaces
     }
 
     // Upper case, Turkish letters to their base letter, every other character to one space, padded for whole-word search.
-    private static string Normalize(string value)
+    internal static string Normalize(string value)
     {
         var text = new StringBuilder(" ");
         foreach (var raw in value.Normalize(NormalizationForm.FormC).ToUpperInvariant())
