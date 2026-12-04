@@ -3,7 +3,7 @@ import { localizedCopy } from '../i18n/messages'
 import { hrCommand } from './hr-api'
 import { leaveApi, type LeaveType } from './hr-leave-api'
 import { contractApi, type ContractType } from './hr-contract-api'
-import { carryOvers, leaveBases, leaveGrants, ruleApi, ruleEmploymentTypes, ruleKinds, ruleReasons, type RuleSet } from './hr-rule-api'
+import { carryOvers, leaveBases, leaveGrants, ruleApi, ruleEmploymentTypes, ruleKinds, ruleReasons, workTimeNumbers, type RuleSet } from './hr-rule-api'
 import { coded, CompanySelect, LeaveBadge, type LeaveCtx } from './HrLeaveScreens'
 import { minutes, showDay } from './hr-format'
 import { Changes, companyName, Facts, HrForm, HrState, options, useHrData, value, word, type Field } from './hr-shared'
@@ -40,8 +40,15 @@ const leaveFacts = ({ t, language }: RuleCtx, { leaveTypes, contractTypes }: Cho
   [t.f_carryOver, word(t, 'carry_' + x.carryOver) + (x.carryOverMinutes === null ? '' : ` (${minutes(language, x.carryOverMinutes)})`)],
   ...x.tiers.map((tier): [string, ReactNode] => [`${t.tierYears}: ${new Intl.NumberFormat(language).format(tier.fromYears)}`, minutes(language, tier.minutes)])]
 const named = (rows: { id: string; code: string; name: string }[], id: string) => { const x = rows.find(r => r.id === id); return <bdi>{x ? `${x.code} · ${x.name}` : id.slice(0, 8)}</bdi> }
+const workTimeFields = ({ t }: RuleCtx, _: Choices, x?: RuleSet): Field[] => [...workTimeNumbers.map((name): Field => ({ name, kind: 'number', max: name.includes('Weekly') || name === 'minRestMinutes' ? 10080 : 1440,
+  initial: x?.workTime?.[name]?.toString(), hint: name === 'maxDailyMinutes' ? t.workTimeHint : undefined })), { name: 'holidays', kind: 'area', max: 6000, initial: x?.workTime?.holidays.join('\n'), hint: t.holidaysHint }]
+const workTimeBody = (v: Values) => ({ workTime: { ...Object.fromEntries(workTimeNumbers.map(name => [name, n(v[name])])), holidays: v.holidays?.split(/[\s,;]+/).filter(Boolean) ?? [] } })
+const workTimeFacts = ({ t, language }: RuleCtx, _: Choices, { workTime: x }: RuleSet): [string, ReactNode][] => x === null ? [] : [
+  ...workTimeNumbers.map((name): [string, ReactNode] => [word(t, 'f_' + name), x[name] === null ? t.notStated : minutes(language, x[name])]),
+  [t.f_holidays, x.holidays.length === 0 ? t.notStated : x.holidays.map(d => showDay(language, d, '')).join(' · ')]]
 const kinds: Record<RuleSet['kind'], { fields: typeof leaveFields; body: (v: Values) => object; facts: typeof leaveFacts; ready: (x: Choices) => boolean; needs: 'needsLeaveType' }> = {
   LeaveEntitlement: { fields: leaveFields, body: leaveBody, facts: leaveFacts, ready: x => x.leaveTypes.some(v => v.balanceMode === 'CompanyLedger' && v.state !== 'Cancelled'), needs: 'needsLeaveType' },
+  WorkTime: { fields: workTimeFields, body: workTimeBody, facts: workTimeFacts, ready: () => true, needs: 'needsLeaveType' },
 }
 
 // ---------- Page ----------

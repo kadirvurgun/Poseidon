@@ -27,7 +27,7 @@ const entry = (patch: object = {}) => ({ id, employmentId, leaveTypeId: typeId, 
   decidedBy: null, decidedAt: null, version: 6, allowedActions: [], accrual, ...patch })
 const rule = (patch: object = {}) => ({ id, seriesId: id, revisionNo: 1, legalEntityId: companyId, kind: 'LeaveEntitlement', code: 'SYN-R', name: 'FICTIONAL rule', effectiveFrom: '2026-01-01', effectiveTo: null,
   leave: { leaveTypeId: typeId, countryCode: null, contractTypeId: null, employmentType: null, basis: 'EmploymentYear', grant: 'PeriodStart', prorate: false, carryOver: 'Limited', carryOverMinutes: 2400,
-    tiers: [{ fromYears: 0, minutes: 4800 }, { fromYears: 5, minutes: 7200 }] }, state: 'Draft', approvedAt: null, revision: 1, version: 8, allowedActions: ['Edit', 'Cancel'], stateChanges: [], ...patch })
+    tiers: [{ fromYears: 0, minutes: 4800 }, { fromYears: 5, minutes: 7200 }] }, workTime: null, state: 'Draft', approvedAt: null, revision: 1, version: 8, allowedActions: ['Edit', 'Cancel'], stateChanges: [], ...patch })
 const absence = (patch: object = {}) => ({ id, employmentId, personId, legalEntityId: companyId, leaveRequestId: null, actualFrom: from, actualTo: null, zoneId: 'UTC', reasonCategory: 'NotProvided',
   sourceKind: 'Document', sourceRef: 'REG-1', state: 'Verified', returnAt: null, recordedAt: from, verifiedAt: from, revision: 2, version: 4, allowedActions: ['RecordReturn'], person, stateChanges: [], ...patch })
 const employment = { id: employmentId, personId, legalEntityId: companyId, employeeNo: 'SYN-1', employmentType: 'Employee', startAt: '2026-01-01T00:00:00Z', endAt: null, state: 'Active', activatedAt: from,
@@ -59,7 +59,7 @@ beforeEach(async () => {
     if (url.endsWith('hr/workspace')) return json({ capabilities: caps, legalEntities: [{ id: companyId, code: 'DEMO', name: 'FICTIONAL company', status: 'Active', hrTimeZone: 'Europe/Istanbul' }],
       vessels: [], positions: [], truncated: false, leave, contracts: { read: false, write: false, verify: false, activate: false, typeWrite: false, transferRead: false, transferWrite: false, transferApprove: false },
       shifts: { templateRead: false, templateWrite: false, templateApprove: false, rosterRead: false, rosterWrite: false, rosterApprove: false,
-        attendanceRead: false, attendanceCapture: false, attendanceVerify: false }, rules })
+        attendanceRead: false, attendanceCapture: false, attendanceVerify: false, self: false, accountWrite: false, accountApprove: false }, rules })
     if (/hr\/leave-requests(?:\?|$)/.test(url)) return json({ items: [{ ...row, stateChanges: null }], truncated: false })
     if (url.endsWith(`hr/leave-requests/${id}`)) return json(row)
     if (url.includes('hr/leave-balances?')) return json({ items: balances, truncated: false })
@@ -261,4 +261,16 @@ it('sends the approval of an independent person and hides the settings without p
   await user.click(within(await form('Approve')).getByRole('button', { name: 'Approve' }))
   await waitFor(() => expect(writes).toHaveLength(1))
   expect(writes[0].url).toMatch(new RegExp(`hr/rule-sets/${id}/decision$`)); expect(body(0)).toEqual({ expectedVersion: 8, action: 'Approve', reasonCode: null })
+})
+
+it('writes working time as minutes and leaves unstated values empty', async () => {
+  const user = userEvent.setup(); open('settings')
+  await user.selectOptions(await screen.findByLabelText('What the setting governs'), 'WorkTime')
+  const f = within(await form('Working time'))
+  await user.type(f.getByLabelText(/^Code/), 'SYN-WT'); await user.type(f.getByLabelText(/^Name/), 'FICTIONAL hours'); await user.type(f.getByLabelText(/^Valid from/), '2027-01-01')
+  await user.type(f.getByLabelText(/^Most minutes a day/), '600'); await user.type(f.getByLabelText(/^Company holidays/), '2027-01-01{enter}2027-05-01')
+  await user.click(f.getByRole('button', { name: 'Save draft' }))
+  await waitFor(() => expect(writes).toHaveLength(1))
+  expect(body(0)).toEqual({ legalEntityId: companyId, kind: 'WorkTime', code: 'SYN-WT', revisionOfId: null, name: 'FICTIONAL hours', effectiveFrom: '2027-01-01',
+    workTime: { maxDailyMinutes: 600, maxWeeklyMinutes: null, minRestMinutes: null, overtimeDailyMinutes: null, overtimeWeeklyMinutes: null, breakAfterMinutes: null, breakMinutes: null, holidays: ['2027-01-01', '2027-05-01'] } })
 })

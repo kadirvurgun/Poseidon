@@ -12,7 +12,9 @@ import { baseLocales, companyRoles, employmentTypes, hrApi, hrCommand, identifie
 import { contractCopy, contractHome, ContractScreens, EmploymentRecords, movementReason, readContractRoute, type ContractRoute } from './HrContractScreens'
 import { LeaveScreens, leaveCopy, leaveHome, readLeaveRoute, type LeaveRoute } from './HrLeaveScreens'
 import { RuleScreens, ruleCopy, settingsPath } from './HrRuleScreens'
-import { readShiftRoute, shiftCopy, shiftHome, ShiftScreens, type ShiftRoute } from './HrShiftScreens'
+import { AccountLinks } from './HrShiftCase'
+import { shiftCopy } from './hr-shift-parts'
+import { readShiftRoute, shiftHome, ShiftScreens, type ShiftRoute } from './HrShiftScreens'
 import { Changes, companyName, companyZone, Facts, HrForm, HrNotice, HrState, hrCopy, options, PersonName, positionName, reasonField, Revisions, showTime, sourceFields, StateBadge,
   useHrCommand, useHrData, value, vesselName, wall, word, type HrCopy, type Run } from './hr-shared'
 
@@ -47,7 +49,8 @@ export function PeopleWorkspace() {
   const [route, setRoute] = useState(() => readPeopleRoute(window.location.href))
   const t: HrCopy = route.view === 'leave' ? { ...hrCopy[lang], ...leaveCopy[lang], ...ruleCopy[lang] }
     : route.view === 'settings' ? { ...hrCopy[lang], ...leaveCopy[lang], ...contractCopy[lang], ...ruleCopy[lang] }
-    : route.view === 'contracts' || route.view === 'employment' ? { ...hrCopy[lang], ...leaveCopy[lang], ...contractCopy[lang] }
+    : route.view === 'employment' ? { ...shiftCopy[lang], ...hrCopy[lang], ...leaveCopy[lang], ...contractCopy[lang] }
+    : route.view === 'contracts' ? { ...hrCopy[lang], ...leaveCopy[lang], ...contractCopy[lang] }
     : route.view === 'shifts' ? { ...hrCopy[lang], ...leaveCopy[lang], ...shiftCopy[lang] } : hrCopy[lang]
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0), [query, setQuery] = useState(emptyQuery)
   const offline = useOnline(), refresh = useCallback(() => setReload(x => x + 1), [])
@@ -226,6 +229,7 @@ function EmploymentCard({ ctx, id }: { ctx: Ctx; id: string }) {
       onSubmit={v => status('Active', v)}><p>{t.independent} {t.employmentNeeds}</p></HrForm>}
     {e.state === 'Draft' && can.employmentWrite && <HrForm t={t} id="hr-cancel" label={t.cancelRecord} submit={t.cancelRecord} disabled={disabled} fields={[reasonField(t)]} onSubmit={v => status('Cancelled', v)}/>}
     <EmploymentRecords ctx={ctx} employment={e}/>
+    <AccountLinks ctx={ctx} employment={e}/>
     <section aria-label={t.assignments}><h3>{t.assignments}</h3>
       {data.assignments ? <AssignmentRows ctx={ctx} rows={data.assignments.items} truncated={data.assignments.truncated}/> : <p data-state="hidden">{t.hidden}</p>}</section>
     <Changes t={t} language={language} changes={movementReason(t, e.stateChanges)}/>

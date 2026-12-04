@@ -18,11 +18,12 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             PersonFieldRevision or Employment or HrAssignment or HrActualEvent or HrLeaveRequest or HrLeaveBalanceEntry or HrAbsence or HrContract or HrContractFile or HrExitPlan or HrTransfer => "TenantPerson",
             LegalEntityFieldRevision or LegalEntityIdentifier or LegalEntityRole or HrDepartment or HrLeaveType or HrContractType => "Tenant",
             HrStateChange s when s.SubjectKind is "Employment" or "PlannedAssignment" or "LeaveRequest" or "LeaveBalanceEntry" or "Absence" or "Contract" or "ContractEvidence" or "ExitPlan" or "Transfer" => "TenantPerson",
-            HrShiftAssignment or HrShiftAttendance or HrStateChange { SubjectKind: "ShiftAttendance" } => "TenantPerson",
+            HrShiftAssignment or HrShiftAttendance or HrShiftCase or HrPersonAccount or HrStateChange { SubjectKind: "ShiftAttendance" or "ShiftCase" or "AccountLink" } => "TenantPerson",
             HrShiftTemplate or HrShiftRoster or HrShift or HrRuleSet => "Tenant",
             CommandReceipt { Action: "HrRuleSetCreate" or "HrRuleSetUpdate" or "HrRuleSetStatus" or "HrRuleSetDecision" } => "Tenant",
             HrStateChange => "Tenant",
-            CommandReceipt { Action: "HrShiftAttendanceCreate" or "HrShiftAttendanceUpdate" or "HrShiftAttendanceDecision" } => "TenantPerson",
+            CommandReceipt { Action: "HrShiftAttendanceCreate" or "HrShiftAttendanceUpdate" or "HrShiftAttendanceDecision" or "HrShiftAttendanceStatement" or "HrShiftAssignmentAcknowledge" or
+                "HrShiftCaseRequest" or "HrShiftCaseReport" or "HrShiftCaseResponse" or "HrShiftCaseDecision" or "HrAccountLinkCreate" or "HrAccountLinkStatus" or "HrAccountLinkDecision" or "HrShiftRosterImport" } => "TenantPerson",
             CommandReceipt { Action: "HrShiftTemplateCreate" or "HrShiftTemplateUpdate" or "HrShiftTemplateStatus" or "HrShiftTemplateDecision" or
                 "HrShiftRosterCreate" or "HrShiftRosterRevise" or "HrShiftRosterAmend" or "HrShiftRosterStatus" or "HrShiftRosterDecision" } => "Tenant",
             CommandReceipt r when r.Action is "HrPersonCreate" or "HrPersonUpdate" or "HrPersonVerify" or "HrEmploymentCreate" or "HrEmploymentStatus" or "HrAssignmentCreate" or "HrAssignmentStatus" or "HrActualEventRecord" or
@@ -1541,17 +1542,22 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 State(entry, "State", Poseidon.Domain.HrShiftPolicy.TemplateStates), Field("LegalEntityId", null, s.LegalEntityId.ToString("D")), Field("Name", null, null, "ValuesWithheld"),
                 Field("Times", null, null, "ValuesWithheld"))),
             HrShiftRoster s => new(null, s.Id, "HrShiftRoster", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, s.Revision, Fields(
-                State(entry, "State", Poseidon.Domain.HrShiftPolicy.RosterStates), Field("LegalEntityId", null, s.LegalEntityId.ToString("D")), Field("Plan", null, "PlannedOnly"))),
+                State(entry, "State", Poseidon.Domain.HrShiftPolicy.RosterStates), State(entry, "ClosingState", Poseidon.Domain.HrShiftClosingPolicy.States), Field("LegalEntityId", null, s.LegalEntityId.ToString("D")), Field("Plan", null, "PlannedOnly"))),
             // Lines of one roster version: the roster is the audited resource and carries the revision of the content.
             HrShift s => new(null, s.RosterId, "HrShift", null, null, Fields(Field("Binding", null, "OwnerReference"), Field("ShiftId", null, s.Id.ToString("D")), Field("Period", null, null, "ValuesWithheld"))),
-            // The lifecycle step (Proposed 1, Confirmed 2, Superseded 3) is the audited revision of an assignment.
+            // The lifecycle step (Proposed 1, Confirmed 2, Superseded 3, Swapped 4) is the audited revision of an assignment.
             HrShiftAssignment s => new(null, s.RosterId, "HrShiftAssignment", entry.State == EntityState.Added ? null : ShiftStep((string)entry.Property("State").OriginalValue!),
                 entry.State == EntityState.Deleted ? null : ShiftStep(s.State), Fields(Field("AssignmentState", entry.State == EntityState.Added ? null : Closed((string)entry.Property("State").OriginalValue!, Poseidon.Domain.HrShiftPolicy.AssignmentStates),
                     entry.State == EntityState.Deleted ? null : Closed(s.State, Poseidon.Domain.HrShiftPolicy.AssignmentStates)),
-                Field("Binding", null, "OwnerReference"), Field("ShiftId", null, s.ShiftId.ToString("D")), Field("Plan", null, "PlannedOnly"))),
+                Field("Acknowledged", null, Flag(s.Acknowledgement != null)), Field("Binding", null, "OwnerReference"), Field("ShiftId", null, s.ShiftId.ToString("D")), Field("Plan", null, "PlannedOnly"))),
             HrShiftAttendance s => new(null, s.Id, "HrShiftAttendance", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, s.Revision, Fields(
                 State(entry, "State", Poseidon.Domain.HrShiftAttendancePolicy.States), Field("SourceKind", null, Closed(s.SourceKind, Poseidon.Domain.HrSourcePolicy.SourceKinds)),
                 Field("Period", null, null, "ValuesWithheld"), Field("SourceRef", null, null, "ValuesWithheld"))),
+            // Why somebody did not come is personal: only the lifecycle is audited here.
+            HrShiftCase s => new(null, s.Id, "HrShiftCase", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, s.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrShiftCasePolicy.States), Field("RosterId", null, s.RosterId.ToString("D")), Field("Kind", null, null, "ValuesWithheld"), Field("ReasonCode", null, null, "ValuesWithheld"))),
+            HrPersonAccount p => new(null, p.Id, "HrPersonAccount", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, p.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrAccountLinkPolicy.States), Field("EmploymentId", null, p.EmploymentId.ToString("D")), Field("AccountId", null, null, "ValuesWithheld"))),
             HrAssignment a => new(a.VesselId, a.Id, "HrAssignment", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, a.Revision, Fields(
                 State(entry, "State", Poseidon.Domain.HrAssignmentPolicy.States), Field("Kind", null, Closed(a.Kind, Poseidon.Domain.HrAssignmentPolicy.Kinds)),
                 Field("Plan", null, "PlannedOnly"))),

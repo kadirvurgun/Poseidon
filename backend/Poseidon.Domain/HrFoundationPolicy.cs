@@ -34,11 +34,11 @@ public static class HrStateChangePolicy
 {
     public static readonly string[] SubjectKinds = ["LegalEntityIdentifier", "LegalEntityRole", "Employment", "PlannedAssignment", "Department",
         "LeaveType", "LeaveRequest", "LeaveBalanceEntry", "Absence", "ContractType", "Contract", "ContractEvidence", "ExitPlan", "Transfer",
-        "ShiftTemplate", "ShiftRoster", "ShiftAttendance", "RuleSet"];
+        "ShiftTemplate", "ShiftRoster", "ShiftAttendance", "RuleSet", "ShiftClosing", "ShiftCase", "AccountLink"];
     public static readonly string[] States = ["Current", "Retired", "Recorded", "Ended", "Cancelled", "Draft", "Active", "Planned", "Approved",
         "Submitted", "CancelRequested", "Rejected", "Proposed", "Verified", "ReturnRecorded",
         "InReview", "EndRequested", "Terminated", "Superseded", "PartlyApproved", "Applied",
-        "Published", "Returned", "Annulled"];
+        "Published", "Returned", "Annulled", "Open", "Requested", "Closed", "Accepted", "Declined", "Reported", "Confirmed"];
 }
 
 public static partial class HrLegalEntityPolicy

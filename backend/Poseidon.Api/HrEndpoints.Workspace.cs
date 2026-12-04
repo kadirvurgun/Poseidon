@@ -100,7 +100,9 @@ public static partial class HrEndpoints
         bool Can(string permission) => Allowed(a, permission);
         bool Write(string permission) => a.HasWriteAttribution && Allowed(a, permission);
         bool Decide(string permission) => Decides(h, a, permission);
-        var companies = await db.Companies.AsNoTracking().OrderBy(x => x.Code).Take(501)
+        // A person who only sees the own shifts needs no company list.
+        var lists = a.TenantWideRead || a.TenantWideManage;
+        var companies = await db.Companies.AsNoTracking().Where(x => lists).OrderBy(x => x.Code).Take(501)
             .Select(x => new HrCompanyOptionDto(x.Id, x.Code, x.Name, x.LegalEntityStatus, x.HrTimeZone)).ToArrayAsync(ct);
         var vessels = await a.Scope(db.Vessels.AsNoTracking()).OrderBy(x => x.Code).Take(501).Select(x => new HrVesselOptionDto(x.Id, x.Code, x.Name)).ToArrayAsync(ct);
         var positions = Array.Empty<HrPositionOptionDto>();

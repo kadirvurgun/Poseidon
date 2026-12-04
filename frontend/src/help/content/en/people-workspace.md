@@ -2,7 +2,7 @@
 key: people-workspace
 title: People and organization
 roles: [Shore Operations, Tenant Admin]
-permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read, hr.leave.read, hr.absence.read, hr.leave.calendar.read, hr.contract.read, hr.transfer.read, hr.shift.roster.read, hr.shift.template.read, hr.contract.document.read, hr.rule.read]
+permissions: [hr.person.read, hr.employment.read, hr.legal_entity.read, hr.organization.read, hr.leave.read, hr.absence.read, hr.leave.calendar.read, hr.contract.read, hr.transfer.read, hr.shift.roster.read, hr.shift.template.read, hr.contract.document.read, hr.rule.read, hr.shift.self]
 related: [crew-assignments, companies, user-admin]
 screenshots: []
 reviewed: false
@@ -16,6 +16,7 @@ This page keeps the basic HR records: people, employment, companies, departments
 - **HR and a second authorized person:** one prepares a leave request, a balance entry or an absence, the other decides.
 - **For a contract, a leaving plan or a transfer:** people who never wrote or changed it decide. A company transfer needs two of them.
 - **A planner and a second authorized person:** one prepares shift templates, shift plans and attendance, the other approves, publishes or verifies.
+- **A person with a linked account:** sees and answers only their own published shifts.
 - Other authorized users only read.
 
 ## Before you start
@@ -24,6 +25,7 @@ This page keeps the basic HR records: people, employment, companies, departments
 - Leave has its own permissions. Seeing employment does not let you see leave, and seeing who is away does not show the leave type or the reason.
 - Contracts and company transfers have their own permissions too. Leaving plans are shown to everyone who may see employment.
 - Shifts have their own permissions too. A conflict with leave, absence or a vessel assignment is shown only if you may see that record.
+- **My shifts** needs its own permission and a confirmed link between the account and the person. It shows nobody else's attendance or absences.
 - Names are stored encrypted and appear only with the crew identity permission. Without it you see "Name hidden".
 - Pages can be changed only with a live server connection.
 
@@ -66,6 +68,17 @@ This page keeps the basic HR records: people, employment, companies, departments
 36. Open **Leave balance** of an employment and press **Calculate leave**. Enter the last day. Another authorized person checks the calculated minutes and presses **Approve**.
 37. To add the file of a contract, open its draft. Under **Contract document** choose the file and press **Add document**. Anyone who may open contract documents presses **Open document**.
 
+38. To enter working time rules, open **Settings** and choose **Working time**. Enter the company's own limits, rest, break, overtime values and holidays. Leave empty what the company does not state. Another authorized person presses **Approve**.
+39. To add repeating shifts, open the draft plan and then **Add a weekly pattern**. Choose the template, the days of the week and the period. Choose whether company holidays are left out.
+40. To let a person see their own shifts, open the employment. Under **Account for own shifts** press **Link an account**. Another authorized person presses **Approve link**.
+41. With a linked account open **Shifts**, then **My shifts**. Press **I will come** or **I cannot come**. After the shift check the recorded times and press **These times are right** or **These times are wrong**.
+42. To swap, press **Ask for a swap**, choose the colleague's shift and a reason. The colleague presses **Agree** on their own page. The planner then presses **Approve swap** on the plan.
+43. If somebody did not come, was late or left early, open the published plan and press **Report an absence**. Another authorized person presses **Confirm report**.
+44. To take over hours from another system, open **Attendance** and press **Import attendance from a file**. Enter a file number and choose the CSV file. Another authorized person verifies every record.
+45. To correct a verified record, press **Correct verified attendance**. The old record stays valid until another person verifies the new one.
+46. When the period is over, press **Ask to close**. Another authorized person presses **Close period**, or **Do not close** with a reason. **Open again** makes corrections possible.
+47. **Hours** shows planned, worked and overtime hours for each person. **Download hours (CSV)** saves the list without names.
+
 ## What the states mean
 - **Draft:** prepared but not verified or approved.
 - **Verified:** a second person checked the person record. Changing the person type returns it to Draft.
@@ -87,7 +100,13 @@ This page keeps the basic HR records: people, employment, companies, departments
 - **Waiting for publication:** the shift plan was sent and is not in force yet.
 - **Published / Replaced:** this version of the shift plan is in force, or a later version took its place.
 - **No record:** nobody has entered attendance for this shift. It does not mean that the person was absent.
-- **Not set up:** POSEIDON has no such rule, so nothing was checked against it.
+- **Outside the company limits:** the plan breaks a value of the company's own working time rule. It cannot be sent or published.
+- **Agreed, waiting for the planner:** both colleagues want the swap, but the plan has not changed.
+- **Reported, not confirmed:** one person reported an absence, and a second person has not checked it.
+- **Correction waiting for verification:** the verified record is still the valid one.
+- **Closing requested / Closed:** somebody asked to close the attendance, or it is closed and cannot be changed.
+- **Unknown:** the end or the break is missing, or no overtime rule applies. It does not mean zero.
+- **Not set up:** the company has no such rule, so nothing was checked against it.
 - **Not recorded:** nobody has entered this information. It is not a negative answer.
 - **Name hidden / Name not recorded / Name cannot be read:** you may not see the name, no name was entered, or the protected storage cannot open it.
 
@@ -97,7 +116,7 @@ This page keeps the basic HR records: people, employment, companies, departments
 - For contracts, leaving plans and transfers this also applies if you changed only an earlier version.
 - An approved contract is never edited. Prepare a correction instead.
 - Ending an employment does not close open leave, absences, assignments or contracts. They are listed and somebody must settle each one. An approved assignment after the end blocks the plan.
-- Department roles are not recorded per person, and user accounts are not linked to people here. Check both separately when somebody leaves.
+- Department roles are not recorded per person, and the account link gives no access rights. Check roles and access separately when somebody leaves.
 - Legal notice periods and severance are not calculated. Leave balance is shown on the leaving plan and the transfer, but it is not paid, closed or moved.
 - A move inside the same company is not a company transfer and cannot be recorded here yet.
 - For shifts this includes everybody who ever changed the content, not only the last person.
@@ -113,7 +132,11 @@ This page keeps the basic HR records: people, employment, companies, departments
 - Never enter an illness, a diagnosis or a medical document. References are short document numbers without spaces.
 - Pay, bank details and identity numbers are not kept on this page. A contract holds its dates, type, document number and, if added, its file.
 - A contract file can be added only to a draft. Only people with the separate right to open contract documents see its content.
-- POSEIDON does not check working time limits, breaks, rest, overtime or public holidays for shifts. A published plan does not prove that it follows the law.
+- Shifts are checked only against the company's own approved **Working time** setting. POSEIDON does not know the law, and a published plan does not prove that it follows the law.
+- Overtime is shown as hours only. No pay is calculated, and the download contains no money.
+- Nobody decides about a swap, an absence or attendance of their own, or one they asked for, agreed to or entered.
+- An answer such as **I cannot come** does not change the plan. The planner changes it or approves a swap.
+- Choose only a general reason for an absence. Never enter health details.
 - Shifts are for shore staff. Do not enter crew hours here. They belong on the crew work and rest screen.
 - A shift that has started is not added, changed or removed. Record what really happened as attendance.
 
@@ -139,6 +162,11 @@ This page keeps the basic HR records: people, employment, companies, departments
 - **Some places are not filled:** assign more people, or remove the shift and add it with a smaller number.
 - **A person is not available at that time:** the person has approved leave, a verified absence or a vessel assignment. Choose somebody else.
 - **The end is not known yet:** enter the end of the attendance before another person verifies it.
+- **The plan is outside the limits that the company entered:** read **Outside the company limits** and give the shift to somebody else, or change the times.
+- **Nothing was imported:** correct the lines that are named and send the whole file again.
+- **Your account is not linked to a person:** ask the personnel office to link it.
+- **The person says these times are wrong:** press **Correct**, enter the right times and let the person check them again.
+- **Some shifts have neither verified attendance nor a confirmed absence:** enter and verify the attendance or report the absence before closing.
 - **The record changed meanwhile:** press **Refresh** and make the change again.
 - **The outcome is unknown:** press **Try again**. The same request is not recorded twice.
 

@@ -58,7 +58,7 @@ export type LeaveCapabilities = { read: boolean; write: boolean; approve: boolea
   calendarRead: boolean; absenceRead: boolean; absenceCapture: boolean; absenceVerify: boolean }
 export type ContractCapabilities = { read: boolean; write: boolean; verify: boolean; activate: boolean; typeWrite: boolean; transferRead: boolean; transferWrite: boolean; transferApprove: boolean }
 export type ShiftCapabilities = { templateRead: boolean; templateWrite: boolean; templateApprove: boolean; rosterRead: boolean; rosterWrite: boolean; rosterApprove: boolean
-  attendanceRead: boolean; attendanceCapture: boolean; attendanceVerify: boolean }
+  attendanceRead: boolean; attendanceCapture: boolean; attendanceVerify: boolean; self: boolean; accountWrite: boolean; accountApprove: boolean }
 export type RuleCapabilities = { read: boolean; write: boolean; approve: boolean }
 export type HrWorkspace = { capabilities: Capabilities; legalEntities: CompanyOption[]; vessels: VesselOption[]; positions: PositionOption[]; truncated: boolean; leave: LeaveCapabilities
   contracts: ContractCapabilities; shifts: ShiftCapabilities; rules: RuleCapabilities }
@@ -74,7 +74,7 @@ export const workspaceShape = rec<HrWorkspace>({
   leave: rec<LeaveCapabilities>({ read: bool, write: bool, approve: bool, cancelApprove: bool, typeWrite: bool, balanceWrite: bool, balanceApprove: bool, calendarRead: bool, absenceRead: bool,
     absenceCapture: bool, absenceVerify: bool }),
   shifts: rec<ShiftCapabilities>({ templateRead: bool, templateWrite: bool, templateApprove: bool, rosterRead: bool, rosterWrite: bool, rosterApprove: bool,
-    attendanceRead: bool, attendanceCapture: bool, attendanceVerify: bool }),
+    attendanceRead: bool, attendanceCapture: bool, attendanceVerify: bool, self: bool, accountWrite: bool, accountApprove: bool }),
   rules: rec<RuleCapabilities>({ read: bool, write: bool, approve: bool }),
 })
 

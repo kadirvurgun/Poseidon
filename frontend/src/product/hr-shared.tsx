@@ -80,6 +80,7 @@ export function HrNotice({ t, cmd, offline, reload }: { t: HrCopy; cmd: HrCmd; o
   return <div role={cmd.notice === 'done' ? 'status' : 'alert'} data-notice={cmd.notice} data-code={cmd.code || undefined}>
     <p>{word(t, 'notice_' + cmd.notice)}{reason && cmd.notice !== 'done' && <> {reason}</>}</p>
     {fields.length > 0 && <ul aria-label={t.checkFields}>{fields.map(f => <li key={f} data-field={f}>{word(t, 'f_' + f)}</li>)}</ul>}
+    {cmd.errors.lines?.length > 0 && <ul aria-label={t.wrongLines} data-state="wrong-lines">{cmd.errors.lines.map(x => <li key={x}>{t.line} {x.slice(0, x.indexOf(':'))}: {word(t, 'line_' + x.slice(x.indexOf(':') + 1))}</li>)}</ul>}
     {cmd.notice === 'uncertain' && cmd.retained && <Button type="button" disabled={cmd.busy || offline} onClick={() => void cmd.run(cmd.retained!.command, cmd.retained!.to)}>{t.retry}</Button>}
     {cmd.notice === 'conflict' && <Button type="button" variant="outline" onClick={reload}>{t.refresh}</Button>}
   </div>

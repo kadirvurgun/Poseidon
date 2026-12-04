@@ -612,6 +612,20 @@ public sealed class HrPersistenceTests(HrPostgresFixture fixture) : IClassFixtur
         await Refused("23P01", Fact("verifier", 2));
         (await db.HrShiftAttendances.SingleAsync(x => x.Id == fact.Id, Ct)).ActualTo = start.AddHours(17); await Blocked();
 
+        // OPEN-HR: neither the person who reported or agreed nor the linked account itself decides.
+        HrShiftCase Case(string? decidedBy) => new() { TenantId = tenant, Id = Guid.NewGuid(), RosterId = published.Id, LegalEntityId = company.Id, Kind = "NoShow", AssignmentId = confirmed.Id, EmploymentId = employment.Id,
+            PersonId = employment.PersonId, ReasonCode = "NotStated", State = decidedBy == null ? "Reported" : "Confirmed", Authors = ["creator"], CreatedBy = "creator", CreatedAt = T0, DecidedBy = decidedBy, DecidedAt = decidedBy == null ? null : T0 };
+        await Refused("23514", Case("creator"));
+        db.HrShiftCases.Add(Case(null)); await db.SaveChangesAsync(Ct); db.ChangeTracker.Clear();
+        await Refused("23505", Case(null)); // one open report of a kind for one assignment
+        var account = Guid.NewGuid();
+        HrPersonAccount Link(string? approvedBy) => new() { TenantId = tenant, Id = Guid.NewGuid(), EmploymentId = employment.Id, PersonId = employment.PersonId, LegalEntityId = company.Id, AccountId = account,
+            Authors = ["creator"], CreatedBy = "creator", CreatedAt = T0, State = approvedBy == null ? "Proposed" : "Active", ApprovedBy = approvedBy, ApprovedAt = approvedBy == null ? null : T0 };
+        await Refused("23514", Link("creator")); await Refused("23514", Link(account.ToString()));
+        var link = Link(null); db.HrPersonAccounts.Add(link); await db.SaveChangesAsync(Ct); db.ChangeTracker.Clear();
+        await Refused("23505", Link(null));
+        (await db.HrPersonAccounts.SingleAsync(x => x.Id == link.Id, Ct)).AccountId = Guid.NewGuid(); await Blocked();
+
         await using var other = fixture.Db(fixture.Data.Tenants[1].Id);
         Assert.False(await other.HrShiftTemplates.AnyAsync(x => x.Id == template.Id, Ct)); Assert.False(await other.HrShiftRosters.AnyAsync(x => x.Id == published.Id, Ct));
         Assert.False(await other.HrShifts.AnyAsync(x => x.Id == first.Id, Ct)); Assert.False(await other.HrShiftAssignments.AnyAsync(x => x.Id == confirmed.Id, Ct));

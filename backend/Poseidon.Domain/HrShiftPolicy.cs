@@ -11,14 +11,14 @@ public static class HrShiftPolicy
     public const int MaxDays = 62, MaxShifts = 200, MaxAssignments = 1000, MaxBatch = 62, MaxPeople = 500;
     public static readonly string[] TemplateStates = ["Draft", "Active", "Superseded", "Retired", "Cancelled"];
     public static readonly string[] RosterStates = ["Draft", "InReview", "Published", "Superseded", "Cancelled"];
-    public static readonly string[] AssignmentStates = ["Proposed", "Confirmed", "Superseded"];
+    public static readonly string[] AssignmentStates = ["Proposed", "Confirmed", "Superseded", "Swapped"];
     public static readonly string[] WorkCategories = ["Watch", "Training", "Drill", "Maintenance", "Emergency", "Other"]; // paragraph:483
-    public static readonly string[] AmendActions = ["AddShifts", "RemoveShifts", "Assign", "Unassign"];
+    public static readonly string[] AmendActions = ["AddShifts", "GenerateShifts", "RemoveShifts", "Assign", "Unassign"];
 
     public static TimeOnly? ParseTime(string? value) => TimeOnly.TryParseExact(value, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time) ? time : null;
     public static DateOnly? ParseDate(string? value) => DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
 
-    public static Dictionary<string, string[]> ValidateTemplate(string? name, string? category, string? start, string? end, int? endDayOffset, int? requiredCount)
+    public static Dictionary<string, string[]> ValidateTemplate(string? name, string? category, string? start, string? end, int? endDayOffset, int? requiredCount, int? breakMinutes = null)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
         if (!HrSourcePolicy.ValidText(name, 200)) errors["name"] = ["text_1_200_required"];
@@ -30,6 +30,9 @@ public static class HrShiftPolicy
         // paragraph:493: the same clock time without a later day is a zero-length shift and is refused.
         else if (from is { } a && to is { } b && endDayOffset == 0 && b <= a) errors["endTime"] = ["must_follow_start"];
         if (requiredCount is null or < 1 or > MaxPeople) errors["requiredCount"] = ["people_1_500_required"];
+        // A planned break is stated or unknown; it lies inside the shift and is no proof that somebody rested.
+        if (breakMinutes is < 0 or > HrWorkTimePolicy.MaxBreak || breakMinutes is { } pause && from is { } start0 && to is { } end0 && endDayOffset is { } days &&
+            pause >= days * 1440 + (end0 - start0).TotalMinutes - (end0 < start0 ? 1440 : 0)) errors["breakMinutes"] = ["shorter_than_shift"];
         return errors;
     }
 
@@ -115,11 +118,11 @@ public static class HrShiftPolicy
 // not a work/rest classification and its verification is neither the person's own statement nor a 58.04 ledger verification.
 public static class HrShiftAttendancePolicy
 {
-    public static readonly string[] States = ["Recorded", "Returned", "Verified", "Annulled"];
+    public static readonly string[] States = ["Recorded", "Returned", "Verified", "Superseded", "Annulled"];
     // A record further away than one day from its shift belongs to another shift. Technical assignment check only.
     public static readonly TimeSpan Reach = TimeSpan.FromDays(1);
 
-    public static Dictionary<string, string[]> Validate(DateTimeOffset? from, DateTimeOffset? to, string? sourceKind, string? sourceRef, DateTimeOffset now)
+    public static Dictionary<string, string[]> Validate(DateTimeOffset? from, DateTimeOffset? to, string? sourceKind, string? sourceRef, DateTimeOffset now, int? breakMinutes = null)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
         // paragraph:491: actual times are whole seconds; a fraction is refused, not rounded.
@@ -128,6 +131,7 @@ public static class HrShiftAttendancePolicy
         if (to is { } end && (!WholeSecond(end) || end > now || end <= from)) errors["actualTo"] = ["past_whole_second_after_start"];
         if (!HrSourcePolicy.ValidSourceKind(sourceKind)) errors["sourceKind"] = ["closed_source_kind_required"];
         if (!HrLeavePolicy.ValidReference(sourceRef)) errors["sourceRef"] = ["reference_code_required"];
+        if (breakMinutes is < 0 or > HrWorkTimePolicy.MaxBreak || breakMinutes is { } pause && from is { } f && to is { } t && pause >= (t - f).TotalMinutes) errors["breakMinutes"] = ["shorter_than_attendance"];
         return errors;
     }
 

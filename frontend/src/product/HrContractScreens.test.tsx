@@ -54,7 +54,7 @@ beforeEach(async () => {
     if (init?.method === 'POST' || init?.method === 'PUT') { writes.push({ url, init }); return reply() }
     if (url.endsWith('hr/workspace')) return json({ capabilities, legalEntities: [{ id: companyId, code: 'DEMO', name: 'FICTIONAL company', status: 'Active', hrTimeZone: 'Europe/Istanbul' },
       { id: otherCompany, code: 'OTHER', name: 'FICTIONAL other', status: 'Active', hrTimeZone: 'Europe/Istanbul' }], vessels: [], positions: [], truncated: false, leave: noLeave, contracts,
-      shifts: { templateRead: false, templateWrite: false, templateApprove: false, rosterRead: false, rosterWrite: false, rosterApprove: false, attendanceRead: false, attendanceCapture: false, attendanceVerify: false }, rules: { read: false, write: false, approve: false } })
+      shifts: { templateRead: false, templateWrite: false, templateApprove: false, rosterRead: false, rosterWrite: false, rosterApprove: false, attendanceRead: false, attendanceCapture: false, attendanceVerify: false, self: false, accountWrite: false, accountApprove: false }, rules: { read: false, write: false, approve: false } })
     if (url.includes('hr/contract-types')) return json({ items: [contractType()], truncated: false })
     if (/hr\/contracts(?:\?|$)/.test(url)) return list(row, { allowedActions: [] })
     if (/hr\/contracts\/[^/]+\/files$/.test(url)) return json(files)

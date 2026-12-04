@@ -148,7 +148,7 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal("hr_shift_roster_overlap", await HrRefused(a, "shift-rosters", HrRosterNew(company, 9, 12), HttpStatusCode.Conflict));
         Assert.Equal("hr_shift_roster_empty", await HrRefused(a, HrRosterPath(roster, "status"), HrRosterAction(roster, "Submit"), HttpStatusCode.UnprocessableEntity));
         // A missing rule is reported as missing and never as a pass.
-        Assert.Equal(["WorkTimeLimits", "BreakRules", "HolidayCalendar", "PersonReservation"], roster.GetProperty("notConfigured").EnumerateArray().Select(x => x.GetString()!).ToArray());
+        Assert.Equal(["DailyLimit", "WeeklyLimit", "Rest", "BreakRules", "Overtime", "HolidayCalendar", "PersonReservation"], roster.GetProperty("notConfigured").EnumerateArray().Select(x => x.GetString()!).ToArray());
 
         Assert.Equal("validation_failed", await HrRefused(a, HrRosterPath(roster, "amendments"),
             new { expectedVersion = HrRosterVersion(roster), action = "AddShifts", templateId = template, workDates = new[] { HrShiftDay(10) } }, HttpStatusCode.BadRequest));
