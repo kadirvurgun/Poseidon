@@ -174,6 +174,11 @@ public sealed class PoseidonDbContext(
     public DbSet<Voyage> Voyages => Set<Voyage>();
     public DbSet<VoyageRevision> VoyageRevisions => Set<VoyageRevision>();
     public DbSet<ArrivalAssessment> ArrivalAssessments => Set<ArrivalAssessment>();
+    public DbSet<CyberAsset> CyberAssets => Set<CyberAsset>();
+    public DbSet<CyberControl> CyberControls => Set<CyberControl>();
+    public DbSet<CyberIncident> CyberIncidents => Set<CyberIncident>();
+    public DbSet<CyberContainment> CyberContainments => Set<CyberContainment>();
+    public DbSet<CyberRevision> CyberRevisions => Set<CyberRevision>();
     public DbSet<ArrivalDecision> ArrivalDecisions => Set<ArrivalDecision>();
     public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
     public DbSet<ImportPreview> ImportPreviews => Set<ImportPreview>();
@@ -474,6 +479,12 @@ public sealed class PoseidonDbContext(
         model.Entity<VoyageRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ArrivalAssessment>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ArrivalDecision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        CyberStorage.Configure(model);
+        model.Entity<CyberAsset>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CyberControl>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CyberIncident>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CyberContainment>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CyberRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ImportBatch>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ImportPreview>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<ImportRowResult>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -835,6 +846,10 @@ public sealed class PoseidonDbContext(
             CrewRotationPlan p => receipt.Action is "CrewRotationPlanSave" or "CrewRotationPlanState" && p.Id == receipt.ResourceId && p.TenantId == receipt.TenantId,
             WatchHandover w => receipt.Action is "WatchHandoverSave" or "WatchHandoverState" && w.Id == receipt.ResourceId && w.TenantId == receipt.TenantId,
             Voyage v => receipt.Action is "VoyageSave" or "VoyageState" or "VoyageActualRecord" && v.Id == receipt.ResourceId && v.TenantId == receipt.TenantId,
+            CyberAsset c => receipt.Action is "CyberAssetSave" or "CyberAssetState" or "CyberCompanyAssetSave" or "CyberCompanyAssetState" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
+            CyberControl c => receipt.Action is "CyberControlSave" or "CyberControlState" or "CyberControlReview" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
+            CyberIncident c => receipt.Action is "CyberIncidentSave" or "CyberIncidentDecision" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
+            CyberContainment c => receipt.Action is "CyberContainmentPropose" or "CyberContainmentReview" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
             TugDraftPlan p => receipt.Action == "TugPlanSave" && p.JobId == receipt.ResourceId && p.TenantId == receipt.TenantId,
             TugJob j => receipt.Action is "TugSave" or "TugSubmit" or "TugCancel" && j.Id == receipt.ResourceId && j.TenantId == receipt.TenantId,
             Asset a => receipt.Action == "EquipmentSave" && a.Id == receipt.ResourceId && a.TenantId == receipt.TenantId,
@@ -918,6 +933,11 @@ public sealed class PoseidonDbContext(
         "CrewRotationPlanSave" or "CrewRotationPlanState" => OwnedVessel(CrewRotationPlans, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "WatchHandoverSave" or "WatchHandoverState" => OwnedVessel(WatchHandovers, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "VoyageSave" or "VoyageState" or "VoyageActualRecord" => OwnedVessel(Voyages, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "CyberAssetSave" or "CyberAssetState" => OwnedVessel(CyberAssets, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId ?? Guid.Empty, asynchronous, ct),
+        "CyberCompanyAssetSave" or "CyberCompanyAssetState" => TenantResource(CyberAssets, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "CyberControlSave" or "CyberControlState" or "CyberControlReview" => OwnedVessel(CyberControls, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "CyberIncidentSave" or "CyberIncidentDecision" => OwnedVessel(CyberIncidents, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "CyberContainmentPropose" or "CyberContainmentReview" => OwnedVessel(CyberContainments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "ArrivalAssessmentRecord" => OwnedVessel(ArrivalAssessments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "ArrivalDecisionRecord" => OwnedVessel(ArrivalDecisions, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "ImportCommit" or "CrewImportLegacyConvert" => OwnedVessel(ImportBatches, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
@@ -1238,6 +1258,15 @@ public sealed class PoseidonDbContext(
             throw new InvalidOperationException("Handover and voyage revisions, arrival assessments and arrival decisions are append-only.");
         if (changes.Any(e => e.Entity is WatchHandover or Voyage && (e.State == EntityState.Deleted || e.State == EntityState.Modified && e.Property("VesselId").IsModified)))
             throw new InvalidOperationException("Handover and voyage ownership is immutable; correct or cancel instead of deleting.");
+        if (changes.Any(e => e.Entity is CyberRevision && e.State != EntityState.Added))
+            throw new InvalidOperationException("Cyber record revisions are append-only.");
+        if (changes.Any(e => e.Entity is CyberAsset or CyberControl or CyberIncident or CyberContainment && (e.State == EntityState.Deleted || e.State == EntityState.Modified && (e.Entity switch {
+                CyberAsset => new[] { "VesselId", "CompanyId" },
+                CyberControl => ["VesselId"],
+                CyberIncident i => e.Property("SafetyEventId").OriginalValue == null ? ["VesselId", "CaseNo"] : ["VesselId", "CaseNo", "SafetyEventId"],
+                _ => ["VesselId", "IncidentId", "AssetId", "TargetKind", "Effect", "Rationale", "ProposedBy", "ProposedAt"]
+            }).Any(n => e.Property(n).IsModified))))
+            throw new InvalidOperationException("Cyber record ownership and proposals are immutable; retire, correct or propose again instead.");
         if (changes.Any(e => e.Entity is Credential && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
             new[] { "VesselId", "AssignmentId", "PersonId" }.Any(n => e.Property(n).IsModified))))
             throw new InvalidOperationException("Credential ownership is immutable.");
