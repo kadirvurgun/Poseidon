@@ -217,7 +217,8 @@ public static partial class HrEndpoints
         if (row.State != (cmd.Action is "ApproveEnd" or "RefuseEnd" ? "EndRequested" : "InReview")) return Outcome.Fail(409, "invalid_transition");
         if (cmd.Action is "ApproveEnd" or "RefuseEnd")
         {
-            if (row.EndRequestedBy == c.ActorId) return Outcome.Fail(403, "separation_of_duties");
+            // A refused and repeated request is another version of the same end: nobody who asked for any of them decides.
+            if (await EndAuthors(c.Db, [row.Id]).AnyAsync(x => x.ActorId == c.ActorId, c.Ct)) return Outcome.Fail(403, "separation_of_duties");
             if (cmd.Action == "RefuseEnd")
             {
                 (row.EndLastDay, row.EndSourceRef, row.EndReasonCode, row.EndRequestedBy) = (null, null, null, null);
@@ -274,6 +275,9 @@ public static partial class HrEndpoints
     private static async Task<object?> ContractTypeRepresentation(Ctx c, Guid id) =>
         await c.Db.HrContractTypes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row ? ContractTypeDto(c.Actor, row) : null;
 
+    private static IQueryable<HrStateChange> EndAuthors(PoseidonDbContext db, Guid[] contracts) =>
+        db.HrStateChanges.AsNoTracking().Where(x => x.SubjectKind == "Contract" && x.ToState == "EndRequested" && contracts.Contains(x.SubjectId));
+
     private static async Task<HrContractDto[]> Contracts(PoseidonDbContext db, TrustedActor a, HrContract[] rows, DateTimeOffset now, CancellationToken ct)
     {
         var typeIds = rows.Select(x => x.ContractTypeId).Distinct().ToArray();
@@ -281,6 +285,7 @@ public static partial class HrEndpoints
         var ids = rows.Select(x => (Guid?)x.Id).ToArray();
         var next = await db.HrContracts.AsNoTracking().Where(x => ids.Contains(x.PreviousContractId) && x.State != "Cancelled").ToDictionaryAsync(x => x.PreviousContractId!.Value, x => x.Id, ct);
         var (me, write, verify, activate) = (a.Id.ToString(), Writes(a, "hr.contract.write"), Writes(a, "hr.contract.verify"), Writes(a, "hr.contract.activate"));
+        var asked = await EndAuthors(db, rows.Where(x => x.State == "EndRequested").Select(x => x.Id).ToArray()).Where(x => x.ActorId == me).Select(x => x.SubjectId).ToArrayAsync(ct);
         return rows.Select(x =>
         {
             var type = types[x.ContractTypeId];
@@ -290,7 +295,7 @@ public static partial class HrEndpoints
             var (draft, review, active) = (write && x.State == "Draft", x.State == "InReview", write && x.State == "Active");
             var checks = verify && other && review && x.EvidenceState == "PendingVerification";
             var decides = activate && other && review;
-            var ends = activate && x.State == "EndRequested" && x.EndRequestedBy != me;
+            var ends = activate && x.State == "EndRequested" && !asked.Contains(x.Id);
             return new HrContractDto(x.Id, x.EmploymentId, x.PersonId, x.LegalEntityId, x.ContractTypeId, type.Code, type.Name, x.PreviousContractId, successor, x.Kind, x.Code, x.Rank, x.ValidFrom, x.LastDay,
                 x.EffectiveLastDay, x.ZoneId, x.SourceKind, x.SourceRef, x.EvidenceState, x.State, HrContractPolicy.Phase(x.State, effective, today),
                 HrContractPolicy.Attention(x.State, effective, type.NoticeDays, today), x.EndLastDay, x.EndSourceRef, x.EndReasonCode, x.SubmittedAt, x.ActivatedAt, x.Revision, x.Version,

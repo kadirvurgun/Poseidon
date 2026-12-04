@@ -18,25 +18,26 @@ namespace Poseidon.Api.Tests;
 public sealed partial class DirectoryWorkspaceTests
 {
     private static readonly Guid HrApprover = Guid.Parse("5201a0b0-5201-4201-8201-520100000002");
+    private static readonly Guid HrSecondApprover = Guid.Parse("5201a0b0-5201-4201-8201-520100000003");
     private static readonly string[] HrPermissions = ["directory.read", "directory.write", "mode.tug", "mode.cross",
         "hr.legal_entity.read", "hr.legal_entity.write", "hr.person.read", "hr.person.write", "hr.person.verify",
         "hr.employment.read", "hr.employment.write", "hr.employment.approve", "hr.assignment.read", "hr.assignment.write",
         "hr.assignment.approve", "hr.actual.record"];
 
     // Two genuinely separate synthetic humans in the same tenant; HR grants are explicit, no admin fallback.
-    private WebApplicationFactory<Program> HrHost(bool approver = false, bool hr = true, string[]? extra = null, string[]? drop = null) =>
+    private WebApplicationFactory<Program> HrHost(bool approver = false, bool hr = true, string[]? extra = null, string[]? drop = null, bool second = false) =>
         Host().WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) => {
             var config = new Dictionary<string, string?> {
                 ["Authentication:Oidc:Issuer"] = "https://directory-test.example",
                 ["Authentication:Oidc:Authority"] = "https://directory-test.example",
                 ["Authentication:Oidc:ClientId"] = "synthetic-hr"
             };
-            for (var i = 0; i < 2; i++)
+            for (var i = 0; i < (second ? 3 : 2); i++)
             {
                 var prefix = $"Authentication:Oidc:Memberships:{i}:";
                 config[prefix + "Issuer"] = "https://directory-test.example";
-                config[prefix + "Subject"] = i == 0 ? "synthetic" : "hr-approver";
-                config[prefix + "ActorId"] = (i == 0 ? actorId : HrApprover).ToString();
+                config[prefix + "Subject"] = i == 0 ? "synthetic" : i == 1 ? "hr-approver" : "hr-second-approver";
+                config[prefix + "ActorId"] = (i == 0 ? actorId : i == 1 ? HrApprover : HrSecondApprover).ToString();
                 config[prefix + "TenantId"] = seed.Tenants[0].Id.ToString();
                 config[prefix + "ActorKind"] = "Human";
                 config[prefix + "RoleReferences:0"] = "91c26eb5-cf16-4553-981d-1c275358c535";
@@ -48,7 +49,7 @@ public sealed partial class DirectoryWorkspaceTests
             c.AddInMemoryCollection(config);
         }).ConfigureTestServices(s => s.AddAuthentication(o => {
             o.DefaultAuthenticateScheme = "CatalogSynthetic"; o.DefaultChallengeScheme = "CatalogSynthetic"; o.DefaultForbidScheme = "CatalogSynthetic";
-        }).AddScheme<CatalogAuthenticationOptions, CatalogTestHandler>("CatalogSynthetic", o => o.Subject = approver ? "hr-approver" : "synthetic")));
+        }).AddScheme<CatalogAuthenticationOptions, CatalogTestHandler>("CatalogSynthetic", o => o.Subject = second ? "hr-second-approver" : approver ? "hr-approver" : "synthetic")));
 
     private static DateTimeOffset HrNow() { var now = DateTimeOffset.UtcNow; return new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, now.Minute, now.Second, TimeSpan.Zero); }
     private async Task<JsonElement> HrJson(HttpResponseMessage response, HttpStatusCode expected = HttpStatusCode.OK)
