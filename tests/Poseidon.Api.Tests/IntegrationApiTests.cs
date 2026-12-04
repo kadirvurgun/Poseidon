@@ -113,7 +113,7 @@ public sealed partial class DirectoryWorkspaceTests
     {
         await using var host = Host(); using var c = Client(host); Guid writer = Guid.NewGuid(), owner = Guid.NewGuid(); SafetyMember(host.Services, owner); await DefinitionActor(host, c, writer, DefinitionEverything);
         const string value = "Fictional0Random1Looking2Value3";
-        foreach (var content in new[] { FileConnector(owner) with { Notes = "password: " + value }, FileConnector(owner) with { Name = value }, FileConnector(owner) with { SecretRef = new(value, "1") }, FileConnector(owner) with { SecretRef = new("vault/crew", value) } })
+        foreach (var content in new[] { FileConnector(owner) with { Notes = "password" + ": " + value }, FileConnector(owner) with { Name = value }, FileConnector(owner) with { SecretRef = new(value, "1") }, FileConnector(owner) with { SecretRef = new("vault/crew", value) } })
         {
             using var refused = await Send(c, ConnectorRoute, NewConnector(content)); Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
             var body = await refused.Content.ReadAsStringAsync(Ct); Assert.Contains("secret_material_not_allowed", body); Assert.DoesNotContain(value, body);

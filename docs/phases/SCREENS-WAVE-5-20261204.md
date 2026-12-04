@@ -1,0 +1,33 @@
+# SCREENS-WAVE-5 — eksik analiz ekranları, beşinci dalga
+
+**Durum:** LOCALLY_VALIDATED_QA_AND_CI_PENDING, kabul edilmedi. Canonical sayım değişmez (114/121 iş, 932/970 SP).
+
+Dal `integration/full-screens-5-20261204` (taban: dalga 4). "Açıldı" = rota, sunucu yetkisi, gerçek kayıt ve kılavuz var; alan bütünlüğü ve PO kabulü değil.
+
+| Paket | İçerik | Rapor |
+|---|---|---|
+| Kalan ekranlar A | 14 ekran kimliği, bir yeni okuma ucu, yazma yok | `SCREENS-REMAINING-A.md` |
+| Entegrasyon (63.02) | `connector-catalog`, `integration-mapping`, `integration-events`, genişletilmiş `integration-hub` | `SCREENS-INTEGRATION.md` |
+
+Bağlayıcılar yalnız tanımdır: gerçek bağlantı, test, webhook ve gönderim yoktur; çalışma durumu her zaman NOT_CONFIGURED, sağlık UNKNOWN.
+
+S1 yazma kapsamı 13 uç genişledi (kullanıcı onayı 04.12.2026): 397 yazma rotası, 386 kritik rota, 411 kritik işlem. Bir yeni migration (`20261204095700_IntegrationDefinitions`). Yeni yetkiler hiçbir rol paketinde yok.
+
+Dalga 4 QA notlarından ikisi burada kapandı: devam kaydı doğrulamak artık gönderilmiş ayrılma veya geçiş planını geçersiz kılmaz; çakışma metni devamsızlığı ve devam kaydını birlikte anar. Açık kalan: bitişi girilmemiş devamsızlık, sonraki günün doğrulanmış devam kaydıyla çakışır; bitişiyle yeniden girilmelidir.
+
+## Doğrulama (yerel, 04.12.2026, Windows, Docker kapalı)
+
+| Kontrol | Sonuç |
+|---|---|
+| Release build, EF model farkı | 0 hata, 0 uyarı; fark yok |
+| Domain / Persistence / API (Integration hariç) | 1959 / 228 / 620 geçti |
+| Typecheck, lint, OpenAPI ve rota dışa aktarımı | temiz |
+| Vitest, tam koşu | 3524 geçti, 10 hata. Dokuzu `offline-shell-build`: bu bilgisayarda Node 22 var, proje 26.13 ister; dalga 4 dalında da aynı, CI'da geçiyor. Onuncusu (`WorkOrderWorkspace`) yük altında zaman aşımı, tek başına geçti |
+| Script testleri | 694 koşu, 15 atlandı, hata yok |
+| PostgreSQL testleri, migration gerçek sunucuda, S1 kritik yazma gözlemi, tarayıcı, üretim derlemesi | DEFERRED, CI |
+
+Rota envanteri: 196 ekranın 181'i rotalı, 15'i yok.
+
+## Açık
+
+Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan incelemesi, PO kabulü.
