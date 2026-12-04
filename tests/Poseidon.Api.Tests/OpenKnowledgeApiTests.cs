@@ -89,4 +89,33 @@ public sealed partial class DirectoryWorkspaceTests
         await As(); Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync("/api/v1/" + path, Ct)).StatusCode);
         await using var check = Db(); await Assert.ThrowsAsync<Npgsql.PostgresException>(() => check.Database.ExecuteSqlAsync($"""UPDATE hse."SafetyCultureSnapshots" SET "Submissions"=99""", Ct));
     }
+
+    [Fact]
+    [Trait("Requirement", "OPEN-KNOWLEDGE")]
+    public async Task Customer_value_compares_only_confirmed_measurements_of_the_same_method()
+    {
+        await using var host = Host(); using var c = Client(host); const string path = "customer-value"; string[] all = [CustomerValuePolicy.ReadPermission, CustomerValuePolicy.WritePermission, CustomerValuePolicy.VerifyPermission];
+        Guid measurer = Guid.NewGuid(), reviewer = Guid.NewGuid(); Task As(Guid actor) => KnowledgeActor(c, host.Services, actor, "Human", all); var month = new DateOnly(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
+        ValueMeasurementCommand measure(Guid rule, string phase, int back, int part, int total, string name = "TASK_SUCCESS") => new(Guid.NewGuid(), rule, name, "SHIP", phase, month.AddMonths(-back), new(part, total, null), "FICTIONAL observation list", null);
+        await As(measurer); var empty = await Read<CustomerValueDto>(c, path); Assert.Null(empty.Method); Assert.Empty(empty.Results); Assert.False(empty.CanMeasure);
+        await AssertCode(await Send(c, path + "/measurements", measure(Guid.NewGuid(), "BASELINE", 3, 6, 10)), HttpStatusCode.UnprocessableEntity, "rule_not_approved");
+        var rule = await OpenRule(c, host.Services, CompanyRulePolicy.Value); var start = await Read<CustomerValueDto>(c, path); Assert.All(start.Results, r => Assert.Equal(("NOT_MEASURED", (decimal?)null, (decimal?)null), (r.State, r.Baseline, r.Delta)));
+        await AssertCode(await Send(c, path + "/measurements", measure(rule.Id, "BASELINE", 3, 6, 10, "ADOPTION")), HttpStatusCode.UnprocessableEntity, "measure_not_defined");
+        await AssertCode(await Send(c, path + "/measurements", measure(rule.Id, "CURRENT", 0, 6, 10)), HttpStatusCode.UnprocessableEntity, "period_not_finished"); await AssertCode(await Send(c, path + "/measurements", measure(rule.Id, "CURRENT", 1, 11, 10)), HttpStatusCode.BadRequest, "invalid_request");
+        async Task<ValueMeasurementDto> Add(ValueMeasurementCommand m) => await RiskOk<ValueMeasurementDto>(await Send(c, path + "/measurements", m));
+        Task<HttpResponseMessage> Review(ValueMeasurementDto m, string result) => Send(c, $"{path}/measurements/{m.Id}/review", new ValueReviewCommand(m.Version, result, "FICTIONAL recorded reason"));
+        var before = await Add(measure(rule.Id, "BASELINE", 3, 6, 10)); var after = await Add(measure(rule.Id, "CURRENT", 1, 9, 10)); var nothing = await Add(measure(rule.Id, "CURRENT", 2, 0, 0)); Assert.Null(nothing.Value);
+        await AssertCode(await Review(before, "CONFIRMED"), HttpStatusCode.Forbidden, "separation_of_duties");
+        await As(reviewer); await AssertCode(await Review(nothing, "CONFIRMED"), HttpStatusCode.UnprocessableEntity, "no_value_to_confirm"); await RiskOk<ValueMeasurementDto>(await Review(nothing, "REJECTED"));
+        before = await RiskOk<ValueMeasurementDto>(await Review(before, "CONFIRMED")); await AssertCode(await Review(before, "REJECTED"), HttpStatusCode.Conflict, "invalid_state");
+        async Task<ValueResultDto> Result() => (await Read<CustomerValueDto>(c, path)).Results.Single(r => r is { Measure: "TASK_SUCCESS", Mode: "SHIP" });
+        Assert.Equal("NOT_MEASURED", (await Result()).State); await RiskOk<ValueMeasurementDto>(await Review(after, "CONFIRMED"));
+        var result = await Result(); Assert.Equal(("COMPARABLE", (decimal?)60m, (decimal?)90m, (decimal?)30m), (result.State, result.Baseline, result.Current, result.Delta));
+        // A new method version makes the old numbers visible but no longer comparable.
+        await OpenRule(c, host.Services, CompanyRulePolicy.Value); Assert.Equal(("NOT_COMPARABLE", (decimal?)null), ((await Result()).State, (await Result()).Delta)); await AssertCode(await Send(c, path + "/measurements", measure(rule.Id, "CURRENT", 1, 9, 10)), HttpStatusCode.Conflict, "rule_changed");
+        await KnowledgeActor(c, host.Services, Guid.NewGuid(), "AI", all); Assert.False((await Read<CustomerValueDto>(c, path)).CanReview); Assert.Equal(HttpStatusCode.Forbidden, (await Review(after, "CONFIRMED")).StatusCode);
+        await KnowledgeActor(c, host.Services, Guid.NewGuid(), "Human"); Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync("/api/v1/" + path, Ct)).StatusCode);
+        await using var db = Db(); var id = after.Id; await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""UPDATE governance."ValueMeasurements" SET "Value"=1 WHERE "Id"={id}""", Ct));
+        Assert.DoesNotContain("FICTIONAL", JsonSerializer.Serialize(await db.AuditEvents.Where(e => e.ResourceId == id).ToArrayAsync(Ct)));
+    }
 }

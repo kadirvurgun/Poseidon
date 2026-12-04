@@ -89,9 +89,9 @@ public sealed partial class DirectoryWorkspaceTests
         // SCREENS-WORKFLOW adds 6 definition commands (create, draft, submit, decide, revise, retire) and 1 observation (simulation).
         // OPEN-KNOWLEDGE adds 5: culture refresh, learning card save/step, value measurement save/review; and one observation (assistant question).
         // Open governance adds 6: company rule save/decide, change impact and steps, voyage closing, management review steps.
-        Assert.Equal(430, observed.Count);
-        Assert.Equal(418, observed.Count(x => x.IsCritical));
-        Assert.Equal(443, S1SecurityContract.CriticalOperationIds.Count);
+        Assert.Equal(432, observed.Count);
+        Assert.Equal(420, observed.Count(x => x.IsCritical));
+        Assert.Equal(445, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(12, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");
