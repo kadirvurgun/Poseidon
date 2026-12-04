@@ -38,3 +38,9 @@ Rota envanteri (`regression_inventory.py`): 196 ekranın 161'i rotalı, 5'i yaln
 ## Açık
 
 Bağımsız QA, CI, UAT, TR/EN dışı dillerin ve kılavuzların insan incelemesi, PO kabulü. Paketlerin eksikleri kendi raporlarında.
+
+## Bağımsız QA, `a5c99aba`: REJECT (04.12.2026)
+
+- Yüksek: varış değerlendirmesi, kaydedenin yetkisiyle hesaplanan emniyet, mürettebat ve teknik özeti yetkisiz okuyucuya veriyordu (gizli bildirim dahil). İzin talebini düzenleyen kişi, araya başka düzenleme girince onaylayabiliyordu; İK departmanında da aynı açık vardı.
+- Orta: insan olmayan üyelik izin kararı verebiliyor, vardiya devri imzalayabiliyordu. Düşük: vardiya devri ve değişiklik yönetiminde yazar dışlama açıkları; geçmiş tabloları yalnız uygulama düzeyinde korunuyor (mevcut kalıp, açık).
+- Düzeltme `8e800928`..`465d2885`, yeni migration `20261204092035_CumulativeDecisionAuthors`. Yerel: Domain 1841, Persistence 217, API 581 (Integration hariç) geçti. PostgreSQL testleri DEFERRED, yeniden QA bekliyor.

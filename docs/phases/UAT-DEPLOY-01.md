@@ -51,6 +51,11 @@ Dal: `feature/uat-deploy-20261127` (taban `main` ea52ed3f).
 - Dışarıdan: `/app` ve yeni rotalar 200, yeni API uçları oturumsuz 401, API günlüğünde hata satırı yok.
 - Yapılmadı: oturum açarak ekran gezintisi. Kişi adları bu ortamda kapalıdır (`CrewIdentityPolicy` tanımlı değil); şirketler taslak durumdadır, İK onaylarından önce etkinleştirilmelidir.
 
+## Dağıtım 04.12.2026: ekran dalgası 2 (`de111e58`, `uat-20261204-de111e5`)
+- CI: push 47296828743 ve PR 47296835394 yeşil (PR #62). Birleştirilmedi.
+- Yedek alındı, `deploy.sh` sağlık denetimi geçti, yeni migration ve yetki yok (224), menü 91 → 169. API günlüğünde hata satırı yok; yeni rotalar 200, API uçları oturumsuz 401.
+- Yapılmadı: oturum açarak ekran gezintisi.
+
 ## Bilinen sınırlar / açık
 Dosya özellikleri (S3+ClamAV yok), içe aktarma commit'i (Development dışında 503), `CrewProfilePolicy` anahtarı, Tug gemisinin 2. kiracıda olması, davet e-postası. Gizli repo için self-hosted runner geçişi ayrı PR.
 
