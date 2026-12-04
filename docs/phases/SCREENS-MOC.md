@@ -35,7 +35,10 @@ Gereksinim: 13.05 `management-of-change`; 50.01 Rev3 §14-15 (paragraf 178-207),
 
 ## Bilinen sınırlar
 
-- **Kaynaktan sapma:** §14-15, etki anlık görüntüsü eksikse göndermeyi engeller. Bu üründe etki çözücüleri yok; gönderme açık, etki `UNCONFIGURED` gösterilir. Onay hiçbir şeyi uygulamaz ve iş izni değildir.
+- **Gönderme ve onay kapalı:** 50.01 Rev3 paragraf 180, 191 ve 195, etki bilinmiyorken gönderme ve onayı engeller. Bu üründe etki çözücüsü yok; etki her zaman `UNKNOWN`. Sunucu göndermeyi `moc_incomplete` + `impact_snapshot` ile reddeder, onayda etkiyi yeniden denetler. İlk sürümdeki "gönderme açık" sapması kapatıldı. Taslak, düzenleme, listeleme ve iptal açıktır.
+- Tek sunucu bağlantı noktası `IMocImpactSource`; üründeki tek uygulaması `UnavailableMocImpactSource`. İstek alanı, kişi seçimi veya yapılandırma onu değiştirmez. İnceleme ve onay kodunu yalnız PostgreSQL testleri, test sunucusunda sentetik kaynakla çalıştırır.
+- Gerçek çözücü geldiğinde §14 anlık görüntüsü (`impactHash`, kapsam, bağımlılıklar) saklanmalı; gönderme, inceleme ve onay ona bağlanmalıdır. Bugün böyle bir kayıt yoktur.
+- `safety-work`: tek eksiği etki hesabı olan değişiklik `AWAIT_IMPACT` adımıyla görünür ve kimsenin adımı sayılmaz.
 - Uygulama, gerçekleşme kaydı, doğrulama, kapatma ve geri alma yoktur.
 - Üç inceleme tamamlandıktan sonra risk değerlendirmesi değişirse kayıt onaylanamaz; kaynak geçişlerine göre yalnız iptal edilebilir.
 - TR/EN dışındaki diller makine taslağıdır; kılavuzlar `reviewed: false`, ekran görüntüsü yok.
@@ -45,16 +48,17 @@ Gereksinim: 13.05 `management-of-change`; 50.01 Rev3 §14-15 (paragraf 178-207),
 | Kontrol | Sonuç |
 |---|---|
 | Release build | 0 hata, 0 uyarı |
-| Domain `*MocPolicyTests`, `*Membership*` | 67 geçti |
-| Persistence, Integration hariç | 204 geçti |
-| Api `SafetyScreenPolicyTests`, `WorkspaceMenuLabelTests`, `S1AuditedWriteArchitectureTests`, `SerializableTransactionGuardTests` | 11 geçti |
+| Domain `*MocPolicyTests`, `*Membership*` | 68 geçti |
+| Persistence, Integration hariç (etki kapısından önceki commit) | 204 geçti; etki kapısından sonra `*MocStorageGuardTests` 4 geçti |
+| Api `SafetyScreenPolicyTests`, `WorkspaceMenuLabelTests`, `S1AuditedWriteArchitectureTests`, `SerializableTransactionGuardTests` | 12 geçti |
 | `dotnet ef migrations has-pending-model-changes` | Bekleyen değişiklik yok |
 | Frontend typecheck; eslint (`src/product`, `src/App.tsx`) | Temiz |
-| Vitest, etkilenen 34 dosya | 1417 geçti |
+| Vitest, etkilenen 34 dosya (etki kapısından önceki commit) | 1417 geçti |
+| Vitest, etki kapısından sonra MoC, emniyet ekranları, `src/help`, `src/i18n` (12 dosya) | İlk koşu 1127 geçti, 1 kaldı (yeni testte yanlış düğme adı). Test düzeltildi; iki ekran dosyası yeniden koştu, 57 geçti |
 | `manual.test.ts` (Node 22, `--experimental-strip-types`) | 14 geçti |
 | `test_endpoint_profiles`, `test_s1_audit_contract`, `test_i18n_untranslated`, `test_regression_inventory` | 6, 1, 4, 15 geçti |
 
-**DEFERRED (CI):** bütün PostgreSQL testleri; `SafetyScreenApiTests` içindeki 9 test ve S1 rota envanteri dahil. Migration gerçek PostgreSQL'e uygulanmadı. Tarayıcı yolculuğu ve üretim derlemesi koşmadı.
+**DEFERRED (CI):** bütün PostgreSQL testleri; `SafetyScreenApiTests` içindeki 10 test ve S1 rota envanteri dahil. Migration gerçek PostgreSQL'e uygulanmadı. Tarayıcı yolculuğu ve üretim derlemesi koşmadı.
 
 ## Entegrasyonda yapılacaklar
 
