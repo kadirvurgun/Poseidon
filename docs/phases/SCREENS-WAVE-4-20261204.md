@@ -60,3 +60,7 @@ Delta QA `ba34b9c1`: ACCEPT-WITH-NOTES. CI (push 47319986111, pull_request 47319
 ## CI, `f5080cb9` (04.12.2026): kırmızı
 
 Gizli tarama temiz. Kalıcılık testlerinden 144'ün 143'ü geçti; API'nin PostgreSQL testleri bu yüzden hiç koşmadı. Düşen: `FoundationModelParityTests.cs:102`, beş kısmi indeks. Migration doğru: PostgreSQL `IN ('a','b')` koşulunu `= ANY (ARRAY[...])` olarak geri verir, karşılaştırma bunu tanımıyordu. Karşılaştırma bu yazımı da eşitler; sütun, işleç ve değerler birebir aranmaya devam eder (yerelde 7 yeni test geçti).
+
+## CI, `7ed9a26d` (04.12.2026): kırmızı
+
+Gizli tarama temiz, kalıcılık testleri 144/144 geçti (indeks karşılaştırması düzeldi). API kapısı hiçbir test koşmadan durdu: 1322 test 4 gruba bölününce komutlar 30.095-30.666 karakter oldu, kapının sınırı 30.000 (`api_test_gate.py:173`). Sınır ve test kümesi aynı kaldı; grup sayısı 5 yapıldı (en uzun komut 24.613). Kapı artık durduğu aşamayı da yazar. API'nin PostgreSQL testleri bu dalgada henüz koşmadı.

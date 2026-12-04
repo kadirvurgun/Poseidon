@@ -205,7 +205,7 @@ def execution_evidence(execution, discovered, root):
 
 def run(scope, root=ROOT, timeout=3000, shards=1):
     if (scope not in ('all', 'unit', 'integration') or type(timeout) is not int or not 1 <= timeout <= 3000
-            or type(shards) is not int or not 1 <= shards <= 4 or (shards != 1 and scope != 'integration')):
+            or type(shards) is not int or not 1 <= shards <= 5 or (shards != 1 and scope != 'integration')):
         raise ValueError('invalid-gate-input')
     args = command(scope)
     evidence = {'scope': scope, 'status': 'FAILED_OR_UNPROVEN', 'raw_output_persisted': False,
@@ -351,6 +351,7 @@ def run(scope, root=ROOT, timeout=3000, shards=1):
         return 2, evidence
     except Exception:
         evidence['status'] = 'GATE_EXECUTION_FAILED'
+        evidence['interrupted_stage'] = stage
         return 2, evidence
     finally:
         evidence['elapsed_seconds'] = round(time.monotonic() - started, 3)
@@ -360,7 +361,7 @@ def run(scope, root=ROOT, timeout=3000, shards=1):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--scope', choices=('all', 'unit', 'integration'), required=True)
-    parser.add_argument('--shards', type=int, choices=range(1, 5), default=None)
+    parser.add_argument('--shards', type=int, choices=range(1, 6), default=None)
     args = parser.parse_args()
     shards = args.shards if args.shards is not None else int(os.environ.get('POSEIDON_API_GATE_SHARDS', '1')) if args.scope == 'integration' else 1
     code, evidence = run(args.scope, shards=shards)

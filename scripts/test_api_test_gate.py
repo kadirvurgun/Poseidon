@@ -363,7 +363,7 @@ class ApiShardGateTests(unittest.TestCase):
 
     def test_invalid_shard_config_cannot_launch_or_weaken_scope(self):
         with patch.object(gate, 'capture') as capture:
-            for scope, shards in (('unit', 2), ('all', 4), ('integration', 0), ('integration', 5), ('integration', True)):
+            for scope, shards in (('unit', 2), ('all', 4), ('integration', 0), ('integration', 6), ('integration', True)):
                 with self.assertRaises(ValueError): gate.run(scope, shards=shards)
             capture.assert_not_called()
 
@@ -376,9 +376,9 @@ class ApiShardGateTests(unittest.TestCase):
         self.assertEqual(2, code); self.assertEqual('INTERRUPTED_DEADLINE', report['status'])
         self.assertEqual(1, capture.call_count)
 
-    def test_ci_uses_four_integration_shards_and_executes_new_node_fixture_unit_gate(self):
+    def test_ci_uses_five_integration_shards_and_executes_new_node_fixture_unit_gate(self):
         workflow = (gate.ROOT / '.github/workflows/backend-foundation.yml').read_text(encoding='utf-8')
-        self.assertIn('POSEIDON_API_GATE_SHARDS: 4', workflow)
+        self.assertIn('POSEIDON_API_GATE_SHARDS: 5', workflow)
         self.assertIn('node --test tests/Poseidon.Browser.Tests/lab/register-lane-fixture.test.ts', workflow)
         self.assertIn('tests/Poseidon.Browser.Tests/lab/observation-fixture.test.ts', workflow)
         self.assertIn('python3 -m unittest discover -s scripts -p test_bundle_observation_fixture.py', workflow)
