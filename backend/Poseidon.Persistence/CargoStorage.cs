@@ -122,7 +122,8 @@ internal static class CargoStorage
                 " AND (\"Result\" IN ('VERIFIED','PASS','NOT_APPLICABLE'))=(\"RuleId\" IS NOT NULL) AND (\"RuleId\" IS NULL)=(\"RuleRevision\" IS NULL) AND (\"RuleId\" IS NULL)=(\"AnswersJson\" IS NULL)"));
             b.HasKey(x => new { x.TenantId, x.CaseId, x.Revision });
             b.HasOne<CompanyRule>().WithMany().HasForeignKey(x => new { x.TenantId, x.RuleId }).HasConstraintName("FK_CargoReview_Rule").OnDelete(DeleteBehavior.Restrict);
-            b.HasIndex(x => new { x.TenantId, x.ObservationId }).IsUnique().HasFilter("\"ObservationId\" IS NOT NULL");
+            // An acceptance can be taken back by a later review; the trigger allows nothing else a second time.
+            b.HasIndex(x => new { x.TenantId, x.ObservationId }).HasFilter("\"ObservationId\" IS NOT NULL");
             // A confirmation is repeated when the rule changed or its time is over, so a version can have more than one decision.
             b.HasIndex(x => new { x.TenantId, x.CaseId, x.VersionNo }).HasFilter("\"ObservationId\" IS NULL");
             b.HasOne<CargoCase>().WithMany().HasForeignKey(x => new { x.TenantId, x.CaseId, x.VesselId }).HasPrincipalKey(x => new { x.TenantId, x.Id, x.VesselId }).OnDelete(DeleteBehavior.Restrict);

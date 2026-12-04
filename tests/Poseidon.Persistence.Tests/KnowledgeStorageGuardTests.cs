@@ -34,10 +34,11 @@ public sealed class KnowledgeStorageGuardTests
     }
 
     [Fact]
-    public void A_measurement_is_reviewed_once_and_keeps_its_numbers()
+    public void A_measurement_is_reviewed_once_can_only_be_replaced_afterwards_and_keeps_its_numbers()
     {
         static ValueMeasurement row(string state) => new() { TenantId = Tenant, Id = Guid.NewGuid(), Measure = "TASK_SUCCESS", Reference = "FICTIONAL", RuleId = Guid.NewGuid(), State = state };
         Refused(row(CustomerValuePolicy.Recorded), (m, _) => m.Value = 99, "immutable"); Refused(row(CustomerValuePolicy.Confirmed), (m, _) => m.State = CustomerValuePolicy.Rejected, "immutable");
-        Refused(row(CustomerValuePolicy.Recorded), (m, db) => db.Remove(m), "immutable");
+        Refused(row(CustomerValuePolicy.Recorded), (m, db) => db.Remove(m), "immutable"); Refused(row(CustomerValuePolicy.Recorded), (m, _) => m.State = CustomerValuePolicy.Replaced, "immutable");
+        Refused(row(CustomerValuePolicy.Confirmed), (m, _) => { m.State = CustomerValuePolicy.Replaced; m.Value = 99; }, "immutable"); Refused(row(CustomerValuePolicy.Replaced), (m, _) => m.State = CustomerValuePolicy.Confirmed, "immutable");
     }
 }

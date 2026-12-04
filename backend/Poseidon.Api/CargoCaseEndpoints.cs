@@ -66,6 +66,9 @@ public static class CargoCaseEndpoints
         var linked = contents.SelectMany(Linked).Distinct().ToArray();
         return linked.Length == 0 ? [] : (await Documents(db, a, vessel).Where(d => linked.Contains(d.Id)).Select(d => d.Id).ToArrayAsync(ct)).ToHashSet();
     }
+    // Linked documents that are in force. A superseded, withdrawn or disposed document, and one the reader cannot open, gives the same answer.
+    private static async Task<Guid[]> InForce(PoseidonDbContext db, TrustedActor a, Guid vessel, HashSet<Guid> visible, CancellationToken ct) => visible.Count == 0 ? [] :
+        await Documents(db, a, vessel).Where(d => visible.Contains(d.Id) && d.DisposalState != "APPROVED" && db.ControlledDocumentRevisions.Any(r => r.DocumentId == d.Id && r.Revision == d.CurrentRevision && r.PublicationState == "EFFECTIVE")).Select(d => d.Id).ToArrayAsync(ct);
     // What the reader may see of a version: whole parts by right, links only when the reader can open their target.
     private static CargoContentDto Shown(CargoContent c, TrustedActor a, HashSet<Guid> documents) => new(c.Code, c.CargoName, c.Form, c.DeclaredBy, c.DeclaredAt,
         !ReadsDetails(a) ? null : c.Details with { Documents = c.Details.Documents.Select(d => d.DocumentId is { } id && !documents.Contains(id) ? d with { DocumentId = null } : d).ToArray() },
@@ -87,9 +90,10 @@ public static class CargoCaseEndpoints
     private static async Task<CargoCaseDto[]> Rows(PoseidonDbContext db, TrustedActor actor, Guid vessel, CargoCase[] heads, CargoReadinessPolicy.Rule? rule, DateTimeOffset now, CancellationToken ct)
     {
         var ids = heads.Select(x => x.Id).ToArray(); var contents = await Contents(db, heads, ct); var documents = await Visible(db, actor, vessel, contents.Values, ct);
-        var authored = await Authored(db, ids, actor.Id, ct); var observed = await Observed(db, ids, actor.Id, ct);
-        var reviews = await db.CargoReviews.AsNoTracking().Where(r => ids.Contains(r.CaseId)).Select(r => new { r.CaseId, r.ObservationId, r.VersionNo, r.Result, r.RuleId, r.SavedAt }).ToArrayAsync(ct);
-        var results = reviews.Where(r => r.ObservationId != null).ToDictionary(r => r.ObservationId!.Value);
+        var inForce = await InForce(db, actor, vessel, documents, ct); var authored = await Authored(db, ids, actor.Id, ct); var observed = await Observed(db, ids, actor.Id, ct);
+        var reviews = await db.CargoReviews.AsNoTracking().Where(r => ids.Contains(r.CaseId)).Select(r => new { r.CaseId, r.Revision, r.ObservationId, r.VersionNo, r.Result, r.RuleId, r.SavedAt }).ToArrayAsync(ct);
+        // The last review of an observation counts: an acceptance can be taken back.
+        var results = reviews.Where(r => r.ObservationId != null).GroupBy(r => r.ObservationId!.Value).ToDictionary(g => g.Key, g => g.MaxBy(r => r.Revision)!);
         var observations = (await db.CargoObservations.AsNoTracking().Where(o => ids.Contains(o.CaseId)).Select(o => new { o.CaseId, o.Id, o.Supersedes, o.VersionNo, o.Kind, o.ObservedAt }).ToArrayAsync(ct))
             .ToLookup(o => o.CaseId, o => new CargoReadinessPolicy.Observation(o.Id, o.Supersedes, o.VersionNo, o.Kind, results.GetValueOrDefault(o.Id)?.Result, o.ObservedAt, results.GetValueOrDefault(o.Id)?.RuleId));
         // A reader who cannot open voyages gets the same answer for a missing, a cancelled and a running voyage.
@@ -103,7 +107,7 @@ public static class CargoCaseEndpoints
             var classification = x.State == CargoCasePolicy.Draft ? null : CargoReadinessPolicy.Latest(decisions, x.VersionNo) is { } last && last.Version == x.VersionNo ? last.Result : null;
             // The gaps of the whole declaration decide the reasons; the names of the gaps follow the rights of the reader.
             var verdict = CargoReadinessPolicy.Assess(new(x.State, x.VersionNo, x.Form, CargoCasePolicy.Missing(content, true, true).Length > 0, content.Details.Documents, content.Logistics.VoyageId is { } voyage && voyages.Contains(voyage),
-                decisions, [.. observations[x.Id]]), rule, now);
+                decisions, [.. observations[x.Id]], inForce), rule, now);
             return new CargoCaseDto(x.Id, x.State, x.RetractionCause, x.VersionNo, x.Revision, x.Version, Shown(content, actor, documents), CargoCasePolicy.Missing(content, details, logistics), verdict.Result, verdict.Reasons,
                 verdict.Applicability, verdict.ValidUntil, classification, hidden || !links, authored.Contains(x.Id), observed.Contains(x.Id), writes && x.State == CargoCasePolicy.Draft && !hidden, x.SavedAt);
         }).ToArray();
@@ -144,7 +148,7 @@ public static class CargoCaseEndpoints
         return Results.Ok(new CargoCaseView(row, history.Take(Limit).Select(r => new CargoCaseRevisionDto(r.Revision, r.VersionNo, r.State, r.Action, r.Cause, details ? r.Reason : null, r.ActorId, r.ActorId == actor!.Id, r.SavedAt,
                 contents.TryGetValue(r.Revision, out var c) ? Shown(c, actor!, documents) : null)).ToArray(), history.Length > Limit,
             !details ? null : observations.Select(o => new CargoObservationDto(o.Id, o.VersionNo, o.Kind, o.Outcome, o.Description, o.ObservedAt, o.Supersedes, observations.FirstOrDefault(n => n.Supersedes == o.Id)?.Id,
-                o.ActorId, o.ActorId == actor!.Id, o.SavedAt, reviews.Where(r => r.ObservationId == o.Id).Select(review).FirstOrDefault())).ToArray(),
+                o.ActorId, o.ActorId == actor!.Id, o.SavedAt, reviews.Where(r => r.ObservationId == o.Id).Select(review).FirstOrDefault(), reviews.Where(r => r.ObservationId == o.Id).Skip(1).Select(review).ToArray())).ToArray(),
             !details ? null : reviews.Where(r => r.ObservationId == null).Select(review).ToArray(), Rights(h, actor!, vessel, rule)));
     }
 
@@ -179,7 +183,9 @@ public static class CargoCaseEndpoints
         (u.IdentifierKind != CargoCasePolicy.Iso6346 || CargoCasePolicy.ContainerNumber(u.Identifier));
     // Lot, method, sampling time and measure are facts of bulk evidence. They are kept as written and compared with nothing.
     private static bool Valid(CargoDocument? x, DateTimeOffset now) => x != null && CargoCasePolicy.Purposes.Contains(x.Purpose) && Line(x.Reference, 240, true) && Line(x.Edition, 80) && Line(x.Issuer, 160) && x.DocumentId != Guid.Empty &&
-        (x.IssuedOn == null || x.ValidUntil == null || x.ValidUntil >= x.IssuedOn) && Line(x.Lot, 80) && Line(x.Method, 160) && VoyageAccess.Utc(x.SampledAt) && (x.SampledAt == null || x.SampledAt <= now) &&
+        (x.IssuedOn == null || x.ValidUntil == null || x.ValidUntil >= x.IssuedOn) && (x.ValidUntil == null || x.NoExpiry != true) &&
+        // A date of a paper is a local date; 14 hours is the largest time zone ahead of UTC.
+        (x.IssuedOn == null || x.IssuedOn <= DateOnly.FromDateTime(now.UtcDateTime.AddHours(14))) && Line(x.Lot, 80) && Line(x.Method, 160) && VoyageAccess.Utc(x.SampledAt) && (x.SampledAt == null || x.SampledAt <= now) &&
         CargoCasePolicy.IsDecimal(x.Measure, true) && Line(x.MeasureUnit, 32) && (x.Measure == null) == (x.MeasureUnit == null) &&
         (CargoCasePolicy.BulkPurposes.Contains(x.Purpose) || x is { Lot: null, Method: null, SampledAt: null, Measure: null });
 
@@ -259,7 +265,8 @@ public static class CargoCaseEndpoints
                 var row = await db.CargoObservations.AsNoTracking().SingleOrDefaultAsync(o => o.CaseId == id && o.Id == observation, ct);
                 if (row == null) return new(await Fail(h, WriteAction, 404, "resource_not_found"));
                 if (head.State != CargoCasePolicy.Submitted || row.VersionNo != head.VersionNo || await db.CargoObservations.AnyAsync(o => o.CaseId == id && o.Supersedes == observation, ct) ||
-                    await db.CargoReviews.AnyAsync(r => r.CaseId == id && r.ObservationId == observation, ct)) return new(await Fail(h, WriteAction, 409, "invalid_transition"));
+                    !CargoReadinessPolicy.MayReviewObservation(await db.CargoReviews.Where(r => r.CaseId == id && r.ObservationId == observation).OrderByDescending(r => r.Revision).Select(r => r.Result).FirstOrDefaultAsync(ct), command.Result))
+                    return new(await Fail(h, WriteAction, 409, "invalid_transition"));
                 if ((await Authored(db, [id], actor.Id, ct)).Count > 0 || (await Observed(db, [id], actor.Id, ct)).Count > 0) return new(await Fail(h, WriteAction, 403, "separation_of_duties"));
                 if (!CargoObservationPolicy.Supports(row.Outcome, command.Result)) return new(await Fail(h, WriteAction, 422, "cargo_observation_not_met"));
                 var current = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Cargo, ct);

@@ -33,8 +33,9 @@ public sealed record CargoCaseList(Guid VesselId, CargoCaseDto[] Items, bool Tru
 public sealed record CargoCaseRevisionDto(long Revision, long VersionNo, string State, string Action, string? Cause, string? Reason, Guid ActorId, bool ActorIsYou, DateTimeOffset SavedAt, CargoContentDto? Content);
 // Rule and Answers of a confirmed, passed or not applicable decision: the version that was used then.
 public sealed record CargoReviewDto(long VersionNo, string Result, string Reason, Guid ActorId, bool ActorIsYou, DateTimeOffset SavedAt, CompanyRuleRefDto? Rule, RuleAnswer[]? Answers);
+// Review: the last one, which counts. EarlierReviews: an acceptance that was taken back.
 public sealed record CargoObservationDto(Guid Id, long VersionNo, string Kind, string Outcome, string Description, DateTimeOffset ObservedAt, Guid? Supersedes, Guid? CorrectedBy, Guid ActorId, bool ActorIsYou,
-    DateTimeOffset SavedAt, CargoReviewDto? Review);
+    DateTimeOffset SavedAt, CargoReviewDto? Review, CargoReviewDto[] EarlierReviews);
 // Observations and ClassificationReviews are null for a reader without the detail right.
 public sealed record CargoCaseView(CargoCaseDto Case, CargoCaseRevisionDto[] History, bool HistoryTruncated, CargoObservationDto[]? Observations, CargoReviewDto[]? ClassificationReviews, CargoRights Rights);
 

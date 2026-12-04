@@ -11,8 +11,8 @@ public static class CustomerValuePolicy
     public static string Unit(string measure) => measure switch { SearchTime => Seconds, DuplicateEntry => Count, _ => Percent };
     public static readonly string[] Modes = ["SHIP", "TUG"], Phases = [Baseline, Current];
     public const string Baseline = "BASELINE", Current = "CURRENT";
-    public const string Recorded = "RECORDED", Confirmed = "CONFIRMED", Rejected = "REJECTED";
-    public static readonly string[] States = [Recorded, Confirmed, Rejected];
+    public const string Recorded = "RECORDED", Confirmed = "CONFIRMED", Rejected = "REJECTED", Replaced = "REPLACED";
+    public static readonly string[] States = [Recorded, Confirmed, Rejected, Replaced];
     public const int MaxSamples = 500, MaxTotal = 1_000_000, MaxSeconds = 2_592_000;
 
     // The raw numbers of one measurement. Percent: part of total. Count: how often, in how many looked-at tasks. Seconds: the single times.

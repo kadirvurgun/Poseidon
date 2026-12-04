@@ -15,7 +15,7 @@ public sealed record LearningCardStepCommand([property: JsonRequired] uint Expec
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CultureRefreshCommand([property: JsonRequired] Guid Id, [property: JsonRequired] Guid RuleId);
 
-public sealed record LearningCardStepDto(long Revision, string Action, string State, string? Reason, string? Result, Guid ActorId, bool ActorIsYou, DateTimeOffset SavedAt);
+public sealed record LearningCardStepDto(long Revision, string Action, string State, string? Reason, DateOnly? FollowUpDue, string? Result, Guid ActorId, bool ActorIsYou, DateTimeOffset SavedAt);
 // History and the planned check are only for the people who work on cards; a reader gets the published lesson without any person.
 public sealed record LearningCardDto(Guid Id, uint Version, long Revision, string State, LearningCardContent Content, DateTimeOffset? PublishedAt, string? FollowUpText, DateOnly? FollowUpDue, string? FollowUpResult,
     bool ContentReviewed, bool PrivacyReviewed, string[] Steps, LearningCardStepDto[] History);
@@ -60,9 +60,13 @@ public static class SafetyCultureEndpoints
         DateTimeOffset from = At(start), to = At(end); var categories = method.AcceptableAreas;
         var reports = c.Db.SafetyEvents.AsNoTracking().Where(e => e.ReportingMode == SafetyEventPolicy.Named && e.ReportedBy != null && e.Category != null && categories.Contains(e.Category) &&
             e.State != SafetyEventPolicy.Draft && e.State != SafetyEventPolicy.Withdrawn && e.SubmittedAt >= from && e.SubmittedAt < to);
-        var cards = c.Db.LearningCards.AsNoTracking().Where(k => k.State == LearningCardPolicy.Published); var due = cards.Where(k => k.FollowUpDue >= start && k.FollowUpDue < end);
+        var cards = c.Db.LearningCards.AsNoTracking().Where(k => k.State == LearningCardPolicy.Published);
+        // The planned checks come from the steps and not from the cards: a card only holds its last plan.
+        var planned = c.Db.LearningCardSteps.AsNoTracking().Where(s => s.FollowUpDue >= start && s.FollowUpDue < end).Select(s => s.CardId);
+        var steps = await c.Db.LearningCardSteps.AsNoTracking().Where(s => planned.Contains(s.CardId)).Select(s => new { s.CardId, s.Revision, s.Action, s.FollowUpDue, s.Result, s.SavedAt }).ToArrayAsync(c.Ct);
+        var (due, verified) = LearningCardPolicy.Checks(steps.Select(s => new LearningCardPolicy.CheckStep(s.CardId, s.Revision, s.Action, s.FollowUpDue, s.Result, Day(s.SavedAt))), start, end);
         var values = SafetyCulturePolicy.Compute(new(await reports.Select(e => e.ReportedBy).Distinct().CountAsync(c.Ct), await reports.CountAsync(c.Ct), await cards.CountAsync(k => k.PublishedAt >= from && k.PublishedAt < to, c.Ct),
-            await due.CountAsync(c.Ct), await due.CountAsync(k => k.FollowUpResult != null && k.FollowUpResult != LearningCardPolicy.Inconclusive, c.Ct)), method.MinimumPresent!.Value);
+            due, verified), method.MinimumPresent!.Value);
         c.Db.SafetyCultureSnapshots.Add(new() { TenantId = c.Actor.TenantId, Id = c.Command.Id, PeriodStart = start, PeriodEnd = end, RuleId = rule.Id, RuleRevision = rule.Revision, State = values == null ? SafetyCulturePolicy.Unavailable : SafetyCulturePolicy.Available,
             Submissions = values?.Submissions, Published = values?.Published, FollowUpPercent = values?.FollowUpPercent, ActorId = c.Actor.Id, SavedAt = c.Now });
         await c.Db.SaveChangesAsync(c.Ct);
@@ -79,9 +83,9 @@ public static class SafetyCultureEndpoints
         var rule = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Culture, ct); var content = rule == null ? null : CompanyRuleEndpoints.Content(rule);
         (DateOnly Start, DateOnly End)? next = content == null ? null : SafetyCulturePolicy.LastPeriod(content.PeriodMonths!.Value, Day(RiskCommands.Now(h)));
         var published = next is { } n && await Overlaps(db, n.Start, n.End, ct);
-        var rows = await db.SafetyCultureSnapshots.AsNoTracking().OrderByDescending(s => s.PeriodStart).ThenByDescending(s => s.SavedAt).Take(Periods * 4).ToArrayAsync(ct);
-        // Only the newest result of a period is shown.
-        rows = [.. rows.GroupBy(s => s.PeriodStart).Select(g => g.OrderByDescending(s => s.State == SafetyCulturePolicy.Available).ThenByDescending(s => s.SavedAt).First()).Take(Periods)];
+        // One result for each of the last periods, however often a period without values was calculated again.
+        var starts = await db.SafetyCultureSnapshots.AsNoTracking().Select(s => s.PeriodStart).Distinct().OrderByDescending(s => s).Take(Periods).ToArrayAsync(ct); var rows = new List<SafetyCultureSnapshot>();
+        foreach (var start in starts) rows.Add(await db.SafetyCultureSnapshots.AsNoTracking().Where(s => s.PeriodStart == start).OrderByDescending(s => s.State == SafetyCulturePolicy.Available).ThenByDescending(s => s.SavedAt).FirstAsync(ct));
         var used = rows.Select(s => s.RuleId).Distinct().ToArray(); var rules = (await db.CompanyRules.AsNoTracking().Where(r => used.Contains(r.Id)).ToArrayAsync(ct)).ToDictionary(r => r.Id, r => CompanyRuleEndpoints.Content(r).Title!);
         return new CulturePulseDto(CompanyRuleEndpoints.Ref(rule) is { } shown ? new(shown, content!.MinimumPresent!.Value, content.PeriodMonths!.Value) : null, next?.Start, next?.End,
             [.. rows.Select(s => new CultureSnapshotDto(s.Id, s.PeriodStart, s.PeriodEnd, s.State, s.Submissions, s.Published, s.FollowUpPercent, s.RuleRevision, rules[s.RuleId], s.SavedAt))],
@@ -106,7 +110,7 @@ public static class SafetyCultureEndpoints
         else if (LearningCardPolicy.Refusal(Standing(row), LearningCardPolicy.Save, c.Actor.Id, Day(c.Now)) is { } refusal) return RiskOutcome.Fail(409, refusal);
         else { row.Revision++; row.State = LearningCardPolicy.Draft; }
         (row.Title, row.Lesson, row.Change) = (x.Title, x.Lesson, x.Change); row.AuthorsJson = RiskCommands.WithAuthor(row.AuthorsJson, c.Actor.Id);
-        return await Record(c.Db, row, LearningCardPolicy.Save, c.Actor.Id, c.Now, JsonSerializer.Serialize(x, RiskCommands.Json), null, null, c.Ct);
+        return await Record(c.Db, row, LearningCardPolicy.Save, c.Actor.Id, c.Now, JsonSerializer.Serialize(x, RiskCommands.Json), null, null, null, c.Ct);
     }
 
     private static async Task<RiskOutcome> Step(HttpContext h, RiskContext<LearningCardStepCommand> c)
@@ -115,6 +119,7 @@ public static class SafetyCultureEndpoints
         if (!LearningCardPolicy.Steps.Contains(action) || (action == LearningCardPolicy.Submit ? cmd.Reason != null : !RiskPolicy.Reason(cmd.Reason)) || (action == LearningCardPolicy.PlanFollowUp) != (cmd.FollowUpDue != null) ||
             (action == LearningCardPolicy.VerifyFollowUp ? !LearningCardPolicy.Results.Contains(cmd.Result) : cmd.Result != null)) return RiskOutcome.Fail(400, "invalid_request");
         if (!May(h, c.Actor, LearningCardPolicy.Permission(action))) return RiskOutcome.Fail(403, "permission_denied");
+        if (cmd.Reason != null && PilotFeedbackPolicy.SuspectedPersonalData(cmd.Reason)) return RiskOutcome.Fail(422, "suspected_personal_data");
         var row = await c.Db.LearningCards.SingleOrDefaultAsync(r => r.Id == c.RouteId, c.Ct); if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
         if (row.Version != cmd.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
         var today = Day(c.Now); var standing = Standing(row);
@@ -131,12 +136,12 @@ public static class SafetyCultureEndpoints
             case LearningCardPolicy.PlanFollowUp: (row.FollowUpText, row.FollowUpDue, row.FollowUpPlannedBy, row.FollowUpResult, row.FollowUpVerifiedBy) = (cmd.Reason, cmd.FollowUpDue, c.Actor.Id, null, null); break;
             case LearningCardPolicy.VerifyFollowUp: row.FollowUpResult = cmd.Result; row.FollowUpVerifiedBy = c.Actor.Id; break;
         }
-        return await Record(c.Db, row, action, c.Actor.Id, c.Now, null, cmd.Reason, cmd.Result, c.Ct);
+        return await Record(c.Db, row, action, c.Actor.Id, c.Now, null, cmd.Reason, cmd.FollowUpDue, cmd.Result, c.Ct);
     }
-    private static async Task<RiskOutcome> Record(PoseidonDbContext db, LearningCard row, string action, Guid actor, DateTimeOffset now, string? content, string? reason, string? result, CancellationToken ct)
+    private static async Task<RiskOutcome> Record(PoseidonDbContext db, LearningCard row, string action, Guid actor, DateTimeOffset now, string? content, string? reason, DateOnly? due, string? result, CancellationToken ct)
     {
         row.ActorId = actor; row.SavedAt = now;
-        db.LearningCardSteps.Add(new() { TenantId = row.TenantId, CardId = row.Id, Revision = row.Revision, Action = action, State = row.State, ContentJson = content, Reason = reason, Result = result, ActorId = actor, SavedAt = now });
+        db.LearningCardSteps.Add(new() { TenantId = row.TenantId, CardId = row.Id, Revision = row.Revision, Action = action, State = row.State, ContentJson = content, Reason = reason, FollowUpDue = due, Result = result, ActorId = actor, SavedAt = now });
         await db.SaveChangesAsync(ct); return RiskOutcome.Ok(row.Id, row.Revision);
     }
     private static LearningCardPolicy.Standing Standing(LearningCard r) => new(r.State, RiskCommands.AuthorIds(r.AuthorsJson), r.ContentReviewedBy, r.PrivacyReviewedBy, r.PublishedBy, r.FollowUpPlannedBy, r.FollowUpDue, r.FollowUpResult);
@@ -147,7 +152,7 @@ public static class SafetyCultureEndpoints
         string[] steps = [.. LearningCardPolicy.Actions.Where(x => May(h, a, LearningCardPolicy.Permission(x)) && LearningCardPolicy.Refusal(standing, x, a.Id, today) == null)];
         return new(r.Id, r.Version, r.Revision, r.State, new(r.Title, r.Lesson, r.Change), r.PublishedAt, works ? r.FollowUpText : null, works ? r.FollowUpDue : null, works ? r.FollowUpResult : null,
             works && r.ContentReviewedBy != null, works && r.PrivacyReviewedBy != null, steps,
-            !works ? [] : [.. history.OrderBy(s => s.Revision).Select(s => new LearningCardStepDto(s.Revision, s.Action, s.State, s.Reason, s.Result, s.ActorId, s.ActorId == a.Id, s.SavedAt))]);
+            !works ? [] : [.. history.OrderBy(s => s.Revision).Select(s => new LearningCardStepDto(s.Revision, s.Action, s.State, s.Reason, s.FollowUpDue, s.Result, s.ActorId, s.ActorId == a.Id, s.SavedAt))]);
     }
     private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> Fresh(HttpContext h) => async (db, a, _, id, ct) =>
         await db.LearningCards.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, ct) is { } row ? Dto(h, a, row, await db.LearningCardSteps.AsNoTracking().Where(s => s.CardId == id).ToArrayAsync(ct)) : null;

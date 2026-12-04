@@ -43,6 +43,22 @@ public static class LearningCardPolicy
     public static readonly string[] Results = ["EFFECTIVE", "NOT_EFFECTIVE", Inconclusive];
     public static string Permission(string action) => action switch { Save or Submit or PlanFollowUp => WritePermission, ApproveContent or ApprovePrivacy or Return => ApprovePermission, VerifyFollowUp => VerifyPermission, _ => PublishPermission };
 
+    public sealed record CheckStep(Guid CardId, long Revision, string Action, DateOnly? Due, string? Result, DateOnly Day);
+    // Every check that was planned for a day of the period counts once, as it was planned: a new plan after an unclear result and a card that was withdrawn on or
+    // after that day do not take it away. Only a card withdrawn before the day leaves nothing to check.
+    public static (int Due, int Verified) Checks(IEnumerable<CheckStep> steps, DateOnly start, DateOnly end)
+    {
+        int due = 0, verified = 0;
+        foreach (var card in steps.GroupBy(s => s.CardId).Select(g => g.OrderBy(s => s.Revision).ToArray()))
+            for (var i = 0; i < card.Length; i++)
+            {
+                if (card[i] is not { Action: PlanFollowUp, Due: { } day } || day < start || day >= end) continue;
+                var after = card.Skip(i + 1).TakeWhile(s => s.Action != PlanFollowUp).ToArray(); if (after.Any(s => s.Action == Withdraw && s.Day < day)) continue;
+                due++; if (after.Any(s => s.Action == VerifyFollowUp && s.Result != Inconclusive)) verified++;
+            }
+        return (due, verified);
+    }
+
     // A name cannot be recognised by software; e-mail addresses and long numbers can. The privacy look of a person stays necessary.
     public static bool Personal(LearningCardContent c) => PilotFeedbackPolicy.SuspectedPersonalData(c.Title) || PilotFeedbackPolicy.SuspectedPersonalData(c.Lesson) || c.Change != null && PilotFeedbackPolicy.SuspectedPersonalData(c.Change);
 

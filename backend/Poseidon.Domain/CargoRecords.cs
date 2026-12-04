@@ -12,8 +12,9 @@ public sealed record CargoAmount(string Basis, string? Value, string Unit);
 public sealed record CargoPackage(string Type, int? Count);
 public sealed record CargoUnit(string IdentifierKind, string Identifier, string? Seal, string? Position);
 // One paper or test result. Lot, method, sampling time and measure belong to bulk evidence only. DocumentId: the same paper in the controlled documents.
+// NoExpiry: the paper itself says that it has no end date. Without it an empty ValidUntil is an unknown end date, never an endless one.
 public sealed record CargoDocument(string Purpose, string Reference, string? Edition, string? Issuer, DateOnly? IssuedOn, DateOnly? ValidUntil, Guid? DocumentId,
-    string? Lot, string? Method, DateTimeOffset? SampledAt, string? Measure, string? MeasureUnit);
+    string? Lot, string? Method, DateTimeOffset? SampledAt, string? Measure, string? MeasureUnit, bool? NoExpiry = null);
 public sealed record CargoDetails(string? UnNumber, string? ProperShippingName, string? ClassCode, string[] SubsidiaryRisks, string PackingGroup, string MarinePollutant, string? HazardCategory, string? PollutionCategory,
     string? BulkSchedule, string? GrainProfile, string? ResponsibleRole, string? Remarks, CargoTemperature[] Temperatures, CargoAmount[] Amounts, CargoPackage[] Packages, CargoDocument[] Documents);
 public sealed record CargoLogistics(Guid? VoyageId, string? ReportedStowage, CargoUnit[] Units);
@@ -146,17 +147,24 @@ public static class CargoReadinessPolicy
     public sealed record Classification(long Version, string Result, DateTimeOffset At, Guid? RuleId);
     public sealed record Rule(Guid Id, CompanyRuleContent Content);
     // VoyageCurrent: the linked voyage is open and the reader can see it; otherwise the operation stays unconfirmed.
-    public sealed record Facts(string State, long Version, string Form, bool Gaps, CargoDocument[] Documents, bool VoyageCurrent, IReadOnlyCollection<Classification> Classifications, IReadOnlyCollection<Observation> Observations);
+    // CurrentDocuments: the linked controlled documents that are in force and that the reader can see. A paper linked to any other document does not count.
+    public sealed record Facts(string State, long Version, string Form, bool Gaps, CargoDocument[] Documents, bool VoyageCurrent, IReadOnlyCollection<Classification> Classifications, IReadOnlyCollection<Observation> Observations,
+        IReadOnlyCollection<Guid> CurrentDocuments);
     public sealed record Assessment(string Result, string[] Reasons, string Applicability, DateTimeOffset? ValidUntil);
 
-    // A failed check counts until a correction of it, or the same check of a later submitted version, was reviewed as well. Nobody can write a failure away.
-    public static bool Failed(IReadOnlyCollection<Observation> all, long version) => all.Any(o => o.Version <= version && o.Review == CargoObservationPolicy.Fail && !Reviewed(all, o.Id) &&
-        !all.Any(n => n.Version > o.Version && n.Version <= version && n.Kind == o.Kind && n.Review != null));
-    private static bool Reviewed(IReadOnlyCollection<Observation> all, Guid id)
+    private static bool Positive(Observation o) => o.Review != null && CargoObservationPolicy.Positive(o.Review);
+    private static bool PassedLater(IReadOnlyCollection<Observation> all, Observation o, long version) => all.Any(n => n.Version > o.Version && n.Version <= version && n.Kind == o.Kind && Positive(n));
+    // A failed check counts until a positive review of its correction or of the same check in a later submitted version. An unknown review clears nothing.
+    public static bool Failed(IReadOnlyCollection<Observation> all, long version) => all.Any(o => o.Version <= version && o.Review == CargoObservationPolicy.Fail && !CorrectedWell(all, o.Id) && !PassedLater(all, o, version));
+    private static bool CorrectedWell(IReadOnlyCollection<Observation> all, Guid id)
     {
-        for (var next = all.FirstOrDefault(o => o.Supersedes == id); next != null; next = all.FirstOrDefault(o => o.Supersedes == next.Id)) if (next.Review != null) return true;
+        for (var next = all.FirstOrDefault(o => o.Supersedes == id); next != null; next = all.FirstOrDefault(o => o.Supersedes == next.Id)) if (Positive(next)) return true;
         return false;
     }
+    // Every recorded check that nobody corrected and nobody accepted, whether the rule requires its kind or not. A new version does not drop it.
+    private static bool Open(IReadOnlyCollection<Observation> all, string kind, long version) => all.Any(o => o.Version <= version && o.Kind == kind && !Positive(o) && all.All(n => n.Supersedes != o.Id) && !PassedLater(all, o, version));
+    // An observation is reviewed once. A reviewer can later only take an acceptance back.
+    public static bool MayReviewObservation(string? last, string result) => last == null || CargoObservationPolicy.Positive(last) && !CargoObservationPolicy.Positive(result);
     // The last decision about the classification. A rejection of an earlier version counts until the new version was reviewed.
     public static Classification? Latest(IReadOnlyCollection<Classification> all, long version) => all.Where(c => c.Version <= version).OrderByDescending(c => c.Version).ThenByDescending(c => c.At).FirstOrDefault();
     // Confirmed again when the rule set changed or the time is over; a confirmation can always be followed by a rejection.
@@ -189,22 +197,27 @@ public static class CargoReadinessPolicy
         var c = rule.Content; var covered = c.AcceptableAreas.Contains(f.Form);
         if (!covered) Because("CARGO_FORM_NOT_COVERED");
         if (confirmed) { if (latest!.RuleId == rule.Id) limits.Add(latest.At + Validity(rule)); else Because("CARGO_RULE_CHANGED"); }
+        var today = DateOnly.FromDateTime(now.UtcDateTime);
         foreach (var purpose in c.RequiredInputs)
         {
-            var papers = f.Documents.Where(d => d.Purpose == purpose).ToArray();
-            if (papers.Length == 0) Because("REQUIRED_PAPER_MISSING");
-            // The paper that stays valid longest counts; a paper without an end date sets no limit of its own.
-            else if (papers.All(d => d.ValidUntil != null)) limits.Add(new(papers.Max(d => d.ValidUntil!.Value).AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero));
+            var listed = f.Documents.Where(d => d.Purpose == purpose).ToArray(); var papers = listed.Where(d => d.DocumentId is not { } id || f.CurrentDocuments.Contains(id)).ToArray();
+            if (listed.Length == 0) Because("REQUIRED_PAPER_MISSING");
+            else if (papers.Length == 0) Because("REQUIRED_PAPER_NOT_CURRENT");
+            // The paper that stays valid longest counts. Only a paper that says it has no end date sets no limit of its own.
+            else if (papers.Any(d => d.NoExpiry == true)) continue;
+            else if (papers.Max(d => d.ValidUntil) is { } last && (last >= today || papers.All(d => d.ValidUntil != null))) limits.Add(new(last.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero));
+            // 62.03 paragraph 154: an unknown end date supports no positive result, also beside an expired paper.
+            else Because("REQUIRED_PAPER_DATE_UNKNOWN");
         }
-        foreach (var kind in CargoObservationPolicy.Kinds.Where(k => c.Items.Any(i => i.Area == k && i.Required == true)))
+        foreach (var kind in CargoObservationPolicy.Kinds)
         {
             var current = f.Observations.Where(o => o.Version == f.Version && o.Kind == kind && f.Observations.All(n => n.Supersedes != o.Id)).ToArray();
-            if (current.Length == 0 || current.Any(o => o.Review == null || !CargoObservationPolicy.Positive(o.Review))) Because("CONTROL_NOT_ACCEPTED");
+            if (current.Length == 0 && c.Items.Any(i => i.Area == kind && i.Required == true) || Open(f.Observations, kind, f.Version)) Because("CONTROL_NOT_ACCEPTED");
             else if (current.Any(o => o.RuleId != rule.Id)) Because("CARGO_RULE_CHANGED");
             else limits.AddRange(current.Select(o => o.ObservedAt + Validity(rule)));
         }
         if (limits.Any(l => l <= now)) Because("RESULT_EXPIRED");
         if (!f.VoyageCurrent) Because("VOYAGE_NOT_CONFIRMED");
-        return new(bad ? NotReady : reasons.Count > 0 ? Unknown : Ready, [.. reasons], covered && confirmed && latest!.RuleId == rule.Id ? Applicable : Unresolved, reasons.Count == 0 ? limits.Min() : null);
+        return new(bad ? NotReady : reasons.Count > 0 ? Unknown : Ready, [.. reasons], covered && confirmed && latest!.RuleId == rule.Id && latest.At + Validity(rule) > now ? Applicable : Unresolved, reasons.Count == 0 ? limits.Min() : null);
     }
 }

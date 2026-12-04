@@ -72,7 +72,7 @@ public sealed class CargoRecordPolicyTests
     private static CargoReadinessPolicy.Observation Seen(string kind, string? review, long version = 1, Guid? supersedes = null, Guid? rule = null, Guid? id = null) =>
         new(id ?? Guid.NewGuid(), supersedes, version, kind, review, Now.AddHours(-2), review is "PASS" or "NOT_APPLICABLE" ? rule ?? RuleId : null);
     private static readonly CargoDocument Paper = new("DECLARATION", "FICTIONAL-DGD", null, null, null, new DateOnly(2026, 12, 10), null, null, null, null, null, null);
-    private static readonly CargoReadinessPolicy.Facts Good = new("SUBMITTED", 1, "PACKAGED", false, [Paper], true, [new(1, "VERIFIED", Now.AddHours(-1), RuleId)], [Seen("SEGREGATION", "PASS"), Seen("GRAIN_PLAN", "NOT_APPLICABLE")]);
+    private static readonly CargoReadinessPolicy.Facts Good = new("SUBMITTED", 1, "PACKAGED", false, [Paper], true, [new(1, "VERIFIED", Now.AddHours(-1), RuleId)], [Seen("SEGREGATION", "PASS"), Seen("GRAIN_PLAN", "NOT_APPLICABLE")], []);
 
     [Fact]
     public void Ready_needs_every_point_of_the_company_rule_and_ends_with_the_first_of_them()
@@ -99,14 +99,67 @@ public sealed class CargoRecordPolicyTests
     {
         Guid a = Guid.NewGuid(), b = Guid.NewGuid(); var failed = Seen("MARKING", "FAIL", id: a); var correction = Seen("MARKING", null, supersedes: a, id: b);
         Assert.True(CargoReadinessPolicy.Failed([failed], 1)); Assert.True(CargoReadinessPolicy.Failed([failed, correction], 1));
-        Assert.False(CargoReadinessPolicy.Failed([failed, correction with { Review = "UNKNOWN" }], 1)); Assert.True(CargoReadinessPolicy.Failed([failed, correction with { Review = "FAIL" }], 1)); Assert.False(CargoReadinessPolicy.Failed([failed with { Review = null }], 1));
+        Assert.True(CargoReadinessPolicy.Failed([failed, correction with { Review = "UNKNOWN" }], 1)); Assert.True(CargoReadinessPolicy.Failed([failed, correction with { Review = "FAIL" }], 1)); Assert.False(CargoReadinessPolicy.Failed([failed with { Review = null }], 1));
+        Assert.False(CargoReadinessPolicy.Failed([failed, correction with { Review = "PASS" }], 1));
         // The author cannot remove a failure or a rejection with a corrected and newly submitted declaration, and not while it is a draft either.
-        Assert.True(CargoReadinessPolicy.Failed([failed], 2)); Assert.True(CargoReadinessPolicy.Failed([failed, Seen("SEGREGATION", "PASS", 2)], 2)); Assert.False(CargoReadinessPolicy.Failed([failed, Seen("MARKING", "UNKNOWN", 2)], 2));
+        Assert.True(CargoReadinessPolicy.Failed([failed], 2)); Assert.True(CargoReadinessPolicy.Failed([failed, Seen("SEGREGATION", "PASS", 2)], 2)); Assert.True(CargoReadinessPolicy.Failed([failed, Seen("MARKING", "UNKNOWN", 2)], 2)); Assert.False(CargoReadinessPolicy.Failed([failed, Seen("MARKING", "PASS", 2)], 2));
         foreach (var state in new[] { "DRAFT", "SUBMITTED", "CLOSED" }) foreach (var rule in new[] { null, Rule() }) {
             Assert.Equal("NOT_READY", CargoReadinessPolicy.Assess(Good with { State = state, Version = 2, Observations = [failed] }, rule, Now).Result);
             Assert.Equal("NOT_READY", CargoReadinessPolicy.Assess(Good with { State = state, Version = 2, Classifications = [new(1, "REJECTED", Now, null)] }, rule, Now).Result);
         }
         Assert.Equal("UNKNOWN", CargoReadinessPolicy.Assess(Good with { Version = 2, Classifications = [new(1, "REJECTED", Now, null), new(2, "INCONCLUSIVE", Now, null)] }, Rule(), Now).Result);
+    }
+
+    // The rule of this test does not require MARKING. A reported or unsettled check of it still stops READY.
+    [Fact]
+    public void An_optional_check_without_a_positive_review_stops_ready_and_only_a_positive_review_settles_it()
+    {
+        Assert.DoesNotContain(Rule().Content.Items, i => i.Area == "MARKING" && i.Required == true); var classified = new CargoReadinessPolicy.Classification(2, "VERIFIED", Now.AddHours(-1), RuleId);
+        CargoReadinessPolicy.Assessment assess(long version, params CargoReadinessPolicy.Observation[] marking) => CargoReadinessPolicy.Assess(Good with { Version = version, Classifications = version == 1 ? Good.Classifications : [classified],
+            Observations = [Seen("SEGREGATION", "PASS", version), Seen("GRAIN_PLAN", "NOT_APPLICABLE", version), .. marking] }, Rule(), Now);
+        var id = Guid.NewGuid(); Assert.Equal("READY", assess(1).Result); Assert.Equal("READY", assess(2).Result);
+        // Reported failed and not reviewed (the report itself is no review).
+        Assert.Equal(("UNKNOWN", "CONTROL_NOT_ACCEPTED"), (assess(1, Seen("MARKING", null)).Result, Assert.Single(assess(1, Seen("MARKING", null)).Reasons)));
+        Assert.Equal("UNKNOWN", assess(2, Seen("MARKING", null)).Result);
+        // Reviewed as unknown.
+        Assert.Equal("UNKNOWN", assess(1, Seen("MARKING", "UNKNOWN")).Result);
+        // Failed, then a correction that was reviewed as unknown.
+        Assert.Equal("NOT_READY", assess(1, Seen("MARKING", "FAIL", id: id), Seen("MARKING", "UNKNOWN", supersedes: id)).Result);
+        // Failed on version 1, and version 2 was reviewed as unknown.
+        Assert.Equal("NOT_READY", assess(2, Seen("MARKING", "FAIL"), Seen("MARKING", "UNKNOWN", 2)).Result);
+        // Only a positive review of the same point settles it.
+        Assert.Equal("NOT_READY", assess(2, Seen("MARKING", "FAIL"), Seen("EQUIPMENT", "PASS", 2)).Result);
+        Assert.Equal("READY", assess(1, Seen("MARKING", "FAIL", id: id), Seen("MARKING", "PASS", supersedes: id)).Result); Assert.Equal("READY", assess(2, Seen("MARKING", "FAIL"), Seen("MARKING", "PASS", 2)).Result);
+    }
+
+    [Fact]
+    public void An_acceptance_can_be_taken_back_and_nothing_else_is_reviewed_twice()
+    {
+        Assert.All(CargoObservationPolicy.Reviews, r => Assert.True(CargoReadinessPolicy.MayReviewObservation(null, r)));
+        foreach (var accepted in new[] { "PASS", "NOT_APPLICABLE" }) { Assert.True(CargoReadinessPolicy.MayReviewObservation(accepted, "FAIL")); Assert.True(CargoReadinessPolicy.MayReviewObservation(accepted, "UNKNOWN")); Assert.False(CargoReadinessPolicy.MayReviewObservation(accepted, "PASS")); }
+        foreach (var last in new[] { "FAIL", "UNKNOWN" }) Assert.All(CargoObservationPolicy.Reviews, r => Assert.False(CargoReadinessPolicy.MayReviewObservation(last, r)));
+    }
+
+    // 62.03 paragraph 154: an unknown validity supports no positive result.
+    [Fact]
+    public void A_required_paper_needs_an_end_date_or_the_statement_that_it_has_none()
+    {
+        CargoReadinessPolicy.Assessment assess(params CargoDocument[] papers) => CargoReadinessPolicy.Assess(Good with { Documents = papers }, Rule(), Now);
+        var undated = Paper with { ValidUntil = null }; var expired = Paper with { ValidUntil = new DateOnly(2026, 12, 3) };
+        foreach (var papers in new[] { new[] { undated }, [undated with { NoExpiry = false }], [expired, undated], [undated, expired] }) { var a = assess(papers); Assert.Equal(("UNKNOWN", "REQUIRED_PAPER_DATE_UNKNOWN"), (a.Result, Assert.Single(a.Reasons))); Assert.Null(a.ValidUntil); }
+        Assert.Equal(["RESULT_EXPIRED"], assess(expired).Reasons); Assert.Equal("READY", assess(undated with { NoExpiry = true }).Result); Assert.Equal("READY", assess(Paper, undated).Result); Assert.Equal("READY", assess(Paper, expired).Result);
+        // The last day of a paper still counts, the next day does not.
+        Assert.Equal(new DateTimeOffset(2026, 12, 5, 0, 0, 0, TimeSpan.Zero), assess(Paper with { ValidUntil = new DateOnly(2026, 12, 4) }).ValidUntil);
+        // A linked document counts only while it is in force and the reader can see it.
+        var id = Guid.NewGuid(); var linked = Good with { Documents = [Paper with { DocumentId = id }] };
+        Assert.Equal(["REQUIRED_PAPER_NOT_CURRENT"], CargoReadinessPolicy.Assess(linked, Rule(), Now).Reasons); Assert.Equal("READY", CargoReadinessPolicy.Assess(linked with { CurrentDocuments = [id] }, Rule(), Now).Result);
+        Assert.Equal(["REQUIRED_PAPER_DATE_UNKNOWN"], CargoReadinessPolicy.Assess(linked with { Documents = [Paper with { DocumentId = id }, undated] }, Rule(), Now).Reasons);
+    }
+
+    [Fact]
+    public void The_rule_set_is_no_longer_applied_when_the_confirmation_is_over()
+    {
+        Assert.Equal("APPLICABLE", CargoReadinessPolicy.Assess(Good, Rule(), Now.AddHours(22)).Applicability); Assert.Equal("UNRESOLVED", CargoReadinessPolicy.Assess(Good, Rule(), Now.AddHours(23)).Applicability);
     }
 
     [Fact]

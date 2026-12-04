@@ -1558,7 +1558,6 @@ namespace Poseidon.Persistence.Migrations
                     b.HasKey("TenantId", "CaseId", "Revision");
 
                     b.HasIndex("TenantId", "ObservationId")
-                        .IsUnique()
                         .HasFilter("\"ObservationId\" IS NOT NULL");
 
                     b.HasIndex("TenantId", "RuleId");
@@ -9547,6 +9546,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<string>("ContentJson")
                         .HasColumnType("text");
 
+                    b.Property<DateOnly?>("FollowUpDue")
+                        .HasColumnType("date");
+
                     b.Property<string>("Reason")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
@@ -9567,7 +9569,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("LearningCardSteps", "hse", t =>
                         {
-                            t.HasCheckConstraint("CK_LearningCardStep_Action", "\"Revision\">0 AND \"State\" IN ('DRAFT','SUBMITTED','RETURNED','APPROVED','PUBLISHED','WITHDRAWN') AND \"Action\" IN ('SAVE','SUBMIT','APPROVE_CONTENT','APPROVE_PRIVACY','RETURN','PUBLISH','WITHDRAW','PLAN_FOLLOW_UP','VERIFY_FOLLOW_UP') AND (\"Action\"='SAVE')=(\"ContentJson\" IS NOT NULL) AND (\"Action\" IN ('SAVE','SUBMIT') OR \"Reason\" IS NOT NULL) AND (\"Action\"='VERIFY_FOLLOW_UP')=(\"Result\" IS NOT NULL) AND (\"Result\" IS NULL OR \"Result\" IN ('EFFECTIVE','NOT_EFFECTIVE','INCONCLUSIVE'))");
+                            t.HasCheckConstraint("CK_LearningCardStep_Action", "\"Revision\">0 AND \"State\" IN ('DRAFT','SUBMITTED','RETURNED','APPROVED','PUBLISHED','WITHDRAWN') AND \"Action\" IN ('SAVE','SUBMIT','APPROVE_CONTENT','APPROVE_PRIVACY','RETURN','PUBLISH','WITHDRAW','PLAN_FOLLOW_UP','VERIFY_FOLLOW_UP') AND (\"Action\"='SAVE')=(\"ContentJson\" IS NOT NULL) AND (\"Action\" IN ('SAVE','SUBMIT') OR \"Reason\" IS NOT NULL) AND (\"Action\"='PLAN_FOLLOW_UP')=(\"FollowUpDue\" IS NOT NULL) AND (\"Action\"='VERIFY_FOLLOW_UP')=(\"Result\" IS NOT NULL) AND (\"Result\" IS NULL OR \"Result\" IN ('EFFECTIVE','NOT_EFFECTIVE','INCONCLUSIVE'))");
                         });
                 });
 
@@ -19628,6 +19630,13 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("ReplaceReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid?>("Replaces")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("ReviewReason")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
@@ -19667,13 +19676,25 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasKey("TenantId", "Id");
 
+                    b.HasIndex("TenantId", "Replaces");
+
                     b.HasIndex("TenantId", "RuleId");
+
+                    b.HasIndex("TenantId", "Measure", "Mode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ValueMeasurement_Baseline")
+                        .HasFilter("\"State\" = 'CONFIRMED' AND \"Phase\" = 'BASELINE'");
+
+                    b.HasIndex("TenantId", "Measure", "Mode", "Phase", "PeriodStart")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ValueMeasurement_Confirmed")
+                        .HasFilter("\"State\" = 'CONFIRMED'");
 
                     b.HasIndex("TenantId", "Measure", "Mode", "Phase", "State", "PeriodStart");
 
                     b.ToTable("ValueMeasurements", "governance", t =>
                         {
-                            t.HasCheckConstraint("CK_ValueMeasurement_State", "\"Measure\" IN ('TASK_SUCCESS','EVIDENCE_SEARCH_TIME','DUPLICATE_ENTRY','EVIDENCE_COMPLETENESS','READINESS_ACCURACY','OFFLINE_SUCCESS','AI_CORRECTION','ADOPTION') AND \"Mode\" IN ('SHIP','TUG') AND \"Phase\" IN ('BASELINE','CURRENT') AND \"State\" IN ('RECORDED','CONFIRMED','REJECTED') AND \"PeriodEnd\">\"PeriodStart\" AND \"Sample\">=0 AND (\"Value\" IS NULL OR \"Value\">=0 AND \"Sample\">0) AND char_length(\"Reference\")>0 AND (\"State\"='RECORDED')=(\"ReviewedBy\" IS NULL) AND (\"ReviewedBy\" IS NULL)=(\"ReviewedAt\" IS NULL) AND (\"ReviewedBy\" IS NULL)=(\"ReviewReason\" IS NULL) AND (\"ReviewedBy\" IS NULL OR \"ReviewedBy\"<>\"ActorId\") AND (\"State\"<>'CONFIRMED' OR \"Value\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_ValueMeasurement_State", "\"Measure\" IN ('TASK_SUCCESS','EVIDENCE_SEARCH_TIME','DUPLICATE_ENTRY','EVIDENCE_COMPLETENESS','READINESS_ACCURACY','OFFLINE_SUCCESS','AI_CORRECTION','ADOPTION') AND \"Mode\" IN ('SHIP','TUG') AND \"Phase\" IN ('BASELINE','CURRENT') AND \"State\" IN ('RECORDED','CONFIRMED','REJECTED','REPLACED') AND \"PeriodEnd\">\"PeriodStart\" AND \"Sample\">=0 AND (\"Value\" IS NULL OR \"Value\">=0 AND \"Sample\">0) AND char_length(\"Reference\")>0 AND (\"State\"='RECORDED')=(\"ReviewedBy\" IS NULL) AND (\"ReviewedBy\" IS NULL)=(\"ReviewedAt\" IS NULL) AND (\"ReviewedBy\" IS NULL)=(\"ReviewReason\" IS NULL) AND (\"ReviewedBy\" IS NULL OR \"ReviewedBy\"<>\"ActorId\") AND (\"State\" NOT IN ('CONFIRMED','REPLACED') OR \"Value\" IS NOT NULL) AND (\"Replaces\" IS NULL)=(\"ReplaceReason\" IS NULL) AND \"Replaces\" IS DISTINCT FROM \"Id\"");
                         });
                 });
 
@@ -25364,6 +25385,12 @@ namespace Poseidon.Persistence.Migrations
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Poseidon.Persistence.ValueMeasurement", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "Replaces")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ValueMeasurement_Replaces");
 
                     b.HasOne("Poseidon.Persistence.CompanyRule", null)
                         .WithMany()

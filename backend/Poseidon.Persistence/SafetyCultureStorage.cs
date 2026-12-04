@@ -40,6 +40,8 @@ public sealed class LearningCardStep : ITenantEntity
     // The full text of a saved version; the other steps keep only what they add.
     public string? ContentJson { get; set; }
     public string? Reason { get; set; }
+    // Only for a planned check: its day as it was planned then.
+    public DateOnly? FollowUpDue { get; set; }
     public string? Result { get; set; }
     public Guid ActorId { get; set; }
     public DateTimeOffset SavedAt { get; set; }
@@ -91,7 +93,7 @@ internal static class SafetyCultureStorage
         model.Entity<LearningCardStep>(b =>
         {
             b.ToTable("LearningCardSteps", "hse", t => t.HasCheckConstraint("CK_LearningCardStep_Action", "\"Revision\">0 AND \"State\" IN " + In(LearningCardPolicy.States) + " AND \"Action\" IN " + In(LearningCardPolicy.Actions) +
-                " AND (\"Action\"='SAVE')=(\"ContentJson\" IS NOT NULL) AND (\"Action\" IN ('SAVE','SUBMIT') OR \"Reason\" IS NOT NULL) AND (\"Action\"='VERIFY_FOLLOW_UP')=(\"Result\" IS NOT NULL) AND (\"Result\" IS NULL OR \"Result\" IN " + In(LearningCardPolicy.Results) + ")"));
+                " AND (\"Action\"='SAVE')=(\"ContentJson\" IS NOT NULL) AND (\"Action\" IN ('SAVE','SUBMIT') OR \"Reason\" IS NOT NULL) AND (\"Action\"='PLAN_FOLLOW_UP')=(\"FollowUpDue\" IS NOT NULL) AND (\"Action\"='VERIFY_FOLLOW_UP')=(\"Result\" IS NOT NULL) AND (\"Result\" IS NULL OR \"Result\" IN " + In(LearningCardPolicy.Results) + ")"));
             b.HasKey(r => new { r.TenantId, r.CardId, r.Revision });
             b.HasOne<LearningCard>().WithMany().HasForeignKey(r => new { r.TenantId, r.CardId }).HasConstraintName("FK_LearningCardStep_Card").OnDelete(DeleteBehavior.Restrict);
             b.Property(r => r.Action).HasMaxLength(24); b.Property(r => r.State).HasMaxLength(16); b.Property(r => r.ContentJson).HasColumnType("text"); b.Property(r => r.Reason).HasMaxLength(1000); b.Property(r => r.Result).HasMaxLength(16);

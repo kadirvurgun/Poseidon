@@ -135,7 +135,7 @@ public sealed partial class DirectoryWorkspaceTests
         async Task As(Guid actor, string[]? permissions = null) { CargoActor(host.Services, actor, "Human", permissions ?? all); await Token(client); }
         await As(writer); var root = VesselPath(SeedVessel.Id); var path = root + "/cargo-cases"; var start = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero).AddDays(1);
         var voyage = new VoyageCommand(Guid.NewGuid(), null, new("FICTIONAL-CR", "FICTIONAL port A", "FICTIONAL port B", start, start.AddDays(5), null)); await Accepted(client, root + "/voyages", voyage);
-        CargoDocument paper(string purpose) => new(purpose, "FICTIONAL-" + purpose, null, null, null, null, null, null, null, null, null, null);
+        var ends = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(10); CargoDocument paper(string purpose) => new(purpose, "FICTIONAL-" + purpose, null, null, null, ends, null, null, null, null, null, null);
         var plain = Cargo1("FICTIONAL-R1", voyage.Id); var complete = plain with { DeclaredAt = DateTimeOffset.UtcNow.AddHours(-3), Details = plain.Details with { UnNumber = "0000", ProperShippingName = "FICTIONAL NAME", ClassCode = "FICTIONAL", PackingGroup = "NOT_ASSIGNED",
             MarinePollutant = "NO", HazardCategory = "FICTIONAL", ResponsibleRole = "FICTIONAL role", Packages = [new("FICTIONAL package", 2)], Documents = [.. new[] { "DECLARATION", "CLASSIFICATION", "PACKING_CERTIFICATE", "MANIFEST", "STOWAGE_PLAN", "EMS", "MFAG" }.Select(paper)] } };
         var example = CompanyRuleFixtures.Example(CompanyRulePolicy.Cargo); var small = example with { Items = [.. example.Items.Select(i => i with { Required = i.Area is CompanyRulePolicy.CargoClassification or "SEGREGATION" or "EQUIPMENT" })] };
@@ -158,6 +158,11 @@ public sealed partial class DirectoryWorkspaceTests
         saved = await Accepted(client, segregation, positive("NOT_APPLICABLE", "SEGREGATION", "NOT_APPLICABLE")); var ready = await Read<CargoCaseView>(client, item);
         Assert.Equal(("READY", "APPLICABLE", "VERIFIED"), (ready.Case.Result, ready.Case.Applicability, ready.Case.Classification)); Assert.Empty(ready.Case.Reasons); Assert.NotNull(ready.Case.ValidUntil); Assert.Equal(rule.Id, Assert.Single(ready.ClassificationReviews!).Rule!.Id);
         Assert.Contains("invalid_transition", await Refused(client, classify, positive("VERIFIED", CompanyRulePolicy.CargoClassification), HttpStatusCode.Conflict));
+        // An acceptance can be taken back by a reviewer, and the earlier decision stays visible. It is not given a second time: a new check is needed.
+        saved = await Accepted(client, equipment, new CargoReviewCommand(saved.Version, "FAIL", "FICTIONAL extinguisher was empty")); var back = await Read<CargoCaseView>(client, item); Assert.Equal("NOT_READY", back.Case.Result); Assert.Contains("CONTROL_FAILED", back.Case.Reasons);
+        var taken = back.Observations!.Single(o => o.Id == checks["EQUIPMENT"]); Assert.Equal(("FAIL", "PASS"), (taken.Review!.Result, Assert.Single(taken.EarlierReviews).Result)); Assert.Contains("invalid_transition", await Refused(client, equipment, positive("PASS", "EQUIPMENT"), HttpStatusCode.Conflict));
+        await As(observer); var again = Guid.NewGuid(); saved = await Accepted(client, item + "/observations", new CargoObservationCommand(again, saved.Version, "EQUIPMENT", "PASS", "FICTIONAL extinguisher was replaced", DateTimeOffset.UtcNow.AddMinutes(-1), checks["EQUIPMENT"]));
+        await As(reviewer); Assert.Equal("NOT_READY", (await Read<CargoCaseView>(client, item)).Case.Result); saved = await Accepted(client, $"{item}/observations/{again}/review", positive("PASS", "EQUIPMENT")); Assert.Equal("READY", (await Read<CargoCaseView>(client, item)).Case.Result);
         // A reader without voyage rights cannot tell whether the voyage is open, so the result stays unknown for that reader.
         await As(Guid.NewGuid(), CargoAll); Assert.Equal(("UNKNOWN", "VOYAGE_NOT_CONFIRMED"), ((await Read<CargoCaseView>(client, item)).Case.Result, Assert.Single((await Read<CargoCaseView>(client, item)).Case.Reasons)));
 
@@ -173,7 +178,33 @@ public sealed partial class DirectoryWorkspaceTests
             INSERT INTO cargo."CargoReviews" ("TenantId","CaseId","Revision","VesselId","VersionNo","Result","Reason","ActorId","SavedAt","RuleId","RuleRevision","AnswersJson")
             SELECT "TenantId","Id",99,"VesselId",1,'VERIFIED','FICTIONAL reason text',{Guid.NewGuid()},"SavedAt",{old},1,'[]' FROM cargo."CargoCases" WHERE "Id"={id}
             """, Ct))).Message);
+        // The same for the current rule with the number of another version.
+        var current = rule.Id; Assert.Contains("not approved", (await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""
+            INSERT INTO cargo."CargoReviews" ("TenantId","CaseId","Revision","VesselId","VersionNo","Result","Reason","ActorId","SavedAt","RuleId","RuleRevision","AnswersJson")
+            SELECT "TenantId","Id",99,"VesselId",1,'VERIFIED','FICTIONAL reason text',{Guid.NewGuid()},"SavedAt",{current},999,'[]' FROM cargo."CargoCases" WHERE "Id"={id}
+            """, Ct))).Message);
         Assert.DoesNotContain("FICTIONAL", JsonSerializer.Serialize(await db.AuditEvents.Where(e => e.ResourceId == id).ToArrayAsync(Ct)));
+    }
+
+    // 62.03 paragraph 154. A linked document counts while it is in force; withdrawn, superseded and unpublished ones do not.
+    [Fact]
+    [Trait("Requirement", "OPEN-KNOWLEDGE")]
+    public async Task Required_papers_need_a_known_end_and_a_linked_document_in_force()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "poseidon-cargo-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
+        try
+        {
+            using var peer = new ScanPeer("stream: OK\0"); await using var host = FileHost(root, peer.Port); using var client = Client(host); var writer = Guid.NewGuid(); var day = DateOnly.FromDateTime(DateTime.UtcNow); var path = VesselPath(SeedVessel.Id) + "/cargo-cases";
+            await OpenRule(client, host.Services, CompanyRulePolicy.Cargo); var published = await PublishedDocument(client, host.Services, "FICTIONAL declaration"); CdActor(host.Services, Guid.NewGuid()); await Token(client); var unpublished = (await CdCreate(client)).Id;
+            CargoActor(host.Services, writer, "Human", [.. CargoAll, "file.read"]); await Token(client); CargoDocument dated = new("DECLARATION", "FICTIONAL-DGD", null, null, null, day.AddDays(10), null, null, null, null, null, null), other = dated with { Purpose = "CLASSIFICATION" };
+            CargoCaseCommand draft(string code, params CargoDocument[] papers) { var c = Cargo1(code); return new(Guid.NewGuid(), null, c with { Details = c.Details with { Documents = papers } }); }
+            async Task<string[]> Reasons(string code, params CargoDocument[] papers) { var d = draft(code, papers); await Accepted(client, path, d); return [.. (await Read<CargoCaseView>(client, $"{path}/{d.Id}")).Case.Reasons.Where(r => r.StartsWith("REQUIRED_PAPER", StringComparison.Ordinal))]; }
+            Assert.Empty(await Reasons("FICTIONAL-P1", dated, other)); Assert.Equal(["REQUIRED_PAPER_DATE_UNKNOWN"], await Reasons("FICTIONAL-P2", dated, other with { ValidUntil = null })); Assert.Empty(await Reasons("FICTIONAL-P3", dated, other with { ValidUntil = null, NoExpiry = true }));
+            Assert.Equal(["REQUIRED_PAPER_NOT_CURRENT"], await Reasons("FICTIONAL-P4", dated with { DocumentId = unpublished }, other)); Assert.Empty(await Reasons("FICTIONAL-P5", dated with { DocumentId = published }, other));
+            // A paper cannot be issued in the future, and it cannot have an end date and none.
+            foreach (var wrong in new[] { dated with { IssuedOn = day.AddDays(2) }, dated with { NoExpiry = true } }) Assert.Contains("validation_failed", await Refused(client, path, draft("FICTIONAL-P6", wrong, other), HttpStatusCode.BadRequest));
+        }
+        finally { Directory.Delete(root, true); }
     }
 
     [Fact]

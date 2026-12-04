@@ -999,8 +999,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             SafetyCultureSnapshot x => new(null, x.Id, "SafetyCultureSnapshot", null, null, Fields(
                 Field("State", null, Closed(x.State, Poseidon.Domain.SafetyCulturePolicy.States)), Field("RuleRevision", null, Number(x.RuleRevision)), Field("Values", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
             // Customer value: closed codes only; numbers, references and notes are never copied.
-            ValueMeasurement x => new(null, x.Id, "ValueMeasurement", entry.State == EntityState.Added ? null : 1, entry.State == EntityState.Added ? 1 : 2, Fields(
-                Field("Revision", entry.State == EntityState.Added ? null : Number(1), Number(entry.State == EntityState.Added ? 1 : 2)), Field("Measure", null, Closed(x.Measure, Poseidon.Domain.CustomerValuePolicy.Measures)),
+            // Recorded, reviewed, replaced: three steps at most.
+            ValueMeasurement x => new(null, x.Id, "ValueMeasurement", entry.State == EntityState.Added ? null : x.State == Poseidon.Domain.CustomerValuePolicy.Replaced ? 2 : 1, entry.State == EntityState.Added ? 1 : x.State == Poseidon.Domain.CustomerValuePolicy.Replaced ? 3 : 2, Fields(
+                Field("Revision", entry.State == EntityState.Added ? null : Number(x.State == Poseidon.Domain.CustomerValuePolicy.Replaced ? 2 : 1), Number(entry.State == EntityState.Added ? 1 : x.State == Poseidon.Domain.CustomerValuePolicy.Replaced ? 3 : 2)), Field("Measure", null, Closed(x.Measure, Poseidon.Domain.CustomerValuePolicy.Measures)),
                 Field("Phase", null, Closed(x.Phase, Poseidon.Domain.CustomerValuePolicy.Phases)), Field("State", BeforeState("State", Poseidon.Domain.CustomerValuePolicy.States), Closed(x.State, Poseidon.Domain.CustomerValuePolicy.States)), Field("Value", null, null, "ValuesWithheld"))),
             ManagementReviewStep x => new(null, x.ReviewId, "ManagementReviewStep", null, x.Revision, Fields(
                 Field("Target", null, Closed(x.Target, Poseidon.Domain.ManagementReviewPolicy.Targets)), Field("Action", null, Closed(x.Action, Poseidon.Domain.ManagementReviewPolicy.Actions)),

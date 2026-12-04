@@ -52,6 +52,19 @@ public sealed class SafetyCulturePolicyTests
     }
 
     [Fact]
+    public void An_overdue_check_stays_in_the_ratio_after_a_new_plan_or_a_late_withdrawal()
+    {
+        DateOnly start = new(2026, 11, 1), end = new(2026, 12, 1), due = new(2026, 11, 10); var id = Guid.NewGuid();
+        (int Due, int Verified) count(params (string Action, DateOnly? Due, string? Result, int Day)[] steps) => LearningCardPolicy.Checks(steps.Select((s, i) => new LearningCardPolicy.CheckStep(id, i + 1, s.Action, s.Due, s.Result, new(2026, 11, s.Day))), start, end);
+        Assert.Equal((1, 0), count(("PLAN_FOLLOW_UP", due, null, 1))); Assert.Equal((1, 1), count(("PLAN_FOLLOW_UP", due, null, 1), ("VERIFY_FOLLOW_UP", null, "NOT_EFFECTIVE", 12))); Assert.Equal((1, 0), count(("PLAN_FOLLOW_UP", due, null, 1), ("VERIFY_FOLLOW_UP", null, "INCONCLUSIVE", 12)));
+        // A new plan for a later period does not remove the open one, and the result of the new plan does not count for the old one.
+        Assert.Equal((1, 0), count(("PLAN_FOLLOW_UP", due, null, 1), ("VERIFY_FOLLOW_UP", null, "INCONCLUSIVE", 12), ("PLAN_FOLLOW_UP", new(2027, 1, 5), null, 12)));
+        Assert.Equal((2, 1), count(("PLAN_FOLLOW_UP", due, null, 1), ("VERIFY_FOLLOW_UP", null, "INCONCLUSIVE", 12), ("PLAN_FOLLOW_UP", new(2026, 11, 20), null, 12), ("VERIFY_FOLLOW_UP", null, "EFFECTIVE", 21)));
+        Assert.Equal((1, 0), count(("PLAN_FOLLOW_UP", due, null, 1), ("WITHDRAW", null, null, 10))); Assert.Equal((0, 0), count(("PLAN_FOLLOW_UP", due, null, 1), ("WITHDRAW", null, null, 9)));
+        Assert.Equal((0, 0), count(("PLAN_FOLLOW_UP", end, null, 1))); Assert.Equal((0, 0), count(("PLAN_FOLLOW_UP", start.AddDays(-1), null, 1)));
+    }
+
+    [Fact]
     public void Each_step_has_its_own_right_and_contact_data_is_refused()
     {
         Assert.Equal(["incident.learning.update", "incident.learning.approve", "incident.learning.approve", "incident.learning.approve", "incident.learning.publish", "incident.learning.publish", "incident.learning.update", "incident.learning.verify"], LearningCardPolicy.Steps.Select(LearningCardPolicy.Permission));

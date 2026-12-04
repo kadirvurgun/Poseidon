@@ -45,6 +45,7 @@ public sealed class KnowledgeAuditContractTests
         Check(card(LearningCardPolicy.Draft), "LearningCardStepRecord", c => { c.State = LearningCardPolicy.Submitted; c.Revision = 3; });
         foreach (var (command, action) in new[] { ("LearningCardSave", "SAVE"), ("LearningCardStepRecord", "SUBMIT") })
             Check(new LearningCardStep { TenantId = Tenant, CardId = Record, Revision = 3, Action = action, State = LearningCardPolicy.Draft, ContentJson = "{\"lesson\":\"FICTIONAL\"}", Reason = "FICTIONAL reason", ActorId = Guid.NewGuid() }, command);
+        Check(new LearningCardStep { TenantId = Tenant, CardId = Record, Revision = 3, Action = "PLAN_FOLLOW_UP", State = LearningCardPolicy.Published, Reason = "FICTIONAL reason", FollowUpDue = new(2027, 1, 5), ActorId = Guid.NewGuid() }, "LearningCardStepRecord");
     }
 
     [Fact]
@@ -54,5 +55,9 @@ public sealed class KnowledgeAuditContractTests
         static ValueMeasurement row() => new() { TenantId = Tenant, Id = Record, Measure = "TASK_SUCCESS", Mode = "SHIP", Phase = "BASELINE", RawJson = "{\"part\":6,\"total\":10}", Value = 60, Sample = 10, Reference = "FICTIONAL list", Note = "FICTIONAL note", RuleId = Guid.NewGuid(), RuleRevision = 1, ActorId = Guid.NewGuid(), Version = 17 };
         Check(row(), "ValueMeasurementRecord");
         Check(row(), "ValueMeasurementReview", m => { m.State = CustomerValuePolicy.Confirmed; m.ReviewedBy = Guid.NewGuid(); m.ReviewedAt = DateTimeOffset.UnixEpoch; m.ReviewReason = "FICTIONAL reason"; });
+        // The value that a confirmed replacement takes out of the comparison is written by the same review.
+        var confirmed = row(); confirmed.State = CustomerValuePolicy.Confirmed; confirmed.ReviewedBy = Guid.NewGuid(); confirmed.ReviewedAt = DateTimeOffset.UnixEpoch; confirmed.ReviewReason = "FICTIONAL reason";
+        Check(confirmed, "ValueMeasurementReview", m => m.State = CustomerValuePolicy.Replaced);
+        var successor = row(); successor.Replaces = Guid.NewGuid(); successor.ReplaceReason = "FICTIONAL reason of the replacement"; Check(successor, "ValueMeasurementRecord");
     }
 }
