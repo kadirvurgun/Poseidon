@@ -471,3 +471,4 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - 05.12 15:08: fields-safety 00cd82d7 yeniden QA ACCEPT-WITH-NOTES (PG diag/safety-check2 47517747634 yeşil olması şartıyla; düşük notlar: tetikleyicide büyük harfli GUID, ham SQL testleri SQLSTATE iddia etmiyor). fields-tug-crew: PG 32/33 (davetli üyelik test kurulumu) + H1/M6 düzeltiliyor.
 - 05.12 15:17: fields-safety 00cd82d7 PG yeşil (47517747634: 144/144, 36/36) -> KABUL (ACCEPT-WITH-NOTES), dalga 9'a hazır.
 - 05.12 15:24: fields-tug-crew 2f5cc752 son QA ACCEPT-WITH-NOTES şartlı: PG diag/tug-check3 + M7 (görülemeyen römorkör varken kapatma). Yazar M7'yi düzeltiyor.
+- 05.12 15:48: fields-tug-crew 7156a485 son QA ACCEPT-WITH-NOTES (PG diag/tug-check4 yeşil şartı). ship-record-books eefba95e yeniden QA REJECT dar: 3 yükleme sınırı READY açığı -> yazar düzeltiyor.
