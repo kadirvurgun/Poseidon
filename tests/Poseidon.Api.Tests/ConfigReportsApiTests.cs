@@ -119,7 +119,14 @@ public sealed partial class DirectoryWorkspaceTests
     {
         await using var host = Host(); using var c = Client(host);
         Guid owner = Guid.NewGuid(), other = Guid.NewGuid();
-        async Task As(Guid actor, params string[] permissions) { HseActor(host.Services, actor, permissions); await Token(c); }
+        // HseActor only replaces the hse./defect./... rights; the rights granted here would otherwise stay with the next person.
+        string[] granted = ["certificate.read", StandardReports.ExportPermission, TenantDefinitionPolicy.ReadPermission, TenantDefinitionPolicy.DraftPermission];
+        async Task As(Guid actor, params string[] permissions)
+        {
+            var settings = host.Services.GetRequiredService<FederationSettings>();
+            settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions.Where(p => !granted.Contains(p))] };
+            HseActor(host.Services, actor, permissions); await Token(c);
+        }
         await As(owner, "certificate.read", StandardReports.ExportPermission, TenantDefinitionPolicy.ReadPermission, TenantDefinitionPolicy.DraftPermission);
         var center = (await c.GetFromJsonAsync<ReportCenterDto>("/api/v1/reporting/definitions", Ct))!;
         Assert.Contains(center.Sources, s => s.Id == StandardReports.CertificateDates);
