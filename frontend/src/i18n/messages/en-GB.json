@@ -4207,7 +4207,9 @@
       "code_service_unavailable": "The service is temporarily unavailable.",
       "code_request_failed": "The request could not be completed.",
       "code_identity_boundary_changed": "Your session changed. Reload the page.",
-      "tab_rules": "Company rules"
+      "tab_rules": "Company rules",
+      "ownerApplied": "Values applied on their owner record",
+      "ownerAppliedNote": "These values are not kept in the register; they are entered on the record of the owner screen and applied by the function that uses that record (for example the notice period of a contract type, in the \"ending soon\" hint of the contract list). Their version is the revision of that record."
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "Indicators calculated on the server from the operational records you may read. They are not a readiness, compliance or performance decision, and they carry no target.",
@@ -4357,7 +4359,8 @@
       "val_CORRECTIVE": "Corrective",
       "val_PREVENTIVE": "Preventive",
       "val_OVERDUE": "Overdue",
-      "val_OPEN": "Open"
+      "val_OPEN": "Open",
+      "noData": "No data (no record in this module)"
     },
     "Hr_tsx_copy": {
       "eyebrow": "People and crew",
@@ -4594,7 +4597,8 @@
       "line_assignment_unknown": "No single shift of this plan matches the employee number, day and shift code.",
       "line_outside_shift": "The time is too far from this shift.",
       "line_record_exists": "Attendance is already recorded for this shift.",
-      "f_lines": "Lines of the file"
+      "f_lines": "Lines of the file",
+      "contractError": "The answer of the server is not in the form this page expects. Trying again gives the same result; tell your system administrator."
     },
     "HrLeave_tsx_copy": {
       "leave": "Leave",
@@ -7362,7 +7366,8 @@
       "ar_GARBAGE": "Garbage record book",
       "ar_BWM": "Ballast water record book",
       "ar_OTHER_ENVIRONMENTAL": "Other environmental records",
-      "kind_LOADLINE_METHODS": "Load line comparison methods"
+      "kind_LOADLINE_METHODS": "Load line comparison methods",
+      "exampleWriter": "System (fictional example)"
     },
     "HrRule_tsx_copy": {
       "settings": "Settings",
@@ -7606,7 +7611,11 @@
       "code_value_already_confirmed": "There is already a confirmed value here. Replace it and give the reason.",
       "a_REPLACE": "Replace this value",
       "f_replaceReason": "Why the confirmed value is wrong",
-      "quoted": "From the record"
+      "quoted": "From the record",
+      "closedRule": "Answers are closed: the company has no approved rule for the assistant. An administrator with the draft right enters the rule on Tenant configuration › Company rules (which record areas the assistant may read and which answer service it may use); another person with the approval right approves it. This approval is a decision of people; POSEIDON never gives it itself.",
+      "closedService": "Answers are closed: no answer service (provider and model) is set up on this server. The system administrator who runs the server sets it up in the server settings; the company rule must also allow that service.",
+      "closedProvider": "Answers are closed: the approved company rule does not allow the answer service of this server. An administrator with the draft right enters a new version that allows it on Company rules; another person with the approval right approves it.",
+      "technicalDetail": "Technical detail"
     },
     "RecordReferences_tsx_copy": {
       "search": "Search: {{field}}",
@@ -8268,6 +8277,49 @@
       "f_comparison_method": "Approved comparison method of the company",
       "methodNote": "A draught above the draught of the recorded mark gives Not ready. A summer mark is compared with the summer draught; any other mark needs its own seasonal draught. Ready needs every reading and a comparison method that is in the company's valid list both when the record was verified and now; otherwise the result stays Unknown.",
       "holdNote": "A correction or retraction of this record is open, so its current use is on hold and the result is Unknown. The verified version in force is shown below."
+    },
+    "SystemHealth_tsx_copy": {
+      "views": "System health views",
+      "view_services": "Services and queues",
+      "view_vessel": "Observations per vessel",
+      "view_pilot": "Pilot metrics",
+      "loading": "Loading…",
+      "forbidden": "You may not see the service state.",
+      "error": "The service state could not be read. Try again.",
+      "contractError": "The answer of the server is not in the form this page expects. Trying again gives the same result; tell your system administrator.",
+      "notObserved": "Not observed",
+      "servicesTitle": "Service, queue and integration state",
+      "servicesNote": "For the whole company, without choosing a vessel. \"Configured, not probed\" says only that the settings are complete; no test request was sent. Services that are off or not set up are shown as such.",
+      "readAt": "Read at",
+      "svc_API": "Application server (API)",
+      "svc_DATABASE": "Database",
+      "svc_NOTIFICATION_SCHEDULER": "Notification scheduler",
+      "svc_INVITATION_EMAIL": "Invitation e-mail queue",
+      "svc_INTEGRATION_RUNS": "Integration runs",
+      "svc_FILE_STORAGE": "File storage",
+      "svc_MALWARE_SCAN": "Malware scan (ClamAV)",
+      "state_UP": "Working",
+      "state_DEGRADED": "Degraded",
+      "state_DOWN": "Down",
+      "state_DISABLED": "Switched off (deliberately)",
+      "state_NOT_CONFIGURED": "Not set up",
+      "state_CONFIGURED_UNPROBED": "Configured, not probed",
+      "state_NOT_OBSERVED": "Not observed yet",
+      "count_API": "Error answers since start",
+      "count_NOTIFICATION_SCHEDULER": "Vessels not run on time",
+      "count_INVITATION_EMAIL": "Waiting to be sent",
+      "count_INTEGRATION_RUNS": "Open runs",
+      "last_API": "Started",
+      "last_NOTIFICATION_SCHEDULER": "Last completed run",
+      "last_INVITATION_EMAIL": "Last e-mail sent",
+      "last_INTEGRATION_RUNS": "Last attempt",
+      "reason_ERRORS_OBSERVED": "Error answers were observed; see the observations per vessel.",
+      "reason_RUN_OVERDUE": "The notification run of one or more vessels did not happen on time.",
+      "reason_LEASE_EXPIRED": "A run was left unfinished (expired lease).",
+      "reason_FAILED_DELIVERIES": "Some invitation e-mails could not be sent.",
+      "reason_DEAD_LETTER": "Some runs will not be retried; review them on Integration events.",
+      "reason_ADAPTER_S3": "Object store (S3)",
+      "reason_ADAPTER_LOCAL_DEVELOPMENT": "Local development store"
     }
   },
   "pairs": {

@@ -4207,7 +4207,9 @@
       "code_service_unavailable": "Il servizio è temporaneamente non disponibile.",
       "code_request_failed": "Non è stato possibile completare la richiesta.",
       "code_identity_boundary_changed": "La Sua sessione è cambiata. Ricarichi la pagina.",
-      "tab_rules": "Regole aziendali"
+      "tab_rules": "Regole aziendali",
+      "ownerApplied": "Valori applicati sul record proprietario",
+      "ownerAppliedNote": "Questi valori non sono tenuti nel registro; si inseriscono nel record della schermata proprietaria e li applica la funzione che usa quel record (per esempio il preavviso di un tipo di contratto, nell’avviso «in scadenza» dell’elenco contratti). La loro versione è la revisione di quel record."
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "Indicatori calcolati dal server sui record operativi che puoi leggere. Non sono una decisione di prontezza, conformità o prestazione e non contengono alcun obiettivo.",
@@ -4357,7 +4359,8 @@
       "val_CORRECTIVE": "Correttiva",
       "val_PREVENTIVE": "Preventiva",
       "val_OVERDUE": "Scaduta",
-      "val_OPEN": "Aperto"
+      "val_OPEN": "Aperto",
+      "noData": "Nessun dato (nessun record in questo modulo)"
     },
     "Hr_tsx_copy": {
       "eyebrow": "Personale ed equipaggio",
@@ -4594,7 +4597,8 @@
       "line_assignment_unknown": "Nessun turno unico del piano corrisponde a matricola, giorno e codice turno.",
       "line_outside_shift": "L’orario è troppo lontano da questo turno.",
       "line_record_exists": "La presenza per questo turno è già registrata.",
-      "f_lines": "Righe del file"
+      "f_lines": "Righe del file",
+      "contractError": "La risposta del server non ha la forma attesa da questa pagina. Riprovare dà lo stesso risultato; avvisi l’amministratore di sistema."
     },
     "HrLeave_tsx_copy": {
       "leave": "Ferie e permessi",
@@ -7362,7 +7366,8 @@
       "ar_GARBAGE": "Registro dei rifiuti",
       "ar_BWM": "Registro dell'acqua di zavorra",
       "ar_OTHER_ENVIRONMENTAL": "Altre registrazioni ambientali",
-      "kind_LOADLINE_METHODS": "Metodi di confronto della linea di carico"
+      "kind_LOADLINE_METHODS": "Metodi di confronto della linea di carico",
+      "exampleWriter": "Sistema (esempio fittizio)"
     },
     "HrRule_tsx_copy": {
       "settings": "Impostazioni",
@@ -7606,7 +7611,11 @@
       "code_value_already_confirmed": "Qui c'è già un valore confermato. Lo sostituisca e indichi il motivo.",
       "a_REPLACE": "Sostituire questo valore",
       "f_replaceReason": "Perché il valore confermato è sbagliato",
-      "quoted": "Dal record"
+      "quoted": "Dal record",
+      "closedRule": "Le risposte sono chiuse: l'azienda non ha una regola approvata per l'assistente. Un amministratore con diritto di bozza inserisce la regola in Configurazione tenant › Regole aziendali (quali aree di record l'assistente può leggere e quale servizio di risposta può usare); un'altra persona con diritto di approvazione la approva. Questa approvazione è una decisione di persone; POSEIDON non la dà mai da solo.",
+      "closedService": "Le risposte sono chiuse: su questo server non è configurato alcun servizio di risposta (fornitore e modello). L’amministratore di sistema lo configura nelle impostazioni del server; anche la regola aziendale deve consentire quel servizio.",
+      "closedProvider": "Le risposte sono chiuse: la regola aziendale approvata non consente il servizio di risposta di questo server. Un amministratore con diritto di bozza inserisce in Regole aziendali una nuova versione che lo consente; un'altra persona con diritto di approvazione la approva.",
+      "technicalDetail": "Dettaglio tecnico"
     },
     "RecordReferences_tsx_copy": {
       "search": "Cerca: {{field}}",
@@ -8268,6 +8277,49 @@
       "f_comparison_method": "Metodo di confronto approvato dalla compagnia",
       "methodNote": "Un’immersione superiore a quella della marca registrata dà Non pronto. Una marca estiva si confronta con l’immersione estiva; qualsiasi altra marca richiede la propria immersione stagionale. Pronto richiede tutte le letture e un metodo di confronto presente nella lista valida della compagnia sia alla verifica della registrazione sia ora; altrimenti il risultato resta Sconosciuto.",
       "holdNote": "È aperta una correzione o un ritiro di questa registrazione, quindi il suo uso attuale è sospeso e il risultato è Sconosciuto. La versione verificata in vigore è mostrata sotto."
+    },
+    "SystemHealth_tsx_copy": {
+      "views": "Viste dello stato del sistema",
+      "view_services": "Servizi e code",
+      "view_vessel": "Osservazioni per nave",
+      "view_pilot": "Metriche del pilota",
+      "loading": "Caricamento…",
+      "forbidden": "Non può vedere lo stato dei servizi.",
+      "error": "Impossibile leggere lo stato dei servizi. Riprovi.",
+      "contractError": "La risposta del server non ha la forma attesa da questa pagina. Riprovare dà lo stesso risultato; avvisi l’amministratore di sistema.",
+      "notObserved": "Non osservato",
+      "servicesTitle": "Stato di servizi, code e integrazioni",
+      "servicesNote": "Per tutta l'azienda, senza scegliere una nave. «Configurato, non verificato» dice solo che le impostazioni sono complete; non è stata inviata alcuna richiesta di prova. I servizi spenti o non configurati sono mostrati come tali.",
+      "readAt": "Letto alle",
+      "svc_API": "Server applicativo (API)",
+      "svc_DATABASE": "Database",
+      "svc_NOTIFICATION_SCHEDULER": "Pianificatore delle notifiche",
+      "svc_INVITATION_EMAIL": "Coda delle e-mail di invito",
+      "svc_INTEGRATION_RUNS": "Esecuzioni di integrazione",
+      "svc_FILE_STORAGE": "Archiviazione dei file",
+      "svc_MALWARE_SCAN": "Scansione malware (ClamAV)",
+      "state_UP": "In funzione",
+      "state_DEGRADED": "Degradato",
+      "state_DOWN": "Non disponibile",
+      "state_DISABLED": "Disattivato (deliberatamente)",
+      "state_NOT_CONFIGURED": "Non configurato",
+      "state_CONFIGURED_UNPROBED": "Configurato, non verificato",
+      "state_NOT_OBSERVED": "Non ancora osservato",
+      "count_API": "Risposte con errore dall’avvio",
+      "count_NOTIFICATION_SCHEDULER": "Navi non elaborate in tempo",
+      "count_INVITATION_EMAIL": "In attesa di invio",
+      "count_INTEGRATION_RUNS": "Esecuzioni aperte",
+      "last_API": "Avviato",
+      "last_NOTIFICATION_SCHEDULER": "Ultima esecuzione completata",
+      "last_INVITATION_EMAIL": "Ultima e-mail inviata",
+      "last_INTEGRATION_RUNS": "Ultimo tentativo",
+      "reason_ERRORS_OBSERVED": "Sono state osservate risposte con errore; veda le osservazioni per nave.",
+      "reason_RUN_OVERDUE": "L'esecuzione delle notifiche di una o più navi non è avvenuta in tempo.",
+      "reason_LEASE_EXPIRED": "Un'esecuzione è rimasta incompiuta (blocco scaduto).",
+      "reason_FAILED_DELIVERIES": "Alcune e-mail di invito non sono state inviate.",
+      "reason_DEAD_LETTER": "Alcune esecuzioni non saranno ripetute; le esamini in Eventi di integrazione.",
+      "reason_ADAPTER_S3": "Archivio oggetti (S3)",
+      "reason_ADAPTER_LOCAL_DEVELOPMENT": "Archivio locale di sviluppo"
     }
   },
   "pairs": {

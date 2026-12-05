@@ -4207,7 +4207,9 @@
       "code_service_unavailable": "Le service est temporairement indisponible.",
       "code_request_failed": "La requête n'a pas pu être menée à bien.",
       "code_identity_boundary_changed": "Votre session a changé. Rechargez la page.",
-      "tab_rules": "Règles de l’entreprise"
+      "tab_rules": "Règles de l’entreprise",
+      "ownerApplied": "Valeurs appliquées sur leur enregistrement propriétaire",
+      "ownerAppliedNote": "Ces valeurs ne sont pas tenues dans le registre ; elles sont saisies sur l'enregistrement de l'écran propriétaire et appliquées par la fonction qui l'utilise (par exemple le préavis d'un type de contrat, dans l'alerte « se termine bientôt » de la liste des contrats). Leur version est la révision de cet enregistrement."
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "Indicateurs calculés par le serveur à partir des enregistrements d’exploitation que vous pouvez lire. Ils ne constituent pas une décision d’aptitude, de conformité ou de performance et ne comportent aucun objectif.",
@@ -4357,7 +4359,8 @@
       "val_CORRECTIVE": "Corrective",
       "val_PREVENTIVE": "Préventive",
       "val_OVERDUE": "En retard",
-      "val_OPEN": "Ouvert"
+      "val_OPEN": "Ouvert",
+      "noData": "Aucune donnée (aucun enregistrement dans ce module)"
     },
     "Hr_tsx_copy": {
       "eyebrow": "Personnel et équipage",
@@ -4594,7 +4597,8 @@
       "line_assignment_unknown": "Aucun poste unique de ce plan ne correspond au matricule, au jour et au code.",
       "line_outside_shift": "L’heure est trop éloignée de ce poste.",
       "line_record_exists": "Une présence est déjà enregistrée pour ce poste.",
-      "f_lines": "Lignes du fichier"
+      "f_lines": "Lignes du fichier",
+      "contractError": "La réponse du serveur n'a pas la forme attendue par cette page. Réessayer donne le même résultat ; prévenez votre administrateur système."
     },
     "HrLeave_tsx_copy": {
       "leave": "Congés",
@@ -7362,7 +7366,8 @@
       "ar_GARBAGE": "Registre des ordures",
       "ar_BWM": "Registre des eaux de ballast",
       "ar_OTHER_ENVIRONMENTAL": "Autres registres environnementaux",
-      "kind_LOADLINE_METHODS": "Méthodes de comparaison de la ligne de charge"
+      "kind_LOADLINE_METHODS": "Méthodes de comparaison de la ligne de charge",
+      "exampleWriter": "Système (exemple fictif)"
     },
     "HrRule_tsx_copy": {
       "settings": "Paramètres",
@@ -7606,7 +7611,11 @@
       "code_value_already_confirmed": "Il existe déjà une valeur confirmée ici. Remplacez-la et indiquez la raison.",
       "a_REPLACE": "Remplacer cette valeur",
       "f_replaceReason": "Pourquoi la valeur confirmée est fausse",
-      "quoted": "Extrait de l'enregistrement"
+      "quoted": "Extrait de l'enregistrement",
+      "closedRule": "Les réponses sont fermées : l'entreprise n'a pas de règle approuvée pour l'assistant. Un administrateur ayant le droit de brouillon saisit la règle dans Configuration du locataire › Règles de l'entreprise (domaines d'enregistrements lisibles et service de réponse autorisé) ; une autre personne ayant le droit d'approbation l'approuve. Cette approbation est une décision humaine ; POSEIDON ne la donne jamais lui-même.",
+      "closedService": "Les réponses sont fermées : aucun service de réponse (fournisseur et modèle) n'est configuré sur ce serveur. L'administrateur système le configure dans les paramètres du serveur ; la règle de l'entreprise doit aussi autoriser ce service.",
+      "closedProvider": "Les réponses sont fermées : la règle approuvée de l'entreprise n'autorise pas le service de réponse de ce serveur. Un administrateur ayant le droit de brouillon saisit une nouvelle version qui l'autorise dans Règles de l'entreprise ; une autre personne ayant le droit d'approbation l'approuve.",
+      "technicalDetail": "Détail technique"
     },
     "RecordReferences_tsx_copy": {
       "search": "Rechercher : {{field}}",
@@ -8268,6 +8277,49 @@
       "f_comparison_method": "Méthode de comparaison approuvée de la compagnie",
       "methodNote": "Un tirant d’eau supérieur à celui de la marque enregistrée donne Pas prêt. Une marque d’été se compare au tirant d’eau d’été ; toute autre marque exige son propre tirant d’eau saisonnier. Prêt exige toutes les lectures et une méthode de comparaison figurant dans la liste valide de la compagnie lors de la vérification de l’enregistrement et encore maintenant ; sinon, le résultat reste Inconnu.",
       "holdNote": "Une correction ou un retrait de cet enregistrement est ouvert ; son usage actuel est donc suspendu et le résultat est Inconnu. La version vérifiée en vigueur est affichée ci-dessous."
+    },
+    "SystemHealth_tsx_copy": {
+      "views": "Vues de l’état du système",
+      "view_services": "Services et files",
+      "view_vessel": "Observations par navire",
+      "view_pilot": "Indicateurs du pilote",
+      "loading": "Chargement…",
+      "forbidden": "Vous n'êtes pas autorisé à voir l'état des services.",
+      "error": "L'état des services n'a pas pu être lu. Réessayez.",
+      "contractError": "La réponse du serveur n'a pas la forme attendue par cette page. Réessayer donne le même résultat ; prévenez votre administrateur système.",
+      "notObserved": "Non observé",
+      "servicesTitle": "État des services, files et intégrations",
+      "servicesNote": "Pour toute l'entreprise, sans choisir de navire. « Configuré, non testé » indique seulement que les paramètres sont complets ; aucune requête de test n'a été envoyée. Les services arrêtés ou non configurés sont affichés comme tels.",
+      "readAt": "Lu à",
+      "svc_API": "Serveur d'application (API)",
+      "svc_DATABASE": "Base de données",
+      "svc_NOTIFICATION_SCHEDULER": "Planificateur de notifications",
+      "svc_INVITATION_EMAIL": "File d'e-mails d'invitation",
+      "svc_INTEGRATION_RUNS": "Exécutions d'intégration",
+      "svc_FILE_STORAGE": "Stockage des fichiers",
+      "svc_MALWARE_SCAN": "Analyse antimalware (ClamAV)",
+      "state_UP": "En fonctionnement",
+      "state_DEGRADED": "Dégradé",
+      "state_DOWN": "En panne",
+      "state_DISABLED": "Désactivé (volontairement)",
+      "state_NOT_CONFIGURED": "Non configuré",
+      "state_CONFIGURED_UNPROBED": "Configuré, non testé",
+      "state_NOT_OBSERVED": "Pas encore observé",
+      "count_API": "Réponses en erreur depuis le démarrage",
+      "count_NOTIFICATION_SCHEDULER": "Navires non traités à temps",
+      "count_INVITATION_EMAIL": "En attente d'envoi",
+      "count_INTEGRATION_RUNS": "Exécutions ouvertes",
+      "last_API": "Démarré",
+      "last_NOTIFICATION_SCHEDULER": "Dernière exécution terminée",
+      "last_INVITATION_EMAIL": "Dernier e-mail envoyé",
+      "last_INTEGRATION_RUNS": "Dernière tentative",
+      "reason_ERRORS_OBSERVED": "Des réponses en erreur ont été observées ; voir les observations par navire.",
+      "reason_RUN_OVERDUE": "L'exécution des notifications d'un ou plusieurs navires n'a pas eu lieu à temps.",
+      "reason_LEASE_EXPIRED": "Une exécution est restée inachevée (verrou expiré).",
+      "reason_FAILED_DELIVERIES": "Certains e-mails d'invitation n'ont pas pu être envoyés.",
+      "reason_DEAD_LETTER": "Certaines exécutions ne seront pas relancées ; examinez-les dans Événements d’intégration.",
+      "reason_ADAPTER_S3": "Stockage d'objets (S3)",
+      "reason_ADAPTER_LOCAL_DEVELOPMENT": "Stockage local de développement"
     }
   },
   "pairs": {

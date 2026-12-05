@@ -45,6 +45,10 @@ PROFILE_FORMAT = 1
 APPROVAL_PROFILES = ('admin-onay', 'onay')
 MANAGE_PROFILES = ('admin', 'po', *APPROVAL_PROFILES)
 SHIP, TUG = '30000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000002'
+# backend/seed/synthetic-fleet.json (U-13): more FICTIONAL ships and a second tug. Users read them through TenantWideRead;
+# the approval profiles get the same FICTIONAL duties on them. Ids are derived, so a re-render adds rows and changes none.
+SHIPS = (SHIP, '30000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000005', '30000000-0000-0000-0000-000000000006')
+TUGS = (TUG, '30000000-0000-0000-0000-000000000007')
 # Fixed window: recorded acts hash their appointment, so a re-render must not change it.
 APPOINTED_FROM, APPOINTED_UNTIL = '2026-12-01T00:00:00+00:00', '2027-06-01T00:00:00+00:00'
 APPOINTMENT_SOURCE = 'KURGUSAL UAT gorevlendirmesi'
@@ -135,14 +139,14 @@ def appointments(actor: str, role: str) -> dict:
         return {**row, 'Scope': scope} if scope else row
     catalog = [{'Id': str(uuid.uuid5(uuid.NAMESPACE_URL, f'poseidon-uat/appointment/{actor}/catalog/{v}')), 'VesselId': v, 'RoleId': role,
                 'SourceReference': APPOINTMENT_SOURCE, 'Actions': ['draft', 'review', 'adopt', 'withdraw'],
-                'From': APPOINTED_FROM, 'Until': APPOINTED_UNTIL} for v in (SHIP, TUG)]
+                'From': APPOINTED_FROM, 'Until': APPOINTED_UNTIL} for v in (*SHIPS, *TUGS)]
     return {
-        'DepartureAuthorities': [duty('departure', SHIP, 'Master')],
-        'ShipOperationsAuthorities': [duty('shipops', SHIP, 'Master', s) for s in ('SofFinalize', 'DowntimeReview')],
-        'TugOperationsAuthorities': [duty('tug', TUG, d) for d in ('TugMaster', 'ChiefEngineer')],
-        'CrewAuthorities': [duty('crew', v, 'Master', s) for v in (SHIP, TUG)
+        'DepartureAuthorities': [duty('departure', v, 'Master') for v in SHIPS],
+        'ShipOperationsAuthorities': [duty('shipops', v, 'Master', s) for v in SHIPS for s in ('SofFinalize', 'DowntimeReview')],
+        'TugOperationsAuthorities': [duty('tug', v, d) for v in TUGS for d in ('TugMaster', 'ChiefEngineer')],
+        'CrewAuthorities': [duty('crew', v, 'Master', s) for v in (*SHIPS, *TUGS)
                             for s in ('CredentialVerification', 'CompetenceAssessment', 'SafeManningDecision')],
-        'DataOwnerAuthorities': [duty('data', v, 'DataOwner') for v in (SHIP, TUG)],
+        'DataOwnerAuthorities': [duty('data', v, 'DataOwner') for v in (*SHIPS, *TUGS)],
         'CrewCatalogAuthorities': catalog,
     }
 

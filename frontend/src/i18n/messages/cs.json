@@ -4207,7 +4207,9 @@
       "code_service_unavailable": "Služba je dočasně nedostupná.",
       "code_request_failed": "Požadavek se nepodařilo dokončit.",
       "code_identity_boundary_changed": "Vaše relace se změnila. Načtěte stránku znovu.",
-      "tab_rules": "Pravidla společnosti"
+      "tab_rules": "Pravidla společnosti",
+      "ownerApplied": "Hodnoty uplatněné ve vlastním záznamu",
+      "ownerAppliedNote": "Tyto hodnoty nejsou v registru; zadávají se v záznamu vlastnické obrazovky a uplatňuje je funkce, která tento záznam používá (např. výpovědní lhůta typu smlouvy v upozornění „brzy končí“ v seznamu smluv). Jejich verzí je revize tohoto záznamu."
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "Ukazatele, které server počítá z provozních záznamů, jež smíte číst. Nejsou rozhodnutím o připravenosti, shodě ani výkonu a neobsahují cílovou hodnotu.",
@@ -4357,7 +4359,8 @@
       "val_CORRECTIVE": "Nápravné",
       "val_PREVENTIVE": "Preventivní",
       "val_OVERDUE": "Po termínu",
-      "val_OPEN": "Otevřeno"
+      "val_OPEN": "Otevřeno",
+      "noData": "Žádná data (v tomto modulu není záznam)"
     },
     "Hr_tsx_copy": {
       "eyebrow": "Personál a posádka",
@@ -4594,7 +4597,8 @@
       "line_assignment_unknown": "Žádná jednoznačná směna plánu neodpovídá osobnímu číslu, dni a kódu směny.",
       "line_outside_shift": "Čas je příliš vzdálen od této směny.",
       "line_record_exists": "Docházka k této směně je již zapsána.",
-      "f_lines": "Řádky souboru"
+      "f_lines": "Řádky souboru",
+      "contractError": "Odpověď serveru nemá tvar, který tato stránka očekává. Nový pokus dá stejný výsledek; informujte správce systému."
     },
     "HrLeave_tsx_copy": {
       "leave": "Volno",
@@ -7362,7 +7366,8 @@
       "ar_GARBAGE": "Kniha záznamů o odpadcích",
       "ar_BWM": "Kniha záznamů o balastní vodě",
       "ar_OTHER_ENVIRONMENTAL": "Ostatní environmentální záznamy",
-      "kind_LOADLINE_METHODS": "Srovnávací metody nákladové čáry"
+      "kind_LOADLINE_METHODS": "Srovnávací metody nákladové čáry",
+      "exampleWriter": "Systém (smyšlený příklad)"
     },
     "HrRule_tsx_copy": {
       "settings": "Nastavení",
@@ -7606,7 +7611,11 @@
       "code_value_already_confirmed": "Tady už je potvrzená hodnota. Nahraďte ji a uveďte důvod.",
       "a_REPLACE": "Nahradit tuto hodnotu",
       "f_replaceReason": "Proč je potvrzená hodnota chybná",
-      "quoted": "Ze záznamu"
+      "quoted": "Ze záznamu",
+      "closedRule": "Odpovědi jsou uzavřené: společnost nemá schválené pravidlo pro asistenta. Správce s právem konceptu zadá pravidlo v Konfigurace tenanta › Pravidla společnosti (které oblasti záznamů asistent čte a kterou službu odpovědí používá); jiná osoba s právem schválení ho schválí. Toto schválení je rozhodnutím lidí; POSEIDON ho nikdy nedává sám.",
+      "closedService": "Odpovědi jsou uzavřené: na tomto serveru není nastavena služba odpovědí (poskytovatel a model). Správce systému ji nastaví v nastavení serveru; pravidlo společnosti ji musí také povolit.",
+      "closedProvider": "Odpovědi jsou uzavřené: schválené pravidlo společnosti nepovoluje službu odpovědí tohoto serveru. Správce s právem konceptu zadá v Pravidlech společnosti novou verzi, která ji povolí; jiná osoba s právem schválení ji schválí.",
+      "technicalDetail": "Technický detail"
     },
     "RecordReferences_tsx_copy": {
       "search": "Hledat: {{field}}",
@@ -8268,6 +8277,49 @@
       "f_comparison_method": "Schválená srovnávací metoda společnosti",
       "methodNote": "Ponor nad ponorem zapsané značky dává Nepřipraveno. Letní značka se porovnává s letním ponorem; každá jiná značka potřebuje vlastní sezónní ponor. Připraveno vyžaduje všechna čtení a srovnávací metodu, která je v platném seznamu společnosti při ověření záznamu i nyní; jinak zůstává výsledek Neznámý.",
       "holdNote": "U tohoto záznamu je otevřena oprava nebo stažení, proto je jeho současné použití pozastaveno a výsledek je Neznámý. Platná ověřená verze je zobrazena níže."
+    },
+    "SystemHealth_tsx_copy": {
+      "views": "Pohledy stavu systému",
+      "view_services": "Služby a fronty",
+      "view_vessel": "Pozorování podle plavidla",
+      "view_pilot": "Metriky pilotu",
+      "loading": "Načítání…",
+      "forbidden": "Stav služeb nesmíte vidět.",
+      "error": "Stav služeb nelze přečíst. Zkuste to znovu.",
+      "contractError": "Odpověď serveru nemá tvar, který tato stránka očekává. Nový pokus dá stejný výsledek; informujte správce systému.",
+      "notObserved": "Nepozorováno",
+      "servicesTitle": "Stav služeb, front a integrací",
+      "servicesNote": "Pro celou společnost, bez výběru plavidla. „Nastaveno, neověřeno“ říká jen, že nastavení je úplné; nebyl odeslán žádný zkušební požadavek. Vypnuté a nenastavené služby se tak zobrazují.",
+      "readAt": "Přečteno",
+      "svc_API": "Aplikační server (API)",
+      "svc_DATABASE": "Databáze",
+      "svc_NOTIFICATION_SCHEDULER": "Plánovač oznámení",
+      "svc_INVITATION_EMAIL": "Fronta e-mailů s pozvánkou",
+      "svc_INTEGRATION_RUNS": "Běhy integrací",
+      "svc_FILE_STORAGE": "Úložiště souborů",
+      "svc_MALWARE_SCAN": "Kontrola malwaru (ClamAV)",
+      "state_UP": "V provozu",
+      "state_DEGRADED": "Omezený",
+      "state_DOWN": "Mimo provoz",
+      "state_DISABLED": "Vypnuto (záměrně)",
+      "state_NOT_CONFIGURED": "Nenastaveno",
+      "state_CONFIGURED_UNPROBED": "Nastaveno, neověřeno",
+      "state_NOT_OBSERVED": "Zatím nepozorováno",
+      "count_API": "Chybové odpovědi od spuštění",
+      "count_NOTIFICATION_SCHEDULER": "Plavidla nezpracovaná včas",
+      "count_INVITATION_EMAIL": "Čeká na odeslání",
+      "count_INTEGRATION_RUNS": "Otevřené běhy",
+      "last_API": "Spuštěno",
+      "last_NOTIFICATION_SCHEDULER": "Poslední dokončený běh",
+      "last_INVITATION_EMAIL": "Poslední odeslaný e-mail",
+      "last_INTEGRATION_RUNS": "Poslední pokus",
+      "reason_ERRORS_OBSERVED": "Byly zjištěny chybové odpovědi; viz pozorování podle plavidla.",
+      "reason_RUN_OVERDUE": "Běh oznámení jednoho či více plavidel neproběhl včas.",
+      "reason_LEASE_EXPIRED": "Běh zůstal nedokončen (vypršelo uzamčení).",
+      "reason_FAILED_DELIVERIES": "Některé e-maily s pozvánkou nebylo možné odeslat.",
+      "reason_DEAD_LETTER": "Některé běhy se nebudou opakovat; zkontrolujte je v Událostech integrace.",
+      "reason_ADAPTER_S3": "Objektové úložiště (S3)",
+      "reason_ADAPTER_LOCAL_DEVELOPMENT": "Místní vývojové úložiště"
     }
   },
   "pairs": {

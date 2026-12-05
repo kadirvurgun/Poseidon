@@ -90,7 +90,8 @@ export function HrState({ t, loading, error, retry }: { t: HrCopy; loading: bool
   if (loading) return <p role="status">{t.loading}</p>
   if (!error) return null
   return <div role="alert" data-state={error.status === 403 ? 'forbidden' : 'error'}>
-    <p>{error.status === 403 ? t.forbidden : error.status === 404 ? t.notFound : error.status === 0 ? t.offline : t.error}</p>
+    {/* A 502 is an answer the page cannot read: retrying gives the same answer, so it says so instead of a plain "could not load". */}
+    <p data-error-kind={error.status === 502 ? 'contract' : undefined}>{error.status === 403 ? t.forbidden : error.status === 404 ? t.notFound : error.status === 0 ? t.offline : error.status === 502 ? t.contractError : t.error}</p>
     {error.status !== 403 && <Button type="button" variant="outline" onClick={retry}>{t.retry}</Button>}
   </div>
 }

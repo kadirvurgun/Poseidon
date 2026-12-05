@@ -4207,7 +4207,9 @@
       "code_service_unavailable": "Hizmet geçici olarak kullanılamıyor.",
       "code_request_failed": "İstek tamamlanamadı.",
       "code_identity_boundary_changed": "Oturumunuz değişti. Sayfayı yenileyin.",
-      "tab_rules": "Şirket kuralları"
+      "tab_rules": "Şirket kuralları",
+      "ownerApplied": "Sahip kayıtta uygulanan değerler",
+      "ownerAppliedNote": "Bu değerler kayıt defterinde tutulmaz; sahibi olan ekrandaki kayıtta girilir ve o kaydı kullanan işlev tarafından uygulanır (ör. sözleşme türündeki ihbar süresi, sözleşme listesindeki \"yakında bitiyor\" uyarısında). Sürümü o kaydın sürümüdür."
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "Okuma yetkiniz olan operasyon kayıtlarından sunucuda hesaplanan göstergeler. Hazırlık, uygunluk veya performans kararı değildir ve hedef değer içermez.",
@@ -4357,7 +4359,8 @@
       "val_CORRECTIVE": "Düzeltici",
       "val_PREVENTIVE": "Önleyici",
       "val_OVERDUE": "Gecikmiş",
-      "val_OPEN": "Açık"
+      "val_OPEN": "Açık",
+      "noData": "Veri yok (bu modülde kayıt yok)"
     },
     "Hr_tsx_copy": {
       "eyebrow": "Personel ve mürettebat",
@@ -4594,7 +4597,8 @@
       "line_assignment_unknown": "Bu planda sicil no, gün ve vardiya koduna uyan tek bir vardiya yok.",
       "line_outside_shift": "Saat bu vardiyadan çok uzak.",
       "line_record_exists": "Bu vardiyanın devam kaydı zaten var.",
-      "f_lines": "Dosyadaki satırlar"
+      "f_lines": "Dosyadaki satırlar",
+      "contractError": "Sunucunun yanıtı bu sayfanın beklediği biçimde değil. Yeniden denemek aynı sonucu verir; sistem yöneticisine bildirin."
     },
     "HrLeave_tsx_copy": {
       "leave": "İzin",
@@ -7362,7 +7366,8 @@
       "ar_GARBAGE": "Çöp Kayıt Defteri",
       "ar_BWM": "Balast Suyu Kayıt Defteri",
       "ar_OTHER_ENVIRONMENTAL": "Diğer çevre kayıtları",
-      "kind_LOADLINE_METHODS": "Yükleme sınırı karşılaştırma yöntemleri"
+      "kind_LOADLINE_METHODS": "Yükleme sınırı karşılaştırma yöntemleri",
+      "exampleWriter": "Sistem (kurgusal örnek)"
     },
     "HrRule_tsx_copy": {
       "settings": "Ayarlar",
@@ -7606,7 +7611,11 @@
       "code_value_already_confirmed": "Burada zaten onaylanmış bir değer var. Değeri gerekçe yazarak değiştirin.",
       "a_REPLACE": "Bu değeri değiştir",
       "f_replaceReason": "Onaylanmış değer neden yanlış",
-      "quoted": "Kayıttan alıntı"
+      "quoted": "Kayıttan alıntı",
+      "closedRule": "Yanıtlar kapalı: şirketin onaylı bir \"Yardımcının kullanım kuralı\" yok. Taslak yetkisi olan bir yönetici Kiracı yapılandırması › Şirket kuralları ekranında kuralı girer (yardımcının hangi kayıt alanlarını okuyabileceği ve hangi yanıt servisini kullanabileceği); onay yetkisi olan başka bir kişi onu onaylar. Bu onay bir insan kararıdır; POSEIDON onu kendisi vermez.",
+      "closedService": "Yanıtlar kapalı: bu sunucuda bir yanıt servisi (sağlayıcı ve model) kurulmamış. Sunucuyu işleten sistem yöneticisi servisi sunucu ayarlarında tanımlamalı; ayrıca şirket kuralı bu servise izin vermelidir.",
+      "closedProvider": "Yanıtlar kapalı: onaylı şirket kuralı bu sunucunun yanıt servisine izin vermiyor. Taslak yetkisi olan bir yönetici, Şirket kuralları ekranında bu servise izin veren yeni bir sürüm girer; onay yetkisi olan başka bir kişi onaylar.",
+      "technicalDetail": "Teknik ayrıntı"
     },
     "RecordReferences_tsx_copy": {
       "search": "Ara: {{field}}",
@@ -8268,6 +8277,49 @@
       "f_comparison_method": "Şirketin onaylı karşılaştırma yöntemi",
       "methodNote": "Kaydedilen markanın su çekiminin üzerindeki bir su çekimi Hazır değil sonucunu verir. Yaz markası yaz su çekimiyle karşılaştırılır; diğer her marka kendi mevsimsel su çekimini gerektirir. Hazır için tüm okumalar ve kayıt doğrulandığında da şimdi de şirketin geçerli listesinde olan bir karşılaştırma yöntemi gerekir; aksi halde sonuç Bilinmiyor kalır.",
       "holdNote": "Bu kaydın bir düzeltmesi veya geri çekilmesi açık; bu nedenle güncel kullanımı beklemede ve sonuç Bilinmiyor. Yürürlükteki doğrulanmış sürüm aşağıda gösterilir."
+    },
+    "SystemHealth_tsx_copy": {
+      "views": "Sistem sağlığı görünümleri",
+      "view_services": "Servisler ve kuyruklar",
+      "view_vessel": "Gemi bazlı gözlemler",
+      "view_pilot": "Pilot metrikleri",
+      "loading": "Yükleniyor…",
+      "forbidden": "Servis durumunu görme yetkiniz yok.",
+      "error": "Servis durumu okunamadı. Yeniden deneyin.",
+      "contractError": "Sunucunun yanıtı bu sayfanın beklediği biçimde değil. Yeniden denemek aynı sonucu verir; sistem yöneticisine bildirin.",
+      "notObserved": "Gözlenmedi",
+      "servicesTitle": "Servis, kuyruk ve entegrasyon durumu",
+      "servicesNote": "Tüm şirket için, gemi seçmeden. \"Ayarlı, sınanmadı\" yalnız ayarların tam olduğunu söyler; servise deneme isteği gönderilmedi. Kapalı ve kurulmamış servisler öyle gösterilir.",
+      "readAt": "Okunma zamanı",
+      "svc_API": "Uygulama sunucusu (API)",
+      "svc_DATABASE": "Veritabanı",
+      "svc_NOTIFICATION_SCHEDULER": "Bildirim zamanlayıcısı",
+      "svc_INVITATION_EMAIL": "Davet e-postası kuyruğu",
+      "svc_INTEGRATION_RUNS": "Entegrasyon iş akışları",
+      "svc_FILE_STORAGE": "Dosya depolama",
+      "svc_MALWARE_SCAN": "Zararlı yazılım taraması (ClamAV)",
+      "state_UP": "Çalışıyor",
+      "state_DEGRADED": "Sorunlu",
+      "state_DOWN": "Çalışmıyor",
+      "state_DISABLED": "Kapalı (bilinçli olarak)",
+      "state_NOT_CONFIGURED": "Kurulmamış",
+      "state_CONFIGURED_UNPROBED": "Ayarlı, sınanmadı",
+      "state_NOT_OBSERVED": "Henüz gözlenmedi",
+      "count_API": "Başlangıçtan beri hatalı yanıt",
+      "count_NOTIFICATION_SCHEDULER": "Zamanında çalışmayan gemi",
+      "count_INVITATION_EMAIL": "Gönderilmeyi bekleyen",
+      "count_INTEGRATION_RUNS": "Açık iş akışı",
+      "last_API": "Başlatıldı",
+      "last_NOTIFICATION_SCHEDULER": "Son tamamlanan çalışma",
+      "last_INVITATION_EMAIL": "Son gönderilen e-posta",
+      "last_INTEGRATION_RUNS": "Son deneme",
+      "reason_ERRORS_OBSERVED": "Hatalı yanıtlar gözlendi; ayrıntı için gemi bazlı gözlemlere bakın.",
+      "reason_RUN_OVERDUE": "Bir veya daha fazla geminin bildirim çalışması zamanında yapılmadı.",
+      "reason_LEASE_EXPIRED": "Yarım kalmış bir çalışma var (süresi dolmuş kilit).",
+      "reason_FAILED_DELIVERIES": "Gönderilemeyen davet e-postaları var.",
+      "reason_DEAD_LETTER": "Yeniden denenmeyecek iş akışları var; Entegrasyon olayları ekranında inceleyin.",
+      "reason_ADAPTER_S3": "Nesne deposu (S3)",
+      "reason_ADAPTER_LOCAL_DEVELOPMENT": "Yerel geliştirme deposu"
     }
   },
   "pairs": {

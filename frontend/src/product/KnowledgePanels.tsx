@@ -6,7 +6,7 @@ import { localizedCopy } from '../i18n/messages'
 import { ApiError, session as readSession } from './api'
 import { fill } from './AnalyticsShell'
 import type { RuleKind } from './company-rule-api'
-import { ruleCopyOf, RuleLine, ruleWord } from './CompanyRuleParts'
+import { ruleCopyOf, RuleLine, rulesHref, ruleWord } from './CompanyRuleParts'
 import { planningCopy, RecordState, say, showInstant } from './crew-planning-shared'
 import { EnterpriseField } from './EnterprisePatterns'
 import { Facts, HrForm, HrNotice, HrState, reasonField, useHrCommand, useHrData, type Field, type HrCmd } from './hr-shared'
@@ -140,6 +140,15 @@ function NumbersForm({ p, data, method, measure, replaces: old }: { p: Panel; da
 export function CopilotPanel({ language, vessel, ask, onNavigate }: { language: Locale; vessel: string | null; ask: boolean; onNavigate: (href: string) => void }) {
   return <Shell language={language} onNavigate={onNavigate} testId="copilot" title={v => v.assistant}>{p => <Copilot p={p} vessel={vessel} ask={ask}/>}</Shell>
 }
+// U-23: why the answers are closed and who opens them. Allowing a model, a service and the record areas is a decision of people
+// (a company rule entered by one person and approved by another one); POSEIDON never takes it itself.
+export function CopilotClosed({ p, blocker }: { p: Panel; blocker: string | null }) {
+  const { v } = p
+  if (blocker === null) return null
+  const text = blocker === 'rule_not_approved' ? v.closedRule : blocker === 'copilot_not_configured' ? v.closedService : blocker === 'provider_not_allowed' ? v.closedProvider : v.code_copilot_unavailable
+  return <div className="technical-banner risk-banner" role="status" data-state="NOT_CONFIGURED" data-blocker={blocker}><p>{text}</p>
+    {/* A missing rule already has the button of its rule line. */}{blocker === 'provider_not_allowed' && <Button type="button" variant="outline" size="sm" onClick={() => p.go(rulesHref)}>{ruleCopyOf(p.language).openRules}</Button>}</div>
+}
 function Copilot({ p, vessel, ask }: { p: Panel; vessel: string | null; ask: boolean }) {
   const { v, language } = p, data = useHrData(`copilot:${p.reload}`, knowledgeApi.copilot), x = data.data, [question, setQuestion] = useState(''), [reply, setReply] = useState<CopilotAnswer | null>(null), [failed, setFailed] = useState<string | null>(null), [busy, setBusy] = useState(false)
   const running = useRef<AbortController | null>(null); useEffect(() => () => running.current?.abort(), [])
@@ -154,8 +163,8 @@ function Copilot({ p, vessel, ask }: { p: Panel; vessel: string | null; ask: boo
   }
   return <><p className="technical-note">{v.copilotNote}</p><Method p={p} kind="COPILOT_USE_RULE" rule={x.rule}/>
     <Facts items={[[v.service, x.provider ? <>{ruleWord(v.rules, 'sv_' + x.provider)}{x.model && <> · <bdi dir="ltr">{x.model}</bdi></>}</> : v.notRecorded], ...(x.rule ? [[v.rules.coveredRecords, x.groups.map(g => ruleWord(v.rules, 'ar_' + g)).join(', ')] as [string, ReactNode]] : [])]}/>
-    {missing && <p role="status" data-state="NOT_CONFIGURED" data-setting={missing}>{fill(missing.endsWith(':VALUE') ? v.emptySecret : v.missingSetting, { name: setting! })}</p>}
-    {x.blocker === 'provider_not_allowed' && <p role="status" data-state="NOT_CONFIGURED">{v.code_provider_not_allowed}</p>}
+    <CopilotClosed p={p} blocker={x.blocker}/>
+    {missing && <details data-state="NOT_CONFIGURED" data-setting={missing}><summary>{v.technicalDetail}</summary><p>{fill(missing.endsWith(':VALUE') ? v.emptySecret : v.missingSetting, { name: setting! })}</p></details>}
     {ask && x.blocker === null && <form onSubmit={e => void send(e)}>{x.provider === 'ANTHROPIC' && <p className="technical-banner">{v.external}</p>}
       <EnterpriseField label={v.question} htmlFor="copilot-question"><textarea id="copilot-question" rows={3} maxLength={x.maxQuestion} value={question} onChange={e => setQuestion(e.target.value)}/></EnterpriseField>
       <p><Button type="submit" disabled={busy || p.disabled || !question.trim()}>{v.ask}</Button>{busy && <> <span role="status">{v.waiting}</span> <Button type="button" variant="outline" onClick={() => { running.current?.abort(); setBusy(false) }}>{v.stop}</Button></>}</p></form>}

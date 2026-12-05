@@ -4207,7 +4207,9 @@
       "code_service_unavailable": "A szolgáltatás átmenetileg nem érhető el.",
       "code_request_failed": "A kérést nem sikerült teljesíteni.",
       "code_identity_boundary_changed": "A munkamenete megváltozott. Töltse újra az oldalt.",
-      "tab_rules": "Vállalati szabályok"
+      "tab_rules": "Vállalati szabályok",
+      "ownerApplied": "A saját rekordjukon alkalmazott értékek",
+      "ownerAppliedNote": "Ezek az értékek nincsenek a nyilvántartásban; a tulajdonos képernyő rekordján rögzítik őket, és az a funkció alkalmazza, amely a rekordot használja (pl. egy szerződéstípus felmondási ideje a szerződéslista „hamarosan lejár” jelzésében). Változatuk a rekord revíziója."
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "A kiszolgáló által az Ön számára olvasható üzemeltetési rekordokból számított mutatók. Nem jelentenek készenléti, megfelelőségi vagy teljesítménydöntést, és nem tartalmaznak célértéket.",
@@ -4357,7 +4359,8 @@
       "val_CORRECTIVE": "Helyesbítő",
       "val_PREVENTIVE": "Megelőző",
       "val_OVERDUE": "Lejárt",
-      "val_OPEN": "Nyitott"
+      "val_OPEN": "Nyitott",
+      "noData": "Nincs adat (ebben a modulban nincs rekord)"
     },
     "Hr_tsx_copy": {
       "eyebrow": "Személyzet és legénység",
@@ -4594,7 +4597,8 @@
       "line_assignment_unknown": "A terv egyetlen műszakja sem egyezik a törzsszámmal, nappal és műszakkóddal.",
       "line_outside_shift": "Az időpont túl messze van ettől a műszaktól.",
       "line_record_exists": "Ehhez a műszakhoz már van jelenlét rögzítve.",
-      "f_lines": "A fájl sorai"
+      "f_lines": "A fájl sorai",
+      "contractError": "A szerver válasza nem olyan formájú, amilyet ez az oldal vár. Az újrapróbálás ugyanezt adja; értesítse a rendszergazdát."
     },
     "HrLeave_tsx_copy": {
       "leave": "Szabadság",
@@ -7362,7 +7366,8 @@
       "ar_GARBAGE": "Hulladéknapló",
       "ar_BWM": "Ballasztvíz-napló",
       "ar_OTHER_ENVIRONMENTAL": "Egyéb környezetvédelmi nyilvántartások",
-      "kind_LOADLINE_METHODS": "Merülési vonal összehasonlító módszerei"
+      "kind_LOADLINE_METHODS": "Merülési vonal összehasonlító módszerei",
+      "exampleWriter": "Rendszer (kitalált példa)"
     },
     "HrRule_tsx_copy": {
       "settings": "Beállítások",
@@ -7606,7 +7611,11 @@
       "code_value_already_confirmed": "Itt már van megerősített érték. Cserélje le, és adja meg az okát.",
       "a_REPLACE": "Az érték cseréje",
       "f_replaceReason": "Miért hibás a megerősített érték",
-      "quoted": "A rekordból"
+      "quoted": "A rekordból",
+      "closedRule": "A válaszok le vannak zárva: a vállalatnak nincs jóváhagyott szabálya az asszisztenshez. Egy vázlatjoggal rendelkező adminisztrátor rögzíti a szabályt a Bérlő beállításai › Vállalati szabályok képernyőn (mely rekordterületeket olvashat az asszisztens és mely válaszszolgáltatást használhat); egy másik, jóváhagyási joggal rendelkező személy jóváhagyja. Ez a jóváhagyás emberi döntés; a POSEIDON soha nem adja meg magától.",
+      "closedService": "A válaszok le vannak zárva: ezen a szerveren nincs beállítva válaszszolgáltatás (szolgáltató és modell). A rendszergazda állítja be a szerver beállításaiban; a vállalati szabálynak is engedélyeznie kell ezt a szolgáltatást.",
+      "closedProvider": "A válaszok le vannak zárva: a jóváhagyott vállalati szabály nem engedi ennek a szervernek a válaszszolgáltatását. Egy vázlatjoggal rendelkező adminisztrátor új, ezt engedő változatot rögzít a Vállalati szabályok képernyőn; egy másik, jóváhagyási joggal rendelkező személy jóváhagyja.",
+      "technicalDetail": "Technikai részlet"
     },
     "RecordReferences_tsx_copy": {
       "search": "Keresés: {{field}}",
@@ -8268,6 +8277,49 @@
       "f_comparison_method": "A társaság jóváhagyott összehasonlító módszere",
       "methodNote": "A rögzített jel merülésénél nagyobb merülés Nem kész eredményt ad. A nyári jelet a nyári merüléssel kell összevetni; minden más jelhez a saját évszakos merülése szükséges. A Kész minden leolvasást és olyan összehasonlító módszert igényel, amely a bejegyzés ellenőrzésekor és most is szerepel a társaság érvényes listájában; különben az eredmény Ismeretlen marad.",
       "holdNote": "Ennek a bejegyzésnek nyitott javítása vagy visszavonása van, ezért jelenlegi használata fel van függesztve, és az eredmény Ismeretlen. A hatályos ellenőrzött változat lent látható."
+    },
+    "SystemHealth_tsx_copy": {
+      "views": "Rendszerállapot nézetek",
+      "view_services": "Szolgáltatások és sorok",
+      "view_vessel": "Hajónkénti megfigyelések",
+      "view_pilot": "Pilot mérőszámok",
+      "loading": "Betöltés…",
+      "forbidden": "Nem láthatja a szolgáltatások állapotát.",
+      "error": "A szolgáltatások állapota nem olvasható. Próbálja újra.",
+      "contractError": "A szerver válasza nem olyan formájú, amilyet ez az oldal vár. Az újrapróbálás ugyanezt adja; értesítse a rendszergazdát.",
+      "notObserved": "Nem megfigyelt",
+      "servicesTitle": "Szolgáltatások, sorok és integrációk állapota",
+      "servicesNote": "Az egész vállalatra, hajó kiválasztása nélkül. A „Beállítva, nem ellenőrizve” csak azt jelzi, hogy a beállítások teljesek; tesztkérés nem ment ki. A kikapcsolt vagy be nem állított szolgáltatások így jelennek meg.",
+      "readAt": "Olvasás ideje",
+      "svc_API": "Alkalmazásszerver (API)",
+      "svc_DATABASE": "Adatbázis",
+      "svc_NOTIFICATION_SCHEDULER": "Értesítésütemező",
+      "svc_INVITATION_EMAIL": "Meghívó e-mailek sora",
+      "svc_INTEGRATION_RUNS": "Integrációs futások",
+      "svc_FILE_STORAGE": "Fájltárolás",
+      "svc_MALWARE_SCAN": "Kártevő-ellenőrzés (ClamAV)",
+      "state_UP": "Működik",
+      "state_DEGRADED": "Hibás működés",
+      "state_DOWN": "Nem működik",
+      "state_DISABLED": "Kikapcsolva (szándékosan)",
+      "state_NOT_CONFIGURED": "Nincs beállítva",
+      "state_CONFIGURED_UNPROBED": "Beállítva, nem ellenőrizve",
+      "state_NOT_OBSERVED": "Még nem megfigyelt",
+      "count_API": "Hibás válaszok indulás óta",
+      "count_NOTIFICATION_SCHEDULER": "Időben nem futott hajók",
+      "count_INVITATION_EMAIL": "Küldésre vár",
+      "count_INTEGRATION_RUNS": "Nyitott futások",
+      "last_API": "Elindult",
+      "last_NOTIFICATION_SCHEDULER": "Utolsó befejezett futás",
+      "last_INVITATION_EMAIL": "Utolsó elküldött e-mail",
+      "last_INTEGRATION_RUNS": "Utolsó próbálkozás",
+      "reason_ERRORS_OBSERVED": "Hibás válaszokat figyeltek meg; lásd a hajónkénti megfigyeléseket.",
+      "reason_RUN_OVERDUE": "Egy vagy több hajó értesítési futása nem történt meg időben.",
+      "reason_LEASE_EXPIRED": "Egy futás befejezetlen maradt (lejárt zárolás).",
+      "reason_FAILED_DELIVERIES": "Néhány meghívó e-mail nem küldhető el.",
+      "reason_DEAD_LETTER": "Néhány futás nem ismétlődik; tekintse át őket az Integrációs események között.",
+      "reason_ADAPTER_S3": "Objektumtár (S3)",
+      "reason_ADAPTER_LOCAL_DEVELOPMENT": "Helyi fejlesztői tár"
     }
   },
   "pairs": {

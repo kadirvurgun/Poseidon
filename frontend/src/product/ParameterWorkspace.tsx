@@ -255,6 +255,16 @@ function Consumers({ t, inventory, definitions, move }: { t: Copy; inventory: In
         <td data-label={t.owner}>{inventory.items.find(i => i.key === d.key)?.ownerDomain ?? t.notDeclared}</td>
         <td data-label={t.adapter}><Badge tone={d.ownerVerification === 'NOT_REQUIRED' ? 'neutral' : 'warning'} data-adapter={d.ownerVerification}>{word(t, 'adapter_' + d.ownerVerification)}</Badge></td>
         <td data-label={t.heartbeat}><Badge tone="warning" data-heartbeat="unknown">{t.unknown}</Badge></td></tr>)}</tbody></table></div>
+    <OwnerApplied t={t} inventory={inventory} move={move}/>
     <EnterpriseActions align="start"><Button type="button" variant="outline" onClick={() => move('/app/system-health')}>{t.openHealth}</Button></EnterpriseActions>
   </section>
+}
+
+// U-20: a value kept on the record of its owner (for example the notice period of a contract type) is used there, by the function
+// that owns it. Its version is the revision of that record, so it is shown with a link to the owner screen, not as a register heartbeat.
+export function OwnerApplied({ t, inventory, move }: { t: Copy; inventory: Inventory; move: Move }) {
+  const owned = inventory.items.filter(i => i.status === 'OWNER_SCREEN' && i.managedAt)
+  if (!owned.length) return null
+  return <section aria-labelledby="pm-owner-applied" data-testid="owner-applied"><h3 id="pm-owner-applied">{t.ownerApplied}</h3><p role="note">{t.ownerAppliedNote}</p>
+    <ul className="hr-list">{owned.map(i => <li key={i.key} data-owner-applied={i.key}><bdi dir="ltr">{i.key}</bdi> · <Button type="button" variant="link" onClick={() => move(i.managedAt!)}>{t.openOwner}</Button></li>)}</ul></section>
 }

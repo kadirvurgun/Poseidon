@@ -4207,7 +4207,9 @@
       "code_service_unavailable": "服務暫時無法使用。",
       "code_request_failed": "無法完成請求。",
       "code_identity_boundary_changed": "您的工作階段已變更。請重新載入頁面。",
-      "tab_rules": "公司規則"
+      "tab_rules": "公司規則",
+      "ownerApplied": "在所屬紀錄上套用的值",
+      "ownerAppliedNote": "這些值不保存在登記冊中；它們在所屬畫面的紀錄上輸入，並由使用該紀錄的功能套用（例如合約類型的通知期，用於合約清單中的「即將到期」提示）。其版本即該紀錄的修訂。"
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "伺服器根據您有權讀取的營運記錄計算的指標。它們不是就緒、合規或績效決定，也不包含目標值。",
@@ -4357,7 +4359,8 @@
       "val_CORRECTIVE": "矯正",
       "val_PREVENTIVE": "預防",
       "val_OVERDUE": "已逾期",
-      "val_OPEN": "開啟"
+      "val_OPEN": "開啟",
+      "noData": "無資料（此模組中沒有紀錄）"
     },
     "Hr_tsx_copy": {
       "eyebrow": "人員與船員",
@@ -4594,7 +4597,8 @@
       "line_assignment_unknown": "此計畫中沒有唯一班次與工號、日期和班次代碼相符。",
       "line_outside_shift": "時間與此班次相差過大。",
       "line_record_exists": "此班次已有出勤記錄。",
-      "f_lines": "檔案中的行"
+      "f_lines": "檔案中的行",
+      "contractError": "伺服器的回答不是此頁面預期的格式。重試會得到相同結果；請告知系統管理員。"
     },
     "HrLeave_tsx_copy": {
       "leave": "休假",
@@ -7362,7 +7366,8 @@
       "ar_GARBAGE": "垃圾紀錄簿",
       "ar_BWM": "壓艙水紀錄簿",
       "ar_OTHER_ENVIRONMENTAL": "其他環境紀錄",
-      "kind_LOADLINE_METHODS": "載重線比較方法"
+      "kind_LOADLINE_METHODS": "載重線比較方法",
+      "exampleWriter": "系統（虛構範例）"
     },
     "HrRule_tsx_copy": {
       "settings": "設定",
@@ -7606,7 +7611,11 @@
       "code_value_already_confirmed": "這裡已有一個已確認的值。請取代它並說明原因。",
       "a_REPLACE": "取代此值",
       "f_replaceReason": "已確認的值為什麼不正確",
-      "quoted": "摘自記錄"
+      "quoted": "摘自記錄",
+      "closedRule": "回答已關閉：公司沒有已核准的助手使用規則。具有草稿權限的管理員在「租戶設定 › 公司規則」中輸入規則（助手可讀取哪些紀錄範圍、可使用哪個回答服務）；另一位具有核准權限的人員核准。此核准是人的決定；POSEIDON 從不自行給出。",
+      "closedService": "回答已關閉：此伺服器未設定回答服務（提供者和模型）。由運行伺服器的系統管理員在伺服器設定中配置；公司規則也必須允許該服務。",
+      "closedProvider": "回答已關閉：已核准的公司規則不允許此伺服器的回答服務。具有草稿權限的管理員在「公司規則」中輸入允許該服務的新版本；另一位具有核准權限的人員核准。",
+      "technicalDetail": "技術細節"
     },
     "RecordReferences_tsx_copy": {
       "search": "搜尋：{{field}}",
@@ -8268,6 +8277,49 @@
       "f_comparison_method": "公司核准的比較方法",
       "methodNote": "吃水超過所記錄標誌的吃水即為未就緒。夏季標誌與夏季吃水比較；其他任何標誌都需要其自身的季節吃水。就緒需要全部讀數，以及在記錄核實時和現在都列於公司有效清單中的比較方法；否則結果維持未知。",
       "holdNote": "此記錄有未結的更正或撤回，因此其目前使用處於暫停狀態，結果為未知。現行已核實版本顯示於下方。"
+    },
+    "SystemHealth_tsx_copy": {
+      "views": "系統健康檢視",
+      "view_services": "服務和佇列",
+      "view_vessel": "按船舶觀察",
+      "view_pilot": "試點指標",
+      "loading": "正在載入…",
+      "forbidden": "您無權檢視服務狀態。",
+      "error": "無法讀取服務狀態。請重試。",
+      "contractError": "伺服器的回答不是此頁面預期的格式。重試會得到相同結果；請告知系統管理員。",
+      "notObserved": "未觀察到",
+      "servicesTitle": "服務、佇列和整合狀態",
+      "servicesNote": "面向整個公司，無需選擇船舶。「已設定，未探測」僅表示設定完整；未傳送測試請求。關閉或未設定的服務會如實顯示。",
+      "readAt": "讀取時間",
+      "svc_API": "應用伺服器（API）",
+      "svc_DATABASE": "資料庫",
+      "svc_NOTIFICATION_SCHEDULER": "通知排程器",
+      "svc_INVITATION_EMAIL": "邀請郵件佇列",
+      "svc_INTEGRATION_RUNS": "整合執行",
+      "svc_FILE_STORAGE": "檔案儲存",
+      "svc_MALWARE_SCAN": "惡意軟體掃描（ClamAV）",
+      "state_UP": "正常運作",
+      "state_DEGRADED": "降級",
+      "state_DOWN": "已停止",
+      "state_DISABLED": "已關閉（刻意）",
+      "state_NOT_CONFIGURED": "未設定",
+      "state_CONFIGURED_UNPROBED": "已設定，未探測",
+      "state_NOT_OBSERVED": "尚未觀察到",
+      "count_API": "自啟動以來的錯誤回應",
+      "count_NOTIFICATION_SCHEDULER": "未按時執行的船舶",
+      "count_INVITATION_EMAIL": "等待傳送",
+      "count_INTEGRATION_RUNS": "未完成的執行",
+      "last_API": "已啟動",
+      "last_NOTIFICATION_SCHEDULER": "最近完成的執行",
+      "last_INVITATION_EMAIL": "最近傳送的郵件",
+      "last_INTEGRATION_RUNS": "最近一次嘗試",
+      "reason_ERRORS_OBSERVED": "觀察到錯誤回應；請查看按船舶觀察。",
+      "reason_RUN_OVERDUE": "一艘或多艘船舶的通知執行未按時進行。",
+      "reason_LEASE_EXPIRED": "有一次執行未完成（租約已過期）。",
+      "reason_FAILED_DELIVERIES": "部分邀請郵件未能傳送。",
+      "reason_DEAD_LETTER": "部分執行不會重試；請在「整合事件」中查看。",
+      "reason_ADAPTER_S3": "物件儲存（S3）",
+      "reason_ADAPTER_LOCAL_DEVELOPMENT": "本機開發儲存"
     }
   },
   "pairs": {
