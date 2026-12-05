@@ -472,3 +472,4 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - 05.12 15:17: fields-safety 00cd82d7 PG yeşil (47517747634: 144/144, 36/36) -> KABUL (ACCEPT-WITH-NOTES), dalga 9'a hazır.
 - 05.12 15:24: fields-tug-crew 2f5cc752 son QA ACCEPT-WITH-NOTES şartlı: PG diag/tug-check3 + M7 (görülemeyen römorkör varken kapatma). Yazar M7'yi düzeltiyor.
 - 05.12 15:48: fields-tug-crew 7156a485 son QA ACCEPT-WITH-NOTES (PG diag/tug-check4 yeşil şartı). ship-record-books eefba95e yeniden QA REJECT dar: 3 yükleme sınırı READY açığı -> yazar düzeltiyor.
+- 05.12 15:58: fields-tug-crew 7156a485 PG yeşil (47521402057: 145/145, 33/33) -> KABUL. Dalga 9 adayları: open-cyber-crew 6a054956, fields-safety 00cd82d7, fields-tug-crew 7156a485 (+ ship-record-books düzeltme sonrası). Dalga 8: API kapısı bölme 9c5544aa, bağımsız QA sürüyor, sonra push.
