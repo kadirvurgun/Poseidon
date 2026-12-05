@@ -8,6 +8,7 @@ import { EnterprisePageHeader, EnterprisePagination } from './EnterprisePatterns
 import { decodeTodayVessels } from './today-api'
 import { isGuid } from './identifiers'
 import './product.css'
+import { presentTitle } from '../lib/synthetic-text'
 
 const copy = localizedCopy('RouteStates_copy')
 type Copy = (typeof copy)[keyof typeof copy]
@@ -75,6 +76,6 @@ function PickerBody({ t, user, allowed, current, target, onRetry }: { t: Copy; u
   const rows = current!.data!.items.filter(row => isGuid(row.id))
   if (rows.length === 0) return <p role="status">{t.noVessels}</p>
   return <nav aria-label={t.vesselList}><ul className="route-vessel-list">
-    {rows.map(row => <li key={row.id}><a href={target.replace('{vessel}', row.id.toLowerCase())}>{row.code} · {row.name}</a></li>)}
+    {rows.map(row => <li key={row.id}><a href={target.replace('{vessel}', row.id.toLowerCase())}>{row.code} · {presentTitle(row.name)}</a></li>)}
   </ul></nav>
 }

@@ -11,6 +11,8 @@ import { compareRevisions, freezeS9Command, s9Api, s9Failure, sendS9Command, typ
   type ControlledDocumentRevision, type S9Issue } from './s9-wpc-api'
 import { s9Copy, s9Label, type S9Copy } from './VoiceEventDraftWorkspace'
 import './technical-records.css'
+import { DateTimeText } from '../components/DateTimeText'
+import { presentTitle } from '../lib/synthetic-text'
 
 // DEV-114 / T-DOC2-001 (18.01 row 115; 58.02 Rev4 §33 CMP-001..T20). A read-only, side-by-side view of
 // two revisions of the same controlled document. No publish/approval command, no AI/OCR diff; a hash
@@ -137,7 +139,7 @@ function ComparePanel({ document, vessel, csrf, t, offline, onReload }: { docume
         <Badge tone={revision.verificationState === 'VALID' ? 'neutral' : 'warning'}>{s9Label(t, 'ver_', revision.verificationState)}</Badge>
         {revision.publicationState !== 'EFFECTIVE' && <Badge tone="warning">{t.dcNotOperational}</Badge>}</div>
       <h4>{t.dcHistory}</h4>
-      <ol>{history.map(c => <li key={c.position}>{s9Label(t, 'ev_', c.eventType)} · {new Date(c.occurredAt).toISOString().slice(0, 16).replace('T', ' ')}Z</li>)}
+      <ol>{history.map(c => <li key={c.position}>{s9Label(t, 'ev_', c.eventType)} · <DateTimeText value={c.occurredAt}/></li>)}
         {revision.verifications.map(v => <li key={v.id}>{t.dcVerification.replace('{result}', v.result).replace('{method}', v.method)}</li>)}</ol>
       {policy.download !== 'ALLOWED' ? <p role="status" data-testid={'restricted-' + side}>{t.dcRestricted}</p>
         : p.state === 'AVAILABLE' && p.url ? <div className="technical-viewer" data-testid={'viewer-' + side}>
@@ -152,7 +154,7 @@ function ComparePanel({ document, vessel, csrf, t, offline, onReload }: { docume
     </section>
   }
   return <section className="technical-panel" aria-labelledby="compare-title">
-    <h2 id="compare-title">{document.code} · {document.title}</h2>
+    <h2 id="compare-title">{document.code} · {presentTitle(document.title)}</h2>
     <div className="technical-status"><Badge tone="neutral">{s9Label(t, 'cl_', document.classification)}</Badge>{document.ispsRestricted && <Badge tone="warning">{t.dcIsps}</Badge>}</div>
     <p className="technical-note" data-testid="content-policy">{s9Label(t, 'dl_', policy.download)} · {s9Label(t, 'pr_', policy.print)}</p>
     <Banner issue={issue} t={t}/>

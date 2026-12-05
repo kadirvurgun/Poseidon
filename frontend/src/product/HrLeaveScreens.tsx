@@ -11,6 +11,7 @@ import { Changes, companyName, companyZone, Facts, HrForm, HrState, options, Per
 import { minutes, showDay } from './hr-format'
 import type { ruleCopy } from './HrRuleScreens'
 import type { Ctx } from './PeopleWorkspace'
+import { SystemValue } from '../components/CodeLabel'
 
 // SCREENS-HR-LEAVE: the leave section of people-workspace (52.01 HR09, paragraph:345-401, 1454-1545). 13.05 gives it no own screen.
 // A leave plan never proves an absence and an absence never changes the plan; the two are separate records on separate pages.
@@ -225,8 +226,8 @@ function Balances({ ctx, id }: { ctx: LeaveCtx; id: string }) {
         {value(t, e.kind)} · {minutes(language, e.minutes)} <LeaveBadge t={t} state={e.state}/>
         {e.accrual && <p data-accrual={e.accrual.ruleSetId}><bdi>{e.accrual.ruleCode} · {e.accrual.ruleName}</bdi> · {t.ruleVersion} {e.accrual.ruleRevisionNo} · {showDay(language, e.accrual.periodFrom, '')} – {showDay(language, e.accrual.periodTo, '')}
           {' · '}{t.accrued}: {minutes(language, e.accrual.creditedMinutes)} · {t.lapsed}: {minutes(language, e.accrual.lapsedMinutes)}</p>}
-        <p>{t.f_asOf}: {showTime(language, e.asOf, null, t)} · {value(t, e.sourceKind)} (<bdi>{e.sourceRef}</bdi>) · {t.by} <bdi dir="ltr"><code>{e.proposedBy.slice(0, 8)}</code></bdi>
-          {e.decidedBy && <> → <bdi dir="ltr"><code>{e.decidedBy.slice(0, 8)}</code></bdi> {showTime(language, e.decidedAt, null, t)}</>}</p>
+        <p>{t.f_asOf}: {showTime(language, e.asOf, null, t)} · {value(t, e.sourceKind)} (<bdi>{e.sourceRef}</bdi>) · {t.by} <bdi dir="ltr"><SystemValue value={e.proposedBy.slice(0, 8)}/></bdi>
+          {e.decidedBy && <> → <bdi dir="ltr"><SystemValue value={e.decidedBy.slice(0, 8)}/></bdi> {showTime(language, e.decidedAt, null, t)}</>}</p>
         {e.allowedActions.map(action => <HrForm key={action} t={t} id={`leave-entry-${action}-${e.id}`} label={word(t, 'a_' + action)} submit={word(t, 'a_' + action)} disabled={disabled}
           fields={action === 'Reject' ? [reasonCodeField(t)] : []}
           onSubmit={v => void run(hrCommand('POST', `leave-balance-entries/${e.id}/decision`, { expectedVersion: e.version, action, reasonCode: v.reasonCode ?? null }))}/>)}</li>)}</ul>}

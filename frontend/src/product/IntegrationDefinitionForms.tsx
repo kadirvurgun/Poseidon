@@ -8,6 +8,7 @@ import { personName } from './management-review-view'
 import { textOrNull } from './risk-api'
 import { RiskField } from './RiskWorkspaceParts'
 import { name, word } from './technical-screens-view'
+import { SystemValue } from '../components/CodeLabel'
 
 // Every field of a connector draft may stay empty; the server lists what a review would still need. No answer is preset.
 export type FormProps = { x: IntegrationCopy; busy: boolean; onCancel: () => void }
@@ -81,7 +82,7 @@ export function MappingEditor({ content, target, x, busy, onCancel, onSave }: Fo
   const free = target.fields.filter(f => f.writable && !c.entries.some(e => e.targetField === f.key)), label = (key: string) => targetName(key, x) + (target.fields.some(f => f.key === key && f.required) ? ` · ${t.required}` : '')
   return <>
     <h3>{i.sourceFields}</h3>
-    {c.sourceFields.map(f => <div key={f.path} className="risk-rating" role="group" aria-label={f.path}><code>{f.path}</code> · {word(i, 'ty_', f.type)}
+    {c.sourceFields.map(f => <div key={f.path} className="risk-rating" role="group" aria-label={f.path}><SystemValue value={f.path}/> · {word(i, 'ty_', f.type)}
       <label className="risk-check"><input type="checkbox" checked={f.stable} disabled={c.identityPaths.includes(f.path)} onChange={e => field(f.path, { stable: e.target.checked })}/>{i.stable}</label>
       <label className="risk-check"><input type="checkbox" checked={c.identityPaths.includes(f.path)} disabled={!f.stable || !c.identityPaths.includes(f.path) && c.identityPaths.length >= limits.identity}
         onChange={e => set({ identityPaths: e.target.checked ? [...c.identityPaths, f.path] : c.identityPaths.filter(p => p !== f.path) })}/>{i.identity}</label>
@@ -93,7 +94,7 @@ export function MappingEditor({ content, target, x, busy, onCancel, onSave }: Fo
     <h3>{i.entries}</h3>
     {c.entries.map(e => { const defaultable = target.fields.some(f => f.key === e.targetField && f.defaultable)
       return <fieldset key={e.targetField} className="risk-rating"><legend>{label(e.targetField)}</legend>
-        {e.sourcePaths.length > 0 && <ul>{e.sourcePaths.map(p => <li key={p}><code>{p}</code> <Button variant="outline" size="sm" aria-label={`${t.remove}: ${p}`} onClick={() => chosen(e, e.sourcePaths.filter(v => v !== p))}>{t.remove}</Button></li>)}</ul>}
+        {e.sourcePaths.length > 0 && <ul>{e.sourcePaths.map(p => <li key={p}><SystemValue value={p}/> <Button variant="outline" size="sm" aria-label={`${t.remove}: ${p}`} onClick={() => chosen(e, e.sourcePaths.filter(v => v !== p))}>{t.remove}</Button></li>)}</ul>}
         {e.literal === null && e.sourcePaths.length < limits.joined && <RiskField label={i.sourceField}><select value="" onChange={v => { if (v.target.value) chosen(e, [...e.sourcePaths, v.target.value]) }}><option value="">{x.t.notSet}</option>
           {paths.filter(p => !e.sourcePaths.includes(p)).map(p => <option key={p} value={p}>{p}</option>)}</select></RiskField>}
         {e.sourcePaths.length > 1 && <RiskField label={i.separator}><input value={e.separator ?? ''} maxLength={10} onChange={v => entry(e.targetField, { separator: v.target.value === '' ? null : v.target.value })}/></RiskField>}

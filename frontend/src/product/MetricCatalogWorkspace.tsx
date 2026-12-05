@@ -2,6 +2,7 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { AnalyticsShell, metricText, useAnalyticsLocation, word, type AnalyticsCopy } from './AnalyticsShell'
 import { metricCatalog, metricScalar, type MetricDefinition, type MetricScalar } from './metrics-api'
+import { SystemValue } from '../components/CodeLabel'
 
 // SCREENS-REPORTS, 55.01 RPT 09 (read part): registered metric definitions the actor may view plus whether the server
 // can compute each one now. Definitions are code-reviewed contracts; nothing is edited here.
@@ -24,7 +25,7 @@ export function MetricCatalogWorkspace() {
         <thead><tr><th scope="col">{t.definition}</th><th scope="col">{t.unit}</th><th scope="col">{t.owner}</th><th scope="col">{t.source}</th><th scope="col">{t.computability}</th></tr></thead>
         <tbody>{rows.map(row => <tr key={row.definition.id} data-metric={row.definition.id}>
           <th scope="row">{word(t, 'metric_', row.definition.id)}<br/><code>{row.definition.id} · v{row.definition.version}</code></th>
-          <td>{word(t, 'unit_', row.definition.unitCode)}</td><td>{row.definition.ownerModule}</td><td><code>{row.definition.source}</code></td>
+          <td>{word(t, 'unit_', row.definition.unitCode)}</td><td>{row.definition.ownerModule}</td><td><SystemValue value={row.definition.source}/></td>
           <td><Computability scalar={row.scalar} t={t} onNavigate={navigate}/></td></tr>)}</tbody>
       </table></div></section>}
   </AnalyticsShell>

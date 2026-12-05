@@ -8,6 +8,8 @@ import { useState } from 'react';
 import * as service from './human-review-api';
 import { useHumanReviewRecovery } from './use-human-review-recovery';
 import { timestamp } from './date-validation';
+import { DateTimeText } from '../components/DateTimeText';
+import { SystemValue } from '../components/CodeLabel';
 type Props = {
     anchor: service.Anchor;
     owner?: string | null;
@@ -79,15 +81,15 @@ export function HumanDecisionTrace({ anchor, owner, language, offline, onDirty, 
     <EnterpriseToolbar><label>{localizedText(language, "pairs.m_bca6226d33126d14")}<input value={asOf} disabled={dirty || busy || !!confirmed} onChange={e => setAsOf(e.target.value)}/></label>
     <Button variant="outline" disabled={offline || dirty || busy || !!confirmed || !!asOf && !timestamp(asOf)} onClick={() => { recovery.setHistory(asOf); clear(); }}>{localizedText(language, "pairs.m_24b4976a4e29b3a0")}</Button></EnterpriseToolbar>
     {data && <>
-      <p>{localizedText(language, "pairs.m_2cdad0c15f6f5209")}: {data.asOf} · {data.disposition} · {data.historical ? localizedText(language, "pairs.m_13837b5b7ac6b357") : localizedText(language, "pairs.m_58332eba7763554a")}</p>
+      <p>{localizedText(language, "pairs.m_2cdad0c15f6f5209")}: <DateTimeText value={data.asOf}/> · {data.disposition} · {data.historical ? localizedText(language, "pairs.m_13837b5b7ac6b357") : localizedText(language, "pairs.m_58332eba7763554a")}</p>
       <p>{localizedText(language, "pairs.m_606813080f3d6489")}: {data.evidenceContext.provenance ?? localizedText(language, "pairs.m_a5a7675bd7000dbd")}</p>
       <p>{localizedText(language, "pairs.m_916dfcdf92f4f185")}: {data.evidenceContext.observedAt ?? localizedText(language, "pairs.m_a5a7675bd7000dbd")} / {data.evidenceContext.validUntil ?? localizedText(language, "pairs.m_a5a7675bd7000dbd")} / {data.evidenceContext.freshUntil ?? localizedText(language, "pairs.m_a5a7675bd7000dbd")}</p>
       <ul>{data.blockers.map(b => <li key={b}>{why[b]}</li>)}</ul>
       <RegulatoryTraceLineage segments={data.segments} language={language} kinds={segmentKind} states={segmentState} reasons={why}/>
       {data.items.length === 0 && <p>{localizedText(language, "pairs.m_5fc2802781d200e0")}</p>}
       {data.items.map(row => <article key={`${row.id}/${row.revision}`}><h4>{row.kind === 'Verification' ? localizedText(language, "pairs.m_97b1dbbc4d46611d") : localizedText(language, "pairs.m_6063b3b138f44054")} · {row.revision} · {label[row.state]}</h4>
-        <p>{label[row.currentState]} · {row.savedAt}</p><p>{localizedText(language, "pairs.m_69826b5b2d7d15db")}: {row.actorId} / {row.roleId} / {row.authorityId} / {row.operationId}</p>
-        <p>{row.rationale}</p><p>{localizedText(language, "pairs.m_c0167b245fd21c88")}: <code>{row.authorityHash}</code></p><code>{row.contextHash}</code><p>{localizedText(language, "pairs.m_3d36fc578d03f5ee")}: {row.validUntil ?? localizedText(language, "pairs.m_a5a7675bd7000dbd")}</p>
+        <p>{label[row.currentState]} · <DateTimeText value={row.savedAt}/></p><p>{localizedText(language, "pairs.m_69826b5b2d7d15db")}: {row.actorId} / {row.roleId} / {row.authorityId} / {row.operationId}</p>
+        <p>{row.rationale}</p><p>{localizedText(language, "pairs.m_c0167b245fd21c88")}: <SystemValue value={row.authorityHash}/></p><SystemValue value={row.contextHash}/><p>{localizedText(language, "pairs.m_3d36fc578d03f5ee")}: {row.validUntil ?? localizedText(language, "pairs.m_a5a7675bd7000dbd")}</p>
         {row.recording && <><p>{row.recording.content.humanDecision}</p><p>{row.recording.content.decisionContext} · {row.recording.content.triggerSource}</p><p>{row.recording.content.decisionType} · {row.recording.content.subjectType}/{row.recording.content.subjectId}</p><p>{localizedText(language, "pairs.m_624bd887180720a0")}</p></>}
         <EnterpriseActions align="start" aria-label={localizedText(language, "pairs.m_dc8380e9ea3f439e")}><Button variant="outline" asChild><a href={`/api/v1/${service.tracePath(anchor, 0, row.savedAt)}`} target="_blank" rel="noreferrer">{localizedText(language, "pairs.m_5e81b015a40b08b2")}</a></Button>
         <Button variant="outline" disabled={locked || dirty || row.state === 'RECORDED'} onClick={() => choose(row)}>{localizedText(language, "pairs.m_128381380bb9f057")}</Button>
@@ -95,7 +97,7 @@ export function HumanDecisionTrace({ anchor, owner, language, offline, onDirty, 
         {row.kind === 'Verification' && <Button variant="outline" disabled={locked || dirty} onClick={() => choose(row, true, true)}>{localizedText(language, "pairs.m_543ca985b5af9c69")}</Button>}
         {row.kind === 'Decision' && row.state === 'PENDING' && <Button variant="outline" disabled={locked || dirty} onClick={() => choose(row, false, true)}>{localizedText(language, "pairs.m_543ca985b5af9c69")}</Button>}</EnterpriseActions>
       </article>)}
-      {data.auditItems && <section aria-label={localizedText(language, "pairs.m_76dcfd615021b35d")}><h4>{localizedText(language, "pairs.m_76dcfd615021b35d")}</h4>{data.auditItems.map(e => <article key={`${e.id}/${e.revision}`}><p>{e.kind} · {e.state} · {e.currentState} · {e.savedAt} · {e.validUntil ?? '—'}</p><p>{e.id} / {e.revision} · {e.contextHash} · {e.authorityHash}</p></article>)}<Button disabled={dirty || busy || !data.auditHasMore} onClick={() => recovery.setOffset(offset + 25)}>{localizedText(language, "pairs.m_7deacf622d320b82")}</Button></section>}
+      {data.auditItems && <section aria-label={localizedText(language, "pairs.m_76dcfd615021b35d")}><h4>{localizedText(language, "pairs.m_76dcfd615021b35d")}</h4>{data.auditItems.map(e => <article key={`${e.id}/${e.revision}`}><p>{e.kind} · {e.state} · {e.currentState} · <DateTimeText value={e.savedAt}/> · {e.validUntil ?? '—'}</p><p>{e.id} / {e.revision} · {e.contextHash} · {e.authorityHash}</p></article>)}<Button disabled={dirty || busy || !data.auditHasMore} onClick={() => recovery.setOffset(offset + 25)}>{localizedText(language, "pairs.m_7deacf622d320b82")}</Button></section>}
       <EnterprisePagination label={localizedText(language, "pairs.m_4843022a3c413180")} previous={localizedText(language, "pairs.m_49b8865f52ef22ad")} next={localizedText(language, "pairs.m_d26023eac9179680")} previousDisabled={dirty || busy || offset === 0} nextDisabled={dirty || busy || !data.hasMore} onPrevious={() => recovery.setOffset(offset - 25)} onNext={() => recovery.setOffset(offset + 25)}/>
       {!history && <fieldset className="regulatory-review-command" disabled={locked || !!attempt}><legend>{localizedText(language, "pairs.m_1e7c4a57705609c7")}</legend>
         <Button variant="outline" disabled={dirty} onClick={() => choose(null)}>{localizedText(language, "pairs.m_0e211a8500728242")}</Button>

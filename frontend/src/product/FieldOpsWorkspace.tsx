@@ -15,6 +15,8 @@ import { categories, commsStates, emptyDrydock, emptyLog, evidencePurposes, fiel
 import { RefusedFields, TugChoiceList, TugChoicePicker, TugNamesProvider, tugRecordCopy, useTugNames } from './tug-names';
 import { TugFactsPanel } from './TugFactsPanel';
 import './tug.css';
+import { DateTimeText } from '../components/DateTimeText';
+import { SystemValue } from '../components/CodeLabel';
 
 const base = localizedCopy('FieldOps_tsx_copy'), readiness = localizedCopy('TugReadiness_tsx_copy'), pack = localizedCopy('AuditPack_tsx_copy');
 const copyOf = (language: AppLocale) => ({ ...base[language], recordNo: tugRecordCopy(language).recordNo, equipment: readiness[language].cat_equipment, defectIds: base[language].link_DEFECT, targetId: pack[language].resource });
@@ -52,7 +54,7 @@ function AuthorityPicker({ id, authorities, value, onChange, t, disabled }: { id
 // Codes stay visible verbatim; a code with a localized label (prefix + code in the copy) also shows that label.
 function Codes({ items, empty, t, prefix }: { items: string[]; empty: string; t?: Copy; prefix?: string }) {
   const text = (b: string) => t && prefix ? (t as Record<string, string>)[prefix + b] : undefined;
-  return items.length === 0 ? <p>{empty}</p> : <ul>{items.map(b => <li key={b} data-code={b}><code>{b}</code>{text(b) && <> · {text(b)}</>}</li>)}</ul>;
+  return items.length === 0 ? <p>{empty}</p> : <ul>{items.map(b => <li key={b} data-code={b}><SystemValue value={b}/>{text(b) && <> · {text(b)}</>}</li>)}</ul>;
 }
 // Verified/reviewed states are informational, never a green "safe" tone; open or unknown states warn.
 function StateBadge({ state, t }: { state: string; t: Copy }) {
@@ -225,14 +227,14 @@ function ExecutionPanel({ data, vessel, t, disabled, offline, run }: PanelProps 
   const set = (patch: Partial<EventInput>) => setEvent(e => ({ ...e, ...patch }));
   const options = (key: string) => key === 'COMMS_CHECK' ? commsStates : key === 'WINCH_STATE' ? winchStates : key === 'EMERGENCY_RELEASE_TEST' ? releaseResults : evidencePurposes;
   return <section aria-label={t.screenExecution}>
-    <p><strong>{names.tug(x.tugId)}</strong> · {t.recordNo} <code>{x.id.slice(0, 8)}</code></p>
+    <p><strong>{names.tug(x.tugId)}</strong> · {t.recordNo} <SystemValue value={x.id.slice(0, 8)}/></p>
     <p>{t.job}: {data.jobNumber ?? t.unknownValue} · {t.assistedVessel}: {data.assistedVessel ?? t.unknownValue}</p>
     <p>{t.state}: <StateBadge state={x.state} t={t}/> · {t.verification}: <StateBadge state={x.verificationState} t={t}/> · r{x.revision}</p>
     <p className="tug-planning-boundary">{t.authorityBoundary}</p>
     <dl className="field-ops-ledger">
-      <dt>{t.startedAt}</dt><dd><time dateTime={x.startedAt}>{x.startedAt}</time></dd>
-      <dt>{t.towlineConnected}</dt><dd>{l.towlineConnectedAt ? <time dateTime={l.towlineConnectedAt}>{l.towlineConnectedAt}</time> : t.notRecorded}</dd>
-      <dt>{t.towlineReleased}</dt><dd>{l.towlineReleasedAt ? <time dateTime={l.towlineReleasedAt}>{l.towlineReleasedAt}</time> : l.towlineConnected ? t.stillConnected : t.notRecorded}</dd>
+      <dt>{t.startedAt}</dt><dd><DateTimeText value={x.startedAt}/></dd>
+      <dt>{t.towlineConnected}</dt><dd>{l.towlineConnectedAt ? <DateTimeText value={l.towlineConnectedAt}/> : t.notRecorded}</dd>
+      <dt>{t.towlineReleased}</dt><dd>{l.towlineReleasedAt ? <DateTimeText value={l.towlineReleasedAt}/> : l.towlineConnected ? t.stillConnected : t.notRecorded}</dd>
       <dt>{t.maxLoad}</dt><dd>{l.maxTowLoad.length === 0 ? t.notRecorded : l.maxTowLoad.map(m => `${m.value} ${m.unit} (${m.samples})`).join(' · ')}</dd>
       <dt>{t.comms}</dt><dd><StateBadge state={l.communicationState} t={t}/></dd>
       <dt>{t.winch}</dt><dd><StateBadge state={l.winchState} t={t}/></dd>
@@ -272,8 +274,8 @@ function ExecutionPanel({ data, vessel, t, disabled, offline, run }: PanelProps 
     {data.canVerify && <ReasonForm id="exe-reject-reason" text={t.rejectVerification} t={t} disabled={off} onSubmit={r => void run(fieldOpsApi.verify(vessel, x, 'REJECTED', r))}/>}
     <h2>{t.timeline}</h2>
     <ol className="field-ops-timeline">{data.timeline.map(e => <li key={e.sequence} data-kind={e.kind}>
-      <time dateTime={e.occurredAt}>{e.occurredAt}</time> · {label(t, 'kind_' + e.kind)}
-      {e.value && <> · {e.value} {e.unit}</>}{e.result && <> · {label(t, 'state_' + e.result)}</>}{e.reference && <> · <code>{e.reference}</code></>}
+      <DateTimeText value={e.occurredAt}/> · {label(t, 'kind_' + e.kind)}
+      {e.value && <> · {e.value} {e.unit}</>}{e.result && <> · {label(t, 'state_' + e.result)}</>}{e.reference && <> · <SystemValue value={e.reference}/></>}
       {e.weather && <> · {[e.weather.windSpeedKn && `${e.weather.windSpeedKn} kn`, e.weather.windDirection, e.weather.seaState, e.weather.visibility, e.weather.current].filter(Boolean).join(', ')}</>}
       {e.position && <> · {e.position}</>}{e.reason && <> · {e.reason}</>}{e.text && <> · {e.text}</>}{e.duty && <> · {label(t, 'duty_' + e.duty)}</>}
     </li>)}</ol>
@@ -287,7 +289,7 @@ function LogListPanel({ data, vessel, t, disabled, offline, run, open }: PanelPr
   const [id] = useState(() => crypto.randomUUID());
   return <section aria-label={t.screenDailyLog}>
     {data.items.length === 0 ? <p role="status">{t.noLogs}</p> : <ul>{data.items.map(i => <li key={i.id}>
-      <a href={fieldOpsHref('tug-daily-log', vessel, { id: i.id })} onClick={e => { e.preventDefault(); open(i.id); }}>{i.logDate} · {i.watch}</a> <StateBadge state={i.state} t={t}/> <StateBadge state={i.masterReview} t={t}/></li>)}</ul>}
+      <a href={fieldOpsHref('tug-daily-log', vessel, { id: i.id })} onClick={e => { e.preventDefault(); open(i.id); }}><DateTimeText value={i.logDate}/> · {i.watch}</a> <StateBadge state={i.state} t={t}/> <StateBadge state={i.masterReview} t={t}/></li>)}</ul>}
     {data.canWrite && <form aria-label={t.createLog} onSubmit={e => { e.preventDefault(); void run(fieldOpsApi.createLog(vessel, id, date, watch, emptyLog()), { screen: 'tug-daily-log', extra: { id } }, true); }}>
       <label htmlFor="log-date">{t.logDate}</label><input id="log-date" type="date" required value={date} disabled={disabled} onChange={e => setDate(e.target.value)}/>
       <label htmlFor="log-watch">{t.watch}</label><select id="log-watch" value={watch} disabled={disabled} onChange={e => setWatch(e.target.value)}>
@@ -304,13 +306,13 @@ function LogPanel({ data, vessel, t, disabled, offline, run }: PanelProps & { da
   const valid = form.meters.every(m => m.meter.trim() !== '' && numberOk(m.opening) && numberOk(m.closing)) && numberOk(form.fuel.quantity) &&
     new Set(form.meters.map(m => m.meter.trim())).size === form.meters.length;
   return <section aria-label={t.screenDailyLog}>
-    <p><strong>{names.tug(l.vesselId)}</strong> · {t.recordNo} <code>{l.id.slice(0, 8)}</code></p>
-    <p>{l.logDate} · {label(t, 'watch_' + l.watch)} · {t.state}: <StateBadge state={l.state} t={t}/> · {t.masterReview}: <StateBadge state={data.masterReview} t={t}/> · r{l.revision}</p>
-    <p>{t.capturedAt}: {l.capturedAt ? <time dateTime={l.capturedAt}>{l.capturedAt}</time> : t.notRecorded} · {t.syncedAt}: <time dateTime={l.syncedAt}>{l.syncedAt}</time></p>
+    <p><strong>{names.tug(l.vesselId)}</strong> · {t.recordNo} <SystemValue value={l.id.slice(0, 8)}/></p>
+    <p><DateTimeText value={l.logDate}/> · {label(t, 'watch_' + l.watch)} · {t.state}: <StateBadge state={l.state} t={t}/> · {t.masterReview}: <StateBadge state={data.masterReview} t={t}/> · r{l.revision}</p>
+    <p>{t.capturedAt}: {l.capturedAt ? <DateTimeText value={l.capturedAt}/> : t.notRecorded} · {t.syncedAt}: <DateTimeText value={l.syncedAt}/></p>
     <h2>{t.reconciliation}</h2>
     <p><StateBadge state={r.state} t={t}/> · {t.jobsCompleted}: {r.jobsCompleted} · {t.operatingHours}: {r.operatingHours ?? t.unknownValue}{r.openInterval && ` (${t.openInterval})`}
       {' '}· {t.meterHours}: {r.meterHours ?? t.unknownValue} · {t.defectsReported}: {data.defectsReported} · {t.safetyEvents}: <Badge tone="warning">{t.unknownValue}</Badge></p>
-    {r.reasons.length > 0 && <ul>{r.reasons.map((x, i) => <li key={i} data-reason={x.code}><code>{x.code}</code>{x.subject && <> · {x.subject}</>}</li>)}</ul>}
+    {r.reasons.length > 0 && <ul>{r.reasons.map((x, i) => <li key={i} data-reason={x.code}><SystemValue value={x.code}/>{x.subject && <> · {x.subject}</>}</li>)}</ul>}
     {l.state === 'DRAFT' && <><h3>{t.blockers}</h3><Codes items={data.submitBlockers} empty={t.noBlockers}/></>}
     <form aria-label={t.screenDailyLog} onSubmit={e => { e.preventDefault(); if (valid) void run(fieldOpsApi.updateLog(vessel, l, form), undefined, true); }}>
       <Field id="log-tz" text={t.timeZone} value={form.timeZone} onChange={v => set({ timeZone: v })} disabled={edit} max={64}/>
@@ -341,8 +343,8 @@ function LogPanel({ data, vessel, t, disabled, offline, run }: PanelProps & { da
       <AuthorityPicker id="log-review-authority" authorities={data.authorities} value={authority} onChange={setAuthority} t={t} disabled={disabled}/></ReasonForm>}
     {data.canReview && <ReasonForm id="log-return-reason" text={t.masterReturn} t={t} disabled={disabled || offline || !authority} onSubmit={x => void run(fieldOpsApi.reviewLog(vessel, l, 'RETURN', x, authority))}/>}
     <h2>{t.reviews}</h2>{data.reviews.length === 0 ? <p>{t.noReviews}</p> : <ul>{data.reviews.map(v => <li key={v.id} data-decision={v.decision}>
-      {label(t, 'decision_' + v.decision)} · {label(t, 'duty_' + v.duty)} · <StateBadge state={v.reconciliation} t={t}/> · {v.reason} · <time dateTime={v.decidedAt}>{v.decidedAt}</time></li>)}</ul>}
-    <h2>{t.revisions}</h2><ul>{data.revisions.map(v => <li key={v.revision}>r{v.revision} · {label(t, 'state_' + v.state)} · <code>{v.reasonCode}</code> · <time dateTime={v.syncedAt}>{v.syncedAt}</time></li>)}</ul>
+      {label(t, 'decision_' + v.decision)} · {label(t, 'duty_' + v.duty)} · <StateBadge state={v.reconciliation} t={t}/> · {v.reason} · <DateTimeText value={v.decidedAt}/></li>)}</ul>}
+    <h2>{t.revisions}</h2><ul>{data.revisions.map(v => <li key={v.revision}>r{v.revision} · {label(t, 'state_' + v.state)} · <SystemValue value={v.reasonCode}/> · <DateTimeText value={v.syncedAt}/></li>)}</ul>
   </section>;
 }
 
@@ -406,7 +408,7 @@ function DrydockPanel({ data, vessel, t, disabled, offline, run }: PanelProps & 
                     {linkKinds.map(c => <option key={c} value={c}>{label(t, 'link_' + c)}</option>)}</select>
                   <TugChoicePicker key={l.kind} drydock id={`dd-lt-${n}-${k}`} label={t.targetId} field={l.kind} vessel={vessel} disabled={edit} value={l.targetId || null} onChange={(v, pinnedRevision) => upLink({ targetId: v ?? '', pinnedRevision })}/>
                   <small>{t.pinnedRevision}: {l.pinnedRevision}</small>
-                  {ls && <> <StateBadge state={ls.state} t={t}/> <code>{ls.reason}</code>{ls.state === 'STALE' && ls.currentRevision !== null && !edit &&
+                  {ls && <> <StateBadge state={ls.state} t={t}/> <SystemValue value={ls.reason}/>{ls.state === 'STALE' && ls.currentRevision !== null && !edit &&
                     <Button type="button" variant="outline" onClick={() => upLink({ pinnedRevision: ls.currentRevision! })}>{t.repin} r{ls.currentRevision}</Button>}</>}
                   <Button type="button" variant="outline" disabled={edit} onClick={() => upItem(i.id, { links: i.links.filter((_, j) => j !== k) })}>{t.remove}</Button></div>; })}
               <Button type="button" variant="outline" disabled={edit || i.links.length >= 20} onClick={() => upItem(i.id, { links: [...i.links, { kind: 'WORK_ORDER', targetId: '', pinnedRevision: 1 }] })}>{t.addLink}</Button>
@@ -433,9 +435,9 @@ function DrydockPanel({ data, vessel, t, disabled, offline, run }: PanelProps & 
     <h2>{t.timeline}</h2>
     <ol className="field-ops-timeline">
       <li>{t.plannedWindow}: {p.content.plannedStart ?? '—'} → {p.content.plannedFinish ?? '—'}</li>
-      {p.actualStart && <li>{t.actualStart}: <time dateTime={p.actualStart}>{p.actualStart}</time></li>}
-      {p.actualFinish && <li>{t.actualFinish}: <time dateTime={p.actualFinish}>{p.actualFinish}</time></li>}
-      {data.timeline.map(e => <li key={e.revision} data-reason={e.reasonCode}>r{e.revision} · <code>{e.reasonCode}</code> · {label(t, 'state_' + e.state)}{e.note && <> · {e.note}</>} · <time dateTime={e.savedAt}>{e.savedAt}</time></li>)}
+      {p.actualStart && <li>{t.actualStart}: <DateTimeText value={p.actualStart}/></li>}
+      {p.actualFinish && <li>{t.actualFinish}: <DateTimeText value={p.actualFinish}/></li>}
+      {data.timeline.map(e => <li key={e.revision} data-reason={e.reasonCode}>r{e.revision} · <SystemValue value={e.reasonCode}/> · {label(t, 'state_' + e.state)}{e.note && <> · {e.note}</>} · <DateTimeText value={e.savedAt}/></li>)}
     </ol>
   </section>;
 }

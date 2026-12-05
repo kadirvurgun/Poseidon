@@ -14,6 +14,7 @@ import { reasonValid, RiskState, riskCopy } from './RiskWorkspaceParts'
 import { riskApi } from './risk-api'
 import { attendances, criticalities, drillOutcomes, drillResults, equipmentResults, needsReason, operationTypes, partOf, performances, safetyRecordsApi, type RecordCommand, type RecordKind, type RecordPart, type SafetyDecision, type SafetyRecord, type SafetyRecordPage } from './safety-records-api'
 import { personText } from './SafetyEventEvidence'
+import { formatInstant } from '../lib/datetime'
 
 // FIELDS-SAFETY: muster lists, drills, shore support, DPA acknowledgement and the safety context of a departure. People declare, another person
 // reviews. Nothing here says that a ship is ready, issues a permit or releases a departure.
@@ -64,7 +65,8 @@ const fieldLabels: Words = { scenario: 'scenario', effective_from: 'effectiveFro
   voyage_id: 'voyage', weather_log: 'weatherLog', evidence_ref: 'evidence', assignee: 'assignee', points: 'points', duties: 'duties', contacts: 'contacts', vacancy_reason: 'vacancyReason', attendance: 'attendance', equipment_result: 'testResult',
   findings_complete: 'findingsComplete', finding_disposition: 'disposition', window: 'windowFrom' }
 const missingText = (field: string, t: Words) => Object.hasOwn(t, 'mi_' + field) ? t['mi_' + field] : say(t, fieldLabels[field] ?? field)
-const instant = (value: string | null) => value === null ? null : new Date(value).toISOString().slice(0, 16).replace('T', ' ') + 'Z'
+// U-04: the reader's local time with the zone written out, never a raw ISO/Z string.
+const instant = (value: string | null) => value === null ? null : formatInstant(value)
 
 type Ctx = { t: Words; r: Words; language: Locale; vessel: string; id: string; points: readonly RecordPart[] }
 function shown(s: Spec, value: unknown, x: Ctx): ReactNode {

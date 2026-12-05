@@ -8,6 +8,8 @@ import { criticalities, decodeLifecycle, freezeTechnicalCommand, lifecyclePath, 
   type DefectLifecycleCommand, type TechnicalAttempt, type TechnicalIssue } from './technical-records-api'
 import { TechnicalBanner, TechnicalField } from './TechnicalRecordParts'
 import './technical-records.css'
+import { DateTimeText } from '../components/DateTimeText'
+import { SystemValue } from '../components/CodeLabel'
 
 export const technicalCopy = localizedCopy('TechnicalRecords_tsx_copy')
 export type TechnicalCopy = (typeof technicalCopy)[AppLocale]
@@ -84,14 +86,14 @@ export function DefectLifecyclePanel({ vessel, defect, defectRevision, csrf, lan
     </div>
     {!data.started && <p>{t.lcNotStarted}</p>}
     {data.alerts.length > 0 && <div role="alert" className="technical-alerts"><h3>{t.alerts}</h3><ul>{data.alerts.map((a, i) =>
-      <li key={a.code + i} data-blocking={a.blocking}>{label(t, 'al_', a.code)}{a.at && <> · <time dateTime={a.at}>{a.at}</time></>}</li>)}</ul></div>}
+      <li key={a.code + i} data-blocking={a.blocking}>{label(t, 'al_', a.code)}{a.at && <> · <DateTimeText value={a.at}/></>}</li>)}</ul></div>}
     <h3>{t.measures}</h3>
     {data.measures.length === 0 ? <p>{t.noMeasures}</p> : <ul className="technical-list">{data.measures.map(m => <li key={m.id}>
       <Badge tone={m.state === 'EXPIRED' ? 'danger' : m.state === 'ACTIVE' ? 'warning' : 'neutral'} data-state={m.state}>{label(t, 'ms_', m.state)}</Badge> {label(t, 'mk_', m.kind)}
-      {m.temporary && m.expiresAt && <> · {t.expiresAt}: <time dateTime={m.expiresAt}>{m.expiresAt}</time></>}
+      {m.temporary && m.expiresAt && <> · {t.expiresAt}: <DateTimeText value={m.expiresAt}/></>}
       {can.lift && (m.state === 'ACTIVE' || m.state === 'EXPIRED') && <Button variant="outline" size="sm" disabled={busy || !!pending} onClick={() => open('LIFT', m.id)}>{t.lift}</Button>}
     </li>)}</ul>}
-    {data.stage !== 'CLOSED' && data.closeBlockers.length > 0 && <><h3>{t.blockers}</h3><ul>{data.closeBlockers.map(code => <li key={code}>{label(t, 'bl_', code)} · <code>{code}</code></li>)}</ul></>}
+    {data.stage !== 'CLOSED' && data.closeBlockers.length > 0 && <><h3>{t.blockers}</h3><ul>{data.closeBlockers.map(code => <li key={code}>{label(t, 'bl_', code)} · <SystemValue value={code}/></li>)}</ul></>}
     <div className="technical-actions" aria-label={t.actions}>
       {can.start && <Button disabled={busy || !!pending} onClick={start}>{t.start}</Button>}
       {can.assess && <Button variant="outline" disabled={busy || !!pending} onClick={() => open('ASSESS')}>{t.assess}</Button>}
@@ -120,7 +122,7 @@ export function DefectLifecyclePanel({ vessel, defect, defectRevision, csrf, lan
     <h3>{t.records}</h3>
     {data.records.length === 0 ? <p>{t.noRecords}</p> : <ol className="technical-records">{data.records.map(r => <li key={r.id}>
       <strong>{label(t, 'k_', r.kind)}</strong> → {label(t, 'st_', r.stageAfter)}{r.outcome && <> · {label(t, 'oc_', r.outcome)}</>}{r.criticality && <> · {label(t, 'cr_', r.criticality)}</>}
-      <p className="technical-text">{r.text}</p><small><time dateTime={r.recordedAt}>{r.recordedAt}</time> · <code>{r.actorId}</code> · r{r.defectRevision}</small>
+      <p className="technical-text">{r.text}</p><small><DateTimeText value={r.recordedAt}/> · <SystemValue value={r.actorId}/> · r{r.defectRevision}</small>
     </li>)}</ol>}
   </section>
 }

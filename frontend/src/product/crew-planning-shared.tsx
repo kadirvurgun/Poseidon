@@ -5,6 +5,7 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { hrCopy, HrForm, PersonName, reasonField, type Run } from './hr-shared'
 import { planningCommand, type HistoryRow, type Member } from './crew-planning-api'
+import { SystemValue } from '../components/CodeLabel'
 
 // SCREENS-CREW: parts shared by the eight crew and competence screens. Words that already exist on the crew and HR screens are reused.
 const planning = localizedCopy('CrewPlanning_tsx_copy'), compliance = localizedCopy('CrewCompliance_tsx_copy')
@@ -41,7 +42,7 @@ const reasonText: Record<string, keyof PlanCopy> = {
   WORK_REST_SOURCE_UNAVAILABLE: 'rs_NO_VERIFIED_RECORD', WORK_REST_RECORD_INCOMPLETE: 'rs_INCOMPLETE_RECORD', WORK_REST_BELOW_STATED_MINIMUM: 'rs_BELOW_STATED_MINIMUM', WORK_REST_RULE_NOT_APPROVED: 'rs_STATED_MINIMUM_MET_RULE_NOT_APPROVED' }
 export function ReasonText({ t, code }: { t: PlanCopy; code: string }) {
   const key = reasonText[code] ?? (code.startsWith('ASSIGNMENT_PRESENCE_') ? 'r_presence' : null)
-  return <>{key && <span>{t[key]} </span>}<bdi dir="ltr"><code>{code}</code></bdi></>
+  return <>{key && <span>{t[key]} </span>}<bdi dir="ltr"><SystemValue value={code}/></bdi></>
 }
 
 export function MemberName({ t, m }: { t: PlanCopy; m: Pick<Member, 'personId' | 'displayName' | 'nameState'> }) {

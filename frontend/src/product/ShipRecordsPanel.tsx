@@ -13,6 +13,7 @@ import { causes, confirmedSteps, isBook, qualities, reasonSteps, shipRecordSave,
   type FieldDef, type RecordKind, type RecordList, type ShipAmount, type ShipContent, type ShipRecord } from './ship-records-api'
 import { useOnline } from './UatWorkspace'
 import './hr.css'
+import { presentTitle } from '../lib/synthetic-text'
 
 // SHIP-RECORD-BOOKS (62.02 §4-5, 62.01 §13-14, 60.01, 59.03): the record books and ship records behind nine command screens. Every value
 // is what a person on board wrote; unknown stays unknown and a total with an unknown part is unknown. An electronic book is a company
@@ -182,7 +183,7 @@ function Content({ ctx, fields, content }: { ctx: Ctx; fields: FieldDef[]; conte
       ? <>{f.type === 'Select' ? optionText(v, fact.value!) : <bdi>{factValue(f.key, fact.value)}</bdi>}{f.unit && ` ${f.unit}`}</>
       : <>{v.unknown}{fact.reason && <>: <bdi>{fact.reason}</bdi></>}</>}</dd></div> })}</dl>}
     {content.amounts.length > 0 && <table className="technical-table"><caption>{v.amounts}</caption><thead><tr><th>{v.tankOrName}</th><th>{v.quantity}</th><th>{v.unit}</th><th>{v.quality}</th></tr></thead>
-      <tbody>{content.amounts.map((a, i) => <tr key={i}><td>{a.tankId ? <ReferenceText field="tank_id" value={a.tankId}/> : <bdi>{a.name}</bdi>}</td>
+      <tbody>{content.amounts.map((a, i) => <tr key={i}><td>{a.tankId ? <ReferenceText field="tank_id" value={a.tankId}/> : <bdi>{presentTitle(a.name)}</bdi>}</td>
         <td>{a.quantity ?? v.unknown}</td><td>{a.unit ?? v.notRecorded}</td><td>{say(v, 'q_' + a.quality, a.quality)}</td></tr>)}</tbody></table>}</>
 }
 

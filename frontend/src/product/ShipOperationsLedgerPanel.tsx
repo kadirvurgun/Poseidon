@@ -7,6 +7,8 @@ import { dailyApi, type NoonSummaryPage } from './daily-operations-api';
 import type { ShipOpsKind, ShipOpsFields } from './ship-operation-fields';
 import { shipOperationsLedgerApi, ticksToMinutes, type FuelLedger, type LedgerReviewState, type PortTimeline } from './ship-operations-ledger-api';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
+import { SystemValue } from '../components/CodeLabel';
+import { DateTimeText } from '../components/DateTimeText';
 const copy = localizedCopy('ShipOperationsLedgerPanel_tsx_copy');
 type Loaded = { scope: string; fuel?: FuelLedger; port?: PortTimeline; noon?: NoonSummaryPage | null; failed?: boolean };
 const tone = (state: LedgerReviewState) => state === 'REVIEW_REQUIRED' ? 'warning' as const : 'neutral' as const;
@@ -33,7 +35,7 @@ export function ShipOperationsLedgerPanel({ kind, vessel, language, onOpen }: { 
         return () => { active = false; c.abort(); clearTimeout(timer); };
     }, [kind, vessel, scope, online, visible]);
     const state = (value: LedgerReviewState) => <Badge tone={tone(value)}>{t.states[value]}</Badge>;
-    const flags = (values: string[]) => values.length > 0 && <ul className="ship-operations-ledger-flags" aria-label={t.flags}>{values.map(flag => <li key={flag}><code>{flag}</code></li>)}</ul>;
+    const flags = (values: string[]) => values.length > 0 && <ul className="ship-operations-ledger-flags" aria-label={t.flags}>{values.map(flag => <li key={flag}><SystemValue value={flag}/></li>)}</ul>;
     const body = !online || !visible ? <p role="status">{t.offline}</p>
         : !current ? <p role="status">{t.loading}</p>
             : current.failed ? <div role="alert"><p>{t.unavailable}</p><Button variant="outline" onClick={() => retry(n => n + 1)}>{t.retry}</Button></div>
@@ -42,13 +44,13 @@ export function ShipOperationsLedgerPanel({ kind, vessel, language, onOpen }: { 
                     {(current.fuel ?? current.port)!.unplaced.length > 0 && <p role="note">{t.unplaced.replace('{{count}}', String((current.fuel ?? current.port)!.unplaced.length))}</p>}
                     {current.fuel && <p role="note">{t.tankBasis}</p>}
                     {current.fuel && (current.fuel.entries.length === 0 ? <p>{t.empty}</p> : <ol className="ship-operations-ledger">{current.fuel.entries.map(({ record, assessment }) => <li key={record.id}>
-                        <p>{state(assessment.reviewState)} <time dateTime={known(record.fields, 'record_date') ?? undefined}>{known(record.fields, 'record_date')}</time> · {known(record.fields, 'fuel_type')} · {known(record.fields, 'record_type') ?? t.notDeclared}</p>
+                        <p>{state(assessment.reviewState)} <DateTimeText value={known(record.fields, 'record_date')}/> · {known(record.fields, 'fuel_type')} · {known(record.fields, 'record_type') ?? t.notDeclared}</p>
                         <dl className="ship-operations-summary-grid">
-                            <div><dt>{t.balance}</dt><dd>{state(assessment.balance.state)} {assessment.balance.differenceMt !== null && <>{t.difference}: {assessment.balance.differenceMt} mt</>}{assessment.balance.reason && <> <code>{assessment.balance.reason}</code></>}</dd></div>
-                            <div><dt>{t.continuity}</dt><dd>{state(assessment.continuity.state)} {assessment.continuity.differenceMt !== null && <>{t.difference}: {assessment.continuity.differenceMt} mt</>}{assessment.continuity.reason && <> <code>{assessment.continuity.reason}</code></>}</dd></div>
+                            <div><dt>{t.balance}</dt><dd>{state(assessment.balance.state)} {assessment.balance.differenceMt !== null && <>{t.difference}: {assessment.balance.differenceMt} mt</>}{assessment.balance.reason && <> <SystemValue value={assessment.balance.reason}/></>}</dd></div>
+                            <div><dt>{t.continuity}</dt><dd>{state(assessment.continuity.state)} {assessment.continuity.differenceMt !== null && <>{t.difference}: {assessment.continuity.differenceMt} mt</>}{assessment.continuity.reason && <> <SystemValue value={assessment.continuity.reason}/></>}</dd></div>
                         </dl>{assessment.basis.includes('HISTORY_TRUNCATED') && <p role="note">{t.historyBoundary}</p>}{flags(assessment.flags)}<Button variant="outline" onClick={() => onOpen(record.id)}>{t.open}</Button></li>)}</ol>)}
                     {current.port && (current.port.entries.length === 0 ? <p>{t.empty}</p> : <ol className="ship-operations-ledger">{current.port.entries.map(({ record, assessment }) => <li key={record.id}>
-                        <p>{state(assessment.reviewState)} {known(record.fields, 'activity_type') ?? t.notDeclared} · <time dateTime={known(record.fields, 'event_start') ?? undefined}>{known(record.fields, 'event_start')}</time>{known(record.fields, 'event_end') && <> – <time dateTime={known(record.fields, 'event_end')!}>{known(record.fields, 'event_end')}</time></>}</p>
+                        <p>{state(assessment.reviewState)} {known(record.fields, 'activity_type') ?? t.notDeclared} · <DateTimeText value={known(record.fields, 'event_start')}/>{known(record.fields, 'event_end') && <> – <time dateTime={known(record.fields, 'event_end')!}>{known(record.fields, 'event_end')}</time></>}</p>
                         <dl className="ship-operations-summary-grid"><div><dt>{t.duration}</dt><dd>{assessment.durationState === 'KNOWN' ? t.minutes.replace('{{value}}', ticksToMinutes(assessment.durationTicks!)) : t.durationUnknown}</dd></div>
                             {known(record.fields, 'remarks') && <div><dt>{t.remarks}</dt><dd>{known(record.fields, 'remarks')}</dd></div>}
                             {known(record.fields, 'delay_reason') && <div><dt>{t.delay}</dt><dd>{known(record.fields, 'delay_reason')}</dd></div>}</dl>

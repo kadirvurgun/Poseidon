@@ -7,6 +7,7 @@ import { useWorkspaceRevalidation } from './use-workspace-revalidation'
 import { isGuid } from './identifiers'
 import { observationOwner, observationPath, readObservations, sendObservation, validObservationScope,
   type ObservationAttempt, type ObservationScope, type ObservationSnapshot } from './observation-api'
+import { SystemValue } from '../components/CodeLabel'
 
 type Source = { scope: string; kind: 'ready'; snapshot: ObservationSnapshot } | { scope: string; kind: 'loading' | 'denied' | 'unavailable' | 'other-owner' }
 export function MaintenanceObservations({ vessel, asset, owner, en, onDirty, onUncertain, onBusy, onAccessLost, suspended = false }: {
@@ -159,10 +160,10 @@ export function MaintenanceObservations({ vessel, asset, owner, en, onDirty, onU
   // clearing a confirmed form is an explicit action, never a fresh POST.
   return <section aria-label={localizedText(en, 'pairs.m_e08597ac7f99df73')}><h3>{localizedText(en, 'pairs.m_e08597ac7f99df73')}</h3>
     <p>{localizedText(en, 'pairs.m_be21a46099a0c3f2')}</p>
-    {confirmed && <div role="status"><p>{localizedText(en, 'pairs.m_79054af08f971230')}</p><code>{confirmed.id}</code></div>}
+    {confirmed && <div role="status"><p>{localizedText(en, 'pairs.m_79054af08f971230')}</p><SystemValue value={confirmed.id}/></div>}
     {!snapshot.sources.length && <p>{localizedText(en, 'pairs.m_0c6beadce286b699')}</p>}
     <ul>{snapshot.items.map(item => <li key={item.id}>{item.source} · {localizedText(en, item.kind === 'Meter' ? 'pairs.m_896af24280cadb66' : 'pairs.m_6867907ad1d51eb8')} · {item.value ?? localizedText(en, 'pairs.m_a5bd35d90de7c160')} {item.unit} · {item.observedAt ?? localizedText(en, 'pairs.m_691ebb5fec500494')} · {localizedText(en, item.revoked ? 'pairs.m_ed83bf5770ddaa2a' : 'pairs.m_b980704b1fa89cd9')}
-      <code>{item.id}</code>{snapshot.canWrite && !item.revoked && <Button variant="outline" size="sm" disabled={!editable} onClick={() => void run(item.id)}>{localizedText(en, 'pairs.m_3c2e6369288f5c4c')}</Button>}</li>)}</ul>
+      <SystemValue value={item.id}/>{snapshot.canWrite && !item.revoked && <Button variant="outline" size="sm" disabled={!editable} onClick={() => void run(item.id)}>{localizedText(en, 'pairs.m_3c2e6369288f5c4c')}</Button>}</li>)}</ul>
     {snapshot.canWrite && snapshot.sources.length > 0 && <form onSubmit={event => { event.preventDefault(); void run() }}><fieldset disabled={!editable}>
       <label>{localizedText(en, 'pairs.m_aa06fe636f46b76e')}<select required value={source} onChange={event => { setSource(event.target.value); setValue(''); changeDirty(true) }}><option value="">{localizedText(en, 'pairs.m_01b23fcd15621f8f')}</option>{snapshot.sources.map(item => <option key={item.source} value={item.source}>{item.source} · {item.unit} · {item.version}</option>)}</select></label>
       <label>{localizedText(en, 'pairs.m_b307fec7870b283f')}<input required inputMode="numeric" value={revision} onChange={event => { setRevision(event.target.value); changeDirty(true) }}/></label>

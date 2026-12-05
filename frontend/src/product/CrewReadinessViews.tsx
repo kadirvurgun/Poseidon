@@ -8,6 +8,7 @@ import { checkAnswers } from './company-rule-api'
 import { Facts, HrForm, HrState, reasonField, useHrData, type Field } from './hr-shared'
 import { crewPath, crewPlanningApi, planningCommand, planningReasons, type Duty, type EmergencyRoles, type Plan, type RequirementOption, type Rotation, type RotationDetail, type RotationSource } from './crew-planning-api'
 import { checkText, choices, Confirm, GapBadge, History, MemberHead, MemberName, memberText, Missing, ReasonText, RecordState, say, showInstant, Steps, type Ctx, type PlanCopy } from './crew-planning-shared'
+import { DateTimeText } from '../components/DateTimeText'
 
 type Option = readonly [string, string]
 const requirementText = (t: PlanCopy, r: RequirementOption) => `${say(t, 'type_' + r.requirementType)}: ${r.reference}`
@@ -177,7 +178,7 @@ export function OcimfView({ ctx }: { ctx: Ctx }) {
   const { data, error, loading } = useHrData(`ocimf:${vessel}:${w?.from}:${reload}`, signal => crewPlanningApi.ocimf(vessel, w?.from ?? '', signal))
   if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
   return <>
-    <section aria-label={t.matrixDate}><h2><bdi>{data.vesselName}</bdi> · <bdi>{data.matrixDate}</bdi></h2><p data-state="not-configured">{t.ocimfRule}</p>
+    <section aria-label={t.matrixDate}><h2><bdi>{data.vesselName}</bdi> · <bdi><DateTimeText value={data.matrixDate}/></bdi></h2><p data-state="not-configured">{t.ocimfRule}</p>
       <p>{t.fieldsUnavailable}</p><ul>{data.unavailableFields.map(f => <li key={f} data-unavailable={f}>{say(t, 'o_' + f)}</li>)}</ul></section>
     {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
     <section aria-label={t.members}><h2>{t.members}</h2>{data.rows.length === 0 ? <p data-state="empty">{t.noMembers}</p> : <ul className="hr-list">{data.rows.map(r => {

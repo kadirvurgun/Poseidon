@@ -3,6 +3,7 @@ import { type Locale as AppLocale } from "../i18n";
 import { ApiError } from './api';
 import { useEffectEvent, useEffect, useRef, useState } from 'react';
 import { downloadFile, fileDetail, filePage, stageFile, uploadFile, mimeForName, type FileOwner, type FileAttempt, type FilePage, type FileRecord } from './file-api';
+import { presentTitle } from '../lib/synthetic-text';
 export function VesselFiles({ vessel, language, csrf, onDirty, onSaving, owner, onCommitted, offline = false }: {
     offline?: boolean;
     owner?: FileOwner;
@@ -165,9 +166,9 @@ export function VesselFiles({ vessel, language, csrf, onDirty, onSaving, owner, 
                 setSelected(null);
                 setError(true);
             }
-        } }}>{row.name}</button> · {stateLabel(row.state)}</li>)}</ul>}
+        } }}>{presentTitle(row.name)}</button> · {stateLabel(row.state)}</li>)}</ul>}
       <button disabled={offline || offset === 0 || busy || frozen} onClick={() => setOffset(x => Math.max(0, x - 25))}>{localizedText(en, "pairs.m_8c0a2e5c9d161c34")}</button><button disabled={offline || !page.hasMore || busy || frozen} onClick={() => setOffset(x => x + 25)}>{localizedText(en, "pairs.m_9e1a256dbab8df8f")}</button>
     </>}
-    {selected && <article aria-label={localizedText(en, "pairs.m_06974cdad22193c2")}><h3>{selected.name}</h3><dl><dt>{localizedText(en, "pairs.m_9e5bece03749f18e")}</dt><dd>{stateLabel(selected.state)}</dd><dt>SHA-256</dt><dd>{selected.checksum ?? '—'}</dd><dt>{localizedText(en, "pairs.m_9063738166a73fc0")}</dt><dd>{selected.revision ?? '—'}</dd></dl>{selected.state === 'CleanTransport' && <button disabled={offline || busy || !page?.available} onClick={() => void download()}>{localizedText(en, "pairs.m_4d37c7c916863368")}</button>}</article>}
+    {selected && <article aria-label={localizedText(en, "pairs.m_06974cdad22193c2")}><h3>{presentTitle(selected.name)}</h3><dl><dt>{localizedText(en, "pairs.m_9e5bece03749f18e")}</dt><dd>{stateLabel(selected.state)}</dd><dt>SHA-256</dt><dd>{selected.checksum ?? '—'}</dd><dt>{localizedText(en, "pairs.m_9063738166a73fc0")}</dt><dd>{selected.revision ?? '—'}</dd></dl>{selected.state === 'CleanTransport' && <button disabled={offline || busy || !page?.available} onClick={() => void download()}>{localizedText(en, "pairs.m_4d37c7c916863368")}</button>}</article>}
   </section>;
 }

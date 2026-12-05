@@ -8,6 +8,8 @@ import { ApiError, session, type Session } from './api';
 import { isGuid } from './identifiers';
 import { highRiskTypes, towageApi, type HighRiskPage, type HighRiskRow } from './towage-api';
 import './tug.css';
+import { DateTimeText } from '../components/DateTimeText';
+import { SystemValue } from '../components/CodeLabel';
 
 const copy = localizedCopy('HighRiskWork_tsx_copy');
 type Copy = (typeof copy)[AppLocale];
@@ -79,7 +81,7 @@ export function HighRiskWorkWorkspace() {
       {loading && <p role="status">{t.loading}</p>}
       {!loading && error > 0 && <div role="alert"><p>{[401, 403].includes(error) ? t.denied : t.unavailable}</p><Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>}
       {!loading && !error && page && <>
-        <p><small>{t.evaluatedAt}: <time dateTime={page.evaluatedAt}>{page.evaluatedAt}</time> · {t.coverage}: {page.coverage.map(c => <code key={c}>{c} </code>)}</small></p>
+        <p><small>{t.evaluatedAt}: <DateTimeText value={page.evaluatedAt}/> · {t.coverage}: {page.coverage.map(c => <code key={c}>{c} </code>)}</small></p>
         {page.items.length === 0 ? <p role="status">{t.empty}</p> :
           <table className="high-risk-table"><thead><tr>{[t.colWork, t.colVessel, t.colType, t.colStart, t.colRisk, t.colPermit, t.colBarrier, t.colCrew, t.colEquipment, t.colNext, t.colOwner, t.why]
             .map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
@@ -97,15 +99,15 @@ function Row({ row, t, open, toggle }: { row: HighRiskRow; t: Copy; open: boolea
       <td><a href={row.link}>{row.workRef}</a>{row.criticalBlockers > 0 && <> <Badge tone="danger">{t.critical}: {row.criticalBlockers}</Badge></>}
         {row.reviewItems > 0 && <> <Badge tone="warning">{t.review}: {row.reviewItems}</Badge></>}</td>
       <td>{row.vesselCode}</td><td>{label(t, 'type_' + row.workType)}</td>
-      <td>{row.plannedStart ? <time dateTime={row.plannedStart}>{row.plannedStart}</time> : t.notPlanned}</td>
+      <td>{row.plannedStart ? <DateTimeText value={row.plannedStart}/> : t.notPlanned}</td>
       <td><StateCell state={row.riskState} t={t}/></td><td><StateCell state={row.permitState} t={t}/></td><td><StateCell state={row.criticalBarrierState} t={t}/></td>
       <td><StateCell state={row.crewReadiness} t={t}/></td><td><StateCell state={row.equipmentReadiness} t={t}/></td>
-      <td data-next={row.nextAction.kind}>{label(t, 'next_' + row.nextAction.kind)}{row.nextAction.reason && <> <code>{row.nextAction.reason}</code></>}</td>
-      <td>{row.ownerDue.ownerRole ? label(t, 'owner_' + row.ownerDue.ownerRole) : '—'} · {row.ownerDue.dueAt ? <time dateTime={row.ownerDue.dueAt}>{row.ownerDue.dueAt}</time> : t.dueUnresolved}</td>
+      <td data-next={row.nextAction.kind}>{label(t, 'next_' + row.nextAction.kind)}{row.nextAction.reason && <> <SystemValue value={row.nextAction.reason}/></>}</td>
+      <td>{row.ownerDue.ownerRole ? label(t, 'owner_' + row.ownerDue.ownerRole) : '—'} · {row.ownerDue.dueAt ? <DateTimeText value={row.ownerDue.dueAt}/> : t.dueUnresolved}</td>
       <td><Button type="button" variant="outline" aria-expanded={open} onClick={toggle}>{open ? t.hideWhy : t.why}</Button></td>
     </tr>
     {open && <tr><td colSpan={12}><table aria-label={`${t.why} ${row.workRef}`}><thead><tr><th scope="col">{t.dimension}</th><th scope="col">{t.stateLabel}</th><th scope="col">{t.reasonLabel}</th></tr></thead>
-      <tbody>{row.why.map((d, i) => <tr key={`${d.dimension}-${d.reason}-${i}`}><td>{label(t, 'dim_' + d.dimension)}</td><td><StateCell state={d.state} t={t}/></td><td><code>{d.reason}</code></td></tr>)}</tbody></table>
+      <tbody>{row.why.map((d, i) => <tr key={`${d.dimension}-${d.reason}-${i}`}><td>{label(t, 'dim_' + d.dimension)}</td><td><StateCell state={d.state} t={t}/></td><td><SystemValue value={d.reason}/></td></tr>)}</tbody></table>
       <p><a href={row.link}>{t.open}</a></p></td></tr>}
   </>;
 }

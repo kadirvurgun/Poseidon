@@ -6,6 +6,7 @@ import { tugApi } from './tug-api';
 import * as equipment from './technical-api';
 import * as evidence from './control-evidence-api';
 import { blankCapability, type CapabilityStatement } from './tug-capability-contract';
+import { presentTitle } from '../lib/synthetic-text';
 export function TugCapabilityEditor({ vessel, language, offline, value, onChange }: {
     vessel: string;
     language: AppLocale;
@@ -69,7 +70,7 @@ export function TugCapabilityEditor({ vessel, language, offline, value, onChange
         <label>{localizedText(language, "pairs.m_b2b01ab4c25656ed")}<input maxLength={2000} value={value.sourceLocator ?? ''} onChange={e => patch({ sourceLocator: e.target.value || null })}/></label>
         {value.kind === 'Condition' ? <label>{localizedText(language, "pairs.m_d7e453587ba125b9")}<input inputMode="decimal" value={value.conditionFactor ?? ''} onChange={e => patch({ conditionFactor: e.target.value || null })}/></label> : <>
           {(['certifiedTonnes', 'measuredTonnes', 'testAt', 'reviewAt'] as const).map((key, i) => <label key={key}>{[localizedText(language, "pairs.m_9d9e552936977cde"), localizedText(language, "pairs.m_d6a78f74daa8127b"), localizedText(language, "pairs.m_b66ccd5f18da07d8"), localizedText(language, "pairs.m_68201a9edae37830")][i]}<input value={value[key] ?? ''} onChange={e => patch({ [key]: e.target.value || null })}/></label>)}
-          <label>{localizedText(language, "pairs.m_079c778181c05429")}<select value={value.conditionEvidenceId ?? ''} onChange={e => { const r = conditions.find(r => r.id === e.target.value); patch({ conditionEvidenceId: r?.id ?? null, conditionEvidenceRevision: r?.revision ?? null, conditionEvidenceVersion: r?.version ?? null }); }}><option value="">{localizedText(language, "pairs.m_8de8ddde51dfdee4")}</option>{value.conditionEvidenceId && !conditions.some(r => r.id === value.conditionEvidenceId) && <option value={value.conditionEvidenceId}>{value.conditionEvidenceId}</option>}{conditions.map(r => <option key={r.id} value={r.id}>{r.content.title ?? r.id} / r{r.revision} · {r.verification}</option>)}</select></label>
+          <label>{localizedText(language, "pairs.m_079c778181c05429")}<select value={value.conditionEvidenceId ?? ''} onChange={e => { const r = conditions.find(r => r.id === e.target.value); patch({ conditionEvidenceId: r?.id ?? null, conditionEvidenceRevision: r?.revision ?? null, conditionEvidenceVersion: r?.version ?? null }); }}><option value="">{localizedText(language, "pairs.m_8de8ddde51dfdee4")}</option>{value.conditionEvidenceId && !conditions.some(r => r.id === value.conditionEvidenceId) && <option value={value.conditionEvidenceId}>{value.conditionEvidenceId}</option>}{conditions.map(r => <option key={r.id} value={r.id}>{presentTitle(r.content.title) ?? r.id} / r{r.revision} · {r.verification}</option>)}</select></label>
           {conditions.length === 0 && <p>{localizedText(language, "pairs.m_34293aaa425071f0")}</p>}
           <button type="button" disabled={offset === 0} onClick={() => setOffset(x => x - 25)}>{localizedText(language, "pairs.m_20aa33c8c915a456")}</button><button type="button" disabled={!more} onClick={() => setOffset(x => x + 25)}>{localizedText(language, "pairs.m_7d9fffe1d70207df")}</button>
         </>}

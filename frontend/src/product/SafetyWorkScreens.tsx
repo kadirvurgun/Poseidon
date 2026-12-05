@@ -7,6 +7,8 @@ import { SafetyRecords, SafetySupport } from './SafetyRecords'
 import { roleNames } from './technical-details'
 import { technicalScreensApi } from './technical-screens-api'
 import { Grid, Missing, name, Panel, Read, Unavailable, word, type Column, type Go } from './technical-screens-view'
+import { DateTimeText } from '../components/DateTimeText'
+import { SystemValue } from '../components/CodeLabel'
 
 // 61.03 Rev3 §36-38: steps that need a person other than the one who did the work, or a decision ashore.
 export const shoreSteps: readonly WorkStep[] = ['TRIAGE', 'INVESTIGATE', 'REVIEW_INVESTIGATION', 'CLOSE_EVENT', 'ADD_FOLLOW_UP', 'VERIFY_ACTION', 'REVIEW_EFFECTIVENESS', 'REVIEW_RISK', 'REVIEW_CHANGE', 'APPROVE_CHANGE', 'VERIFY_CHANGE', 'CLOSE_CHANGE', 'DECIDE_ROLLBACK']
@@ -19,7 +21,7 @@ function Rows({ rows, x, go }: { rows: WorkRow[]; x: SafetyCopy; go: Go }) {
     [x.r.fieldTitle, r => r.title], [x.e.colState, r => workState(r.owner, r.state, x)],
     [x.o.nextStep, r => <>{stepName(r.nextAction, x)}{r.mine && <> <Badge tone="neutral">{x.o.yourStep}</Badge></>}</>],
     [x.e.colSeverity, r => r.severity === null ? x.t.unknown : r.owner === 'DEFECT' ? word(x.t, 'cr_', r.severity) : word(x.e, 'sev_', r.severity)],
-    [x.e.due, r => r.dueDate && <>{r.dueDate}{r.overdue && <> <Badge tone="danger">{x.e.overdue}</Badge></>}</>], [x.e.owner, r => r.ownerRoles.length ? roleNames(r.ownerRoles, x.language) : null], [x.s.f_VERIFIER, r => r.verifierRoles.length ? roleNames(r.verifierRoles, x.language) : null],
+    [x.e.due, r => r.dueDate && <><DateTimeText value={r.dueDate}/>{r.overdue && <> <Badge tone="danger">{x.e.overdue}</Badge></>}</>], [x.e.owner, r => r.ownerRoles.length ? roleNames(r.ownerRoles, x.language) : null], [x.s.f_VERIFIER, r => r.verifierRoles.length ? roleNames(r.verifierRoles, x.language) : null],
     [x.ev.requirement, r => r.requirement], [x.ev.evidence, r => r.hasEvidence === null ? null : r.hasEvidence ? x.o.hasFile : x.ev.evidenceNone], [x.o.recorded, r => utc(r.recordedAt)]]
   return <><div className="technical-filters"><label className="pms-field"><span>{x.o.source}</span><select value={owner} onChange={e => setOwner(e.target.value as WorkOwner | '')}>
     <option value="">{x.o.all}</option>{workOwners.map(o => <option key={o} value={o}>{ownerName(o, x)}</option>)}</select></label></div>
@@ -31,7 +33,7 @@ const Gaps = ({ work, x }: { work: SafetyWork; x: SafetyCopy }) => { const gaps 
     <p className="technical-note">{x.o.confidentialNote}</p></> }
 const Decisions = ({ work, x, go }: { work: SafetyWork; x: SafetyCopy; go: Go }) => { const source = work.sources.find(s => s.owner === 'DEPARTURE_DECISION')!
   return <Panel title={x.d.decisions}>{source.state !== 'AVAILABLE' ? <p role="status" data-state={source.state}>{word(x.t, 'sst_', source.state)}</p> : !work.masterDecisions.length ? <p role="status">{x.s.empty}</p> :
-    <ul className="technical-records">{work.masterDecisions.map(d => <li key={d.id}>{word(x.d, 'decision_', d.decision)} · {d.windowFrom} – {d.windowTo} · {x.o.recorded} {utc(d.recordedAt)} · <code>{d.assessedState}</code></li>)}</ul>}
+    <ul className="technical-records">{work.masterDecisions.map(d => <li key={d.id}>{word(x.d, 'decision_', d.decision)} · {d.windowFrom} – {d.windowTo} · {x.o.recorded} {utc(d.recordedAt)} · <SystemValue value={d.assessedState}/></li>)}</ul>}
     <Button variant="outline" onClick={() => go(`/app/departure-signoff/${work.vesselId}`)}>{x.departure}</Button></Panel> }
 
 export type WorkScreen = 'safety-inbox' | 'safety-workspace' | 'safety-command' | 'dpa-bridge' | 'masters-command'

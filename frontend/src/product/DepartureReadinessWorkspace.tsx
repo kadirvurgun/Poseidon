@@ -11,6 +11,8 @@ import { isGuid } from './identifiers'
 import { SafetyRecords } from './SafetyRecords'
 import { send, type Command } from './tug-readiness-api'
 import { departureApi, type DepartureDecisionCode, type DepartureReadiness, type DepartureResult, type DepartureState } from './departure-readiness-api'
+import { DateTimeText } from '../components/DateTimeText'
+import { problemText } from './request-problem'
 
 // S9 WP-A DEV-058 departure readiness (crew/technical/statutory/emergency/safety + "Why" list) and DEV-059 Master sign-off.
 // UNKNOWN/REVIEW_REQUIRED is never shown as ready; READY is informational (no green "go" tone). A sign-off is the
@@ -117,7 +119,7 @@ export function DepartureReadinessWorkspace() {
       {loading && <p role="status">{t.loading}</p>}
       {!loading && error && <div role="alert" data-state={error.status === 403 ? 'forbidden' : 'error'}>
         <p>{error.code === 'invalid_route' ? t.invalidRoute : error.status === 403 ? t.forbidden : error.status === 404 ? t.notFound
-          : error.status === 400 ? t.invalidWindow : error.status === 0 ? t.offline : t.error}</p>
+          : error.status === 400 ? t.invalidWindow : error.status === 0 ? t.offline : problemText(error, t.error)}</p>
         {error.code !== 'invalid_route' && <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button>}</div>}
       {!loading && !error && fleet && <section aria-label={t.chooseVessel}><h2>{t.chooseVessel}</h2>
         {fleet.length === 0 ? <p role="status" data-state="empty">{t.noVessels}</p> :
@@ -172,7 +174,7 @@ function ReadinessPanel({ data, vessel, t, stale, disabled, run }: { data: Depar
   return <section aria-label={t.assessment}>
     <p>{t.assessment}: <DepartureStateBadge state={data.state} t={t}/> <Badge tone="neutral" data-mode={data.mode}>{word(t, 'mode_' + data.mode)}</Badge> <small>{t.advisory}</small></p>
     {data.mode === 'FORECAST' && <p data-state="forecast">{t.forecastNote}</p>}
-    <p>{t.assessedAt}: <time dateTime={data.assessedAt}>{data.assessedAt}</time> · {t.validUntil}: <time dateTime={data.validUntil}>{data.validUntil}</time></p>
+    <p>{t.assessedAt}: <DateTimeText value={data.assessedAt}/> · {t.validUntil}: <DateTimeText value={data.validUntil}/></p>
     {stale && <p role="alert" data-state="stale">{t.staleAssessment}</p>}
     <table className="departure-categories"><thead><tr><th scope="col">{t.category}</th><th scope="col">{t.result}</th></tr></thead>
       <tbody>{data.categories.map(c => <tr key={c.category} data-category={c.category}><td>{word(t, 'cat_' + c.category)}</td><td><ResultBadge result={c.result} t={t}/></td></tr>)}</tbody></table>
@@ -186,7 +188,7 @@ function ReadinessPanel({ data, vessel, t, stale, disabled, run }: { data: Depar
     {data.decisions.length === 0 ? <p data-state="empty">{t.noDecisions}</p> :
       <ul aria-label={t.decisions}>{data.decisions.map(d => <li key={d.id} data-decision={d.decision} data-validity={d.validity}>
         #{d.sequence} · {word(t, 'decision_' + d.decision)} · {word(t, d.assessedState)} · {d.windowFrom}–{d.windowTo} · <Badge tone={d.validity === 'STALE' ? 'warning' : 'neutral'}>{word(t, 'validity_' + d.validity)}</Badge>
-        {' '}· {d.reason} · <time dateTime={d.recordedAt}>{d.recordedAt}</time></li>)}</ul>}
+        {' '}· {d.reason} · <DateTimeText value={d.recordedAt}/></li>)}</ul>}
     {!data.canDecide ? <p data-state="not-appointed">{t.notAppointed}</p> :
       <form aria-label={t.decide} onSubmit={e => { e.preventDefault(); if (decision && authority && reasonOk && !disabled) void run(departureApi.signoff(vessel, data, decision, authority, reason.trim())) }}>
         <h2>{t.decide}</h2>

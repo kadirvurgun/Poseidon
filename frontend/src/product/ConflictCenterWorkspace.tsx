@@ -16,6 +16,8 @@ import { OfflineConflictReview, type OfflineConflictResolution, type OfflineConf
 import './offline-enterprise.css'
 import './product.css'
 import './conflict-center.css'
+import { SystemValue } from '../components/CodeLabel'
+import { presentTitle } from '../lib/synthetic-text'
 
 // DEV-035 / T-S4-003 screen offline-conflict-center. Lists the actor's own recorded material conflicts
 // for one selected vessel and opens an explicit, reasoned human resolution. Nothing is auto-resolved,
@@ -82,7 +84,7 @@ export function ConflictCenterWorkspace() {
           <EnterpriseToolbar><label>{t.vessel}<select value={vessel} onChange={event => { const id = event.target.value; setVessel(id); history.replaceState(null, '', `${conflictCenterPath}${id ? '?vessel=' + id : ''}`) }}>
             <option value="">{t.chooseVessel}</option>
             {vessel && !vessels?.rows?.items.some(row => row.id === vessel) && <option value={vessel}>{vessel}</option>}
-            {vessels?.rows?.items.filter(row => isGuid(row.id)).map(row => <option key={row.id} value={row.id}>{row.code} · {row.name}</option>)}
+            {vessels?.rows?.items.filter(row => isGuid(row.id)).map(row => <option key={row.id} value={row.id}>{row.code} · {presentTitle(row.name)}</option>)}
           </select></label></EnterpriseToolbar>
           {vessels?.error && <p role="alert">{t.vesselsError}</p>}
           {vessel ? <ConflictList key={`${stable!.tenantId}:${stable!.actorId}:${vessel}`} vessel={vessel} language={language} refresh={attempt} online={online}/> : <p role="status">{t.selectVessel}</p>}
@@ -122,7 +124,7 @@ function ConflictList({ vessel, language, refresh, online }: { vessel: string; l
       <thead><tr><th scope="col">{t.columns.source}</th><th scope="col">{t.columns.resource}</th><th scope="col">{t.columns.versions}</th><th scope="col">{t.columns.captured}</th><th scope="col">{t.columns.received}</th><th scope="col">{t.columns.state}</th><th scope="col">{t.columns.action}</th></tr></thead>
       <tbody>{data.items.map(item => <tr key={`${item.enrollmentId}/${item.commandId}`} data-state={item.state}>
         <th scope="row">{label(item)}</th>
-        <td><code>{item.resourceId}</code></td>
+        <td><SystemValue value={item.resourceId}/></td>
         <td>{t.baseVersion} {item.baseVersion} → {t.serverVersion} {item.serverVersionAtConflict}</td>
         <td>{when(item.capturedAt, t, language)}</td>
         <td>{when(item.receivedAt, t, language)}</td>
@@ -188,7 +190,7 @@ function ConflictReviewPane({ vessel, item, language, online, onClose }: { vesse
       : !state ? <p role="status" aria-live="polite">{t.opening}</p>
       : state.failure ? <p role="alert">{state.failure === 'otherDevice' ? t.otherDevice : state.failure === 'denied' ? t.reviewDenied : t.reviewError}</p>
       : receipt ? <div role="status" aria-live="polite">
-          {receipt.kind === 'committed' ? <p>{t.resolved} <code>{receipt.outcome.commandId}</code>. {t.receiptNotApproval}</p>
+          {receipt.kind === 'committed' ? <p>{t.resolved} <SystemValue value={receipt.outcome.commandId}/>. {t.receiptNotApproval}</p>
             : receipt.kind === 'conflictAgain' ? <p>{t.conflictAgain}</p> : receipt.kind === 'serverChanged' ? <p>{t.serverChanged}</p> : <p>{t.discarded}</p>}
         </div>
       : conflict && <>

@@ -7,6 +7,7 @@ import { useHrData } from './hr-shared'
 import { evidenceApi, type EvidenceFile, type EvidencePurpose, type SafetyPerson } from './safety-event-files-api'
 import type { SafetyEvent } from './safety-events-api'
 import { roleNames } from './technical-details'
+import { formatInstant } from '../lib/datetime'
 
 export const fieldsCopy = localizedCopy('SafetyFields_tsx_copy')
 const fileCopy = localizedCopy('HrContract_tsx_copy'), eventCopy = localizedCopy('SafetyEvents_tsx_copy')
@@ -54,7 +55,7 @@ export function SafetyEventEvidence({ vessel, event, people, disabled }: { vesse
     {!data ? loading ? <p role="status">{c.loading}</p> : <p role="alert">{error?.status === 403 ? c.denied : c.unavailable} <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{c.retry}</Button></p> : <>
       {!data.available && <p data-state="unavailable">{f.documentUnavailable}</p>}
       {data.items.length === 0 ? <p data-state="empty">{t.evidenceNone}</p> : <ul>{data.items.map(x => <li key={x.id} data-status={x.state}>
-        <strong>{x.caption ?? x.name}</strong> · {purposeText(x.purpose, x.actionId)} · {megabytes(x.length)} MB · <time dateTime={x.createdAt}>{new Date(x.createdAt).toLocaleString(language)}</time>
+        <strong>{x.caption ?? x.name}</strong> · {purposeText(x.purpose, x.actionId)} · {megabytes(x.length)} MB · <time dateTime={x.createdAt}>{formatInstant(x.createdAt, { locale: language })}</time>
         {x.uploadedBy && <> · {personText(x.uploadedBy, people, language)}</>} · {x.state === 'Withdrawn' ? t.fileRemoved : f[`document_${x.state}`]}{' '}
         {x.state === 'CleanTransport' && data.available && <Button type="button" variant="outline" disabled={disabled || busy} onClick={() => open(x)}>{f.documentOpen}</Button>}{' '}
         {x.canWithdraw && <Button type="button" variant="ghost" disabled={disabled || busy} onClick={() => void work(async (csrf, signal) => { await evidenceApi.withdraw(vessel, x, csrf, signal); setReload(n => n + 1); return t.fileRemoved })}>{t.fileRemove}</Button>}</li>)}</ul>}

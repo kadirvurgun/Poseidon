@@ -13,7 +13,7 @@ it('shows grouped source-owned request data with exact decimals and explicit unk
   const detail = screen.getByRole('region', { name: 'Current request detail' })
   expect(detail).toHaveTextContent('45.01')
   expect(detail).toHaveTextContent('Missing required fields: Requested start')
-  expect(within(detail).getByText('Requested end · UTC').nextElementSibling).toHaveTextContent('Unknown')
+  expect(within(detail).getByText('Requested end').nextElementSibling).toHaveTextContent('Unknown')
   expect(detail).toHaveTextContent('FICTIONAL operator notes')
   expect(detail).toHaveTextContent('Requested times remain separate from the draft plan')
   expect(within(detail).queryByRole('button', { name: 'Edit draft' })).not.toBeInTheDocument()

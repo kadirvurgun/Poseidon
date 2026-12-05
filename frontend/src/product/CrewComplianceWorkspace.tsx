@@ -14,6 +14,7 @@ import { memberText, planningCopy, ReasonText, showInstant } from './crew-planni
 import { Facts, PersonName } from './hr-shared';
 import { label as importLabel } from './import-api';
 import './crew-enterprise.css';
+import { SystemValue } from '../components/CodeLabel';
 
 const own = localizedCopy('CrewCompliance_tsx_copy');
 // The words of this screen win; everything else comes from the shared crew words.
@@ -75,7 +76,7 @@ function Loading<T>({ t, view, children }: { t: Copy; view: ReturnType<typeof us
 function Reasons({ t, result }: { t: Copy; result: Pick<EligibilityResult, 'reasons'> }) {
     if (result.reasons.length === 0) return null;
     return <ul className="crew-compliance-reasons" aria-label={t.colReasons}>{result.reasons.map((r, i) =>
-        <li key={i}><Badge tone={eligibilityTone(r.severity)}>{label(t, 'state_', r.severity)}</Badge> <code>{r.code}</code> <span>{label(t, 'dim_', r.dimension)}</span></li>)}</ul>;
+        <li key={i}><Badge tone={eligibilityTone(r.severity)}>{label(t, 'state_', r.severity)}</Badge> <SystemValue value={r.code}/> <span>{label(t, 'dim_', r.dimension)}</span></li>)}</ul>;
 }
 
 // ---- DEV-048 crew certificates register + verification assertion ----
@@ -85,7 +86,7 @@ function Verification({ t, vessel, assignment, id, onChanged }: { t: Copy; vesse
     const [authority, setAuthority] = useState(''), [state, setState] = useState(''), [rationale, setRationale] = useState('');
     return <Loading t={t} view={view}>{v => <div className="crew-compliance-detail">
         <p>{t.assertionNote}</p>
-        {v.blockers.length > 0 && <ul aria-label={t.blockers}>{v.blockers.map(b => <li key={b}><code>{b}</code></li>)}</ul>}
+        {v.blockers.length > 0 && <ul aria-label={t.blockers}>{v.blockers.map(b => <li key={b}><SystemValue value={b}/></li>)}</ul>}
         {v.history.length > 0 && <table><caption>{t.history}</caption><tbody>{v.history.map(a => <tr key={a.id}><td>#{a.sequence}</td><td>{a.state}</td><td>{a.duty}</td>
             <td>{a.savedAt.slice(0, 10)}</td><td>{a.current ? t.current : t.notCurrent}</td></tr>)}</tbody></table>}
         {v.canRecord ? <form onSubmit={e => { e.preventDefault(); void command.run({ credentialRevision: v.credentialRevision, expectedSequence: v.sequence, authorityId: authority, state, rationale },
@@ -207,7 +208,7 @@ function SafeManning({ t, vessel }: { t: Copy; vessel: string }) {
         <Loading t={t} view={view}>{v => { const post = (id: string | null | undefined) => { const p = v.positions?.find(x => x.id === id); return p ? [p.code, p.rank].filter(Boolean).join(' · ') : id ? id.slice(0, 8) : t.unknown; };
             const who = (id: string) => { const m = v.members?.find(x => x.assignmentId === id); return m ? memberText(t, m) : id.slice(0, 8); };
             return <>
-            <p><Badge tone={eligibilityTone(v.evaluation.state)}>{label(t, 'state_', v.evaluation.state)}</Badge> {t.msmd}: <code>{v.evaluation.msmdState}</code></p>
+            <p><Badge tone={eligibilityTone(v.evaluation.state)}>{label(t, 'state_', v.evaluation.state)}</Badge> {t.msmd}: <SystemValue value={v.evaluation.msmdState}/></p>
             {v.msmd && <Facts items={[[t.msmdNo, v.msmd.documentReference ?? t.notRecorded], [t.issuer, v.msmd.issuerReference ?? t.notRecorded], [t.watchPattern, v.msmd.watchPattern ?? t.notRecorded],
                 [t.f_effectiveFrom, v.msmd.validFrom?.slice(0, 10) ?? t.notRecorded], [t.f_effectiveTo, v.msmd.validUntil?.slice(0, 10) ?? t.notRecorded], [t.revisionNo, v.msmd.revision]]}/>}
             <Reasons t={t} result={v.evaluation}/>
@@ -228,7 +229,7 @@ function SafeManning({ t, vessel }: { t: Copy; vessel: string }) {
                 <label>{t.decision}<select required value={decision} onChange={e => setDecision(e.target.value)}><option value="">—</option>{v.decisions.map(d => <option key={d} value={d}>{label(t, 'dec_', d)}</option>)}</select></label>
                 <label>{t.rationale}<textarea required maxLength={2000} value={rationale} onChange={e => setRationale(e.target.value)}/></label>
                 {decision === 'MANNING_ACCEPTED' && v.evaluation.state !== 'ELIGIBLE' && v.evaluation.state !== 'ATTENTION' && (v.reviewReasonCodes ?? []).length > 0 &&
-                    <fieldset><legend>{t.acknowledgeTitle}</legend><p>{t.acknowledgeNote}</p>{(v.reviewReasonCodes ?? []).map(code => <label key={code}><code>{code}</code>
+                    <fieldset><legend>{t.acknowledgeTitle}</legend><p>{t.acknowledgeNote}</p>{(v.reviewReasonCodes ?? []).map(code => <label key={code}><SystemValue value={code}/>
                         <textarea required maxLength={500} aria-label={`${t.acknowledgeTitle}: ${code}`} value={acks[code] ?? ''} onChange={e => setAcks({ ...acks, [code]: e.target.value })}/></label>)}</fieldset>}
                 {decision === 'MANNING_ACCEPTED' && v.evaluation.state === 'NOT_ELIGIBLE' && <fieldset><legend>{t.dispensationTitle}</legend><p>{t.dispensationNote}</p>
                     {(v.evidenceOptions ?? []).length === 0 && <p role="alert">{t.noDispensationEvidence}</p>}

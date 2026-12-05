@@ -19,6 +19,7 @@ import { shiftCopy } from './hr-shift-parts'
 import { readShiftRoute, shiftHome, ShiftScreens, type ShiftRoute } from './HrShiftScreens'
 import { Changes, companyName, companyZone, Facts, HrForm, HrNotice, HrState, hrCopy, options, PersonName, positionName, reasonField, Revisions, showTime, sourceFields, StateBadge,
   useHrCommand, useHrData, value, vesselName, wall, word, type HrCopy, type Run } from './hr-shared'
+import { SystemValue } from '../components/CodeLabel'
 
 // SCREENS-HR "Personel ve organizasyon" (13.05 people-workspace; 52.01 HR01, HR03, HR04, HR05, paragraph:952-971).
 // The person is the one crew person master; names, employments and plans appear only as far as the server sends them.
@@ -132,7 +133,7 @@ function PeopleList({ ctx, query, setQuery }: { ctx: Ctx; query: PeopleQuery; se
     {page && <section aria-label={t.people}><h2>{t.people}</h2>
       {page.windowTruncated && <p role="status" data-state="truncated">{t.truncated}</p>}
       {page.items.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{page.items.map(p => <li key={p.id} data-person={p.id}>
-        <Button type="button" variant="link" onClick={() => go(`${base}/${p.id}`)}><PersonName t={t} person={p}/> <bdi dir="ltr"><code>{p.id.slice(0, 8)}</code></bdi></Button>{' '}
+        <Button type="button" variant="link" onClick={() => go(`${base}/${p.id}`)}><PersonName t={t} person={p}/> <bdi dir="ltr"><SystemValue value={p.id.slice(0, 8)}/></bdi></Button>{' '}
         {value(t, p.personType)} · <StateBadge t={t} state={p.masterState}/>
         <p>{p.employments === null ? t.hidden : p.employments.length === 0 ? t.noEmployment
           : p.employments.map(e => <span key={e.id}>{companyName(ws, e.legalEntityId)} · <bdi>{e.employeeNo}</bdi> <StateBadge t={t} state={e.state}/> </span>)}</p>

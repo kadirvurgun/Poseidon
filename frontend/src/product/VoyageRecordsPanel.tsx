@@ -12,6 +12,7 @@ import { Facts, HrForm, HrNotice, HrState, reasonField, useHrCommand, useHrData,
 import { useOnline } from './UatWorkspace'
 import { departments, navigationStates, voyageApi, voyageCommand, type Arrival, type ArrivalRow, type Handover, type HandoverList, type PortCall, type Voyage } from './voyage-records-api'
 import './hr.css'
+import { SystemValue } from '../components/CodeLabel'
 
 // SCREENS-VOYAGE (60.01 section 8, 9 and 11): the records behind watch-handover, voyage-live and arrival-readiness. Every value is a
 // declaration of a named account. Nothing here is a live position or a fitness result, and no state has a "safe" colour.
@@ -96,7 +97,7 @@ function HandoverDetail({ ctx, item: w, list }: { ctx: View; item: Handover; lis
     {!detail.data ? <HrState t={v} loading={detail.loading} error={detail.error} retry={ctx.refresh}/> : <History ctx={ctx} rows={detail.data.history} extra={i => detail.data!.history[i].action === 'ACCEPT' && <><br/>{v.acknowledged}</>}/>}
   </div>
 }
-const officer = (v: Copy, list: HandoverList, id: string | null) => { const m = id && list.crew.find(x => x.assignmentId === id); return !id ? v.notRecorded : m ? <bdi>{memberText(v, m)}</bdi> : <bdi dir="ltr"><code>{id.slice(0, 8)}</code></bdi> }
+const officer = (v: Copy, list: HandoverList, id: string | null) => { const m = id && list.crew.find(x => x.assignmentId === id); return !id ? v.notRecorded : m ? <bdi>{memberText(v, m)}</bdi> : <bdi dir="ltr"><SystemValue value={id.slice(0, 8)}/></bdi> }
 
 // The relieving officer signs in person: the standing orders are acknowledged here, never by the outgoing officer.
 function AcceptForm({ ctx, item: w }: { ctx: View; item: Handover }) {
@@ -247,5 +248,5 @@ function Assessments({ ctx, row }: { ctx: View; row: ArrivalRow }) {
     <Badge tone={a.state === 'BLOCKED' ? 'danger' : a.state === 'READY' ? 'info' : 'warning'}>{say(v, 'st_' + a.state)}</Badge> {d[`mode_${a.mode}`]} · {showInstant(language, a.recordedAt, v)} · {a.actorIsYou ? v.you : v.otherPerson}{a.validUntil && <> · {d.validUntil}: {showInstant(language, a.validUntil, v)}</>}{!a.current && <> · {v.outdated}</>}
     {a.rule && <RuleLine rule={a.rule} kind="ARRIVAL_CHECKLIST" language={language} go={ctx.go}/>}
     <details open={i === 0}><summary>{v.openPoints} ({a.items.filter(x => x.result !== 'PASS').length})</summary><ul>{a.items.map(x => <li key={x.component + x.result + x.reason} data-result={x.result ?? 'ACCESS_REQUIRED'}>
-      {say(v, 'comp_' + x.component)}: {x.accessRequired || x.reason === null ? v.accessRequired : <>{d[`result_${x.result!}`]}{x.count! > 1 && <> × {x.count}</>} · {itemNote(v, x.reason, a.rule)} <bdi dir="ltr"><code>{x.reason}</code></bdi></>}</li>)}</ul>{a.rule && <RuleAnswerList items={a.rule.items} answers={a.answers} language={language}/>}</details></li>)}</ol>
+      {say(v, 'comp_' + x.component)}: {x.accessRequired || x.reason === null ? v.accessRequired : <>{d[`result_${x.result!}`]}{x.count! > 1 && <> × {x.count}</>} · {itemNote(v, x.reason, a.rule)} <bdi dir="ltr"><SystemValue value={x.reason}/></bdi></>}</li>)}</ul>{a.rule && <RuleAnswerList items={a.rule.items} answers={a.answers} language={language}/>}</details></li>)}</ol>
 }

@@ -3,6 +3,7 @@ import type { Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { hrCopy, useHrData, word } from './hr-shared'
 import { tugRecordApi, type ChoiceField, type TugChoice, type TugDirectory } from './tug-record-api'
+import { SystemValue } from '../components/CodeLabel'
 
 // Tugs, people and roles are shown by name. Without the list, or without the right to a name, the short record number stays visible.
 const own = localizedCopy('TugRecord_tsx_copy'), compliance = localizedCopy('CrewCompliance_tsx_copy'), technical = localizedCopy('TechnicalRecords_tsx_copy'), users = localizedCopy('UserAdmin_tsx_copy'), ops = localizedCopy('FieldOps_tsx_copy'), risk = localizedCopy('RiskWorkspace_tsx_copy'), readiness = localizedCopy('TugReadiness_tsx_copy'), towage = localizedCopy('Towage_tsx_copy')
@@ -80,7 +81,7 @@ export function RefusedFields({ fields }: { fields: string[] }) {
   const { language } = useTugNames(), r = readiness[language], words: Record<string, string> = { tugId: r.tug, towlineItemId: r.kind_Towline, emergencyReleaseItemId: r.kind_EmergencyRelease, riskAssessmentId: own[language].riskAssessment, participants: towage[language].secParticipants,
     defectIds: ops[language].link_DEFECT, ownerRole: own[language].ownerRole, assetId: r.cat_equipment, certificateId: ops[language].link_CERTIFICATE, equipmentId: r.cat_equipment, executionIds: ops[language].executions,
     ...Object.fromEntries(['WORK_ORDER', 'DEFECT', 'CERTIFICATE', 'SURVEY_CHECKLIST'].map(k => [k, (ops[language] as Readonly<Record<string, string>>)['link_' + k]])) }
-  return fields.length === 0 ? null : <><p>{hrCopy[language].checkFields}</p><ul>{fields.map(f => <li key={f} data-field={f}>{words[f] ?? (ops[language] as Readonly<Record<string, string>>)['blocker_' + f] ?? <code>{f}</code>}</li>)}</ul></>
+  return fields.length === 0 ? null : <><p>{hrCopy[language].checkFields}</p><ul>{fields.map(f => <li key={f} data-field={f}>{words[f] ?? (ops[language] as Readonly<Record<string, string>>)['blocker_' + f] ?? <SystemValue value={f}/>}</li>)}</ul></>
 }
 export function TugPersonSelect({ id, label, value, onChange, disabled, taken = [] }: { id: string; label: string; value: string; onChange: (id: string) => void; disabled: boolean; taken?: string[] }) {
   const names = useTugNames(), people = names.directory?.people ?? []

@@ -9,6 +9,9 @@ import { ApiError, session as readSession, type Session } from './api'
 import type { Command } from './tug-readiness-api'
 import { pilotGateApi, supportItems, supportStates, type PilotDecisionCode, type PilotGateView } from './pilot-gate-api'
 import { CommandNotice, GateBadge, pilotCopy, pilotWord, useOnline, usePilotCommand, type PilotCopy } from './UatWorkspace'
+import { DateTimeText } from '../components/DateTimeText'
+import { SystemValue } from '../components/CodeLabel'
+import { problemText } from './request-problem'
 
 // S11 WP-D DEV-075 pilot go/no-go review (18.01 row 76; DoR DoD Gates row 4; 23.03 §5). The review is advisory and
 // never shows GO: UNKNOWN/DEFERRED gates and unknown/open P0 recommend NO-GO. Only the appointed Product Owner records
@@ -45,7 +48,7 @@ export function PilotGateWorkspace() {
       <CommandNotice t={t} {...cmd} offline={offline} reload={refresh}/>
       {loading && <p role="status">{t.loading}</p>}
       {!loading && error && <div role="alert" data-state={error.status === 403 ? 'forbidden' : 'error'}>
-        <p>{error.code === 'invalid_route' ? t.invalidRoute : error.status === 403 ? t.forbidden : error.status === 0 ? t.offline : t.error}</p>
+        <p>{error.code === 'invalid_route' ? t.invalidRoute : error.status === 403 ? t.forbidden : error.status === 0 ? t.offline : problemText(error, t.error)}</p>
         {error.code !== 'invalid_route' && <Button type="button" variant="outline" onClick={refresh}>{t.retry}</Button>}</div>}
       {!loading && !error && data && <Review t={t} data={data} disabled={disabled} run={cmd.run}/>}
     </main>
@@ -58,10 +61,10 @@ function Review({ t, data, disabled, run }: { t: PilotCopy; data: PilotGateView;
     <section aria-label={t.review}>
       <h2>{t.review}</h2>
       <p><Badge tone={r.recommendation === 'NO_GO_RECOMMENDED' ? 'danger' : 'info'} data-recommendation={r.recommendation}>{pilotWord(t, 'rec_' + r.recommendation)}</Badge> <small>{t.advisory}</small></p>
-      <p>{t.openP0}: <strong data-count="p0">{r.openP0 === null ? t.unknown : r.openP0}</strong> · <time dateTime={data.assessedAt}>{data.assessedAt}</time></p>
+      <p>{t.openP0}: <strong data-count="p0">{r.openP0 === null ? t.unknown : r.openP0}</strong> · <DateTimeText value={data.assessedAt}/></p>
       <table><thead><tr><th scope="col">{t.gate}</th><th scope="col">{t.state}</th><th scope="col">{t.source}</th><th scope="col">{t.reasons}</th></tr></thead>
-        <tbody>{r.gates.map(g => <tr key={g.gate} data-gate={g.gate}><td>{pilotWord(t, 'g_' + g.gate)}</td><td><GateBadge state={g.state} t={t}/></td><td><code>{g.source}</code></td>
-          <td>{g.reasons.length === 0 ? '—' : <ul>{g.reasons.map(x => <li key={x}><code>{x}</code></li>)}</ul>}</td></tr>)}</tbody></table>
+        <tbody>{r.gates.map(g => <tr key={g.gate} data-gate={g.gate}><td>{pilotWord(t, 'g_' + g.gate)}</td><td><GateBadge state={g.state} t={t}/></td><td><SystemValue value={g.source}/></td>
+          <td>{g.reasons.length === 0 ? '—' : <ul>{g.reasons.map(x => <li key={x}><SystemValue value={x}/></li>)}</ul>}</td></tr>)}</tbody></table>
     </section>
     <section aria-label={t.support}>
       <h2>{t.support}</h2>
@@ -83,7 +86,7 @@ function SupportItem({ t, item, latest, canRecord, disabled, run }: { t: PilotCo
   const [state, setState] = useState(''), [evidence, setEvidence] = useState(''), [note, setNote] = useState('')
   const ok = !!state && note.trim().length >= 3 && (state !== 'READY' || evidence.trim().length > 0)
   return <li data-support={item} data-support-state={latest?.state ?? 'UNMARKED'}>
-    <code>{item}</code> · {latest ? <><Badge tone={latest.state === 'READY' ? 'info' : 'danger'}>{pilotWord(t, 'support_' + latest.state)}</Badge>{latest.evidenceReference && <> · <code>{latest.evidenceReference}</code></>}</>
+    <SystemValue value={item}/> · {latest ? <><Badge tone={latest.state === 'READY' ? 'info' : 'danger'}>{pilotWord(t, 'support_' + latest.state)}</Badge>{latest.evidenceReference && <> · <SystemValue value={latest.evidenceReference}/></>}</>
       : <Badge tone="warning">{t.unmarked}</Badge>}
     {canRecord && <form aria-label={t.markSupport + ' ' + item} onSubmit={e => { e.preventDefault(); if (ok && !disabled)
       void run(pilotGateApi.support(item, state, evidence.trim() || null, note.trim(), latest?.sequence ?? 0)) }}>

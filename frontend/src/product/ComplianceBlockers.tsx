@@ -1,6 +1,7 @@
 import { sourceText, localizedTuple } from "../i18n/messages";
 import { localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
+import { SystemValue } from '../components/CodeLabel';
 const labels: Record<string, [
     string,
     string
@@ -38,5 +39,5 @@ export function ComplianceBlockers({ codes, language }: {
     if (!codes.length)
         return null;
     return <><ul>{codes.map((code, index) => <li key={`${code}/${index}`}>{localizedTuple(labels[code], en, 0) ?? (localizedText(en, "pairs.m_358d9dc1325e7e11"))}</li>)}</ul>
-    <details><summary>{localizedText(en, "pairs.m_53af72b88e7f397c")}</summary><ul>{codes.map((code, index) => <li key={`${code}/${index}`}><code>{code}</code></li>)}</ul></details></>;
+    <details><summary>{localizedText(en, "pairs.m_53af72b88e7f397c")}</summary><ul>{codes.map((code, index) => <li key={`${code}/${index}`}><SystemValue value={code}/></li>)}</ul></details></>;
 }

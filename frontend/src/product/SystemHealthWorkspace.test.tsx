@@ -7,6 +7,7 @@ import { loadSystemHealth } from './system-health-api'
 import { loadPilotCapabilities } from './pilot-telemetry'
 import { healthVessel, unobservedHealth } from './system-health.test-fixture'
 import { changeAppLanguage } from '../i18n'
+import { formatInstant } from '../lib/datetime'
 
 vi.mock('./EnterpriseChrome', () => ({ EnterpriseChrome: ({ onLanguageChange }: { onLanguageChange: (value: 'en' | 'tr') => void }) => <button onClick={() => onLanguageChange('en')}>EN</button> }))
 vi.mock('./api', async original => ({ ...await original<typeof import('./api')>(), session: vi.fn(), vessels: vi.fn() }))
@@ -86,7 +87,7 @@ it('DEV-037 shows real notification job, last-sync and liveness observations wit
   expect(within(jobs).getByText('Evaluation job').nextElementSibling).toHaveTextContent('Run abandoned (lease expired)')
   expect(within(jobs).getByText('Next scheduled run').nextElementSibling).toHaveTextContent('Not observed')
   expect(within(jobs).getByText(/not proof of delivery or of any safety decision/)).toBeVisible()
-  expect(screen.getByText('Last committed sync').nextElementSibling).toHaveTextContent('2026-11-04T11:58:00Z')
+  expect(screen.getByText('Last committed sync').nextElementSibling).toHaveTextContent(formatInstant('2026-11-04T11:58:00Z'))
   const liveness = screen.getByRole('heading', { name: 'Service liveness' }).parentElement!
   expect(within(liveness).getByText('Uptime (seconds)').nextElementSibling).toHaveTextContent('3,600')
   expect(screen.queryByText(/^healthy$|^ready$|^ok$/i)).not.toBeInTheDocument()

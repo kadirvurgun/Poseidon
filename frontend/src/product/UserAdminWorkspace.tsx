@@ -11,6 +11,9 @@ import { useOnline } from './UatWorkspace'
 import './user-admin.css'
 import { bundleCodes, decodeInvitationIssue, invitationLink, localToIso, plausibleEmail, sendAdmin, shortId, statuses, userAdminApi, type AdminCommand, type Catalog,
   type Delegation, type GrantInput, type InvitationSettings, type ListQuery, type MemberAccess, type MemberPage, type MemberSummary, type VesselGrant } from './user-admin-api'
+import { DateTimeText } from '../components/DateTimeText'
+import { SystemValue } from '../components/CodeLabel'
+import { problemText } from './request-problem'
 
 // USER-ADMIN-01 "Kullanıcılar ve yetkiler" (13.03 §9 paragraph:102-106). Server authority only: the page renders
 // nothing about permissions until the membership catalog read succeeds, never grants in the browser, and keeps the
@@ -173,7 +176,7 @@ export function UserAdminWorkspace() {
       <Notice t={t} cmd={cmd} offline={offline} reload={refresh}/>
       {loading && <p role="status">{t.loading}</p>}
       {!loading && error && <div role="alert" data-state={error.status === 403 ? 'forbidden' : 'error'}>
-        <p>{error.code === 'invalid_route' ? t.invalidRoute : error.status === 403 ? t.forbidden : error.status === 404 ? t.notFound : error.status === 0 ? t.offline : t.error}</p>
+        <p>{error.code === 'invalid_route' ? t.invalidRoute : error.status === 403 ? t.forbidden : error.status === 404 ? t.notFound : error.status === 0 ? t.offline : problemText(error, t.error)}</p>
         {error.code !== 'invalid_route' && error.status !== 403 && <Button type="button" variant="outline" onClick={refresh}>{t.retry}</Button>}</div>}
       {!loading && !error && catalog && route.view === 'list' && settings &&
         <InvitationSettingsPanel key={`${settings.version}-${settings.lifetimeHours}`} t={t} settings={settings} disabled={disabled} run={cmd.run}/>}
@@ -263,7 +266,7 @@ function MemberList({ t, catalog, page, query, open, filter }: { t: Copy; catalo
       <h2>{t.members} <small>· {t.total}: <span data-count="total">{page.total}</span></small></h2>
       {page.items.length === 0 ? <p data-state="empty">{t.empty}</p> :
         <ul className="user-admin-members">{page.items.map(m => <li key={m.id} data-member={m.id}>
-          <Button type="button" variant="link" onClick={() => open(m.id)}>{t.account} <bdi dir="ltr"><code>{shortId(m.accountId)}</code></bdi></Button>{' '}
+          <Button type="button" variant="link" onClick={() => open(m.id)}>{t.account} <bdi dir="ltr"><SystemValue value={shortId(m.accountId)}/></bdi></Button>{' '}
           <MemberBadges t={t} m={m}/>
           <p>{m.bundles.length > 0 ? m.bundles.map(b => bundleLabel(t, b)).join(', ') : t.none} · {t.permissionCount}: {m.permissionCount} · {t.vesselCount}: {m.vesselGrantCount}
             {m.tenantWideRead && <> · {t.tenantWideRead}</>}{m.tenantWideManage && <> · {t.tenantWideManage}</>}</p>
@@ -287,8 +290,8 @@ function PermissionGroups({ t, catalog, codes }: { t: Copy; catalog: Catalog; co
   const decision = new Set(catalog.permissions.filter(p => p.decisionAuthority).map(p => p.code))
   if (codes.length === 0) return <p data-state="empty">{t.noPermissions}</p>
   return <div className="user-admin-permission-groups">{groupByModule(catalog, codes).map(([module, list]) => <div key={module} data-module={module}>
-    <h4><code>{module}</code></h4>
-    <ul>{list.map(p => <li key={p}><code>{p}</code>{decision.has(p) && <> <Badge tone="warning">{t.decisionAuthority}</Badge></>}</li>)}</ul>
+    <h4><SystemValue value={module}/></h4>
+    <ul>{list.map(p => <li key={p}><SystemValue value={p}/>{decision.has(p) && <> <Badge tone="warning">{t.decisionAuthority}</Badge></>}</li>)}</ul>
   </div>)}</div>
 }
 
@@ -310,12 +313,12 @@ function GrantFields({ t, catalog, value, onChange, prefix }: { t: Copy; catalog
     <fieldset><legend>{t.individualPermissions}</legend>
       <p><small>{t.decisionHint}</small></p>
       {modules.map(([module, list]) => <details key={module} data-module={module}>
-        <summary><code>{module}</code> ({list.filter(p => value.permissions.includes(p)).length}/{list.length})</summary>
+        <summary><SystemValue value={module}/> ({list.filter(p => value.permissions.includes(p)).length}/{list.length})</summary>
         {list.map(p => { const o = option.get(p)!, checked = value.permissions.includes(p), id = `${prefix}-p-${p}`
           return <div key={p}>
             <input id={id} type="checkbox" checked={checked} disabled={!o.grantable && !checked}
               onChange={e => onChange({ ...value, permissions: toggle(value.permissions, p, e.target.checked) })}/>
-            <label htmlFor={id}><code>{p}</code>{o.decisionAuthority && <> <Badge tone="warning">{t.decisionAuthority}</Badge></>}
+            <label htmlFor={id}><SystemValue value={p}/>{o.decisionAuthority && <> <Badge tone="warning">{t.decisionAuthority}</Badge></>}
               {fromBundles.has(p) && <small> · {t.bundles}</small>}{!o.grantable && <small> · {t.notGrantablePermission}</small>}</label>
           </div> })}
       </details>)}
@@ -380,7 +383,7 @@ function InvitationPanel({ t, m, issued, canManage, disabled, run, deliveryConfi
   }
   return <Section label={t.invitation}>
     <p data-invitation-state={m.invitationState}>{word(t, 'invitation_' + m.invitationState)}
-      {m.invitationExpiresAt && m.status === 'Invited' && <> · {t.invitationExpires} <time dateTime={m.invitationExpiresAt}>{m.invitationExpiresAt}</time></>}
+      {m.invitationExpiresAt && m.status === 'Invited' && <> · {t.invitationExpires} <DateTimeText value={m.invitationExpiresAt}/></>}
       {m.invitationSubjectExpected && <> · {t.invitationSubjectBound}</>}</p>
     {m.invitationDeliveryState && <p data-delivery-state={m.invitationDeliveryState}>{t.delivery}: {word(t, 'delivery_' + m.invitationDeliveryState)}
       {m.invitationDeliveryState === 'SENT' && <> · <small>{t.deliverySentNote}</small></>}
@@ -416,25 +419,25 @@ function MemberDetail({ t, catalog, access, delegations, active, disabled, run, 
   const transition = (action: 'suspend' | 'resume' | 'revoke' | 'security-suspend') => void run(userAdminApi.transition(m.id, action, m.version))
   return <>
     <section aria-label={t.summary} data-member={m.id}>
-      <h2>{t.account} <bdi dir="ltr"><code>{m.accountId}</code></bdi></h2>
+      <h2>{t.account} <bdi dir="ltr"><SystemValue value={m.accountId}/></bdi></h2>
       <p><MemberBadges t={t} m={m}/></p>
       <dl className="user-admin-facts">
         <dt>{t.managedBy}</dt><dd>{word(t, 'managed_' + m.managedBy)}</dd>
-        <dt>{t.source}</dt><dd><code>{m.source}</code></dd>
-        <dt>{t.statusReason}</dt><dd><code>{m.statusReason}</code> · <time dateTime={m.statusChangedAt}>{m.statusChangedAt}</time></dd>
+        <dt>{t.source}</dt><dd><SystemValue value={m.source}/></dd>
+        <dt>{t.statusReason}</dt><dd><SystemValue value={m.statusReason}/> · <DateTimeText value={m.statusChangedAt}/></dd>
         <dt>{t.accessRevision}</dt><dd>{m.accessRevision}</dd>
         {m.grantRevision !== null && <><dt>{t.grantRevision}</dt><dd>{m.grantRevision}</dd></>}
         <dt>{t.bundles}</dt><dd>{m.bundles.length ? m.bundles.map(b => bundleLabel(t, b)).join(', ') : t.none}</dd>
         <dt>{t.tenantWideRead}</dt><dd>{m.tenantWideRead ? '✓' : '—'}</dd>
         <dt>{t.tenantWideManage}</dt><dd>{m.tenantWideManage ? '✓' : '—'}</dd>
-        <dt>{t.company}</dt><dd>{company ? `${company.code} · ${company.name}` : access.activeCompanyId ? <code>{access.activeCompanyId}</code> : t.none}</dd>
+        <dt>{t.company}</dt><dd>{company ? `${company.code} · ${company.name}` : access.activeCompanyId ? <SystemValue value={access.activeCompanyId}/> : t.none}</dd>
       </dl>
       <p><a href={`/app/audit?resourceId=${m.id}`}>{t.auditLink}</a></p>
     </section>
     <InvitationPanel t={t} m={m} issued={issued} canManage={catalog.canManage} disabled={disabled} run={run} deliveryConfigured={deliveryConfigured}/>
     <Section label={t.vesselGrants}>
       {access.vesselGrants.length === 0 ? <p data-state="empty">{t.none}</p> : <ul>{access.vesselGrants.map(g => { const v = vessel(g.vesselId)
-        return <li key={g.vesselId} data-vessel={g.vesselId}>{v ? `${v.code} · ${v.name}` : <code>{g.vesselId}</code>} · {g.canEdit ? t.canEdit : t.readOnly}</li> })}</ul>}
+        return <li key={g.vesselId} data-vessel={g.vesselId}>{v ? `${v.code} · ${v.name}` : <SystemValue value={g.vesselId}/>} · {g.canEdit ? t.canEdit : t.readOnly}</li> })}</ul>}
     </Section>
     <Section label={t.effectivePermissions}><PermissionGroups t={t} catalog={catalog} codes={access.permissions}/></Section>
     {access.individualPermissions.length > 0 && <Section label={t.individualPermissions}><PermissionGroups t={t} catalog={catalog} codes={access.individualPermissions}/></Section>}
@@ -459,17 +462,17 @@ function MemberDetail({ t, catalog, access, delegations, active, disabled, run, 
     </Section>
     <Section label={t.history}>
       {access.history.length === 0 ? <p data-state="empty">{t.noHistory}</p> : <ol reversed>{access.history.map(h => <li key={h.revision} data-revision={h.revision}>
-        {t.revision} {h.revision} · <time dateTime={h.createdAt}>{h.createdAt}</time> · {t.grantedBy} <bdi dir="ltr"><code>{shortId(h.grantedBy)}</code></bdi> ·{' '}
+        {t.revision} {h.revision} · <DateTimeText value={h.createdAt}/> · {t.grantedBy} <bdi dir="ltr"><SystemValue value={shortId(h.grantedBy)}/></bdi> ·{' '}
         {h.bundles.map(b => bundleLabel(t, b)).join(', ')} · {t.permissionCount}: {h.permissionCount} · {t.vesselCount}: {h.vesselGrantCount}
         {h.tenantWideRead && <> · {t.tenantWideRead}</>}{h.tenantWideManage && <> · {t.tenantWideManage}</>}</li>)}</ol>}
     </Section>
     <Section label={t.delegations}>
       <p><small>{t.delegationNote}</small></p>
       {delegations.length === 0 ? <p data-state="empty">{t.noDelegations}</p> : <ul>{delegations.map(d => <li key={d.id} data-delegation={d.id} data-state={d.state}>
-        {t.delegator} <Button type="button" variant="link" onClick={() => open(d.delegatorMembershipId)}><code>{shortId(d.delegatorMembershipId)}</code></Button> →{' '}
-        {t.delegate} <Button type="button" variant="link" onClick={() => open(d.delegateMembershipId)}><code>{shortId(d.delegateMembershipId)}</code></Button>{' '}
+        {t.delegator} <Button type="button" variant="link" onClick={() => open(d.delegatorMembershipId)}><SystemValue value={shortId(d.delegatorMembershipId)}/></Button> →{' '}
+        {t.delegate} <Button type="button" variant="link" onClick={() => open(d.delegateMembershipId)}><SystemValue value={shortId(d.delegateMembershipId)}/></Button>{' '}
         <Badge tone={d.state === 'Effective' ? 'info' : d.state === 'Pending' ? 'neutral' : 'warning'}>{d.state}</Badge>
-        <p>{word(t, 'reason_' + d.reasonCode)} · <time dateTime={d.validFrom}>{d.validFrom}</time> – <time dateTime={d.validUntil}>{d.validUntil}</time> · {d.permissions.map(p => <code key={p}>{p} </code>)}</p>
+        <p>{word(t, 'reason_' + d.reasonCode)} · <DateTimeText value={d.validFrom}/> – <DateTimeText value={d.validUntil}/> · {d.permissions.map(p => <code key={p}>{p} </code>)}</p>
         {catalog.canManage && d.status === 'Active' && <Button type="button" variant="outline" disabled={disabled} onClick={() => void run(userAdminApi.revokeDelegation(d.id, d.version))}>{t.revoke}</Button>}
       </li>)}</ul>}
       {catalog.canManage && m.status === 'Active' && !m.self && <DelegationForm t={t} catalog={catalog} access={access} active={active} disabled={disabled} run={run}/>}
@@ -497,7 +500,7 @@ function DelegationForm({ t, catalog, access, active, disabled, run }: { t: Copy
     <fieldset><legend>{t.delegationPermissions}</legend>
       {offered.length === 0 ? <p data-state="empty">{t.noPermissions}</p> : offered.map(p => <div key={p}>
         <input id={`ua-d-p-${p}`} type="checkbox" checked={permissions.includes(p)}
-          onChange={e => setPermissions(list => e.target.checked ? [...list, p] : list.filter(x => x !== p))}/><label htmlFor={`ua-d-p-${p}`}><code>{p}</code></label></div>)}
+          onChange={e => setPermissions(list => e.target.checked ? [...list, p] : list.filter(x => x !== p))}/><label htmlFor={`ua-d-p-${p}`}><SystemValue value={p}/></label></div>)}
     </fieldset>
     <label htmlFor="ua-d-from">{t.validFrom}</label><input id="ua-d-from" type="datetime-local" required value={from} onChange={e => setFrom(e.target.value)}/>
     <label htmlFor="ua-d-until">{t.validUntil}</label><input id="ua-d-until" type="datetime-local" required value={until} onChange={e => setUntil(e.target.value)}/>

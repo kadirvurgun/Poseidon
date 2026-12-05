@@ -10,6 +10,9 @@ import { isGuid } from './identifiers'
 import { technicalApi, type PmsCommandCenter, type PmsItem, type PmsSection } from './technical-records-api'
 import { label, technicalCopy, type TechnicalCopy } from './DefectLifecyclePanel'
 import './technical-records.css'
+import { DateTimeText } from '../components/DateTimeText'
+import { SystemValue } from '../components/CodeLabel'
+import { problemText } from './request-problem'
 
 // DEV-056 / T-S8-005 PMS Command Center (18.01 row 57; 59.04 pms-command-center). Advisory exception
 // view: healthy items stay quiet (counted), unknown/forbidden sources are UNKNOWN/ACCESS_REQUIRED and
@@ -62,7 +65,7 @@ function CommandCenterSurface({ vessel, invalid, language, onLanguage, onNavigat
         actions={vessel ? <Button variant="outline" disabled={offline} onClick={() => setAttempt(n => n + 1)}>{t.refresh}</Button> : undefined}/>
       {offline && <div className="technical-banner" role="status"><p>{t.offlineStale}</p></div>}
       {invalid ? <p role="alert">{t.invalidRoute}</p>
-        : failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? t.forbidden : failed.status === 0 ? t.offline : t.error}</p>
+        : failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? t.forbidden : failed.status === 0 ? t.offline : problemText(failed, t.error)}</p>
             <Button variant="outline" onClick={() => setAttempt(n => n + 1)}>{t.reload}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
         : !vessel ? <section className="technical-panel"><p>{t.chooseVessel}</p>{!loaded.vessels?.length ? <p role="status">{t.noVessels}</p> :
@@ -72,7 +75,7 @@ function CommandCenterSurface({ vessel, invalid, language, onLanguage, onNavigat
               <div className="technical-status"><strong>{t.readiness}:</strong>
                 <Badge tone={center.readinessState === 'BLOCKED' ? 'danger' : center.readinessState === 'NO_OPEN_EXCEPTIONS' ? 'neutral' : 'warning'} data-state={center.readinessState}>
                   {label(t, 'rs_', center.readinessState)}</Badge>
-                <span>{t.lastRefresh}: <time dateTime={center.lastRefreshAt}>{center.lastRefreshAt}</time></span>
+                <span>{t.lastRefresh}: <DateTimeText value={center.lastRefreshAt}/></span>
               </div>
             </section>
             <div className="technical-sections">{center.sections.map(s => <CommandSection key={s.key} section={s} vessel={vessel} t={t} onNavigate={onNavigate}/>)}</div>
@@ -85,7 +88,7 @@ export function CommandSection({ section, vessel, t, onNavigate }: { section: Pm
   const unknown = section.state === 'UNKNOWN' || section.state === 'ACCESS_REQUIRED'
   return <section className="technical-panel technical-section" data-state={section.state} data-section={section.key} aria-label={label(t, 'sec_', section.key)}>
     <h2>{label(t, 'sec_', section.key)} {!unknown && <span>({section.count})</span>}</h2>
-    {unknown ? <p role="status">{label(t, 'sst_', section.state)}{section.reason && <> · <code>{section.reason}</code></>}</p>
+    {unknown ? <p role="status">{label(t, 'sst_', section.state)}{section.reason && <> · <SystemValue value={section.reason}/></>}</p>
       : section.state === 'QUIET' ? <p>{t.sst_QUIET}</p> : null}
     {section.freshness === 'STALE' && <p className="technical-banner" role="status">{t.fr_STALE}</p>}
     {!unknown && section.quietCount > 0 && <p className="technical-note">{t.quiet.replace('{{count}}', String(section.quietCount))}</p>}
@@ -95,8 +98,8 @@ export function CommandSection({ section, vessel, t, onNavigate }: { section: Pm
         <div className="technical-status"><Badge tone={item.severity === 'CRITICAL' ? 'danger' : 'warning'} data-severity={item.severity}>{label(t, 'sv_', item.severity)}</Badge>
           <span>{item.kind} r{item.sourceRevision ?? '?'}</span>
           {item.freshness !== 'CURRENT' && <Badge tone="neutral" data-freshness={item.freshness}>{label(t, 'fr_', item.freshness)}</Badge>}</div>
-        <details><summary>{t.why}</summary><ul>{item.why.map((w, i) => <li key={w.code + i}><code>{w.code}</code>{w.detail && <> · {w.detail}</>}</li>)}</ul>
-          {item.observedAt && <p>{t.observedAt}: <time dateTime={item.observedAt}>{item.observedAt}</time></p>}</details>
+        <details><summary>{t.why}</summary><ul>{item.why.map((w, i) => <li key={w.code + i}><SystemValue value={w.code}/>{w.detail && <> · {w.detail}</>}</li>)}</ul>
+          {item.observedAt && <p>{t.observedAt}: <DateTimeText value={item.observedAt}/></p>}</details>
         {target && <Button variant="link" onClick={() => onNavigate(target)}>{t.openSource}</Button>}
       </li>
     })}</ul>}

@@ -8,6 +8,7 @@ import { profileFields } from './profile-contract'
 import { declareFieldSource, loadFieldHistory, loadProfileFields, sourceKinds } from './profile-field-api'
 import type { DeclareFieldSource, FieldFreshness, FieldHistory, FieldSource, ProfileField, ProfileFields } from './profile-field-api'
 import './profile-field-provenance.css'
+import { DateTimeText } from '../components/DateTimeText'
 
 // DEV-020 / T-S2-001. Saved field value versions, declared sources and server-computed
 // freshness. Declared sources are never verification; FRESH is never shown as a green
@@ -90,7 +91,7 @@ function FreshnessBadge({ value, t }: { value: FieldFreshness; t: Copy }) {
   return <span className="field-freshness" data-state={value.state}>
     <strong>{t.states[value.state] ?? t.states.UNKNOWN}</strong>
     <span>{t.reasons[value.reasonCode] ?? value.reasonCode}</span>
-    {value.observedAt && <span>{t.observedLabel}: <time dateTime={value.observedAt}>{value.observedAt}</time></span>}
+    {value.observedAt && <span>{t.observedLabel}: <DateTimeText value={value.observedAt}/></span>}
     {typeof value.ageSeconds === 'number' && <span>{t.age(value.ageSeconds)}</span>}
   </span>
 }
@@ -99,7 +100,7 @@ function SourceText({ source, t }: { source: FieldSource; t: Copy }) {
   const observed = source.observedAt.state === 'Known' ? source.observedAt.value : t.valueStates[source.observedAt.state]
   return <span className="field-source">
     <strong>{t.kinds[source.sourceKind] ?? source.sourceKind}</strong> · {ref}
-    <span> · {t.observedLabel}: {observed} · {t.recorded}: <time dateTime={source.recordedAt}>{source.recordedAt}</time> · {t.declaredBy}: {source.declaredBy}</span>
+    <span> · {t.observedLabel}: {observed} · {t.recorded}: <DateTimeText value={source.recordedAt}/> · {t.declaredBy}: {source.declaredBy}</span>
   </span>
 }
 
@@ -247,7 +248,7 @@ export function ProfileFieldProvenance({ vessel, language, revision, dirty = fal
             history?.path === field.fieldPath && <tr key={field.fieldPath + '-history'}><td colSpan={7}>
               {history.status !== undefined ? <p role="alert">{errorText(history.status)}</p> : !history.data ? <p role="status">{t.loading}</p> :
                 history.data.items.length === 0 ? <p>{t.noHistory}</p> : <><ol className="field-history">{history.data.items.map(item => <li key={item.valueRevision}>
-                  <strong>{t.revision} {item.valueRevision}</strong> · <time dateTime={item.recordedAt}>{item.recordedAt}</time> · {item.value.state === 'Known' ? item.value.value : t.valueStates[item.value.state]}
+                  <strong>{t.revision} {item.valueRevision}</strong> · <DateTimeText value={item.recordedAt}/> · {item.value.state === 'Known' ? item.value.value : t.valueStates[item.value.state]}
                   {item.sources.length > 0 && <ul>{item.sources.map(source => <li key={source.sequence}><SourceText source={source} t={t}/></li>)}</ul>}
                   {item.moreSources && <p className="field-provenance-note">{t.more}</p>}
                 </li>)}</ol>
