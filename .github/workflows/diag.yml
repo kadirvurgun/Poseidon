@@ -1,0 +1,45 @@
+# Diagnostic branch only; never merged. The complete gate of "Application foundation" stays required.
+name: Diagnostic new PostgreSQL tests
+on:
+  push:
+    branches: ['diag/**']
+permissions:
+  contents: read
+jobs:
+  new-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        methods:
+          - "*.A_book_entry_is_written_by_one_person_and_verified_by_another_and_unknown_facts_block_the_verification *.Every_current_critical_write_requires_a_real_server_role_even_when_read_scope_is_valid *.Registered_command_and_read_profiles_are_enforced_by_the_actual_host"
+          - "*.A_load_line_record_is_verified_by_another_person_and_shown_on_its_command_screen *.Every_mapped_endpoint_has_exactly_one_registered_profile_and_matching_host_metadata *.Security_records_stay_behind_the_isps_right_in_lists_screens_and_links"
+          - "*.All_current_mutation_routes_deny_anonymous_or_forged_IdP_privileges_without_business_effects *.Mobile_task_screen_queues_only_own_work_and_takes_no_vessel *.Type_screens_list_a_ship_only_by_its_recorded_type_and_keep_the_others_visible"
+          - "*.Confidential_channel_needs_the_report_permission_and_stays_the_same_after_a_confidential_report *.OpenApi_operations_expose_their_registered_profile *.Welfare_screen_shows_dates_and_record_states_without_a_person"
+          - "*.Current_mutation_routes_are_exhaustively_classified_and_authorized_in_the_actual_host *.Operation_screens_show_declared_log_values_without_a_live_position_or_an_accepted_handover"
+    name: group ${{ strategy.job-index }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-restore
+      - name: New tests
+        env:
+          METHODS: ${{ matrix.methods }}
+        run: |
+          set -f
+          dotnet test --project tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-build --filter-method $METHODS --output Detailed
+  persistence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-restore
+      - run: dotnet test --project tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-build --filter-trait "Category=Integration" --output Detailed
