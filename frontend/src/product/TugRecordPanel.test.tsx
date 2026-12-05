@@ -16,7 +16,7 @@ const request = step(1, 'REQUEST', { outcome: 'COMPLETED', note: 'FICTIONAL work
 const record = (patch: object = {}) => ({ vesselId: vessel, jobId: job, version: 7, status: 'Submitted', assignments: [{ tugId: vessel, role: 'Lead', masterAck: 'Accepted', plannedStart: at, plannedEnd: at }], leadTug: vessel, towMaster: other, channel: 'VHF 12', standbyChannel: null,
   planId: null, planState: null, planRevision: null, briefingId: null, briefingState: null, weather: null, wind: null, seaState: null, riskState: 'ACCESS_REQUIRED', riskNo: null, riskId: null, riskVessel: null, actualStart: at, actualEnd: at,
   executions: [{ id: work, tugId: vessel, state: 'COMPLETED', verification: 'PENDING', startedAt: at, endedAt: at, startedBy: other, evidence: 1 }], evidence: 1, hiddenTugs: false, closedAt: null,
-  rule, blockers: [], steps: [], canRequest: true, canDecide: false, canWithdraw: false, meaning: 'RecordCompleteness;NoSafetyStatement', sourceVersion: 'FICTIONAL', ...patch })
+  rule, blockers: [], steps: [], canRequest: true, canDecide: false, canWithdraw: false, cannotDecide: null, briefingAt: null, meaning: 'RecordCompleteness;NoSafetyStatement', sourceVersion: 'FICTIONAL', ...patch })
 const directory = { vesselId: vessel, actorId: actor, tugs: [{ id: vessel, code: 'TUG-F', name: 'FICTIONAL Tug' }], hasMoreTugs: false,
   people: [{ id: other, roles: [], name: 'FICTIONAL Master', nameState: 'Visible' }, { id: actor, roles: [], name: null, nameState: 'Restricted' }], roles: [] }
 const choices = (field: string, items: object[], patch: object = {}) => ({ vesselId: vessel, field, state: 'AVAILABLE', items, hasMore: false, ...patch })
@@ -36,7 +36,7 @@ const user = { authenticated: true, canRead: true, actorId: actor, tenantId: rul
 const open = (offline = false) => render(<TugNamesProvider vessel={vessel} language="en"><TugRecordPanel vessel={vessel} job={job} version={7} language="en" user={user} offline={offline} onChanged={() => {}}/></TugNamesProvider>)
 
 it('refuses a record that contradicts itself', async () => {
-  for (const bad of [{ status: 'Closed' }, { closedAt: at }, { canDecide: true }, { steps: [request] }, { riskState: 'LINKED' }, { status: 'Draft' }, { vesselId: other }, { surprise: 1 }]) {
+  for (const bad of [{ status: 'Closed' }, { closedAt: at }, { canDecide: true }, { steps: [request] }, { riskState: 'LINKED' }, { status: 'Draft' }, { cannotDecide: 'TOOK_PART' }, { cannotDecide: 'SOMEONE' }, { vesselId: other }, { surprise: 1 }]) {
     shown = record(bad); await expect(tugRecordApi.record(vessel, job, signal()), JSON.stringify(bad)).rejects.toMatchObject({ status: 502 })
   }
   shown = record({ status: 'Closed', closedAt: at, canRequest: false, steps: [request, step(2, 'CLOSE')] }); await expect(tugRecordApi.record(vessel, job, signal())).resolves.toMatchObject({ status: 'Closed' })
@@ -53,8 +53,9 @@ it('asks for closing only with a result, a text and every answer of the company 
 })
 
 it('names the open points and offers no request without a rule', async () => {
-  shown = record({ blockers: ['execution_not_finished'] }); const first = open()
-  expect(await screen.findByText('A towage operation has not ended yet.')).toBeInTheDocument(); expect(screen.getByRole('button', { name: 'Ask to close' })).toBeDisabled(); first.unmount()
+  shown = record({ blockers: ['execution_not_finished', 'execution_verification_rejected', 'execution_evidence_missing'] }); const first = open()
+  expect(await screen.findByText('A towage operation has not ended yet.')).toBeInTheDocument()
+  expect(screen.getByText(/Another person rejected the record of an operation/)).toBeInTheDocument(); expect(screen.getByText(/An ended operation has no evidence entry/)).toBeInTheDocument(); expect(screen.getByRole('button', { name: 'Ask to close' })).toBeDisabled(); first.unmount()
   shown = record({ rule: null, canRequest: false }); open(); await screen.findByTestId('tug-job-record'); expect(screen.queryByRole('button', { name: 'Ask to close' })).toBeNull()
 })
 
@@ -62,6 +63,9 @@ it('lets only the person the server names decide, and keeps a way back', async (
   shown = record({ canRequest: false, canWithdraw: true, steps: [request] }); const own = open()
   expect(await screen.findByText(/Another person, who took no part in this request, decides/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Withdraw the request' })).toBeInTheDocument(); expect(screen.queryByRole('button', { name: 'Close' })).toBeNull(); own.unmount()
+  // The page says in plain words why this reader does not decide.
+  shown = record({ canRequest: false, steps: [request], cannotDecide: 'PERMISSION_REQUIRED', briefingAt: at, weather: 'FICTIONAL SW 4' }); const plain = open()
+  expect(await screen.findByText(/your account does not have the right to close tug jobs/)).toBeInTheDocument(); expect(screen.getByText(/^Weather in the briefing/)).toBeInTheDocument(); plain.unmount()
   // A point opened after the request: closing is stopped, returning is not.
   shown = record({ canRequest: false, canDecide: true, steps: [request], blockers: ['execution_not_finished'] }); reply = () => json({ code: 'tug_closure_execution_changed' }, 409); open(); await screen.findByTestId('tug-job-record')
   await userEvent.type(document.querySelector('#tug-close-reason')!, 'FICTIONAL recorded reason')

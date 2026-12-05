@@ -5263,6 +5263,14 @@
       "sec_connector_reviews": "Bir kişiyi bekleyen bağlantı çalışmaları"
     },
     "TugRecord_tsx_copy": {
+      "cannot_PERMISSION_REQUIRED": "Karar veremezsiniz: hesabınızın römorkör işi kapatma yetkisi yok. Bu yetkiye sahip başka bir kişi karar verir.",
+      "cannot_PERSON_REQUIRED": "Yalnız bir kişi karar verir. Bu hesap tek bir kişinin hesabı değil.",
+      "cannot_TOOK_PART": "Karar veremezsiniz: bu işi yazdınız veya gönderdiniz, kapatmayı istediniz ya da operasyonu başlattınız veya bitirdiniz. Başka bir kişi karar verir.",
+      "briefingWeather": "Brifingdeki hava durumu ({time})",
+      "statedAt": "Bildirilme zamanı",
+      "ended": "Tamamlandı",
+      "b_execution_verification_rejected": "Başka bir kişi bir operasyon kaydını reddetti. Kapatmadan önce düzeltin.",
+      "b_execution_evidence_missing": "Biten bir operasyonun kanıt kaydı yok. Kapatmadan önce kanıtı ekleyin.",
       "jobRecord": "İş kaydı",
       "leadTug": "Baş römorkör",
       "wind": "Rüzgâr",
@@ -5304,6 +5312,7 @@
       "kind_NavigationComms": "Seyir ve haberleşme ekipmanı"
     },
     "CrewPlanning_tsx_copy": {
+      "expiredRequirement": "{date} tarihinden beri yürürlükte değil. Artık kimse için sayılmıyor; gözden geçirin veya yeni bir gereklilik girin.",
       "notVerified": "Doğrulanmadı",
       "revisionNo": "Revizyon",
       "f_requiredLevel": "Gerekli seviye",

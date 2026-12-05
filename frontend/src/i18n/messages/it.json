@@ -5263,6 +5263,14 @@
       "sec_connector_reviews": "Esecuzioni di connessioni in attesa di una persona"
     },
     "TugRecord_tsx_copy": {
+      "cannot_PERMISSION_REQUIRED": "Non può decidere: il suo account non ha il diritto di chiudere i lavori dei rimorchiatori. Decide un'altra persona con questo diritto.",
+      "cannot_PERSON_REQUIRED": "Decide solo una persona. Questo account non è l'account di una singola persona.",
+      "cannot_TOOK_PART": "Non può decidere: ha scritto o inviato questo lavoro, ne ha chiesto la chiusura o ha iniziato o terminato l'operazione. Decide un'altra persona.",
+      "briefingWeather": "Meteo nel briefing ({time})",
+      "statedAt": "Indicato il",
+      "ended": "Completato",
+      "b_execution_verification_rejected": "Un'altra persona ha respinto la registrazione di un'operazione. Correggerla prima della chiusura.",
+      "b_execution_evidence_missing": "Un'operazione terminata non ha alcuna evidenza. Aggiungerla prima della chiusura.",
       "jobRecord": "Scheda del lavoro",
       "leadTug": "Rimorchiatore capofila",
       "wind": "Vento",
@@ -5304,6 +5312,7 @@
       "kind_NavigationComms": "Apparecchiature di navigazione e comunicazione"
     },
     "CrewPlanning_tsx_copy": {
+      "expiredRequirement": "Non più in vigore dal {date}. Non conta più per nessuno; la riveda o inserisca un nuovo requisito.",
       "notVerified": "Non verificato",
       "revisionNo": "Revisione",
       "f_requiredLevel": "Livello richiesto",

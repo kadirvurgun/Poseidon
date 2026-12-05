@@ -27,7 +27,7 @@ export function TugRecordPanel({ vessel, job, version, language, user, offline, 
   if (!v) return <section aria-label={t.jobRecord}><h2>{t.jobRecord}</h2><HrState t={h} loading={data.loading} error={data.error} retry={refresh}/></section>
   const at = (iso: string | null) => showTime(language, iso, 'UTC', h), said = (x: string | null): ReactNode => x === null ? h.notRecorded : <bdi>{x}</bdi>
   const codeWords = { ...h, code_tug_closure_open_points: t.openPoints, code_tug_closure_execution_changed: t.executionChanged, code_rule_changed: c.ruleChanged, code_rule_not_approved: c.noneApproved, code_invalid_state: h.code_invalid_transition,
-    ...Object.fromEntries(['job_not_submitted', 'execution_missing', 'execution_not_finished', 'assigned_tug_without_execution', 'outcome_without_execution'].map(b => ['f_' + b, word(t, 'b_' + b)])),
+    ...Object.fromEntries(['job_not_submitted', 'execution_missing', 'execution_not_finished', 'assigned_tug_without_execution', 'outcome_without_execution', 'execution_verification_rejected', 'execution_evidence_missing'].map(b => ['f_' + b, word(t, 'b_' + b)])),
     ...Object.fromEntries((v.rule?.items ?? []).map(i => ['f_rule:' + i.key, i.text ?? i.key])) }
   const disabled = cmd.busy || offline || cmd.notice === 'uncertain' || user === null, link = (screen: string, label: string) => <a href={`/app/${screen}?vessel=${vessel}&job=${job}`}>{label}</a>
   return <section className="hr-workspace tug-job-record" aria-label={t.jobRecord} data-testid="tug-job-record"><h2>{t.jobRecord}</h2>
@@ -35,9 +35,9 @@ export function TugRecordPanel({ vessel, job, version, language, user, offline, 
     <Facts items={[[t.leadTug, v.leadTug ? names.tug(v.leadTug) : h.notRecorded], [r.duty_TugMaster, v.towMaster ? <bdi>{names.person(v.towMaster)}</bdi> : h.notRecorded],
       [w.screenPlan, v.planId ? <>{link('towage-plan', word(w, 'state_' + v.planState))} · {w.revision} {v.planRevision}</> : link('towage-plan', h.notRecorded)],
       [w.screenBriefing, v.briefingId ? link('towage-risk-briefing', word(w, 'state_' + v.briefingState)) : link('towage-risk-briefing', h.notRecorded)],
-      [w.primaryChannel, said(v.channel)], [w.standbyChannel, said(v.standbyChannel)], [w.weather, said(v.weather)], [t.wind, said(v.wind)], [o.seaState, said(v.seaState)],
+      [w.primaryChannel, said(v.channel)], [w.standbyChannel, said(v.standbyChannel)], [v.briefingAt ? fill(t.briefingWeather, { time: at(v.briefingAt) }) : w.weather, said(v.weather)], [t.wind, said(v.wind)], [o.seaState, said(v.seaState)],
       [t.riskAssessment, v.riskState === 'LINKED' ? <a href={`/app/risk-assessment/${v.riskVessel}?id=${v.riskId}`}>{v.riskNo}</a> : v.riskState === 'NONE' ? h.notRecorded : technical[language].sst_ACCESS_REQUIRED],
-      [h.actualFrom, at(v.actualStart)], [h.actualTo, v.actualEnd || v.executions.every(x => x.endedAt) ? at(v.actualEnd) : o.openInterval], [r.screenAssignment, v.assignments.length === 0 ? h.notRecorded : <ul>{v.assignments.map((a, i) => <li key={a.tugId + i}>{names.tug(a.tugId)} · {word(r, 'role_' + a.role)} · {word(r, 'ack_' + a.masterAck)} · {at(a.plannedStart)} – {at(a.plannedEnd)}</li>)}</ul>],
+      [h.actualFrom, at(v.actualStart)], [h.actualTo, v.actualEnd ? at(v.actualEnd) : v.executions.some(x => !x.endedAt) ? o.openInterval : v.hiddenTugs && v.executions.length > 0 ? t.hiddenTugs : h.notRecorded], [r.screenAssignment, v.assignments.length === 0 ? h.notRecorded : <ul>{v.assignments.map((a, i) => <li key={a.tugId + i}>{names.tug(a.tugId)} · {word(r, 'role_' + a.role)} · {word(r, 'ack_' + a.masterAck)} · {at(a.plannedStart)} – {at(a.plannedEnd)}</li>)}</ul>],
       [o.kind_EVIDENCE, v.evidence]]}/>
     <h3>{o.screenExecution}</h3>
     {v.executions.length === 0 ? <p>{h.empty}</p> : <ul>{v.executions.map(x => <li key={x.id} data-execution={x.id}><a href={`/app/towage-execution?vessel=${vessel}&id=${x.id}`}>{names.tug(x.tugId)}</a> · {word(o, 'state_' + x.state)} · {word(o, 'state_' + x.verification)} · {at(x.startedAt)} – {x.endedAt ? at(x.endedAt) : o.openInterval} · <bdi>{names.person(x.startedBy)}</bdi> · {o.kind_EVIDENCE}: {x.evidence}</li>)}</ul>}
@@ -49,7 +49,7 @@ export function TugRecordPanel({ vessel, job, version, language, user, offline, 
       {(s.note ?? s.reason) && <p><bdi>{s.note ?? s.reason}</bdi></p>}{s.rule && s.action === 'REQUEST' && <><small>{fill(c.definedBy, { title: s.rule.title, n: s.rule.revision, date: at(s.rule.approvedAt) })}</small><RuleAnswerList items={s.rule.items} answers={s.answers} language={language}/></>}</li>)}</ol>}
     {v.canRequest && <Ask key={v.version + (v.rule?.id ?? '')} v={v} language={language} disabled={disabled || v.blockers.length > 0} run={cmd.run}/>}
     {(v.canDecide || v.canWithdraw) && <Answer key={v.steps.length} v={v} language={language} disabled={disabled} run={cmd.run}/>}
-    {v.status === 'Submitted' && v.steps.at(-1)?.action === 'REQUEST' && !v.canDecide && <p role="status" data-state="waiting">{t.waiting}</p>}
+    {v.status === 'Submitted' && v.steps.at(-1)?.action === 'REQUEST' && !v.canDecide && <p role="status" data-state="waiting">{v.cannotDecide ? word(t, 'cannot_' + v.cannotDecide) : t.waiting}</p>}
   </section>
 }
 const stepWords = (language: Locale) => ({ REQUEST: shifts[language].a_RequestClose, CLOSE: shell[language].close, RETURN: towage[language].returnPlan, WITHDRAW: tugRecordCopy(language).withdrawRequest })

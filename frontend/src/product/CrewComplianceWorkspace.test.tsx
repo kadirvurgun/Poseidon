@@ -156,9 +156,11 @@ describe('competence records and the training matrix', () => {
     const row = (patch: Record<string, unknown>) => ({ id: credential, positionId: position, positionCode: 'DEMO.MASTER', requirementType: 'COMPETENCE', reference: 'DEMO.PUMP', mandatory: true, validityMonths: null, vesselTypeScope: null, cargoScope: null,
       competenceLinkId: null, familiarizationLinkId: null, status: 'ACTIVE', provenance: 'x', revision: 1, version: 5, savedAt: '2026-11-02T08:00:00Z', requiredLevel: null, renewalRule: null, regulatoryReference: null, companyStandardReference: null, owner: null,
       effectiveFrom: null, effectiveTo: null, notes: null, ...patch })
-    serve({ '/competence-matrix': { vesselId: vessel, items: [row({}), row({ id: assignment, requirementType: 'TRAINING', reference: 'DEMO.COURSE', version: 6 })], canWrite: true, requirementTypes: [], qualifications: [] }, '/positions': [{ id: position, code: 'DEMO.MASTER', rank: null, capacity: null, department: null, provenance: 'x' }] })
+    serve({ '/competence-matrix': { vesselId: vessel, items: [row({ effectiveTo: '2020-01-31' }), row({ id: assignment, requirementType: 'TRAINING', reference: 'DEMO.COURSE', version: 6 })], canWrite: true, requirementTypes: [], qualifications: [] }, '/positions': [{ id: position, code: 'DEMO.MASTER', rank: null, capacity: null, department: null, provenance: 'x' }] })
     const user = userEvent.setup()
     render(<CrewComplianceWorkspace view="matrix" vessel={vessel}/>)
+    // A requirement that ended is shown to its owner, not dropped silently.
+    expect(await screen.findByText(/No longer in force since 2020-01-31/)).toBeVisible()
     await user.click((await screen.findAllByRole('button', { name: 'Edit' }))[1])
     await user.type(screen.getByLabelText('Required level'), 'DEMO 3')
     await user.type(screen.getByLabelText('Owner'), 'DEMO training office')

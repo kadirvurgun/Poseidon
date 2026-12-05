@@ -5263,6 +5263,14 @@
       "sec_connector_reviews": "等待人员处理的连接运行"
     },
     "TugRecord_tsx_copy": {
+      "cannot_PERMISSION_REQUIRED": "您不能决定：您的账户没有关闭拖轮作业的权限。由拥有该权限的另一人决定。",
+      "cannot_PERSON_REQUIRED": "只有人员才能决定。此账户不是某一个人的账户。",
+      "cannot_TOOK_PART": "您不能决定：您编写或提交了此作业、申请了关闭，或开始或结束了作业。由另一人决定。",
+      "briefingWeather": "简报中的天气（{time}）",
+      "statedAt": "填报时间",
+      "ended": "已完成",
+      "b_execution_verification_rejected": "另一人驳回了某项作业的记录。请在关闭前更正。",
+      "b_execution_evidence_missing": "一项已结束的作业没有证据记录。请在关闭前补充。",
       "jobRecord": "作业记录",
       "leadTug": "主拖轮",
       "wind": "风",
@@ -5304,6 +5312,7 @@
       "kind_NavigationComms": "导航与通信设备"
     },
     "CrewPlanning_tsx_copy": {
+      "expiredRequirement": "自 {date} 起不再有效。已不对任何人计入；请复核或录入新要求。",
       "notVerified": "未核验",
       "revisionNo": "修订版",
       "f_requiredLevel": "要求等级",

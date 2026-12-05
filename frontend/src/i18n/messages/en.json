@@ -5263,6 +5263,14 @@
       "sec_connector_reviews": "Connection runs that wait for a person"
     },
     "TugRecord_tsx_copy": {
+      "cannot_PERMISSION_REQUIRED": "You cannot decide: your account does not have the right to close tug jobs. Another person with this right decides.",
+      "cannot_PERSON_REQUIRED": "Only a person decides. This account is not the account of one person.",
+      "cannot_TOOK_PART": "You cannot decide: you wrote or submitted this job, asked to close it, or started or ended its work. Another person decides.",
+      "briefingWeather": "Weather in the briefing ({time})",
+      "statedAt": "Stated at",
+      "ended": "Completed",
+      "b_execution_verification_rejected": "Another person rejected the record of an operation. Correct it before closing.",
+      "b_execution_evidence_missing": "An ended operation has no evidence entry. Add the evidence before closing.",
       "jobRecord": "Job record",
       "leadTug": "Lead tug",
       "wind": "Wind",
@@ -5304,6 +5312,7 @@
       "kind_NavigationComms": "Navigation and communication equipment"
     },
     "CrewPlanning_tsx_copy": {
+      "expiredRequirement": "No longer in force since {date}. It no longer counts for anyone; review it or enter a new requirement.",
       "notVerified": "Not verified",
       "revisionNo": "Revision",
       "f_requiredLevel": "Required level",

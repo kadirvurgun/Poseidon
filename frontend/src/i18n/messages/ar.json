@@ -5263,6 +5263,14 @@
       "sec_connector_reviews": "عمليات تشغيل الاتصالات التي تنتظر شخصًا"
     },
     "TugRecord_tsx_copy": {
+      "cannot_PERMISSION_REQUIRED": "لا يمكنك القرار: ليس لحسابك حق إغلاق أعمال القاطرات. يقرر شخص آخر لديه هذا الحق.",
+      "cannot_PERSON_REQUIRED": "يقرر شخص فقط. هذا الحساب ليس حساب شخص واحد.",
+      "cannot_TOOK_PART": "لا يمكنك القرار: لقد كتبت هذا العمل أو أرسلته، أو طلبت إغلاقه، أو بدأت العملية أو أنهيتها. يقرر شخص آخر.",
+      "briefingWeather": "الطقس في الإحاطة ({time})",
+      "statedAt": "ذُكر في",
+      "ended": "مكتملة",
+      "b_execution_verification_rejected": "رفض شخص آخر سجل عملية. صححه قبل الإغلاق.",
+      "b_execution_evidence_missing": "لا يوجد دليل لعملية منتهية. أضف الدليل قبل الإغلاق.",
       "jobRecord": "سجل المهمة",
       "leadTug": "القاطرة الرئيسية",
       "wind": "الرياح",
@@ -5304,6 +5312,7 @@
       "kind_NavigationComms": "معدات الملاحة والاتصال"
     },
     "CrewPlanning_tsx_copy": {
+      "expiredRequirement": "لم يعد ساريًا منذ {date}. لم يعد يُحتسب لأحد؛ راجعه أو أدخل متطلبًا جديدًا.",
       "notVerified": "لم يتم التحقق",
       "revisionNo": "المراجعة",
       "f_requiredLevel": "المستوى المطلوب",

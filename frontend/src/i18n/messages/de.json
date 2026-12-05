@@ -5263,6 +5263,14 @@
       "sec_connector_reviews": "Verbindungsläufe, die auf eine Person warten"
     },
     "TugRecord_tsx_copy": {
+      "cannot_PERMISSION_REQUIRED": "Sie können nicht entscheiden: Ihr Konto hat nicht das Recht, Schlepperaufträge abzuschließen. Eine andere Person mit diesem Recht entscheidet.",
+      "cannot_PERSON_REQUIRED": "Nur ein Mensch entscheidet. Dieses Konto ist nicht das Konto einer einzelnen Person.",
+      "cannot_TOOK_PART": "Sie können nicht entscheiden: Sie haben diesen Auftrag geschrieben oder eingereicht, den Abschluss beantragt oder den Einsatz begonnen oder beendet. Eine andere Person entscheidet.",
+      "briefingWeather": "Wetter laut Einweisung ({time})",
+      "statedAt": "Angegeben am",
+      "ended": "Abgeschlossen",
+      "b_execution_verification_rejected": "Eine andere Person hat den Bericht eines Einsatzes abgelehnt. Korrigieren Sie ihn vor dem Abschluss.",
+      "b_execution_evidence_missing": "Ein beendeter Einsatz hat keinen Nachweiseintrag. Fügen Sie den Nachweis vor dem Abschluss hinzu.",
       "jobRecord": "Auftragsakte",
       "leadTug": "Führender Schlepper",
       "wind": "Wind",
@@ -5304,6 +5312,7 @@
       "kind_NavigationComms": "Navigations- und Funkausrüstung"
     },
     "CrewPlanning_tsx_copy": {
+      "expiredRequirement": "Seit {date} nicht mehr in Kraft. Sie zählt für niemanden mehr; prüfen Sie sie oder erfassen Sie eine neue Anforderung.",
       "notVerified": "Nicht bestätigt",
       "revisionNo": "Revision",
       "f_requiredLevel": "Geforderte Stufe",

@@ -5263,6 +5263,14 @@
       "sec_connector_reviews": "Ejecuciones de conexiones que esperan a una persona"
     },
     "TugRecord_tsx_copy": {
+      "cannot_PERMISSION_REQUIRED": "No puede decidir: su cuenta no tiene el derecho de cerrar trabajos de remolcador. Decide otra persona con ese derecho.",
+      "cannot_PERSON_REQUIRED": "Solo decide una persona. Esta cuenta no es la cuenta de una sola persona.",
+      "cannot_TOOK_PART": "No puede decidir: usted redactó o envió este trabajo, pidió cerrarlo o inició o terminó la operación. Decide otra persona.",
+      "briefingWeather": "Tiempo en la reunión informativa ({time})",
+      "statedAt": "Indicado el",
+      "ended": "Completado",
+      "b_execution_verification_rejected": "Otra persona rechazó el registro de una operación. Corríjalo antes del cierre.",
+      "b_execution_evidence_missing": "Una operación terminada no tiene ninguna evidencia. Añádala antes del cierre.",
       "jobRecord": "Expediente del trabajo",
       "leadTug": "Remolcador principal",
       "wind": "Viento",
@@ -5304,6 +5312,7 @@
       "kind_NavigationComms": "Equipo de navegación y comunicación"
     },
     "CrewPlanning_tsx_copy": {
+      "expiredRequirement": "Sin vigencia desde {date}. Ya no cuenta para nadie; revísela o introduzca un nuevo requisito.",
       "notVerified": "No verificado",
       "revisionNo": "Revisión",
       "f_requiredLevel": "Nivel exigido",

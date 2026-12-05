@@ -153,7 +153,8 @@ function Matrix({ t, vessel }: { t: Copy; vessel: string }) {
         <tbody>{v.items.map(r => <tr key={r.id} data-requirement={r.id}><td>{r.positionCode ?? t.unknown}</td><td>{label(t, 'type_', r.requirementType)}</td><td><bdi>{r.reference}</bdi>
                 {[r.competenceLinkId, r.familiarizationLinkId].some(Boolean) && <p>{t.f_competenceLinkId}: <bdi>{named(r.competenceLinkId)}</bdi> · {t.f_familiarizationLinkId}: <bdi>{named(r.familiarizationLinkId)}</bdi></p>}
                 {(r.regulatoryReference || r.companyStandardReference) && <p>{t.f_regulatoryReference}: <bdi>{r.regulatoryReference ?? '—'}</bdi> · {t.f_companyStandardReference}: <bdi>{r.companyStandardReference ?? '—'}</bdi></p>}
-                {r.notes && <p>{t.f_notes}: <bdi>{r.notes}</bdi></p>}</td>
+                {r.notes && <p>{t.f_notes}: <bdi>{r.notes}</bdi></p>}
+                {r.effectiveTo && r.effectiveTo < new Date().toISOString().slice(0, 10) && <p role="note" data-state="expired">{t.expiredRequirement.replace('{date}', r.effectiveTo)}</p>}</td>
             <td>{r.mandatory ? t.yes : t.no}</td><td>{r.requiredLevel ?? '—'}</td><td>{r.validityMonths ?? '—'}</td><td>{r.renewalRule ?? '—'}</td><td>{[r.vesselTypeScope, r.cargoScope].filter(Boolean).join(' / ') || '—'}</td><td>{r.owner ?? '—'}</td><td>{r.effectiveFrom ?? '—'} – {r.effectiveTo ?? '—'}</td><td>{label(t, 'st_', r.status)}</td>
             <td>{v.canWrite && <Button variant="outline" disabled={!!draft} onClick={() => setDraft(start(r))}>{t.edit}</Button>}</td></tr>)}</tbody></table>}
         {v.canWrite && !draft && options.length > 0 && <Button onClick={() => setDraft(start(null))}>{t.add}</Button>}

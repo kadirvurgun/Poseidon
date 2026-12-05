@@ -5263,6 +5263,14 @@
       "sec_connector_reviews": "Emberre váró kapcsolatfutások"
     },
     "TugRecord_tsx_copy": {
+      "cannot_PERMISSION_REQUIRED": "Nem dönthet: a fiókjának nincs joga vontatóhajó-munkák lezárására. Egy másik, ezzel a joggal rendelkező személy dönt.",
+      "cannot_PERSON_REQUIRED": "Csak egy személy dönthet. Ez a fiók nem egyetlen személy fiókja.",
+      "cannot_TOOK_PART": "Nem dönthet: Ön írta vagy küldte be ezt a munkát, kérte a lezárását, vagy elkezdte, illetve befejezte a műveletet. Egy másik személy dönt.",
+      "briefingWeather": "Időjárás az eligazítás szerint ({time})",
+      "statedAt": "Megadva",
+      "ended": "Befejezve",
+      "b_execution_verification_rejected": "Egy másik személy elutasította egy művelet nyilvántartását. Javítsa a lezárás előtt.",
+      "b_execution_evidence_missing": "Egy befejezett műveletnek nincs bizonyítéka. Adja hozzá a lezárás előtt.",
       "jobRecord": "Munkalap",
       "leadTug": "Vezető vontatóhajó",
       "wind": "Szél",
@@ -5304,6 +5312,7 @@
       "kind_NavigationComms": "Navigációs és kommunikációs berendezés"
     },
     "CrewPlanning_tsx_copy": {
+      "expiredRequirement": "{date} óta nincs hatályban. Senkinél nem számít már; vizsgálja felül, vagy adjon meg új követelményt.",
       "notVerified": "Nem igazolt",
       "revisionNo": "Revízió",
       "f_requiredLevel": "Elvárt szint",

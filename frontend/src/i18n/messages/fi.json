@@ -5263,6 +5263,14 @@
       "sec_connector_reviews": "Henkilöä odottavat yhteysajot"
     },
     "TugRecord_tsx_copy": {
+      "cannot_PERMISSION_REQUIRED": "Et voi päättää: tililläsi ei ole oikeutta sulkea hinaajatöitä. Päätöksen tekee toinen henkilö, jolla on tämä oikeus.",
+      "cannot_PERSON_REQUIRED": "Vain henkilö päättää. Tämä tili ei ole yhden henkilön tili.",
+      "cannot_TOOK_PART": "Et voi päättää: kirjoitit tai lähetit tämän työn, pyysit sen sulkemista tai aloitit tai lopetit operaation. Päätöksen tekee toinen henkilö.",
+      "briefingWeather": "Sää ohjeistuksen mukaan ({time})",
+      "statedAt": "Ilmoitettu",
+      "ended": "Päätetty",
+      "b_execution_verification_rejected": "Toinen henkilö hylkäsi operaation kirjauksen. Korjaa se ennen sulkemista.",
+      "b_execution_evidence_missing": "Päättyneellä operaatiolla ei ole näyttöä. Lisää se ennen sulkemista.",
       "jobRecord": "Työn tiedot",
       "leadTug": "Johtava hinaaja",
       "wind": "Tuuli",
@@ -5304,6 +5312,7 @@
       "kind_NavigationComms": "Navigointi- ja viestintälaitteet"
     },
     "CrewPlanning_tsx_copy": {
+      "expiredRequirement": "Ei voimassa {date} jälkeen. Se ei enää koske ketään; tarkista se tai syötä uusi vaatimus.",
       "notVerified": "Ei varmennettu",
       "revisionNo": "Versio",
       "f_requiredLevel": "Vaadittu taso",

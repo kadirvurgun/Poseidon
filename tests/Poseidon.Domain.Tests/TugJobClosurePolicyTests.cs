@@ -10,7 +10,7 @@ public sealed class TugJobClosurePolicyTests
 {
     private static readonly Guid Tug = Guid.NewGuid(), Author = Guid.NewGuid(), Other = Guid.NewGuid();
     private const string Why = "FICTIONAL recorded reason";
-    private static TugClosureExecution Work(string state, Guid? tug = null) => new(Guid.NewGuid(), tug ?? Tug, 1, state);
+    private static TugClosureExecution Work(string state, Guid? tug = null, string verification = "PENDING", int evidence = 1) => new(Guid.NewGuid(), tug ?? Tug, 1, state) { Verification = verification, Evidence = evidence };
     private static TugClosureFacts Facts(params TugClosureExecution[] work) => new(TugJobLifecycle.Submitted, [Tug], work);
 
     [Fact]
@@ -24,6 +24,23 @@ public sealed class TugJobClosurePolicyTests
         Assert.Equal(["outcome_without_execution"], TugJobClosurePolicy.Blockers(Facts(Work("ABORTED")), TugJobClosurePolicy.Completed));
         Assert.Contains("job_not_submitted", TugJobClosurePolicy.Blockers(Facts(Work("COMPLETED")) with { JobStatus = TugJobLifecycle.Closed }, null));
         Assert.True(TugJobLifecycle.Final(TugJobLifecycle.Closed)); Assert.False(TugJobLifecycle.Final(TugJobLifecycle.Submitted));
+    }
+
+    [Fact]
+    public void A_rejected_record_or_an_ended_operation_without_evidence_is_not_closed_and_a_changed_operation_is_noticed()
+    {
+        Assert.Equal(["execution_verification_rejected"], TugJobClosurePolicy.Blockers(Facts(Work("COMPLETED", verification: "REJECTED")), TugJobClosurePolicy.Completed));
+        Assert.Equal(["execution_evidence_missing"], TugJobClosurePolicy.Blockers(Facts(Work("ABORTED", evidence: 0)), TugJobClosurePolicy.Aborted));
+        // Unknown evidence is never "enough".
+        Assert.Equal(["execution_evidence_missing"], TugJobClosurePolicy.Blockers(Facts(Work("COMPLETED") with { Evidence = null }), TugJobClosurePolicy.Completed));
+        var work = Work("COMPLETED");
+        Assert.True(TugJobClosurePolicy.SameWork([work with { Evidence = 2, Verification = "VERIFIED" }], [work]));
+        Assert.False(TugJobClosurePolicy.SameWork([work with { Revision = 2 }], [work]));
+        Assert.False(TugJobClosurePolicy.SameWork([work, Work("COMPLETED")], [work]));
+        // A stored request from before these fields still reads.
+        var old = JsonSerializer.Deserialize<TugClosureExecution[]>($$"""[{"id":"{{work.Id}}","tugId":"{{Tug}}","revision":1,"state":"COMPLETED"}]""", JsonSerializerOptions.Web)!;
+        Assert.True(TugJobClosurePolicy.SameWork([work], old));
+        Assert.DoesNotContain("evidence", JsonSerializer.Serialize(old, JsonSerializerOptions.Web), StringComparison.Ordinal);
     }
 
     [Theory]

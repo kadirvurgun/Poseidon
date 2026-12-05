@@ -5263,6 +5263,14 @@
       "sec_connector_reviews": "Běhy spojení, které čekají na osobu"
     },
     "TugRecord_tsx_copy": {
+      "cannot_PERMISSION_REQUIRED": "Nemůžete rozhodnout: váš účet nemá právo uzavírat práce remorkérů. Rozhoduje jiná osoba s tímto právem.",
+      "cannot_PERSON_REQUIRED": "Rozhoduje jen člověk. Tento účet není účtem jedné osoby.",
+      "cannot_TOOK_PART": "Nemůžete rozhodnout: tuto práci jste napsali nebo odeslali, požádali o její uzavření nebo jste operaci zahájili či ukončili. Rozhoduje jiná osoba.",
+      "briefingWeather": "Počasí podle instruktáže ({time})",
+      "statedAt": "Uvedeno",
+      "ended": "Dokončeno",
+      "b_execution_verification_rejected": "Jiná osoba zamítla záznam operace. Opravte jej před uzavřením.",
+      "b_execution_evidence_missing": "Ukončená operace nemá žádný důkaz. Přidejte jej před uzavřením.",
       "jobRecord": "Záznam zakázky",
       "leadTug": "Vedoucí remorkér",
       "wind": "Vítr",
@@ -5304,6 +5312,7 @@
       "kind_NavigationComms": "Navigační a komunikační zařízení"
     },
     "CrewPlanning_tsx_copy": {
+      "expiredRequirement": "Neplatí od {date}. Už se nikomu nepočítá; zkontrolujte ji nebo zadejte nový požadavek.",
       "notVerified": "Neověřeno",
       "revisionNo": "Revize",
       "f_requiredLevel": "Požadovaná úroveň",

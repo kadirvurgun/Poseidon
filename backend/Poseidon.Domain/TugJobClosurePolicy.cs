@@ -1,6 +1,12 @@
 namespace Poseidon.Domain;
 
-public sealed record TugClosureExecution(Guid Id, Guid TugId, long Revision, string State);
+// Verification and Evidence: the state of the check by another person and the number of evidence entries. Left out of the stored request when unknown,
+// so requests from before these fields read as they were written.
+public sealed record TugClosureExecution(Guid Id, Guid TugId, long Revision, string State)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public string? Verification { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public int? Evidence { get; init; }
+}
 public sealed record TugClosureFacts(string JobStatus, Guid[] AcceptedTugs, TugClosureExecution[] Executions);
 
 // 60.02 paragraph 95-100: request-closure {outcome, closure_note} after every execution has ended, then an independent person verifies the record
@@ -28,9 +34,15 @@ public static class TugJobClosurePolicy
         if (f.Executions.Length == 0) b.Add("execution_missing");
         if (f.Executions.Any(e => e.State is not (TowageExecutionPolicy.Completed or TowageExecutionPolicy.Aborted))) b.Add("execution_not_finished");
         if (f.AcceptedTugs.Any(t => f.Executions.All(e => e.TugId != t))) b.Add("assigned_tug_without_execution");
+        // QA M2: a record that another person found wrong is not complete, and an ended operation needs at least one evidence entry (60.02 paragraph 95).
+        if (f.Executions.Any(e => e.Verification == TowageExecutionPolicy.Rejected)) b.Add("execution_verification_rejected");
+        if (f.Executions.Any(e => e.State is TowageExecutionPolicy.Completed or TowageExecutionPolicy.Aborted && e.Evidence is not > 0)) b.Add("execution_evidence_missing");
         if (outcome == Completed && f.Executions.All(e => e.State != TowageExecutionPolicy.Completed) || outcome == Aborted && f.Executions.All(e => e.State != TowageExecutionPolicy.Aborted)) b.Add("outcome_without_execution");
         return [.. b];
     }
+
+    // The work a request reports on: the same operations in the same revision and state.
+    public static bool SameWork(IEnumerable<TugClosureExecution> now, IEnumerable<TugClosureExecution> asked) => now.Select(x => (x.Id, x.Revision, x.State)).ToHashSet().SetEquals(asked.Select(x => (x.Id, x.Revision, x.State)));
 
     // Nobody who wrote, submitted or asked to close the job answers the request; taking the own request back is no decision.
     public static string? Decide(string? latestAction, string decision, string? reason, Guid actor, IReadOnlyCollection<Guid> authors) =>

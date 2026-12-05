@@ -206,8 +206,26 @@ public sealed partial class DirectoryWorkspaceTests
         record = await RiskOk<TugJobRecordDto>(await Send(c, path + tug, Ask(rule.Id, answers))); Assert.True(record.CanWithdraw); Assert.False(record.CanDecide);
         await AssertCode(await Send(c, path + tug, Ask(rule.Id, answers)), HttpStatusCode.Conflict, "invalid_state");
         TugClosureDecisionCommand Answer(string decision) => new(record.Version, record.Steps[^1].Sequence, decision, why);
+        // QA: the database itself refuses a CLOSE written by the author, even past the application.
+        await using (var raw = Db())
+        {
+            var revision = await raw.TugJobs.AsNoTracking().Where(j => j.Id == job).Select(j => j.Revision).SingleAsync(Ct); var next = record.Steps[^1].Sequence + 1;
+            var refused = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => raw.Database.ExecuteSqlAsync($"""
+                INSERT INTO tug."JobClosures" ("TenantId","Id","VesselId","JobId","Sequence","JobRevision","Action","Outcome","Note","Reason","RuleId","RuleRevision","AnswersJson","ExecutionsJson","AuthorsJson","ActorId","RecordedAt")
+                VALUES ({Tug.TenantId},{Guid.NewGuid()},{Tug.Id},{job},{next},{revision},'CLOSE',NULL,NULL,{why},{rule.Id},{rule.Revision},'[]','[]','[]',{planner},now())
+                """, Ct));
+            Assert.Equal("42501", refused.SqlState);
+        }
+        // A machine principal never decides, even with the right.
+        FieldActor(services, other, TugJobClosurePolicy.ClosePermission); var settings = services.GetRequiredService<FederationSettings>();
+        settings.Memberships[0] = settings.Memberships[0] with { ActorKind = "AI" }; await Token(c);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Send(c, path + "/decision" + tug, Answer("CLOSE"))).StatusCode);
         // Neither the author of the job nor the person who led the work decides.
-        foreach (var involved in new[] { planner, master }) { await As(involved); Assert.False((await Record()).CanDecide); await AssertCode(await Send(c, path + "/decision" + tug, Answer("CLOSE")), HttpStatusCode.Forbidden, "separation_of_duties"); }
+        foreach (var involved in new[] { planner, master }) { await As(involved); Assert.Equal((false, "TOOK_PART"), ((await Record()).CanDecide, (await Record()).CannotDecide)); await AssertCode(await Send(c, path + "/decision" + tug, Answer("CLOSE")), HttpStatusCode.Forbidden, "separation_of_duties"); }
+        // Without the right the page says so; only the person who asked takes the request back.
+        await As(other); settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions.Where(p => p != TugJobClosurePolicy.ClosePermission)] }; await Token(c);
+        Assert.Equal((false, false, "PERMISSION_REQUIRED"), ((await Record()).CanDecide, (await Record()).CanWithdraw, (await Record()).CannotDecide));
+        await AssertCode(await Send(c, path + "/withdrawal" + tug, new TugClosureWithdrawCommand(record.Version, record.Steps[^1].Sequence, why)), HttpStatusCode.Forbidden, "separation_of_duties");
         await As(planner); record = await RiskOk<TugJobRecordDto>(await Send(c, path + "/withdrawal" + tug, new TugClosureWithdrawCommand(record.Version, record.Steps[^1].Sequence, why))); Assert.True(record.CanRequest);
         record = await RiskOk<TugJobRecordDto>(await Send(c, path + tug, Ask(rule.Id, answers)));
         await As(other); Assert.True((await Record()).CanDecide); record = await RiskOk<TugJobRecordDto>(await Send(c, path + "/decision" + tug, Answer("RETURN"))); Assert.Equal("Submitted", record.Status);
