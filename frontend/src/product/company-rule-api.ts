@@ -4,9 +4,12 @@ import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check, 
 // Rules the sources leave to the company (50.01 §14-15, 60.01 paragraph 239 and 281, 63.04 §23). Closed wire decoding: a rule that calls itself
 // approved without the person and the time of its approval is rejected. Nothing here is an expert approval or a legal text.
 export const ruleKinds = ['MOC_IMPACT_METHOD', 'ARRIVAL_CHECKLIST', 'VOYAGE_CLOSURE_RULE', 'GOVERNANCE_REVIEW_POLICY', 'GOVERNANCE_MANDATE_POLICY', 'GOVERNANCE_INDEPENDENCE_POLICY',
-  'CARGO_RULE_SET', 'SAFETY_CULTURE_METHOD', 'CUSTOMER_VALUE_METHOD', 'COPILOT_USE_RULE', 'CONFIDENTIAL_REPORTING_RULE', 'PORT_LIST', 'SUPPLIER_LIST'] as const
+  'CARGO_RULE_SET', 'SAFETY_CULTURE_METHOD', 'CUSTOMER_VALUE_METHOD', 'COPILOT_USE_RULE', 'CONFIDENTIAL_REPORTING_RULE', 'PORT_LIST', 'SUPPLIER_LIST', 'RECORD_BOOK_CODES'] as const
 // Lists of the company: every entry has a code and a name, and the other screens offer them as a choice.
-export const listKinds: readonly string[] = ['PORT_LIST', 'SUPPLIER_LIST']
+export const listKinds: readonly string[] = ['PORT_LIST', 'SUPPLIER_LIST', 'RECORD_BOOK_CODES']
+// SHIP-RECORD-BOOKS: a record code of the company belongs to exactly one book; the book is the area of the entry.
+export const recordBooks = ['OIL_PART_I', 'OIL_PART_II', 'NLS', 'GARBAGE', 'BWM', 'OTHER_ENVIRONMENTAL'] as const
+export const listAreas: Readonly<Partial<Record<string, readonly string[]>>> = { RECORD_BOOK_CODES: recordBooks }
 export const ruleKey = /^[A-Z0-9][A-Z0-9_-]{0,39}$/
 export type RuleKind = typeof ruleKinds[number]
 const ruleStates = ['DRAFT', 'APPROVED', 'SUPERSEDED', 'WITHDRAWN'] as const
@@ -33,7 +36,7 @@ export const ruleShape: Record<RuleKind, Choices> = {
   GOVERNANCE_REVIEW_POLICY: { inputs: ruleInputs, minimum: 1 }, GOVERNANCE_MANDATE_POLICY: { approvals: ruleApprovals }, GOVERNANCE_INDEPENDENCE_POLICY: {},
   CARGO_RULE_SET: { areas: cargoAreas, covered: cargoForms, inputs: cargoPapers, approvals: cargoApprovals, validity: 129600, required: true, notApplicable: true },
   SAFETY_CULTURE_METHOD: { areas: cultureMeasures, covered: cultureReports, minimum: 10, measured: true }, CUSTOMER_VALUE_METHOD: { areas: valueMeasures, minimum: 1, measured: true },
-  COPILOT_USE_RULE: { covered: copilotGroups, inputs: answerServices }, CONFIDENTIAL_REPORTING_RULE: { areas: reportingAreas }, PORT_LIST: {}, SUPPLIER_LIST: {},
+  COPILOT_USE_RULE: { covered: copilotGroups, inputs: answerServices }, CONFIDENTIAL_REPORTING_RULE: { areas: reportingAreas }, PORT_LIST: {}, SUPPLIER_LIST: {}, RECORD_BOOK_CODES: {},
 }
 export const everyHolder = 'PERMISSION_HOLDER'
 export const checkAnswers = ['YES', 'NO', 'UNKNOWN', 'NOT_APPLICABLE'] as const
@@ -45,7 +48,7 @@ const long: Check<string> = (v): v is string => typeof v === 'string' && v.lengt
 const key: Check<string> = (v): v is string => typeof v === 'string' && ruleKey.test(v)
 const hash: Check<string> = (v): v is string => typeof v === 'string' && /^[A-Fa-f0-9]{64}$/.test(v)
 export type RuleItem = { key: string; text: string | null; area: string | null; required: boolean | null; allowNotApplicable: boolean | null }
-const item = rec<RuleItem>({ key, text: nul(text), area: nul(one([...mocAreas, ...arrivalAreas, ...cargoAreas, ...cultureMeasures, ...valueMeasures, ...reportingAreas])), required: nul(bool), allowNotApplicable: nul(bool) })
+const item = rec<RuleItem>({ key, text: nul(text), area: nul(one([...mocAreas, ...arrivalAreas, ...cargoAreas, ...cultureMeasures, ...valueMeasures, ...reportingAreas, ...recordBooks])), required: nul(bool), allowNotApplicable: nul(bool) })
 export type RuleMandate = { role: string | null; personId: string | null; approvals: string[] }
 const mandate = rec<RuleMandate>({ role: nul(text), personId: nul(guid), approvals: arr(one([...ruleApprovals, ...cargoApprovals]), 20) })
 export type RuleContent = { title: string | null; basis: string | null; items: RuleItem[]; acceptableAreas: string[]; validityMinutes: number | null; requireDeparture: boolean | null; minimumPresent: number | null

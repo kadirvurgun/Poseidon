@@ -9,13 +9,15 @@ export type ReferenceOptions = { vesselId: string; kind: ReferenceKind; field: s
 export type ReferenceName = { field: string; token: string; state: 'CURRENT' | 'CHANGED' | 'NOT_ASSIGNED_NOW' | 'REVIEW_REQUIRED' | 'UNAVAILABLE'; label: string | null }
 export type ReferenceDepends = { date?: string | null; voyage?: string | null; port?: string | null }
 
-const kinds = ['Noon', 'Deck', 'Engine', 'Fuel', 'Port', 'Downtime', 'WorkOrder', 'Job', 'Asset', 'Spare'] as const
+// The ship record kinds (SHIP-RECORD-BOOKS) use the same links under the read rules of their own book.
+const kinds = ['Noon', 'Deck', 'Engine', 'Fuel', 'Port', 'Downtime', 'WorkOrder', 'Job', 'Asset', 'Spare', 'OIL_PART_I', 'OIL_PART_II', 'NLS', 'GARBAGE', 'BWM', 'OTHER_ENVIRONMENTAL',
+  'BWM_CONTEXT', 'BOOK_ACCEPTANCE', 'SECURITY', 'LOADLINE', 'NAVIGATION', 'OPERATION', 'WELFARE', 'DMLC'] as const
 const pin = /^([a-z][a-z-]{0,30}[a-z]):([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})@([1-9][0-9]{0,15})$/
 export const isReferenceToken = (value: unknown): value is string => typeof value === 'string' && pin.test(value)
 const token: Check<string> = (v): v is string => isReferenceToken(v)
 const option0 = rec<ReferenceOption>({ token, source: text, id: guid, revision: int, label: text, qualification: text })
 const option: Check<ReferenceOption> = (v): v is ReferenceOption => option0(v) && v.token === `${v.source}:${v.id}@${v.revision}`
-const options0 = rec<ReferenceOptions>({ vesselId: guid, kind: one(kinds), field: text, state: one(['AVAILABLE', 'ACCESS_REQUIRED', 'LIST_NOT_APPROVED']), companyList: nul(one(['PORT_LIST', 'SUPPLIER_LIST'])), items: arr(option, 50), hasMore: bool })
+const options0 = rec<ReferenceOptions>({ vesselId: guid, kind: one(kinds), field: text, state: one(['AVAILABLE', 'ACCESS_REQUIRED', 'LIST_NOT_APPROVED']), companyList: nul(one(['PORT_LIST', 'SUPPLIER_LIST', 'RECORD_BOOK_CODES'])), items: arr(option, 50), hasMore: bool })
 // Nothing can be chosen from a source the person may not read or from a list nobody approved.
 const options: Check<ReferenceOptions> = (v): v is ReferenceOptions => options0(v) && (v.state === 'AVAILABLE' || v.items.length === 0 && !v.hasMore) && (v.state !== 'LIST_NOT_APPROVED' || v.companyList !== null)
 const name0 = rec<ReferenceName>({ field: text, token, state: one(['CURRENT', 'CHANGED', 'NOT_ASSIGNED_NOW', 'REVIEW_REQUIRED', 'UNAVAILABLE']), label: nul(text) })

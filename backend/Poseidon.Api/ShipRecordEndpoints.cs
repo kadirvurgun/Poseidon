@@ -19,7 +19,8 @@ public sealed record ShipRecordEntryDto(long Sequence, string EntryKind, long? C
 public sealed record ShipRecordDto(Guid Id, string Kind, long Revision, uint Version, string State, string? Category, DateTimeOffset? OccurredAt, ShipRecordContent Content, ShipRecordTotalDto? Total, string? ComponentResult,
     long? AcceptedRevision, ShipRecordContent? Accepted, string[] Missing, string[] Unknowns, string[] Actions, bool CanEdit, DateTimeOffset SavedAt, ShipRecordEntryDto[] Entries);
 public sealed record ShipRecordHistoryDto(long Revision, string Action, string State, string? Cause, string? Reason, ShipRecordContent Content, bool ActorIsYou, DateTimeOffset SavedAt);
-public sealed record ShipRecordDetailDto(ShipRecordDto Record, ShipRecordHistoryDto[] History);
+// Id is the record id at the top, as every command answer names the record it wrote.
+public sealed record ShipRecordDetailDto(Guid Id, ShipRecordDto Record, ShipRecordHistoryDto[] History);
 // AcceptanceState: NOT_RECORDED | RECORDED_BY_COMPANY. The second one is the company's own verified record of a document; the product approves no book.
 public sealed record ShipBookDto(string AcceptanceState, string? AcceptedBy, string? AcceptanceDocument, string? Conditions, DateOnly? AcceptedFrom, DateOnly? AcceptedUntil, long Lines, long SignedLines, DateTimeOffset? LastSignedAt);
 public sealed record ShipRecordListDto(Guid VesselId, string Kind, ShipRecordField[] Fields, ShipRecordDto[] Items, bool HasMore, bool CanWrite, bool CanVerify, bool CanExport, ShipBookDto? Book);
@@ -198,7 +199,7 @@ public static class ShipRecordEndpoints
     {
         var row = await db.ShipRecords.AsNoTracking().SingleOrDefaultAsync(r => r.VesselId == vessel && r.Kind == kind && r.Id == id, ct); if (row == null) return null;
         var history = await db.ShipRecordRevisions.AsNoTracking().Where(r => r.RecordId == id).OrderByDescending(r => r.Revision).Take(MaxHistory).ToArrayAsync(ct);
-        return new((await Rows(h, db, a, vessel, kind, [row], ct))[0], [.. history.Select(r => new ShipRecordHistoryDto(r.Revision, r.Action, r.State, r.Cause, r.Reason, ShipRecordPolicy.Read(r.ContentJson), r.ActorId == a.Id, r.SavedAt))]);
+        return new(row.Id, (await Rows(h, db, a, vessel, kind, [row], ct))[0], [.. history.Select(r => new ShipRecordHistoryDto(r.Revision, r.Action, r.State, r.Cause, r.Reason, ShipRecordPolicy.Read(r.ContentJson), r.ActorId == a.Id, r.SavedAt))]);
     }
 
     // What the company itself recorded about the acceptance of this book: a verified record, in force today, whose document is still in force.

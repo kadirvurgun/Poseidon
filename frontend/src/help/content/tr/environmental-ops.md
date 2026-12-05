@@ -2,13 +2,15 @@
 key: environmental-ops
 title: Çevre operasyonları
 roles: [Master, Chief Engineer, DPA / HSEQ]
-permissions: [directory.read]
+permissions: [directory.read, operations.record.read, operations.record.write, operations.record.verify]
 related: [operations-workspace, engine-daily-log, fuel-bunker-log, safety-events]
 screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
 Çevre operasyonları sayfası makine jurnalindeki sintine, slaç ve çevre kontrolü bilgilerini, güverte jurnalindeki balast faaliyetini, yakıt kayıtlarını ve açık çevre olaylarını gösterir.
+
+Bu sayfadaki **Gemi kayıtları** paneli petrol, kargo (NLS), çöp ve diğer çevre kayıt defterleri ile elektronik defter kabulü içerir. Her kayıt, gemi için tutulan bir şirket kaydıdır.
 
 ## Kim kullanır
 - **Chief Engineer:** jurnallerde yazan çevre bilgilerini gözden geçirmek için.
@@ -17,6 +19,7 @@ reviewed: false
 ## Başlamadan önce
 - Dizin okuma yetkisi (`directory.read`) ve bu sayfadaki en az bir temel listenin modül okuma yetkisi gerekir. Yetkiniz olmayan listeler sayfada yer almaz.
 - Sayfa yalnız gemileri kapsar; römorkörler listelenmez.
+- Gemi kayıtlarını okumak için `operations.record.read`, yazmak için `operations.record.write`, doğrulamak için `operations.record.verify` yetkisi gerekir.
 
 ## Adım adım
 1. Sayfayı açın ve listeden bir gemi seçin. Gemi otomatik seçilmez.
@@ -24,16 +27,20 @@ reviewed: false
 3. Açık çevre olaylarını emniyet olayları ekranında takip edin.
 4. Bir kaydın adına basıp sahibi olan ekranı açın; işi orada yapın.
 5. Sayfaya dönüp **Yenile** düğmesine basın.
+6. **Gemi kayıtları** panelinde kayıt türünü seçin, bir taslak yazın (her alan değeriyle bilinir, gerekçesiyle bilinmiyor olarak işaretlenir ya da cevapsız kalır), gönderin ve başka bir kişinin doğrulamasını bekleyin. Düzeltme yeni bir sürümdür; eski metin geçmişte okunabilir kalır.
 
 ## Durumlar ne anlama gelir
 - **Beyan edildi:** değer bir jurnal veya kayda yazılmıştır; doğrulanmamıştır.
 - **Bu bilgiyi içeren kayıt yok:** jurnaller okundu, ancak bu alanlar doldurulmamış.
 - **Bu bilginin kaynağı yapılandırılmadı:** üründe bu bilgi için kayıt yoktur. Durum bilinmiyor.
+- **Taslak / Gönderildi / İade edildi / Doğrulandı / Sonuçsuz / Geri çekme istendi / Geri çekildi / Vazgeçildi:** gemi kaydının durumudur. Bir kaydın herhangi bir sürümünü yazan, değiştiren veya gönderen kişi onu doğrulayamaz.
+- **Toplam bilinmiyor:** bir miktar eksik veya itirazlıdır ya da birimler farklıdır. Bilinmeyen asla sıfır sayılmaz.
 
 ## Yapamazsınız / dikkat
 - Sayfa yağ kayıt defteri, çöp kayıt defteri veya balast kayıt defterinin yerine geçmez.
 - Deşarj izni, özel alan kontrolü veya limit hesabı yapılmaz.
-- Sayfa yalnız okur. Hiçbir kaydı değiştirmez ve yetki vermez.
+- **Gemi kayıtları** paneli dışında sayfa yalnız okur. Hiçbir şey yetki vermez.
+- Elektronik kayıt defteri bir şirket kaydıdır. Şirket kabulü kendi belgesi olarak kaydetmedikçe ve başka bir kişi doğrulamadıkça sayfa "Bayrak Devleti kabulü kaydedilmedi" gösterir; sayfa hiçbir zaman Bayrak Devleti onayı iddia etmez.
 
 ## Sorun olursa
 - **Veriler okunamadı:** bağlantıyı kontrol edip **Yeniden dene** düğmesine basın.

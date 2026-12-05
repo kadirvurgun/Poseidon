@@ -3,7 +3,7 @@ import type { Locale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import type { Session } from './api'
-import { companyRuleApi, companyRuleCommand, emptyRule, everyHolder, listKinds, periods, ruleKey, ruleKinds, ruleShape, type CompanyRule, type CompanyRules, type RuleContent, type RuleItem, type RuleKind, type RuleMandate } from './company-rule-api'
+import { companyRuleApi, companyRuleCommand, emptyRule, everyHolder, listAreas, listKinds, periods, ruleKey, ruleKinds, ruleShape, type CompanyRule, type CompanyRules, type RuleContent, type RuleItem, type RuleKind, type RuleMandate } from './company-rule-api'
 import { ruleCopyOf, ruleWord, type RuleCopy } from './CompanyRuleParts'
 import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
 import { HrNotice, HrState, useHrCommand, useHrData } from './hr-shared'
@@ -83,12 +83,14 @@ function Content({ kind, content: v, ctx }: { kind: RuleKind; content: RuleConte
 
 const codesValid = (items: readonly RuleItem[]) => items.every(i => ruleKey.test(i.key)) && new Set(items.map(i => i.key)).size === items.length
 // A company list has only codes and names. The code stays the same when a name is corrected, so saved records keep their link.
-function Entries({ id, items, c, change }: { id: string; items: RuleItem[]; c: RuleCopy; change: (items: RuleItem[]) => void }) {
+function Entries({ id, items, c, areas, change }: { id: string; items: RuleItem[]; c: RuleCopy; areas?: readonly string[]; change: (items: RuleItem[]) => void }) {
   const edit = (n: number, patch: Partial<RuleItem>) => change(items.map((i, at) => at === n ? { ...i, ...patch } : i))
   return <><h5>{c.entries}</h5><p><small id={id + '-codes'}>{c.codeHint}</small></p>
     {items.map((i, n) => <fieldset key={n}><legend>{n + 1}</legend>
       <EnterpriseField label={c.entryCode} htmlFor={`${id}-c${n}`}><input id={`${id}-c${n}`} maxLength={40} aria-describedby={id + '-codes'} aria-invalid={!ruleKey.test(i.key) || items.some((o, at) => at !== n && o.key === i.key)} value={i.key} onChange={e => edit(n, { key: e.target.value.toUpperCase() })}/></EnterpriseField>
       <EnterpriseField label={c.entryName} htmlFor={`${id}-n${n}`}><input id={`${id}-n${n}`} maxLength={200} value={i.text ?? ''} onChange={e => edit(n, { text: tidy(e.target.value) })}/></EnterpriseField>
+      {areas && <EnterpriseField label={c.area} htmlFor={`${id}-a${n}`}><select id={`${id}-a${n}`} value={i.area ?? ''} onChange={e => edit(n, { area: tidy(e.target.value) })}><option value="">{c.p.choose}</option>
+        {areas.map(a => <option key={a} value={a}>{ruleWord(c, 'ar_' + a)}</option>)}</select></EnterpriseField>}
       <Button type="button" variant="outline" size="sm" onClick={() => change(items.filter((_, at) => at !== n))}>{c.r.remove}: {i.key || n + 1}</Button></fieldset>)}
     {items.length < 500 && <EnterpriseActions><Button type="button" variant="outline" onClick={() => change([...items, { key: '', text: null, area: null, required: null, allowNotApplicable: null }])}>{c.addEntry}</Button></EnterpriseActions>}</>
 }
@@ -124,7 +126,7 @@ function Editor({ kind, content, rule, ctx }: { kind: RuleKind; content: RuleCon
       {shape.required && tri(i.key + '-required', c.r.required, i.required, required => item(i.key, { required }))}{notApplicable && tri(i.key + '-na', c.allowNa, i.allowNotApplicable, allowNotApplicable => item(i.key, { allowNotApplicable }))}
       <Button type="button" variant="outline" size="sm" onClick={() => set({ items: v.items.filter(o => o.key !== i.key) })}>{c.r.remove}: {i.key}</Button></fieldset>)}
       {v.items.length < 100 && <EnterpriseActions><Button type="button" variant="outline" onClick={() => set({ items: [...v.items, { key: nextKey('Q', [...content.items, ...v.items].map(i => i.key)), text: null, area: null, required: null, allowNotApplicable: null }] })}>{review ? c.m.addAgenda : shape.measured ? c.addMeasure : kind === 'CONFIDENTIAL_REPORTING_RULE' ? c.addText : c.addItem}</Button></EnterpriseActions>}</>}
-    {listKinds.includes(kind) && <Entries id={id} items={v.items} c={c} change={items => set({ items })}/>}
+    {listKinds.includes(kind) && <Entries id={id} items={v.items} c={c} areas={listAreas[kind]} change={items => set({ items })}/>}
     {shape.approvals && <><h5>{c.mandates}</h5><p><small>{c.m.personNote}</small></p>{v.mandates.map((m, n) => <fieldset key={n}><legend>{c.mandates} {n + 1}</legend>
       <EnterpriseField label={c.holderLabel} htmlFor={`${id}-m${n}`}><select id={`${id}-m${n}`} value={m.personId ?? m.role ?? ''} onChange={e => { const value = e.target.value; mandate(n, list.people.some(p => p.id === value) ? { personId: value, role: null } : { personId: null, role: value || null }) }}>
         <option value="">{c.p.choose}</option><option value={everyHolder}>{c.holder}</option>{list.roles.map(r => <option key={r} value={r}>{roleName(r, c)}</option>)}
