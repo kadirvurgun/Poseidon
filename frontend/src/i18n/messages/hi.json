@@ -2045,7 +2045,8 @@
       "e_duplicate_code": "यह कोड इस पोत पर पहले से उपयोग में है।",
       "e_immutable_context": "रीडिंग मौजूद होने के बाद यह फ़ील्ड नहीं बदल सकता।",
       "e_linked_resource_unavailable": "संदर्भित रिकॉर्ड इस पोत पर उपलब्ध नहीं है।",
-      "e_generic": "अनुरोध अस्वीकार कर दिया गया।"
+      "e_generic": "अनुरोध अस्वीकार कर दिया गया।",
+      "e_validation_failed": "कुछ फ़ील्ड मान्य नहीं हैं; दर्ज मान जाँचें (उदाहरण: निचली सीमा ऊपरी सीमा से कम होनी चाहिए)।"
     },
     "SafetyEvents_tsx_copy": {
       "title": "सुरक्षा घटनाएँ और निकट-चूक",
@@ -7487,6 +7488,34 @@
       "historyCut": "पुरानी प्रविष्टियाँ सूची में नहीं हैं।",
       "poolCut": "सूची कटी हुई है: केवल पहले 2000 कार्य दिखाए गए हैं।",
       "conditionLimit": "इस पोत पर 2000 से अधिक माप बिंदु हैं। स्थिति की गणना यहाँ नहीं होती और वह अज्ञात रहती है।"
+    },
+    "AuditWorkspace_tsx_copy": {
+      "actorColumn": "व्यक्ति",
+      "correlationColumn": "सहसंबंध आईडी",
+      "actor_System": "सिस्टम",
+      "actor_CurrentUser": "आप",
+      "actor_TenantUser": "पंजीकृत उपयोगकर्ता",
+      "actor_UnknownUser": "अज्ञात उपयोगकर्ता",
+      "zone": "TRT",
+      "capabilityCount": "{{count}} अनुमतियाँ",
+      "entity_tenant": "टेनेंट",
+      "entity_company": "कंपनी",
+      "entity_vessel": "पोत",
+      "entity_vessel_profile": "पोत प्रोफ़ाइल",
+      "entity_tug_job": "टग कार्य",
+      "entity_tug_job_revision": "टग कार्य संस्करण",
+      "entity_tug_assignment": "टग असाइनमेंट",
+      "entity_tug_draft_plan": "टग मसौदा योजना",
+      "entity_tug_draft_plan_revision": "टग मसौदा योजना संस्करण",
+      "entity_tug_draft_plan_tug": "मसौदा योजना में टग",
+      "entity_tug_profile": "टग प्रोफ़ाइल",
+      "entity_regulatory_draft": "नियामक मसौदा",
+      "entity_regulatory_draft_revision": "नियामक मसौदा संस्करण",
+      "entity_register_draft": "रजिस्टर मसौदा",
+      "entity_register_revision": "रजिस्टर संस्करण",
+      "entity_file_stage": "फ़ाइल अपलोड चरण",
+      "entity_stored_file": "संग्रहीत फ़ाइल",
+      "entity_unknown": "अन्य रिकॉर्ड"
     }
   },
   "pairs": {

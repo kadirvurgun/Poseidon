@@ -2045,7 +2045,8 @@
       "e_duplicate_code": "此代码已在本船使用。",
       "e_immutable_context": "已有读数后此字段不能更改。",
       "e_linked_resource_unavailable": "所引用的记录在本船不可用。",
-      "e_generic": "请求被拒绝。"
+      "e_generic": "请求被拒绝。",
+      "e_validation_failed": "部分字段无效；请检查输入的值（例如下限必须小于上限）。"
     },
     "SafetyEvents_tsx_copy": {
       "title": "安全事件与未遂事件",
@@ -7487,6 +7488,34 @@
       "historyCut": "未列出更早的条目。",
       "poolCut": "列表已截断：仅显示前 2000 个作业。",
       "conditionLimit": "该船有超过 2000 个测量点。此处不计算状态，状态保持未知。"
+    },
+    "AuditWorkspace_tsx_copy": {
+      "actorColumn": "人员",
+      "correlationColumn": "关联 ID",
+      "actor_System": "系统",
+      "actor_CurrentUser": "您",
+      "actor_TenantUser": "已注册用户",
+      "actor_UnknownUser": "未知用户",
+      "zone": "TRT",
+      "capabilityCount": "{{count}} 项权限",
+      "entity_tenant": "租户",
+      "entity_company": "公司",
+      "entity_vessel": "船舶",
+      "entity_vessel_profile": "船舶档案",
+      "entity_tug_job": "拖轮作业",
+      "entity_tug_job_revision": "拖轮作业版本",
+      "entity_tug_assignment": "拖轮指派",
+      "entity_tug_draft_plan": "拖轮计划草稿",
+      "entity_tug_draft_plan_revision": "拖轮计划草稿版本",
+      "entity_tug_draft_plan_tug": "计划草稿中的拖轮",
+      "entity_tug_profile": "拖轮档案",
+      "entity_regulatory_draft": "法规草稿",
+      "entity_regulatory_draft_revision": "法规草稿版本",
+      "entity_register_draft": "登记草稿",
+      "entity_register_revision": "登记版本",
+      "entity_file_stage": "文件上传阶段",
+      "entity_stored_file": "已存储文件",
+      "entity_unknown": "其他记录"
     }
   },
   "pairs": {

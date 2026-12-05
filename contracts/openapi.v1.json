@@ -44755,6 +44755,14 @@
               "null",
               "string"
             ]
+          },
+          "entityCode": {
+            "type": "string",
+            "default": "unknown"
+          },
+          "actorDisplay": {
+            "type": "string",
+            "default": "UnknownUser"
           }
         }
       },
@@ -83064,6 +83072,18 @@
           },
           "correlationId": {
             "type": "string"
+          },
+          "errors": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         }
       },

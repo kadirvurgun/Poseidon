@@ -2045,7 +2045,8 @@
       "e_duplicate_code": "Este código já é usado neste navio.",
       "e_immutable_context": "Este campo não pode mudar depois que existem leituras.",
       "e_linked_resource_unavailable": "Um registro referenciado não está disponível neste navio.",
-      "e_generic": "A solicitação foi recusada."
+      "e_generic": "A solicitação foi recusada.",
+      "e_validation_failed": "Alguns campos não são válidos; verifique os valores informados (por exemplo, o limite inferior deve ser menor que o superior)."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Eventos de segurança e quase acidentes",
@@ -7487,6 +7488,34 @@
       "historyCut": "Entradas mais antigas não são listadas.",
       "poolCut": "A lista está cortada: somente os primeiros 2000 trabalhos são mostrados.",
       "conditionLimit": "Esta embarcação tem mais de 2000 pontos de medição. A condição não é calculada aqui e permanece desconhecida."
+    },
+    "AuditWorkspace_tsx_copy": {
+      "actorColumn": "Pessoa",
+      "correlationColumn": "ID de correlação",
+      "actor_System": "Sistema",
+      "actor_CurrentUser": "Você",
+      "actor_TenantUser": "Usuário registrado",
+      "actor_UnknownUser": "Usuário desconhecido",
+      "zone": "TRT",
+      "capabilityCount": "{{count}} permissões",
+      "entity_tenant": "Locatário",
+      "entity_company": "Empresa",
+      "entity_vessel": "Navio",
+      "entity_vessel_profile": "Perfil do navio",
+      "entity_tug_job": "Serviço de reboque",
+      "entity_tug_job_revision": "Versão do serviço de reboque",
+      "entity_tug_assignment": "Atribuição de rebocador",
+      "entity_tug_draft_plan": "Plano preliminar de reboque",
+      "entity_tug_draft_plan_revision": "Versão do plano preliminar de reboque",
+      "entity_tug_draft_plan_tug": "Rebocador no plano preliminar",
+      "entity_tug_profile": "Perfil do rebocador",
+      "entity_regulatory_draft": "Rascunho regulatório",
+      "entity_regulatory_draft_revision": "Versão do rascunho regulatório",
+      "entity_register_draft": "Rascunho de registro",
+      "entity_register_revision": "Versão do registro",
+      "entity_file_stage": "Etapa de envio de arquivo",
+      "entity_stored_file": "Arquivo armazenado",
+      "entity_unknown": "Outro registro"
     }
   },
   "pairs": {

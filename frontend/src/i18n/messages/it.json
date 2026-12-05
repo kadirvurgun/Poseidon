@@ -2045,7 +2045,8 @@
       "e_duplicate_code": "Questo codice è già usato su questa nave.",
       "e_immutable_context": "Questo campo non può cambiare se esistono letture.",
       "e_linked_resource_unavailable": "Un record referenziato non è disponibile su questa nave.",
-      "e_generic": "La richiesta è stata rifiutata."
+      "e_generic": "La richiesta è stata rifiutata.",
+      "e_validation_failed": "Alcuni campi non sono validi; controlli i valori inseriti (ad esempio, il limite inferiore deve essere minore di quello superiore)."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Eventi di sicurezza e near miss",
@@ -7487,6 +7488,34 @@
       "historyCut": "Le voci più vecchie non sono elencate.",
       "poolCut": "L’elenco è tagliato: sono mostrati solo i primi 2000 lavori.",
       "conditionLimit": "Questa nave ha più di 2000 punti di misura. La condizione non viene calcolata qui e resta sconosciuta."
+    },
+    "AuditWorkspace_tsx_copy": {
+      "actorColumn": "Persona",
+      "correlationColumn": "ID di correlazione",
+      "actor_System": "Sistema",
+      "actor_CurrentUser": "Lei",
+      "actor_TenantUser": "Utente registrato",
+      "actor_UnknownUser": "Utente sconosciuto",
+      "zone": "TRT",
+      "capabilityCount": "{{count}} autorizzazioni",
+      "entity_tenant": "Tenant",
+      "entity_company": "Società",
+      "entity_vessel": "Nave",
+      "entity_vessel_profile": "Profilo della nave",
+      "entity_tug_job": "Lavoro di rimorchio",
+      "entity_tug_job_revision": "Versione del lavoro di rimorchio",
+      "entity_tug_assignment": "Assegnazione rimorchiatore",
+      "entity_tug_draft_plan": "Piano bozza di rimorchio",
+      "entity_tug_draft_plan_revision": "Versione del piano bozza di rimorchio",
+      "entity_tug_draft_plan_tug": "Rimorchiatore nel piano bozza",
+      "entity_tug_profile": "Profilo del rimorchiatore",
+      "entity_regulatory_draft": "Bozza normativa",
+      "entity_regulatory_draft_revision": "Versione della bozza normativa",
+      "entity_register_draft": "Bozza di registro",
+      "entity_register_revision": "Versione del registro",
+      "entity_file_stage": "Fase di caricamento file",
+      "entity_stored_file": "File archiviato",
+      "entity_unknown": "Altro record"
     }
   },
   "pairs": {

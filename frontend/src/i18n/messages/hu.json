@@ -2045,7 +2045,8 @@
       "e_duplicate_code": "Ez a kód ezen a hajón már használatban van.",
       "e_immutable_context": "Ez a mező leolvasások után nem módosítható.",
       "e_linked_resource_unavailable": "A hivatkozott rekord ezen a hajón nem érhető el.",
-      "e_generic": "A kérés elutasítva."
+      "e_generic": "A kérés elutasítva.",
+      "e_validation_failed": "Egyes mezők érvénytelenek; ellenőrizze a megadott értékeket (pl. az alsó határnak kisebbnek kell lennie a felsőnél)."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Biztonsági események és majdnem-balesetek",
@@ -7487,6 +7488,34 @@
       "historyCut": "A régebbi bejegyzések nem szerepelnek a listában.",
       "poolCut": "A lista csonka: csak az első 2000 munka látható.",
       "conditionLimit": "Ennek a hajónak több mint 2000 mérési pontja van. Az állapot itt nincs kiszámítva, és ismeretlen marad."
+    },
+    "AuditWorkspace_tsx_copy": {
+      "actorColumn": "Személy",
+      "correlationColumn": "Korrelációs azonosító",
+      "actor_System": "Rendszer",
+      "actor_CurrentUser": "Ön",
+      "actor_TenantUser": "Regisztrált felhasználó",
+      "actor_UnknownUser": "Ismeretlen felhasználó",
+      "zone": "TRT",
+      "capabilityCount": "{{count}} jogosultság",
+      "entity_tenant": "Bérlő",
+      "entity_company": "Vállalat",
+      "entity_vessel": "Hajó",
+      "entity_vessel_profile": "Hajóprofil",
+      "entity_tug_job": "Vontatási munka",
+      "entity_tug_job_revision": "Vontatási munka verziója",
+      "entity_tug_assignment": "Vontatóhajó-kiosztás",
+      "entity_tug_draft_plan": "Vontatási tervvázlat",
+      "entity_tug_draft_plan_revision": "Vontatási tervvázlat verziója",
+      "entity_tug_draft_plan_tug": "Vontatóhajó a tervvázlatban",
+      "entity_tug_profile": "Vontatóhajó-profil",
+      "entity_regulatory_draft": "Szabályozási tervezet",
+      "entity_regulatory_draft_revision": "Szabályozási tervezet verziója",
+      "entity_register_draft": "Nyilvántartás-tervezet",
+      "entity_register_revision": "Nyilvántartás verziója",
+      "entity_file_stage": "Fájlfeltöltési szakasz",
+      "entity_stored_file": "Tárolt fájl",
+      "entity_unknown": "Egyéb rekord"
     }
   },
   "pairs": {

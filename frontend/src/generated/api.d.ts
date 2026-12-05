@@ -14074,6 +14074,10 @@ export interface components {
             correlationId: null | string;
             metadataStatus: string;
             revisionHref: null | string;
+            /** @default unknown */
+            entityCode: string;
+            /** @default UnknownUser */
+            actorDisplay: string;
         };
         BarrierAssessmentRef: {
             /** Format: uuid */
@@ -23829,6 +23833,9 @@ export interface components {
         PmsFailure: {
             code: string;
             correlationId: string;
+            errors?: null | {
+                [key: string]: string[];
+            };
         };
         PmsSection: {
             key: string;

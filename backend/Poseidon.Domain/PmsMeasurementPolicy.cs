@@ -72,19 +72,31 @@ public static class PmsMeasurementPolicy
     private static bool Code(string? value) => value is { Length: > 0 and <= 64 } && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.');
 
     // Returns null when valid, else a closed failure code.
-    public static string? ValidateDefinition(MeasurementPointDefinition? d, Guid pointId)
+    public static string? ValidateDefinition(MeasurementPointDefinition? d, Guid pointId) =>
+        DefinitionErrors(d, pointId).Count == 0 ? null : "measurement_definition_invalid";
+
+    // U-14 (PO UAT 05.12.2026): the same rules, per command field and with a code that says what is wrong. A lower limit
+    // above the upper one used to come back as "definition not valid for this kind or source".
+    public static Dictionary<string, string[]> DefinitionErrors(MeasurementPointDefinition? d, Guid pointId)
     {
-        if (d == null || !Code(d.Code)) return "measurement_definition_invalid";
-        if (!Units.TryGetValue(d.Kind ?? "", out var units) || !units.Contains(d.Unit, StringComparer.Ordinal)) return "measurement_definition_invalid";
-        if (!PointSources.Contains(d.Source, StringComparer.Ordinal) || d.Precision is < 0 or > 6) return "measurement_definition_invalid";
+        var errors = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        void Add(string field, string code) { if (!errors.TryGetValue(field, out var list)) errors[field] = list = []; if (!list.Contains(code)) list.Add(code); }
+        if (d == null) { Add("definition", "required"); return Done(); }
+        if (!Code(d.Code)) Add("code", "invalid_code");
+        if (!Units.TryGetValue(d.Kind ?? "", out var units)) Add("kind", "unknown_code");
+        else if (!units.Contains(d.Unit, StringComparer.Ordinal)) Add("unit", "unit_not_valid_for_kind");
+        if (!PointSources.Contains(d.Source, StringComparer.Ordinal)) Add("source", "unknown_code");
+        var precisionValid = d.Precision is >= 0 and <= 6;
+        if (!precisionValid) Add("precision", "out_of_range");
         decimal? min = null, max = null;
-        if (d.RangeMin != null) { if (!Decimal(d.RangeMin, d.Precision, out var v)) return "measurement_definition_invalid"; min = v; }
-        if (d.RangeMax != null) { if (!Decimal(d.RangeMax, d.Precision, out var v)) return "measurement_definition_invalid"; max = v; }
-        if (min != null && max != null && min >= max) return "measurement_definition_invalid";
-        if (Counter(d.Kind) && min is < 0) return "measurement_definition_invalid";
+        if (d.RangeMin != null && precisionValid) { if (Decimal(d.RangeMin, d.Precision, out var v)) min = v; else Add("rangeMin", "invalid_number_or_precision"); }
+        if (d.RangeMax != null && precisionValid) { if (Decimal(d.RangeMax, d.Precision, out var v)) max = v; else Add("rangeMax", "invalid_number_or_precision"); }
+        if (min != null && max != null && min >= max) { Add("rangeMin", "range_min_not_below_max"); Add("rangeMax", "range_min_not_below_max"); }
+        if (Counter(d.Kind) && min is < 0) Add("rangeMin", "negative_not_allowed");
         // Only a running-hours counter can be a sub counter of another running-hours counter.
-        if (d.ParentPointId != null && (d.ParentPointId == Guid.Empty || d.ParentPointId == pointId || !Counter(d.Kind))) return "measurement_definition_invalid";
-        return null;
+        if (d.ParentPointId != null && (d.ParentPointId == Guid.Empty || d.ParentPointId == pointId || !Counter(d.Kind))) Add("parentPointId", "invalid_parent");
+        return Done();
+        Dictionary<string, string[]> Done() => errors.ToDictionary(x => x.Key, x => x.Value.ToArray(), StringComparer.Ordinal);
     }
 
     // Reading admission against the definition and the latest prior reading of the same point.

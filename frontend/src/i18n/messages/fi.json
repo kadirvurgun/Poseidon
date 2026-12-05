@@ -2045,7 +2045,8 @@
       "e_duplicate_code": "Tämä koodi on jo käytössä tällä aluksella.",
       "e_immutable_context": "Tätä kenttää ei voi muuttaa, kun lukemia on olemassa.",
       "e_linked_resource_unavailable": "Viitattu tietue ei ole saatavilla tällä aluksella.",
-      "e_generic": "Pyyntö hylättiin."
+      "e_generic": "Pyyntö hylättiin.",
+      "e_validation_failed": "Jotkin kentät eivät kelpaa; tarkista syötetyt arvot (esimerkiksi alarajan on oltava ylärajaa pienempi)."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Turvallisuustapahtumat ja läheltä piti -tilanteet",
@@ -7487,6 +7488,34 @@
       "historyCut": "Vanhempia merkintöjä ei näytetä.",
       "poolCut": "Luettelo on katkaistu: vain ensimmäiset 2000 työtä näytetään.",
       "conditionLimit": "Tällä aluksella on yli 2000 mittauspistettä. Kuntoa ei lasketa tässä, ja se jää tuntemattomaksi."
+    },
+    "AuditWorkspace_tsx_copy": {
+      "actorColumn": "Henkilö",
+      "correlationColumn": "Korrelaatiotunnus",
+      "actor_System": "Järjestelmä",
+      "actor_CurrentUser": "Sinä",
+      "actor_TenantUser": "Rekisteröity käyttäjä",
+      "actor_UnknownUser": "Tuntematon käyttäjä",
+      "zone": "TRT",
+      "capabilityCount": "{{count}} käyttöoikeutta",
+      "entity_tenant": "Vuokralainen",
+      "entity_company": "Yhtiö",
+      "entity_vessel": "Alus",
+      "entity_vessel_profile": "Aluksen profiili",
+      "entity_tug_job": "Hinaustyö",
+      "entity_tug_job_revision": "Hinaustyön versio",
+      "entity_tug_assignment": "Hinaajan määräys",
+      "entity_tug_draft_plan": "Hinauksen suunnitelmaluonnos",
+      "entity_tug_draft_plan_revision": "Hinauksen suunnitelmaluonnoksen versio",
+      "entity_tug_draft_plan_tug": "Hinaaja suunnitelmaluonnoksessa",
+      "entity_tug_profile": "Hinaajan profiili",
+      "entity_regulatory_draft": "Sääntelyluonnos",
+      "entity_regulatory_draft_revision": "Sääntelyluonnoksen versio",
+      "entity_register_draft": "Rekisteriluonnos",
+      "entity_register_revision": "Rekisterin versio",
+      "entity_file_stage": "Tiedoston latausvaihe",
+      "entity_stored_file": "Tallennettu tiedosto",
+      "entity_unknown": "Muu tietue"
     }
   },
   "pairs": {

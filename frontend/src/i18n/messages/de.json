@@ -2045,7 +2045,8 @@
       "e_duplicate_code": "Dieser Code wird auf diesem Schiff bereits verwendet.",
       "e_immutable_context": "Dieses Feld kann nach vorhandenen Messwerten nicht geändert werden.",
       "e_linked_resource_unavailable": "Ein referenzierter Datensatz ist auf diesem Schiff nicht verfügbar.",
-      "e_generic": "Die Anfrage wurde abgelehnt."
+      "e_generic": "Die Anfrage wurde abgelehnt.",
+      "e_validation_failed": "Einige Felder sind ungültig; prüfen Sie die Eingaben (z. B. muss die Untergrenze unter der Obergrenze liegen)."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Sicherheitsereignisse und Beinaheunfälle",
@@ -7487,6 +7488,34 @@
       "historyCut": "Ältere Einträge werden nicht aufgeführt.",
       "poolCut": "Die Liste ist gekürzt: Nur die ersten 2000 Arbeiten werden angezeigt.",
       "conditionLimit": "Dieses Schiff hat mehr als 2000 Messpunkte. Der Zustand wird hier nicht berechnet und bleibt unbekannt."
+    },
+    "AuditWorkspace_tsx_copy": {
+      "actorColumn": "Person",
+      "correlationColumn": "Korrelations-ID",
+      "actor_System": "System",
+      "actor_CurrentUser": "Sie",
+      "actor_TenantUser": "Registrierter Benutzer",
+      "actor_UnknownUser": "Unbekannter Benutzer",
+      "zone": "TRT",
+      "capabilityCount": "{{count}} Berechtigungen",
+      "entity_tenant": "Mandant",
+      "entity_company": "Unternehmen",
+      "entity_vessel": "Schiff",
+      "entity_vessel_profile": "Schiffsprofil",
+      "entity_tug_job": "Schlepperauftrag",
+      "entity_tug_job_revision": "Schlepperauftragsversion",
+      "entity_tug_assignment": "Schlepperzuweisung",
+      "entity_tug_draft_plan": "Schlepper-Planentwurf",
+      "entity_tug_draft_plan_revision": "Version des Schlepper-Planentwurfs",
+      "entity_tug_draft_plan_tug": "Schlepper im Planentwurf",
+      "entity_tug_profile": "Schlepperprofil",
+      "entity_regulatory_draft": "Regulatorischer Entwurf",
+      "entity_regulatory_draft_revision": "Version des regulatorischen Entwurfs",
+      "entity_register_draft": "Registerentwurf",
+      "entity_register_revision": "Registerversion",
+      "entity_file_stage": "Datei-Upload-Phase",
+      "entity_stored_file": "Gespeicherte Datei",
+      "entity_unknown": "Anderer Datensatz"
     }
   },
   "pairs": {
