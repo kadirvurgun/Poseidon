@@ -52,7 +52,8 @@ public sealed class CrewPrivacyRegressionTests
     {
         var names = type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name).ToArray();
         // Notes of a matrix row describe the requirement. Notes of a competence record are read with the same right as the record itself (53.02 paragraph 160-190) and never reach an audit.
-        Assert.Empty(names.Intersect(Pii, StringComparer.OrdinalIgnoreCase).Where(n => n != "Notes" || type != typeof(CrewCompetenceRequirementDto) && type != typeof(CrewCompetenceRecordDto)));
+        string[] allowed = type == typeof(CrewCompetenceRequirementDto) || type == typeof(CrewCompetenceRecordDto) ? ["Notes"] : [];
+        Assert.Empty(names.Intersect(Pii, StringComparer.OrdinalIgnoreCase).Except(allowed));
     }
 
     [Fact]

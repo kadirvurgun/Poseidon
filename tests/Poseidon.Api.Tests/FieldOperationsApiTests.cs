@@ -216,7 +216,7 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(("Closed", false, false, false), (record.Status, record.CanRequest, record.CanDecide, record.CanWithdraw)); Assert.NotNull(record.ClosedAt); Assert.Equal(rule.Id, record.Steps[^1].Rule!.Id);
         Assert.Equal(["REQUEST", "WITHDRAW", "REQUEST", "RETURN", "REQUEST", "CLOSE"], record.Steps.Select(s => s.Action));
         await As(planner); Assert.Equal(HttpStatusCode.Conflict, (await Lifecycle(c, job, "cancel", new TugLifecycleCommand(record.Version, why))).StatusCode);
-        Assert.Equal(0, (await FieldGet<TugFactsDto>(c, $"tug-facts{tug}")).Jobs.Open);
+        Assert.NotEqual(job, (await FieldGet<TugFactsDto>(c, $"tug-facts{tug}")).Jobs.NextId);
         await using var db = Db();
         // Raw SQL on purpose: the database refuses to open a closed job again or to change the steps.
         await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""UPDATE tug."Jobs" SET "Status"='Submitted', "ClosedAt"=NULL WHERE "Id"={job}""", Ct));

@@ -45,3 +45,14 @@ Account A: `mode.tug`, `tug.read`, `tug.write`, `tug.plan.write`. Account B: the
 - Not run: PostgreSQL tests, migration rollback test, OpenAPI export, `api.d.ts`, route snapshot, browser journeys.
 
 ## Verification (05.12.2026, local)
+| Check | Result |
+| --- | --- |
+| Release build (solution with test projects) | 0 errors, 0 warnings |
+| EF pending model changes | none |
+| Non-Integration tests Domain / Persistence / Api | 2153 / 268 / 681 passed, 0 failed |
+| Frontend typecheck and lint (whole project) | clean |
+| Vitest: tug, towage, field operations, crew compliance and planning, company rules, hr, help | 33 files, 1265 tests passed |
+| Secret scan (repository) | no finding in a file changed by this package |
+
+Deferred to CI: the PostgreSQL tests in `TugReadinessApiTests`, `TowageApiTests`, `FieldOperationsApiTests` (closing a tug job end to end) and `CrewComplianceTests`,
+`MigrationRollbackTests`, model parity and the S1 probes. The full vitest run was not completed locally.
