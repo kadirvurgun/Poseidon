@@ -73,12 +73,23 @@ public static class TugRecordEndpoints
         var a = new TrustedActor(m.ActorId, m.TenantId, ActorResolver.TrustedPermissions(m.Permissions), m.TenantWideRead, m.TenantWideManage, m.VesselGrants ?? []);
         return a.CanReadTug && (a.TenantWideRead || a.TenantWideManage || a.VesselGrants.Any(g => g.VesselId == vessel));
     }
-    // Human accounts of this company with exactly one membership that can read the tug jobs of this vessel.
-    internal static HashSet<Guid> Readers(HttpContext h, Guid tenant, Guid vessel)
+    // People of this company who can read the tug jobs of this vessel, from the same sources as HumanMembership.Is: a configured human account with exactly one
+    // membership, or an invited account whose single persisted membership is active, came with an accepted invitation and is not also configured.
+    internal static async Task<(Guid Id, string[] Roles)[]> People(HttpContext h, PoseidonDbContext db, Guid tenant, Guid vessel, CancellationToken ct)
     {
-        var members = h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m => m.TenantId == tenant).ToLookup(m => m.ActorId);
-        return [.. ManagementReviewEndpoints.People(h, tenant).Where(p => members[p.Id].All(m => Reader(m, vessel))).Select(p => p.Id)];
+        var settings = h.RequestServices.GetRequiredService<FederationSettings>(); var members = settings.Memberships.Where(m => m.TenantId == tenant).ToLookup(m => m.ActorId);
+        var configured = ManagementReviewEndpoints.People(h, tenant).Where(p => members[p.Id].All(m => Reader(m, vessel))).Select(p => (p.Id, p.Roles)).ToList();
+        var rows = await db.AccountMemberships.AsNoTracking().Where(m => m.TenantId == tenant && m.Source == ProvisionedGrants.Source && m.Status == "Active" &&
+                !db.AccountMemberships.Any(o => o.AccountId == m.AccountId && o.Id != m.Id) && db.MembershipInvitations.Any(i => i.MembershipId == m.Id && i.Status == "Accepted"))
+            .Join(db.UserAccounts.AsNoTracking(), m => m.AccountId, u => u.Id, (m, u) => new { m.Id, m.AccountId, u.Issuer, u.Subject }).OrderBy(x => x.AccountId).Take(2000).ToArrayAsync(ct);
+        rows = [.. rows.Where(r => r.Subject != null && !members.Contains(r.AccountId) && !settings.Memberships.Any(m => m.Issuer == r.Issuer && m.Subject == r.Subject))];
+        var grants = await ProvisionedGrants.LoadAsync(db, [.. rows.Select(r => r.Id)], ct);
+        foreach (var r in rows)
+            if (grants.GetValueOrDefault(r.Id) is { } g && Reader(new Membership(r.Issuer, r.Subject!, r.AccountId, tenant, g.Permissions, g.TenantWideRead, g.TenantWideManage, g.VesselGrants), vessel))
+                configured.Add((r.AccountId, [.. g.Bundles.Where(b => MembershipRoleBundles.Find(b) != null).Order(StringComparer.Ordinal)]));
+        return [.. configured.OrderBy(p => string.Join(',', p.Roles), StringComparer.Ordinal).ThenBy(p => p.Id)];
     }
+    internal static async Task<HashSet<Guid>> Readers(HttpContext h, PoseidonDbContext db, Guid tenant, Guid vessel, CancellationToken ct) => [.. (await People(h, db, tenant, vessel, ct)).Select(p => p.Id)];
 
     private static async Task<IResult> Directory(HttpContext h, PoseidonDbContext db)
     {
@@ -87,7 +98,7 @@ public static class TugRecordEndpoints
         var a = RiskCommands.Actor(h); if (a?.CanReadTug != true || db.TenantId != a.TenantId) return await RiskCommands.Fail(h, DirectoryRead, 403, "permission_denied");
         if (!await TugReadinessHttp.Tugs(db, a).AnyAsync(v => v.Id == vessel, ct)) return await RiskCommands.Fail(h, DirectoryRead, 404, "resource_not_found");
         var tugs = await TugReadinessHttp.Tugs(db, a).AsNoTracking().OrderBy(v => v.Name).ThenBy(v => v.Id).Take(MaxTugs + 1).Select(v => new TugNameDto(v.Id, v.Code, v.Name)).ToArrayAsync(ct);
-        var readers = Readers(h, a.TenantId, vessel); var people = ManagementReviewEndpoints.People(h, a.TenantId).Where(p => readers.Contains(p.Id)).ToArray(); var ids = people.Select(p => p.Id).ToArray();
+        var people = await People(h, db, a.TenantId, vessel, ct); var ids = people.Select(p => p.Id).ToArray();
         // Which person an account belongs to is personnel data, and the name of that person follows the crew identity policy.
         var named = a.Permissions.Contains("hr.employment.read") && a.Permissions.Contains("crew.read"); var links = new Dictionary<Guid, Guid>(); var names = new Dictionary<Guid, HrPersonLabelDto>();
         if (named)

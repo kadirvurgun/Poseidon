@@ -267,7 +267,7 @@ public static class TowageEndpoints
     // Participants' tugs must be visible; the risk assessment must be readable and belong to the job vessel or a planned tug.
     // Every participant is one person of this company who can read the job; an older participant who left stays readable but cannot be issued again.
     private static async Task<string?> RefusedBriefingLink(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, Guid job, TowageBriefingContent c, CancellationToken ct) {
-        var people = TugRecordEndpoints.Readers(h, a.TenantId, vessel); if (c.Participants.Any(p => !people.Contains(p.ActorId))) return "participants";
+        var people = await TugRecordEndpoints.Readers(h, db, a.TenantId, vessel, ct); if (c.Participants.Any(p => !people.Contains(p.ActorId))) return "participants";
         var tugs = c.Participants.Where(p => p.TugId != null).Select(p => p.TugId!.Value).Distinct().ToArray();
         if (await TugReadinessHttp.Tugs(db, a).CountAsync(v => tugs.Contains(v.Id), ct) != tugs.Length) return "participants";
         if (c.RiskAssessmentId is not Guid risk) return null;

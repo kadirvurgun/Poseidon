@@ -39,6 +39,22 @@ public sealed partial class DirectoryWorkspaceTests
         var settings = services.GetRequiredService<FederationSettings>(); var first = settings.Memberships[0];
         settings.Memberships = [first, .. actors.Select(a => first with { ActorId = a, Subject = "synthetic-" + a.ToString("N"), ActorKind = "Human", TugOperationsAuthorities = [] })];
     }
+    // QA M4: a person invited by the administrator, with an accepted invitation, an active membership and the right to read this tug. Test arrangement of the
+    // rows the invitation flow writes (test database only). Accepted false leaves the invitation pending, so the account is no person yet.
+    private async Task<Guid> InvitedTugReader(bool accepted)
+    {
+        Guid account = Guid.NewGuid(), membership = Guid.NewGuid(); var now = DateTimeOffset.UtcNow; await using var db = Db(Tug.TenantId);
+        db.UserAccounts.Add(new() { TenantId = Tug.TenantId, Id = account, Issuer = "https://fictional-invited.example", Subject = accepted ? "fictional-" + account.ToString("N") : null, Source = ProvisionedGrants.Source, CreatedAt = now });
+        db.AccountMemberships.Add(new() { TenantId = Tug.TenantId, Id = membership, AccountId = account, Status = accepted ? "Active" : "Invited", StatusReason = accepted ? "InvitationAccepted" : "AdminInvitation",
+            StatusChangedAt = now, AccessRevision = 1, Source = ProvisionedGrants.Source, CreatedAt = now });
+        db.MembershipGrantRevisions.Add(new() { TenantId = Tug.TenantId, MembershipId = membership, Revision = 1, Bundles = "read-only", IndividualPermissions = "mode.tug,tug.read", Permissions = "mode.tug,tug.read",
+            GrantedBy = "synthetic-admin", CreatedAt = now });
+        db.MembershipGrantVessels.Add(new() { TenantId = Tug.TenantId, MembershipId = membership, Revision = 1, VesselId = Tug.Id, CanEdit = false });
+        db.MembershipInvitations.Add(new() { TenantId = Tug.TenantId, Id = Guid.NewGuid(), MembershipId = membership, TokenHash = new string('a', 48) + membership.ToString("N")[..16], Status = accepted ? "Accepted" : "Pending",
+            CreatedAt = now, ExpiresAt = now.AddDays(1), CreatedBy = "synthetic-admin", ClosedAt = accepted ? now : null });
+        await db.SaveChangesAsync(Ct);
+        return account;
+    }
     private async Task<TugReadinessView> TowageReadiness(HttpClient c, Guid assignment) =>
         (await c.GetFromJsonAsync<TugReadinessView>($"/api/v1/tug-readiness?vessel={Tug.Id}&assignment={assignment}", Ct))!;
 
@@ -107,6 +123,10 @@ public sealed partial class DirectoryWorkspaceTests
         OtherTugReaders(host.Services, crew);
         var people = (await c.GetFromJsonAsync<TugDirectoryDto>($"/api/v1/tug-directory?vesselId={Tug.Id}", Ct))!;
         Assert.Contains(people.People, p => p.Id == crew); Assert.Contains(people.Tugs, t => t.Id == Tug.Id);
+        // An invited person who accepted is a person of the company; a pending invitation is not yet.
+        Guid invited = await InvitedTugReader(true), pending = await InvitedTugReader(false);
+        people = (await c.GetFromJsonAsync<TugDirectoryDto>($"/api/v1/tug-directory?vesselId={Tug.Id}", Ct))!;
+        Assert.Contains(people.People, p => p.Id == invited && p.Roles.SequenceEqual(["read-only"])); Assert.DoesNotContain(people.People, p => p.Id == pending);
         var draft = await RiskOk<TowageBriefingDto>(await Send(c, TowagePath("towage-risk-briefings"), briefingCreate));
         Assert.Equal(("DRAFT", 1L), (draft.State, draft.Revision));
         var view = (await c.GetFromJsonAsync<TowageBriefingView>($"/api/v1/towage-risk-briefings?vessel={Tug.Id}&job={job.Id}", Ct))!;
