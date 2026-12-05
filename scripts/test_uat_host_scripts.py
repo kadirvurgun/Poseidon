@@ -201,6 +201,17 @@ class DeployTests(HostTest):
         self.assertTrue((self.home / 'state/seeded').exists())
         self.assertIn('--demo-fixtures', self.text('stub/calls'))
 
+    def test_a_new_seed_set_is_loaded_once_on_an_already_seeded_host(self):
+        self.deployed()
+        self.assertEqual(self.deploy().returncode, 0)
+        calls = self.text('stub/calls')
+        self.assertIn('synthetic-fleet.json', calls)
+        self.assertEqual(self.text('state/seed-set'), 'fleet-v1')
+        before = calls.count('synthetic-fleet.json')
+        self.files(self.home / 'incoming', 'new')
+        self.assertEqual(self.deploy().returncode, 0)
+        self.assertEqual(self.text('stub/calls').count('synthetic-fleet.json'), before)
+
     def test_failed_keycloak_recreation_rolls_back(self):
         self.deployed()
         self.write(self.home / f'stub/fail-keycloak-{NEW}', '')

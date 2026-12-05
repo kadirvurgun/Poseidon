@@ -2,8 +2,8 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import * as api from './api'
-import { SystemHealthWorkspace } from './SystemHealthWorkspace'
-import { loadSystemHealth } from './system-health-api'
+import { SystemHealthWorkspace, selection } from './SystemHealthWorkspace'
+import { decodeSystemServices, loadSystemHealth, loadSystemServices, type SystemServices } from './system-health-api'
 import { loadPilotCapabilities } from './pilot-telemetry'
 import { healthVessel, unobservedHealth } from './system-health.test-fixture'
 import { changeAppLanguage } from '../i18n'
@@ -11,7 +11,7 @@ import { formatInstant } from '../lib/datetime'
 
 vi.mock('./EnterpriseChrome', () => ({ EnterpriseChrome: ({ onLanguageChange }: { onLanguageChange: (value: 'en' | 'tr') => void }) => <button onClick={() => onLanguageChange('en')}>EN</button> }))
 vi.mock('./api', async original => ({ ...await original<typeof import('./api')>(), session: vi.fn(), vessels: vi.fn() }))
-vi.mock('./system-health-api', async original => ({ ...await original<typeof import('./system-health-api')>(), loadSystemHealth: vi.fn() }))
+vi.mock('./system-health-api', async original => ({ ...await original<typeof import('./system-health-api')>(), loadSystemHealth: vi.fn(), loadSystemServices: vi.fn() }))
 vi.mock('./pilot-telemetry', async original => ({ ...await original<typeof import('./pilot-telemetry')>(), loadPilotCapabilities: vi.fn(), loadPilotSummary: vi.fn() }))
 const tenant = '10000000-0000-4000-8000-000000000002'
 beforeEach(() => {
@@ -102,4 +102,38 @@ it('DEV-037 marks a snapshot whose server read time is two minutes old as stale 
   render(<SystemHealthWorkspace />); await user.click(screen.getByRole('button', { name: 'EN' }))
   await screen.findByRole('region', { name: 'Authorized service observations' })
   expect(screen.queryByText(/older than two minutes/)).not.toBeInTheDocument()
+})
+
+// U-25: services, queues and integrations need no vessel; pilot metrics are a view of their own.
+const services = (): SystemServices => ({ readAt: '2026-12-05T10:00:00Z', services: [
+  { key: 'API', state: 'UP', reasons: [], count: 0, lastAt: '2026-12-05T08:00:00Z' }, { key: 'DATABASE', state: 'UP', reasons: [], count: null, lastAt: null },
+  { key: 'NOTIFICATION_SCHEDULER', state: 'DEGRADED', reasons: ['RUN_OVERDUE'], count: 1, lastAt: '2026-12-05T09:00:00Z' },
+  { key: 'INVITATION_EMAIL', state: 'DISABLED', reasons: [], count: 2, lastAt: null }, { key: 'INTEGRATION_RUNS', state: 'NOT_OBSERVED', reasons: [], count: 0, lastAt: null },
+  { key: 'FILE_STORAGE', state: 'NOT_CONFIGURED', reasons: [], count: null, lastAt: null }, { key: 'MALWARE_SCAN', state: 'NOT_CONFIGURED', reasons: [], count: null, lastAt: null }] })
+it('U-25 opens on the services without asking for a vessel and names off, unset and late services honestly', async () => {
+  history.replaceState(null, '', '/app/system-health'); vi.mocked(loadSystemServices).mockResolvedValue(services())
+  const user = userEvent.setup(); render(<SystemHealthWorkspace />); await user.click(screen.getByRole('button', { name: 'EN' }))
+  const panel = await screen.findByTestId('health-services')
+  expect(within(panel).getByRole('heading', { name: 'Notification scheduler' }).parentElement).toHaveAttribute('data-state', 'DEGRADED')
+  expect(within(panel).getByText(/did not happen on time/)).toBeInTheDocument()
+  expect(panel.querySelector('[data-service="FILE_STORAGE"]')).toHaveTextContent('Not set up')
+  expect(panel.querySelector('[data-service="INVITATION_EMAIL"]')).toHaveTextContent('Switched off (deliberately)')
+  expect(panel.querySelector('[data-service="INTEGRATION_RUNS"]')).toHaveTextContent('Not observed yet')
+  expect(document.getElementById('notification-scheduler')).not.toBeNull()
+  expect(screen.queryByRole('combobox')).toBeNull(); expect(loadSystemHealth).not.toHaveBeenCalled()
+  await user.click(screen.getByRole('button', { name: 'Pilot metrics' }))
+  expect(window.location.search).toBe('?view=pilot'); expect(screen.queryByTestId('health-services')).toBeNull()
+})
+it('U-25 keeps older vessel links on the vessel view and refuses an unknown view', () => {
+  expect(selection(`?vessel=${healthVessel}`)).toEqual({ invalid: false, vessel: healthVessel, view: 'vessel' })
+  expect(selection('')).toEqual({ invalid: false, vessel: '', view: 'services' })
+  expect(selection('?view=pilot')).toMatchObject({ invalid: false, view: 'pilot' })
+  expect(selection('?view=secret').invalid).toBe(true); expect(selection('?view=pilot&view=vessel').invalid).toBe(true)
+})
+it('U-25 refuses a service answer with an unknown state instead of showing it as working', () => {
+  expect(decodeSystemServices(services()).services).toHaveLength(7)
+  const bad = services(); (bad.services[0] as { state: string }).state = 'HEALTHY'
+  expect(() => decodeSystemServices(bad)).toThrow()
+  const dup = services(); dup.services[1] = { ...dup.services[0]! }
+  expect(() => decodeSystemServices(dup)).toThrow()
 })

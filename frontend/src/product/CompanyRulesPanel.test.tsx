@@ -45,3 +45,28 @@ it('enters a port list with codes and names only and refuses a repeated or malfo
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(sent[0]).toMatchObject({ path: 'company-rules', body: { kind: 'PORT_LIST', content: { items: [{ key: 'FIC-NORTH', text: 'FICTIONAL port North', area: null, required: null }, { key: 'FIC-SOUTH', text: null }] } } })
 })
+
+// U-19: the FICTIONAL examples of the synthetic fixture have no writer. The list loads and names the example as such;
+// a writer-less rule that is not synthetic is a contract failure and says that retrying does not help.
+const content = { title: 'FICTIONAL port list', basis: 'FICTIONAL example for testing.', items: [{ key: 'FIC-NORTH', text: 'FICTIONAL North Harbour', area: null, required: null, allowNotApplicable: null }],
+  acceptableAreas: [], validityMinutes: null, requireDeparture: null, minimumPresent: null, requiredInputs: [], mandates: [], chairMayApproveMinutes: null, participantMayDecide: null, verifierMayEvaluate: null, periodMonths: null }
+const example = (patch: object = {}) => ({ id: '55555555-5555-4555-8555-555555555555', kind: 'PORT_LIST', revision: 1, version: 7, state: 'DRAFT', content, hash: 'a'.repeat(64), missing: [], actorId: null,
+  savedAt: '2026-12-05T10:00:00Z', provenance: 'SyntheticUnverified', approvedBy: null, approvedAt: null, approvalReason: null, endedAt: null, endReason: null, canEdit: true, canApprove: false, canWithdraw: false, ...patch })
+const list = async (items: unknown[]) => {
+  await changeAppLanguage('en', false); const person = '22222222-2222-4222-8222-222222222222', session = { authenticated: true, canRead: true, actorId: person, tenantId: person, csrfToken: 'synthetic-only' }
+  vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+    const path = String(input).replace(/^.*\/api\/v1\//, ''), json = (v: unknown) => new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json' } })
+    return path === 'auth/session' ? json(session) : json({ items, people: [], roles: [], canDraft: true, canApprove: true })
+  }))
+  return render(<CompanyRulesPanel language="en" user={session as unknown as Session} offline={false}/>)
+}
+it('loads the fictional example rules that have no writer and names them as examples', async () => {
+  const shown = await list([example()])
+  expect(await screen.findByText('FICTIONAL port list', { exact: false })).toBeInTheDocument()
+  expect(shown.container.querySelector('[data-writer="example"]')).toHaveTextContent('System (fictional example)')
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+it('treats a writer-less rule that is not synthetic as a contract failure that retrying does not fix', async () => {
+  await list([example({ provenance: 'UserDeclaredUnverified' })])
+  const alert = await screen.findByRole('alert'); expect(alert.querySelector('[data-error-kind="contract"]')).toHaveTextContent(/Trying again gives the same result/)
+})

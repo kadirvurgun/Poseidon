@@ -46,7 +46,7 @@ function Rule({ rule: r, ctx }: { rule: CompanyRule; ctx: Ctx }) {
     <h4>{presentTitle(r.content.title) ?? c.p.notRecorded} · {c.r.revision} {r.revision} <Badge tone={r.state === 'APPROVED' ? 'info' : r.state === 'DRAFT' ? 'warning' : 'neutral'}>{ruleWord(c, 'st_' + r.state)}</Badge></h4>
     {r.provenance === 'SyntheticUnverified' && <p role="note" data-state="fictional"><Badge tone="warning">{c.fictional}</Badge></p>}
     <Content kind={r.kind} content={r.content} ctx={ctx}/>
-    <p><small>{who(r.actorId)} · {when(r.savedAt)}{r.approvedBy && <> · {ruleWord(c, 'st_APPROVED')}: {who(r.approvedBy)} · {when(r.approvedAt!)} · <bdi>{r.approvalReason}</bdi></>}{r.endedAt && <> · {when(r.endedAt)} · <bdi>{r.endReason}</bdi></>}</small></p>
+    <p><small>{r.actorId ? who(r.actorId) : <span data-writer="example">{c.exampleWriter}</span>} · {when(r.savedAt)}{r.approvedBy && <> · {ruleWord(c, 'st_APPROVED')}: {who(r.approvedBy)} · {when(r.approvedAt!)} · <bdi>{r.approvalReason}</bdi></>}{r.endedAt && <> · {when(r.endedAt)} · <bdi>{r.endReason}</bdi></>}</small></p>
     {r.missing.length > 0 && <><h5>{c.r.blockers}</h5><ul>{r.missing.map(m => <li key={m} data-missing={m}>{missingName(m, r.kind, c)}</li>)}</ul></>}
     {r.canEdit && <details className="hr-form"><summary>{c.r.edit}</summary><Editor kind={r.kind} content={r.content} rule={r} ctx={ctx}/></details>}
     {r.state === 'DRAFT' && list.canApprove && r.missing.length === 0 && !r.canApprove && <p role="note" data-state="own-draft">{c.ownDraft}</p>}

@@ -510,6 +510,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system-health/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description system.health.read. Tenant-wide state of the API, the database, the notification scheduler, invitation e-mail, integration runs, file storage and the malware scanner. No vessel selection; a service that is off or not set up says so. */
+        get: operations["SystemServicesRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/certificate-command-center": {
         parameters: {
             query?: never;
@@ -15399,7 +15416,7 @@ export interface components {
             hash: string;
             missing: string[];
             /** Format: uuid */
-            actorId: string;
+            actorId: null | string;
             /** Format: date-time */
             savedAt: string;
             provenance: string;
@@ -19604,6 +19621,15 @@ export interface components {
             lastCompletedAt: null | string;
             /** Format: date-time */
             nextRunAt: null | string;
+        };
+        HealthServiceCheckDto: {
+            key: string;
+            state: string;
+            reasons: string[];
+            /** Format: int64 */
+            count: null | number;
+            /** Format: date-time */
+            lastAt: null | string;
         };
         HealthServiceDto: {
             state: string;
@@ -28796,6 +28822,11 @@ export interface components {
             service: components["schemas"]["HealthServiceDto"];
             notifications: components["schemas"]["HealthNotificationsDto"];
         };
+        SystemServicesDto: {
+            /** Format: date-time */
+            readAt: string;
+            services: components["schemas"]["HealthServiceCheckDto"][];
+        };
         SystemStatus: {
             service: string;
             status: string;
@@ -34040,6 +34071,54 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SystemServicesRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemServicesDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

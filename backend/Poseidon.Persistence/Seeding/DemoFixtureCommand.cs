@@ -7,7 +7,8 @@ namespace Poseidon.Persistence.Seeding;
 // populated but undecided workspace. Never startup, never an HTTP endpoint, never Production.
 // It only composes existing add-missing administrative fixtures (TugDemoFixtures: towage plan DRAFT,
 // briefing DRAFT, tug daily log DRAFT; AccountMembershipFixtures: one grant-less fictional member;
-// CompanyRuleFixtures: one unapproved example draft per company rule kind; HrRuleFixtures: HR setting DRAFTS; WorkflowFixtures: calendar and approver mapping DRAFTS). No readiness GO, release, execution, acknowledgement, review,
+// CompanyRuleFixtures: one unapproved example draft per company rule kind; HrRuleFixtures: HR setting DRAFTS; WorkflowFixtures: calendar and approver mapping DRAFTS;
+// VesselProfileFixtures: FICTIONAL unverified particulars; incomplete defect, work order, critical spare and certificate drafts). No readiness GO, release, execution, acknowledgement, review,
 // verification, signature, credential or receipt is seeded; every gate stays UNKNOWN/UNVERIFIED.
 // Writes go through the audited SaveChanges path of an administrative-import context, inside one
 // transaction; a second run adds nothing and operator edits are preserved.
@@ -48,6 +49,15 @@ public static class DemoFixtureCommand
         await IntegrationFixtures.AddMissingSamplesAsync(db, seed.Companies, ct);
         // One FICTIONAL muster list draft without people per ship; a tester completes it and a second account approves it.
         await SafetyRecordFixtures.AddMissingAsync(db, seed.Vessels, ct);
+        // U-13: FICTIONAL, unverified vessel particulars (flag, type, GT, class, build date, trading area, cargo) on untouched synthetic profiles.
+        await VesselProfileFixtures.AddMissingAsync(db, seed.Vessels, ct);
+        // U-18: one incomplete FICTIONAL record per vessel in the modules the dashboards read (defects, work orders, critical spares,
+        // vessel certificates), so an indicator can be read instead of "no record in this module". Nothing is closed, released, verified
+        // or given an expiry: an incomplete spare and certificate stay UNKNOWN (review required), never a zero.
+        await DefectFixtures.AddMissingAsync(db, seed.Vessels, ct);
+        await WorkOrderFixtures.AddMissingAsync(db, seed.Vessels, ct);
+        await CriticalSpareFixtures.AddMissingAsync(db, seed.Vessels, ct);
+        await VesselCertificateFixtures.AddMissingAsync(db, seed.Vessels, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }

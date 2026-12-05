@@ -4219,7 +4219,9 @@
       "code_service_unavailable": "O serviço está temporariamente indisponível.",
       "code_request_failed": "Não foi possível concluir a solicitação.",
       "code_identity_boundary_changed": "Sua sessão mudou. Recarregue a página.",
-      "tab_rules": "Regras da empresa"
+      "tab_rules": "Regras da empresa",
+      "ownerApplied": "Valores aplicados no registro proprietário",
+      "ownerAppliedNote": "Esses valores não ficam no registro; são informados no registro da tela proprietária e aplicados pela função que usa esse registro (por exemplo, o aviso prévio de um tipo de contrato, no alerta \"termina em breve\" da lista de contratos). A versão deles é a revisão desse registro."
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "Indicadores calculados no servidor a partir dos registros operacionais que você pode ler. Não são uma decisão de prontidão, conformidade ou desempenho e não contêm meta.",
@@ -4369,7 +4371,8 @@
       "val_CORRECTIVE": "Corretiva",
       "val_PREVENTIVE": "Preventiva",
       "val_OVERDUE": "Atrasada",
-      "val_OPEN": "Aberto"
+      "val_OPEN": "Aberto",
+      "noData": "Sem dados (nenhum registro neste módulo)"
     },
     "Hr_tsx_copy": {
       "eyebrow": "Pessoal e tripulação",
@@ -4606,7 +4609,8 @@
       "line_assignment_unknown": "Nenhum turno único deste plano corresponde à matrícula, ao dia e ao código.",
       "line_outside_shift": "A hora está muito distante deste turno.",
       "line_record_exists": "A presença deste turno já está registrada.",
-      "f_lines": "Linhas do arquivo"
+      "f_lines": "Linhas do arquivo",
+      "contractError": "A resposta do servidor não está no formato que esta página espera. Tentar de novo dá o mesmo resultado; avise o administrador do sistema."
     },
     "HrLeave_tsx_copy": {
       "leave": "Licenças",
@@ -7374,7 +7378,8 @@
       "ar_GARBAGE": "Livro de Registro de Lixo",
       "ar_BWM": "Livro de Registro de Água de Lastro",
       "ar_OTHER_ENVIRONMENTAL": "Outros registros ambientais",
-      "kind_LOADLINE_METHODS": "Métodos de comparação da linha de carga"
+      "kind_LOADLINE_METHODS": "Métodos de comparação da linha de carga",
+      "exampleWriter": "Sistema (exemplo fictício)"
     },
     "HrRule_tsx_copy": {
       "settings": "Configurações",
@@ -7618,7 +7623,11 @@
       "code_value_already_confirmed": "Já existe um valor confirmado aqui. Substitua-o e informe o motivo.",
       "a_REPLACE": "Substituir este valor",
       "f_replaceReason": "Por que o valor confirmado está errado",
-      "quoted": "Do registro"
+      "quoted": "Do registro",
+      "closedRule": "As respostas estão fechadas: a empresa não tem uma regra aprovada para o assistente. Um administrador com direito de rascunho registra a regra em Configuração do locatário › Regras da empresa (quais áreas de registros o assistente pode ler e qual serviço de resposta pode usar); outra pessoa com direito de aprovação a aprova. Essa aprovação é uma decisão de pessoas; o POSEIDON nunca a dá sozinho.",
+      "closedService": "As respostas estão fechadas: nenhum serviço de resposta (provedor e modelo) está configurado neste servidor. O administrador do sistema o configura nas configurações do servidor; a regra da empresa também precisa permitir esse serviço.",
+      "closedProvider": "As respostas estão fechadas: a regra aprovada da empresa não permite o serviço de resposta deste servidor. Um administrador com direito de rascunho registra em Regras da empresa uma nova versão que o permita; outra pessoa com direito de aprovação a aprova.",
+      "technicalDetail": "Detalhe técnico"
     },
     "RecordReferences_tsx_copy": {
       "search": "Buscar: {{field}}",
@@ -8324,6 +8333,49 @@
       "previous": "Anterior",
       "next": "Próxima",
       "vesselList": "Embarcações"
+    },
+    "SystemHealth_tsx_copy": {
+      "views": "Visões da saúde do sistema",
+      "view_services": "Serviços e filas",
+      "view_vessel": "Observações por embarcação",
+      "view_pilot": "Métricas do piloto",
+      "loading": "Carregando…",
+      "forbidden": "Você não pode ver o estado dos serviços.",
+      "error": "Não foi possível ler o estado dos serviços. Tente novamente.",
+      "contractError": "A resposta do servidor não está no formato que esta página espera. Tentar de novo dá o mesmo resultado; avise o administrador do sistema.",
+      "notObserved": "Não observado",
+      "servicesTitle": "Estado de serviços, filas e integrações",
+      "servicesNote": "Para toda a empresa, sem escolher embarcação. \"Configurado, não testado\" indica apenas que as configurações estão completas; nenhuma solicitação de teste foi enviada. Serviços desligados ou não configurados aparecem como tal.",
+      "readAt": "Lido em",
+      "svc_API": "Servidor de aplicação (API)",
+      "svc_DATABASE": "Banco de dados",
+      "svc_NOTIFICATION_SCHEDULER": "Agendador de notificações",
+      "svc_INVITATION_EMAIL": "Fila de e-mails de convite",
+      "svc_INTEGRATION_RUNS": "Execuções de integração",
+      "svc_FILE_STORAGE": "Armazenamento de arquivos",
+      "svc_MALWARE_SCAN": "Verificação de malware (ClamAV)",
+      "state_UP": "Funcionando",
+      "state_DEGRADED": "Degradado",
+      "state_DOWN": "Fora do ar",
+      "state_DISABLED": "Desligado (deliberadamente)",
+      "state_NOT_CONFIGURED": "Não configurado",
+      "state_CONFIGURED_UNPROBED": "Configurado, não testado",
+      "state_NOT_OBSERVED": "Ainda não observado",
+      "count_API": "Respostas com erro desde o início",
+      "count_NOTIFICATION_SCHEDULER": "Embarcações não processadas a tempo",
+      "count_INVITATION_EMAIL": "Aguardando envio",
+      "count_INTEGRATION_RUNS": "Execuções abertas",
+      "last_API": "Iniciado",
+      "last_NOTIFICATION_SCHEDULER": "Última execução concluída",
+      "last_INVITATION_EMAIL": "Último e-mail enviado",
+      "last_INTEGRATION_RUNS": "Última tentativa",
+      "reason_ERRORS_OBSERVED": "Foram observadas respostas com erro; veja as observações por embarcação.",
+      "reason_RUN_OVERDUE": "A execução de notificações de uma ou mais embarcações não ocorreu a tempo.",
+      "reason_LEASE_EXPIRED": "Uma execução ficou inacabada (bloqueio expirado).",
+      "reason_FAILED_DELIVERIES": "Alguns e-mails de convite não puderam ser enviados.",
+      "reason_DEAD_LETTER": "Algumas execuções não serão repetidas; revise-as em Eventos de integração.",
+      "reason_ADAPTER_S3": "Armazenamento de objetos (S3)",
+      "reason_ADAPTER_LOCAL_DEVELOPMENT": "Armazenamento local de desenvolvimento"
     }
   },
   "pairs": {

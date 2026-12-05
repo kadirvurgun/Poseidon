@@ -14,9 +14,13 @@ export type AnalyticsCopy = (typeof analyticsCopy)['en']
 export const word = (t: AnalyticsCopy, prefix: string, code: string) => (t as Record<string, string>)[prefix + code.replace(/[^A-Za-z0-9]/g, '_')] ?? code
 export const fill = (template: string, values: Record<string, string | number>) =>
   Object.entries(values).reduce((s, [key, value]) => s.replace(`{{${key}}}`, () => String(value)), template)
+// U-18: "no data" (no vessel has any record in the owning module) is not "unknown" (a record exists but could not be read,
+// or is withheld) and neither is a zero. Only UNKNOWN whose every cause is SOURCE_NOT_COLLECTED reads as no data.
+export const noRecords = (m: { state: string; reasons?: readonly string[] }) =>
+  m.state === 'UNKNOWN' && !!m.reasons?.length && m.reasons.every(r => r === 'SOURCE_NOT_COLLECTED')
 // UNKNOWN and UNAVAILABLE never render a number; a PARTIAL count is only a lower bound.
-export const metricText = (t: AnalyticsCopy, m: { state: string; value: string | null; quality: string }) =>
-  m.state !== 'VALUE' || m.value === null ? (m.state === 'SUPPRESSED' ? t.suppressed : t.unknown) : m.quality === 'COMPLETE' ? m.value : fill(t.atLeast, { value: m.value })
+export const metricText = (t: AnalyticsCopy, m: { state: string; value: string | null; quality: string; reasons?: readonly string[] }) =>
+  m.state !== 'VALUE' || m.value === null ? (m.state === 'SUPPRESSED' ? t.suppressed : noRecords(m) ? t.noData : t.unknown) : m.quality === 'COMPLETE' ? m.value : fill(t.atLeast, { value: m.value })
 
 export function useAnalyticsLocation(path: string): [string, (href: string) => void] {
   const [href, setHref] = useState(() => window.location.pathname + window.location.search)

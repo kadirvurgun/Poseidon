@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import uuid
 from pathlib import Path
 from unittest import mock
 
@@ -119,6 +120,18 @@ class CapabilityTests(unittest.TestCase):
         self.assertNotIn('PilotGateAuthorities', first)
         self.assertNotIn('RegulatoryReviewerAuthorities', first)
         self.assertFalse({r['Id'] for r in rows} & {r['Id'] for g in manage.appointments('a2', 'r1').values() for r in g})
+
+    def test_appointments_cover_every_synthetic_vessel_and_keep_the_earlier_ids(self):
+        rows = manage.appointments('a1', 'r1')
+        seed = json.loads((ROOT / 'backend/seed/synthetic-fleet.json').read_text(encoding='utf-8'))
+        ships = {v['id'] for v in seed['vessels'] if v['kind'] == 'Ship'} | {manage.SHIP}
+        tugs = {v['id'] for v in seed['vessels'] if v['kind'] == 'Tug'} | {manage.TUG}
+        self.assertEqual({r['VesselId'] for r in rows['DepartureAuthorities']}, ships)
+        self.assertEqual({r['VesselId'] for r in rows['TugOperationsAuthorities']}, tugs)
+        self.assertEqual({r['VesselId'] for r in rows['DataOwnerAuthorities']}, ships | tugs)
+        # Recorded acts hash their appointment: the id of an earlier duty never changes when vessels are added.
+        earlier = str(uuid.uuid5(uuid.NAMESPACE_URL, f'poseidon-uat/appointment/a1/departure/{manage.SHIP}//Master'))
+        self.assertIn(earlier, {r['Id'] for r in rows['DepartureAuthorities']})
 
     def test_navigation_roles_respect_api_budgets_and_cover_every_key(self):
         caps = capabilities()

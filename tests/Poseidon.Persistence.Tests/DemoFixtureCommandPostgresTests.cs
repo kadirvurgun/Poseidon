@@ -40,6 +40,18 @@ public sealed class DemoFixtureCommandPostgresTests : IAsyncLifetime
         var rules = await first.CompanyRules.ToArrayAsync(ct); Assert.Equal(seed.Tenants.Count() * Poseidon.Domain.CompanyRulePolicy.Kinds.Length, rules.Length);
         Assert.All(rules, r => Assert.Equal(("DRAFT", "SyntheticUnverified", (Guid?)null), (r.State, r.Provenance, r.ApprovedBy)));
         var musters = await first.SafetyRecords.ToArrayAsync(ct); Assert.Equal(seed.Vessels.Count(), musters.Length); Assert.All(musters, m => Assert.Equal(("MUSTER", "DRAFT", 1L), (m.Kind, m.State, m.Revision)));
+        // U-13: untouched synthetic profiles get one FICTIONAL, still Synthetic (unverified) revision; a second run adds none.
+        var profiles = await first.RegulatoryDrafts.ToArrayAsync(ct);
+        Assert.All(profiles, p => Assert.Equal((2L, "Synthetic"), (p.Revision, p.Provenance)));
+        Assert.All(profiles, p => { var c = RegulatoryDraftStorage.Deserialize(p.ContentJson); Assert.Equal("Known", c.Imo.State); Assert.Equal("Unknown", c.SourceObservedAt.State);
+            Assert.Contains("FICTIONAL", c.Declaration.Value, StringComparison.Ordinal); });
+        Assert.Equal(seed.Vessels.Count() * 2, await first.RegulatoryDraftRevisions.CountAsync(ct));
+        // U-18: one incomplete record per vessel in the dashboard modules; nothing released, closed or verified.
+        Assert.Equal(seed.Vessels.Count(), await first.Defects.CountAsync(d => d.Provenance == "SyntheticUnverified", ct));
+        Assert.Equal(seed.Vessels.Count(), await first.WorkOrders.CountAsync(w => w.Provenance == "SyntheticUnverified", ct));
+        Assert.Empty(await first.WorkOrderExecutions.ToArrayAsync(ct));
+        Assert.Equal(seed.Vessels.Count(), await first.CriticalSpares.CountAsync(ct));
+        Assert.Equal(seed.Vessels.Count(), await first.VesselCertificates.CountAsync(ct));
         var hrRules = await first.HrRuleSets.ToArrayAsync(ct);
         Assert.NotEmpty(hrRules);
         Assert.All(hrRules, r => { Assert.Equal("Draft", r.State); Assert.Null(r.ApprovedBy); Assert.StartsWith("FICTIONAL", r.Name, StringComparison.Ordinal); });

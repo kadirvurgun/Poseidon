@@ -1505,6 +1505,40 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/system-health/services": {
+      "get": {
+        "tags": [
+          "SystemHealthEndpoints"
+        ],
+        "description": "system.health.read. Tenant-wide state of the API, the database, the notification scheduler, invitation e-mail, integration runs, file storage and the malware scanner. No vessel selection; a service that is off or not set up says so.",
+        "operationId": "SystemServicesRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemServicesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/certificate-command-center": {
       "get": {
         "tags": [
@@ -49590,7 +49624,10 @@
             }
           },
           "actorId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "savedAt": {
@@ -66215,6 +66252,44 @@
             "format": "date-time"
           },
           "nextRunAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "HealthServiceCheckDto": {
+        "required": [
+          "key",
+          "state",
+          "reasons",
+          "count",
+          "lastAt"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "count": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "lastAt": {
             "type": [
               "null",
               "string"
@@ -102791,6 +102866,25 @@
           },
           "notifications": {
             "$ref": "#/components/schemas/HealthNotificationsDto"
+          }
+        }
+      },
+      "SystemServicesDto": {
+        "required": [
+          "readAt",
+          "services"
+        ],
+        "type": "object",
+        "properties": {
+          "readAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HealthServiceCheckDto"
+            }
           }
         }
       },

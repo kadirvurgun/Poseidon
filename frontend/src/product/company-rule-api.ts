@@ -84,11 +84,12 @@ const content = extra<RuleContent>(['recoveryMinutes', 'dataLossMinutes'], nul(i
 // Nothing is preset: an unanswered field stays unanswered until a person answers it.
 export const emptyRule = (): RuleContent => ({ title: null, basis: null, items: [], acceptableAreas: [], validityMinutes: null, requireDeparture: null, minimumPresent: null, requiredInputs: [], mandates: [],
   chairMayApproveMinutes: null, participantMayDecide: null, verifierMayEvaluate: null, periodMonths: null })
-export type CompanyRule = { id: string; kind: RuleKind; revision: number; version: number; state: typeof ruleStates[number]; content: RuleContent; hash: string; missing: string[]; actorId: string; savedAt: string; provenance: string
+export type CompanyRule = { id: string; kind: RuleKind; revision: number; version: number; state: typeof ruleStates[number]; content: RuleContent; hash: string; missing: string[]; actorId: string | null; savedAt: string; provenance: string
   approvedBy: string | null; approvedAt: string | null; approvalReason: string | null; endedAt: string | null; endReason: string | null; canEdit: boolean; canApprove: boolean; canWithdraw: boolean }
-const rule0 = rec<CompanyRule>({ id: guid, kind: one(ruleKinds), revision: int, version: int, state: one(ruleStates), content, hash, missing: arr(text, 20), actorId: guid, savedAt: time, provenance: text,
+const rule0 = rec<CompanyRule>({ id: guid, kind: one(ruleKinds), revision: int, version: int, state: one(ruleStates), content, hash, missing: arr(text, 20), actorId: nul(guid), savedAt: time, provenance: text,
   approvedBy: nul(guid), approvedAt: nul(time), approvalReason: nul(text), endedAt: nul(time), endReason: nul(text), canEdit: bool, canApprove: bool, canWithdraw: bool })
-const rule: Check<CompanyRule> = (v): v is CompanyRule => rule0(v) && (v.approvedBy === null) === (v.approvedAt === null) && (v.state !== 'APPROVED' || v.approvedAt !== null && v.missing.length === 0 && v.approvedBy !== v.actorId) &&
+// U-19: only a FICTIONAL example of the synthetic fixture has no writer.
+const rule: Check<CompanyRule> = (v): v is CompanyRule => rule0(v) && (v.actorId !== null || v.provenance === 'SyntheticUnverified') && (v.approvedBy === null) === (v.approvedAt === null) && (v.state !== 'APPROVED' || v.approvedAt !== null && v.missing.length === 0 && v.approvedBy !== v.actorId) &&
   (v.state !== 'DRAFT' || v.approvedAt === null) && (!v.canEdit || v.state === 'DRAFT') && (!v.canApprove || v.state === 'DRAFT' && v.missing.length === 0)
 export type RulePerson = { id: string; roles: string[] }
 export type CompanyRules = { items: CompanyRule[]; people: RulePerson[]; roles: string[]; canDraft: boolean; canApprove: boolean }

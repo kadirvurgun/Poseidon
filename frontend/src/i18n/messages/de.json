@@ -4219,7 +4219,9 @@
       "code_service_unavailable": "Der Dienst ist vorübergehend nicht verfügbar.",
       "code_request_failed": "Die Anfrage konnte nicht abgeschlossen werden.",
       "code_identity_boundary_changed": "Ihre Sitzung hat sich geändert. Laden Sie die Seite neu.",
-      "tab_rules": "Unternehmensregeln"
+      "tab_rules": "Unternehmensregeln",
+      "ownerApplied": "Werte, die am eigenen Datensatz angewendet werden",
+      "ownerAppliedNote": "Diese Werte stehen nicht im Register; sie werden am Datensatz der zuständigen Seite erfasst und von der Funktion angewendet, die diesen Datensatz nutzt (z. B. die Kündigungsfrist eines Vertragstyps im Hinweis „endet bald“ der Vertragsliste). Ihre Version ist die Revision dieses Datensatzes."
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "Kennzahlen, die der Server aus den Betriebsdatensätzen berechnet, die Sie lesen dürfen. Sie sind keine Bereitschafts-, Konformitäts- oder Leistungsentscheidung und enthalten keinen Zielwert.",
@@ -4369,7 +4371,8 @@
       "val_CORRECTIVE": "Korrekturmaßnahme",
       "val_PREVENTIVE": "Vorbeugemaßnahme",
       "val_OVERDUE": "Überfällig",
-      "val_OPEN": "Offen"
+      "val_OPEN": "Offen",
+      "noData": "Keine Daten (kein Eintrag in diesem Modul)"
     },
     "Hr_tsx_copy": {
       "eyebrow": "Personal und Besatzung",
@@ -4606,7 +4609,8 @@
       "line_assignment_unknown": "Keine eindeutige Schicht dieses Plans passt zu Personalnummer, Tag und Schichtcode.",
       "line_outside_shift": "Die Zeit liegt zu weit von dieser Schicht entfernt.",
       "line_record_exists": "Für diese Schicht ist bereits eine Anwesenheit erfasst.",
-      "f_lines": "Zeilen der Datei"
+      "f_lines": "Zeilen der Datei",
+      "contractError": "Die Antwort des Servers hat nicht die Form, die diese Seite erwartet. Ein neuer Versuch ergibt dasselbe; informieren Sie Ihre Systemverwaltung."
     },
     "HrLeave_tsx_copy": {
       "leave": "Urlaub",
@@ -7374,7 +7378,8 @@
       "ar_GARBAGE": "Mülltagebuch",
       "ar_BWM": "Ballastwasser-Tagebuch",
       "ar_OTHER_ENVIRONMENTAL": "Sonstige Umweltaufzeichnungen",
-      "kind_LOADLINE_METHODS": "Freibord-Vergleichsmethoden"
+      "kind_LOADLINE_METHODS": "Freibord-Vergleichsmethoden",
+      "exampleWriter": "System (fiktives Beispiel)"
     },
     "HrRule_tsx_copy": {
       "settings": "Einstellungen",
@@ -7618,7 +7623,11 @@
       "code_value_already_confirmed": "Hier gibt es schon einen bestätigten Wert. Ersetzen Sie ihn und geben Sie den Grund an.",
       "a_REPLACE": "Diesen Wert ersetzen",
       "f_replaceReason": "Warum der bestätigte Wert falsch ist",
-      "quoted": "Aus dem Datensatz"
+      "quoted": "Aus dem Datensatz",
+      "closedRule": "Antworten sind geschlossen: Das Unternehmen hat keine genehmigte Regel für den Assistenten. Eine Verwaltungsperson mit Entwurfsrecht erfasst die Regel unter Mandantenkonfiguration › Unternehmensregeln (welche Datenbereiche der Assistent lesen und welchen Antwortdienst er nutzen darf); eine andere Person mit Genehmigungsrecht genehmigt sie. Diese Genehmigung ist eine Entscheidung von Menschen; POSEIDON erteilt sie nie selbst.",
+      "closedService": "Antworten sind geschlossen: Auf diesem Server ist kein Antwortdienst (Anbieter und Modell) eingerichtet. Die Systemverwaltung richtet ihn in den Servereinstellungen ein; die Unternehmensregel muss den Dienst zudem erlauben.",
+      "closedProvider": "Antworten sind geschlossen: Die genehmigte Unternehmensregel erlaubt den Antwortdienst dieses Servers nicht. Eine Verwaltungsperson mit Entwurfsrecht erfasst unter Unternehmensregeln eine neue Fassung, die ihn erlaubt; eine andere Person mit Genehmigungsrecht genehmigt sie.",
+      "technicalDetail": "Technische Einzelheit"
     },
     "RecordReferences_tsx_copy": {
       "search": "Suchen: {{field}}",
@@ -8324,6 +8333,49 @@
       "previous": "Zurück",
       "next": "Weiter",
       "vesselList": "Fahrzeuge"
+    },
+    "SystemHealth_tsx_copy": {
+      "views": "Ansichten der Systemgesundheit",
+      "view_services": "Dienste und Warteschlangen",
+      "view_vessel": "Beobachtungen je Schiff",
+      "view_pilot": "Pilotkennzahlen",
+      "loading": "Wird geladen…",
+      "forbidden": "Sie dürfen den Dienststatus nicht sehen.",
+      "error": "Der Dienststatus konnte nicht gelesen werden. Versuchen Sie es erneut.",
+      "contractError": "Die Antwort des Servers hat nicht die Form, die diese Seite erwartet. Ein neuer Versuch ergibt dasselbe; informieren Sie Ihre Systemverwaltung.",
+      "notObserved": "Nicht beobachtet",
+      "servicesTitle": "Status von Diensten, Warteschlangen und Integrationen",
+      "servicesNote": "Für das ganze Unternehmen, ohne Schiffsauswahl. „Eingerichtet, nicht geprüft“ heißt nur, dass die Einstellungen vollständig sind; es wurde keine Testanfrage gesendet. Abgeschaltete oder nicht eingerichtete Dienste werden so angezeigt.",
+      "readAt": "Gelesen um",
+      "svc_API": "Anwendungsserver (API)",
+      "svc_DATABASE": "Datenbank",
+      "svc_NOTIFICATION_SCHEDULER": "Benachrichtigungsplaner",
+      "svc_INVITATION_EMAIL": "Warteschlange für Einladungs-E-Mails",
+      "svc_INTEGRATION_RUNS": "Integrationsläufe",
+      "svc_FILE_STORAGE": "Dateispeicher",
+      "svc_MALWARE_SCAN": "Schadsoftware-Prüfung (ClamAV)",
+      "state_UP": "In Betrieb",
+      "state_DEGRADED": "Beeinträchtigt",
+      "state_DOWN": "Ausgefallen",
+      "state_DISABLED": "Abgeschaltet (bewusst)",
+      "state_NOT_CONFIGURED": "Nicht eingerichtet",
+      "state_CONFIGURED_UNPROBED": "Eingerichtet, nicht geprüft",
+      "state_NOT_OBSERVED": "Noch nicht beobachtet",
+      "count_API": "Fehlerantworten seit Start",
+      "count_NOTIFICATION_SCHEDULER": "Nicht rechtzeitig bearbeitete Schiffe",
+      "count_INVITATION_EMAIL": "Warten auf Versand",
+      "count_INTEGRATION_RUNS": "Offene Läufe",
+      "last_API": "Gestartet",
+      "last_NOTIFICATION_SCHEDULER": "Letzter abgeschlossener Lauf",
+      "last_INVITATION_EMAIL": "Zuletzt gesendete E-Mail",
+      "last_INTEGRATION_RUNS": "Letzter Versuch",
+      "reason_ERRORS_OBSERVED": "Fehlerantworten wurden beobachtet; siehe Beobachtungen je Schiff.",
+      "reason_RUN_OVERDUE": "Der Benachrichtigungslauf eines oder mehrerer Schiffe fand nicht rechtzeitig statt.",
+      "reason_LEASE_EXPIRED": "Ein Lauf blieb unvollendet (abgelaufene Sperre).",
+      "reason_FAILED_DELIVERIES": "Einige Einladungs-E-Mails konnten nicht gesendet werden.",
+      "reason_DEAD_LETTER": "Einige Läufe werden nicht wiederholt; prüfen Sie sie unter Integrationsereignisse.",
+      "reason_ADAPTER_S3": "Objektspeicher (S3)",
+      "reason_ADAPTER_LOCAL_DEVELOPMENT": "Lokaler Entwicklungsspeicher"
     }
   },
   "pairs": {
