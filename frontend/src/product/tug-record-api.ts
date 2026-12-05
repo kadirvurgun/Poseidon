@@ -29,30 +29,30 @@ const facts0 = rec<TugFacts>({ vesselId: guid, fuel: rec<TugFacts['fuel']>({ sta
 // No recorded quantity is never an empty tank, and a hidden crew is never an empty crew.
 const facts: Check<TugFacts> = (v): v is TugFacts => facts0(v) && (v.fuel.state === 'RECORDED') === (v.fuel.quantity !== null) && (v.crew.state === 'AVAILABLE' || v.crew.people.length === 0 && v.crew.attention === null)
 
-export const cannotReasons = ['PERMISSION_REQUIRED', 'PERSON_REQUIRED', 'TOOK_PART'] as const
+export const cannotReasons = ['PERMISSION_REQUIRED', 'PERSON_REQUIRED', 'TOOK_PART', 'TUG_NOT_VISIBLE'] as const
 export const closureOutcomes = ['COMPLETED', 'ABORTED'] as const, closureActions = ['REQUEST', 'CLOSE', 'RETURN', 'WITHDRAW'] as const
 export type ClosureStep = { sequence: number; action: typeof closureActions[number]; outcome: typeof closureOutcomes[number] | null; note: string | null; reason: string | null; answers: RuleAnswer[]; rule: RuleRef | null; actorId: string; recordedAt: string; deviations: Deviation[] }
 // REJECTED: another person rejected the record of an operation. NO_EVIDENCE: it was checked without any evidence entry. Neither can be corrected any more.
-export type Deviation = { executionId: string; tugId: string; kind: 'REJECTED' | 'NO_EVIDENCE'; answer: string | null }
+export type Deviation = { executionId: string; tugId: string; kind: 'REJECTED' | 'NO_EVIDENCE'; answer: string | null; reason: string | null }
 export type JobRecord = { vesselId: string; jobId: string; version: number; status: 'Draft' | 'Submitted' | 'Cancelled' | 'Closed'
   assignments: { tugId: string; role: string; masterAck: string; plannedStart: string; plannedEnd: string }[]; leadTug: string | null; towMaster: string | null; channel: string | null; standbyChannel: string | null
   planId: string | null; planState: string | null; planRevision: number | null; briefingId: string | null; briefingState: string | null; weather: string | null; wind: string | null; seaState: string | null
   riskState: 'LINKED' | 'NONE' | 'ACCESS_REQUIRED'; riskNo: string | null; riskId: string | null; riskVessel: string | null; actualStart: string | null; actualEnd: string | null
   executions: { id: string; tugId: string; state: string; verification: string; startedAt: string; endedAt: string | null; startedBy: string; evidence: number }[]; evidence: number; hiddenTugs: boolean; closedAt: string | null
-  rule: RuleRef | null; blockers: string[]; deviations: Deviation[]; steps: ClosureStep[]; canRequest: boolean; canDecide: boolean; canWithdraw: boolean; cannotDecide: typeof cannotReasons[number] | null; briefingAt: string | null; meaning: string; sourceVersion: string }
+  rule: RuleRef | null; blockers: string[]; deviations: Deviation[]; steps: ClosureStep[]; canRequest: boolean; canDecide: boolean; canWithdraw: boolean; cannotDecide: typeof cannotReasons[number] | null; cannotRequest: 'TUG_NOT_VISIBLE' | null; briefingAt: string | null; meaning: string; sourceVersion: string }
 const long: Check<string> = (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 4000
-const deviation = (answered: boolean) => rec<Deviation>({ executionId: guid, tugId: guid, kind: one(['REJECTED', 'NO_EVIDENCE']), answer: answered ? long : nul(long) })
+const deviation = (answered: boolean) => rec<Deviation>({ executionId: guid, tugId: guid, kind: one(['REJECTED', 'NO_EVIDENCE']), answer: answered ? long : nul(long), reason: nul(long) })
 const record0 = rec<JobRecord>({ vesselId: guid, jobId: guid, version: int, status: one(['Draft', 'Submitted', 'Cancelled', 'Closed']),
   assignments: arr(rec<JobRecord['assignments'][number]>({ tugId: guid, role: text, masterAck: text, plannedStart: time, plannedEnd: time })), leadTug: nul(guid), towMaster: nul(guid), channel: nul(text), standbyChannel: nul(text),
   planId: nul(guid), planState: nul(text), planRevision: nul(int), briefingId: nul(guid), briefingState: nul(text), weather: nul(long), wind: nul(long), seaState: nul(long), riskState: one(['LINKED', 'NONE', 'ACCESS_REQUIRED']),
   riskNo: nul(text), riskId: nul(guid), riskVessel: nul(guid), actualStart: nul(time), actualEnd: nul(time),
   executions: arr(rec<JobRecord['executions'][number]>({ id: guid, tugId: guid, state: text, verification: text, startedAt: time, endedAt: nul(time), startedBy: guid, evidence: int })), evidence: int, hiddenTugs: bool, closedAt: nul(time),
   rule: nul(ruleRef), blockers: arr(text, 600), deviations: arr(deviation(false)), steps: arr(rec<ClosureStep>({ sequence: int, action: one(closureActions), outcome: nul(one(closureOutcomes)), note: nul(long), reason: nul(long), answers: ruleAnswers, rule: nul(ruleRef), actorId: guid, recordedAt: time, deviations: arr(deviation(true)) })),
-  canRequest: bool, canDecide: bool, canWithdraw: bool, cannotDecide: nul(one(cannotReasons)), briefingAt: nul(time), meaning: text, sourceVersion: text })
+  canRequest: bool, canDecide: bool, canWithdraw: bool, cannotDecide: nul(one(cannotReasons)), cannotRequest: nul(one(['TUG_NOT_VISIBLE'])), briefingAt: nul(time), meaning: text, sourceVersion: text })
 const asked = (v: JobRecord) => v.steps.at(-1)?.action === 'REQUEST'
 // A closed job ends with a CLOSE step and offers nothing more; a job without one is never shown as closed.
 export const validJobRecord = (v: JobRecord) => (v.status === 'Closed') === (v.closedAt !== null) && (v.status === 'Closed') === (v.steps.at(-1)?.action === 'CLOSE') && (v.status === 'Submitted' || !v.canRequest && !v.canDecide && !v.canWithdraw) &&
-  v.deviations.every(d => d.answer === null) && (!v.canDecide && !v.canWithdraw || asked(v)) && (!v.canRequest || !asked(v) && v.rule !== null) && (v.cannotDecide === null || asked(v) && !v.canDecide) && (v.riskState === 'LINKED') === (v.riskId !== null)
+  v.deviations.every(d => d.answer === null) && (!v.canDecide && !v.canWithdraw || asked(v)) && (!v.canRequest || !asked(v) && v.rule !== null) && (v.cannotDecide === null || asked(v) && !v.canDecide) && (v.cannotRequest === null || !v.canRequest && !asked(v)) && (v.riskState === 'LINKED') === (v.riskId !== null)
 
 const bound = <T extends { vesselId: string }>(vessel: string, more: (v: T) => boolean = () => true) => (v: T) => v.vesselId === vessel && more(v)
 export const tugRecordApi = {

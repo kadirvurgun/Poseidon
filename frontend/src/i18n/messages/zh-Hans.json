@@ -5263,6 +5263,8 @@
       "sec_connector_reviews": "等待人员处理的连接运行"
     },
     "TugRecord_tsx_copy": {
+      "cannot_TUG_NOT_VISIBLE": "您无法查看此作业的所有拖轮，因此不能申请关闭或作出决定。由能查看全部拖轮的人员办理。",
+      "deviationUnanswered": "每项已说明的偏差都需要答复。请重新加载记录以查看当前列表。",
       "deviations": "已说明的偏差",
       "d_REJECTED": "另一人已驳回该作业的记录",
       "d_NO_EVIDENCE": "在没有任何证据记录的情况下已检查",

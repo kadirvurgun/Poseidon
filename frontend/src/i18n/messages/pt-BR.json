@@ -5263,6 +5263,8 @@
       "sec_connector_reviews": "Execuções de conexões que aguardam uma pessoa"
     },
     "TugRecord_tsx_copy": {
+      "cannot_TUG_NOT_VISIBLE": "Você não vê todos os rebocadores deste trabalho, então não pode pedir o encerramento nem decidir. Uma pessoa que vê todos faz isso.",
+      "deviationUnanswered": "Cada desvio declarado precisa de uma resposta. Recarregue o registro para ver a lista atual.",
       "deviations": "Desvios declarados",
       "d_REJECTED": "Outra pessoa rejeitou o registro desta operação",
       "d_NO_EVIDENCE": "Verificada sem nenhuma evidência",

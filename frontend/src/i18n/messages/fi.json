@@ -5263,6 +5263,8 @@
       "sec_connector_reviews": "Henkilöä odottavat yhteysajot"
     },
     "TugRecord_tsx_copy": {
+      "cannot_TUG_NOT_VISIBLE": "Et näe kaikkia tämän työn hinaajia, joten et voi pyytää sulkemista etkä päättää. Sen tekee henkilö, joka näkee ne kaikki.",
+      "deviationUnanswered": "Jokainen ilmoitettu poikkeama tarvitsee vastauksen. Lataa tiedot uudelleen nähdäksesi nykyisen luettelon.",
       "deviations": "Ilmoitetut poikkeamat",
       "d_REJECTED": "Toinen henkilö hylkäsi tämän operaation tiedot",
       "d_NO_EVIDENCE": "Tarkastettu ilman näyttöä",

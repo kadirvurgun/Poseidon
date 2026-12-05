@@ -43,7 +43,8 @@ reviewed: false
 - İş yalnız onaylı bir **Römorkör işini kapatma kuralı** ile kapatılır (Parametreler ve sistem tanımları, **Şirket kuralları**). Kapatılan iş, kullanılan kural sürümünü saklar.
 - İşi yazan veya gönderen, kapatmayı isteyen ya da operasyonları başlatan veya bitiren kişi işi kapatamaz. İsteği yalnız isteyen kişi geri çekebilir. Bu kişi artık işlem yapamıyorsa (**tug.write** yetkisi kaldırıldıysa veya ayrıldıysa), kapatma yetkisi olan bir kişi bunun yerine **İade et** adımını kullanır. Karar için **tug.job.closure.verify** yetkisi gerekir; karar veremiyorsanız sayfa nedenini yazar.
 - Biten bir operasyon kontrolünü beklerken bir kanıt kaydına ihtiyaç duyar: römorkör kaptanı bunu operasyon kaydına ekler. O zamana kadar kapatma istenemez.
-- İki durum artık düzeltilemez: başka bir kişinin bir operasyon kaydını reddettiği kontrol ve hiç kanıt kaydı olmadan kontrol edilmiş bir operasyon. Bunlar kapatmayı durdurmaz, ancak istek her biri için nasıl ele alındığını yazmalıdır. Karar veren kişi bu cevapları okur. İstekten sonra başka bir kişi bir kaydı reddederse, yeni bir istek bunu cevaplayana kadar kapatma reddedilir.
+- İki durum artık düzeltilemez: başka bir kişinin bir operasyon kaydını reddettiği kontrol ve hiç kanıt kaydı olmadan kontrol edilmiş bir operasyon. Bunlar kapatmayı durdurmaz, ancak istek her biri için nasıl ele alındığını yazmalıdır. Karar veren kişi bu cevapları reddin gerekçesiyle birlikte okur.
+- Kapatmayı istemek ve karar vermek için işin tüm römorkörlerini görebilen bir kişi gerekir; aksi halde sayfa bunu yazar ve hepsini gören bir kişi bu adımı yapar. İstekten sonra başka bir kişi bir kaydı reddederse, yeni bir istek bunu cevaplayana kadar kapatma reddedilir.
 
 ## Sorun olursa
 - **"Kaydın sonucu belirsiz" mesajı:** aynı deneme korunur; bağlandıktan sonra **Tekrar dene** ile aynı komutu gönderin. Yerel girdileri bırakmak gönderilmiş bir komutu iptal etmez.

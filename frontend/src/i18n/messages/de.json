@@ -5263,6 +5263,8 @@
       "sec_connector_reviews": "Verbindungsläufe, die auf eine Person warten"
     },
     "TugRecord_tsx_copy": {
+      "cannot_TUG_NOT_VISIBLE": "Sie sehen nicht alle Schlepper dieses Auftrags und können daher keinen Abschluss beantragen oder entscheiden. Das übernimmt eine Person, die alle sieht.",
+      "deviationUnanswered": "Jede angegebene Abweichung braucht eine Antwort. Laden Sie das Protokoll neu, um die aktuelle Liste zu sehen.",
       "deviations": "Angegebene Abweichungen",
       "d_REJECTED": "Eine andere Person hat das Protokoll dieses Einsatzes abgelehnt",
       "d_NO_EVIDENCE": "Ohne Nachweis geprüft",

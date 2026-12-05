@@ -5263,6 +5263,8 @@
       "sec_connector_reviews": "Běhy spojení, které čekají na osobu"
     },
     "TugRecord_tsx_copy": {
+      "cannot_TUG_NOT_VISIBLE": "Nevidíte všechny remorkéry této zakázky, proto nemůžete požádat o uzavření ani rozhodnout. Udělá to osoba, která vidí všechny.",
+      "deviationUnanswered": "Každá uvedená odchylka potřebuje odpověď. Znovu načtěte záznam, abyste viděli aktuální seznam.",
       "deviations": "Uvedené odchylky",
       "d_REJECTED": "Jiná osoba zamítla záznam této operace",
       "d_NO_EVIDENCE": "Zkontrolováno bez jakéhokoli důkazu",

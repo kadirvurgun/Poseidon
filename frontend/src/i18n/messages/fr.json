@@ -5263,6 +5263,8 @@
       "sec_connector_reviews": "Exécutions de connexions qui attendent une personne"
     },
     "TugRecord_tsx_copy": {
+      "cannot_TUG_NOT_VISIBLE": "Vous ne voyez pas tous les remorqueurs de cette mission ; vous ne pouvez donc ni demander la clôture ni décider. Une personne qui les voit tous s'en charge.",
+      "deviationUnanswered": "Chaque écart déclaré nécessite une réponse. Rechargez le registre pour voir la liste actuelle.",
       "deviations": "Écarts déclarés",
       "d_REJECTED": "Une autre personne a rejeté le registre de cette opération",
       "d_NO_EVIDENCE": "Vérifiée sans aucune preuve",

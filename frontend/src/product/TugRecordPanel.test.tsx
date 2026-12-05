@@ -16,7 +16,7 @@ const request = step(1, 'REQUEST', { outcome: 'COMPLETED', note: 'FICTIONAL work
 const record = (patch: object = {}) => ({ vesselId: vessel, jobId: job, version: 7, status: 'Submitted', assignments: [{ tugId: vessel, role: 'Lead', masterAck: 'Accepted', plannedStart: at, plannedEnd: at }], leadTug: vessel, towMaster: other, channel: 'VHF 12', standbyChannel: null,
   planId: null, planState: null, planRevision: null, briefingId: null, briefingState: null, weather: null, wind: null, seaState: null, riskState: 'ACCESS_REQUIRED', riskNo: null, riskId: null, riskVessel: null, actualStart: at, actualEnd: at,
   executions: [{ id: work, tugId: vessel, state: 'COMPLETED', verification: 'PENDING', startedAt: at, endedAt: at, startedBy: other, evidence: 1 }], evidence: 1, hiddenTugs: false, closedAt: null,
-  rule, blockers: [], deviations: [], steps: [], canRequest: true, canDecide: false, canWithdraw: false, cannotDecide: null, briefingAt: null, meaning: 'RecordCompleteness;NoSafetyStatement', sourceVersion: 'FICTIONAL', ...patch })
+  rule, blockers: [], deviations: [], steps: [], canRequest: true, canDecide: false, canWithdraw: false, cannotDecide: null, cannotRequest: null, briefingAt: null, meaning: 'RecordCompleteness;NoSafetyStatement', sourceVersion: 'FICTIONAL', ...patch })
 const directory = { vesselId: vessel, actorId: actor, tugs: [{ id: vessel, code: 'TUG-F', name: 'FICTIONAL Tug' }], hasMoreTugs: false,
   people: [{ id: other, roles: [], name: 'FICTIONAL Master', nameState: 'Visible' }, { id: actor, roles: [], name: null, nameState: 'Restricted' }], roles: [] }
 const choices = (field: string, items: object[], patch: object = {}) => ({ vesselId: vessel, field, state: 'AVAILABLE', items, hasMore: false, ...patch })
@@ -36,7 +36,7 @@ const user = { authenticated: true, canRead: true, actorId: actor, tenantId: rul
 const open = (offline = false) => render(<TugNamesProvider vessel={vessel} language="en"><TugRecordPanel vessel={vessel} job={job} version={7} language="en" user={user} offline={offline} onChanged={() => {}}/></TugNamesProvider>)
 
 it('refuses a record that contradicts itself', async () => {
-  for (const bad of [{ status: 'Closed' }, { closedAt: at }, { canDecide: true }, { steps: [request] }, { riskState: 'LINKED' }, { status: 'Draft' }, { cannotDecide: 'TOOK_PART' }, { cannotDecide: 'SOMEONE' }, { deviations: [{ executionId: work, tugId: vessel, kind: 'REJECTED', answer: 'FICTIONAL already answered' }] }, { deviations: [{ executionId: work, tugId: vessel, kind: 'LATE', answer: null }] }, { vesselId: other }, { surprise: 1 }]) {
+  for (const bad of [{ status: 'Closed' }, { closedAt: at }, { canDecide: true }, { steps: [request] }, { riskState: 'LINKED' }, { status: 'Draft' }, { cannotDecide: 'TOOK_PART' }, { cannotDecide: 'SOMEONE' }, { deviations: [{ executionId: work, tugId: vessel, kind: 'REJECTED', answer: 'FICTIONAL already answered', reason: null }] }, { deviations: [{ executionId: work, tugId: vessel, kind: 'LATE', answer: null, reason: null }] }, { cannotRequest: 'TUG_NOT_VISIBLE' }, { vesselId: other }, { surprise: 1 }]) {
     shown = record(bad); await expect(tugRecordApi.record(vessel, job, signal()), JSON.stringify(bad)).rejects.toMatchObject({ status: 502 })
   }
   shown = record({ status: 'Closed', closedAt: at, canRequest: false, steps: [request, step(2, 'CLOSE')] }); await expect(tugRecordApi.record(vessel, job, signal())).resolves.toMatchObject({ status: 'Closed' })
@@ -61,16 +61,24 @@ it('names the open points and offers no request without a rule', async () => {
 
 // QA H1: what can no longer be corrected does not block; the request states for each how it was dealt with, and the decider reads it.
 it('asks for an answer to every stated deviation and shows the answers to the person who decides', async () => {
-  shown = record({ deviations: [{ executionId: work, tugId: vessel, kind: 'REJECTED', answer: null }] }); const first = open()
+  shown = record({ deviations: [{ executionId: work, tugId: vessel, kind: 'REJECTED', answer: null, reason: 'FICTIONAL release time is wrong' }] }); const first = open()
   const panel = await screen.findByTestId('tug-job-record'), form = within(panel).getByRole('form', { name: 'Ask to close' }), send = within(form).getByRole('button', { name: 'Ask to close' })
-  expect(panel).toHaveTextContent('Another person rejected the record of this operation')
+  expect(panel).toHaveTextContent('Another person rejected the record of this operation: FICTIONAL release time is wrong')
   await userEvent.selectOptions(form.querySelector('#tug-close-outcome')!, 'COMPLETED'); await userEvent.type(form.querySelector('#tug-close-note')!, 'FICTIONAL work ended')
   await userEvent.selectOptions(form.querySelector('#tug-close-GEAR')!, 'YES'); expect(send).toBeDisabled()
   await userEvent.type(form.querySelector(`#tug-close-d-${work}`)!, 'FICTIONAL corrected in the daily log'); await userEvent.click(send)
   await waitFor(() => expect(writes).toHaveLength(1))
   expect(writes[0].body).toMatchObject({ deviations: [{ executionId: work, text: 'FICTIONAL corrected in the daily log' }] }); first.unmount()
-  shown = record({ canRequest: false, canDecide: true, steps: [{ ...request, deviations: [{ executionId: work, tugId: vessel, kind: 'NO_EVIDENCE', answer: 'FICTIONAL photos were lost' }] }] }); open()
-  await waitFor(() => expect(document.querySelector('[data-deviation="NO_EVIDENCE"]')).toHaveTextContent('Checked without any evidence entry: FICTIONAL photos were lost'))
+  shown = record({ canRequest: false, canDecide: true, steps: [{ ...request, deviations: [{ executionId: work, tugId: vessel, kind: 'NO_EVIDENCE', answer: 'FICTIONAL photos were lost', reason: null }] }] }); const second = open()
+  await waitFor(() => expect(document.querySelector('[data-deviation="NO_EVIDENCE"]')).toHaveTextContent('Checked without any evidence entry: FICTIONAL photos were lost')); second.unmount()
+  // QA M7: a person who cannot see every tug of the job neither asks nor decides; the page says so without naming the tug, and a refusal reads as a sentence.
+  shown = record({ canRequest: false, cannotRequest: 'TUG_NOT_VISIBLE', hiddenTugs: true }); const blind = open()
+  expect(await screen.findByText(/You cannot see every tug of this job/)).toBeInTheDocument(); expect(screen.queryByRole('button', { name: 'Ask to close' })).toBeNull(); blind.unmount()
+  shown = record({ deviations: [{ executionId: work, tugId: vessel, kind: 'NO_EVIDENCE', answer: null, reason: null }] }); reply = () => json({ code: 'tug_closure_deviation_unanswered', missing: ['deviation:' + work] }, 422); open()
+  const again = await screen.findByRole('form', { name: 'Ask to close' })
+  await userEvent.selectOptions(again.querySelector('#tug-close-outcome')!, 'COMPLETED'); await userEvent.type(again.querySelector('#tug-close-note')!, 'FICTIONAL work ended')
+  await userEvent.selectOptions(again.querySelector('#tug-close-GEAR')!, 'YES'); await userEvent.type(again.querySelector(`#tug-close-d-${work}`)!, 'FICTIONAL photos were lost'); await userEvent.click(within(again).getByRole('button', { name: 'Ask to close' }))
+  const alert = await screen.findByRole('alert'); expect(alert).toHaveTextContent('Each stated deviation needs an answer'); expect(alert).not.toHaveTextContent('deviation:')
 })
 
 it('lets only the person the server names decide, and keeps a way back', async () => {

@@ -5263,6 +5263,8 @@
       "sec_connector_reviews": "Emberre váró kapcsolatfutások"
     },
     "TugRecord_tsx_copy": {
+      "cannot_TUG_NOT_VISIBLE": "Nem látja a munka összes vontatóhajóját, ezért nem kérheti a lezárást és nem dönthet. Ezt olyan személy végzi, aki mindet látja.",
+      "deviationUnanswered": "Minden megadott eltéréshez válasz kell. Töltse be újra a nyilvántartást az aktuális listához.",
       "deviations": "Megadott eltérések",
       "d_REJECTED": "Egy másik személy elutasította a művelet nyilvántartását",
       "d_NO_EVIDENCE": "Bizonyíték nélkül ellenőrizve",

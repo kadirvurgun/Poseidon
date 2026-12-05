@@ -5263,6 +5263,8 @@
       "sec_connector_reviews": "Connection runs that wait for a person"
     },
     "TugRecord_tsx_copy": {
+      "cannot_TUG_NOT_VISIBLE": "You cannot see every tug of this job, so you cannot ask to close it or decide. A person who sees all of them does it.",
+      "deviationUnanswered": "Each stated deviation needs an answer. Reload the record to see the current list.",
       "deviations": "Stated deviations",
       "d_REJECTED": "Another person rejected the record of this operation",
       "d_NO_EVIDENCE": "Checked without any evidence entry",

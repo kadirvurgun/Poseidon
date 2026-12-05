@@ -26,9 +26,12 @@ export function TugRecordPanel({ vessel, job, version, language, user, offline, 
   useEffect(() => { if (moved) onChanged() }, [moved, onChanged])
   if (!v) return <section aria-label={t.jobRecord}><h2>{t.jobRecord}</h2><HrState t={h} loading={data.loading} error={data.error} retry={refresh}/></section>
   const at = (iso: string | null) => showTime(language, iso, 'UTC', h), said = (x: string | null): ReactNode => x === null ? h.notRecorded : <bdi>{x}</bdi>
-  const codeWords = { ...h, code_tug_closure_open_points: t.openPoints, code_tug_closure_execution_changed: t.executionChanged, code_rule_changed: c.ruleChanged, code_rule_not_approved: c.noneApproved, code_invalid_state: h.code_invalid_transition,
-    ...Object.fromEntries(['job_not_submitted', 'execution_missing', 'execution_not_finished', 'assigned_tug_without_execution', 'outcome_without_execution', 'execution_verification_rejected', 'execution_evidence_missing'].map(b => ['f_' + b, word(t, 'b_' + b)])),
+  const codeWords = { ...h, code_tug_closure_open_points: t.openPoints, code_tug_closure_deviation_unanswered: t.deviationUnanswered, code_tug_not_visible: t.cannot_TUG_NOT_VISIBLE, code_tug_closure_execution_changed: t.executionChanged, code_rule_changed: c.ruleChanged, code_rule_not_approved: c.noneApproved, code_invalid_state: h.code_invalid_transition,
+    ...Object.fromEntries(['job_not_submitted', 'execution_missing', 'execution_not_finished', 'assigned_tug_without_execution', 'outcome_without_execution', 'execution_evidence_missing'].map(b => ['f_' + b, word(t, 'b_' + b)])),
+    ...Object.fromEntries(v.deviations.map(d => ['f_deviation:' + d.executionId, names.tug(d.tugId) + ' · ' + word(t, 'd_' + d.kind)])),
     ...Object.fromEntries((v.rule?.items ?? []).map(i => ['f_rule:' + i.key, i.text ?? i.key])) }
+  // QA M7: a refused point is named in words or left out; a raw code never reaches the page.
+  const notice = { ...cmd, errors: Object.fromEntries(Object.entries(cmd.errors).filter(([k]) => 'f_' + k in codeWords)) }
   const disabled = cmd.busy || offline || cmd.notice === 'uncertain' || user === null, link = (screen: string, label: string) => <a href={`/app/${screen}?vessel=${vessel}&job=${job}`}>{label}</a>
   return <section className="hr-workspace tug-job-record" aria-label={t.jobRecord} data-testid="tug-job-record"><h2>{t.jobRecord}</h2>
     {v.hiddenTugs && <p role="note" data-state="hidden-tugs">{t.hiddenTugs}</p>}
@@ -43,12 +46,13 @@ export function TugRecordPanel({ vessel, job, version, language, user, offline, 
     {v.executions.length === 0 ? <p>{h.empty}</p> : <ul>{v.executions.map(x => <li key={x.id} data-execution={x.id}><a href={`/app/towage-execution?vessel=${vessel}&id=${x.id}`}>{names.tug(x.tugId)}</a> · {word(o, 'state_' + x.state)} · {word(o, 'state_' + x.verification)} · {at(x.startedAt)} – {x.endedAt ? at(x.endedAt) : o.openInterval} · <bdi>{names.person(x.startedBy)}</bdi> · {o.kind_EVIDENCE}: {x.evidence}</li>)}</ul>}
     <h3>{t.closing}</h3><p role="note">{v.status === 'Closed' ? t.closedFinal : t.closingNote}</p>{v.closedAt && <p data-state="closed">{word(h, 'v_Completed')}: {at(v.closedAt)}</p>}
     {v.status === 'Submitted' && <RuleLine rule={v.rule} kind="TUG_JOB_CLOSURE_RULE" language={language} go={href => window.location.assign(href)}/>}
-    <HrNotice t={codeWords} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
+    <HrNotice t={codeWords} cmd={notice} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
     {v.status === 'Submitted' && v.blockers.length > 0 && <><h4>{t.openPoints}</h4><ul>{v.blockers.map(b => <li key={b} data-blocker={b}>{word(t, 'b_' + b)}</li>)}</ul></>}
-    {v.status === 'Submitted' && v.deviations.length > 0 && <><h4>{t.deviations}</h4><ul>{v.deviations.map(d => <li key={d.executionId} data-deviation={d.kind}>{names.tug(d.tugId)} · {word(t, 'd_' + d.kind)}</li>)}</ul></>}
+    {v.status === 'Submitted' && v.deviations.length > 0 && <><h4>{t.deviations}</h4><ul>{v.deviations.map(d => <li key={d.executionId} data-deviation={d.kind}>{names.tug(d.tugId)} · {word(t, 'd_' + d.kind)}{d.reason && <>: <bdi>{d.reason}</bdi></>}</li>)}</ul></>}
     {v.steps.length > 0 && <ol>{v.steps.map(s => <li key={s.sequence} data-closure={s.action}>{word(stepWords(language), s.action)}{s.outcome && <> · <Badge tone={s.outcome === 'ABORTED' ? 'warning' : 'neutral'}>{word(o, 'state_' + s.outcome)}</Badge></>} · <bdi>{names.person(s.actorId)}</bdi> · {at(s.recordedAt)}
       {(s.note ?? s.reason) && <p><bdi>{s.note ?? s.reason}</bdi></p>}{s.rule && s.action === 'REQUEST' && <><small>{fill(c.definedBy, { title: s.rule.title, n: s.rule.revision, date: at(s.rule.approvedAt) })}</small><RuleAnswerList items={s.rule.items} answers={s.answers} language={language}/></>}
-      {s.deviations.length > 0 && <ul>{s.deviations.map(d => <li key={d.executionId} data-deviation={d.kind}>{names.tug(d.tugId)} · {word(t, 'd_' + d.kind)}: <bdi>{d.answer}</bdi></li>)}</ul>}</li>)}</ol>}
+      {s.deviations.length > 0 && <ul>{s.deviations.map(d => <li key={d.executionId} data-deviation={d.kind}>{names.tug(d.tugId)} · {word(t, 'd_' + d.kind)}{d.reason && <> (<bdi>{d.reason}</bdi>)</>}: <bdi>{d.answer}</bdi></li>)}</ul>}</li>)}</ol>}
+    {v.cannotRequest && <p role="status" data-state="cannot-request">{word(t, 'cannot_' + v.cannotRequest)}</p>}
     {v.canRequest && <Ask key={v.version + (v.rule?.id ?? '')} v={v} language={language} disabled={disabled || v.blockers.length > 0} run={cmd.run}/>}
     {(v.canDecide || v.canWithdraw) && <Answer key={v.steps.length} v={v} language={language} disabled={disabled} run={cmd.run}/>}
     {v.status === 'Submitted' && v.steps.at(-1)?.action === 'REQUEST' && !v.canDecide && <p role="status" data-state="waiting">{v.cannotDecide ? word(t, 'cannot_' + v.cannotDecide) : t.waiting}</p>}

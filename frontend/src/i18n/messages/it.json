@@ -5263,6 +5263,8 @@
       "sec_connector_reviews": "Esecuzioni di connessioni in attesa di una persona"
     },
     "TugRecord_tsx_copy": {
+      "cannot_TUG_NOT_VISIBLE": "Non vedete tutti i rimorchiatori di questo lavoro, quindi non potete chiedere la chiusura né decidere. Lo fa una persona che li vede tutti.",
+      "deviationUnanswered": "Ogni scostamento dichiarato richiede una risposta. Ricaricate il registro per vedere l'elenco attuale.",
       "deviations": "Scostamenti dichiarati",
       "d_REJECTED": "Un'altra persona ha respinto il registro di questa operazione",
       "d_NO_EVIDENCE": "Verificata senza alcuna evidenza",
