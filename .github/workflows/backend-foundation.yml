@@ -85,6 +85,7 @@ jobs:
         if: always()
         with:
           name: api-gate-part-${{ matrix.part }}
+          overwrite: true
           path: |
             .runtime/api-gate/*.json
             .runtime/api-gate/critical-write-*/*.json
@@ -96,10 +97,15 @@ jobs:
     # required check would count as passed), and goes green only when the persistence
     # integration tests and the merged API integration gate are green.
     needs: api-gate-part
-    if: ${{ !cancelled() }}
+    # always(): a job skipped by `if` would count as a passed required check after a cancel.
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      - name: Refuse a cancelled run
+        # Every later step is skipped in a cancelled run; this step keeps the required check red.
+        if: ${{ cancelled() }}
+        run: exit 1
       - uses: actions/checkout@v7.0.1
       - name: Scan every tracked repository input including controlled documents
         env:
@@ -145,6 +151,7 @@ jobs:
             .runtime/api-gate/*.json
             .runtime/api-gate/critical-write-*/*.json
             .runtime/api-gate/markers/*.log
+            .runtime/api-gate-parts/**
           if-no-files-found: ignore
       - name: Document import tests
         run: python3 -m unittest discover -s scripts -p 'test_*.py' -v

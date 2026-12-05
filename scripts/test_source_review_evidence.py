@@ -80,7 +80,10 @@ class SafeSourceEvidenceTests(unittest.TestCase):
         # scan) when a part failed: a skipped required job would count as passed.
         self.assertNotIn('needs:', frontend)
         self.assertEqual(1, backend.count('needs:'))
-        self.assertIn('    needs: api-gate-part\n    if: ${{ !cancelled() }}\n', backend)
+        self.assertIn('    needs: api-gate-part\n', backend)
+        self.assertIn('    if: ${{ always() }}\n', backend)
+        self.assertIn('      - name: Refuse a cancelled run\n', backend)
+        self.assertIn('        if: ${{ cancelled() }}\n        run: exit 1\n', backend)
         for job in (backend, frontend):
             self.assertNotIn('continue-on-error:', job)
         self.assertIn('run: python3 scripts/reviewed_secret_scan.py --mode repository', backend)
