@@ -27,7 +27,7 @@ public sealed partial class DirectoryWorkspaceTests
     private string RiskPath(string suffix = "", Guid? vessel = null) => "hse/risk-assessments" + suffix + "?vesselId=" + (vessel ?? SeedVessel.Id);
     private async Task<T> RiskOk<T>(HttpResponseMessage response)
     {
-        using (response) { Assert.Equal(HttpStatusCode.OK, response.StatusCode); return (await response.Content.ReadFromJsonAsync<T>(Ct))!; }
+        using (response) { Assert.True(response.StatusCode == HttpStatusCode.OK, $"DIAG {(int)response.StatusCode} {response.RequestMessage?.Method} {response.RequestMessage?.RequestUri?.AbsolutePath} {await response.Content.ReadAsStringAsync(Ct)}"); return (await response.Content.ReadFromJsonAsync<T>(Ct))!; }
     }
     private static RiskMethodContent RiskMatrix() => new("FICTIONAL-RM", "FICTIONAL tenant-configured method", [new("L1", "Rare"), new("L2", "Likely")],
         [new("S1", "Minor"), new("S2", "Major")], [new("L1", "S1", "R-A", 0), new("L1", "S2", "R-B", 1), new("L2", "S1", "R-B", 1), new("L2", "S2", "R-C", 2)],
