@@ -166,22 +166,56 @@ public sealed class ShipRecordPolicyTests
             ["marks_visible"] = K("YES"), ["closures"] = K("EFFECTIVE_REPORTED"), ["freeing_ports"] = K("CLEAR"), ["summer_freeboard"] = K("2100"), ["summer_draft"] = K("9.5"),
             ["draft_forward"] = K("8.1"), ["draft_aft"] = K("8.4"), ["zone"] = K("FICTIONAL summer zone"), ["seasonal_mark"] = K("S"), [ShipRecordPolicy.ComparisonMethod] = K(Pin("loadline-method"))
         };
-        Assert.Equal("READY", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(c, [])));
+        string? Result(ShipRecordContent content, bool methodCurrent = true) => ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, content, methodCurrent);
+        Assert.Equal("READY", Result(new(c, [])));
         // Without an approved method nothing is compared: unknown, never ready.
-        Assert.Equal("UNKNOWN", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(c.Where(f => f.Key != ShipRecordPolicy.ComparisonMethod).ToDictionary(), [])));
-        Assert.Equal("UNKNOWN", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(new(c) { [ShipRecordPolicy.ComparisonMethod] = U() }, [])));
-        // Drafts above the summer draft stop, with or without a method; the seasonal mark's draft is the limit when it is recorded.
-        Assert.Equal("NO_GO", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(new(c) { ["draft_forward"] = K("10.2"), ["draft_aft"] = K("10.4") }, [])));
-        Assert.Equal("NO_GO", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(new Dictionary<string, ShipFact>(c) { ["draft_aft"] = K("9.51") }.Where(f => f.Key != ShipRecordPolicy.ComparisonMethod).ToDictionary(), [])));
-        Assert.Equal("NO_GO", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(new(c) { ["seasonal_draft"] = K("8.3") }, [])));
-        Assert.Equal("READY", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(new(c) { ["seasonal_draft"] = K("9.7"), ["draft_aft"] = K("9.6") }, [])));
+        Assert.Equal("UNKNOWN", Result(new(c.Where(f => f.Key != ShipRecordPolicy.ComparisonMethod).ToDictionary(), [])));
+        Assert.Equal("UNKNOWN", Result(new(new(c) { [ShipRecordPolicy.ComparisonMethod] = U() }, [])));
+        // Re-review 2: a method that is no longer in the valid list (withdrawn, replaced) gives UNKNOWN, while a draft above the mark still stops.
+        Assert.Equal("UNKNOWN", Result(new(c, []), methodCurrent: false));
+        Assert.Equal("NO_GO", Result(new(new(c) { ["draft_forward"] = K("10.2") }, []), methodCurrent: false));
+        // Drafts above the summer draft stop, with or without a method.
+        Assert.Equal("NO_GO", Result(new(new(c) { ["draft_forward"] = K("10.2"), ["draft_aft"] = K("10.4") }, [])));
+        Assert.Equal("NO_GO", Result(new(new Dictionary<string, ShipFact>(c) { ["draft_aft"] = K("9.51") }.Where(f => f.Key != ShipRecordPolicy.ComparisonMethod).ToDictionary(), [])));
+        // Re-review 3: a summer mark compares with the summer draft; a recorded seasonal draft does not raise it.
+        Assert.Equal("NO_GO", Result(new(new(c) { ["seasonal_draft"] = K("9.7"), ["draft_aft"] = K("9.6") }, [])));
+        Assert.Equal("READY", Result(new(new(c) { ["seasonal_mark"] = K("summer"), ["seasonal_draft"] = K("8.0") }, [])));
+        // Any other mark compares with its own seasonal draft; without that draft it is unknown, never ready against the summer draft.
+        Assert.Equal("UNKNOWN", Result(new(new(c) { ["seasonal_mark"] = K("W") }, [])));
+        Assert.Equal("UNKNOWN", Result(new(new(c) { ["seasonal_mark"] = K("W"), ["seasonal_draft"] = U() }, [])));
+        Assert.Equal("NO_GO", Result(new(new(c) { ["seasonal_mark"] = K("W"), ["seasonal_draft"] = K("8.3") }, [])));
+        Assert.Equal("READY", Result(new(new(c) { ["seasonal_mark"] = K("W"), ["seasonal_draft"] = K("9.3") }, [])));
+        Assert.Equal("READY", Result(new(new(c) { ["seasonal_mark"] = K("T"), ["seasonal_draft"] = K("9.7"), ["draft_aft"] = K("9.6") }, [])));
         // A draft that is not read is no comparison.
-        Assert.Equal("UNKNOWN", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(new(c) { ["draft_aft"] = U() }, [])));
-        Assert.Equal("UNKNOWN", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(new(c) { ["zone"] = U() }, [])));
-        Assert.Equal("UNKNOWN", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(new(c) { ["defect_ref"] = U() }, [])));
-        Assert.Equal("NO_GO", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(new(c) { ["freeing_ports"] = K("BLOCKED") }, [])));
-        Assert.Equal("UNKNOWN", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, ShipRecordContent.Empty));
-        Assert.Null(ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.Security, new(c, [])));
+        Assert.Equal("UNKNOWN", Result(new(new(c) { ["draft_aft"] = U() }, [])));
+        Assert.Equal("UNKNOWN", Result(new(new(c) { ["zone"] = U() }, [])));
+        Assert.Equal("UNKNOWN", Result(new(new(c) { ["defect_ref"] = U() }, [])));
+        Assert.Equal("NO_GO", Result(new(new(c) { ["freeing_ports"] = K("BLOCKED") }, [])));
+        Assert.Equal("UNKNOWN", Result(ShipRecordContent.Empty));
+        Assert.Null(ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.Security, new(c, []), true));
+    }
+
+    // Re-review 1, 62.02 paragraph:264: an open correction or a requested retraction puts current use on hold; the result in force is UNKNOWN.
+    [Fact]
+    public void An_open_correction_or_retraction_holds_the_load_line_result()
+    {
+        var ready = new ShipRecordContent(new()
+        {
+            ["marks_visible"] = K("YES"), ["closures"] = K("EFFECTIVE_REPORTED"), ["freeing_ports"] = K("CLEAR"), ["summer_freeboard"] = K("2100"), ["summer_draft"] = K("9.5"),
+            ["draft_forward"] = K("8.1"), ["draft_aft"] = K("8.4"), ["zone"] = K("FICTIONAL summer zone"), ["seasonal_mark"] = K("S"), [ShipRecordPolicy.ComparisonMethod] = K(Pin("loadline-method"))
+        }, []);
+        Assert.Equal("READY", ShipRecordPolicy.CurrentLoadLineResult(ShipRecordPolicy.LoadLine, ShipRecordPolicy.Verified, 3, ready, true));
+        Assert.Equal("UNKNOWN", ShipRecordPolicy.CurrentLoadLineResult(ShipRecordPolicy.LoadLine, ShipRecordPolicy.Verified, 3, ready, false));
+        foreach (var state in new[] { ShipRecordPolicy.Draft, ShipRecordPolicy.Submitted, ShipRecordPolicy.Returned, ShipRecordPolicy.Inconclusive, ShipRecordPolicy.RetractionRequested })
+        {
+            Assert.True(ShipRecordPolicy.OnHold(state, 3));
+            Assert.Equal("UNKNOWN", ShipRecordPolicy.CurrentLoadLineResult(ShipRecordPolicy.LoadLine, state, 3, ready, true));
+            Assert.False(ShipRecordPolicy.OnHold(state, null));
+            Assert.Null(ShipRecordPolicy.CurrentLoadLineResult(ShipRecordPolicy.LoadLine, state, null, ready, true));
+        }
+        foreach (var state in new[] { ShipRecordPolicy.Verified, ShipRecordPolicy.Retracted, ShipRecordPolicy.Withdrawn }) Assert.False(ShipRecordPolicy.OnHold(state, 3));
+        Assert.Null(ShipRecordPolicy.CurrentLoadLineResult(ShipRecordPolicy.LoadLine, ShipRecordPolicy.Retracted, 3, ready, true));
+        Assert.Null(ShipRecordPolicy.CurrentLoadLineResult(ShipRecordPolicy.Navigation, ShipRecordPolicy.Verified, 3, ready, true));
     }
 
     [Fact]

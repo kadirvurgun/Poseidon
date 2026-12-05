@@ -220,16 +220,28 @@ public static class ShipRecordPolicy
     // A draft within it is READY only under the company's approved comparison method (a pinned entry of its approved method list); without one the
     // comparison is not made and the result stays UNKNOWN (62.01 paragraph:2462 NO_APPROVED_METHOD). No mean draft, density or stability is computed.
     public const string ComparisonMethod = "comparison_method";
-    public static string? LoadLineResult(string kind, ShipRecordContent c)
+    // QA re-review 3: the draft of the recorded seasonal mark is the limit. A summer mark compares with the summer draft; any other mark
+    // (winter, tropical, fresh water) compares with its own seasonal draft only, so without that draft the result is UNKNOWN, never READY.
+    public static bool SummerMark(string? mark) => mark?.Trim().ToUpperInvariant() is "S" or "SUMMER";
+    // QA re-review 2: READY also needs the comparison method to be in the valid company list when the record was verified and when it is read.
+    // A withdrawn or replaced method leaves the record readable and verifiable, but its result is UNKNOWN.
+    public static string? LoadLineResult(string kind, ShipRecordContent c, bool methodCurrent)
     {
         if (kind != LoadLine) return null;
         if (Known(c, "marks_visible") == "NO" || Known(c, "closures") == "RESTRICTED" || Known(c, "freeing_ports") == "BLOCKED") return "NO_GO";
         decimal? Number(string key) => Decimal(Known(c, key), out var value) ? value : null;
-        var limit = Number("seasonal_draft") ?? Number("summer_draft"); decimal? forward = Number("draft_forward"), aft = Number("draft_aft");
+        var mark = Known(c, "seasonal_mark");
+        var limit = mark == null ? Number("seasonal_draft") ?? Number("summer_draft") : SummerMark(mark) ? Number("summer_draft") : Number("seasonal_draft");
+        decimal? forward = Number("draft_forward"), aft = Number("draft_aft");
         if (limit != null && (forward > limit || aft > limit)) return "NO_GO";
-        return Known(c, "marks_visible") == "YES" && Known(c, "closures") == "EFFECTIVE_REPORTED" && Known(c, "freeing_ports") == "CLEAR" && c.Fields.GetValueOrDefault("defect_ref") == null &&
+        return methodCurrent && Known(c, "marks_visible") == "YES" && Known(c, "closures") == "EFFECTIVE_REPORTED" && Known(c, "freeing_ports") == "CLEAR" && c.Fields.GetValueOrDefault("defect_ref") == null &&
             new[] { "summer_freeboard", "summer_draft", "zone", "seasonal_mark", ComparisonMethod }.All(k => Known(c, k) != null) && limit != null && forward <= limit && aft <= limit ? "READY" : "UNKNOWN";
     }
+    // QA re-review 1, 62.02 paragraph:264: while a correction of a verified record is open or its retraction is requested, current use is on HOLD.
+    // The result in force is then UNKNOWN; the verified version stays readable as the version in force. A record never verified has no result.
+    public static bool OnHold(string state, long? acceptedRevision) => acceptedRevision != null && state is not (Verified or Retracted or Withdrawn);
+    public static string? CurrentLoadLineResult(string kind, string state, long? acceptedRevision, ShipRecordContent head, bool methodCurrent) =>
+        kind != LoadLine || acceptedRevision == null || state is Retracted or Withdrawn ? null : state == Verified ? LoadLineResult(kind, head, methodCurrent) : "UNKNOWN";
 
     // The word a list is filtered by: the operation of a book, the subject of a welfare record, the book of an acceptance, the part of a DMLC.
     public static string? Category(string kind, ShipRecordContent c) => Known(c, kind switch { Welfare => "category", Acceptance => "book", Dmlc => "part", Operation => "operation_type", _ => "operation" });
