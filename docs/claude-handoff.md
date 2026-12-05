@@ -462,3 +462,4 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - 05.12 02:04: open-cyber-crew 1a7a384e bitti (S1 488/474/499; S1SecurityContract sınırı 512 işlem, kalan 24). PG diag/cyber-check, QA başladı (screens-mgmt-review'a dokunma). D paketi: feature/ship-record-books (screens-moc, taban 8c212dc7).
 - 05.12 02:13: open-cyber-crew QA REJECT (1 yüksek, 8 orta); PG'de 3 test hatası. Yazar screens-mgmt-review'da düzeltiyor; sonra yeniden PG + QA.
 - 05.12 13:29: gece bilgisayar uyudu, yazarlar durdu. Dalga 8 tam CI kırmızıydı yalnız kılavuz testi (girintili madde); düzeltme 936fa997 push, CI bekleniyor. fields-safety b8af4f1e bitti: diag/safety-check + QA başladı. open-cyber-crew düzeltmeleri sürüyor (e4b6a75e).
+- 05.12 13:38: fields-safety QA REJECT (H1: ayrılmış kişi Superseded ile karar adımını geçiyor, ortak crew reader; M1-M5). Yazar full-screens'te düzeltiyor. fields-tug-crew 73fa22c0: diag/tug-check + QA sürüyor.
