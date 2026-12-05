@@ -11,12 +11,12 @@ const vessel = '11111111-1111-4111-8111-111111111111', job = '22222222-2222-4222
 const at = '2026-12-05T08:00:00Z', signal = () => new AbortController().signal
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const rule = { id: ruleId, kind: 'TUG_JOB_CLOSURE_RULE', revision: 2, state: 'APPROVED', title: 'FICTIONAL closing list', basis: 'FICTIONAL procedure', items: [{ key: 'GEAR', text: 'FICTIONAL towing gear is stowed', area: null, required: true, allowNotApplicable: false }], acceptableAreas: [], validityMinutes: null, requireDeparture: null, approvedAt: at }
-const step = (sequence: number, action: string, patch: object = {}) => ({ sequence, action, outcome: null, note: null, reason: 'FICTIONAL recorded reason', answers: [], rule, actorId: actor, recordedAt: at, ...patch })
+const step = (sequence: number, action: string, patch: object = {}) => ({ sequence, action, outcome: null, note: null, reason: 'FICTIONAL recorded reason', answers: [], rule, actorId: actor, recordedAt: at, deviations: [], ...patch })
 const request = step(1, 'REQUEST', { outcome: 'COMPLETED', note: 'FICTIONAL work ended', reason: null, answers: [{ key: 'GEAR', answer: 'YES', note: null }] })
 const record = (patch: object = {}) => ({ vesselId: vessel, jobId: job, version: 7, status: 'Submitted', assignments: [{ tugId: vessel, role: 'Lead', masterAck: 'Accepted', plannedStart: at, plannedEnd: at }], leadTug: vessel, towMaster: other, channel: 'VHF 12', standbyChannel: null,
   planId: null, planState: null, planRevision: null, briefingId: null, briefingState: null, weather: null, wind: null, seaState: null, riskState: 'ACCESS_REQUIRED', riskNo: null, riskId: null, riskVessel: null, actualStart: at, actualEnd: at,
   executions: [{ id: work, tugId: vessel, state: 'COMPLETED', verification: 'PENDING', startedAt: at, endedAt: at, startedBy: other, evidence: 1 }], evidence: 1, hiddenTugs: false, closedAt: null,
-  rule, blockers: [], steps: [], canRequest: true, canDecide: false, canWithdraw: false, cannotDecide: null, briefingAt: null, meaning: 'RecordCompleteness;NoSafetyStatement', sourceVersion: 'FICTIONAL', ...patch })
+  rule, blockers: [], deviations: [], steps: [], canRequest: true, canDecide: false, canWithdraw: false, cannotDecide: null, briefingAt: null, meaning: 'RecordCompleteness;NoSafetyStatement', sourceVersion: 'FICTIONAL', ...patch })
 const directory = { vesselId: vessel, actorId: actor, tugs: [{ id: vessel, code: 'TUG-F', name: 'FICTIONAL Tug' }], hasMoreTugs: false,
   people: [{ id: other, roles: [], name: 'FICTIONAL Master', nameState: 'Visible' }, { id: actor, roles: [], name: null, nameState: 'Restricted' }], roles: [] }
 const choices = (field: string, items: object[], patch: object = {}) => ({ vesselId: vessel, field, state: 'AVAILABLE', items, hasMore: false, ...patch })
@@ -36,7 +36,7 @@ const user = { authenticated: true, canRead: true, actorId: actor, tenantId: rul
 const open = (offline = false) => render(<TugNamesProvider vessel={vessel} language="en"><TugRecordPanel vessel={vessel} job={job} version={7} language="en" user={user} offline={offline} onChanged={() => {}}/></TugNamesProvider>)
 
 it('refuses a record that contradicts itself', async () => {
-  for (const bad of [{ status: 'Closed' }, { closedAt: at }, { canDecide: true }, { steps: [request] }, { riskState: 'LINKED' }, { status: 'Draft' }, { cannotDecide: 'TOOK_PART' }, { cannotDecide: 'SOMEONE' }, { vesselId: other }, { surprise: 1 }]) {
+  for (const bad of [{ status: 'Closed' }, { closedAt: at }, { canDecide: true }, { steps: [request] }, { riskState: 'LINKED' }, { status: 'Draft' }, { cannotDecide: 'TOOK_PART' }, { cannotDecide: 'SOMEONE' }, { deviations: [{ executionId: work, tugId: vessel, kind: 'REJECTED', answer: 'FICTIONAL already answered' }] }, { deviations: [{ executionId: work, tugId: vessel, kind: 'LATE', answer: null }] }, { vesselId: other }, { surprise: 1 }]) {
     shown = record(bad); await expect(tugRecordApi.record(vessel, job, signal()), JSON.stringify(bad)).rejects.toMatchObject({ status: 502 })
   }
   shown = record({ status: 'Closed', closedAt: at, canRequest: false, steps: [request, step(2, 'CLOSE')] }); await expect(tugRecordApi.record(vessel, job, signal())).resolves.toMatchObject({ status: 'Closed' })
@@ -53,10 +53,24 @@ it('asks for closing only with a result, a text and every answer of the company 
 })
 
 it('names the open points and offers no request without a rule', async () => {
-  shown = record({ blockers: ['execution_not_finished', 'execution_verification_rejected', 'execution_evidence_missing'] }); const first = open()
+  shown = record({ blockers: ['execution_not_finished', 'execution_evidence_missing'] }); const first = open()
   expect(await screen.findByText('A towage operation has not ended yet.')).toBeInTheDocument()
-  expect(screen.getByText(/Another person rejected the record of an operation/)).toBeInTheDocument(); expect(screen.getByText(/An ended operation has no evidence entry/)).toBeInTheDocument(); expect(screen.getByRole('button', { name: 'Ask to close' })).toBeDisabled(); first.unmount()
+  expect(screen.getByText(/The Tug Master adds it on the operation record/)).toBeInTheDocument(); expect(screen.getByRole('button', { name: 'Ask to close' })).toBeDisabled(); first.unmount()
   shown = record({ rule: null, canRequest: false }); open(); await screen.findByTestId('tug-job-record'); expect(screen.queryByRole('button', { name: 'Ask to close' })).toBeNull()
+})
+
+// QA H1: what can no longer be corrected does not block; the request states for each how it was dealt with, and the decider reads it.
+it('asks for an answer to every stated deviation and shows the answers to the person who decides', async () => {
+  shown = record({ deviations: [{ executionId: work, tugId: vessel, kind: 'REJECTED', answer: null }] }); const first = open()
+  const panel = await screen.findByTestId('tug-job-record'), form = within(panel).getByRole('form', { name: 'Ask to close' }), send = within(form).getByRole('button', { name: 'Ask to close' })
+  expect(panel).toHaveTextContent('Another person rejected the record of this operation')
+  await userEvent.selectOptions(form.querySelector('#tug-close-outcome')!, 'COMPLETED'); await userEvent.type(form.querySelector('#tug-close-note')!, 'FICTIONAL work ended')
+  await userEvent.selectOptions(form.querySelector('#tug-close-GEAR')!, 'YES'); expect(send).toBeDisabled()
+  await userEvent.type(form.querySelector(`#tug-close-d-${work}`)!, 'FICTIONAL corrected in the daily log'); await userEvent.click(send)
+  await waitFor(() => expect(writes).toHaveLength(1))
+  expect(writes[0].body).toMatchObject({ deviations: [{ executionId: work, text: 'FICTIONAL corrected in the daily log' }] }); first.unmount()
+  shown = record({ canRequest: false, canDecide: true, steps: [{ ...request, deviations: [{ executionId: work, tugId: vessel, kind: 'NO_EVIDENCE', answer: 'FICTIONAL photos were lost' }] }] }); open()
+  await waitFor(() => expect(document.querySelector('[data-deviation="NO_EVIDENCE"]')).toHaveTextContent('Checked without any evidence entry: FICTIONAL photos were lost'))
 })
 
 it('lets only the person the server names decide, and keeps a way back', async () => {

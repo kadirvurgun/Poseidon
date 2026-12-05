@@ -40,8 +40,9 @@ Job intake structures a new **tug job request as a draft** in the selected tug c
 - A request cannot be submitted while required data is missing; an incomplete draft can still be saved.
 - Fields of a submitted request cannot be changed from this form; a cancelled request cannot be restarted, create a new one instead.
 - A job can be closed only with an approved **Rule for closing a tug job** (Parameters and system definitions, **Company rules**). The closed job keeps the version of the rule it was made with.
-- Nobody who wrote or submitted the job, asked to close it, or started or ended its operations can close it. Only the person who asks can withdraw the request. Deciding needs the right **tug.job.closure.verify**; if you cannot decide, the page says why.
-- Closing is refused while another person has rejected the record of an operation or while an ended operation has no evidence entry.
+- Nobody who wrote or submitted the job, asked to close it, or started or ended its operations can close it. Only the person who asks can withdraw the request. If that person can no longer act (the right **tug.write** was removed or the person left), a person with the closing right uses **Return** instead. Deciding needs the right **tug.job.closure.verify**; if you cannot decide, the page says why.
+- While an ended operation is still waiting for its check, it needs an evidence entry: the Tug Master adds it on the operation record. Until then closing cannot be requested.
+- Two things can no longer be corrected: a check in which another person rejected the record of an operation, and an operation that was checked without any evidence entry. They do not stop closing, but the request has to state for each how it was dealt with. The person who decides reads these answers. If another person rejects a record after the request, closing is refused until a new request answers it.
 - While offline the draft is kept on this page only and cannot be saved.
 
 ## If something goes wrong

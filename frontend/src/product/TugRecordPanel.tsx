@@ -45,8 +45,10 @@ export function TugRecordPanel({ vessel, job, version, language, user, offline, 
     {v.status === 'Submitted' && <RuleLine rule={v.rule} kind="TUG_JOB_CLOSURE_RULE" language={language} go={href => window.location.assign(href)}/>}
     <HrNotice t={codeWords} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
     {v.status === 'Submitted' && v.blockers.length > 0 && <><h4>{t.openPoints}</h4><ul>{v.blockers.map(b => <li key={b} data-blocker={b}>{word(t, 'b_' + b)}</li>)}</ul></>}
+    {v.status === 'Submitted' && v.deviations.length > 0 && <><h4>{t.deviations}</h4><ul>{v.deviations.map(d => <li key={d.executionId} data-deviation={d.kind}>{names.tug(d.tugId)} · {word(t, 'd_' + d.kind)}</li>)}</ul></>}
     {v.steps.length > 0 && <ol>{v.steps.map(s => <li key={s.sequence} data-closure={s.action}>{word(stepWords(language), s.action)}{s.outcome && <> · <Badge tone={s.outcome === 'ABORTED' ? 'warning' : 'neutral'}>{word(o, 'state_' + s.outcome)}</Badge></>} · <bdi>{names.person(s.actorId)}</bdi> · {at(s.recordedAt)}
-      {(s.note ?? s.reason) && <p><bdi>{s.note ?? s.reason}</bdi></p>}{s.rule && s.action === 'REQUEST' && <><small>{fill(c.definedBy, { title: s.rule.title, n: s.rule.revision, date: at(s.rule.approvedAt) })}</small><RuleAnswerList items={s.rule.items} answers={s.answers} language={language}/></>}</li>)}</ol>}
+      {(s.note ?? s.reason) && <p><bdi>{s.note ?? s.reason}</bdi></p>}{s.rule && s.action === 'REQUEST' && <><small>{fill(c.definedBy, { title: s.rule.title, n: s.rule.revision, date: at(s.rule.approvedAt) })}</small><RuleAnswerList items={s.rule.items} answers={s.answers} language={language}/></>}
+      {s.deviations.length > 0 && <ul>{s.deviations.map(d => <li key={d.executionId} data-deviation={d.kind}>{names.tug(d.tugId)} · {word(t, 'd_' + d.kind)}: <bdi>{d.answer}</bdi></li>)}</ul>}</li>)}</ol>}
     {v.canRequest && <Ask key={v.version + (v.rule?.id ?? '')} v={v} language={language} disabled={disabled || v.blockers.length > 0} run={cmd.run}/>}
     {(v.canDecide || v.canWithdraw) && <Answer key={v.steps.length} v={v} language={language} disabled={disabled} run={cmd.run}/>}
     {v.status === 'Submitted' && v.steps.at(-1)?.action === 'REQUEST' && !v.canDecide && <p role="status" data-state="waiting">{v.cannotDecide ? word(t, 'cannot_' + v.cannotDecide) : t.waiting}</p>}
@@ -57,10 +59,14 @@ type Part = { v: JobRecord; language: Locale; disabled: boolean; run: ReturnType
 
 function Ask({ v, language, disabled, run }: Part) {
   const t = tugRecordCopy(language), o = ops[language], h = hrCopy[language], [outcome, setOutcome] = useState(''), [note, setNote] = useState(''), [draft, setDraft] = useState<AnswerDraft>({}), items = v.rule!.items, label = stepWords(language).REQUEST
-  const ready = !disabled && outcome !== '' && note.trim().length >= 10 && answered(items, draft)
-  return <form aria-label={label} onSubmit={e => { e.preventDefault(); if (ready) void run(closureCommand.request(v, outcome, note.trim(), answerBody(items, draft))) }}>
+  const names = useTugNames(), [stated, setStated] = useState<Record<string, string>>({}), deviations = v.deviations.map(d => ({ executionId: d.executionId, text: (stated[d.executionId] ?? '').trim() }))
+  const ready = !disabled && outcome !== '' && note.trim().length >= 10 && answered(items, draft) && deviations.every(d => d.text.length >= 10)
+  return <form aria-label={label} onSubmit={e => { e.preventDefault(); if (ready) void run(closureCommand.request(v, outcome, note.trim(), answerBody(items, draft), deviations)) }}>
     <EnterpriseField label={ops[language].result} htmlFor="tug-close-outcome"><select id="tug-close-outcome" required value={outcome} onChange={e => setOutcome(e.target.value)}><option value="">{h.choose}</option>{closureOutcomes.map(x => <option key={x} value={x}>{word(o, 'state_' + x)}</option>)}</select></EnterpriseField>
     <EnterpriseField label={t.closureText} htmlFor="tug-close-note"><textarea id="tug-close-note" required minLength={10} maxLength={2000} rows={3} value={note} onChange={e => setNote(e.target.value)}/></EnterpriseField>
+    {v.deviations.map(d => <EnterpriseField key={d.executionId} label={names.tug(d.tugId) + ' · ' + word(t, 'd_' + d.kind)} htmlFor={'tug-close-d-' + d.executionId}>
+      <textarea id={'tug-close-d-' + d.executionId} required minLength={10} maxLength={2000} rows={2} aria-describedby="tug-close-d-hint" value={stated[d.executionId] ?? ''} onChange={e => setStated(x => ({ ...x, [d.executionId]: e.target.value }))}/></EnterpriseField>)}
+    {v.deviations.length > 0 && <small id="tug-close-d-hint">{t.deviationHint}</small>}
     <RuleAnswers id="tug-close" items={items} options={checkAnswers} draft={draft} onChange={setDraft} language={language}/>
     <EnterpriseActions layout="form" aria-label={label}><Button type="submit" disabled={!ready}>{label}</Button></EnterpriseActions></form>
 }
