@@ -6,6 +6,9 @@
 :where(.product-shell, .enterprise-shell) > main { min-inline-size: 0; }
 :where(.product-shell, .enterprise-shell) main :is(div, section, details, article, figure):has(> table) {
   max-inline-size: 100%; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+  /* Containing block for absolutely positioned cell content (screen-reader-only labels): without it they escape the
+     scroller and widen the whole page on phones (CI browser smoke, profile-repair mobile, 05.12.2026). */
+  position: relative;
 }
 :where(.product-shell, .enterprise-shell) main table { min-inline-size: min(100%, 36rem); }
 :where(.product-shell, .enterprise-shell) main table :is(th, td) {
