@@ -78,6 +78,25 @@ PostgreSQL diagnostic run 47516602822 of ed634161: 145/145 persistence tests and
 | L6 special area | For a discharge or release, `special_area` must be answered. If it is UNKNOWN, VERIFY is blocked (62.02 paragraph:689-691). |
 | L9 named officer | A person whose approved HR account link matches a crew assignment named in the record (officer, OOW, lookout, master called, PIC, SSO, seafarer) cannot decide on the record. |
 
+## Re-review of eefba95e (REJECT, three load line READY leaks) and the fixes
+
+| Finding | Fix |
+|---|---|
+| 1 Correction or retraction open | 62.02 paragraph:264: current use is on hold. `ShipRecordPolicy.CurrentLoadLineResult` gives UNKNOWN in DRAFT, SUBMITTED, RETURNED and INCONCLUSIVE with an accepted revision, and in RETRACTION_REQUESTED. It gives nothing for a record never verified, retracted or withdrawn. The record screen, the command screen (`CommandDashboardShipRecordSections`) and the decoder use the same rule. The verified version stays readable under "Verified version in force", and the panel shows a hold note. The API test now expects UNKNOWN for the correction with drafts 10.2 and 10.4, before and after submit, and for the requested retraction, on both screens. |
+| 2 Withdrawn or replaced method | READY needs the pinned comparison method to be in the valid `LOADLINE_METHODS` list, with the same text, both at the VERIFY revision (the version approved and not yet ended at that time) and at read time (`ShipRecordEndpoints.MethodCurrent`). Otherwise the result is UNKNOWN. VERIFY is still allowed and gives UNKNOWN. A NO-GO still stands when the method is not current. |
+| 3 Seasonal mark | A summer mark (`S` or `SUMMER`) is compared with the summer draft only; a recorded seasonal draft does not raise it. Any other mark is compared with its own `seasonal_draft`; without it the result is UNKNOWN, never READY against the summer draft. With no mark recorded the old conservative comparison stays for NO-GO only. |
+| Low method note | The method note and the help (TR, EN) use the badge words (Not ready, Ready, Unknown; Hazır değil, Hazır, Bilinmiyor) in all 17 languages. They also name the seasonal rule, the current method rule and the hold. |
+
+Tests: domain `The_load_line_result_is_ready_only_when_every_fact_is_known` (W without seasonal draft, summer mark with a higher seasonal draft, method not current) and `An_open_correction_or_retraction_holds_the_load_line_result`; API `A_load_line_record_is_verified_by_another_person_and_shown_on_its_command_screen` (winter mark, correction, retraction, replaced method on both screens, VERIFY after the method was replaced); Vitest decoder cases and a panel test for the hold note and the badge words.
+
+Local verification of the re-review fixes:
+
+- Domain and API test projects build in Release: 0 warnings, 0 errors.
+- Domain tests (non-Integration): 2179/2179. API tests (non-Integration): 682/682.
+- The API ship record tests carry the Integration trait and need PostgreSQL. They were not run locally (no Docker); they are DEFERRED to CI.
+- `tsc -b`: clean. ESLint on the changed files: clean. Vitest `ShipRecordsPanel.test.tsx` 6/6, `messages.test.ts` 12/12.
+- No model or migration change in this round.
+
 ## Open
 
 - Not stored: the stability solver result, the permit number and the wage amount.
