@@ -28,6 +28,8 @@ public sealed class FollowUpAccessTests
         // Reading rules is not enough for the trial: it runs the simulation, which has its own right.
         Assert.DoesNotContain("future-regulation-sandbox", Keys(Actor(true, "regulatory.draft.read", "applicability.read")));
         Assert.Contains("future-regulation-sandbox", Keys(Actor(true, "regulatory.draft.read", "applicability.read", "applicability.evaluate")));
+        // A screen with its own panel opens with the right of that panel alone.
+        foreach (var (key, right) in new[] { ("poseidon-copilot", CopilotPolicy.ReadPermission), ("customer-value", CustomerValuePolicy.ReadPermission), ("safety-culture-pulse", LearningCardPolicy.ReadPermission) }) Assert.Contains(key, Keys(Actor(true, right)));
         // An address of the source that has no own page never becomes a menu item.
         Assert.Empty(Keys(Actor(true, ActorResolver.KnownPermissions)).Intersect(["commercial-packages", "seven-minute-demo"]));
     }

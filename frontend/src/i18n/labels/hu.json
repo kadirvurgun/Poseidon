@@ -137,5 +137,7 @@
   "complianceAssessmentTo": "Értékelési időszak vége (kizárólagos)",
   "complianceSourceCriterion": "Forráskritérium kódja",
   "complianceAssessmentSource": "Minősített értékelés forráshivatkozása",
-  "complianceCriterionOutcome": "Forráskritérium eredménye"
+  "complianceCriterionOutcome": "Forráskritérium eredménye",
+  "yes": "Igen",
+  "no": "Nem"
 }

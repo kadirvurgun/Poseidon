@@ -21,7 +21,7 @@ public static class SecurityEventCodes
         "HumanReview", "HumanReviewCommand", "HumanReviewReplay", "HumanTraceRead",
         "ImportRead", "ImportReport", "ImportSave", "Login",
         "Logout", "MaintenanceObservation", "MaintenanceObservationCapture", "MaintenanceObservationRead",
-        "MaintenanceObservationRevoke", "MaintenanceRead", "MaintenanceSave", "OfflineConflictRead",
+        "MaintenanceObservationRevoke", "MaintenanceJobRead", "MaintenanceJobCommand", "MaintenanceRead", "MaintenanceSave", "OfflineConflictRead",
         "OfflineHistory", "OfflineInventory", "OfflineRequest", "ProfileHistory",
         "ProfileRead", "ProfileSave", "RegisterHistory", "RegisterList", "RequirementList", "RequirementRead",
         "RegisterRead", "RegisterSave", "RegulatoryQualification", "RegulatoryQualificationRead",
@@ -41,7 +41,7 @@ public static class SecurityEventCodes
         "ControlLifecycleRead", "ControlLifecycleCommand", "ControlLifecycleReplay", "ControlSupportingEvidenceRead", "HumanReviewRead",
         "DailyEngineReferenceRead", "DailyEngineReferenceCommand",
         "TugLifecycle",
-        "RiskAssessmentRead", "RiskAssessmentCommand", "RiskTemplateRead", "RiskTemplateCommand", "SafetyWorkRead", "CompanyRuleRead", "CompanyRuleCommand", "SafetyControlsRead", "FleetSafetyRead", "ControlStatusRead", "SafetyImpactRead", "MocRead", "MocCommand", "ManagementReviewRead", "ManagementReviewCommand", "IntegrationDefinitionRead", "IntegrationDefinitionCommand", "RecommendationRead", "RecommendationCommand", "RecognitionRead", "RecognitionCommand",
+        "RiskAssessmentRead", "RiskAssessmentCommand", "RiskTemplateRead", "RiskTemplateCommand", "SafetyWorkRead", "CompanyRuleRead", "CompanyRuleCommand", "CopilotRead", "CopilotAnswer", "CopilotSend", "CustomerValueRead", "CustomerValueCommand", "SafetyCultureRead", "SafetyCultureCommand", "LearningCardRead", "LearningCardCommand", "SafetyControlsRead", "FleetSafetyRead", "ControlStatusRead", "SafetyImpactRead", "MocRead", "MocCommand", "ManagementReviewRead", "ManagementReviewCommand", "IntegrationDefinitionRead", "IntegrationDefinitionCommand", "RecommendationRead", "RecommendationCommand", "RecognitionRead", "RecognitionCommand",
         "WorkflowDefinitionRead", "WorkflowDefinitionCommand", "WorkflowRunRead", "WorkflowRunCommand", "IntegrationRunRead", "IntegrationRunCommand",
         "DefectLifecycleRead", "DefectLifecycleCommand", "ServiceReportRead", "ServiceReportCommand", "PmsCommandCenterRead", "MaintenanceHistoryRead", "AssetReliabilityRead", "ReliabilityAnalyticsRead",
         "PreSurveyRead", "PreSurveyCommand", "SurveyPlannerRead",
@@ -53,7 +53,7 @@ public static class SecurityEventCodes
         "MeasurementRead", "MeasurementCommand", "MaintenancePostponementRead", "MaintenancePostponementCommand",
         "DepartureReadinessRead", "DepartureSignoffCommand",
         // SCREENS-VOYAGE.
-        "WatchHandoverRead", "WatchHandoverCommand", "VoyageRead", "VoyageCommand", "ArrivalAssessmentRead", "ArrivalAssessmentCommand",
+        "WatchHandoverRead", "WatchHandoverCommand", "VoyageRead", "VoyageCommand", "RecordReferenceRead", "ArrivalAssessmentRead", "ArrivalAssessmentCommand",
         // SCREENS-CYBER.
         "CargoCaseRead", "CargoCaseCommand", "DangerousGoodsResponseRead",
         "CyberAssetRead", "CyberAssetCommand", "CyberControlRead", "CyberControlCommand", "CyberIncidentRead", "CyberIncidentCommand",
@@ -73,9 +73,9 @@ public static class SecurityEventCodes
         // Pilot program kit DEV-076/077/078/079/095/096/121.
         "PilotProgramRead", "PilotProgramCommand",
     }.ToFrozenSet(StringComparer.Ordinal);
-    public static IReadOnlySet<string> Results { get; } = new string[]
-    {
-        "Attempted", "Authorized", "Denied", "Failed", "asset_context_stale", "plan_context_stale", "origin_context_stale",
+    public static IReadOnlySet<string> Results { get; } = ((string[])
+    [
+        "Attempted", "Authorized", "Denied", "Failed", "equipment_differs_from_plan", "job_differs_from_plan", "asset_context_stale", "plan_context_stale", "origin_context_stale",
         "Invalid", "NotFound", "SetupRequired", "Success", "Unavailable",
         "Unauthenticated", "acknowledgment_role_required", "assignment_policy_denied", "attestation_authority_changed",
         "attestation_policy_mismatch", "authoritative_evaluation_unavailable", "catalog_authority_changed", "catalog_version_reused",
@@ -141,7 +141,7 @@ public static class SecurityEventCodes
         "risk_record_incomplete", "method_matrix_incomplete", "template_not_effective", "risk_acknowledgement_exists",
         "defect_lifecycle_exists", "defect_safeguard_required", "defect_closure_blocked", "defect_declaration_changed", "service_report_incomplete",
         "checklist_items_mismatch", "na_not_authorized", "port_call_unavailable", "template_unavailable", "verification_rejected",
-        "required_evidence_missing", "required_evidence_unconfigured", "evidence_changed", "stock_not_low", "requisition_already_open", "quantity_required",
+        "required_evidence_missing", "required_evidence_unconfigured", "evidence_changed", "stock_not_low", "spare_retired", "requisition_already_open", "quantity_required",
         "credential_document_required", "competence_requirement_unavailable", "evaluation_window_invalid", "manning_dispensation_required", "manning_dispensation_not_applicable", "manning_review_acknowledgement_required",
         "departure_release_not_permitted", "departure_release_forecast_only", "departure_window_invalid", "departure_authority_required", "decision_sequence_conflict",
         "review_campaign_open", "review_scope_mismatch", "reviewer_authority_required", "reviewer_qualification_unverified", "item_revision_stale", "source_authority_required",
@@ -184,14 +184,17 @@ public static class SecurityEventCodes
         "voice_handoff_confirmer_required",
         // SCREENS-VOYAGE.
         "reason_required", "same_person_handover", "watch_not_started", "standing_orders_not_acknowledged", "occurrence_time_invalid", "voyage_already_started",
-        "voyage_already_arrived", "voyage_not_planned", "arrival_release_closed", "arrival_authority_required",
+        "port_not_in_list", "sequence_already_used", "voyage_already_arrived", "voyage_not_planned", "arrival_release_closed", "arrival_authority_required",
         // Company rules and the steps they open.
-        "rule_not_approved", "rule_changed", "rule_incomplete", "change_window_closed", "voyage_not_arrived", "voyage_closure_open_points", "arrival_blocked", "arrival_not_current", "arrival_conditions_open", "arrival_sources_unreadable",
+        "rule_not_approved", "rule_changed", "copilot_not_configured", "provider_not_allowed", "copilot_unavailable", "copilot_key_refused", "copilot_request_refused", "copilot_cancelled", "copilot_company_limit", "copilot_busy", "value_already_confirmed", "vessel_required", "measure_not_defined", "period_not_finished", "no_value_to_confirm", "period_already_published", "suspected_personal_data", "rule_incomplete", "change_window_closed", "voyage_not_arrived", "voyage_closure_open_points", "arrival_blocked", "arrival_not_current", "arrival_conditions_open", "arrival_sources_unreadable",
         // SCREENS-CYBER.
         "secret_material_not_allowed", "network_detail_not_allowed", "exploit_detail_not_allowed", "cyber_case_exists", "safety_event_link_immutable", "severity_policy_missing",
         "containment_runbook_missing", "closure_sources_missing", "operational_authorization_missing",
         // SCREENS-CARGO.
         "cargo_operation_active", "classification_source_unavailable", "control_rule_unavailable", "applicability_source_unavailable",
-    }.ToFrozenSet(StringComparer.Ordinal);
+        "cargo_mandate_required", "cargo_questions_open", "cargo_form_not_covered", "cargo_observation_not_met",
+        // CopilotSend: which service got records of which group.
+        .. Poseidon.Domain.CopilotPolicy.SentCodes,
+    ]).ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }

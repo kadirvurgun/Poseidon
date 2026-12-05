@@ -9,6 +9,7 @@ import { readTechnicalScreenRoute, TechnicalScreensWorkspace } from './Technical
 import { vesselContextHref } from './WorkspaceVesselSwitcher'
 import { lensHref } from './workspace-lens-api'
 import { isSeparateWorkspaceDestination } from './workspace-search-api'
+import { emptyAssetDetails, emptyJobDetails } from './technical-details'
 
 // 13.05 "Teknik ve PMS" screens. Synthetic FICTIONAL data only. AUTHORED; execution DEFERRED to the bundle gate.
 const menu = ['technical-workspace', 'asset-reliability', 'job-pool', 'maintenance-history', 'running-hours-meter', 'condition-monitoring', 'reliability-analytics', 'spare-parts-catalog', 'inventory-stock', 'supplier-order-tracking', 'qr-asset-scan']
@@ -16,9 +17,10 @@ const asset = '44444444-4444-4444-8444-444444444444', job = '55555555-5555-4555-
   order = '88888888-8888-4888-8888-888888888888', spare = '99999999-9999-4999-8999-999999999999', at = '2026-11-20T08:00:00Z', hash = 'a'.repeat(64)
 const history = (over = {}, row = {}) => ({ vesselId: techVessel, state: 'AVAILABLE', reason: null, asOf: at, items: [{ workOrderId: order, workOrderRevision: 2, state: 'VERIFIED', workOrderNo: 'FICTIONAL-WO-1', assetId: asset,
   assetCode: 'FICTIONAL-P1', assetName: 'Pump', jobId: job, jobCode: 'FICTIONAL-J1', jobTitle: 'Overhaul', actualFinish: '2026-11-10', meterAfter: '1200', executorCount: 1, workDone: 'FICTIONAL overhauled', findings: null,
-  partsUsed: [{ spareId: null, quantity: '2', description: 'FICTIONAL gasket' }], evidenceFiles: 1, readingCount: 0, verifiedAt: at, closedAt: null, repeatDefect: 'UNKNOWN', ...row }], ...over })
-const assets = (over = {}, row = {}) => ({ vesselId: techVessel, state: 'AVAILABLE', reason: null, maintenanceState: 'AVAILABLE', historyState: 'AVAILABLE', defectState: 'AVAILABLE', asOf: at, notRecorded: ['CONDITION', 'REDUNDANCY'],
-  items: [{ assetId: asset, code: 'FICTIONAL-P1', name: 'Pump', systemFamily: null, maker: null, model: null, serialNumber: null, criticality: 'UNKNOWN', status: 'Draft', responsibleRoleId: null, lastMaintenance: null, nextDue: null, openDefects: [], ...row }], ...over })
+  partsUsed: [{ spareId: null, quantity: '2', description: 'FICTIONAL gasket' }], evidenceFiles: 1, readingCount: 0, verifiedAt: at, closedAt: null, repeatDefect: 'UNKNOWN', verifiedBy: ['superintendent'], ...row }], ...over })
+const assets = (over = {}, row = {}) => ({ vesselId: techVessel, state: 'AVAILABLE', reason: null, maintenanceState: 'AVAILABLE', historyState: 'AVAILABLE', defectState: 'AVAILABLE', conditionState: 'AVAILABLE', asOf: at,
+  items: [{ assetId: asset, code: 'FICTIONAL-P1', name: 'Pump', systemFamily: null, maker: null, model: null, serialNumber: null, criticality: 'UNKNOWN', status: 'Draft', responsibleRoleId: null, lastMaintenance: null, nextDue: null, openDefects: [],
+    revision: 1, savedAt: at, details: null, notes: null, requirements: [], condition: null, verifiedBy: null, returnToService: null, ...row }], ...over })
 const unknown = { state: 'UNKNOWN', value: null }
 const reliability = (over = {}, result = {}) => ({ vesselId: techVessel, state: 'AVAILABLE', reason: null, periodFrom: '2026-01-01T00:00:00Z', periodTo: '2026-07-01T00:00:00Z', algorithm: 'PMS_RELIABILITY_V1', sourceVersion: 'synthetic', asOf: at,
   downtimesWithoutDefect: 2, defectsWithoutEquipment: 0, items: [{ assetCode: 'FICTIONAL-P1', assetName: 'Pump', result: { assetId: asset, state: 'UNKNOWN', failureCount: null, restoredFailureCount: null, openFailureCount: null,
@@ -27,11 +29,14 @@ const equipment = { complete: true, canWrite: true, canReadHistory: true, items:
   maker: null, model: null, serialNumber: null, location: 'Engine room', commissionDate: null, responsibleRoleId: null, notes: null, status: 'Draft', provenance: 'SyntheticUnverified', revision: 1, version: 3 }] }
 const plans = { canWrite: true, canReadHistory: true, items: [{ id: plan, assetId: asset, jobId: job, ownerRoleId: null, inputs: { triggerType: 'Calendar', intervalValue: '30', intervalUnit: 'Day' }, revision: 1, version: 2, assetRevision: 1, status: 'Draft',
   provenance: 'UserDeclaredUnverified', referenceAt: at, savedAt: at, due: { state: 'ReviewRequired', reason: 'IncompletePlanContext', nextDueDate: null, nextDueMeter: null, algorithm: 'planning-v1' } }] }
+const jobRow = { id: job, code: 'FICTIONAL-J1', title: 'Overhaul', revision: 1, state: 'DRAFT', details: emptyJobDetails, missing: ['job_type'], provenance: 'UserDeclaredUnverified', savedAt: at, canDecide: false, inForce: null }
+const pool = (row = {}, over = {}) => ({ vesselId: techVessel, items: [{ ...jobRow, ...row }], canWrite: true, hasMore: false, canReadHistory: true, ...over })
 const measurement = (id: string, code: string, kind: string, unit: string) => ({ id, assetId: asset, code, kind, unit, source: 'MANUAL', precision: 1, rangeMin: null, rangeMax: null, parentPointId: null, revision: 1, version: 5,
   provenance: 'UserDeclaredUnverified', latest: null, band: kind === 'RUNNING_HOURS' ? 'COUNTER' : 'UNCONFIGURED', policyState: 'UNCONFIGURED', policyVersion: null, freshnessMinutes: null, freshness: 'UNCONFIGURED' })
 const points = { items: [measurement(point, 'FICTIONAL-RH', 'RUNNING_HOURS', 'HOUR'), measurement(order, 'FICTIONAL-TEMP', 'TEMPERATURE', 'CEL')], canWrite: false, kinds: [], units: {}, sources: [], sourceVersion: 'synthetic' }
-const spares = { items: [{ id: spare, vesselId: techVessel, revision: 1, version: 1, definition: { partNumber: 'FICTIONAL-SP', name: 'Seal kit', unit: 'pcs', criticality: 'UNKNOWN', assetId: null, minQuantity: null, maxQuantity: null, location: null },
-  count: null, stock: { state: 'STOCK_UNKNOWN', counted: null, countedAt: null, consumedSinceCount: null, projected: null, minimum: null, maximum: null, proposedQuantity: null, reasons: [], qualification: 'DECLARED_COUNT_UNVERIFIED_ADVISORY' },
+const spares = { items: [{ id: spare, vesselId: techVessel, revision: 1, version: 1, definition: { partNumber: 'FICTIONAL-SP', name: 'Seal kit', unit: 'pcs', criticality: 'UNKNOWN', assetId: null, minQuantity: null, maxQuantity: null, location: null,
+    partCode: null, manufacturer: null, reorderPoint: null, hazardState: null, shelfLifeDays: null, compatibility: null, preferredSupplier: null, riskImpact: null, responsibleRoleId: null, status: null },
+  count: null, stock: { state: 'STOCK_UNKNOWN', counted: null, countedAt: null, consumedSinceCount: null, projected: null, minimum: null, maximum: null, proposedQuantity: null, reasons: [], qualification: 'DECLARED_COUNT_UNVERIFIED_ADVISORY', shortage: null, variance: null },
   equipmentCriticality: 'UNKNOWN', openWorkOrderDemand: 0, openRequisitionId: null, transition: 'CREATE', sourceVersion: 'synthetic', hash, savedAt: at, provenance: 'UserDeclaredUnverified', currentRevision: true, canEdit: false }],
   offset: 0, limit: 25, hasMore: false, lowStock: 0, reviewRequired: 1, canWrite: false, canPropose: false, canApprove: false, criticalities: [], rejectReasons: [], qualification: 'synthetic', erpBoundary: 'EXPORT_REFERENCE_ONLY_NO_PURCHASE_ORDER', sourceVersion: 'synthetic' }
 const requisitions = { offset: 0, limit: 25, hasMore: false, items: [{ id: order, vesselId: techVessel, spareId: spare, spareRevision: 1, revision: 2, version: 2, state: 'APPROVED_FOR_ERP_EXPORT', proposedQuantity: '4', basisState: 'LOW_STOCK', basisProjected: '1',
@@ -45,7 +50,7 @@ function open(path: string, routes: Record<string, unknown>) {
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     const route = new URL(url, 'https://synthetic.invalid').pathname.replace('/api/v1/', '')
     if (route === 'auth/session') return json({ authenticated: true, canRead: true, actorId: techActor, tenantId: techTenant, csrfToken: 'synthetic-csrf' })
-    if (init?.method === 'POST' && route.endsWith('/jobs')) return json({ id: JSON.parse(String(init.body)).id })
+    if (init?.method === 'POST' && route.startsWith('pms/jobs')) return json({ ...jobRow, id: route.endsWith('/decision') ? job : JSON.parse(String(init.body)).id })
     return Object.hasOwn(routes, route) ? json(routes[route]) : json({ code: 'permission_denied' }, 403)
   })
   vi.stubGlobal('fetch', fetch)
@@ -88,34 +93,75 @@ describe('strict contracts', () => {
 
 describe('screens', () => {
   it('shows the exception sections and the equipment list without a combined readiness badge', async () => {
-    open(`/app/technical-workspace/${techVessel}`, { 'pms/command-center': centerFixture(), 'pms/asset-reliability': assets() })
+    open(`/app/technical-workspace/${techVessel}`, { 'pms/command-center': centerFixture(), 'pms/asset-reliability': assets(), [`equipment-hierarchy/${techVessel}`]: equipment })
     const main = await screen.findByTestId('technical-workspace')
     expect(await within(main).findByRole('button', { name: 'FICTIONAL-P1 · Pump' })).toBeInTheDocument()
     expect((await within(main).findAllByText(/Source unavailable: unknown, not zero/)).length).toBeGreaterThan(0)
     expect(within(main).queryByText('Blocked')).toBeNull()
   })
   it('keeps one failed section failed while the other section stays readable', async () => {
-    open(`/app/technical-workspace/${techVessel}`, { 'pms/asset-reliability': assets() })
+    open(`/app/technical-workspace/${techVessel}`, { 'pms/asset-reliability': assets(), [`equipment-hierarchy/${techVessel}`]: equipment })
     expect(await screen.findByRole('button', { name: 'FICTIONAL-P1 · Pump' })).toBeInTheDocument()
     expect(await screen.findByText('You do not have the server permission for this action or record.')).toBeInTheDocument()
   })
   it('labels a defect source without permission as access required, never as none', async () => {
-    open(`/app/asset-reliability/${techVessel}`, { 'pms/asset-reliability': assets({ defectState: 'ACCESS_REQUIRED' }, { openDefects: null }) })
+    open(`/app/asset-reliability/${techVessel}`, { 'pms/asset-reliability': assets({ defectState: 'ACCESS_REQUIRED' }, { openDefects: null }), [`equipment-hierarchy/${techVessel}`]: equipment })
     const table = await screen.findByRole('table')
     expect(table).toHaveTextContent('Access required: not shown'); expect(table).not.toHaveTextContent('None')
-    expect(screen.getByText(/Redundancy:/)).toHaveTextContent('Unknown')
+  })
+  it('shows condition, redundancy, verifier and return to service from their own records', async () => {
+    const details = { ...emptyAssetDetails, redundancy: 'FULL' }, decided = { defectId: order, recordedAt: at, decidedBy: ['superintendent'] }
+    open(`/app/asset-reliability/${techVessel}`, { 'pms/asset-reliability': assets({}, { details, condition: 'ALARM', verifiedBy: ['superintendent'], returnToService: decided, requirements: ['SYNTHETIC-RULE'] }), [`equipment-hierarchy/${techVessel}`]: equipment })
+    const row = (await screen.findByRole('button', { name: 'FICTIONAL-P1 · Pump' })).closest('tr')!
+    for (const shown of ['Alarm', 'Full', 'SYNTHETIC-RULE']) expect(row).toHaveTextContent(shown)
+  })
+  it('says that the condition is not calculated when there are too many measurement points', async () => {
+    open(`/app/asset-reliability/${techVessel}`, { 'pms/asset-reliability': assets({ conditionState: 'UNKNOWN' }, { condition: null }), [`equipment-hierarchy/${techVessel}`]: equipment })
+    expect(await screen.findByText(/more than 2000 measurement points/)).toBeInTheDocument()
+  })
+  it('shows the published job in force next to the open draft, a readable history and a cut list', async () => {
+    const published = { ...emptyJobDetails, instructions: 'FICTIONAL published text' }, draft = { ...emptyJobDetails, instructions: 'FICTIONAL draft text' }, entry = { action: 'SAVE', reason: null, by: ['superintendent'], savedAt: at }
+    const jobs = pool({ revision: 5, details: draft, missing: [], inForce: { revision: 4, details: published, savedAt: at } }, { hasMore: true })
+    const past = { vesselId: techVessel, jobId: job, hasMore: false, items: [{ ...entry, revision: 5, state: 'DRAFT', details: draft }, { ...entry, revision: 4, action: 'PUBLISH', state: 'PUBLISHED', details: published, reason: 'FICTIONAL checked' }, { ...entry, revision: 2, action: 'PUBLISH', state: 'SUPERSEDED', details: emptyJobDetails, reason: 'FICTIONAL first' }] }
+    open(`/app/job-pool/${techVessel}`, { 'pms/jobs': jobs, [`pms/jobs/${job}/history`]: past, [`maintenance-plan/${techVessel}`]: plans, [`equipment-hierarchy/${techVessel}`]: equipment }); const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'FICTIONAL-J1' })); expect(screen.getByText(/only the first 2000 jobs/)).toBeInTheDocument()
+    const inForce = screen.getByRole('region', { name: 'In force: revision 4' }); expect(inForce).toHaveTextContent('FICTIONAL published text'); expect(inForce).not.toHaveTextContent('FICTIONAL draft text'); expect(screen.getByText('FICTIONAL draft text')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'History of the job' })); const history = await screen.findByRole('region', { name: 'History of the job' }); await within(history).findByText(/FICTIONAL checked/)
+    expect(history.querySelectorAll('li')).toHaveLength(3); expect(history).toHaveTextContent('Replaced'); expect(history).toHaveTextContent('FICTIONAL first'); expect(history).not.toHaveTextContent(techActor)
   })
   it('lists jobs with their plans and records a new job once per client id', async () => {
-    const fetch = open(`/app/job-pool/${techVessel}`, { [`maintenance-plan/${techVessel}/references`]: { jobs: [{ id: job, code: 'FICTIONAL-J1', title: 'Overhaul', provenance: 'UserDeclaredUnverified' }], owners: [], policy: 'synthetic' },
-      [`maintenance-plan/${techVessel}`]: plans, [`equipment-hierarchy/${techVessel}`]: equipment })
+    const fetch = open(`/app/job-pool/${techVessel}`, { 'pms/jobs': pool(), [`maintenance-plan/${techVessel}`]: plans, [`equipment-hierarchy/${techVessel}`]: equipment })
     const row = (await screen.findByText('FICTIONAL-J1')).closest('tr')!
     expect(row).toHaveTextContent('Calendar · 30 Day'); expect(row).toHaveTextContent('Review required'); expect(row).toHaveTextContent('IncompletePlanContext')
     const user = userEvent.setup()
     await user.type(screen.getByLabelText('Code'), 'FICTIONAL-J2'); await user.type(screen.getByLabelText('Title'), 'Inspect'); await user.click(screen.getByRole('button', { name: 'Add job' }))
     await screen.findByText('FICTIONAL-J1')
     const call = fetch.mock.calls.find(([, init]) => init?.method === 'POST')!
-    expect((call[1]!.headers as Record<string, string>)['X-CSRF-TOKEN']).toBe('synthetic-csrf'); expect(JSON.parse(String(call[1]!.body))).toMatchObject({ code: 'FICTIONAL-J2', title: 'Inspect' })
+    expect((call[1]!.headers as Record<string, string>)['X-CSRF-TOKEN']).toBe('synthetic-csrf'); expect(JSON.parse(String(call[1]!.body))).toMatchObject({ code: 'FICTIONAL-J2', title: 'Inspect', expectedVersion: null, details: { estimatedMinutes: null, permitRequired: null } })
   })
+  it('edits job content in hours and keeps an unanswered question unanswered', async () => {
+    const fetch = open(`/app/job-pool/${techVessel}`, { 'pms/jobs': pool(), [`maintenance-plan/${techVessel}`]: plans, [`equipment-hierarchy/${techVessel}`]: equipment }), user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'FICTIONAL-J1' })); expect(screen.getByText(/Missing before publication/)).toHaveTextContent('Job type')
+    expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Edit job content' }))
+    await user.selectOptions(screen.getByLabelText('Job type'), 'Repair'); await user.type(screen.getByLabelText('Estimated duration (hours)'), '1.5'); await user.selectOptions(screen.getByLabelText('Permit required'), 'Yes')
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    const body = JSON.parse(String(fetch.mock.calls.find(([, init]) => init?.method === 'POST')![1]!.body))
+    expect(body).toMatchObject({ id: job, expectedVersion: 1, code: null, title: null, details: { jobType: 'REPAIR', estimatedMinutes: 90, permitRequired: true, riskAssessmentRequired: null } })
+  })
+  it('lets a person with the right publish a complete job only with a reason', async () => {
+    const fetch = open(`/app/job-pool/${techVessel}`, { 'pms/jobs': pool({ canDecide: true, missing: [] }, { canWrite: false }), [`maintenance-plan/${techVessel}`]: plans, [`equipment-hierarchy/${techVessel}`]: equipment }), user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'FICTIONAL-J1' })); expect(screen.queryByRole('button', { name: 'Edit job content' })).toBeNull()
+    const publish = screen.getByRole('button', { name: 'Publish' }); expect(publish).toBeDisabled()
+    await user.type(within(screen.getByRole('form', { name: 'Decision on this job' })).getByRole('textbox'), 'Synthetic check'); await user.click(publish)
+    const call = fetch.mock.calls.find(([, init]) => init?.method === 'POST')!
+    expect(String(call[0])).toContain(`pms/jobs/${job}/decision`); expect(JSON.parse(String(call[1]!.body))).toEqual({ expectedVersion: 1, action: 'PUBLISH', reason: 'Synthetic check' })
+  })
+  it('offers no history of a job without the right to read it', async () => {
+    open(`/app/job-pool/${techVessel}`, { 'pms/jobs': pool({}, { canReadHistory: false }), [`maintenance-plan/${techVessel}`]: plans, [`equipment-hierarchy/${techVessel}`]: equipment })
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'FICTIONAL-J1' })); expect(screen.queryByRole('button', { name: 'History of the job' })).not.toBeInTheDocument()
+  })
+
   it('filters maintenance history by the recorded finish and never claims that a defect is not repeated', async () => {
     open(`/app/maintenance-history/${techVessel}`, { 'pms/maintenance-history': history() })
     const row = (await screen.findByText('FICTIONAL-WO-1')).closest('tr')!
@@ -127,11 +173,11 @@ describe('screens', () => {
     open(`/app/maintenance-history/${techVessel}`, { 'pms/maintenance-history': history({ state: 'UNKNOWN', reason: 'HISTORY_PROJECTION_UNAVAILABLE', items: [] }) })
     expect(await screen.findByText('HISTORY_PROJECTION_UNAVAILABLE')).toBeInTheDocument(); expect(screen.queryByText('No records.')).toBeNull()
   })
-  it('opens the equipment card for one equipment and names the fields nobody records', async () => {
+  it('opens the equipment card for one equipment and shows its recorded facts', async () => {
     open(`/app/equipment-component-profile/${techVessel}?id=${asset}`, { [`equipment-hierarchy/${techVessel}`]: equipment, [`maintenance-plan/${techVessel}`]: plans, [`equipment-hierarchy/${techVessel}/measurement-points`]: points })
     const card = await screen.findByRole('region', { name: 'FICTIONAL-P1 · Pump' })
     expect(card).toHaveTextContent('Engine room'); expect(card).toHaveTextContent('Unknown')
-    expect(screen.getByText(/Maintenance strategy:/)).toHaveTextContent('Unknown')
+    expect(within(card).getByText('Maintenance strategy')).toBeInTheDocument(); expect(card).toHaveTextContent('full redundancy removes no blocker')
   })
   it('finds equipment only by its exact code, opens no link and says what a code does not prove', async () => {
     const fetch = open(`/app/qr-asset-scan/${techVessel}`, { [`equipment-hierarchy/${techVessel}`]: equipment, [`equipment-hierarchy/${techVessel}/measurement-points`]: points }), user = userEvent.setup()
@@ -181,7 +227,7 @@ describe('screens', () => {
     open(`/app/inventory-stock/${techVessel}`, { 'critical-spares': spares })
     const row = (await screen.findByText('FICTIONAL-SP')).closest('tr')!
     expect(row).toHaveTextContent('Stock unknown'); expect(row).toHaveTextContent('not configured / not configured'); expect(row).toHaveTextContent('Not recorded')
-    expect(screen.getByText(/Reorder point:/)).toHaveTextContent('Unknown')
+    expect(screen.getByText(/Reserved/)).toHaveTextContent('Unknown')
   })
   it('never derives an ERP order status from an approved requisition', async () => {
     open(`/app/supplier-order-tracking/${techVessel}`, { 'technical-requisitions': requisitions })

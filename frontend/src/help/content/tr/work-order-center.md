@@ -21,7 +21,7 @@ reviewed: false
 
 ## Adım adım
 1. Aracı seçin. **Kayıtlı iş emirleri** listesinde **Dönen iş emri numaralarında ara** alanıyla bu sayfadaki kayıtları süzün ve bir kaydı açın.
-2. Yeni iş için **Yeni iş emri taslağı** düğmesine basın, alanları doldurun ve **Değerlendirilmemiş taslağı kaydet** ile kaydedin. Eksik taslak kaydedilebilir.
+2. Yeni iş için **Yeni iş emri taslağı** düğmesine basın, alanları doldurun ve **Değerlendirilmemiş taslağı kaydet** ile kaydedin. Eksik taslak kaydedilebilir. Ekipman, iş, **Atanan kişi**, fotoğraf kanıtı ve doküman kanıtını adıyla seçin. İş emri türü, öncelik (P1–P4) ve kritiklik kaynaktaki listeden gelir. Kişi listesinde bugün gemiye atanmış mürettebat bulunur.
 3. **Uygulama ve kanıt** bölümünde yayım yetkiniz varsa **Zorunlu kanıt politikası** altında **Zorunlu kanıtı belirle** seçip kanıt türlerini işaretleyin ve **İş emrini yayımla** düğmesine basın. Belirlemeden yayımlarsanız, yayım yetkili biri **Zorunlu kanıtı değiştir** → **Zorunlu kanıtı kaydet** adımını kullanana kadar doğrulama engelli kalır.
 4. Uygulayıcı **İşe başla** ile işi başlatır. **Okumalar**, **Kullanılan yedek parçalar**, **Fotoğraf ve doküman kanıtı**, **Yapılan iş** ve **Bulgular** alanlarını doldurup **Kanıtı kaydet**, sonra **Kanıtı gönder** düğmesine basar.
 5. İşi uygulamamış yetkili doğrulayıcı kanıtı inceler. **Doğrulamayı kaydet** ile doğrular veya bir **İade nedeni** seçip **Uygulayıcıya iade et** ile geri gönderir.
@@ -38,12 +38,16 @@ reviewed: false
 
 ## Yapamazsınız / dikkat
 - İşi siz uyguladıysanız doğrulayamaz veya kapatamazsınız. Sayfa bunu "Bu işi siz uyguladınız; doğrulayamaz veya kapatamazsınız." diye belirtir.
+- İş emrinin bakım planı varsa ekipman, planın ekipmanı olmalıdır. Plan bir iş belirtiyorsa iş de aynı olmalıdır. Farklı olan reddedilir.
+- İşi kimin yaptığı ve doğruladığı yürütme kaydından gelir ve rolüyle gösterilir. Ürün çalışma izni tutmaz: izin **Bilinmiyor** kalır. Bağlı risk değerlendirmesi olmaması, gerekmediği anlamına gelmez.
+- Bir kişiyi atamak o kişiye yetki vermez. Kişinin ayrıca uygulama yetkisi olmalıdır.
 - Kanıt gönderildi, Doğrulandı ve Kapatıldı ayrı insan kayıtlarıdır. Sayfa bir ekipmanı hizmete hazır ilan etmez.
 - "Kayıtlı iş emri kaynağı" özeti kayıtlı taslak alanlarını anlatır ve şunu belirtir: "Serbest bırakma, kanıt kaydı, bağımsız doğrulama ve kapanış yürütme panelinde kaydedilir. Sunulan kanıt yalnızca bağımsız insan doğrulamasıyla kabul edilir, işi yapan kişi tarafından asla; ayrı bir kanıt kabul adımı yoktur ve doğrulama hizmete dönüş kararı değildir." Bu işlemler **Uygulama ve kanıt** bölümünde yapılır.
 - Okuma değerleri beyan edildiği gibi saklanır; birim dönüşümü veya eşik uygulanmaz.
 - Çevrimdışı kanıt kuyruğu yalnız onaylı çevrimdışı politika varsa ve iş devam ederken kullanılır. Çakışmalar otomatik birleştirilmez; **Çakışma merkezini aç** ile insan karar verir.
 
 ## Sorun olursa
+- **Bağlı kayda erişiminiz yok:** ileti alanın adıyla başlar. O bağlantıyı yeniden seçin; taslağın geri kalanı korunur.
 - **Kayıt değişti veya bu işlem mevcut durumda izinli değil:** **Yeniden yükle** ile güncel kaydı okuyun ve tekrar deneyin.
 - **Sonuç bilinmiyor:** **Aynı komutu yeniden dene** aynı komutu gönderir; yeni kayıt oluşturmaz.
 - **Yetki veya insan otoritesi eksik:** rol ve gemi bağlamınızı kontrol edin; gerekirse kiracı yöneticisine başvurun (13.03 §10).

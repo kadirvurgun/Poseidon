@@ -4,13 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RequisitionsView, SparesView, readSparesLocation } from './CriticalSparesWorkspace'
 import { sparesCopy } from './CriticalSparesWorkspace'
 import { criticalSpareApi } from './critical-spares-api'
+import { ApiError } from './api'
+import { changeAppLanguage } from '../i18n'
+import { recordReferenceApi } from './record-reference-api'
+import * as technicalApi from './technical-api'
 import { executionActor, executionTenant, executionVessel, requisitionFixture, spareFixture, sparePageFixture } from './work-order-execution-test-fixtures'
 
 vi.mock('./api', async original => ({ ...(await original<typeof import('./api')>()),
   session: vi.fn(async () => ({ authenticated: true, canRead: true, tenantId: executionTenant, actorId: executionActor, csrfToken: 'csrf' })) }))
 
 describe('DEV-110 critical spares and requisitions', () => {
-  beforeEach(() => { vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true); vi.spyOn(crypto, 'randomUUID').mockReturnValue('00000000-0000-4000-8000-0000000000aa') })
+  beforeEach(async () => { await changeAppLanguage('en', false); vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true); vi.spyOn(crypto, 'randomUUID').mockReturnValue('00000000-0000-4000-8000-0000000000aa') })
   afterEach(() => vi.restoreAllMocks())
   const t = sparesCopy.en
 
@@ -32,6 +36,56 @@ describe('DEV-110 critical spares and requisitions', () => {
     await user.click(screen.getByRole('button', { name: 'Propose requisition' }))
     await waitFor(() => expect(send).toHaveBeenCalledTimes(1))
     expect(JSON.parse(send.mock.calls[0][0].body)).toMatchObject({ spareId: spareFixture().id, spareRevision: 1 })
+  })
+
+  it('records the spare with equipment, supplier and role by name and lets the server fill the expected count', async () => {
+    const pump = '66666666-6666-4666-8666-666666666661', role = '66666666-6666-4666-8666-666666666662', maker = 'company-supplier:66666666-6666-4666-8666-666666666663@1'
+    vi.spyOn(technicalApi, 'snapshot').mockResolvedValue({ items: [{ id: pump, code: 'SYN-P1', name: 'Pump' }], roles: [{ id: role, code: 'chief-engineer' }], canWrite: true } as unknown as technicalApi.Snapshot)
+    vi.spyOn(technicalApi, 'owners').mockResolvedValue([role])
+    vi.spyOn(recordReferenceApi, 'options').mockResolvedValue({ vesselId: executionVessel, kind: 'Spare', field: 'preferred_supplier', state: 'AVAILABLE', companyList: null, hasMore: false,
+      items: [{ token: maker, source: 'company-supplier', id: maker.slice(17, 53), revision: 1, label: 'SYN Supplier', qualification: 'COMPANY_LIST' }] })
+    vi.spyOn(criticalSpareApi, 'list').mockResolvedValue(sparePageFixture([spareFixture()]))
+    const send = vi.spyOn(criticalSpareApi, 'send').mockResolvedValue({})
+    render(<SparesView vessel={executionVessel} online t={t}/>); const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await screen.findAllByRole('option', { name: 'SYN-P1 · Pump' })
+    await user.selectOptions(screen.getByRole('combobox', { name: /^Equipment/ }), pump); await user.selectOptions(screen.getByRole('combobox', { name: /^Fits this equipment/ }), pump)
+    await screen.findByRole('option', { name: 'SYN Supplier' }); await user.selectOptions(screen.getByLabelText('Preferred supplier'), maker)
+    await user.selectOptions(screen.getByRole('combobox', { name: /^Responsible role/ }), role); await user.type(screen.getByLabelText('Reorder point'), '1')
+    expect(screen.getByRole('button', { name: t.save })).toBeDisabled()
+    await user.clear(screen.getByLabelText('Reorder point')); await user.type(screen.getByLabelText('Reorder point'), '4')
+    await user.click(screen.getByRole('checkbox', { name: t.recordCount })); await user.clear(screen.getByLabelText(t.countedQuantity)); await user.type(screen.getByLabelText(t.countedQuantity), '3'); await user.type(screen.getByLabelText('Batch on the part'), 'SYN-LOT')
+    await user.click(screen.getByRole('button', { name: t.save }))
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1))
+    expect(JSON.parse(send.mock.calls[0][0].body)).toMatchObject({ definition: { assetId: pump, compatibility: [pump], preferredSupplier: maker, responsibleRoleId: role, reorderPoint: '4', hazardState: null }, count: { quantity: '3', batchNo: 'SYN-LOT', expected: null } })
+  })
+
+  it('corrects a typing error in a count with the time of that count and keeps a new count apart', async () => {
+    const counted = { ...spareFixture(), count: { quantity: '12', countedAt: '2026-11-20T07:00:00Z', batchNo: 'SYN-LOT', expiresOn: '2027-01-01', expected: '10' } }
+    vi.spyOn(criticalSpareApi, 'list').mockResolvedValue(sparePageFixture([counted])); const send = vi.spyOn(criticalSpareApi, 'send').mockResolvedValue({})
+    render(<SparesView vessel={executionVessel} online t={t}/>); const user = userEvent.setup(); await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    const fresh = screen.getByRole('checkbox', { name: t.recordCount }), correct = screen.getByRole('checkbox', { name: t.correctCount })
+    await user.click(fresh); expect(screen.getByLabelText('Batch on the part')).toHaveValue(''); await user.click(correct); expect(fresh).not.toBeChecked(); expect(screen.getByText(t.correctCountHint)).toBeInTheDocument()
+    // A correction cannot remove the count.
+    await user.clear(screen.getByLabelText(t.countedQuantity)); expect(screen.getByRole('button', { name: t.save })).toBeDisabled()
+    await user.type(screen.getByLabelText(t.countedQuantity), '10'); await user.click(screen.getByRole('button', { name: t.save })); await waitFor(() => expect(send).toHaveBeenCalledTimes(1))
+    expect(JSON.parse(send.mock.calls[0][0].body).count).toEqual({ quantity: '10', countedAt: '2026-11-20T07:00:00Z', batchNo: 'SYN-LOT', expiresOn: '2027-01-01', expected: null })
+  })
+
+  it('proposes no requisition for a retired spare', async () => {
+    const spare = spareFixture(); vi.spyOn(criticalSpareApi, 'list').mockResolvedValue(sparePageFixture([{ ...spare, definition: { ...spare.definition, status: 'RETIRED' } }]))
+    render(<SparesView vessel={executionVessel} online t={t}/>); await screen.findByRole('button', { name: 'Edit' }); expect(screen.queryByRole('button', { name: t.propose })).not.toBeInTheDocument()
+  })
+
+  it('offers no retired equipment and says which link was refused instead of access denied', async () => {
+    const pump = '66666666-6666-4666-8666-666666666661', old = '66666666-6666-4666-8666-666666666664'
+    vi.spyOn(technicalApi, 'snapshot').mockResolvedValue({ items: [{ id: pump, code: 'SYN-P1', name: 'Pump' }, { id: old, code: 'SYN-P0', name: 'Old pump', details: { status: 'RETIRED' } }], roles: [], canWrite: true } as unknown as technicalApi.Snapshot)
+    vi.spyOn(technicalApi, 'owners').mockResolvedValue([]); vi.spyOn(recordReferenceApi, 'options').mockRejectedValue(new ApiError(403)); vi.spyOn(criticalSpareApi, 'list').mockResolvedValue(sparePageFixture([spareFixture()]))
+    vi.spyOn(criticalSpareApi, 'send').mockRejectedValue(new ApiError(403, 'linked_resource_unavailable', { compatibility: ['linked_resource_unavailable'] }))
+    render(<SparesView vessel={executionVessel} online t={t}/>); const user = userEvent.setup(); await user.click(await screen.findByRole('button', { name: 'Edit' })); await screen.findAllByRole('option', { name: 'SYN-P1 · Pump' })
+    expect(screen.queryByRole('option', { name: 'SYN-P0 · Old pump' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: t.save }))
+    expect(await screen.findByText(/^Fits this equipment: The linked record is not available to you/)).toBeVisible(); expect(screen.queryByText(t.denied)).toBeNull()
   })
 
   it('lets only a different human decide and requires a reason for rejection', async () => {

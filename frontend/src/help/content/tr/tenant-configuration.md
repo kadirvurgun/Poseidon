@@ -32,8 +32,9 @@ Bu sayfa iki soruyu cevaplar: "Hangi alan parametrik?" ve "Sistem tanımları ne
 8. Eski bir değere dönmek için kaydın **Tarihçe** bölümünde **Bu değeri yeniden öner** düğmesine basın. Bu yeni bir öneridir ve yeniden karar ister.
 9. **Sistem tanımları** sekmesi tanımları sahibi olan belgeye göre sayar. **Kullanım sağlığı** sekmesi hangi tanımın sahip denetiminin kayıtlı olduğunu gösterir.
 
-10. **Şirket kuralları** sekmesi, kaynakların şirkete bıraktığı kurallar içindir: etki yöntemi, varış kontrol listesi, sefer kapatma ve yönetim gözden geçirmesinin üç kuralı. **Yeni sürüm gir** bölümünü açın, dayanağı yazın ve soruları doldurun.
+10. **Şirket kuralları** sekmesi, kaynakların şirkete bıraktığı kurallar içindir: etki yöntemi, varış kontrol listesi, sefer kapatma, yönetim gözden geçirmesinin üç kuralı, yük kural seti, emniyet kültürü ile müşteri değeri yöntemleri yardımcının kullanım kuralı ve gizli bildirim metinleri. **Yeni sürüm gir** bölümünü açın, dayanağı yazın ve soruları doldurun.
 11. Başka bir kişi gerekçe yazıp **Şirket kuralı olarak onayla** düğmesine basar. Bu kurala bağlı adımlar o zaman açılır. Kayıtlar, yapıldıkları sürümü saklar.
+12. **Liman listesi** ve **Tedarikçi listesi** aynı sekmede girilir: **Kayıt ekle** düğmesine basıp kod ve ad yazın (en çok 500). Kayıtlar bir girişi ancak onaydan sonra seçebilir. Yalnız ad değişiyorsa kodu koruyun.
 
 ## Durumlar ne anlama gelir
 - **Uygulandı:** tanım üründe kayıtlıdır. Etkin bir değeri olduğu anlamına gelmez.

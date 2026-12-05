@@ -27,11 +27,13 @@ Shows the last declared count of the spares, the use recorded since the count, t
 - **Stock unknown:** no count is declared. It is not zero stock.
 - **Low stock:** the projected quantity is at or below the minimum.
 - **Above minimum (declared):** based on a declared count; it is not audited stock.
+- **Short of minimum:** the quantity missing up to the minimum. **Unknown** when there is no count or no minimum.
+- **Variance:** the counted quantity minus the quantity expected at that moment. The first count has no variance.
 - **Not held in this product:** fields of the source analysis without a record or connected source. They are unknown, not empty or zero.
 
 ## What you cannot do / caution
 - No count, receipt or issue is recorded on this page.
-- Reserved quantity, lot and expiry are not held in this product.
+- Reserved and available quantity belong to the ERP. Batch and expiry show only what a person read on the part at the last count.
 
 ## If something goes wrong
 - **The record could not be loaded:** check the connection and use **Reload**.

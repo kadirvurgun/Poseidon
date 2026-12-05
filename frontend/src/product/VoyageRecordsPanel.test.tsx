@@ -85,7 +85,7 @@ it('refuses a handover shown as accepted without its accepted version', async ()
 it('records an actual time apart from the plan and refuses a phase without its time', async () => {
   const item = voyage({ phase: 'NOT_OBSERVED', actualDepartureAt: null })
   replies[voyages] = { vesselId: ship, items: [item], truncated: false, canWrite: true, livePosition: 'NOT_CONFIGURED', closureRule: null }
-  replies[`${voyages}/${record}`] = { voyage: item, history: [], historyTruncated: false, canWrite: true, closures: [], canClose: false }
+  replies[`${voyages}/${record}`] = { voyage: item, history: [], historyTruncated: false, canWrite: true, closures: [], canClose: false, portCalls: [], portList: null }
   const { unmount } = render(<VoyageRecordsPanel screen="voyage-live" vessel={ship} language="en"/>)
   fireEvent.click(await screen.findByRole('button', { name: /FIC-V1/ }))
   const form = screen.getByRole('form', { name: 'Record the actual departure', hidden: true })
@@ -151,7 +151,7 @@ it('answers the company checklist and releases only with a safeguard of the Mast
 it('closes a voyage with the company rule and shows the rule version of an earlier closing', async () => {
   const item = voyage({ phase: 'ARRIVED', actualArrivalAt: later }), closing = rule('VOYAGE_CLOSURE_RULE')
   replies[voyages] = { vesselId: ship, items: [item], truncated: false, canWrite: true, livePosition: 'NOT_CONFIGURED', closureRule: closing }
-  replies[`${voyages}/${record}`] = { voyage: item, history: [], historyTruncated: false, canWrite: true, canClose: true, closures: [{ revision: 2, rule: { ...closing, revision: 1, state: 'SUPERSEDED' }, answers: [answer], actorId: actor, actorIsYou: false, recordedAt: at }] }
+  replies[`${voyages}/${record}`] = { voyage: item, history: [], historyTruncated: false, canWrite: true, canClose: true, portCalls: [], portList: null, closures: [{ revision: 2, rule: { ...closing, revision: 1, state: 'SUPERSEDED' }, answers: [answer], actorId: actor, actorIsYou: false, recordedAt: at }] }
   const { container } = render(<VoyageRecordsPanel screen="voyage-live" vessel={ship} language="en"/>)
   fireEvent.click(await screen.findByRole('button', { name: /FIC-V1/ }))
   const form = await screen.findByRole('form', { name: 'Close the voyage', hidden: true }), submit = within(form).getByRole('button', { name: 'Close the voyage', hidden: true }); expect(submit).toBeDisabled()
@@ -173,4 +173,23 @@ it('replaces the own list of the screen by the panel and names the same records 
   expect(await screen.findByTestId('voyage-records')).toBeInTheDocument(); expect(container.querySelector('[data-section="voyage"]')).toBeNull(); expect(screen.queryByText(/This page only reads/)).toBeNull()
   expect(rowStateText('en', row)).toBe('Planned'); expect(factText('en', 'Voyage', row.facts[0])).toEqual({ label: 'Planned departure', value: '2026-12-04 08:00Z' })
   expect(rowStateText('en', { ...row, kind: 'WatchHandover', state: 'OFFERED' })).toBe('Offered')
+})
+
+it('plans the port calls of a voyage from the approved port list of the company', async () => {
+  const item = voyage(), ports = rule('PORT_LIST', { items: [{ key: 'FIC-NORTH', text: 'FICTIONAL port North', area: null, required: null, allowNotApplicable: null }], acceptableAreas: [], validityMinutes: null, requireDeparture: null })
+  const call = { id: role, revision: 2, version: 5, content: { sequence: 1, portCode: 'FIC-OLD', terminal: null, plannedArrivalAt: at, plannedDepartureAt: null, notes: null }, portName: 'FICTIONAL port Old', portInList: false, withdrawn: false, savedAt: at }
+  const view = { voyage: item, history: [], historyTruncated: false, canWrite: true, closures: [], canClose: false, portCalls: [call], portList: ports }
+  replies[voyages] = { vesselId: ship, items: [item], truncated: false, canWrite: true, livePosition: 'NOT_CONFIGURED', closureRule: null }; replies[`${voyages}/${record}`] = view
+  const { unmount } = render(<VoyageRecordsPanel screen="voyage-live" vessel={ship} language="en"/>)
+  fireEvent.click(await screen.findByRole('button', { name: /FIC-V1/ }))
+  expect(await screen.findByText('No longer in the approved port list')).toBeInTheDocument()
+  const form = screen.getByRole('form', { name: 'Add a port call', hidden: true })
+  expect(within(form).getByLabelText(/Order in the voyage/)).toHaveValue(2)
+  fireEvent.change(within(form).getByLabelText(/^Port/), { target: { value: 'FIC-NORTH' } }); fireEvent.submit(form)
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]).toMatchObject({ path: `${voyages}/${record}/port-calls`, body: { expectedVersion: null, withdraw: false, reason: null, content: { sequence: 2, portCode: 'FIC-NORTH', terminal: null, plannedArrivalAt: null, plannedDepartureAt: null, notes: null } } }); unmount()
+  replies[`${voyages}/${record}`] = { ...view, portCalls: [], portList: null }
+  const { container } = render(<VoyageRecordsPanel screen="voyage-live" vessel={ship} language="en"/>)
+  fireEvent.click(await screen.findByRole('button', { name: /FIC-V1/ }))
+  await waitFor(() => expect(container.querySelector('[data-rule-missing="PORT_LIST"]')).not.toBeNull()); expect(screen.queryByRole('form', { name: 'Add a port call', hidden: true })).toBeNull()
 })

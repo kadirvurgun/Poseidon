@@ -40,11 +40,11 @@ function common(value: unknown, vessel: string, keys: readonly string[]) {
 }
 export function decodeFuelLedger(input: unknown, vessel: string): FuelLedger {
   const value = common(input, vessel, ['vesselId', 'entries', 'unplaced', 'window', 'truncated', 'unit', 'grouping', 'qualifications', 'sourceVersion'])
-  if (value.unit !== 'mt' || value.grouping !== 'FUEL_TYPE_ONLY_TANK_REFERENCE_UNAVAILABLE' || !(value.qualifications as string[]).includes('MISSING_TERM_NOT_ASSUMED_ZERO') || !(value.qualifications as string[]).includes('TANK_REFERENCE_UNAVAILABLE')) fail()
+  if (value.unit !== 'mt' || value.grouping !== 'FUEL_TYPE_ONLY_TANKS_NOT_SEPARATED' || !(value.qualifications as string[]).includes('MISSING_TERM_NOT_ASSUMED_ZERO') || !(value.qualifications as string[]).includes('TANKS_NOT_SEPARATED')) fail()
   const entries = (value.entries as unknown[]).map(entry => {
     if (!exact(entry, ['record', 'assessment']) || !exact(entry.assessment, ['recordId', 'reviewState', 'balance', 'continuity', 'previousRecordId', 'flags', 'basis'])) fail()
     const record = decodeShipOpsRecord(entry.record, vessel, 'Fuel'), a = entry.assessment
-    if (a.recordId !== record.id || !(a.previousRecordId === null || isGuid(a.previousRecordId)) || !codes(a.flags) || !codes(a.basis) || !a.basis.includes('TANK_REFERENCE_UNAVAILABLE') || record.canEdit && !record.currentRevision) fail()
+    if (a.recordId !== record.id || !(a.previousRecordId === null || isGuid(a.previousRecordId)) || !codes(a.flags) || !codes(a.basis) || !a.basis.includes('TANKS_NOT_SEPARATED') || record.canEdit && !record.currentRevision) fail()
     const balance = check(a.balance), continuity = check(a.continuity)
     overall(a.reviewState, a.flags, [balance.state, continuity.state])
     return { record, assessment: { ...a, balance, continuity } as FuelLedgerAssessment }

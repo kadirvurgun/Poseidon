@@ -69,13 +69,14 @@ public static partial class HrEndpoints
     }
 
     // ---------- Names: one crew identity policy for both the crew and the HR screens ----------
-    internal static HrPersonLabelDto Label(HttpContext h, TrustedActor a, Person p)
+    internal static HrPersonLabelDto Label(HttpContext h, TrustedActor a, Person p) => Label(h.RequestServices, a, p);
+    internal static HrPersonLabelDto Label(IServiceProvider services, TrustedActor a, Person p)
     {
-        if (!h.RequestServices.GetRequiredService<CrewIdentityPolicy>().Allows(a, false)) return new(p.Id, null, "Restricted");
+        if (!services.GetRequiredService<CrewIdentityPolicy>().Allows(a, false)) return new(p.Id, null, "Restricted");
         if (p.IdentityStorageState != "ProtectedV1") return new(p.Id, null, "Unavailable");
         try
         {
-            var name = CrewIdentityStorage.Open(p, h.RequestServices.GetRequiredService<CrewProfileProtection>()).Name;
+            var name = CrewIdentityStorage.Open(p, services.GetRequiredService<CrewProfileProtection>()).Name;
             return new(p.Id, name, name == null ? "NotRecorded" : "Visible");
         }
         catch (CryptographicException) { return new(p.Id, null, "Unavailable"); }

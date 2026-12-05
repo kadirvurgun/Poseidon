@@ -54,7 +54,7 @@ public static partial class OperationalDowntimeEndpoints
         var authorities=CanReview(actor,vessel)?ShipOpsLifecycleAuthority.Resolve(h,actor,vessel,ShipOperationsLifecycle.DowntimeScope):[];
         var recorder=(await Recorders(db,vessel,id,ct)).Contains(actor!.Id);
         var allowed=ShipOperationsLifecycle.Allowed(head.ClosureState).Where(a=>ShipOperationsLifecycle.ReviewActions.Contains(a)
-            ? authorities.Length>0 && (a==ShipOperationsLifecycle.Return || !recorder) : canWrite).ToArray();
+            ? authorities.Length>0 && (!recorder || !ShipOperationsLifecycle.NeedsOtherPerson(head.ClosureState,a)) : canWrite).ToArray();
         DowntimeEvidenceOptionDto[] options=[];
         if(canWrite && ControlEvidenceEndpoints.Read(actor) && ShipOperationsLifecycle.Editable(head.ClosureState))
             options=(await CurrentEvidence(db,actor,vessel).OrderByDescending(r=>r.SavedAt).ThenBy(r=>r.Id).Select(r=>new{r.Id,r.Revision,r.Lifecycle,r.SavedAt}).Take(25).ToArrayAsync(ct))
@@ -121,7 +121,10 @@ public static partial class OperationalDowntimeEndpoints
             var fields=DowntimePolicy.ReadFields(vessel,row.FieldsJson);
             if(command.Action is ShipOperationsLifecycle.Submit or ShipOperationsLifecycle.Verify or ShipOperationsLifecycle.Close && ShipOperationsLifecycle.DowntimeMissingRequired(fields).Length>0)
                 return await Fail(h,422,"downtime_record_incomplete");
-            if(command.Action is ShipOperationsLifecycle.Verify or ShipOperationsLifecycle.Close && (await Recorders(db,vessel,id,ct)).Contains(actor.Id))
+            // A linked voyage, work order, defect or event that was withdrawn or cancelled in the meantime has to be corrected first. A newer revision of it is accepted.
+            if(command.Action is ShipOperationsLifecycle.Submit or ShipOperationsLifecycle.Verify or ShipOperationsLifecycle.Close &&
+                await DailyOperationsEndpoints.References(h).BrokenLink(new(db,actor,vessel,"Downtime",now,RecordReferences.Values(fields)),ct) is {} broken)return await Fail(h,422,"linked_resource_unavailable",broken);
+            if(ShipOperationsLifecycle.NeedsOtherPerson(row.ClosureState,command.Action) && (await Recorders(db,vessel,id,ct)).Contains(actor.Id))
                 return await Fail(h,403,"separation_of_duties");
             var pins=Evidence(row.ClaimEvidenceJson).ToList();
             if(command.Action==ShipOperationsLifecycle.LinkEvidence) {

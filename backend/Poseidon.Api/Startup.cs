@@ -25,6 +25,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddSingleton(configuration.GetSection("PilotTelemetry").Get<PilotTelemetrySettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         // RATE-LIMIT-01: shared (PostgreSQL) or in-process technical rate limiting for invitation and pilot telemetry.
         services.AddSharedRateLimiting(configuration, hostEnvironment);
+        services.AddCopilot(configuration);
         // Pilot program kit: absent operator retention configuration leaves pilot feedback capture unavailable.
         services.AddSingleton(configuration.GetSection("PilotProgram").Get<PilotProgramSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         services.AddSingleton<IProfileFreshnessPolicySource, UnconfiguredProfileFreshnessPolicy>();
@@ -257,6 +258,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapDailyOffline();
             endpoints.MapDailyReviews();
             endpoints.MapDailyReferences();
+            endpoints.MapRecordReferences();
             endpoints.MapDailyEngineReferences();
             endpoints.MapAuditHistory();
             endpoints.MapSecureFiles();
@@ -307,8 +309,12 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapVoiceEventDrafts();
             endpoints.MapPmsCommandCenter();
             endpoints.MapTechnicalScreens();
+            endpoints.MapMaintenanceJobs();
             endpoints.MapSafetyWork(); // 13.05 safety, risk and emergency screens (read-only)
             endpoints.MapManagementOfChange(); // 50.01 Rev3 s14-15
+            endpoints.MapSafetyCulture(); // 61.01 s14 and s43-44: learning cards and the three fixed measures
+            endpoints.MapCustomerValue(); // 63.05: measured values of the company with their starting value
+            endpoints.MapCopilot(); // 17.01, 60.03: questions about readable records; nothing is stored
             endpoints.MapCompanyRules(); // company rules that open the steps of 50.01 s14, 60.01 s8 and 63.04 s23
             endpoints.MapManagementReviews(); // 63.04 s4-10
             endpoints.MapIntegrationDefinitions(); // 63.02 s3-7

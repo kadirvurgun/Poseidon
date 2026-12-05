@@ -127,6 +127,9 @@ public sealed class WorkOrderExecutionPolicyTests
         var spare=Guid.NewGuid();var proposer=Guid.NewGuid();var approver=Guid.NewGuid();
         var healthy=Spare("2","10","5");
         Assert.Equal("stock_not_low",CriticalSparePolicy.Propose(spare,1,healthy,CriticalSparePolicy.Project(healthy,[]),"UNKNOWN",0,proposer,T0).Error);
+        // A spare that is out of use is not ordered again, however low its stock is.
+        var retired=Spare("2",null,"1");retired=retired with{Definition=retired.Definition with{Status="RETIRED"}};
+        Assert.Equal("spare_retired",CriticalSparePolicy.Propose(spare,1,retired,CriticalSparePolicy.Project(retired,[]),"UNKNOWN",0,proposer,T0).Error);
         var low=Spare("2",null,"1");var (proposal,error)=CriticalSparePolicy.Propose(spare,1,low,CriticalSparePolicy.Project(low,[]),"Critical",1,proposer,T0);
         Assert.Null(error);Assert.Equal("PROPOSED",proposal!.State);Assert.Null(proposal.ProposedQuantity);Assert.Equal("Critical",proposal.EquipmentCriticality);
         Assert.Equal("separation_of_duties",CriticalSparePolicy.Decide(proposal,"APPROVE",proposer,T0,"3",null).Error);

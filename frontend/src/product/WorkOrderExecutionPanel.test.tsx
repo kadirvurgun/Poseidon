@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WorkOrderExecutionPanel } from './WorkOrderExecutionPanel'
 import { ApiError } from './api'
-import { workOrderExecutionApi } from './work-order-execution-api'
+import { decodeExecutionView, workOrderExecutionApi } from './work-order-execution-api'
 import { criticalSpareApi } from './critical-spares-api'
 import { executionActor, executionFixture, executionTenant, executionVessel, executionViewFixture, executionWorkOrder, sparePageFixture } from './work-order-execution-test-fixtures'
 
@@ -38,6 +38,16 @@ describe('DEV-054 work order execution panel', () => {
     const command = send.mock.calls[0][0]
     expect(command.kind).toBe('evidence')
     expect(JSON.parse(command.body)).toMatchObject({ expectedVersion: 12, expectedRevision: 2, evidence: { readings: [{ code: 'TEMP', value: '61.5' }] } })
+  })
+
+  it('shows people by role, keeps the permit unknown and never reads a missing risk link as none needed', async () => {
+    const value = executionViewFixture(), view = vi.spyOn(workOrderExecutionApi, 'view').mockResolvedValue(value); const first = renderPanel()
+    const context = await screen.findByLabelText('People, permit and risk')
+    expect(context).toHaveTextContent('Chief Engineer'); expect(context).toHaveTextContent('This product does not hold permits to work'); expect(context).toHaveTextContent('This does not mean that none is needed')
+    first.unmount(); view.mockResolvedValue({ ...value, context: { ...value.context, riskState: 'ACCESS_REQUIRED' } }); renderPanel()
+    expect(await screen.findByLabelText('People, permit and risk')).not.toHaveTextContent('No linked risk assessment')
+    expect(() => decodeExecutionView({ ...value, context: { ...value.context, permitState: 'VALID' } }, executionVessel, executionWorkOrder)).toThrow()
+    expect(decodeExecutionView(value, executionVessel, executionWorkOrder)).toEqual(value)
   })
 
   it('offers verification only to a non-executor and keeps the same key after an unknown outcome', async () => {

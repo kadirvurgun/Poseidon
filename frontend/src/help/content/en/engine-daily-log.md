@@ -15,6 +15,8 @@ The engine daily log keeps the selected ship's **engine watch records** as draft
 - **Chief Engineer:** to review the saved log, link it to work orders and defects and record the review as a human act (13.03 §5). Only an appointment with the Chief Engineer duty can record an engine log review.
 
 ## Before you start
+- **Fields that link to another record** (watch engineer, work orders, evidence) are chosen from a list by name. You need the read permission of that module; without it the form says so and the field can stay Unknown.
+- The watch engineer comes from the crew assignments that are valid on the log date. Enter the date first. Names need the crew identity permission.
 - In the top context bar, select the **right company and ship**.
 - Reading needs `daily.engine.read`; saving needs `daily.engine.write` and edit rights on this ship. Recording a review needs `daily.engine.write` with edit rights on this ship, `daily.engine.review`, plus a current Chief Engineer appointment for this exact record.
 - Linking work orders or defects also needs read access to those records.

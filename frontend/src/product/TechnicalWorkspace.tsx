@@ -13,10 +13,13 @@ import { ApiError, session } from './api';
 import type { Session } from './directory-contract';
 import { EquipmentHierarchyTree } from './EquipmentHierarchyTree';
 import { assetFields, planFields } from './technical-fields';
-import { TechnicalOverview, TechnicalPlanList, TechnicalEmptyDetail, EquipmentSummary, MaintenancePlanSummary } from './TechnicalReadViews';
+import { AssetDetailsList, TechnicalOverview, TechnicalPlanList, TechnicalEmptyDetail, EquipmentSummary, MaintenancePlanSummary } from './TechnicalReadViews';
 import { Button } from '../components/ui/button';
 import { Plus, Search } from 'lucide-react';
 import * as api from './technical-api';
+import { ownerRoleName, type AssetDetails } from './technical-details';
+import { linkRefusal } from './RecordReferences';
+import { AssetDetailsFields, assetLinkLabel } from './TechnicalDetailFields';
 import './technical-workspace.css';
 import { EnterpriseActions, EnterpriseFormGrid, EnterprisePageHeader } from './EnterprisePatterns';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
@@ -232,15 +235,21 @@ export function TechnicalWorkspace() {
                 inputs: {}, referenceAt: new Date().toISOString() } : plan ? { id: plan.id, baseVersion: plan.version, assetId: plan.assetId, jobId: plan.jobId, ownerRoleId: plan.ownerRoleId, inputs: plan.inputs, referenceAt: plan.referenceAt } : null);
         else
             setEditor(create ? { id: crypto.randomUUID(), baseVersion: null, parentId: null, code: null, name: null, level: 'Equipment', systemFamily: null,
-                equipmentType: null, criticality: null, maker: null, model: null, serialNumber: null, location: null, commissionDate: null, responsibleRoleId: null, notes: null }
+                equipmentType: null, criticality: null, maker: null, model: null, serialNumber: null, location: null, commissionDate: null, responsibleRoleId: null, notes: null, details: null }
                 : asset ? { id: asset.id, baseVersion: asset.version, parentId: asset.parentId, code: asset.code, name: asset.name, level: asset.level, systemFamily: asset.systemFamily,
                     equipmentType: asset.equipmentType, criticality: asset.criticality, maker: asset.maker, model: asset.model, serialNumber: asset.serialNumber, location: asset.location,
-                    commissionDate: asset.commissionDate, responsibleRoleId: asset.responsibleRoleId, notes: asset.notes } : null);
+                    commissionDate: asset.commissionDate, responsibleRoleId: asset.responsibleRoleId, notes: asset.notes, details: asset.details ?? null } : null);
     });
     const change = (name: string, value: string, inputs = false) => {
         if (!editor || !canShowPrivate || busy || uncertain || conflict)
             return;
         setEditor(inputs && 'inputs' in editor ? { ...editor, inputs: { ...editor.inputs, [name]: value || null } } : { ...editor, [name]: value || null });
+        setDirty(true);
+        savedAttempt.current = null;
+    };
+    const changeDetails = (details: AssetDetails) => {
+        if (!editor || 'inputs' in editor || !canShowPrivate || busy || uncertain || conflict) return;
+        setEditor({ ...editor, details });
         setDirty(true);
         savedAttempt.current = null;
     };
@@ -305,7 +314,7 @@ export function TechnicalWorkspace() {
             if (unknown) setNotice(localizedText(en, 'pairs.m_9ff9e5844dc2e66a'));
             if (active()) {
                 setConflict(!unknown && status === 409);
-                setNotice(unknown ? localizedText(en, 'pairs.m_9ff9e5844dc2e66a')
+                setNotice(unknown ? localizedText(en, 'pairs.m_9ff9e5844dc2e66a') : problem instanceof ApiError && linkRefusal(problem, assetLinkLabel(language), language) ? linkRefusal(problem, assetLinkLabel(language), language)!
                     : status === 409 ? localizedText(en, 'pairs.m_a240687aa75a4858')
                         : status === 401 || status === 403 ? localizedText(en, 'pairs.m_09990dfbb814a254') : localizedText(en, 'pairs.m_fb43667d523613b2'));
                 if ([401, 403, 404].includes(status)) {
@@ -389,10 +398,10 @@ export function TechnicalWorkspace() {
         </section><section aria-label={localizedText(en, "pairs.m_bf14f1c0eb80dc29")}>
           {route.id && !(route.plan ? plan : asset) && <p role="alert">{localizedText(en, "pairs.m_d3956072850197af")}</p>}
           {!route.id && !editor && <TechnicalEmptyDetail plan={route.plan} en={en}/>}
-          {!editor && asset && !route.plan && <EquipmentSummary asset={asset} en={en}/>}
+          {!editor && asset && !route.plan && <EquipmentSummary asset={asset} vessel={route.vessel} roles={assets.roles} language={language} en={en}/>}
           {!editor && asset && !route.plan && <button onClick={() => guard(() => window.location.assign(`/app/equipment-component-profile/${route.vessel}?id=${asset.id}`))}>{screensCopy[language].openCard}</button>}
           {!editor && asset && !route.plan && user && <DefectEquipmentLaunch session={user} vessel={route.vessel} assetId={asset.id} revision={asset.revision} language={language} disabled={dirty || observationDirty || busy || observationBusy || uncertain || observationUncertain || offline} onNavigate={href => guard(() => window.location.assign(href))}/>}
-          {!editor && plan && route.plan && <MaintenancePlanSummary plan={plan} asset={assets.items.find(asset => asset.id === plan.assetId)} references={refs} en={en}/>}
+          {!editor && plan && route.plan && <MaintenancePlanSummary plan={plan} asset={assets.items.find(asset => asset.id === plan.assetId)} references={refs} roles={assets.roles} language={language} en={en}/>}
           {!editor && asset && !route.plan && canShowPrivate && <MeasurementPointsPanel key={`${owner}:${route.vessel}:${asset.id}`} vessel={route.vessel} asset={asset.id} language={language}/>}
           {!editor && plan && route.plan && canShowPrivate && <PostponementPanel key={`${owner}:${route.vessel}:${plan.id}:${plan.revision}`} vessel={route.vessel} plan={plan.id} language={language}/>}
           {!editor && plan && route.plan && user && <WorkOrderPlanLaunch session={user} vessel={route.vessel} planId={plan.id} revision={plan.revision} language={language} disabled={dirty || observationDirty || busy || observationBusy || uncertain || observationUncertain || offline} onNavigate={href => guard(() => window.location.assign(href))}/>}
@@ -407,7 +416,7 @@ export function TechnicalWorkspace() {
                         due?: api.Due;
                         asset?: api.Asset;
                     };
-                    return <li key={i}><details><summary>{localizedText(en, "pairs.m_9063738166a73fc0")} {record.revision ?? '—'} · {record.savedAt ?? '—'}</summary>{record.due && <p>{dueState(record.due.state, en)} · {dueReason(record.due.reason, en)} · {record.referenceAt}</p>}<dl>{record.inputs && planFields.map(([key, english, turkish]) => <div key={key}><dt>{localizedLabel({ en: english, tr: turkish }, en)}</dt><dd>{record.inputs![key] ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))}</dd></div>)}{record.asset && assetFields.map(([key, english, turkish]) => <div key={key}><dt>{localizedLabel({ en: english, tr: turkish }, en)}</dt><dd>{record.asset![key] ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))}</dd></div>)}</dl></details></li>;
+                    return <li key={i}><details><summary>{localizedText(en, "pairs.m_9063738166a73fc0")} {record.revision ?? '—'} · {record.savedAt ?? '—'}</summary>{record.due && <p>{dueState(record.due.state, en)} · {dueReason(record.due.reason, en)} · {record.referenceAt}</p>}<dl>{record.inputs && planFields.map(([key, english, turkish]) => <div key={key}><dt>{localizedLabel({ en: english, tr: turkish }, en)}</dt><dd>{record.inputs![key] ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))}</dd></div>)}{record.asset && assetFields.map(([key, english, turkish]) => <div key={key}><dt>{localizedLabel({ en: english, tr: turkish }, en)}</dt><dd>{record.asset![key] ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))}</dd></div>)}</dl>{record.asset?.details && <AssetDetailsList vessel={route.vessel} details={record.asset.details} language={language}/>}</details></li>;
                 })}</ol>}
         </section></div>
       </>}
@@ -424,7 +433,7 @@ export function TechnicalWorkspace() {
         {'inputs' in editor ? <>
           <label>{localizedText(en, "pairs.m_77e9d3d4c2e4b44f")}<select required value={editor.assetId} onChange={e => change('assetId', e.target.value)}><option value="">{localizedText(en, "pairs.m_01b23fcd15621f8f")}</option>{assets?.items.map(a => <option key={a.id} value={a.id}>{a.name || a.code || a.id}</option>)}</select></label>
           <label>{localizedText(en, "pairs.m_519c4012eb685675")}<select value={editor.jobId ?? ''} onChange={e => change('jobId', e.target.value)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{refs?.jobs.map(j => <option key={j.id} value={j.id}>{j.code} · {j.title}</option>)}</select></label>
-          <label>{localizedText(en, "pairs.m_aad8c1474d4ec372")}<select value={editor.ownerRoleId ?? ''} onChange={e => change('ownerRoleId', e.target.value)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{refs?.owners.map(o => <option key={o} value={o}>{o}</option>)}</select></label>
+          <label>{localizedText(en, "pairs.m_aad8c1474d4ec372")}<select value={editor.ownerRoleId ?? ''} onChange={e => change('ownerRoleId', e.target.value)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{refs?.owners.map(o => <option key={o} value={o}>{ownerRoleName(o, assets?.roles, language)}</option>)}</select></label>
           <label>{localizedText(en, "pairs.m_3a79b494843d5477")}<select value={editor.inputs.triggerType ?? ''} onChange={e => change('triggerType', e.target.value, true)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option><option value="Calendar">{localizedText(en, "pairs.m_74edb9597529c78a")}</option><option value="Meter">{localizedText(en, "pairs.m_896af24280cadb66")}</option><option value="Condition">{localizedText(en, "pairs.m_6867907ad1d51eb8")}</option></select></label>
           <label>{localizedText(en, "pairs.m_9b7af1a254187cf1")}<select value={editor.inputs.condition ?? ''} onChange={e => change('condition', e.target.value, true)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option><option value="True">{localizedText(en, "pairs.m_129a7406352aa95e")}</option><option value="False">{localizedText(en, "pairs.m_f2b1c53b82a3e806")}</option></select></label>
           {planFields.map(([key, english, turkish]) => <label key={key}>{localizedLabel({ en: english, tr: turkish }, en)}<input maxLength={2000} type={key === 'lastDoneDate' ? 'date' : 'text'} value={editor.inputs[key] ?? ''} onChange={e => change(key, e.target.value, true)}/></label>)}
@@ -432,12 +441,13 @@ export function TechnicalWorkspace() {
         </> : <>
           <label>{localizedText(en, "pairs.m_95b612a214a9ed88")}<select value={editor.parentId ?? ''} onChange={e => change('parentId', e.target.value)}><option value="">{localizedText(en, "pairs.m_fff1cf175aa1a66a")}</option>{assets?.items.filter(a => a.id !== editor.id).map(a => <option key={a.id} value={a.id}>{a.name || a.code || a.id}</option>)}</select></label>
           <label>{localizedText(en, "pairs.m_496c84d8d0354fa1")}<select value={editor.level} onChange={e => change('level', e.target.value)}><option value="System">{localizedText(en, "pairs.m_0e986037a7ebffd5")}</option><option value="Equipment">{localizedText(en, "pairs.m_77e9d3d4c2e4b44f")}</option><option value="Component">{localizedText(en, "pairs.m_1015c6735bd0c910")}</option></select></label>
-          <label>{localizedText(en, "pairs.m_4932250e7b636bb1")}<select value={editor.responsibleRoleId ?? ''} onChange={e => change('responsibleRoleId', e.target.value)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{owners.map(o => <option key={o} value={o}>{o}</option>)}</select></label>
+          <label>{localizedText(en, "pairs.m_4932250e7b636bb1")}<select value={editor.responsibleRoleId ?? ''} onChange={e => change('responsibleRoleId', e.target.value)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{owners.map(o => <option key={o} value={o}>{ownerRoleName(o, assets?.roles, language)}</option>)}</select></label>
           {assetFields.map(([key, english, turkish]) => <label key={key}>{localizedLabel({ en: english, tr: turkish }, en)}{key === 'criticality'
             // DEV-052: closed criticality vocabulary; an empty choice stays UNKNOWN, never "not critical".
             ? <select value={editor.criticality ?? ''} onChange={e => change('criticality', e.target.value)}><option value="">{pmsCopy[language].crit_UNKNOWN}</option>
                 {(['CRITICAL', 'IMPORTANT', 'STANDARD'] as const).map(c => <option key={c} value={c}>{pmsCopy[language][`crit_${c}`]}</option>)}</select>
             : <input maxLength={2000} type={key === 'commissionDate' ? 'date' : 'text'} value={editor[key] ?? ''} onChange={e => change(key, e.target.value)}/>}</label>)}
+          <AssetDetailsFields vessel={route.vessel} value={editor.details ?? null} language={language} disabled={busy || uncertain || conflict || offline || !canWrite} onChange={changeDetails}/>
         </>}
       </EnterpriseFormGrid><EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_ae1f2ff34e96c6a8")}><Button variant="outline" disabled={busy || uncertain} onClick={() => guard(() => { clear(); setAttempt(x => x + 1); })}>{localizedText(en, "pairs.m_b8c70a3fdcf207b3")}</Button><Button type="submit" disabled={busy || offline || conflict || !canWrite}>{uncertain ? (localizedText(en, "pairs.m_9f97920d4c817430")) : (localizedText(en, "pairs.m_7e0cdba2e467dbec"))}</Button></EnterpriseActions></form>}
       {notice && <p role="status">{notice}</p>}

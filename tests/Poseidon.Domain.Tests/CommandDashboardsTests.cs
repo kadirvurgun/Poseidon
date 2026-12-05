@@ -89,7 +89,7 @@ public sealed class CommandDashboardsTests
         Assert.Equal(["required_certificates", "authority_inspections"], missing("psc-readiness-2026"));
         Assert.Equal(["required_certificates"], missing("statutory-readiness"));
         Assert.Equal(["required_certificates"], missing("cert-document-register"));
-        Assert.Equal(["authority_inspections", "approved_lessons"], missing("inspection-memory"));
+        Assert.Equal(["authority_inspections"], missing("inspection-memory"));
         Assert.Equal(["audit_programme"], missing("assurance-review"));
         Assert.Equal(["auditor_assignment"], missing("auditor-mode"));
         Assert.Equal(["ism_company_records"], missing("ism-certification"));
@@ -136,11 +136,11 @@ public sealed class CommandDashboardsTests
     {
         string[] missing(string id) => CommandDashboards.Find(id)!.Sections.Where(k => !CommandDashboards.Section(k).Configured).ToArray();
         Assert.Equal(["coordination_case", "shore_support", "dpa_receipts", "vessel_position"], missing("safety-digital-twin"));
-        Assert.Equal(["ai_use_cases", "ai_models", "ai_suggestions"], missing("regulatory-ai-governance"));
-        Assert.Equal(["value_baseline", "value_measurement", "package_catalogue"], missing("customer-value"));
-        Assert.Equal(["copilot_answers", "ai_suggestions"], missing("poseidon-copilot"));
-        // The three culture metrics are published together or not at all, and no safety event is counted for them.
-        var culture = CommandDashboards.Find("safety-culture-pulse")!; Assert.Equal(culture.Sections, missing("safety-culture-pulse")); Assert.Empty(culture.Anchors);
+        Assert.Equal(["ai_suggestions"], missing("regulatory-ai-governance"));
+        Assert.Equal(["package_catalogue"], missing("customer-value"));
+        Assert.Empty(missing("poseidon-copilot"));
+        // The culture measures have an endpoint of their own; the screen lists no safety event and no other work.
+        var culture = CommandDashboards.Find("safety-culture-pulse")!; Assert.Empty(culture.Sections); Assert.Empty(culture.Anchors); Assert.Equal([SafetyCulturePolicy.ReadPermission, LearningCardPolicy.ReadPermission], culture.Rights);
         foreach (var id in new[] { "safety-digital-twin", "regulatory-ai-governance", "safety-culture-pulse", "customer-value", "poseidon-copilot" })
         { var s = CommandDashboards.Find(id)!; Assert.Empty(s.Metrics); Assert.False(s.Queue); }
         Assert.Null(CommandDashboards.Find("safety-digital-twin")!.Mode);

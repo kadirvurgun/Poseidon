@@ -15,6 +15,8 @@ Yakıt, ikmal ve ROB sayfası, seçili geminin **yakıt ve ikmal beyanlarını**
 - **Kaptan (Master):** yakıt beyanlarını kaptan incelemeli öğle özetleriyle yan yana izlemek için (13.03 §2).
 
 ## Başlamadan önce
+- **Başka bir kayda bağlanan alanlar** (sefer, tedarikçi, ikmal limanı, tank, kanıt) listeden adıyla seçilir. O modülün okuma yetkisi gerekir; yoksa form bunu söyler ve alan Bilinmiyor kalabilir.
+- Tedarikçi ve liman, şirketin **Tedarikçi listesi** ve **Liman listesi** kayıtlarından gelir (**Parametreler ve sistem tanımları**, **Şirket kuralları** sekmesi). Listeleri ikinci bir kişi onaylar. Tank, geminin ekipman kaydıdır.
 - Üst bağlam çubuğunda **doğru şirket ve gemiyi** seçin. Gemi seçili değilse sayfa "Gemi seçin" listesini gösterir.
 - Okumak için `operations.fuel.read` gerekir. Oluşturup kaydetmek için `operations.fuel.write` ve bu gemide düzenleme hakkı gerekir.
 - Zamanlar tarih, saniye ve Z veya açık UTC farkı içermelidir; saat dilimsiz yerel saat kabul edilmez.
@@ -38,10 +40,11 @@ Yakıt, ikmal ve ROB sayfası, seçili geminin **yakıt ve ikmal beyanlarını**
 ## Yapamazsınız / dikkat
 - İnsan incelemesi, operasyon/hukuk onayı, sonlandırma ve çevrimdışı kayıt bu sayfada kullanılamaz.
 - Sistem farkları insan incelemesi için işaretler; hiçbir miktarı düzeltmez ve yakıt uyumuna karar vermez.
-- Yalnızca en yeni 100 kayıt değerlendirilir. Tank referansı yoksa çok tanklı gemide görülen fark veri hatası değil, eksik tank verisi sorusudur.
+- Yalnızca en yeni 100 kayıt değerlendirilir. Süreklilik, kayıt tankını belirtse de tüm tanklar üzerinden yakıt türüne göre denetlenir. Görülen fark veri hatası değil, inceleme sorusudur.
 - Birimi çözümlenmemiş öğle veya makine kaydı miktarları alınan, tüketilen veya ROB değerine dönüştürülmez.
 
 ## Sorun olursa
+- **Bağlı kayda erişiminiz yok:** ileti alanın adıyla başlar. O bağlantıyı yeniden seçin; taslağın geri kalanı korunur.
 - **"Kayıtlı kaynak değişti.":** girdileriniz korunur; yeniden kaydetmeden önce açıkça yenileyin veya bırakın.
 - **"Sonuç bilinmiyor.":** yeniden yazmayın, **Aynı operasyon komutunu tekrar dene** düğmesini kullanın.
 - **"Beyan değerlerini, açık saat farklarını ve güncel kaynak yetkisini kontrol edin.":** işaretli alanı düzeltin veya Eksik ya da Bilinmiyor bırakın.

@@ -39,14 +39,14 @@ public sealed record SafetyEventFollowUpMessageCommand([property: JsonRequired] 
 public sealed record SafetyEventIdentityDto(Guid AccessId, Guid EventId, Guid ReporterActorId, string ContactPreference, string Purpose, DateTimeOffset AccessedAt);
 public sealed record SafetyEventFollowUpDto(string EventNo, string State, DateTimeOffset? SubmittedAt, SafetyEventMessageDto[] Messages);
 
-// 61.01 §41: the channel names its modes and what is not recorded for it. Notice and procedure are controlled documents that
-// nobody has linked to the channel yet, so they are reported as not configured instead of with an invented revision.
+// 61.01 §41: the channel names its modes and what is not recorded for it. Notice and procedure are texts
+// of the company: they come from its approved rule with the version, or they are not configured.
 public sealed record ConfidentialReportingChannelDto(string SchemaVersion, Guid VesselId, string State, string[] SupportedIdentityModes, string[] SubmitRouteKeys,
-    string[] ContactPreferences, string AnonymousChannel, string PrivacyNotice, string Procedure)
+    string[] ContactPreferences, string AnonymousChannel, string PrivacyNotice, string Procedure, CompanyRuleRefDto? Rule)
 {
     internal const string Version = "INCIDENT_CHANNEL_V1", NotConfigured = "NOT_CONFIGURED";
-    internal static ConfidentialReportingChannelDto For(Guid vessel, bool open) => new(Version, vessel, open ? "AVAILABLE" : "UNAVAILABLE",
-        open ? [SafetyEventPolicy.Confidential] : [], open ? ["AUTHENTICATED_PROTECTED"] : [], open ? ["IN_APP_FOLLOW_UP", "NONE"] : [], "UNAVAILABLE", NotConfigured, NotConfigured);
+    internal static ConfidentialReportingChannelDto For(Guid vessel, bool open, CompanyRuleRefDto? rule = null) => new(Version, vessel, open ? "AVAILABLE" : "UNAVAILABLE",
+        open ? [SafetyEventPolicy.Confidential] : [], open ? ["AUTHENTICATED_PROTECTED"] : [], open ? ["IN_APP_FOLLOW_UP", "NONE"] : [], "UNAVAILABLE", rule == null ? NotConfigured : "AVAILABLE", rule == null ? NotConfigured : "AVAILABLE", rule);
 }
 
 // DEV-060 / T-S9-003 /api/v1/safety-events. Capture (normal or CONFIDENTIAL), draft edit, submit (POL-DEFAULT-01),
@@ -274,7 +274,7 @@ public static class SafetyEventEndpoints
         if (!await SafetyEventCommands.Vessels(db, a!, vessel).AnyAsync(h.RequestAborted)) return await SafetyEventCommands.Fail(h, SafetyEventCommands.ReadAction, 404, "resource_not_found");
         await SafetyEventCommands.Audit(h, SafetyEventCommands.ReadAction, "Success", vessel);
         // The command that creates a report needs write attribution; without it the channel is closed for this session.
-        return Results.Json(ConfidentialReportingChannelDto.For(vessel, a!.HasWriteAttribution), SafetyEventCommands.Json);
+        return Results.Json(ConfidentialReportingChannelDto.For(vessel, a!.HasWriteAttribution, CompanyRuleEndpoints.Ref(await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Reporting, h.RequestAborted))), SafetyEventCommands.Json);
     }
 
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)

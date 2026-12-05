@@ -187,7 +187,7 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "document.acknowledge", "departure.readiness.read", "departure.decide", "crew.credential.verify", "crew.competence.read", "crew.competence.write", "crew.competence.assess", "crew.eligibility.read",
         "competence.catalog.edit", "competence.catalog.publish", "crew.work_rest.read", "crew.work_rest.write", "crew.work_rest.verify", "crew.emergency_role.read", "crew.emergency_role.write", "crew.rotation.read", "crew.rotation.write", "crew.rotation.review",
         "operations.voyage.read", "operations.voyage.write", "operations.voyage.close", "operations.watch.read", "operations.watch.prepare", "operations.watch.accept", "operations.arrival.read", "operations.arrival.assess", "operations.arrival.decide",
-        "cargo.case.read", "cargo.detail.read", "cargo.logistics.read", "cargo.case.write", "cargo.observation.record", "cargo.classification.verify", "cargo.observation.review", "cargo.retraction.verify", "emergency.dangerous_goods_response.read",
+        "value.dashboard.read", "value.measurement.write", "value.measurement.verify", "ai.copilot.read", "incident.culture.read", "incident.culture.refresh", "incident.learning.read", "incident.learning.update", "incident.learning.approve", "incident.learning.publish", "incident.learning.verify", "cargo.case.read", "cargo.detail.read", "cargo.logistics.read", "cargo.case.write", "cargo.observation.record", "cargo.classification.verify", "cargo.observation.review", "cargo.retraction.verify", "emergency.dangerous_goods_response.read",
         "cyber.asset.read", "cyber.asset.write", "cyber.control.read", "cyber.control.write", "cyber.control.approve", "cyber.incident.read", "cyber.incident.write", "cyber.incident.decide", "cyber.readiness.read",
         "crew.safe_manning.read", "crew.safe_manning.decide", "document.publish", "evidence.verify", "record.hold", "record.retention.manage", "record.purge.request", "record.purge.approve",
         "hr.legal_entity.read", "hr.legal_entity.write", "hr.legal_entity.identifier.read", "hr.person.read", "hr.person.write", "hr.person.verify", "hr.employment.read", "hr.employment.write",
@@ -199,7 +199,7 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "hse.safety_event.report", "hse.safety_event.triage", "hse.safety_event.identity.read", "hse.safety_event.investigate", "hse.safety_event.review", "hse.safety_action.write", "hse.safety_action.verify", "hse.safety_action.effectiveness",
         "hse.risk_template.read", "hse.risk_template.write", "hse.risk_template.publish", "hse.risk_template.suggest", "hse.risk_method.write", "hse.risk_method.publish", "operations.downtime.read", "operations.downtime.write",
         "workorder.read", "workorder.write", "workorder.release", "workorder.execute", "workorder.verify", "workorder.close", "spare.read", "spare.write",
-        "requisition.propose", "requisition.approve", "maintenance.measurement.write", "maintenance.postponement.request", "maintenance.postponement.decide", "defect.read", "defect.write", "defect.verify",
+        "requisition.propose", "requisition.approve", "maintenance.measurement.write", "maintenance.postponement.request", "maintenance.postponement.decide", "maintenance.job.approve", "defect.read", "defect.write", "defect.verify",
         "defect.effectiveness", "defect.close", "service.report.read", "service.report.write", "service.report.verify", "operations.fuel.read", "operations.fuel.write", "operations.port.read",
         "operations.port.write", "operations.port.finalize", "operations.downtime.review", "certificate.verify.record", "certificate.read", "certificate.extract", "certificate.write", "certificate.renewal.write",
         "certificate.renewal.owner", "certificate.renewal.verify", "certificate.renewal.complete", "certificate.survey.plan", "certificate.survey.review", "daily.noon.review", "daily.deck.review", "daily.engine.review",
@@ -275,6 +275,7 @@ public static class FoundationIdentity
 
     public static void AddFoundationIdentity(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
+        FictionalAppointments.Refuse(configuration, environment);
         var settings = configuration.GetSection("Authentication:Oidc").Get<FederationSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new();
         settings.ClientSecret = OperatorSecretReferences.Oidc(settings, environment);
         var localCa = configuration["DevelopmentLab:OidcCaPath"];

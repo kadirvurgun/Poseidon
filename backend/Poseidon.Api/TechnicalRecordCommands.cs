@@ -8,10 +8,10 @@ using Poseidon.Persistence;
 namespace Poseidon.Api;
 
 public sealed record TechnicalRecordFailure(string Code, string[] Missing, string CorrelationId);
-internal sealed record TechnicalOutcome(int Status, string? Code, Guid ResourceId, long Revision, string[]? Missing = null)
+internal sealed record TechnicalOutcome(int Status, string? Code, Guid ResourceId, long Revision, string[]? Missing = null, string? Field = null)
 {
     internal static TechnicalOutcome Ok(Guid id, long revision) => new(200, null, id, revision);
-    internal static TechnicalOutcome Fail(int status, string code, string[]? missing = null) => new(status, code, Guid.Empty, 0, missing);
+    internal static TechnicalOutcome Fail(int status, string code, string[]? missing = null, string? field = null) => new(status, code, Guid.Empty, 0, missing, field);
 }
 internal sealed record TechnicalContext<T>(TrustedActor Actor, Guid Vessel, Guid? RouteId, Guid? SubId, T Command, DateTimeOffset Now, PoseidonDbContext Db, CancellationToken Ct);
 
@@ -29,10 +29,11 @@ internal static class TechnicalRecordCommands
     internal static DateTimeOffset Now(HttpContext h) => h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
     internal static Task Audit(HttpContext h, string action, string result, Guid? id = null) =>
         h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, action, result, resourceId: id);
-    internal static async Task<IResult> Fail(HttpContext h, string action, int status, string code, Guid? id = null, string[]? missing = null)
+    internal static async Task<IResult> Fail(HttpContext h, string action, int status, string code, Guid? id = null, string[]? missing = null, string? field = null)
     {
         h.Response.Headers.CacheControl = "no-store";
         await Audit(h, action, code, id);
+        if (field != null) return Results.Json(new { code, errors = new Dictionary<string, string[]> { [field] = [code] }, correlationId = h.TraceIdentifier }, statusCode: status);
         return missing == null ? Results.Json(new { code, correlationId = h.TraceIdentifier }, statusCode: status)
             : Results.Json(new TechnicalRecordFailure(code, missing, h.TraceIdentifier), statusCode: status);
     }
@@ -126,7 +127,7 @@ internal static class TechnicalRecordCommands
                 failure = PostgresFailure.IsConflict(ex) ? TechnicalOutcome.Fail(409, "version_conflict") : TechnicalOutcome.Fail(503, "service_unavailable");
             }
         }
-        if (failure != null) return await Fail(h, auditAction, failure.Status, failure.Code!, resource, failure.Missing);
+        if (failure != null) return await Fail(h, auditAction, failure.Status, failure.Code!, resource, failure.Missing, failure.Field);
         try { return await Fresh(committed!.Value); }
         catch (Exception ex) when (ex is AuditUnavailableException || PostgresFailure.IsDatabase(ex))
         { return Results.Json(new { code = "command_outcome_withheld", correlationId = h.TraceIdentifier }, statusCode: 503); }

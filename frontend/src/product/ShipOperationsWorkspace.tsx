@@ -1,4 +1,4 @@
-import { localizedText } from "../i18n/messages";
+import { localizedLabel, localizedText } from "../i18n/messages";
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -7,11 +7,12 @@ import { EnterpriseChrome } from './EnterpriseChrome';
 import { DraftConfirmation } from './DraftConfirmation';
 import { ApiError, session, vessel as readVessel, vessels, type Session, type Vessel } from './api';
 import { isGuid } from './identifiers';
-import { emptyShipOpsFields, mutableShipOpsFields, shipOpsTitle, type ShipOpsFields } from './ship-operation-fields';
+import { emptyShipOpsFields, mutableShipOpsFields, shipOpsFields, shipOpsTitle, type ShipOpsFields } from './ship-operation-fields';
 import { freezeShipOpsCommand, shipOperationsApi, shipOpsFieldErrors, type ShipOpsAttempt, type ShipOpsCapabilities, type ShipOpsHistory, type ShipOpsPage, type ShipOpsRecord, type ShipOperationOriginPin } from './ship-operations-api';
 import { readShipOpsOrigin, type ShipOpsOriginContext } from './ship-operation-origin';
 import { readShipOpsLocation, shipOpsLocationPath, useShipOpsLocation, type ShipOpsLocation } from './ship-operation-location';
 import { ShipOperationsFields } from './ShipOperationsFields';
+import { followVoyage, linkRefusal, ReferenceNames } from './RecordReferences';
 import { ShipOperationOriginView } from './ShipOperationOriginView';
 import { ShipOperationsLedgerPanel } from './ShipOperationsLedgerPanel';
 import { SofFinalizationPanel } from './ShipOpsLifecyclePanel';
@@ -151,7 +152,7 @@ function ShipOpsSurface({ route, language, onLanguage, onNavigate, onCanonical, 
         return () => { active = false; c.abort(); clearTimeout(timer); };
     }, [route, scope, route.vessel, historyOffset, online, visible, draftId]);
     const change = (fields: ShipOpsFields) => { if (!editable || !editor)
-        return; setEditor({ ...editor, fields, dirty: true }); onDirty(true); setFieldErrors({}); setFailure(null); setReceipt(null); };
+        return; setEditor({ ...editor, fields: followVoyage(editor.fields, fields), dirty: true }); onDirty(true); setFieldErrors({}); setFailure(null); setReceipt(null); };
     async function save() {
         if (!editor || !route.vessel || !owner || !sameOwner || !sameAttempt || !current?.caps?.canWrite || running.current || busy || denied || conflict || !frozen && (!editable || originBlocked))
             return;
@@ -236,7 +237,8 @@ function ShipOpsSurface({ route, language, onLanguage, onNavigate, onCanonical, 
         }
     }
     const readCurrent = () => onNavigate(shipOpsLocationPath({ kind: route.kind, vessel: route.vessel, id: editor?.record?.id ?? route.id, offset: 0 }));
-    return <div className="product-shell enterprise-shell ship-operations-workspace">
+    const named = [...(editor ? [editor.fields] : []), ...(current?.page?.items ?? []).map(r => r.fields), ...(current?.history?.items ?? []).map(r => r.fields)];
+    return <ReferenceNames vessel={route.vessel} kind={route.kind} records={named}><div className="product-shell enterprise-shell ship-operations-workspace">
     <EnterpriseChrome session={user ?? null} vessel={route.vessel} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="ship-operations-main"/>
     <main id="ship-operations-main" tabIndex={-1}>
       <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_42b4db07862c5e4f")} title={title} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_7d504248eecee6fd"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={editor ? <Button variant="outline" disabled={busy || !!frozen} onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_acb48ca5df9828f0")}</Button> : route.vessel && current?.caps?.canWrite && owner ? <Button onClick={() => { setEditor({ owner, id: draftId, fields: emptyShipOpsFields(route.kind), record: null, origin: null, dirty: false }); }}>{localizedText(en, "pairs.m_c269b2ae53e08382")}</Button> : undefined}/>
@@ -252,10 +254,10 @@ function ShipOpsSurface({ route, language, onLanguage, onNavigate, onCanonical, 
           {(editor.origin || route.origin) && <ShipOperationOriginView value={current.origin} unavailable={!current.origin} language={language} onNavigate={onNavigate}/>}
           {originBlocked && !frozen && <p role="alert">{localizedText(en, "pairs.m_4a421d82377c8fa8")}</p>}
           {originBlocked && !frozen && <Button variant="outline" onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_7b4bced7fecd20ad")}</Button>}
-          {(failure || conflict) && <p role="alert">{frozen ? (localizedText(en, "pairs.m_f331d9a7efce29ac")) : conflict ? (localizedText(en, "pairs.m_673804b47f3c71bb")) : (localizedText(en, "pairs.m_95c2226079e983bd"))}</p>}
+          {(failure || conflict) && <p role="alert">{frozen ? (localizedText(en, "pairs.m_f331d9a7efce29ac")) : conflict ? (localizedText(en, "pairs.m_673804b47f3c71bb")) : linkRefusal(failure, key => { const info = shipOpsFields(route.kind).find(f => f.key === key); return info && localizedLabel(info, en); }, language) ?? (localizedText(en, "pairs.m_95c2226079e983bd"))}</p>}
           {!editable && !frozen && <p>{localizedText(en, "pairs.m_4fe3ab054e101b0d")}</p>}
           <form noValidate aria-label={route.kind === 'Fuel' ? (localizedText(en, "pairs.m_630e765614476f41")) : (localizedText(en, "pairs.m_405093a8a4f26293"))} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
-            <ShipOperationsFields kind={route.kind} fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={{ ...failure?.errors, ...fieldErrors }} onChange={change}/>
+            <ShipOperationsFields kind={route.kind} vessel={route.vessel!} fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={{ ...failure?.errors, ...fieldErrors }} onChange={change}/>
             <EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_ffd4d19cd64aed61")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_71be3ecd3d59de10")}</Button>{current.caps.canWrite && <Button type="submit" disabled={busy || denied || conflict || !frozen && (!editable || originBlocked)}>{frozen ? (localizedText(en, "pairs.m_42c1d428a22ca926")) : busy ? (localizedText(en, "pairs.m_5b598bccc6931d54")) : (localizedText(en, "pairs.m_1057f80f39b6b640"))}</Button>}</EnterpriseActions>
           </form>
           {editor.record && route.kind === 'Port' && route.vessel && <SofFinalizationPanel vessel={route.vessel} id={editor.record.id} revision={editor.record.revision} language={language} disabled={busy || !!frozen || editor.dirty} onCommitted={readCurrent} onSaving={onSaving}/>}
@@ -267,5 +269,5 @@ function ShipOpsSurface({ route, language, onLanguage, onNavigate, onCanonical, 
                                         : <p role="alert">{localizedText(en, "pairs.m_900492ac3734bc78")}</p>}
       <p className="ship-operations-hint">{localizedText(en, route.kind === 'Port' ? "pairs.m_821a3f35ca116281" : "pairs.m_c3cb745115573974")}</p>
     </main>
-  </div>;
+  </div></ReferenceNames>;
 }

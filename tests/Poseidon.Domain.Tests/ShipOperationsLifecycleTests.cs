@@ -13,22 +13,22 @@ public sealed class ShipOperationsLifecycleTests
     private static IReadOnlyDictionary<string, DowntimeFact> Downtime(Dictionary<string, DowntimeFact> declared) {
         Assert.True(DowntimePolicy.TryNormalize(declared, out var fields, out _)); return fields;
     }
+    private static string Pin(string source) => new DailyReferencePin(source, Guid.NewGuid(), 1).Token;
     private static readonly Dictionary<string, DowntimeFact> Complete = new() {
         ["downtime_type"] = new("Known", "Technical Failure"), ["start_at"] = new("Known", "2026-11-09T08:00:00Z"), ["end_at"] = new("Known", "2026-11-09T10:00:00Z"),
         ["cause"] = new("Known", "FICTIONAL cause"), ["operational_impact"] = new("Known", "FICTIONAL impact")
     };
 
     [Fact]
-    public void Sof_finalization_requires_known_required_facts_and_explicit_acknowledgement_of_unresolvable_references() {
+    public void Sof_finalization_needs_every_required_fact_with_the_voyage_the_port_call_and_the_port() {
         var empty = Port(new());
-        Assert.Equal(new[] { "activity_type", "event_start" }, ShipOperationsLifecycle.SofMissingRequired(empty).Order(StringComparer.Ordinal).ToArray());
-        var fields = Port(new() { ["activity_type"] = new("Known", "Arrival"), ["event_start"] = new("Known", "2026-01-01T00:00:00Z") });
-        Assert.Empty(ShipOperationsLifecycle.SofMissingRequired(fields));
-        Assert.Equal(new[] { "port", "port_call_id", "voyage_id" }, ShipOperationsLifecycle.SofUnresolvedReferences(fields).Order(StringComparer.Ordinal).ToArray());
-        Assert.False(ShipOperationsLifecycle.SofAcknowledged(fields, null));
-        Assert.False(ShipOperationsLifecycle.SofAcknowledged(fields, ["voyage_id", "port"]));
-        Assert.False(ShipOperationsLifecycle.SofAcknowledged(fields, ["voyage_id", "port", "port", "port_call_id"]));
-        Assert.True(ShipOperationsLifecycle.SofAcknowledged(fields, ["voyage_id", "port_call_id", "port"]));
+        Assert.Equal(new[] { "activity_type", "event_start", "port", "port_call_id", "voyage_id" }, ShipOperationsLifecycle.SofMissingRequired(empty).Order(StringComparer.Ordinal).ToArray());
+        var fields = Port(new() { ["activity_type"] = new("Known", "Arrival"), ["event_start"] = new("Known", "2026-01-01T00:00:00Z"),
+            ["voyage_id"] = new("Known", Pin("voyage")), ["port_call_id"] = new("Known", Pin("voyage-port-call")), ["port"] = new("Unknown", null) });
+        Assert.Equal(new[] { "port" }, ShipOperationsLifecycle.SofMissingRequired(fields).ToArray());
+        Assert.Empty(ShipOperationsLifecycle.SofMissingRequired(new Dictionary<string, ShipOpsFact>(fields) { ["port"] = new("Known", Pin("port-list")) }));
+        // Nothing is left to acknowledge: an unknown port is missing, not accepted.
+        Assert.Empty(ShipOperationsLifecycle.SofUnresolvedReferences(fields)); Assert.True(ShipOperationsLifecycle.SofAcknowledged(fields, [])); Assert.False(ShipOperationsLifecycle.SofAcknowledged(fields, ["port"]));
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class ShipOperationsLifecycleTests
     [Theory]
     [InlineData(null, "SUBMIT_FOR_REVIEW", "IN_REVIEW")][InlineData("OPEN", "SUBMIT_FOR_REVIEW", "IN_REVIEW")]
     [InlineData("IN_REVIEW", "RETURN_FOR_CORRECTION", "OPEN")][InlineData("IN_REVIEW", "VERIFY", "VERIFIED")]
-    [InlineData("VERIFIED", "CLOSE", "CLOSED")][InlineData(null, "LINK_CLAIM_EVIDENCE", null)]
+    [InlineData("VERIFIED", "CLOSE", "CLOSED")][InlineData("VERIFIED", "RETURN_FOR_CORRECTION", "OPEN")][InlineData(null, "LINK_CLAIM_EVIDENCE", null)]
     public void Downtime_lifecycle_follows_explicit_commands(string? from, string action, string? to) {
         Assert.True(ShipOperationsLifecycle.Valid(from, action)); Assert.Equal(to, ShipOperationsLifecycle.Next(from, action));
     }
@@ -75,9 +75,12 @@ public sealed class ShipOperationsLifecycleTests
     }
 
     [Fact]
-    public void Loss_of_hire_is_only_a_review_required_candidate_never_yes_or_no() {
+    public void Loss_of_hire_is_the_statement_of_a_person_and_otherwise_only_a_review() {
         Assert.Equal("REVIEW_REQUIRED", ShipOperationsLifecycle.LossOfHireCandidate(Downtime(Complete)));
         Assert.Equal("UNKNOWN", ShipOperationsLifecycle.LossOfHireCandidate(Downtime(new())));
+        foreach (var stated in new[] { "YES", "NO" }) Assert.Equal(stated, ShipOperationsLifecycle.LossOfHireCandidate(Downtime(new(Complete) { ["loss_of_hire_flag"] = new("Known", stated) })));
+        // A statement is no claim decision: the review stays open.
+        Assert.Contains("LOSS_OF_HIRE_CANDIDATE_HUMAN_REVIEW_REQUIRED", ShipOperationsLifecycle.DowntimeBlockers(DowntimePolicy.Blockers(Downtime(Complete)), null, 0, "NO"));
         var blockers = ShipOperationsLifecycle.DowntimeBlockers(DowntimePolicy.Blockers(Downtime(Complete)), null, 0, "REVIEW_REQUIRED");
         Assert.Contains("LOSS_OF_HIRE_CANDIDATE_HUMAN_REVIEW_REQUIRED", blockers); Assert.DoesNotContain("LOSS_OF_HIRE_NOT_ASSESSED", blockers);
         Assert.Contains("VERIFIED_CLOSURE_UNAVAILABLE", blockers);
@@ -99,4 +102,10 @@ public sealed class ShipOperationsLifecycleTests
         Assert.True(ShipOperationsLifecycle.AppointmentSource("Company appointment letter 2026/14"));
         Assert.False(ShipOperationsLifecycle.AppointmentSource(" ")); Assert.False(ShipOperationsLifecycle.AppointmentSource("x\u0000"));
     }
+
+    [Theory]
+    [InlineData("IN_REVIEW", "VERIFY", true)][InlineData("VERIFIED", "CLOSE", true)][InlineData("VERIFIED", "RETURN_FOR_CORRECTION", true)]
+    [InlineData("IN_REVIEW", "RETURN_FOR_CORRECTION", false)][InlineData(null, "SUBMIT_FOR_REVIEW", false)]
+    public void The_recorder_neither_decides_on_the_interruption_nor_undoes_its_verification(string? from, string action, bool other) =>
+        Assert.Equal(other, ShipOperationsLifecycle.NeedsOtherPerson(from, action));
 }

@@ -22,7 +22,8 @@ Mevzuat işinde yapay zekânın nerede yardım edebileceğini, nerede edemeyece�
 3. Bekleyen incelemeleri denetleyin ve birini açarak kendi sayfasında sürdürün.
 
 ## Durumlar ne anlama gelir
-- **Kaynak yapılandırılmadı:** onaylı yapay zekâ kullanım alanı veya modeli yoktur. Bu yüzden ürün makine önerisi üretmez.
+- **Eksik sunucu ayarı veya şirket kuralı:** yardımcı kapalıdır. Sayfa neyin eksik olduğunu söyler.
+- **Kaynak yapılandırılmadı:** makine önerisi yoktur; bu yüzden incelenecek bir şey de yoktur.
 - **Karar veya onay bekliyor:** bir kişinin incelemesi gerekir.
 
 ## Yapamazsınız / dikkat

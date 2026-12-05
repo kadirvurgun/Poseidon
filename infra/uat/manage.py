@@ -5,6 +5,7 @@
   python3 manage.py add-user ayse.po --profile po        # prints a one-time temporary password
   python3 manage.py render                               # re-render config after capabilities change
   python3 manage.py set-profile ayse.po --profile onay  # change an existing account's profile
+  python3 manage.py reset-password ayse.po               # prints a new one-time temporary password
   python3 manage.py list-users
 
 SYNTHETIC UAT ONLY. The admin/po/viewer profiles never include human-authority permissions
@@ -19,8 +20,14 @@ import re
 import secrets
 import subprocess
 import sys
+import time
 import uuid
 from pathlib import Path
+
+try:
+    import fcntl
+except ImportError:  # not a POSIX system: tests only, the tool runs on the VPS
+    fcntl = None
 
 HOME = Path(__file__).resolve().parent
 SECRETS, STATE, CONFIG, REALM = HOME / 'secrets', HOME / 'state', HOME / 'config', HOME / 'keycloak/realm'
@@ -29,11 +36,12 @@ TENANT = '10000000-0000-0000-0000-000000000001'   # backend/seed/synthetic-demo.
 COMPANY = '20000000-0000-0000-0000-000000000001'
 ROLE_NAMESPACE = 'poseidon-uat/navigation-role/'
 # Human-authority capabilities: never granted by default (AGENTS.md: no manufactured sign-offs).
-AUTHORITY = re.compile(r'(\.(verify|approve|decide|attest|sign|verdict|assess|effectiveness|finalize|govern|qualify|close|release|complete|publish|triage|investigate|review)$)'
+AUTHORITY = re.compile(r'(\.(verify|approve|decide|attest|sign|verdict|assess|effectiveness|finalize|govern|qualify|activate|close|release|complete|publish|triage|investigate|review)$)'
                        r'|\.(accept|reject|revoke|eligible|owner)$|\.verify\.record$|\.override\.'
-                       r'|^human\.|^uat\.(attest|threshold\.record)$|^record\.purge\.approve$|^evidence\.verify$')
+                       r'|^human\.|^membership\.security\.suspend$|^uat\.(attest|threshold\.record)$|^record\.purge\.approve$|^evidence\.verify$')
 # Real pilot/UAT release gates and expert verdicts: never opened, not even in the approval profiles.
 RELEASE_GATES = re.compile(r'^(uat\.|pilot\.)|^regulatory\.(review\.verdict|qualify|facts\.attest)$')
+PROFILE_FORMAT = 1
 APPROVAL_PROFILES = ('admin-onay', 'onay')
 MANAGE_PROFILES = ('admin', 'po', *APPROVAL_PROFILES)
 SHIP, TUG = '30000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000002'
@@ -84,19 +92,25 @@ def capabilities() -> dict:
     return json.loads(path.read_text(encoding='utf-8'))
 
 
+def never_opened(permission: str) -> bool:
+    return bool(AUTHORITY.search(permission) and RELEASE_GATES.search(permission))
+
+
 def default_profiles(caps: dict) -> dict:
     perms = caps['permissions']
     ordinary = [p for p in perms if not AUTHORITY.search(p)]
-    approvals = [p for p in perms if AUTHORITY.search(p) and not RELEASE_GATES.search(p)]
+    approvals = [p for p in perms if AUTHORITY.search(p) and not never_opened(p)]
     return {
-        '_note': 'Edit deliberately. Authority permissions (verify/approve/decide/...) are excluded by default; '
-                 'adding them here is an operator decision for SYNTHETIC UAT only and never a real sign-off.',
+        '_note': 'Edit deliberately, then run "manage.py render": it keeps your additions and removals in '
+                 '_overrides and adds the new permissions of each build. Authority permissions '
+                 '(verify/approve/decide/...) are excluded by default; adding them here is an operator decision for '
+                 'SYNTHETIC UAT only and never a real sign-off. Release-gate and expert permissions are always removed.',
         'excludedAuthorityPermissions': [p for p in perms if AUTHORITY.search(p)],
         'admin': ordinary,
         'po': [p for p in ordinary if p not in ADMIN_ONLY],
         'admin-onay': ordinary + approvals,
-        # No membership.manage: the API refuses data-owner sign-off to identity administrators.
-        'onay': [p for p in ordinary if p not in ADMIN_ONLY] + approvals,
+        # No membership.manage: the API refuses data-owner sign-off to identity administrators. No security suspension either.
+        'onay': [p for p in ordinary + approvals if p not in ADMIN_ONLY],
         'viewer': [p for p in ordinary if p.endswith('.read') or p in ('workspace.search', 'mode.tug', 'mode.cross', 'notification.acknowledge')],
     }
 
@@ -138,20 +152,91 @@ def load_users() -> list:
     return json.loads(path.read_text(encoding='utf-8')) if path.exists() else []
 
 
+def profile_lists(profiles: dict) -> dict:
+    """Profile name -> permissions, without the notes and records in the same file."""
+    return {k: v for k, v in profiles.items() if k != 'excludedAuthorityPermissions' and isinstance(v, list)}
+
+
+def first_overrides(old: dict, defaults: dict, known_now: set) -> dict:
+    """The operator's changes in a profiles.json written before overrides were recorded.
+
+    Such a file names every permission its build knew, somewhere: in excludedAuthorityPermissions or in a profile.
+    A default permission that is missing from a profile is therefore a removal when the file names it elsewhere,
+    and a permission of a newer build when it does not. (One taken out of EVERY profile by hand looks new.) When the
+    profiles come from different builds the doubt goes against the right; update_profiles prints what stays removed.
+    An additional authority permission counts as the operator's only when that build excluded it."""
+    lists, excluded = profile_lists(old), set(old.get('excludedAuthorityPermissions', []))
+    known = excluded.union(*lists.values())
+    result = {}
+    for name, default in profile_lists(defaults).items():
+        if name in lists:
+            now = set(lists[name])
+            extra = {p for p in (now - set(default)) & known_now if not AUTHORITY.search(p) or p in excluded}
+            result[name] = {'add': sorted(extra), 'remove': sorted((set(default) & known) - now)}
+    return result
+
+
+def update_profiles(caps: dict) -> dict:
+    """Defaults of this build plus the operator's recorded additions and removals.
+
+    profiles.json stays the file an operator edits, in the shape older builds read. Its '_overrides' key records the
+    differences and, as 'rendered', what was last written, so a later edit by hand is recognised and recorded."""
+    path = STATE / 'profiles.json'
+    defaults = default_profiles(caps)
+    old = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+    lists = profile_lists(old)
+    if record := old.get('_overrides'):
+        if record.get('format') != PROFILE_FORMAT:
+            fail('profile_overrides_format_unknown')
+        overrides, rendered = record['profiles'], record['rendered']
+        for name, now in lists.items():
+            if name not in rendered:
+                continue
+            added, removed = set(now) - set(rendered[name]), set(rendered[name]) - set(now)
+            entry = overrides.setdefault(name, {'add': [], 'remove': []})
+            entry['add'] = sorted((set(entry['add']) | added) - removed)
+            entry['remove'] = sorted((set(entry['remove']) | removed) - added)
+    else:
+        overrides = first_overrides(old, defaults, set(caps['permissions']))
+        if old:
+            write_private(STATE / 'profiles.json.before-overrides', path.read_text(encoding='utf-8'))
+    result = {**{k: v for k, v in old.items() if k not in defaults}, **defaults}
+    for name, default in profile_lists(defaults).items():
+        entry = overrides.get(name, {'add': [], 'remove': []})
+        removed = set(entry['remove'])
+        result[name] = [p for p in default if p not in removed] + [p for p in entry['add'] if p not in default]
+    for name, perms in profile_lists(result).items():
+        result[name] = [p for p in perms if not never_opened(p)]
+        if name in lists:
+            for sign, changed in (('+', set(result[name]) - set(lists[name])), ('-', set(lists[name]) - set(result[name]))):
+                if changed:
+                    print(f'profile {name}: {sign} {" ".join(sorted(changed))}')
+            if not old.get('_overrides') and (kept := overrides.get(name, {}).get('remove')):
+                print(f'profile {name}: stays removed (recorded as your change): {" ".join(kept)}')
+    # One file, replaced in one step: an interruption cannot separate the lists from their record.
+    result['_overrides'] = {'format': PROFILE_FORMAT, 'profiles': overrides, 'rendered': profile_lists(result)}
+    write_private(path, json.dumps(result, indent=1), overwrite=True)
+    return result
+
+
+def close_directories() -> None:
+    """Only 'deploy' may enter these. Some files inside must stay readable for another container user (see init)."""
+    for path in (SECRETS, STATE, CONFIG, HOME / 'keycloak', HOME / 'backups', HOME / 'logs'):
+        if path.exists():
+            try:
+                os.chmod(path, 0o700)
+            except OSError:
+                print(f'WARN cannot change the mode of {path.name}/ (owner?)', file=sys.stderr)
+
+
 def render() -> None:
     caps = capabilities()
-    profiles_path = STATE / 'profiles.json'
-    write_private(profiles_path, json.dumps(default_profiles(caps), indent=1))
-    profiles = json.loads(profiles_path.read_text(encoding='utf-8'))
-    missing = {k: v for k, v in default_profiles(caps).items() if k not in profiles}
-    if missing:  # profiles added by a newer build; operator edits of existing ones are kept
-        profiles.update(missing)
-        write_private(profiles_path, json.dumps(profiles, indent=1), overwrite=True)
+    profiles = update_profiles(caps)
     known = set(caps['permissions'])
     roles, role_catalog, nav = navigation(caps)
     memberships = []
     for user in load_users():
-        perms = [p for p in profiles[user['profile']] if p in known]
+        perms = [p for p in profiles[user['profile']] if p in known and not never_opened(p)]
         memberships.append({
             'Issuer': issuer(), 'Subject': user['subject'], 'ActorId': user['actorId'], 'TenantId': TENANT,
             'Permissions': perms, 'TenantWideRead': True, 'TenantWideManage': user['profile'] in MANAGE_PROFILES,
@@ -170,6 +255,7 @@ def render() -> None:
     }
     write_private(CONFIG / 'appsettings.Staging.json', json.dumps(config, indent=1), overwrite=True)
     os.chmod(CONFIG / 'appsettings.Staging.json', 0o644)  # read by the non-root container user; holds no secret
+    close_directories()
     print(f'rendered: {len(memberships)} membership(s), {len(roles)} navigation role(s)')
 
 
@@ -204,10 +290,13 @@ def init(args) -> None:
     write_private(SECRETS / 'api.env', f'POSEIDON_OIDC_CLIENT_SECRET={client}\nPOSEIDON_RATE_LIMIT_KEY={secrets.token_urlsafe(48)}\n')
     write_private(SECRETS / 'keycloak.env', f'KC_DB_PASSWORD={kc_db}\nKC_BOOTSTRAP_ADMIN_USERNAME=uat-bootstrap\nKC_BOOTSTRAP_ADMIN_PASSWORD={secrets.token_urlsafe(32)}\n')
     write_private(REALM / f'{REALM_NAME}-realm.json', json.dumps(realm(client), indent=1))
-    os.chmod(REALM / f'{REALM_NAME}-realm.json', 0o644)  # Keycloak container reads it; contains the client secret
-    os.chmod(SECRETS / 'postgres-password', 0o644)      # compose file secret for the postgres uid
+    # These three hold secrets and are read by other container users (keycloak, postgres), so they cannot be 0600.
+    # Their parent directories are 0700 (close_directories): no other user of the host can reach them.
+    os.chmod(REALM / f'{REALM_NAME}-realm.json', 0o644)
+    os.chmod(SECRETS / 'postgres-password', 0o644)
     os.chmod(SECRETS / 'keycloak-db-password', 0o644)
     write_private(STATE / 'users.json', '[]')
+    close_directories()
     write_private(STATE / 'initialized', 'ok\n')
     print('initialized. Next: first deploy (GitHub Actions), then: python3 manage.py add-user <name> --profile admin')
 
@@ -217,38 +306,105 @@ def compose(*cmd: str, stdin: str | None = None, capture: bool = False) -> str:
     if not tag:
         fail('not_deployed_yet')
     env = dict(os.environ, POSEIDON_TAG=tag)
+    # Never put a secret in cmd: arguments are visible to every process of the host. Use stdin.
     result = subprocess.run(['docker', 'compose', '-f', str(HOME / 'compose.uat.yaml'), *cmd], cwd=HOME, env=env,
-                            input=stdin, text=True, capture_output=capture, check=True)
+                            input=stdin, text=True, stdout=subprocess.PIPE if capture else None, check=True)
     return result.stdout if capture else ''
 
 
-def kcadm(script: str, capture: bool = False) -> str:
-    login = ('/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080/auth --realm master '
-             '--user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" >/dev/null && ')
-    return compose('exec', '-T', 'keycloak', 'bash', '-c', login + script, capture=capture)
+KCADM = '/opt/keycloak/bin/kcadm.sh'
+
+
+def kcadm(script: str, stdin: str = '', capture: bool = False) -> str:
+    # kcadm reads KC_CLI_PASSWORD itself, so the administrator password is no argument either.
+    login = (f'KC_CLI_PASSWORD=$KC_BOOTSTRAP_ADMIN_PASSWORD {KCADM} config credentials --server http://localhost:8080/auth '
+             '--realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" >/dev/null </dev/null && ')
+    return compose('exec', '-T', 'keycloak', 'bash', '-c', login + script, stdin=stdin, capture=capture)
+
+
+def keycloak_id(username: str) -> str | None:
+    found = json.loads(kcadm(f'{KCADM} get users -r {REALM_NAME} -q exact=true -q username={username} --fields id,username', capture=True))
+    found = [u for u in found if u['username'] == username]
+    if len(found) > 1:
+        fail('keycloak_user_lookup_failed')
+    if found and not re.fullmatch(r'[0-9a-f-]{36}', found[0]['id']):
+        fail('keycloak_user_id_unexpected')
+    return found[0]['id'] if found else None
+
+
+def has_password(subject: str) -> bool:
+    return any(c.get('type') == 'password' for c in json.loads(kcadm(f'{KCADM} get users/{subject}/credentials -r {REALM_NAME}', capture=True)))
+
+
+def new_temporary_password(username: str, subject: str) -> None:
+    one_time = secrets.token_urlsafe(12)  # temporary sign-in credential, shown once
+    kcadm(f'{KCADM} update users/{subject}/reset-password -r {REALM_NAME} -n -f -',
+          stdin=json.dumps({'type': 'password', 'temporary': True, 'value': one_time}))
+    print(f'One-time temporary password of {username} (change on first login): {one_time}')
+
+
+def take_lock(wait: float = 10) -> int | None:
+    """One change at a time, shared with deploy.sh and restore.sh. The lock ends with this process."""
+    if fcntl is None:
+        return None
+    STATE.mkdir(parents=True, exist_ok=True)
+    path = STATE / 'lock'
+    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+    inherited = os.environ.get('POSEIDON_LOCK_FD', '')
+    if inherited.isdigit():  # started by deploy.sh: its open file already holds the lock and taking it again succeeds
+        try:
+            if os.path.samestat(os.fstat(int(inherited)), os.fstat(fd)):
+                os.close(fd)
+                fd = int(inherited)
+        except OSError:
+            pass
+    end = time.monotonic() + wait
+    while True:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return fd
+        except BlockingIOError:
+            if time.monotonic() >= end:
+                fail('busy: a deploy, a restore or another manage.py command is running; try again later')
+            time.sleep(0.5)
 
 
 def add_user(args) -> None:
+    """Can be repeated after an interruption: every step that is already done is kept, the password comes last."""
     if not re.fullmatch(r'[a-z][a-z0-9._-]{2,40}', args.username):
         fail('username_invalid')
     users = load_users()
-    if any(u['username'] == args.username for u in users):
-        fail('user_exists')
-    one_time = secrets.token_urlsafe(12)  # temporary sign-in credential, shown once
-    body = json.dumps({'username': args.username, 'enabled': True, 'firstName': args.first_name or args.username,
-                       'lastName': args.last_name or 'UAT', 'email': f'{args.username}@example.invalid',
-                       'emailVerified': True})
-    kcadm(f"/opt/keycloak/bin/kcadm.sh create users -r {REALM_NAME} -f - <<'JSON'\n{body}\nJSON")
-    found = json.loads(kcadm(f'/opt/keycloak/bin/kcadm.sh get users -r {REALM_NAME} -q exact=true -q username={args.username} --fields id', capture=True))
-    if len(found) != 1:
-        fail('keycloak_user_lookup_failed')
-    # token_urlsafe output is [A-Za-z0-9_-] only, so single quoting is safe.
-    kcadm(f"/opt/keycloak/bin/kcadm.sh set-password -r {REALM_NAME} --username {args.username} --temporary --new-password '{one_time}'")
-    users.append({'username': args.username, 'profile': args.profile, 'subject': found[0]['id'], 'actorId': str(uuid.uuid4())})
-    write_private(STATE / 'users.json', json.dumps(users, indent=1), overwrite=True)
+    user = next((u for u in users if u['username'] == args.username), None)
+    if user and user['profile'] != args.profile:
+        fail('user_exists: use set-profile to change the profile')
+    subject = keycloak_id(args.username)
+    if user and user['subject'] != subject:
+        fail('keycloak_account_differs: the recorded account is missing in Keycloak or was replaced')
+    if subject is None:
+        kcadm(f'{KCADM} create users -r {REALM_NAME} -f -', stdin=json.dumps({
+            'username': args.username, 'enabled': True, 'firstName': args.first_name or args.username,
+            'lastName': args.last_name or 'UAT', 'email': f'{args.username}@example.invalid', 'emailVerified': True}))
+        subject = keycloak_id(args.username) or fail('keycloak_user_lookup_failed')
+    complete = user is not None and has_password(subject)
+    if user is None:
+        users.append({'username': args.username, 'profile': args.profile, 'subject': subject, 'actorId': str(uuid.uuid4())})
+        write_private(STATE / 'users.json', json.dumps(users, indent=1), overwrite=True)
     render()
     compose('up', '-d', '--force-recreate', '--no-deps', 'api')
-    print(f'user {args.username} ({args.profile}) created. One-time temporary password (change on first login): {one_time}')
+    if complete:
+        print(f'user {args.username} ({args.profile}) already exists and keeps its password; use reset-password for a new one')
+        return
+    print(f'user {args.username} ({args.profile}) created')
+    new_temporary_password(args.username, subject)
+
+
+def reset_password(args) -> None:
+    user = next((u for u in load_users() if u['username'] == args.username), None)
+    if user is None:
+        fail('user_not_found')
+    if keycloak_id(args.username) != user['subject']:
+        fail('keycloak_account_differs: the recorded account is missing in Keycloak or was replaced')
+    new_temporary_password(args.username, user['subject'])
 
 
 def set_profile(args) -> None:
@@ -265,7 +421,7 @@ def set_profile(args) -> None:
 
 def branding(_args=None) -> None:
     # Idempotent: applies the POSEIDON login theme and Turkish/English locales to an existing realm.
-    kcadm(f"/opt/keycloak/bin/kcadm.sh update realms/{REALM_NAME} -s loginTheme=poseidon -s displayName=POSEIDON "
+    kcadm(f"{KCADM} update realms/{REALM_NAME} -s loginTheme=poseidon -s displayName=POSEIDON "
           "-s displayNameHtml=POSEIDON -s internationalizationEnabled=true -s defaultLocale=tr "
           "-s 'supportedLocales=[\"tr\",\"en\"]'")
     print('branding applied')
@@ -292,10 +448,15 @@ def main() -> None:
     p.add_argument('username')
     p.add_argument('--profile', choices=['admin', 'po', 'viewer', *APPROVAL_PROFILES], required=True)
     p.set_defaults(fn=set_profile)
+    p = sub.add_parser('reset-password')
+    p.add_argument('username')
+    p.set_defaults(fn=reset_password)
     sub.add_parser('render').set_defaults(fn=lambda _a: render())
     sub.add_parser('list-users').set_defaults(fn=list_users)
     sub.add_parser('branding').set_defaults(fn=branding)
     args = parser.parse_args()
+    if args.cmd != 'list-users':
+        take_lock()
     args.fn(args)
 
 

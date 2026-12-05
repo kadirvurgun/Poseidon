@@ -9958,6 +9958,48 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/record-references/options": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "RecordReferenceOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordReferenceOptionsDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/record-references/labels": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "RecordReferenceLabels",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordReferenceLabelsDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/engine-daily-logs/reference-candidates": {
       "get": {
         "tags": [
@@ -14685,6 +14727,60 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/VoyageCloseCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/voyages/{id}/port-calls": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "VoyagePortCallSave",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoyagePortCallCommand"
               }
             }
           },
@@ -21530,6 +21626,150 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/pms/jobs": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "MaintenanceJobPool",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceJobPool"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "MaintenanceJobContentSave",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaintenanceJobSaveCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceJobCard"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnicalRecordFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/pms/jobs/{id}/history": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "MaintenanceJobHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceJobHistory"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/pms/jobs/{id}/decision": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "MaintenanceJobDecision",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaintenanceJobDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceJobCard"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnicalRecordFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/hse/safety-work": {
       "get": {
         "tags": [
@@ -22007,6 +22247,296 @@
           }
         },
         "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/safety-culture-pulse": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "SafetyCulturePulse",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CulturePulseDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/safety-culture-pulse/refresh": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "SafetyCultureRefresh",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CultureRefreshCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CultureSnapshotDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/learning-cards": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "LearningCardList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearningCardList"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "LearningCardSave",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearningCardCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearningCardDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/learning-cards/{id}/steps": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "LearningCardStepRecord",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearningCardStepCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearningCardDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/customer-value": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CustomerValue",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerValueDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/customer-value/measurements": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ValueMeasurementRecord",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValueMeasurementCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValueMeasurementDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/customer-value/measurements/{id}/review": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ValueMeasurementReview",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValueReviewCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValueMeasurementDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/copilot": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CopilotStatus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopilotStatusDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/copilot/answers": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CopilotAsk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopilotQuestionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopilotAnswerDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-OBSERVATION-COMMAND-1"
       }
     },
     "/api/v1/company-rules": {
@@ -42496,6 +43026,16 @@
               "string"
             ]
           },
+          "details": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AssetDetails"
+              }
+            ]
+          },
           "status": {
             "type": "string"
           },
@@ -42511,6 +43051,70 @@
             "format": "uint32"
           }
         }
+      },
+      "AssetDetails": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "partNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "failureConsequences": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "redundancy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maintenanceStrategy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "warrantyExpiry": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "sparePartGroup": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "drawingRef": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "manualRef": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "AssetNextDue": {
         "required": [
@@ -42586,7 +43190,15 @@
           "responsibleRoleId",
           "lastMaintenance",
           "nextDue",
-          "openDefects"
+          "openDefects",
+          "revision",
+          "savedAt",
+          "details",
+          "notes",
+          "requirements",
+          "condition",
+          "verifiedBy",
+          "returnToService"
         ],
         "type": "object",
         "properties": {
@@ -42667,6 +43279,64 @@
             "items": {
               "$ref": "#/components/schemas/AssetOpenDefect"
             }
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "savedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "details": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AssetDetails"
+              }
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "condition": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verifiedBy": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "returnToService": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AssetReturnToService"
+              }
+            ]
           }
         }
       },
@@ -42680,7 +43350,7 @@
           "defectState",
           "asOf",
           "items",
-          "notRecorded"
+          "conditionState"
         ],
         "type": "object",
         "properties": {
@@ -42716,7 +43386,28 @@
               "$ref": "#/components/schemas/AssetReliabilityEntry"
             }
           },
-          "notRecorded": {
+          "conditionState": {
+            "type": "string"
+          }
+        }
+      },
+      "AssetReturnToService": {
+        "required": [
+          "defectId",
+          "recordedAt",
+          "decidedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "defectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedBy": {
             "type": "array",
             "items": {
               "type": "string"
@@ -44249,6 +44940,7 @@
           "result",
           "reasons",
           "applicability",
+          "validUntil",
           "classification",
           "linksWithheld",
           "authoredByYou",
@@ -44304,6 +44996,13 @@
           "applicability": {
             "type": "string"
           },
+          "validUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
           "classification": {
             "type": [
               "null",
@@ -44336,7 +45035,10 @@
           "voyages",
           "documents",
           "rights",
-          "missingSources"
+          "missingSources",
+          "rule",
+          "requiredPapers",
+          "outcomes"
         ],
         "type": "object",
         "properties": {
@@ -44372,6 +45074,28 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "rule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
+          },
+          "requiredPapers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CargoKindOutcomes"
             }
           }
         }
@@ -44777,6 +45501,30 @@
               "null",
               "string"
             ]
+          },
+          "noExpiry": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "CargoKindOutcomes": {
+        "required": [
+          "kind",
+          "outcomes"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -44897,7 +45645,8 @@
           "actorId",
           "actorIsYou",
           "savedAt",
-          "review"
+          "review",
+          "earlierReviews"
         ],
         "type": "object",
         "properties": {
@@ -44956,6 +45705,12 @@
                 "$ref": "#/components/schemas/CargoReviewDto"
               }
             ]
+          },
+          "earlierReviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CargoReviewDto"
+            }
           }
         }
       },
@@ -45029,6 +45784,22 @@
           },
           "reason": {
             "type": "string"
+          },
+          "ruleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "answers": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RuleAnswer"
+            }
           }
         },
         "additionalProperties": false
@@ -45040,7 +45811,9 @@
           "reason",
           "actorId",
           "actorIsYou",
-          "savedAt"
+          "savedAt",
+          "rule",
+          "answers"
         ],
         "type": "object",
         "properties": {
@@ -45064,6 +45837,25 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "rule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
+          },
+          "answers": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RuleAnswer"
+            }
           }
         }
       },
@@ -45076,7 +45868,10 @@
           "observe",
           "verifyClassification",
           "reviewObservation",
-          "verifyRetraction"
+          "verifyRetraction",
+          "confirmClassification",
+          "acceptPass",
+          "acceptNotApplicable"
         ],
         "type": "object",
         "properties": {
@@ -45102,6 +45897,15 @@
             "type": "boolean"
           },
           "verifyRetraction": {
+            "type": "boolean"
+          },
+          "confirmClassification": {
+            "type": "boolean"
+          },
+          "acceptPass": {
+            "type": "boolean"
+          },
+          "acceptNotApplicable": {
             "type": "boolean"
           }
         }
@@ -47218,6 +48022,13 @@
               "null",
               "boolean"
             ]
+          },
+          "periodMonths": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -48468,7 +49279,8 @@
           "contactPreferences",
           "anonymousChannel",
           "privacyNotice",
-          "procedure"
+          "procedure",
+          "rule"
         ],
         "type": "object",
         "properties": {
@@ -48508,6 +49320,16 @@
           },
           "procedure": {
             "type": "string"
+          },
+          "rule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
           }
         }
       },
@@ -50461,6 +51283,226 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "CopilotAnswerDto": {
+        "required": [
+          "status",
+          "provider",
+          "model",
+          "claims",
+          "sources",
+          "recordsUsed",
+          "recordsLimited",
+          "omitted",
+          "ruleRevision",
+          "answeredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "claims": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CopilotClaimDto"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CopilotSourceDto"
+            }
+          },
+          "recordsUsed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "recordsLimited": {
+            "type": "boolean"
+          },
+          "omitted": {
+            "type": "boolean"
+          },
+          "ruleRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CopilotClaimDto": {
+        "required": [
+          "text",
+          "quotes"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "quotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CopilotQuoteDto"
+            }
+          }
+        }
+      },
+      "CopilotQuestionCommand": {
+        "required": [
+          "question",
+          "ruleId",
+          "vesselId"
+        ],
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "ruleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CopilotQuoteDto": {
+        "required": [
+          "source",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "CopilotSourceDto": {
+        "required": [
+          "group",
+          "kind",
+          "title",
+          "vesselId",
+          "recordedAt",
+          "href"
+        ],
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "vesselId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "recordedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "href": {
+            "type": "string"
+          }
+        }
+      },
+      "CopilotStatusDto": {
+        "required": [
+          "rule",
+          "groups",
+          "provider",
+          "model",
+          "missingSetting",
+          "blocker",
+          "questionsPerHour",
+          "maxQuestion"
+        ],
+        "type": "object",
+        "properties": {
+          "rule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "provider": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "missingSetting": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "blocker": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "questionsPerHour": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxQuestion": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -53018,6 +54060,25 @@
           "countedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "batchNo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiresOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "expected": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -53063,6 +54124,72 @@
             ]
           },
           "location": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "partCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "manufacturer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reorderPoint": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hazardState": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "shelfLifeDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "compatibility": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "preferredSupplier": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "riskImpact": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "responsibleRoleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "status": {
             "type": [
               "null",
               "string"
@@ -53466,6 +54593,161 @@
           }
         }
       },
+      "CultureMethodDto": {
+        "required": [
+          "rule",
+          "minimumReporters",
+          "periodMonths"
+        ],
+        "type": "object",
+        "properties": {
+          "rule": {
+            "$ref": "#/components/schemas/CompanyRuleRefDto"
+          },
+          "minimumReporters": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "periodMonths": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CulturePulseDto": {
+        "required": [
+          "method",
+          "nextStart",
+          "nextEnd",
+          "snapshots",
+          "canRefresh",
+          "blocker"
+        ],
+        "type": "object",
+        "properties": {
+          "method": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CultureMethodDto"
+              }
+            ]
+          },
+          "nextStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "nextEnd": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "snapshots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CultureSnapshotDto"
+            }
+          },
+          "canRefresh": {
+            "type": "boolean"
+          },
+          "blocker": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CultureRefreshCommand": {
+        "required": [
+          "id",
+          "ruleId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ruleId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CultureSnapshotDto": {
+        "required": [
+          "id",
+          "periodStart",
+          "periodEnd",
+          "state",
+          "submissions",
+          "published",
+          "followUpPercent",
+          "ruleRevision",
+          "ruleTitle",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "state": {
+            "type": "string"
+          },
+          "submissions": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "published": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "followUpPercent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "ruleRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ruleTitle": {
+            "type": "string"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "CurrentMembershipDto": {
         "required": [
           "actorId",
@@ -53516,6 +54798,57 @@
             "items": {
               "$ref": "#/components/schemas/EffectiveDelegation"
             }
+          }
+        }
+      },
+      "CustomerValueDto": {
+        "required": [
+          "method",
+          "results",
+          "measurements",
+          "truncated",
+          "modes",
+          "canMeasure",
+          "canReview"
+        ],
+        "type": "object",
+        "properties": {
+          "method": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValueMethodDto"
+              }
+            ]
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValueResultDto"
+            }
+          },
+          "measurements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValueMeasurementDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "modes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "canMeasure": {
+            "type": "boolean"
+          },
+          "canReview": {
+            "type": "boolean"
           }
         }
       },
@@ -60482,6 +61815,16 @@
               "null",
               "string"
             ]
+          },
+          "details": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AssetDetails"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -60530,6 +61873,15 @@
           },
           "canReadHistory": {
             "type": "boolean"
+          },
+          "roles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/OwnerRoleName"
+            }
           }
         }
       },
@@ -71503,6 +72855,252 @@
         "additionalProperties": false
       },
       "JsonElement": { },
+      "LearningCardCommand": {
+        "required": [
+          "id",
+          "expectedVersion",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          },
+          "content": {
+            "$ref": "#/components/schemas/LearningCardContent"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LearningCardContent": {
+        "required": [
+          "title",
+          "lesson",
+          "change"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "lesson": {
+            "type": "string"
+          },
+          "change": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LearningCardDto": {
+        "required": [
+          "id",
+          "version",
+          "revision",
+          "state",
+          "content",
+          "publishedAt",
+          "followUpText",
+          "followUpDue",
+          "followUpResult",
+          "contentReviewed",
+          "privacyReviewed",
+          "steps",
+          "history"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/LearningCardContent"
+          },
+          "publishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "followUpText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "followUpDue": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "followUpResult": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contentReviewed": {
+            "type": "boolean"
+          },
+          "privacyReviewed": {
+            "type": "boolean"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearningCardStepDto"
+            }
+          }
+        }
+      },
+      "LearningCardList": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LearningCardDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LearningCardStepCommand": {
+        "required": [
+          "expectedVersion",
+          "action",
+          "reason",
+          "followUpDue",
+          "result"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "action": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "followUpDue": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "result": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "LearningCardStepDto": {
+        "required": [
+          "revision",
+          "action",
+          "state",
+          "reason",
+          "followUpDue",
+          "result",
+          "actorId",
+          "actorIsYou",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "action": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "followUpDue": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "result": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorIsYou": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "LegacyCrewImportCommand": {
         "required": [
           "baseVersion",
@@ -71742,6 +73340,15 @@
           },
           "repeatDefect": {
             "type": "string"
+          },
+          "verifiedBy": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -72008,6 +73615,73 @@
         },
         "additionalProperties": false
       },
+      "MaintenanceJobCard": {
+        "required": [
+          "id",
+          "code",
+          "title",
+          "revision",
+          "state",
+          "details",
+          "missing",
+          "provenance",
+          "savedAt",
+          "canDecide",
+          "inForce"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          },
+          "details": {
+            "$ref": "#/components/schemas/MaintenanceJobDetails"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "savedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "canDecide": {
+            "type": "boolean"
+          },
+          "inForce": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MaintenanceJobInForce"
+              }
+            ]
+          }
+        }
+      },
       "MaintenanceJobCommand": {
         "required": [
           "id",
@@ -72028,6 +73702,281 @@
           }
         },
         "additionalProperties": false
+      },
+      "MaintenanceJobDecisionCommand": {
+        "required": [
+          "expectedVersion",
+          "action",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "action": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MaintenanceJobDetails": {
+        "type": "object",
+        "properties": {
+          "jobType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maintenanceStrategy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "triggerType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "calendarInterval": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "calendarUnit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "meterInterval": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "meterUnit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "estimatedMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "permitRequired": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "riskAssessmentRequired": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "criticalJob": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "instructions": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "checklistRef": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "equipmentScope": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "requiredRanks": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "requiredCompetences": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "requiredSpares": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "requiredTools": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "MaintenanceJobHistory": {
+        "required": [
+          "vesselId",
+          "jobId",
+          "items",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceJobHistoryEntry"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MaintenanceJobHistoryEntry": {
+        "required": [
+          "revision",
+          "action",
+          "state",
+          "details",
+          "reason",
+          "by",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "action": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "details": {
+            "$ref": "#/components/schemas/MaintenanceJobDetails"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "by": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MaintenanceJobInForce": {
+        "required": [
+          "revision",
+          "details",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "details": {
+            "$ref": "#/components/schemas/MaintenanceJobDetails"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MaintenanceJobPool": {
+        "required": [
+          "vesselId",
+          "items",
+          "canWrite",
+          "hasMore",
+          "canReadHistory"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceJobCard"
+            }
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "canReadHistory": {
+            "type": "boolean"
+          }
+        }
       },
       "MaintenanceJobRow": {
         "required": [
@@ -72052,6 +74001,45 @@
             "type": "string"
           }
         }
+      },
+      "MaintenanceJobSaveCommand": {
+        "required": [
+          "id",
+          "expectedVersion",
+          "code",
+          "title",
+          "details"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "details": {
+            "$ref": "#/components/schemas/MaintenanceJobDetails"
+          }
+        },
+        "additionalProperties": false
       },
       "MaintenanceObservationCommand": {
         "required": [
@@ -77413,6 +79401,22 @@
           }
         },
         "additionalProperties": false
+      },
+      "OwnerRoleName": {
+        "required": [
+          "id",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          }
+        }
       },
       "OwningInputReferences": {
         "type": "object",
@@ -83053,6 +85057,40 @@
         },
         "additionalProperties": false
       },
+      "Raw": {
+        "required": [
+          "part",
+          "total",
+          "samples"
+        ],
+        "type": "object",
+        "properties": {
+          "part": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "samples": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        }
+      },
       "RecognitionDecisionCommand": {
         "required": [
           "expectedVersion",
@@ -84624,6 +86662,97 @@
               "integer"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "RecordReferenceLabelDto": {
+        "required": [
+          "field",
+          "token",
+          "state",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RecordReferenceLabelsDto": {
+        "required": [
+          "vesselId",
+          "kind",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordReferenceLabelDto"
+            }
+          }
+        }
+      },
+      "RecordReferenceOptionsDto": {
+        "required": [
+          "vesselId",
+          "kind",
+          "field",
+          "state",
+          "companyList",
+          "items",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "companyList": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyReferenceOptionDto"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
           }
         }
       },
@@ -94555,6 +96684,18 @@
           },
           "qualification": {
             "type": "string"
+          },
+          "shortage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "variance": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -102750,6 +104891,400 @@
           }
         }
       },
+      "ValueMeasurementCommand": {
+        "required": [
+          "id",
+          "ruleId",
+          "measure",
+          "mode",
+          "phase",
+          "periodStart",
+          "raw",
+          "reference",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ruleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "measure": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "raw": {
+            "$ref": "#/components/schemas/Raw"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "replaces": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "replaceReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ValueMeasurementDto": {
+        "required": [
+          "id",
+          "version",
+          "measure",
+          "mode",
+          "phase",
+          "periodStart",
+          "periodEnd",
+          "raw",
+          "unit",
+          "value",
+          "sample",
+          "reference",
+          "note",
+          "ruleRevision",
+          "currentRule",
+          "state",
+          "actorId",
+          "actorIsYou",
+          "savedAt",
+          "reviewedBy",
+          "reviewedAt",
+          "reviewReason",
+          "canReview",
+          "replaces",
+          "replaceReason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "measure": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "raw": {
+            "$ref": "#/components/schemas/Raw"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "sample": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ruleRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "currentRule": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorIsYou": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reviewedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "reviewReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "canReview": {
+            "type": "boolean"
+          },
+          "replaces": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "replaceReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ValueMethodDto": {
+        "required": [
+          "rule",
+          "minimumSample",
+          "periodMonths"
+        ],
+        "type": "object",
+        "properties": {
+          "rule": {
+            "$ref": "#/components/schemas/CompanyRuleRefDto"
+          },
+          "minimumSample": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "periodMonths": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ValueReplacementDto": {
+        "required": [
+          "id",
+          "value",
+          "sample",
+          "periodStart",
+          "periodEnd",
+          "reason",
+          "replacedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "sample": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "replacedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ValueResultDto": {
+        "required": [
+          "measure",
+          "definition",
+          "mode",
+          "unit",
+          "baselineId",
+          "baseline",
+          "baselineSample",
+          "currentId",
+          "current",
+          "currentSample",
+          "state",
+          "delta",
+          "baselineReplaced",
+          "currentReplaced"
+        ],
+        "type": "object",
+        "properties": {
+          "measure": {
+            "type": "string"
+          },
+          "definition": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "baselineId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "baseline": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "baselineSample": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "currentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "current": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "currentSample": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "delta": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "baselineReplaced": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValueReplacementDto"
+              }
+            ]
+          },
+          "currentReplaced": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValueReplacementDto"
+              }
+            ]
+          }
+        }
+      },
+      "ValueReviewCommand": {
+        "required": [
+          "expectedVersion",
+          "result",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "result": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "VesselCertificateContent": {
         "required": [
           "metadata"
@@ -104133,6 +106668,132 @@
           }
         }
       },
+      "VoyagePortCallCommand": {
+        "required": [
+          "id",
+          "expectedVersion",
+          "content",
+          "withdraw",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          },
+          "content": {
+            "$ref": "#/components/schemas/VoyagePortCallContent"
+          },
+          "withdraw": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "VoyagePortCallContent": {
+        "required": [
+          "sequence",
+          "portCode",
+          "terminal",
+          "plannedArrivalAt",
+          "plannedDepartureAt",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "portCode": {
+            "type": "string"
+          },
+          "terminal": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "plannedArrivalAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "plannedDepartureAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "VoyagePortCallDto": {
+        "required": [
+          "id",
+          "revision",
+          "version",
+          "content",
+          "portName",
+          "portInList",
+          "withdrawn",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "content": {
+            "$ref": "#/components/schemas/VoyagePortCallContent"
+          },
+          "portName": {
+            "type": "string"
+          },
+          "portInList": {
+            "type": "boolean"
+          },
+          "withdrawn": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "VoyageRevisionDto": {
         "required": [
           "revision",
@@ -104225,7 +106886,9 @@
           "historyTruncated",
           "canWrite",
           "closures",
-          "canClose"
+          "canClose",
+          "portCalls",
+          "portList"
         ],
         "type": "object",
         "properties": {
@@ -104252,6 +106915,22 @@
           },
           "canClose": {
             "type": "boolean"
+          },
+          "portCalls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VoyagePortCallDto"
+            }
+          },
+          "portList": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
           }
         }
       },
@@ -106991,6 +109670,48 @@
           }
         }
       },
+      "WorkOrderContextDto": {
+        "required": [
+          "executedBy",
+          "verifiedBy",
+          "permitState",
+          "riskState",
+          "risks"
+        ],
+        "type": "object",
+        "properties": {
+          "executedBy": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "verifiedBy": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "permitState": {
+            "type": "string"
+          },
+          "riskState": {
+            "type": "string"
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkOrderRiskDto"
+            }
+          }
+        }
+      },
       "WorkOrderDraftCommand": {
         "required": [
           "id",
@@ -107465,7 +110186,8 @@
           "workOrderRevision",
           "workOrderVersion",
           "capabilities",
-          "current"
+          "current",
+          "context"
         ],
         "type": "object",
         "properties": {
@@ -107497,6 +110219,9 @@
                 "$ref": "#/components/schemas/WorkOrderExecutionDto"
               }
             ]
+          },
+          "context": {
+            "$ref": "#/components/schemas/WorkOrderContextDto"
           }
         }
       },
@@ -108039,6 +110764,26 @@
           },
           "canEdit": {
             "type": "boolean"
+          }
+        }
+      },
+      "WorkOrderRiskDto": {
+        "required": [
+          "id",
+          "assessmentNo",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessmentNo": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
           }
         }
       },

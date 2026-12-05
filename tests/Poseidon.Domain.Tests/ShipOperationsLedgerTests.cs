@@ -63,7 +63,7 @@ public sealed class ShipOperationsLedgerTests
         Assert.Null(truncated[0].Continuity.DifferenceMt); Assert.DoesNotContain("ROB_CONTINUITY_GAP", truncated[0].Flags);
         Assert.Contains("HISTORY_TRUNCATED", truncated[0].Basis); Assert.Equal("UNKNOWN", truncated[0].ReviewState);
         Assert.All(truncated.Skip(1), r => { Assert.Equal("NO_DISCREPANCY_DETECTED", r.Continuity.State); Assert.DoesNotContain("HISTORY_TRUNCATED", r.Basis); });
-        Assert.All(truncated, r => Assert.Contains("TANK_REFERENCE_UNAVAILABLE", r.Basis));
+        Assert.All(truncated, r => Assert.Contains("TANKS_NOT_SEPARATED", r.Basis));
         // The same boundary in a complete history is first-in-ledger, not truncated.
         Assert.Equal("NO_PREVIOUS_RECORD_IN_WINDOW", ShipOperationsLedger.AssessFuel(all)[0].Continuity.Reason);
         Assert.Equal("NO_DISCREPANCY_DETECTED", ShipOperationsLedger.AssessFuel(all)[50].Continuity.State);
@@ -78,8 +78,8 @@ public sealed class ShipOperationsLedgerTests
             Fuel(Guid.NewGuid(), Movement("2026-01-01T00:00:00Z", "100", "0", "1", "99")),
             Fuel(Guid.NewGuid(), Movement("2026-01-01T01:00:00Z", "50", "0", "1", "49"))]);
         Assert.Equal("REVIEW_REQUIRED", result[1].Continuity.State); Assert.Contains("ROB_CONTINUITY_GAP", result[1].Flags);
-        Assert.Equal(["FUEL_TYPE_AGGREGATE", "TANK_REFERENCE_UNAVAILABLE"], result[1].Basis);
-        Assert.Contains("TANK_REFERENCE_UNAVAILABLE", ShipOperationsLedger.FuelQualifications);
+        Assert.Equal(["FUEL_TYPE_AGGREGATE", "TANKS_NOT_SEPARATED"], result[1].Basis);
+        Assert.Contains("TANKS_NOT_SEPARATED", ShipOperationsLedger.FuelQualifications);
     }
 
     [Fact]

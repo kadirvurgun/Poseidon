@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Yedek parça kaydındaki parçaları numara, ad, birim, kritiklik, bağlı ekipman ve sınırlarla listeler. Ayrı bir parça veritabanı değildir; **Kritik yedekler ve talepler** sayfasındaki aynı kayıttır.
+Yedek parça kaydındaki parçaları kod, numara, ad, birim, kritiklik, bağlı ve uyumlu ekipman, üretici, sınırlar, tehlike durumu, raf ömrü ve tercih edilen tedarikçiyle listeler. Ayrı bir parça veritabanı değildir; **Kritik yedekler ve talepler** sayfasındaki aynı kayıttır.
 
 ## Kim kullanır
 - **Chief Engineer / Technical Superintendent:** parça tanımlarını aramak için.
@@ -20,15 +20,16 @@ Yedek parça kaydındaki parçaları numara, ad, birim, kritiklik, bağlı ekipm
 ## Adım adım
 1. Listeden gemiyi seçin.
 2. Parçayı bu sayfadaki satırlarda **Ara** kutusuyla bulun; gerekirse **Sonraki** ile ilerleyin.
-3. Bağlı ekipman için **Ekipman kartını aç** bağlantısına basın.
+3. Ekipman kartını açmak için ekipman adına basın.
 4. Tanımı değiştirmek için **Yedek parça kaydında düzenle** düğmesine basın.
 
 ## Durumlar ne anlama gelir
 - **Yapılandırılmamış sınır:** en az veya en çok miktar belirlenmemiş.
+- **Değerlendirilmedi:** parçanın tehlikesini kimse değerlendirmedi. "Tehlikeli değil" demek değildir.
 - **Bu üründe tutulmayanlar:** kaynak analizde geçen ama kaydı veya bağlı kaynağı olmayan alanlar. Değerleri bilinmiyor; boş veya sıfır değildir.
 
 ## Yapamazsınız / dikkat
-- Fiyat, para birimi ve tedarikçi ERP bilgisidir; burada girilmez.
+- Fiyat, para birimi ve satın alma siparişi ERP bilgisidir; burada girilmez. Tercih edilen tedarikçi, şirketin onaylı tedarikçi listesinden gelir.
 - Arama yalnız açık sayfadaki 25 satırda çalışır.
 
 ## Sorun olursa

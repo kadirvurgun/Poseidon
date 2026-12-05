@@ -5,6 +5,7 @@
     <EmbeddedResource Include="../../contracts/parameters.v1.json" LogicalName="Poseidon.ParameterInventory" />
     <EmbeddedResource Include="../../docs/tasks/import-foundation-01-source-fields.json" LogicalName="Poseidon.ImportSourceCoverage" />
     <InternalsVisibleTo Include="Poseidon.Api.Tests" />
+    <PackageReference Include="Anthropic" />
     <PackageReference Include="AWSSDK.S3" />
     <ProjectReference Include="../Poseidon.Domain/Poseidon.Domain.csproj" />
     <ProjectReference Include="../Poseidon.Persistence/Poseidon.Persistence.csproj" />

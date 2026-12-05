@@ -22,7 +22,7 @@ Sefer merkezinde seçili geminin **sefer kaydı** elle tutulur: limanlar, planla
 
 ## Adım adım
 1. Sayfayı açın ve listeden bir gemi seçin. Gemi otomatik seçilmez.
-2. **Yeni sefer** bölümünü açın; sefer numarasını, limanları ve planlanan saatleri yazıp **Kaydet** düğmesine basın. Saatler UTC'dir.
+2. **Yeni sefer** bölümünü açın; sefer numarasını, limanları ve planlanan saatleri yazıp **Kaydet** düğmesine basın. Saatler UTC'dir. **Liman uğrakları** bölümünde **Liman uğrağı ekle** düğmesine basın: sıra numarası, onaylı **Liman listesi** içinden liman, terminal ve planlanan saatler. Liman faaliyeti kayıtları bu uğrakları seçer.
 3. Eksik alan kalmayınca **Planlandı olarak işaretle** düğmesine basın.
 4. Gemi kalkınca **Gerçekleşen kalkışı kaydet**, varınca **Gerçekleşen varışı kaydet** bölümünü kullanın. Kayıtlı bir saati değiştirmek için gerekçe yazın.
 5. Plan değişirse **Yeni taslak aç** düğmesini kullanın. Başlamamış bir sefer iptal edilebilir.
@@ -41,6 +41,7 @@ Sefer merkezinde seçili geminin **sefer kaydı** elle tutulur: limanlar, planla
 - Sayfa canlı konum göstermez ve varış zamanı hesaplamaz. Üründe AIS veya sensör bağlantısı yoktur.
 - Gemi konumu bölümü bu nedenle "yapılandırılmadı" der. Sefer durumu yalnız elle yazılan saatlerden gelir.
 - Plan kalkışı onaylamaz; gerçekleşen saat de onay alındığını kanıtlamaz.
+- Liman uğrağı silinmez. Gerekçe yazıp geri çekin; geçmişi kalır. Planlanan uğrak liman onayı ve varış değildir.
 - Onaylı kapatma kuralı yoksa sefer açık kalır. Yanıtı bilinmiyor veya hayır olan zorunlu bir soru da seferi açık tutar.
 - Kapatılan sefer yeniden açılamaz.
 

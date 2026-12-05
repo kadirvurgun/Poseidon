@@ -1,5 +1,6 @@
 import { ApiError, request } from './api'
 import { isGuid } from './identifiers'
+import { isReferenceToken } from './record-reference-api'
 import { timestamp } from './date-validation'
 import { mutableShipOpsFields, shipOpsCodeOptions, shipOpsFields, shipOpsRequired, shipOpsSourceVersion, type ShipOpsFieldDefinition, type ShipOpsFields, type ShipOpsKind } from './ship-operation-fields'
 export type ShipOpsOffline = { supported: false; state: 'UNAVAILABLE'; operation: 'ShipOpsDraft' }
@@ -35,7 +36,7 @@ function facts(value: unknown, kind: ShipOpsKind, vessel: string, readonly: bool
     if (!exact(fact, ['state', 'value'])) return false
     if (fact.state === 'Known') {
       if (!text(fact.value, field.type === 'Narrative' ? 4000 : 512, field.type === 'Narrative')) return false
-      if (field.type === 'Reference' && (field.key !== 'vessel_id' || fact.value !== vessel)) return false
+      if (field.type === 'Reference' && (field.key === 'vessel_id' ? fact.value !== vessel : !isReferenceToken(fact.value))) return false
       if (field.type === 'Number' && (fact.value.length > 48 || !/^-?[0-9]+(?:\.[0-9]+)?$/.test(fact.value))) return false
       if (field.type === 'Instant' && !validShipOpsInstant(fact.value)) return false
       if (field.type === 'Code' && !shipOpsCodeOptions[field.key]?.includes(fact.value)) return false
@@ -54,7 +55,7 @@ export function shipOpsFieldErrors(value: ShipOpsFields, kind: ShipOpsKind): Rec
     const fact = value[field.key]
     if (!fact || fact.state !== 'Known') continue
     const entry = fact.value
-    if (!text(entry, field.type === 'Narrative' ? 4000 : 512, field.type === 'Narrative') || field.type === 'Reference' || field.type === 'Number' && (entry.length > 48 || !/^-?[0-9]+(?:\.[0-9]+)?$/.test(entry)) || field.type === 'Instant' && !validShipOpsInstant(entry) || field.type === 'Code' && !shipOpsCodeOptions[field.key]?.includes(entry)) errors[field.key] = ['invalid_declared_value']
+    if (!text(entry, field.type === 'Narrative' ? 4000 : 512, field.type === 'Narrative') || field.type === 'Reference' && !isReferenceToken(entry) || field.type === 'Number' && (entry.length > 48 || !/^-?[0-9]+(?:\.[0-9]+)?$/.test(entry)) || field.type === 'Instant' && !validShipOpsInstant(entry) || field.type === 'Code' && !shipOpsCodeOptions[field.key]?.includes(entry)) errors[field.key] = ['invalid_declared_value']
   }
   if (kind === 'Port' && !eventOrder(value)) errors.event_end = ['event_order_invalid']
   return errors
@@ -69,7 +70,7 @@ export function decodeShipOpsCapabilities(value: unknown, vessel: string, kind: 
   for (const entry of value.schema) {
     if (!exact(entry, ['key', 'type', 'required', 'options', 'readOnly', 'referenceUnavailable', 'sourceRow', 'unit', 'requiredWhen']) || typeof entry.key !== 'string') fail()
     const info = shipOpsFields(kind).find(field => field.key === entry.key), options = shipOpsCodeOptions[entry.key] ?? [], required = shipOpsRequired[kind].includes(entry.key)
-    if (!info || schema.some(field => field.key === entry.key) || entry.type !== info.type || entry.readOnly !== !!info.readOnly || entry.sourceRow !== info.sourceRow || entry.referenceUnavailable !== (info.type === 'Reference' && !info.readOnly) || entry.required !== required || entry.requiredWhen !== (required ? null : 'SOURCE_CONDITIONAL_UNRESOLVED') || entry.unit !== (info.key.endsWith('_mt') ? 'mt' : info.key === 'sulphur_pct' ? '%' : null) || !sameOptions(entry.options, options)) fail()
+    if (!info || schema.some(field => field.key === entry.key) || entry.type !== info.type || entry.readOnly !== !!info.readOnly || entry.sourceRow !== info.sourceRow || entry.referenceUnavailable !== false || entry.required !== required || entry.requiredWhen !== (required ? null : 'SOURCE_CONDITIONAL_UNRESOLVED') || entry.unit !== (info.key.endsWith('_mt') ? 'mt' : info.key === 'sulphur_pct' ? '%' : null) || !sameOptions(entry.options, options)) fail()
     schema.push(entry as ShipOpsFieldDefinition)
   }
   return { ...value, schema, offline: offline(value.offline) } as ShipOpsCapabilities

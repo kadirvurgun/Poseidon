@@ -193,6 +193,24 @@ public sealed class MembershipSessionGate(RequestDelegate next)
     internal static bool StateUnavailable(Exception ex) => ex is AuditUnavailableException or TimeoutException || PostgresFailure.IsDatabase(ex) ||
         ex.InnerException is { } inner && StateUnavailable(inner);
 
+    private static bool Admits(ConfiguredIdentity identity, MembershipSnapshot? snapshot, ClaimsPrincipal user) => identity.Provisioned ? snapshot is { IdentityConflict: false, Grant: not null } &&
+            MembershipLifecyclePolicy.AdmitsSession(snapshot.Status, snapshot.AccessRevision, MembershipSession.SessionAccessRevision(user))
+        : snapshot is null || !snapshot.IdentityConflict &&
+            MembershipLifecyclePolicy.AdmitsSession(snapshot.Status, snapshot.AccessRevision, MembershipSession.SessionAccessRevision(user));
+
+    // For a request that waited for something outside: the state above is from its start, so it is read again and the actor is built from it.
+    // Null: no current membership. The earlier state then stays in place, so that the refusal is written with the person who asked.
+    internal static async Task<TrustedActor?> RecheckAsync(HttpContext context, CancellationToken ct)
+    {
+        var services = context.RequestServices; var actors = services.GetRequiredService<ActorResolver>();
+        if (actors.SessionIdentityFor(context.User) is not { } identity) return null;
+        var snapshot = await services.GetRequiredService<MembershipStateReader>().ReadAsync(identity, context.TraceIdentifier, ct);
+        if (!Admits(identity, snapshot, context.User)) return null;
+        var before = context.Items[MembershipSession.OverlayItem]; context.Items[MembershipSession.OverlayItem] = new MembershipOverlay(identity.Issuer, identity.Subject, snapshot, false);
+        var actor = actors.Resolve(context.User); if (actor == null) context.Items[MembershipSession.OverlayItem] = before;
+        return actor;
+    }
+
     public async Task InvokeAsync(HttpContext context, ActorResolver actors, MembershipStateReader reader, SecurityAudit audit)
     {
         if (actors.SessionIdentityFor(context.User) is { } identity)
@@ -209,11 +227,7 @@ public sealed class MembershipSessionGate(RequestDelegate next)
                 return;
             }
             // A provisioned session has no operator source to fall back to: missing state or grant denies.
-            var admitted = identity.Provisioned ? snapshot is { IdentityConflict: false, Grant: not null } &&
-                    MembershipLifecyclePolicy.AdmitsSession(snapshot.Status, snapshot.AccessRevision, MembershipSession.SessionAccessRevision(context.User))
-                : snapshot is null || !snapshot.IdentityConflict &&
-                MembershipLifecyclePolicy.AdmitsSession(snapshot.Status, snapshot.AccessRevision, MembershipSession.SessionAccessRevision(context.User));
-            if (!admitted)
+            if (!Admits(identity, snapshot, context.User))
             {
                 // Attributed denial before the principal is removed; then fail closed.
                 await audit.WriteAsync(context, "SessionRevalidation", "membership_inactive");

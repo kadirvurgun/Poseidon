@@ -188,12 +188,16 @@ public static class WorkOrderExecutionPolicy
 // price or criticality catalog is invented: an undeclared value stays UNKNOWN/UNCONFIGURED.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CriticalSpareDefinition(string PartNumber,string Name,string Unit,string Criticality,Guid? AssetId=null,
-    string? MinQuantity=null,string? MaxQuantity=null,string? Location=null)
+    string? MinQuantity=null,string? MaxQuantity=null,string? Location=null,
+    // 63.01 catalogue facts. Rows saved before they existed keep them empty. Price, currency, reservation and delivery belong to the ERP and are not here.
+    string? PartCode=null,string? Manufacturer=null,string? ReorderPoint=null,string? HazardState=null,int? ShelfLifeDays=null,Guid[]? Compatibility=null,
+    string? PreferredSupplier=null,string? RiskImpact=null,Guid? ResponsibleRoleId=null,string? Status=null)
 {
     public override string ToString()=>nameof(CriticalSpareDefinition);
 }
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record CriticalSpareCount(string Quantity,DateTimeOffset CountedAt)
+// BatchNo and ExpiresOn are what the person read on the part, not a lot of the ERP. Expected is the projected stock at the moment of the count; only the server fills it.
+public sealed record CriticalSpareCount(string Quantity,DateTimeOffset CountedAt,string? BatchNo=null,DateOnly? ExpiresOn=null,string? Expected=null)
 {
     public override string ToString()=>nameof(CriticalSpareCount);
 }
@@ -204,7 +208,9 @@ public sealed record CriticalSpareContent(CriticalSpareDefinition Definition,Cri
 }
 public sealed record SpareConsumption(Guid WorkOrderId,string Quantity,DateTimeOffset SubmittedAt);
 public sealed record SpareStockProjection(string State,string? Counted,DateTimeOffset? CountedAt,string? ConsumedSinceCount,string? Projected,
-    string? Minimum,string? Maximum,string? ProposedQuantity,string[] Reasons,string Qualification);
+    string? Minimum,string? Maximum,string? ProposedQuantity,string[] Reasons,string Qualification,
+    // Shortage: what is missing up to the minimum. Variance: counted minus expected, with its sign. Null: cannot be calculated.
+    string? Shortage=null,string? Variance=null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record TechnicalRequisitionContent(Guid SpareId,long SpareRevision,string State,string? ProposedQuantity,string BasisState,string? BasisProjected,
     string? BasisMinimum,string? BasisMaximum,string SpareCriticality,string EquipmentCriticality,int OpenWorkOrderDemand,Guid ProposedBy,DateTimeOffset ProposedAt,
@@ -219,6 +225,8 @@ public static class CriticalSparePolicy
     public const string Qualification="DECLARED_COUNT_UNVERIFIED_ADVISORY";
     public const string ErpBoundary="EXPORT_REFERENCE_ONLY_NO_PURCHASE_ORDER";
     public static readonly string[] Criticalities=["CRITICAL_DECLARED","NON_CRITICAL_DECLARED","UNKNOWN"];
+    public static readonly string[] HazardStates=["HAZARDOUS","NON_HAZARDOUS","UNASSESSED"];
+    public static readonly string[] Statuses=["ACTIVE","RETIRED"];
     public static readonly string[] StockStates=["STOCK_UNKNOWN","MINIMUM_UNCONFIGURED","CONSUMPTION_UNRESOLVED","LOW_STOCK","ABOVE_MINIMUM"];
     public static readonly string[] RequisitionStates=["PROPOSED","APPROVED_FOR_ERP_EXPORT","REJECTED"];
     public static readonly string[] RejectReasons=["STOCK_COUNT_DISPUTED","DEMAND_COVERED_ELSEWHERE","QUANTITY_NOT_ACCEPTED","OTHER_SEE_ERP"];
@@ -234,14 +242,29 @@ public static class CriticalSparePolicy
     public static bool ValidDefinition(CriticalSpareDefinition? d)=>d!=null && Text(d.PartNumber,64) && Text(d.Name,200) && Text(d.Unit,32) && Criticalities.Contains(d.Criticality) &&
         d.AssetId!=Guid.Empty && (d.Location==null || Text(d.Location,120)) &&
         (d.MinQuantity==null || NonNegative(d.MinQuantity,out _)) && (d.MaxQuantity==null || NonNegative(d.MaxQuantity,out _)) &&
-        (d.MinQuantity==null || d.MaxQuantity==null || Dec(d.MaxQuantity)>=Dec(d.MinQuantity));
-    public static bool ValidCount(CriticalSpareCount? c,DateTimeOffset now)=>c==null || NonNegative(c.Quantity,out _) && c.CountedAt.Offset==TimeSpan.Zero && c.CountedAt<=now;
+        (d.MinQuantity==null || d.MaxQuantity==null || Dec(d.MaxQuantity)>=Dec(d.MinQuantity)) &&
+        (d.ReorderPoint==null || NonNegative(d.ReorderPoint,out var reorder) && (d.MinQuantity==null || reorder>=Dec(d.MinQuantity)) && (d.MaxQuantity==null || reorder<=Dec(d.MaxQuantity))) &&
+        TechnicalCodes.Text(d.PartCode,64) && TechnicalCodes.Text(d.Manufacturer,250) && TechnicalCodes.Code(d.HazardState,HazardStates) && TechnicalCodes.Code(d.Status,Statuses) && d.ShelfLifeDays is null or >=0 and <=36500 &&
+        (d.Compatibility==null || d.Compatibility.Length<=100 && d.Compatibility.All(x=>x!=Guid.Empty) && d.Compatibility.Distinct().Count()==d.Compatibility.Length) &&
+        TechnicalCodes.Pin(d.PreferredSupplier) && d.ResponsibleRoleId!=Guid.Empty && (d.RiskImpact==null || Text(d.RiskImpact,2000));
+    public static bool ValidCount(CriticalSpareCount? c,DateTimeOffset now)=>c==null || NonNegative(c.Quantity,out _) && c.CountedAt.Offset==TimeSpan.Zero && c.CountedAt<=now &&
+        TechnicalCodes.Text(c.BatchNo,120) && (c.Expected==null || decimal.TryParse(c.Expected,NumberStyles.AllowDecimalPoint|NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out _));
+    // What the stock should have been at the moment of this count: the previous count less the consumption between the two.
+    // The same count time is the same count, also when its quantity is corrected: the expectation stays. Nothing is expected for a first count, for a
+    // count before the previous one, or when the consumption is not known: no variance is shown then.
+    public static CriticalSpareCount? Counted(CriticalSpareCount? next,CriticalSpareContent? before,IReadOnlyCollection<SpareConsumption>? consumption)=>next==null?null:
+        next with{Expected=before?.Count is not {} last || next.CountedAt<last.CountedAt ? null : next.CountedAt==last.CountedAt ? last.Expected :
+            consumption==null ? null : Str(Dec(last.Quantity)-consumption.Where(x=>x.SubmittedAt>last.CountedAt && x.SubmittedAt<=next.CountedAt).Sum(x=>Dec(x.Quantity)))};
     private static decimal Dec(string text)=>decimal.Parse(text,NumberStyles.AllowDecimalPoint|NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture);
     private static string Str(decimal value)=>value.ToString("0.############################",CultureInfo.InvariantCulture);
 
     // Projected stock = declared count minus catalogued consumption on work orders submitted after the count.
     // A missing count, a missing minimum or an unbounded consumption set is never reported as healthy.
     public static SpareStockProjection Project(CriticalSpareContent c,IReadOnlyCollection<SpareConsumption>? consumption) {
+        var p=Stock(c,consumption);
+        return p with{Shortage=p.Projected==null || p.Minimum==null?null:Str(Math.Max(0,Dec(p.Minimum)-Dec(p.Projected))),Variance=c.Count?.Expected==null?null:Str(Dec(c.Count.Quantity)-Dec(c.Count.Expected))};
+    }
+    private static SpareStockProjection Stock(CriticalSpareContent c,IReadOnlyCollection<SpareConsumption>? consumption) {
         var d=c.Definition;var reasons=new List<string>{"COUNT_DECLARED_UNVERIFIED"};
         if(d.Criticality=="UNKNOWN")reasons.Add("SPARE_CRITICALITY_UNKNOWN");
         if(d.MaxQuantity==null)reasons.Add("MAXIMUM_UNCONFIGURED");
@@ -259,7 +282,7 @@ public static class CriticalSparePolicy
 
     // The system proposes; a human actor triggers and is recorded as the proposer.
     public static (TechnicalRequisitionContent? Content,string? Error) Propose(Guid spare,long revision,CriticalSpareContent c,SpareStockProjection p,string equipmentCriticality,
-        int demand,Guid actor,DateTimeOffset now)=>p.State!="LOW_STOCK" ? (null,"stock_not_low") :
+        int demand,Guid actor,DateTimeOffset now)=>c.Definition.Status==AssetDetails.Retired ? (null,"spare_retired") : p.State!="LOW_STOCK" ? (null,"stock_not_low") :
         (new(spare,revision,"PROPOSED",p.ProposedQuantity,p.State,p.Projected,p.Minimum,p.Maximum,c.Definition.Criticality,equipmentCriticality,demand,actor,now),null);
 
     // Human approval with separation of duties. Approval only authorizes an ERP export reference;

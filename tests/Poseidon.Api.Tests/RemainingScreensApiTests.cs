@@ -39,7 +39,10 @@ public sealed class RemainingScreensPolicyTests
         Assert.Equal(["CONFIDENTIAL"], open.SupportedIdentityModes); Assert.Equal(["AUTHENTICATED_PROTECTED"], open.SubmitRouteKeys);
         Assert.All(new[] { open, closed }, c => Assert.Equal(("UNAVAILABLE", "NOT_CONFIGURED", "NOT_CONFIGURED"), (c.AnonymousChannel, c.PrivacyNotice, c.Procedure)));
         Assert.Equal("UNAVAILABLE", closed.State); Assert.Empty(closed.SupportedIdentityModes); Assert.Empty(closed.SubmitRouteKeys); Assert.Empty(closed.ContactPreferences);
-        Assert.Equal(9, typeof(ConfidentialReportingChannelDto).GetProperties().Length);
+        var rule = CompanyRuleEndpoints.Ref(new CompanyRule { Id = Guid.NewGuid(), Kind = CompanyRulePolicy.Reporting, Revision = 2, State = CompanyRulePolicy.Approved, ApprovedAt = DateTimeOffset.UnixEpoch,
+            ContentJson = JsonSerializer.Serialize(Poseidon.Persistence.Seeding.CompanyRuleFixtures.Example(CompanyRulePolicy.Reporting), JsonSerializerOptions.Web) })!;
+        var named = ConfidentialReportingChannelDto.For(Vessel, true, rule); Assert.Equal(("UNAVAILABLE", "AVAILABLE", "AVAILABLE", 2L), (named.AnonymousChannel, named.PrivacyNotice, named.Procedure, named.Rule!.Revision));
+        Assert.Equal(10, typeof(ConfidentialReportingChannelDto).GetProperties().Length);
     }
 }
 
@@ -58,7 +61,7 @@ public sealed partial class DirectoryWorkspaceTests
         await AssertCode(await client.GetAsync("/api/v1/confidential-reporting?vesselId=" + Guid.NewGuid(), Ct), HttpStatusCode.NotFound, "resource_not_found");
         using var response = await client.GetAsync(path, Ct); Assert.Equal(HttpStatusCode.OK, response.StatusCode); Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
         var before = await response.Content.ReadAsStringAsync(Ct);
-        Assert.Equal("AVAILABLE", JsonSerializer.Deserialize<ConfidentialReportingChannelDto>(before, JsonSerializerOptions.Web)!.State);
+        Assert.Equal(("AVAILABLE", "NOT_CONFIGURED"), (JsonSerializer.Deserialize<ConfidentialReportingChannelDto>(before, JsonSerializerOptions.Web)!.State, JsonSerializer.Deserialize<ConfidentialReportingChannelDto>(before, JsonSerializerOptions.Web)!.Procedure));
         var draft = await RiskOk<SafetyEventDto>(await Send(client, SafetyPath(), new SafetyEventCreateCommand(Guid.NewGuid(), SafetyEventPolicy.Confidential, NearMiss(DateTimeOffset.UtcNow.AddHours(-1)), "IN_APP_FOLLOW_UP")));
         await RiskOk<SafetyEventDto>(await Send(client, SafetyPath($"/{draft.Id}/submit"), new SafetyEventSubmitCommand(draft.Version, draft.Hash)));
         Assert.Equal(before, await client.GetStringAsync(path, Ct));

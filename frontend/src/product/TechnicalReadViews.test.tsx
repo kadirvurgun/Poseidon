@@ -57,7 +57,7 @@ it('matches actual equipment and job codes, delegates selection and distinguishe
 })
 
 it('groups actual equipment declarations and renders operator notes as text with unknown responsibility intact', () => {
-  const { container } = render(<EquipmentSummary asset={asset} en />)
+  const { container } = render(<EquipmentSummary asset={asset} vessel={asset.vesselId} roles={[]} language="en" en />)
   expect(screen.getByRole('heading', { name: 'FICTIONAL Pompa' })).toBeVisible()
   expect(screen.getByText('Responsible role reference').nextElementSibling).toHaveTextContent('Unknown')
   expect(screen.getByText('<img src="fictional" />')).toBeVisible()
@@ -65,7 +65,7 @@ it('groups actual equipment declarations and renders operator notes as text with
 })
 
 it('retains current source/revision reasons, unknown boundaries and exact recorded meter inputs', async () => {
-  render(<MaintenancePlanSummary plan={plan} asset={asset} references={references} en />)
+  render(<MaintenancePlanSummary plan={plan} asset={asset} references={references} roles={[]} language="en" en />)
   expect(screen.getByText(/Equipment changed after this plan revision/)).toBeVisible()
   expect(screen.getByText('Next due date / meter').nextElementSibling).toHaveTextContent('Unknown / Unknown')
   expect(screen.getByText(/Current planning calculation/)).toHaveTextContent('does not verify completed maintenance or operational fitness')

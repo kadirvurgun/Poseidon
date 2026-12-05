@@ -137,5 +137,7 @@
   "complianceAssessmentTo": "评估期间结束（不含）",
   "complianceSourceCriterion": "来源标准代码",
   "complianceAssessmentSource": "经资格确认的评估来源引用",
-  "complianceCriterionOutcome": "来源标准结果"
+  "complianceCriterionOutcome": "来源标准结果",
+  "yes": "是",
+  "no": "否"
 }

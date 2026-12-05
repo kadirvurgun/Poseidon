@@ -15,6 +15,8 @@ The fuel, bunker and ROB page keeps the selected ship's **fuel and bunker declar
 - **Master:** to follow fuel declarations next to the Master-reviewed noon summaries (13.03 §2).
 
 ## Before you start
+- **Fields that link to another record** (voyage, supplier, delivery port, tank, evidence) are chosen from a list by name. You need the read permission of that module; without it the form says so and the field can stay Unknown.
+- Supplier and port come from the **Supplier list** and the **Port list** of the company (**Parameters and system definitions**, tab **Company rules**). A second person approves them. A tank is equipment of the ship.
 - In the top context bar, select the **right company and ship**. If no ship is selected, the page shows "Select a ship".
 - Reading needs `operations.fuel.read`. Creating and saving needs `operations.fuel.write` and edit rights on this ship.
 - Times must include date, seconds and Z or an explicit UTC offset; a local time without a timezone is not accepted.
@@ -38,10 +40,11 @@ The fuel, bunker and ROB page keeps the selected ship's **fuel and bunker declar
 ## What you cannot do / caution
 - Human review, operational or legal approval, finalization and offline capture are not available on this page.
 - The system flags differences for human review; it never corrects a quantity or decides fuel compliance.
-- Only the newest 100 records are assessed. Without a tank reference, a gap on a multi-tank vessel is a question about missing tank data, not a data error.
+- Only the newest 100 records are assessed. Continuity is checked per fuel type over all tanks, also when a record names its tank. A gap is a question for review, not a data error.
 - Noon or engine log quantities with an unresolved unit are never converted into received, consumed or ROB values.
 
 ## If something goes wrong
+- **The linked record is not available to you:** the message starts with the name of the field. Choose that link again; the rest of your draft is kept.
 - **"The saved source changed.":** your inputs are kept; explicitly reload or discard before saving again.
 - **"Outcome unknown.":** use **Retry exact operational command**; do not retype.
 - **"Check the declared values, explicit time offsets and current source permission.":** correct the marked field or keep it Missing or Unknown.

@@ -42,23 +42,22 @@ public static class WorkOrderPolicy
     // The 24 remaining facts retain conflicts and unavailable lookups explicitly.
     public static WorkOrderFieldDefinition[] Schema() => [
         F("work_order_no", "Text", 1427, required: true),
-        F("equipment_id", "Reference", 1428, required: true, unavailable: true),
-        F("job_id", "Reference", 1429, unavailable: true),
-        F("work_order_type", "Code", 1430, unavailable: true),
-        F("priority", "Code", 1431, unavailable: true),
-        F("criticality", "Code", 1432, unavailable: true),
+        F("equipment_id", "Reference", 1428, required: true),
+        F("job_id", "Reference", 1429),
+        F("work_order_type", "Code", 1430) with { Options = TechnicalCodes.WorkOrderTypes },
+        F("priority", "Code", 1431) with { Options = TechnicalCodes.Priorities },
+        F("criticality", "Code", 1432) with { Options = EquipmentCriticality.Declared },
         F("planned_start", "Date", 1433), F("due_date", "Date", 1434),
-        // The source labels a person but specifies input/date, Date and date.
-        // Neither a person catalog nor a date interpretation is approved here.
-        F("assigned_to", "SourceConflict", 1435, unavailable: true),
+        // 14.02 labels a person but types a date; 59.04 Rev2 decides: a person (assignedPersonIds), chosen from the valid crew assignments.
+        F("assigned_to", "Reference", 1435),
         F("description", "Narrative", 1444), F("planned_finish", "Date", 1448),
         F("actual_start", "Date", 1449), F("actual_finish", "Date", 1450),
-        F("executed_by", "Reference", 1452, unavailable: true),
+        F("executed_by", "Reference", 1452, unavailable: true) /* shown from the execution record */,
         F("meter_before", "Number", 1453), F("meter_after", "Number", 1454),
         F("findings", "Narrative", 1455), F("work_done", "Narrative", 1456),
         F("spares_used", "Text", 1457), F("measurements", "Text", 1458),
-        F("photo_evidence", "Reference", 1459, unavailable: true),
-        F("document_evidence", "Reference", 1460, unavailable: true),
+        F("photo_evidence", "Reference", 1459),
+        F("document_evidence", "Reference", 1460),
         F("verification_result", "Text", 1461),
         F("verified_by", "Reference", 1462, unavailable: true),
         new("execution_stage", "Code", false, ["RELEASED", "IN_PROGRESS", "EVIDENCE_SUBMITTED"], "18.01/sheet:Backlog/row:55")
@@ -81,6 +80,7 @@ public static class WorkOrderPolicy
                 if (string.IsNullOrWhiteSpace(text) || text.Length > (field.Type == "Narrative" ? 4000 : 256) ||
                     text.Any(c => char.IsControl(c) && !(field.Type == "Narrative" && c is '\r' or '\n' or '\t'))) return false;
                 if (field.KnownUnavailable) { error = "work_order_source_unavailable"; return false; }
+                if (field.Type == "Reference" && !DailyReferencePin.TryParse(text, out _)) { error = "work_order_source_unavailable"; return false; }
                 if (field.Type == "Code" && !field.Options.Contains(text, StringComparer.Ordinal)) return false;
                 if (field.Type == "Date" && !TryDate(text, out _)) return false;
                 if (field.Type == "Number" && !LexicalNumber(text)) return false;
