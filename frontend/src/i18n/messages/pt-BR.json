@@ -7487,6 +7487,22 @@
       "historyCut": "Entradas mais antigas não são listadas.",
       "poolCut": "A lista está cortada: somente os primeiros 2000 trabalhos são mostrados.",
       "conditionLimit": "Esta embarcação tem mais de 2000 pontos de medição. A condição não é calculada aqui e permanece desconhecida."
+    },
+    "RouteStates_copy": {
+      "notFoundTitle": "Página não encontrada",
+      "notFoundBody": "Não há tela neste endereço. Verifique o endereço ou escolha uma tela no menu.",
+      "home": "Voltar à página inicial",
+      "chooseVessel": "Escolha uma embarcação",
+      "chooseVesselBody": "Esta tela abre para um navio ou rebocador. Escolha uma embarcação para continuar.",
+      "vessel": "Navio ou rebocador",
+      "loading": "Carregando…",
+      "loadError": "Não foi possível carregar a lista de embarcações.",
+      "retry": "Tentar novamente",
+      "noVessels": "Não há embarcação que você possa acessar.",
+      "denied": "Você não tem acesso a este espaço de trabalho.",
+      "previous": "Anterior",
+      "next": "Próxima",
+      "vesselList": "Embarcações"
     }
   },
   "pairs": {
@@ -10682,6 +10698,8 @@
     "m_5c0a1d3e7b9f2802": "Controle de carga IMDG",
     "m_5c0a1d3e7b9f2803": "Preparação da carga a granel",
     "m_5c0a1d3e7b9f2804": "Resposta a cargas perigosas",
-    "m_1305000000000171": "Fluxo de trabalho e aprovações"
+    "m_1305000000000171": "Fluxo de trabalho e aprovações",
+    "m_9a0c1205a0000001": "Área do projeto",
+    "m_9a0c1205a0000002": "Carregando permissões de acesso…"
   }
 }

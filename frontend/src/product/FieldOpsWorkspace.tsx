@@ -26,10 +26,12 @@ const blank = (v: string) => v.trim() === '' ? null : v;
 export function fieldOpsRoute(href: string) {
   const url = new URL(href, 'http://local'), params = url.searchParams;
   const match = /^\/app\/(towage-execution|tug-daily-log|drydock-planning)\/?$/.exec(url.pathname);
+  // PO-UAT U-16: an address in another form keeps its own screen heading (it is refused as invalid, never shown as another screen).
+  const named = /^\/app\/(towage-execution|tug-daily-log|drydock-planning)(?:\/|$)/.exec(url.pathname);
   const value = (k: string) => params.get(k) ?? '';
   const allowed = match?.[1] === 'towage-execution' ? ['vessel', 'job', 'id'] : ['vessel', 'id'];
   const invalid = !match || [...params.keys()].some(k => !allowed.includes(k) || params.getAll(k).length !== 1) || allowed.some(k => value(k) !== '' && !isGuid(value(k)));
-  return { screen: (match?.[1] ?? 'towage-execution') as Screen, vessel: value('vessel'), job: value('job'), id: value('id'), invalid };
+  return { screen: (match?.[1] ?? named?.[1] ?? 'towage-execution') as Screen, vessel: value('vessel'), job: value('job'), id: value('id'), invalid };
 }
 export const fieldOpsHref = (screen: Screen, vessel: string, extra: Record<string, string> = {}) =>
   `/app/${screen}?vessel=${vessel}${Object.entries(extra).filter(([, v]) => v).map(([k, v]) => `&${k}=${v}`).join('')}`;

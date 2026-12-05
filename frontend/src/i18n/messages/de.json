@@ -7487,6 +7487,22 @@
       "historyCut": "Ältere Einträge werden nicht aufgeführt.",
       "poolCut": "Die Liste ist gekürzt: Nur die ersten 2000 Arbeiten werden angezeigt.",
       "conditionLimit": "Dieses Schiff hat mehr als 2000 Messpunkte. Der Zustand wird hier nicht berechnet und bleibt unbekannt."
+    },
+    "RouteStates_copy": {
+      "notFoundTitle": "Seite nicht gefunden",
+      "notFoundBody": "Unter dieser Adresse gibt es keine Ansicht. Prüfen Sie die Adresse oder wählen Sie eine Ansicht im Menü.",
+      "home": "Zur Startseite",
+      "chooseVessel": "Fahrzeug wählen",
+      "chooseVesselBody": "Diese Ansicht öffnet sich für ein Schiff oder einen Schlepper. Wählen Sie ein Fahrzeug, um fortzufahren.",
+      "vessel": "Schiff oder Schlepper",
+      "loading": "Wird geladen…",
+      "loadError": "Die Fahrzeugliste konnte nicht geladen werden.",
+      "retry": "Erneut versuchen",
+      "noVessels": "Es gibt kein Fahrzeug, auf das Sie zugreifen können.",
+      "denied": "Sie haben keinen Zugriff auf diesen Arbeitsbereich.",
+      "previous": "Zurück",
+      "next": "Weiter",
+      "vesselList": "Fahrzeuge"
     }
   },
   "pairs": {
@@ -10682,6 +10698,8 @@
     "m_5c0a1d3e7b9f2802": "IMDG-Ladungskontrolle",
     "m_5c0a1d3e7b9f2803": "Bereitschaft für Schüttladung",
     "m_5c0a1d3e7b9f2804": "Gefahrgut-Notfallunterlagen",
-    "m_1305000000000171": "Workflow und Genehmigungen"
+    "m_1305000000000171": "Workflow und Genehmigungen",
+    "m_9a0c1205a0000001": "Projektbereich",
+    "m_9a0c1205a0000002": "Zugriffsrechte werden geladen…"
   }
 }

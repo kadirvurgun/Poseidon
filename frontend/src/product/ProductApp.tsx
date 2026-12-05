@@ -25,6 +25,7 @@ import { EnterprisePageHeader, EnterprisePagination, EnterpriseSectionHeader, En
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { purgeQualificationRecovery } from './use-qualification-recovery';
 const copy = localizedCopy("ProductApp_tsx_copy");
+const routeCopy = localizedCopy("RouteStates_copy");
 type State<T> = {
     state: 'loading';
 } | {
@@ -40,7 +41,8 @@ export function ProductApp() {
     const [identity, setIdentity] = useState<State<api.Session>>({ state: 'loading' });
     const [attempt, setAttempt] = useState(0);
     const [identityAttempt, setIdentityAttempt] = useState(0);
-    const [auditAllowed, setAuditAllowed] = useState(false);
+    // PO-UAT U-24: null while the workspace grant is being read, so the audit page shows loading, not a missing permission.
+    const [auditAllowed, setAuditAllowed] = useState<boolean | null>(null);
     const [regulatory, setRegulatory] = useState(false);
     const [regulatoryWrite, setRegulatoryWrite] = useState(false);
     const [offset, setOffset] = useState(0);
@@ -112,7 +114,7 @@ export function ProductApp() {
     const setTab = (value: typeof tab) => move({ tab: value, selected: null, profile: false });
     const user = identity.state === 'ok' ? identity.data : null;
     const canRead = user?.authenticated === true && user.canRead;
-    const heading = registerTab ? localizedText(language, tab === 'sources' ? 'pairs.m_d52797a6e362de20' : 'pairs.m_d6ad4bb19c60b2b2') : canRead && !route.invalid && (tab !== 'companies' || user?.canReadCompanies) && (tab !== 'audit' || auditAllowed) ? (onboardingOpen ? (localizedText(language, "pairs.m_372d69a18a20b71d")) : passportOpen ? (localizedText(language, "pairs.m_79a9c76a3213e157")) : t[tab]) : t.tenant;
+    const heading = registerTab ? localizedText(language, tab === 'sources' ? 'pairs.m_d52797a6e362de20' : 'pairs.m_d6ad4bb19c60b2b2') : canRead && !route.invalid && (tab !== 'companies' || user?.canReadCompanies) && (tab !== 'audit' || auditAllowed !== false) ? (onboardingOpen ? (localizedText(language, "pairs.m_372d69a18a20b71d")) : passportOpen ? (localizedText(language, "pairs.m_79a9c76a3213e157")) : t[tab]) : t.tenant;
     const canCreateRecord = !formMode && canRead && !route.invalid && !registerTab && tab !== 'today' && tab !== 'audit' && user?.canCreate && (tab !== 'companies' || user.canReadCompanies);
     useEffect(() => {
         if (!canRead || route.invalid)
@@ -266,7 +268,9 @@ export function ProductApp() {
       <EnterprisePageHeader eyebrow={localizedText(language, "pairs.m_a1f7d5bcd8d64885")} title={heading} description={passportOpen ? (localizedText(language, "pairs.m_28f9d1d3c71cf16c")) : formMode ? (localizedText(language, "pairs.m_39eb1567220082da")) : t.intro} actionsLabel={localizedText(language, "pairs.m_18eedcbac7ec94d9")} actions={canCreateRecord ? <Button disabled={saving} onClick={() => guard(() => { closeEditor(); move({ tab, selected: null, profile: false }); setNotice(''); setEditor({ instanceKey: crypto.randomUUID(), resource: tab === 'companies' ? 'companies' : 'vessels' }); })}><Plus aria-hidden="true"/>{et.create}</Button> : (profileOpen || passportOpen) && selected && canRead ? <Button variant="outline" disabled={saving} onClick={() => guard(() => { closeEditor(); move({ tab, selected, profile: false }); })}>{localizedText(language, "pairs.m_09d51047be4de855")}</Button> : undefined}/>
       {offline && <p role="alert">{localizedText(language, "pairs.m_e1c3d24f45c01d66")}</p>}
 
-      {canRead && (route.invalid || (tab === 'companies' && !user?.canReadCompanies)) && <p role="alert">{t.forbidden}</p>}
+      {/* PO-UAT U-09: an address without a screen is "not found"; only a real missing grant says "no access". */}
+      {canRead && route.invalid && <div role="alert" data-testid="route-not-found"><p>{routeCopy[language].notFoundTitle}</p><p>{routeCopy[language].notFoundBody}</p></div>}
+      {canRead && !route.invalid && tab === 'companies' && !user?.canReadCompanies && <p role="alert">{t.forbidden}</p>}
       {canRead && tab === 'fleet' && selected && detail.state === 'ok' && 'kind' in detail.data && <div className={formMode ? 'enterprise-form-context' : 'workspace-context'}><span>{localizedText(language, "pairs.m_cef97d4feef8c441")}: <strong>{detail.data.kind === 'Ship' ? t.ship : t.tug} · {detail.data.name}</strong></span><Button variant="ghost" disabled={saving} onClick={() => navigate('fleet')}>{localizedText(language, "pairs.m_152af425824e88bf")}</Button></div>}
       {identity.state === 'loading' && <p role="status">{t.loading}</p>}
       {identity.state === 'error' && <div role="alert"><p>{message(identity.status)}</p><Button variant="outline" onClick={() => guard(() => { closeEditor(); retry(); })}>{t.retry}</Button></div>}

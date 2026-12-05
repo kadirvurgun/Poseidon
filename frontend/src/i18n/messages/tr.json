@@ -7487,6 +7487,22 @@
       "historyCut": "Daha eski kayıtlar listelenmez.",
       "poolCut": "Liste kesildi: yalnızca ilk 2000 iş gösteriliyor.",
       "conditionLimit": "Bu gemide 2000’den fazla ölçüm noktası var. Durum burada hesaplanmaz ve bilinmiyor olarak kalır."
+    },
+    "RouteStates_copy": {
+      "notFoundTitle": "Sayfa bulunamadı",
+      "notFoundBody": "Bu adreste bir ekran yok. Adresi kontrol edin veya menüden bir ekran seçin.",
+      "home": "Ana sayfaya dön",
+      "chooseVessel": "Araç seçin",
+      "chooseVesselBody": "Bu ekran tek bir gemi veya römorkör için açılır. Devam etmek için bir araç seçin.",
+      "vessel": "Gemi veya römorkör",
+      "loading": "Yükleniyor…",
+      "loadError": "Araç listesi alınamadı.",
+      "retry": "Tekrar dene",
+      "noVessels": "Erişebildiğiniz bir araç yok.",
+      "denied": "Bu çalışma alanına erişim yetkiniz yok.",
+      "previous": "Önceki",
+      "next": "Sonraki",
+      "vesselList": "Araçlar"
     }
   },
   "pairs": {
@@ -10682,6 +10698,8 @@
     "m_5c0a1d3e7b9f2802": "IMDG yük kontrolü",
     "m_5c0a1d3e7b9f2803": "Dökme yük hazırlığı",
     "m_5c0a1d3e7b9f2804": "Tehlikeli yük müdahalesi",
-    "m_1305000000000171": "İş akışı ve onaylar"
+    "m_1305000000000171": "İş akışı ve onaylar",
+    "m_9a0c1205a0000001": "Proje alanı",
+    "m_9a0c1205a0000002": "Yetki bilgisi yükleniyor…"
   }
 }

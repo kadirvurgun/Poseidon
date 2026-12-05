@@ -243,6 +243,13 @@ function isHelpShortcut(event: KeyboardEvent): boolean {
     return !document.querySelector('[aria-modal="true"], dialog[open]');
 }
 const signOutCopy = localizedCopy('SignIn_tsx_copy');
+// PO-UAT U-10/U-17: localized page name of a screen ID (picker title, document title). Pages delivered under a menu key
+// of another name (crew roster = 'crew', ...) use that key's label.
+const labelKeys: Record<string, string> = { 'crew-roster': 'crew', 'equipment-hierarchy': 'equipment', 'maintenance-plan': 'maintenance', 'excel-migration': 'import', 'crew-profile': 'crew', 'vessel-compliance-passport': 'fleet' };
+export function screenLabel(key: string, language: AppLocale): string | null {
+    const label = labels[labelKeys[key] ?? key];
+    return label ? localizedLabel(label, language) : null;
+}
 type Props = {
     session: Session | null;
     vessel?: string | null;
@@ -259,6 +266,9 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const [signOutFailed, setSignOutFailed] = useState(false);
     const en = language === 'en';
     const navigation = useEnterpriseNavigation(session);
+    // PO-UAT U-10: every page under the chrome has its own localized tab title (index.html only says "POSEIDON").
+    // A page that sets a more specific title in its own effect runs after this one and keeps it.
+    useEffect(() => { if (title) document.title = `POSEIDON · ${title}`; }, [title]);
     const [localDrawer, setLocalDrawer] = useState(false);
     const [searchOwner, setSearchOwner] = useState<{
         owner: Session;

@@ -7487,6 +7487,22 @@
       "historyCut": "Staršie záznamy nie sú uvedené.",
       "poolCut": "Zoznam je skrátený: zobrazuje sa iba prvých 2000 prác.",
       "conditionLimit": "Táto loď má viac ako 2000 meracích bodov. Stav sa tu nepočíta a zostáva neznámy."
+    },
+    "RouteStates_copy": {
+      "notFoundTitle": "Stránka sa nenašla",
+      "notFoundBody": "Na tejto adrese nie je žiadna obrazovka. Skontrolujte adresu alebo vyberte obrazovku z ponuky.",
+      "home": "Späť na úvodnú stránku",
+      "chooseVessel": "Vyberte plavidlo",
+      "chooseVesselBody": "Táto obrazovka sa otvára pre jednu loď alebo remorkér. Pokračujte výberom plavidla.",
+      "vessel": "Loď alebo remorkér",
+      "loading": "Načítava sa…",
+      "loadError": "Zoznam plavidiel sa nepodarilo načítať.",
+      "retry": "Skúsiť znova",
+      "noVessels": "Nemáte prístup k žiadnemu plavidlu.",
+      "denied": "K tomuto pracovnému priestoru nemáte prístup.",
+      "previous": "Predchádzajúce",
+      "next": "Ďalšie",
+      "vesselList": "Plavidlá"
     }
   },
   "pairs": {
@@ -10682,6 +10698,8 @@
     "m_5c0a1d3e7b9f2802": "Kontrola nákladu IMDG",
     "m_5c0a1d3e7b9f2803": "Pripravenosť hromadného nákladu",
     "m_5c0a1d3e7b9f2804": "Zásah pri nebezpečnom náklade",
-    "m_1305000000000171": "Pracovný postup a schválenia"
+    "m_1305000000000171": "Pracovný postup a schválenia",
+    "m_9a0c1205a0000001": "Projektová oblasť",
+    "m_9a0c1205a0000002": "Načítavajú sa prístupové práva…"
   }
 }

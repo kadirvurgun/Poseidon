@@ -7487,6 +7487,22 @@
       "historyCut": "Le voci più vecchie non sono elencate.",
       "poolCut": "L’elenco è tagliato: sono mostrati solo i primi 2000 lavori.",
       "conditionLimit": "Questa nave ha più di 2000 punti di misura. La condizione non viene calcolata qui e resta sconosciuta."
+    },
+    "RouteStates_copy": {
+      "notFoundTitle": "Pagina non trovata",
+      "notFoundBody": "Non esiste una schermata a questo indirizzo. Controlla l’indirizzo o scegli una schermata dal menu.",
+      "home": "Torna alla pagina iniziale",
+      "chooseVessel": "Scegli un’unità",
+      "chooseVesselBody": "Questa schermata si apre per una nave o un rimorchiatore. Scegli un’unità per continuare.",
+      "vessel": "Nave o rimorchiatore",
+      "loading": "Caricamento…",
+      "loadError": "Impossibile caricare l’elenco delle unità.",
+      "retry": "Riprova",
+      "noVessels": "Non ci sono unità a cui puoi accedere.",
+      "denied": "Non hai accesso a questo spazio di lavoro.",
+      "previous": "Precedente",
+      "next": "Successivo",
+      "vesselList": "Unità"
     }
   },
   "pairs": {
@@ -10682,6 +10698,8 @@
     "m_5c0a1d3e7b9f2802": "Controllo del carico IMDG",
     "m_5c0a1d3e7b9f2803": "Preparazione del carico alla rinfusa",
     "m_5c0a1d3e7b9f2804": "Risposta per merci pericolose",
-    "m_1305000000000171": "Flusso di lavoro e approvazioni"
+    "m_1305000000000171": "Flusso di lavoro e approvazioni",
+    "m_9a0c1205a0000001": "Area di progetto",
+    "m_9a0c1205a0000002": "Caricamento dei diritti di accesso…"
   }
 }

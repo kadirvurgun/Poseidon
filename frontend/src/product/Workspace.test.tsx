@@ -53,7 +53,9 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         history.replaceState(null, '', path);
         const fetch = mock();
         render(<ProductApp />);
-        expect(await screen.findByRole('alert')).toHaveTextContent('erişim yetkiniz yok');
+        // PO-UAT U-09: an address without a screen is "not found", not a missing permission.
+        expect(await screen.findByRole('alert')).toHaveTextContent('Sayfa bulunamadı');
+        expect(screen.queryByText(/erişim yetkiniz yok/)).not.toBeInTheDocument();
         expect(fetch).toHaveBeenCalledTimes(1);
     });
     it('refreshes an allowed profile deep link with distinct vessel context and exact fields', async () => {
