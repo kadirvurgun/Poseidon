@@ -54,7 +54,7 @@ public sealed partial class DirectoryWorkspaceTests
         var change = await RiskOk<MocDto>(await Send(c, MocPath(), new MocCreateCommand(Guid.NewGuid(), MocNumber(), MocPlan(null))));
         var values = $"dynamic-field-values/MOC/{change.Id}?vesselId={SeedVessel.Id}";
         var form = (await c.GetFromJsonAsync<DynamicFieldValuesDto>("/api/v1/" + values, Ct))!;
-        Assert.Equal((["extra_field:fic_priority"], true), (form.Missing, form.Editable));
+        Assert.Equal(["extra_field:fic_priority"], form.Missing); Assert.True(form.Editable);
         var refused = await Send(c, values, new DynamicFieldValuesCommand(null, new() { ["fic_priority"] = "MEDIUM" }), update: true);
         Assert.Equal("unknown_code", JsonDocument.Parse(await refused.Content.ReadAsStringAsync(Ct)).RootElement.GetProperty("errors").GetProperty("values.fic_priority")[0].GetString());
         var saved = await RiskOk<DynamicFieldValuesDto>(await Send(c, values, new DynamicFieldValuesCommand(null, new() { ["fic_priority"] = "HIGH" }), update: true));
@@ -128,9 +128,9 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
         var saved = await RiskOk<ReportDefinitionDto>(await Send(c, "reporting/definitions", new ReportDefinitionCommand(Guid.NewGuid(), null, "FICTIONAL expiry by vessel",
             StandardReports.CertificateDates, new(["vesselCode", "expiryDate"], null, 365, "vesselCode"), ["master"])));
-        Assert.Equal((true, ["master"]), (saved.Mine, saved.SharedRoles));
+        Assert.True(saved.Mine); Assert.Equal(["master"], saved.SharedRoles);
         var result = (await c.GetFromJsonAsync<ReportDesignResultDto>($"/api/v1/reporting/definitions/{saved.Id}/result", Ct))!;
-        Assert.Equal((true, ["vesselCode", "count"]), (result.Grouped, result.Columns));
+        Assert.True(result.Grouped); Assert.Equal(["vesselCode", "count"], result.Columns);
         var csv = await c.GetAsync($"/api/v1/reporting/definitions/{saved.Id}/export?format=csv", Ct);
         Assert.Equal(HttpStatusCode.OK, csv.StatusCode);
         var xlsx = await c.GetAsync($"/api/v1/reporting/definitions/{saved.Id}/export?format=xlsx", Ct);

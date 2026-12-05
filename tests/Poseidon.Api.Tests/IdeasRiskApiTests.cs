@@ -83,6 +83,8 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task Without_an_approved_interval_no_review_date_exists_and_nothing_is_confirmed()
     {
         await using var host = Host(); using var c = Client(host);
+        // The list has the risk read predicate and the event list the safety event read; the default host actor holds neither.
+        HseActor(host.Services, Guid.NewGuid(), "hse.risk.read", SafetyEventPolicy.ReadPermission); await Token(c);
         var page = (await c.GetFromJsonAsync<RiskReviewListDto>("/api/v1/hse/risk-reviews", Ct))!;
         Assert.Null(page.Rule);
         Assert.All(page.Items, r => Assert.Null(r.DueOn));
