@@ -4,22 +4,27 @@ import type { Locale } from '../i18n'
 import { localizedCopy, localizedText } from '../i18n/messages'
 import { session as readSession } from './api'
 import { fill } from './AnalyticsShell'
-import { Confirm, History, Missing, planningCopy, RecordState, say, showInstant, type Ctx } from './crew-planning-shared'
-import { backups, criticalities, cyberApi, cyberCommand, effects, exposures, impacts, implementations, itOtClasses, likelihoods, privacyImpacts, restrictions, targets, threats,
-  type AssetOption, type CaseList, type Containment, type ControlList, type CyberAsset, type CyberCase, type CyberControl, type Evidence, type Option } from './cyber-records-api'
+import { hours, Confirm, History, Missing, planningCopy, RecordState, say, showInstant, type Ctx } from './crew-planning-shared'
+import { answerBody, answered, RuleAnswerList, RuleAnswers, RuleLine, ruleCopyOf, ruleWord, type AnswerDraft } from './CompanyRuleParts'
+import { checkAnswers, closingAreas, itemsOf, restorationAreas, type RuleAnswer, type RuleKind, type RuleRef } from './company-rule-api'
+import { backups, causes, coverages, criticalities, cyberApi, cyberCommand, effects, exposures, impacts, implementations, integrities, itOtClasses, likelihoods, observations, privacyImpacts, restrictions, severities, targets, threats,
+  type AssetOption, type CaseList, type CaseStep, type Containment, type ControlList, type CyberAsset, type CyberCase, type CyberControl, type CyberStep, type Evidence, type Option, type RequiredList, type RestoreList, type RestoreTest } from './cyber-records-api'
 import { Facts, HrForm, HrNotice, HrState, reasonField, useHrCommand, useHrData, wall, type Field } from './hr-shared'
 import { useOnline } from './UatWorkspace'
 import './hr.css'
 
 // SCREENS-CYBER (63.06): the records behind cyber-control, cyber-incident and the company inventory. Every value is a declaration of a
-// named account. Nothing here scans, isolates or releases a system, and no state has a "secure" colour.
+// named account. Nothing here scans, isolates or releases a system, and no state has a "secure" colour. Every decision names the company rule it was made with.
 const cyber = localizedCopy('CyberRecords_tsx_copy'), dashboard = localizedCopy('CommandDashboard_tsx_copy'), safety = localizedCopy('SafetyEvents_tsx_copy'), trust = localizedCopy('DataTrust_tsx_copy'),
   parameter = localizedCopy('Parameter_tsx_copy'), technical = localizedCopy('TechnicalRecords_tsx_copy'), screens = localizedCopy('TechnicalScreens_tsx_copy'), risk = localizedCopy('RiskWorkspace_tsx_copy'),
   regulatory = localizedCopy('RegulatoryReview_tsx_copy'), departure = localizedCopy('DepartureReadiness_tsx_copy'), leave = localizedCopy('HrLeave_tsx_copy'), assurance = localizedCopy('IndustryAssurance_tsx_copy'), voyage = localizedCopy('VoyageRecords_tsx_copy')
 
 const copyOf = (language: Locale) => {
-  const c = cyber[language], p = planningCopy(language), s = safety[language]
+  const c = cyber[language], p = planningCopy(language), s = safety[language], r = ruleCopyOf(language)
   return { ...p, ...c, reasonHint: p.reasonHint,
+    // A step keeps the name that the company rule gives to its approval.
+    a_AUTHORIZE: r.ap_CYBER_CONTAINMENT, a_AUTHORIZE_OT: r.ap_CYBER_OT_AUTHORISATION, a_NO_CONTAINMENT: r.ap_CYBER_NO_CONTAINMENT, a_ACCEPT_RESTORATION: r.ap_CYBER_RESTORATION, a_CLOSE: r.ap_CYBER_CLOSURE,
+    st_MONITORING: r.ar_MONITORING, st_CLOSED: s.s_CLOSED, st_RECORDED: p.v_Recorded, st_PASS: p.check_PASS, val_PASS: p.check_PASS, val_FAIL: p.check_FAIL, val_COMPLETE: p.cov_COMPLETE, f_note: p.f_notes, code_rule_changed: r.ruleChanged,
     // One word per meaning: names, levels and states keep the label of the screen that owns them.
     f_name: leave[language].f_name, f_criticality: technical[language].criticality, f_responsibleRole: screens[language].responsible, f_scope: s.scope, f_likelihood: risk[language].likelihood, f_severity: s.colSeverity, f_summary: s.f_summary,
     f_observation: assurance[language].observation, f_companyId: p.f_legalEntityId, f_rationale: p.rationale, f_assetId: localizedText(language, 'pairs.m_0e986037a7ebffd5'),
@@ -38,13 +43,13 @@ export const cyberSections = (screen: string, vessel: string | null): readonly s
   Object.hasOwn(ownSections, screen) && (screen === 'cyber-readiness-dashboard') === (vessel === null) ? ownSections[screen] : []
 
 const bodies: Record<string, (p: { ctx: View }) => ReactNode> = { cyber_controls: Controls, cyber_assets: Assets, cyber_case: Cases, cyber_company_assets: Assets }
-export function CyberRecordsPanel({ sections, vessel, language }: { sections: readonly string[]; vessel: string | null; language: Locale }) {
+export function CyberRecordsPanel({ sections, vessel, language, onNavigate }: { sections: readonly string[]; vessel: string | null; language: Locale; onNavigate: (href: string) => void }) {
   const v = useMemo(() => copyOf(language), [language]), offline = useOnline()
   const [reload, setReload] = useState(0), refresh = useCallback(() => setReload(x => x + 1), [setReload])
   // A step belongs to the account the records were read with; another account on the same browser is refused.
   const head = useHrData(`session:${reload}`, readSession), user = head.data
   const cmd = useHrCommand(user, offline, refresh)
-  const ctx: View = { t: v, v, language, vessel: vessel ?? '', window: null, reload, refresh, disabled: cmd.busy || offline || user === null || cmd.notice === 'uncertain', run: cmd.run, go: () => undefined }
+  const ctx: View = { t: v, v, language, vessel: vessel ?? '', window: null, reload, refresh, disabled: cmd.busy || offline || user === null || cmd.notice === 'uncertain', run: cmd.run, go: onNavigate }
   return <div className="hr-workspace" data-testid="cyber-records">
     <HrNotice t={v} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
     {head.error && <HrState t={v} loading={false} error={head.error} retry={refresh}/>}
@@ -89,7 +94,20 @@ function Links({ ctx, list, value, onChange }: { ctx: View; list: Pick<ControlLi
     {list.evidenceState === 'WITHHELD' ? <p className="technical-note">{ctx.v.evidenceHidden}</p>
       : <Picks label={ctx.v.f_evidenceIds} options={list.evidence} value={value.evidenceIds} onChange={evidenceIds => onChange({ ...value, evidenceIds })}/>}</>
 }
-const Closed = ({ v, label, codes }: { v: Copy; label: string; codes: string[] }) => <div data-state="blocked"><p>{label}</p><ul>{codes.map(c => <li key={c} data-code={c}>{say(v, 'why_' + c)}</li>)}</ul></div>
+// A step that is not possible now says why instead of offering a form that the server would refuse.
+function Refused({ v, step }: { v: Copy; step: CyberStep }) { return <p className="technical-note" data-refused={step.action} data-code={step.refusal}>{say(v, 'a_' + step.action)}: {step.refusal === 'separation_of_duties' ? v.writtenByYou : say(v, 'code_' + step.refusal)}</p> }
+type Answered = { ruleId: string | null; answers: RuleAnswer[] | null }
+// The questions of one part of the company rule, the fields of the step and the reason of the person.
+function StepForm({ ctx, id, action, rule, areas = [], fields = [], onSubmit, children }: { ctx: View; id: string; action: string; rule: RuleRef | null; areas?: readonly string[]; fields?: Field[]; onSubmit: (values: Record<string, string | null>, given: Answered) => void; children?: ReactNode }) {
+  const { v, language } = ctx, [draft, setDraft] = useState<AnswerDraft>({}), items = rule ? itemsOf(rule, areas) : [], label = say(v, 'a_' + action)
+  return <HrForm t={v} id={`${action}-${id}`} label={label} submit={label} zone="UTC" disabled={ctx.disabled || !answered(items, draft)} fields={[...fields, reason(v)]}
+    onSubmit={x => onSubmit(x, { ruleId: rule?.id ?? null, answers: areas.length ? answerBody(items, draft) : null })}>
+    {rule && <RuleLine rule={rule} kind={rule.kind} language={language} go={ctx.go}/>}
+    <RuleAnswers id={`${action}-${id}`} items={items} options={checkAnswers} draft={draft} onChange={setDraft} language={language} disabled={ctx.disabled}/>{children}</HrForm>
+}
+function Used({ ctx, rule, answers }: { ctx: View; rule: RuleRef | null; answers: RuleAnswer[] | null }) {
+  return rule && <><RuleLine rule={rule} kind={rule.kind} language={ctx.language} go={ctx.go}/>{answers && <RuleAnswerList items={rule.items} answers={answers} language={ctx.language}/>}</>
+}
 
 // Inventory of one vessel, or of the companies when no vessel is chosen.
 type AssetSource = { items: CyberAsset[]; truncated: boolean; canWrite: boolean; equipmentState: string; equipment: Option[]; companies: Option[] }
@@ -131,10 +149,43 @@ function Controls({ ctx }: { ctx: View }) {
   const { v, vessel, reload } = ctx, list = useHrData(`${vessel}:${reload}`, signal => cyberApi.controls(vessel, signal)), data = list.data
   if (!data) return <HrState t={v} loading={list.loading} error={list.error} retry={ctx.refresh}/>
   return <>
-    <p className="technical-note">{v.controlNote}</p><Closed v={v} label={v.notPublished} codes={data.publicationMissing}/>{data.truncated && <p className="technical-note">{v.truncated}</p>}
+    <p className="technical-note">{v.controlNote}</p><Required ctx={ctx} list={data.required}/>{data.truncated && <p className="technical-note">{v.truncated}</p>}
     <List ctx={ctx} items={data.items} label={x => <bdi>{x.content.code} · {x.content.title}</bdi>} detail={x => <ControlDetail key={x.revision} ctx={ctx} item={x} list={data}/>}/>
     {data.canWrite && <ControlForm ctx={ctx} list={data} key={'new' + reload}/>}
+    <RestoreTests ctx={ctx}/>
   </>
+}
+// The approved list of the company with its targets, or which list is missing.
+function Required({ ctx, list }: { ctx: View; list: RequiredList | null }) {
+  const c = ruleCopyOf(ctx.language)
+  return <><RuleLine rule={list?.rule ?? null} kind="CYBER_REQUIRED_CONTROLS" language={ctx.language} go={ctx.go}/>
+    {list && <details><summary>{c.kind_CYBER_REQUIRED_CONTROLS}</summary><Facts items={[[c.recoveryMinutes, list.recoveryMinutes], [c.dataLossMinutes, list.dataLossMinutes], [c.oldest, list.periodMonths]]}/>
+      <ul>{list.rule.items.map(i => <li key={i.key}><code>{i.key}</code> <bdi>{i.text}</bdi> · {ruleWord(c, 'ar_' + i.area)}</li>)}</ul></details>}</>
+}
+// CYP-006: a restore test happens outside this product. One person declares its times and result, another person checks them.
+function RestoreTests({ ctx }: { ctx: View }) {
+  const { v, vessel, reload } = ctx, list = useHrData(`restore:${vessel}:${reload}`, signal => cyberApi.restoreTests(vessel, signal)), data = list.data
+  return <section aria-label={v.restoreTests} data-own="cyber_restore_tests"><h3>{v.restoreTests}</h3><p className="technical-note">{v.restoreNote}</p>
+    {!data ? <HrState t={v} loading={list.loading} error={list.error} retry={ctx.refresh}/> : <>{data.truncated && <p className="technical-note">{v.truncated}</p>}
+      <List ctx={ctx} items={data.items} label={x => <>{systemNames(v, data.assets, [x.assetId])} · {showInstant(ctx.language, x.content.completedAt, v)}</>} detail={x => <RestoreDetail key={x.version} ctx={ctx} item={x} list={data}/>}/>
+      {data.canWrite && <RestoreForm key={'new' + reload} ctx={ctx} list={data}/>}</>}
+  </section>
+}
+function RestoreDetail({ ctx, item: x, list }: { ctx: View; item: RestoreTest; list: RestoreList }) {
+  const { v, language } = ctx, c = x.content, when = (iso: string) => showInstant(language, iso, v)
+  return <div data-outcome={x.outcome}>
+    <Facts items={[[v.targetResult, word(v, x.outcome)], [v.recoveryTook, hours(x.recoveryMinutes * 60, v)], [v.dataLost, hours(x.dataLossMinutes === null ? null : x.dataLossMinutes * 60, v)], [v.f_summary, note(c.summary, v)],
+      [v.f_backupCapturedAt, when(c.backupCapturedAt)], [v.f_failureAt, when(c.failureAt)], [v.f_startedAt, when(c.startedAt)], [v.f_completedAt, when(c.completedAt)],
+      [v.f_dataRestoredThrough, c.dataRestoredThrough ? when(c.dataRestoredThrough) : <>{v.unknown} · <bdi>{c.dataUnknownReason}</bdi></>], [v.f_integrity, word(v, c.integrity)], [v.f_coverage, word(v, c.coverage)]]}/>
+    <p><small>{x.recordedByYou ? v.you : v.otherPerson} · {when(x.recordedAt)}{x.verifiedAt && <> · {when(x.verifiedAt)} · <bdi>{x.verifyReason}</bdi></>}</small></p>
+    {x.state === 'RECORDED' && list.canReview && (x.recordedByYou ? <p className="technical-note">{v.writtenByYou}</p> : <Decisions ctx={ctx} id={x.id} rest={`cyber-restore-tests/${x.id}/review`} version={x.version} actions={['VERIFY', 'RETURN']}/>)}
+  </div>
+}
+function RestoreForm({ ctx, list }: { ctx: View; list: RestoreList }) {
+  const { v } = ctx, [id] = useState(() => crypto.randomUUID()), at = (name: string, required = true): Field => ({ name, kind: 'time', required })
+  return <HrForm t={v} id="restore-new" label={v.newRestore} submit={v.save} zone="UTC" disabled={ctx.disabled} fields={[{ name: 'assetId', kind: 'select', required: true, options: systems(list.assets, []).map(a => [a.id, a.label] as const) },
+    { name: 'summary', kind: 'area', required: true, max: 2000, hint: v.reasonMin }, at('backupCapturedAt'), at('failureAt'), at('startedAt'), at('completedAt'), at('dataRestoredThrough', false), { name: 'dataUnknownReason', max: 1000, hint: v.reasonMin },
+    pick(v, 'integrity', integrities, null), pick(v, 'coverage', coverages, null)]} onSubmit={({ assetId, ...content }) => send(ctx, 'cyber-restore-tests', { id, assetId, content })}/>
 }
 function ControlDetail({ ctx, item: x, list }: { ctx: View; item: CyberControl; list: ControlList }) {
   const { v, vessel, language } = ctx, c = x.content, editable = x.state === 'DRAFT' || x.state === 'RETURNED', rest = `cyber-controls/${x.id}`
@@ -167,7 +218,8 @@ function Cases({ ctx }: { ctx: View }) {
   const { v, vessel, reload } = ctx, list = useHrData(`${vessel}:${reload}`, signal => cyberApi.cases(vessel, signal)), data = list.data
   if (!data) return <HrState t={v} loading={list.loading} error={list.error} retry={ctx.refresh}/>
   return <>
-    <p className="technical-banner" data-testid="cyber-emergency">{v.emergencyNote}</p><p className="technical-note">{v.caseNote}</p><Closed v={v} label={v.closureClosed} codes={data.closureMissing}/>
+    <p className="technical-banner" data-testid="cyber-emergency">{v.emergencyNote}</p><p className="technical-note">{v.caseNote}</p>
+    {([['CYBER_SEVERITY_SCALE', data.severityScale], ['CYBER_RESPONSE_METHOD', data.responseMethod], ['CYBER_CLOSURE_RULE', data.closureRule]] as [RuleKind, RuleRef | null][]).map(([kind, rule]) => <RuleLine key={kind} rule={rule} kind={kind} language={ctx.language} go={ctx.go}/>)}
     {data.truncated && <p className="technical-note">{v.truncated}</p>}
     <List ctx={ctx} items={data.items} label={x => <bdi>{x.caseNo} · {x.content.summary}</bdi>} detail={x => <CaseDetail key={x.revision} ctx={ctx} item={x} list={data}/>}/>
     {data.canWrite && <CaseForm ctx={ctx} list={data} key={'new' + reload}/>}
@@ -180,29 +232,66 @@ function CaseDetail({ ctx, item: x, list }: { ctx: View; item: CyberCase; list: 
     <Facts items={[[v.f_initialObservation, note(c.initialObservation, v)], [v.f_observedAt, c.observedAt ? showInstant(language, c.observedAt, v) : v.unknown], ...(c.uncertaintyReason ? [[v.f_uncertaintyReason, note(c.uncertaintyReason, v)] as [string, ReactNode]] : []),
       [v.f_threatCategory, word(v, c.threatCategory)], [v.f_assetIds, systemNames(v, list.assets, c.assetIds)],
       [v.f_safetyEventId, e.state === 'WITHHELD' ? v.hidden : e.state === 'NOT_LINKED' ? v.none : <><bdi>{e.eventNo}</bdi> · {eventWords['s_' + e.eventState] ?? e.eventState}</>],
-      [v.f_severity, `${v.val_UNASSESSED}. ${v.severityNote}`], [v.f_safetyImpact, word(v, x.safetyImpact)], [v.f_privacyImpact, word(v, x.privacyImpact)],
+      [v.f_severity, <>{word(v, x.severity)}{x.severityRule && <RuleLine rule={x.severityRule} kind="CYBER_SEVERITY_SCALE" language={language} go={ctx.go}/>}</>], [v.f_safetyImpact, word(v, x.safetyImpact)], [v.f_privacyImpact, word(v, x.privacyImpact)],
       [v.f_evidenceIds, <EvidenceLinks key="e" ctx={ctx} rows={x.evidence} withheld={x.evidenceWithheld}/>], [v.f_notes, note(c.notes, v)]]}/>
-    {list.canWrite && <CaseForm ctx={ctx} list={list} item={x}/>}
-    {list.canDecide && (x.preparedByYou ? <p className="technical-note">{v.writtenByYou}</p> : <HrForm t={v} id={'triage-' + x.id} label={v.a_TRIAGE} submit={v.save} disabled={ctx.disabled}
-      fields={[{ ...pick(v, 'safetyImpact', impacts, x.safetyImpact), hint: v.claimHint }, pick(v, 'privacyImpact', privacyImpacts, x.privacyImpact), reason(v)]}
-      onSubmit={y => send(ctx, `cyber-incidents/${x.id}/decision`, { expectedVersion: x.version, action: 'TRIAGE', severity: 'UNASSESSED', ...y })}/>)}
+    {list.canWrite && x.state !== 'CLOSED' && <CaseForm ctx={ctx} list={list} item={x}/>}
     {!detail.data ? <HrState t={v} loading={detail.loading} error={detail.error} retry={ctx.refresh}/> : <>
+      {detail.data.steps.length > 0 && <section aria-label={v.nextSteps}><h3>{v.nextSteps}</h3>{detail.data.steps.map(s => s.refusal !== null ? <Refused key={s.action} v={v} step={s}/> : <CaseStepForm key={s.action} ctx={ctx} incident={x} list={list} action={s.action}/>)}</section>}
       <section aria-label={v.containment}><h3>{v.containment}</h3><p className="technical-note">{v.containmentNote}</p>
         {detail.data.containments.length > 0 && <ol className="hr-list">{detail.data.containments.map(p => <Proposal key={p.id} ctx={ctx} item={p} incident={x} list={list}/>)}</ol>}
-        {list.canWrite && x.state !== 'REPORTED' && <ProposalForm ctx={ctx} incident={x} list={list}/>}</section>
-      <History ctx={ctx} rows={detail.data.history}/></>}
+        {list.canWrite && ['TRIAGED', 'CONTAINMENT_COORDINATION'].includes(x.state) && <ProposalForm ctx={ctx} incident={x} list={list}/>}</section>
+      <History ctx={ctx} rows={detail.data.history} extra={i => <HistoryDetail ctx={ctx} row={detail.data!.history[i]}/>}/></>}
   </div>
 }
+function HistoryDetail({ ctx, row: r }: { ctx: View; row: CaseStep }) {
+  const { v } = ctx
+  return <>{r.detail && <p><small>{v.f_severity}: {word(v, r.detail.severity)} · {v.f_safetyImpact}: {word(v, r.detail.safetyImpact)} · {v.f_privacyImpact}: {word(v, r.detail.privacyImpact)}{r.detail.cause && <> · {v.f_cause}: {word(v, r.detail.cause)}</>}</small></p>}
+    <Used ctx={ctx} rule={r.rule} answers={r.answers}/></>
+}
+// One step of the case. The rule version that was read is sent with it, so a changed rule is refused and never applied unseen.
+function CaseStepForm({ ctx, incident: x, list, action }: { ctx: View; incident: CyberCase; list: CaseList; action: string }) {
+  const { v } = ctx, decide = (body: Record<string, unknown>) => send(ctx, `cyber-incidents/${x.id}/decision`, { expectedVersion: x.version, action, ...body })
+  const prepare = (areas: readonly string[], fields: Field[]) => <StepForm ctx={ctx} id={x.id} action={action} rule={list.closureRule} areas={areas} fields={fields} onSubmit={(y, given) => send(ctx, `cyber-incidents/${x.id}/step`, { expectedVersion: x.version, action, privacyImpact: null, ...given, ...y })}/>
+  if (action === 'TRIAGE') { const scale = list.severityScale
+    return <HrForm t={v} id={'triage-' + x.id} label={v.a_TRIAGE} submit={v.save} disabled={ctx.disabled} fields={[...(scale ? [pick(v, 'severity', severities, scale.id === x.severityRule?.id ? x.severity : 'UNASSESSED')] : []),
+      { ...pick(v, 'safetyImpact', impacts, x.safetyImpact), hint: v.claimHint }, pick(v, 'privacyImpact', privacyImpacts, x.privacyImpact), reason(v)]}
+      onSubmit={y => { const severity = y.severity ?? 'UNASSESSED'; decide({ ...y, severity, ruleId: severity === 'UNASSESSED' ? null : scale?.id ?? null }) }}>
+      <RuleLine rule={scale} kind="CYBER_SEVERITY_SCALE" language={ctx.language} go={ctx.go}/>{scale && <ul>{scale.items.map(i => <li key={i.key}>{word(v, i.area)}: <bdi>{i.text}</bdi></li>)}</ul>}</HrForm> }
+  if (action === 'RECORD_RESTORATION') return <RestorationForm ctx={ctx} incident={x} list={list}/>
+  // Confirmed personal data stay confirmed; only a new assessment changes them.
+  if (action === 'REQUEST_CLOSURE') return prepare(closingAreas, [pick(v, 'privacyImpact', x.privacyImpact === 'CONFIRMED' ? ['CONFIRMED'] : ['CONFIRMED', 'NONE_IDENTIFIED'], x.privacyImpact === 'CONFIRMED' || x.privacyImpact === 'NONE_IDENTIFIED' ? x.privacyImpact : null)])
+  if (action === 'REOPEN') return <StepForm ctx={ctx} id={x.id} action={action} rule={null} fields={[pick(v, 'cause', causes, null)]} onSubmit={y => decide(y)}/>
+  if (action === 'NO_CONTAINMENT') return <StepForm ctx={ctx} id={x.id} action={action} rule={list.responseMethod} areas={['NO_CONTAINMENT']} onSubmit={(y, given) => decide({ ...y, ...given })}/>
+  return <StepForm ctx={ctx} id={x.id} action={action} rule={action === 'RETURN' ? null : list.closureRule} onSubmit={(y, given) => decide({ ...y, ruleId: given.ruleId })}/>
+}
+// CYP-012: the restoration names its evidence itself. The current evidence of the case is selected; evidence the author cannot open stays linked.
+function RestorationForm({ ctx, incident: x, list }: { ctx: View; incident: CyberCase; list: CaseList }) {
+  const { v } = ctx, [evidenceIds, setEvidence] = useState(() => x.evidence.filter(e => e.current).map(e => e.id))
+  return <StepForm ctx={ctx} id={x.id} action="RECORD_RESTORATION" rule={list.closureRule} areas={restorationAreas}
+    onSubmit={(y, given) => send(ctx, `cyber-incidents/${x.id}/step`, { expectedVersion: x.version, action: 'RECORD_RESTORATION', privacyImpact: null, evidenceIds, ...given, ...y })}>
+    {list.evidenceState === 'WITHHELD' ? <p className="technical-note">{v.evidenceHidden}</p> : <Picks label={v.restorationEvidence} options={list.evidence} value={evidenceIds} onChange={setEvidence}/>}</StepForm>
+}
+function ProposalStep({ ctx, rest, item: p, method, action }: { ctx: View; rest: string; item: Containment; method: RuleRef | null; action: string }) {
+  const { v } = ctx, form = (areas: readonly string[], path: string, body: Record<string, unknown>) => <StepForm ctx={ctx} id={p.id} action={action} rule={areas.length ? method : null} areas={areas}
+    onSubmit={(y, given) => send(ctx, rest + path, { expectedVersion: p.version, ...body, ...y, ...(areas.length ? given : {}) })}/>
+  if (action === 'CARRY_OUT') return <HrForm t={v} id={`CARRY_OUT-${p.id}`} label={v.a_CARRY_OUT} submit={v.a_CARRY_OUT} zone="UTC" disabled={ctx.disabled} fields={[{ name: 'performedAt', kind: 'time', required: true }, pick(v, 'effectState', observations, 'UNKNOWN'),
+    { name: 'note', kind: 'area', required: true, max: 2000, hint: v.reasonMin }]} onSubmit={y => send(ctx, rest + '/effect', { expectedVersion: p.version, ...y })}/>
+  return action === 'AUTHORIZE_OT' ? form(['OT_AUTHORISATION'], '/ot-authorization', {}) : form(action === 'AUTHORIZE' ? ['CONTAINMENT'] : [], '/review', { action })
+}
 function Proposal({ ctx, item: p, incident, list }: { ctx: View; item: Containment; incident: CyberCase; list: CaseList }) {
-  const { v, language } = ctx
+  const { v, language } = ctx, rest = `cyber-incidents/${incident.id}/containment/${p.id}`, when = (iso: string | null) => showInstant(language, iso, v)
   return <li data-proposal={p.id}>{word(v, p.targetKind)} · {word(v, p.effect)}{p.assetId && <> · {systemNames(v, list.assets, [p.assetId])}</>} <RecordState t={v} state={p.state}/> · {showInstant(language, p.proposedAt, v)} · {p.proposedByYou ? v.you : v.otherPerson}
     <br/><bdi>{p.rationale}</bdi><br/>{v.notSent}{p.decisionReason && <><br/><bdi>{p.decisionReason}</bdi> · {showInstant(language, p.decidedAt, v)}</>}
-    {p.state === 'SUBMITTED' && <><p className="technical-note" data-code={p.authorizationMissing}>{v[`code_${p.authorizationMissing}`]}</p>
-      {list.canDecide && (p.proposedByYou ? <p className="technical-note">{v.writtenByYou}</p> : <Decisions ctx={ctx} id={p.id} rest={`cyber-incidents/${incident.id}/containment/${p.id}/review`} version={p.version} actions={['RETURN', 'REJECT']}/>)}</>}</li>
+    {p.needsOt && ['SUBMITTED', 'AUTHORIZED'].includes(p.state) && p.otAuthorizedAt === null && <p className="technical-note">{v.otNeeded}</p>}
+    {p.otAuthorizedAt !== null && <><p>{v.otDone} · {when(p.otAuthorizedAt)} · <bdi>{p.otReason}</bdi></p><Used ctx={ctx} rule={p.otRule} answers={p.otAnswers}/></>}
+    {p.rule && <Used ctx={ctx} rule={p.rule} answers={p.answers}/>}{p.validUntil && p.state === 'AUTHORIZED' && <p className="technical-note">{p.expired ? v.expiredNote : fill(v.authorizedUntil, { date: when(p.validUntil) })}</p>}
+    {p.performedAt && <p>{v.f_performedAt}: {when(p.performedAt)} · {word(v, p.effectState)} · <bdi>{p.effectNote}</bdi></p>}{p.endedAt && <p><bdi>{p.endReason}</bdi> · {when(p.endedAt)}</p>}
+    {p.caseCorrected && <p className="technical-note" data-state="case-corrected">{v.code_containment_case_corrected}</p>}
+    {p.steps.map(s => s.refusal !== null ? <Refused key={s.action} v={v} step={s}/> : <ProposalStep key={s.action} ctx={ctx} rest={rest} item={p} method={list.responseMethod} action={s.action}/>)}</li>
 }
 function ProposalForm({ ctx, incident, list }: { ctx: View; incident: CyberCase; list: CaseList }) {
   const { v } = ctx, [id] = useState(() => crypto.randomUUID())
-  return <HrForm t={v} id={'contain-' + incident.id} label={v.a_PROPOSE_CONTAINMENT} submit={v.save} disabled={ctx.disabled} fields={[{ name: 'assetId', kind: 'select', options: systems(list.assets, []).map(a => [a.id, a.label] as const) },
+  return <HrForm t={v} id={'contain-' + incident.id} label={v.a_PROPOSE_CONTAINMENT} submit={v.save} disabled={ctx.disabled} fields={[{ name: 'assetId', kind: 'select', options: systems(list.assets, incident.content.assetIds).map(a => [a.id, a.label] as const) },
     pick(v, 'targetKind', targets, null), pick(v, 'effect', effects, null), { name: 'rationale', kind: 'area', required: true, max: 2000, hint: v.reasonMin }]}
     onSubmit={x => send(ctx, `cyber-incidents/${incident.id}/containment`, { id, expectedVersion: incident.version, ...x })}/>
 }

@@ -165,23 +165,58 @@ public static class EmergencyRolePolicy
     public static string Result(IEnumerable<EmergencyRoleCheck> checks) => checks.Any(c => c.State == Fail) ? Fail : Unknown;
 }
 
-// 52.01 paragraph:1908-1980. Approval and apply are closed: they need a published capacity binding, a current eligibility
-// result and a verified travel source, none of which exists. Without them the source refuses APPROVE.
+// 52.01 paragraph:1908-1980. An approval pins the handover rule of the company and the sources of that moment. Applying it once creates a preparation
+// assignment by the rules of the crew module; a plan is never a sign-on and never ends the assignment of the person who leaves.
 public static class CrewRotationPolicy
 {
-    public const string Draft = "DRAFT", Submitted = "SUBMITTED", Returned = "RETURNED", Rejected = "REJECTED", Cancelled = "CANCELLED";
-    public static readonly string[] States = [Draft, Submitted, Returned, Rejected, Cancelled];
-    public static readonly string[] Actions = ["SUBMIT", "RETURN", "REJECT", "CANCEL"];
+    public const string Draft = "DRAFT", Submitted = "SUBMITTED", Returned = "RETURNED", Rejected = "REJECTED", Cancelled = "CANCELLED", Approved = "APPROVED", Applied = "APPLIED";
+    public static readonly string[] States = [Draft, Submitted, Returned, Rejected, Cancelled, Approved, Applied];
+    public const string Save = "SAVE", Submit = "SUBMIT", Approve = "APPROVE", Apply = "APPLY", Revise = "REVISE", Cancel = "CANCEL", ApplyPermission = "crew.rotation.apply";
+    public static readonly string[] Actions = [Submit, "RETURN", "REJECT", Cancel, Revise];
+    public static readonly string[] HistoryActions = [Save, .. Actions, Approve, Apply], AuthorActions = [Save, Submit, Revise];
     public static readonly string[] Reasons = ["INITIAL_JOIN", "RELIEF", "TRANSFER"];
-    public static readonly string[] ApprovalBlockers = ["CAPACITY_BINDING_NOT_CONFIGURED", "PROPOSED_VESSEL_ELIGIBILITY_UNKNOWN", "TRAVEL_AND_VISA_SOURCE_UNAVAILABLE", "HANDOVER_POLICY_NOT_CONFIGURED"];
+    public const string Suitable = "SUITABLE", NotSuitable = "NOT_SUITABLE", Unknown = "UNKNOWN", Withheld = "WITHHELD";
 
     public static string? Next(string state, string action) => (state, action) switch {
-        (Draft or Returned, "SUBMIT") => Submitted,
+        (Draft or Returned, Submit) => Submitted,
         (Submitted, "RETURN") => Returned,
         (Submitted, "REJECT") => Rejected,
-        (Draft or Returned or Submitted, "CANCEL") => Cancelled,
+        (Submitted, Approve) => Approved,
+        (Approved, Apply) => Applied,
+        // The way out of an approval that is not usable any more: correct the plan or cancel it.
+        (Approved, Revise) => Draft,
+        (Draft or Returned or Submitted or Approved, Cancel) => Cancelled,
         _ => null
     };
+
+    // State of one source at one moment. Travel and visa data have no source in this product and stay unknown.
+    public sealed record Source(string Code, string State, string[] Reasons);
+    // Only the requirements of the proposed position count. Without a requirement or without records on this vessel nothing is known.
+    public static Source Suitability(CrewEligibilityResult? result, bool tooLong = false)
+    {
+        if (tooLong) return new(CompanyRulePolicy.Suitability, Unknown, ["PERIOD_TOO_LONG"]);
+        if (result == null) return new(CompanyRulePolicy.Suitability, Unknown, ["NO_RECORDS_ON_PROPOSED_VESSEL"]);
+        var gaps = result.Gaps.Where(g => g.Mandatory && g.State != CrewGapStates.NotApplicable).ToArray();
+        if (gaps.Any(g => g.State == CrewGapStates.Gap)) return new(CompanyRulePolicy.Suitability, NotSuitable, ["MANDATORY_REQUIREMENT_NOT_MET"]);
+        if (result.Reasons.Any(r => r.Code == "WORK_REST_NON_COMPLIANT")) return new(CompanyRulePolicy.Suitability, NotSuitable, ["WORK_REST_NON_COMPLIANT"]);
+        if (result.Reasons.Any(r => r.Code == "CREW_INPUT_LIMIT_EXCEEDED")) return new(CompanyRulePolicy.Suitability, Unknown, ["TOO_MANY_RECORDS"]);
+        return gaps.Length == 0 ? new(CompanyRulePolicy.Suitability, Unknown, ["NO_REQUIREMENT_FOR_POSITION"]) :
+            gaps.All(g => g.State == CrewGapStates.Satisfied) ? new(CompanyRulePolicy.Suitability, Suitable, []) : new(CompanyRulePolicy.Suitability, Unknown, ["REQUIREMENT_NOT_CONFIRMED"]);
+    }
+    public static readonly Source TravelUnknown = new(CompanyRulePolicy.Travel, Unknown, ["NO_TRAVEL_SOURCE"]);
+
+    // The check of the requirements covers a limited period. A longer one was not checked, so it cannot be accepted as unknown either.
+    public static bool TooLong(DateOnly? from, DateOnly? to) => from is { } start && to is { } end && !new CrewEligibilityWindow(start, end).Valid;
+
+    // Why a plan cannot be approved now. A known gap always stops; an unknown source only passes when the company rule allows it.
+    public static string? ApprovalRefusal(string state, bool author, string[] missing, bool tooLong, CompanyRuleContent? rule, IReadOnlyCollection<Source> sources) =>
+        Next(state, Approve) == null ? "invalid_transition" : author ? "separation_of_duties" : missing.Length > 0 ? "required_fields_missing" : tooLong ? "rotation_period_too_long" : rule == null ? "handover_rule_missing" :
+        sources.Any(s => s.State == Withheld) ? "rotation_source_withheld" : sources.Any(s => s.State == NotSuitable) ? "rotation_not_suitable" :
+        sources.Any(s => s.State == Unknown && !rule.AcceptableAreas.Contains(s.Code)) ? "rotation_source_unknown" : null;
+    // The approval is used once, with the rule and the sources it was given for.
+    public static string? ApplyRefusal(string state, DateTimeOffset? validUntil, DateTimeOffset now, bool ruleCurrent, bool sourcesCurrent, bool overlap) =>
+        Next(state, Apply) == null ? "invalid_transition" : validUntil is not { } until || until <= now ? "rotation_approval_expired" : !ruleCurrent ? "rule_changed" :
+        !sourcesCurrent ? "evidence_changed" : overlap ? "rotation_period_overlap" : null;
     public static bool Reviewer(string action) => action is "RETURN" or "REJECT";
     public static bool Period(DateOnly? from, DateOnly? to) => from == null || to == null || to > from;
 

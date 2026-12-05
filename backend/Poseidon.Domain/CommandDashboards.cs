@@ -162,10 +162,10 @@ public static class CommandDashboards
         new("environmental_record_book", "OPERATIONS", Record, null, Configured: false),
         new("dpa_receipts", "ASSURANCE", Task, null, Configured: false),
         new("knowledge_review", "ASSURANCE", Task, null, Configured: false),
-        new("evidence_set", "ASSURANCE", Record, null, Configured: false),
-        // No approved set of required controls, recovery objective or restore test exists (63.06 CYP-006, CYP-024).
-        new("cyber_requirements", "ASSURANCE", Record, null, Configured: false),
-        new("required_certificates", "ASSURANCE", Record, null, Configured: false),
+        new("evidence_set", "ASSURANCE", Exception, "data-trust-center"),
+        // The three lists below are approved by the company. Without the approved list the section says "not configured" (63.06 CYP-006, CYP-024).
+        new("cyber_requirements", "ASSURANCE", Exception, "cyber-control"),
+        new("required_certificates", "ASSURANCE", Exception, "certificate-command-center"),
         new("authority_inspections", "ASSURANCE", Record, null, Configured: false),
         new("approved_lessons", "ASSURANCE", Record, "safety-culture-pulse"),
         new("audit_programme", "ASSURANCE", Record, null, Configured: false),

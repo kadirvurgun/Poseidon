@@ -26,6 +26,7 @@ This page shows the result of the cyber records for **every ship you may see**, 
 5. When a system is no longer used, open it, write a reason and choose **Retire**. The history stays.
 
 ## What the states mean
+- **Met:** every point of the approved company list is covered by verified and recent records.
 - **Not met:** at least one known problem is recorded.
 - **Unknown:** records are missing or not verified. A ship without records is always unknown.
 

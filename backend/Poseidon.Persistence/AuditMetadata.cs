@@ -331,12 +331,17 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         if (entry.Entity is CyberContainment cyberContainment)
             return new(cyberContainment.VesselId, cyberContainment.Id, "CyberContainment", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, cyberContainment.Revision, Fields(
                 Field("State", entry.State == EntityState.Added ? null : Closed((string)entry.Property("State").OriginalValue!, CyberContainmentPolicy.States), Closed(cyberContainment.State, CyberContainmentPolicy.States)),
-                Field("TargetKind", null, Closed(cyberContainment.TargetKind, CyberContainmentPolicy.Targets)), Field("Effect", null, Closed(cyberContainment.Effect, CyberContainmentPolicy.Effects)),
+                Field("EffectState", null, Closed(cyberContainment.EffectState, CyberContainmentPolicy.Observations)), Field("OtAuthorized", null, cyberContainment.OtAuthorizedBy != null ? "true" : "false"),
+                Field("RuleRevision", null, cyberContainment.RuleRevision is { } methodRevision ? Number(methodRevision) : null), Field("TargetKind", null, Closed(cyberContainment.TargetKind, CyberContainmentPolicy.Targets)), Field("Effect", null, Closed(cyberContainment.Effect, CyberContainmentPolicy.Effects)),
                 Field("Rationale", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld")));
+        if (entry.Entity is CyberRestoreTest restoreTest)
+            return new(restoreTest.VesselId, restoreTest.Id, "CyberRestoreTest", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, restoreTest.Revision, Fields(
+                Field("State", entry.State == EntityState.Added ? null : Closed((string)entry.Property("State").OriginalValue!, CyberRestorePolicy.States), Closed(restoreTest.State, CyberRestorePolicy.States)),
+                Field("Content", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld")));
         if (entry.Entity is CyberRevision cyberRevision)
             return new(cyberRevision.VesselId, cyberRevision.RecordId, "CyberRevision", null, cyberRevision.Revision, Fields(
                 Field("RecordKind", null, Closed(cyberRevision.Kind, CyberStorage.Kinds)), Field("State", null, Closed(cyberRevision.State, CyberStorage.RevisionStates)),
-                Field("RecordedAction", null, Closed(cyberRevision.Action, CyberStorage.RevisionActions)), Field("Content", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld"),
+                Field("RecordedAction", null, Closed(cyberRevision.Action, CyberStorage.RevisionActions)), Field("RuleRevision", null, cyberRevision.RuleRevision is { } stepRule ? Number(stepRule) : null), Field("Content", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld"),
                 Field("Binding", null, "DeclaredUnverified")));
         if (entry.Entity is CargoCase cargoCase)
             return new(cargoCase.VesselId, cargoCase.Id, "CargoCase", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, cargoCase.Revision, Fields(
@@ -356,6 +361,11 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("ReviewResult", null, Closed(cargoReview.Result, cargoReview.ObservationId == null ? CargoClassificationPolicy.Results : CargoObservationPolicy.Reviews)),
                 Field("RuleRevision", null, cargoReview.RuleRevision == null ? null : Number(cargoReview.RuleRevision.Value)), Field("Answers", null, null, "ValuesWithheld"),
                 Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "DeclaredUnverified")));
+        if (entry.Entity is CrewRotationPlanRevision rotationStep)
+            return new(rotationStep.VesselId, rotationStep.PlanId, "CrewRotationPlanRevision", null, rotationStep.Revision, Fields(
+                Field("RecordedAction", null, Closed(rotationStep.Action, Poseidon.Domain.CrewRotationPolicy.HistoryActions)), Field("State", null, Closed(rotationStep.State, Poseidon.Domain.CrewRotationPolicy.States)),
+                Field("RuleRevision", null, rotationStep.RuleRevision is { } handoverRule ? Number(handoverRule) : null), Field("AssignmentLinked", null, rotationStep.AssignmentId != null ? "true" : "false"),
+                Field("Content", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference")));
         if(entry.Entity is CrewRotationPlan rotationPlan)
             return new(rotationPlan.VesselId,rotationPlan.Id,"CrewRotationPlan",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,rotationPlan.Revision,Fields(
                 Field("State",entry.State==EntityState.Added?null:Closed((string)entry.Property("State").OriginalValue!,Poseidon.Domain.CrewRotationPolicy.States),Closed(rotationPlan.State,Poseidon.Domain.CrewRotationPolicy.States)),

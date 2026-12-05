@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Poseidon.Domain;
 
 namespace Poseidon.Persistence.Seeding;
 
@@ -50,8 +51,8 @@ public static class CrewPlanningFixtures
             var plan = Id(vessel.Id, "rotation-plan");
             if (!await db.CrewRotationPlans.AnyAsync(p => p.TenantId == tenant && p.Id == plan, ct))
             {
-                db.CrewRotationPlans.Add(new() { TenantId = tenant, Id = plan, VesselId = vessel.Id, PersonId = vessel.Id, CurrentAssignmentId = vessel.Id, PlanningReason = "RELIEF",
-                    Provenance = "SyntheticUnverified", SavedAt = now });
+                var draft = new CrewRotationPlan { TenantId = tenant, Id = plan, VesselId = vessel.Id, PersonId = vessel.Id, CurrentAssignmentId = vessel.Id, PlanningReason = "RELIEF", Provenance = "SyntheticUnverified", SavedAt = now };
+                db.CrewRotationPlans.Add(draft); db.CrewRotationPlanRevisions.Add(draft.Snapshot(CrewRotationPolicy.Save));
                 await db.SaveChangesAsync(ct);
             }
         }

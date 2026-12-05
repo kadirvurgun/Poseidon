@@ -38,12 +38,14 @@ public sealed class CyberStorageGuardTests
     }
 
     [Fact]
-    public void Model_cannot_store_a_closed_case_an_authorized_containment_or_a_severity()
+    public void Model_cannot_store_a_level_without_its_scale_a_closing_without_facts_or_an_approval_without_the_method()
     {
         using var db = Context(); var model = db.GetService<IDesignTimeModel>().Model;
         string checks(Type type) => string.Join(" ", model.FindEntityType(type)!.GetCheckConstraints().Select(c => c.Sql));
-        Assert.Contains("\"State\" IN ('REPORTED','TRIAGED','CONTAINMENT_COORDINATION')", checks(typeof(CyberIncident)), StringComparison.Ordinal); Assert.Contains("\"Severity\"='UNASSESSED'", checks(typeof(CyberIncident)), StringComparison.Ordinal);
-        Assert.Contains("\"State\" IN ('SUBMITTED','RETURNED','REJECTED')", checks(typeof(CyberContainment)), StringComparison.Ordinal); Assert.Contains("\"DecidedBy\" IS DISTINCT FROM \"ProposedBy\"", checks(typeof(CyberContainment)), StringComparison.Ordinal);
+        foreach (var rule in new[] { "(\"Severity\"='UNASSESSED')=(\"SeverityRuleId\" IS NULL)", "\"State\" NOT IN ('CLOSURE_REVIEW','CLOSED') OR \"Severity\"<>'UNASSESSED' AND \"SafetyImpact\"<>'UNKNOWN' AND \"PrivacyImpact\" IN ('CONFIRMED','NONE_IDENTIFIED')" })
+            Assert.Contains(rule, checks(typeof(CyberIncident)), StringComparison.Ordinal);
+        Assert.Contains("\"DecidedBy\" IS DISTINCT FROM \"ProposedBy\"", checks(typeof(CyberContainment)), StringComparison.Ordinal); Assert.Contains("\"RuleId\"", checks(typeof(CyberContainment)), StringComparison.Ordinal); Assert.Contains("\"VerifiedBy\"", checks(typeof(CyberRestoreTest)), StringComparison.Ordinal);
+        var revisions = new CrewRotationPlanRevision { TenantId = Tenant, PlanId = Guid.NewGuid(), Revision = 1 }; db.Entry(revisions).State = EntityState.Deleted; Assert.Contains("append-only", Assert.Throws<InvalidOperationException>(() => db.SaveChanges()).Message, StringComparison.Ordinal);
         Assert.Contains("num_nonnulls(\"VesselId\",\"CompanyId\")=1", checks(typeof(CyberAsset)), StringComparison.Ordinal);
         // No column for an address, a credential or a serial number exists in the schema.
         Assert.DoesNotContain(model.GetEntityTypes().Where(e => e.GetSchema() == "cyber").SelectMany(e => e.GetProperties()), p => new[] { "Ip", "Address", "Cidr", "Port", "Password", "Credential", "Token", "Serial" }.Any(x => p.Name.Contains(x, StringComparison.Ordinal)));

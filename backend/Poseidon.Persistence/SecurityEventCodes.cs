@@ -189,7 +189,11 @@ public static class SecurityEventCodes
         "rule_not_approved", "rule_changed", "copilot_not_configured", "provider_not_allowed", "copilot_unavailable", "copilot_key_refused", "copilot_request_refused", "copilot_cancelled", "copilot_company_limit", "copilot_busy", "value_already_confirmed", "vessel_required", "measure_not_defined", "period_not_finished", "no_value_to_confirm", "period_already_published", "suspected_personal_data", "rule_incomplete", "change_window_closed", "voyage_not_arrived", "voyage_closure_open_points", "arrival_blocked", "arrival_not_current", "arrival_conditions_open", "arrival_sources_unreadable",
         // SCREENS-CYBER.
         "secret_material_not_allowed", "network_detail_not_allowed", "exploit_detail_not_allowed", "cyber_case_exists", "safety_event_link_immutable", "severity_policy_missing",
-        "containment_runbook_missing", "closure_sources_missing", "operational_authorization_missing",
+        "containment_runbook_missing", "closure_sources_missing", "operational_authorization_missing", "containment_open", "containment_missing", "safety_impact_unknown", "severity_not_assessed", "severity_rule_changed",
+        "monitoring_period_open", "cyber_mandate_required", "cyber_questions_open", "containment_case_corrected", "containment_effect_not_observed", "containment_authorization_not_valid",
+        "containment_not_effective", "restoration_authorization_missing", "privacy_impact_confirmed",
+        // Rotation plans: approval and application.
+        "handover_rule_missing", "handover_questions_open", "rotation_source_withheld", "rotation_source_unknown", "rotation_not_suitable", "rotation_period_too_long", "rotation_period_overlap", "rotation_approval_expired",
         // SCREENS-CARGO.
         "cargo_operation_active", "classification_source_unavailable", "control_rule_unavailable", "applicability_source_unavailable",
         "cargo_mandate_required", "cargo_questions_open", "cargo_form_not_covered", "cargo_observation_not_met",

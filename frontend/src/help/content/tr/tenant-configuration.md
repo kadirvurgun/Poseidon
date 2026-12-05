@@ -35,6 +35,7 @@ Bu sayfa iki soruyu cevaplar: "Hangi alan parametrik?" ve "Sistem tanımları ne
 10. **Şirket kuralları** sekmesi, kaynakların şirkete bıraktığı kurallar içindir: etki yöntemi, varış kontrol listesi, sefer kapatma, yönetim gözden geçirmesinin üç kuralı, yük kural seti, emniyet kültürü ile müşteri değeri yöntemleri yardımcının kullanım kuralı ve gizli bildirim metinleri. **Yeni sürüm gir** bölümünü açın, dayanağı yazın ve soruları doldurun.
 11. Başka bir kişi gerekçe yazıp **Şirket kuralı olarak onayla** düğmesine basar. Bu kurala bağlı adımlar o zaman açılır. Kayıtlar, yapıldıkları sürümü saklar.
 12. **Liman listesi** ve **Tedarikçi listesi** aynı sekmede girilir: **Kayıt ekle** düğmesine basıp kod ve ad yazın (en çok 500). Kayıtlar bir girişi ancak onaydan sonra seçebilir. Yalnız ad değişiyorsa kodu koruyun.
+13. Siber işler için önem ölçeğini, müdahale yöntemini, geri yükleme ve kapatma kuralını ve kurtarma hedefleriyle birlikte zorunlu kontrol listesini girin. Personel değişimi için devir teslim kuralını girin; kabul edilebilecek açık noktalar arasında **Seyahat ve vize** yoksa hiçbir plan onaylanamaz, çünkü üründe seyahat veya vize kaynağı yoktur. Bir kaynağı yalnız, onaylayan kişi onun bilinmeyen kalmasını kabul edebilecekse işaretleyin. Sertifika ve kanıtların karşılanma oranı için iki zorunlu kayıt listesini girin.
 
 ## Durumlar ne anlama gelir
 - **Uygulandı:** tanım üründe kayıtlıdır. Etkin bir değeri olduğu anlamına gelmez.

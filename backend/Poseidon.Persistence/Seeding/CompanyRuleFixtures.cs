@@ -61,6 +61,32 @@ public static class CompanyRuleFixtures
             [new("FIC-NORTH", "FICTIONAL North Harbour", null, null, null), new("FIC-SOUTH", "FICTIONAL South Harbour", null, null, null)] },
         CompanyRulePolicy.Suppliers => CompanyRuleContent.Empty with { Title = "FICTIONAL supplier list", Basis = Basis, Items =
             [new("FIC-BUNKER", "FICTIONAL Bunker Supply", null, null, null), new("FIC-SPARES", "FICTIONAL Spare Parts Trading", null, null, null)] },
+        CompanyRulePolicy.CyberSeverity => CompanyRuleContent.Empty with { Title = "FICTIONAL severity scale for cyber cases", Basis = Basis, Items =
+        [
+            new("LOW", "FICTIONAL: one office system is disturbed and work goes on", "LOW", null, null), new("MEDIUM", "FICTIONAL: several office systems are disturbed", "MEDIUM", null, null),
+            new("HIGH", "FICTIONAL: a system on board is disturbed and a replacement is in use", "HIGH", null, null), new("CRITICAL", "FICTIONAL: a system on board is lost and there is no replacement", "CRITICAL", null, null)
+        ] },
+        CompanyRulePolicy.CyberResponse => CompanyRuleContent.Empty with { Title = "FICTIONAL response method for cyber cases", Basis = Basis, ValidityMinutes = 1440,
+            Mandates = [new(CompanyRulePolicy.PermissionHolder, null, CompanyRulePolicy.ResponseApprovals)], Items =
+        [
+            Check("LIMITED", "The measure reaches only the named system", CompanyRulePolicy.Containment, false), Check("UNDO", "It is known how the measure is taken back", CompanyRulePolicy.Containment, false),
+            Check("SAFE-STATE", "The ship is in a state in which this system may be taken out of use", CompanyRulePolicy.OtAuthorisation, false), Check("REPLACEMENT", "A replacement or a manual procedure is ready", CompanyRulePolicy.OtAuthorisation, true),
+            Check("NO-SPREAD", "Another person looked at the systems next to it and saw no effect", CompanyRulePolicy.NoContainment, false), Check("NO-SAFETY-EFFECT", "The effect on safety was looked at by a person who did not write the case", CompanyRulePolicy.NoContainment, false)
+        ] },
+        CompanyRulePolicy.CyberClosure => CompanyRuleContent.Empty with { Title = "FICTIONAL rule for closing a cyber case", Basis = Basis, ValidityMinutes = 60,
+            Mandates = [new(CompanyRulePolicy.PermissionHolder, null, CompanyRulePolicy.ClosureApprovals)], Items =
+        [
+            Check("IMPACT", "The effects of the case are written down", "IMPACT", false), Check("RESTORED", "The system works again and a person checked it", "RESTORATION", false), Check("MONITORED", "The system was watched for the whole time and nothing was seen", "MONITORING", false),
+            Check("PERSONAL-DATA", "It is decided whether personal data was concerned and who was told", "PERSONAL_DATA", false), Check("KEEP", "It is decided how long the records of the case are kept", "RETENTION", false)
+        ] },
+        CompanyRulePolicy.CyberControls => CompanyRuleContent.Empty with { Title = "FICTIONAL required controls", Basis = Basis, PeriodMonths = 12, RecoveryMinutes = 480, DataLossMinutes = 1440, AcceptableAreas = ["HIGH", "CRITICAL"], Items =
+            [new("FIC-BACKUP", "FICTIONAL backup control", CompanyRulePolicy.ControlArea, null, null), new("FIC-ACCESS", "FICTIONAL check of the accounts", CompanyRulePolicy.AccessReview, null, null)] },
+        CompanyRulePolicy.CrewHandover => CompanyRuleContent.Empty with { Title = "FICTIONAL handover rule for crew changes", Basis = Basis, ValidityMinutes = 20160, AcceptableAreas = CompanyRulePolicy.CrewSources, Items =
+            [Check("HANDOVER-TIME", "Time for a handover on board is planned", null, true), Check("HANDOVER-NOTES", "The person who leaves writes handover notes", null, true), Check("TOLD", "The Master was told about the change", null, false)] },
+        CompanyRulePolicy.Certificates => CompanyRuleContent.Empty with { Title = "FICTIONAL list of required certificates", Basis = Basis, Items =
+            [new("FIC-SAFETY", "FICTIONAL safety certificate", CompanyRulePolicy.AllVessels, null, null), new("FIC-TOWING", "FICTIONAL towing certificate", CompanyRulePolicy.Tugs, null, null)] },
+        CompanyRulePolicy.Evidence => CompanyRuleContent.Empty with { Title = "FICTIONAL list of required evidence", Basis = Basis, Items =
+            [new("FIC-DRILL", "FICTIONAL drill record", null, null, null, "FICTIONAL drill control"), new("FIC-INSPECTION", "FICTIONAL inspection report", null, null, null, "FICTIONAL inspection control")] },
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

@@ -63,7 +63,8 @@ public sealed class CommandDashboardsTests
     {
         string[] missing(string id) => CommandDashboards.Find(id)!.Sections.Where(k => !CommandDashboards.Section(k).Configured).ToArray();
         Assert.Equal(["knowledge_review"], missing("controlled-knowledge"));
-        Assert.Equal(["evidence_set"], missing("evidence-quality"));
+        // The three required lists are company rules; without an approved list the section itself says "not configured".
+        Assert.Empty(missing("evidence-quality")); Assert.All(new[] { "evidence_set", "cyber_requirements", "required_certificates" }, key => Assert.Equal(CommandDashboards.Exception, CommandDashboards.Section(key).Kind));
         Assert.Empty(missing("integration-hub")); Assert.Empty(missing("integration-events"));
         // Definitions are maintained on their own screens; the hub and the exchange list hold records only and no definition list as a queue.
         Assert.False(CommandDashboards.Find("integration-events")!.Queue);
@@ -72,8 +73,7 @@ public sealed class CommandDashboardsTests
         Assert.Equal(["device_queue", "equipment_labels"], missing("mobile-operations"));
         Assert.Equal(["release_records"], missing("production-readiness"));
         Assert.Empty(missing("cyber-incident"));
-        // SCREENS-CYBER: the records exist, the set of required controls and the recovery sources do not.
-        Assert.All(new[] { "cyber-control", "cyber-readiness", "cyber-readiness-dashboard" }, id => Assert.Equal(["cyber_requirements"], missing(id)));
+        Assert.All(new[] { "cyber-control", "cyber-readiness", "cyber-readiness-dashboard" }, id => Assert.Empty(missing(id)));
         Assert.All(new[] { "pilot-mode", "production-readiness" }, id => Assert.All(CommandDashboards.Find(id)!.Sections, key => Assert.Equal("ADMINISTRATION", CommandDashboards.Section(key).Group)));
         Assert.All(CommandDashboards.Sections.Where(s => s.Key.EndsWith("_decisions", StringComparison.Ordinal)), s => Assert.Equal(CommandDashboards.Record, s.Kind));
         // Screens whose record does not exist in the product are not offered under another name.
@@ -86,9 +86,9 @@ public sealed class CommandDashboardsTests
     public void Certificate_and_audit_screens_name_their_missing_sources()
     {
         string[] missing(string id) => CommandDashboards.Find(id)!.Sections.Where(k => !CommandDashboards.Section(k).Configured).ToArray();
-        Assert.Equal(["required_certificates", "authority_inspections"], missing("psc-readiness-2026"));
-        Assert.Equal(["required_certificates"], missing("statutory-readiness"));
-        Assert.Equal(["required_certificates"], missing("cert-document-register"));
+        Assert.Equal(["authority_inspections"], missing("psc-readiness-2026"));
+        Assert.Empty(missing("statutory-readiness"));
+        Assert.Empty(missing("cert-document-register"));
         Assert.Equal(["authority_inspections"], missing("inspection-memory"));
         Assert.Equal(["audit_programme"], missing("assurance-review"));
         Assert.Equal(["auditor_assignment"], missing("auditor-mode"));

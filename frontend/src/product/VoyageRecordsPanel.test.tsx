@@ -165,7 +165,7 @@ it('replaces the own list of the screen by the panel and names the same records 
   const row: CommandRow = { section: 'voyage', kind: 'Voyage', sourceId: record, vesselId: ship, reference: 'FIC-V1', title: 'A - B', state: 'PLANNED', severity: null, dueDate: null, at: '2026-12-04T08:00:00Z', reasons: ['PHASE_UNDERWAY'],
     href: `/app/voyage-live?vessel=${ship}`, facts: [{ key: 'planned_departure', value: '2026-12-04 08:00Z' }] }
   const dashboard = { contractVersion: 'command-dashboard.v1', screenId: 'voyage-live', scope: 'VESSEL_REQUIRED', asOf: '2026-12-04T08:00:00Z', vesselId: ship, vessels: [{ id: ship, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship' }], context: [],
-    openTasks: { value: null, partial: false }, indicators: [], queue: [], links: [], canSearch: false, sections: [{ key: 'voyage', group: 'OPERATIONS', kind: 'RECORD', state: 'AVAILABLE', reason: null, readVessels: 1, expectedVessels: 1, total: 1, partial: false, rows: [row] }] }
+    openTasks: { value: null, partial: false }, indicators: [], queue: [], links: [], canSearch: false, sections: [{ key: 'voyage', group: 'OPERATIONS', kind: 'RECORD', state: 'AVAILABLE', reason: null, readVessels: 1, expectedVessels: 1, total: 1, partial: false, coverage: null, rows: [row] }] }
   replies[`command-dashboards/voyage-live?vesselId=${ship}`] = dashboard
   replies[voyages] = { vesselId: ship, items: [voyage()], truncated: false, canWrite: false, livePosition: 'NOT_CONFIGURED', closureRule: null }
   history.replaceState(null, '', `/app/voyage-live?vessel=${ship}`)

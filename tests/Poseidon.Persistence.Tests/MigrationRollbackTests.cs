@@ -38,14 +38,14 @@ public sealed class MigrationRollbackTests
         Assert.DoesNotContain("DROP FUNCTION governance", down, StringComparison.Ordinal); Assert.DoesNotContain("DROP FUNCTION config", down, StringComparison.Ordinal); Assert.Contains("CREATE OR REPLACE FUNCTION governance.guard_review_step()", down, StringComparison.Ordinal);
     }
 
-    // Both packages of wave 8 replaced the list of rule kinds. The last migration must hold every kind, and going back must keep the rows.
+    // Several packages replaced the list of rule kinds. The last migration must hold every kind, and going back must keep the rows.
     [Fact]
     public void The_joined_rule_kinds_are_complete_and_their_rollback_keeps_the_rows()
     {
-        var migration = new Migrations.Wave8CompanyRuleKinds { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
-        var up = Assert.Single(migration.UpOperations.OfType<AddCheckConstraintOperation>()).Sql; Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
+        var migration = new Migrations.CyberCrewSteps { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
+        var up = Assert.Single(migration.UpOperations.OfType<AddCheckConstraintOperation>(), o => o.Table == "CompanyRules").Sql; Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
         Assert.DoesNotContain(migration.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
-        Assert.EndsWith("NOT VALID;", Assert.Single(migration.DownOperations.OfType<SqlOperation>()).Sql);
+        Assert.EndsWith("NOT VALID;", Assert.Single(migration.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql);
     }
 
     // FIELDS-WORK QA L6: approved port and supplier lists exist by then. The older rule must not be checked against them, or the rollback stops halfway.

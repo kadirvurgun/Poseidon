@@ -1,9 +1,13 @@
 import { useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { credentialTone, eligibilityTone } from './crew-compliance-api'
-import { Facts, HrForm, HrState, useHrData, type Field } from './hr-shared'
-import { crewPath, crewPlanningApi, planningCommand, planningReasons, type Duty, type EmergencyRoles, type Plan, type RequirementOption, type Rotation } from './crew-planning-api'
-import { checkText, choices, GapBadge, MemberHead, MemberName, memberText, Missing, ReasonText, RecordState, say, showInstant, Steps, type Ctx, type PlanCopy } from './crew-planning-shared'
+import { Button } from '../components/ui/button'
+import { fill } from './AnalyticsShell'
+import { answerBody, answered, RuleAnswerList, RuleAnswers, RuleLine, ruleCopyOf, ruleWord, type AnswerDraft } from './CompanyRuleParts'
+import { checkAnswers } from './company-rule-api'
+import { Facts, HrForm, HrState, reasonField, useHrData, type Field } from './hr-shared'
+import { crewPath, crewPlanningApi, planningCommand, planningReasons, type Duty, type EmergencyRoles, type Plan, type RequirementOption, type Rotation, type RotationDetail, type RotationSource } from './crew-planning-api'
+import { checkText, choices, Confirm, GapBadge, History, MemberHead, MemberName, memberText, Missing, ReasonText, RecordState, say, showInstant, Steps, type Ctx, type PlanCopy } from './crew-planning-shared'
 
 type Option = readonly [string, string]
 const requirementText = (t: PlanCopy, r: RequirementOption) => `${say(t, 'type_' + r.requirementType)}: ${r.reference}`
@@ -86,13 +90,13 @@ export function RotationView({ ctx }: { ctx: Ctx }) {
   const position = (id: string | null) => { const p = data.positions.find(x => x.id === id); return p ? [p.code, p.rank].filter(Boolean).join(' · ') : id?.slice(0, 8) ?? t.notRecorded }
   const here = data.assignments.filter(a => a.vesselId.toLowerCase() === vessel)
   return <>
-    <section aria-label={t.approvalClosed}><h2>{t.approvalClosed}</h2><p>{t.approvalClosedText}</p><ul>{data.approvalBlockers.map(b => <li key={b} data-blocker={b}>{say(t, 'b_' + b)}</li>)}</ul></section>
+    <RuleLine rule={data.handoverRule} kind="CREW_HANDOVER_RULE" language={language} go={ctx.go}/><p>{t.b_TRAVEL_AND_VISA_SOURCE_UNAVAILABLE}</p>
     {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
     <section aria-label={t.currentCrew}><h2>{t.currentCrew}</h2>{here.length === 0 ? <p data-state="empty">{t.noMembers}</p> : <ul className="hr-list">{here.map(a => <li key={a.assignmentId}><MemberName t={t} m={a}/> · {a.positionCode ?? t.notRecorded}
       <p><bdi>{a.from ?? t.notRecorded} – {a.to ?? t.openEnded}</bdi> · {t.contractEnd}: {a.contractEndDate ?? t.notRecorded}</p></li>)}</ul>}</section>
     <section aria-label={t.plans}><h2>{t.plans}</h2>
       {data.plans.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{data.plans.map(p => {
-        const draft = ['DRAFT', 'RETURNED'].includes(p.state), reviews = p.state === 'SUBMITTED' && data.canReview && !p.preparedByYou
+        const draft = ['DRAFT', 'RETURNED'].includes(p.state), approved = p.state === 'APPROVED', reviews = p.state === 'SUBMITTED' && data.canReview && !p.preparedByYou
         return <li key={p.id} data-plan={p.id}><h3><MemberName t={t} m={p}/> · {say(t, 'pr_' + p.planningReason)} <RecordState t={t} state={p.state}/></h3>
           <Facts items={[[t.f_positionId, position(p.positionId)], [t.f_plannedReliefOn, p.plannedReliefOn ?? t.notRecorded], [t.f_proposedFrom, p.proposedFrom ?? t.notRecorded], [t.f_proposedTo, p.proposedTo ?? t.notRecorded],
             [t.f_currentAssignmentId, assignment(p.currentAssignmentId)], [t.f_outgoingAssignmentId, assignment(p.outgoingAssignmentId)], [t.f_travelLeadDays, p.travelLeadDays ?? t.notRecorded], [t.f_notes, p.notes ?? t.none],
@@ -101,11 +105,50 @@ export function RotationView({ ctx }: { ctx: Ctx }) {
           {draft && <Missing t={t} fields={p.missingFields} label={t.missingBeforeSubmit}/>}
           {p.state === 'SUBMITTED' && !reviews && <p role="status">{t.independent}</p>}
           <Steps ctx={ctx} id={p.id} path={crewPath(vessel, `rotation-plans/${p.id}/state`)} version={p.version}
-            actions={[...draft && data.canWrite && p.missingFields.length === 0 ? ['SUBMIT'] : [], ...reviews ? ['RETURN', 'REJECT'] : [], ...(draft || p.state === 'SUBMITTED') && data.canWrite ? ['CANCEL'] : []]}/>
+            actions={[...draft && data.canWrite && p.missingFields.length === 0 ? ['SUBMIT'] : [], ...reviews ? ['RETURN', 'REJECT'] : [], ...approved && data.canWrite ? ['REVISE'] : [], ...(draft || approved || p.state === 'SUBMITTED') && data.canWrite ? ['CANCEL'] : []]}/>
+          <PlanDecision key={`d${p.version}`} ctx={ctx} plan={p} position={position}/>
           {draft && data.canWrite && <PlanForm key={p.version} ctx={ctx} data={data} plan={p}/>}</li> })}</ul>}
       {data.canWrite && <PlanForm ctx={ctx} data={data} plan={null}/>}
     </section>
   </>
+}
+
+// 52.01 §67-68: the sources are read again for every step. The rule version that was shown is sent with the approval.
+function PlanDecision({ ctx, plan: p, position }: { ctx: Ctx; plan: Plan; position: (id: string | null) => string }) {
+  const { t } = ctx, [open, setOpen] = useState(false)
+  return <><Button type="button" variant="link" aria-expanded={open} onClick={() => setOpen(!open)}>{t.openPlan}</Button>{open && <PlanDecisionBody ctx={ctx} plan={p} position={position}/>}</>
+}
+const sourceReasons: Record<string, keyof Ctx['t']> = { NO_RECORDS_ON_PROPOSED_VESSEL: 'sr_NO_RECORDS', MANDATORY_REQUIREMENT_NOT_MET: 'sr_NOT_MET', TOO_MANY_RECORDS: 'sr_TOO_MANY', NO_REQUIREMENT_FOR_POSITION: 'noRequirements', REQUIREMENT_NOT_CONFIRMED: 'sr_NOT_CONFIRMED',
+  NO_TRAVEL_SOURCE: 'b_TRAVEL_AND_VISA_SOURCE_UNAVAILABLE',
+  PERIOD_TOO_LONG: 'sr_PERIOD_TOO_LONG', WORK_REST_NON_COMPLIANT: 'sr_WORK_REST' }
+function SourceList({ ctx, sources }: { ctx: Ctx; sources: RotationSource[] }) {
+  const { t, language } = ctx, c = ruleCopyOf(language)
+  return <ul>{sources.map(s => <li key={s.code} data-source={s.code} data-state={s.state}>{ruleWord(c, 'ar_' + s.code)}: <strong>{s.state === 'UNKNOWN' ? t.unknown : s.state === 'WITHHELD' ? t.hidden : t[`src_${s.state}`]}</strong>
+    {s.reasons.length > 0 && <ul>{s.reasons.map(r => <li key={r} data-code={r}>{sourceReasons[r] ? t[sourceReasons[r]] : r}</li>)}</ul>}</li>)}</ul>
+}
+function PlanDecisionBody({ ctx, plan: p, position }: { ctx: Ctx; plan: Plan; position: (id: string | null) => string }) {
+  const { t, vessel, language, refresh } = ctx, detail = useHrData(`rotation-plan:${p.id}:${p.version}:${ctx.reload}`, signal => crewPlanningApi.rotationPlan(vessel, p.id, signal)), d = detail.data
+  if (!d) return <HrState t={t} loading={detail.loading} error={detail.error} retry={refresh}/>
+  const path = crewPath(vessel, `rotation-plans/${p.id}/`), refused = (s: RotationDetail['steps'][number]) => <p key={s.action} className="technical-note" data-refused={s.action} data-code={s.refusal}>{say(t, 'a_' + s.action)}: {s.refusal === 'rule_changed' ? ruleCopyOf(language).ruleChanged : say(t, 'code_' + s.refusal)}</p>
+  return <div data-detail={p.id}>
+    {['SUBMITTED', 'APPROVED'].includes(p.state) && <section aria-label={t.sourcesTitle}><h4>{t.sourcesTitle}</h4><SourceList ctx={ctx} sources={d.sources}/></section>}
+    {p.state === 'APPROVED' && d.approvalValidUntil && <p>{fill(t.approvedUntil, { date: showInstant(language, d.approvalValidUntil, t) })}</p>}
+    {d.steps.map(s => s.refusal !== null ? refused(s) : s.action === 'APPROVE' ? <ApproveForm key="APPROVE" ctx={ctx} detail={d} path={path + 'approval'}/>
+      : <div key="APPLY"><p className="technical-note">{t.applyNote}</p><Confirm t={t} label={t.a_APPLY} disabled={ctx.disabled} strong onConfirm={() => void ctx.run(planningCommand(path + 'application', { expectedVersion: p.version }))}/></div>)}
+    <History ctx={ctx} rows={d.history} extra={i => { const h = d.history[i]
+      return <><p><small>{[say(t, 'pr_' + h.planningReason), position(h.positionId), `${h.proposedFrom ?? t.notRecorded} – ${h.proposedTo ?? t.notRecorded}`].join(' · ')}</small></p>
+        {h.rule && <RuleLine rule={h.rule} kind="CREW_HANDOVER_RULE" language={language} go={ctx.go}/>}{h.rule && h.answers && <RuleAnswerList items={h.rule.items} answers={h.answers} language={language}/>}{h.sources && <SourceList ctx={ctx} sources={h.sources}/>}</> }}/>
+  </div>
+}
+// Every unknown source is accepted by name, so that nobody approves one without seeing it.
+function ApproveForm({ ctx, detail: d, path }: { ctx: Ctx; detail: RotationDetail; path: string }) {
+  const { t, language } = ctx, rule = d.handoverRule, [draft, setDraft] = useState<AnswerDraft>({}), [accepted, setAccepted] = useState<string[]>([]), unknown = d.sources.filter(s => s.state === 'UNKNOWN').map(s => s.code)
+  if (!rule) return null
+  return <HrForm t={t} id={'approve-' + d.plan.id} label={t.a_APPROVE} submit={t.a_APPROVE} disabled={ctx.disabled || !answered(rule.items, draft) || unknown.some(u => !accepted.includes(u))} fields={[{ ...reasonField(t), kind: 'area', max: 1000 }]}
+    onSubmit={v => void ctx.run(planningCommand(path, { expectedVersion: d.plan.version, ruleId: rule.id, answers: answerBody(rule.items, draft), acceptedUnknown: unknown, reason: v.reason }))}>
+    <RuleLine rule={rule} kind="CREW_HANDOVER_RULE" language={language} go={ctx.go}/>
+    <RuleAnswers id={'approve-' + d.plan.id} items={rule.items} options={checkAnswers} draft={draft} onChange={setDraft} language={language} disabled={ctx.disabled}/>
+    {unknown.map(u => <p key={u}><label><input type="checkbox" checked={accepted.includes(u)} onChange={e => setAccepted(e.target.checked ? [...accepted, u] : accepted.filter(x => x !== u))}/> {fill(t.acceptSource, { name: ruleWord(ruleCopyOf(language), 'ar_' + u) })}</label></p>)}</HrForm>
 }
 
 function PlanForm({ ctx, data, plan: p }: { ctx: Ctx; data: Rotation; plan: Plan | null }) {

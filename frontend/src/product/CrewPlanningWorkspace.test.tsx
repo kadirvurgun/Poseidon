@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CrewPlanningWorkspace, readPlanningRoute } from './CrewPlanningWorkspace'
 import { crewPlanningApi, crewPlanningKeys } from './crew-planning-api'
@@ -141,14 +141,38 @@ it('keeps a duty without known gaps unconfirmed, never ready', async () => {
   expect(screen.queryByText('Add emergency duty')).toBeNull()
 })
 
-it('shows why a rotation plan cannot be approved and offers no approval', async () => {
-  routes = { '/crew/rotation-plans': { vesselId: vessel, assignments: [], positions: [], truncated: false, canWrite: false, canReview: true, planningReasons: ['RELIEF'], qualifications: [],
-    approvalBlockers: ['CAPACITY_BINDING_NOT_CONFIGURED', 'HANDOVER_POLICY_NOT_CONFIGURED'], plans: [{ id, personId: ref, displayName: null, nameState: 'Restricted', currentAssignmentId: null, outgoingAssignmentId: null, positionId: null,
+const rotationPlan = (patch: object = {}) => ({ id, personId: ref, displayName: null, nameState: 'Restricted', currentAssignmentId: null, outgoingAssignmentId: null, positionId: null, planningReason: 'RELIEF', plannedReliefOn: null, proposedFrom: null, proposedTo: null,
+  travelLeadDays: null, notes: null, state: 'SUBMITTED', stateReason: null, missingFields: [], preparedByYou: false, revision: 2, version: 4, savedAt: '2026-12-01T08:00:00Z', ...patch })
+const handover = { id: ref, kind: 'CREW_HANDOVER_RULE', revision: 3, state: 'APPROVED', title: 'FICTIONAL handover', basis: 'FICTIONAL basis', items: [{ key: 'H1', text: 'FICTIONAL handover question', area: null, required: true, allowNotApplicable: false }], acceptableAreas: ['TRAVEL'], validityMinutes: 60,
+  requireDeparture: null, approvedAt: '2026-12-01T08:00:00Z' }
+const rotationView = (patch: object = {}) => ({ vesselId: vessel, assignments: [], positions: [], truncated: false, canWrite: false, canReview: true, planningReasons: ['RELIEF'], qualifications: [], handoverRule: handover, plans: [rotationPlan()], ...patch })
+const rotationDetail = (patch: object = {}) => ({ vesselId: vessel, plan: rotationPlan(), sources: [{ code: 'SUITABILITY', state: 'SUITABLE', reasons: [] }, { code: 'TRAVEL', state: 'UNKNOWN', reasons: ['NO_TRAVEL_SOURCE'] }], handoverRule: handover, approvalValidUntil: null, assignmentId: null,
+  steps: [{ action: 'APPROVE', refusal: null }], history: [], ...patch })
+
+it('approves a rotation plan only with every answer and every unknown source accepted', async () => {
+  routes = { [`/crew/rotation-plans/${id}`]: rotationDetail(), '/crew/rotation-plans': rotationView() }
+  open('crew-rotation-planner'); fireEvent.click(await screen.findByRole('button', { name: 'Decision and history' }))
+  const form = await screen.findByRole('form', { name: 'Approve', hidden: true }), button = within(form).getByRole('button', { name: 'Approve', hidden: true })
+  fireEvent.change(within(form).getByLabelText(/Answer: FICTIONAL/), { target: { value: 'YES' } }); expect(button).toHaveProperty('disabled', true)
+  fireEvent.click(within(form).getByRole('checkbox', { name: /stays unknown: Travel and visa/, hidden: true })); fireEvent.change(within(form).getByLabelText(/Reason/), { target: { value: 'FICTIONAL travel is arranged elsewhere' } })
+  await waitFor(() => expect(button).toHaveProperty('disabled', false)); fireEvent.submit(form)
+  await waitFor(() => expect(writes.map(w => [w.url.endsWith(`/rotation-plans/${id}/approval`), JSON.parse(String(w.init.body))])).toEqual([[true, { expectedVersion: 4, ruleId: ref, answers: [{ key: 'H1', answer: 'YES', note: null }], acceptedUnknown: ['TRAVEL'], reason: 'FICTIONAL travel is arranged elsewhere' }]]))
+})
+
+it.each([rotationDetail({ sources: [{ code: 'TRAVEL', state: 'SUITABLE', reasons: [] }] }), rotationDetail({ plan: rotationPlan({ state: 'APPLIED' }), steps: [] }), rotationDetail({ plan: rotationPlan({ state: 'APPROVED' }), steps: [] })])('refuses an impossible rotation detail %#', async detail => {
+  routes = { [`/crew/rotation-plans/${id}`]: detail, '/crew/rotation-plans': rotationView() }
+  open('crew-rotation-planner'); fireEvent.click(await screen.findByRole('button', { name: 'Decision and history' })); expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0); expect(screen.queryByRole('form', { name: 'Approve', hidden: true })).toBeNull()
+})
+
+it('names the missing handover rule and offers no approval without it', async () => {
+  routes = { [`/crew/rotation-plans/${id}`]: rotationDetail({ handoverRule: null, steps: [{ action: 'APPROVE', refusal: 'handover_rule_missing' }] }), '/crew/rotation-plans': { vesselId: vessel, assignments: [], positions: [], truncated: false, canWrite: false, canReview: true, planningReasons: ['RELIEF'], qualifications: [],
+    handoverRule: null, plans: [{ id, personId: ref, displayName: null, nameState: 'Restricted', currentAssignmentId: null, outgoingAssignmentId: null, positionId: null,
       planningReason: 'RELIEF', plannedReliefOn: null, proposedFrom: null, proposedTo: null, travelLeadDays: null, notes: null, state: 'SUBMITTED', stateReason: null, missingFields: [], preparedByYou: false, revision: 2, version: 4, savedAt: '2026-12-01T08:00:00Z' }] } }
   open('crew-rotation-planner')
-  expect(await screen.findByText('The handover rules are not configured.')).toBeTruthy()
+  expect(await screen.findByText(/Not configured: Handover rule for crew changes/)).toBeTruthy()
   expect(screen.getAllByText('Reject').length).toBeGreaterThan(0)
-  expect(screen.queryByText('Approve')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Decision and history' })); expect(await screen.findByText(/The company has no approved handover rule/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Approve', hidden: true })).toBeNull()
   expect(screen.getByText('Name hidden')).toBeTruthy()
 })
 
