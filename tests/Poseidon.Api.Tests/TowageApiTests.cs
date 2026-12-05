@@ -40,18 +40,29 @@ public sealed partial class DirectoryWorkspaceTests
         settings.Memberships = [first, .. actors.Select(a => first with { ActorId = a, Subject = "synthetic-" + a.ToString("N"), ActorKind = "Human", TugOperationsAuthorities = [] })];
     }
     // QA M4: a person invited by the administrator, with an accepted invitation, an active membership and the right to read this tug. Test arrangement of the
-    // rows the invitation flow writes (test database only). Accepted false leaves the invitation pending, so the account is no person yet.
+    // rows the invitation flow writes (test database only), in its two saves: the administrator invites (account without subject, membership invited at
+    // access revision zero, pending invitation), then acceptance binds the subject, activates the membership one revision later and closes the invitation.
+    // Accepted false leaves the invitation pending, so the account is no person yet.
     private async Task<Guid> InvitedTugReader(bool accepted)
     {
         Guid account = Guid.NewGuid(), membership = Guid.NewGuid(); var now = DateTimeOffset.UtcNow; await using var db = Db(Tug.TenantId);
-        db.UserAccounts.Add(new() { TenantId = Tug.TenantId, Id = account, Issuer = "https://fictional-invited.example", Subject = accepted ? "fictional-" + account.ToString("N") : null, Source = ProvisionedGrants.Source, CreatedAt = now });
-        db.AccountMemberships.Add(new() { TenantId = Tug.TenantId, Id = membership, AccountId = account, Status = accepted ? "Active" : "Invited", StatusReason = accepted ? "InvitationAccepted" : "AdminInvitation",
-            StatusChangedAt = now, AccessRevision = 1, Source = ProvisionedGrants.Source, CreatedAt = now });
-        db.MembershipGrantRevisions.Add(new() { TenantId = Tug.TenantId, MembershipId = membership, Revision = 1, Bundles = "read-only", IndividualPermissions = "mode.tug,tug.read", Permissions = "mode.tug,tug.read",
+        var user = new UserAccount { TenantId = Tug.TenantId, Id = account, Issuer = "https://fictional-invited.example", Subject = null, Source = ProvisionedGrants.Source, CreatedAt = now };
+        var member = new AccountMembership { TenantId = Tug.TenantId, Id = membership, AccountId = account, Status = "Invited", StatusReason = "AdminInvitation",
+            StatusChangedAt = now, AccessRevision = 0, Source = ProvisionedGrants.Source, CreatedAt = now };
+        db.UserAccounts.Add(user); db.AccountMemberships.Add(member);
+        db.MembershipGrantRevisions.Add(new() { TenantId = Tug.TenantId, MembershipId = membership, Revision = 1, Bundles = "read-only", IndividualPermissions = "mode.tug,tug.read",
+            // Effective rights as the administration composes them: the read-only bundle (directory.read among them) plus the individual tug rights.
+            Permissions = MembershipGrantPolicy.Canonical([.. MembershipRoleBundles.Find("read-only")!.Permissions, "mode.tug", "tug.read"]),
             GrantedBy = "synthetic-admin", CreatedAt = now });
         db.MembershipGrantVessels.Add(new() { TenantId = Tug.TenantId, MembershipId = membership, Revision = 1, VesselId = Tug.Id, CanEdit = false });
-        db.MembershipInvitations.Add(new() { TenantId = Tug.TenantId, Id = Guid.NewGuid(), MembershipId = membership, TokenHash = new string('a', 48) + membership.ToString("N")[..16], Status = accepted ? "Accepted" : "Pending",
-            CreatedAt = now, ExpiresAt = now.AddDays(1), CreatedBy = "synthetic-admin", ClosedAt = accepted ? now : null });
+        var invitation = new MembershipInvitation { TenantId = Tug.TenantId, Id = Guid.NewGuid(), MembershipId = membership, TokenHash = new string('a', 48) + membership.ToString("N")[..16], Status = "Pending",
+            CreatedAt = now, ExpiresAt = now.AddDays(1), CreatedBy = "synthetic-admin" };
+        db.MembershipInvitations.Add(invitation);
+        await db.SaveChangesAsync(Ct);
+        if (!accepted) return account;
+        user.Subject = "fictional-" + account.ToString("N");
+        member.Status = "Active"; member.StatusReason = "InvitationAccepted"; member.StatusChangedAt = now; member.AccessRevision += 1;
+        invitation.Status = "Accepted"; invitation.ClosedAt = now;
         await db.SaveChangesAsync(Ct);
         return account;
     }
