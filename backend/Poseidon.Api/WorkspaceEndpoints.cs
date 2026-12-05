@@ -85,6 +85,12 @@ public static class WorkspaceEndpoints
         // SCREENS-REMAINING-B: the same predicates as the reads of the follow-up list, the recognition page and the rule simulation.
         if (RecommendationEndpoints.CanRead(actor)) destinations = [.. destinations, new("recommendation-inbox", "/app/recommendation-inbox")];
         if (RecognitionEndpoints.CanRead(actor)) destinations = [.. destinations, new("recognition-review", "/app/recognition-review")];
+        // PO UAT 05.12.2026 U-01: the same predicates as GET /api/v1/ideas, /api/v1/hse/risk-reviews and /api/v1/safety-events/actions.
+        if (IdeaEndpoints.CanRead(actor)) destinations = [.. destinations, new("idea-inbox", "/app/idea-inbox"), new("idea-new", "/app/idea-new"), new("idea-evaluation", "/app/idea-evaluation"),
+            new("idea-benefit", "/app/idea-benefit"), new("idea-history", "/app/idea-history")];
+        if (RiskAssessmentEndpoints.CanRead(actor)) destinations = [.. destinations, new("risk-register", "/app/risk-register"), new("risk-periodic-review", "/app/risk-periodic-review"),
+            new("risk-control-matrix", "/app/risk-control-matrix")];
+        if (SafetyEventAccess.Reader(actor)) destinations = [.. destinations, new("action-plan", "/app/action-plan")];
         if (RegulatoryScreenEndpoints.CanOpen(actor) && LifecycleApplicabilityEndpoints.Evaluate(actor)) destinations = [.. destinations, new("future-regulation-sandbox", "/app/future-regulation-sandbox")];
         // 54.03: the step view has no company scope of its own; every list in it keeps the rule of its module.
         if (WorkflowEndpoints.CanRead(actor)) destinations = [.. destinations, new("workflow-engine", "/app/workflow-engine")];

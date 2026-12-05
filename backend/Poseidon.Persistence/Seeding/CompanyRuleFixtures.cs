@@ -104,6 +104,12 @@ public static class CompanyRuleFixtures
         CompanyRulePolicy.PtwGasLimits => CompanyRuleContent.Empty with { Title = "FICTIONAL gas limits for testing", Basis = Basis, Items =
             [new("O2-MIN", "19.5", PermitToWorkPolicy.O2Min, null, null), new("O2-MAX", "23.5", PermitToWorkPolicy.O2Max, null, null), new("LEL-MAX", "1", PermitToWorkPolicy.LelMax, null, null),
              new("H2S-MAX", "1", PermitToWorkPolicy.H2sMax, null, null), new("CO-MAX", "25", PermitToWorkPolicy.CoMax, null, null), new("RETEST", "120", PermitToWorkPolicy.RetestMinutes, null, null)] },
+        // Drafts only: no idea can be evaluated and no review date exists until another person approves them.
+        CompanyRulePolicy.IdeaMethod => CompanyRuleContent.Empty with { Title = "FICTIONAL idea evaluation criteria", Basis = Basis, AcceptableAreas = [IdeaPolicy.Anonymous], Items =
+            [new("SAFETY", "FICTIONAL effect on safety", null, null, null), new("EFFORT", "FICTIONAL effort to carry it out", null, null, null), new("REACH", "FICTIONAL number of vessels it helps", null, null, null)] },
+        CompanyRulePolicy.RiskReview => CompanyRuleContent.Empty with { Title = "FICTIONAL risk review intervals", Basis = Basis, Items =
+            [new("HOT", "FICTIONAL hot work review", "HOT_WORK", null, null, IntervalDays: 180), new("ENCLOSED", "FICTIONAL enclosed space review", "ENCLOSED_SPACE", null, null, IntervalDays: 180),
+             new("MAINT", "FICTIONAL maintenance review", "MAINTENANCE", null, null, IntervalDays: 365)] },
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

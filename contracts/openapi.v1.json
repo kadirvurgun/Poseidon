@@ -20141,6 +20141,27 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/safety-events/actions": {
+      "get": {
+        "tags": [
+          "SafetyActionRegisterEndpoints"
+        ],
+        "operationId": "SafetyActionRegisterRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyActionRegisterDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/safety-events/follow-up": {
       "get": {
         "tags": [
@@ -26220,6 +26241,412 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RecognitionNominationDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/ideas": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "IdeaRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdeasDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/ideas/{id}": {
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "IdeaSave",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdeaSaveCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdeaDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/ideas/{id}/submit": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "IdeaSubmit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdeaSubmitCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdeaDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/ideas/{id}/evaluate": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "IdeaEvaluate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdeaEvaluateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdeaDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/ideas/{id}/benefit": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "IdeaBenefitRecord",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdeaBenefitCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdeaDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/ideas/{id}/implement": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "IdeaImplement",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdeaReasonCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdeaDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/ideas/{id}/withdraw": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "IdeaWithdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdeaReasonCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdeaDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/hse/risk-reviews": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "RiskReviewList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskReviewListDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/hse/risk-reviews/{id}/decision": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "RiskReviewDecide",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RiskReviewDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskReviewRowDto"
                 }
               }
             }
@@ -74666,6 +75093,552 @@
           }
         }
       },
+      "IdeaBenefit": {
+        "required": [
+          "unit",
+          "estimated",
+          "realised",
+          "measuredOn",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "unit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "estimated": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "realised": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "measuredOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "IdeaBenefitCommand": {
+        "required": [
+          "expectedVersion",
+          "benefit"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "benefit": {
+            "$ref": "#/components/schemas/IdeaBenefit"
+          }
+        },
+        "additionalProperties": false
+      },
+      "IdeaContent": {
+        "required": [
+          "title",
+          "area",
+          "problem",
+          "proposal",
+          "expectedBenefit",
+          "anonymous"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "area": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "problem": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "proposal": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expectedBenefit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "anonymous": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "IdeaDto": {
+        "required": [
+          "id",
+          "company",
+          "vesselId",
+          "code",
+          "content",
+          "benefit",
+          "state",
+          "revision",
+          "version",
+          "submitterId",
+          "mine",
+          "missing",
+          "benefitMissing",
+          "history",
+          "evaluations",
+          "canEdit",
+          "canSubmit",
+          "canEvaluate",
+          "canRecordBenefit",
+          "canImplement",
+          "canWithdraw",
+          "recognisable"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "company": {
+            "$ref": "#/components/schemas/ReviewCompanyDto"
+          },
+          "vesselId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/IdeaContent"
+          },
+          "benefit": {
+            "$ref": "#/components/schemas/IdeaBenefit"
+          },
+          "state": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "submitterId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "benefitMissing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdeaEventDto"
+            }
+          },
+          "evaluations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdeaEvaluationDto"
+            }
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canSubmit": {
+            "type": "boolean"
+          },
+          "canEvaluate": {
+            "type": "boolean"
+          },
+          "canRecordBenefit": {
+            "type": "boolean"
+          },
+          "canImplement": {
+            "type": "boolean"
+          },
+          "canWithdraw": {
+            "type": "boolean"
+          },
+          "recognisable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "IdeaEvaluateCommand": {
+        "required": [
+          "expectedVersion",
+          "decision",
+          "reason",
+          "scores"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "scores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdeaScore"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "IdeaEvaluationDto": {
+        "required": [
+          "revision",
+          "decision",
+          "reason",
+          "scores",
+          "ruleRevision",
+          "actorId",
+          "decidedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "scores": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdeaScore"
+            }
+          },
+          "ruleRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "IdeaEventDto": {
+        "required": [
+          "revision",
+          "state",
+          "reasonCode",
+          "reason",
+          "actorId",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reasonCode": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "IdeaReasonCommand": {
+        "required": [
+          "expectedVersion",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "IdeaSaveCommand": {
+        "required": [
+          "expectedVersion",
+          "companyId",
+          "vesselId",
+          "content",
+          "benefit"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "content": {
+            "$ref": "#/components/schemas/IdeaContent"
+          },
+          "benefit": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/IdeaBenefit"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "IdeaScore": {
+        "required": [
+          "key",
+          "score"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "IdeasDto": {
+        "required": [
+          "schemaVersion",
+          "items",
+          "more",
+          "companies",
+          "vessels",
+          "method",
+          "anonymityAllowed",
+          "areas",
+          "units",
+          "states",
+          "people",
+          "canSubmit",
+          "canEvaluate",
+          "canRecordBenefit",
+          "sourceVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdeaDto"
+            }
+          },
+          "more": {
+            "type": "boolean"
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewCompanyDto"
+            }
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdeaVesselDto"
+            }
+          },
+          "method": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
+          },
+          "anonymityAllowed": {
+            "type": "boolean"
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewPersonDto"
+            }
+          },
+          "canSubmit": {
+            "type": "boolean"
+          },
+          "canEvaluate": {
+            "type": "boolean"
+          },
+          "canRecordBenefit": {
+            "type": "boolean"
+          },
+          "sourceVersion": {
+            "type": "string"
+          }
+        }
+      },
+      "IdeaSubmitCommand": {
+        "required": [
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "IdeaVesselDto": {
+        "required": [
+          "id",
+          "companyId",
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "ImportBatchDto": {
         "required": [
           "id",
@@ -96311,6 +97284,65 @@
         },
         "additionalProperties": false
       },
+      "RiskPeriodicReviewDto": {
+        "required": [
+          "id",
+          "assessmentRevision",
+          "decision",
+          "reason",
+          "intervalDays",
+          "ruleRevision",
+          "nextDueOn",
+          "actorId",
+          "decidedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessmentRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "intervalDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "ruleRevision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "nextDueOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "RiskRating": {
         "required": [
           "likelihood",
@@ -96363,6 +97395,210 @@
               "integer"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "RiskReviewDecisionCommand": {
+        "required": [
+          "revision",
+          "expectedLastReviewId",
+          "decision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "expectedLastReviewId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RiskReviewListDto": {
+        "required": [
+          "schemaVersion",
+          "asOf",
+          "vesselId",
+          "items",
+          "more",
+          "rule",
+          "dueSoonDays",
+          "reviewStates",
+          "sourceVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "vesselId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RiskReviewRowDto"
+            }
+          },
+          "more": {
+            "type": "boolean"
+          },
+          "rule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
+          },
+          "dueSoonDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reviewStates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sourceVersion": {
+            "type": "string"
+          }
+        }
+      },
+      "RiskReviewRowDto": {
+        "required": [
+          "assessmentId",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "assessmentNo",
+          "title",
+          "workType",
+          "state",
+          "revision",
+          "approvedRevision",
+          "hazardCount",
+          "controlCount",
+          "highestResidual",
+          "reviewState",
+          "basis",
+          "dueOn",
+          "intervalDays",
+          "reviews",
+          "canReview"
+        ],
+        "type": "object",
+        "properties": {
+          "assessmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "assessmentNo": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "workType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "approvedRevision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "hazardCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "controlCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "highestResidual": {
+            "$ref": "#/components/schemas/RiskResult"
+          },
+          "reviewState": {
+            "type": "string"
+          },
+          "basis": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "dueOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "intervalDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "reviews": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RiskPeriodicReviewDto"
+            }
+          },
+          "canReview": {
+            "type": "boolean"
           }
         }
       },
@@ -98651,6 +99887,101 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "SafetyActionRegisterDto": {
+        "required": [
+          "vesselId",
+          "asOf",
+          "items",
+          "hasMore",
+          "sourceVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SafetyActionRegisterItemDto"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "sourceVersion": {
+            "type": "string"
+          }
+        }
+      },
+      "SafetyActionRegisterItemDto": {
+        "required": [
+          "id",
+          "eventId",
+          "eventNo",
+          "eventCategory",
+          "kind",
+          "title",
+          "ownerId",
+          "dueDate",
+          "overdue",
+          "state",
+          "effectiveness",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventNo": {
+            "type": "string"
+          },
+          "eventCategory": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string"
+          },
+          "effectiveness": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -119119,6 +120450,9 @@
     },
     {
       "name": "WorkOrderOfflineEndpoints"
+    },
+    {
+      "name": "SafetyActionRegisterEndpoints"
     },
     {
       "name": "SafetyEventFileEndpoints"

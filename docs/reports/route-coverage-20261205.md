@@ -9,7 +9,9 @@ Tablo, `frontend/src/product/route-registry.ts` + `App.tsx` rota tablosunun ger�
 
 Bu rapor kabul kaydı değildir: ekranın açılması alanların analizle tam uyumunu kanıtlamaz (PO testi ölçer).
 
-**Toplam 241: AÇILIYOR 194 · ALIAS 34 · EKSİK 13** (ALIAS içinde: ALIAS (ad değişikliği) 4, ALIAS (U-11) 5, ALIAS-PARTIAL 15, ALIAS-FULL 10)
+**Toplam 241: AÇILIYOR 203 · ALIAS 32 · EKSİK 6** (ALIAS içinde: ALIAS (ad değişikliği) 4, ALIAS (U-11) 5, ALIAS-PARTIAL 9, ALIAS-FULL 14)
+
+IDEAS-RISK (06.12.2026, `feature/ideas-risk-20261205`): öneri sisteminin beş ekranı, `risk-periodic-review`, `risk-register`, `risk-control-matrix` ve `action-plan` kendi ekranlarını açar; `near-miss-register`, `incident-register` (sunucu tarafı kategori grubu sekmesi), `unsafe-act` (UNSAFE_ACT ön seçimli yeni bildirim) ve `idea-recognition` (kabul edilen öneriden takdir adaylığı) tam karşılık oldu.
 
 ## Kanonik araç bağlamı (U-16)
 
@@ -234,22 +236,22 @@ Her ekranın okuyucusu biçimi belirler: komuta/rol panoları, mevzuat, römork�
 | `ptw-gas-check` | PTW | v6 kapsam matrisi (doc.txt U-01); 50.01 Rev3 N19-N39 | AÇILIYOR | `/app/ptw-gas-check` (PermitToWorkWorkspace) | `/app/ptw-gas-check?vessel={v}` (PermitToWorkWorkspace) | query |
 | `ptw-approval` | PTW | v6 kapsam matrisi (doc.txt U-01); 50.01 Rev3 N19-N39 | AÇILIYOR | `/app/ptw-approval` (PermitToWorkWorkspace) | `/app/ptw-approval?vessel={v}` (PermitToWorkWorkspace) | query |
 | `ptw-closeout` | PTW | v6 kapsam matrisi (doc.txt U-01); 50.01 Rev3 N19-N39 | AÇILIYOR | `/app/ptw-closeout` (PermitToWorkWorkspace) | `/app/ptw-closeout?vessel={v}` (PermitToWorkWorkspace) | query |
-| `idea-inbox` | Öneri | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
-| `idea-new` | Öneri | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
-| `idea-evaluation` | Öneri | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
-| `idea-benefit` | Öneri | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
-| `idea-recognition` | Öneri | v6 kapsam matrisi (doc.txt U-01) | ALIAS-PARTIAL | `/app/recognition-review` (RecognitionWorkspace) | `/app/recognition-review` (RecognitionWorkspace) | — |
-| `idea-history` | Öneri | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
-| `near-miss-register` | Olay ve ramak kala | v6 kapsam matrisi (doc.txt U-01) | ALIAS-PARTIAL | `/app/safety-events` (SafetyEventsWorkspace) | `/app/safety-events?vessel={v}` (SafetyEventsWorkspace) | — |
+| `idea-inbox` | Öneri | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR | `/app/idea-inbox` (IdeasWorkspace) | `/app/idea-inbox` (IdeasWorkspace) | none |
+| `idea-new` | Öneri | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR | `/app/idea-new` (IdeasWorkspace) | `/app/idea-new` (IdeasWorkspace) | none |
+| `idea-evaluation` | Öneri | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR | `/app/idea-evaluation` (IdeasWorkspace) | `/app/idea-evaluation` (IdeasWorkspace) | none |
+| `idea-benefit` | Öneri | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR | `/app/idea-benefit` (IdeasWorkspace) | `/app/idea-benefit` (IdeasWorkspace) | none |
+| `idea-recognition` | Öneri | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/recognition-review[?idea=IDEA-…]` (RecognitionWorkspace) | `/app/recognition-review` (RecognitionWorkspace) | — |
+| `idea-history` | Öneri | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR | `/app/idea-history` (IdeasWorkspace) | `/app/idea-history` (IdeasWorkspace) | none |
+| `near-miss-register` | Olay ve ramak kala | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/safety-events?group=NEAR_MISS` (SafetyEventsWorkspace) | `/app/safety-events?vessel={v}&group=NEAR_MISS` (SafetyEventsWorkspace) | — |
 | `near-miss-detail` | Olay ve ramak kala | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/safety-events` (SafetyEventsWorkspace) | `/app/safety-events?vessel={v}` (SafetyEventsWorkspace) | — |
-| `incident-register` | Olay ve ramak kala | v6 kapsam matrisi (doc.txt U-01) | ALIAS-PARTIAL | `/app/safety-events` (SafetyEventsWorkspace) | `/app/safety-events?vessel={v}` (SafetyEventsWorkspace) | — |
+| `incident-register` | Olay ve ramak kala | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/safety-events?group=INCIDENT` (SafetyEventsWorkspace) | `/app/safety-events?vessel={v}&group=INCIDENT` (SafetyEventsWorkspace) | — |
 | `incident-investigation` | Olay ve ramak kala | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/safety-events` (SafetyEventsWorkspace) | `/app/safety-events?vessel={v}` (SafetyEventsWorkspace) | — |
 | `safety-observation` | Olay ve ramak kala | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/safety-events` (SafetyEventsWorkspace) | `/app/safety-events?vessel={v}&new=1` (SafetyEventsWorkspace) | — |
-| `unsafe-act` | Olay ve ramak kala | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
-| `action-plan` | Olay ve ramak kala | v6 kapsam matrisi (doc.txt U-01) | ALIAS-PARTIAL | `/app/safety-events` (SafetyEventsWorkspace) | `/app/safety-events?vessel={v}` (SafetyEventsWorkspace) | — |
-| `risk-register` | Risk | v6 kapsam matrisi (doc.txt U-01) | ALIAS-PARTIAL | `/app/risk-assessment` (RiskAssessmentWorkspace) | `/app/risk-assessment/{v}` (RiskAssessmentWorkspace) | — |
-| `risk-control-matrix` | Risk | v6 kapsam matrisi (doc.txt U-01) | ALIAS-PARTIAL | `/app/risk-assessment` (RiskAssessmentWorkspace) | `/app/risk-assessment/{v}` (RiskAssessmentWorkspace) | — |
-| `risk-periodic-review` | Risk | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
+| `unsafe-act` | Olay ve ramak kala | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/safety-events?group=UNSAFE` (SafetyEventsWorkspace) | `/app/safety-events?vessel={v}&new=1&category=UNSAFE_ACT` (SafetyEventsWorkspace) | — |
+| `action-plan` | Olay ve ramak kala | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR | `/app/action-plan` (ActionRegisterWorkspace, araç seçimi) | `/app/action-plan?vessel={v}` (ActionRegisterWorkspace) | query |
+| `risk-register` | Risk | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR | `/app/risk-register` (RiskReviewWorkspace) | `/app/risk-register` (RiskReviewWorkspace) | fixed |
+| `risk-control-matrix` | Risk | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR | araç seçici → `/app/risk-control-matrix/{v}` | `/app/risk-control-matrix/{v}` (RiskReviewWorkspace) | path (zorunlu) |
+| `risk-periodic-review` | Risk | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR | `/app/risk-periodic-review` (RiskReviewWorkspace) | `/app/risk-periodic-review` (RiskReviewWorkspace) | fixed |
 | `dynamic-fields` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
 | `parameter-registry` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/tenant-configuration` (ParameterWorkspace) | `/app/tenant-configuration` (ParameterWorkspace) | — |
 | `system-lookups` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |

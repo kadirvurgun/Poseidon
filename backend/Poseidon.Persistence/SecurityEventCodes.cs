@@ -41,7 +41,7 @@ public static class SecurityEventCodes
         "ControlLifecycleRead", "ControlLifecycleCommand", "ControlLifecycleReplay", "ControlSupportingEvidenceRead", "HumanReviewRead",
         "DailyEngineReferenceRead", "DailyEngineReferenceCommand",
         "TugLifecycle",
-        "RiskAssessmentRead", "RiskAssessmentCommand", "RiskTemplateRead", "RiskTemplateCommand", "SafetyWorkRead", "SafetyRecordRead", "SafetyRecordCommand", "CompanyRuleRead", "CompanyRuleCommand", "CopilotRead", "CopilotAnswer", "CopilotSend", "CustomerValueRead", "CustomerValueCommand", "SafetyCultureRead", "SafetyCultureCommand", "LearningCardRead", "LearningCardCommand", "SafetyControlsRead", "FleetSafetyRead", "ControlStatusRead", "SafetyImpactRead", "MocRead", "MocCommand", "ManagementReviewRead", "ManagementReviewCommand", "IntegrationDefinitionRead", "IntegrationDefinitionCommand", "RecommendationRead", "RecommendationCommand", "RecognitionRead", "RecognitionCommand",
+        "RiskAssessmentRead", "RiskAssessmentCommand", "RiskTemplateRead", "RiskTemplateCommand", "SafetyWorkRead", "SafetyRecordRead", "SafetyRecordCommand", "CompanyRuleRead", "CompanyRuleCommand", "CopilotRead", "CopilotAnswer", "CopilotSend", "CustomerValueRead", "CustomerValueCommand", "SafetyCultureRead", "SafetyCultureCommand", "LearningCardRead", "LearningCardCommand", "SafetyControlsRead", "FleetSafetyRead", "ControlStatusRead", "SafetyImpactRead", "MocRead", "MocCommand", "ManagementReviewRead", "ManagementReviewCommand", "IntegrationDefinitionRead", "IntegrationDefinitionCommand", "RecommendationRead", "RecommendationCommand", "RecognitionRead", "RecognitionCommand", "IdeaRead", "IdeaCommand", "RiskReviewRead", "RiskReviewCommand",
         "WorkflowDefinitionRead", "WorkflowDefinitionCommand", "WorkflowRunRead", "WorkflowRunCommand", "IntegrationRunRead", "IntegrationRunCommand",
         "DefectLifecycleRead", "DefectLifecycleCommand", "ServiceReportRead", "ServiceReportCommand", "PmsCommandCenterRead", "MaintenanceHistoryRead", "AssetReliabilityRead", "ReliabilityAnalyticsRead",
         "PreSurveyRead", "PreSurveyCommand", "SurveyPlannerRead",
@@ -171,7 +171,7 @@ public static class SecurityEventCodes
         // 63.04 management review.
         "management_review_incomplete", "fact_clock_invalid", "person_unavailable", "company_unavailable", "record_limit_reached",
         // 17.01 s34 recommendation follow-up and 57.01 recognition.
-        "invalid_due_date", "source_changed", "recommendation_exists", "recommendation_owner_only", "recognition_incomplete", "recognition_conflict_declared",
+        "invalid_due_date", "source_changed", "recommendation_exists", "recommendation_owner_only", "recognition_incomplete", "recognition_conflict_declared", "idea_incomplete", "idea_method_unconfigured", "idea_unit_changed", "review_interval_unset",
         // 63.02 integration definitions.
         "protocol_unsupported", "endpoint_not_allowed", "secret_material_not_allowed", "target_schema_unsupported", "protected_target_field", "default_not_allowed",
         "source_path_invalid", "identity_source_invalid", "integration_definition_incomplete", "definition_in_use",

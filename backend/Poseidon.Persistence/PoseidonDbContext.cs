@@ -91,6 +91,10 @@ public sealed class PoseidonDbContext(
     public DbSet<RecognitionRecord> RecognitionRecords => Set<RecognitionRecord>();
     public DbSet<RecognitionEvent> RecognitionEvents => Set<RecognitionEvent>();
     public DbSet<RecognitionDecision> RecognitionDecisions => Set<RecognitionDecision>();
+    public DbSet<IdeaRecord> Ideas => Set<IdeaRecord>();
+    public DbSet<IdeaEvent> IdeaEvents => Set<IdeaEvent>();
+    public DbSet<IdeaEvaluation> IdeaEvaluations => Set<IdeaEvaluation>();
+    public DbSet<RiskPeriodicReview> RiskPeriodicReviews => Set<RiskPeriodicReview>();
     public DbSet<IntegrationDefinition> IntegrationDefinitions => Set<IntegrationDefinition>();
     public DbSet<IntegrationDefinitionRevision> IntegrationDefinitionRevisions => Set<IntegrationDefinitionRevision>();
     public DbSet<IntegrationDefinitionDecision> IntegrationDefinitionDecisions => Set<IntegrationDefinitionDecision>();
@@ -779,6 +783,8 @@ public sealed class PoseidonDbContext(
         IntegrationStorage.Configure(model);
         RecommendationStorage.Configure(model);
         RecognitionStorage.Configure(model);
+        IdeaStorage.Configure(model);
+        RiskReviewStorage.Configure(model);
         WorkflowStorage.Configure(model);
         WorkflowRunStorage.Configure(model);
         IntegrationRunStorage.Configure(model);
@@ -796,6 +802,10 @@ public sealed class PoseidonDbContext(
         model.Entity<RecognitionRecord>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<RecognitionEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<RecognitionDecision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<IdeaRecord>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<IdeaEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<IdeaEvaluation>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<RiskPeriodicReview>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<IntegrationDefinition>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<IntegrationDefinitionRevision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<IntegrationDefinitionDecision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
@@ -1246,6 +1256,8 @@ public sealed class PoseidonDbContext(
         IntegrationStorage.Guard(changes);
         RecommendationStorage.Guard(changes);
         RecognitionStorage.Guard(changes);
+        IdeaStorage.Guard(changes);
+        RiskReviewStorage.Guard(changes);
         WorkflowStorage.Guard(changes);
         WorkflowRunStorage.Guard(changes);
         IntegrationRunStorage.Guard(changes);

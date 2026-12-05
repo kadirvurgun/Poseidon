@@ -40,6 +40,9 @@ import { PermitToWorkWorkspace } from './product/PermitToWorkWorkspace';
 import { ManagementReviewWorkspace } from './product/ManagementReviewWorkspace';
 import { RecommendationInboxWorkspace } from './product/RecommendationInboxWorkspace';
 import { RecognitionWorkspace } from './product/RecognitionWorkspace';
+import { IdeasWorkspace } from './product/IdeasWorkspace';
+import { RiskReviewWorkspace } from './product/RiskReviewWorkspace';
+import { ActionRegisterWorkspace } from './product/ActionRegisterWorkspace';
 import { RuleTrialWorkspace } from './product/RuleTrialWorkspace';
 import { IntegrationDefinitionWorkspace } from './product/IntegrationDefinitionWorkspace';
 import { WorkflowWorkspace } from './product/WorkflowWorkspace';
@@ -145,6 +148,10 @@ const appRoutes: readonly AppRouteRule[] = [
     ['RecommendationInboxWorkspace', path => /^\/app\/recommendation-inbox(?:\/|$)/.test(path), () => <RecommendationInboxWorkspace />],
     ['RuleTrialWorkspace', path => /^\/app\/future-regulation-sandbox(?:\/|$)/.test(path), () => <RuleTrialWorkspace />],
     ['RecognitionWorkspace', path => /^\/app\/recognition-review(?:\/|$)/.test(path), () => <RecognitionWorkspace />],
+    // IDEAS-RISK (PO UAT 05.12.2026 U-01)
+    ['IdeasWorkspace', path => /^\/app\/idea-(inbox|new|evaluation|benefit|history)(?:\/|$)/.test(path), () => <IdeasWorkspace />],
+    ['RiskReviewWorkspace', path => /^\/app\/risk-(register|periodic-review|control-matrix)(?:\/|$)/.test(path), () => <RiskReviewWorkspace />],
+    ['ActionRegisterWorkspace', path => /^\/app\/action-plan(?:\/|$)/.test(path), () => <ActionRegisterWorkspace />],
     ['WorkflowWorkspace', path => /^\/app\/workflow-engine(?:\/|$)/.test(path), () => <WorkflowWorkspace />],
     ['ManagementOfChangeWorkspace', path => /^\/app\/management-of-change(?:\/|$)/.test(path), () => <ManagementOfChangeWorkspace />],
     ['PermitToWorkWorkspace', path => /^\/app\/ptw-(?:center|application|hazard-controls|isolation|gas-check|approval|closeout)\/?$/.test(path), () => <PermitToWorkWorkspace />],

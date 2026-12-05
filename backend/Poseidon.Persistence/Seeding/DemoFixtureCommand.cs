@@ -60,6 +60,8 @@ public static class DemoFixtureCommand
         await VesselCertificateFixtures.AddMissingAsync(db, seed.Vessels, ct);
         // One FICTIONAL incomplete permit-to-work draft per vessel; nothing is submitted, approved or active (PermitToWorkFixtures).
         await PermitToWorkFixtures.AddMissingAsync(db, seed.Vessels, ct);
+        // One FICTIONAL incomplete idea draft per company; nobody evaluates a draft (IdeaFixtures).
+        await IdeaFixtures.AddMissingAsync(db, seed.Companies, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }

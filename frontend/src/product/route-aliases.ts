@@ -21,6 +21,13 @@ const queryVessel = (target: string, extra: (rest: string[], params: URLSearchPa
   if (vessel) { query.set('vessel', vessel); for (const [k, v] of Object.entries(extra(rest, params))) query.set(k, v) }
   return `${target}${query.size ? `?${query}` : ''}`
 }
+/** A register tab of the safety-event list; the tab is kept even before a vessel is chosen. */
+const register = (group: string): Alias => (rest, params) => {
+  const vessel = vesselOf(rest, params), query = new URLSearchParams()
+  if (vessel) query.set('vessel', vessel)
+  query.set('group', group)
+  return `/app/safety-events?${query}`
+}
 const withEvent = (rest: string[], params: URLSearchParams): Record<string, string> => { const id = recordOf(rest, params, 'event'); return id ? { event: id } : {} }
 /** A screen whose page reads `/<vessel>`. */
 const pathVessel = (target: string): Alias => (rest, params) => { const vessel = vesselOf(rest, params); return vessel ? `${target}/${vessel}` : target }
@@ -28,15 +35,14 @@ const fixedPage = (target: string): Alias => () => target
 
 export const aliasRoutes: Record<string, Alias> = {
   // Olay ve ramak kala → Olaylar ve ramak kala (safety-events-api.ts categories NEAR_MISS, INCIDENT, ACCIDENT, OBSERVATION).
-  'near-miss-register': queryVessel('/app/safety-events'),
-  'incident-register': queryVessel('/app/safety-events'),
+  // IDEAS-RISK (05.12.2026): the register tabs filter on the server by a closed category group.
+  'near-miss-register': register('NEAR_MISS'),
+  'incident-register': register('INCIDENT'),
   'near-miss-detail': queryVessel('/app/safety-events', withEvent),
   'incident-investigation': queryVessel('/app/safety-events', withEvent),
   'safety-observation': queryVessel('/app/safety-events', () => ({ new: '1' })),
-  'action-plan': queryVessel('/app/safety-events', withEvent),
-  // Risk → Risk değerlendirmesi (per-vessel assessments; controls per hazard with initial/residual rating).
-  'risk-register': pathVessel('/app/risk-assessment'),
-  'risk-control-matrix': pathVessel('/app/risk-assessment'),
+  // Emniyetsiz davranış/durum: a new report with the UNSAFE_ACT preset on the same blame-free channel; without a vessel the UNSAFE tab.
+  'unsafe-act': (rest, params) => { const vessel = vesselOf(rest, params); return vessel ? `/app/safety-events?vessel=${vessel}&new=1&category=UNSAFE_ACT` : '/app/safety-events?group=UNSAFE' },
   // Yapılandırma.
   'parameter-registry': fixedPage('/app/tenant-configuration'),
   'workflow-designer': fixedPage('/app/workflow-engine'),
@@ -55,24 +61,22 @@ export const aliasRoutes: Record<string, Alias> = {
   'watch-rest-register': pathVessel('/app/watchkeeping'),
   'reward-and-incentive': fixedPage('/app/recognition-review'),
   'crew-hr-dashboard': fixedPage('/app/crew-dashboard'),
-  // Öneri → Takdir önerileri (IMPROVEMENT contributions are nominated and decided there).
-  'idea-recognition': fixedPage('/app/recognition-review'),
+  // Öneri → Takdir önerileri: an accepted idea opens the nomination form there with the idea as its evidence reference.
+  'idea-recognition': (_rest, params) => { const idea = params.get('idea'); return idea && /^IDEA-[0-9A-F]{8}$/.test(idea) ? `/app/recognition-review?idea=${idea}` : '/app/recognition-review' },
 }
 
 /** Coverage of every alias above; the PARTIAL gap is described in missing-screens.md and route-coverage-20261205.md. */
 export const aliasCoverage: Record<string, AliasCoverage> = {
-  'near-miss-register': 'PARTIAL', 'incident-register': 'PARTIAL', 'near-miss-detail': 'FULL', 'incident-investigation': 'FULL',
-  'safety-observation': 'FULL', 'action-plan': 'PARTIAL', 'risk-register': 'PARTIAL', 'risk-control-matrix': 'PARTIAL',
+  'near-miss-register': 'FULL', 'incident-register': 'FULL', 'near-miss-detail': 'FULL', 'incident-investigation': 'FULL',
+  'safety-observation': 'FULL', 'unsafe-act': 'FULL',
   'parameter-registry': 'FULL', 'workflow-designer': 'FULL', 'workflow-versions': 'FULL', 'permission-matrix': 'PARTIAL',
   'user-groups': 'PARTIAL', 'users-mfa': 'PARTIAL', 'audit-log': 'FULL', 'personnel-register': 'FULL', 'position-definitions': 'PARTIAL',
   'employment-history': 'PARTIAL', 'onboard-offboard': 'FULL', 'training-plan': 'PARTIAL', 'crew-qualification-review': 'PARTIAL',
-  'watch-rest-register': 'FULL', 'reward-and-incentive': 'PARTIAL', 'crew-hr-dashboard': 'PARTIAL', 'idea-recognition': 'PARTIAL',
+  'watch-rest-register': 'FULL', 'reward-and-incentive': 'PARTIAL', 'crew-hr-dashboard': 'PARTIAL', 'idea-recognition': 'FULL',
 }
 
 /** Route IDs with no page that delivers their function: "Sayfa bulunamadı" until their screens are built. */
 export const missingRoutes: Record<string, string> = {
-  'idea-inbox': 'Öneri', 'idea-new': 'Öneri', 'idea-evaluation': 'Öneri', 'idea-benefit': 'Öneri', 'idea-history': 'Öneri',
-  'unsafe-act': 'Olay ve ramak kala', 'risk-periodic-review': 'Risk',
   'dynamic-fields': 'Yapılandırma', 'system-lookups': 'Yapılandırma', 'report-builder': 'Yapılandırma', 'saved-reports': 'Yapılandırma',
   'scheduled-reports': 'Yapılandırma', 'system-branding': 'Yapılandırma',
 }
@@ -82,9 +86,10 @@ export const missingRoutes: Record<string, string> = {
  * Search terms only; never shown as labels and never a grant (the item itself must already be in the authorized menu).
  */
 export const menuSynonyms: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  'safety-events': ['Ramak kala kaydı', 'Olay kaydı', 'Olay soruşturması', 'Emniyet gözlemi', 'Aksiyon planı', 'Near miss register', 'Incident register', 'Incident investigation', 'Safety observation', 'Action plan'],
+  'safety-events': ['Ramak kala kaydı', 'Olay kaydı', 'Olay soruşturması', 'Emniyet gözlemi', 'Emniyetsiz davranış', 'Emniyetsiz durum', 'Near miss register', 'Incident register', 'Incident investigation', 'Safety observation', 'Unsafe act', 'Unsafe condition'],
   'ptw-center': ['İş izni', 'Permit to work', 'İzin başvurusu', 'Permit application', 'Tehlikeler ve kontroller', 'Hazards and controls', 'İzolasyon', 'LOTO', 'Isolation', 'Gaz ölçümü', 'Gas test', 'İzin onayı', 'Permit approval', 'Askı ve kapanış', 'Close-out', 'Sıcak iş', 'Hot work', 'Kapalı alan', 'Enclosed space'],
-  'risk-assessment': ['Risk sicili', 'Risk kontrol matrisi', 'Risk register', 'Risk control matrix'],
+  'action-plan': ['Aksiyon planı', 'DÖF', 'Düzeltici önleyici faaliyet', 'Action plan', 'CAPA'],
+  'idea-inbox': ['Öneri sistemi', 'Çalışan önerisi', 'İyileştirme önerisi', 'Suggestion', 'Improvement idea'],
   'tenant-configuration': ['Parametre sicili', 'Parameter registry'],
   'workflow-engine': ['İş akışı tasarımcısı', 'İş akışı sürümleri', 'Workflow designer', 'Workflow versions'],
   'user-admin': ['Yetki matrisi', 'Kullanıcı grupları', 'Kullanıcılar ve MFA', 'Permission matrix', 'User groups', 'Users and MFA'],

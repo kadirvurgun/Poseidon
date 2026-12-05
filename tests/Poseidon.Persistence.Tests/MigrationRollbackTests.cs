@@ -40,13 +40,19 @@ public sealed class MigrationRollbackTests
 
     // The packages of wave 9 each replaced the list of rule kinds. The joining migration must hold every kind, and going back must keep the rows.
     [Fact]
-    // PTW: the latest migration that writes the rule kind list (PermitToWork adds PTW_WORK_TYPES and PTW_GAS_LIMITS) carries every kind.
+    // Wave 10: PermitToWork and IdeasRiskReviews each wrote their own list; Wave10CompanyRuleKinds is the latest one and carries every kind.
     public void The_joined_rule_kinds_are_complete_and_their_rollback_keeps_the_rows()
     {
-        var migration = new Migrations.PermitToWork { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
+        var migration = new Migrations.Wave10CompanyRuleKinds { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
         var up = Assert.Single(migration.UpOperations.OfType<AddCheckConstraintOperation>(), o => o.Table == "CompanyRules").Sql; Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
         Assert.DoesNotContain(migration.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
         Assert.EndsWith("NOT VALID;", Assert.Single(migration.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql);
+        // Going back over either package keeps the rows of the other package's kinds too.
+        foreach (var previous in new Migration[] { new Migrations.PermitToWork { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" }, new Migrations.IdeasRiskReviews { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" } })
+        {
+            Assert.DoesNotContain(previous.DownOperations, o => o is AddCheckConstraintOperation { Table: "CompanyRules" } or DeleteDataOperation);
+            Assert.EndsWith("NOT VALID;", Assert.Single(previous.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql);
+        }
     }
 
     // The drill rule kind is added here; Wave9CompanyRuleKinds joins it with the kinds of the other packages.
