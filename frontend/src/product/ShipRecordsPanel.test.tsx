@@ -9,7 +9,7 @@ import { shipSections, ShipRecordsPanel } from './ShipRecordsPanel'
 // SHIP-RECORD-BOOKS UI. Synthetic values only.
 const ship = '11111111-1111-4111-8111-111111111111', actor = '22222222-2222-4222-8222-222222222222', record = '33333333-3333-4333-8333-333333333333'
 const tank = 'equipment:44444444-4444-4444-8444-444444444444@1'
-const at = '2026-12-04T08:00:00+00:00', hash = 'a'.repeat(64)
+const at = '2026-12-04T08:00:00+00:00'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const fields = [
   { key: 'operation', type: 'Select', need: 'REQUIRED', options: ['GARBAGE_HANDOVER', 'INCINERATION', 'OTHER_REPORTED'], unit: null, min: null, max: null, whenField: null, whenValues: null },
