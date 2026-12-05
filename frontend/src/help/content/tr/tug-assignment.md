@@ -36,7 +36,7 @@ Bu sayfa, gönderilmiş bir römorkör işi için **römorkör atama önerilerin
 - **Talep bu öneriden sonra değişti; yeni bir öneri gerekli.:** iş talebi önerinin dayandığı revizyondan sonra değişti.
 
 ## Yapamazsınız / dikkat
-- Yazılım uzaklık veya varış zamanı hesaplamaz. Boş değer, bunu kimsenin bildirmediği anlamına gelir.
+- Yazılım uzaklık veya varış zamanı hesaplamaz. Boş değer, bunu kimsenin bildirmediği anlamına gelir. **Bildirilme zamanı** değerlerin ne zaman verildiğini gösterir.
 - Kıyıdan yapılan atama önerisi Tug Master'ın gemideki emniyet kararını ortadan kaldırmaz (13.03 §3, §7).
 - Öneriyi yapan kişi aynı öneriyi kabul edemez; yanıt yalnız o römorkör için görevlendirilmiş kişiye aittir.
 - Taslak veya iptal edilmiş iş için öneri yapılamaz.

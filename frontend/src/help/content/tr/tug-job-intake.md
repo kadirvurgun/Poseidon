@@ -41,7 +41,8 @@ reviewed: false
 - Gönderilmiş talebin alanları bu formdan değiştirilemez; iptal edilen talep yeniden başlatılamaz, yeni talep oluşturun.
 - Çevrimdışıyken taslak yalnız bu sayfada korunur ve kaydedilemez.
 - İş yalnız onaylı bir **Römorkör işini kapatma kuralı** ile kapatılır (Parametreler ve sistem tanımları, **Şirket kuralları**). Kapatılan iş, kullanılan kural sürümünü saklar.
-- İşi yazan veya gönderen, kapatmayı isteyen ya da operasyonları başlatan veya bitiren kişi işi kapatamaz. İsteği yapan kişi isteğini geri çekebilir.
+- İşi yazan veya gönderen, kapatmayı isteyen ya da operasyonları başlatan veya bitiren kişi işi kapatamaz. İsteği yalnız isteyen kişi geri çekebilir. Karar için **tug.job.closure.verify** yetkisi gerekir; karar veremiyorsanız sayfa nedenini yazar.
+- Başka bir kişi bir operasyon kaydını reddettiyse veya biten bir operasyonun kanıt kaydı yoksa iş kapatılmaz.
 
 ## Sorun olursa
 - **"Kaydın sonucu belirsiz" mesajı:** aynı deneme korunur; bağlandıktan sonra **Tekrar dene** ile aynı komutu gönderin. Yerel girdileri bırakmak gönderilmiş bir komutu iptal etmez.

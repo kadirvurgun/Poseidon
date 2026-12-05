@@ -36,7 +36,7 @@ This page shows the **tug assignment proposals** for a submitted tug job and the
 - **The request changed after this proposal; a new proposal is required.:** the job request changed after the revision the proposal was based on.
 
 ## What you cannot do / caution
-- The software calculates no distance and no arrival time. An empty value means that nobody stated it.
+- The software calculates no distance and no arrival time. An empty value means that nobody stated it. **Stated at** shows when the values were given.
 - A shore assignment proposal never overrides the Tug Master's onboard safety decision (13.03 §3, §7).
 - The proposer cannot accept their own proposal; the response belongs only to the person appointed for that tug.
 - No proposal can be made for a draft or cancelled job.
