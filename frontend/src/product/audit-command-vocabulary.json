@@ -147,6 +147,8 @@
     "MocStepRecord": "HUMAN_REVIEW_WORKFLOW",
     "SafetyCultureRefresh": "HUMAN_REVIEW_WORKFLOW",
     "LearningCardSave": "PREPARATION_COMMAND",
+    "ShipRecordSave": "PREPARATION_COMMAND",
+    "ShipRecordStep": "HUMAN_REVIEW_WORKFLOW",
     "LearningCardStepRecord": "HUMAN_REVIEW_WORKFLOW",
     "ValueMeasurementRecord": "PREPARATION_COMMAND",
     "ValueMeasurementReview": "HUMAN_REVIEW_WORKFLOW",

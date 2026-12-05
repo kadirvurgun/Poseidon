@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 481,
-  "criticalRouteTemplates": 467,
-  "criticalOperations": 492,
+  "mutationRouteTemplates": 483,
+  "criticalRouteTemplates": 469,
+  "criticalOperations": 494,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "MeasurementPointSave", "method": "POST", "routePattern": "/api/v1/equipment-hierarchy/{vessel:guid}/measurement-points", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MeasurementCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -49,6 +49,8 @@
     {"operationId": "CrewRotationPlanState", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/crew/rotation-plans/{id:guid}/state", "family": "Crew", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "CrewRotationCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "WatchHandoverSave", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/watch-handovers", "family": "ShipOperations", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "WatchHandoverCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "WatchHandoverState", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/watch-handovers/{id:guid}/state", "family": "ShipOperations", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "WatchHandoverCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "ShipRecordSave", "method": "POST", "routePattern": "/api/v1/ship-records/{kind}", "family": "ShipOperations", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "ShipRecordCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "ShipRecordStep", "method": "POST", "routePattern": "/api/v1/ship-records/{kind}/{id:guid}/steps", "family": "ShipOperations", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "ShipRecordCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "VoyageSave", "method": "POST", "routePattern": "/api/v1/vessels/{vessel:guid}/voyages", "family": "ShipOperations", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "VoyageCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "MaintenanceJobContentSave", "method": "POST", "routePattern": "/api/v1/pms/jobs", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MaintenanceJobCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "MaintenanceJobDecision", "method": "POST", "routePattern": "/api/v1/pms/jobs/{id:guid}/decision", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "MaintenanceJobCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
