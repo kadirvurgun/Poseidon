@@ -14,6 +14,8 @@ import { technicalApi } from './technical-records-api'
 import { technicalScreensApi, type AssetEntry, type HistoryEntry, type NextDue } from './technical-screens-api'
 import { fill } from './AnalyticsShell'
 import { Facts, Grid, Missing, name, Panel, Read, Unavailable, word, type Column, type Copy, type Go } from './technical-screens-view'
+import { formatInstant } from '../lib/datetime'
+import { SystemValue } from '../components/CodeLabel'
 
 export type ScreenProps = { vessel: string; x: Copy; go: Go }
 export const cardHref = (vessel: string, asset: string) => `/app/equipment-component-profile/${vessel}?id=${asset}`
@@ -21,7 +23,7 @@ const EquipmentLink = ({ vessel, asset, text, go, x }: { vessel: string; asset: 
   asset ? <Button variant="link" onClick={() => go(cardHref(vessel, asset))}>{text || x.s.openCard}</Button> : <>{text || x.t.notSet}</>
 const Due = ({ due, x }: { due: NextDue | null; x: Copy }) => !due ? <>{x.s.noPlan}</> :
   <><Badge tone={due.state === 'Due' ? 'danger' : due.state === 'NotDue' ? 'neutral' : 'warning'} data-state={due.state}>{word(x.s, 'due_', due.state)}</Badge> {[due.date, due.meter].filter(Boolean).join(' · ')}
-    {due.state === 'ReviewRequired' && <small> <code>{due.reason}</code></small>}</>
+    {due.state === 'ReviewRequired' && <small> <SystemValue value={due.reason}/></small>}</>
 const planDue = (plan: Plan): NextDue => ({ state: plan.due.state as NextDue['state'], reason: plan.due.reason, date: plan.due.nextDueDate, meter: plan.due.nextDueMeter, planId: plan.id })
 const interval = (plan: Plan) => [plan.inputs.intervalValue, plan.inputs.intervalUnit].filter(Boolean).join(' ')
 
@@ -40,10 +42,10 @@ export function AssetReliabilityScreen({ vessel, x, go }: ScreenProps) {
       [x.s.f_REDUNDANCY, a => codeName('rd_', a.details?.redundancy ?? null, x.language)], [x.status, a => codeName('st_', a.details?.status ?? null, x.language)],
       [x.s.f_VERIFIER, gated(view.historyState, a => a.verifiedBy && roleNames(a.verifiedBy, x.language))],
       [x.s.f_RTS_VERIFICATION, gated(view.defectState, a => a.returnToService && <><Button variant="link" onClick={() => go(`/app/defects/${vessel}?id=${a.returnToService!.defectId}`)}>
-        <time dateTime={a.returnToService.recordedAt}>{new Date(a.returnToService.recordedAt).toLocaleString(x.language)}</time></Button> {roleNames(a.returnToService.decidedBy, x.language)}</>)],
+        <time dateTime={a.returnToService.recordedAt}>{formatInstant(a.returnToService.recordedAt, { locale: x.language })}</time></Button> {roleNames(a.returnToService.decidedBy, x.language)}</>)],
       [d.requirement, gated(view.maintenanceState, a => a.requirements.join(', '))], [x.s.responsible, a => ownerRoleName(a.responsibleRoleId, roles, x.language)],
       [d.evidence, a => assetDetailRows(a.details, x.language).slice(-2).some(([, v]) => v) && <ul>{assetDetailRows(a.details, x.language).slice(-2).map(([label, v]) => v && <li key={label}>{label}: {v}</li>)}</ul>],
-      [x.notes, a => a.notes], [d.recordedAt, a => a.savedAt && <><time dateTime={a.savedAt}>{new Date(a.savedAt).toLocaleString(x.language)}</time> <small>r{a.revision}</small></>]]
+      [x.notes, a => a.notes], [d.recordedAt, a => a.savedAt && <><time dateTime={a.savedAt}>{formatInstant(a.savedAt, { locale: x.language })}</time> <small>r{a.revision}</small></>]]
     return <ReferenceNames vessel={vessel} kind="Asset" records={assetLinks(view.items.map(a => a.details))}><Panel title={x.s.list}>{view.state === 'UNKNOWN' ? <Unavailable reason={view.reason} x={x}/> : <>
       <p className="technical-note">{view.conditionState === 'UNKNOWN' ? d.conditionLimit : d.conditionNote}</p><Grid rows={view.items} id={a => a.assetId} columns={columns} search={a => [a.code, a.name, a.systemFamily, a.maker, a.model, a.serialNumber].join(' ')} caption={x.s.list} x={x}/></>}</Panel></ReferenceNames>
   }}</Read>
@@ -61,7 +63,7 @@ export function TechnicalReadinessScreen(props: ScreenProps) {
 function JobHistoryPanel({ vessel, job, x }: { vessel: string; job: string; x: Copy }) {
   const d = detailsCopy[x.language], load = useCallback((signal: AbortSignal) => jobApi.history(vessel, job, signal), [vessel, job])
   return <section aria-label={d.jobHistory}><h3>{d.jobHistory}</h3><Read load={load} x={x}>{h => !h.items.length ? <p>{x.p.none}</p> : <ReferenceNames vessel={vessel} kind="Job" records={h.items.flatMap(e => jobLinks(e.details))}><ol>{h.items.map(e => <li key={e.revision}>
-    <details><summary>r{e.revision} · {codeName('st_', e.state, x.language)} · <time dateTime={e.savedAt}>{new Date(e.savedAt).toLocaleString(x.language)}</time> · {roleNames(e.by, x.language)}{e.reason && ` · ${e.reason}`}</summary>
+    <details><summary>r{e.revision} · {codeName('st_', e.state, x.language)} · <time dateTime={e.savedAt}>{formatInstant(e.savedAt, { locale: x.language })}</time> · {roleNames(e.by, x.language)}{e.reason && ` · ${e.reason}`}</summary>
       <Facts x={x} rows={jobDetailRows(e.details, x.language)}/></details></li>)}</ol>{h.hasMore && <p className="technical-note">{d.historyCut}</p>}</ReferenceNames>}</Read></section>
 }
 
@@ -86,7 +88,7 @@ export function JobPoolScreen({ vessel, x, go }: ScreenProps) {
     return <><Panel title={x.s.list}><Grid rows={pool.items} id={j => j.id} columns={columns} search={j => j.code + ' ' + j.title} caption={x.s.list} x={x}/>{pool.hasMore && <p role="status">{d.poolCut}</p>}</Panel>
       {selected && <Panel title={name(selected.code, selected.title)}>{state(selected)}
         {earlier(selected) && <section aria-label={fill(d.inForce, { revision: earlier(selected)!.revision })}><h3>{fill(d.inForce, { revision: earlier(selected)!.revision })}</h3><p className="technical-note">{d.inForceNote}</p>{content(earlier(selected)!.details)}</section>}
-        {earlier(selected) && <h3>{codeName('st_', selected.state, x.language)} · r{selected.revision}</h3>}{content(selected.details, [[x.s.provenance, <code key="p">{selected.provenance}</code>]])}
+        {earlier(selected) && <h3>{codeName('st_', selected.state, x.language)} · r{selected.revision}</h3>}{content(selected.details, [[x.s.provenance, <SystemValue key="p" value={selected.provenance}/>]])}
         {selected.state !== 'PUBLISHED' && selected.missing.length > 0 && <p role="status">{d.missing}: {selected.missing.map(m => missingAnswer(m, x.language)).join(', ')}</p>}
         {pool.canWrite && selected.state !== 'RETIRED' && !editing && <Button variant="outline" onClick={() => setEditing(true)}>{d.editJob}</Button>}
         {editing && <JobForm key={`${selected.id}/${selected.revision}`} vessel={vessel} x={x} record={selected} onSaved={done} onCancel={() => setEditing(false)}/>}
@@ -105,7 +107,7 @@ export function MaintenanceHistoryScreen({ vessel, x, go }: ScreenProps) {
     [x.equipment, r => <EquipmentLink vessel={vessel} asset={r.assetId} text={name(r.assetCode, r.assetName)} go={go} x={x}/>], [x.s.job, r => name(r.jobCode, r.jobTitle)],
     [x.s.meter, r => r.meterAfter], [x.s.executors, r => r.executorCount || null], [x.t.work, r => r.workDone], [x.findings, r => r.findings],
     [x.t.parts, r => r.partsUsed.length > 0 && <ul>{r.partsUsed.map((p, i) => <li key={i}>{p.quantity} × {p.description ?? (p.spareId ? x.s.catalogPart : x.t.notSet)}</li>)}</ul>],
-    [x.t.evidence, r => `${r.evidenceFiles} + ${r.readingCount}`], [x.s.verified, r => <>{word(x.t, r.state === 'CLOSED' ? 'st_' : 'ss_', r.state)}<br/>{r.verifiedAt && <time dateTime={r.verifiedAt}>{new Date(r.verifiedAt).toLocaleString(x.language)}</time>}{r.verifiedBy && <><br/>{roleNames(r.verifiedBy, x.language)}</>}</>],
+    [x.t.evidence, r => `${r.evidenceFiles} + ${r.readingCount}`], [x.s.verified, r => <>{word(x.t, r.state === 'CLOSED' ? 'st_' : 'ss_', r.state)}<br/>{r.verifiedAt && <time dateTime={r.verifiedAt}>{formatInstant(r.verifiedAt, { locale: x.language })}</time>}{r.verifiedBy && <><br/>{roleNames(r.verifiedBy, x.language)}</>}</>],
     [x.s.repeat, () => x.t.unknown]]
   return <Read load={load} x={x}>{view => <Panel title={x.s.list}>{view.state === 'UNKNOWN' ? <Unavailable reason={view.reason} x={x}/> : <>
     <div className="technical-filters"><label className="pms-field"><span>{x.s.periodFrom}</span><input type="date" value={from} onChange={e => setFrom(e.target.value)}/></label>
@@ -133,7 +135,7 @@ function EquipmentCard({ vessel, x, go, asset, all, roles }: ScreenProps & { ass
     [x.trigger, p => p.inputs.triggerType], [x.s.interval, interval], [x.s.lastMaintenance, p => [p.inputs.lastDoneDate, p.inputs.lastDoneMeter].filter(Boolean).join(' · ')], [x.s.nextDue, p => <Due due={planDue(p)} x={x}/>]]
   return <><Panel title={name(asset.code, asset.name) || x.equipment}><ReferenceNames vessel={vessel} kind="Asset" records={assetLinks([asset.details])}><Facts x={x} rows={[[x.system, asset.systemFamily], [x.p.kind, asset.equipmentType],
     [x.p.criticality, word(x.p, 'crit_', asset.criticality ?? 'UNKNOWN')], [x.maker, asset.maker], [x.model, asset.model], [x.serial, asset.serialNumber], [x.location, asset.location], [x.commissioned, asset.commissionDate],
-    [x.s.responsible, ownerRoleName(asset.responsibleRoleId, roles, x.language)], ...assetDetailRows(asset.details, x.language), [x.s.provenance, <code key="p">{asset.provenance}</code>], [x.notes, asset.notes],
+    [x.s.responsible, ownerRoleName(asset.responsibleRoleId, roles, x.language)], ...assetDetailRows(asset.details, x.language), [x.s.provenance, <SystemValue key="p" value={asset.provenance}/>], [x.notes, asset.notes],
     [x.s.parent, parent && <EquipmentLink vessel={vessel} asset={parent.id} text={name(parent.code, parent.name)} go={go} x={x}/>],
     [x.s.components, children.length > 0 && <ul>{children.map(c => <li key={c.id}><EquipmentLink vessel={vessel} asset={c.id} text={name(c.code, c.name)} go={go} x={x}/></li>)}</ul>]]}/></ReferenceNames>
     <p className="technical-note">{detailsCopy[x.language].assetNote}</p>
@@ -146,8 +148,8 @@ const bandTone = (band: string) => band === 'ALARM' || band === 'WARNING' ? 'ale
 function Readings({ vessel, point, x }: { vessel: string; point: MeasurementPoint; x: Copy }) {
   const load = useCallback((signal: AbortSignal) => readReadings(vessel, point.id, signal), [vessel, point.id])
   return <Panel title={`${x.s.readings} · ${point.code}`}><Read load={load} x={x}>{page => <Grid rows={page.items} id={r => r.id} caption={x.s.readings} x={x} search={r => r.value + ' ' + r.sourceType + ' ' + (r.sourceReference ?? '')} columns={[
-    [x.p.measuredAt, r => <time dateTime={r.measuredAt}>{new Date(r.measuredAt).toLocaleString(x.language)}</time>], [x.p.value, r => `${r.value} ${r.unit}`], [x.s.delta, r => r.delta],
-    [x.p.sourceType, r => word(x.p, 'src_', r.sourceType)], [x.p.sourceReference, r => r.sourceReference], [x.s.provenance, r => <code>{r.provenance}</code>]]}/>}</Read></Panel>
+    [x.p.measuredAt, r => <time dateTime={r.measuredAt}>{formatInstant(r.measuredAt, { locale: x.language })}</time>], [x.p.value, r => `${r.value} ${r.unit}`], [x.s.delta, r => r.delta],
+    [x.p.sourceType, r => word(x.p, 'src_', r.sourceType)], [x.p.sourceReference, r => r.sourceReference], [x.s.provenance, r => <SystemValue value={r.provenance}/>]]}/>}</Read></Panel>
 }
 // 13.05 running-hours-meter (counters) and condition-monitoring (all other kinds) over the one measurement point register.
 export function MeasurementsScreen({ vessel, x, go, counters }: ScreenProps & { counters: boolean }) {
@@ -161,7 +163,7 @@ export function MeasurementsScreen({ vessel, x, go, counters }: ScreenProps & { 
     const label = (p: MeasurementPoint) => name(byId.get(p.assetId)?.code, byId.get(p.assetId)?.name)
     const columns: Column<MeasurementPoint>[] = [[x.p.code, p => <Button variant="link" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>{p.code}</Button>],
       [x.equipment, p => <EquipmentLink vessel={vessel} asset={p.assetId} text={label(p)} go={go} x={x}/>], [x.p.kind, p => word(x.p, 'k_', p.kind)],
-      [x.p.latest, p => p.latest && <>{p.latest.value} {p.latest.unit}<br/><time dateTime={p.latest.measuredAt}>{new Date(p.latest.measuredAt).toLocaleString(x.language)}</time></>],
+      [x.p.latest, p => p.latest && <>{p.latest.value} {p.latest.unit}<br/><time dateTime={p.latest.measuredAt}>{formatInstant(p.latest.measuredAt, { locale: x.language })}</time></>],
       ...(counters ? [[x.p.parent, p => page.items.find(q => q.id === p.parentPointId)?.code ?? x.p.none], [x.s.delta, p => p.latest?.delta]] as Column<MeasurementPoint>[] :
         [[x.p.band, p => <PmsBadge state={p.band} text={word(x.p, 'b_', p.band)} tone={bandTone(p.band)}/>], [x.p.policy, p => name(word(x.p, 'pol_', p.policyState), p.policyVersion)],
           [x.s.trend, () => x.s.trendInsufficient]] as Column<MeasurementPoint>[]),

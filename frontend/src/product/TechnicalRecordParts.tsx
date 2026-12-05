@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Button } from '../components/ui/button'
 import type { TechnicalIssue } from './technical-records-api'
+import { SystemValue } from '../components/CodeLabel'
 
 type Copy = { offline: string; conflict: string; incomplete: string; forbidden: string; stale: string; error: string; reload: string }
 
@@ -10,7 +11,7 @@ export function TechnicalBanner({ issue, t, onReload, missing }: { issue: Techni
   const text = { offline: t.offline, conflict: t.conflict, incomplete: t.incomplete, forbidden: t.forbidden, stale: t.stale, error: t.error }[issue]
   return <div className={`technical-banner technical-banner-${issue}`} role={issue === 'offline' ? 'status' : 'alert'} data-issue={issue}>
     <p>{text}</p>
-    {missing && missing.length > 0 && <ul>{missing.map(code => <li key={code}><code>{code}</code></li>)}</ul>}
+    {missing && missing.length > 0 && <ul>{missing.map(code => <li key={code}><SystemValue value={code}/></li>)}</ul>}
     {onReload && issue !== 'offline' && <Button variant="outline" size="sm" onClick={onReload}>{t.reload}</Button>}
   </div>
 }

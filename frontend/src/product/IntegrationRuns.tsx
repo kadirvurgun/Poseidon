@@ -9,6 +9,7 @@ import { personName } from './management-review-view'
 import { RiskReason, reasonValid } from './RiskWorkspaceParts'
 import { utc } from './safety-screens-view'
 import { name, word } from './technical-screens-view'
+import { SystemValue } from '../components/CodeLabel'
 
 // 63.02 §9-14 and §18. One approved connector in use for one vessel, and the runs of all connections. Received rows change no record here: the
 // person who accepts them gets an import and completes it on the page of imports.
@@ -83,7 +84,7 @@ export function RunDetail({ record: d, x, busy, send, go, reload }: Props & { re
       <dt>{i.connector}</dt><dd><Button variant="link" onClick={() => go(connectorHref(r.connectorId))}>{r.connectorCode}</Button> · {i.versionNo} {d.connectorVersionNo} · {protocolName(d.protocol, x)}</dd>{d.mappingCode && <><dt>{i.entries}</dt><dd>{d.mappingCode} · {i.versionNo} {d.mappingVersionNo}</dd></>}
       <dt>{i.trigger}</dt><dd>{word(i, 'tr_', r.trigger)} · {d.startedBy ? personName(d.startedBy, d.people, x) : i.system} · {utc(r.createdAt)}</dd><dt>{i.rowsUsable}</dt><dd>{r.mappedRows} / {r.totalRows}</dd>
       <dt>{i.attempts}</dt><dd>{r.attempts} / {d.maxAttempts}{d.httpStatus !== null && <> · HTTP {d.httpStatus}</>}{d.lastAttemptAt && <> · {utc(d.lastAttemptAt)}</>}</dd>{d.nextAttemptAt && <><dt>{i.nextRun}</dt><dd>{utc(d.nextAttemptAt)}</dd></>}
-      {d.sourceHash && <><dt>SHA-256</dt><dd><code>{d.sourceHash}</code></dd></>}</dl>
+      {d.sourceHash && <><dt>SHA-256</dt><dd><SystemValue value={d.sourceHash}/></dd></>}</dl>
     <EnterpriseActions>{open && <Button variant="outline" disabled={busy} onClick={reload}>{t.reload}</Button>}{d.replayOfId && <Button variant="outline" onClick={() => go(runHref(d.replayOfId!))}>{i.replayOf}</Button>}{d.replayedById && <Button variant="outline" onClick={() => go(runHref(d.replayedById!))}>{i.replayedBy}</Button>}
       {d.importBatchId && <Button onClick={() => go(`/app/excel-migration/${r.vessel.id}?batch=${d.importBatchId}`)}>{i.toImport}</Button>}
       {d.canDownload && <Download path={`${path}/file`} file={`poseidon-${r.category}-${r.id.replaceAll('-', '')}.json`} label={i.download} x={x} busy={busy}/>}</EnterpriseActions>

@@ -10,6 +10,7 @@ import type { Session } from './directory-contract';
 import { positions as crewPositions } from './crew-api';
 import { crewComplianceApi as api, credentialTone, eligibilityTone, type CommandOutcome, type EligibilityResult } from './crew-compliance-api';
 import './crew-enterprise.css';
+import { SystemValue } from '../components/CodeLabel';
 
 const copy = localizedCopy('CrewCompliance_tsx_copy');
 type Copy = (typeof copy)['en'];
@@ -67,7 +68,7 @@ function Loading<T>({ t, view, children }: { t: Copy; view: ReturnType<typeof us
 function Reasons({ t, result }: { t: Copy; result: Pick<EligibilityResult, 'reasons'> }) {
     if (result.reasons.length === 0) return null;
     return <ul className="crew-compliance-reasons" aria-label={t.colReasons}>{result.reasons.map((r, i) =>
-        <li key={i}><Badge tone={eligibilityTone(r.severity)}>{label(t, 'state_', r.severity)}</Badge> <code>{r.code}</code> <span>{label(t, 'dim_', r.dimension)}</span></li>)}</ul>;
+        <li key={i}><Badge tone={eligibilityTone(r.severity)}>{label(t, 'state_', r.severity)}</Badge> <SystemValue value={r.code}/> <span>{label(t, 'dim_', r.dimension)}</span></li>)}</ul>;
 }
 
 // ---- DEV-048 crew certificates register + verification assertion ----
@@ -77,7 +78,7 @@ function Verification({ t, vessel, assignment, id, onChanged }: { t: Copy; vesse
     const [authority, setAuthority] = useState(''), [state, setState] = useState(''), [rationale, setRationale] = useState('');
     return <Loading t={t} view={view}>{v => <div className="crew-compliance-detail">
         <p>{t.assertionNote}</p>
-        {v.blockers.length > 0 && <ul aria-label={t.blockers}>{v.blockers.map(b => <li key={b}><code>{b}</code></li>)}</ul>}
+        {v.blockers.length > 0 && <ul aria-label={t.blockers}>{v.blockers.map(b => <li key={b}><SystemValue value={b}/></li>)}</ul>}
         {v.history.length > 0 && <table><caption>{t.history}</caption><tbody>{v.history.map(a => <tr key={a.id}><td>#{a.sequence}</td><td>{a.state}</td><td>{a.duty}</td>
             <td>{a.savedAt.slice(0, 10)}</td><td>{a.current ? t.current : t.notCurrent}</td></tr>)}</tbody></table>}
         {v.canRecord ? <form onSubmit={e => { e.preventDefault(); void command.run({ credentialRevision: v.credentialRevision, expectedSequence: v.sequence, authorityId: authority, state, rationale },
@@ -167,10 +168,10 @@ function SafeManning({ t, vessel }: { t: Copy; vessel: string }) {
         </form>
         <p role="note">{t.decisionNote}</p>
         <Loading t={t} view={view}>{v => <>
-            <p><Badge tone={eligibilityTone(v.evaluation.state)}>{label(t, 'state_', v.evaluation.state)}</Badge> {t.msmd}: <code>{v.evaluation.msmdState}</code></p>
+            <p><Badge tone={eligibilityTone(v.evaluation.state)}>{label(t, 'state_', v.evaluation.state)}</Badge> {t.msmd}: <SystemValue value={v.evaluation.msmdState}/></p>
             <Reasons t={t} result={v.evaluation}/>
             {v.evaluation.roles.length > 0 && <table className="crew-compliance-table"><caption>{t.roles}</caption><thead><tr><th>{t.colPosition}</th><th>{t.required}</th><th>{t.qualified}</th><th>{t.unknownCount}</th><th>{t.status}</th></tr></thead>
-                <tbody>{v.evaluation.roles.map(r => <tr key={r.positionId}><td><code>{r.positionId.slice(0, 8)}</code></td><td>{r.required}</td><td>{r.qualified}</td><td>{r.unknown}</td><td>{r.state}</td></tr>)}</tbody></table>}
+                <tbody>{v.evaluation.roles.map(r => <tr key={r.positionId}><td><SystemValue value={r.positionId.slice(0, 8)}/></td><td>{r.required}</td><td>{r.qualified}</td><td>{r.unknown}</td><td>{r.state}</td></tr>)}</tbody></table>}
             {v.evaluation.members.length === 0 ? <p>{t.empty}</p> : <table className="crew-compliance-table"><caption>{t.members}</caption><thead><tr><th>{t.colAssignment}</th><th>{t.status}</th><th>{t.colReasons}</th></tr></thead>
                 <tbody>{v.evaluation.members.map(m => <tr key={m.assignmentId}><td><a href={`/app/crew-roster/${vessel}/crew-profile/${m.assignmentId}`}>{m.assignmentId.slice(0, 8)}</a></td>
                     <td><Badge tone={eligibilityTone(m.state)}>{label(t, 'state_', m.state)}</Badge></td><td>{m.reasons.map(r => r.code).join(', ')}</td></tr>)}</tbody></table>}
@@ -186,12 +187,12 @@ function SafeManning({ t, vessel }: { t: Copy; vessel: string }) {
                 <label>{t.decision}<select required value={decision} onChange={e => setDecision(e.target.value)}><option value="">—</option>{v.decisions.map(d => <option key={d} value={d}>{label(t, 'dec_', d)}</option>)}</select></label>
                 <label>{t.rationale}<textarea required maxLength={2000} value={rationale} onChange={e => setRationale(e.target.value)}/></label>
                 {decision === 'MANNING_ACCEPTED' && v.evaluation.state !== 'ELIGIBLE' && v.evaluation.state !== 'ATTENTION' && (v.reviewReasonCodes ?? []).length > 0 &&
-                    <fieldset><legend>{t.acknowledgeTitle}</legend><p>{t.acknowledgeNote}</p>{(v.reviewReasonCodes ?? []).map(code => <label key={code}><code>{code}</code>
+                    <fieldset><legend>{t.acknowledgeTitle}</legend><p>{t.acknowledgeNote}</p>{(v.reviewReasonCodes ?? []).map(code => <label key={code}><SystemValue value={code}/>
                         <textarea required maxLength={500} aria-label={`${t.acknowledgeTitle}: ${code}`} value={acks[code] ?? ''} onChange={e => setAcks({ ...acks, [code]: e.target.value })}/></label>)}</fieldset>}
                 {decision === 'MANNING_ACCEPTED' && v.evaluation.state === 'NOT_ELIGIBLE' && <fieldset><legend>{t.dispensationTitle}</legend><p>{t.dispensationNote}</p>
                     {(v.evidenceOptions ?? []).length === 0 && <p role="alert">{t.noDispensationEvidence}</p>}
                     {(v.dispensationMembers ?? []).map(m => { const d = dispensations[m.assignmentId] ?? emptyDispensation(applied); const set = (patch: Partial<DispensationDraft>) => setDispensations({ ...dispensations, [m.assignmentId]: { ...d, ...patch } });
-                        return <div key={m.assignmentId} className="crew-compliance-dispensation"><p><code>{m.assignmentId.slice(0, 8)}</code></p>
+                        return <div key={m.assignmentId} className="crew-compliance-dispensation"><p><SystemValue value={m.assignmentId.slice(0, 8)}/></p>
                             <label>{t.dispensationEvidence}<select required value={d.evidence} onChange={e => set({ evidence: e.target.value })}><option value="">—</option>
                                 {(v.evidenceOptions ?? []).map(o => <option key={`${o.kind}|${o.id}|${o.revision}`} value={`${o.kind}|${o.id}|${o.revision}`}>{o.label}</option>)}</select></label>
                             <label>{t.post}<select required value={d.post} onChange={e => set({ post: e.target.value })}><option value="">—</option>{(v.posts ?? []).map(x => <option key={x} value={x}>{label(t, 'post_', x)}</option>)}</select></label>
@@ -218,7 +219,7 @@ export function CrewCompetencePanel({ vessel, assignment, language }: { vessel: 
             <p><Badge tone={eligibilityTone(v.evaluation.state)}>{label(t, 'state_', v.evaluation.state)}</Badge></p>
             <Reasons t={t} result={v.evaluation}/>
             {v.evaluation.gaps.length > 0 && <table className="crew-compliance-table"><caption>{t.gaps}</caption><tbody>{v.evaluation.gaps.map(g => <tr key={g.requirementId}>
-                <td>{label(t, 'type_', g.type)}</td><td>{g.mandatory ? t.yes : t.no}</td><td>{g.state}</td><td><code>{g.reason}</code></td>
+                <td>{label(t, 'type_', g.type)}</td><td>{g.mandatory ? t.yes : t.no}</td><td>{g.state}</td><td><SystemValue value={g.reason}/></td>
                 <td>{v.canWrite && !['CERTIFICATE', 'ENDORSEMENT', 'MEDICAL'].includes(g.type) && <Button variant="outline" disabled={!!record} onClick={() =>
                     setRecord({ requirementId: g.requirementId, kind: g.type === 'TRAINING' ? 'TRAINING_COMPLETION' : g.type === 'FAMILIARIZATION' ? 'FAMILIARIZATION' : 'COMPETENCE_ASSESSMENT', completedOn: '', validUntil: '' })}>{t.recordAdd}</Button>}</td></tr>)}</tbody></table>}
             {record && <form onSubmit={e => { e.preventDefault(); void command.run({ id: crypto.randomUUID(), expectedVersion: null, requirementId: record.requirementId, kind: record.kind,

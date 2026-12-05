@@ -7,6 +7,8 @@ import { EnterpriseActions } from './EnterprisePatterns'
 import { isGuid } from './identifiers'
 import * as pms from './pms-api'
 import './pms-panels.css'
+import { formatInstant } from '../lib/datetime'
+import { SystemValue } from '../components/CodeLabel'
 
 // DEV-108 measurement points and DEV-109 postponement panels for the technical workspace.
 // Every unknown/unconfigured/unvalidated state uses the neutral or open tone; nothing here is
@@ -123,9 +125,9 @@ export function MeasurementPointsPanel({ vessel, asset, language }: { vessel: st
     {command.notice && <p role="status">{t.saved}</p>}
     {derived && <p role="status">{t.propagated.replace('{{count}}', String(derived.propagated))}{derived.skipped > 0 && <> · {t.skipped.replace('{{count}}', String(derived.skipped))}</>}</p>}
     {!items.length ? <p>{t.emptyPoints}</p> : <table className="pms-table"><thead><tr><th>{t.code}</th><th>{t.kind}</th><th>{t.latest}</th><th>{t.band}</th><th>{t.policy}</th><th>{t.freshness}</th></tr></thead>
-      <tbody>{items.map(p => <tr key={p.id}><td><code>{p.code}</code>{p.parentPointId && <small> ↳ {page.items.find(x => x.id === p.parentPointId)?.code ?? '—'}</small>}</td>
+      <tbody>{items.map(p => <tr key={p.id}><td><SystemValue value={p.code}/>{p.parentPointId && <small> ↳ {page.items.find(x => x.id === p.parentPointId)?.code ?? '—'}</small>}</td>
         <td>{label(t, 'k_', p.kind)} · {p.unit}</td>
-        <td>{p.latest ? <>{p.latest.value} {p.unit} · {new Date(p.latest.measuredAt).toLocaleString(language)} · {label(t, 'src_', p.latest.sourceType)}</> : t.none}</td>
+        <td>{p.latest ? <>{p.latest.value} {p.unit} · {formatInstant(p.latest.measuredAt, { locale: language })} · {label(t, 'src_', p.latest.sourceType)}</> : t.none}</td>
         <td><PmsBadge state={p.band} text={label(t, 'b_', p.band)} tone={bandTone(p.band)}/></td>
         <td>{label(t, 'pol_', p.policyState)}{p.policyVersion && <small> · {p.policyVersion}</small>}</td>
         <td>{label(t, 'fresh_', p.freshness)}</td></tr>)}</tbody></table>}
@@ -187,7 +189,7 @@ export function PostponementPanel({ vessel, plan, language }: { vessel: string; 
       <span> {t.deadline}: {item.requestedDeadline} · {t.extension}: {item.extensionDays} · {t.impact}: </span>
       <PmsBadge state={item.readinessImpact} text={label(t, 'imp_', item.readinessImpact)} tone={item.readinessImpact === 'REVIEW_REQUIRED' ? 'alert' : 'open'}/>
       <p>{t.reason}: {item.reason}</p>
-      <small>{t.requestedBy}: <code>{item.requestedBy}</code>{item.decidedBy && <> · {t.decidedBy}: <code>{item.decidedBy}</code> · {t.decisionReason}: {item.decisionReason}</>}</small>
+      <small>{t.requestedBy}: <SystemValue value={item.requestedBy}/>{item.decidedBy && <> · {t.decidedBy}: <SystemValue value={item.decidedBy}/> · {t.decisionReason}: {item.decisionReason}</>}</small>
       {item.decisionBlockers.length > 0 && <div role="note"><strong>{t.blockers}</strong><ul>{item.decisionBlockers.map(b => <li key={b}>{refusal(t, b)}</li>)}</ul></div>}
       {item.canDecide && item.state === 'REQUESTED' && <div className="pms-decision">
         <Field name={t.decisionReason}><textarea rows={2} minLength={10} maxLength={2000} value={decision[item.id] ?? ''} onChange={e => setDecision({ ...decision, [item.id]: e.target.value })}/></Field>

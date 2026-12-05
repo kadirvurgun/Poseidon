@@ -266,7 +266,10 @@ def realm(client_secret: str) -> dict:
         'displayName': 'POSEIDON', 'displayNameHtml': 'POSEIDON', 'loginTheme': 'poseidon',
         'registrationAllowed': False, 'resetPasswordAllowed': False, 'rememberMe': False,
         'bruteForceProtected': True, 'failureFactor': 10, 'passwordPolicy': 'length(12) and notUsername',
-        'accessTokenLifespan': 300, 'ssoSessionIdleTimeout': 1800,
+        # U-03: tokens stay short (5 min); they only prove the sign-in. The application session is the API cookie
+        # (30 min sliding idle, 10 h cap; FoundationIdentity). The IdP SSO session matches it, so a return to /login
+        # inside these windows does not ask for the password again and never outlives the application's cap.
+        'accessTokenLifespan': 300, 'ssoSessionIdleTimeout': 1800, 'ssoSessionMaxLifespan': 36000,
         'internationalizationEnabled': True, 'supportedLocales': ['tr', 'en'], 'defaultLocale': 'tr',
         'clients': [{'clientId': CLIENT_ID, 'enabled': True, 'protocol': 'openid-connect', 'publicClient': False,
                      'secret': client_secret, 'standardFlowEnabled': True, 'directAccessGrantsEnabled': False,

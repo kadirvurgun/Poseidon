@@ -14,6 +14,9 @@ import {
 } from './safety-events-api';
 import { projectSafetyQueue, SafetyEventOfflineApplication, type SafetyPending } from './safety-event-offline';
 import './tug.css';
+import { DateTimeText } from '../components/DateTimeText';
+import { SystemValue } from '../components/CodeLabel';
+import { presentTitle } from '../lib/synthetic-text';
 
 export const safetyCopy = localizedCopy('SafetyEvents_tsx_copy');
 export type Copy = (typeof safetyCopy)[AppLocale];
@@ -119,7 +122,7 @@ export function SafetyEventsWorkspace() {
         <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>}
       {failure && <div role="alert" data-code={failure.code}>
         <p>{failure.status === 409 ? t.conflict : [401, 403].includes(failure.status) ? t.forbidden : failure.status === 422 ? t.blocked : failure.status === 0 ? t.uncertain : t.failed}
-          {' '}<code>{failure.code}</code></p>
+          {' '}<SystemValue value={failure.code}/></p>
         {failure.missing.length > 0 && <ul aria-label={t.missingHeading}>{failure.missing.map(m => <li key={m}>{label(t, 'f_' + m.split(':')[0])}{m.includes(':') ? ` (${m.split(':')[1].slice(0, 8)})` : ''}</li>)}</ul>}
         {failure.status === 409 && <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.reload}</Button>}
         {failure.status === 0 && pending && <Button type="button" variant="outline" disabled={busy || offline} onClick={() => void run(pending)}>{t.retryExact}</Button>}
@@ -176,7 +179,7 @@ function EventList({ t, page, mine, setMine, open, create }: { t: Copy; page: Pa
           <td><a href={`?event=${i.id}`} onClick={e => { e.preventDefault(); open(i.id); }}>{i.eventNo}</a>{i.reportingMode === 'CONFIDENTIAL' && <> <Badge tone="neutral">{t.m_CONFIDENTIAL}</Badge></>}
             {i.origin === 'OFFLINE' && <> <Badge tone="neutral">{t.originOffline}</Badge></>}</td>
           <td>{i.category ? label(t, 'cat_' + i.category) : '—'}</td><td>{i.summary ?? '—'}</td>
-          <td>{i.occurredAt ? <time dateTime={i.occurredAt}>{i.occurredAt}</time> : i.occurrenceDate ?? (i.occurrencePrecision ? label(t, 'p_' + i.occurrencePrecision) : '—')}</td>
+          <td>{i.occurredAt ? <DateTimeText value={i.occurredAt}/> : i.occurrenceDate ?? (i.occurrencePrecision ? label(t, 'p_' + i.occurrencePrecision) : '—')}</td>
           <td>{i.severity ? <Tone value={i.severity} t={t} prefix="sev_"/> : t.severityHidden}</td><td><Tone value={i.state} t={t} prefix="s_"/></td></tr>)}</tbody></table>}
   </section>;
 }
@@ -240,12 +243,12 @@ export function EventDetail({ t, vessel, event, busy, run, back }: { t: Copy; ve
     <h2>{event.eventNo} <Tone value={event.state} t={t} prefix="s_"/></h2>
     <dl className="safety-facts">
       <dt>{t.reporter}</dt><dd data-testid="reporter">{event.reportingMode === 'CONFIDENTIAL' ? (event.reporter.isCurrentActor ? t.reporterYouProtected : t.reporterProtected)
-        : event.reporter.isCurrentActor ? t.reporterYou : <code>{event.reporter.actorId?.slice(0, 8)}</code>}</dd>
+        : event.reporter.isCurrentActor ? t.reporterYou : <SystemValue value={event.reporter.actorId?.slice(0, 8)}/>}</dd>
       <dt>{t.colSeverity}</dt><dd>{event.severity ? <Tone value={event.severity} t={t} prefix="sev_"/> : t.notTriaged} <small>{t.severityPolicy}: {label(t, 'pol_' + event.severityPolicy)}</small></dd>
       <dt>{t.claim}</dt><dd>{event.severityClaim ? label(t, 'sev_' + event.severityClaim) : '—'}</dd>
       <dt>{t.investigationRequired}</dt><dd>{event.investigationRequired ? label(t, 'yn_' + event.investigationRequired) : '—'}</dd>
       <dt>{t.effectiveness}</dt><dd><Tone value={event.effectiveness} t={t} prefix="e_"/></dd>
-      <dt>{t.closure}</dt><dd>{event.state === 'CLOSED' ? <><Tone value="CLOSED" t={t} prefix="s_"/> {event.closedAt && <time dateTime={event.closedAt}>{event.closedAt}</time>}{event.closureReason && <> · {event.closureReason}</>}</> : t.notClosed}</dd>
+      <dt>{t.closure}</dt><dd>{event.state === 'CLOSED' ? <><Tone value="CLOSED" t={t} prefix="s_"/> {event.closedAt && <DateTimeText value={event.closedAt}/>}{event.closureReason && <> · {event.closureReason}</>}</> : t.notClosed}</dd>
     </dl>
     <p><small>{t.closedNotEffective}</small></p>
     {event.can.edit ? <form aria-label={t.editHeading} onSubmit={e => { e.preventDefault(); void run(safetyApi.update(vessel, event, fields)); }}>
@@ -266,7 +269,7 @@ export function EventDetail({ t, vessel, event, busy, run, back }: { t: Copy; ve
     </dl>}
     {event.can.triage && <TriagePanel t={t} vessel={vessel} event={event} busy={busy} run={run}/>}
     {event.triages.length > 0 && <section aria-label={t.triageHistory}><h3>{t.triageHistory}</h3><ul>{event.triages.map(x => <li key={x.id}>{label(t, 'td_' + x.decision)}
-      {x.severity && <> · <Tone value={x.severity} t={t} prefix="sev_"/></>} · {x.reason} · <time dateTime={x.decidedAt}>{x.decidedAt}</time></li>)}</ul></section>}
+      {x.severity && <> · <Tone value={x.severity} t={t} prefix="sev_"/></>} · {x.reason} · <DateTimeText value={x.decidedAt}/></li>)}</ul></section>}
     {event.can.readIdentity && <IdentityPanel t={t} vessel={vessel} event={event} busy={busy} run={run}/>}
     {(event.investigation || event.can.investigate) && <InvestigationPanel t={t} vessel={vessel} event={event} busy={busy} run={run}/>}
     {(event.actions.length > 0 || event.can.createAction) && <ActionsPanel t={t} vessel={vessel} event={event} busy={busy} run={run}/>}
@@ -292,7 +295,7 @@ function IdentityPanel({ t, vessel, event, busy, run }: { t: Copy; vessel: strin
     <label htmlFor="se-purpose">{t.purpose}</label><Select id="se-purpose" value={purpose} options={identityPurposes} onChange={setPurpose} t={t} prefix="pu_" disabled={busy}/>
     <Reason id="se-identity-reason" labelText={t.reason} value={reason} onChange={setReason}/>
     <Button type="button" disabled={busy || !purpose || reason.trim().length < 10} onClick={() => void run(safetyApi.identity(vessel, event, purpose!, reason), v => setIdentity(v as Identity))}>{t.revealIdentity}</Button>
-    {identity && <p role="status" data-testid="identity">{t.reporter}: <code>{identity.reporterActorId}</code> · {label(t, 'contact_' + identity.contactPreference)}</p>}
+    {identity && <p role="status" data-testid="identity">{t.reporter}: <SystemValue value={identity.reporterActorId}/> · {label(t, 'contact_' + identity.contactPreference)}</p>}
   </section>;
 }
 
@@ -362,11 +365,11 @@ function ActionsPanel({ t, vessel, event, busy, run }: { t: Copy; vessel: string
           {approved.rootCauses.map(r => <label key={r.id}><input type="checkbox" checked={draft.rootCauseIds.includes(r.id)} onChange={e => setDraft({ ...draft,
             rootCauseIds: e.target.checked ? [...draft.rootCauseIds, r.id] : draft.rootCauseIds.filter(x => x !== r.id) })}/> {t.rootCause}: {r.statement.slice(0, 60)}</label>)}
           {approved.barriers.map(b => <label key={b.id}><input type="checkbox" checked={draft.barrierIds.includes(b.id)} onChange={e => setDraft({ ...draft,
-            barrierIds: e.target.checked ? [...draft.barrierIds, b.id] : draft.barrierIds.filter(x => x !== b.id) })}/> {t.barrier}: {b.name} ({label(t, 'bp_' + b.performance)})</label>)}
+            barrierIds: e.target.checked ? [...draft.barrierIds, b.id] : draft.barrierIds.filter(x => x !== b.id) })}/> {t.barrier}: {presentTitle(b.name)} ({label(t, 'bp_' + b.performance)})</label>)}
         </fieldset>
         {event.actions.some(a => a.effectiveness === 'NOT_EFFECTIVE') && <><label htmlFor="sa-follow">{t.followUpOf}</label>
           <select id="sa-follow" value={draft.followUpOf ?? ''} onChange={e => setDraft({ ...draft, followUpOf: e.target.value || null })}><option value="">{t.notSelected}</option>
-            {event.actions.filter(a => a.effectiveness === 'NOT_EFFECTIVE').map(a => <option key={a.id} value={a.id}>{a.title}</option>)}</select></>}
+            {event.actions.filter(a => a.effectiveness === 'NOT_EFFECTIVE').map(a => <option key={a.id} value={a.id}>{presentTitle(a.title)}</option>)}</select></>}
       </fieldset>
       <Button type="submit" disabled={busy || !valid}>{t.addAction}</Button>
     </form>}
@@ -378,9 +381,9 @@ function ActionRow({ t, vessel, event, action, busy, run }: { t: Copy; vessel: s
   const kind = action.allowedSteps[0] ?? null;
   const outcomes = kind === 'VERIFY' ? ['VERIFIED', 'NOT_VERIFIED'] : kind === 'EFFECTIVENESS' ? ['EFFECTIVE', 'NOT_EFFECTIVE', 'INCONCLUSIVE'] : [];
   return <li data-action-state={action.state} data-effectiveness={action.effectiveness}>
-    <strong>{action.title}</strong> · {label(t, 'ak_' + action.kind)} · {t.owner}: <code>{action.ownerId.slice(0, 8)}</code> · {t.due}: <time dateTime={action.dueDate}>{action.dueDate}</time>
+    <strong>{presentTitle(action.title)}</strong> · {label(t, 'ak_' + action.kind)} · {t.owner}: <SystemValue value={action.ownerId.slice(0, 8)}/> · {t.due}: <DateTimeText value={action.dueDate}/>
     {action.overdue && <> <Badge tone="danger">{t.overdue}</Badge></>} · <Badge tone="neutral">{label(t, 'as_' + action.state)}</Badge> <Tone value={action.effectiveness} t={t} prefix="e_"/>
-    {action.steps.length > 0 && <ol>{action.steps.map(s => <li key={s.id}>{label(t, 'sk_' + s.kind)}{s.outcome && <> · {label(t, 'o_' + s.outcome)}</>} · {s.text} · <time dateTime={s.recordedAt}>{s.recordedAt}</time></li>)}</ol>}
+    {action.steps.length > 0 && <ol>{action.steps.map(s => <li key={s.id}>{label(t, 'sk_' + s.kind)}{s.outcome && <> · {label(t, 'o_' + s.outcome)}</>} · {s.text} · <DateTimeText value={s.recordedAt}/></li>)}</ol>}
     {kind && event.state === 'ACTION_TRACKING' && <div className="safety-row">
       <Reason id={`sa-step-${action.id}`} labelText={label(t, 'sk_' + kind)} value={text} onChange={setText}/>
       {outcomes.length > 0 && <select aria-label={t.outcome} value={outcome} onChange={e => setOutcome(e.target.value)}><option value="">{t.notSelected}</option>

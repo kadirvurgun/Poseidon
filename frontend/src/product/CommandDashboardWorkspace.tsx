@@ -26,6 +26,9 @@ import { lensLabels } from './workspace-lens-api'
 import { runErrorText } from './integration-definition-view'
 import { subjectName, workflowCopyOf } from './workflow-view'
 import { searchWorkspace, type SearchItem } from './workspace-search-api'
+import { DateTimeText } from '../components/DateTimeText'
+import { presentText } from '../lib/present-value'
+import { SystemValue } from '../components/CodeLabel'
 
 // SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126, the record screens of SCREENS-VOYAGE and SCREENS-CYBER, and the read-only screens of SCREENS-READONLY-A, SCREENS-READONLY-B and SCREENS-COMPLIANCE-2, over one server read. The server chooses the sections of each role;
 // this file only lays them out. Colour marks a due date in the past or a declared critical severity, never "safe".
@@ -97,14 +100,14 @@ function certificateFact(language: Locale, { key, value }: { key: string; value:
 // Recorded values keep the field names and the code labels of the owning module; the value itself is never converted.
 export function factText(language: Locale, kind: string, fact: { key: string; value: string }): { label: string; value: string } {
   if (['Certificate', 'AuditPack', 'PreSurveyChecklist'].includes(kind)) return certificateFact(language, fact)
-  if (['ImportBatch', 'IntegrationRun', 'AssuranceImport', 'InvitationDelivery', 'OfflineReceipt'].includes(kind)) return { label: pick(commandCopy[language], 'fact_' + fact.key) ?? fact.key, value: fact.value }
-  if (kind === 'CrewAssignment' || kind === 'DutyLedger') return { label: pick(commandCopy[language], 'fact_' + fact.key) ?? fact.key, value: fact.value }
-  if (kind === 'Voyage' || kind === 'WatchHandover') return { label: voyageFact(language, fact.key), value: fact.value }
+  if (['ImportBatch', 'IntegrationRun', 'AssuranceImport', 'InvitationDelivery', 'OfflineReceipt'].includes(kind)) return { label: pick(commandCopy[language], 'fact_' + fact.key) ?? fact.key, value: presentText(fact.value, language) }
+  if (kind === 'CrewAssignment' || kind === 'DutyLedger') return { label: pick(commandCopy[language], 'fact_' + fact.key) ?? fact.key, value: presentText(fact.value, language) }
+  if (kind === 'Voyage' || kind === 'WatchHandover') return { label: voyageFact(language, fact.key), value: presentText(fact.value, language) }
   const daily = kind.endsWith('DailyLog') ? kind.slice(0, -8) as DailyKind : null, ship = kind === 'PortActivity' ? 'Port' : kind === 'FuelRecord' ? 'Fuel' : null
   const fields: readonly { key: string; en: string; tr: string }[] = daily ? dailyFields(daily) : ship ? shipOpsFields(ship) : kind === 'Downtime' ? downtimeFieldInfo() : []
   const option = daily ? (dailyFields(daily).some(f => f.key === fact.key && f.kind === 'enum') ? dailyOptionLabel(fact.value, language) : fact.value) : ship && ['activity_type', 'record_type', 'fuel_type'].includes(fact.key) ? shipOpsOptionLabel(fact.value, language === 'en')
     : kind === 'Downtime' && fact.key === 'downtime_type' ? downtimeCodeLabel(fact.value, language === 'en') : fact.value
-  return { label: localizedLabel(fields.find(f => f.key === fact.key), language) ?? fact.key, value: option }
+  return { label: localizedLabel(fields.find(f => f.key === fact.key), language) ?? fact.key, value: presentText(option, language) }
 }
 const contextText = (language: Locale, key: string) => { const info = profileFields.find(f => f[0] === key); return key === 'company' ? commandCopy[language].company : info ? localizedLabel({ tr: info[2], en: info[3] }, language) : key }
 // What a list does not say. The same sentence stands next to every list of that source.
@@ -169,10 +172,10 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
         <Button variant="outline" size="sm" onClick={() => onNavigate(path)}>{scope === 'VESSEL_REQUIRED' ? c.changeVessel : t.allVessels}</Button></div>
       : scope === 'VESSEL_OPTIONAL' && <EnterpriseField label={t.vessel} htmlFor="command-vessel"><select id="command-vessel" value="" onChange={e => onNavigate(`${path}?vessel=${e.target.value}`)}>
           <option value="">{t.allVessels}</option>{data.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></EnterpriseField>}
-    <p className="technical-note">{t.asOf}: <time dateTime={data.asOf}>{data.asOf}</time> · {t.basis}</p>
+    <p className="technical-note">{t.asOf}: <DateTimeText value={data.asOf}/> · {t.basis}</p>
     <p className="technical-banner">{own || cyber.length > 0 || cargo ? voyageCopy[language].notice : c.notice}</p>
     {data.context.length > 0 && <dl className="command-facts">{data.context.map(f => <div key={f.key} data-state={f.state}><dt>{contextText(language, f.key)}</dt>
-      <dd>{f.value ?? (f.state === 'WITHHELD' ? t.withheld : f.state === 'UNREADABLE' ? c.unreadable : t.val_NOT_RECORDED)}</dd></div>)}</dl>}
+      <dd>{f.value !== null && f.value !== undefined ? presentText(f.value, language) : (f.state === 'WITHHELD' ? t.withheld : f.state === 'UNREADABLE' ? c.unreadable : t.val_NOT_RECORDED)}</dd></div>)}</dl>}
     {data.screenId === 'command-center' && data.canSearch && <CommandSearch language={language} onNavigate={onNavigate}/>}
     {(data.screenId === 'poseidon-copilot' || data.screenId === 'regulatory-ai-governance') && <><MachineBoundaries f={followUp[language]}/>
       <CopilotPanel key={data.screenId + data.vesselId} ask={data.screenId === 'poseidon-copilot'} vessel={data.vesselId} language={language} onNavigate={onNavigate}/></>}
@@ -206,7 +209,7 @@ function SectionPanel({ section: s, folded, ...view }: ViewProps & { section: Co
   const table = s.rows.length > 0 && <RowTable rows={s.rows} {...view}/>
   return <section className="technical-panel command-section" data-section={s.key} data-state={s.state} aria-label={title}>
     <h3>{title}{s.total !== null && <span> ({s.partial ? fill(t.atLeast, { value: s.total }) : s.total})</span>} <Badge tone="neutral">{pick(c, 'kind_' + s.kind)}</Badge></h3>
-    {s.state !== 'AVAILABLE' ? <p role="status">{pick(c, 'state_' + s.state)}{s.state === 'UNAVAILABLE' && <> · <code>{s.reason}</code></>}</p> : <>
+    {s.state !== 'AVAILABLE' ? <p role="status">{pick(c, 'state_' + s.state)}{s.state === 'UNAVAILABLE' && <> · <SystemValue value={s.reason}/></>}</p> : <>
       {missing > 0 && <p className="technical-note">{fill(t.covNotCollected, { count: missing, total: s.expectedVessels })}</p>}
       {s.partial && <p className="technical-note">{t.partial}</p>}
       {Object.hasOwn(sectionNotes, s.key) && <p className="technical-note">{c[sectionNotes[s.key]]}</p>}
@@ -233,8 +236,8 @@ function RowTable({ rows, data, t, c, language, onNavigate, withSection = false 
           {r.severity && <Badge tone={r.severity === 'CRITICAL' ? 'danger' : 'warning'}>{severityText(language, r)}</Badge>}
           {r.reasons.includes('OVERDUE') && <Badge tone="danger">{reasonText(language, 'OVERDUE')}</Badge>}</div>
           {r.reasons.some(x => x !== 'OVERDUE') && <ul className="technical-note">{r.reasons.filter(x => x !== 'OVERDUE').map(x => <li key={x}>{reasonText(language, x)}</li>)}</ul>}</td>
-        {due && <td>{r.dueDate ? <time dateTime={r.dueDate}>{r.dueDate}</time> : t.val_NOT_RECORDED}</td>}
-        <td>{r.at ? <time dateTime={r.at}>{r.at}</time> : t.val_NOT_RECORDED}</td>
+        {due && <td>{r.dueDate ? <DateTimeText value={r.dueDate}/> : t.val_NOT_RECORDED}</td>}
+        <td>{r.at ? <DateTimeText value={r.at}/> : t.val_NOT_RECORDED}</td>
       </tr> })}</tbody>
   </table></div>
 }

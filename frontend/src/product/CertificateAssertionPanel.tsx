@@ -11,6 +11,7 @@ import type { CertificateAssertionCapabilities, CertificateAssertionPage, Certif
 import { CertificateAssertionSummary } from './CertificateAssertionSummary';
 import { assertionStateLabel } from './certificate-copy';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
+import { DateTimeText } from '../components/DateTimeText';
 type Props = {
     vessel: string;
     record: CertificateDto;
@@ -183,7 +184,7 @@ export function CertificateAssertionPanel({ vessel, record, enabled, language, o
         {validation && <p role="alert" id={id + '-errors'}>{localizedText(en, "pairs.m_daf61f1ae2a7c169")}</p>}
         <EnterpriseActions aria-label={localizedText(en, "pairs.m_1dd4b59b38469926")}><Button variant="outline" disabled={busy || !!pending || !draft} onClick={() => { setDraft(null); setValidation(false); setFailure(null); onDirty(false); retry(n => n + 1); }}>{localizedText(en, "pairs.m_8f20e790467db10e")}</Button><Button type="submit" disabled={busy || !owner || !caps?.canRecord || !samePending || !pending && !mayRecord}>{pending ? (localizedText(en, "pairs.m_ad397a1907a280a4")) : (localizedText(en, "pairs.m_effd4eb0076d537f"))}</Button></EnterpriseActions>
       </form>
-      <section aria-label={localizedText(en, "pairs.m_d04de9c6f5577ad8")}><h3>{localizedText(en, "pairs.m_59f537bf32230298")}</h3>{!current?.page?.items.length && <p>{localizedText(en, "pairs.m_7246c9826bbe30d9")}</p>}{current?.page?.items.map(value => <details key={value.id}><summary>{localizedText(en, "pairs.m_535a68fb1925e166")} {value.revision} · {value.savedAt}</summary><CertificateAssertionSummary value={value} language={language}/></details>)}<EnterprisePagination label={localizedText(en, "pairs.m_bc8a7f634882d839")} previous={localizedText(en, "pairs.m_f084ff31f80ea85b")} next={localizedText(en, "pairs.m_40f5165d595b3230")} previousDisabled={!offset || retained || busy} nextDisabled={!current?.page?.hasMore || retained || busy} onPrevious={() => setOffset(n => Math.max(0, n - 25))} onNext={() => setOffset(n => n + 25)}/></section>
+      <section aria-label={localizedText(en, "pairs.m_d04de9c6f5577ad8")}><h3>{localizedText(en, "pairs.m_59f537bf32230298")}</h3>{!current?.page?.items.length && <p>{localizedText(en, "pairs.m_7246c9826bbe30d9")}</p>}{current?.page?.items.map(value => <details key={value.id}><summary>{localizedText(en, "pairs.m_535a68fb1925e166")} {value.revision} · <DateTimeText value={value.savedAt}/></summary><CertificateAssertionSummary value={value} language={language}/></details>)}<EnterprisePagination label={localizedText(en, "pairs.m_bc8a7f634882d839")} previous={localizedText(en, "pairs.m_f084ff31f80ea85b")} next={localizedText(en, "pairs.m_40f5165d595b3230")} previousDisabled={!offset || retained || busy} nextDisabled={!current?.page?.hasMore || retained || busy} onPrevious={() => setOffset(n => Math.max(0, n - 25))} onNext={() => setOffset(n => n + 25)}/></section>
     </>}
   </section>;
 }

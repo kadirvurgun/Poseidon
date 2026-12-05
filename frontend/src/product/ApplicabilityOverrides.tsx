@@ -5,6 +5,7 @@ import { Button } from '../components/ui/button'
 import { Badge } from '../components/ui/badge'
 import type { ApplicabilityReview } from './compliance-api'
 import * as service from './compliance-override-api'
+import { DateTimeText } from '../components/DateTimeText'
 
 // DEV-040 manual override review (60.03 §10). Honest by construction: the authority is UNCONFIGURED, so the
 // UI says an override requires a configured authority and never shows an approved or active state. Proposals
@@ -83,7 +84,7 @@ export function ApplicabilityOverrides({ vessel, review, evidence, language, csr
         <p>{t(OVERRIDE_TEXT.rule)}: {item.ruleId} / {item.ruleRevision} · {t(OVERRIDE_TEXT.baseResult)}: {item.baseResult}</p>
         <p>{t(OVERRIDE_ACTIONS[item.action])} · {t(OVERRIDE_REASONS[item.reasonCode] ?? OVERRIDE_TEXT.reason)}</p>
         <p>{t(OVERRIDE_TEXT.state)}: <strong data-state={item.state}>{t(OVERRIDE_STATES[item.state])}</strong> · {t(OVERRIDE_TEXT.validity)}: <span data-validity={item.currentValidity}>{t(OVERRIDE_VALIDITY[item.currentValidity])}</span></p>
-        <p>{t(OVERRIDE_TEXT.validFrom)}: {item.validFrom} · {t(OVERRIDE_TEXT.reviewAt)}: {item.reviewAt} · {t(OVERRIDE_TEXT.expiresAt)}: {item.expiresAt}</p>
+        <p>{t(OVERRIDE_TEXT.validFrom)}: <DateTimeText value={item.validFrom}/> · {t(OVERRIDE_TEXT.reviewAt)}: <DateTimeText value={item.reviewAt}/> · {t(OVERRIDE_TEXT.expiresAt)}: <DateTimeText value={item.expiresAt}/></p>
         {item.rationale && <p>{item.rationale}</p>}
         {item.state === 'IN_REVIEW' && <div>
           <label>{t(OVERRIDE_TEXT.decisionReason)}<textarea value={decisionReason} maxLength={2000} disabled={busy || offline} onChange={e => setDecisionReason(e.target.value)}/></label>

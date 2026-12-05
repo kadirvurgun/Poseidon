@@ -259,6 +259,29 @@ public static class FoundationIdentity
 
     public static readonly TimeSpan InvitationSessionLifetime = TimeSpan.FromMinutes(10);
 
+    // U-03 (PO UAT 05.12.2026, B-02/B-18): a working user was signed out every ~5 minutes because the session cookie
+    // expired with the ID token (Keycloak access/ID token lifespan 300 s). The ID token only proves the sign-in moment;
+    // the application session is this cookie: 30 minutes idle (sliding, renewed by use) and at most 10 hours in total,
+    // after which a new IdP sign-in is required. Every request still revalidates membership (MembershipSessionGate).
+    public static readonly TimeSpan SessionIdleTimeout = TimeSpan.FromMinutes(30);
+    public static readonly TimeSpan SessionAbsoluteLifetime = TimeSpan.FromHours(10);
+    public const string SessionStartedClaim = "poseidon_session_started";
+
+    public static Claim SessionStarted(DateTimeOffset now) =>
+        new(SessionStartedClaim, now.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture), ClaimValueTypes.Integer64);
+
+    /// <summary>True when the session passed its absolute lifetime. A provisioned/configured session without a start claim
+    /// was issued before this rule and is treated as expired, so no session outlives the cap.</summary>
+    public static bool SessionPastAbsoluteLifetime(ClaimsPrincipal principal, DateTimeOffset now)
+    {
+        if (principal.FindFirst(ActorResolver.SessionSourceClaim)?.Value == ActorResolver.InvitationSource) return false; // own 10 minute non-sliding cap
+        var values = principal.FindAll(SessionStartedClaim).ToArray();
+        if (values.Length != 1 || !long.TryParse(values[0].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var seconds))
+            return true;
+        var started = DateTimeOffset.FromUnixTimeSeconds(seconds);
+        return started > now.AddMinutes(1) || now - started >= SessionAbsoluteLifetime;
+    }
+
     // USER-ADMIN-02 (QA N6): the decision OnTokenValidated applies to an IdP-validated identity that resolved to no
     // membership. Only a login that returns to the invitation page, for an identity with exactly one issuer and subject and
     // no operator entry, gets an invitation session: claims sub/iss/source only, lifetime min(ID token, 10 minutes).
@@ -311,8 +334,8 @@ public static class FoundationIdentity
             o.Cookie.HttpOnly = true;
             o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             o.Cookie.SameSite = SameSiteMode.Lax;
-            o.ExpireTimeSpan = TimeSpan.FromMinutes(30);
-            o.SlidingExpiration = false;
+            o.ExpireTimeSpan = SessionIdleTimeout;
+            o.SlidingExpiration = true; // U-03: renewed while in use; an idle tab still ends after 30 minutes.
             o.Events = new CookieAuthenticationEvents
             {
                 OnRedirectToLogin = c => { c.Response.StatusCode = 401; return Task.CompletedTask; },
@@ -322,7 +345,7 @@ public static class FoundationIdentity
                     // A provisioned session is revalidated by MembershipSessionGate against the database on every request.
                     var actors = c.HttpContext.RequestServices.GetRequiredService<ActorResolver>();
                     if (!settings.Configured || actors.Resolve(c.Principal!) == null && actors.ProvisionedIdentityFor(c.Principal!) == null &&
-                        actors.InvitationIdentityFor(c.Principal!) == null)
+                        actors.InvitationIdentityFor(c.Principal!) == null || SessionPastAbsoluteLifetime(c.Principal!, c.HttpContext.UtcNow()))
                         c.RejectPrincipal();
                     return Task.CompletedTask;
                 }
@@ -382,6 +405,7 @@ public static class FoundationIdentity
                         c.Principal = invitation.Principal;
                         c.Properties!.ExpiresUtc = invitation.ExpiresUtc;
                         c.Properties.IsPersistent = false;
+                        c.Properties.AllowRefresh = false; // An invitation session never slides past its own cap.
                         return;
                     }
                     if (identity == null || !identity.Provisioned && (actor == null || !actor.Permissions.Contains("directory.read")))
@@ -410,11 +434,14 @@ public static class FoundationIdentity
                         claims.Add(new Claim(ActorResolver.ProvisionedTenantClaim, identity.TenantId.ToString("D")));
                         claims.Add(new Claim(ActorResolver.SessionSourceClaim, ActorResolver.ProvisionedSource));
                     }
+                    var now = c.HttpContext.UtcNow();
+                    claims.Add(SessionStarted(now));
                     c.Principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Oidc));
-                    // Cookie must expire no later than the validated ID token, with a 30 minute ceiling.
-                    var expiry = new DateTimeOffset(c.SecurityToken.ValidTo, TimeSpan.Zero);
-                    var ceiling = c.HttpContext.UtcNow().AddMinutes(30);
-                    c.Properties!.ExpiresUtc = expiry < ceiling ? expiry : ceiling;
+                    // U-03: the session starts with one idle window and slides with use; the ID token's short lifetime
+                    // (validated above) is not the session lifetime. SessionAbsoluteLifetime caps the total.
+                    c.Properties!.IssuedUtc = now;
+                    c.Properties.ExpiresUtc = now + SessionIdleTimeout;
+                    c.Properties.AllowRefresh = true;
                     c.Properties.IsPersistent = false;
                 },
                 OnTicketReceived = async c => await c.HttpContext.RequestServices.GetRequiredService<SecurityAudit>()

@@ -1,0 +1,30 @@
+/* U-12 (PO UAT 05.12.2026, B-10, K-06/K-07/K-12): readable tables at 894, 1280, 1366 px and on tablets.
+   Root cause: cells inherited overflow-wrap:anywhere, which lets the browser shrink a column to one letter, and
+   tables without a scroll container pushed the page sideways or were clipped at the inline start.
+   Here: words never break inside a cell (only between words, or a very long token at its end), the table keeps a
+   readable minimum width, and the nearest container scrolls horizontally inside the page instead of the page itself. */
+:where(.product-shell, .enterprise-shell) > main { min-inline-size: 0; }
+:where(.product-shell, .enterprise-shell) main :is(div, section, details, article, figure):has(> table) {
+  max-inline-size: 100%; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+}
+:where(.product-shell, .enterprise-shell) main table { min-inline-size: min(100%, 36rem); }
+:where(.product-shell, .enterprise-shell) main table :is(th, td) {
+  overflow-wrap: break-word !important; word-break: normal !important; hyphens: manual; min-inline-size: 6rem;
+}
+:where(.product-shell, .enterprise-shell) main table thead th { white-space: nowrap; }
+/* Codes, references and identifiers stay on one line; long ones are cut with an ellipsis and keep the full text in title. */
+:where(.product-shell, .enterprise-shell) main table :is(td, th) :is(code, .code-label__code, .table-code) {
+  display: inline-block; max-inline-size: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom;
+  overflow-wrap: normal !important; word-break: normal !important;
+}
+/* Keyboard users can reach the scroll position: a focus ring on the scrolling region. */
+:where(.product-shell, .enterprise-shell) main :is(div, section)[role="region"]:has(> table):focus-visible { outline: 2px solid var(--ring, currentColor); outline-offset: 2px; }
+@media (max-width: 48rem) {
+  /* Screens that turn rows into labelled blocks on phones keep that layout; no minimum width there. */
+  :where(.product-shell, .enterprise-shell) main .parameter-table table { min-inline-size: 0; }
+  :where(.product-shell, .enterprise-shell) main .parameter-table :is(th, td) { min-inline-size: 0; }
+}
+@media (max-width: 650px) {
+  :where(.product-shell, .enterprise-shell) main .crew-enterprise-table table { min-inline-size: 0; }
+  :where(.product-shell, .enterprise-shell) main .crew-enterprise-table :is(th, td) { min-inline-size: 0; overflow-wrap: anywhere !important; }
+}

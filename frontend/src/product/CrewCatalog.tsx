@@ -3,6 +3,7 @@ import { type Locale as AppLocale } from "../i18n";
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from './api';
 import { readCatalog, saveCatalog, type Catalog, type CatalogCommand } from './crew-catalog-api';
+import { DateTimeText } from '../components/DateTimeText';
 // Mounted with the actual session/context key by the owning workspace. No persistence of proposal text.
 export function CrewCatalog({ vessel, language, csrf, onDirty, onChanged }: {
     vessel: string;
@@ -97,7 +98,7 @@ export function CrewCatalog({ vessel, language, csrf, onDirty, onChanged }: {
     {!data && !error && <p role="status">{localizedText(en, "pairs.m_80835e539d338514")}</p>}
     {error > 0 && <p role="alert">{[401, 403, 404].includes(error) ? (localizedText(en, "pairs.m_2b0b32dbe0648f68")) : (localizedText(en, "pairs.m_82a27fa52a81253b"))}</p>}
     {data && <><p>{localizedText(en, "pairs.m_bf38873d310ce8df")}: {data.activeRevision ?? (localizedText(en, "pairs.m_48bc5d350746563d"))}</p>
-      <ol>{data.items.map(e => <li key={e.revision}>{e.revision} · {e.state} · {e.policyVersion} · {e.savedAt}<p>{e.reason}</p></li>)}</ol>
+      <ol>{data.items.map(e => <li key={e.revision}>{e.revision} · {e.state} · {e.policyVersion} · <DateTimeText value={e.savedAt}/><p>{e.reason}</p></li>)}</ol>
       {data.actions.length > 0 && <><fieldset disabled={state === 'saving' || state === 'uncertain' || state === 'conflict'}>
         <label>{localizedText(en, "pairs.m_540d9fd15a75d9b6")}<textarea maxLength={1000} value={reason} onChange={e => setReason(e.target.value)}/></label>
         {data.actions.some(a => a.action === 'draft') && <label>{localizedText(en, "pairs.m_4f7cc98e3e5e4e47")}<textarea value={proposal} onChange={e => setProposal(e.target.value)}/></label>}

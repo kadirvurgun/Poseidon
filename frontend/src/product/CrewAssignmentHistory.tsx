@@ -3,6 +3,7 @@ import { type Locale as AppLocale } from "../i18n";
 import { useEffect, useState } from 'react';
 import { ApiError } from './api';
 import { history, type CrewHistoryRow } from './crew-api';
+import { DateTimeText } from '../components/DateTimeText';
 export function CrewAssignmentHistory({ vessel, assignment, language }: {
     vessel: string;
     assignment: string;
@@ -40,7 +41,7 @@ export function CrewAssignmentHistory({ vessel, assignment, language }: {
     <button disabled={!rows || !more} onClick={() => setOffset(x => x + 25)}>{localizedText(en, "pairs.m_4763364381a5af10")}</button>
     {rows && (rows.length === 0 ? <p>{localizedText(en, "pairs.m_c97cdf787e378a37")}</p> : <ol>{rows.map(r => <li key={r.revision}>
       {r.revision} · {r.status} · {r.from ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))} — {r.to ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))}
-      <dl><dt>{localizedText(en, "pairs.m_d7ddba8b10c848cd")}</dt><dd>{r.savedAt}</dd><dt>{localizedText(en, "pairs.m_499af7a3eda46ca2")}</dt><dd>{r.assignmentPolicyVersion ?? (localizedText(en, "pairs.m_a7854587f4af1a4c"))}</dd>
+      <dl><dt>{localizedText(en, "pairs.m_d7ddba8b10c848cd")}</dt><dd><DateTimeText value={r.savedAt}/></dd><dt>{localizedText(en, "pairs.m_499af7a3eda46ca2")}</dt><dd>{r.assignmentPolicyVersion ?? (localizedText(en, "pairs.m_a7854587f4af1a4c"))}</dd>
         <dt>{localizedText(en, "pairs.m_9f8ec433e53371b4")}</dt><dd>{r.positionPolicyVersion ?? (localizedText(en, "pairs.m_a7854587f4af1a4c"))}</dd></dl>
     </li>)}</ol>)}
   </section>;

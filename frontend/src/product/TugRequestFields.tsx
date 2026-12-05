@@ -4,6 +4,7 @@ import { type Locale as AppLocale } from "../i18n";
 import { EnterpriseField, EnterpriseFormGrid } from './EnterprisePatterns';
 import { tugLabel } from './tug-labels';
 import type { TugContext, TugInputs } from './tug-api';
+import { DateTimeInput } from '../components/DateTimeInput';
 type Props = {
     inputs: TugInputs;
     context: TugContext;
@@ -29,7 +30,7 @@ export function TugRequestFields({ inputs, context, language, disabled, errors, 
         return <EnterpriseField key={key} htmlFor={id} label={localizedTuple(labels[key], en, 1)} className={['notes', 'specialRequirements'].includes(key) ? 'tug-field-wide' : undefined}>
       {options ? <select {...common} value={inputs[key] ?? ''} onChange={event => onChange(key, event.target.value || null)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{options.map(value => <option key={value} value={value}>{tugLabel(value, language)}</option>)}</select>
                 : ['notes', 'specialRequirements'].includes(key) ? <textarea {...common} rows={3} maxLength={2000} value={String(inputs[key] ?? '')} onChange={event => onChange(key, event.target.value || null)}/>
-                    : key === 'requestedStart' || key === 'requestedEnd' ? <input {...common} type="datetime-local" step="1" value={inputs[key]?.replace(/Z$/, '').slice(0, 19) ?? ''} onChange={event => onChange(key, event.target.value ? `${event.target.value.length === 16 ? event.target.value + ':00' : event.target.value}Z` : null)}/>
+                    : key === 'requestedStart' || key === 'requestedEnd' ? <DateTimeInput {...common} value={inputs[key] as string | null} onChange={value => onChange(key, value || null)}/>
                         : key === 'requiredTugCount' ? <input {...common} type="number" min="1" max="1000" step="1" value={inputs[key] ?? ''} onChange={event => onChange(key, event.target.value ? Number(event.target.value) : null)}/>
                             : <input {...common} inputMode={key === 'requiredBollardPull' ? 'decimal' : undefined} maxLength={key === 'requiredBollardPull' ? 11 : 200} value={String(inputs[key] ?? '')} onChange={event => onChange(key, event.target.value || null)}/>}
       {error?.length ? <p id={`${id}-error`} role="alert">{localizedText(en, "pairs.m_f6815c0301b68ca7")}</p> : null}

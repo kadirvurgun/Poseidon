@@ -5,6 +5,8 @@ import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { ApiError } from './api';
 import { assuranceApi, decodePack, sendCommand, type Pack, type PackList } from './assurance-api';
+import { DateTimeText } from '../components/DateTimeText';
+import { SystemValue } from '../components/CodeLabel';
 
 // S10 WP-A DEV-064 / T-S10-001: audit-ready pack. A pack is a system compilation, not an official record: the label is
 // always shown. The server re-authorizes every item on each read; excluded items are only counted. Superseded evidence
@@ -41,12 +43,12 @@ export function AuditPackPanel({ vessel, csrf, online, language }: { vessel: str
     <p role="note" data-label="SYSTEM_COMPILATION_NOT_OFFICIAL_RECORD"><Badge tone="warning">{t.label}</Badge></p>
     {!online && <p role="status" data-state="offline">{t.offline}</p>}
     {error > 0 && <p role="alert">{error === 403 ? t.denied : t.loadError}</p>}
-    {failure && <p role="alert" data-code={failure}>{failure === 'pack_scope_empty' ? t.scopeEmpty : t.failed} <code>{failure}</code></p>}
+    {failure && <p role="alert" data-code={failure}>{failure === 'pack_scope_empty' ? t.scopeEmpty : t.failed} <SystemValue value={failure}/></p>}
     {list && <>
       {list.canCompile && <Button type="button" disabled={busy || !online || !csrf} onClick={() => void compile()}>{busy ? t.compiling : t.compile}</Button>}
       {list.items.length === 0 ? <p role="status" data-state="empty">{t.empty}</p> :
         <ul aria-label={t.packs}>{list.items.map(p => <li key={p.id}><Button type="button" variant={pack?.id === p.id ? 'default' : 'outline'} onClick={() => void open(p.id)}>
-          {t.asOf} <time dateTime={p.asOf}>{p.asOf}</time> · {p.itemCount} {t.items}{p.createdByMe ? ` · ${t.mine}` : ''}</Button></li>)}</ul>}
+          {t.asOf} <DateTimeText value={p.asOf}/> · {p.itemCount} {t.items}{p.createdByMe ? ` · ${t.mine}` : ''}</Button></li>)}</ul>}
       {list.hasMore && <p role="note">{t.more}</p>}
     </>}
     {pack && <PackView pack={pack} vessel={vessel} t={t}/>}
@@ -56,8 +58,8 @@ export function AuditPackPanel({ vessel, csrf, online, language }: { vessel: str
 function PackView({ pack, vessel, t }: { pack: Pack; vessel: string; t: Copy }) {
   return <article aria-label={t.pack} data-testid="audit-pack-view">
     <dl>
-      <div><dt>{t.asOf}</dt><dd><time dateTime={pack.asOf}>{pack.asOf}</time></dd></div>
-      <div><dt>{t.manifestHash}</dt><dd><code>{pack.manifestHash}</code></dd></div>
+      <div><dt>{t.asOf}</dt><dd><DateTimeText value={pack.asOf}/></dd></div>
+      <div><dt>{t.manifestHash}</dt><dd><SystemValue value={pack.manifestHash}/></dd></div>
       <div><dt>{t.items}</dt><dd>{pack.included} / {pack.itemCount}</dd></div>
     </dl>
     {pack.excluded > 0 && <p role="note" data-state="excluded">{t.excluded.replace('{{count}}', String(pack.excluded))}</p>}
@@ -67,7 +69,7 @@ function PackView({ pack, vessel, t }: { pack: Pack; vessel: string; t: Copy }) 
     <table><thead><tr><th scope="col">{t.kind}</th><th scope="col">{t.resource}</th><th scope="col">{t.state}</th><th scope="col">{t.integrity}</th><th scope="col">{t.links}</th></tr></thead>
       <tbody>{pack.items.map(i => <tr key={i.ordinal} data-state={i.state} data-integrity={i.integrity}>
         <td>{label(t, 'kind_' + i.kind)}</td>
-        <td><bdi dir="ltr">{i.resourceId}</bdi> · r{i.revision}{i.savedAt && <> · <time dateTime={i.savedAt}>{i.savedAt}</time></>}</td>
+        <td><bdi dir="ltr">{i.resourceId}</bdi> · r{i.revision}{i.savedAt && <> · <DateTimeText value={i.savedAt}/></>}</td>
         <td><Badge tone={i.state === 'Current' || i.state === 'Recorded' ? 'neutral' : 'warning'}>{label(t, 'state_' + i.state)}</Badge></td>
         <td><Badge tone={i.integrity === 'Match' ? 'neutral' : 'warning'}>{label(t, 'integrity_' + i.integrity)}</Badge></td>
         <td>{i.fileHref && <a href={i.fileHref}>{t.file}</a>} {i.historyHref && <a href={i.historyHref.replace('/api/v1/audit?', '/app/audit?')}>{t.history}</a>}</td>

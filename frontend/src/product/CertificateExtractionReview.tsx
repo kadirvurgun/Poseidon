@@ -12,6 +12,8 @@ import { certificatesApi, type CertificateDto } from './certificates-api';
 import { certificateExtractionApi, freezeExtraction, type CertificateExtraction, type ConfirmableField, type ExtractionAttempt, type ExtractionField } from './certificate-extraction-api';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import './certificate-extraction.css';
+import { DateTimeText } from '../components/DateTimeText';
+import { SystemValue } from '../components/CodeLabel';
 export type CertificateExtractionReviewProps = {
     vessel: string;
     certificateId: string;
@@ -203,7 +205,7 @@ export function CertificateExtractionReview({ vessel, certificateId, expectedVer
                     return <div className={`certificate-extraction-fact${field.lowConfidence ? ' certificate-extraction-review' : ''}`} key={field.key}>
               <div><strong>{label}</strong><span>{field.confidence === null ? (localizedText(en, "pairs.m_9a214d467aaf7049")) : `${Math.round(field.confidence * 100)}%`}{field.page !== null && ` · ${localizedText(en, "pairs.m_184525c5f4abe995")} ${field.page}`}{field.region && ` · ${localizedText(en, "pairs.m_6a4ee1c3d53a8c2f")} ${Math.round(field.region.x * 100)}%, ${Math.round(field.region.y * 100)}%`}</span><Badge tone="warning">{field.ambiguous ? (localizedText(en, "pairs.m_c7911ebbb226ea1e")) : field.lowConfidence ? (localizedText(en, "pairs.m_eef646bf042a1867")) : (localizedText(en, "pairs.m_6edb7d9a4aca3fd7"))}</Badge></div>
               {writable ? <><label htmlFor={`${id}-${field.key}`}>{localizedText(en, "pairs.m_2ba01c331dadc017")} · {label}</label><input id={`${id}-${field.key}`} value={values[key] ?? ''} maxLength={512} disabled={busy || !!pending || !current.canConfirm} onChange={event => { setValues(previous => ({ ...previous, [key]: event.target.value })); setSelected(previous => previous.filter(f => f !== key)); }}/><label><input type="checkbox" checked={selected.includes(key)} disabled={busy || !!pending || !current.canConfirm} onChange={event => setSelected(previous => event.target.checked ? [...previous, key] : previous.filter(f => f !== key))}/>{localizedText(en, "pairs.m_a3ceb6f6f95bd980")} · {label}</label></> : <p>{field.value ?? (localizedText(en, "pairs.m_c7522b6efb2897ac"))} · {localizedText(en, "pairs.m_9eeed9a0aff40f8c")}</p>}
-              <details><summary>{localizedText(en, "pairs.m_f0c42fff3b4f9e7e")}</summary><ul>{field.reasons.map(reason => <li key={reason}><code>{reason}</code></li>)}</ul></details>
+              <details><summary>{localizedText(en, "pairs.m_f0c42fff3b4f9e7e")}</summary><ul>{field.reasons.map(reason => <li key={reason}><SystemValue value={reason}/></li>)}</ul></details>
             </div>;
                 })}</div>
           <label><input type="checkbox" checked={contextConfirmed} disabled={busy || !!pending || !current.canConfirm} onChange={event => setContextConfirmed(event.target.checked)}/>{localizedText(en, "pairs.m_9d84a9a0d7b3c19b")}</label>
@@ -211,7 +213,7 @@ export function CertificateExtractionReview({ vessel, certificateId, expectedVer
           {!current.canConfirm && <p>{localizedText(en, "pairs.m_533caf37ad49ba61")}</p>}
           <EnterpriseActions><Button type="button" variant="outline" disabled={busy || !!pending} onClick={() => { if (current) pilotForVessel(vessel, area => pilotAiOutcome(area, 'OCR', 'REJECTED')); setPreview(null); setValues({}); setSelected([]); setContextConfirmed(false); setFailure(null); setValidation(false); }}>{localizedText(en, "pairs.m_c29e33a3537102d5")}</Button><Button type="submit" disabled={busy || !current.canConfirm || !!pending && !samePending}>{pending ? (localizedText(en, "pairs.m_21646f70a1e8e004")) : (localizedText(en, "pairs.m_9f8203c2bde11b22"))}</Button></EnterpriseActions>
         </form>
-        <details><summary>{localizedText(en, "pairs.m_3bc25afd3fc60eff")}</summary><dl><dt>{localizedText(en, "pairs.m_548b333bda9137be")}</dt><dd>{current.modelVersion} / {current.promptVersion}</dd><dt>{localizedText(en, "pairs.m_6979312f892b4c80")}</dt><dd>{current.policyVersion} / <time dateTime={current.expiresAt}>{current.expiresAt}</time></dd><dt>{localizedText(en, "pairs.m_7bb902c2524638fe")}</dt><dd><code>{current.sourceVersion}</code></dd></dl></details>
+        <details><summary>{localizedText(en, "pairs.m_3bc25afd3fc60eff")}</summary><dl><dt>{localizedText(en, "pairs.m_548b333bda9137be")}</dt><dd>{current.modelVersion} / {current.promptVersion}</dd><dt>{localizedText(en, "pairs.m_6979312f892b4c80")}</dt><dd>{current.policyVersion} / <DateTimeText value={current.expiresAt}/></dd><dt>{localizedText(en, "pairs.m_7bb902c2524638fe")}</dt><dd><SystemValue value={current.sourceVersion}/></dd></dl></details>
       </>}
     </>}
   </section>;

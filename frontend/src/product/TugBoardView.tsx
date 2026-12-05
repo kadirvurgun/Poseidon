@@ -11,6 +11,8 @@ import { localizedCopy } from '../i18n/messages';
 import { TugJobStateBadge, tugLifecycleCodeLabel } from './TugJobLifecycle';
 import { tugLabel } from './tug-labels';
 import './tug-board.css';
+import { DateTimeText } from '../components/DateTimeText';
+import { parseInstant } from '../lib/datetime';
 export type TugBoardFilter = {
     q: string;
     priority: string;
@@ -48,8 +50,8 @@ export function TugBoardView({ board, priorities, filter, language, offline, onF
     const filtered = !!(filter.q || filter.priority || filter.state || filter.window);
     const [query, setQuery] = useState(filter.q);
     const unknown = localizedText(en, "pairs.m_a5a7675bd7000dbd");
-    const format = new Intl.DateTimeFormat(language, { calendar: 'gregory', timeZone: 'UTC', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', year: 'numeric', hourCycle: 'h23' });
-    const time = (value: string | null) => value && Number.isFinite(Date.parse(value)) ? <time dateTime={value}>{format.format(new Date(value))}</time> : unknown;
+    // U-04: local time with the zone written out; an empty or placeholder (1970) time reads as unknown.
+    const time = (value: string | null) => parseInstant(value) ? <DateTimeText value={value} language={language}/> : unknown;
     const apply = (patch: Partial<TugBoardFilter>) => onFilter({ ...filter, q: query, offset: 0, ...patch });
     return <section className="tug-board-view" aria-label={localizedText(en, "pairs.m_882498b813c3ee10")}>
     {board && <div className="enterprise-metrics enterprise-page-summary" aria-label={localizedText(en, "pairs.m_38ca145408f79bbd")}>

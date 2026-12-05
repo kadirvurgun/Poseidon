@@ -9,6 +9,7 @@ import { isGuid } from './identifiers'
 import { certificatesApi, emptyRenewalDecision, type RenewalDecision, type RenewalDto, type RenewalMatch, type RenewalRequirementStatus, type RenewalState, type RenewalTransition } from './certificates-api'
 import { CertificateReplacementPicker, type CertificateReplacementPin } from './CertificateReplacementPicker'
 import { CertificateDocumentPicker } from './CertificateDocumentPicker'
+import { SystemValue } from '../components/CodeLabel'
 
 // DEV-044 renewal workflow v1 (60.04 VC-012). The server decides every gate (state, owner,
 // UNKNOWN requirements, effective boundary, Human-only verify/complete and separation of
@@ -121,13 +122,13 @@ export function CertificateRenewalWorkflowPanel({ vessel, record, enabled, langu
   return <section className="certificate-metadata-form" aria-label={t(RENEWAL_TEXT.heading)} aria-busy={busy}>
     <h3>{t(RENEWAL_TEXT.heading)}</h3>
     <p>{t(RENEWAL_TEXT.intro)}</p>
-    <p>{t(RENEWAL_TEXT.state)}: <RenewalStateBadge state={record.state} language={language}/>{record.transition && <> · <code>{record.transition}</code></>}</p>
+    <p>{t(RENEWAL_TEXT.state)}: <RenewalStateBadge state={record.state} language={language}/>{record.transition && <> · <SystemValue value={record.transition}/></>}</p>
     <p className="certificate-field-hint">{t(RENEWAL_TEXT.notLegal)}</p>
     {!online && <p role="status">{t(RENEWAL_TEXT.offline)}</p>}
     {!owner && online && <p role="status">{t(RENEWAL_TEXT.loading)}</p>}
     {stale && <p role="alert">{t(RENEWAL_TEXT.stale)}</p>}
     {recorded && !failure && <p role="status">{t(RENEWAL_TEXT.recorded)}</p>}
-    {failure && <p role="alert">{pending ? t(RENEWAL_TEXT.unknown) : sodRefused ? t(RENEWAL_TEXT.sodRefused) : conflict ? t(RENEWAL_TEXT.conflict) : t(RENEWAL_TEXT.failed)}{failure.code && <> · <code>{failure.code}</code></>}</p>}
+    {failure && <p role="alert">{pending ? t(RENEWAL_TEXT.unknown) : sodRefused ? t(RENEWAL_TEXT.sodRefused) : conflict ? t(RENEWAL_TEXT.conflict) : t(RENEWAL_TEXT.failed)}{failure.code && <> · <SystemValue value={failure.code}/></>}</p>}
     {!allowed.length ? <p>{t(RENEWAL_TEXT.noSteps)}</p> : <form noValidate aria-label={t(RENEWAL_TEXT.next)} onSubmit={event => { event.preventDefault(); void submit() }}>
       <EnterpriseFormGrid disabled={!may}><legend>{t(RENEWAL_TEXT.next)}</legend>
         {select('action', RENEWAL_TEXT.step, action || null, Object.fromEntries(allowed.map(a => [a, RENEWAL_ACTIONS[a]])), value => choose((value ?? '') as RenewalTransition | ''))}

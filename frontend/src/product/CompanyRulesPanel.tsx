@@ -10,6 +10,8 @@ import { HrNotice, HrState, useHrCommand, useHrData } from './hr-shared'
 import { nextKey } from './management-review-api'
 import { personName, reviewCopyOf } from './management-review-view'
 import './hr.css'
+import { SystemValue } from '../components/CodeLabel'
+import { presentTitle } from '../lib/synthetic-text'
 
 // 54.01 tenant configuration: the rules the sources leave to the company. config.draft enters a version, config.approve of another person approves it.
 // The page shows the approved version first; the server decides who may do what.
@@ -41,7 +43,7 @@ function Rule({ rule: r, ctx }: { rule: CompanyRule; ctx: Ctx }) {
   const { c, language, list, disabled, run } = ctx, x = reviewCopyOf(language), who = (id: string) => personName(id, list.people, x), [reason, setReason] = useState(''), ready = !disabled && reason.trim().length >= 10, field = 'reason-' + r.id
   const decide = (decision: 'APPROVE' | 'WITHDRAW') => void run(companyRuleCommand(`/${r.id}/decision`, { expectedVersion: r.version, contentHash: r.hash, decision, reason: reason.trim() }))
   return <article data-rule-state={r.state}>
-    <h4>{r.content.title ?? c.p.notRecorded} · {c.r.revision} {r.revision} <Badge tone={r.state === 'APPROVED' ? 'info' : r.state === 'DRAFT' ? 'warning' : 'neutral'}>{ruleWord(c, 'st_' + r.state)}</Badge></h4>
+    <h4>{presentTitle(r.content.title) ?? c.p.notRecorded} · {c.r.revision} {r.revision} <Badge tone={r.state === 'APPROVED' ? 'info' : r.state === 'DRAFT' ? 'warning' : 'neutral'}>{ruleWord(c, 'st_' + r.state)}</Badge></h4>
     {r.provenance === 'SyntheticUnverified' && <p role="note" data-state="fictional"><Badge tone="warning">{c.fictional}</Badge></p>}
     <Content kind={r.kind} content={r.content} ctx={ctx}/>
     <p><small>{who(r.actorId)} · {when(r.savedAt)}{r.approvedBy && <> · {ruleWord(c, 'st_APPROVED')}: {who(r.approvedBy)} · {when(r.approvedAt!)} · <bdi>{r.approvalReason}</bdi></>}{r.endedAt && <> · {when(r.endedAt)} · <bdi>{r.endReason}</bdi></>}</small></p>
@@ -77,7 +79,7 @@ function Content({ kind, content: v, ctx }: { kind: RuleKind; content: RuleConte
   if (shape.inputs) facts.push([l.inputs, v.requiredInputs.map(i => inputName(kind, i, language)).join(', ') || c.p.none])
   if (kind === 'GOVERNANCE_INDEPENDENCE_POLICY') facts.push(...independence.map(([key, label]): [string, ReactNode] => [c[label], yes(v[key])]))
   return <><dl className="hr-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    {v.items.length > 0 && <><h5>{listKinds.includes(kind) ? c.entries : l.items}</h5><ol>{v.items.map(i => <li key={i.key}><code>{i.key}</code> {i.text ?? none}<small>{i.area && <> · {ruleWord(c, 'ar_' + i.area)}</>}{i.required !== null && <> · {i.required ? c.r.required : c.optional}</>}{i.allowNotApplicable && <> · {c.allowNa}</>}</small></li>)}</ol></>}
+    {v.items.length > 0 && <><h5>{listKinds.includes(kind) ? c.entries : l.items}</h5><ol>{v.items.map(i => <li key={i.key}><SystemValue value={i.key}/> {i.text ?? none}<small>{i.area && <> · {ruleWord(c, 'ar_' + i.area)}</>}{i.required !== null && <> · {i.required ? c.r.required : c.optional}</>}{i.allowNotApplicable && <> · {c.allowNa}</>}</small></li>)}</ol></>}
     {v.mandates.length > 0 && <><h5>{c.mandates}</h5><ul>{v.mandates.map((m, n) => <li key={n}>{mandateName(m, ctx)}: {m.approvals.map(a => approvalName(a, c)).join(', ') || none}</li>)}</ul></>}</>
 }
 

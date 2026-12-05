@@ -17,6 +17,8 @@ import { RiskBanner, RiskReason, reasonValid, type RiskIssue } from './RiskWorks
 import { utc } from './safety-screens-view'
 import { name, word } from './technical-screens-view'
 import './risk-workspace.css'
+import { SystemValue } from '../components/CodeLabel'
+import { presentTitle } from '../lib/synthetic-text'
 
 // connector-catalog and integration-mapping; 63.02 §3-7. Two lists of definitions with the same life: draft, review by another person, new
 // version, retirement. Approval covers the text. The
@@ -142,7 +144,7 @@ function Detail({ head, x, busy, command, onEdit, children }: { head: Head; x: I
   const step = (suffix: 'revise' | 'retire') => command('POST', `/${head.id}/${suffix}`, { expectedVersion, reason: reason.trim() })
   return <section className="risk-panel risk-detail" aria-labelledby="definition-title">
     <h2 id="definition-title">{head.code}</h2>
-    <p><State state={head.state} x={x}/> {i.versionNo} {head.versionNo}{head.provenance === 'SyntheticUnverified' && <> · <code>{head.provenance}</code></>}</p>
+    <p><State state={head.state} x={x}/> {i.versionNo} {head.versionNo}{head.provenance === 'SyntheticUnverified' && <> · <SystemValue value={head.provenance}/></>}</p>
     <dl className="risk-facts"><dt>{x.m.company}</dt><dd>{name(head.company.code, head.company.name)}</dd><dt>{i.approvedVersion}</dt><dd>{head.approvedVersionNo ?? x.t.notSet}</dd>
       <dt>{i.runtime}</dt><dd data-state={head.runtimeState}>{runtimeText(head.runtimeState, x)}</dd><dt>{i.health}</dt><dd data-state={head.healthState}>{healthText(head.healthState, x)}</dd></dl>
     {head.activationBlockers.length > 0 && <><h3>{i.activation}</h3><ul>{head.activationBlockers.map(code => <li key={code} data-blocker={code}>{blockerText(code, x)}</li>)}</ul></>}
@@ -166,13 +168,13 @@ const Others = <T,>({ versions, x, children }: { versions: Version<T>[]; x: Inte
 
 function ConnectorDetail({ record, x }: { record: Connector; x: IntegrationCopy }) {
   const { i } = x, none = x.t.notSet, hidden = record.securityFields === 'ACCESS_REQUIRED', { endpoint } = record
-  const show = (c: ConnectorContent, address: ReactNode = c.endpointPolicyCode ?? none) => <dl className="risk-facts"><dt>{i.name}</dt><dd>{c.name ?? none}</dd><dt>{i.connectorType}</dt><dd>{c.connectorType ? word(i, 'ct_', c.connectorType) : none}</dd>
+  const show = (c: ConnectorContent, address: ReactNode = c.endpointPolicyCode ?? none) => <dl className="risk-facts"><dt>{presentTitle(i.name)}</dt><dd>{c.name ?? none}</dd><dt>{i.connectorType}</dt><dd>{c.connectorType ? word(i, 'ct_', c.connectorType) : none}</dd>
     <dt>{i.direction}</dt><dd>{c.direction ? word(i, 'dir_', c.direction) : none}</dd><dt>{i.protocol}</dt><dd>{c.protocol ? protocolName(c.protocol, x) : none}</dd><dt>{i.authType}</dt><dd>{c.authType ? authName(c.authType, x) : none}</dd>
     {!hidden && <><dt>{i.endpoint}</dt><dd>{address}</dd><dt>{i.secretId}</dt><dd>{c.secretRef ? `${c.secretRef.secretId} · ${i.secretVersion}: ${c.secretRef.versionRef}` : none}</dd></>}
     <dt>{i.domains}</dt><dd>{c.domainCodes.map(d => schemaName(d, x)).join(', ') || none}</dd>
     <dt>{i.schedule}</dt><dd>{c.schedule ? word(i, 'sch_', c.schedule.mode) + (c.schedule.intervalSeconds ? ` · ${i.interval}: ${c.schedule.intervalSeconds}` : '') : none}</dd>
     <dt>{i.criticality}</dt><dd>{c.criticality ? word(i, 'cr_', c.criticality) : none}</dd><dt>{x.e.owner}</dt><dd>{c.ownerId ? personName(c.ownerId, record.head.people, x) : none}</dd><dt>{x.notes}</dt><dd>{c.notes ?? none}</dd></dl>
-  return <><h3>{i.definition}</h3>{show(record.content, endpoint ? <>{endpoint.code} · <code>{endpoint.address}</code>{endpoint.state === 'NOT_LISTED' && <> · <strong data-state="NOT_LISTED">{i.ab_endpoint_not_listed}</strong></>}</> : undefined)}
+  return <><h3>{i.definition}</h3>{show(record.content, endpoint ? <>{endpoint.code} · <SystemValue value={endpoint.address}/>{endpoint.state === 'NOT_LISTED' && <> · <strong data-state="NOT_LISTED">{i.ab_endpoint_not_listed}</strong></>}</> : undefined)}
     {hidden && <p className="risk-banner" role="status" data-state="ACCESS_REQUIRED">{i.securityHidden}</p>}
     <Others versions={record.otherVersions} x={x}>{c => show(c)}</Others></>
 }
@@ -187,9 +189,9 @@ function MappingDetail({ record, user, x, busy, go }: { record: Mapping; user: S
     catch (error) { setIssue(failureKind(error)) } finally { setRunning(false) }
   }
   const show = (c: MappingContent) => <>
-    <h4>{i.sourceFields}</h4>{!c.sourceFields.length ? <p>{t.empty}</p> : <ul>{c.sourceFields.map(f => <li key={f.path}><code>{f.path}</code> · {word(i, 'ty_', f.type)}{f.stable && <> · {i.stable}</>}{c.identityPaths.includes(f.path) && <> · {i.identity}</>}</li>)}</ul>}
+    <h4>{i.sourceFields}</h4>{!c.sourceFields.length ? <p>{t.empty}</p> : <ul>{c.sourceFields.map(f => <li key={f.path}><SystemValue value={f.path}/> · {word(i, 'ty_', f.type)}{f.stable && <> · {i.stable}</>}{c.identityPaths.includes(f.path) && <> · {i.identity}</>}</li>)}</ul>}
     <h4>{i.entries}</h4>{!c.entries.length ? <p>{t.empty}</p> : <ul>{c.entries.map(e => <li key={e.targetField}><strong>{targetName(e.targetField, x)}</strong> ← {e.literal !== null ? `${i.literal}: ${e.literal}` : e.sourcePaths.join(' + ') || x.t.notSet}
-      {e.separator !== null && <> · {i.separator}: <code>{JSON.stringify(e.separator)}</code></>}{e.steps.length > 0 && <> · {e.steps.map(s => stepName(s, x)).join(' → ')}</>}{e.defaultValue !== null && <> · {i.defaultValue}: {e.defaultValue}</>}
+      {e.separator !== null && <> · {i.separator}: <SystemValue value={JSON.stringify(e.separator)}/></>}{e.steps.length > 0 && <> · {e.steps.map(s => stepName(s, x)).join(' → ')}</>}{e.defaultValue !== null && <> · {i.defaultValue}: {e.defaultValue}</>}
       <br/><small>{i.errorPolicy}: {word(i, 'ep_', e.errorPolicy)}{e.notes && <> · {e.notes}</>}</small></li>)}</ul>}</>
   return <><dl className="risk-facts"><dt>{i.connector}</dt><dd><Button variant="link" onClick={() => go(`/app/connector-catalog?id=${record.connector.id}`)}>{name(record.connector.code, record.connector.name)}</Button> · {definitionState(record.connector.state, x)}</dd>
       <dt>{i.target}</dt><dd>{schemaName(record.target.code, x)} · {record.target.templateVersion}</dd></dl>
@@ -199,6 +201,6 @@ function MappingDetail({ record, user, x, busy, go }: { record: Mapping; user: S
       <RiskBanner issue={issue} t={t}/>
       {result && <div role="status" data-outcome={result.outcome}><p><strong>{result.outcome === 'MAPPED' ? i.oc_MAPPED : word(i, 'ep_', result.outcome)}</strong></p>
         {result.codes.length > 0 && <ul>{result.codes.map(c => <li key={c}>{word(i, 'rc_', c)}</li>)}</ul>}
-        <ul>{result.results.map(r => <li key={r.targetField} data-result={r.state}>{targetName(r.targetField, x)}: {r.state === 'VALUE' ? <code>{r.value}</code> : r.state === 'ERROR' ? word(i, 'rc_', r.code ?? '') : word(i, 'sv_', r.state)}{r.defaultApplied && <> · {i.defaultValue}</>}</li>)}</ul></div>}</section>}
+        <ul>{result.results.map(r => <li key={r.targetField} data-result={r.state}>{targetName(r.targetField, x)}: {r.state === 'VALUE' ? <SystemValue value={r.value}/> : r.state === 'ERROR' ? word(i, 'rc_', r.code ?? '') : word(i, 'sv_', r.state)}{r.defaultApplied && <> · {i.defaultValue}</>}</li>)}</ul></div>}</section>}
     <Others versions={record.otherVersions} x={x}>{show}</Others></>
 }

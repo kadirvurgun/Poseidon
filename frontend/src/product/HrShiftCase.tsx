@@ -7,6 +7,8 @@ import { absenceKinds, attendanceCsv, caseReasons, importColumns, shiftApi, type
 import { dayText, reasonCodeField, ShiftBadge, shiftCopy, type ShiftCtx } from './hr-shift-parts'
 import { HrForm, HrState, PersonName, showTime, useHrData, word } from './hr-shared'
 import type { Ctx } from './PeopleWorkspace'
+import { SystemValue } from '../components/CodeLabel'
+import { presentTitle } from '../lib/synthetic-text'
 
 // OPEN-HR: what happens to a published shift (52.01, paragraph:525-568, 607, 619). Which step is possible is decided only by the server.
 const who = (t: ShiftCtx['t'], x: { employeeNo: string; person: PersonLabel | null }) => <><bdi>{x.employeeNo}</bdi>{x.person?.displayName && <> · <PersonName t={t} person={x.person}/></>}</>
@@ -70,7 +72,7 @@ export function RosterCases({ ctx, data }: { ctx: ShiftCtx; data: Roster }) {
 
 // ---------- Working time, hours and closing ----------
 export const RuleUsed = ({ ctx: { t, language }, rule }: { ctx: ShiftCtx; rule: AppliedRule | null }) => rule &&
-  <p data-work-time-rule={rule.id}>{t.ruleUsed} <bdi>{rule.code} · {rule.name}</bdi> · {t.versionNo} {new Intl.NumberFormat(language).format(rule.revisionNo)}. {t.ruleUsedHint}</p>
+  <p data-work-time-rule={rule.id}>{t.ruleUsed} <bdi>{rule.code} · {presentTitle(rule.name)}</bdi> · {t.versionNo} {new Intl.NumberFormat(language).format(rule.revisionNo)}. {t.ruleUsedHint}</p>
 export function Violations({ ctx: { t, language }, rows }: { ctx: ShiftCtx; rows: Violation[] }) {
   return rows.length === 0 ? null : <section aria-label={t.violations} data-state="violations"><h3>{t.violations}</h3><ul>{rows.map(x => <li key={`${x.personId}-${x.kind}-${x.day}`} data-violation={x.kind}>
     <PersonName t={t} person={x.person}/> · {dayText(language, x.day)} · {word(t, 'limit_' + x.kind)}: {minutes(language, x.minutes)} ({t.companyLimit}: {minutes(language, x.limit)})</li>)}</ul></section>
@@ -108,7 +110,7 @@ export function AccountLinks({ ctx: shared, employment: e }: { ctx: Ctx; employm
   const roles = (x: { roles: string[] }) => x.roles.length === 0 ? t.noRole : x.roles.join(', ')
   return <section aria-label={t.accounts}><h3>{t.accounts}</h3><p>{t.accountsHint}</p>
     {!data ? <HrState t={t} loading={loading} error={error} retry={refresh}/> : <>
-      {data.items.length === 0 ? <p data-state="empty">{t.noAccount}</p> : <ul className="hr-list">{data.items.map(x => <li key={x.id} data-account-link={x.id}><bdi dir="ltr"><code>{x.accountId.slice(0, 8)}</code></bdi> · <bdi>{roles(x)}</bdi> <ShiftBadge t={t} state={x.state}/>
+      {data.items.length === 0 ? <p data-state="empty">{t.noAccount}</p> : <ul className="hr-list">{data.items.map(x => <li key={x.id} data-account-link={x.id}><bdi dir="ltr"><SystemValue value={x.accountId.slice(0, 8)}/></bdi> · <bdi>{roles(x)}</bdi> <ShiftBadge t={t} state={x.state}/>
         <p>{showTime(language, x.createdAt, null, t)}</p>
         {x.state === 'Proposed' && ws.shifts.accountApprove && !x.allowedActions.includes('Approve') && <p data-state="separation">{t.otherPerson}</p>}
         {x.allowedActions.map(action => <HrForm key={action} t={t} id={`account-${action}-${x.id}`} label={word(t, 'account_' + action)} submit={word(t, 'account_' + action)} disabled={disabled} fields={action === 'Approve' ? [] : [reasonCodeField(t)]}

@@ -11,6 +11,8 @@ import { tugApi, type TugBoard } from './tug-api';
 import { assignmentRoles, send, towConditions, towKinds, tugReadinessApi, type AssignmentList, type Authority, type CheckResult, type Command, type CrewReadiness,
   type ReadinessCheck, type ReadinessState, type Readiness, type TowEquipment, type TowInputs, type TowRow } from './tug-readiness-api';
 import './tug.css';
+import { DateTimeText } from '../components/DateTimeText';
+import { SystemValue } from '../components/CodeLabel';
 
 const copy = localizedCopy('TugReadiness_tsx_copy');
 type Copy = (typeof copy)[AppLocale];
@@ -41,7 +43,7 @@ const categoryLabel = (t: Copy, c: string) => (t as Record<string, string>)['cat
 function Checks({ checks, t }: { checks: ReadinessCheck[]; t: Copy }) {
   if (checks.length === 0) return <p>{t.unknownValue}</p>;
   return <table className="tug-readiness-checks"><thead><tr><th scope="col">{t.category}</th><th scope="col">{t.result}</th><th scope="col">{t.reasonCode}</th></tr></thead>
-    <tbody>{checks.map((c, i) => <tr key={`${c.category}-${c.reason}-${i}`}><td>{categoryLabel(t, c.category)}</td><td><ResultBadge result={c.result} t={t}/></td><td><code>{c.reason}</code></td></tr>)}</tbody></table>;
+    <tbody>{checks.map((c, i) => <tr key={`${c.category}-${c.reason}-${i}`}><td>{categoryLabel(t, c.category)}</td><td><ResultBadge result={c.result} t={t}/></td><td><SystemValue value={c.reason}/></td></tr>)}</tbody></table>;
 }
 function AuthorityPicker({ id, authorities, value, onChange, t, disabled }: { id: string; authorities: Authority[]; value: string; onChange: (v: string) => void; t: Copy; disabled: boolean }) {
   return <><label htmlFor={id}>{t.authority}</label>
@@ -164,11 +166,11 @@ function AssignmentItemView({ item, vessel, t, disabled, run, move }: PanelProps
   const [authority, setAuthority] = useState(item.authorities.length === 1 ? item.authorities[0].id : ''), [reason, setReason] = useState(''), [withdrawReason, setWithdrawReason] = useState('');
   return <article className="tug-assignment-item" aria-label={`${t.tug} ${a.tugId}`}>
     <p>{t.state}: <Badge tone={a.state === 'Cancelled' ? 'warning' : 'neutral'}>{t['state_' + a.state as keyof Copy]}</Badge> · {t.masterAck}: <Badge tone={a.masterAck === 'Rejected' ? 'danger' : a.masterAck === 'Accepted' ? 'info' : 'warning'} data-ack={a.masterAck}>{t['ack_' + a.masterAck as keyof Copy]}</Badge></p>
-    <p>{t.role}: {t['role_' + a.role as keyof Copy]} · {t.start}: <time dateTime={a.plannedStart}>{a.plannedStart}</time> · {t.end}: <time dateTime={a.plannedEnd}>{a.plannedEnd}</time></p>
+    <p>{t.role}: {t['role_' + a.role as keyof Copy]} · {t.start}: <DateTimeText value={a.plannedStart}/> · {t.end}: <DateTimeText value={a.plannedEnd}/></p>
     {item.requestChanged && <p role="alert">{t.requestChanged}</p>}
     <h3>{t.conflicts}</h3>
-    {item.conflicts.length === 0 ? <p>{t.noConflicts}</p> : <ul>{item.conflicts.map((c, i) => <li key={`${c.reason}-${i}`}>{c.kind}: <ResultBadge result={c.result} t={t}/> <code>{c.reason}</code></li>)}</ul>}
-    {item.response && <p>{t.masterAck}: {t['ack_' + (item.response.decision === 'ACCEPT' ? 'Accepted' : 'Rejected') as keyof Copy]} · {item.response.reason ?? '—'} · <time dateTime={item.response.recordedAt}>{item.response.recordedAt}</time></p>}
+    {item.conflicts.length === 0 ? <p>{t.noConflicts}</p> : <ul>{item.conflicts.map((c, i) => <li key={`${c.reason}-${i}`}>{c.kind}: <ResultBadge result={c.result} t={t}/> <SystemValue value={c.reason}/></li>)}</ul>}
+    {item.response && <p>{t.masterAck}: {t['ack_' + (item.response.decision === 'ACCEPT' ? 'Accepted' : 'Rejected') as keyof Copy]} · {item.response.reason ?? '—'} · <DateTimeText value={item.response.recordedAt}/></p>}
     <p><a href={tugReadinessHref('tug-readiness', vessel, { assignment: a.id })} onClick={e => { e.preventDefault(); move(tugReadinessHref('tug-readiness', vessel, { assignment: a.id })); }}>{t.screenReadiness}</a>{' · '}
       <a href={tugReadinessHref('tug-crew-readiness', vessel, { assignment: a.id })} onClick={e => { e.preventDefault(); move(tugReadinessHref('tug-crew-readiness', vessel, { assignment: a.id })); }}>{t.screenCrew}</a></p>
     {item.canRespond && <form onSubmit={e => e.preventDefault()} aria-label={t.masterAck}>
@@ -194,13 +196,13 @@ function ReadinessPanel({ data, vessel, t, disabled, run }: PanelProps & { data:
     <p>{t.assessment}: <StateBadge state={data.state} t={t}/> <small>{t.advisory}</small></p>
     <dl className="tug-readiness-bp"><dt>{t.bpRequired}</dt><dd>{data.requiredBollardPull ?? t.unknownValue}</dd><dt>{t.bpAvailable}</dt><dd>{data.availableBollardPull ?? t.unknownValue}</dd>
       <dt>{t.bpMargin}</dt><dd>{data.bollardPullMargin ?? t.unknownValue}</dd></dl>
-    {data.criticalBlockers.length > 0 && <div role="alert"><h2>{t.criticalBlockers}</h2><ul>{data.criticalBlockers.map(x => <li key={x}><code>{x}</code></li>)}</ul></div>}
-    {data.reviewReasons.length > 0 && <><h2>{t.reviewReasons}</h2><ul>{data.reviewReasons.map(x => <li key={x}><code>{x}</code></li>)}</ul></>}
-    {data.conditions.length > 0 && <><h2>{t.conditions}</h2><ul>{data.conditions.map(x => <li key={x}><code>{x}</code></li>)}</ul></>}
+    {data.criticalBlockers.length > 0 && <div role="alert"><h2>{t.criticalBlockers}</h2><ul>{data.criticalBlockers.map(x => <li key={x}><SystemValue value={x}/></li>)}</ul></div>}
+    {data.reviewReasons.length > 0 && <><h2>{t.reviewReasons}</h2><ul>{data.reviewReasons.map(x => <li key={x}><SystemValue value={x}/></li>)}</ul></>}
+    {data.conditions.length > 0 && <><h2>{t.conditions}</h2><ul>{data.conditions.map(x => <li key={x}><SystemValue value={x}/></li>)}</ul></>}
     <table className="tug-readiness-categories"><thead><tr><th scope="col">{t.category}</th><th scope="col">{t.result}</th></tr></thead>
       <tbody>{data.categories.map(c => <tr key={c.category}><td>{categoryLabel(t, c.category)}</td><td><ResultBadge result={c.result} t={t}/></td></tr>)}</tbody></table>
     <h2>{t.decisions}</h2>
-    {data.decisions.length === 0 ? <p>{t.noDecisions}</p> : <ul>{data.decisions.map(d => <li key={d.id} data-decision={d.decision}>{d.decision === 'GO' ? t.go : t.noGo} · {t[d.assessedState]} · {d.reason} · <time dateTime={d.recordedAt}>{d.recordedAt}</time></li>)}</ul>}
+    {data.decisions.length === 0 ? <p>{t.noDecisions}</p> : <ul>{data.decisions.map(d => <li key={d.id} data-decision={d.decision}>{d.decision === 'GO' ? t.go : t.noGo} · {t[d.assessedState]} · {d.reason} · <DateTimeText value={d.recordedAt}/></li>)}</ul>}
     {data.canDecide && <form onSubmit={e => { e.preventDefault(); if (decision && authority && reason.trim()) void run(tugReadinessApi.decide(vessel, data, decision, authority, reason.trim())); }} aria-label={t.decide}>
       <h2>{t.decide}</h2>
       <fieldset><legend>{t.decide}</legend>
@@ -228,11 +230,11 @@ function EquipmentPanel({ data, tug, t, disabled, run }: Omit<PanelProps, 'vesse
     {data.assessment.items.length === 0 && <p>{t.empty}</p>}
     {data.assessment.items.map(row => <article key={row.id} className="tug-tow-item" aria-label={`${t['kind_' + row.inputs.kind as keyof Copy]} ${row.inputs.label ?? ''}`}>
       <h3>{t['kind_' + row.inputs.kind as keyof Copy]} {row.inputs.label}</h3>
-      <p><ResultBadge result={row.check.result} t={t}/> <code>{row.check.reason}</code></p>
+      <p><ResultBadge result={row.check.result} t={t}/> <SystemValue value={row.check.reason}/></p>
       <dl><dt>{t.swl}</dt><dd>{row.inputs.swlTonnes ?? t.unknownValue}</dd><dt>{t.nextTest}</dt><dd>{row.inputs.nextTestDue ?? t.unknownValue}</dd>
         <dt>{t.condition}</dt><dd>{t['cond_' + row.inputs.condition as keyof Copy]}</dd><dt>{t.critical}</dt><dd>{row.inputs.critical === null ? t.criticalUnknown : row.inputs.critical ? t.yes : t.no}</dd></dl>
       <h4>{t.verifications}</h4>{row.verifications.length === 0 ? <p>{t.noVerification}</p> :
-        <ul>{row.verifications.map(v => <li key={v.id}>{v.outcome === 'VERIFIED' ? t.verified : t.notVerified} · r{v.itemRevision} · <time dateTime={v.recordedAt}>{v.recordedAt}</time>{v.itemRevision !== row.revision && ` · ${t.superseded}`}</li>)}</ul>}
+        <ul>{row.verifications.map(v => <li key={v.id}>{v.outcome === 'VERIFIED' ? t.verified : t.notVerified} · r{v.itemRevision} · <DateTimeText value={v.recordedAt}/>{v.itemRevision !== row.revision && ` · ${t.superseded}`}</li>)}</ul>}
       {data.canWrite && <Button type="button" variant="outline" disabled={disabled} onClick={() => { setEditing(row); setForm(row.inputs); }}>{t.edit}</Button>}
       {data.canVerify && <form onSubmit={e => e.preventDefault()} aria-label={t.verify}>
         <AuthorityPicker id={`verify-authority-${row.id}`} authorities={data.authorities} value={authority} onChange={setAuthority} t={t} disabled={disabled}/>

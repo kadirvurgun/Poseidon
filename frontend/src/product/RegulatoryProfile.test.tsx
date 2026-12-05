@@ -9,6 +9,7 @@ import * as profileApi from './profile-api';
 import { loadProfile, loadProfileHistory, saveProfile, validDecimal } from './profile-api';
 import { profileFields } from './profile-contract';
 import type { Profile, ProfileContent } from './profile-contract';
+import { formatInstant } from '../lib/datetime';
 const vessel = { id: '10000000-0000-0000-0000-000000000001', companyId: '10000000-0000-0000-0000-000000000002', code: 'S1', name: 'Synthetic Ship', kind: 'Ship', version: 7, canEdit: true };
 const content = { ...Object.fromEntries(profileFields.map(([key]) => [key, { state: 'Missing', value: null }])), constructionRecord: null } as ProfileContent;
 const profile = { tenantId: '10000000-0000-0000-0000-000000000003', vessel, version: 19, revision: 1, savedAt: '2026-01-01T00:00:00Z', provenance: 'Synthetic', content } as Profile;
@@ -49,17 +50,17 @@ describe('VESSEL-PROFILE-DRAFT-01 component and transport coverage (mocked API, 
     vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/files?') ? reply({ items: [], offset: 0, hasMore: false, available: true, canWrite: false, maxBytes: 1048576, allowedTypes: ['image/png'] }) : url.includes('/history?') ? reply(history) : reply(saved)))
     const props = callbacks(); const user = userEvent.setup(); const view = render(<RegulatoryProfile {...props} />)
     const summary = await screen.findByRole('region', { name: 'Saved source context' })
-    expect(within(summary).getByText(observed)).toHaveAttribute('datetime', observed)
-    expect(within(summary).getByText(profile.savedAt!)).toHaveAttribute('datetime', profile.savedAt!)
+    expect(within(summary).getByText(formatInstant(observed))).toHaveAttribute('datetime', observed)
+    expect(within(summary).getByText(formatInstant(profile.savedAt!))).toHaveAttribute('datetime', profile.savedAt!)
     expect(within(summary).getByText('Unknown')).toBeVisible()
     expect(within(summary).getByText('Not assessed')).toBeVisible()
     const input = screen.getByLabelText('Source observed at (with timezone)')
     await user.clear(input); await user.type(input, '2026-01-01T00:00:00Z')
-    expect(within(summary).getByText(observed)).toBeVisible()
+    expect(within(summary).getByText(formatInstant(observed))).toBeVisible()
     view.rerender(<RegulatoryProfile {...props} language="tr" />)
     const translated = screen.getByRole('region', { name: 'Kayıtlı kaynak bağlamı' })
     expect(within(translated).getByText('Değerlendirilmedi')).toBeVisible()
-    expect(within(translated).getByText(observed)).toBeVisible()
+    expect(within(translated).getByText(formatInstant(observed))).toBeVisible()
     expect(screen.getByLabelText('Kaynak gözlem zamanı (saat dilimi ile)')).toHaveValue('2026-01-01T00:00:00Z')
     expect(props.onDirty).toHaveBeenLastCalledWith(true)
   })
@@ -70,12 +71,12 @@ describe('VESSEL-PROFILE-DRAFT-01 component and transport coverage (mocked API, 
         const user = userEvent.setup();
         render(<RegulatoryProfile {...callbacks()}/>);
         const source = await screen.findByRole('complementary', { name: 'Saved source context' });
-        expect(within(source).getByText(observed)).toHaveAttribute('datetime', observed);
+        expect(within(source).getByText(formatInstant(observed))).toHaveAttribute('datetime', observed);
         expect(source).toHaveTextContent('Input freshness is unverified');
         await user.clear(screen.getByLabelText('Source observed at (with timezone)'));
         await user.type(screen.getByLabelText('Source observed at (with timezone)'), '2026-11-04T12:00:00Z');
-        expect(source).toHaveTextContent(observed);
-        expect(source).not.toHaveTextContent('2026-11-04T12:00:00Z');
+        expect(source).toHaveTextContent(formatInstant(observed));
+        expect(source).not.toHaveTextContent(formatInstant('2026-11-04T12:00:00Z'));
     });
     it('renders accessible draft fields, server context, unknown provenance and saved history without readiness', async () => {
         mock();

@@ -15,6 +15,10 @@ import { EffectiveView, RevisionBadge, RiskBadge, ScopeView, StatusBadge, ValueV
 import { classifications, inventoryStatuses, parameterApi, parameterKey, risks, sendParameter, type Change, type ChangePage, type ChangeSummary, type Definition, type Inventory,
   type InventoryItem } from './parameter-api'
 import './parameter.css'
+import { SystemValue } from '../components/CodeLabel'
+import { documentTitle, parameterTitle, selectorLabel } from './parameter-presentation'
+import { codeLabel } from '../lib/code-label'
+import { TechnicalDetails } from '../components/TechnicalDetails'
 
 // 54.01 section 6, CFG-S01..S07 "Parametreler ve sistem tanımları" (13.05 module 24 tenant-configuration). The server owns
 // every rule: visibility, typed validation, separation of duties and activation. A definition that is not implemented is
@@ -135,7 +139,7 @@ export function ParameterWorkspace() {
       {cmd.notice && <div role={cmd.notice === 'done' ? 'status' : 'alert'} data-notice={cmd.notice}>
         <p>{word(t, 'notice_' + cmd.notice)}{cmd.code && cmd.notice !== 'done' && <> · <span data-code={cmd.code}>{word(t, 'code_' + cmd.code)}</span></>}</p>
         {Object.entries(cmd.errors).length > 0 && <ul>{Object.entries(cmd.errors).map(([field, codes]) =>
-          <li key={field} data-field={field}><code>{field}</code>: {codes.map(c => word(t, 'code_' + c)).join(', ')}</li>)}</ul>}
+          <li key={field} data-field={field}><SystemValue value={field}/>: {codes.map(c => word(t, 'code_' + c)).join(', ')}</li>)}</ul>}
         {cmd.notice === 'uncertain' && cmd.retained && <Button type="button" disabled={cmd.busy || offline} onClick={() => void cmd.run(cmd.retained!)}>{t.retry}</Button>}
         {cmd.notice === 'conflict' && <Button type="button" variant="outline" onClick={refresh}>{t.reload}</Button>}</div>}
       {loading && <p role="status">{t.loading}</p>}
@@ -157,7 +161,7 @@ export function ParameterWorkspace() {
           <ChangeList t={t} lang={lang} page={data.page} inventory={data.inventory} heading={t.tab_schedule} empty={t.noScheduled} move={move} href={offset => `${base}/schedule?offset=${offset}`}/></>}
         {data.change && route.view === 'change' && <ChangeDetail t={t} lang={lang} change={data.change} summary={data.summary} item={changeItem ?? null} inventory={data.inventory}
           actorId={user?.actorId ?? null} disabled={disabled} run={cmd.run} move={move}/>}
-        {route.view === 'registry' && <Registry t={t} inventory={data.inventory} move={move}/>}
+        {route.view === 'registry' && <Registry t={t} lang={lang} inventory={data.inventory} move={move}/>}
         {route.view === 'rules' && <CompanyRulesPanel language={lang} user={user} offline={offline}/>}
         {route.view === 'consumers' && <Consumers t={t} inventory={data.inventory} definitions={data.definitions} move={move}/>}
       </>}
@@ -188,11 +192,13 @@ function InventoryList({ t, lang, inventory, query, move }: { t: Copy; lang: App
         <thead><tr><th scope="col">{t.parameter}</th><th scope="col">{t.owner}</th><th scope="col">{t.kind}</th><th scope="col">{t.risk}</th><th scope="col">{t.scope}</th>
           <th scope="col">{t.status}</th><th scope="col">{t.effective}</th></tr></thead>
         <tbody>{shown.map(i => <tr key={i.key} data-parameter={i.key}>
-          <th scope="row"><Button type="button" variant="link" onClick={() => move(`${base}/definitions/${i.key}`)}><bdi dir="ltr">{i.key}</bdi></Button></th>
-          <td data-label={t.owner}>{i.ownerDomain}<br/><small>{i.ownerDocument ?? t.notDeclared}</small></td>
-          <td data-label={t.kind}>{word(t, 'kind_' + i.classification)}<br/><small>{i.valueType ?? t.notDeclared}</small></td>
+          <th scope="row"><Button type="button" variant="link" title={i.key} onClick={() => move(`${base}/definitions/${i.key}`)}>{parameterTitle(i.key)}</Button>
+            <TechnicalDetails language={lang}><bdi dir="ltr">{i.key}</bdi></TechnicalDetails></th>
+          <td data-label={t.owner}>{documentTitle(i.ownerDocument) ?? t.notDeclared}
+            <TechnicalDetails language={lang}><bdi dir="ltr">{i.ownerDomain} · {i.ownerDocument ?? t.notDeclared} · {i.sourceLocator}</bdi></TechnicalDetails></td>
+          <td data-label={t.kind}>{word(t, 'kind_' + i.classification)}<br/><small>{i.valueType ? codeLabel(i.valueType, lang) : t.notDeclared}</small></td>
           <td data-label={t.risk}><RiskBadge t={t} risk={i.risk}/></td>
-          <td data-label={t.scope}>{i.allowedScopes.map(s => word(t, 'scope_' + s)).join(', ') || t.notDeclared}{i.requiredSelectors.length > 0 && <><br/><small><code>{i.requiredSelectors.join(', ')}</code></small></>}</td>
+          <td data-label={t.scope}>{i.allowedScopes.map(s => word(t, 'scope_' + s)).join(', ') || t.notDeclared}{i.requiredSelectors.length > 0 && <><br/><small title={i.requiredSelectors.join(', ')}>{i.requiredSelectors.map(name => selectorLabel(name, lang)).join(', ')}</small></>}</td>
           <td data-label={t.status}><StatusBadge t={t} item={i}/></td>
           <td data-label={t.effective}>{i.effective ? <EffectiveView t={t} lang={lang} effective={i.effective} unit={i.unit}/>
             : i.managedAt ? <Button type="button" variant="link" onClick={() => move(i.managedAt!)}>{t.openOwner}</Button> : <span data-effective-state={i.effectiveState}>{word(t, 'state_' + i.effectiveState)}</span>}</td>
@@ -210,12 +216,12 @@ function ChangeList({ t, lang, page, inventory, heading, empty, move, href, acti
     {page.items.length === 0 ? <p data-state="empty">{empty}</p> : <ul className="parameter-cards">{page.items.map(c => {
       const item = inventory.items.find(i => i.key === c.key), unit = item?.unit
       return <li key={c.id} data-change={c.id}>
-        <p><Button type="button" variant="link" onClick={() => move(`${base}/changes/${c.id}`)}><bdi dir="ltr">{c.key}</bdi></Button>{' '}<RiskBadge t={t} risk={item?.risk ?? null}/></p>
+        <p><Button type="button" variant="link" title={c.key} onClick={() => move(`${base}/changes/${c.id}`)}>{parameterTitle(c.key)}</Button>{' '}<RiskBadge t={t} risk={item?.risk ?? null}/></p>
         <p><ScopeView t={t} root={c} label={c.scopeLabel}/></p>
         {c.pending && <div><RevisionBadge t={t} state="IN_REVIEW"/> <ValueView t={t} value={c.pending.value} unit={unit} inherit={c.pending.valueMode === 'INHERIT'}/>
           {' '}<small>{t.effectiveFrom}: <When lang={lang} value={c.pending.effectiveFrom}/></small></div>}
         {c.scheduled.map(r => <div key={r.id} data-scheduled={r.id}><Badge tone="neutral">{t.scheduled}</Badge> <ValueView t={t} value={r.value} unit={unit} inherit={r.valueMode === 'INHERIT'}/>
-          {' '}<small>{t.effectiveFrom}: <When lang={lang} value={r.decision!.selectedFrom!}/> · {t.author}: <code>{r.authorId.slice(0, 8)}</code> · {t.approver}: <code>{r.decision!.deciderId.slice(0, 8)}</code></small></div>)}
+          {' '}<small>{t.effectiveFrom}: <When lang={lang} value={r.decision!.selectedFrom!}/> · {t.author}: <SystemValue value={r.authorId.slice(0, 8)}/> · {t.approver}: <SystemValue value={r.decision!.deciderId.slice(0, 8)}/></small></div>)}
         <div><small>{t.selectedValue}:</small> {c.current ? <ValueView t={t} value={c.current.value} unit={unit} inherit={c.current.valueMode === 'INHERIT'}/> : t.noValue}
           {c.current?.effectiveTo && Date.parse(c.current.effectiveTo) <= Date.parse(page.asOf) && <> <Badge tone="warning" data-expired="true">{t.expired}</Badge></>}</div>
       </li> })}</ul>}
@@ -225,7 +231,7 @@ function ChangeList({ t, lang, page, inventory, heading, empty, move, href, acti
 }
 
 // CFG-S06: which document owns which definitions and how many of them this build implements. Read only: no tenant can add a key.
-function Registry({ t, inventory, move }: { t: Copy; inventory: Inventory; move: Move }) {
+function Registry({ t, lang, inventory, move }: { t: Copy; lang: AppLocale; inventory: Inventory; move: Move }) {
   const owners = [...new Set(inventory.items.map(i => i.ownerDomain))].sort().map(owner => {
     const items = inventory.items.filter(i => i.ownerDomain === owner)
     return { owner, document: items[0].ownerDocument, total: items.length, usable: items.filter(i => i.status !== 'NOT_IMPLEMENTED').length }
@@ -233,12 +239,12 @@ function Registry({ t, inventory, move }: { t: Copy; inventory: Inventory; move:
   return <section aria-label={t.tab_registry}>
     <h2>{t.tab_registry}</h2>
     <p>{t.registryNote}</p>
-    <p><small>{t.sourceDocument}: <span className="parameter-wrap">{inventory.source.path}</span> · SHA-256 <code>{inventory.source.sha256}</code></small></p>
+    <TechnicalDetails language={lang}><small>{t.sourceDocument}: <span className="parameter-wrap">{inventory.source.path}</span> · SHA-256 <SystemValue value={inventory.source.sha256}/></small></TechnicalDetails>
     <div className="parameter-table"><table>
       <thead><tr><th scope="col">{t.owner}</th><th scope="col">{t.sourceDocument}</th><th scope="col">{t.total}</th><th scope="col">{t.implementedCount}</th><th scope="col">{t.status_NOT_IMPLEMENTED}</th></tr></thead>
       <tbody>{owners.map(o => <tr key={o.owner} data-owner={o.owner}>
-        <th scope="row"><Button type="button" variant="link" onClick={() => move(inventoryHref({ ...emptyQuery, owner: o.owner }))}>{o.owner}</Button></th>
-        <td data-label={t.sourceDocument}>{o.document ?? t.notDeclared}</td><td data-label={t.total}>{o.total}</td><td data-label={t.implementedCount}>{o.usable}</td>
+        <th scope="row"><Button type="button" variant="link" title={o.owner} onClick={() => move(inventoryHref({ ...emptyQuery, owner: o.owner }))}>{documentTitle(o.document) ?? o.owner}</Button></th>
+        <td data-label={t.sourceDocument}>{documentTitle(o.document) ?? t.notDeclared}<TechnicalDetails language={lang}><bdi dir="ltr">{o.owner} · {o.document ?? t.notDeclared}</bdi></TechnicalDetails></td><td data-label={t.total}>{o.total}</td><td data-label={t.implementedCount}>{o.usable}</td>
         <td data-label={t.status_NOT_IMPLEMENTED}>{o.total - o.usable}</td></tr>)}</tbody></table></div>
   </section>
 }
@@ -251,8 +257,8 @@ function Consumers({ t, inventory, definitions, move }: { t: Copy; inventory: In
     <div className="parameter-table"><table>
       <thead><tr><th scope="col">{t.parameter}</th><th scope="col">{t.owner}</th><th scope="col">{t.adapter}</th><th scope="col">{t.heartbeat}</th></tr></thead>
       <tbody>{definitions.map(d => <tr key={d.key} data-consumer={d.key}>
-        <th scope="row"><Button type="button" variant="link" onClick={() => move(`${base}/definitions/${d.key}`)}><bdi dir="ltr">{d.key}</bdi></Button></th>
-        <td data-label={t.owner}>{inventory.items.find(i => i.key === d.key)?.ownerDomain ?? t.notDeclared}</td>
+        <th scope="row"><Button type="button" variant="link" title={d.key} onClick={() => move(`${base}/definitions/${d.key}`)}>{parameterTitle(d.key)}</Button></th>
+        <td data-label={t.owner}>{documentTitle(inventory.items.find(i => i.key === d.key)?.ownerDocument) ?? t.notDeclared}</td>
         <td data-label={t.adapter}><Badge tone={d.ownerVerification === 'NOT_REQUIRED' ? 'neutral' : 'warning'} data-adapter={d.ownerVerification}>{word(t, 'adapter_' + d.ownerVerification)}</Badge></td>
         <td data-label={t.heartbeat}><Badge tone="warning" data-heartbeat="unknown">{t.unknown}</Badge></td></tr>)}</tbody></table></div>
     <EnterpriseActions align="start"><Button type="button" variant="outline" onClick={() => move('/app/system-health')}>{t.openHealth}</Button></EnterpriseActions>

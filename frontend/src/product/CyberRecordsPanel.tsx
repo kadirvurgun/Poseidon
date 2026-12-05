@@ -10,6 +10,7 @@ import { backups, criticalities, cyberApi, cyberCommand, effects, exposures, imp
 import { Facts, HrForm, HrNotice, HrState, reasonField, useHrCommand, useHrData, wall, type Field } from './hr-shared'
 import { useOnline } from './UatWorkspace'
 import './hr.css'
+import { presentTitle } from '../lib/synthetic-text'
 
 // SCREENS-CYBER (63.06): the records behind cyber-control, cyber-incident and the company inventory. Every value is a declaration of a
 // named account. Nothing here scans, isolates or releases a system, and no state has a "secure" colour.
@@ -80,7 +81,7 @@ const systems = (list: AssetOption[], linked: string[]) => list.filter(a => a.st
 const systemNames = (v: Copy, list: AssetOption[], ids: string[]) => ids.length === 0 ? v.notRecorded : <bdi>{ids.map(id => { const a = list.find(x => x.id === id); return a ? `${a.code} · ${a.name}` : id.slice(0, 8) }).join(', ')}</bdi>
 function EvidenceLinks({ ctx, rows, withheld }: { ctx: View; rows: Evidence[]; withheld: boolean }) {
   const { v, language } = ctx, words = trust[language] as unknown as Record<string, string>
-  return <>{rows.length === 0 ? !withheld && v.notRecorded : <ul>{rows.map(e => <li key={e.id} data-current={e.current}><bdi>{e.title ?? e.id.slice(0, 8)}</bdi> r{e.revision} · {words['ver_' + e.verification] ?? e.verification}{!e.current && <> · {v.evidenceOld}</>}</li>)}</ul>}
+  return <>{rows.length === 0 ? !withheld && v.notRecorded : <ul>{rows.map(e => <li key={e.id} data-current={e.current}><bdi>{presentTitle(e.title) ?? e.id.slice(0, 8)}</bdi> r{e.revision} · {words['ver_' + e.verification] ?? e.verification}{!e.current && <> · {v.evidenceOld}</>}</li>)}</ul>}
     {withheld && <small>{v.evidenceWithheld}</small>}</>
 }
 type Linked = { assetIds: string[]; evidenceIds: string[] }

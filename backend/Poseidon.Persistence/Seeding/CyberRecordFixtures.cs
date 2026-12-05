@@ -25,7 +25,7 @@ public static class CyberRecordFixtures
         {
             var id = Id((vessel ?? company)!.Value, "asset");
             if (await db.CyberAssets.AnyAsync(a => a.TenantId == tenant && (a.Id == id || a.VesselId == vessel && a.CompanyId == company && a.Code == AssetCode), ct)) return;
-            var content = new CyberAssetContent(AssetCode, "FICTIONAL system", null, null, CyberAssetPolicy.Unknown, null, null, null, null);
+            var content = new CyberAssetContent(AssetCode, "KURGUSAL sistem", null, null, CyberAssetPolicy.Unknown, null, null, null, null);
             db.CyberAssets.Add(new() { TenantId = tenant, Id = id, VesselId = vessel, CompanyId = company, Code = content.Code, Name = content.Name, SavedAt = now });
             db.CyberRevisions.Add(Revision(CyberAssetPolicy.Kind, tenant, id, vessel, CyberAssetPolicy.Declared, content, now));
             await db.SaveChangesAsync(ct);
@@ -36,7 +36,7 @@ public static class CyberRecordFixtures
             await Asset(vessel.TenantId, vessel.Id, null);
             var id = Id(vessel.Id, "control");
             if (await db.CyberControls.AnyAsync(c => c.TenantId == vessel.TenantId && (c.Id == id || c.VesselId == vessel.Id && c.Code == ControlCode), ct)) continue;
-            var content = new CyberControlContent(ControlCode, "FICTIONAL control draft", null, null, null, CyberControlPolicy.Unknown, null, null, CyberControlPolicy.Unknown, CyberControlPolicy.Unknown,
+            var content = new CyberControlContent(ControlCode, "KURGUSAL kontrol taslağı", null, null, null, CyberControlPolicy.Unknown, null, null, CyberControlPolicy.Unknown, CyberControlPolicy.Unknown,
                 CyberControlPolicy.Unknown, null, CyberControlPolicy.NoRestriction, CyberControlPolicy.Unknown, null, null, null, [], []);
             db.CyberControls.Add(new() { TenantId = vessel.TenantId, Id = id, VesselId = vessel.Id, Code = content.Code, Title = content.Title, SavedAt = now });
             db.CyberRevisions.Add(Revision(CyberControlPolicy.Kind, vessel.TenantId, id, vessel.Id, CyberControlPolicy.Draft, content, now));

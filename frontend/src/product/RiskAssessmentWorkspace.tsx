@@ -11,6 +11,10 @@ import { assessmentPath, decodeRiskAssessment, emptyAssessment, emptyControl, em
   type RiskCapabilities, type RiskLinkRequest, type RiskMethod, type RiskRating } from './risk-api'
 import { RiskBanner, RiskField, RiskRatingResult, RiskReason, RiskState, RiskTriState, reasonValid, riskCopy, type RiskCopy, type RiskIssue } from './RiskWorkspaceParts'
 import './risk-workspace.css'
+import { DateTimeText } from '../components/DateTimeText'
+import { SystemValue } from '../components/CodeLabel'
+import { problemText } from './request-problem'
+import { presentTitle } from '../lib/synthetic-text'
 
 // DEV-105 / T-RISK2-001 risk-assessment screen (18.01 row 106; 50.01 Rev3 §5-6). Server state is
 // authoritative: approval, acknowledgement and rating badges come from the owning API only.
@@ -88,7 +92,7 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
       {offline && <RiskBanner issue="offline" t={t}/>}
       {pending && issue === 'offline' && <Button variant="outline" disabled={busy || offline} onClick={() => execute(pending)}>{t.retry}</Button>}
       <RiskBanner issue={issue === 'offline' ? null : issue} t={t} onReload={reload} missing={issue === 'incomplete' ? record?.blockers : undefined}/>
-      {failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 0 ? t.offline : t.error}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
+      {failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 0 ? t.offline : problemText(failed, t.error)}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
         : !route.vessel ? <VesselChooser vessels={loaded.vessels ?? []} t={t} onNavigate={onNavigate}/>
         : editor ? <AssessmentEditor editor={editor} caps={caps!} methods={loaded.methods} t={t} busy={busy || offline} vessel={route.vessel} templates={templates}
@@ -114,7 +118,7 @@ function VesselChooser({ vessels, t, onNavigate }: { vessels: Vessel[]; t: RiskC
 function AssessmentList({ page, t, selected, onOpen }: { page?: RiskAssessmentPage; t: RiskCopy; selected: string | null; onOpen: (id: string) => void }) {
   if (!page || page.items.length === 0) return <section className="risk-panel"><p role="status">{t.empty}</p></section>
   return <section className="risk-panel"><ul className="risk-list">{page.items.map(item => <li key={item.id} aria-current={item.id === selected ? 'true' : undefined}>
-    <Button variant="link" onClick={() => onOpen(item.id)}>{item.assessmentNo} · {item.title ?? t.unknown}</Button> <RiskState value={item.state} t={t}/>
+    <Button variant="link" onClick={() => onOpen(item.id)}>{item.assessmentNo} · {presentTitle(item.title) ?? t.unknown}</Button> <RiskState value={item.state} t={t}/>
     {item.stopWorkRequired === null ? <span className="risk-badge risk-badge-unknown">{t.stopWork}: {t.unknown}</span> : item.stopWorkRequired && <span className="risk-badge risk-badge-open">{t.stopWork}</span>}
   </li>)}</ul></section>
 }
@@ -148,7 +152,7 @@ function AssessmentDetail({ record, caps, t, busy, onEdit, onCommand }: { record
     })}</ol>}
     {record.links.length > 0 && <><h3>{t.links}</h3><ul>{record.links.map(l => <li key={l.kind + l.id} data-currency={l.currency}>{l.kind} · {l.id} · r{l.revision}
       {l.currency === 'STALE' && <span className="risk-badge risk-badge-unknown">{t.linkStale}</span>}{l.currency === 'UNAVAILABLE' && <span className="risk-badge risk-badge-unknown">{t.linkUnavailable}</span>}</li>)}</ul></>}
-    {record.blockers.length > 0 && record.state !== 'APPROVED' && <><h3>{t.blockers}</h3><ul>{record.blockers.map(b => <li key={b}><code>{b}</code></li>)}</ul></>}
+    {record.blockers.length > 0 && record.state !== 'APPROVED' && <><h3>{t.blockers}</h3><ul>{record.blockers.map(b => <li key={b}><SystemValue value={b}/></li>)}</ul></>}
     <EnterpriseActions aria-label={t.eyebrow}>
       {record.canEdit && <Button variant="outline" disabled={busy} onClick={onEdit}>{t.edit}</Button>}
       {record.canSubmit && <Button disabled={busy} onClick={() => onCommand('POST', `/${record.id}/submit`, { expectedVersion: record.version, contentHash: record.hash })}>{t.submit}</Button>}
@@ -165,7 +169,7 @@ function AssessmentDetail({ record, caps, t, busy, onEdit, onCommand }: { record
     </div>}
     {record.decisions.length > 0 && <><h3>{t.decisions}</h3><ul>{record.decisions.map(d => <li key={d.id}>{d.decision} · r{d.revision} · {d.actorId} · {d.decidedAt}<br/>{d.reason}</li>)}</ul></>}
     {record.acknowledgements.length > 0 && <><h3>{t.acknowledgements}</h3><ul>{record.acknowledgements.map(a => <li key={a.actorId + a.revision}>{a.choice} · r{a.revision} · {a.actorId}{a.reason ? ` · ${a.reason}` : ''}</li>)}</ul></>}
-    <details><summary>{t.revisions}</summary><ul>{record.revisions.map(r => <li key={r.revision}>r{r.revision} · <RiskState value={r.state} t={t}/> · {r.reasonCode} · {r.savedAt}</li>)}</ul></details>
+    <details><summary>{t.revisions}</summary><ul>{record.revisions.map(r => <li key={r.revision}>r{r.revision} · <RiskState value={r.state} t={t}/> · {r.reasonCode} · <DateTimeText value={r.savedAt}/></li>)}</ul></details>
   </section>
 }
 
@@ -206,7 +210,7 @@ function AssessmentEditor({ editor, caps, methods, t, busy, vessel, templates, o
     <RiskField label={t.workType}><select value={c.workType ?? ''} onChange={e => set({ workType: textOrNull(e.target.value) })}><option value="">{t.unknown}</option>{riskWorkTypes.map(w => <option key={w} value={w}>{w}</option>)}</select></RiskField>
     <RiskField label={t.workScope}><textarea rows={2} value={c.workScope ?? ''} maxLength={4000} onChange={e => set({ workScope: textOrNull(e.target.value) })}/></RiskField>
     <RiskField label={t.method} hint={caps.methodConfigured ? undefined : t.methodUnconfigured}><select value={c.methodId ?? ''} onChange={e => set({ methodId: textOrNull(e.target.value) })}>
-      <option value="">{t.methodMissing}</option>{methods.filter(m => m.status === 'PUBLISHED').map(m => <option key={m.id} value={m.id}>{m.code} r{m.revision} · {m.content.title}</option>)}</select></RiskField>
+      <option value="">{t.methodMissing}</option>{methods.filter(m => m.status === 'PUBLISHED').map(m => <option key={m.id} value={m.id}>{m.code} r{m.revision} · {presentTitle(m.content.title)}</option>)}</select></RiskField>
     <RiskTriState label={t.stopWork} value={c.stopWorkRequired} t={t} onChange={value => set({ stopWorkRequired: value })}/>
     <RiskField label={t.stopConditions}><textarea rows={2} value={c.stopWorkConditions.map(s => s.description).join('\n')}
       onChange={e => set({ stopWorkConditions: splitList(e.target.value).map((description, i) => ({ id: c.stopWorkConditions[i]?.id ?? crypto.randomUUID(), description })) })}/></RiskField>

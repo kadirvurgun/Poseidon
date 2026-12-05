@@ -2,17 +2,24 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { PilotTelemetryHost } from './product/PilotTelemetryHost'
+import { SessionExpiredNotice } from './product/SessionExpiredNotice'
+import { installSessionKeeper } from './product/session-keeper'
+import './i18n/presentation'
 import './styles.css'
 import './design-system.css'
 import './theme/theme-builder.css'
+import './components/data-table.css'
 import { initializeAppLanguage } from './i18n'
 import { initializeAppearance } from './theme/appearance-store'
 
 const disposeAppearance = initializeAppearance()
+// U-03: keep the server session alive during active work and handle a 401 once for the whole application.
+const disposeSessionKeeper = installSessionKeeper()
+if (import.meta.hot) import.meta.hot.dispose(disposeSessionKeeper)
 if (import.meta.hot) import.meta.hot.dispose(disposeAppearance)
 
 // Product modules register their local catalog loaders while App is imported.
 // Resolve a stored locale before first paint; a failed catalog keeps Turkish.
 void initializeAppLanguage().then(() => {
-  createRoot(document.getElementById('root')!).render(<StrictMode><App /><PilotTelemetryHost /></StrictMode>)
+  createRoot(document.getElementById('root')!).render(<StrictMode><App /><PilotTelemetryHost /><SessionExpiredNotice /></StrictMode>)
 })

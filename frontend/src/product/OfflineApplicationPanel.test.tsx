@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './api'
 import { OfflineApplicationPanel } from './OfflineApplicationPanel'
+import { formatInstant } from '../lib/datetime'
 
 const mock = vi.hoisted(() => ({ authorize: vi.fn(), inventory: vi.fn(), cleanup: vi.fn(), shell: vi.fn() }))
 vi.mock('./offline-application', () => ({ OfflineApplication: { authorize: mock.authorize }, inventory: mock.inventory,
@@ -31,7 +32,7 @@ describe('OFFLINE-APPLICATION-01 real workspace consumer (AUTHORED / NOT RUN)', 
     app.captures.mockResolvedValue([retained])
     const first = render(<OfflineApplicationPanel {...props} />); await authorize()
     expect(screen.getByText(command)).toBeVisible()
-    expect(screen.getByText(capturedAt)).toHaveAttribute('datetime', capturedAt)
+    expect(screen.getByText(formatInstant(capturedAt))).toHaveAttribute('datetime', capturedAt)
     first.unmount()
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
     render(<OfflineApplicationPanel {...props} />)

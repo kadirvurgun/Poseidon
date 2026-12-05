@@ -10,6 +10,7 @@ import { BarrierScreen, ControlStatusScreen, EffectivenessScreen, FleetSafetyScr
 import { EmergencyReadinessScreen, SafetyWorkScreen } from './SafetyWorkScreens'
 import { safetyCopyOf } from './safety-screens-view'
 import { word, type Go } from './technical-screens-view'
+import { problemText } from './request-problem'
 
 // 13.05 "Emniyet, Risk ve Acil Durum" screens. Each opens at its 13.05 Screen ID: /app/<screen-id>[/<vessel>]. Management of change writes
 // records and has its own workspace. control-effectiveness is a detail screen (13.05 "Menüde: Hayır") opened from the barrier screen.
@@ -78,7 +79,7 @@ function Surface({ route, language, onLanguage, go }: { route: SafetyScreenRoute
         actions={vessel || fleet ? <Button variant="outline" disabled={offline} onClick={() => setAttempt(n => n + 1)}>{x.t.refresh}</Button> : undefined}/>
       {offline && <div className="technical-banner" role="status"><p>{x.t.offlineStale}</p></div>}
       {invalid ? <p role="alert">{x.t.invalidRoute}</p>
-        : failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? x.t.offline : x.t.error}</p>
+        : failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? x.t.offline : problemText(failed, x.t.error)}</p>
             <Button variant="outline" onClick={() => setAttempt(n => n + 1)}>{x.t.reload}</Button></div>
         : !loaded ? <p role="status">{x.t.loading}</p> : <div key={attempt}>{body()}</div>}
     </main>

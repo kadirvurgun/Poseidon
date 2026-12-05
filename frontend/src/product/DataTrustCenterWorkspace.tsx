@@ -8,6 +8,8 @@ import { ApiError, session, vessels as listVessels, type Session, type Vessel } 
 import { isGuid } from './identifiers';
 import { assuranceApi, signalKinds, type TrustItem, type TrustPage } from './assurance-api';
 import './tug.css';
+import { DateTimeText } from '../components/DateTimeText';
+import { SystemValue } from '../components/CodeLabel';
 
 // S10 WP-A DEV-065 / T-S10-002 (route data-trust-center). Shows missing / stale / conflicting / unverified / orphan
 // signals with source, provenance and freshness. Presentation only: there is no green or "ready" state on this screen;
@@ -72,17 +74,17 @@ export function DataTrustCenterWorkspace() {
 
 function Signals({ item, t }: { item: TrustItem; t: Copy }) {
   if (item.signals.length === 0) return <Badge tone="neutral">{t.noSignal}</Badge>;
-  return <ul className="data-trust-signals">{item.signals.map(s => <li key={s.kind + s.reason}><Badge tone="warning" data-kind={s.kind}>{label(t, 'kind_' + s.kind)}</Badge> <code>{s.reason}</code></li>)}</ul>;
+  return <ul className="data-trust-signals">{item.signals.map(s => <li key={s.kind + s.reason}><Badge tone="warning" data-kind={s.kind}>{label(t, 'kind_' + s.kind)}</Badge> <SystemValue value={s.reason}/></li>)}</ul>;
 }
 
 function Rows({ items, t }: { items: TrustItem[]; t: Copy }) {
   return <table><thead><tr><th scope="col">{t.subject}</th><th scope="col">{t.provenance}</th><th scope="col">{t.freshness}</th><th scope="col">{t.verification}</th>
     <th scope="col">{t.signals}</th></tr></thead>
     <tbody>{items.map(i => <tr key={i.subjectKind + (i.subjectId ?? i.fieldPath)} data-disposition={i.disposition}>
-      <td>{label(t, 'subject_' + i.subjectKind)} · {i.title ?? (i.fieldPath ? <code>{i.fieldPath}</code> : <bdi dir="ltr">{i.subjectId}</bdi>)} · r{i.revision}</td>
-      <td>{i.provenance ?? t.notRecorded}{i.sourceKind && <> · <code>{i.sourceKind}</code></>}</td>
+      <td>{label(t, 'subject_' + i.subjectKind)} · {i.title ?? (i.fieldPath ? <SystemValue value={i.fieldPath}/> : <bdi dir="ltr">{i.subjectId}</bdi>)} · r{i.revision}</td>
+      <td>{i.provenance ?? t.notRecorded}{i.sourceKind && <> · <SystemValue value={i.sourceKind}/></>}</td>
       <td><Badge tone={i.freshness === 'CURRENT' ? 'neutral' : 'warning'}>{label(t, 'fresh_' + i.freshness)}</Badge>
-        {i.observedAt ? <> <time dateTime={i.observedAt}>{i.observedAt}</time></> : <> {t.notRecorded}</>}</td>
+        {i.observedAt ? <> <DateTimeText value={i.observedAt}/></> : <> {t.notRecorded}</>}</td>
       <td><Badge tone={i.verification === 'VERIFIED' ? 'neutral' : 'warning'}>{label(t, 'ver_' + i.verification)}</Badge></td>
       <td><Signals item={i} t={t}/></td></tr>)}</tbody></table>;
 }

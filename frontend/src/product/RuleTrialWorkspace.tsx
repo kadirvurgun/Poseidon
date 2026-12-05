@@ -14,6 +14,7 @@ import { RiskBanner, type RiskIssue } from './RiskWorkspaceParts'
 import { word } from './technical-screens-view'
 import './analytics.css'
 import './risk-workspace.css'
+import { DateTimeText } from '../components/DateTimeText'
 
 // future-regulation-sandbox; 60.03. The existing simulation runs twice for one ship: today and on a later date. It reads the rules and the ship facts as
 // they are recorded today, so it is no forecast. The server stores no evaluation, and nothing on this page approves or activates a rule.
@@ -81,7 +82,7 @@ function Surface({ vessel, invalid, x, title, go, chrome }: { vessel: string | n
             <DateField label={f.trialDate} value={date} min={day(1)} max={day(3650)} onChange={value => ask(() => setDate(value))}/>
             <Button disabled={busy || offline || !date || chosen.size === 0} onClick={() => void run()}>{f.trialRun} ({chosen.size})</Button></section>
           {answer && <section className="risk-panel" aria-labelledby="trial-result" data-testid="trial-result"><h2 id="trial-result">{x.t.result}</h2><p className="risk-note">{f.trialResultNote}</p>
-            <div className="analytics-table" tabIndex={0} role="region" aria-label={x.t.result}><table><thead><tr><th scope="col">{x.g.kind_RULE}</th><th scope="col">{x.today}</th><th scope="col"><time dateTime={answer.date}>{answer.date}</time></th><th scope="col">{x.s.delta}</th></tr></thead>
+            <div className="analytics-table" tabIndex={0} role="region" aria-label={x.t.result}><table><thead><tr><th scope="col">{x.g.kind_RULE}</th><th scope="col">{x.today}</th><th scope="col"><DateTimeText value={answer.date}/></th><th scope="col">{x.s.delta}</th></tr></thead>
               <tbody>{answer.now.results.map(now => { const later = answer.later.results.find(r => r.ruleId === now.ruleId)!, differs = now.prediction.result !== later.prediction.result
                 return <tr key={now.ruleId} data-differs={differs}><th scope="row">{chosen.get(now.ruleId)}</th><td><Outcome result={now} x={x}/></td><td><Outcome result={later} x={x}/></td><td>{differs ? f.trialDiffers : f.trialSame}</td></tr> })}</tbody></table></div></section>}
         </>}

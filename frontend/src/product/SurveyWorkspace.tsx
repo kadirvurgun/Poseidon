@@ -12,6 +12,8 @@ import { Codes, FitBadge, PreSurveyChecklistPanel, ReadinessBadge, WindowBadge, 
 import { surveyApi, type Planner, type PreSurveyCapabilities, type PreSurveyChecklist, type PreSurveyPage } from './survey-api'
 import './certificates-enterprise.css'
 import './product.css'
+import { SystemValue } from '../components/CodeLabel'
+import { presentTitle } from '../lib/synthetic-text'
 
 // DEV-104 / DEV-112 workspace. Presentation only: the server authorizes every read and write and
 // computes window, readiness and fit. Nothing here renders a ready/fit/green state.
@@ -94,7 +96,7 @@ function VesselPicker({ vessel, online, t, onSelect }: { vessel: string | null; 
   return <EnterpriseToolbar><label htmlFor={id}>{t.vessel}</label><select id={id} value={vessel ?? ''} disabled={!online} onChange={e => { if (e.target.value) onSelect(e.target.value) }}>
     <option value="">{t.chooseVessel}</option>
     {vessel && !rows?.some(r => r.id.toLowerCase() === vessel) && <option value={vessel}>{vessel}</option>}
-    {rows?.map(r => <option key={r.id} value={r.id.toLowerCase()}>{r.code} · {r.name}</option>)}
+    {rows?.map(r => <option key={r.id} value={r.id.toLowerCase()}>{r.code} · {presentTitle(r.name)}</option>)}
   </select></EnterpriseToolbar>
 }
 
@@ -167,7 +169,7 @@ function ChecklistList({ vessel, certificateId, online, t, onOpen }: { vessel: s
   return <>
     <section aria-labelledby="survey-list"><h2 id="survey-list">{t.list}</h2>
       {page.items.length === 0 ? <p role="status" data-state="empty">{t.noChecklists}</p> : <ul className="survey-rows">{page.items.map(item => <li key={item.id}>
-        <Button variant="outline" onClick={() => onOpen(item.id)}><code>{item.templateCode}</code> · r{item.revision}</Button> <ReadinessBadge state={item.readiness.state} t={t}/> <FitBadge state={item.voyageFit.state} t={t}/>
+        <Button variant="outline" onClick={() => onOpen(item.id)}><SystemValue value={item.templateCode}/> · r{item.revision}</Button> <ReadinessBadge state={item.readiness.state} t={t}/> <FitBadge state={item.voyageFit.state} t={t}/>
       </li>)}</ul>}
     </section>
     {capabilities.canWrite && <CreateChecklist vessel={vessel} certificateId={certificateId} capabilities={capabilities} online={online} t={t} onCreated={onOpen}/>}
@@ -212,7 +214,7 @@ function CreateChecklist({ vessel, certificateId, capabilities, online, t, onCre
     </EnterpriseFormGrid>
     <p className="certificate-field-hint">{t.templateStatus}</p>
     {certificates && !certificates.data && <p role="alert">{failureText(t, certificates.error)}</p>}
-    {failure && <p role="alert">{pending ? t.unknownOutcome : t.failed}{failure.code && <> · <code>{failure.code}</code></>}</p>}
+    {failure && <p role="alert">{pending ? t.unknownOutcome : t.failed}{failure.code && <> · <SystemValue value={failure.code}/></>}</p>}
     <EnterpriseActions align="start" aria-label={t.create}><Button type="submit" disabled={!online || busy || !pending && (!chosen || !template)}>{pending ? t.retrySame : t.startCreate}</Button></EnterpriseActions>
   </form>
 }

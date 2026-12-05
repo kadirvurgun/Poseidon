@@ -39,9 +39,9 @@ public static class IntegrationFixtures
     {
         if (!db.IsAdministrativeImport || db.Database.CurrentTransaction == null)
             throw new UnauthorizedAccessException("Synthetic integration fixtures require an administrative audited transaction.");
-        ConnectorContent file = new("FICTIONAL equipment file", "FILE_IMPORT", "INBOUND", IntegrationPolicy.ControlledFile, "NONE", null, null, ["equipment"], new("MANUAL", null), "STANDARD", null, "FICTIONAL sample. Choose an owner and save it."),
-            pull = file with { Name = "FICTIONAL partner feed", ConnectorType = "PULL_API", Protocol = IntegrationPolicy.HttpsJson, AuthType = "OAUTH2_CLIENT", EndpointPolicyCode = PartnerCode, SecretRef = new(PartnerSecret, PartnerSecretVersion), Schedule = new("INTERVAL", 3600) },
-            export = file with { Name = "FICTIONAL equipment export", ConnectorType = "OUTBOUND_COMMAND", Direction = "OUTBOUND" };
+        ConnectorContent file = new("KURGUSAL ekipman dosyası", "FILE_IMPORT", "INBOUND", IntegrationPolicy.ControlledFile, "NONE", null, null, ["equipment"], new("MANUAL", null), "STANDARD", null, "KURGUSAL örnek. Bir sorumlu seçip kaydedin."),
+            pull = file with { Name = "KURGUSAL iş ortağı veri akışı", ConnectorType = "PULL_API", Protocol = IntegrationPolicy.HttpsJson, AuthType = "OAUTH2_CLIENT", EndpointPolicyCode = PartnerCode, SecretRef = new(PartnerSecret, PartnerSecretVersion), Schedule = new("INTERVAL", 3600) },
+            export = file with { Name = "KURGUSAL ekipman dışa aktarımı", ConnectorType = "OUTBOUND_COMMAND", Direction = "OUTBOUND" };
         MappingEntry Copy(string target, string path) => new(target, [path], null, null, [new("TRIM", null, null, null)], null, "REJECT_ROW", null);
         MappingContent mapping = new("equipment", [new("/id", "STRING", true), new("/number", "STRING", false), new("/title", "STRING", false), new("/kind", "STRING", false), new("/maker", "STRING", false)],
             [Copy("record_key", "/id"), Copy("code", "/number"), Copy("name", "/title"), Copy("level", "/kind"), Copy("maker", "/maker")], ["/id"]);

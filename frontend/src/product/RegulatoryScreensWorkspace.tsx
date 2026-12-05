@@ -8,6 +8,9 @@ import { EnterpriseField, EnterprisePagination } from './EnterprisePatterns'
 import { familyFilters, readRegulatoryRoute, readRegulatoryScreen, regulatoryHref, regulatoryScreens, type Assessment, type Change, type Control, type Count, type Coverage, type Criterion, type Declared, type Fact, type Gate, type Impact,
   type Page, type PlanSource, type Radar, type Reason, type RegulatoryRoute, type RegulatoryScreen, type Requirement, type RuleRow, type SchemaField, type SourceRow, type Summary } from './regulatory-screens-api'
 import { lensLabels } from './workspace-lens-api'
+import { DateTimeText } from '../components/DateTimeText'
+import { SystemValue } from '../components/CodeLabel'
+import { presentTitle } from '../lib/synthetic-text'
 
 // SCREENS-COMPLIANCE-1: the 13.05 compliance, code library and change screens over one server read. A code library is the
 // same view filtered by its instrument. No state here is green: a verification is shown in words, never as "compliant".
@@ -59,7 +62,7 @@ function Screen(view: View) {
   const { data, route, t, c, language, onNavigate } = view, sections = regulatoryScreens[data.screenId].sections
   const vesselScreen = sections.some(s => ['SUMMARY', 'COVERAGE', 'REQUIREMENTS', 'IMPACT', 'REASONS', 'CONTROLS', 'GATES'].includes(s))
   return <>
-    <p className="technical-note">{t.asOf}: <time dateTime={data.asOf}>{data.asOf}</time></p>
+    <p className="technical-note">{t.asOf}: <DateTimeText value={data.asOf}/></p>
     <p className="technical-banner">{c.notice}</p>
     {data.truncated && <p className="technical-banner" role="status">{c.truncated}</p>}
     <Filters {...view} vesselScreen={vesselScreen}/>
@@ -111,8 +114,8 @@ function AssessmentPanel({ assessment: a, c, t, onNavigate }: View & { assessmen
   const href = a.href
   return <section className="technical-panel" data-testid="regulatory-assessment" data-state={a.state}>
     <p role="status">{a.state === 'VESSEL_NOT_SELECTED' ? c.chooseVessel : pick(c, 'assess_' + a.state)}</p>
-    {a.evaluatedAt && <p className="technical-note">{t.asOf}: <time dateTime={a.evaluatedAt}>{a.evaluatedAt}</time></p>}
-    {a.blockers.length > 0 && <ul className="technical-note">{a.blockers.map(b => <li key={b}><code>{b}</code></li>)}</ul>}
+    {a.evaluatedAt && <p className="technical-note">{t.asOf}: <DateTimeText value={a.evaluatedAt}/></p>}
+    {a.blockers.length > 0 && <ul className="technical-note">{a.blockers.map(b => <li key={b}><SystemValue value={b}/></li>)}</ul>}
     {href && <Button variant="outline" size="sm" onClick={() => onNavigate(href)}>{c.openPassport}</Button>}
   </section>
 }
@@ -145,7 +148,7 @@ function CoverageTable({ rows, ...view }: View & { rows: Coverage[] }) {
       <tbody>{rows.map(r => <tr key={r.family + (r.clause ?? '')} data-family={r.family}>
         <th scope="row">{familyText(c, r.family)} {r.clause ?? (r.family === 'OTHER' || r.family === 'UNDECLARED' ? '' : `· ${c.clauseUnknown}`)}</th>
         <td>{!r.planned.length ? c.noPlan : r.planned.map(p => <details key={p.id}><summary>{p.id} · {p.topic}</summary>
-          <dl><dt>{c.planControl}</dt><dd>{p.control}</dd><dt>{c.planEvidence}</dt><dd>{p.evidence}</dd><dt>{c.planGate}</dt><dd>{p.gate}</dd></dl><p className="technical-note"><code>{p.locator}</code></p></details>)}</td>
+          <dl><dt>{c.planControl}</dt><dd>{p.control}</dd><dt>{c.planEvidence}</dt><dd>{p.evidence}</dd><dt>{c.planGate}</dt><dd>{p.gate}</dd></dl><p className="technical-note"><SystemValue value={p.locator}/></p></details>)}</td>
         <td data-state={r.recorded ? 'VALUE' : 'UNKNOWN'}>{!r.recorded ? c.noneRecorded : <><strong>{r.recorded}</strong><ul className="technical-note">{r.lifecycle.map(x => <li key={x.key}>{lifecycleText(language, x.key)}: {x.count}</li>)}</ul></>}</td>
         <td data-state={r.applicability?.length ? 'VALUE' : 'UNKNOWN'}>{r.applicability === null ? stateText(view, view.data.assessment.state) : !r.applicability.length ? '—' :
           <ul className="technical-note">{[...r.applicability, ...r.binding ?? []].map(x => <li key={x.key}>{stateText(view, x.key)}: {x.count}</li>)}</ul>}</td>
@@ -168,7 +171,7 @@ function EmptyRegister({ list, c, language, onNavigate }: View & { list: 'requir
 
 function Item({ label, children }: { label: string; children: ReactNode }) { return <div><dt>{label}</dt><dd>{children}</dd></div> }
 function Saved({ row, c }: { row: { revision: number; savedAt: string }; c: Copy }) {
-  return <p className="technical-note">{fill(c.revision, { number: row.revision })} · {c.savedAt}: <time dateTime={row.savedAt}>{row.savedAt}</time></p>
+  return <p className="technical-note">{fill(c.revision, { number: row.revision })} · {c.savedAt}: <DateTimeText value={row.savedAt}/></p>
 }
 
 function RequirementRow({ row: r, ...view }: View & { row: Requirement }) {
@@ -182,11 +185,11 @@ function RequirementRow({ row: r, ...view }: View & { row: Requirement }) {
       <dl className="command-facts">
         <Item label={say(language, 'SOURCE')}>{source ? <><Button variant="link" onClick={() => onNavigate(source.href)}>{value(source.title)}</Button><br/>{value(source.authority)} · {value(source.locator)}<br/>
           {fill(c.pinned, { pinned: source.revision, current: source.currentRevision ?? t.unknown })}</> : say(language, 'missing')}</Item>
-        <Item label={c.lifecycle}>{lifecycleText(language, r.lifecycle)} · <code>{r.lifecycleBasis}</code></Item>
+        <Item label={c.lifecycle}>{lifecycleText(language, r.lifecycle)} · <SystemValue value={r.lifecycleBasis}/></Item>
         <Item label={say(language, 'declaration')}>{value(r.declaration)}</Item>
         <Item label={say(language, 'APPLICABILITY')}>{stateText(view, r.applicability)}</Item>
         {r.missingInputs.length > 0 && <Item label={c.missingInputs}>{r.missingInputs.map(x => <code key={x}>{x} </code>)}</Item>}
-        <Item label={c.record}><code>{r.id}</code></Item>
+        <Item label={c.record}><SystemValue value={r.id}/></Item>
       </dl>
       <Saved row={r} c={c}/>
       {r.controls.map(x => <ControlFacts key={x.id} control={x} {...view}/>)}
@@ -197,7 +200,7 @@ function RequirementRow({ row: r, ...view }: View & { row: Requirement }) {
 
 function ControlFacts({ control: x, c, t, language }: View & { control: Control }) {
   const missing = say(language, 'missing')
-  return <section className="technical-panel" data-testid="regulatory-control" data-verification={x.verification}><h3>{say(language, 'CONTROL')}: {x.title ?? missing}</h3>
+  return <section className="technical-panel" data-testid="regulatory-control" data-verification={x.verification}><h3>{say(language, 'CONTROL')}: {presentTitle(x.title) ?? missing}</h3>
     <div className="technical-status"><Badge tone="neutral">{pick(c, 'cs_' + x.state) ?? sharedOr(language, x.state) ?? x.state}</Badge><Badge tone="neutral">{x.verification === 'REVIEW_REQUIRED' ? t.val_REVIEW_REQUIRED : pick(c, 'ctl_' + x.verification)}</Badge></div>
     <dl className="command-facts">
       <Item label={t.owner}>{x.ownerRecorded ? c.ownerRecorded : missing}</Item>
@@ -205,7 +208,7 @@ function ControlFacts({ control: x, c, t, language }: View & { control: Control 
       <Item label={say(language, 'evidencePolicy')}>{x.evidencePolicy ?? missing}</Item>
       <Item label={say(language, 'verificationPolicy')}>{x.verificationPolicy ?? missing}</Item>
       <Item label={c.evidenceCount}>{x.evidence}</Item>
-      <Item label={c.lastVerified}>{x.lastVerifiedAt ? <time dateTime={x.lastVerifiedAt}>{x.lastVerifiedAt}</time> : t.val_NOT_RECORDED}</Item>
+      <Item label={c.lastVerified}>{x.lastVerifiedAt ? <DateTimeText value={x.lastVerifiedAt}/> : t.val_NOT_RECORDED}</Item>
       <Item label={c.effectiveness}>{x.effectiveness === 'UNKNOWN' ? t.unknown : x.effectiveness}</Item>
     </dl></section>
 }
@@ -221,7 +224,7 @@ function SourceItem({ row: s, ...view }: View & { row: SourceRow }) {
       <Item label={say(language, 'amendment')}>{value(s.amendment)}</Item>
       <Item label={say(language, 'effectiveDate')}>{value(s.effectiveDate)}</Item>
       <Item label={c.uses}>{fill(c.usesText, { requirements: s.requirements, outdated: s.outdatedRequirements, rules: s.rules })}</Item>
-      <Item label={c.lifecycle}><code>{s.lifecycleBasis}</code></Item>
+      <Item label={c.lifecycle}><SystemValue value={s.lifecycleBasis}/></Item>
     </dl>
     <Saved row={s} c={c}/>
     {data.screenId !== 'regulatory-corpus' && <Button variant="outline" size="sm" onClick={() => onNavigate(`/app/regulatory-versioning?source=${s.id}`)}>{c.openVersions}</Button>}
@@ -255,7 +258,7 @@ function ImpactItem({ row: x, c, language, onNavigate }: View & { row: Impact })
   return <li data-testid="regulatory-impact" data-kind={x.kind}>
     {href ? <Button variant="link" onClick={() => onNavigate(href)}>{label}</Button> : <strong>{label}</strong>}
     <p className="technical-note">{kindText(language, c, x.upstreamKind)} · {fill(c.pinned, { pinned: x.pinnedRevision, current: x.currentRevision })}</p>
-    <p className="technical-note"><code>{x.id}</code></p></li>
+    <p className="technical-note"><SystemValue value={x.id}/></p></li>
 }
 
 function RadarItem({ row: x, c, language, onNavigate }: View & { row: Radar }) {
@@ -263,8 +266,8 @@ function RadarItem({ row: x, c, language, onNavigate }: View & { row: Radar }) {
   return <li data-testid="regulatory-radar" data-kind={x.kind}>
     {href ? <Button variant="link" onClick={() => onNavigate(href)}>{label}</Button> : <strong>{label}</strong>}
     {x.state && <div className="technical-status"><Badge tone="neutral">{lifecycleText(language, x.state)}</Badge></div>}
-    {x.effectiveDate && <p>{say(language, 'effectiveDate')}: <time dateTime={x.effectiveDate}>{x.effectiveDate}</time></p>}
-    <p className="technical-note">{c.savedAt}: <time dateTime={x.savedAt}>{x.savedAt}</time></p></li>
+    {x.effectiveDate && <p>{say(language, 'effectiveDate')}: <DateTimeText value={x.effectiveDate}/></p>}
+    <p className="technical-note">{c.savedAt}: <DateTimeText value={x.savedAt}/></p></li>
 }
 
 // The compared fields of the recorded evaluation. The value of a vessel fact stays on the vessel profile.
@@ -273,12 +276,12 @@ function ReasonItem({ row: x, ...view }: View & { row: Reason }) {
   return <li data-testid="regulatory-reason" data-result={x.result}>
     {href ? <Button variant="link" onClick={() => onNavigate(href)}>{label}</Button> : <strong>{label}</strong>}
     <div className="technical-status"><Badge tone={x.result === 'REVIEW_REQUIRED' ? 'warning' : 'neutral'}>{stateText(view, x.result)}</Badge></div>
-    <p className="technical-note">{fill(c.revision, { number: x.revision })} · <code>{x.ruleId}</code></p>
+    <p className="technical-note">{fill(c.revision, { number: x.revision })} · <SystemValue value={x.ruleId}/></p>
     {x.factors.length > 0 && <div className="analytics-table" tabIndex={0} role="region" aria-label={c.criteria}><table>
       <thead><tr><th scope="col">{say(language, 'field')}</th><th scope="col">{c.operator}</th><th scope="col">{t.status}</th></tr></thead>
-      <tbody>{x.factors.map((f, index) => <tr key={f.path + index} data-truth={f.truth}><th scope="row"><code>{[f.path, f.field].filter(Boolean).join(' · ')}</code></th><td><code>{f.operator ?? '—'}</code></td>
-        <td>{f.truth === 'UNKNOWN' ? t.unknown : c[`truth_${f.truth}`]} · <code>{f.reason}</code></td></tr>)}</tbody></table></div>}
-    {x.blockers.length > 0 && <ul className="technical-note">{x.blockers.map(b => <li key={b}><code>{b}</code></li>)}</ul>}
+      <tbody>{x.factors.map((f, index) => <tr key={f.path + index} data-truth={f.truth}><th scope="row"><SystemValue value={[f.path, f.field].filter(Boolean).join(' · ')}/></th><td><SystemValue value={f.operator ?? '—'}/></td>
+        <td>{f.truth === 'UNKNOWN' ? t.unknown : c[`truth_${f.truth}`]} · <SystemValue value={f.reason}/></td></tr>)}</tbody></table></div>}
+    {x.blockers.length > 0 && <ul className="technical-note">{x.blockers.map(b => <li key={b}><SystemValue value={b}/></li>)}</ul>}
   </li>
 }
 
@@ -288,7 +291,7 @@ function GateItem({ row: x, ...view }: View & { row: Gate }) {
     <Button variant="link" onClick={() => onNavigate(x.href)}>{x.label ?? say(language, 'REQUIREMENT')}</Button>
     <p className="technical-note">{familyText(c, x.family)} · {c.clause}: {x.clause ?? c.clauseUnknown} · {stateText(view, x.applicability)}</p>
     {!x.openSteps.length ? <p>{c.noOpenStep}</p> : <ul>{x.openSteps.map(s => <li key={s}><Badge tone="warning" data-state={s}>{c[`step_${s}`]}</Badge></li>)}</ul>}
-    {x.control && <details><summary>{say(language, 'CONTROL')}: {x.control.title ?? say(language, 'missing')}</summary><ControlFacts control={x.control} {...view}/></details>}
+    {x.control && <details><summary>{say(language, 'CONTROL')}: {presentTitle(x.control.title) ?? say(language, 'missing')}</summary><ControlFacts control={x.control} {...view}/></details>}
   </li>
 }
 
@@ -297,7 +300,7 @@ function RuleItem({ row: x, ...view }: View & { row: RuleRow }) {
   const { c, language, onNavigate } = view, href = x.href, title = language === 'tr' ? x.titleTr ?? x.titleEn : x.titleEn ?? x.titleTr, label = [title, x.label].filter(Boolean).join(' · ') || c.kind_RULE
   const table = (name: string, rows: Criterion[]) => rows.length > 0 && <div className="analytics-table" tabIndex={0} role="region" aria-label={name}><table><caption>{name}</caption>
     <thead><tr><th scope="col">{say(language, 'field')}</th><th scope="col">{c.operator}</th><th scope="col">{c.declared}</th></tr></thead>
-    <tbody>{rows.map((r, index) => <tr key={r.path + index}><th scope="row"><code>{[r.path, r.field].filter(Boolean).join(' · ')}</code></th><td><code>{r.operator}</code></td><td>{r.value ?? '—'}</td></tr>)}</tbody></table></div>
+    <tbody>{rows.map((r, index) => <tr key={r.path + index}><th scope="row"><SystemValue value={[r.path, r.field].filter(Boolean).join(' · ')}/></th><td><SystemValue value={r.operator}/></td><td>{r.value ?? '—'}</td></tr>)}</tbody></table></div>
   return <li data-testid="regulatory-rule" data-state={x.state}>
     {href ? <Button variant="link" onClick={() => onNavigate(href)}>{label}</Button> : <strong>{label}</strong>}
     <div className="technical-status"><Badge tone="neutral">{x.qualification ? lifecycleText(language, x.qualification) : c.gap_QUALIFICATION_NOT_RECORDED}</Badge>{x.exampleOnly && <Badge tone="warning">{c.exampleOnly}</Badge>}
@@ -314,6 +317,6 @@ function SchemaTable({ rows, c, t, language }: View & { rows: SchemaField[] }) {
   return <section className="technical-panel" aria-labelledby="regulatory-schema"><h2 id="regulatory-schema">{say(language, 'field')}</h2>
     <div className="analytics-table" tabIndex={0} role="region" aria-labelledby="regulatory-schema"><table>
       <thead><tr><th scope="col">{say(language, 'field')}</th><th scope="col">{c.owner}</th><th scope="col">{c.declared}</th><th scope="col">{t.unknown}</th><th scope="col">{say(language, 'missing')}</th></tr></thead>
-      <tbody>{rows.map(f => <tr key={f.key} data-owner={f.owner}><th scope="row"><code>{f.key}</code></th><td>{owner(f.owner)}</td>
+      <tbody>{rows.map(f => <tr key={f.key} data-owner={f.owner}><th scope="row"><SystemValue value={f.key}/></th><td>{owner(f.owner)}</td>
         {f.known === null ? <td colSpan={3} data-state="UNKNOWN">{f.owner === 'NOT_STORED' ? c.own_NOT_STORED : c.perRecord}</td> : <><td>{f.known}</td><td>{f.unknown}</td><td>{f.missing}</td></>}</tr>)}</tbody></table></div></section>
 }

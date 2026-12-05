@@ -14,6 +14,8 @@ import { RiskBanner, RiskField, RiskReason, RiskTriState, reasonValid, type Risk
 import { changeState, safetyCopyOf, utc, type SafetyCopy } from './safety-screens-view'
 import { name, word } from './technical-screens-view'
 import './risk-workspace.css'
+import { SystemValue } from '../components/CodeLabel'
+import { problemText } from './request-problem'
 
 // 13.05 management-of-change; 50.01 Rev3 §14-15. The server decides every state and every allowed step. Every step is a record of a person:
 // the product changes nothing on board, and an approval is no work permit.
@@ -93,7 +95,7 @@ function Surface({ route, language, onLanguage, go }: { route: MocRoute; languag
       {pending && issue.kind === 'offline' && <Button variant="outline" disabled={busy || offline} onClick={() => void execute(pending)}>{t.retry}</Button>}
       <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload} missing={why}/>
       {invalid ? <p role="alert">{x.t.invalidRoute}</p>
-        : failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? t.offline : t.error}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
+        : failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? t.offline : problemText(failed, t.error)}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
         : !vessel ? <section className="risk-panel"><p>{x.t.chooseVessel}</p>{!loaded.vessels?.length ? <p role="status">{x.t.noVessels}</p> :
             <ul className="risk-list">{loaded.vessels.map(v => <li key={v.id}><Button variant="link" onClick={() => go(href(v.id))}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
@@ -127,7 +129,7 @@ function MocDetail({ record, x, language, busy, go, onEdit, onCommand }: { recor
   const lines = (items: string[]) => items.length ? <ul>{items.map(i => <li key={i}>{i}</li>)}</ul> : x.t.notSet
   return <section className="risk-panel risk-detail" aria-labelledby="moc-detail-title">
     <h2 id="moc-detail-title">{name(record.mocNo, c.title)}</h2>
-    <p><State state={record.state} x={x}/> <Use use={record.currentUse} x={x}/> {t.revision} {record.revision}{record.provenance === 'SyntheticUnverified' && <> · <code>{record.provenance}</code></>}</p>
+    <p><State state={record.state} x={x}/> <Use use={record.currentUse} x={x}/> {t.revision} {record.revision}{record.provenance === 'SyntheticUnverified' && <> · <SystemValue value={record.provenance}/></>}</p>
     {record.scopeState === 'SCOPE_INCOMPLETE' && <p className="risk-banner" role="status" data-state="SCOPE_INCOMPLETE">{x.o.scopeIncomplete}</p>}
     {risk?.currency === 'STALE' && <p className="risk-banner" role="status" data-state="STALE">{x.o.riskChanged}</p>}
     <dl className="risk-facts">

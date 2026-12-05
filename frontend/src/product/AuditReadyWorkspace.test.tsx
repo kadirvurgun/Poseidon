@@ -6,6 +6,7 @@ import { AuditReadyWorkspace } from './AuditReadyWorkspace'
 import { auditReadyTrace, chains } from './audit-ready-api'
 import { arChains, arControl, arEvidence, arTrace, arVessel } from './audit-ready.test-fixture'
 import { changeAppLanguage } from '../i18n'
+import { formatInstant } from '../lib/datetime'
 
 // DEV-032 / T-S3-007 (18.01 Backlog row:33). Mocked API verifies UI behavior only.
 vi.mock('./EnterpriseChrome', () => ({ EnterpriseChrome: () => <nav aria-label="chrome" /> }))
@@ -48,7 +49,7 @@ it('drills down requirement to decision with keyboard, source locator, timestamp
   const decided = screen.getByRole('region', { name: 'Decision · Details' })
   expect(within(decided).getByText('HUMAN_DECIDED')).toBeVisible(); expect(within(decided).getByText('DPA')).toBeVisible()
   expect(within(decided).getByText('2'.repeat(64))).toBeVisible()
-  expect(within(decided).getByText('2026-11-18T11:00:00+00:00').tagName).toBe('TIME')
+  expect(within(decided).getByText(formatInstant('2026-11-18T11:00:00+00:00')).tagName).toBe('TIME')
   // No element anywhere uses a success/green tone or a ready/approved label.
   expect(document.querySelector('[data-tone="success"], [data-tone="info"]')).toBeNull()
   expect(screen.queryByText(/^(ready|approved|compliant)$/i)).not.toBeInTheDocument()

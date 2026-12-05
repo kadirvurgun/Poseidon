@@ -13,6 +13,9 @@ import { AuditPackPanel } from './AuditPackPanel';
 import { pilotEvidenceSearch, pilotForVessel } from './pilot-telemetry';
 import './offline-enterprise.css';
 import './product.css';
+import { DateTimeText } from '../components/DateTimeText';
+import { SystemValue } from '../components/CodeLabel';
+import { presentTitle } from '../lib/synthetic-text';
 
 // DEV-032 / T-S3-007 (18.01 Backlog row:33): requirement -> control -> evidence -> verification ->
 // decision states and timestamps with a source-grounded drill-down. Presentation only: the server
@@ -46,7 +49,7 @@ function useOnline() {
     }, []);
     return online;
 }
-const Time = ({ value, t }: { value: string | null; t: Copy }) => value ? <time dateTime={value}>{value}</time> : <span>{t.notRecorded}</span>;
+const Time = ({ value, t }: { value: string | null; t: Copy }) => value ? <DateTimeText value={value}/> : <span>{t.notRecorded}</span>;
 export function AuditReadyWorkspace() {
     const [language, setLanguage] = useAppLanguage(), t = copy[language];
     const [route, setRoute] = useState<AuditReadyRoute>(() => readAuditReadyLocation(window.location.pathname, window.location.search));
@@ -89,7 +92,7 @@ function VesselPicker({ vessel, online, t, onSelect }: { vessel: string; online:
     return <EnterpriseToolbar><label htmlFor={id}>{t.vessel}</label><select id={id} value={vessel} disabled={!online} onChange={e => { if (e.target.value) onSelect(e.target.value); }}>
         <option value="">{t.chooseVessel}</option>
         {vessel && !rows?.some(r => r.id.toLowerCase() === vessel) && <option value={vessel}>{vessel}</option>}
-        {rows?.map(r => <option key={r.id} value={r.id.toLowerCase()}>{r.code} · {r.name}</option>)}
+        {rows?.map(r => <option key={r.id} value={r.id.toLowerCase()}>{r.code} · {presentTitle(r.name)}</option>)}
     </select></EnterpriseToolbar>;
 }
 type Loaded<T> = { data?: T; error?: number; loadedAt?: string };
@@ -162,10 +165,10 @@ function ChainTrace({ anchor, chain, online, t }: { anchor: Anchor; chain: Audit
     ];
     return <section aria-labelledby="audit-ready-trace" data-testid="audit-ready-trace" data-disposition={trace.disposition}>
       <h2 id="audit-ready-trace">{t.stagesLabel}</h2>
-      <p><Badge tone={trace.complete ? 'neutral' : 'warning'}>{trace.complete ? t.dispositionRecorded : t.dispositionReview}</Badge> {t.loadedAt}: <time dateTime={result.loadedAt}>{result.loadedAt}</time></p>
+      <p><Badge tone={trace.complete ? 'neutral' : 'warning'}>{trace.complete ? t.dispositionRecorded : t.dispositionReview}</Badge> {t.loadedAt}: <DateTimeText value={result.loadedAt}/></p>
       {(stale || result.error !== undefined) && <p role="alert" data-state="stale">{t.stale}</p>}
       {!online && <p role="status" data-state="offline-stale">{t.offline}</p>}
-      {trace.blockers.length > 0 && <div><h3>{t.blockers}</h3><ul aria-label={t.blockers}>{trace.blockers.map(b => <li key={b}><code>{b}</code></li>)}</ul></div>}
+      {trace.blockers.length > 0 && <div><h3>{t.blockers}</h3><ul aria-label={t.blockers}>{trace.blockers.map(b => <li key={b}><SystemValue value={b}/></li>)}</ul></div>}
       <ol className="audit-ready-stages" aria-label={t.stagesLabel}>{stages.map(stage => <StageItem key={stage.key} stage={stage} t={t}/>)}</ol>
     </section>;
 }
@@ -180,17 +183,17 @@ function SegmentList({ segments, t }: { segments: Segment[]; t: Copy }) {
     if (segments.length === 0) return <p><Badge tone="warning">{t.unavailable}</Badge></p>;
     return <ul>{segments.map((s, i) => <li key={`${s.kind}/${s.id ?? i}/${s.revision ?? ''}`}><dl>
         <div><dt>{s.kind}</dt><dd>{s.availability === 'Available' ? <><bdi dir="ltr">{s.id}</bdi>{s.revision !== null && <> · {t.revision} {s.revision}</>}</> : <Badge tone="warning">{t.unavailable}</Badge>}</dd></div>
-        <div><dt>{t.state}</dt><dd><Badge tone={s.availability === 'Available' ? stateTone(s.state) : 'warning'}>{s.availability === 'Available' ? s.state : 'UNKNOWN'}</Badge> <code>{s.why}</code></dd></div>
+        <div><dt>{t.state}</dt><dd><Badge tone={s.availability === 'Available' ? stateTone(s.state) : 'warning'}>{s.availability === 'Available' ? s.state : 'UNKNOWN'}</Badge> <SystemValue value={s.why}/></dd></div>
         <div><dt>{t.savedAt}</dt><dd><Time value={s.savedAt} t={t}/></dd></div>
-        {s.hash && <div><dt>{t.hash}</dt><dd><code>{s.hash}</code></dd></div>}</dl></li>)}</ul>;
+        {s.hash && <div><dt>{t.hash}</dt><dd><SystemValue value={s.hash}/></dd></div>}</dl></li>)}</ul>;
 }
 function EventList({ events, t }: { events: TraceEvent[]; t: Copy }) {
     if (events.length === 0) return <p><Badge tone="warning">{t.notRecorded}</Badge></p>;
     return <ul>{events.map(e => <li key={`${e.id}/${e.revision}`}><dl>
-        <div><dt>{t.state}</dt><dd><Badge tone={stateTone(e.currentState)}>{e.currentState}</Badge>{e.currentState !== e.state && <> (<code>{e.state}</code>)</>}</dd></div>
+        <div><dt>{t.state}</dt><dd><Badge tone={stateTone(e.currentState)}>{e.currentState}</Badge>{e.currentState !== e.state && <> (<SystemValue value={e.state}/>)</>}</dd></div>
         <div><dt>{t.savedAt}</dt><dd><Time value={e.savedAt} t={t}/></dd></div>
         {e.validUntil && <div><dt>{t.validUntil}</dt><dd><Time value={e.validUntil} t={t}/></dd></div>}
-        {e.reasonCode && <div><dt>{t.reason}</dt><dd><code>{e.reasonCode}</code></dd></div>}
+        {e.reasonCode && <div><dt>{t.reason}</dt><dd><SystemValue value={e.reasonCode}/></dd></div>}
         {e.authorityRole && <div><dt>{t.role}</dt><dd>{e.authorityRole}</dd></div>}
-        <div><dt>{t.contextHash}</dt><dd><code>{e.contextHash}</code></dd></div></dl></li>)}</ul>;
+        <div><dt>{t.contextHash}</dt><dd><SystemValue value={e.contextHash}/></dd></div></dl></li>)}</ul>;
 }

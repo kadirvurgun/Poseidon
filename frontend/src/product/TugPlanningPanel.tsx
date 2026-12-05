@@ -6,6 +6,7 @@ import { TugOwningEvidence } from './TugOwningEvidence';
 import { TugOfflinePanel } from './TugOfflinePanel';
 import { ApiError } from './api';
 import { planningApi, type Plan, type PlanAttempt, type PlanChange, type PlanHistory, type PlanningEvidence, type PlanningOptions } from './tug-planning-api';
+import { DateTimeText } from '../components/DateTimeText';
 const words = localizedCopy("TugPlanningPanel_tsx_words");
 const statuses: Record<string, [
     string,
@@ -188,7 +189,7 @@ export function TugPlanningPanel({ id, vessel, requestVersion, csrf, language, o
         return <section aria-label={t.title}><h3>{t.title}</h3><p role="status">{localizedText(language, "pairs.m_e504ac8d13b9bc0c")}</p></section>;
     return <section aria-label={t.title}><h3>{t.title}</h3><p>{t.boundary}</p>
     {notice && <p role="alert">{t[notice as keyof typeof t] ?? t.unavailable}</p>}{dirty && <p role="status">{t.dirty}</p>}
-    {plan ? <p>r{plan.revision} · {plan.sourceVersion} · {plan.policyVersion} · {plan.savedAt}</p> : !['denial', 'unavailable'].includes(notice) && <p>{t.noPlan}</p>}
+    {plan ? <p>r{plan.revision} · {plan.sourceVersion} · {plan.policyVersion} · <DateTimeText value={plan.savedAt}/></p> : !['denial', 'unavailable'].includes(notice) && <p>{t.noPlan}</p>}
     <ul aria-label={localizedText(language, "pairs.m_e58e0c09570a1012")}>{plan?.inputs.assignedTugs.map(id => <li key={id}>{options?.tugs.find(v => v.id === id)?.code ?? id}</li>)}</ul>
     {requestState && <p role={requestState === 'RequestChangedSincePlan' ? 'alert' : undefined}>{label(requestState)}</p>}
     <p>{t.bp}: {evidence?.availableBollardPull ?? t.unknown} · {label(evidence?.capacityState ?? 'Unknown')}</p>
@@ -207,7 +208,7 @@ export function TugPlanningPanel({ id, vessel, requestVersion, csrf, language, o
       </fieldset></>}
     {attempt && notice === 'uncertain' && <button disabled={busy} onClick={() => void save()}>{t.retry}</button>}
     {(dirty || attempt || notice === 'conflict' || notice === 'unavailable') && <button disabled={busy} onClick={() => { setDirty(false); setAttempt(null); reload(x => x + 1); }}>{t.reload}</button>}
-    <h4>{t.history}</h4>{history?.items.length === 0 && <p>{t.noHistory}</p>}<ol>{history?.items.map(h => <li key={h.revision}>r{h.revision} · {label(h.operation)} · {h.savedAt} <button disabled={busy} onClick={() => void exact(h.revision)}>{t.review} {h.revision}</button></li>)}</ol>
-    {selected && <article aria-label={t.historyNote}><p>{t.historyNote}</p><p>r{selected.revision} · {selected.sourceVersion} · {selected.policyVersion} · {selected.savedAt}</p><p>{selected.inputs.plannedStart ?? t.missing} / {selected.inputs.plannedEnd ?? t.missing}</p><ul>{selected.inputs.assignedTugs.map(id => <li key={id}>{id}</li>)}</ul></article>}
+    <h4>{t.history}</h4>{history?.items.length === 0 && <p>{t.noHistory}</p>}<ol>{history?.items.map(h => <li key={h.revision}>r{h.revision} · {label(h.operation)} · <DateTimeText value={h.savedAt}/> <button disabled={busy} onClick={() => void exact(h.revision)}>{t.review} {h.revision}</button></li>)}</ol>
+    {selected && <article aria-label={t.historyNote}><p>{t.historyNote}</p><p>r{selected.revision} · {selected.sourceVersion} · {selected.policyVersion} · <DateTimeText value={selected.savedAt}/></p><p>{selected.inputs.plannedStart ?? t.missing} / {selected.inputs.plannedEnd ?? t.missing}</p><ul>{selected.inputs.assignedTugs.map(id => <li key={id}>{id}</li>)}</ul></article>}
   </section>;
 }

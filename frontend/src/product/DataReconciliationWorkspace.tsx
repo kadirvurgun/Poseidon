@@ -9,6 +9,8 @@ import { ApiError, session, type Session } from './api';
 import { isGuid } from './identifiers';
 import { send, type Command } from './tug-readiness-api';
 import { decisions, exceptionKinds, reconciliationApi, type ListView, type ReconException, type ReportView } from './data-reconciliation-api';
+import { formatInstant } from '../lib/datetime';
+import { SystemValue } from '../components/CodeLabel';
 
 const copy = localizedCopy('DataReconciliation_tsx_copy');
 type Copy = (typeof copy)[AppLocale];
@@ -113,10 +115,10 @@ export function DataReconciliationWorkspace() {
         <Button variant="outline" onClick={() => setReload(n => n + 1)}>{t.reload}</Button></div>}
       {!loading && !error && list && <section aria-label={t.reports}>
         <h2>{t.templateVersions}</h2>
-        <ul>{Object.entries(list.templateVersions).map(([k, v]) => <li key={k}><span>{label(t, 'category_' + k)}</span> <code>{v}</code></li>)}</ul>
+        <ul>{Object.entries(list.templateVersions).map(([k, v]) => <li key={k}><span>{label(t, 'category_' + k)}</span> <SystemValue value={v}/></li>)}</ul>
         <h2>{t.reports}</h2>
         {list.items.length === 0 ? <p role="status">{t.noReports}</p> : <ul>{list.items.map(i => <li key={i.id}>
-          <button type="button" disabled={disabled} onClick={() => move(`/app/data-reconciliation/${route.vessel}?report=${i.id}`)}>{new Date(i.createdAt).toLocaleString(lang)}</button>{' '}
+          <button type="button" disabled={disabled} onClick={() => move(`/app/data-reconciliation/${route.vessel}?report=${i.id}`)}>{formatInstant(i.createdAt, { locale: lang })}</button>{' '}
           <StateBadge state={i.state} t={t}/>{i.decision && <> <span>{label(t, 'decision_' + i.decision)}</span></>}{' '}
           {i.signOffValidity === 'INVALIDATED_SUPERSEDED' && <span data-validity="INVALIDATED_SUPERSEDED">{t.validity_INVALIDATED_SUPERSEDED}</span>}{' '}
           <span>{t.count_source}: {i.counts.source}</span></li>)}</ul>}
@@ -130,7 +132,7 @@ export function DataReconciliationWorkspace() {
           {list.batches.length === 0 ? <p role="status">{t.noBatches}</p> : <fieldset><legend>{t.batches}</legend>{list.batches.map(b => <div key={b.id}>
             <input id={'batch-' + b.id} type="checkbox" disabled={disabled || !selected.includes(b.id) && selected.length >= list.maxBatches} checked={selected.includes(b.id)}
               onChange={e => setSelected(s => e.target.checked ? [...s, b.id] : s.filter(x => x !== b.id))}/>
-            <label htmlFor={'batch-' + b.id}>{label(t, 'category_' + b.category)} · {label(t, 'batch_' + b.state)} · {b.rowCount} · <code>{b.templateVersion}</code></label></div>)}</fieldset>}
+            <label htmlFor={'batch-' + b.id}>{label(t, 'category_' + b.category)} · {label(t, 'batch_' + b.state)} · {b.rowCount} · <SystemValue value={b.templateVersion}/></label></div>)}</fieldset>}
           <label htmlFor="reconciliation-sample">{t.sampleSize}</label>
           <input id="reconciliation-sample" type="number" min={1} max={list.maxSample} required value={sampleSize} disabled={disabled} onChange={e => setSampleSize(e.target.value)}/>
           <EnterpriseActions layout="form" aria-label={t.create}><Button type="submit" disabled={disabled || selected.length === 0}>{t.create}</Button></EnterpriseActions>
@@ -158,7 +160,7 @@ function ReportPanel({ view, t, lang, disabled, decision, setDecision, reason, s
     {r.provenance === 'SyntheticUnverified' && <p role="note">{t.synthetic}</p>}
     {view.stale && <p role="alert" data-stale="true">{t.stale}</p>}
     {r.state === 'SUPERSEDED' && <p role="alert">{t.superseded}</p>}
-    <p><span>{t.hash}</span> <code>{r.hash}</code> · <span>{t.policy}</span> <code>{r.policyVersion}</code> · <code>{r.criticalFieldVersion}</code></p>
+    <p><span>{t.hash}</span> <SystemValue value={r.hash}/> · <span>{t.policy}</span> <SystemValue value={r.policyVersion}/> · <SystemValue value={r.criticalFieldVersion}/></p>
     <CountsTable counts={r.counts} t={t}/>
     <h3>{t.batches}</h3>
     <table aria-label={t.batches}><thead><tr><th>{t.category}</th><th>{t.batchState}</th><th>{t.count_source}</th><th>{t.count_accepted}</th><th>{t.count_rejected}</th><th>{t.count_duplicate}</th></tr></thead>
@@ -166,19 +168,19 @@ function ReportPanel({ view, t, lang, disabled, decision, setDecision, reason, s
         <td>{b.rejectedRows}</td><td>{b.duplicateRows}</td></tr>)}</tbody></table>
     <h3>{t.missingCritical}</h3>
     {r.missingCritical.length === 0 ? <p>{t.noMissing}</p> : <ul>{r.missingCritical.map(m => <li key={`${m.targetId}/${m.field}`} data-reason={m.reason}>
-      <code>{m.targetKind}</code> · {t.row} {m.rowNumber} · <code>{m.field}</code> · {label(t, 'reason_' + m.reason)}</li>)}</ul>}
+      <SystemValue value={m.targetKind}/> · {t.row} {m.rowNumber} · <SystemValue value={m.field}/> · {label(t, 'reason_' + m.reason)}</li>)}</ul>}
     {r.missingCriticalTruncated && <p role="note">{t.truncated}</p>}
     <h3>{t.sample}</h3>
-    <p>{t.sampleSeed} <code>{r.sampleSeed}</code></p>
+    <p>{t.sampleSeed} <SystemValue value={r.sampleSeed}/></p>
     {r.sample.length === 0 ? <p>{t.noSample}</p> : <ul>{r.sample.map(x => <li key={x.targetId}>
       <input id={'sample-' + x.targetId} type="checkbox" disabled={disabled || !view.canSignOff} checked={verified.includes(x.targetId)}
         onChange={e => setVerified(v => e.target.checked ? [...v, x.targetId] : v.filter(y => y !== x.targetId))}/>
-      <label htmlFor={'sample-' + x.targetId}><code>{x.targetKind}</code> · {t.row} {x.rowNumber} · <code>{x.targetId}</code> — {t.sampleVerified}</label></li>)}</ul>}
+      <label htmlFor={'sample-' + x.targetId}><SystemValue value={x.targetKind}/> · {t.row} {x.rowNumber} · <SystemValue value={x.targetId}/> — {t.sampleVerified}</label></li>)}</ul>}
     <h3>{t.openItems}</h3>
     {view.openItems.length === 0 ? <p>{t.noOpenItems}</p> : <ul>{view.openItems.map(o => <li key={o}>{label(t, 'kind_' + o)}</li>)}</ul>}
     {s && <section aria-label={t.signOff}>
       <h3>{t.signOff}</h3>
-      <p><span>{label(t, 'decision_' + s.decision)}</span> · <span data-validity={s.validity}>{label(t, 'validity_' + s.validity)}</span> · {new Date(s.signedAt).toLocaleString(lang)}</p>
+      <p><span>{label(t, 'decision_' + s.decision)}</span> · <span data-validity={s.validity}>{label(t, 'validity_' + s.validity)}</span> · {formatInstant(s.signedAt, { locale: lang })}</p>
       <p>{s.reason}</p>
       {s.exceptions.length > 0 && <ul>{s.exceptions.map((x, i) => <li key={i}>{label(t, 'kind_' + x.kind)} · {x.reference} · {x.disposition}</li>)}</ul>}
     </section>}

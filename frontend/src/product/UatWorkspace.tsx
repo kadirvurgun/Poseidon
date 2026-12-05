@@ -9,6 +9,8 @@ import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { send, type Command } from './tug-readiness-api'
 import { uatApi, uatOutcomes, uatScopes, uatSeverities, type GateState, type UatCatalog, type UatFinding, type UatRunDetail, type UatScope, type UatSummary } from './pilot-gate-api'
+import { SystemValue } from '../components/CodeLabel'
+import { problemText } from './request-problem'
 
 // S11 WP-D DEV-074 (ship) / DEV-094 (tug) role UAT records. Facilitators record participant outcomes and findings;
 // another human attests a run. The summary compares human evidence to the human-agreed threshold; it is never a UAT
@@ -66,7 +68,7 @@ export function CommandNotice({ t, notice, code, retained, busy, offline, run, r
   busy: boolean; offline: boolean; run: (c: Command) => Promise<void>; reload: () => void }) {
   if (!notice) return null
   return <div role={notice === 'done' ? 'status' : 'alert'} data-notice={notice}>
-    <p>{pilotWord(t, 'notice_' + notice)}{code && notice !== 'done' ? <> · <code>{code}</code></> : null}</p>
+    <p>{pilotWord(t, 'notice_' + notice)}{code && notice !== 'done' ? <> · <SystemValue value={code}/></> : null}</p>
     {notice === 'uncertain' && retained && <Button type="button" disabled={busy || offline} onClick={() => void run(retained)}>{t.retry}</Button>}
     {notice === 'conflict' && <Button type="button" variant="outline" onClick={reload}>{t.reload}</Button>}
   </div>
@@ -132,25 +134,25 @@ export function UatWorkspace() {
       <CommandNotice t={t} {...cmd} offline={offline} reload={refresh}/>
       {loading && <p role="status">{t.loading}</p>}
       {!loading && error && <div role="alert" data-state={error.status === 403 ? 'forbidden' : 'error'}>
-        <p>{error.code === 'invalid_route' ? t.invalidRoute : error.status === 403 ? t.forbidden : error.status === 404 ? t.notFound : error.status === 0 ? t.offline : t.error}</p>
+        <p>{error.code === 'invalid_route' ? t.invalidRoute : error.status === 403 ? t.forbidden : error.status === 404 ? t.notFound : error.status === 0 ? t.offline : problemText(error, t.error)}</p>
         {error.code !== 'invalid_route' && <Button type="button" variant="outline" onClick={refresh}>{t.retry}</Button>}</div>}
       {!loading && !error && summary && <>
         <section aria-label={t.uatGate}>
           <h2>{t.uatGate}</h2>
           <p><GateBadge state={summary.gate.gateState} t={t}/> <Badge tone="neutral" data-uat-state={summary.gate.state}>{pilotWord(t, 'uat_' + summary.gate.state)}</Badge> <small>{t.notAcceptance}</small></p>
           <p>{t.openBlockers}: <strong data-count="blockers">{summary.gate.openBlockers}</strong> · {t.openMajors}: {summary.gate.openMajors} · {t.attestedRuns}: {summary.gate.attestedRuns} · {t.pendingAttestation}: {summary.gate.pendingAttestation}</p>
-          {summary.threshold ? <p data-state="threshold">{t.threshold}: {summary.threshold.minScenarioPassPercent}% · {t.maxMajors}: {summary.threshold.maxOpenMajorFindings} · {t.designConformance}: {summary.threshold.requireDesignConformance ? t.yes : t.no} · <code>{summary.threshold.agreementReference}</code></p>
+          {summary.threshold ? <p data-state="threshold">{t.threshold}: {summary.threshold.minScenarioPassPercent}% · {t.maxMajors}: {summary.threshold.maxOpenMajorFindings} · {t.designConformance}: {summary.threshold.requireDesignConformance ? t.yes : t.no} · <SystemValue value={summary.threshold.agreementReference}/></p>
             : <p role="status" data-state="threshold-unset">{t.thresholdUnset}</p>}
-          {summary.gate.reasons.length > 0 && <ul aria-label={t.reasons}>{summary.gate.reasons.map(r => <li key={r}><code>{r}</code></li>)}</ul>}
+          {summary.gate.reasons.length > 0 && <ul aria-label={t.reasons}>{summary.gate.reasons.map(r => <li key={r}><SystemValue value={r}/></li>)}</ul>}
           <table><thead><tr><th scope="col">{t.scenario}</th><th scope="col">{t.passProof}</th><th scope="col">{t.attestedRuns}</th><th scope="col">{t.passRate}</th></tr></thead>
             <tbody>{scenarios.map(s => { const o = summary.gate.scenarios.find(x => x.scenarioId === s.id)
-              return <tr key={s.id} data-scenario={s.id}><td><code>{s.id}</code> {s.journey}</td><td>{s.passProof}</td><td>{o?.attestedRuns ?? 0}</td><td>{o?.passPercent == null ? t.notExecuted : `${o.passPercent}%`}</td></tr> })}</tbody></table>
+              return <tr key={s.id} data-scenario={s.id}><td><SystemValue value={s.id}/> {s.journey}</td><td>{s.passProof}</td><td>{o?.attestedRuns ?? 0}</td><td>{o?.passPercent == null ? t.notExecuted : `${o.passPercent}%`}</td></tr> })}</tbody></table>
         </section>
         {summary.canRecordThreshold && <ThresholdForm key={'t' + summary.thresholdSequence} t={t} summary={summary} disabled={disabled} run={cmd.run}/>}
         <section aria-label={t.runs}><h2>{t.runs}</h2>
           {summary.runs.length === 0 ? <p data-state="empty">{t.noRuns}</p> :
             <ul>{summary.runs.map(r => <li key={r.id} data-run-state={r.state}><Button variant="link" onClick={() => move(uatHref(route.scope, r.id))}>
-              {r.role} · {r.environment} · <code>{r.buildCommit}</code> · {r.participantPseudonym}</Button> <Badge tone="neutral">{pilotWord(t, 'run_' + r.state)}</Badge>
+              {r.role} · {r.environment} · <SystemValue value={r.buildCommit}/> · {r.participantPseudonym}</Button> <Badge tone="neutral">{pilotWord(t, 'run_' + r.state)}</Badge>
               {r.provenance === 'SyntheticUnverified' && <Badge tone="warning">{t.synthetic}</Badge>}</li>)}</ul>}
           {summary.canRecord && <RunForm t={t} scope={route.scope} roles={roles} environments={catalog?.environments ?? []} disabled={disabled} run={cmd.run}/>}
         </section>
@@ -201,10 +203,10 @@ function RunPanel({ t, detail, scenarios, actor, disabled, run }: { t: PilotCopy
   const latest = (id: string) => detail.results.filter(x => x.scenarioId === id).sort((a, b) => b.attempt - a.attempt)[0]
   return <section aria-label={t.runDetail} data-run={r.id}>
     <h2>{t.runDetail}: {r.role} · {r.participantPseudonym} <Badge tone="neutral">{pilotWord(t, 'run_' + r.state)}</Badge></h2>
-    <p>{t.facilitator}: <code>{r.facilitatorActorId === actor ? t.you : r.facilitatorActorId}</code> · {t.attestation}: {r.attestedBy ? <code>{r.attestedBy}</code> : <span data-state="attestation-empty">{t.attestationEmpty}</span>}</p>
+    <p>{t.facilitator}: <SystemValue value={r.facilitatorActorId === actor ? t.you : r.facilitatorActorId}/> · {t.attestation}: {r.attestedBy ? <SystemValue value={r.attestedBy}/> : <span data-state="attestation-empty">{t.attestationEmpty}</span>}</p>
     <ul aria-label={t.results}>{scenarios.map(id => { const x = latest(id)
-      return <li key={id} data-scenario={id} data-outcome={x?.outcome ?? 'NOT_RUN'}><code>{id}</code> · {pilotWord(t, 'outcome_' + (x?.outcome ?? 'NOT_RUN'))}
-        {x?.assisted ? <> · {t.assisted}</> : null}{x?.automatedEvidenceReference ? <> · {t.automatedEvidence}: <code>{x.automatedEvidenceReference}</code></> : null}</li> })}</ul>
+      return <li key={id} data-scenario={id} data-outcome={x?.outcome ?? 'NOT_RUN'}><SystemValue value={id}/> · {pilotWord(t, 'outcome_' + (x?.outcome ?? 'NOT_RUN'))}
+        {x?.assisted ? <> · {t.assisted}</> : null}{x?.automatedEvidenceReference ? <> · {t.automatedEvidence}: <SystemValue value={x.automatedEvidenceReference}/></> : null}</li> })}</ul>
     <p>{t.automatedNote}</p>
     {detail.canRecord && <form aria-label={t.recordResult} onSubmit={e => { e.preventDefault(); if (scenario && outcome && !disabled)
       void run(uatApi.result(r.id, scenario, outcome, null, assisted, evidence.trim() || null, null)) }}>
@@ -238,7 +240,7 @@ function FindingItem({ t, f, canResolve, disabled, run }: { t: PilotCopy; f: Uat
   const [state, setState] = useState(''), [resolution, setResolution] = useState('')
   const states = f.severity === 'BLOCKER' ? ['RESOLVED'] : ['RESOLVED', 'ACCEPTED_RISK']
   const ok = !!state && resolution.trim().length >= 10
-  return <li data-severity={f.severity}><Badge tone={f.severity === 'BLOCKER' ? 'danger' : 'warning'}>{pilotWord(t, 'severity_' + f.severity)}</Badge> <code>{f.scenarioId}</code> · {f.title}
+  return <li data-severity={f.severity}><Badge tone={f.severity === 'BLOCKER' ? 'danger' : 'warning'}>{pilotWord(t, 'severity_' + f.severity)}</Badge> <SystemValue value={f.scenarioId}/> · {f.title}
     {f.isUx ? <> · {t.ux}</> : null}{f.designConformance ? <> · {t.designConformance}</> : null}
     {canResolve && <form aria-label={t.resolve} onSubmit={e => { e.preventDefault(); if (ok && !disabled) void run(uatApi.resolve(f, state, resolution.trim(), null)) }}>
       <select aria-label={t.resolution} value={state} onChange={e => setState(e.target.value)}><option value="">—</option>{states.map(s => <option key={s} value={s}>{pilotWord(t, 'finding_' + s)}</option>)}</select>

@@ -5,6 +5,8 @@ import { analyticsApi, defaultPeriod, readReportRoute, reportHref, type ReportFi
 import { AnalyticsShell, fill, useAnalyticsLocation, word, type AnalyticsCopy } from './AnalyticsShell'
 import { ApiError } from './api'
 import { EnterpriseActions, EnterpriseField, EnterprisePagination, EnterpriseToolbar } from './EnterprisePatterns'
+import { DateTimeText } from '../components/DateTimeText'
+import { SystemValue } from '../components/CodeLabel'
 
 // SCREENS-REPORTS, 55.01 RPT 01 (library) and RPT 04 (parameters and table view) for the fixed standard reports.
 type Loaded = { library: ReportLibrary; report?: StandardReport; result?: ReportResult }
@@ -39,7 +41,7 @@ function Library({ items, t, onNavigate }: { items: StandardReport[]; t: Analyti
   return <section className="technical-panel" aria-label={t.reportName}><div className="analytics-table" tabIndex={0} role="region" aria-label={t.reportName}><table>
     <thead><tr><th scope="col">{t.reportName}</th><th scope="col">{t.owner}</th><th scope="col">{t.source}</th><th scope="col">{t.status}</th></tr></thead>
     <tbody>{items.map(r => <tr key={r.id} data-report={r.id} data-state={r.datasetState}>
-      <th scope="row">{r.id} · {word(t, 'report_', r.id)}</th><td>{r.datasetState === 'ACTIVE' ? r.ownerModule : t.unknown}</td><td><code>{r.source}</code></td>
+      <th scope="row">{r.id} · {word(t, 'report_', r.id)}</th><td>{r.datasetState === 'ACTIVE' ? r.ownerModule : t.unknown}</td><td><SystemValue value={r.source}/></td>
       <td>{r.datasetState === 'ACTIVE' ? <Button variant="link" aria-label={`${t.openReport}: ${word(t, 'report_', r.id)}`} onClick={() => onNavigate(reportHref(r.id, defaultPeriod(r)))}>{t.openReport}</Button>
         : <Badge tone="warning">{t.datasetNotActive}</Badge>}</td></tr>)}</tbody>
   </table></div></section>
@@ -77,7 +79,7 @@ function ReportTable({ library, report, result, filter, t, onNavigate }: Common 
     </EnterpriseToolbar></form>
     {reversed && <p role="alert">{t.invalidPeriod}</p>}
     {failure && <p role="alert">{failure}</p>}
-    <p className="technical-note">{t.asOf}: <time dateTime={result.asOf}>{result.asOf}</time> · {t.basis}</p>
+    <p className="technical-note">{t.asOf}: <DateTimeText value={result.asOf}/> · {t.basis}</p>
     {(c.notCollected > 0 || c.unreadable > 0 || c.partial) && <ul className="technical-banner" data-testid="report-coverage">
       {c.notCollected > 0 && <li>{fill(t.covNotCollected, { count: c.notCollected, total: c.vessels })}</li>}
       {c.unreadable > 0 && <li>{fill(t.covUnreadable, { count: c.unreadable, total: c.vessels })}</li>}

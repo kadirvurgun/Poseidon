@@ -8,6 +8,7 @@ import { ApiError, session as readSession } from './api'
 import { useOnline } from './UatWorkspace'
 import { decodeInvitationAccepted, decodeInvitationGrant, isInvitationToken, sendAdmin, type InvitationGrant } from './user-admin-api'
 import './user-admin.css'
+import { DateTimeText } from '../components/DateTimeText'
 
 // USER-ADMIN-02 invitation acceptance (/app/accept-invitation#token=…). Not a navigation destination: it is reached only
 // through the link an administrator hands out. The token is in the URL fragment (never sent to the server or in a
@@ -112,7 +113,7 @@ export function AcceptInvitationPage() {
           <dt>{t.tenantWideManage}</dt><dd>{grant.tenantWideManage ? t.yes : t.no}</dd>
           <dt>{t.vesselCount}</dt><dd>{grant.vesselGrantCount}</dd>
           <dt>{t.companyScoped}</dt><dd>{grant.companyScoped ? t.yes : t.no}</dd>
-          {state.kind === 'preview' && <><dt>{t.expires}</dt><dd><time dateTime={grant.expiresAt}>{grant.expiresAt}</time></dd></>}
+          {state.kind === 'preview' && <><dt>{t.expires}</dt><dd><DateTimeText value={grant.expiresAt}/></dd></>}
         </dl>
         {state.kind === 'preview' && <Button type="button" disabled={busy || offline} onClick={() => void accept()}>{busy ? t.accepting : t.accept}</Button>}
       </section>}

@@ -12,6 +12,10 @@ import { decodeServiceReport, emptyServiceContent, freezeTechnicalCommand, measu
 import { label, technicalCopy, type TechnicalCopy } from './DefectLifecyclePanel'
 import { TechnicalBanner, TechnicalField } from './TechnicalRecordParts'
 import './technical-records.css'
+import { DateTimeText } from '../components/DateTimeText'
+import { SystemValue } from '../components/CodeLabel'
+import { problemText } from './request-problem'
+import { presentTitle } from '../lib/synthetic-text'
 
 // DEV-103 / T-PMS2-001 Service & Engineer Report (18.01 row 104; 59.04 service-engineer-report).
 // Verification is a human record by a non-author; server state is authoritative and history is immutable.
@@ -89,7 +93,7 @@ function ServiceSurface({ route, language, onLanguage, onNavigate }: { route: Se
       {offline && <TechnicalBanner issue="offline" t={t}/>}
       {pending && issue === 'offline' && <Button variant="outline" disabled={busy || offline} onClick={() => execute(pending)}>{t.retry}</Button>}
       <TechnicalBanner issue={issue === 'offline' ? null : issue} t={t} onReload={reload} missing={issue === 'incomplete' ? record?.missing : undefined}/>
-      {failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? t.forbidden : failed.status === 0 ? t.offline : t.error}</p><Button variant="outline" onClick={reload}>{t.reload}</Button></div>
+      {failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? t.forbidden : failed.status === 0 ? t.offline : problemText(failed, t.error)}</p><Button variant="outline" onClick={reload}>{t.reload}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
         : !route.vessel ? <section className="technical-panel"><p>{t.chooseVessel}</p>{!loaded.vessels?.length ? <p role="status">{t.noVessels}</p> :
             <ul className="technical-list">{loaded.vessels.map(v => <li key={v.id}><Button variant="link" onClick={() => onNavigate('/app/service-engineer-report/' + v.id)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
@@ -125,15 +129,15 @@ function ServiceDetail({ record, t, busy, onEdit, onCommand }: { record: Service
       <dt>{t.work}</dt><dd>{c.workPerformed ?? t.notSet}</dd><dt>{t.defectsFound}</dt><dd>{c.defectsFound ?? t.notSet}</dd>
       <dt>{t.recommendations}</dt><dd>{c.recommendations ?? t.notSet}</dd><dt>{t.nextActionDue}</dt><dd>{c.nextActionDue ?? t.notSet}</dd>
     </dl>
-    <h3>{t.parts}</h3>{c.parts.length === 0 ? <p>{t.notSet}</p> : <ul>{c.parts.map((p, i) => <li key={i}>{p.description} {p.partNumber && <code>{p.partNumber}</code>} {p.quantity ?? ''} {p.unit ?? ''}</li>)}</ul>}
-    <h3>{t.measurements}</h3>{c.measurements.length === 0 ? <p>{t.notSet}</p> : <ul>{c.measurements.map((m, i) => <li key={i}>{m.name}: {m.value ?? t.notSet} {m.unit ?? ''}{m.result && <> · {label(t, 'mr_', m.result)}</>}</li>)}</ul>}
+    <h3>{t.parts}</h3>{c.parts.length === 0 ? <p>{t.notSet}</p> : <ul>{c.parts.map((p, i) => <li key={i}>{p.description} {p.partNumber && <SystemValue value={p.partNumber}/>} {p.quantity ?? ''} {p.unit ?? ''}</li>)}</ul>}
+    <h3>{t.measurements}</h3>{c.measurements.length === 0 ? <p>{t.notSet}</p> : <ul>{c.measurements.map((m, i) => <li key={i}>{presentTitle(m.name)}: {m.value ?? t.notSet} {m.unit ?? ''}{m.result && <> · {label(t, 'mr_', m.result)}</>}</li>)}</ul>}
     <h3>{t.links}</h3><ul>
-      {record.equipment && <li>{t.equipmentId}: <code>{record.equipment.id}</code> r{record.equipment.revision} · {label(t, 'cu_', record.equipment.currency)}</li>}
-      {record.workOrder && <li>{t.workOrderId}: <code>{record.workOrder.id}</code> r{record.workOrder.revision} · {label(t, 'cu_', record.workOrder.currency)}</li>}
-      {record.defects.map(d => <li key={d.id}>{t.defectLink}: <code>{d.id}</code> r{d.revision} · {label(t, 'cu_', d.currency)}</li>)}
-      {record.evidence.map(e => <li key={e.id}>{t.evidence}: <code>{e.id}</code> r{e.revision} · {t.evidenceUnverified}</li>)}
+      {record.equipment && <li>{t.equipmentId}: <SystemValue value={record.equipment.id}/> r{record.equipment.revision} · {label(t, 'cu_', record.equipment.currency)}</li>}
+      {record.workOrder && <li>{t.workOrderId}: <SystemValue value={record.workOrder.id}/> r{record.workOrder.revision} · {label(t, 'cu_', record.workOrder.currency)}</li>}
+      {record.defects.map(d => <li key={d.id}>{t.defectLink}: <SystemValue value={d.id}/> r{d.revision} · {label(t, 'cu_', d.currency)}</li>)}
+      {record.evidence.map(e => <li key={e.id}>{t.evidence}: <SystemValue value={e.id}/> r{e.revision} · {t.evidenceUnverified}</li>)}
     </ul>
-    {record.missing.length > 0 && <><h3>{t.missing}</h3><ul>{record.missing.map(m => <li key={m}><code>{m}</code></li>)}</ul></>}
+    {record.missing.length > 0 && <><h3>{t.missing}</h3><ul>{record.missing.map(m => <li key={m}><SystemValue value={m}/></li>)}</ul></>}
     <div className="technical-actions">
       {record.canEdit && <Button variant="outline" disabled={busy} onClick={onEdit}>{t.edit}</Button>}
       {record.canEdit && <Button disabled={busy || !record.canSubmit} onClick={() => onCommand('POST', `/${record.id}/submit`, { expectedVersion: record.version, contentHash: record.hash })}>{t.submitReport}</Button>}
@@ -145,8 +149,8 @@ function ServiceDetail({ record, t, busy, onEdit, onCommand }: { record: Service
         {record.canVerify && <Button variant="outline" disabled={busy || !reasonOk} onClick={() => onCommand('POST', `/${record.id}/verify`, { expectedVersion: record.version, contentHash: record.hash, decision: 'RETURN', reason })}>{t.returnReport}</Button>}
         {record.canAmend && <Button variant="outline" disabled={busy || !reasonOk} onClick={() => onCommand('POST', `/${record.id}/amend`, { expectedVersion: record.version, reason })}>{t.amend}</Button>}
       </div></div>}
-    {record.verifications.length > 0 && <><h3>{t.verification}</h3><ul>{record.verifications.map(v => <li key={v.id}>{label(t, 'dc_', v.decision)} · r{v.revision} · <code>{v.actorId}</code> · <time dateTime={v.decidedAt}>{v.decidedAt}</time><p className="technical-text">{v.reason}</p></li>)}</ul></>}
-    <h3>{t.revisions}</h3><ol className="technical-records">{record.revisions.map(r => <li key={r.revision}>r{r.revision} · {label(t, 'ss_', r.state)} · <code>{r.reasonCode}</code> · <time dateTime={r.savedAt}>{r.savedAt}</time></li>)}</ol>
+    {record.verifications.length > 0 && <><h3>{t.verification}</h3><ul>{record.verifications.map(v => <li key={v.id}>{label(t, 'dc_', v.decision)} · r{v.revision} · <SystemValue value={v.actorId}/> · <DateTimeText value={v.decidedAt}/><p className="technical-text">{v.reason}</p></li>)}</ul></>}
+    <h3>{t.revisions}</h3><ol className="technical-records">{record.revisions.map(r => <li key={r.revision}>r{r.revision} · {label(t, 'ss_', r.state)} · <SystemValue value={r.reasonCode}/> · <DateTimeText value={r.savedAt}/></li>)}</ol>
   </section>
 }
 

@@ -11,6 +11,10 @@ import type { Command } from './tug-readiness-api'
 import { CommandNotice, GateBadge, pilotCopy, pilotWord, useOnline, usePilotCommand, type PilotCopy } from './UatWorkspace'
 import { areas, feedbackCategories, feedbackRoles, issueCategories, issueSeverities, measurementPhases, pilotProgramApi, sentiments, weeks,
   type CloseOutcome, type Issue, type Link, type ProgramDecision, type ProgramList, type ProgramView, type WeekView } from './pilot-program-api'
+import { DateTimeText } from '../components/DateTimeText'
+import { SystemValue } from '../components/CodeLabel'
+import { problemText } from './request-problem'
+import { presentTitle } from '../lib/synthetic-text'
 
 // Pilot program kit (DEV-076/077/078/079 weeks, DEV-095 dual-mode proof, DEV-096/121 value readout). The page records
 // human pilot evidence only: an item turns "linked and verified" solely from a server-verified link to a real record,
@@ -72,7 +76,7 @@ export function PilotProgramWorkspace() {
       <CommandNotice t={n} {...cmd} offline={offline} reload={refresh}/>
       {loading && <p role="status">{n.loading}</p>}
       {!loading && error && <div role="alert" data-state={error.status === 403 ? 'forbidden' : 'error'}>
-        <p>{error.code === 'invalid_route' ? n.invalidRoute : error.status === 403 ? n.forbidden : error.status === 404 ? n.notFound : error.status === 0 ? n.offline : n.error}</p>
+        <p>{error.code === 'invalid_route' ? n.invalidRoute : error.status === 403 ? n.forbidden : error.status === 404 ? n.notFound : error.status === 0 ? n.offline : problemText(error, n.error)}</p>
         {error.code !== 'invalid_route' && <Button type="button" variant="outline" onClick={refresh}>{n.retry}</Button>}</div>}
       {!loading && !error && list && <Programs ctx={ctx} list={list} open={id => move(`/app/pilot-program/${id}`)}/>}
       {!loading && !error && view && <Program ctx={ctx} view={view}/>}
@@ -89,7 +93,7 @@ function Programs({ ctx, list, open }: { ctx: Ctx; list: ProgramList; open: (id:
       <h2>{t.programs}</h2>
       {list.programs.length === 0 ? <p data-state="empty">{t.noPrograms}</p> :
         <ul>{list.programs.map(p => <li key={p.id} data-program={p.id}>
-          <Button type="button" variant="link" onClick={() => open(p.id)}>{p.name}</Button> · {p.startDate} · <code>{p.timeZone}</code>
+          <Button type="button" variant="link" onClick={() => open(p.id)}>{presentTitle(p.name)}</Button> · <DateTimeText value={p.startDate}/> · <SystemValue value={p.timeZone}/>
           {p.provenance === 'SyntheticUnverified' && <> · <Badge tone="warning">{n.synthetic}</Badge></>}</li>)}</ul>}
     </section>
     {list.canCreate && <form aria-label={t.create} onSubmit={e => { e.preventDefault(); if (ok && !disabled) void run(pilotProgramApi.create(name.trim(), ship, tug || null, start, zone.trim())) }}>
@@ -113,8 +117,8 @@ function Program({ ctx, view }: { ctx: Ctx; view: ProgramView }) {
   const synthetic = view.program.provenance === 'SyntheticUnverified'
   return <>
     <section aria-label={view.program.name}>
-      <h2>{view.program.name}</h2>
-      <p>{t.startDate}: {view.program.startDate} · <code>{view.program.timeZone}</code> · <time dateTime={view.assessedAt}>{view.assessedAt}</time></p>
+      <h2>{presentTitle(view.program.name)}</h2>
+      <p>{t.startDate}: <DateTimeText value={view.program.startDate}/> · <SystemValue value={view.program.timeZone}/> · <DateTimeText value={view.assessedAt}/></p>
       {synthetic && <p role="note" data-state="synthetic"><Badge tone="warning">{n.synthetic}</Badge> {t.syntheticProgram}</p>}
       {!view.canDecide && !synthetic && <p data-state="not-appointed">{t.notAppointedProgram}</p>}
     </section>
@@ -129,20 +133,20 @@ function Program({ ctx, view }: { ctx: Ctx; view: ProgramView }) {
 function Week({ ctx, view, week }: { ctx: Ctx; view: ProgramView; week: WeekView }) {
   const { t, n } = ctx, o = week.outcome
   return <section aria-label={t.week + ' ' + week.definition.week} data-week={week.definition.week} data-phase={o.phase}>
-    <h2>{t.week} {week.definition.number} · {week.startDate} → {week.endDateExclusive}</h2>
+    <h2>{t.week} {week.definition.number} · <DateTimeText value={week.startDate}/> → {week.endDateExclusive}</h2>
     <p><Badge tone="neutral">{word(t, 'phase_' + o.phase)}</Badge> <Badge tone={o.recommendation === 'READY_FOR_HUMAN_CLOSE' ? 'info' : 'warning'} data-recommendation={o.recommendation}>
-      {word(t, 'rec_' + o.recommendation)}</Badge> · {week.definition.requirements.join(', ')} · <small><code>{week.definition.locator}</code></small></p>
+      {word(t, 'rec_' + o.recommendation)}</Badge> · {week.definition.requirements.join(', ')} · <small><SystemValue value={week.definition.locator}/></small></p>
     {o.overdueP0 > 0 && <p role="alert" data-state="p0-overdue">{word(t, 'timing_OVERDUE')}: {o.overdueP0}</p>}
     <table><thead><tr><th scope="col">{t.item}</th><th scope="col">{t.criterion}</th><th scope="col">{t.area}</th><th scope="col">{n.state}</th><th scope="col">{t.links}</th></tr></thead>
       <tbody>{week.definition.items.map(item => {
         const state = o.items.find(i => i.code === item.code)!
         const links = week.links.filter(l => l.itemCode === item.code)
         return <tr key={item.code} data-item={item.code} data-item-state={state.state}>
-          <td><code>{item.code}</code></td><td><q>{item.criterion}</q> <small><code>{item.locator}</code></small>
+          <td><SystemValue value={item.code}/></td><td><q>{item.criterion}</q> <small><SystemValue value={item.locator}/></small>
             {item.requiresCompletion && <p data-requires="completion">{t.completionRequired}</p>}
             {item.requiresAuditTrace && <p data-requires="audit-trace">{t.auditTraceMeaning}</p>}</td><td>{word(t, 'area_' + item.area)}</td>
           <td><Badge tone={state.state === 'SATISFIED' ? 'info' : state.state === 'LINK_INVALID' ? 'danger' : 'warning'}>{word(t, 'item_' + state.state)}</Badge>
-            {state.reasons.length > 0 && <ul>{state.reasons.map(r => <li key={r}><code>{r}</code></li>)}</ul>}</td>
+            {state.reasons.length > 0 && <ul>{state.reasons.map(r => <li key={r}><SystemValue value={r}/></li>)}</ul>}</td>
           <td>{links.length === 0 ? <span data-state="empty">{t.noLinks}</span> :
             <ul>{links.map(l => <LinkRow key={l.id} ctx={ctx} programId={view.program.id} link={l} canWithdraw={view.canRecord}/>)}</ul>}</td></tr>
       })}</tbody></table>
@@ -159,8 +163,8 @@ function LinkRow({ ctx, programId, link, canWithdraw }: { ctx: Ctx; programId: s
   const { t, disabled, run } = ctx
   const [reason, setReason] = useState('')
   return <li data-link={link.id} data-validity={link.validity}>
-    <code>{link.recordType}</code> <code>{link.recordId}</code> · <Badge tone={link.validity === 'VALID' ? 'info' : 'danger'}>{word(t, 'link_' + link.validity)}</Badge>
-    {link.refusal && <> · <code>{link.refusal}</code></>}{link.auditTracedAtLink && <> · {t.auditTraced}</>}
+    <SystemValue value={link.recordType}/> <SystemValue value={link.recordId}/> · <Badge tone={link.validity === 'VALID' ? 'info' : 'danger'}>{word(t, 'link_' + link.validity)}</Badge>
+    {link.refusal && <> · <SystemValue value={link.refusal}/></>}{link.auditTracedAtLink && <> · {t.auditTraced}</>}
     {canWithdraw && <form aria-label={t.withdraw + ' ' + link.id} onSubmit={e => { e.preventDefault(); if (reason.trim().length >= 10 && !disabled) void run(pilotProgramApi.withdraw(programId, link, reason.trim())) }}>
       <input aria-label={t.withdrawReason} minLength={10} maxLength={500} value={reason} onChange={e => setReason(e.target.value)}/>
       <Button type="submit" variant="outline" disabled={disabled || reason.trim().length < 10}>{t.withdraw}</Button></form>}
@@ -232,9 +236,9 @@ function IssueRow({ ctx, programId, issue, canTriage }: { ctx: Ctx; programId: s
   const [note, setNote] = useState('')
   const late = issue.timing === 'OVERDUE' || issue.timing === 'TRIAGED_LATE'
   return <li data-issue={issue.id} data-timing={issue.timing} data-issue-state={issue.state}>
-    <Badge tone={issue.severity === 'P0' ? 'danger' : 'neutral'}>{issue.severity}</Badge> {issue.week} · <code>{issue.category}</code> · {issue.title} ·{' '}
+    <Badge tone={issue.severity === 'P0' ? 'danger' : 'neutral'}>{issue.severity}</Badge> {issue.week} · <SystemValue value={issue.category}/> · {presentTitle(issue.title)} ·{' '}
     <Badge tone="neutral">{word(t, 'issue_' + issue.state)}</Badge> · <Badge tone={late ? 'danger' : 'neutral'}>{word(t, 'timing_' + issue.timing)}</Badge>
-    {' '}· <time dateTime={issue.reportedAt}>{issue.reportedAt}</time>{issue.triagedAt && <> → <time dateTime={issue.triagedAt}>{issue.triagedAt}</time></>}
+    {' '}· <DateTimeText value={issue.reportedAt}/>{issue.triagedAt && <> → <DateTimeText value={issue.triagedAt}/></>}
     {canTriage && issue.state !== 'RESOLVED' && <form aria-label={(issue.state === 'OPEN' ? t.triage : n.resolve) + ' ' + issue.id} onSubmit={e => { e.preventDefault()
       if (note.trim().length >= 3 && !disabled) void run(issue.state === 'OPEN' ? pilotProgramApi.triage(programId, issue, note.trim()) : pilotProgramApi.resolve(programId, issue, note.trim(), null)) }}>
       <input aria-label={issue.state === 'OPEN' ? t.triageNote : n.resolution} minLength={3} maxLength={500} value={note} onChange={e => setNote(e.target.value)}/>
@@ -252,8 +256,8 @@ function FeedbackSection({ ctx, view }: { ctx: Ctx; view: ProgramView }) {
     <p role="note">{t.piiWarning}</p>
     {view.feedbackRetention === 'UNCONFIGURED' && <p role="alert" data-state="retention-unconfigured">{t.retentionUnconfigured}</p>}
     {view.feedback.length === 0 ? <p data-state="empty">{t.noFeedback}</p> :
-      <ul>{view.feedback.map(f => <li key={f.id} data-feedback={f.id}>{f.week} · {word(t, 'area_' + f.area)} · <code>{f.category}</code> · <code>{f.role}</code> ·
-        {' '}<code>{f.participantPseudonym}</code> · {f.summary} · {t.expires} <time dateTime={f.expiresAt}>{f.expiresAt}</time></li>)}</ul>}
+      <ul>{view.feedback.map(f => <li key={f.id} data-feedback={f.id}>{f.week} · {word(t, 'area_' + f.area)} · <SystemValue value={f.category}/> · <SystemValue value={f.role}/> ·
+        {' '}<SystemValue value={f.participantPseudonym}/> · {f.summary} · {t.expires} <DateTimeText value={f.expiresAt}/></li>)}</ul>}
     {view.canRecord && view.feedbackRetention === 'CONFIGURED' && <form aria-label={t.recordFeedback} onSubmit={e => { e.preventDefault(); if (ok && !disabled)
       void run(pilotProgramApi.feedback(view.program.id, w, area, category, sentiment, role, summary.trim(), pseudonym)) }}>
       <h3>{t.recordFeedback}</h3>
@@ -283,11 +287,11 @@ function ReadoutSection({ ctx, view }: { ctx: Ctx; view: ProgramView }) {
     <table><thead><tr><th scope="col">{t.metric}</th><th scope="col">{t.mode}</th><th scope="col">{t.baseline}</th><th scope="col">{t.current}</th><th scope="col">{t.delta}</th>
       <th scope="col">{t.percentChange}</th><th scope="col">{n.state}</th><th scope="col">{t.telemetry}</th></tr></thead>
       <tbody>{r.metrics.map(m => <tr key={m.metricId} data-metric={m.metricId} data-quality={m.quality}>
-        <td><code>{m.metricId}</code> <small>{m.unit}</small></td><td>{pilotWord(n, 'scope_' + m.mode)}</td>
+        <td><SystemValue value={m.metricId}/> <small>{m.unit}</small></td><td>{pilotWord(n, 'scope_' + m.mode)}</td>
         <td>{shown(m.baseline, n.unknown)}</td><td>{shown(m.current, n.unknown)}</td><td>{shown(m.delta, n.unknown)}</td><td>{shown(m.percentChange, n.unknown)}</td>
         <td><Badge tone={m.quality === 'COMPLETE' ? 'neutral' : 'warning'}>{word(t, 'quality_' + m.quality)}</Badge> {m.quality === 'COMPLETE' && word(t, 'comparison_' + m.comparison)}
-          {m.reasons.length > 0 && <ul>{m.reasons.map(x => <li key={x}><code>{x}</code></li>)}</ul>}</td>
-        <td>{m.telemetry === null ? '—' : m.telemetry.state === 'NOT_AUTHORIZED' ? t.telemetryHidden : <><code>{m.telemetry.state}</code>{m.telemetry.value !== null && <> {m.telemetry.value} {m.telemetry.unitCode}</>}</>}</td>
+          {m.reasons.length > 0 && <ul>{m.reasons.map(x => <li key={x}><SystemValue value={x}/></li>)}</ul>}</td>
+        <td>{m.telemetry === null ? '—' : m.telemetry.state === 'NOT_AUTHORIZED' ? t.telemetryHidden : <><SystemValue value={m.telemetry.state}/>{m.telemetry.value !== null && <> {m.telemetry.value} {m.telemetry.unitCode}</>}</>}</td>
       </tr>)}</tbody></table>
     <h3>{t.uatSignoff}</h3>
     <p data-uat="SHIP">{pilotWord(n, 'scope_SHIP')}: <GateBadge state={r.uatShip.state} t={n}/></p>
@@ -322,7 +326,7 @@ function DecisionSection({ ctx, view }: { ctx: Ctx; view: ProgramView }) {
     <h2>{t.programDecision}</h2>
     <p><Badge tone={view.review.recommendation === 'FIX_RECOMMENDED' ? 'warning' : 'info'} data-recommendation={view.review.recommendation}>
       {word(t, 'recP_' + view.review.recommendation)}</Badge> <small>{n.advisory}</small></p>
-    {view.review.reasons.length > 0 && <ul>{view.review.reasons.map(x => <li key={x}><code>{x}</code></li>)}</ul>}
+    {view.review.reasons.length > 0 && <ul>{view.review.reasons.map(x => <li key={x}><SystemValue value={x}/></li>)}</ul>}
     {view.decisions.length === 0 ? <p data-state="empty">{n.noDecisions}</p> :
       <ul>{view.decisions.map(d => <li key={d.id} data-decision={d.decision} data-validity={d.validity}>#{d.sequence} · {word(t, 'decision_' + d.decision)} ·
         {' '}<Badge tone={d.validity === 'STALE' ? 'warning' : 'neutral'}>{pilotWord(n, 'validity_' + d.validity)}</Badge> · {d.rationale}</li>)}</ul>}
