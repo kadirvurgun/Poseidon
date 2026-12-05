@@ -9,6 +9,8 @@ import { ruleCopyOf } from './CompanyRuleParts'
 import { isGuid } from './identifiers'
 import { decodeMoc, emptyMoc, mocApi, mocPath, mocTypes, type Moc, type MocContent, type MocPage, type MocUse } from './moc-api'
 import { MocImpactSection, MocStepsSection } from './MocSteps'
+import { DynamicFieldsSection } from './DynamicFieldsSection'
+import { configCopy } from './ConfigShell'
 import { failureKind, freezeRiskCommand, sendRiskCommand, splitList, textOrNull, type RiskAttempt } from './risk-api'
 import { RiskBanner, RiskField, RiskReason, RiskTriState, reasonValid, type RiskIssue } from './RiskWorkspaceParts'
 import { changeState, safetyCopyOf, utc, type SafetyCopy } from './safety-screens-view'
@@ -105,6 +107,7 @@ function Surface({ route, language, onLanguage, go }: { route: MocRoute; languag
               {page && (offset > 0 || page.hasMore) && <EnterpriseActions><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - page.limit))}>{x.c.previous}</Button>
                 <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></EnterpriseActions>}</section>
             {record && <MocDetail key={`${record.id}:${record.version}`} record={record} x={x} language={language} busy={busy || offline} go={go} onCommand={command}
+              csrf={loaded.user.csrfToken ?? null} offline={offline} onReload={() => setAttempt(n => n + 1)}
               onEdit={() => setEditor({ id: record.id, mocNo: record.mocNo, content: structuredClone(record.content), record })}/>}
           </div>}
     </main>
@@ -120,7 +123,8 @@ const missingName = (code: string, x: SafetyCopy) => { const names: Readonly<Rec
   change_sources: x.o.changeSources, proposed_window: x.o.window, temporary: x.o.temporary, expiry_at: x.t.expiresAt, baseline_refs: x.o.baseline, target_refs: x.o.target, risk_assessment: x.risks, risk_assessment_not_approved: x.o.riskNotApproved,
   rollback_plan: x.o.rollback, verification_criteria: x.o.criteria, communication_plan: x.o.communication, impact_snapshot: x.o.impactMissing }; return Object.hasOwn(names, code) ? names[code] : code }
 
-function MocDetail({ record, x, language, busy, go, onEdit, onCommand }: { record: Moc; x: SafetyCopy; language: Locale; busy: boolean; go: (href: string) => void; onEdit: () => void; onCommand: (method: 'POST' | 'PUT', suffix: string, body: unknown) => void }) {
+function MocDetail({ record, x, language, busy, go, onEdit, onCommand, csrf, offline, onReload }: { record: Moc; x: SafetyCopy; language: Locale; busy: boolean; go: (href: string) => void; onEdit: () => void; onCommand: (method: 'POST' | 'PUT', suffix: string, body: unknown) => void
+  csrf: string | null; offline: boolean; onReload: () => void }) {
   const [reason, setReason] = useState(''), c = record.content, risk = record.risk, t = x.r, ready = !busy && reasonValid(reason), bound = { contentHash: record.hash }
   const step = (suffix: string, extra: Record<string, unknown> = {}) => onCommand('POST', `/${record.id}/${suffix}`, { expectedVersion: record.version, ...extra, reason: reason.trim() })
   const send = (suffix: string, body: Record<string, unknown>) => onCommand('POST', `/${record.id}/${suffix}`, body)
@@ -139,8 +143,10 @@ function MocDetail({ record, x, language, busy, go, onEdit, onCommand }: { recor
       <dt>{x.risks}</dt><dd>{risk ? <Button variant="link" onClick={() => go(`/app/risk-assessment/${record.vesselId}?id=${risk.id}`)}>{name(risk.assessmentNo, risk.title)}</Button> : c.riskAssessmentId ? x.t.sst_ACCESS_REQUIRED : x.t.notSet}</dd>
       <dt>{x.o.rollback}</dt><dd>{c.rollbackPlan ?? x.t.notSet}</dd><dt>{x.o.criteria}</dt><dd>{lines(c.verificationCriteria)}</dd><dt>{x.o.communication}</dt><dd>{c.communicationPlan ?? x.t.notSet}</dd><dt>{x.o.training}</dt><dd>{lines(c.trainingRequirements)}</dd>
     </dl>
+    {/* v6 dynamic-fields: the tenant's added fields of the change form; a required one stops the submission below. */}
+    <DynamicFieldsSection recordType="MOC" recordId={record.id} vessel={record.vesselId} csrf={csrf} language={language} offline={offline} onSaved={onReload}/>
     <MocImpactSection record={record} x={x} language={language} busy={busy} go={go} send={send}/>
-    {record.missing.length > 0 && <><h3>{t.blockers}</h3><ul>{record.missing.map(m => <li key={m} data-missing={m}>{missingName(m, x)}</li>)}</ul></>}
+    {record.missing.length > 0 && <><h3>{t.blockers}</h3><ul>{record.missing.map(m => <li key={m} data-missing={m}>{m.startsWith('extra_field:') ? configCopy[language].extraFieldMissing : missingName(m, x)}</li>)}</ul></>}
     {record.pendingReviews.length > 0 && <><h3>{x.o.pendingReviews}</h3><ul>{record.pendingReviews.map(r => <li key={r}>{reviewName(r, x)}</li>)}</ul></>}
     {record.canEdit && <EnterpriseActions><Button variant="outline" disabled={busy} onClick={onEdit}>{t.edit}</Button></EnterpriseActions>}
     {(record.canSubmit || record.canReview || record.canApprove || record.canCancel || record.canRevise) && <div className="risk-decision"><RiskReason value={reason} onChange={setReason} t={t}/>

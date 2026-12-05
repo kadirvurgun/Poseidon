@@ -46,6 +46,12 @@ public static class WorkspaceEndpoints
         if (MembershipEndpoints.ShowsUserAdministration(actor)) destinations = [.. destinations, new("user-admin", "/app/user-admin")];
         // 54.01 CFG-S01..S07 (module 24): the same server predicate as the parameter reads (config.read, tenant-wide).
         if (ParameterEndpoints.Can(actor, "config.read")) destinations = [.. destinations, new("tenant-configuration", "/app/tenant-configuration")];
+        // v6 system-lookups/dynamic-fields and system-branding: the same predicate as GET /api/v1/tenant-definitions (config.read, tenant-wide).
+        if (TenantDefinitionEndpoints.CanRead(actor)) destinations = [.. destinations, new("system-lookups", "/app/system-lookups"), new("system-branding", "/app/system-branding")];
+        // v6 report-builder/saved/scheduled reports: the same predicate as GET /api/v1/reporting/definitions; every result keeps the reader's own rights.
+        if (ReportDesignEndpoints.CanUse(actor)) destinations = [.. destinations, new("report-builder", "/app/report-builder")];
+        // Read-only role x permission matrix, groups and sign-in security: the same predicate as the user administration page.
+        if (MembershipEndpoints.ShowsUserAdministration(actor)) destinations = [.. destinations, new("permission-matrix", "/app/permission-matrix")];
         // 52.01 HR01/HR04/HR05 and 13.05 crew-assignments: the same tenant-wide predicates as GET /api/v1/hr/*.
         if (HrEndpoints.ShowsPeople(actor)) destinations = [.. destinations, new("people-workspace", "/app/people-workspace")];
         if (HrEndpoints.Allowed(actor, "hr.assignment.read")) destinations = [.. destinations, new("crew-assignments", "/app/crew-assignments")];

@@ -41,9 +41,6 @@ export const aliasRoutes: Record<string, Alias> = {
   'parameter-registry': fixedPage('/app/tenant-configuration'),
   'workflow-designer': fixedPage('/app/workflow-engine'),
   'workflow-versions': fixedPage('/app/workflow-engine'),
-  'permission-matrix': fixedPage('/app/user-admin'),
-  'user-groups': fixedPage('/app/user-admin'),
-  'users-mfa': fixedPage('/app/user-admin'),
   'audit-log': (rest, params) => { const vessel = vesselOf(rest, params); return vessel ? `/app/audit?vesselId=${vessel}` : '/app/audit' },
   // İK → Personel ve organizasyon, atama, yetkinlik ve vardiya ekranları.
   'personnel-register': fixedPage('/app/people-workspace'),
@@ -63,8 +60,8 @@ export const aliasRoutes: Record<string, Alias> = {
 export const aliasCoverage: Record<string, AliasCoverage> = {
   'near-miss-register': 'PARTIAL', 'incident-register': 'PARTIAL', 'near-miss-detail': 'FULL', 'incident-investigation': 'FULL',
   'safety-observation': 'FULL', 'action-plan': 'PARTIAL', 'risk-register': 'PARTIAL', 'risk-control-matrix': 'PARTIAL',
-  'parameter-registry': 'FULL', 'workflow-designer': 'FULL', 'workflow-versions': 'FULL', 'permission-matrix': 'PARTIAL',
-  'user-groups': 'PARTIAL', 'users-mfa': 'PARTIAL', 'audit-log': 'FULL', 'personnel-register': 'FULL', 'position-definitions': 'PARTIAL',
+  'parameter-registry': 'FULL', 'workflow-designer': 'FULL', 'workflow-versions': 'FULL',
+  'audit-log': 'FULL', 'personnel-register': 'FULL', 'position-definitions': 'PARTIAL',
   'employment-history': 'PARTIAL', 'onboard-offboard': 'FULL', 'training-plan': 'PARTIAL', 'crew-qualification-review': 'PARTIAL',
   'watch-rest-register': 'FULL', 'reward-and-incentive': 'PARTIAL', 'crew-hr-dashboard': 'PARTIAL', 'idea-recognition': 'PARTIAL',
 }
@@ -74,8 +71,12 @@ export const missingRoutes: Record<string, string> = {
   'ptw-center': 'PTW', 'ptw-application': 'PTW', 'ptw-hazard-controls': 'PTW', 'ptw-isolation': 'PTW', 'ptw-gas-check': 'PTW', 'ptw-approval': 'PTW', 'ptw-closeout': 'PTW',
   'idea-inbox': 'Öneri', 'idea-new': 'Öneri', 'idea-evaluation': 'Öneri', 'idea-benefit': 'Öneri', 'idea-history': 'Öneri',
   'unsafe-act': 'Olay ve ramak kala', 'risk-periodic-review': 'Risk',
+}
+
+/** Wave 10 (05.12.2026): v6 IDs that were missing or partial and now open a page of their own (route-registry.ts). */
+export const builtRoutes: Record<string, string> = {
   'dynamic-fields': 'Yapılandırma', 'system-lookups': 'Yapılandırma', 'report-builder': 'Yapılandırma', 'saved-reports': 'Yapılandırma',
-  'scheduled-reports': 'Yapılandırma', 'system-branding': 'Yapılandırma',
+  'scheduled-reports': 'Yapılandırma', 'system-branding': 'Yapılandırma', 'permission-matrix': 'Yapılandırma', 'user-groups': 'Yapılandırma', 'users-mfa': 'Yapılandırma',
 }
 
 /**
@@ -87,7 +88,10 @@ export const menuSynonyms: Readonly<Record<string, readonly string[]>> = Object.
   'risk-assessment': ['Risk sicili', 'Risk kontrol matrisi', 'Risk register', 'Risk control matrix'],
   'tenant-configuration': ['Parametre sicili', 'Parameter registry'],
   'workflow-engine': ['İş akışı tasarımcısı', 'İş akışı sürümleri', 'Workflow designer', 'Workflow versions'],
-  'user-admin': ['Yetki matrisi', 'Kullanıcı grupları', 'Kullanıcılar ve MFA', 'Permission matrix', 'User groups', 'Users and MFA'],
+  'system-lookups': ['Dinamik alanlar', 'Ek alanlar', 'Seçim listeleri', 'Sistem tanımları', 'Dynamic fields', 'Lookups'],
+  'report-builder': ['Kayıtlı raporlar', 'Zamanlanmış raporlar', 'Hazır raporlar', 'Saved reports', 'Scheduled reports'],
+  'permission-matrix': ['Kullanıcı grupları', 'Kullanıcılar ve MFA', 'User groups', 'Users and MFA'],
+  'system-branding': ['Logo', 'Tema varsayılanı', 'Branding'],
   audit: ['Denetim kaydı', 'Audit log'],
   'people-workspace': ['Personel sicili', 'Pozisyon tanımları', 'İstihdam geçmişi', 'Personnel register', 'Position definitions', 'Employment history'],
   'crew-assignments': ['Gemiye katılış ve ayrılış', 'Onboard and offboard'],

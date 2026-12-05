@@ -54,6 +54,10 @@ import { PilotGateWorkspace } from './product/PilotGateWorkspace';
 import { PilotProgramWorkspace } from './product/PilotProgramWorkspace';
 import { UserAdminWorkspace } from './product/UserAdminWorkspace';
 import { ParameterWorkspace } from './product/ParameterWorkspace';
+import { TenantDefinitionsWorkspace } from './product/TenantDefinitionsWorkspace';
+import { ReportCenterWorkspace } from './product/ReportCenterWorkspace';
+import { BrandingWorkspace } from './product/BrandingWorkspace';
+import { AccessMatrixWorkspace } from './product/AccessMatrixWorkspace';
 import { PeopleWorkspace } from './product/PeopleWorkspace';
 import { CrewAssignmentsWorkspace } from './product/CrewAssignmentsWorkspace';
 import { CrewPlanningWorkspace } from './product/CrewPlanningWorkspace';
@@ -159,6 +163,10 @@ const appRoutes: readonly AppRouteRule[] = [
     ['CrewAssignmentsWorkspace', path => /^\/app\/crew-assignments(?:\/|$)/.test(path), () => <CrewAssignmentsWorkspace />],
     ['UserAdminWorkspace', path => /^\/app\/user-admin(?:\/|$)/.test(path), () => <UserAdminWorkspace />],
     ['ParameterWorkspace', path => /^\/app\/tenant-configuration(?:\/|$)/.test(path), () => <ParameterWorkspace />],
+    ['TenantDefinitionsWorkspace', path => /^\/app\/(?:system-lookups|dynamic-fields)(?:\/|$)/.test(path), () => <TenantDefinitionsWorkspace />],
+    ['ReportCenterWorkspace', path => /^\/app\/(?:report-builder|saved-reports|scheduled-reports)(?:\/|$)/.test(path), () => <ReportCenterWorkspace />],
+    ['BrandingWorkspace', path => /^\/app\/system-branding(?:\/|$)/.test(path), () => <BrandingWorkspace />],
+    ['AccessMatrixWorkspace', path => /^\/app\/(?:permission-matrix|user-groups|users-mfa)(?:\/|$)/.test(path), () => <AccessMatrixWorkspace />],
     ['DocumentCompareWorkspace', path => /^\/app\/document-compare(?:\/|$)/.test(path), () => <DocumentCompareWorkspace />],
     ['WorkOrderWorkspace', path => /^\/app\/work-order-center(?:\/|$)/.test(path), () => <WorkOrderWorkspace />],
     ['DowntimeWorkspace', path => /^\/app\/operational-downtime(?:\/|$)/.test(path), () => <DowntimeWorkspace />],

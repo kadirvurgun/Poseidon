@@ -12,6 +12,9 @@ export const legacyAppearanceKey = 'poseidon.appearance.v1'
 export const appearanceSchemaVersion = 2
 export const defaultAppearance: Appearance = { mode: 'system', palette: 'harbor', custom: defaultCustomTheme }
 const defaults = defaultAppearance
+/** v6 system-branding: the tenant's default (server). A person's own stored choice always overrides it; without one this replaces the product default. */
+let tenantDefault: Appearance | null = null
+const fallback = () => tenantDefault ?? defaults
 
 function record(value: string | null): Record<string, unknown> | null {
   try {
@@ -47,7 +50,7 @@ function read(): Appearance {
     const stored = window.localStorage.getItem(appearanceKey)
     if (stored !== null) return parseAppearance(stored)
     const legacy = window.localStorage.getItem(legacyAppearanceKey)
-    if (legacy === null) return defaults
+    if (legacy === null) return fallback()
     // v1 only had mode + built-in palette; `custom` was never part of v1, so it is ignored there.
     const old = record(legacy)
     const migrated: Appearance = {
@@ -57,7 +60,7 @@ function read(): Appearance {
     }
     try { window.localStorage.setItem(appearanceKey, serializeAppearance(migrated)); window.localStorage.removeItem(legacyAppearanceKey) } catch { /* Keep the migrated value for this tab. */ }
     return migrated
-  } catch { return defaults }
+  } catch { return fallback() }
 }
 
 let current: Appearance = read()
@@ -116,7 +119,7 @@ export function initializeAppearance() {
   const storageChanged = (event: StorageEvent) => {
     try { if (event.storageArea && event.storageArea !== window.localStorage) return } catch { return }
     if (event.key === appearanceKey) publish(parseAppearance(event.newValue))
-    else if (event.key === null) publish(defaults) // clear() in another tab
+    else if (event.key === null) publish(fallback()) // clear() in another tab
   }
   media?.addEventListener('change', systemChanged)
   window.addEventListener('storage', storageChanged)
@@ -127,4 +130,20 @@ function subscribe(listener: () => void) { listeners.add(listener); return () =>
 export function useAppearance() {
   const appearance = useSyncExternalStore(subscribe, () => current)
   return { appearance, setAppearance }
+}
+
+/** True when this browser holds the person's own appearance choice (it then wins over the tenant default). */
+export function hasPersonalAppearance() {
+  try { return window.localStorage.getItem(appearanceKey) !== null || window.localStorage.getItem(legacyAppearanceKey) !== null } catch { return false }
+}
+/** Sets the tenant default (closed palette and mode only) and applies it unless the person chose their own appearance. */
+export function setTenantDefaultAppearance(next: { mode: AppearanceMode; palette: BuiltInPalette } | null) {
+  tenantDefault = next ? parseAppearance(JSON.stringify({ v: appearanceSchemaVersion, mode: next.mode, palette: next.palette })) : null
+  if (!hasPersonalAppearance()) publish(fallback())
+}
+/** Forgets the person's own choice in this browser; the tenant default (or the product default) applies again. */
+export function resetToTenantAppearance() {
+  try { window.localStorage.removeItem(appearanceKey); window.localStorage.removeItem(legacyAppearanceKey) } catch { /* Nothing stored. */ }
+  preview = null
+  publish(fallback())
 }

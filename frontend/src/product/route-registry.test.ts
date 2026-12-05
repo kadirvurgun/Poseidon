@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { matchAppRoute } from '../App'
 import { analysisScreens } from './route-catalog'
-import { aliasCoverage, aliasRoutes, missingRoutes } from './route-aliases'
+import { aliasCoverage, aliasRoutes, builtRoutes, missingRoutes } from './route-aliases'
 import { resolveAppRoute, routeEntries, settleAppRoute, vesselHref } from './route-registry'
 import { tugReadinessRoute } from './TugReadinessWorkspace'
 import { towageRoute } from './TowageWorkspace'
@@ -28,7 +28,9 @@ describe('PO-UAT 241 screen IDs (U-01, U-16, U-17)', () => {
     const ids = analysisScreens.map(([id]) => id)
     expect(ids).toHaveLength(241)
     expect(new Set(ids).size).toBe(241)
-    expect(Object.keys(missingRoutes).length + Object.keys(aliasRoutes).length).toBe(45)
+    // The 45 v6 IDs: still missing, opened by another page (alias), or given a page of their own in wave 10.
+    expect(Object.keys(missingRoutes).length + Object.keys(aliasRoutes).length + Object.keys(builtRoutes).length).toBe(45)
+    for (const id of Object.keys(builtRoutes)) expect(Object.hasOwn(missingRoutes, id) || Object.hasOwn(aliasRoutes, id), id).toBe(false)
     expect(Object.keys(aliasCoverage).sort()).toEqual(Object.keys(aliasRoutes).sort())
   })
 
