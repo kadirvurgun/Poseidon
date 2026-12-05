@@ -14119,6 +14119,149 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/vessels/{vessel}/crew/rotation-plans/{id}": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewRotationPlanDetail",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RotationPlanDetail"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/rotation-plans/{id}/approval": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewRotationPlanApprove",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RotationApprovalCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/crew/rotation-plans/{id}/application": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewRotationPlanApply",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RotationApplyCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/vessels/{vessel}/crew/ocimf-matrix": {
       "get": {
         "tags": [
@@ -14799,6 +14942,210 @@
           },
           "422": {
             "description": "Unprocessable Entity"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/ship-records/{kind}": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ShipRecordList",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipRecordListDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ShipRecordSave",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipRecordSaveCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipRecordDetailDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/ship-records/{kind}/{id}": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ShipRecordRead",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipRecordDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/ship-records/{kind}/export": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ShipRecordExport",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/ship-records/{kind}/{id}/steps": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ShipRecordStep",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipRecordStepCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipRecordDetailDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
           }
         },
         "x-poseidon-profile": "NATIVE-COMMAND-1"
@@ -15686,6 +16033,309 @@
           },
           {
             "name": "proposal",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CyberContainmentReviewCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/cyber-incidents/{id}/containment/{proposal}/ot-authorization": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CyberOtAuthorize",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "proposal",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CyberOtAuthorizationCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/cyber-incidents/{id}/containment/{proposal}/effect": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CyberContainmentEffect",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "proposal",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CyberContainmentEffectCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/cyber-incidents/{id}/step": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CyberIncidentStep",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CyberIncidentStepCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/cyber-restore-tests": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CyberRestoreTestList",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CyberRestoreList"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CyberRestoreTestRecord",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CyberRestoreCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/cyber-restore-tests/{id}/review": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CyberRestoreTestReview",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -18225,6 +18875,30 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/hse/risk-assessments/people": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "RiskAssessmentPeople",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SafetyPersonDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/hse/risk-assessments/{id}": {
       "get": {
         "tags": [
@@ -19667,6 +20341,494 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SafetyFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/safety-events/people": {
+      "get": {
+        "tags": [
+          "SafetyEventFileEndpoints"
+        ],
+        "operationId": "SafetyEventPeople",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SafetyPersonDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/safety-events/{id}/files": {
+      "get": {
+        "tags": [
+          "SafetyEventFileEndpoints"
+        ],
+        "operationId": "SafetyEventFileList",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyEventFileListDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "SafetyEventFileStage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SafetyEventFileStageCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyEventFileDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/safety-events/{id}/files/{file}/withdraw": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "SafetyEventFileWithdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SafetyEventFileWithdrawCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyEventFileDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/safety-events/{id}/files/{file}/bytes": {
+      "put": {
+        "tags": [
+          "SafetyEventFileEndpoints"
+        ],
+        "summary": "Upload the declared bytes; they are validated and scanned before they are accepted",
+        "operationId": "SafetyEventFileUpload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "byte"
+              }
+            },
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "byte"
+              }
+            },
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "format": "byte"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyEventFileDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-CLIENT-ID-COMMAND-1"
+      },
+      "get": {
+        "tags": [
+          "SafetyEventFileEndpoints"
+        ],
+        "operationId": "SafetyEventFileDownload",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/safety-events/{id}/files/{file}/access": {
+      "post": {
+        "tags": [
+          "SafetyEventFileEndpoints"
+        ],
+        "summary": "Short-lived permission to read the bytes",
+        "operationId": "SafetyEventFileAccess",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyEventFileAccessDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-OBSERVATION-COMMAND-1"
+      }
+    },
+    "/api/v1/safety-records": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "SafetyRecordList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyRecordPageDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "SafetyRecordCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SafetyRecordCreateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyRecordDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/safety-records/{id}": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "SafetyRecordDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyRecordDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "SafetyRecordSave",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SafetyRecordSaveCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyRecordDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/safety-records/{id}/steps": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "SafetyRecordStep",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SafetyRecordStepCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyRecordDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
                 }
               }
             }
@@ -27197,6 +28359,268 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TugRequestDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/tug-directory": {
+      "get": {
+        "tags": [
+          "TugRecordEndpoints"
+        ],
+        "operationId": "TugDirectory",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TugDirectoryDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/tug-facts": {
+      "get": {
+        "tags": [
+          "TugRecordEndpoints"
+        ],
+        "operationId": "TugFacts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TugFactsDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/drydock-choices": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "DrydockChoices",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TugChoicesDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/tug-choices": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "TugChoices",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TugChoicesDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/tug-jobs/{id}/record": {
+      "get": {
+        "tags": [
+          "TugRecordEndpoints"
+        ],
+        "operationId": "TugJobRecord",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TugJobRecordDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/tug-jobs/{id}/closure": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "TugClosureRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TugClosureRequestCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TugJobRecordDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/tug-jobs/{id}/closure/decision": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "TugClosureDecide",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TugClosureDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TugJobRecordDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/tug-jobs/{id}/closure/withdrawal": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "TugClosureWithdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TugClosureWithdrawCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TugJobRecordDto"
                 }
               }
             }
@@ -47546,6 +48970,27 @@
         },
         "additionalProperties": false
       },
+      "CommandCoverageDto": {
+        "required": [
+          "covered",
+          "required",
+          "rule"
+        ],
+        "type": "object",
+        "properties": {
+          "covered": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "required": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/CompanyRuleRefDto"
+          }
+        }
+      },
       "CommandDashboardDto": {
         "required": [
           "contractVersion",
@@ -47829,6 +49274,16 @@
             "items": {
               "$ref": "#/components/schemas/CommandRow"
             }
+          },
+          "coverage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CommandCoverageDto"
+              }
+            ]
           }
         }
       },
@@ -48024,6 +49479,20 @@
             ]
           },
           "periodMonths": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "recoveryMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "dataLossMinutes": {
             "type": [
               "null",
               "integer"
@@ -48401,6 +49870,18 @@
               "null",
               "string"
             ]
+          },
+          "knowledge": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "evaluationCriteria": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -48539,12 +50020,35 @@
           }
         }
       },
+      "CompetenceEvidenceLink": {
+        "required": [
+          "kind",
+          "id",
+          "revision"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
       "CompetenceManagementView": {
         "required": [
           "vesselId",
           "window",
           "members",
           "rows",
+          "standards",
           "truncated",
           "qualifications"
         ],
@@ -48567,6 +50071,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CompetenceStandingRow"
+            }
+          },
+          "standards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompetenceStandardDto"
             }
           },
           "truncated": {
@@ -48620,6 +50130,82 @@
           }
         }
       },
+      "CompetenceStandardDto": {
+        "required": [
+          "id",
+          "statement",
+          "knowledge",
+          "evaluationCriteria",
+          "evidenceType",
+          "scale",
+          "vesselTypeScope",
+          "validityMonths",
+          "sourceReference",
+          "regulatoryReference"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "statement": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "knowledge": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "evaluationCriteria": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "evidenceType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "scale": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "vesselTypeScope": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "validityMonths": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "sourceReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "regulatoryReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CompetenceStandingRow": {
         "required": [
           "assignmentId",
@@ -48635,7 +50221,22 @@
           "definitionId",
           "definitionTitle",
           "critical",
-          "publishedRevision"
+          "publishedRevision",
+          "recordId",
+          "requiredLevel",
+          "currentLevel",
+          "assessmentMethod",
+          "recordReference",
+          "objectiveEvidence",
+          "developmentAction",
+          "notes",
+          "evidenceLabel",
+          "assessorDuty",
+          "assessorName",
+          "signedOffAt",
+          "renewalRule",
+          "requirementRegulatoryReference",
+          "companyStandardReference"
         ],
         "type": "object",
         "properties": {
@@ -48707,6 +50308,98 @@
               "integer"
             ],
             "format": "int64"
+          },
+          "recordId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "requiredLevel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "currentLevel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assessmentMethod": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recordReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "objectiveEvidence": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "developmentAction": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "evidenceLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assessorDuty": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assessorName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "signedOffAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "renewalRule": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "requirementRegulatoryReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "companyStandardReference": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -51153,7 +52846,10 @@
           "effectiveness",
           "requirements",
           "missing",
-          "recordedAt"
+          "recordedAt",
+          "ownerRoles",
+          "verifierRoles",
+          "lastVerifiedAt"
         ],
         "type": "object",
         "properties": {
@@ -51234,6 +52930,25 @@
           },
           "recordedAt": {
             "type": "string",
+            "format": "date-time"
+          },
+          "ownerRoles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verifierRoles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lastVerifiedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "date-time"
           }
         }
@@ -51749,7 +53464,16 @@
           "revision",
           "assertionState",
           "assertionCurrent",
-          "status"
+          "status",
+          "displayName",
+          "nameState",
+          "positionCode",
+          "rank",
+          "issueDate",
+          "vesselTypeScope",
+          "syncState",
+          "assertionDuty",
+          "assertionAt"
         ],
         "type": "object",
         "properties": {
@@ -51809,6 +53533,56 @@
           },
           "status": {
             "type": "string"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameState": {
+            "type": "string"
+          },
+          "positionCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rank": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "issueDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "vesselTypeScope": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "syncState": {
+            "type": "string"
+          },
+          "assertionDuty": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assertionAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -51924,6 +53698,46 @@
               "null",
               "string"
             ]
+          },
+          "currentLevel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assessmentMethod": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "objectiveEvidence": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "developmentAction": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "evidence": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompetenceEvidenceLink"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -51941,7 +53755,15 @@
           "version",
           "savedAt",
           "actorIsRecorder",
-          "signOff"
+          "signOff",
+          "currentLevel",
+          "assessmentMethod",
+          "objectiveEvidence",
+          "developmentAction",
+          "notes",
+          "evidence",
+          "evidenceLabel",
+          "assessorName"
         ],
         "type": "object",
         "properties": {
@@ -52002,6 +53824,58 @@
               {
                 "$ref": "#/components/schemas/CrewCompetenceSignOffDto"
               }
+            ]
+          },
+          "currentLevel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assessmentMethod": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "objectiveEvidence": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "developmentAction": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "evidence": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompetenceEvidenceLink"
+              }
+            ]
+          },
+          "evidenceLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assessorName": {
+            "type": [
+              "null",
+              "string"
             ]
           }
         }
@@ -52082,6 +53956,56 @@
           },
           "status": {
             "type": "string"
+          },
+          "requiredLevel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "renewalRule": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "regulatoryReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "companyStandardReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "owner": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "effectiveFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "effectiveTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -52103,7 +54027,15 @@
           "provenance",
           "revision",
           "version",
-          "savedAt"
+          "savedAt",
+          "requiredLevel",
+          "renewalRule",
+          "regulatoryReference",
+          "companyStandardReference",
+          "owner",
+          "effectiveFrom",
+          "effectiveTo",
+          "notes"
         ],
         "type": "object",
         "properties": {
@@ -52180,6 +54112,56 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "requiredLevel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "renewalRule": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "regulatoryReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "companyStandardReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "owner": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "effectiveFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "effectiveTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -52275,7 +54257,9 @@
           "canWrite",
           "canSignOff",
           "kinds",
-          "qualifications"
+          "qualifications",
+          "requirements",
+          "evidenceOptions"
         ],
         "type": "object",
         "properties": {
@@ -52328,6 +54312,18 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewRequirementOption"
+            }
+          },
+          "evidenceOptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManningEvidenceOption"
             }
           }
         }
@@ -52791,6 +54787,47 @@
             "type": "string"
           },
           "employeeNumberMode": {
+            "type": "string"
+          }
+        }
+      },
+      "CrewManningMemberDto": {
+        "required": [
+          "assignmentId",
+          "displayName",
+          "nameState",
+          "positionCode",
+          "rank",
+          "presence"
+        ],
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameState": {
+            "type": "string"
+          },
+          "positionCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rank": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "presence": {
             "type": "string"
           }
         }
@@ -55130,6 +57167,32 @@
           }
         }
       },
+      "CyberCaseDetail": {
+        "required": [
+          "severity",
+          "safetyImpact",
+          "privacyImpact",
+          "cause"
+        ],
+        "type": "object",
+        "properties": {
+          "severity": {
+            "type": "string"
+          },
+          "safetyImpact": {
+            "type": "string"
+          },
+          "privacyImpact": {
+            "type": "string"
+          },
+          "cause": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CyberCompanyAssetCommand": {
         "required": [
           "id",
@@ -55237,12 +57300,26 @@
           "state",
           "delivery",
           "effectState",
-          "authorizationMissing",
+          "needsOt",
           "proposedByYou",
           "proposedAt",
           "decisionReason",
           "decidedAt",
-          "version"
+          "version",
+          "steps",
+          "caseCorrected",
+          "rule",
+          "answers",
+          "validUntil",
+          "expired",
+          "otAuthorizedAt",
+          "otReason",
+          "otRule",
+          "otAnswers",
+          "performedAt",
+          "effectNote",
+          "endedAt",
+          "endReason"
         ],
         "type": "object",
         "properties": {
@@ -55275,8 +57352,8 @@
           "effectState": {
             "type": "string"
           },
-          "authorizationMissing": {
-            "type": "string"
+          "needsOt": {
+            "type": "boolean"
           },
           "proposedByYou": {
             "type": "boolean"
@@ -55301,8 +57378,167 @@
           "version": {
             "type": "integer",
             "format": "uint32"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CyberStepDto"
+            }
+          },
+          "caseCorrected": {
+            "type": "boolean"
+          },
+          "rule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
+          },
+          "answers": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RuleAnswer"
+            }
+          },
+          "validUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "otAuthorizedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "otReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "otRule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
+          },
+          "otAnswers": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RuleAnswer"
+            }
+          },
+          "performedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "effectNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "endedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "endReason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
+      },
+      "CyberContainmentEffectCommand": {
+        "required": [
+          "expectedVersion",
+          "performedAt",
+          "effectState",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "performedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effectState": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CyberContainmentReviewCommand": {
+        "required": [
+          "expectedVersion",
+          "action",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "action": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "ruleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "answers": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RuleAnswer"
+            }
+          }
+        },
+        "additionalProperties": false
       },
       "CyberControlCommand": {
         "required": [
@@ -55523,7 +57759,7 @@
           "evidence",
           "canWrite",
           "canReview",
-          "publicationMissing"
+          "required"
         ],
         "type": "object",
         "properties": {
@@ -55561,11 +57797,15 @@
           "canReview": {
             "type": "boolean"
           },
-          "publicationMissing": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+          "required": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CyberRequiredListDto"
+              }
+            ]
           }
         }
       },
@@ -55818,6 +58058,28 @@
           },
           "reason": {
             "type": "string"
+          },
+          "ruleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "answers": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RuleAnswer"
+            }
+          },
+          "cause": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -55837,7 +58099,8 @@
           "safetyEvent",
           "evidence",
           "evidenceWithheld",
-          "savedAt"
+          "savedAt",
+          "severityRule"
         ],
         "type": "object",
         "properties": {
@@ -55889,6 +58152,16 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "severityRule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
           }
         }
       },
@@ -55904,7 +58177,9 @@
           "safetyEvents",
           "canWrite",
           "canDecide",
-          "closureMissing"
+          "severityScale",
+          "responseMethod",
+          "closureRule"
         ],
         "type": "object",
         "properties": {
@@ -55951,11 +58226,35 @@
           "canDecide": {
             "type": "boolean"
           },
-          "closureMissing": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+          "severityScale": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
+          },
+          "responseMethod": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
+          },
+          "closureRule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
           }
         }
       },
@@ -55968,7 +58267,10 @@
           "actorId",
           "actorIsYou",
           "savedAt",
-          "content"
+          "content",
+          "rule",
+          "answers",
+          "detail"
         ],
         "type": "object",
         "properties": {
@@ -56001,8 +58303,87 @@
           },
           "content": {
             "$ref": "#/components/schemas/CyberIncidentContent"
+          },
+          "rule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
+          },
+          "answers": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RuleAnswer"
+            }
+          },
+          "detail": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CyberCaseDetail"
+              }
+            ]
           }
         }
+      },
+      "CyberIncidentStepCommand": {
+        "required": [
+          "expectedVersion",
+          "action",
+          "ruleId",
+          "answers",
+          "privacyImpact",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "action": {
+            "type": "string"
+          },
+          "ruleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleAnswer"
+            }
+          },
+          "privacyImpact": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "evidenceIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "additionalProperties": false
       },
       "CyberIncidentView": {
         "required": [
@@ -56012,7 +58393,7 @@
           "historyTruncated",
           "canWrite",
           "canDecide",
-          "closureMissing"
+          "steps"
         ],
         "type": "object",
         "properties": {
@@ -56040,10 +58421,10 @@
           "canDecide": {
             "type": "boolean"
           },
-          "closureMissing": {
+          "steps": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/CyberStepDto"
             }
           }
         }
@@ -56061,6 +58442,257 @@
           },
           "label": {
             "type": "string"
+          }
+        }
+      },
+      "CyberOtAuthorizationCommand": {
+        "required": [
+          "expectedVersion",
+          "ruleId",
+          "answers",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "ruleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleAnswer"
+            }
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CyberRequiredListDto": {
+        "required": [
+          "rule",
+          "recoveryMinutes",
+          "dataLossMinutes",
+          "periodMonths"
+        ],
+        "type": "object",
+        "properties": {
+          "rule": {
+            "$ref": "#/components/schemas/CompanyRuleRefDto"
+          },
+          "recoveryMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dataLossMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "periodMonths": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CyberRestoreCommand": {
+        "required": [
+          "id",
+          "assetId",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "content": {
+            "$ref": "#/components/schemas/CyberRestoreContent"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CyberRestoreContent": {
+        "required": [
+          "summary",
+          "backupCapturedAt",
+          "failureAt",
+          "startedAt",
+          "completedAt",
+          "dataRestoredThrough",
+          "dataUnknownReason",
+          "integrity",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string"
+          },
+          "backupCapturedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "failureAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dataRestoredThrough": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "dataUnknownReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "integrity": {
+            "type": "string"
+          },
+          "coverage": {
+            "type": "string"
+          }
+        }
+      },
+      "CyberRestoreDto": {
+        "required": [
+          "id",
+          "assetId",
+          "state",
+          "outcome",
+          "content",
+          "recoveryMinutes",
+          "dataLossMinutes",
+          "recordedByYou",
+          "recordedAt",
+          "verifyReason",
+          "verifiedAt",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/CyberRestoreContent"
+          },
+          "recoveryMinutes": {
+            "type": "number",
+            "format": "double"
+          },
+          "dataLossMinutes": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "recordedByYou": {
+            "type": "boolean"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verifyReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verifiedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        }
+      },
+      "CyberRestoreList": {
+        "required": [
+          "vesselId",
+          "items",
+          "truncated",
+          "assets",
+          "required",
+          "canWrite",
+          "canReview"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CyberRestoreDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "assets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CyberAssetOption"
+            }
+          },
+          "required": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CyberRequiredListDto"
+              }
+            ]
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "canReview": {
+            "type": "boolean"
           }
         }
       },
@@ -56120,6 +58752,24 @@
           }
         },
         "additionalProperties": false
+      },
+      "CyberStepDto": {
+        "required": [
+          "action",
+          "refusal"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "refusal": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       },
       "DailyCapabilitiesDto": {
         "required": [
@@ -59152,6 +61802,136 @@
           }
         }
       },
+      "DepartureContextContent": {
+        "required": [
+          "windowFrom",
+          "windowTo",
+          "operationType",
+          "location",
+          "voyage",
+          "personInCharge",
+          "requirementReference",
+          "riskAssessment",
+          "permitReference",
+          "toolboxAt",
+          "toolboxLeader",
+          "toolboxPeople",
+          "toolboxTopics",
+          "weatherLog",
+          "weatherNote",
+          "evidence",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "windowFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "windowTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "operationType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "location": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "voyage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "personInCharge": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "requirementReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "riskAssessment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "permitReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "toolboxAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "toolboxLeader": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "toolboxPeople": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "toolboxTopics": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "weatherLog": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "weatherNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "DepartureDecisionDto": {
         "required": [
           "id",
@@ -60282,6 +63062,241 @@
             "type": "string"
           }
         }
+      },
+      "DrillContent": {
+        "required": [
+          "scenario",
+          "plannedFrom",
+          "plannedTo",
+          "requirementReference",
+          "musterList",
+          "noMusterReason",
+          "leader",
+          "objectives",
+          "people",
+          "equipment",
+          "startedAt",
+          "endedAt",
+          "outcome",
+          "result",
+          "findings",
+          "findingsComplete",
+          "learning",
+          "evidence",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "scenario": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "plannedFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "plannedTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "requirementReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "musterList": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "noMusterReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "leader": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "objectives": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrillPerson"
+            }
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrillEquipment"
+            }
+          },
+          "startedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "outcome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "result": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrillFinding"
+            }
+          },
+          "findingsComplete": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "learning": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "DrillEquipment": {
+        "required": [
+          "equipment",
+          "result",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "equipment": {
+            "type": "string"
+          },
+          "result": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "DrillFinding": {
+        "required": [
+          "text",
+          "criticality",
+          "disposition",
+          "safetyEvent"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "criticality": {
+            "type": "string"
+          },
+          "disposition": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "safetyEvent": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "DrillPerson": {
+        "required": [
+          "person",
+          "duty",
+          "attendance",
+          "performance",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "string"
+          },
+          "duty": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "attendance": {
+            "type": "string"
+          },
+          "performance": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "DrydockContent": {
         "required": [
@@ -62400,7 +65415,12 @@
           "state",
           "effectiveness",
           "dueDate",
-          "overdue"
+          "overdue",
+          "ownerRoles",
+          "verifierRoles",
+          "verifiedAt",
+          "reviewedAt",
+          "review"
         ],
         "type": "object",
         "properties": {
@@ -62426,6 +65446,38 @@
           },
           "overdue": {
             "type": "boolean"
+          },
+          "ownerRoles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verifierRoles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verifiedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "reviewedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "review": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -62484,7 +65536,14 @@
           "causes",
           "uncertainties",
           "barriers",
-          "actions"
+          "actions",
+          "occurredAt",
+          "occurredOn",
+          "immediateAction",
+          "hasEvidence",
+          "requirement",
+          "fleetChange",
+          "notes"
         ],
         "type": "object",
         "properties": {
@@ -62569,6 +65628,47 @@
             "items": {
               "$ref": "#/components/schemas/FleetAction"
             }
+          },
+          "occurredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "occurredOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "immediateAction": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasEvidence": {
+            "type": "boolean"
+          },
+          "requirement": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fleetChange": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -78106,6 +81206,60 @@
           }
         }
       },
+      "MsmdDocumentDto": {
+        "required": [
+          "id",
+          "revision",
+          "documentReference",
+          "issuerReference",
+          "watchPattern",
+          "validFrom",
+          "validUntil"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "documentReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "issuerReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "watchPattern": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "validFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "validUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "MsmdReference": {
         "type": "object",
         "properties": {
@@ -78129,6 +81283,12 @@
             "items": {
               "$ref": "#/components/schemas/MsmdRoleRequirement"
             }
+          },
+          "watchPattern": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -78151,6 +81311,204 @@
           },
           "sourceLocator": {
             "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MusterContact": {
+        "required": [
+          "function",
+          "channel"
+        ],
+        "type": "object",
+        "properties": {
+          "function": {
+            "type": "string"
+          },
+          "channel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "MusterContent": {
+        "required": [
+          "scenario",
+          "effectiveFrom",
+          "requirementReference",
+          "points",
+          "duties",
+          "contacts",
+          "equipment",
+          "communication",
+          "evidence",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "scenario": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "effectiveFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "requirementReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MusterPoint"
+            }
+          },
+          "duties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MusterDuty"
+            }
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MusterContact"
+            }
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MusterEquipment"
+            }
+          },
+          "communication": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "MusterDuty": {
+        "required": [
+          "code",
+          "duty",
+          "person",
+          "substitutes",
+          "point",
+          "critical",
+          "vacancyReason"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "duty": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "person": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "substitutes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "point": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "critical": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "vacancyReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "MusterEquipment": {
+        "required": [
+          "equipment",
+          "location"
+        ],
+        "type": "object",
+        "properties": {
+          "equipment": {
+            "type": "string"
+          },
+          "location": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "MusterPoint": {
+        "required": [
+          "code",
+          "label",
+          "capacity"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "capacity": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -92166,6 +95524,55 @@
           }
         }
       },
+      "RotationApplyCommand": {
+        "required": [
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RotationApprovalCommand": {
+        "required": [
+          "expectedVersion",
+          "ruleId",
+          "answers",
+          "acceptedUnknown",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "ruleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleAnswer"
+            }
+          },
+          "acceptedUnknown": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "RotationAssignmentOption": {
         "required": [
           "assignmentId",
@@ -92327,6 +95734,70 @@
         },
         "additionalProperties": false
       },
+      "RotationPlanDetail": {
+        "required": [
+          "vesselId",
+          "plan",
+          "sources",
+          "handoverRule",
+          "approvalValidUntil",
+          "assignmentId",
+          "steps",
+          "history"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/RotationPlanDto"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          },
+          "handoverRule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
+          },
+          "approvalValidUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "assignmentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RotationStepDto"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RotationRevisionDto"
+            }
+          }
+        }
+      },
       "RotationPlanDto": {
         "required": [
           "id",
@@ -92469,7 +95940,7 @@
           "canWrite",
           "canReview",
           "planningReasons",
-          "approvalBlockers",
+          "handoverRule",
           "qualifications"
         ],
         "type": "object",
@@ -92511,17 +95982,157 @@
               "type": "string"
             }
           },
-          "approvalBlockers": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+          "handoverRule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
           },
           "qualifications": {
             "type": "array",
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "RotationRevisionDto": {
+        "required": [
+          "revision",
+          "action",
+          "state",
+          "reason",
+          "actorIsYou",
+          "savedAt",
+          "positionId",
+          "planningReason",
+          "plannedReliefOn",
+          "proposedFrom",
+          "proposedTo",
+          "travelLeadDays",
+          "notes",
+          "rule",
+          "answers",
+          "sources"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "action": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actorIsYou": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "positionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "planningReason": {
+            "type": "string"
+          },
+          "plannedReliefOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "proposedFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "proposedTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "travelLeadDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
+          },
+          "answers": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RuleAnswer"
+            }
+          },
+          "sources": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          }
+        }
+      },
+      "RotationStepDto": {
+        "required": [
+          "action",
+          "refusal"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "refusal": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -92690,6 +96301,19 @@
               "null",
               "boolean"
             ]
+          },
+          "control": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "intervalDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -93203,6 +96827,34 @@
             "items": {
               "type": "string"
             }
+          },
+          "members": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CrewManningMemberDto"
+            }
+          },
+          "positions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CrewPositionOption"
+            }
+          },
+          "msmd": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MsmdDocumentDto"
+              }
+            ]
           }
         }
       },
@@ -93574,6 +97226,57 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "SafetyDecisionDto": {
+        "required": [
+          "id",
+          "decision",
+          "recordedAt",
+          "windowFrom",
+          "windowTo",
+          "canAcknowledge",
+          "acknowledgedBy",
+          "acknowledgedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "windowFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "windowTo": {
+            "type": "string",
+            "format": "date"
+          },
+          "canAcknowledge": {
+            "type": "boolean"
+          },
+          "acknowledgedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "acknowledgedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -94053,6 +97756,200 @@
             "type": "string"
           }
         }
+      },
+      "SafetyEventFileAccessDto": {
+        "required": [
+          "token",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SafetyEventFileDto": {
+        "required": [
+          "id",
+          "eventId",
+          "purpose",
+          "actionId",
+          "caption",
+          "name",
+          "mime",
+          "length",
+          "state",
+          "createdAt",
+          "uploadedBy",
+          "canWithdraw",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "actionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "caption": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "length": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uploadedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "canWithdraw": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        }
+      },
+      "SafetyEventFileListDto": {
+        "required": [
+          "items",
+          "uploadPurposes",
+          "uploadActions",
+          "available",
+          "maxBytes",
+          "allowedTypes"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SafetyEventFileDto"
+            }
+          },
+          "uploadPurposes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "uploadActions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "maxBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "allowedTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SafetyEventFileStageCommand": {
+        "required": [
+          "id",
+          "purpose",
+          "actionId",
+          "caption",
+          "mime",
+          "length",
+          "checksum"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "actionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "caption": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mime": {
+            "type": "string"
+          },
+          "length": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "checksum": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SafetyEventFileWithdrawCommand": {
+        "required": [
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
       },
       "SafetyEventFollowUpDto": {
         "required": [
@@ -94813,6 +98710,24 @@
             "items": {
               "$ref": "#/components/schemas/CertificateFilePin"
             }
+          },
+          "requirementReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fleetChange": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -95017,6 +98932,396 @@
           }
         }
       },
+      "SafetyPersonDto": {
+        "required": [
+          "id",
+          "roles",
+          "canOwn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "canOwn": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SafetyRecordContent": {
+        "type": "object",
+        "properties": {
+          "muster": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MusterContent"
+              }
+            ]
+          },
+          "drill": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DrillContent"
+              }
+            ]
+          },
+          "support": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SupportContent"
+              }
+            ]
+          },
+          "departure": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DepartureContextContent"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "SafetyRecordCreateCommand": {
+        "required": [
+          "id",
+          "kind",
+          "content",
+          "decisionId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/SafetyRecordContent"
+          },
+          "decisionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SafetyRecordDto": {
+        "required": [
+          "id",
+          "vesselId",
+          "kind",
+          "scenario",
+          "state",
+          "revision",
+          "version",
+          "hash",
+          "content",
+          "versionNo",
+          "drilledOn",
+          "assigneeId",
+          "decisionId",
+          "createdBy",
+          "createdAt",
+          "savedAt",
+          "missing",
+          "steps",
+          "canSave",
+          "history"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "scenario": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/SafetyRecordContent"
+          },
+          "versionNo": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "drilledOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "assigneeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "decisionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "canSave": {
+            "type": "boolean"
+          },
+          "history": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SafetyRecordHistoryDto"
+            }
+          }
+        }
+      },
+      "SafetyRecordHistoryDto": {
+        "required": [
+          "revision",
+          "action",
+          "state",
+          "actorId",
+          "reason",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "action": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SafetyRecordPageDto": {
+        "required": [
+          "vesselId",
+          "area",
+          "items",
+          "offset",
+          "hasMore",
+          "scenarios",
+          "intervalRule",
+          "decision",
+          "people",
+          "canCreate",
+          "asOf"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "area": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SafetyRecordDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SafetyScenarioDto"
+            }
+          },
+          "intervalRule": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "decision": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SafetyDecisionDto"
+              }
+            ]
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SafetyPersonDto"
+            }
+          },
+          "canCreate": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SafetyRecordSaveCommand": {
+        "required": [
+          "expectedVersion",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "content": {
+            "$ref": "#/components/schemas/SafetyRecordContent"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SafetyRecordStepCommand": {
+        "required": [
+          "action",
+          "expectedVersion",
+          "contentHash",
+          "reason",
+          "assignee"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "contentHash": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assignee": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
       "SafetyRootCause": {
         "required": [
           "id",
@@ -95045,6 +99350,72 @@
           }
         },
         "additionalProperties": false
+      },
+      "SafetyScenarioDto": {
+        "required": [
+          "scenario",
+          "status",
+          "musterId",
+          "musterVersion",
+          "lastDrill",
+          "lastResult",
+          "intervalDays",
+          "dueState",
+          "drillDue"
+        ],
+        "type": "object",
+        "properties": {
+          "scenario": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "musterId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "musterVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "lastDrill": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "lastResult": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "intervalDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "dueState": {
+            "type": "string"
+          },
+          "drillDue": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
       },
       "SafetyWorkRow": {
         "required": [
@@ -95119,6 +99490,36 @@
           "recordedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "requirement": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasEvidence": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "ownerRoles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "verifierRoles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -96211,6 +100612,138 @@
           }
         }
       },
+      "ShipAmount": {
+        "required": [
+          "tankId",
+          "name",
+          "quantity",
+          "unit",
+          "quality"
+        ],
+        "type": "object",
+        "properties": {
+          "tankId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quantity": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quality": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ShipBookDto": {
+        "required": [
+          "acceptanceState",
+          "acceptedBy",
+          "acceptanceDocument",
+          "conditions",
+          "acceptedFrom",
+          "acceptedUntil",
+          "lines",
+          "signedLines",
+          "lastSignedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "acceptanceState": {
+            "type": "string"
+          },
+          "acceptedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "acceptanceDocument": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "conditions": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "acceptedFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "acceptedUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "lines": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "signedLines": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lastSignedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "ShipFact": {
+        "required": [
+          "state",
+          "value",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "ShipOperationOriginPin": {
         "required": [
           "kind",
@@ -96591,6 +101124,497 @@
                 "$ref": "#/components/schemas/ShipOperationOriginPin"
               }
             ]
+          }
+        }
+      },
+      "ShipRecordContent": {
+        "required": [
+          "fields",
+          "amounts"
+        ],
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ShipFact"
+            }
+          },
+          "amounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipAmount"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ShipRecordDetailDto": {
+        "required": [
+          "id",
+          "record",
+          "history"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "record": {
+            "$ref": "#/components/schemas/ShipRecordDto"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipRecordHistoryDto"
+            }
+          }
+        }
+      },
+      "ShipRecordDto": {
+        "required": [
+          "id",
+          "kind",
+          "revision",
+          "version",
+          "state",
+          "category",
+          "occurredAt",
+          "content",
+          "total",
+          "totalGap",
+          "componentResult",
+          "acceptedRevision",
+          "accepted",
+          "missing",
+          "unknowns",
+          "actions",
+          "canEdit",
+          "savedAt",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "category": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "occurredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ShipRecordContent"
+          },
+          "total": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShipRecordTotalDto"
+              }
+            ]
+          },
+          "totalGap": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "componentResult": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "acceptedRevision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "accepted": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShipRecordContent"
+              }
+            ]
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unknowns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipRecordEntryDto"
+            }
+          }
+        }
+      },
+      "ShipRecordEntryDto": {
+        "required": [
+          "sequence",
+          "entryKind",
+          "correctsSequence",
+          "revision",
+          "hash",
+          "postedAt",
+          "postedByYou",
+          "signedAt",
+          "signedByYou"
+        ],
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "entryKind": {
+            "type": "string"
+          },
+          "correctsSequence": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "postedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "postedByYou": {
+            "type": "boolean"
+          },
+          "signedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "signedByYou": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ShipRecordField": {
+        "required": [
+          "key",
+          "type",
+          "need",
+          "options"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "need": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "min": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "max": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "whenField": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "whenValues": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ShipRecordHistoryDto": {
+        "required": [
+          "revision",
+          "action",
+          "state",
+          "cause",
+          "reason",
+          "content",
+          "actorIsYou",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "action": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "cause": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "content": {
+            "$ref": "#/components/schemas/ShipRecordContent"
+          },
+          "actorIsYou": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ShipRecordListDto": {
+        "required": [
+          "vesselId",
+          "kind",
+          "fields",
+          "items",
+          "hasMore",
+          "canWrite",
+          "canVerify",
+          "canExport",
+          "book"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipRecordField"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipRecordDto"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "canVerify": {
+            "type": "boolean"
+          },
+          "canExport": {
+            "type": "boolean"
+          },
+          "book": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShipBookDto"
+              }
+            ]
+          }
+        }
+      },
+      "ShipRecordSaveCommand": {
+        "required": [
+          "id",
+          "expectedVersion",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ShipRecordContent"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ShipRecordStepCommand": {
+        "required": [
+          "expectedVersion",
+          "action",
+          "cause",
+          "reason",
+          "confirmed"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "action": {
+            "type": "string"
+          },
+          "cause": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ShipRecordTotalDto": {
+        "required": [
+          "quantity",
+          "unit"
+        ],
+        "type": "object",
+        "properties": {
+          "quantity": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        }
+      },
+      "Source": {
+        "required": [
+          "code",
+          "state",
+          "reasons"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -97012,6 +102036,71 @@
             }
           }
         }
+      },
+      "SupportContent": {
+        "required": [
+          "subject",
+          "requestedOutcome",
+          "neededBy",
+          "operationalImpact",
+          "position",
+          "safetyEvent",
+          "evidence",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "requestedOutcome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "neededBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "operationalImpact": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "position": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "safetyEvent": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "SurveyFitDto": {
         "required": [
@@ -98663,6 +103752,36 @@
             "items": {
               "$ref": "#/components/schemas/TowageParticipant"
             }
+          },
+          "wind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seaState": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "traffic": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "communicationCheck": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -100638,7 +105757,8 @@
           "outcome",
           "reason",
           "duty",
-          "recordedAt"
+          "recordedAt",
+          "actorId"
         ],
         "type": "object",
         "properties": {
@@ -100665,6 +105785,10 @@
           "recordedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -100838,6 +105962,46 @@
           "sourceVersion": {
             "type": "string",
             "default": "18.01:09890162c4718867cf10397a08b2ff3d13dc44b1384e06b0be0c437d15df4674:84;60.02:Rev2:108-128"
+          },
+          "ownerRole": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "decisionReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "distanceNm": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "etaMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "etaSource": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "proposedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -100989,6 +106153,39 @@
             ]
           },
           "role": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ownerRole": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "decisionReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "distanceNm": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "etaMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "etaSource": {
             "type": [
               "null",
               "string"
@@ -101417,6 +106614,278 @@
         },
         "additionalProperties": false
       },
+      "TugChoiceDto": {
+        "required": [
+          "id",
+          "label",
+          "state",
+          "revision"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "state": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "TugChoicesDto": {
+        "required": [
+          "vesselId",
+          "field",
+          "state",
+          "items",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "field": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TugChoiceDto"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TugClosureDecisionCommand": {
+        "required": [
+          "expectedVersion",
+          "sequence",
+          "decision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TugClosureDeviationAnswer": {
+        "required": [
+          "executionId",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "executionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "TugClosureDeviationDto": {
+        "required": [
+          "executionId",
+          "tugId",
+          "kind",
+          "answer",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "executionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tugId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "answer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "TugClosureRequestCommand": {
+        "required": [
+          "expectedVersion",
+          "outcome",
+          "note",
+          "ruleId",
+          "answers"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "ruleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleAnswer"
+            }
+          },
+          "deviations": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TugClosureDeviationAnswer"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "TugClosureStepDto": {
+        "required": [
+          "sequence",
+          "action",
+          "outcome",
+          "note",
+          "reason",
+          "answers",
+          "rule",
+          "actorId",
+          "recordedAt",
+          "deviations"
+        ],
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "action": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleAnswer"
+            }
+          },
+          "rule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deviations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TugClosureDeviationDto"
+            }
+          }
+        }
+      },
+      "TugClosureWithdrawCommand": {
+        "required": [
+          "expectedVersion",
+          "sequence",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "TugConflictReason": {
         "required": [
           "kind",
@@ -101441,6 +106910,77 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "TugCrewFactDto": {
+        "required": [
+          "state",
+          "people",
+          "attention",
+          "truncated"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TugCrewPersonDto"
+            }
+          },
+          "attention": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TugCrewPersonDto": {
+        "required": [
+          "assignmentId",
+          "name",
+          "nameState",
+          "position",
+          "rank",
+          "presence"
+        ],
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameState": {
+            "type": "string"
+          },
+          "position": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rank": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "presence": {
+            "type": "string"
           }
         }
       },
@@ -102269,6 +107809,125 @@
           }
         }
       },
+      "TugDirectoryDto": {
+        "required": [
+          "vesselId",
+          "actorId",
+          "tugs",
+          "hasMoreTugs",
+          "people",
+          "roles"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tugs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TugNameDto"
+            }
+          },
+          "hasMoreTugs": {
+            "type": "boolean"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TugPersonDto"
+            }
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TugRoleDto"
+            }
+          }
+        }
+      },
+      "TugFactsDto": {
+        "required": [
+          "vesselId",
+          "fuel",
+          "crew",
+          "jobs",
+          "lastSyncAt",
+          "observedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fuel": {
+            "$ref": "#/components/schemas/TugFuelFactDto"
+          },
+          "crew": {
+            "$ref": "#/components/schemas/TugCrewFactDto"
+          },
+          "jobs": {
+            "$ref": "#/components/schemas/TugJobFactDto"
+          },
+          "lastSyncAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TugFuelFactDto": {
+        "required": [
+          "state",
+          "quantity",
+          "unit",
+          "logDate",
+          "logState"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "logDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "logState": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "TugHistoryDailyLogDto": {
         "required": [
           "id",
@@ -102524,6 +108183,309 @@
           }
         }
       },
+      "TugJobFactDto": {
+        "required": [
+          "open",
+          "nextFourHours",
+          "nextId",
+          "nextNumber",
+          "nextStart"
+        ],
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextFourHours": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "nextNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nextStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "TugJobRecordDto": {
+        "required": [
+          "vesselId",
+          "jobId",
+          "version",
+          "status",
+          "assignments",
+          "leadTug",
+          "towMaster",
+          "channel",
+          "standbyChannel",
+          "planId",
+          "planState",
+          "planRevision",
+          "briefingId",
+          "briefingState",
+          "weather",
+          "wind",
+          "seaState",
+          "riskState",
+          "riskNo",
+          "riskId",
+          "riskVessel",
+          "actualStart",
+          "actualEnd",
+          "executions",
+          "evidence",
+          "hiddenTugs",
+          "closedAt",
+          "rule",
+          "blockers",
+          "deviations",
+          "steps",
+          "canRequest",
+          "canDecide",
+          "canWithdraw",
+          "cannotDecide",
+          "cannotRequest",
+          "briefingAt"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "status": {
+            "type": "string"
+          },
+          "assignments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TugRecordAssignmentDto"
+            }
+          },
+          "leadTug": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "towMaster": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "channel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "standbyChannel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "planId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "planState": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "planRevision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "briefingId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "briefingState": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "weather": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "wind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seaState": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "riskState": {
+            "type": "string"
+          },
+          "riskNo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "riskId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "riskVessel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "actualStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "actualEnd": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "executions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TugRecordExecutionDto"
+            }
+          },
+          "evidence": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hiddenTugs": {
+            "type": "boolean"
+          },
+          "closedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "rule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "deviations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TugClosureDeviationDto"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TugClosureStepDto"
+            }
+          },
+          "canRequest": {
+            "type": "boolean"
+          },
+          "canDecide": {
+            "type": "boolean"
+          },
+          "canWithdraw": {
+            "type": "boolean"
+          },
+          "cannotDecide": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cannotRequest": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "briefingAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "meaning": {
+            "type": "string",
+            "default": "RecordCompleteness;NoSafetyStatement"
+          },
+          "sourceVersion": {
+            "type": "string",
+            "default": "60.02:p72,p95-102,p835-837"
+          }
+        }
+      },
       "TugLifecycleCommand": {
         "required": [
           "expectedVersion"
@@ -102561,6 +108523,26 @@
             }
           },
           "correlationId": {
+            "type": "string"
+          }
+        }
+      },
+      "TugNameDto": {
+        "required": [
+          "id",
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
             "type": "string"
           }
         }
@@ -103139,6 +109121,36 @@
           }
         }
       },
+      "TugPersonDto": {
+        "required": [
+          "id",
+          "roles",
+          "name",
+          "nameState"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameState": {
+            "type": "string"
+          }
+        }
+      },
       "TugPlanChange": {
         "required": [
           "operation"
@@ -103507,7 +109519,8 @@
           "assessmentHash",
           "reason",
           "duty",
-          "recordedAt"
+          "recordedAt",
+          "actorId"
         ],
         "type": "object",
         "properties": {
@@ -103541,6 +109554,10 @@
           "recordedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
           },
           "replayed": {
             "type": "boolean",
@@ -103715,6 +109732,84 @@
           }
         }
       },
+      "TugRecordAssignmentDto": {
+        "required": [
+          "tugId",
+          "role",
+          "masterAck",
+          "plannedStart",
+          "plannedEnd"
+        ],
+        "type": "object",
+        "properties": {
+          "tugId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string"
+          },
+          "masterAck": {
+            "type": "string"
+          },
+          "plannedStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "plannedEnd": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TugRecordExecutionDto": {
+        "required": [
+          "id",
+          "tugId",
+          "state",
+          "verification",
+          "startedAt",
+          "endedAt",
+          "startedBy",
+          "evidence"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tugId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "verification": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "startedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "evidence": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "TugRequestDto": {
         "required": [
           "id",
@@ -103883,6 +109978,43 @@
           }
         },
         "additionalProperties": false
+      },
+      "TugRoleDto": {
+        "required": [
+          "id",
+          "bundle",
+          "tr",
+          "en",
+          "eligible"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bundle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "en": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "eligible": {
+            "type": "boolean"
+          }
+        }
       },
       "TugSaveCommand": {
         "required": [
@@ -111326,6 +117458,9 @@
       "name": "WorkOrderOfflineEndpoints"
     },
     {
+      "name": "SafetyEventFileEndpoints"
+    },
+    {
       "name": "SafetyEventOfflineEndpoints"
     },
     {
@@ -111354,6 +117489,9 @@
     },
     {
       "name": "TugEndpoints"
+    },
+    {
+      "name": "TugRecordEndpoints"
     },
     {
       "name": "TugAssignmentEndpoints"

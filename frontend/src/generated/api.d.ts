@@ -5813,6 +5813,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vessels/{vessel}/crew/rotation-plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewRotationPlanDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/crew/rotation-plans/{id}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewRotationPlanApprove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/crew/rotation-plans/{id}/application": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewRotationPlanApply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vessels/{vessel}/crew/ocimf-matrix": {
         parameters: {
             query?: never;
@@ -6031,6 +6079,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["VoyagePortCallSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ship-records/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ShipRecordList"];
+        put?: never;
+        post: operations["ShipRecordSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ship-records/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ShipRecordRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ship-records/{kind}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ShipRecordExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ship-records/{kind}/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ShipRecordStep"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6319,6 +6431,86 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["CyberContainmentReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/cyber-incidents/{id}/containment/{proposal}/ot-authorization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CyberOtAuthorize"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/cyber-incidents/{id}/containment/{proposal}/effect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CyberContainmentEffect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/cyber-incidents/{id}/step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CyberIncidentStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/cyber-restore-tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CyberRestoreTestList"];
+        put?: never;
+        post: operations["CyberRestoreTestRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vessels/{vessel}/cyber-restore-tests/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CyberRestoreTestReview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7205,6 +7397,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hse/risk-assessments/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RiskAssessmentPeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hse/risk-assessments/{id}": {
         parameters: {
             query?: never;
@@ -7695,6 +7903,136 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["SafetyEventClose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety-events/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyEventPeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety-events/{id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyEventFileList"];
+        put?: never;
+        post: operations["SafetyEventFileStage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety-events/{id}/files/{file}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SafetyEventFileWithdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety-events/{id}/files/{file}/bytes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyEventFileDownload"];
+        /** Upload the declared bytes; they are validated and scanned before they are accepted */
+        put: operations["SafetyEventFileUpload"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety-events/{id}/files/{file}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Short-lived permission to read the bytes */
+        post: operations["SafetyEventFileAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyRecordList"];
+        put?: never;
+        post: operations["SafetyRecordCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety-records/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyRecordDetail"];
+        put: operations["SafetyRecordSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/safety-records/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SafetyRecordStep"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10543,6 +10881,134 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["TugSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TugDirectory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TugFacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drydock-choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DrydockChoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TugChoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-jobs/{id}/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TugJobRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-jobs/{id}/closure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TugClosureRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-jobs/{id}/closure/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TugClosureDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-jobs/{id}/closure/withdrawal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TugClosureWithdraw"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14787,6 +15253,13 @@ export interface components {
             surveyReference?: null | string;
             iacsM79?: null | boolean;
         };
+        CommandCoverageDto: {
+            /** Format: int32 */
+            covered: number;
+            /** Format: int32 */
+            required: number;
+            rule: components["schemas"]["CompanyRuleRefDto"];
+        };
         CommandDashboardDto: {
             contractVersion: string;
             screenId: string;
@@ -14851,6 +15324,7 @@ export interface components {
             total: null | number;
             partial: boolean;
             rows: components["schemas"]["CommandRow"][];
+            coverage?: null | components["schemas"]["CommandCoverageDto"];
         };
         CompanyCreateCommand: {
             code: null | string;
@@ -14896,6 +15370,10 @@ export interface components {
             verifierMayEvaluate: null | boolean;
             /** Format: int32 */
             periodMonths?: null | number;
+            /** Format: int32 */
+            recoveryMinutes?: null | number;
+            /** Format: int32 */
+            dataLossMinutes?: null | number;
         };
         CompanyRuleDecisionCommand: {
             /** Format: uint32 */
@@ -14983,6 +15461,8 @@ export interface components {
             /** Format: int32 */
             validityMonths: null | number;
             scale: null | string;
+            knowledge?: null | string;
+            evaluationCriteria?: null | string;
         };
         CompetenceDefinitionDto: {
             /** Format: uuid */
@@ -15020,12 +15500,20 @@ export interface components {
             canEdit: boolean;
             canPublish: boolean;
         };
+        CompetenceEvidenceLink: {
+            kind: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+        };
         CompetenceManagementView: {
             /** Format: uuid */
             vesselId: string;
             window: components["schemas"]["CrewEligibilityWindow"];
             members: components["schemas"]["CrewMemberLabel"][];
             rows: components["schemas"]["CompetenceStandingRow"][];
+            standards: components["schemas"]["CompetenceStandardDto"][];
             truncated: boolean;
             qualifications: string[];
         };
@@ -15036,6 +15524,20 @@ export interface components {
             canPublish: boolean;
             evidenceTypes: string[];
             qualifications: string[];
+        };
+        CompetenceStandardDto: {
+            /** Format: uuid */
+            id: string;
+            statement: null | string;
+            knowledge: null | string;
+            evaluationCriteria: null | string;
+            evidenceType: null | string;
+            scale: null | string;
+            vesselTypeScope: null | string;
+            /** Format: int32 */
+            validityMonths: null | number;
+            sourceReference: null | string;
+            regulatoryReference: null | string;
         };
         CompetenceStandingRow: {
             /** Format: uuid */
@@ -15058,6 +15560,23 @@ export interface components {
             critical: null | boolean;
             /** Format: int64 */
             publishedRevision: null | number;
+            /** Format: uuid */
+            recordId: null | string;
+            requiredLevel: null | string;
+            currentLevel: null | string;
+            assessmentMethod: null | string;
+            recordReference: null | string;
+            objectiveEvidence: null | string;
+            developmentAction: null | string;
+            notes: null | string;
+            evidenceLabel: null | string;
+            assessorDuty: null | string;
+            assessorName: null | string;
+            /** Format: date-time */
+            signedOffAt: null | string;
+            renewalRule: null | string;
+            requirementRegulatoryReference: null | string;
+            companyStandardReference: null | string;
         };
         CompetenceUsageDto: {
             /** Format: uuid */
@@ -15686,6 +16205,10 @@ export interface components {
             missing: string[];
             /** Format: date-time */
             recordedAt: string;
+            ownerRoles: string[];
+            verifierRoles: string[];
+            /** Format: date-time */
+            lastVerifiedAt: null | string;
         };
         ControlStatusView: {
             /** Format: uuid */
@@ -15836,6 +16359,17 @@ export interface components {
             assertionState: null | string;
             assertionCurrent: boolean;
             status: string;
+            displayName: null | string;
+            nameState: string;
+            positionCode: null | string;
+            rank: null | string;
+            /** Format: date */
+            issueDate: null | string;
+            vesselTypeScope: null | string;
+            syncState: string;
+            assertionDuty: null | string;
+            /** Format: date-time */
+            assertionAt: null | string;
         };
         CrewCommandOutcome: {
             /** Format: uuid */
@@ -15867,6 +16401,12 @@ export interface components {
             /** Format: date */
             validUntil: null | string;
             reference: null | string;
+            currentLevel?: null | string;
+            assessmentMethod?: null | string;
+            objectiveEvidence?: null | string;
+            developmentAction?: null | string;
+            notes?: null | string;
+            evidence?: null | components["schemas"]["CompetenceEvidenceLink"];
         };
         CrewCompetenceRecordDto: {
             /** Format: uuid */
@@ -15888,6 +16428,14 @@ export interface components {
             savedAt: string;
             actorIsRecorder: boolean;
             signOff: null | components["schemas"]["CrewCompetenceSignOffDto"];
+            currentLevel: null | string;
+            assessmentMethod: null | string;
+            objectiveEvidence: null | string;
+            developmentAction: null | string;
+            notes: null | string;
+            evidence: null | components["schemas"]["CompetenceEvidenceLink"];
+            evidenceLabel: null | string;
+            assessorName: null | string;
         };
         CrewCompetenceRequirementCommand: {
             /** Format: uuid */
@@ -15908,6 +16456,16 @@ export interface components {
             /** Format: uuid */
             familiarizationLinkId: null | string;
             status: string;
+            requiredLevel?: null | string;
+            renewalRule?: null | string;
+            regulatoryReference?: null | string;
+            companyStandardReference?: null | string;
+            owner?: null | string;
+            /** Format: date */
+            effectiveFrom?: null | string;
+            /** Format: date */
+            effectiveTo?: null | string;
+            notes?: null | string;
         };
         CrewCompetenceRequirementDto: {
             /** Format: uuid */
@@ -15934,6 +16492,16 @@ export interface components {
             version: number;
             /** Format: date-time */
             savedAt: string;
+            requiredLevel: null | string;
+            renewalRule: null | string;
+            regulatoryReference: null | string;
+            companyStandardReference: null | string;
+            owner: null | string;
+            /** Format: date */
+            effectiveFrom: null | string;
+            /** Format: date */
+            effectiveTo: null | string;
+            notes: null | string;
         };
         CrewCompetenceSignOffCommand: {
             /** Format: int64 */
@@ -15977,6 +16545,8 @@ export interface components {
             canSignOff: boolean;
             kinds: string[];
             qualifications: string[];
+            requirements: components["schemas"]["CrewRequirementOption"][];
+            evidenceOptions: components["schemas"]["ManningEvidenceOption"][];
         };
         CrewCredentialAssertionCommand: {
             /** Format: int64 */
@@ -16102,6 +16672,15 @@ export interface components {
             version: string;
             purpose: string;
             employeeNumberMode: string;
+        };
+        CrewManningMemberDto: {
+            /** Format: uuid */
+            assignmentId: string;
+            displayName: null | string;
+            nameState: string;
+            positionCode: null | string;
+            rank: null | string;
+            presence: string;
         };
         CrewMemberLabel: {
             /** Format: uuid */
@@ -16692,6 +17271,12 @@ export interface components {
             savedAt: string;
             content: components["schemas"]["CyberAssetContent"];
         };
+        CyberCaseDetail: {
+            severity: string;
+            safetyImpact: string;
+            privacyImpact: string;
+            cause: null | string;
+        };
         CyberCompanyAssetCommand: {
             /** Format: uuid */
             id: string;
@@ -16729,7 +17314,7 @@ export interface components {
             state: string;
             delivery: string;
             effectState: string;
-            authorizationMissing: string;
+            needsOt: boolean;
             proposedByYou: boolean;
             /** Format: date-time */
             proposedAt: string;
@@ -16738,6 +17323,41 @@ export interface components {
             decidedAt: null | string;
             /** Format: uint32 */
             version: number;
+            steps: components["schemas"]["CyberStepDto"][];
+            caseCorrected: boolean;
+            rule: null | components["schemas"]["CompanyRuleRefDto"];
+            answers: null | components["schemas"]["RuleAnswer"][];
+            /** Format: date-time */
+            validUntil: null | string;
+            expired: boolean;
+            /** Format: date-time */
+            otAuthorizedAt: null | string;
+            otReason: null | string;
+            otRule: null | components["schemas"]["CompanyRuleRefDto"];
+            otAnswers: null | components["schemas"]["RuleAnswer"][];
+            /** Format: date-time */
+            performedAt: null | string;
+            effectNote: null | string;
+            /** Format: date-time */
+            endedAt: null | string;
+            endReason: null | string;
+        };
+        CyberContainmentEffectCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: date-time */
+            performedAt: string;
+            effectState: string;
+            note: string;
+        };
+        CyberContainmentReviewCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            action: string;
+            reason: string;
+            /** Format: uuid */
+            ruleId?: null | string;
+            answers?: null | components["schemas"]["RuleAnswer"][];
         };
         CyberControlCommand: {
             /** Format: uuid */
@@ -16796,7 +17416,7 @@ export interface components {
             evidence: components["schemas"]["CyberOption"][];
             canWrite: boolean;
             canReview: boolean;
-            publicationMissing: string[];
+            required: null | components["schemas"]["CyberRequiredListDto"];
         };
         CyberControlRevisionDto: {
             /** Format: int64 */
@@ -16857,6 +17477,10 @@ export interface components {
             safetyImpact: null | string;
             privacyImpact: null | string;
             reason: string;
+            /** Format: uuid */
+            ruleId?: null | string;
+            answers?: null | components["schemas"]["RuleAnswer"][];
+            cause?: null | string;
         };
         CyberIncidentDto: {
             /** Format: uuid */
@@ -16877,6 +17501,7 @@ export interface components {
             evidenceWithheld: boolean;
             /** Format: date-time */
             savedAt: string;
+            severityRule: null | components["schemas"]["CompanyRuleRefDto"];
         };
         CyberIncidentList: {
             /** Format: uuid */
@@ -16890,7 +17515,9 @@ export interface components {
             safetyEvents: components["schemas"]["CyberOption"][];
             canWrite: boolean;
             canDecide: boolean;
-            closureMissing: string[];
+            severityScale: null | components["schemas"]["CompanyRuleRefDto"];
+            responseMethod: null | components["schemas"]["CompanyRuleRefDto"];
+            closureRule: null | components["schemas"]["CompanyRuleRefDto"];
         };
         CyberIncidentRevisionDto: {
             /** Format: int64 */
@@ -16904,6 +17531,20 @@ export interface components {
             /** Format: date-time */
             savedAt: string;
             content: components["schemas"]["CyberIncidentContent"];
+            rule: null | components["schemas"]["CompanyRuleRefDto"];
+            answers: null | components["schemas"]["RuleAnswer"][];
+            detail: null | components["schemas"]["CyberCaseDetail"];
+        };
+        CyberIncidentStepCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            action: string;
+            /** Format: uuid */
+            ruleId: string;
+            answers: components["schemas"]["RuleAnswer"][];
+            privacyImpact: null | string;
+            reason: string;
+            evidenceIds?: null | string[];
         };
         CyberIncidentView: {
             incident: components["schemas"]["CyberIncidentDto"];
@@ -16912,12 +17553,83 @@ export interface components {
             historyTruncated: boolean;
             canWrite: boolean;
             canDecide: boolean;
-            closureMissing: string[];
+            steps: components["schemas"]["CyberStepDto"][];
         };
         CyberOption: {
             /** Format: uuid */
             id: string;
             label: string;
+        };
+        CyberOtAuthorizationCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            ruleId: string;
+            answers: components["schemas"]["RuleAnswer"][];
+            reason: string;
+        };
+        CyberRequiredListDto: {
+            rule: components["schemas"]["CompanyRuleRefDto"];
+            /** Format: int32 */
+            recoveryMinutes: number;
+            /** Format: int32 */
+            dataLossMinutes: number;
+            /** Format: int32 */
+            periodMonths: number;
+        };
+        CyberRestoreCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            assetId: string;
+            content: components["schemas"]["CyberRestoreContent"];
+        };
+        CyberRestoreContent: {
+            summary: string;
+            /** Format: date-time */
+            backupCapturedAt: string;
+            /** Format: date-time */
+            failureAt: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            completedAt: string;
+            /** Format: date-time */
+            dataRestoredThrough: null | string;
+            dataUnknownReason: null | string;
+            integrity: string;
+            coverage: string;
+        };
+        CyberRestoreDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            assetId: string;
+            state: string;
+            outcome: string;
+            content: components["schemas"]["CyberRestoreContent"];
+            /** Format: double */
+            recoveryMinutes: number;
+            /** Format: double */
+            dataLossMinutes: null | number;
+            recordedByYou: boolean;
+            /** Format: date-time */
+            recordedAt: string;
+            verifyReason: null | string;
+            /** Format: date-time */
+            verifiedAt: null | string;
+            /** Format: uint32 */
+            version: number;
+        };
+        CyberRestoreList: {
+            /** Format: uuid */
+            vesselId: string;
+            items: components["schemas"]["CyberRestoreDto"][];
+            truncated: boolean;
+            assets: components["schemas"]["CyberAssetOption"][];
+            required: null | components["schemas"]["CyberRequiredListDto"];
+            canWrite: boolean;
+            canReview: boolean;
         };
         CyberSafetyEventLink: {
             state: string;
@@ -16931,6 +17643,10 @@ export interface components {
             expectedVersion: number;
             action: string;
             reason: null | string;
+        };
+        CyberStepDto: {
+            action: string;
+            refusal: null | string;
         };
         DailyCapabilitiesDto: {
             /** Format: uuid */
@@ -17764,6 +18480,28 @@ export interface components {
             result: string;
             reasons: string[];
         };
+        DepartureContextContent: {
+            /** Format: date */
+            windowFrom: null | string;
+            /** Format: date */
+            windowTo: null | string;
+            operationType: null | string;
+            location: null | string;
+            voyage: null | string;
+            personInCharge: null | string;
+            requirementReference: null | string;
+            riskAssessment: null | string;
+            permitReference: null | string;
+            /** Format: date-time */
+            toolboxAt: null | string;
+            toolboxLeader: null | string;
+            toolboxPeople: string[];
+            toolboxTopics: null | string;
+            weatherLog: null | string;
+            weatherNote: null | string;
+            evidence: string[];
+            notes: null | string;
+        };
         DepartureDecisionDto: {
             /** Format: uuid */
             id: string;
@@ -18066,6 +18804,49 @@ export interface components {
             /** Format: int32 */
             unknown: number;
             reason: string;
+        };
+        DrillContent: {
+            scenario: null | string;
+            /** Format: date-time */
+            plannedFrom: null | string;
+            /** Format: date-time */
+            plannedTo: null | string;
+            requirementReference: null | string;
+            musterList: null | string;
+            noMusterReason: null | string;
+            leader: null | string;
+            objectives: null | string;
+            people: components["schemas"]["DrillPerson"][];
+            equipment: components["schemas"]["DrillEquipment"][];
+            /** Format: date-time */
+            startedAt: null | string;
+            /** Format: date-time */
+            endedAt: null | string;
+            outcome: null | string;
+            result: null | string;
+            findings: components["schemas"]["DrillFinding"][];
+            findingsComplete: null | boolean;
+            learning: null | string;
+            evidence: string[];
+            notes: null | string;
+        };
+        DrillEquipment: {
+            equipment: string;
+            result: null | string;
+            note: null | string;
+        };
+        DrillFinding: {
+            text: string;
+            criticality: string;
+            disposition: null | string;
+            safetyEvent: null | string;
+        };
+        DrillPerson: {
+            person: string;
+            duty: null | string;
+            attendance: string;
+            performance: string;
+            note: null | string;
         };
         DrydockContent: {
             projectReference: null | string;
@@ -18626,6 +19407,13 @@ export interface components {
             /** Format: date */
             dueDate: string;
             overdue: boolean;
+            ownerRoles: string[];
+            verifierRoles: string[];
+            /** Format: date-time */
+            verifiedAt: null | string;
+            /** Format: date-time */
+            reviewedAt: null | string;
+            review: null | string;
         };
         FleetBarrier: {
             name: string;
@@ -18658,6 +19446,15 @@ export interface components {
             uncertainties: string[];
             barriers: components["schemas"]["FleetBarrier"][];
             actions: components["schemas"]["FleetAction"][];
+            /** Format: date-time */
+            occurredAt: null | string;
+            /** Format: date */
+            occurredOn: null | string;
+            immediateAction: null | string;
+            hasEvidence: boolean;
+            requirement: null | string;
+            fleetChange: null | string;
+            notes: null | string;
         };
         FleetSafetyView: {
             state: string;
@@ -22507,10 +23304,24 @@ export interface components {
             code: string;
             name: string;
         };
+        MsmdDocumentDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            documentReference: null | string;
+            issuerReference: null | string;
+            watchPattern: null | string;
+            /** Format: date-time */
+            validFrom: null | string;
+            /** Format: date-time */
+            validUntil: null | string;
+        };
         MsmdReference: {
             documentReference?: null | string;
             issuerReference?: null | string;
             roles?: null | components["schemas"]["MsmdRoleRequirement"][];
+            watchPattern?: null | string;
         };
         MsmdRoleRequirement: {
             /** Format: uuid */
@@ -22518,6 +23329,42 @@ export interface components {
             /** Format: int32 */
             count: number;
             sourceLocator: string;
+        };
+        MusterContact: {
+            function: string;
+            channel: null | string;
+        };
+        MusterContent: {
+            scenario: null | string;
+            /** Format: date */
+            effectiveFrom: null | string;
+            requirementReference: null | string;
+            points: components["schemas"]["MusterPoint"][];
+            duties: components["schemas"]["MusterDuty"][];
+            contacts: components["schemas"]["MusterContact"][];
+            equipment: components["schemas"]["MusterEquipment"][];
+            communication: null | string;
+            evidence: string[];
+            notes: null | string;
+        };
+        MusterDuty: {
+            code: string;
+            duty: null | string;
+            person: null | string;
+            substitutes: string[];
+            point: null | string;
+            critical: null | boolean;
+            vacancyReason: null | string;
+        };
+        MusterEquipment: {
+            equipment: string;
+            location: null | string;
+        };
+        MusterPoint: {
+            code: string;
+            label: null | string;
+            /** Format: int32 */
+            capacity: null | number;
         };
         NavigationDto: {
             key: string;
@@ -26132,6 +26979,19 @@ export interface components {
             permissions: string[];
             grantable: boolean;
         };
+        RotationApplyCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+        };
+        RotationApprovalCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            ruleId: string;
+            answers: components["schemas"]["RuleAnswer"][];
+            acceptedUnknown: string[];
+            reason: string;
+        };
         RotationAssignmentOption: {
             /** Format: uuid */
             assignmentId: string;
@@ -26173,6 +27033,19 @@ export interface components {
             /** Format: int32 */
             travelLeadDays: null | number;
             notes: null | string;
+        };
+        RotationPlanDetail: {
+            /** Format: uuid */
+            vesselId: string;
+            plan: components["schemas"]["RotationPlanDto"];
+            sources: components["schemas"]["Source"][];
+            handoverRule: null | components["schemas"]["CompanyRuleRefDto"];
+            /** Format: date-time */
+            approvalValidUntil: null | string;
+            /** Format: uuid */
+            assignmentId: null | string;
+            steps: components["schemas"]["RotationStepDto"][];
+            history: components["schemas"]["RotationRevisionDto"][];
         };
         RotationPlanDto: {
             /** Format: uuid */
@@ -26218,8 +27091,37 @@ export interface components {
             canWrite: boolean;
             canReview: boolean;
             planningReasons: string[];
-            approvalBlockers: string[];
+            handoverRule: null | components["schemas"]["CompanyRuleRefDto"];
             qualifications: string[];
+        };
+        RotationRevisionDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            reason: null | string;
+            actorIsYou: boolean;
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: uuid */
+            positionId: null | string;
+            planningReason: string;
+            /** Format: date */
+            plannedReliefOn: null | string;
+            /** Format: date */
+            proposedFrom: null | string;
+            /** Format: date */
+            proposedTo: null | string;
+            /** Format: int32 */
+            travelLeadDays: null | number;
+            notes: null | string;
+            rule: null | components["schemas"]["CompanyRuleRefDto"];
+            answers: null | components["schemas"]["RuleAnswer"][];
+            sources: null | components["schemas"]["Source"][];
+        };
+        RotationStepDto: {
+            action: string;
+            refusal: null | string;
         };
         RuleAnswer: {
             key: string;
@@ -26259,6 +27161,9 @@ export interface components {
             area: null | string;
             required: null | boolean;
             allowNotApplicable: null | boolean;
+            control?: null | string;
+            /** Format: int32 */
+            intervalDays?: null | number;
         };
         RuleMandate: {
             role: null | string;
@@ -26381,6 +27286,9 @@ export interface components {
             evidenceOptions?: null | components["schemas"]["ManningEvidenceOption"][];
             posts?: null | string[];
             rules?: null | string[];
+            members?: null | components["schemas"]["CrewManningMemberDto"][];
+            positions?: null | components["schemas"]["CrewPositionOption"][];
+            msmd?: null | components["schemas"]["MsmdDocumentDto"];
         };
         SafetyActionCreateCommand: {
             /** Format: uuid */
@@ -26476,6 +27384,22 @@ export interface components {
             unlinked: components["schemas"]["BarrierObservation"][];
             effectiveness: components["schemas"]["EffectivenessRow"][];
             notRecorded: string[];
+        };
+        SafetyDecisionDto: {
+            /** Format: uuid */
+            id: string;
+            decision: string;
+            /** Format: date-time */
+            recordedAt: string;
+            /** Format: date */
+            windowFrom: string;
+            /** Format: date */
+            windowTo: string;
+            canAcknowledge: boolean;
+            /** Format: uuid */
+            acknowledgedBy: null | string;
+            /** Format: date-time */
+            acknowledgedAt: null | string;
         };
         SafetyEventBlocker: {
             /** Format: uuid */
@@ -26583,6 +27507,58 @@ export interface components {
             followUpSecret: null | string;
             provenance: string;
             sourceVersion: string;
+        };
+        SafetyEventFileAccessDto: {
+            token: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        SafetyEventFileDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            eventId: string;
+            purpose: string;
+            /** Format: uuid */
+            actionId: null | string;
+            caption: null | string;
+            name: string;
+            mime: string;
+            /** Format: int64 */
+            length: number;
+            state: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            uploadedBy: null | string;
+            canWithdraw: boolean;
+            /** Format: uint32 */
+            version: number;
+        };
+        SafetyEventFileListDto: {
+            items: components["schemas"]["SafetyEventFileDto"][];
+            uploadPurposes: string[];
+            uploadActions: string[];
+            available: boolean;
+            /** Format: int64 */
+            maxBytes: number;
+            allowedTypes: string[];
+        };
+        SafetyEventFileStageCommand: {
+            /** Format: uuid */
+            id: string;
+            purpose: string;
+            /** Format: uuid */
+            actionId: null | string;
+            caption: null | string;
+            mime: string;
+            /** Format: int64 */
+            length: number;
+            checksum: string;
+        };
+        SafetyEventFileWithdrawCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
         };
         SafetyEventFollowUpDto: {
             eventNo: string;
@@ -26788,6 +27764,9 @@ export interface components {
             barriers: components["schemas"]["SafetyBarrier"][];
             uncertainties: string[];
             evidence: components["schemas"]["CertificateFilePin"][];
+            requirementReference?: null | string;
+            fleetChange?: null | string;
+            notes?: null | string;
         };
         SafetyInvestigationDecisionDto: {
             /** Format: uuid */
@@ -26847,12 +27826,123 @@ export interface components {
             /** Format: date-time */
             recordedAt: string;
         };
+        SafetyPersonDto: {
+            /** Format: uuid */
+            id: string;
+            roles: string[];
+            canOwn: boolean;
+        };
+        SafetyRecordContent: {
+            muster?: null | components["schemas"]["MusterContent"];
+            drill?: null | components["schemas"]["DrillContent"];
+            support?: null | components["schemas"]["SupportContent"];
+            departure?: null | components["schemas"]["DepartureContextContent"];
+        };
+        SafetyRecordCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            content: components["schemas"]["SafetyRecordContent"];
+            /** Format: uuid */
+            decisionId: null | string;
+        };
+        SafetyRecordDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            kind: string;
+            scenario: null | string;
+            state: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            hash: string;
+            content: components["schemas"]["SafetyRecordContent"];
+            /** Format: int32 */
+            versionNo: null | number;
+            /** Format: date */
+            drilledOn: null | string;
+            /** Format: uuid */
+            assigneeId: null | string;
+            /** Format: uuid */
+            decisionId: null | string;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            savedAt: string;
+            missing: string[];
+            steps: string[];
+            canSave: boolean;
+            history: null | components["schemas"]["SafetyRecordHistoryDto"][];
+        };
+        SafetyRecordHistoryDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            /** Format: uuid */
+            actorId: string;
+            reason: null | string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        SafetyRecordPageDto: {
+            /** Format: uuid */
+            vesselId: string;
+            area: string;
+            items: components["schemas"]["SafetyRecordDto"][];
+            /** Format: int32 */
+            offset: number;
+            hasMore: boolean;
+            scenarios: components["schemas"]["SafetyScenarioDto"][];
+            /** Format: int64 */
+            intervalRule: null | number;
+            decision: null | components["schemas"]["SafetyDecisionDto"];
+            people: components["schemas"]["SafetyPersonDto"][];
+            canCreate: string[];
+            /** Format: date-time */
+            asOf: string;
+        };
+        SafetyRecordSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["SafetyRecordContent"];
+        };
+        SafetyRecordStepCommand: {
+            action: string;
+            /** Format: uint32 */
+            expectedVersion: number;
+            contentHash: string;
+            reason: null | string;
+            /** Format: uuid */
+            assignee: null | string;
+        };
         SafetyRootCause: {
             /** Format: uuid */
             id: string;
             statement: string;
             factorIds: string[];
             verification: string;
+        };
+        SafetyScenarioDto: {
+            scenario: string;
+            status: string;
+            /** Format: uuid */
+            musterId: null | string;
+            /** Format: int32 */
+            musterVersion: null | number;
+            /** Format: date */
+            lastDrill: null | string;
+            lastResult: null | string;
+            /** Format: int32 */
+            intervalDays: null | number;
+            dueState: string;
+            /** Format: date */
+            drillDue: null | string;
         };
         SafetyWorkRow: {
             owner: string;
@@ -26873,6 +27963,10 @@ export interface components {
             mine: boolean;
             /** Format: date-time */
             recordedAt: string;
+            requirement?: null | string;
+            hasEvidence?: null | boolean;
+            ownerRoles?: null | string[];
+            verifierRoles?: null | string[];
         };
         SafetyWorkSource: {
             owner: string;
@@ -27147,6 +28241,34 @@ export interface components {
             /** @default false */
             invitationSession: boolean;
         };
+        ShipAmount: {
+            tankId: null | string;
+            name: null | string;
+            quantity: null | string;
+            unit: null | string;
+            quality: string;
+        };
+        ShipBookDto: {
+            acceptanceState: string;
+            acceptedBy: null | string;
+            acceptanceDocument: null | string;
+            conditions: null | string;
+            /** Format: date */
+            acceptedFrom: null | string;
+            /** Format: date */
+            acceptedUntil: null | string;
+            /** Format: int64 */
+            lines: number;
+            /** Format: int64 */
+            signedLines: number;
+            /** Format: date-time */
+            lastSignedAt: null | string;
+        };
+        ShipFact: {
+            state: string;
+            value: null | string;
+            reason: null | string;
+        };
         ShipOperationOriginPin: {
             kind: string;
             /** Format: uuid */
@@ -27252,6 +28374,122 @@ export interface components {
             canEdit: boolean;
             origin?: null | components["schemas"]["ShipOperationOriginPin"];
         };
+        ShipRecordContent: {
+            fields: {
+                [key: string]: components["schemas"]["ShipFact"];
+            };
+            amounts: components["schemas"]["ShipAmount"][];
+        };
+        ShipRecordDetailDto: {
+            /** Format: uuid */
+            id: string;
+            record: components["schemas"]["ShipRecordDto"];
+            history: components["schemas"]["ShipRecordHistoryDto"][];
+        };
+        ShipRecordDto: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            state: string;
+            category: null | string;
+            /** Format: date-time */
+            occurredAt: null | string;
+            content: components["schemas"]["ShipRecordContent"];
+            total: null | components["schemas"]["ShipRecordTotalDto"];
+            totalGap: null | string;
+            componentResult: null | string;
+            /** Format: int64 */
+            acceptedRevision: null | number;
+            accepted: null | components["schemas"]["ShipRecordContent"];
+            missing: string[];
+            unknowns: string[];
+            actions: string[];
+            canEdit: boolean;
+            /** Format: date-time */
+            savedAt: string;
+            entries: components["schemas"]["ShipRecordEntryDto"][];
+        };
+        ShipRecordEntryDto: {
+            /** Format: int64 */
+            sequence: number;
+            entryKind: string;
+            /** Format: int64 */
+            correctsSequence: null | number;
+            /** Format: int64 */
+            revision: number;
+            hash: string;
+            /** Format: date-time */
+            postedAt: string;
+            postedByYou: boolean;
+            /** Format: date-time */
+            signedAt: null | string;
+            signedByYou: boolean;
+        };
+        ShipRecordField: {
+            key: string;
+            type: string;
+            need: string;
+            options: string[];
+            unit?: null | string;
+            /** Format: double */
+            min?: null | number;
+            /** Format: double */
+            max?: null | number;
+            whenField?: null | string;
+            whenValues?: null | string[];
+        };
+        ShipRecordHistoryDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            cause: null | string;
+            reason: null | string;
+            content: components["schemas"]["ShipRecordContent"];
+            actorIsYou: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        ShipRecordListDto: {
+            /** Format: uuid */
+            vesselId: string;
+            kind: string;
+            fields: components["schemas"]["ShipRecordField"][];
+            items: components["schemas"]["ShipRecordDto"][];
+            hasMore: boolean;
+            canWrite: boolean;
+            canVerify: boolean;
+            canExport: boolean;
+            book: null | components["schemas"]["ShipBookDto"];
+        };
+        ShipRecordSaveCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            content: components["schemas"]["ShipRecordContent"];
+        };
+        ShipRecordStepCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            action: string;
+            cause: null | string;
+            reason: null | string;
+            confirmed: boolean;
+        };
+        ShipRecordTotalDto: {
+            quantity: string;
+            unit: string;
+        };
+        Source: {
+            code: string;
+            state: string;
+            reasons: string[];
+        };
         SourceAcknowledgment: {
             /** Format: uuid */
             ruleId: string;
@@ -27354,6 +28592,17 @@ export interface components {
             sourceId: string;
             cells: string[];
             withheld: string[];
+        };
+        SupportContent: {
+            subject: null | string;
+            requestedOutcome: null | string;
+            /** Format: date-time */
+            neededBy: null | string;
+            operationalImpact: null | string;
+            position: null | string;
+            safetyEvent: null | string;
+            evidence: string[];
+            notes: null | string;
         };
         SurveyFitDto: {
             state: string;
@@ -27787,6 +29036,11 @@ export interface components {
             /** Format: uuid */
             riskAssessmentId: null | string;
             participants: components["schemas"]["TowageParticipant"][];
+            wind?: null | string;
+            seaState?: null | string;
+            traffic?: null | string;
+            communicationCheck?: null | string;
+            notes?: null | string;
         };
         TowageBriefingCreateCommand: {
             /** Format: uuid */
@@ -28300,6 +29554,8 @@ export interface components {
             duty: string;
             /** Format: date-time */
             recordedAt: string;
+            /** Format: uuid */
+            actorId: string;
         };
         TowEquipmentVerifyCommand: {
             /** Format: uint32 */
@@ -28353,6 +29609,16 @@ export interface components {
             replayed: boolean;
             /** @default 18.01:09890162c4718867cf10397a08b2ff3d13dc44b1384e06b0be0c437d15df4674:84;60.02:Rev2:108-128 */
             sourceVersion: string;
+            /** Format: uuid */
+            ownerRole?: null | string;
+            decisionReason?: null | string;
+            /** Format: double */
+            distanceNm?: null | number;
+            /** Format: int32 */
+            etaMinutes?: null | number;
+            etaSource?: null | string;
+            /** Format: uuid */
+            proposedBy?: null | string;
         };
         TugAssignmentItem: {
             assignment: components["schemas"]["TugAssignmentDto"];
@@ -28391,6 +29657,14 @@ export interface components {
             plannedStart: null | string;
             plannedEnd: null | string;
             role: null | string;
+            /** Format: uuid */
+            ownerRole?: null | string;
+            decisionReason?: null | string;
+            /** Format: double */
+            distanceNm?: null | number;
+            /** Format: int32 */
+            etaMinutes?: null | number;
+            etaSource?: null | string;
         };
         TugAssignmentRespondCommand: {
             /** Format: uint32 */
@@ -28496,12 +29770,98 @@ export interface components {
             /** Format: uint32 */
             assetVersion?: null | number;
         };
+        TugChoiceDto: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            state: null | string;
+            /** Format: int64 */
+            revision: number;
+        };
+        TugChoicesDto: {
+            /** Format: uuid */
+            vesselId: string;
+            field: string;
+            state: string;
+            items: components["schemas"]["TugChoiceDto"][];
+            hasMore: boolean;
+        };
+        TugClosureDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: int64 */
+            sequence: number;
+            decision: string;
+            reason: string;
+        };
+        TugClosureDeviationAnswer: {
+            /** Format: uuid */
+            executionId: string;
+            text: string;
+        };
+        TugClosureDeviationDto: {
+            /** Format: uuid */
+            executionId: string;
+            /** Format: uuid */
+            tugId: string;
+            kind: string;
+            answer: null | string;
+            reason: null | string;
+        };
+        TugClosureRequestCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            outcome: string;
+            note: string;
+            /** Format: uuid */
+            ruleId: string;
+            answers: components["schemas"]["RuleAnswer"][];
+            deviations?: null | components["schemas"]["TugClosureDeviationAnswer"][];
+        };
+        TugClosureStepDto: {
+            /** Format: int64 */
+            sequence: number;
+            action: string;
+            outcome: null | string;
+            note: null | string;
+            reason: null | string;
+            answers: components["schemas"]["RuleAnswer"][];
+            rule: null | components["schemas"]["CompanyRuleRefDto"];
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            recordedAt: string;
+            deviations: components["schemas"]["TugClosureDeviationDto"][];
+        };
+        TugClosureWithdrawCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: int64 */
+            sequence: number;
+            reason: string;
+        };
         TugConflictReason: {
             kind: string;
             result: string;
             reason: string;
             /** Format: uuid */
             sourceId: null | string;
+        };
+        TugCrewFactDto: {
+            state: string;
+            people: components["schemas"]["TugCrewPersonDto"][];
+            /** Format: int32 */
+            attention: null | number;
+            truncated: boolean;
+        };
+        TugCrewPersonDto: {
+            /** Format: uuid */
+            assignmentId: string;
+            name: null | string;
+            nameState: string;
+            position: null | string;
+            rank: null | string;
+            presence: string;
         };
         TugCrewReadinessDto: {
             /** Format: uuid */
@@ -28724,6 +30084,35 @@ export interface components {
             openInterval: boolean;
             meterHours: null | string;
         };
+        TugDirectoryDto: {
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: uuid */
+            actorId: string;
+            tugs: components["schemas"]["TugNameDto"][];
+            hasMoreTugs: boolean;
+            people: components["schemas"]["TugPersonDto"][];
+            roles: components["schemas"]["TugRoleDto"][];
+        };
+        TugFactsDto: {
+            /** Format: uuid */
+            vesselId: string;
+            fuel: components["schemas"]["TugFuelFactDto"];
+            crew: components["schemas"]["TugCrewFactDto"];
+            jobs: components["schemas"]["TugJobFactDto"];
+            /** Format: date-time */
+            lastSyncAt: null | string;
+            /** Format: date-time */
+            observedAt: string;
+        };
+        TugFuelFactDto: {
+            state: string;
+            quantity: null | string;
+            unit: null | string;
+            /** Format: date */
+            logDate: null | string;
+            logState: null | string;
+        };
         TugHistoryDailyLogDto: {
             /** Format: uuid */
             id: string;
@@ -28793,6 +30182,75 @@ export interface components {
             /** @default 18.01:row92;06.01:p236;13.02:p1131;15.01:p1609 */
             sourceVersion: string;
         };
+        TugJobFactDto: {
+            /** Format: int32 */
+            open: number;
+            /** Format: int32 */
+            nextFourHours: number;
+            /** Format: uuid */
+            nextId: null | string;
+            nextNumber: null | string;
+            /** Format: date-time */
+            nextStart: null | string;
+        };
+        TugJobRecordDto: {
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: uuid */
+            jobId: string;
+            /** Format: uint32 */
+            version: number;
+            status: string;
+            assignments: components["schemas"]["TugRecordAssignmentDto"][];
+            /** Format: uuid */
+            leadTug: null | string;
+            /** Format: uuid */
+            towMaster: null | string;
+            channel: null | string;
+            standbyChannel: null | string;
+            /** Format: uuid */
+            planId: null | string;
+            planState: null | string;
+            /** Format: int64 */
+            planRevision: null | number;
+            /** Format: uuid */
+            briefingId: null | string;
+            briefingState: null | string;
+            weather: null | string;
+            wind: null | string;
+            seaState: null | string;
+            riskState: string;
+            riskNo: null | string;
+            /** Format: uuid */
+            riskId: null | string;
+            /** Format: uuid */
+            riskVessel: null | string;
+            /** Format: date-time */
+            actualStart: null | string;
+            /** Format: date-time */
+            actualEnd: null | string;
+            executions: components["schemas"]["TugRecordExecutionDto"][];
+            /** Format: int32 */
+            evidence: number;
+            hiddenTugs: boolean;
+            /** Format: date-time */
+            closedAt: null | string;
+            rule: null | components["schemas"]["CompanyRuleRefDto"];
+            blockers: string[];
+            deviations: components["schemas"]["TugClosureDeviationDto"][];
+            steps: components["schemas"]["TugClosureStepDto"][];
+            canRequest: boolean;
+            canDecide: boolean;
+            canWithdraw: boolean;
+            cannotDecide: null | string;
+            cannotRequest: null | string;
+            /** Format: date-time */
+            briefingAt: null | string;
+            /** @default RecordCompleteness;NoSafetyStatement */
+            meaning: string;
+            /** @default 60.02:p72,p95-102,p835-837 */
+            sourceVersion: string;
+        };
         TugLifecycleCommand: {
             /** Format: uint32 */
             expectedVersion: number;
@@ -28802,6 +30260,12 @@ export interface components {
             code: string;
             missing: string[];
             correlationId: string;
+        };
+        TugNameDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
         };
         TugOfflineContext: {
             /** Format: uuid */
@@ -28964,6 +30428,13 @@ export interface components {
             /** Format: date-time */
             observedAt?: null | string;
         };
+        TugPersonDto: {
+            /** Format: uuid */
+            id: string;
+            roles: string[];
+            name: null | string;
+            nameState: string;
+        };
         TugPlanChange: {
             operation: string;
             /** Format: date-time */
@@ -29071,6 +30542,8 @@ export interface components {
             duty: string;
             /** Format: date-time */
             recordedAt: string;
+            /** Format: uuid */
+            actorId: string;
             /** @default false */
             replayed: boolean;
         };
@@ -29111,6 +30584,32 @@ export interface components {
             decisionAuthority: string;
             /** @default 18.01/sheet:Backlog/row:85;60.02/paragraph:199,201,3540-3736 */
             sourceLocator: string;
+        };
+        TugRecordAssignmentDto: {
+            /** Format: uuid */
+            tugId: string;
+            role: string;
+            masterAck: string;
+            /** Format: date-time */
+            plannedStart: string;
+            /** Format: date-time */
+            plannedEnd: string;
+        };
+        TugRecordExecutionDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tugId: string;
+            state: string;
+            verification: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            endedAt: null | string;
+            /** Format: uuid */
+            startedBy: string;
+            /** Format: int32 */
+            evidence: number;
         };
         TugRequestDto: {
             /** Format: uuid */
@@ -29155,6 +30654,14 @@ export interface components {
             requestOwner?: null | string;
             notes?: null | string;
             requestSource?: null | string;
+        };
+        TugRoleDto: {
+            /** Format: uuid */
+            id: string;
+            bundle: null | string;
+            tr: null | string;
+            en: null | string;
+            eligible: boolean;
         };
         TugSaveCommand: {
             /** Format: uuid */
@@ -40408,6 +41915,83 @@ export interface operations {
             };
         };
     };
+    CrewRotationPlanDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RotationPlanDetail"];
+                };
+            };
+        };
+    };
+    CrewRotationPlanApprove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RotationApprovalCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
+    CrewRotationPlanApply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RotationApplyCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
     OcimfCrewMatrix: {
         parameters: {
             query?: never;
@@ -40816,6 +42400,142 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ShipRecordList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipRecordListDto"];
+                };
+            };
+        };
+    };
+    ShipRecordSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShipRecordSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipRecordDetailDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    ShipRecordRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipRecordDetailDto"];
+                };
+            };
+        };
+    };
+    ShipRecordExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ShipRecordStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShipRecordStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipRecordDetailDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
             };
         };
     };
@@ -41350,6 +43070,185 @@ export interface operations {
                 vessel: string;
                 id: string;
                 proposal: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CyberContainmentReviewCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CyberOtAuthorize: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+                proposal: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CyberOtAuthorizationCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CyberContainmentEffect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+                proposal: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CyberContainmentEffectCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
+    CyberIncidentStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CyberIncidentStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CyberRestoreTestList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CyberRestoreList"];
+                };
+            };
+        };
+    };
+    CyberRestoreTestRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CyberRestoreCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
+    CyberRestoreTestReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
             };
             cookie?: never;
         };
@@ -43018,6 +44917,26 @@ export interface operations {
             };
         };
     };
+    RiskAssessmentPeople: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyPersonDto"][];
+                };
+            };
+        };
+    };
     RiskAssessmentRead: {
         parameters: {
             query?: never;
@@ -43988,6 +45907,321 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SafetyFailure"];
+                };
+            };
+        };
+    };
+    SafetyEventPeople: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyPersonDto"][];
+                };
+            };
+        };
+    };
+    SafetyEventFileList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyEventFileListDto"];
+                };
+            };
+        };
+    };
+    SafetyEventFileStage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SafetyEventFileStageCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyEventFileDto"];
+                };
+            };
+        };
+    };
+    SafetyEventFileWithdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SafetyEventFileWithdrawCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyEventFileDto"];
+                };
+            };
+        };
+    };
+    SafetyEventFileDownload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    SafetyEventFileUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/png": string;
+                "image/jpeg": string;
+                "application/pdf": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyEventFileDto"];
+                };
+            };
+        };
+    };
+    SafetyEventFileAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyEventFileAccessDto"];
+                };
+            };
+        };
+    };
+    SafetyRecordList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyRecordPageDto"];
+                };
+            };
+        };
+    };
+    SafetyRecordCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SafetyRecordCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyRecordDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SafetyRecordDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyRecordDto"];
+                };
+            };
+        };
+    };
+    SafetyRecordSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SafetyRecordSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyRecordDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SafetyRecordStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SafetyRecordStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyRecordDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
                 };
             };
         };
@@ -49391,6 +51625,204 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TugRequestDto"];
+                };
+            };
+        };
+    };
+    TugDirectory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugDirectoryDto"];
+                };
+            };
+        };
+    };
+    TugFacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugFactsDto"];
+                };
+            };
+        };
+    };
+    DrydockChoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugChoicesDto"];
+                };
+            };
+        };
+    };
+    TugChoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugChoicesDto"];
+                };
+            };
+        };
+    };
+    TugJobRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugJobRecordDto"];
+                };
+            };
+        };
+    };
+    TugClosureRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TugClosureRequestCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugJobRecordDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    TugClosureDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TugClosureDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugJobRecordDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    TugClosureWithdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TugClosureWithdrawCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugJobRecordDto"];
                 };
             };
         };

@@ -27,7 +27,7 @@ export type EvidenceLink = { kind: 'EVIDENCE' | 'CONTROLLED_DOCUMENT'; id: strin
 export const recordTexts = ['currentLevel', 'assessmentMethod', 'objectiveEvidence', 'developmentAction', 'notes'] as const
 export type RecordTexts = Record<(typeof recordTexts)[number], string | null>
 export type CompetenceRecord = S['CrewCompetenceView']['records'][number] & RecordTexts & { evidence: EvidenceLink | null; evidenceLabel: string | null; assessorName: string | null }
-export type CompetenceView = Omit<S['CrewCompetenceView'], 'records'> & { records: CompetenceRecord[]; requirements: { id: string; positionId: string; requirementType: string; reference: string }[]
+export type CompetenceView = Omit<S['CrewCompetenceView'], 'records' | 'requirements' | 'evidenceOptions'> & { records: CompetenceRecord[]; requirements: { id: string; positionId: string; requirementType: string; reference: string }[]
   evidenceOptions: (EvidenceLink & { label: string })[] }
 export type RequirementCommand = S['CrewCompetenceRequirementCommand'] & Partial<RequirementTexts>
 export type RecordCommand = S['CrewCompetenceRecordCommand'] & Partial<RecordTexts> & { evidence?: EvidenceLink }
