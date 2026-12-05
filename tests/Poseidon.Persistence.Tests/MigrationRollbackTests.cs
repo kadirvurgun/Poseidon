@@ -38,14 +38,32 @@ public sealed class MigrationRollbackTests
         Assert.DoesNotContain("DROP FUNCTION governance", down, StringComparison.Ordinal); Assert.DoesNotContain("DROP FUNCTION config", down, StringComparison.Ordinal); Assert.Contains("CREATE OR REPLACE FUNCTION governance.guard_review_step()", down, StringComparison.Ordinal);
     }
 
-    // Both packages of wave 8 replaced the list of rule kinds. The last migration must hold every kind, and going back must keep the rows.
+    // Both packages of wave 8 replaced the list of rule kinds and SHIP-RECORD-BOOKS added the record codes. The last migration must hold
+    // every kind and check it; the earlier ones add their list unchecked, so going back and up again keeps the rows of later kinds.
     [Fact]
     public void The_joined_rule_kinds_are_complete_and_their_rollback_keeps_the_rows()
     {
-        var migration = new Migrations.Wave8CompanyRuleKinds { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
-        var up = Assert.Single(migration.UpOperations.OfType<AddCheckConstraintOperation>()).Sql; Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
-        Assert.DoesNotContain(migration.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
-        Assert.EndsWith("NOT VALID;", Assert.Single(migration.DownOperations.OfType<SqlOperation>()).Sql);
+        var wave8 = new Migrations.Wave8CompanyRuleKinds { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
+        Assert.DoesNotContain(wave8.UpOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
+        Assert.EndsWith("NOT VALID;", Assert.Single(wave8.UpOperations.OfType<SqlOperation>()).Sql);
+        Assert.DoesNotContain(wave8.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
+        Assert.EndsWith("NOT VALID;", Assert.Single(wave8.DownOperations.OfType<SqlOperation>()).Sql);
+        var books = new Migrations.ShipRecordBooks { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
+        var up = Assert.Single(books.UpOperations.OfType<AddCheckConstraintOperation>()).Sql; Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
+        Assert.DoesNotContain(books.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
+        var down = Assert.Single(books.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql;
+        Assert.EndsWith("NOT VALID;", down); Assert.DoesNotContain("RECORD_BOOK_CODES", down, StringComparison.Ordinal);
+    }
+
+    // SHIP-RECORD-BOOKS: history, book lines and page signatures cannot be changed, removed or truncated, and a decision by an author is refused.
+    [Fact]
+    public void The_ship_record_guards_cover_update_delete_and_truncate()
+    {
+        var migration = new Migrations.ShipRecordBooks { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
+        var up = string.Join(Environment.NewLine, migration.UpOperations.OfType<SqlOperation>().Select(o => o.Sql));
+        foreach (var table in new[] { "\"ShipRecordRevisions\"", "\"ShipRecordEntries\"", "\"ShipRecordPages\"" }) Assert.Contains("ON ship." + table, up, StringComparison.Ordinal);
+        Assert.Contains("TRUNCATE", up, StringComparison.Ordinal);
+        foreach (var function in new[] { "guard_ship_record()", "guard_ship_record_decision()", "guard_ship_record_entry()", "guard_ship_record_page()" }) Assert.Contains("FUNCTION ship." + function, up, StringComparison.Ordinal);
     }
 
     // FIELDS-WORK QA L6: approved port and supplier lists exist by then. The older rule must not be checked against them, or the rollback stops halfway.
