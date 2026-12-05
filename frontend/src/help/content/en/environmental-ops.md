@@ -2,7 +2,7 @@
 key: environmental-ops
 title: Environmental operations
 roles: [Master, Chief Engineer, DPA / HSEQ]
-permissions: [directory.read, operations.record.read, operations.record.write, operations.record.verify]
+permissions: [directory.read, operations.record.read, operations.record.write, operations.record.verify, env.book.acceptance.verify]
 related: [operations-workspace, engine-daily-log, fuel-bunker-log, safety-events]
 screenshots: []
 reviewed: false
@@ -20,6 +20,7 @@ The panel **Ship records** on this page holds the oil, cargo (NLS), garbage and 
 - You need directory read permission (`directory.read`) and the module read permission of at least one main list of this page. Lists you may not read are not on the page.
 - The page covers ships only; tugs are not listed.
 - To read the ship records you need `operations.record.read`; to write them `operations.record.write`; to verify them `operations.record.verify`.
+- The company's record of an accepted electronic book is verified only with `env.book.acceptance.verify`, which no role bundle carries, for a vessel you may change.
 
 ## Step by step
 1. Open the page and choose a vessel in the list. No vessel is selected for you.

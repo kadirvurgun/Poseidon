@@ -16,6 +16,8 @@ export const confirmedSteps: readonly string[] = ['SUBMIT', 'VERIFY', 'SIGN_PAGE
 export const causes = ['DUPLICATE', 'WRONG_VESSEL', 'NOT_OCCURRED', 'ERRONEOUS_SOURCE'] as const
 export const qualities = ['MEASURED', 'REPORTED', 'MISSING', 'DISPUTED'] as const
 export const fieldTypes = ['Text', 'Narrative', 'Select', 'Number', 'Instant', 'Date', 'Reference'] as const
+// Why a book entry has no total. UNKNOWN is never zero.
+export const totalGaps = ['NO_AMOUNTS', 'OPERATION_UNKNOWN', 'CIRCULATION', 'MISSING_PART', 'DISPUTED_PART', 'MIXED_UNITS'] as const
 const historyActions = ['SAVE', ...recordSteps.filter(s => s !== 'SIGN_PAGE')] as const
 
 const long: Check<string> = (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 4000
@@ -49,15 +51,18 @@ export type Entry = { sequence: number; entryKind: 'ORIGINAL' | 'CORRECTION' | '
 const entry0 = rec<Entry>({ sequence: int, entryKind: one(['ORIGINAL', 'CORRECTION', 'RETRACTION_NOTICE']), correctsSequence: nul(int), revision: int, hash, postedAt: time, postedByYou: bool, signedAt: nul(time), signedByYou: bool })
 const entry: Check<Entry> = (v): v is Entry => entry0(v) && v.sequence > 0 && (v.entryKind === 'ORIGINAL') === (v.correctsSequence === null) && (v.signedAt !== null || !v.signedByYou)
 export type ShipRecord = { id: string; kind: RecordKind; revision: number; version: number; state: typeof recordStates[number]; category: string | null; occurredAt: string | null; content: ShipContent
-  total: { quantity: string; unit: string } | null; componentResult: 'READY' | 'NO_GO' | 'UNKNOWN' | null; acceptedRevision: number | null; accepted: ShipContent | null; missing: string[]; unknowns: string[]
+  total: { quantity: string; unit: string } | null; totalGap: typeof totalGaps[number] | null; componentResult: 'READY' | 'NO_GO' | 'UNKNOWN' | null; acceptedRevision: number | null; accepted: ShipContent | null; missing: string[]; unknowns: string[]
   actions: typeof recordSteps[number][]; canEdit: boolean; savedAt: string; entries: Entry[] }
 const record0 = rec<ShipRecord>({ id: guid, kind: one(recordKinds), revision: int, version: int, state: one(recordStates), category: nul(code), occurredAt: nul(time), content,
-  total: nul(rec<{ quantity: string; unit: string }>({ quantity: decimal, unit: text })), componentResult: nul(one(['READY', 'NO_GO', 'UNKNOWN'])), acceptedRevision: nul(int), accepted: nul(content),
+  total: nul(rec<{ quantity: string; unit: string }>({ quantity: decimal, unit: text })), totalGap: nul(one(totalGaps)), componentResult: nul(one(['READY', 'NO_GO', 'UNKNOWN'])), acceptedRevision: nul(int), accepted: nul(content),
   missing: arr(key, 80), unknowns: arr(key, 80), actions: arr(one(recordSteps), 12), canEdit: bool, savedAt: time, entries: arr(entry, 200) })
-// A verified record names its verified revision; a total exists only in a book and only when nothing in it is missing; a load line result belongs to the load line record.
+// A verified record names its verified revision; a total exists only in a book and only when nothing in it is missing, otherwise the book says why;
+// a load line result belongs to the load line record and only to its verified version in force (never a draft, a returned, withdrawn or retracted record).
+const inForce = (v: ShipRecord) => v.acceptedRevision !== null && v.state !== 'RETRACTED' && v.state !== 'WITHDRAWN'
 const record: Check<ShipRecord> = (v): v is ShipRecord => record0(v) && (!['VERIFIED', 'RETRACTION_REQUESTED', 'RETRACTED'].includes(v.state) || v.acceptedRevision !== null) &&
   (v.total === null || isBook(v.kind) && v.content.amounts.every(a => a.quality !== 'MISSING' && a.quality !== 'DISPUTED' && a.quantity !== null)) &&
-  (v.componentResult !== null) === (v.kind === 'LOADLINE') && (v.entries.length === 0 || isBook(v.kind)) && (v.state !== 'VERIFIED' || !v.actions.includes('VERIFY'))
+  (v.totalGap === null || isBook(v.kind) && v.total === null) && (!isBook(v.kind) || (v.total === null) === (v.totalGap !== null)) &&
+  (v.componentResult !== null) === (v.kind === 'LOADLINE' && inForce(v)) && (v.entries.length === 0 || isBook(v.kind)) && (v.state !== 'VERIFIED' || !v.actions.includes('VERIFY'))
 
 export type HistoryRow = { revision: number; action: typeof historyActions[number]; state: typeof recordStates[number]; cause: typeof causes[number] | null; reason: string | null; content: ShipContent; actorIsYou: boolean; savedAt: string }
 const historyRow = rec<HistoryRow>({ revision: int, action: one(historyActions), state: one(recordStates), cause: nul(one(causes)), reason: nul(long), content, actorIsYou: bool, savedAt: time })
@@ -88,7 +93,7 @@ export const shipRecordsApi = {
     decodeHr(list, await request<unknown>(path(kind) + q(vessel, { offset: offset > 0 ? String(offset) : null }), signal), v => v.vesselId.toLowerCase() === vessel.toLowerCase() && v.kind === kind),
   detail: async (vessel: string, kind: RecordKind, id: string, signal: AbortSignal) =>
     decodeHr(detail, await request<unknown>(path(kind, '/' + encodeURIComponent(id)) + q(vessel), signal), v => v.id === id && v.record.kind === kind),
-  exportHref: (vessel: string, kind: RecordKind) => '/api/v1/' + path(kind, '/export') + q(vessel),
+  exportHref: (vessel: string, kind: RecordKind, from: string | null = null, to: string | null = null) => '/api/v1/' + path(kind, '/export') + q(vessel, { from, to }),
 }
 export const shipRecordSave = (vessel: string, kind: RecordKind, id: string, expectedVersion: number | null, body: ShipContent): HrCommand =>
   ({ key: crypto.randomUUID(), method: 'POST', path: path(kind) + q(vessel), body: { id, expectedVersion, content: body } })

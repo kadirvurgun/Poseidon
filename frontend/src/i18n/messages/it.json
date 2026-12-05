@@ -7123,7 +7123,8 @@
       "ar_NLS": "Registro del carico (NLS)",
       "ar_GARBAGE": "Registro dei rifiuti",
       "ar_BWM": "Registro dell'acqua di zavorra",
-      "ar_OTHER_ENVIRONMENTAL": "Altre registrazioni ambientali"
+      "ar_OTHER_ENVIRONMENTAL": "Altre registrazioni ambientali",
+      "kind_LOADLINE_METHODS": "Metodi di confronto della linea di carico"
     },
     "HrRule_tsx_copy": {
       "settings": "Impostazioni",
@@ -7809,7 +7810,21 @@
       "f_valid_to": "Valido fino al",
       "f_tank_id": "Cisterna",
       "f_amounts": "Quantità",
-      "f_content": "Contenuto della registrazione"
+      "f_content": "Contenuto della registrazione",
+      "gap_NO_AMOUNTS": "Totale sconosciuto: nessuna quantità registrata",
+      "gap_OPERATION_UNKNOWN": "Totale sconosciuto: l’operazione non è nota",
+      "gap_CIRCULATION": "Nessun totale: l’acqua circola solo a bordo",
+      "gap_MISSING_PART": "Totale sconosciuto: manca una quantità",
+      "gap_DISPUTED_PART": "Totale sconosciuto: una quantità è contestata",
+      "gap_MIXED_UNITS": "Nessun totale: le quantità hanno unità diverse",
+      "exportFrom": "Dal (data UTC)",
+      "exportTo": "Al (data UTC)",
+      "exportFailed": "L’esportazione è stata rifiutata.",
+      "code_invalid_query": "Il periodo non è valido.",
+      "code_permission_denied": "Non hai il permesso per questo.",
+      "f_seasonal_draft": "Immersione della marca stagionale registrata",
+      "f_comparison_method": "Metodo di confronto approvato dalla compagnia",
+      "methodNote": "Un’immersione superiore a quella della marca registrata dà NO-GO. READY richiede tutte le letture e un metodo di confronto approvato dalla compagnia; senza di esso il risultato resta Sconosciuto."
     }
   },
   "pairs": {

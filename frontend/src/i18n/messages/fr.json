@@ -7123,7 +7123,8 @@
       "ar_NLS": "Registre de la cargaison (NLS)",
       "ar_GARBAGE": "Registre des ordures",
       "ar_BWM": "Registre des eaux de ballast",
-      "ar_OTHER_ENVIRONMENTAL": "Autres registres environnementaux"
+      "ar_OTHER_ENVIRONMENTAL": "Autres registres environnementaux",
+      "kind_LOADLINE_METHODS": "Méthodes de comparaison de la ligne de charge"
     },
     "HrRule_tsx_copy": {
       "settings": "Paramètres",
@@ -7809,7 +7810,21 @@
       "f_valid_to": "Valable jusqu'au",
       "f_tank_id": "Citerne",
       "f_amounts": "Quantités",
-      "f_content": "Contenu de l'enregistrement"
+      "f_content": "Contenu de l'enregistrement",
+      "gap_NO_AMOUNTS": "Total inconnu : aucune quantité n’est enregistrée",
+      "gap_OPERATION_UNKNOWN": "Total inconnu : l’opération n’est pas connue",
+      "gap_CIRCULATION": "Pas de total : l’eau circule seulement à bord",
+      "gap_MISSING_PART": "Total inconnu : une quantité manque",
+      "gap_DISPUTED_PART": "Total inconnu : une quantité est contestée",
+      "gap_MIXED_UNITS": "Pas de total : les quantités ont des unités différentes",
+      "exportFrom": "Du (date UTC)",
+      "exportTo": "Au (date UTC)",
+      "exportFailed": "L’export a été refusé.",
+      "code_invalid_query": "La période n’est pas valide.",
+      "code_permission_denied": "Vous n’avez pas le droit pour cela.",
+      "f_seasonal_draft": "Tirant d’eau de la marque saisonnière enregistrée",
+      "f_comparison_method": "Méthode de comparaison approuvée de la compagnie",
+      "methodNote": "Un tirant d’eau supérieur à celui de la marque enregistrée donne NO-GO. READY exige toutes les lectures et une méthode de comparaison approuvée de la compagnie ; sans elle, le résultat reste Inconnu."
     }
   },
   "pairs": {

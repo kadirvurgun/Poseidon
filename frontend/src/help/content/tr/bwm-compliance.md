@@ -2,7 +2,7 @@
 key: bwm-compliance
 title: Balast suyu kayıtları
 roles: [Master, Chief Engineer, Regulatory / Assurance]
-permissions: [certificate.read, daily.deck.read, operations.record.read, operations.record.write, operations.record.verify]
+permissions: [certificate.read, daily.deck.read, operations.record.read, operations.record.write, operations.record.verify, env.book.acceptance.verify]
 related: [certificate-command-center, deck-daily-log, environmental-ops, environmental-records]
 screenshots: []
 reviewed: false
@@ -21,6 +21,7 @@ Bu sayfadaki **Gemi kayıtları** paneli balast suyu kayıt defteri, balast suyu
 - Balast yazıları için güverte jurnali okuma yetkisi (`daily.deck.read`) gerekir.
 - Sayfa yalnız, sahibi olan modülde zaten okuyabildiğiniz kayıtları gösterir.
 - Gemi kayıtlarını okumak için `operations.record.read`, yazmak için `operations.record.write`, doğrulamak için `operations.record.verify` yetkisi gerekir.
+- Elektronik defter kabulüne ilişkin şirket kaydı yalnız hiçbir rol paketinde bulunmayan `env.book.acceptance.verify` yetkisiyle ve değiştirebileceğiniz bir gemi için doğrulanır.
 
 ## Adım adım
 1. Sayfayı açın ve bir gemi seçin.

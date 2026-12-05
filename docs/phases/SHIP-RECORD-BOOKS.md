@@ -33,6 +33,7 @@ Two critical operations: ShipRecordSave and ShipRecordStep. The S1 totals are no
 Permissions:
 - `operations.record.read`, `operations.record.write` and `operations.record.verify`
 - `crew.welfare.read`, `crew.welfare.write` and `crew.welfare.verify`, for welfare and DMLC records
+- `env.book.acceptance.verify`, for the acceptance of an electronic book (in no role bundle)
 
 Screens: environmental-ops, environmental-records, bwm-compliance, isps-security, loadline-control, colreg-navigation, ship-operations, seafarer-welfare and mlc-certification. Only `onboard_complaints` stays not configured.
 
@@ -54,9 +55,35 @@ Account A is the writer and has `operations.record.read` and `operations.record.
 
 The local results are recorded in the final report of this package. PostgreSQL tests are DEFERRED to CI. OpenAPI, `api.d.ts` and the route snapshot were not regenerated.
 
+## Independent QA of ed634161 (REJECT) and the fixes
+
+PostgreSQL diagnostic run 47516602822 of ed634161: 145/145 persistence tests and 13/15 API tests passed. The two failures were in the tests:
+- The checker was expected to see VERIFY over an unknown fact. The product correctly offers only RETURN and INCONCLUSIVE, so the test now asserts that.
+- The ISPS reader had no right on any section of `isps-security`, so the screen correctly answered 403. The reader now has `certificate.read` and gets the screen without the security section.
+
+| Finding | Fix |
+|---|---|
+| H1 load line READY without a comparison | Drafts are compared directly with the draught of the recorded mark: `seasonal_draft` when it is recorded, otherwise `summer_draft`. A draught above it is NO_GO. READY also needs `comparison_method`, a pinned entry of the new company list `LOADLINE_METHODS` (approved by another person, re-checked at VERIFY). Without it the result is UNKNOWN (62.01 paragraph:340-341, 2461-2467). No mean draught, density or stability is computed. The assigned summer freeboard is no observation, so it is not compared. |
+| M1 result on drafts | `ComponentResult` comes only from the verified version in force (the head when VERIFIED or RETRACTION_REQUESTED, the older verified version while a correction is open). It is null otherwise. The decoder refuses any other result. |
+| M2 disputed quantity | A DISPUTED quantity counts as unknown, so VERIFY is refused with `record_facts_unknown`. |
+| M3 acceptance status in the export | Each line pins the acceptance in force when it was posted (`AcceptanceId`, `AcceptanceRevision`). A trigger checks that it is a VERIFY revision of a BOOK_ACCEPTANCE record of the same vessel. The export reads the pin (62.02 paragraph:291). |
+| M4 AI and service accounts | Every author step (save, submit, recall, correct, withdraw, retract) needs one human membership. |
+| M5 head forgery | A deferred constraint trigger checks at commit that the head equals its newest revision (revision, state, hash, content) and that `AcceptedRevision` names a VERIFY revision of the record. |
+| M6 acceptance right | A BOOK_ACCEPTANCE record is verified only with `env.book.acceptance.verify` (in no role bundle) and only for a vessel the person may change. |
+| L1 export period | The panel has from/to dates. A refusal is shown as a message, not downloaded. |
+| L2 idempotency | The book is part of the command fingerprint. The same key sent to another book is refused with `idempotency_key_reused`. |
+| L3 recall of a retraction request | Only the requester may recall it. |
+| L4 Down | The rollback refuses at its start while ship records exist. |
+| L5 CSV numbers and total | A negative number keeps its sign in the CSV. A missing total states why: NO_AMOUNTS, OPERATION_UNKNOWN, CIRCULATION, MISSING_PART, DISPUTED_PART or MIXED_UNITS. |
+| L6 special area | For a discharge or release, `special_area` must be answered. If it is UNKNOWN, VERIFY is blocked (62.02 paragraph:689-691). |
+| L9 named officer | A person whose approved HR account link matches a crew assignment named in the record (officer, OOW, lookout, master called, PIC, SSO, seafarer) cannot decide on the record. |
+
 ## Open
 
 - Not stored: the stability solver result, the permit number and the wage amount.
-- SIGN_PAGE and the export have no API test.
 - `onboard_complaints` is not configured.
 - The `Wave8CompanyRuleKinds` migration Up was changed to a NOT VALID check, so that a down and up round-trip keeps `RECORD_BOOK_CODES` rows.
+- L7: how operation codes are split over the books. 62.02 paragraph:154 lists one MarpolOperationKind set. The per-book split in `ShipRecordPolicy.Operations` is the product's reading, not a source table. The record codes are already company lists (`RECORD_BOOK_CODES`). Making the split a company rule is open.
+- L8: `toolbox_id` stays text until a toolbox talk record exists. Then it becomes a pinned link.
+- L10: ISPS content is stored in the shared ship tables behind the read wall, not in restricted storage (62.01 paragraph:336). Separate restricted storage is open.
+- L9 has no API test, because it needs an approved HR account link fixture.

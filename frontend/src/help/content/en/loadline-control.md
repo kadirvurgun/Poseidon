@@ -37,6 +37,7 @@ The panel **Ship records** on this page holds the load line, freeboard and closi
 - **The source of this information is not configured:** the product has no record for this information. The state is unknown.
 - **Draft / Submitted / Returned / Verified / Not conclusive / Retraction requested / Retracted / Withdrawn:** the state of the ship record. A person who wrote, changed or submitted any version of a record cannot verify it.
 - **Total unknown:** a quantity is missing or disputed, or the units differ. Unknown is never zero.
+- **NO-GO, READY, Unknown (load line):** shown only for the verified version in force. A draught above the draught of the recorded mark (the seasonal mark's draught when it is recorded, otherwise the summer draught) gives NO-GO. READY needs every reading and an approved comparison method of the company, chosen from its approved list of load line comparison methods; without one the result stays Unknown. No mean draught, density correction or stability is computed.
 
 ## What you cannot do / caution
 - The page does not compare the draught with a load line and releases no departure. That decision stays with the Master.

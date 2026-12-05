@@ -7123,7 +7123,8 @@
       "ar_NLS": "Ladungstagebuch (NLS)",
       "ar_GARBAGE": "Mülltagebuch",
       "ar_BWM": "Ballastwasser-Tagebuch",
-      "ar_OTHER_ENVIRONMENTAL": "Sonstige Umweltaufzeichnungen"
+      "ar_OTHER_ENVIRONMENTAL": "Sonstige Umweltaufzeichnungen",
+      "kind_LOADLINE_METHODS": "Freibord-Vergleichsmethoden"
     },
     "HrRule_tsx_copy": {
       "settings": "Einstellungen",
@@ -7809,7 +7810,21 @@
       "f_valid_to": "Gültig bis",
       "f_tank_id": "Tank",
       "f_amounts": "Mengen",
-      "f_content": "Inhalt der Aufzeichnung"
+      "f_content": "Inhalt der Aufzeichnung",
+      "gap_NO_AMOUNTS": "Summe unbekannt: keine Menge erfasst",
+      "gap_OPERATION_UNKNOWN": "Summe unbekannt: der Vorgang ist nicht bekannt",
+      "gap_CIRCULATION": "Keine Summe: das Wasser zirkuliert nur im Schiff",
+      "gap_MISSING_PART": "Summe unbekannt: eine Menge fehlt",
+      "gap_DISPUTED_PART": "Summe unbekannt: eine Menge ist strittig",
+      "gap_MIXED_UNITS": "Keine Summe: die Mengen haben unterschiedliche Einheiten",
+      "exportFrom": "Von (UTC-Datum)",
+      "exportTo": "Bis (UTC-Datum)",
+      "exportFailed": "Der Export wurde abgelehnt.",
+      "code_invalid_query": "Der Zeitraum ist nicht gültig.",
+      "code_permission_denied": "Dafür haben Sie keine Berechtigung.",
+      "f_seasonal_draft": "Tiefgang der erfassten Jahreszeitenmarke",
+      "f_comparison_method": "Genehmigte Vergleichsmethode des Unternehmens",
+      "methodNote": "Ein Tiefgang über dem Tiefgang der erfassten Marke ergibt NO-GO. READY erfordert alle Ablesungen und eine genehmigte Vergleichsmethode des Unternehmens; ohne sie bleibt das Ergebnis Unbekannt."
     }
   },
   "pairs": {

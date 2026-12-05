@@ -2,7 +2,7 @@
 key: environmental-records
 title: MARPOL ve çevre kayıtları
 roles: [Master, Chief Engineer, DPA / HSEQ]
-permissions: [certificate.read, daily.engine.read, operations.fuel.read, hse.safety_event.read, operations.record.read, operations.record.write, operations.record.verify]
+permissions: [certificate.read, daily.engine.read, operations.fuel.read, hse.safety_event.read, operations.record.read, operations.record.write, operations.record.verify, env.book.acceptance.verify]
 related: [environmental-ops, marpol-control, fuel-bunker-log, engine-daily-log, safety-events]
 screenshots: []
 reviewed: false
@@ -20,6 +20,7 @@ Bu sayfadaki **Gemi kayıtları** paneli petrol, kargo (NLS), çöp ve diğer ç
 - Her liste kendi modülünün okuma yetkisini ister; örneğin `certificate.read`, `daily.engine.read` veya `hse.safety_event.read`.
 - Sayfa yalnız, sahibi olan modülde zaten okuyabildiğiniz kayıtları gösterir.
 - Gemi kayıtlarını okumak için `operations.record.read`, yazmak için `operations.record.write`, doğrulamak için `operations.record.verify` yetkisi gerekir.
+- Elektronik defter kabulüne ilişkin şirket kaydı yalnız hiçbir rol paketinde bulunmayan `env.book.acceptance.verify` yetkisiyle ve değiştirebileceğiniz bir gemi için doğrulanır.
 
 ## Adım adım
 1. Sayfayı açın ve bir gemi seçin.

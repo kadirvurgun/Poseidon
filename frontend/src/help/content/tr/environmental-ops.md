@@ -2,7 +2,7 @@
 key: environmental-ops
 title: Çevre operasyonları
 roles: [Master, Chief Engineer, DPA / HSEQ]
-permissions: [directory.read, operations.record.read, operations.record.write, operations.record.verify]
+permissions: [directory.read, operations.record.read, operations.record.write, operations.record.verify, env.book.acceptance.verify]
 related: [operations-workspace, engine-daily-log, fuel-bunker-log, safety-events]
 screenshots: []
 reviewed: false
@@ -20,6 +20,7 @@ Bu sayfadaki **Gemi kayıtları** paneli petrol, kargo (NLS), çöp ve diğer ç
 - Dizin okuma yetkisi (`directory.read`) ve bu sayfadaki en az bir temel listenin modül okuma yetkisi gerekir. Yetkiniz olmayan listeler sayfada yer almaz.
 - Sayfa yalnız gemileri kapsar; römorkörler listelenmez.
 - Gemi kayıtlarını okumak için `operations.record.read`, yazmak için `operations.record.write`, doğrulamak için `operations.record.verify` yetkisi gerekir.
+- Elektronik defter kabulüne ilişkin şirket kaydı yalnız hiçbir rol paketinde bulunmayan `env.book.acceptance.verify` yetkisiyle ve değiştirebileceğiniz bir gemi için doğrulanır.
 
 ## Adım adım
 1. Sayfayı açın ve listeden bir gemi seçin. Gemi otomatik seçilmez.

@@ -7123,7 +7123,8 @@
       "ar_NLS": "Libro registro de carga (NLS)",
       "ar_GARBAGE": "Libro registro de basuras",
       "ar_BWM": "Libro registro del agua de lastre",
-      "ar_OTHER_ENVIRONMENTAL": "Otros registros ambientales"
+      "ar_OTHER_ENVIRONMENTAL": "Otros registros ambientales",
+      "kind_LOADLINE_METHODS": "Métodos de comparación de la línea de carga"
     },
     "HrRule_tsx_copy": {
       "settings": "Configuración",
@@ -7809,7 +7810,21 @@
       "f_valid_to": "Válido hasta",
       "f_tank_id": "Tanque",
       "f_amounts": "Cantidades",
-      "f_content": "Contenido del registro"
+      "f_content": "Contenido del registro",
+      "gap_NO_AMOUNTS": "Total desconocido: no hay ninguna cantidad registrada",
+      "gap_OPERATION_UNKNOWN": "Total desconocido: la operación no se conoce",
+      "gap_CIRCULATION": "Sin total: el agua solo circula dentro del buque",
+      "gap_MISSING_PART": "Total desconocido: falta una cantidad",
+      "gap_DISPUTED_PART": "Total desconocido: una cantidad está en disputa",
+      "gap_MIXED_UNITS": "Sin total: las cantidades tienen unidades distintas",
+      "exportFrom": "Desde (fecha UTC)",
+      "exportTo": "Hasta (fecha UTC)",
+      "exportFailed": "La exportación fue rechazada.",
+      "code_invalid_query": "El período no es válido.",
+      "code_permission_denied": "No tiene permiso para esto.",
+      "f_seasonal_draft": "Calado de la marca estacional registrada",
+      "f_comparison_method": "Método de comparación aprobado por la compañía",
+      "methodNote": "Un calado por encima del calado de la marca registrada da NO-GO. READY requiere todas las lecturas y un método de comparación aprobado por la compañía; sin él, el resultado sigue siendo Desconocido."
     }
   },
   "pairs": {

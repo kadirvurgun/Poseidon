@@ -37,6 +37,7 @@ Bu sayfadaki **Gemi kayıtları** paneli yükleme sınırı, fribord ve kapatma 
 - **Bu bilginin kaynağı yapılandırılmadı:** üründe bu bilgi için kayıt yoktur. Durum bilinmiyor.
 - **Taslak / Gönderildi / İade edildi / Doğrulandı / Sonuçsuz / Geri çekme istendi / Geri çekildi / Vazgeçildi:** gemi kaydının durumudur. Bir kaydın herhangi bir sürümünü yazan, değiştiren veya gönderen kişi onu doğrulayamaz.
 - **Toplam bilinmiyor:** bir miktar eksik veya itirazlıdır ya da birimler farklıdır. Bilinmeyen asla sıfır sayılmaz.
+- **NO-GO, READY, Bilinmiyor (yükleme sınırı):** yalnız yürürlükteki doğrulanmış sürüm için gösterilir. Kaydedilen markanın su çekiminin (kaydedildiyse mevsimsel markanın, yoksa yaz su çekiminin) üzerindeki bir su çekimi NO-GO verir. READY için tüm okumalar ve şirketin onaylı yükleme sınırı karşılaştırma yöntemleri listesinden seçilen bir yöntem gerekir; yöntem yoksa sonuç Bilinmiyor kalır. Ortalama su çekimi, yoğunluk düzeltmesi veya stabilite hesaplanmaz.
 
 ## Yapamazsınız / dikkat
 - Sayfa draftı yükleme sınırıyla karşılaştırmaz ve kalkışa izin vermez. Karar Master'a aittir.

@@ -7123,7 +7123,8 @@
       "ar_NLS": "Lastipäiväkirja (NLS)",
       "ar_GARBAGE": "Jätepäiväkirja",
       "ar_BWM": "Painolastivesipäiväkirja",
-      "ar_OTHER_ENVIRONMENTAL": "Muut ympäristökirjaukset"
+      "ar_OTHER_ENVIRONMENTAL": "Muut ympäristökirjaukset",
+      "kind_LOADLINE_METHODS": "Lastiviivan vertailumenetelmät"
     },
     "HrRule_tsx_copy": {
       "settings": "Asetukset",
@@ -7809,7 +7810,21 @@
       "f_valid_to": "Voimassa asti",
       "f_tank_id": "Säiliö",
       "f_amounts": "Määrät",
-      "f_content": "Kirjauksen sisältö"
+      "f_content": "Kirjauksen sisältö",
+      "gap_NO_AMOUNTS": "Summa tuntematon: määrää ei ole kirjattu",
+      "gap_OPERATION_UNKNOWN": "Summa tuntematon: toimenpidettä ei tunneta",
+      "gap_CIRCULATION": "Ei summaa: vesi vain kiertää aluksen sisällä",
+      "gap_MISSING_PART": "Summa tuntematon: yksi määrä puuttuu",
+      "gap_DISPUTED_PART": "Summa tuntematon: yksi määrä on kiistanalainen",
+      "gap_MIXED_UNITS": "Ei summaa: määrillä on eri yksiköt",
+      "exportFrom": "Alkaen (UTC-päivä)",
+      "exportTo": "Asti (UTC-päivä)",
+      "exportFailed": "Vienti hylättiin.",
+      "code_invalid_query": "Jakso ei ole kelvollinen.",
+      "code_permission_denied": "Sinulla ei ole tähän oikeutta.",
+      "f_seasonal_draft": "Kirjatun vuodenaikamerkin syväys",
+      "f_comparison_method": "Yhtiön hyväksymä vertailumenetelmä",
+      "methodNote": "Kirjatun merkin syväystä suurempi syväys antaa NO-GO. READY edellyttää kaikkia lukemia ja yhtiön hyväksymää vertailumenetelmää; ilman sitä tulos jää tuntemattomaksi."
     }
   },
   "pairs": {

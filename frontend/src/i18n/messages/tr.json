@@ -7123,7 +7123,8 @@
       "ar_NLS": "Yük Kayıt Defteri (NLS)",
       "ar_GARBAGE": "Çöp Kayıt Defteri",
       "ar_BWM": "Balast Suyu Kayıt Defteri",
-      "ar_OTHER_ENVIRONMENTAL": "Diğer çevre kayıtları"
+      "ar_OTHER_ENVIRONMENTAL": "Diğer çevre kayıtları",
+      "kind_LOADLINE_METHODS": "Yükleme sınırı karşılaştırma yöntemleri"
     },
     "HrRule_tsx_copy": {
       "settings": "Ayarlar",
@@ -7809,7 +7810,21 @@
       "f_valid_to": "Geçerlilik bitişi",
       "f_tank_id": "Tank",
       "f_amounts": "Miktarlar",
-      "f_content": "Kayıt içeriği"
+      "f_content": "Kayıt içeriği",
+      "gap_NO_AMOUNTS": "Toplam bilinmiyor: hiçbir miktar kaydedilmedi",
+      "gap_OPERATION_UNKNOWN": "Toplam bilinmiyor: işlem bilinmiyor",
+      "gap_CIRCULATION": "Toplam yok: su yalnızca gemi içinde dolaşıyor",
+      "gap_MISSING_PART": "Toplam bilinmiyor: bir miktar eksik",
+      "gap_DISPUTED_PART": "Toplam bilinmiyor: bir miktar itirazlı",
+      "gap_MIXED_UNITS": "Toplam yok: miktarların birimleri farklı",
+      "exportFrom": "Başlangıç (UTC tarihi)",
+      "exportTo": "Bitiş (UTC tarihi)",
+      "exportFailed": "Dışa aktarma reddedildi.",
+      "code_invalid_query": "Dönem geçerli değil.",
+      "code_permission_denied": "Bunun için yetkiniz yok.",
+      "f_seasonal_draft": "Kaydedilen mevsimsel markanın su çekimi",
+      "f_comparison_method": "Şirketin onaylı karşılaştırma yöntemi",
+      "methodNote": "Kaydedilen markanın su çekiminin üzerindeki bir su çekimi NO-GO verir. READY için tüm okumalar ve şirketin onaylı bir karşılaştırma yöntemi gerekir; yöntem yoksa sonuç Bilinmiyor kalır."
     }
   },
   "pairs": {

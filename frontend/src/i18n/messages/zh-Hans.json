@@ -7123,7 +7123,8 @@
       "ar_NLS": "货物记录簿（NLS）",
       "ar_GARBAGE": "垃圾记录簿",
       "ar_BWM": "压载水记录簿",
-      "ar_OTHER_ENVIRONMENTAL": "其他环境记录"
+      "ar_OTHER_ENVIRONMENTAL": "其他环境记录",
+      "kind_LOADLINE_METHODS": "载重线比较方法"
     },
     "HrRule_tsx_copy": {
       "settings": "设置",
@@ -7809,7 +7810,21 @@
       "f_valid_to": "有效至",
       "f_tank_id": "舱",
       "f_amounts": "数量",
-      "f_content": "记录内容"
+      "f_content": "记录内容",
+      "gap_NO_AMOUNTS": "合计未知：未记录任何数量",
+      "gap_OPERATION_UNKNOWN": "合计未知：作业不明",
+      "gap_CIRCULATION": "无合计：水仅在船内循环",
+      "gap_MISSING_PART": "合计未知：缺少一个数量",
+      "gap_DISPUTED_PART": "合计未知：一个数量有争议",
+      "gap_MIXED_UNITS": "无合计：各数量单位不同",
+      "exportFrom": "自（UTC 日期）",
+      "exportTo": "至（UTC 日期）",
+      "exportFailed": "导出被拒绝。",
+      "code_invalid_query": "期间无效。",
+      "code_permission_denied": "您无权执行此操作。",
+      "f_seasonal_draft": "所记录季节载重线标志的吃水",
+      "f_comparison_method": "公司批准的比较方法",
+      "methodNote": "吃水超过所记录标志的吃水即为 NO-GO。READY 需要全部读数和公司批准的比较方法；没有该方法时结果保持未知。"
     }
   },
   "pairs": {

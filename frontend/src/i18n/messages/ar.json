@@ -7123,7 +7123,8 @@
       "ar_NLS": "سجل البضائع (NLS)",
       "ar_GARBAGE": "سجل القمامة",
       "ar_BWM": "سجل مياه الصابورة",
-      "ar_OTHER_ENVIRONMENTAL": "سجلات بيئية أخرى"
+      "ar_OTHER_ENVIRONMENTAL": "سجلات بيئية أخرى",
+      "kind_LOADLINE_METHODS": "طرق مقارنة خط التحميل"
     },
     "HrRule_tsx_copy": {
       "settings": "الإعدادات",
@@ -7809,7 +7810,21 @@
       "f_valid_to": "صالحة حتى",
       "f_tank_id": "الخزان",
       "f_amounts": "الكميات",
-      "f_content": "محتوى السجل"
+      "f_content": "محتوى السجل",
+      "gap_NO_AMOUNTS": "المجموع غير معروف: لم تُسجَّل أي كمية",
+      "gap_OPERATION_UNKNOWN": "المجموع غير معروف: العملية غير معروفة",
+      "gap_CIRCULATION": "لا مجموع: الماء يدور داخل السفينة فقط",
+      "gap_MISSING_PART": "المجموع غير معروف: إحدى الكميات مفقودة",
+      "gap_DISPUTED_PART": "المجموع غير معروف: إحدى الكميات متنازع عليها",
+      "gap_MIXED_UNITS": "لا مجموع: للكميات وحدات مختلفة",
+      "exportFrom": "من (تاريخ UTC)",
+      "exportTo": "إلى (تاريخ UTC)",
+      "exportFailed": "رُفض التصدير.",
+      "code_invalid_query": "الفترة غير صالحة.",
+      "code_permission_denied": "ليس لديك صلاحية لذلك.",
+      "f_seasonal_draft": "غاطس علامة الموسم المسجلة",
+      "f_comparison_method": "طريقة المقارنة المعتمدة من الشركة",
+      "methodNote": "الغاطس الذي يزيد على غاطس العلامة المسجلة يعطي NO-GO. تتطلب READY جميع القراءات وطريقة مقارنة معتمدة من الشركة؛ وبدونها تبقى النتيجة غير معروفة."
     }
   },
   "pairs": {

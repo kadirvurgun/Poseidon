@@ -135,8 +135,33 @@ function BookHead({ ctx, list }: { ctx: Ctx; list: RecordList }) {
           <div><dt>{v.acceptedPeriod}</dt><dd><bdi>{b.acceptedFrom} – {b.acceptedUntil ?? v.openEnded}</bdi></dd></div>
           {b.conditions && <div><dt>{v.f_conditions}</dt><dd><bdi>{b.conditions}</bdi></dd></div>}</dl></>}
     <p>{fill(v.linesSigned, { lines: b.lines, signed: b.signedLines })}{b.lastSignedAt && <> · {v.lastSigned}: {showInstant(language, b.lastSignedAt, v)}</>}</p>
-    {list.canExport && <p><a href={shipRecordsApi.exportHref(vessel, kind)} download>{v.export}</a> <small>{v.exportNote}</small></p>}
+    {list.canExport && <BookExport v={v} vessel={vessel} kind={kind}/>}
   </div>
+}
+// The lines of one period as a company copy. A refusal (too many lines, no right) is shown as a message and never saved as a file.
+function BookExport({ v, vessel, kind }: { v: Copy; vessel: string; kind: RecordKind }) {
+  const [from, setFrom] = useState(''), [to, setTo] = useState(''), [busy, setBusy] = useState(false), [failed, setFailed] = useState<string | null>(null)
+  const invalid = from !== '' && to !== '' && to < from
+  const download = async (e: FormEvent) => {
+    e.preventDefault(); if (invalid || busy) return
+    setBusy(true); setFailed(null)
+    try {
+      const response = await fetch(shipRecordsApi.exportHref(vessel, kind, from || null, to || null), { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'text/csv' } })
+      if (!response.ok) {
+        let body: { code?: unknown } = {}
+        try { body = await response.json() } catch { /* Proxy errors need not be JSON. */ }
+        setFailed(typeof body.code === 'string' && /^[a-z_]{1,64}$/.test(body.code) ? body.code : 'request_failed'); return
+      }
+      const url = URL.createObjectURL(await response.blob()), link = document.createElement('a')
+      link.href = url; link.download = `poseidon-${kind.toLowerCase().replaceAll('_', '-')}.csv`; link.click(); URL.revokeObjectURL(url)
+    } catch { setFailed('request_failed') } finally { setBusy(false) }
+  }
+  return <form className="hr-form" aria-label={v.export} onSubmit={download} data-export={kind}>
+    <label>{v.exportFrom} <input type="date" value={from} onChange={e => setFrom(e.target.value)}/></label>{' '}
+    <label>{v.exportTo} <input type="date" value={to} onChange={e => setTo(e.target.value)}/></label>{' '}
+    <Button type="submit" size="sm" variant="outline" disabled={busy || invalid}>{v.export}</Button> <small>{v.exportNote}</small>
+    {failed && <p role="alert" data-code={failed}>{v.exportFailed} {say(v, 'code_' + failed, '')}</p>}
+  </form>
 }
 function StateBadge({ v, state }: { v: Copy; state: string }) {
   return <Badge tone={state === 'VERIFIED' ? 'info' : ['RETRACTED', 'WITHDRAWN'].includes(state) ? 'neutral' : 'warning'} data-status={state}>{say(v, 'st_' + state, state)}</Badge>
@@ -146,7 +171,8 @@ function ResultBadge({ v, result }: { v: Copy; result: string }) {
   return <Badge tone={result === 'NO_GO' ? 'danger' : result === 'READY' ? 'info' : 'warning'} data-result={result}>{say(v, 'r_' + result, result)}</Badge>
 }
 function TotalText({ v, r }: { v: Copy; r: ShipRecord }) {
-  return r.total ? <span data-total={r.total.quantity}>{v.total}: <bdi>{r.total.quantity} {r.total.unit}</bdi></span> : <span data-total="unknown">{v.totalUnknown}</span>
+  return r.total ? <span data-total={r.total.quantity}>{v.total}: <bdi>{r.total.quantity} {r.total.unit}</bdi></span>
+    : <span data-total="unknown" data-gap={r.totalGap ?? ''}>{r.totalGap ? say(v, 'gap_' + r.totalGap, v.totalUnknown) : v.totalUnknown}</span>
 }
 
 function Content({ ctx, fields, content }: { ctx: Ctx; fields: FieldDef[]; content: ShipContent }) {
@@ -170,6 +196,7 @@ function Detail({ ctx, id, fields }: { ctx: Ctx; id: string; fields: FieldDef[] 
       <Content ctx={ctx} fields={fields} content={r.content}/>
       {isBook(kind) && <p><TotalText v={v} r={r}/></p>}
       {r.componentResult && <p>{v.componentResult}: <ResultBadge v={v} result={r.componentResult}/> <small>{v.componentNote}</small></p>}
+      {kind === 'LOADLINE' && <p className="technical-note" data-method-note="">{v.methodNote}</p>}
       {r.missing.length > 0 && <div data-state="missing"><p>{v.missing}</p><ul>{r.missing.map(f => <li key={f} data-field={f}>{say(v, 'f_' + f, f)}</li>)}</ul></div>}
       {r.unknowns.length > 0 && <div data-state="unknown"><p>{v.unknowns}</p><ul>{r.unknowns.map(f => <li key={f} data-field={f}>{say(v, 'f_' + f, f)}</li>)}</ul></div>}
       {r.accepted && <details><summary>{v.accepted} ({r.acceptedRevision})</summary><Content ctx={ctx} fields={fields} content={r.accepted}/></details>}

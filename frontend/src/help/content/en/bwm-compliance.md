@@ -2,7 +2,7 @@
 key: bwm-compliance
 title: Ballast water records
 roles: [Master, Chief Engineer, Regulatory / Assurance]
-permissions: [certificate.read, daily.deck.read, operations.record.read, operations.record.write, operations.record.verify]
+permissions: [certificate.read, daily.deck.read, operations.record.read, operations.record.write, operations.record.verify, env.book.acceptance.verify]
 related: [certificate-command-center, deck-daily-log, environmental-ops, environmental-records]
 screenshots: []
 reviewed: false
@@ -21,6 +21,7 @@ The panel **Ship records** on this page holds the ballast water record book, the
 - The ballast entries need deck log read permission (`daily.deck.read`).
 - The page shows only records that you may already read in the module that owns them.
 - To read the ship records you need `operations.record.read`; to write them `operations.record.write`; to verify them `operations.record.verify`.
+- The company's record of an accepted electronic book is verified only with `env.book.acceptance.verify`, which no role bundle carries, for a vessel you may change.
 
 ## Step by step
 1. Open the page and choose a vessel.

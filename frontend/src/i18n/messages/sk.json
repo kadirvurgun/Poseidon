@@ -7123,7 +7123,8 @@
       "ar_NLS": "Kniha záznamov o náklade (NLS)",
       "ar_GARBAGE": "Kniha záznamov o odpadkoch",
       "ar_BWM": "Kniha záznamov o balastovej vode",
-      "ar_OTHER_ENVIRONMENTAL": "Ostatné environmentálne záznamy"
+      "ar_OTHER_ENVIRONMENTAL": "Ostatné environmentálne záznamy",
+      "kind_LOADLINE_METHODS": "Porovnávacie metódy nákladovej čiary"
     },
     "HrRule_tsx_copy": {
       "settings": "Nastavenia",
@@ -7809,7 +7810,21 @@
       "f_valid_to": "Platné do",
       "f_tank_id": "Nádrž",
       "f_amounts": "Množstvá",
-      "f_content": "Obsah záznamu"
+      "f_content": "Obsah záznamu",
+      "gap_NO_AMOUNTS": "Súčet neznámy: nie je zapísané žiadne množstvo",
+      "gap_OPERATION_UNKNOWN": "Súčet neznámy: operácia nie je známa",
+      "gap_CIRCULATION": "Žiadny súčet: voda iba cirkuluje vnútri lode",
+      "gap_MISSING_PART": "Súčet neznámy: jedno množstvo chýba",
+      "gap_DISPUTED_PART": "Súčet neznámy: jedno množstvo je sporné",
+      "gap_MIXED_UNITS": "Žiadny súčet: množstvá majú rôzne jednotky",
+      "exportFrom": "Od (dátum UTC)",
+      "exportTo": "Do (dátum UTC)",
+      "exportFailed": "Export bol odmietnutý.",
+      "code_invalid_query": "Obdobie nie je platné.",
+      "code_permission_denied": "Na to nemáte oprávnenie.",
+      "f_seasonal_draft": "Ponor zapísanej sezónnej značky",
+      "f_comparison_method": "Schválená porovnávacia metóda spoločnosti",
+      "methodNote": "Ponor nad ponorom zapísanej značky dáva NO-GO. READY vyžaduje všetky odčítania a schválenú porovnávaciu metódu spoločnosti; bez nej zostáva výsledok Neznámy."
     }
   },
   "pairs": {

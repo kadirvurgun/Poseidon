@@ -19,19 +19,20 @@ const fields = [
 ]
 const content = { fields: { operation: { state: 'Known', value: 'GARBAGE_HANDOVER', reason: null }, start_time: { state: 'Known', value: '2026-12-04T08:00:00Z', reason: null },
   method: { state: 'Unknown', value: null, reason: 'FICTIONAL not read' } }, amounts: [{ tankId: null, name: 'FICTIONAL plastics', quantity: null, unit: 'm3', quality: 'MISSING' }] }
-const item = (patch: object = {}) => ({ id: record, kind: 'GARBAGE', revision: 3, version: 9, state: 'SUBMITTED', category: 'GARBAGE_HANDOVER', occurredAt: at, content, total: null, componentResult: null,
+const item = (patch: object = {}) => ({ id: record, kind: 'GARBAGE', revision: 3, version: 9, state: 'SUBMITTED', category: 'GARBAGE_HANDOVER', occurredAt: at, content, total: null, totalGap: 'MISSING_PART', componentResult: null,
   acceptedRevision: null, accepted: null, missing: [], unknowns: ['method', 'amounts'], actions: ['RETURN', 'INCONCLUSIVE'], canEdit: false, savedAt: at, entries: [], ...patch })
 const book = { acceptanceState: 'NOT_RECORDED', acceptedBy: null, acceptanceDocument: null, conditions: null, acceptedFrom: null, acceptedUntil: null, lines: 0, signedLines: 0, lastSignedAt: null }
 const list = (items: object[], patch: object = {}) => ({ vesselId: ship, kind: 'GARBAGE', fields, items, hasMore: false, canWrite: true, canVerify: true, canExport: true, book, ...patch })
 const detail = (head: object = item()) => ({ id: record, record: head, history: [{ revision: 3, action: 'SUBMIT', state: 'SUBMITTED', cause: null, reason: null, content, actorIsYou: false, savedAt: at }] })
 
-let replies: Record<string, unknown>, sent: { path: string; body: Record<string, unknown> }[], refusal: { status: number; body: object } | null
+let replies: Record<string, unknown>, sent: { path: string; body: Record<string, unknown> }[], refusal: { status: number; body: object } | null, exported: string[], exportReply: Response
 beforeEach(async () => {
-  await changeAppLanguage('en', false); sent = []; replies = {}; refusal = null
+  await changeAppLanguage('en', false); sent = []; replies = {}; refusal = null; exported = []; exportReply = json({ code: 'record_limit_reached' }, 422)
   vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
     const path = String(input).replace(/^.*\/api\/v1\//, '')
     if (path === 'auth/session') return json({ authenticated: true, canRead: true, actorId: actor, tenantId: ship, csrfToken: 'synthetic-only' })
     if (init?.method === 'POST') { sent.push({ path, body: JSON.parse(String(init.body)) }); return refusal ? json(refusal.body, refusal.status) : json(detail()) }
+    if (path.includes('/export')) { exported.push(path); return exportReply }
     if (path.startsWith('record-references/')) return json({ vesselId: ship, kind: 'GARBAGE', field: 'tank_id', state: 'AVAILABLE', companyList: null, items: [], hasMore: false })
     return Object.hasOwn(replies, path) ? json(replies[path]) : json({ code: 'resource_not_found' }, 404)
   }))
@@ -47,7 +48,16 @@ it('says that the book is a company record without a recorded flag acceptance an
   expect(await screen.findByText('Company record. Flag acceptance not recorded.')).toBeTruthy()
   expect(shown.container.querySelector('[data-acceptance]')?.getAttribute('data-acceptance')).toBe('NOT_RECORDED')
   expect(shown.container.querySelector('[data-total]')?.getAttribute('data-total')).toBe('unknown')
-  expect(screen.getByRole('link', { name: 'Export the book (CSV)' }).getAttribute('href')).toBe(`/api/v1/ship-records/GARBAGE/export?vesselId=${ship}`)
+  expect(shown.container.querySelector('[data-total]')?.textContent).toBe('Total unknown: a quantity is missing')
+  // A refused export is a message with its reason, never a downloaded file.
+  const exporter = screen.getByRole('form', { name: 'Export the book (CSV)' })
+  fireEvent.change(within(exporter).getByLabelText('From (UTC date)'), { target: { value: '2026-12-01' } })
+  fireEvent.change(within(exporter).getByLabelText('To (UTC date)'), { target: { value: '2026-12-04' } })
+  fireEvent.click(within(exporter).getByRole('button', { name: 'Export the book (CSV)' }))
+  expect((await within(exporter).findByRole('alert')).getAttribute('data-code')).toBe('record_limit_reached')
+  expect(exported).toEqual([`ship-records/GARBAGE/export?vesselId=${ship}&from=2026-12-01&to=2026-12-04`])
+  fireEvent.change(within(exporter).getByLabelText('From (UTC date)'), { target: { value: '2026-12-05' } })
+  expect(within(exporter).getByRole('button', { name: 'Export the book (CSV)' })).toHaveProperty('disabled', true)
   fireEvent.click(screen.getByRole('button', { name: /Handed over to a reception facility/ }))
   const facts = await waitFor(() => { const node = shown.container.querySelector('[data-detail]'); expect(node).toBeTruthy(); return node as HTMLElement })
   expect(facts.querySelector('[data-field=method]')?.getAttribute('data-fact')).toBe('Unknown')
@@ -107,6 +117,16 @@ it('refuses answers that break the contract', async () => {
   await expect(decode(list([item({ total: { quantity: '1', unit: 'm3' } })]))).rejects.toBeTruthy()
   await expect(decode(list([item()], { book: { ...book, acceptanceState: 'RECORDED_BY_COMPANY' } }))).rejects.toBeTruthy()
   await expect(decode(list([item({ componentResult: 'READY' })]))).rejects.toBeTruthy()
+  // A book without a total says why; a total and a reason together contradict each other.
+  await expect(decode(list([item({ totalGap: null })]))).rejects.toBeTruthy()
+  // A load line result belongs to the verified version in force only, never to a draft.
+  const loadline = (patch: object) => ({ ...list([item({ kind: 'LOADLINE', category: null, totalGap: null, content: { fields: {}, amounts: [] }, ...patch })], { kind: 'LOADLINE', book: null, canExport: false }) })
+  const decodeLoadLine = (value: unknown) => { replies[`ship-records/LOADLINE?vesselId=${ship}`] = value; return shipRecordsApi.list(ship, 'LOADLINE', 0, new AbortController().signal) }
+  await expect(decodeLoadLine(loadline({ state: 'DRAFT', componentResult: 'READY' }))).rejects.toBeTruthy()
+  await expect(decodeLoadLine(loadline({ state: 'DRAFT', componentResult: null }))).resolves.toBeTruthy()
+  await expect(decodeLoadLine(loadline({ state: 'VERIFIED', acceptedRevision: 3, actions: [], componentResult: 'UNKNOWN' }))).resolves.toBeTruthy()
+  await expect(decodeLoadLine(loadline({ state: 'DRAFT', acceptedRevision: 2, componentResult: 'READY' }))).resolves.toBeTruthy()
+  await expect(decodeLoadLine(loadline({ state: 'RETRACTED', acceptedRevision: 2, actions: [], componentResult: 'NO_GO' }))).rejects.toBeTruthy()
   await expect(decode(list([item({ content: { ...content, amounts: [{ tankId: tank, name: 'FICTIONAL', quantity: '1', unit: 'm3', quality: 'MEASURED' }] } })]))).rejects.toBeTruthy()
   await expect(decode({ ...ok, vesselId: actor })).rejects.toBeTruthy()
 })

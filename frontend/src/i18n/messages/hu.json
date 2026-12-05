@@ -7123,7 +7123,8 @@
       "ar_NLS": "Rakománynapló (NLS)",
       "ar_GARBAGE": "Hulladéknapló",
       "ar_BWM": "Ballasztvíz-napló",
-      "ar_OTHER_ENVIRONMENTAL": "Egyéb környezetvédelmi nyilvántartások"
+      "ar_OTHER_ENVIRONMENTAL": "Egyéb környezetvédelmi nyilvántartások",
+      "kind_LOADLINE_METHODS": "Merülési vonal összehasonlító módszerei"
     },
     "HrRule_tsx_copy": {
       "settings": "Beállítások",
@@ -7809,7 +7810,21 @@
       "f_valid_to": "Érvényes eddig",
       "f_tank_id": "Tartály",
       "f_amounts": "Mennyiségek",
-      "f_content": "A nyilvántartás tartalma"
+      "f_content": "A nyilvántartás tartalma",
+      "gap_NO_AMOUNTS": "Összeg ismeretlen: nincs rögzített mennyiség",
+      "gap_OPERATION_UNKNOWN": "Összeg ismeretlen: a művelet nem ismert",
+      "gap_CIRCULATION": "Nincs összeg: a víz csak a hajón belül kering",
+      "gap_MISSING_PART": "Összeg ismeretlen: egy mennyiség hiányzik",
+      "gap_DISPUTED_PART": "Összeg ismeretlen: egy mennyiség vitatott",
+      "gap_MIXED_UNITS": "Nincs összeg: a mennyiségek mértékegysége eltér",
+      "exportFrom": "Ettől (UTC dátum)",
+      "exportTo": "Eddig (UTC dátum)",
+      "exportFailed": "Az exportálás elutasítva.",
+      "code_invalid_query": "Az időszak nem érvényes.",
+      "code_permission_denied": "Ehhez nincs jogosultsága.",
+      "f_seasonal_draft": "A rögzített évszakos jel merülése",
+      "f_comparison_method": "A társaság jóváhagyott összehasonlító módszere",
+      "methodNote": "A rögzített jel merülésénél nagyobb merülés NO-GO eredményt ad. A READY minden leolvasást és a társaság jóváhagyott összehasonlító módszerét igényli; enélkül az eredmény Ismeretlen marad."
     }
   },
   "pairs": {

@@ -17,7 +17,7 @@ export const isReferenceToken = (value: unknown): value is string => typeof valu
 const token: Check<string> = (v): v is string => isReferenceToken(v)
 const option0 = rec<ReferenceOption>({ token, source: text, id: guid, revision: int, label: text, qualification: text })
 const option: Check<ReferenceOption> = (v): v is ReferenceOption => option0(v) && v.token === `${v.source}:${v.id}@${v.revision}`
-const options0 = rec<ReferenceOptions>({ vesselId: guid, kind: one(kinds), field: text, state: one(['AVAILABLE', 'ACCESS_REQUIRED', 'LIST_NOT_APPROVED']), companyList: nul(one(['PORT_LIST', 'SUPPLIER_LIST', 'RECORD_BOOK_CODES'])), items: arr(option, 50), hasMore: bool })
+const options0 = rec<ReferenceOptions>({ vesselId: guid, kind: one(kinds), field: text, state: one(['AVAILABLE', 'ACCESS_REQUIRED', 'LIST_NOT_APPROVED']), companyList: nul(one(['PORT_LIST', 'SUPPLIER_LIST', 'RECORD_BOOK_CODES', 'LOADLINE_METHODS'])), items: arr(option, 50), hasMore: bool })
 // Nothing can be chosen from a source the person may not read or from a list nobody approved.
 const options: Check<ReferenceOptions> = (v): v is ReferenceOptions => options0(v) && (v.state === 'AVAILABLE' || v.items.length === 0 && !v.hasMore) && (v.state !== 'LIST_NOT_APPROVED' || v.companyList !== null)
 const name0 = rec<ReferenceName>({ field: text, token, state: one(['CURRENT', 'CHANGED', 'NOT_ASSIGNED_NOW', 'REVIEW_REQUIRED', 'UNAVAILABLE']), label: nul(text) })

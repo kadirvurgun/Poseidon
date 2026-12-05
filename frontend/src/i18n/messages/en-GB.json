@@ -7123,7 +7123,8 @@
       "ar_NLS": "Cargo record book (NLS)",
       "ar_GARBAGE": "Garbage record book",
       "ar_BWM": "Ballast water record book",
-      "ar_OTHER_ENVIRONMENTAL": "Other environmental records"
+      "ar_OTHER_ENVIRONMENTAL": "Other environmental records",
+      "kind_LOADLINE_METHODS": "Load line comparison methods"
     },
     "HrRule_tsx_copy": {
       "settings": "Settings",
@@ -7809,7 +7810,21 @@
       "f_valid_to": "Valid until",
       "f_tank_id": "Tank",
       "f_amounts": "Quantities",
-      "f_content": "Record content"
+      "f_content": "Record content",
+      "gap_NO_AMOUNTS": "Total unknown: no amount is recorded",
+      "gap_OPERATION_UNKNOWN": "Total unknown: the operation is not known",
+      "gap_CIRCULATION": "No total: the water only circulates within the ship",
+      "gap_MISSING_PART": "Total unknown: a quantity is missing",
+      "gap_DISPUTED_PART": "Total unknown: a quantity is disputed",
+      "gap_MIXED_UNITS": "No total: the amounts have different units",
+      "exportFrom": "From (UTC date)",
+      "exportTo": "To (UTC date)",
+      "exportFailed": "The export was refused.",
+      "code_invalid_query": "The period is not valid.",
+      "code_permission_denied": "You do not have the right for this.",
+      "f_seasonal_draft": "Draught of the recorded seasonal mark",
+      "f_comparison_method": "Approved comparison method of the company",
+      "methodNote": "A draught above the draught of the recorded mark gives NO-GO. READY needs every reading and an approved comparison method of the company; without one the result stays Unknown."
     }
   },
   "pairs": {
