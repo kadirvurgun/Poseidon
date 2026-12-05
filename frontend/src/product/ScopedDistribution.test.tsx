@@ -116,6 +116,6 @@ it('THEME-CHART-01 legend swatches use chart/status tokens and missing tokens ke
   expect(engine.render).not.toHaveBeenCalled()
   const swatches = screen.getByRole('figure').querySelectorAll('i')
   expect(swatches[0].getAttribute('style')).toContain('var(--chart-2)')
-  expect(swatches[1].getAttribute('style')).toContain('var(--muted-foreground)')
+  expect(swatches[1].getAttribute('style')).toContain('var(--unknown-text)')
   expect(screen.getByRole('figure')).toHaveTextContent('Ships: 2 · Unverified: 1')
 })

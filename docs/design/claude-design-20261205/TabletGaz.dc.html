@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Tablet – gaz ölçümü</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+</style>
+</helmet>
+<div style="width:820px;height:1180px;box-sizing:border-box;font-family:Geist,system-ui,sans-serif;color:#0F1B2A;background:#F5F6F8;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:14px;padding:18px 24px;background:#FFFFFF;border-bottom:1px solid #E3E7EC">
+<a href="KayitListe.dc.html" aria-label="Geri" style="width:52px;height:52px;flex:none;border-radius:20px;border:1px solid #E3E7EC;display:grid;place-items:center;color:#26384A"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<div style="flex:1;min-width:0"><div style="font-family:'Geist Mono',monospace;font-size:12px;color:#5A6B7D">PER-G1RKPIX3 · KAPALI ALANA GİRİŞ</div><div style="font-size:22px;font-weight:600;letter-spacing:-.3px">Gaz ölçümü · Balast tankı 2P</div></div>
+<span style="height:36px;display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:999px;background:#0B6E99;color:#FFFFFF;font-size:14px;font-weight:600"><span aria-hidden="true" style="width:9px;height:9px;border-radius:50%;background:#E59A1A"></span>Çevrimdışı</span>
+</div>
+
+<div style="flex:1;padding:22px 24px;display:flex;flex-direction:column;gap:16px;overflow:hidden">
+<div style="display:flex;gap:12px;border-radius:24px;padding:14px 16px;background:#E6F2F8;color:#08506F;font-size:15px;line-height:1.5"><span aria-hidden="true" style="font-weight:600">i</span><div>Kayıt cihazda saklanır ve bağlantı gelince gönderilir. İzni etkinleştirmek için yetkili onayı çevrimiçi yapılır.</div></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
+<sc-for list="{{gas}}" as="g" hint-placeholder-count="4">
+<div style="{{g.card}}">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:17px;font-weight:600">{{g.name}}</span><span style="{{g.pill}}">{{g.ok}}</span></div>
+<div style="display:flex;align-items:center;gap:12px">
+<button onClick="{{g.dec}}" aria-label="{{g.name}} azalt" style="width:60px;height:60px;flex:none;border-radius:24px;border:1px solid #CBD3DC;background:#F8F9FB;font:inherit;font-size:28px;font-weight:600;color:#0F1B2A;cursor:pointer">−</button>
+<div style="flex:1;text-align:center"><div style="font-family:'Geist Mono',monospace;font-size:40px;font-weight:600;line-height:1.1">{{g.val}}</div><div style="font-size:14px;font-weight:600;color:#5A6B7D">{{g.unit}}</div></div>
+<button onClick="{{g.inc}}" aria-label="{{g.name}} artır" style="width:60px;height:60px;flex:none;border-radius:24px;border:1px solid #CBD3DC;background:#F8F9FB;font:inherit;font-size:28px;font-weight:600;color:#0F1B2A;cursor:pointer">+</button>
+</div>
+<div aria-hidden="true" style="position:relative;height:10px;border-radius:999px;background:#F1F3F5"><div style="position:absolute;top:0;bottom:0;left:{{g.safeL}};width:{{g.safeW}};border-radius:999px;background:#BFE8D0"></div><div style="position:absolute;top:-4px;left:{{g.mark}};width:4px;height:18px;margin-left:-2px;border-radius:2px;background:{{g.markC}}"></div></div>
+<div style="font-size:13px;font-weight:600;color:#5A6B7D;text-align:center">Uygun aralık {{g.lim}}</div>
+</div>
+</sc-for>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
+<label style="display:flex;flex-direction:column;gap:8px;font-size:15px;font-weight:600;color:#26384A">Ölçümü yapan<select style="font:inherit;font-size:16px;font-weight:600;height:58px;padding:0 14px;border:1px solid #CBD3DC;border-radius:20px;background:#FFFFFF;color:#0F1B2A"><option>1. Zabit A. Yılmaz</option></select></label>
+<label style="display:flex;flex-direction:column;gap:8px;font-size:15px;font-weight:600;color:#26384A">Gözcü<select style="font:inherit;font-size:16px;font-weight:600;height:58px;padding:0 14px;border:1px solid #CBD3DC;border-radius:20px;background:#FFFFFF;color:#0F1B2A"><option>Usta gemici K. Arslan</option></select></label>
+</div>
+<div style="font-size:15px;color:#4A5B6D">Ölçüm <span style="font-family:'Geist Mono',monospace;font-weight:600;color:#0F1B2A">14:20</span> · <span style="font-family:'Geist Mono',monospace;font-weight:600;color:#0F1B2A">16:20</span>’ye kadar geçerli · Cihaz: Dräger X-am 2500</div>
+<div style="flex:1"></div>
+<button style="height:68px;border-radius:18px;border:0;font:inherit;font-size:19px;font-weight:600;background:{{saveBg}};color:#FFFFFF;cursor:pointer">{{saveLabel}}</button>
+</div>
+
+<nav aria-label="Alt menü" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#0F1B2A;height:84px">
+<a href="Bugun.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:600;color:#9FB3C6;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>Bugün</a>
+<a href="KayitListe.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:600;color:#FFFFFF;text-decoration:none;box-shadow:inset 0 3px 0 #5CC3E8"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path></svg>Kayıtlar</a>
+<a href="TabletRamak.dc.html" aria-label="Yeni ramak kala bildirimi" style="display:flex;align-items:center;justify-content:center;text-decoration:none"><span style="width:60px;height:60px;border-radius:18px;background:#FFFFFF;color:#0F1B2A;display:grid;place-items:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span></a>
+<a href="#" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:600;color:#9FB3C6;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Bekleyen 3</a>
+<a href="#" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:600;color:#9FB3C6;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg>Profil</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":820,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { O2:20.9, LEL:0, H2S:0, CO:2 }; }
+  renderVals() {
+    const D=[['O2','Oksijen','%',0.1,19.5,23.5,'19,5–23,5 %',25],['LEL','Yanıcı gaz','% LEL',1,0,0.99,'< 1 % LEL',10],['H2S','H₂S','ppm',1,0,4.99,'< 5 ppm',20],['CO','CO','ppm',1,0,24.99,'< 25 ppm',50]];
+    const pill=(bg,fg)=>`font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;white-space:nowrap;background:${bg};color:${fg}`;
+    const pct=x=>Math.max(0,Math.min(100,x))+'%';
+    let all=true;
+    const gas=D.map(([k,name,unit,step,lo,hi,lim,max])=>{const v=this.state[k];const ok=v>=lo&&v<=hi;if(!ok)all=false;
+      const fmt=(Math.round(v*10)/10).toString().replace('.',',');
+      return {name,unit,lim,val:fmt,ok:ok?'✓ Uygun':'! Sınır dışı',pill:ok?pill('#E7F6EE','#05603A'):pill('#FDECEA','#9B1C12'),
+        card:'background:#FFFFFF;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;border:'+(ok?'1px solid #E3E7EC':'2px solid #9B1C12'),
+        safeL:pct(lo/max*100),safeW:pct((Math.min(hi,max)-lo)/max*100),mark:pct(v/max*100),markC:ok?'#0F1B2A':'#9B1C12',
+        inc:()=>this.setState({[k]:Math.round((v+step)*10)/10}),dec:()=>this.setState({[k]:Math.max(0,Math.round((v-step)*10)/10)})};});
+    return { gas, saveLabel:all?'Ölçümü kaydet':'Sınır dışı değer var · iş başlayamaz', saveBg:all?'#0F1B2A':'#9B1C12' };
+  }
+}
+</script>
+</body>
+</html>

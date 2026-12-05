@@ -3985,6 +3985,17 @@
       "signoutFailed": "Échec de la déconnexion. Vérifiez votre connexion et réessayez.",
       "footer": "Réservé aux utilisateurs autorisés."
     },
+    "DesignShell_tsx_copy": {
+      "screensGroup": "Écrans",
+      "recordsGroup": "Enregistrements",
+      "placeholder": "Saisissez un nom d’écran ; Entrée pour chercher dans les enregistrements",
+      "move": "sélectionner",
+      "open": "ouvrir",
+      "close": "fermer",
+      "scope": "Uniquement les écrans et enregistrements autorisés pour vous",
+      "noScreens": "Aucun écran autorisé ne correspond à ce nom.",
+      "supportCode": "Réf. support"
+    },
     "Parameter_tsx_copy": {
       "eyebrow": "Administration du locataire",
       "loading": "Chargement…",

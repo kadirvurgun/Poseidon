@@ -46,7 +46,7 @@ const protectedScopes = designSystem.filter(rule => rule.declarations['--ring'] 
 // vessel dialogs, appearance popover, theme builder portal, language selector, error summary).
 // product.css also holds workspace components (control evidence, regulatory qualification) with their own
 // focus styling; only its shell-wide rules are in scope here.
-const shellStylesheets = ['../product/enterprise.css', '../product/workspace-context-bar.css',
+const shellStylesheets = ['../product/enterprise.css', '../product/design-shell.css', '../product/workspace-context-bar.css',
   '../product/workspace-role-navigation.css', '../product/workspace-vessel-switcher.css', './appearance-controls.css',
   '../components/LanguageSelector.css', '../components/a11y/form-error-summary.css']
 const focusProperties = ['outline', 'outline-color', 'box-shadow', 'border-color']
@@ -99,13 +99,20 @@ const shellPairs = [
   ['card-foreground', 'card', 4.5, 'context summary button, appearance summary'],
   ['primary', 'card', 4.5, 'links on card surfaces'],
   ['sidebar-foreground', 'sidebar', 4.5, 'menu items'],
-  ['muted-foreground', 'sidebar', 4.5, 'menu filter hint, footer'],
+  ['sidebar-muted-foreground', 'sidebar', 4.5, 'menu filter hint, footer, menu icons'],
   ['sidebar-foreground', 'sidebar-accent', 4.5, 'hovered / current menu item'],
   ['sidebar-primary', 'sidebar-accent', 3, 'brand mark icon'],
   ['sidebar-primary', 'sidebar', 3, 'current-item indicator'],
+  ['sidebar-accent-foreground', 'sidebar-accent', 4.5, 'current menu item (design rail)'],
+  ['sidebar-muted-foreground', 'sidebar-accent', 3, 'menu filter icon on the filter pill'],
+  ['sidebar', 'sidebar-foreground', 3, 'brand mark icon (design rail)'],
+  ['sidebar-primary-foreground', 'sidebar-primary', 4.5, 'workspace avatar initials'],
   ['danger-text', 'danger-surface', 4.5, 'form error summary'],
   ['info-text', 'info-surface', 4.5, 'workspace context notice'],
   ['warning', 'warning-surface', 4.5, 'warning notice'],
+  ['success-text', 'success-surface', 4.5, 'success badge'],
+  ['unknown-text', 'unknown-surface', 4.5, 'UNKNOWN badge (dashed, never green)'],
+  ['unknown-border', 'card', 3, 'UNKNOWN dashed outline'],
 ] as const
 
 const shellRules = [...rules('../product/product.css').filter(rule => rule.selector.startsWith('.product-shell')), ...shellStylesheets.flatMap(file => rules(file))]
@@ -146,7 +153,8 @@ describe('DEV-025 protected tokens and focus consumers are read from the stylesh
   it('detects the original defect: an unscoped --ring outline fails in builder combinations (emerald light 2.59:1)', () => {
     const regression = focusConsumers(rules('regression.css', '.theme-builder-option:has(input:focus-visible) { outline: 2px solid var(--ring); }'))
     expect(regression).toEqual([expect.objectContaining({ token: 'ring', protectedScope: false })])
-    const emerald = consumerFailures(regression, { palette: 'emerald', custom: presetB3Zheoix4U })
+    // The original defect was measured on the b3Zheoix4U preset (now offered as a builder preset).
+    const emerald = consumerFailures(regression, { palette: 'custom', custom: presetB3Zheoix4U })
     expect(emerald.some(failure => failure.startsWith('light '))).toBe(true)
     const all = builderCombos.flatMap(custom => consumerFailures(regression, { palette: 'custom', custom }))
     expect(all.length).toBeGreaterThan(0)

@@ -1,0 +1,171 @@
+/* DESIGN-SHELL-20261205: Claude Design "Köprüüstü" presentation layer over the shared enterprise shell
+   (docs/design/claude-design-20261205: TasarimSistemi, Bugun, BugunGece, Durumlar, Arama, Panolar).
+   Presentation only: no menu data, route, permission or state meaning changes here. Loaded after
+   enterprise.css so equal-specificity rules win; every colour is a theme token (light/dark/palette aware). */
+
+/* ---- Base type scale: body 14/22, headings 600 with tight tracking ---- */
+.product-shell.enterprise-shell { font-size: 14px; line-height: 1.57; }
+.enterprise-shell h1 { font-size: 30px; line-height: 1.2; font-weight: 600; letter-spacing: -.6px; }
+.enterprise-shell h2 { font-size: 18px; line-height: 1.45; font-weight: 600; letter-spacing: -.2px; }
+.enterprise-shell h3, .enterprise-shell h4 { font-size: 15px; font-weight: 600; }
+.enterprise-shell :is(code, kbd, samp, time, [data-canonical-value]) { font-family: var(--font-mono); }
+.enterprise-page-eyebrow { font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 1px; color: var(--primary); }
+
+/* ---- Menu rail (Koyu yüzey): navy in light mode, near-black at night; selected item = accent surface + inset bar ---- */
+.product-shell.enterprise-shell .enterprise-sidebar { background: var(--sidebar); border-inline-end: 1px solid var(--sidebar-border); }
+.product-shell.enterprise-shell .enterprise-brand-row { min-height: 72px; padding: 0 18px; border-bottom-color: var(--sidebar-border); }
+.product-shell.enterprise-shell .enterprise-brand { font-size: 16px; font-weight: 600; letter-spacing: 2.5px; }
+.product-shell.enterprise-shell .enterprise-brand-mark { flex-basis: 44px; width: 44px; height: 44px; border: 0; border-radius: var(--radius-tile); background: var(--sidebar-foreground); color: var(--sidebar); }
+.product-shell.enterprise-shell .enterprise-brand small { font-size: 9px; letter-spacing: 1.6px; color: var(--sidebar-muted-foreground); }
+.product-shell.enterprise-shell .enterprise-nav-filter-field { min-height: 40px; border-radius: var(--radius-pill); border-color: var(--sidebar-border); background: var(--sidebar-accent); }
+.product-shell.enterprise-shell .enterprise-nav-filter-field > svg,
+.product-shell.enterprise-shell .enterprise-nav-filter-hint,
+.product-shell.enterprise-shell .enterprise-sidebar .enterprise-nav-loading,
+.product-shell.enterprise-shell .enterprise-role-settings .workspace-role-navigation p,
+.product-shell.enterprise-shell .enterprise-sidebar-footer > div > span,
+.product-shell.enterprise-shell .enterprise-sidebar-footer > svg { color: var(--sidebar-muted-foreground); }
+.product-shell.enterprise-shell .enterprise-nav-filter-field input::placeholder { color: var(--sidebar-muted-foreground); }
+.product-shell.enterprise-shell .enterprise-nav-filter > label { font-size: 12px; color: var(--sidebar-muted-foreground); letter-spacing: .4px; }
+.product-shell.enterprise-shell .enterprise-nav-group-trigger[data-slot="button"] { min-height: 42px; border-radius: var(--radius-field); font-size: 13px; font-weight: 600; }
+.product-shell.enterprise-shell .enterprise-nav-group-trigger > svg:first-child { width: 20px; height: 20px; color: var(--sidebar-muted-foreground); }
+.product-shell.enterprise-shell .enterprise-nav-group-trigger[data-current="true"] > svg:first-child { color: var(--sidebar-primary); }
+.product-shell.enterprise-shell .enterprise-nav-item[data-slot="button"] { min-height: 40px; border-radius: var(--radius-field); font-size: 13px; color: var(--sidebar-foreground); }
+.product-shell.enterprise-shell .enterprise-nav-item svg { color: var(--sidebar-muted-foreground); }
+.product-shell.enterprise-shell .enterprise-nav-item[data-slot="button"][aria-current="page"] { background: var(--sidebar-accent); border-color: transparent; color: var(--sidebar-accent-foreground); font-weight: 600; box-shadow: inset 3px 0 0 var(--sidebar-primary); }
+:root[dir="rtl"] .product-shell.enterprise-shell .enterprise-nav-item[data-slot="button"][aria-current="page"] { box-shadow: inset -3px 0 0 var(--sidebar-primary); }
+.product-shell.enterprise-shell .enterprise-nav-item[aria-current="page"] svg { color: var(--sidebar-primary); }
+.product-shell.enterprise-shell .enterprise-help-center-link { color: var(--sidebar-foreground); }
+.product-shell.enterprise-shell .enterprise-workspace-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--sidebar-primary); color: var(--sidebar-primary-foreground); font-size: 12px; }
+
+/* ---- Top bar: white surface, pill controls, wide search pill with shortcut chip ---- */
+.enterprise-shell .enterprise-topbar { min-height: 68px; padding: 0 28px; gap: 0 12px; background: var(--card); backdrop-filter: none; }
+.enterprise-shell .enterprise-topbar-actions { gap: 10px; }
+.enterprise-breadcrumb > span { font-family: var(--font-mono); font-size: 11px; }
+.enterprise-breadcrumb strong { font-size: 14px; font-weight: 600; }
+.enterprise-shell .enterprise-search-trigger[data-slot="button"] { min-width: 260px; height: 42px; justify-content: flex-start; gap: 10px; padding-inline: 16px 8px; border-color: transparent; border-radius: var(--radius-pill); background: var(--muted); color: var(--muted-foreground); font-size: 14px; font-weight: 500; }
+.enterprise-shell .enterprise-search-trigger kbd { margin-inline-start: auto; padding: 3px 8px; border: 0; border-radius: var(--radius-pill); background: var(--card); color: var(--muted-foreground); font-family: var(--font-mono); font-size: 11px; }
+.enterprise-shell .enterprise-topbar .languages,
+.enterprise-shell .enterprise-topbar .language-selector > .language-selector-control > select { border-radius: var(--radius-pill); }
+.enterprise-shell .enterprise-topbar .language-selector > .language-selector-control > select { min-block-size: 42px; background: var(--card); font-size: 14px; }
+.enterprise-shell .enterprise-signout[data-slot="button"] { height: 42px; border: 1px solid var(--border); border-radius: var(--radius-pill); }
+.enterprise-shell .enterprise-topbar .workspace-global-context { font-size: 12px; }
+.enterprise-shell .enterprise-topbar .workspace-global-context button:not([data-slot="button"]),
+.enterprise-shell .enterprise-topbar .workspace-global-context [data-slot="button"] { border-radius: var(--radius-pill); }
+
+/* ---- Buttons and chips are fully round (radius follows the theme builder: radius 0 squares them) ---- */
+.enterprise-shell [data-slot="button"]:not(.enterprise-nav-item):not(.enterprise-nav-group-trigger) { border-radius: var(--radius-pill); font-weight: 600; }
+.enterprise-shell button:not([data-slot="button"]):not(.enterprise-nav-overlay) { border-radius: var(--radius-pill); min-height: var(--control-height, 40px); padding-inline: 14px; font-size: 13px; font-weight: 600; box-shadow: none; }
+.enterprise-shell .product-table td > button:not([data-slot="button"]):not(.enterprise-nav-overlay) { border-radius: var(--radius-tag); }
+.enterprise-shell button.primary-button, .enterprise-shell a.primary-button { border-radius: var(--radius-pill); font-weight: 600; box-shadow: none; }
+.enterprise-shell input, .enterprise-shell textarea { border-color: var(--input); border-radius: var(--radius-field); font-size: 14px; }
+.product-shell.enterprise-shell .enterprise-nav-filter-field input { min-height: 34px; padding: 0 4px; border: 0; border-radius: 0; background: transparent; color: var(--sidebar-foreground); box-shadow: none; font-size: 13px; }
+.enterprise-shell select { border-radius: var(--radius-field); font-size: 14px; }
+.enterprise-shell :is(input, textarea, select)[aria-invalid="true"] { border: 2px solid var(--danger-text); background: color-mix(in srgb, var(--danger-surface) 45%, var(--card)); }
+.enterprise-shell label, .enterprise-shell legend { font-size: 13px; font-weight: 600; }
+
+/* ---- Surfaces: cards 20px, panels 24px, tables 16px with 48px rows and a selected-row inset bar ---- */
+.enterprise-shell [data-slot="card"] { border-radius: var(--radius-card); box-shadow: none; }
+.enterprise-shell .product-detail, .enterprise-shell .regulatory-profile, .enterprise-shell .directory-editor,
+.enterprise-shell .control-evidence article, .enterprise-shell .regulatory-qualification,
+.enterprise-shell .enterprise-editor-panel, .enterprise-shell .enterprise-toolbar, .enterprise-shell .directory-search { border-radius: var(--radius-card); box-shadow: none; }
+.enterprise-shell .product-table { border-radius: var(--radius-tile); box-shadow: none; }
+.enterprise-shell .product-table table { font-size: 14px; }
+.enterprise-shell .product-table th { padding: 10px 14px; background: var(--card); font-size: 12px; font-weight: 600; letter-spacing: 0; }
+.enterprise-shell .product-table td { padding: 12px 14px; height: 48px; box-sizing: border-box; }
+.enterprise-shell .product-table tbody tr:hover { background: var(--muted); }
+.enterprise-shell .product-table tbody tr:is([aria-selected="true"], [data-selected="true"]) { background: var(--accent); }
+.enterprise-shell .product-table tbody tr:is([aria-selected="true"], [data-selected="true"]) > :first-child { box-shadow: inset 3px 0 0 var(--primary); }
+.enterprise-shell main nav a { border-radius: var(--radius-pill); padding: 7px 14px; font-weight: 600; }
+.enterprise-shell .enterprise-section-tabs { border-radius: var(--radius-pill); padding: 3px; gap: 2px; background: var(--muted); border-color: transparent; }
+.enterprise-shell dialog { border-radius: var(--radius-card); box-shadow: var(--shadow-dialog); }
+
+/* ---- Status language: six states, pill chips, word + icon; UNKNOWN is a dashed neutral chip, never green ---- */
+.enterprise-shell [data-slot="badge"] { border-radius: var(--radius-pill); padding: 3px 10px; font-size: 12px; font-weight: 600; }
+.enterprise-shell [data-slot="badge"][data-tone="success"] { background: var(--success-surface); color: var(--success-text); border-color: var(--success-border); }
+.enterprise-shell [data-slot="badge"][data-tone="unknown"] { background: var(--unknown-surface); color: var(--unknown-text); border: 1px dashed var(--unknown-border); }
+
+/* Alert / status messages (Durumlar): rounded tinted panel; the shared [role=alert] keeps its warning tone. */
+.enterprise-shell [role="alert"] { border-radius: var(--radius-tile); padding: 14px 16px; font-size: 13px; line-height: 1.5; }
+.enterprise-shell [role="alert"] > p:first-child { margin-top: 0; font-weight: 600; }
+.enterprise-shell [role="alert"] > :last-child { margin-bottom: 0; }
+
+/* Empty state: icon tile, 16px title, short guidance and one action. */
+.enterprise-empty { gap: 10px; padding: 36px 24px; }
+.enterprise-empty > svg { box-sizing: content-box; width: 24px; height: 24px; padding: 16px; border-radius: var(--radius-panel); background: var(--accent); color: var(--accent-foreground); }
+.enterprise-empty h2 { font-size: 16px; font-weight: 600; color: var(--foreground); }
+.enterprise-empty p { font-size: 13px; line-height: 1.5; }
+
+/* ---- KPI / indicator card (Bugün + Panolar): label, 36px value, note and a status dot ---- */
+.enterprise-metrics { gap: 16px; }
+.enterprise-shell .enterprise-metric { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; border-radius: var(--radius-card); }
+.enterprise-metric-label { font-size: 13px; font-weight: 500; color: var(--muted-foreground); padding-inline-end: 40px; }
+.enterprise-metric-value { margin: 2px 0 0; font-size: 36px; font-weight: 600; line-height: 1.1; letter-spacing: -1px; }
+.enterprise-metric-note { font-size: 12px; font-weight: 500; line-height: 1.45; }
+.enterprise-metric-icon { inset-inline-end: 16px; top: 16px; width: 32px; height: 32px; border-radius: var(--radius-field); background: var(--muted); }
+.enterprise-metric-dot { position: absolute; inset-inline-end: 20px; top: 22px; width: 8px; height: 8px; border-radius: 50%; background: var(--muted-foreground); }
+.enterprise-metric:has(.enterprise-metric-dot) .enterprise-metric-icon { display: none; }
+.enterprise-metric[data-tone="success"] .enterprise-metric-dot { background: var(--success-text); }
+.enterprise-metric[data-tone="warning"] .enterprise-metric-dot { background: var(--warning-border); }
+.enterprise-metric[data-tone="danger"] .enterprise-metric-dot { background: var(--danger-text); }
+.enterprise-metric[data-tone="info"] .enterprise-metric-dot { background: var(--primary); }
+.enterprise-metric[data-tone="success"] .enterprise-metric-note { color: var(--success-text); }
+.enterprise-metric[data-tone="warning"] .enterprise-metric-note { color: var(--warning); }
+.enterprise-metric[data-tone="danger"] .enterprise-metric-note { color: var(--danger-text); }
+/* UNKNOWN: hollow dashed dot and dashed card edge; the value is never painted as a good state. */
+.enterprise-metric[data-tone="unknown"] { border-style: dashed; border-color: var(--unknown-border); }
+.enterprise-metric[data-tone="unknown"] .enterprise-metric-dot { background: transparent; border: 2px dashed var(--unknown-border); width: 10px; height: 10px; box-sizing: border-box; }
+.enterprise-metric[data-tone="unknown"] .enterprise-metric-note { color: var(--unknown-text); }
+
+/* ---- Bugün (today / production-home) presentation ---- */
+.enterprise-shell .today-card-toolbar [data-slot="button"] { height: 36px; }
+.enterprise-shell .today-feed-card.product-detail { border-radius: var(--radius-card); padding: 18px 20px; background: var(--card); }
+.today-feed-card-header h3 { font-size: 15px; }
+.today-source-coverage li { border-radius: var(--radius-tile); font-size: 12px; padding: 12px 14px; }
+.today-view-state { border-radius: var(--radius-tile); padding: 12px 14px; font-size: 13px; }
+.today-view-state:not([data-view-state="Ready"]) { border: 1px dashed var(--unknown-border); background: var(--unknown-surface); color: var(--unknown-text); }
+.today-why-lineage, .profile-source-context { border-radius: var(--radius-tile); }
+.enterprise-shell .enterprise-vessel-card { border-radius: var(--radius-card); }
+.enterprise-shell .enterprise-vessel-card .enterprise-vessel-icon { border-radius: var(--radius-field); background: var(--accent); color: var(--accent-foreground); }
+
+/* ---- Workspace search / command palette (Arama) ---- */
+.enterprise-shell .workspace-search, .workspace-search { width: min(700px, calc(100vw - 32px)); max-height: min(80vh, 720px); padding: 0; overflow: hidden; }
+.workspace-search[open] { display: flex; flex-direction: column; }
+.workspace-search::backdrop { background: color-mix(in srgb, var(--shadow-color) 55%, transparent); }
+.workspace-search .command-palette-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px 0; }
+.workspace-search .command-palette-head h2 { flex: 1; margin: 0; font-size: 13px; font-family: var(--font-mono); font-weight: 600; letter-spacing: .8px; color: var(--muted-foreground); text-transform: uppercase; }
+.workspace-search .command-palette-form { display: flex; align-items: center; gap: 10px; padding: 10px 18px 14px; border-bottom: 1px solid var(--border); }
+.workspace-search .command-palette-form > svg { width: 22px; height: 22px; flex: none; color: var(--foreground); }
+.workspace-search .command-palette-form input[type="search"] { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 18px; font-weight: 600; padding-inline: 2px; box-shadow: none; }
+.workspace-search .command-palette-form input[type="search"]:focus { border: 0; }
+.workspace-search .command-palette-body { flex: 1; min-height: 0; overflow: auto; padding: 6px 0 10px; }
+.workspace-search .command-palette-body > [role="status"], .workspace-search .command-palette-body > p, .workspace-search .command-palette-body > [role="alert"] { margin: 12px 18px; }
+.workspace-search .command-palette-group { margin: 12px 22px 6px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .8px; color: var(--muted-foreground); text-transform: uppercase; }
+.workspace-search .command-palette-options { margin: 0; padding: 0; list-style: none; }
+.workspace-search .command-palette-option { display: flex; align-items: center; gap: 12px; margin: 0 8px; padding: 10px 14px; border-radius: var(--radius-tile); color: var(--foreground); cursor: pointer; }
+.workspace-search .command-palette-option[aria-selected="true"] { background: var(--accent); color: var(--accent-foreground); box-shadow: inset 3px 0 0 var(--primary); }
+:root[dir="rtl"] .workspace-search .command-palette-option[aria-selected="true"] { box-shadow: inset -3px 0 0 var(--primary); }
+.workspace-search .command-palette-option:hover { background: var(--muted); }
+.workspace-search .command-palette-tile { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: var(--radius-tag); background: var(--muted); color: var(--foreground); }
+.workspace-search .command-palette-tile svg { width: 17px; height: 17px; }
+.workspace-search .command-palette-option > span:nth-child(2) { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.workspace-search .command-palette-option kbd { font-family: var(--font-mono); font-size: 11px; font-weight: 600; padding: 2px 6px; border: 1px solid var(--border); border-radius: var(--radius-tag); background: var(--card); }
+.workspace-search .command-palette-body li a { display: flex; align-items: center; gap: 12px; margin: 0 8px; padding: 10px 14px; border: 0; border-radius: var(--radius-tile); font-weight: 600; text-decoration: none; }
+.workspace-search .command-palette-body li a:hover { background: var(--muted); }
+.workspace-search .form-actions { display: flex; gap: 8px; justify-content: flex-end; padding: 8px 18px 0; }
+.workspace-search .command-palette-foot { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 10px 18px; border-top: 1px solid var(--border); background: var(--muted); color: var(--muted-foreground); font-size: 12px; font-weight: 600; }
+.workspace-search .command-palette-foot kbd { font-family: var(--font-mono); }
+.workspace-search .command-palette-foot > :last-child { margin-inline-start: auto; }
+
+/* ---- Responsive: 1366 / 1280 keep the rail; 1100 narrows it; <= 900 (894 tablet) drawer + compact bar ---- */
+@media (max-width: 1280px) { .enterprise-shell .enterprise-search-trigger[data-slot="button"] { min-width: 200px; } }
+@media (max-width: 1100px) { .enterprise-shell .enterprise-search-trigger[data-slot="button"] { min-width: 0; width: 42px; padding: 0; justify-content: center; } }
+@media (max-width: 900px) {
+  .enterprise-shell .enterprise-topbar { padding: 0 16px; }
+  .enterprise-shell h1 { font-size: 26px; }
+  .enterprise-metric-value { font-size: 30px; }
+}
+@media (max-width: 580px) {
+  .enterprise-shell h1 { font-size: 23px; }
+  .workspace-search .command-palette-foot > :not(:last-child) { display: none; }
+}
+@media (pointer: coarse) { .workspace-search .command-palette-option { min-height: 48px; } }

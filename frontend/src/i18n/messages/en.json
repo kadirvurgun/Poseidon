@@ -3985,6 +3985,17 @@
       "signoutFailed": "Sign-out failed. Check your connection and try again.",
       "footer": "For authorised users only."
     },
+    "DesignShell_tsx_copy": {
+      "screensGroup": "Screens",
+      "recordsGroup": "Records",
+      "placeholder": "Type a screen name; press Enter to search records",
+      "move": "select",
+      "open": "open",
+      "close": "close",
+      "scope": "Only screens and records you are authorized for",
+      "noScreens": "No authorized screen matches this name.",
+      "supportCode": "Support ref"
+    },
     "Parameter_tsx_copy": {
       "eyebrow": "Tenant administration",
       "loading": "Loading…",

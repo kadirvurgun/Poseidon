@@ -52,7 +52,7 @@ describe('THEME-FOUNDATION-01 appearance behavior; browser/contrast acceptance d
     expect(screen.getByLabelText('Görünüm modu')).toHaveValue('light')
     act(() => { darkSystem = true; mediaChanged?.() })
     expect(document.documentElement).toHaveClass('light')
-    expect(screen.getByLabelText('Color theme')).toHaveValue('emerald')
+    expect(screen.getByLabelText('Color theme')).toHaveValue('harbor')
   })
 
   it('keeps working for this tab when persistence is blocked', async () => {
@@ -73,7 +73,7 @@ describe('THEME-FOUNDATION-01 appearance behavior; browser/contrast acceptance d
     expect(document.documentElement.dataset.appearanceMode).toBe('system')
     act(() => setAppearance({ mode: 'dark', palette: 'ocean' }))
     act(() => window.dispatchEvent(new StorageEvent('storage', { key: null, newValue: null })))
-    expect(document.documentElement.dataset.palette).toBe('emerald')
+    expect(document.documentElement.dataset.palette).toBe('harbor')
   })
 
   it('closes on Escape and restores keyboard focus to the appearance summary', async () => {
@@ -94,7 +94,7 @@ describe('THEME-FOUNDATION-01 appearance behavior; browser/contrast acceptance d
     expect(document.documentElement.dataset.palette).toBe('graphite')
     localStorage.setItem(appearanceKey, '{"mode":"evil","palette":"url(https://other.test)"}')
     boot()
-    expect(document.documentElement.dataset.palette).toBe('emerald')
+    expect(document.documentElement.dataset.palette).toBe('harbor')
     expect(document.documentElement.dataset.appearanceMode).toBe('system')
   })
 })

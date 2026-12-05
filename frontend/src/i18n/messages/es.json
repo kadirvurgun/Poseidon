@@ -3985,6 +3985,17 @@
       "signoutFailed": "No se pudo cerrar la sesión. Compruebe su conexión e inténtelo de nuevo.",
       "footer": "Solo para usuarios autorizados."
     },
+    "DesignShell_tsx_copy": {
+      "screensGroup": "Pantallas",
+      "recordsGroup": "Registros",
+      "placeholder": "Escriba un nombre de pantalla; Intro para buscar registros",
+      "move": "seleccionar",
+      "open": "abrir",
+      "close": "cerrar",
+      "scope": "Solo pantallas y registros para los que tiene autorización",
+      "noScreens": "Ninguna pantalla autorizada coincide con este nombre.",
+      "supportCode": "Ref. de soporte"
+    },
     "Parameter_tsx_copy": {
       "eyebrow": "Administración del inquilino",
       "loading": "Cargando…",

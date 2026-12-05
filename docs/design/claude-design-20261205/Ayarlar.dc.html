@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Ayarlar merkezi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+summary::-webkit-details-marker{display:none}
+a{color:#0B6E99}a:hover{color:#08506F}
+</style>
+</helmet>
+<div style="font-family:Geist,system-ui,sans-serif;color:#0F1B2A;background:#F5F6F8;display:flex;flex-wrap:wrap;min-height:1000px">
+<nav aria-label="Ana menü" style="flex:0 0 88px;background:#0F1B2A;display:flex;flex-direction:column;gap:4px;padding:16px 10px;box-sizing:border-box">
+<a href="Bugun.dc.html" aria-label="POSEIDON" style="align-self:center;width:44px;height:44px;border-radius:14px;background:#FFFFFF;display:grid;place-items:center;margin-bottom:14px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F1B2A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9c2 0 2-2 4.5-2S10 9 12 9s2-2 4.5-2S19 9 21 9M3 15c2 0 2-2 4.5-2s2.5 2 4.5 2 2-2 4.5-2 2.5 2 4.5 2"></path></svg></a>
+<sc-for list="{{nav}}" as="item" hint-placeholder-count="7">
+<a href="{{item.href}}" title="{{item.title}}" aria-current="{{item.cur}}" style="{{item.style}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.d}}"></path></svg><span>{{item.label}}</span><sc-if value="{{item.badge}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:6px;right:12px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#E59A1A;color:#2A1600;font-size:11px;font-weight:700;display:grid;place-items:center">{{item.badge}}</span></sc-if></a>
+</sc-for>
+<div style="height:1px;background:#22364B;margin:8px 6px"></div>
+<sc-for list="{{nav2}}" as="item" hint-placeholder-count="2">
+<a href="{{item.href}}" title="{{item.title}}" aria-current="{{item.cur}}" style="{{item.style}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.d}}"></path></svg><span>{{item.label}}</span></a>
+</sc-for>
+<div style="flex:1"></div>
+<a href="Ayarlar.dc.html" title="Ayarlar" style="{{setStyle}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"></path></svg><span>Ayarlar</span></a>
+<div title="E. Demir · Kaptan" style="align-self:center;margin-top:8px;width:40px;height:40px;border-radius:50%;background:#0B6E99;color:#FFFFFF;display:grid;place-items:center;font-size:13px;font-weight:600">ED</div>
+</nav>
+
+<div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 28px;background:#FFFFFF;border-bottom:1px solid #E3E7EC">
+<label style="display:flex;align-items:center;gap:8px;height:42px;box-sizing:border-box;padding:0 6px 0 14px;border-radius:999px;border:1px solid #E3E7EC;background:#FFFFFF"><span aria-hidden="true" style="width:7px;height:7px;border-radius:50%;background:#E59A1A"></span><span style="font-size:12px;color:#5A6B7D">Gemi</span><select style="font:inherit;font-size:14px;font-weight:600;color:#0F1B2A;border:0;background:transparent;padding:4px 2px"><option>MV ATLAS</option><option>MV MERIDIAN</option><option>TUG KORFEZ-1</option><option>TUG POSEIDON-2</option><option>Tüm filo</option></select></label>
+<a href="Arama.dc.html" style="flex:1 1 260px;max-width:480px;height:42px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 8px 0 16px;border-radius:999px;background:#F5F6F8;color:#5A6B7D;text-decoration:none;font-size:14px;font-weight:500"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>Ekran, kayıt veya kişi ara<span style="margin-left:auto;font-family:'Geist Mono',monospace;font-size:11px;padding:3px 8px;border-radius:999px;background:#FFFFFF;color:#3A4A5A">⌘K</span></a>
+<div style="flex:1"></div>
+<a href="Asistan.dc.html" style="height:42px;display:flex;align-items:center;gap:8px;padding:0 16px;border-radius:999px;background:#EDE9FB;color:#4B2E9B;text-decoration:none;font-size:14px;font-weight:600"><span aria-hidden="true">✦</span>Asistan<span style="font-family:'Geist Mono',monospace;font-size:11px;color:#6B54B8">⌘J</span></a>
+<details style="position:relative">
+<summary aria-label="Görünüm ayarları" style="list-style:none;height:42px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:999px;border:1px solid #E3E7EC;background:#FFFFFF;color:#26384A;font-size:14px;font-weight:500;cursor:pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.6-.9 1.2-1.8l-.4-.9c-.5-1 .2-2.3 1.4-2.3H17a4 4 0 0 0 4-4c0-5-4-9-9-9z"></path><circle cx="7.5" cy="11" r="1.2"></circle><circle cx="10" cy="7.5" r="1.2"></circle><circle cx="14.5" cy="7.5" r="1.2"></circle></svg>Görünüm</summary>
+<div style="position:absolute;right:0;top:50px;z-index:30;width:280px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E3E7EC;border-radius:16px;box-shadow:0 16px 40px rgba(15,27,42,.18);padding:16px;display:flex;flex-direction:column;gap:12px;text-align:left">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#26384A">Görünüm modu<select style="font:inherit;font-size:14px;font-weight:500;height:42px;padding:0 12px;border:1px solid #CBD3DC;border-radius:12px;background:#FFFFFF;color:#0F1B2A"><option selected="">Sistem</option><option>Açık</option><option>Koyu</option></select></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#26384A">Renk teması<select style="font:inherit;font-size:14px;font-weight:500;height:42px;padding:0 12px;border:1px solid #CBD3DC;border-radius:12px;background:#FFFFFF;color:#0F1B2A"><option selected="">Deniz mavisi</option><option>Zümrüt</option></select></label>
+<button style="height:42px;border-radius:999px;border:1px solid #CBD3DC;background:#F8F9FB;color:#26384A;font:inherit;font-size:14px;font-weight:600;cursor:pointer">Özelleştir…</button>
+<a href="BugunGece.dc.html" style="font-size:13px;font-weight:600;text-decoration:none;color:#0B6E99">Koyu görünümü önizle →</a>
+</div>
+</details>
+<button aria-label="Bildirimler, 2 yeni" style="position:relative;width:42px;height:42px;border-radius:50%;border:1px solid #E3E7EC;background:#FFFFFF;color:#3A4A5A;display:grid;place-items:center;cursor:pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"></path></svg><span aria-hidden="true" style="position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:#E5484D;border:2px solid #FFFFFF"></span></button>
+<a href="KayitForm.dc.html" style="height:42px;display:flex;align-items:center;gap:8px;padding:0 18px;border-radius:999px;background:#0B6E99;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Yeni</a>
+</header>
+
+<main style="padding:24px 32px 32px;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start;box-sizing:border-box;width:100%">
+
+<nav aria-label="Ayar kategorileri" style="flex:0 1 240px;display:flex;flex-direction:column;gap:12px">
+<div><div style="font-family:'Geist Mono',monospace;font-size:11px;letter-spacing:.8px;color:#5A6B7D">YALNIZ YÖNETİCİ</div><div style="font-size:24px;font-weight:600;letter-spacing:-.4px;margin-top:2px">Ayarlar</div></div>
+<label style="display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid #CBD3DC;border-radius:12px;background:#FFFFFF;color:#5A6B7D;box-sizing:border-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><input placeholder="Ayar ara: izin türü, MFA…" aria-label="Ayar ara" style="border:0;outline:0;font:inherit;font-size:14px;flex:1;min-width:0;background:transparent;color:#0F1B2A"></label>
+<div style="display:flex;flex-direction:column;gap:2px">
+<button onClick="{{home}}" style="{{homeStyle}}">Genel bakış</button>
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="11">
+<button onClick="{{c.pick}}" style="{{c.style}}"><span>{{c.name}}</span><span style="margin-left:auto;font-family:'Geist Mono',monospace;font-size:11px;color:#5A6B7D">{{c.n}}</span></button>
+</sc-for>
+</div>
+</nav>
+
+<section style="flex:999 1 440px;min-width:0;display:flex;flex-direction:column;gap:16px">
+<sc-if value="{{isHome}}" hint-placeholder-val="{{ true }}">
+<div><h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.4px">Ayarlar merkezi</h1><div style="font-size:14px;line-height:1.5;color:#5A6B7D;margin-top:4px">Organizasyon, kullanıcılar, parametreler, süreçler, yapay zekâ ve entegrasyonlar tek yerde. Değişiklik önce taslak olur, onaylanınca yayınlanır.</div></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="11">
+<button onClick="{{c.open}}" style="text-align:left;font:inherit;color:inherit;background:#FFFFFF;border:1px solid #E3E7EC;border-radius:20px;padding:16px;display:flex;gap:14px;align-items:flex-start;cursor:pointer">
+<span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:12px;background:#F0F7FB;color:#08506F;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{c.d}}"></path></svg></span>
+<span style="display:flex;flex-direction:column;gap:4px;min-width:0"><span style="font-weight:600;font-size:15px">{{c.name}}</span><span style="font-size:13px;line-height:1.5;color:#4A5B6D">{{c.desc}}</span><span style="font-size:12px;font-weight:600;color:#0B6E99">{{c.n}} ayar →</span></span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isCat}}" hint-placeholder-val="{{ false }}">
+<div style="font-size:13px;font-weight:600;color:#5A6B7D">Ayarlar / {{cur.name}}</div>
+<div style="display:flex;gap:14px;align-items:center;margin-top:-6px"><span aria-hidden="true" style="flex:none;width:44px;height:44px;border-radius:16px;background:#0B6E99;color:#FFFFFF;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{cur.d}}"></path></svg></span><h1 style="margin:0;font-size:28px;font-weight:600;letter-spacing:-.4px">{{cur.name}}</h1></div>
+<div style="font-size:14px;line-height:1.5;color:#5A6B7D">{{cur.desc}}</div>
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:20px;overflow:hidden">
+<sc-for list="{{cur.items}}" as="it" hint-placeholder-count="4">
+<a href="{{it.href}}" style="display:flex;align-items:center;gap:14px;padding:16px 18px;border-bottom:1px solid #EEF1F4;text-decoration:none;color:inherit">
+<span style="flex:1;min-width:0"><span style="display:block;font-weight:600;font-size:15px">{{it.t}}</span><span style="display:block;font-size:13px;color:#5A6B7D;margin-top:2px">{{it.d}}</span></span>
+<sc-if value="{{it.meta}}" hint-placeholder-val="{{ true }}"><span style="font-size:12px;font-weight:600;color:#4A5B6D;background:#F1F3F5;padding:3px 9px;border-radius:999px;white-space:nowrap">{{it.meta}}</span></sc-if><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5A6B7D" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a>
+</sc-for>
+</div>
+</sc-if>
+</section>
+
+<aside style="flex:1 1 260px;max-width:300px;display:flex;flex-direction:column;gap:14px">
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:16px;font-weight:600">Yayın bekleyen</h2>
+<div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600"><span style="padding:4px 9px;border-radius:999px;background:#F1F3F5;color:#4A5B6D">○ Taslak</span><span aria-hidden="true" style="color:#5A6B7D">→</span><span style="padding:4px 9px;border-radius:999px;background:#FEF3E7;color:#8A4108">◷ Onay</span><span aria-hidden="true" style="color:#5A6B7D">→</span><span style="padding:4px 9px;border-radius:999px;background:#E7F6EE;color:#05603A">✓ Yayında</span></div>
+<div style="border-top:1px solid #EEF1F4;padding-top:12px;font-size:14px"><div style="font-weight:600">İzin türü listesine “Dalış operasyonu”</div><div style="font-size:12px;color:#5A6B7D;margin-top:2px">HSEQ · onay bekliyor · etki: 1 form</div></div>
+<div style="border-top:1px solid #EEF1F4;padding-top:12px;font-size:14px"><div style="font-weight:600">Ramak kala bildirim süresi 24 → 12 saat</div><div style="font-size:12px;color:#5A6B7D;margin-top:2px">DPA · taslak · etki: 3 açık kayıt</div></div>
+<button style="height:40px;border-radius:12px;border:1px solid #CBD3DC;background:#FFFFFF;color:#26384A;font:inherit;font-size:13px;font-weight:600;cursor:pointer">Tümünü gör</button>
+</div>
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:16px;font-weight:600">Son değişiklikler</h2>
+<div style="font-size:13px;line-height:1.5"><b>A. Şahin</b> “Kaptan” rolüne İş izni onayı verdi<div style="font-family:'Geist Mono',monospace;color:#5A6B7D;font-size:11px;margin-top:2px">05.12.2026 11:42</div></div>
+<div style="font-size:13px;line-height:1.5"><b>DPA</b> Olay türleri listesini yayınladı (sürüm 4)<div style="font-family:'Geist Mono',monospace;color:#5A6B7D;font-size:11px;margin-top:2px">04.12.2026 17:05</div></div>
+<a href="#" style="font-size:13px;font-weight:600">Denetim izini aç →</a>
+</div>
+</aside>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { cat: null }; }
+  renderVals() {
+    const top=[];
+    const navBase='display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 2px;border-radius:14px;text-decoration:none;font-size:11px;font-weight:500;line-height:1.2;text-align:center;position:relative;';
+    const onS='background:#1B3147;color:#FFFFFF;font-weight:600;box-shadow:inset 3px 0 0 #5CC3E8', offS='color:#9FB3C6';
+    const mk=(a,active)=>a.map(i=>({...i,title:i.title||i.label,badge:i.badge||'',cur:i.label===active?'page':'false',style:navBase+(i.label===active?onS:offS)}));
+    const nav=mk([
+      {label:'Bugün',href:'Bugun.dc.html',d:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',badge:'3'},
+      {label:'Filo',href:'GemiKarti.dc.html',d:'M3 17l2 4h14l2-4M5 17v-7h14v7M9 10V5h6v5'},
+      {label:'Operasyon',href:'GunlukKayit.dc.html',d:'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM15 9l-2 4-4 2 2-4z'},
+      {label:'Emniyet',href:'KayitListe.dc.html',d:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'},
+      {label:'Teknik',href:'EkipmanAgaci.dc.html',d:'M14 6a4 4 0 0 0 5 5l-8 8a2 2 0 0 1-3-3l8-8a4 4 0 0 0-2-2z'},
+      {label:'Personel',href:'PersonelKarti.dc.html',d:'M9 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 3a4 4 0 0 1 0 8M22 21c0-3-2-5-4-6'},
+      {label:'Uyum',title:'Uyum ve Denetim',href:'Matris.dc.html',d:'M6 3h9l4 4v14H6zM9 13l2 2 4-4'}],'Ayarlar');
+    const nav2=mk([
+      {label:'Panolar',href:'Panolar.dc.html',d:'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z'},
+      {label:'Raporlar',href:'Raporlar.dc.html',d:'M4 20V10M10 20V4M16 20v-7M2 20h20'}],'Ayarlar');
+    const setStyle=navBase+('Ayarlar'==='Ayarlar'?onS:offS);
+
+    const C=[
+      {name:'Organizasyon',d:'M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6',desc:'Şirket, filo, gemi ve römorkör kartları, limanlar, saat dilimi ve dil.',items:[
+        {t:'Şirket ve filo',d:'Şirket bilgileri, filo grupları',meta:'1 şirket'},{t:'Gemiler ve römorkörler',d:'IMO, bayrak, GT, gemi tipi, klas',meta:'4 araç'},{t:'Limanlar ve lokasyonlar',d:'Sık kullanılan liman, rıhtım, demir sahası',meta:'12'},{t:'Kurumsal görünüm',d:'Logo, dil, tarih ve saat biçimi',meta:'TR · TSİ'}]},
+      {name:'Kullanıcılar ve erişim',d:'M9 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 3a4 4 0 0 1 0 8M22 21c0-3-2-5-4-6',desc:'Kullanıcılar, roller, modül bazlı yetkiler, gruplar, MFA ve oturum süresi.',items:[
+        {t:'Kullanıcılar',d:'Davet, rol atama, gemi kapsamı',meta:'38 kişi',href:'Kullanicilar.dc.html'},{t:'Roller ve yetkiler',d:'Modül × işlem yetki matrisi',meta:'9 rol',href:'Kullanicilar.dc.html'},{t:'Gruplar',d:'Gemi ekibi, ofis ekibi, denetçiler',meta:'6'},{t:'Oturum ve MFA',d:'Oturum süresi, iki adımlı doğrulama',meta:'MFA zorunlu'}]},
+      {name:'Parametreler ve tanımlar',d:'M4 6h16M4 12h16M4 18h10',desc:'Parametreler, formlara eklenen parametrik alanlar, kod listeleri, öneri ve kararlar, takvim, kullanım sağlığı, şirket kuralları ve sistem tanımları.',items:[
+        {t:'Parametreler',d:'354 parametre · sahibi, tür, risk, kapsam, etkin değer; değişiklik gerekçeyle önerilir',meta:'2 karar bekliyor',href:'Parametreler.dc.html'},{t:'Parametrik alanlar',d:'Formlara kod yazmadan alan ekle (taslak → onay → yayın)',meta:'9 alan',href:'Parametreler.dc.html'},{t:'Kod listeleri',d:'İzin türleri, olay türleri, pozisyonlar, limanlar…',meta:'24 liste',href:'Parametreler.dc.html'},{t:'Öneriler ve kararlar',d:'Dört göz ilkesi: öneren onaylayamaz',meta:'2',href:'Parametreler.dc.html'},{t:'Takvim',d:'İleri tarihte etkinleşecek onaylı değerler',meta:'2',href:'Parametreler.dc.html'},{t:'Kullanım sağlığı',d:'Hangi işlev hangi sürümü kullanıyor, son temas',meta:'',href:'Parametreler.dc.html'},{t:'Şirket kuralları',d:'Kaynakların şirkete bıraktığı kurallar',meta:'4',href:'Parametreler.dc.html'},{t:'Sistem tanımları',d:'Ürünle gelen, salt okunur tanımlar',meta:'',href:'Parametreler.dc.html'}]},
+      {name:'Süreçler ve onaylar',d:'M5 6a2 2 0 1 0 0 .01M19 18a2 2 0 1 0 0 .01M5 8v4a4 4 0 0 0 4 4h8',desc:'Kayıt akışları, onay zincirleri, süreler ve eskalasyon.',items:[
+        {t:'Bugünkü onay adımları',d:'Emniyet, operasyon, teknik, uyum, kişiler ve yönetim akışlarında bekleyen adımlar',meta:'Bugün'},{t:'İş akışı tanımları',d:'Risk, MOC, günlük kayıt, arıza, sertifika yenileme, izin, sözleşme, parametre… akışları; yeni tanım',meta:'18 akış'},{t:'Çalışmalar',d:'Devam eden akış örnekleri ve geçmişi',meta:''},{t:'Çalışma takvimi ve onaylayanlar',d:'Kim, hangi koşulda, hangi tarihte onaylar',meta:'14'},{t:'Süreler, hatırlatma ve vekâlet',d:'Geciken işte kime haber gider; izindeki onaylayanın vekili',meta:'11 kural'}]},
+      {name:'Bildirimler',d:'M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0',desc:'Hangi olayda kime e-posta, uygulama içi veya SMS bildirimi gider.',items:[
+        {t:'Bildirim ve eskalasyon kuralları',d:'Olay → alıcı → kanal → gecikirse kime',meta:'22'},{t:'Bildirim servisi sağlığı',d:'Zamanında çalışmayan gönderimler, gönderilemeyen davet e-postaları',meta:'1 açık'},{t:'Şablonlar',d:'E-posta ve uygulama içi metinler',meta:'15'}]},
+      {name:'Mevzuat ve uyum',d:'M6 3h9l4 4v14H6zM9 13l2 2 4-4',desc:'Mevzuat kaynakları, sürümleri ve gemiye uygulanabilirlik kuralları.',items:[
+        {t:'Mevzuat kaynakları',d:'ISM, SOLAS, MARPOL, MLC, STCW, bayrak kuralları',meta:'16 grup'},{t:'Uygulanabilirlik kuralları',d:'Bayrak, GT, gemi tipi, sefer bölgesine göre',meta:'1 taslak'},{t:'Ortak mevzuat şeması',d:'Mevzuat kayıtlarının alanları ve sahipleri',meta:''}]},
+      {name:'Entegrasyonlar',d:'M9 7H6a5 5 0 0 0 0 10h3M15 7h3a5 5 0 0 1 0 10h-3M8 12h8',desc:'ERP, bordro, AIS ve diğer sistemlerle bağlantılar.',items:[
+        {t:'Entegrasyon merkezi',d:'Bağlı sistemler ve durumları',meta:'2'},{t:'Bağlantı kataloğu',d:'ERP, bordro, AIS, hava durumu bağlayıcıları',meta:'14'},{t:'Bağlantı tanımları',d:'Adres, kimlik bilgisi, zamanlama',meta:'2'},{t:'Alan eşleme',d:'Dış sistem alanı → POSEIDON alanı',meta:'34'},{t:'Veri alışverişi kayıtları',d:'Bağlantı çalışmaları, mutabakat raporları, denetim içe aktarmaları',meta:'Son 24 saat'}]},
+      {name:'Yapay zekâ',d:'M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z',desc:'Onaylı model, kullanım alanları, mevzuatta yapay zekâ sınırları, kaynak ve yetki sınırı, kayıt.',items:[
+        {t:'Model ve kullanım alanları',d:'Asistanın açık olduğu modüller',meta:'Yayında',href:'Asistan.dc.html'},{t:'Mevzuatta yapay zekâ sınırları',d:'Uygunluk kararı verilemez, kaynak zorunlu',meta:'Yayında',href:'Asistan.dc.html'},{t:'Kayıt ve kalite',d:'Denetim izi, kabul oranı',meta:'1 onay bekliyor',href:'Asistan.dc.html'}]},
+      {name:'Veri aktarımı',d:'M12 3v12M7 10l5 5 5-5M4 21h16',desc:'Excel ve eski sistemlerden kontrollü içe aktarma ve mutabakat.',items:[
+        {t:'Kontrollü içe aktarma',d:'Sürümlü şablonu indir, XLSX’i eşleme için yükle, önizle, hataları düzelt, onayla; oturum geçmişi',meta:'',href:'#'},{t:'Veri mutabakatı',d:'Kaynak ile POSEIDON arasındaki farklar',meta:'',href:'#'}]},
+      {name:'Sistem ve canlıya geçiş',d:'M4 5h16v11H4zM8 21h8M12 16v5',desc:'Kurulum, sistem ve entegrasyon sağlığı, canlı kullanıma geçiş kontrolü.',items:[
+        {t:'Kurulum ve kiracı ayarları',d:'Şirketler, saat dilimi, dil, veri bölgesi',meta:'',href:'#'},{t:'Sistem sağlığı',d:'Servisler, eşitleme çakışmaları, kanıt arama süresi, yapay zekâ düzeltme oranı · 7/30 gün',meta:'✓ Sağlıklı',href:'#'},{t:'Canlıya geçiş kontrolü',d:'Açık kabul testi bulguları, destek maddeleri, pilot kapısı kararları',meta:'12 / 15',href:'#'}]},
+      {name:'Güvenlik ve kayıt',d:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',desc:'Denetim izi, yayın geçmişi, veri saklama ve yedekleme.',items:[
+        {t:'Denetim izi',d:'Kim, ne zaman, neyi değiştirdi (önce/sonra)',meta:''},{t:'Yayın geçmişi',d:'Ayar sürümleri ve geri alma',meta:'41 yayın'},{t:'Veri saklama',d:'Kayıt türüne göre saklama süreleri',meta:''}]}];
+    const nb='width:100%;display:flex;align-items:center;gap:8px;font:inherit;font-size:14px;text-align:left;padding:10px 12px;border-radius:12px;border:0;cursor:pointer;';
+    const on='background:#FFFFFF;color:#0F1B2A;font-weight:600;box-shadow:inset 3px 0 0 #0B6E99,0 1px 2px rgba(15,27,42,.08)', off='background:transparent;color:#26384A;font-weight:600';
+    const cats=C.map((c,i)=>({...c,n:c.items.length,pick:()=>this.setState({cat:i}),open:()=>this.setState({cat:i}),style:nb+(this.state.cat===i?on:off)}));
+    const cur=this.state.cat==null?C[0]:C[this.state.cat];
+    return { top, nav, nav2, setStyle, cats, home:()=>this.setState({cat:null}), homeStyle:nb+(this.state.cat==null?on:off),
+      isHome:this.state.cat==null, isCat:this.state.cat!=null, cur:{...cur,items:cur.items.map(it=>({...it,href:it.href||'#'}))} };
+  }
+}
+</script>
+</body>
+</html>

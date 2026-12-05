@@ -15,11 +15,11 @@ import { trapTab, useInertBackground } from '../components/a11y/modal'
 const copy = {
   en: {
     title: 'Theme builder', intro: 'Changes preview live on the whole app. Apply saves them in this browser only.',
-    presets: 'Presets', emerald: 'Emerald', ocean: 'Ocean', graphite: 'Graphite', preset: 'b3Zheoix4U (Stone · Emerald · Cyan chart)', customActive: 'Custom theme',
+    presets: 'Presets', harbor: 'Harbor blue', emerald: 'Emerald', ocean: 'Ocean', graphite: 'Graphite', preset: 'b3Zheoix4U (Stone · Emerald · Cyan chart)', customActive: 'Custom theme',
     presetHint: 'A built-in preset is active; changing a control below switches to a custom theme.',
     mode: 'Color mode', system: 'System', light: 'Light', dark: 'Dark', base: 'Base color', accent: 'Accent color', chart: 'Chart colors', followAccent: 'Follow accent',
     radius: 'Radius', preview: 'Preview', primaryAction: 'Primary action', secondaryAction: 'Secondary', card: 'Card surface', cardText: 'Muted supporting text',
-    statusNote: 'Status colors (warning, danger, info) keep their fixed colors and labels in every theme.',
+    statusNote: 'Status colors (warning, danger, info, success, unknown) keep their fixed colors and labels in every theme.',
     statusLike: 'This accent resembles a status color. State is never shown by accent color alone.',
     warning: 'Warning', danger: 'Danger', info: 'Info', contrast: 'Contrast check (WCAG text 4.5:1)', lowest: 'Lowest text contrast',
     adjusted: 'Foreground auto-adjusted for contrast', blocked: 'This combination does not meet 4.5:1 text contrast and cannot be applied.', passes: 'All text pairs meet the floor in light and dark.',
@@ -30,11 +30,11 @@ const copy = {
   },
   tr: {
     title: 'Tema oluşturucu', intro: 'Değişiklikler tüm uygulamada canlı önizlenir. Uygula yalnız bu tarayıcıda kaydeder.',
-    presets: 'Hazır temalar', emerald: 'Zümrüt', ocean: 'Okyanus', graphite: 'Grafit', preset: 'b3Zheoix4U (Taş · Zümrüt · Camgöbeği grafik)', customActive: 'Özel tema',
+    presets: 'Hazır temalar', harbor: 'Deniz mavisi', emerald: 'Zümrüt', ocean: 'Okyanus', graphite: 'Grafit', preset: 'b3Zheoix4U (Taş · Zümrüt · Camgöbeği grafik)', customActive: 'Özel tema',
     presetHint: 'Hazır tema etkin; aşağıdaki bir ayarı değiştirmek özel temaya geçirir.',
     mode: 'Görünüm modu', system: 'Sistem', light: 'Açık', dark: 'Koyu', base: 'Taban rengi', accent: 'Vurgu rengi', chart: 'Grafik renkleri', followAccent: 'Vurguyu izle',
     radius: 'Köşe yarıçapı', preview: 'Önizleme', primaryAction: 'Birincil işlem', secondaryAction: 'İkincil', card: 'Kart yüzeyi', cardText: 'Yardımcı soluk metin',
-    statusNote: 'Durum renkleri (uyarı, tehlike, bilgi) her temada sabit renk ve etiketlerini korur.',
+    statusNote: 'Durum renkleri (uyarı, tehlike, bilgi, başarı, bilinmiyor) her temada sabit renk ve etiketlerini korur.',
     statusLike: 'Bu vurgu bir durum rengine benziyor. Durum hiçbir zaman yalnız vurgu rengiyle gösterilmez.',
     warning: 'Uyarı', danger: 'Tehlike', info: 'Bilgi', contrast: 'Kontrast denetimi (WCAG metin 4.5:1)', lowest: 'En düşük metin kontrastı',
     adjusted: 'Kontrast için ön plan rengi otomatik ayarlandı', blocked: 'Bu kombinasyon 4.5:1 metin kontrastını sağlamıyor ve uygulanamaz.', passes: 'Tüm metin çiftleri açık ve koyu modda eşiği sağlıyor.',
@@ -50,7 +50,7 @@ const colorNames: Record<'en' | 'tr', Record<BaseColor | AccentColor, string>> =
   tr: { stone: 'Taş', zinc: 'Çinko', neutral: 'Nötr', slate: 'Arduvaz', gray: 'Gri', emerald: 'Zümrüt', teal: 'Deniz mavisi', cyan: 'Camgöbeği', sky: 'Gök', blue: 'Mavi', indigo: 'Çivit', violet: 'Menekşe', rose: 'Gül', orange: 'Turuncu', amber: 'Kehribar' },
 }
 const statusLikeAccents: readonly AccentColor[] = ['rose', 'orange', 'amber']
-type PresetId = 'emerald' | 'ocean' | 'graphite' | 'b3Zheoix4U'
+type PresetId = 'harbor' | 'emerald' | 'ocean' | 'graphite' | 'b3Zheoix4U'
 const sameTheme = (a: CustomTheme, b: CustomTheme) => a.base === b.base && a.accent === b.accent && a.chart === b.chart && a.radius === b.radius
 
 export function ThemeBuilder({ language, onClose }: { language: Locale; onClose: () => void }) {
@@ -116,7 +116,7 @@ export function ThemeBuilder({ language, onClose }: { language: Locale; onClose:
       </header>
       <p id={`${id}-intro`} className="theme-builder-hint">{t.intro}</p>
 
-      {radios(t.presets, 'preset', ['emerald', 'ocean', 'graphite', 'b3Zheoix4U'] as const, presetValue,
+      {radios(t.presets, 'preset', ['harbor', 'emerald', 'ocean', 'graphite', 'b3Zheoix4U'] as const, presetValue,
         value => value === 'b3Zheoix4U' ? t.preset : t[value], choosePreset)}
       <p className="theme-builder-hint" data-testid="theme-builder-state">{draft.palette === 'custom' ? t.customActive : t.presetHint}</p>
 

@@ -3985,6 +3985,17 @@
       "signoutFailed": "Odhlášení se nezdařilo. Zkontrolujte připojení a zkuste to znovu.",
       "footer": "Pouze pro oprávněné uživatele."
     },
+    "DesignShell_tsx_copy": {
+      "screensGroup": "Obrazovky",
+      "recordsGroup": "Záznamy",
+      "placeholder": "Zadejte název obrazovky; Enter prohledá záznamy",
+      "move": "vybrat",
+      "open": "otevřít",
+      "close": "zavřít",
+      "scope": "Pouze obrazovky a záznamy, ke kterým máte oprávnění",
+      "noScreens": "Tomuto názvu neodpovídá žádná povolená obrazovka.",
+      "supportCode": "Č. podpory"
+    },
     "Parameter_tsx_copy": {
       "eyebrow": "Správa tenanta",
       "loading": "Načítání…",

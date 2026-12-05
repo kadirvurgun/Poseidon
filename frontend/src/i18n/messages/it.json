@@ -3985,6 +3985,17 @@
       "signoutFailed": "Uscita non riuscita. Controlla la connessione e riprova.",
       "footer": "Solo per utenti autorizzati."
     },
+    "DesignShell_tsx_copy": {
+      "screensGroup": "Schermate",
+      "recordsGroup": "Record",
+      "placeholder": "Digita il nome di una schermata; Invio per cercare nei record",
+      "move": "seleziona",
+      "open": "apri",
+      "close": "chiudi",
+      "scope": "Solo schermate e record per cui sei autorizzato",
+      "noScreens": "Nessuna schermata autorizzata corrisponde a questo nome.",
+      "supportCode": "Rif. assistenza"
+    },
     "Parameter_tsx_copy": {
       "eyebrow": "Amministrazione del tenant",
       "loading": "Caricamento…",
