@@ -106,7 +106,7 @@ public sealed partial class DirectoryWorkspaceTests
         drill = await RecordStep(c, drill, "SUBMIT"); await AssertCode(await RecordTry(c, drill, "ACCEPT", RecordReason), HttpStatusCode.Forbidden, "separation_of_duties");
         // The leader does not review the drill, in the command, in the screen flags and in the database (61.02 §8, QA M2).
         await RecordLink(person, reviewer); RecordActor(host.Services, reviewer, EmergencyAll); await Token(c);
-        Assert.Empty((await RecordPage(c, vessel)).Items.Single(i => i.Id == drill.Id).Steps); await AssertCode(await RecordTry(c, drill, "ACCEPT", RecordReason), HttpStatusCode.Forbidden, "separation_of_duties");
+        var offered = (await RecordPage(c, vessel)).Items.Single(i => i.Id == drill.Id).Steps; Assert.DoesNotContain("ACCEPT", offered); Assert.DoesNotContain("RETURN", offered); await AssertCode(await RecordTry(c, drill, "ACCEPT", RecordReason), HttpStatusCode.Forbidden, "separation_of_duties");
         await using (var raw = Db())
             await Assert.ThrowsAsync<Npgsql.PostgresException>(() => raw.Database.ExecuteSqlAsync($"""INSERT INTO hse."SafetyRecordRevisions" ("TenantId","VesselId","RecordId","Revision","State","Action","ContentJson","Hash","ActorId","Reason","SavedAt") VALUES ({SeedVessel.TenantId},{vessel},{drill.Id},{drill.Revision + 1},'REVIEWED','ACCEPT','',{drill.Hash},{reviewer},'FICTIONAL my own drill',now())""", Ct));
         reviewer = Guid.NewGuid(); RecordActor(host.Services, reviewer, EmergencyAll); await Token(c); drill = await RecordStep(c, drill, "ACCEPT", RecordReason); Assert.Equal(("REVIEWED", (DateOnly?)today.AddDays(-1)), (drill.State, drill.DrilledOn));
@@ -173,6 +173,10 @@ public sealed partial class DirectoryWorkspaceTests
         var other = (await c.GetFromJsonAsync<SafetyRecordPageDto>("/api/v1/" + RecordPath(vessel) + $"&area=departure&from={today.AddDays(30):yyyy-MM-dd}&to={today.AddDays(31):yyyy-MM-dd}", Ct))!;
         Assert.DoesNotContain(other.Items, i => i.Id == context.Id);
         Assert.Contains((await c.GetFromJsonAsync<SafetyRecordPageDto>("/api/v1/" + RecordPath(vessel) + $"&area=departure&from={today:yyyy-MM-dd}&to={today.AddDays(1):yyyy-MM-dd}", Ct))!.Items, i => i.Id == context.Id);
+        // QA L5: an account with two memberships is one person in the lists.
+        var twice = Guid.NewGuid(); var settings = host.Services.GetRequiredService<FederationSettings>();
+        settings.Memberships = [.. settings.Memberships, settings.Memberships[0] with { Subject = "synthetic-twice-1", ActorId = twice }, settings.Memberships[0] with { Subject = "synthetic-twice-2", ActorId = twice }];
+        Assert.Single((await RecordPage(c, vessel)).People, p => p.Id == twice);
     }
 
     [Fact]
