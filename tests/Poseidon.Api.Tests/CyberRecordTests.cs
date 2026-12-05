@@ -165,7 +165,7 @@ public sealed partial class DirectoryWorkspaceTests
         saved = await Accepted(client, item + "/decision", triage());
         foreach (var (action, code) in new[] { ("CLOSE", "closure_sources_missing"), ("NO_CONTAINMENT", "containment_runbook_missing") })
             Assert.Contains(code, await Refused(client, item + "/decision", new CyberIncidentDecisionCommand(saved.Version, action, null, null, null, "FICTIONAL decision reason"), HttpStatusCode.Conflict));
-        foreach (var action in CyberIncidentPolicy.Steps) Assert.Contains("closure_sources_missing", await Refused(client, item + "/step", new CyberIncidentStepCommand(saved.Version, action, Guid.NewGuid(), [], action == "REQUEST_CLOSURE" ? CyberIncidentPolicy.PrivacyDecisions[0] : null, "FICTIONAL step reason"), HttpStatusCode.Conflict));
+        foreach (var action in CyberIncidentPolicy.Steps) Assert.Contains("closure_sources_missing", await Refused(client, item + "/step", new CyberIncidentStepCommand(saved.Version, action, Guid.NewGuid(), [], action == "REQUEST_CLOSURE" ? CyberIncidentPolicy.PrivacyDecisions[0] : null, "FICTIONAL step reason", action == "RECORD_RESTORATION" ? [] : null), HttpStatusCode.Conflict));
         Assert.Contains("INCIDENT_SAFETY_IMPACT_ACTUAL", Assert.Single((await Command(client, "cyber-readiness", SeedVessel.Id)).Sections.Single(s => s.Key == "cyber_readiness").Rows).Reasons);
 
         CyberActor(host.Services, actorId, [.. CyberAll, .. safety]); await Token(client); var proposed = await Accepted(client, item + "/containment", proposal with { ExpectedVersion = saved.Version });

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +18,7 @@ public sealed partial class DirectoryWorkspaceTests
 {
     private const string StepReason = "FICTIONAL reason of the step";
     private sealed class CyberStepClock : TimeProvider { public TimeSpan Ahead { get; set; } public override DateTimeOffset GetUtcNow() => System.GetUtcNow() + Ahead; }
-    private static RuleAnswer[] StepAnswers(CompanyRuleDto rule, string answer, params string[] areas) => [.. rule.Content.Items.Where(i => areas.Length == 0 || areas.Contains(i.Area)).Select(i => new RuleAnswer(i.Key, answer, null))];
+    private static RuleAnswer[] StepAnswers(CompanyRuleDto rule, string answer, params string[] areas) => [.. rule.Content.Items.Where(i => areas.Length == 0 || areas.Contains(i.Area)).Select(i => new RuleAnswer(i.Key, answer, answer == "NO" ? "FICTIONAL note why the answer is no" : null))];
     private static string[] EvidenceRights => [.. GraphPermissions.Where(p => !p.StartsWith("directory.", StringComparison.Ordinal))];
 
     [Fact]
@@ -26,7 +27,10 @@ public sealed partial class DirectoryWorkspaceTests
     {
         var clock = new CyberStepClock(); await using var host = Host().WithWebHostBuilder(b => b.ConfigureTestServices(s => { s.RemoveAll<TimeProvider>(); s.AddSingleton<TimeProvider>(clock); })); using var client = Client(host);
         Guid author = actorId, lead = Guid.NewGuid(), master = Guid.NewGuid(); async Task As(Guid person, params string[] more) { CyberActor(host.Services, person, [.. CyberAll, .. more]); await Token(client); }
-        await As(author); var system = await CyberSystem(client); var path = VesselPath(SeedVessel.Id) + "/cyber-incidents"; var command = new CyberIncidentCommand(Guid.NewGuid(), null, null, null, Case1(system)); var saved = await Accepted(client, path, command); var item = $"{path}/{command.Id}";
+        Guid editor = Guid.NewGuid(); await As(author, EvidenceRights); var system = await CyberSystem(client); var path = VesselPath(SeedVessel.Id) + "/cyber-incidents"; var command = new CyberIncidentCommand(Guid.NewGuid(), null, null, null, Case1(system)); var saved = await Accepted(client, path, command); var item = $"{path}/{command.Id}";
+        var evidence = await GraphSave(client, "evidence", GraphCommand());
+        // A second writer corrects the report. Having written the case, this person decides about none of its measures (QA M3).
+        await As(editor); saved = await Accepted(client, path, command with { ExpectedVersion = saved.Version, Reason = "FICTIONAL second look at the report" });
         CyberIncidentDecisionCommand triage(Guid? rule, string severity = "HIGH") => new(saved.Version, "TRIAGE", severity, "POTENTIAL", "UNKNOWN", StepReason, rule);
         CyberIncidentDecisionCommand decide(string action) => new(saved.Version, action, null, null, null, StepReason);
         await As(lead); Assert.Contains("severity_policy_missing", await Refused(client, item + "/decision", triage(null), HttpStatusCode.Conflict));
@@ -35,36 +39,56 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(("HIGH", (Guid?)scale.Id), ((await Read<CyberIncidentView>(client, item)).Incident.Severity, (await Read<CyberIncidentView>(client, item)).Incident.SeverityRule?.Id));
 
         // An OT system: the measure, the authorisation on board, the approval and the check of the effect are separate records.
-        await As(author); var proposal = new CyberContainmentCommand(Guid.NewGuid(), saved.Version, system, "MANUAL_OT_TASK", "ISOLATE_MANUALLY", "FICTIONAL containment rationale"); var step = await Accepted(client, item + "/containment", proposal); var measure = $"{item}/containment/{proposal.Id}";
+        await As(author, EvidenceRights); var proposal = new CyberContainmentCommand(Guid.NewGuid(), saved.Version, system, "ACCOUNT_REQUEST", "RESTRICT_ACCESS", "FICTIONAL containment rationale"); var step = await Accepted(client, item + "/containment", proposal); var measure = $"{item}/containment/{proposal.Id}";
+        // QA H1: the author makes the system IT after proposing; the person on board is still needed for this measure and for the restoration.
+        var asset = (await Read<CyberAssetList>(client, VesselPath(SeedVessel.Id) + "/cyber-assets")).Items.Single(a => a.Id == system);
+        await Accepted(client, VesselPath(SeedVessel.Id) + "/cyber-assets", new CyberAssetCommand(system, asset.Version, asset.Content with { ItOt = "IT" })); Assert.True(Assert.Single((await Read<CyberIncidentView>(client, item)).Containments).NeedsOt);
         var method = await OpenRule(client, host.Services, CompanyRulePolicy.CyberResponse); var closing = await OpenRule(client, host.Services, CompanyRulePolicy.CyberClosure, CompanyRuleFixtures.Example(CompanyRulePolicy.CyberClosure) with { ValidityMinutes = 5 });
         CyberOtAuthorizationCommand onBoard(string answer = "YES") => new(step.Version, method.Id, StepAnswers(method, answer, CompanyRulePolicy.OtAuthorisation), StepReason);
         CyberContainmentReviewCommand review(string action, bool rule = true) => new(step.Version, action, StepReason, rule ? method.Id : null, rule ? StepAnswers(method, "YES", CompanyRulePolicy.Containment) : null);
         Assert.Contains("separation_of_duties", await Refused(client, measure + "/ot-authorization", onBoard(), HttpStatusCode.Forbidden));
+        await As(editor); Assert.Contains("separation_of_duties", await Refused(client, measure + "/ot-authorization", onBoard(), HttpStatusCode.Forbidden)); Assert.Contains("separation_of_duties", await Refused(client, measure + "/review", review("REJECT", false), HttpStatusCode.Forbidden));
         await As(lead); Assert.Contains("operational_authorization_missing", await Refused(client, measure + "/review", review("AUTHORIZE"), HttpStatusCode.Conflict));
         CyberActor(host.Services, master, [.. CyberAll.Except(["cyber.ot.authorize"])]); await Token(client); Assert.Contains("permission_denied", await Refused(client, measure + "/ot-authorization", onBoard(), HttpStatusCode.Forbidden));
         await As(master); Assert.Contains("cyber_questions_open", await Refused(client, measure + "/ot-authorization", onBoard("UNKNOWN"), HttpStatusCode.UnprocessableEntity)); step = await Accepted(client, measure + "/ot-authorization", onBoard());
         Assert.Contains("separation_of_duties", await Refused(client, measure + "/review", review("AUTHORIZE"), HttpStatusCode.Forbidden));
         await As(lead); step = await Accepted(client, measure + "/review", review("AUTHORIZE"));
-        await As(author); CyberContainmentEffectCommand effect(DateTimeOffset at) => new(step.Version, at, "OBSERVED", "FICTIONAL the system is off");
+        await As(author, EvidenceRights); CyberContainmentEffectCommand effect(DateTimeOffset at) => new(step.Version, at, "OBSERVED", "FICTIONAL the system is off");
         Assert.Contains("containment_authorization_not_valid", await Refused(client, measure + "/effect", effect(clock.GetUtcNow().AddHours(-2)), HttpStatusCode.Conflict)); step = await Accepted(client, measure + "/effect", effect(clock.GetUtcNow()));
         Assert.Contains("separation_of_duties", await Refused(client, measure + "/review", review("CONFIRM_EFFECT", false), HttpStatusCode.Forbidden));
-        CyberIncidentStepCommand prepare(string action, string answer = "YES", string? privacy = null) => new(saved.Version, action, closing.Id, StepAnswers(closing, answer, CyberIncidentPolicy.Areas(action)), privacy, StepReason);
+        CyberIncidentStepCommand prepare(string action, string answer = "YES", string? privacy = null, Guid[]? proof = null) => new(saved.Version, action, closing.Id, StepAnswers(closing, answer, CyberIncidentPolicy.Areas(action)), privacy, StepReason,
+            action == "RECORD_RESTORATION" ? proof ?? [evidence.Id] : null);
         async Task Reload() => saved = saved with { Version = (await Read<CyberIncidentView>(client, item)).Incident.Version };
         await Reload(); Assert.Contains("containment_open", await Refused(client, item + "/step", prepare("RECORD_RESTORATION"), HttpStatusCode.Conflict)); await As(lead); await Accepted(client, measure + "/review", review("CONFIRM_EFFECT", false));
         var shown = Assert.Single((await Read<CyberIncidentView>(client, item)).Containments); Assert.Equal(("VERIFIED", "NOT_SENT", "OBSERVED", (Guid?)method.Id, (Guid?)method.Id), (shown.State, shown.Delivery, shown.EffectState, shown.Rule?.Id, shown.OtRule?.Id));
 
-        await As(author); Assert.Contains("cyber_questions_open", await Refused(client, item + "/step", prepare("RECORD_RESTORATION", "UNKNOWN"), HttpStatusCode.UnprocessableEntity)); saved = await Accepted(client, item + "/step", prepare("RECORD_RESTORATION"));
+        // QA M8, 63.06 paragraph 232 and 245: the system is restored by a measure with the authorisation on board. An authorisation that ran out is cancelled and proposed again.
+        await As(author, EvidenceRights); await Reload(); Assert.Contains("restoration_authorization_missing", await Refused(client, item + "/step", prepare("RECORD_RESTORATION"), HttpStatusCode.Conflict));
+        async Task<string> Restoring() {
+            await Reload(); var back = new CyberContainmentCommand(Guid.NewGuid(), saved.Version, system, "MANUAL_OT_TASK", "RESTORE_MANUALLY", "FICTIONAL restoration by hand"); step = await Accepted(client, item + "/containment", back); var path2 = $"{item}/containment/{back.Id}";
+            await As(master); step = await Accepted(client, path2 + "/ot-authorization", onBoard()); await As(lead, EvidenceRights); step = await Accepted(client, path2 + "/review", review("AUTHORIZE")); return path2;
+        }
+        var expired = await Restoring(); clock.Ahead += TimeSpan.FromMinutes(1441); await As(author, EvidenceRights);
+        Assert.Contains("containment_authorization_not_valid", await Refused(client, expired + "/effect", effect(clock.GetUtcNow()), HttpStatusCode.Conflict)); await As(lead, EvidenceRights); step = await Accepted(client, expired + "/review", review("CANCEL", false));
+        await As(author, EvidenceRights); var restoring = await Restoring(); await As(author, EvidenceRights); step = await Accepted(client, restoring + "/effect", effect(clock.GetUtcNow())); await As(lead, EvidenceRights); await Accepted(client, restoring + "/review", review("CONFIRM_EFFECT", false));
+        // At least one evidence reference, linked by the record of the restoration itself.
+        await As(author, EvidenceRights); await Reload(); Assert.Contains("required_evidence_missing", await Refused(client, item + "/step", prepare("RECORD_RESTORATION", proof: []), HttpStatusCode.Conflict));
+        Assert.Contains("cyber_questions_open", await Refused(client, item + "/step", prepare("RECORD_RESTORATION", "UNKNOWN"), HttpStatusCode.UnprocessableEntity)); saved = await Accepted(client, item + "/step", prepare("RECORD_RESTORATION"));
         Assert.Contains("separation_of_duties", await Refused(client, item + "/decision", decide("ACCEPT_RESTORATION"), HttpStatusCode.Forbidden));
-        await As(lead); saved = await Accepted(client, item + "/decision", decide("ACCEPT_RESTORATION") with { RuleId = closing.Id });
-        await As(author); Assert.Contains("monitoring_period_open", await Refused(client, item + "/step", prepare("REQUEST_CLOSURE", privacy: "NONE_IDENTIFIED"), HttpStatusCode.Conflict)); clock.Ahead = TimeSpan.FromMinutes(6);
+        // QA M1: a decider who may not open the linked evidence does not judge it.
+        await As(lead); Assert.Contains("linked_resource_unavailable", await Refused(client, item + "/decision", decide("ACCEPT_RESTORATION") with { RuleId = closing.Id }, HttpStatusCode.Conflict));
+        await As(lead, EvidenceRights); saved = await Accepted(client, item + "/decision", decide("ACCEPT_RESTORATION") with { RuleId = closing.Id });
+        await As(author, EvidenceRights); Assert.Contains("monitoring_period_open", await Refused(client, item + "/step", prepare("REQUEST_CLOSURE", privacy: "NONE_IDENTIFIED"), HttpStatusCode.Conflict)); clock.Ahead += TimeSpan.FromMinutes(6);
         // The personal data question needs a decision: "unknown" does not close a case.
         Assert.Contains("validation_failed", await Refused(client, item + "/step", prepare("REQUEST_CLOSURE", privacy: "UNKNOWN"), HttpStatusCode.BadRequest)); saved = await Accepted(client, item + "/step", prepare("REQUEST_CLOSURE", privacy: CyberIncidentPolicy.PrivacyDecisions[0]));
         await using (var early = Db()) await Assert.ThrowsAsync<Npgsql.PostgresException>(() => early.Database.ExecuteSqlAsync($"""UPDATE cyber."CyberIncidents" SET "State"='CLOSED' WHERE "Id"={command.Id}""", Ct));
         // After a return the same person still cannot confirm, and the record goes on.
-        await As(lead); saved = await Accepted(client, item + "/decision", decide("RETURN")); await As(author); saved = await Accepted(client, item + "/step", prepare("REQUEST_CLOSURE", privacy: CyberIncidentPolicy.PrivacyDecisions[0]));
-        Assert.Contains("separation_of_duties", await Refused(client, item + "/decision", decide("CLOSE") with { RuleId = closing.Id }, HttpStatusCode.Forbidden)); await As(lead); saved = await Accepted(client, item + "/decision", decide("CLOSE") with { RuleId = closing.Id });
+        await As(lead, EvidenceRights); saved = await Accepted(client, item + "/decision", decide("RETURN")); await As(author, EvidenceRights);
+        // QA L5: the confirmed personal data stay confirmed; only a new assessment changes them.
+        Assert.Contains("privacy_impact_confirmed", await Refused(client, item + "/step", prepare("REQUEST_CLOSURE", privacy: "NONE_IDENTIFIED"), HttpStatusCode.Conflict)); saved = await Accepted(client, item + "/step", prepare("REQUEST_CLOSURE", privacy: CyberIncidentPolicy.PrivacyDecisions[0]));
+        Assert.Contains("separation_of_duties", await Refused(client, item + "/decision", decide("CLOSE") with { RuleId = closing.Id }, HttpStatusCode.Forbidden)); await As(lead, EvidenceRights); saved = await Accepted(client, item + "/decision", decide("CLOSE") with { RuleId = closing.Id });
         Assert.Contains("invalid_transition", await Refused(client, path, command with { ExpectedVersion = saved.Version, Reason = "FICTIONAL late correction" }, HttpStatusCode.Conflict));
-        saved = await Accepted(client, item + "/decision", decide("REOPEN") with { Cause = "NEW_EVIDENCE" }); var view = await Read<CyberIncidentView>(client, item); Assert.Equal("TRIAGED", view.Incident.State); Assert.True(Assert.Single(view.Containments).CaseCorrected);
+        saved = await Accepted(client, item + "/decision", decide("REOPEN") with { Cause = "NEW_EVIDENCE" }); var view = await Read<CyberIncidentView>(client, item); Assert.Equal("TRIAGED", view.Incident.State); Assert.All(view.Containments, c => Assert.True(c.CaseCorrected));
         await using var db = Db(); await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""UPDATE cyber."CyberContainments" SET "OtReason"='FICTIONAL rewritten text' WHERE "Id"={proposal.Id}""", Ct));
         Assert.DoesNotContain("FICTIONAL", JsonSerializer.Serialize(await db.AuditEvents.Where(e => e.ResourceId == command.Id || e.ResourceId == proposal.Id).ToArrayAsync(Ct)));
     }
@@ -74,15 +98,18 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task No_containment_needs_evidence_and_every_changed_rule_leaves_a_way_out()
     {
         await using var host = Host(); using var client = Client(host); Guid author = actorId, lead = Guid.NewGuid(); async Task As(Guid person) { CyberActor(host.Services, person, [.. CyberAll, .. EvidenceRights]); await Token(client); }
-        await As(author); var path = VesselPath(SeedVessel.Id) + "/cyber-incidents"; var command = new CyberIncidentCommand(Guid.NewGuid(), null, null, null, Case1()); var saved = await Accepted(client, path, command); var item = $"{path}/{command.Id}"; var evidence = await GraphSave(client, "evidence", GraphCommand());
+        await As(author); var office = await CyberSystem(client, "FICTIONAL-OFFICE", "IT"); var path = VesselPath(SeedVessel.Id) + "/cyber-incidents"; var command = new CyberIncidentCommand(Guid.NewGuid(), null, null, null, Case1(office)); var saved = await Accepted(client, path, command); var item = $"{path}/{command.Id}"; var evidence = await GraphSave(client, "evidence", GraphCommand());
         var scale = await OpenRule(client, host.Services, CompanyRulePolicy.CyberSeverity); var method = await OpenRule(client, host.Services, CompanyRulePolicy.CyberResponse); var closing = await OpenRule(client, host.Services, CompanyRulePolicy.CyberClosure);
         async Task<CrewCommandOutcome> Triaged() => await Accepted(client, item + "/decision", new CyberIncidentDecisionCommand(saved.Version, "TRIAGE", "LOW", "POTENTIAL", "POSSIBLE", StepReason, scale.Id));
         CyberIncidentDecisionCommand none(CompanyRuleDto rule, string answer = "YES") => new(saved.Version, "NO_CONTAINMENT", null, null, null, StepReason, rule.Id, StepAnswers(rule, answer, CompanyRulePolicy.NoContainment));
         await As(lead); saved = await Triaged(); Assert.Contains("required_evidence_missing", await Refused(client, item + "/decision", none(method), HttpStatusCode.Conflict));
-        await As(author); saved = await Accepted(client, path, command with { ExpectedVersion = saved.Version, Reason = "FICTIONAL evidence added", Content = Case1() with { EvidenceIds = [evidence.Id] } });
-        await As(lead); saved = await Triaged(); Assert.Contains("cyber_questions_open", await Refused(client, item + "/decision", none(method, "NO"), HttpStatusCode.UnprocessableEntity)); saved = await Accepted(client, item + "/decision", none(method));
+        await As(author); saved = await Accepted(client, path, command with { ExpectedVersion = saved.Version, Reason = "FICTIONAL evidence added", Content = Case1(office) with { EvidenceIds = [evidence.Id] } });
+        await As(lead); saved = await Triaged();
+        // QA M1: evidence the decider may not open counts as nothing.
+        CyberActor(host.Services, lead, CyberAll); await Token(client); Assert.Contains("linked_resource_unavailable", await Refused(client, item + "/decision", none(method), HttpStatusCode.Conflict)); await As(lead);
+        Assert.Contains("cyber_questions_open", await Refused(client, item + "/decision", none(method, "NO"), HttpStatusCode.UnprocessableEntity)); saved = await Accepted(client, item + "/decision", none(method));
         // A new method makes the old answer worthless; the case is answered again and goes on.
-        CyberIncidentStepCommand restored() => new(saved.Version, "RECORD_RESTORATION", closing.Id, StepAnswers(closing, "YES", CompanyRulePolicy.RestorationAreas), null, StepReason);
+        CyberIncidentStepCommand restored() => new(saved.Version, "RECORD_RESTORATION", closing.Id, StepAnswers(closing, "YES", CompanyRulePolicy.RestorationAreas), null, StepReason, [evidence.Id]);
         var newer = await OpenRule(client, host.Services, CompanyRulePolicy.CyberResponse, method.Content with { Title = "FICTIONAL second method" }); await As(author); Assert.Contains("containment_missing", await Refused(client, item + "/step", restored(), HttpStatusCode.Conflict));
         await As(lead); saved = await Triaged(); saved = await Accepted(client, item + "/decision", none(newer)); await As(author); saved = await Accepted(client, item + "/step", restored());
         // A new closing rule stops the acceptance; the return does not depend on it.
@@ -110,7 +137,7 @@ public sealed partial class DirectoryWorkspaceTests
         var slow = command with { Id = Guid.NewGuid(), Content = content(600) with { CompletedAt = end.AddMinutes(1) } }; saved = await Accepted(client, path, slow); Assert.Equal("FAIL", (await Shown(slow.Id)).Outcome);
         Assert.Equal("FAIL", Assert.Single((await Command(client, "cyber-readiness", SeedVessel.Id)).Sections.Single(s => s.Key == "cyber_readiness").Rows).State); CyberActor(host.Services, author, CyberAll); await Token(client); await Accepted(client, $"{path}/{slow.Id}/review", check("RETURN"));
         Assert.Equal("UNKNOWN", Assert.Single((await Command(client, "cyber-readiness", SeedVessel.Id)).Sections.Single(s => s.Key == "cyber_readiness").Rows).State);
-        await using var db = Db(); foreach (var sql in new[] { """UPDATE cyber."CyberRestoreTests" SET "ContentJson"='{}'""", """DELETE FROM cyber."CyberRestoreTests" """, """TRUNCATE cyber."CyberRestoreTests" CASCADE""" }) await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlRawAsync(sql, Ct));
+        await using var db = Db(); foreach (var sql in new[] { """UPDATE cyber."CyberRestoreTests" SET "ContentJson"='{{}}'""", """DELETE FROM cyber."CyberRestoreTests" """, """TRUNCATE cyber."CyberRestoreTests" CASCADE""" }) await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlRawAsync(sql, Ct));
     }
 
     [Fact]
@@ -143,6 +170,10 @@ public sealed partial class DirectoryWorkspaceTests
         await As(editor); saved = await Accepted(client, path, plan with { ExpectedVersion = saved.Version, ProposedTo = new(2027, 5, 20) }); saved = await Accepted(client, item + "/state", new CrewPlanningStateCommand(saved.Version, "SUBMIT", null));
         RotationApprovalCommand approval(CompanyRuleDto? rule, string answer = "YES", params string[] accepted) => new(saved.Version, rule?.Id ?? Guid.NewGuid(), rule == null ? [] : StepAnswers(rule, answer), accepted, StepReason); string[] both = [CompanyRulePolicy.Suitability, CompanyRulePolicy.Travel];
         await As(approver); Assert.Contains("handover_rule_missing", await Refused(client, item + "/approval", approval(null), HttpStatusCode.Conflict));
+        // QA M4: a period longer than the check covers is refused by its own reason, before any unknown source could be accepted.
+        await As(author); var longer = plan with { Id = Guid.NewGuid(), ProposedTo = new(2028, 3, 1) }; var stretched = await Accepted(client, path, longer); stretched = await Accepted(client, $"{path}/{longer.Id}/state", new CrewPlanningStateCommand(stretched.Version, "SUBMIT", null));
+        await As(approver); Assert.Contains("rotation_period_too_long", await Refused(client, $"{path}/{longer.Id}/approval", approval(null) with { ExpectedVersion = stretched.Version }, HttpStatusCode.Conflict));
+        var stretchedDetail = await Read<RotationPlanDetail>(client, $"{path}/{longer.Id}"); Assert.Equal("rotation_period_too_long", stretchedDetail.Steps.Single(s => s.Action == "APPROVE").Refusal); Assert.Contains("PERIOD_TOO_LONG", stretchedDetail.Sources.Single(s => s.Code == CompanyRulePolicy.Suitability).Reasons);
         var strict = await OpenRule(client, host.Services, CompanyRulePolicy.CrewHandover, CompanyRuleFixtures.Example(CompanyRulePolicy.CrewHandover) with { AcceptableAreas = [] }); Assert.Contains("rotation_source_unknown", await Refused(client, item + "/approval", approval(strict, "YES", both), HttpStatusCode.Conflict));
         var rule = await OpenRule(client, host.Services, CompanyRulePolicy.CrewHandover);
         foreach (var who in new[] { author, editor }) { await As(who); Assert.Contains("separation_of_duties", await Refused(client, item + "/approval", approval(rule, "YES", both), HttpStatusCode.Forbidden)); Assert.Equal("separation_of_duties", (await Read<RotationPlanDetail>(client, item)).Steps.Single(s => s.Action == "APPROVE").Refusal); }
@@ -158,5 +189,74 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal((SeedVessel.Id, (Guid?)SeedVessel.Id, (DateOnly?)new DateOnly(2027, 1, 10), (DateOnly?)new DateOnly(2027, 5, 20)), (added.VesselId, added.PositionId, added.From, added.To)); Assert.Equal((DateOnly?)new DateOnly(2026, 6, 1), all.Single(a => a.Id == current).To);
         foreach (var sql in new[] { """UPDATE crew."RotationPlans" SET "State"='DRAFT'""", """UPDATE crew."RotationPlanRevisions" SET "Reason"='FICTIONAL rewritten'""", """DELETE FROM crew."RotationPlanRevisions" """, """TRUNCATE crew."RotationPlanRevisions" CASCADE""" }) await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlRawAsync(sql, Ct));
         Assert.DoesNotContain("FICTIONAL", JsonSerializer.Serialize(await db.AuditEvents.Where(e => e.ResourceId == plan.Id).ToArrayAsync(Ct)));
+    }
+
+    // QA: one PASS and one covered entry with a verified, current evidence record; then a system that was lowered after the list keeps it open (M5).
+    [Fact]
+    [Trait("Requirement", "OPEN-CYBER-CREW")]
+    public async Task Readiness_passes_with_verified_current_evidence_and_a_lowered_system_reopens_it_until_a_newer_list()
+    {
+        await using var host = Host(); using var c = Client(host); GraphPermissionsForTest(host.Services); await Token(c);
+        var (rule, _, evaluation) = await AdmittedByCommands(c, host.Services);
+        var pin = new RequirementPin(rule.Current.RequirementId!.Value, rule.Current.RequirementRevision!.Value, rule.Current.SourceId!.Value, rule.Current.SourceRevision!.Value, rule.Current.Id, rule.Current.Revision);
+        var owner = host.Services.GetRequiredService<FederationSettings>().Memberships[0].ActorId; var now = DateTimeOffset.UtcNow;
+        var command = GraphCommand(content: new(Title: "FICTIONAL backup control", OwnerId: owner, OwnerRole: ReviewRole, Frequency: "FICTIONAL frequency", EvidencePolicy: "FICTIONAL evidence policy", VerificationPolicy: "FICTIONAL independent review", Critical: true)) with { Requirements = [pin] };
+        var co = await PublishControl(c, host.Services, await GraphSave(c, "controls", command), command, SeedVessel.Id);
+        var ev = await GraphSave(c, "evidence", GraphCommand(content: new(Title: "FICTIONAL backup record", OwnerId: owner, OwnerRole: ReviewRole, Provenance: "Synthetic declaration, no legal proof",
+            ObservedAt: now.AddMinutes(-2), ValidFrom: now.AddMinutes(-2), ValidUntil: now.AddHours(1), FreshUntil: now.AddHours(1))) with { Requirements = [pin], Links = [new("Control", co.Id, co.Revision, co.Version)] });
+        ProvisionSyntheticHuman(host.Services, ev.Id, co.Id); HumanReviewDto pending;
+        using (var pendingResponse = await Send(c, GraphRoute("verifications"), ReviewCommand(host.Services, ev, co) with { EvaluationId = evaluation.Id })) { Assert.Equal(HttpStatusCode.OK, pendingResponse.StatusCode); pending = (await pendingResponse.Content.ReadFromJsonAsync<HumanReviewDto>(Ct))!; }
+        ProvisionSyntheticHuman(host.Services, ev.Id, co.Id, newActor: Guid.NewGuid()); await Token(c);
+        using (var verified = await Send(c, GraphRoute($"verifications/{pending.Id}/events"), (await CurrentReviewCommand(c, host.Services, ev, co, pending, "human.verify")) with { State = "VERIFIED", ReasonCode = "HUMAN_VERIFIED" })) Assert.Equal(HttpStatusCode.OK, verified.StatusCode);
+
+        Guid author = Guid.NewGuid(), checker = Guid.NewGuid(); async Task As(Guid who) { CyberActor(host.Services, who, [.. CyberAll, .. EvidenceRights]); await Token(c); }
+        await As(author); var root = VesselPath(SeedVessel.Id); var system = await CyberSystem(c, "FICTIONAL-ENGINE", "OT"); var ids = new List<(Guid Id, uint Version)>();
+        foreach (var code in new[] { "FIC-BACKUP", "FIC-ACCESS" }) {
+            var control = new CyberControlCommand(Guid.NewGuid(), null, Control1([system], code) with { ImplementationState = "IMPLEMENTED", SafetyImpact = "NONE_IDENTIFIED", ProposedRestriction = "NONE", ObservedAt = now.AddDays(-1), EvidenceIds = [ev.Id] });
+            var saved = await Accepted(c, root + "/cyber-controls", control); saved = await Accepted(c, $"{root}/cyber-controls/{control.Id}/state", new CyberStateCommand(saved.Version, "SUBMIT", null)); ids.Add((control.Id, saved.Version));
+        }
+        var end = now.AddDays(-1); var test = new CyberRestoreCommand(Guid.NewGuid(), system, new("FICTIONAL restore on board", end.AddMinutes(-900), end.AddMinutes(-120), end.AddMinutes(-120), end, end.AddMinutes(-150), null, "PASS", "COMPLETE"));
+        var recorded = await Accepted(c, root + "/cyber-restore-tests", test);
+        await As(checker); foreach (var (id, version) in ids) await Accepted(c, $"{root}/cyber-controls/{id}/review", new CyberStateCommand(version, "APPROVE", StepReason));
+        await Accepted(c, $"{root}/cyber-restore-tests/{test.Id}/review", new CyberStateCommand(recorded.Version, "VERIFY", StepReason));
+        var list = await OpenRule(c, host.Services, CompanyRulePolicy.CyberControls); await As(checker);
+        async Task<CommandSectionDto> Section(string key) => (await Command(c, "cyber-readiness", SeedVessel.Id)).Sections.Single(s => s.Key == key);
+        var row = Assert.Single((await Section("cyber_readiness")).Rows); Assert.Equal(("PASS", 0), (row.State, row.Reasons.Length));
+        var coverage = (await Section("cyber_requirements")).Coverage!; Assert.Equal((2, 2, list.Id), (coverage.Covered, coverage.Required, coverage.Rule.Id));
+        // The same evidence for a reader who may not open it is withheld, never verified.
+        CyberActor(host.Services, checker, CyberAll); await Token(c); Assert.Contains("EVIDENCE_WITHHELD", Assert.Single((await Section("cyber_readiness")).Rows).Reasons);
+
+        // A newer test failed; the system is then lowered by one person. The failure is not hidden: the result stays open until a newer list is approved.
+        await As(author); var failed = test with { Id = Guid.NewGuid(), Content = test.Content with { CompletedAt = end.AddMinutes(30), StartedAt = end.AddMinutes(-600), FailureAt = end.AddMinutes(-600), BackupCapturedAt = end.AddMinutes(-900), DataRestoredThrough = end.AddMinutes(-630) } };
+        await Accepted(c, root + "/cyber-restore-tests", failed); Assert.Equal("FAIL", Assert.Single((await Section("cyber_readiness")).Rows).State);
+        var asset = (await Read<CyberAssetList>(c, root + "/cyber-assets")).Items.Single(a => a.Id == system); await Accepted(c, root + "/cyber-assets", new CyberAssetCommand(system, asset.Version, asset.Content with { Criticality = "LOW" }));
+        row = Assert.Single((await Section("cyber_readiness")).Rows); Assert.Equal("UNKNOWN", row.State); Assert.Contains("SYSTEM_LOWERED_AFTER_LIST", row.Reasons);
+        await OpenRule(c, host.Services, CompanyRulePolicy.CyberControls, list.Content with { Title = "FICTIONAL second list of controls" }); await As(checker); Assert.Equal("PASS", Assert.Single((await Section("cyber_readiness")).Rows).State);
+    }
+
+    // QA: AI and service accounts with every right still write drafts only; none of the new steps accepts them.
+    [Theory]
+    [Trait("Requirement", "OPEN-CYBER-CREW")]
+    [InlineData("AI")]
+    [InlineData("Service")]
+    public async Task The_new_cyber_and_rotation_steps_need_exactly_one_human_membership(string kind)
+    {
+        await using var host = Host(crewRead: true, crewWrite: true); using var client = Client(host); var settings = host.Services.GetRequiredService<FederationSettings>();
+        CyberActor(host.Services, actorId, CyberAll); await Token(client); var system = await CyberSystem(client); var root = VesselPath(SeedVessel.Id); var path = root + "/cyber-incidents";
+        var command = new CyberIncidentCommand(Guid.NewGuid(), null, null, null, Case1(system)); var saved = await Accepted(client, path, command); var item = $"{path}/{command.Id}";
+        CyberActor(host.Services, Guid.NewGuid(), CyberAll); await Token(client); saved = await Accepted(client, item + "/decision", new CyberIncidentDecisionCommand(saved.Version, "TRIAGE", "UNASSESSED", "POTENTIAL", "UNKNOWN", StepReason));
+        CyberActor(host.Services, actorId, CyberAll); await Token(client); var proposal = new CyberContainmentCommand(Guid.NewGuid(), saved.Version, system, "MANUAL_OT_TASK", "RESTORE_MANUALLY", "FICTIONAL restoration by hand"); var proposed = await Accepted(client, item + "/containment", proposal);
+        var test = new CyberRestoreCommand(Guid.NewGuid(), system, new("FICTIONAL restore on board", DateTimeOffset.UtcNow.AddDays(-2), DateTimeOffset.UtcNow.AddDays(-1).AddHours(-2), DateTimeOffset.UtcNow.AddDays(-1).AddHours(-2), DateTimeOffset.UtcNow.AddDays(-1), null, "FICTIONAL log was lost", "PASS", "COMPLETE"));
+        var recorded = await Accepted(client, root + "/cyber-restore-tests", test); var measure = $"{item}/containment/{proposal.Id}"; var rule = Guid.NewGuid();
+        CyberActor(host.Services, Guid.NewGuid(), CyberAll); settings.Memberships[0] = settings.Memberships[0] with { ActorKind = kind }; await Token(client);
+        foreach (var (route, body) in new (string, object)[] {
+            (item + "/decision", new CyberIncidentDecisionCommand(saved.Version, "TRIAGE", "UNASSESSED", "POTENTIAL", "UNKNOWN", StepReason)), (item + "/step", new CyberIncidentStepCommand(saved.Version, "RECORD_RESTORATION", rule, [], null, StepReason, [])),
+            (item + "/containment", proposal with { Id = Guid.NewGuid() }), (measure + "/ot-authorization", new CyberOtAuthorizationCommand(proposed.Version, rule, [], StepReason)),
+            (measure + "/review", new CyberContainmentReviewCommand(proposed.Version, "REJECT", StepReason)), (measure + "/effect", new CyberContainmentEffectCommand(proposed.Version, DateTimeOffset.UtcNow, "OBSERVED", StepReason)),
+            ($"{root}/cyber-restore-tests/{test.Id}/review", new CyberStateCommand(recorded.Version, "VERIFY", StepReason)) })
+            await Refused(client, route, body, HttpStatusCode.Forbidden);
+        CrewPlanningActor(host.Services, Guid.NewGuid(), [.. CrewPlanningAll, CrewRotationPolicy.ApplyPermission]); settings.Memberships[0] = settings.Memberships[0] with { ActorKind = kind }; await Token(client); var plan = $"{CrewBase}/rotation-plans/{Guid.NewGuid()}";
+        Assert.Contains("human_actor_required", await Refused(client, plan + "/approval", new RotationApprovalCommand(1, rule, [], [], StepReason), HttpStatusCode.Forbidden));
+        Assert.Contains("human_actor_required", await Refused(client, plan + "/application", new RotationApplyCommand(1), HttpStatusCode.Forbidden));
     }
 }

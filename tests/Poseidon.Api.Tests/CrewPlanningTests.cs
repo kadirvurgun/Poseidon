@@ -18,7 +18,7 @@ public sealed partial class DirectoryWorkspaceTests
         "crew.work_rest.verify", "crew.eligibility.read", "crew.emergency_role.read", "crew.emergency_role.write", "crew.rotation.read", "crew.rotation.write", "crew.rotation.review"];
     private void CrewPlanningActor(IServiceProvider services, Guid actor, params string[] permissions) {
         var settings = services.GetRequiredService<FederationSettings>(); var m = settings.Memberships[0];
-        settings.Memberships[0] = m with { ActorId = actor, ActorKind = "Human", Permissions = [.. m.Permissions.Except(CrewPlanningAll), .. permissions] };
+        settings.Memberships[0] = m with { ActorId = actor, ActorKind = "Human", Permissions = [.. m.Permissions.Except(CrewPlanningAll).Except([CrewRotationPolicy.ApplyPermission]), .. permissions] };
     }
     private async Task<T> Read<T>(HttpClient client, string path) => (await client.GetFromJsonAsync<T>("/api/v1/" + path, Ct))!;
     private async Task<string> Refused(HttpClient client, string path, object body, HttpStatusCode status) {
