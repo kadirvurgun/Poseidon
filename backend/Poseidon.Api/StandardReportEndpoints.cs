@@ -26,7 +26,8 @@ public static class StandardReportEndpoints
     private const string ReadAction = "StandardReportRead", ExportAction = "StandardReportExport";
     internal const string Withheld = "ACCESS_REQUIRED";
     private sealed record ReportQuery(Guid? Vessel, DateOnly? From, DateOnly? To, int Offset);
-    private sealed record Loaded(StandardReportRowDto[] Rows, StandardReportCoverageDto Coverage, bool LimitExceeded = false);
+    internal sealed record Loaded(StandardReportRowDto[] Rows, StandardReportCoverageDto Coverage, bool LimitExceeded = false);
+    internal sealed record Evaluation(Loaded? Result, DateTimeOffset AsOf, int Status = 200, string? Code = null);
 
     internal static bool CanExport(TrustedActor? a) => a?.CanRead == true && a.Permissions.Contains(StandardReports.ExportPermission);
 
@@ -92,29 +93,9 @@ public static class StandardReportEndpoints
         if (report.DatasetState != StandardReports.Active) return await MetricEndpoints.Fail(h, action, 409, "report_dataset_not_active");
         if (Parse(h, report, export) is not { } query) return await MetricEndpoints.Fail(h, action, 400, "invalid_query");
         var access = MetricEndpoints.AccessHash(actor);
-        var ct = h.RequestAborted;
-        Loaded loaded;
-        DateTimeOffset asOf;
-        // One read-only snapshot: scope, rows and coverage describe the same moment.
-        await using (var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct))
-        {
-            asOf = h.UtcNow();
-            var today = DateOnly.FromDateTime(asOf.UtcDateTime);
-            var scope = actor.Scope(db.Vessels.AsNoTracking());
-            if (query.Vessel is { } selected) scope = scope.Where(v => v.Id == selected);
-            var vessels = await MetricEndpoints.Vessels(scope, ct);
-            if (query.Vessel != null && vessels.Length == 0)
-            {
-                await tx.RollbackAsync(ct);
-                return await MetricEndpoints.Fail(h, action, 404, "resource_not_found");
-            }
-            var reader = new OperationalMetricReader(db, actor, asOf, ct);
-            if (vessels.Length > MetricRegistry.MaxSourceVessels) loaded = new([], new(vessels.Length, 0, 0, 0, false), true);
-            else if (report.Id == StandardReports.CertificateDates) loaded = await Certificates(h, db, actor, reader, vessels, query, today, ct);
-            else if (report.Id == StandardReports.SafetyActions) loaded = await Actions(reader, vessels, query, today);
-            else loaded = await Fleet(db, actor, vessels, ct);
-            await tx.RollbackAsync(ct);
-        }
+        var evaluation = await Evaluate(h, db, actor, report, query.Vessel, query.From, query.To, h.RequestAborted);
+        if (evaluation.Result is not { } loaded) return await MetricEndpoints.Fail(h, action, evaluation.Status, evaluation.Code!);
+        var asOf = evaluation.AsOf;
         if (loaded.LimitExceeded) return await MetricEndpoints.Fail(h, action, 422, "report_row_limit_exceeded");
         // A grant or permission withdrawn during evaluation denies the response instead of returning a stale scope.
         bool Current() => MetricEndpoints.Actor(h) is { } live && MetricEndpoints.AccessHash(live) == access;
@@ -131,6 +112,37 @@ public static class StandardReportEndpoints
             (IReadOnlyList<string?>)r.Cells.Select((cell, i) => r.Withheld.Contains(report.Columns[i]) ? Withheld : cell).ToArray()));
         // The byte order mark makes spreadsheet programs read the UTF-8 (Turkish) text correctly.
         return Results.File(Encoding.UTF8.GetBytes("﻿" + text), "text/csv; charset=utf-8", $"poseidon-{report.Id.ToLowerInvariant()}.csv");
+    }
+
+    // One read-only snapshot of one active report under the actor's own scope (also used by saved reports, ReportDesignEndpoints).
+    internal static async Task<Evaluation> Evaluate(HttpContext h, PoseidonDbContext db, TrustedActor actor, StandardReport report, Guid? vessel, DateOnly? from, DateOnly? to,
+        CancellationToken ct)
+    {
+        Loaded loaded;
+        DateTimeOffset asOf;
+        var query = new ReportQuery(vessel, from, to, 0);
+        // One read-only snapshot: scope, rows and coverage describe the same moment. Inside a command transaction (a saved report
+        // stored to the ready-reports box) that transaction is the snapshot and stays the caller's.
+        var own = db.Database.CurrentTransaction == null ? await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct) : null;
+        try
+        {
+            asOf = h.UtcNow();
+            var today = DateOnly.FromDateTime(asOf.UtcDateTime);
+            var scope = actor.Scope(db.Vessels.AsNoTracking());
+            if (query.Vessel is { } selected) scope = scope.Where(v => v.Id == selected);
+            var vessels = await MetricEndpoints.Vessels(scope, ct);
+            if (query.Vessel != null && vessels.Length == 0) return new(null, asOf, 404, "resource_not_found");
+            var reader = new OperationalMetricReader(db, actor, asOf, ct);
+            if (vessels.Length > MetricRegistry.MaxSourceVessels) loaded = new([], new(vessels.Length, 0, 0, 0, false), true);
+            else if (report.Id == StandardReports.CertificateDates) loaded = await Certificates(h, db, actor, reader, vessels, query, today, ct);
+            else if (report.Id == StandardReports.SafetyActions) loaded = await Actions(reader, vessels, query, today);
+            else loaded = await Fleet(db, actor, vessels, ct);
+        }
+        finally
+        {
+            if (own != null) { await own.RollbackAsync(CancellationToken.None); await own.DisposeAsync(); }
+        }
+        return loaded.LimitExceeded ? new(null, asOf, 422, "report_row_limit_exceeded") : new(loaded, asOf);
     }
 
     private static string? Known(TextInput? field) => field is { State: "Known" } && !string.IsNullOrWhiteSpace(field.Value) ? field.Value : null;

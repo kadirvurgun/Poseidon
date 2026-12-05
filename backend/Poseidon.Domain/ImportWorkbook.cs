@@ -92,6 +92,29 @@ public static class ImportWorkbook
         } catch (Exception e) when (e is InvalidDataException or XmlException or OverflowException or ArgumentException) { throw new ImportInputException(); }
     }
 
+    // Saved-report export (report-builder): one sheet, inline strings only, so no cell is ever a formula. Null is written as UNKNOWN.
+    public static byte[] Workbook(IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<string?>> rows, string sheet = "Report")
+    {
+        using var output = new MemoryStream();
+        using (var zip = new ZipArchive(output, ZipArchiveMode.Create, true)) {
+            void Write(string name, string xml) { using var writer = new StreamWriter(zip.CreateEntry(name).Open()); writer.Write(xml); }
+            Write("[Content_Types].xml", """<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>""");
+            Write("_rels/.rels", """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>""");
+            Write("xl/workbook.xml", new XDocument(new XElement(Ns + "workbook", new XAttribute(XNamespace.Xmlns + "r", "http://schemas.openxmlformats.org/officeDocument/2006/relationships"),
+                new XElement(Ns + "sheets", new XElement(Ns + "sheet", new XAttribute("name", sheet), new XAttribute("sheetId", 1),
+                    new XAttribute(XName.Get("id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships"), "rId1"))))).ToString());
+            Write("xl/_rels/workbook.xml.rels", """<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>""");
+            static string Clean(string value) => new(value.Where(c => c == (char)9 || c == (char)10 || c == (char)13 || !char.IsControl(c)).ToArray());
+            XElement Row(int r, IReadOnlyList<string?> cells) => new(Ns + "row", new XAttribute("r", r), cells.Select((v, i) => new XElement(Ns + "c",
+                new XAttribute("r", Column(i) + r), new XAttribute("t", "inlineStr"), new XElement(Ns + "is", new XElement(Ns + "t", Clean(v ?? "UNKNOWN"))))));
+            var data = new XElement(Ns + "sheetData", Row(1, headers.Cast<string?>().ToArray()));
+            var index = 2;
+            foreach (var row in rows) data.Add(Row(index++, row));
+            Write("xl/worksheets/sheet1.xml", new XDocument(new XElement(Ns + "worksheet", data)).ToString());
+        }
+        return output.ToArray();
+    }
+
     public static byte[] Template(IReadOnlyList<string> fields)
     {
         using var output = new MemoryStream();
@@ -111,5 +134,5 @@ public static class ImportWorkbook
         }
         return output.ToArray();
     }
-    private static string Column(int index) => index < 26 ? ((char)('A' + index)).ToString() : "A" + (char)('A' + index - 26);
+    private static string Column(int index) => index < 26 ? ((char)('A' + index)).ToString() : Column(index / 26 - 1) + (char)('A' + index % 26);
 }

@@ -322,6 +322,9 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapCustomerValue(); // 63.05: measured values of the company with their starting value
             endpoints.MapCopilot(); // 17.01, 60.03: questions about readable records; nothing is stored
             endpoints.MapCompanyRules(); // company rules that open the steps of 50.01 s14, 60.01 s8 and 63.04 s23
+            endpoints.MapTenantDefinitions(); // v6 system-lookups and dynamic-fields
+            endpoints.MapReportDesigns(); // v6 report-builder, saved-reports, scheduled-reports
+            endpoints.MapTenantBranding(); // v6 system-branding
             endpoints.MapManagementReviews(); // 63.04 s4-10
             endpoints.MapIntegrationDefinitions(); // 63.02 s3-7
             endpoints.MapIntegrationRuns(); // 63.02 s9-14

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { matchAppRoute } from '../App'
 import { analysisScreens } from './route-catalog'
-import { aliasCoverage, aliasRoutes, missingRoutes } from './route-aliases'
+import { aliasCoverage, aliasRoutes, builtRoutes, missingRoutes } from './route-aliases'
 import { resolveAppRoute, routeEntries, settleAppRoute, vesselHref } from './route-registry'
 import { tugReadinessRoute } from './TugReadinessWorkspace'
 import { towageRoute } from './TowageWorkspace'
@@ -28,10 +28,10 @@ describe('PO-UAT 241 screen IDs (U-01, U-16, U-17)', () => {
     const ids = analysisScreens.map(([id]) => id)
     expect(ids).toHaveLength(241)
     expect(new Set(ids).size).toBe(241)
-    // PTW (05.12.2026) and IDEAS-RISK (06.12.2026): sixteen of the 45 have their own screen now; the rest are aliases or still missing.
-    const built = ['ptw-center', 'ptw-application', 'ptw-hazard-controls', 'ptw-isolation', 'ptw-gas-check', 'ptw-approval', 'ptw-closeout', 'idea-inbox', 'idea-new', 'idea-evaluation', 'idea-benefit', 'idea-history', 'risk-periodic-review', 'risk-register', 'risk-control-matrix', 'action-plan']
-    for (const id of built) { expect(routeEntries[id], id).toBeDefined(); expect(Object.hasOwn(missingRoutes, id) || Object.hasOwn(aliasRoutes, id), id).toBe(false) }
-    expect(Object.keys(missingRoutes).length + Object.keys(aliasRoutes).length + built.length).toBe(45)
+    // The 45 v6 IDs: still missing, opened by another page (alias), or given a page of their own in wave 10 (PTW 7, IDEAS-RISK 9, CONFIG-REPORTS 9).
+    for (const id of Object.keys(builtRoutes)) { expect(routeEntries[id], id).toBeDefined(); expect(Object.hasOwn(missingRoutes, id) || Object.hasOwn(aliasRoutes, id), id).toBe(false) }
+    expect(Object.keys(builtRoutes)).toHaveLength(25)
+    expect(Object.keys(missingRoutes).length + Object.keys(aliasRoutes).length + Object.keys(builtRoutes).length).toBe(45)
     expect(Object.keys(aliasCoverage).sort()).toEqual(Object.keys(aliasRoutes).sort())
   })
 
@@ -138,7 +138,9 @@ describe('U-17 / U-09 / U-11 / U-26', () => {
   it('says "not found" for an address without a screen and never sends it to the access page', () => {
     expect(resolveAppRoute('/app/nonexistent-xyz')).toEqual({ kind: 'not-found', id: 'nonexistent-xyz' })
     expect(opens('/app/nonexistent-xyz').page).toBe('RouteNotFound')
-    expect(opens('/app/system-branding').page).toBe('RouteNotFound')
+    // Wave 10 built every v6 ID; system-branding (the last missing example) now opens its own page.
+    expect(Object.keys(missingRoutes)).toHaveLength(0)
+    expect(opens('/app/system-branding').page).toBe('BrandingWorkspace')
     expect(pageOf('/app/nonexistent-xyz')).toBeNull()
   })
 

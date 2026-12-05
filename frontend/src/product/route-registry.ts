@@ -64,6 +64,9 @@ const screens: Record<string, RouteEntry> = {
   // the hazard x control matrix of one vessel and the action register of one vessel.
   'idea-inbox': none, 'idea-new': none, 'idea-evaluation': none, 'idea-benefit': none, 'idea-history': none,
   'risk-register': fixed, 'risk-periodic-review': fixed, 'risk-control-matrix': req, 'action-plan': q(),
+  // v6 configuration screens (wave 10): tenant code lists and added fields, saved reports, branding, the read-only access matrix.
+  'system-lookups': none, 'dynamic-fields': none, 'report-builder': none, 'saved-reports': none, 'scheduled-reports': none, 'system-branding': none,
+  'permission-matrix': none, 'user-groups': none, 'users-mfa': none,
 }
 // Command and role screens (one server read): vessel-scoped ones read `?vessel=`, the rest their own scope.
 for (const [key, scope] of Object.entries(commandScopes)) screens[key] = scope.startsWith('VESSEL') ? q() : fixed

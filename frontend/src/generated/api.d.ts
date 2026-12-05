@@ -9304,6 +9304,216 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenant-definitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TenantDefinitionList"];
+        put?: never;
+        post: operations["TenantDefinitionSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenant-definitions/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TenantDefinitionDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dynamic-field-values/{recordType}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DynamicFieldValuesRead"];
+        put: operations["DynamicFieldValuesSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/definitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportDefinitionList"];
+        put?: never;
+        post: operations["ReportDefinitionSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/definitions/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportDefinitionArchive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/definitions/schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportScheduleSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/definitions/{id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportDefinitionResult"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/definitions/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CSV or XLSX copy of the saved report evaluated with the reader's rights. Requires reporting.run.export. */
+        get: operations["ReportDefinitionExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/definitions/{id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportRunCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportInboxRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/inbox/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportRunRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/inbox/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Produces the owner's due scheduled runs (at most 5 per request) with the owner's current rights; e-mail delivery is not configured. */
+        post: operations["ReportDueRunsProduce"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenant-branding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TenantBrandingRead"];
+        put?: never;
+        post: operations["TenantBrandingSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/governance/reviews": {
         parameters: {
             query?: never;
@@ -19378,6 +19588,61 @@ export interface components {
             classification: string;
             workCategory?: null | string;
         };
+        DynamicFieldDefinition: {
+            key: string;
+            label: string;
+            type: string;
+            required: boolean;
+            listCode: null | string;
+            /** Format: int32 */
+            order: number;
+            active: boolean;
+            help: null | string;
+        };
+        DynamicFieldDto: {
+            key: string;
+            label: string;
+            type: string;
+            required: boolean;
+            active: boolean;
+            help: null | string;
+            /** Format: int32 */
+            order: number;
+            listCode: null | string;
+            systemList: boolean;
+            options: components["schemas"]["DynamicFieldOptionDto"][];
+        };
+        DynamicFieldOptionDto: {
+            code: string;
+            label: null | string;
+            active: boolean;
+        };
+        DynamicFieldValuesCommand: {
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            values: {
+                [key: string]: string;
+            };
+        };
+        DynamicFieldValuesDto: {
+            recordType: string;
+            /** Format: uuid */
+            recordId: string;
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: int64 */
+            fieldSetRevision: null | number;
+            fields: components["schemas"]["DynamicFieldDto"][];
+            values: {
+                [key: string]: string;
+            };
+            missing: string[];
+            /** Format: uint32 */
+            version: null | number;
+            /** Format: int64 */
+            revision: number;
+            editable: boolean;
+        };
         EffectiveDelegation: {
             /** Format: uuid */
             delegationId: string;
@@ -22495,6 +22760,13 @@ export interface components {
             /** Format: uint32 */
             baseVersion: number;
             reason: string;
+        };
+        LookupItem: {
+            code: string;
+            label: string;
+            active: boolean;
+            /** Format: int32 */
+            order: number;
         };
         MaintenanceCommand: {
             /** Format: uuid */
@@ -26927,6 +27199,154 @@ export interface components {
             limit: number;
             hasMore: boolean;
         };
+        ReportArchiveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+        };
+        ReportCenterDto: {
+            sources: components["schemas"]["ReportSourceDto"][];
+            definitions: components["schemas"]["ReportDefinitionDto"][];
+            vessels: components["schemas"]["DashboardVesselDto"][];
+            roles: string[];
+            canShare: boolean;
+            canExport: boolean;
+            /** Format: int32 */
+            dueRuns: number;
+            delivery: string;
+        };
+        ReportDefinitionCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            name: string;
+            sourceReportId: string;
+            design: components["schemas"]["ReportDesign"];
+            sharedRoles: string[];
+        };
+        ReportDefinitionDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            sourceReportId: string;
+            design: components["schemas"]["ReportDesign"];
+            sharedRoles: string[];
+            mine: boolean;
+            state: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: date-time */
+            savedAt: string;
+            sourceAvailable: boolean;
+            schedule: null | components["schemas"]["ReportScheduleDto"];
+        };
+        ReportDesign: {
+            columns: string[];
+            /** Format: uuid */
+            vesselId: null | string;
+            /** Format: int32 */
+            periodDays: null | number;
+            groupBy: null | string;
+        };
+        ReportDesignResultDto: {
+            /** Format: uuid */
+            definitionId: string;
+            /** Format: date-time */
+            asOf: string;
+            /** Format: date */
+            from: null | string;
+            /** Format: date */
+            to: null | string;
+            columns: string[];
+            grouped: boolean;
+            rows: components["schemas"]["ReportDesignRowDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+            coverage: components["schemas"]["StandardReportCoverageDto"];
+            basis: string;
+        };
+        ReportDesignRowDto: {
+            cells: string[];
+            withheld: string[];
+        };
+        ReportInboxDto: {
+            items: components["schemas"]["ReportRunDto"][];
+            /** Format: int32 */
+            dueRuns: number;
+            delivery: string;
+        };
+        ReportRunCommand: {
+            /** Format: uuid */
+            id: string;
+        };
+        ReportRunDetailDto: {
+            run: components["schemas"]["ReportRunDto"];
+            result: null | components["schemas"]["ReportDesignResultDto"];
+        };
+        ReportRunDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            definitionId: string;
+            definitionName: null | string;
+            trigger: string;
+            /** Format: date-time */
+            dueAt: null | string;
+            /** Format: date-time */
+            producedAt: string;
+            state: string;
+            failureCode: null | string;
+            /** Format: int32 */
+            rowCount: number;
+        };
+        ReportScheduleCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            definitionId: string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            cadence: string;
+            /** Format: int32 */
+            minuteOfDay: number;
+            /** Format: int32 */
+            weekday: null | number;
+            /** Format: int32 */
+            monthDay: null | number;
+            active: boolean;
+        };
+        ReportScheduleDto: {
+            /** Format: uuid */
+            id: string;
+            cadence: string;
+            /** Format: int32 */
+            minuteOfDay: number;
+            /** Format: int32 */
+            weekday: null | number;
+            /** Format: int32 */
+            monthDay: null | number;
+            active: boolean;
+            /** Format: date-time */
+            nextRunAt: string;
+            /** Format: date-time */
+            lastRunAt: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+        };
+        ReportSourceDto: {
+            id: string;
+            columns: string[];
+            periodField: null | string;
+        };
         RequirementDto: {
             /** Format: uuid */
             id: string;
@@ -29627,6 +30047,10 @@ export interface components {
             service: components["schemas"]["HealthServiceDto"];
             notifications: components["schemas"]["HealthNotificationsDto"];
         };
+        SystemListDto: {
+            code: string;
+            codes: string[];
+        };
         SystemServicesDto: {
             /** Format: date-time */
             readAt: string;
@@ -29736,6 +30160,91 @@ export interface components {
             /** Format: uint32 */
             version: number;
             replayed: boolean;
+        };
+        TenantBrandingCommand: {
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            displayName: string;
+            shortName: string;
+            palette: string;
+            mode: string;
+        };
+        TenantBrandingDto: {
+            configured: boolean;
+            displayName: null | string;
+            shortName: null | string;
+            palette: string;
+            mode: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: null | number;
+            /** Format: date-time */
+            savedAt: null | string;
+            palettes: string[];
+            modes: string[];
+            canEdit: boolean;
+            logoState: string;
+        };
+        TenantDefinitionCommand: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            code: string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            content: components["schemas"]["TenantDefinitionContent"];
+        };
+        TenantDefinitionContent: {
+            name: null | string;
+            items: components["schemas"]["LookupItem"][];
+            fields: components["schemas"]["DynamicFieldDefinition"][];
+        };
+        TenantDefinitionDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            contentHash: string;
+            decision: string;
+            reason: string;
+            /** Format: date-time */
+            effectiveFrom: null | string;
+        };
+        TenantDefinitionDto: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            code: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            state: string;
+            content: components["schemas"]["TenantDefinitionContent"];
+            hash: string;
+            missing: string[];
+            /** Format: date-time */
+            savedAt: string;
+            provenance: string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            effectiveFrom: null | string;
+            /** Format: date-time */
+            effectiveTo: null | string;
+            inForce: boolean;
+            inUse: string[];
+            canEdit: boolean;
+            canPublish: boolean;
+            canWithdraw: boolean;
+        };
+        TenantDefinitionListDto: {
+            kind: string;
+            items: components["schemas"]["TenantDefinitionDto"][];
+            systemLists: components["schemas"]["SystemListDto"][];
+            recordTypes: string[];
+            fieldTypes: string[];
+            canDraft: boolean;
+            canApprove: boolean;
         };
         TextInput: {
             /** @default Missing */
@@ -49602,6 +50111,425 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    TenantDefinitionList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantDefinitionListDto"];
+                };
+            };
+        };
+    };
+    TenantDefinitionSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantDefinitionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantDefinitionDto"];
+                };
+            };
+        };
+    };
+    TenantDefinitionDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantDefinitionDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantDefinitionDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    DynamicFieldValuesRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recordType: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DynamicFieldValuesDto"];
+                };
+            };
+        };
+    };
+    DynamicFieldValuesSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recordType: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DynamicFieldValuesCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DynamicFieldValuesDto"];
+                };
+            };
+        };
+    };
+    ReportDefinitionList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCenterDto"];
+                };
+            };
+        };
+    };
+    ReportDefinitionSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportDefinitionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDefinitionDto"];
+                };
+            };
+        };
+    };
+    ReportDefinitionArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportArchiveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDefinitionDto"];
+                };
+            };
+        };
+    };
+    ReportScheduleSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportScheduleCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDefinitionDto"];
+                };
+            };
+        };
+    };
+    ReportDefinitionResult: {
+        parameters: {
+            query?: {
+                offset?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDesignResultDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportDefinitionExport: {
+        parameters: {
+            query?: {
+                format?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportRunCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRunCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportRunDetailDto"];
+                };
+            };
+        };
+    };
+    ReportInboxRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportInboxDto"];
+                };
+            };
+        };
+    };
+    ReportRunRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportRunDetailDto"];
+                };
+            };
+        };
+    };
+    ReportDueRunsProduce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRunCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportInboxDto"];
+                };
+            };
+        };
+    };
+    TenantBrandingRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantBrandingDto"];
+                };
+            };
+        };
+    };
+    TenantBrandingSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantBrandingCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantBrandingDto"];
                 };
             };
         };

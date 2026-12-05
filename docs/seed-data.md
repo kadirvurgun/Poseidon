@@ -419,6 +419,14 @@ reviews and answers get no seed rows: each of them is a record or a decision of 
 `CompanyRuleFixtures` also adds one FICTIONAL **DRAFT** for `CYBER_SEVERITY_SCALE`, `CYBER_RESPONSE_METHOD`, `CYBER_CLOSURE_RULE`, `CYBER_REQUIRED_CONTROLS`,
 `CREW_HANDOVER_RULE`, `REQUIRED_CERTIFICATES` and `REQUIRED_EVIDENCE`. The synthetic rotation draft gets its first history row with it. Cyber steps, restore
 tests, authorisations and approvals get no seed rows: each of them is a record or a decision of a person.
+## CONFIG-REPORTS — tenant code list and added fields (`config.TenantDefinitions`), opt-in
+
+`TenantDefinitionFixtures` (v6 system-lookups / dynamic-fields) is loaded only with `--demo-fixtures`. Per tenant it adds one FICTIONAL **DRAFT** code
+list `KURGUSAL_ONCELIK` (three KURGUSAL values) and one FICTIONAL **DRAFT** set of added fields for the management of change form (`MOC`: a required
+choice from that list, a cost number and a target date), both `SyntheticUnverified` with no author. Nothing is published: a second account with
+`config.approve` publishes the list and then the fields. A tenant definition of the same kind and code (any revision) always wins over the example.
+No saved report, schedule, report run or tenant branding is seeded: they belong to a person or are a tenant decision.
+
 ## FIELDS-SAFETY — muster list draft (`hse.SafetyRecords`), opt-in
 
 `SafetyRecordFixtures` is loaded only with `--demo-fixtures`. It adds one FICTIONAL, incomplete muster list **DRAFT** per seeded ship (scenario fire,

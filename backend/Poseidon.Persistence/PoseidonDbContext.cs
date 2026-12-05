@@ -74,6 +74,13 @@ public sealed class PoseidonDbContext(
     public DbSet<MocImpactAssessment> MocImpactAssessments => Set<MocImpactAssessment>();
     public DbSet<MocStep> MocSteps => Set<MocStep>();
     public DbSet<CompanyRule> CompanyRules => Set<CompanyRule>();
+    public DbSet<TenantDefinition> TenantDefinitions => Set<TenantDefinition>();
+    public DbSet<DynamicFieldValueSet> DynamicFieldValues => Set<DynamicFieldValueSet>();
+    public DbSet<DynamicFieldUse> DynamicFieldUses => Set<DynamicFieldUse>();
+    public DbSet<ReportDefinition> ReportDefinitions => Set<ReportDefinition>();
+    public DbSet<ReportSchedule> ReportSchedules => Set<ReportSchedule>();
+    public DbSet<ReportRun> ReportRuns => Set<ReportRun>();
+    public DbSet<TenantBranding> TenantBrandings => Set<TenantBranding>();
     public DbSet<ValueMeasurement> ValueMeasurements => Set<ValueMeasurement>();
     public DbSet<LearningCard> LearningCards => Set<LearningCard>();
     public DbSet<LearningCardStep> LearningCardSteps => Set<LearningCardStep>();
@@ -767,6 +774,14 @@ public sealed class PoseidonDbContext(
         model.Entity<WorkPermitGasReading>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         CompanyRuleStorage.Configure(model);
         model.Entity<CompanyRule>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        TenantConfigurationStorage.Configure(model);
+        model.Entity<TenantDefinition>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<DynamicFieldValueSet>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<DynamicFieldUse>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<ReportDefinition>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<ReportSchedule>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<ReportRun>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<TenantBranding>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         ValueMeasurementStorage.Configure(model);
         model.Entity<ValueMeasurement>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         SafetyCultureStorage.Configure(model);
@@ -1244,6 +1259,7 @@ public sealed class PoseidonDbContext(
         MocStorage.Guard(changes);
         PermitToWorkStorage.Guard(changes);
         CompanyRuleStorage.Guard(changes);
+        TenantConfigurationStorage.Guard(changes);
         ShipRecordStorage.Guard(changes);
         ValueMeasurementStorage.Guard(changes);
         SafetyCultureStorage.Guard(changes);

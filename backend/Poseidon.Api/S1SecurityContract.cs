@@ -44,7 +44,8 @@ public static class S1SecurityContract
             throw new InvalidOperationException("The current security scope contract is invalid.");
         var values = root.GetProperty("operations").Deserialize<SecurityOperation[]>(Json)
             ?? throw new InvalidOperationException("The current security scope contract is invalid.");
-        if (values.Length is 0 or > 512 || values.Any(x => !Identifier(x.OperationId) || !Identifier(x.Family) ||
+        // Engineering bound on the authored command surface (wave 10 passed 512 operations); a contract above it is refused, never truncated.
+        if (values.Length is 0 or > 1024 || values.Any(x => !Identifier(x.OperationId) || !Identifier(x.Family) ||
             x.Method is not ("POST" or "PUT" or "PATCH" or "DELETE") ||
             !x.RoutePattern.StartsWith("/api/v1/", StringComparison.Ordinal) || x.RoutePattern.Length > 320 ||
             x.RoutePattern.Any(char.IsControl) || x.RoutePattern.Contains('?') || x.RoutePattern.Contains("..", StringComparison.Ordinal) ||

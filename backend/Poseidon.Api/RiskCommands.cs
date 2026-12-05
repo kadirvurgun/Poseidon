@@ -8,10 +8,12 @@ using Poseidon.Persistence;
 namespace Poseidon.Api;
 
 public sealed record RiskFailure(string Code, string[] Missing, string CorrelationId);
-internal sealed record RiskOutcome(int Status, string? Code, Guid ResourceId, long Revision, string[]? Missing = null)
+internal sealed record RiskOutcome(int Status, string? Code, Guid ResourceId, long Revision, string[]? Missing = null, Dictionary<string, string[]>? Errors = null)
 {
     internal static RiskOutcome Ok(Guid id, long revision) => new(200, null, id, revision);
     internal static RiskOutcome Fail(int status, string code, string[]? missing = null) => new(status, code, Guid.Empty, 0, missing);
+    // Field-path refusal (`errors: {path:[code]}`), the shared shape of ReferenceText.Refusal.
+    internal static RiskOutcome Invalid(Dictionary<string, string[]> errors, int status = 400, string code = "validation_failed") => new(status, code, Guid.Empty, 0, null, errors);
 }
 internal sealed record RiskContext<T>(TrustedActor Actor, Guid? Vessel, Guid? RouteId, Guid? SubId, T Command, DateTimeOffset Now, PoseidonDbContext Db, CancellationToken Ct);
 
@@ -132,6 +134,11 @@ internal static class RiskCommands
                 await tx.RollbackAsync(CancellationToken.None); db.ChangeTracker.Clear();
                 failure = PostgresFailure.IsConflict(ex) ? RiskOutcome.Fail(409, "version_conflict") : RiskOutcome.Fail(503, "service_unavailable");
             }
+        }
+        if (failure is { Errors: { } errors })
+        {
+            await Audit(h, auditAction, failure.Code!, resource);
+            return Results.Json(new { code = failure.Code, errors, correlationId = h.TraceIdentifier }, statusCode: failure.Status);
         }
         if (failure != null) return await Fail(h, auditAction, failure.Status, failure.Code!, resource, failure.Missing);
         try { return await Fresh(committed!.Value); }

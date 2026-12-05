@@ -47,6 +47,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             CyberAsset { VesselId: null } or CyberRevision { VesselId: null } => "Tenant",
             CommandReceipt r when r.Action is "CyberCompanyAssetSave" or "CyberCompanyAssetState" => "Tenant",
             CommandReceipt r when r.Action is "CompetenceDefinitionSave" or "CompetenceDefinitionState" => "Tenant",
+            TenantDefinition or ReportDefinition or ReportSchedule or ReportRun or TenantBranding => "Tenant",
             RiskTemplate or RiskTemplateRevision or RiskTemplateDecision or RiskTemplateSuggestion or RiskMethod or CompanyRule or LearningCard or LearningCardStep or SafetyCultureSnapshot or ValueMeasurement or ManagementReviewStep => "Tenant",
             ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent or IntegrationDefinition or IntegrationDefinitionRevision or IntegrationDefinitionDecision or WorkflowDefinition or WorkflowDefinitionRevision or WorkflowDefinitionDecision or WorkflowSetting or WorkflowSettingRevision or WorkflowSettingDecision or WorkflowPublication or WorkflowInstance or WorkflowTask or WorkflowInstanceEvent or IntegrationActivation or IntegrationRun or IntegrationRunEvent or RecognitionRecord or RecognitionEvent or RecognitionDecision or IdeaRecord or IdeaEvent or IdeaEvaluation => "Tenant",
             RiskCommandReceipt { VesselId: null } => "Tenant",
@@ -83,6 +84,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
 
     private static AuditMetadata Project(EntityEntry entry, Guid? parentVessel)
     {
+        if (TenantConfigurationProjection(entry) is { } tenantConfiguration) return tenantConfiguration;
         if (RiskProjection(entry) is { } risk) return risk;
         if (PmsProjection(entry) is { } pms) return pms;
         if (TechnicalRecordProjection(entry) is { } technical) return technical;
@@ -979,6 +981,38 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
 
     // DEV-105/DEV-106: closed state/decision codes and revisions only. Hazard, control,
     // reason, suggestion and matrix text is never copied (ValuesWithheld/RevisionReference).
+    // v6 tenant configuration and saved reports: closed kinds, codes, states and revisions only. List and field texts, values, report
+    // names, designs, shared roles and stored results are never copied.
+    private static AuditMetadata? TenantConfigurationProjection(EntityEntry entry)
+    {
+        long? Before() => entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue;
+        string? BeforeState(params string[] allowed) => entry.State == EntityState.Added ? null : Closed((string)entry.Property("State").OriginalValue!, allowed);
+        return entry.Entity switch
+        {
+            TenantDefinition d => new(null, d.Id, "TenantDefinition", entry.State == EntityState.Added ? null : d.Revision, d.Revision, Fields(
+                Field("Kind", null, Closed(d.Kind, Poseidon.Domain.TenantDefinitionPolicy.Kinds)), Field("Revision", null, Number(d.Revision)),
+                Field("State", BeforeState(Poseidon.Domain.TenantDefinitionPolicy.States), Closed(d.State, Poseidon.Domain.TenantDefinitionPolicy.States)), Field("ContentJson", null, null, "RevisionReference"))),
+            DynamicFieldValueSet v => new(v.VesselId, v.RecordId, "DynamicFieldValues", Before(), v.Revision, Fields(
+                Field("RecordType", null, Closed(v.RecordType, Poseidon.Domain.TenantDefinitionPolicy.RecordTypes)), Field("Revision", Before() is { } b ? Number(b) : null, Number(v.Revision)),
+                Field("FieldSetRevision", null, Number(v.FieldSetRevision)), Field("Values", null, null, "ValuesWithheld"))),
+            DynamicFieldUse u => new(u.VesselId, u.RecordId, "DynamicFieldUse", null, null, Fields(
+                Field("RecordType", null, Closed(u.RecordType, Poseidon.Domain.TenantDefinitionPolicy.RecordTypes)), Field("Binding", null, "OwnerReference"))),
+            ReportDefinition r => new(null, r.Id, "ReportDefinition", Before(), r.Revision, Fields(
+                Field("Revision", Before() is { } b ? Number(b) : null, Number(r.Revision)), Field("State", BeforeState(Poseidon.Domain.ReportDesignPolicy.States), Closed(r.State, Poseidon.Domain.ReportDesignPolicy.States)),
+                Field("Design", null, null, "ValuesWithheld"))),
+            ReportSchedule r => new(null, r.DefinitionId, "ReportSchedule", Before(), r.Revision, Fields(
+                Field("Revision", Before() is { } b ? Number(b) : null, Number(r.Revision)), Field("Cadence", null, Closed(r.Cadence, Poseidon.Domain.ReportDesignPolicy.Cadences)),
+                Field("Active", null, r.Active ? "True" : "False"))),
+            ReportRun r => new(null, r.DefinitionId, "ReportRun", null, null, Fields(
+                Field("Trigger", null, Closed(r.Trigger, Poseidon.Domain.ReportDesignPolicy.Triggers)), Field("State", null, Closed(r.State, Poseidon.Domain.ReportDesignPolicy.RunStates)),
+                Field("Result", null, null, "ValuesWithheld"))),
+            TenantBranding t => new(null, t.TenantId, "TenantBranding", Before(), t.Revision, Fields(
+                Field("Revision", Before() is { } b ? Number(b) : null, Number(t.Revision)), Field("Palette", null, Closed(t.Palette, Poseidon.Domain.TenantBrandingPolicy.Palettes)),
+                Field("Mode", null, Closed(t.Mode, Poseidon.Domain.TenantBrandingPolicy.Modes)), Field("Names", null, null, "ValuesWithheld"))),
+            _ => null
+        };
+    }
+
     private static AuditMetadata? RiskProjection(EntityEntry entry)
     {
         long? Before(string property) => entry.State == EntityState.Added ? null : (long?)entry.Property(property).OriginalValue;
@@ -1587,7 +1621,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     internal static readonly string[] RiskOperations = ["RiskAssessmentCreate", "RiskAssessmentUpdate", "RiskAssessmentSubmit", "RiskAssessmentReview",
         "RiskAssessmentAmend", "RiskAssessmentAcknowledge", "RiskTemplateCreate", "RiskTemplateUpdate", "RiskTemplateSubmit", "RiskTemplateReview",
         "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodPublish",
-        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "PermitCreate", "PermitUpdate", "PermitStep", "PermitIsolationRecord", "PermitGasRecord", "ShipRecordSave", "ShipRecordStep", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
+        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "TenantDefinitionSave", "TenantDefinitionDecide", "DynamicFieldValuesSave", "ReportDefinitionSave", "ReportDefinitionArchive", "ReportScheduleSave", "ReportRunCreate", "ReportDueRunsProduce", "TenantBrandingSave", "PermitCreate", "PermitUpdate", "PermitStep", "PermitIsolationRecord", "PermitGasRecord", "ShipRecordSave", "ShipRecordStep", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
         "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord", "ManagementReviewCancel", "ManagementReviewStepRecord",
         "ConnectorCreate", "ConnectorDraftSave", "ConnectorSubmit", "ConnectorDecide", "ConnectorRevise", "ConnectorRetire", "IntegrationMappingCreate", "IntegrationMappingDraftSave", "IntegrationMappingSubmit", "IntegrationMappingDecide", "IntegrationMappingRevise", "IntegrationMappingRetire",
         "RecommendationCreate", "RecommendationPlan", "RecommendationStep", "RecognitionProgramSave", "RecognitionProgramSubmit", "RecognitionProgramDecide", "RecognitionProgramClose", "RecognitionNominationSave", "RecognitionNominationSubmit", "RecognitionNominationDecide", "RecognitionNominationWithdraw", "IdeaSave", "IdeaSubmit", "IdeaEvaluate", "IdeaBenefitRecord", "IdeaImplement", "IdeaWithdraw", "RiskReviewDecide",

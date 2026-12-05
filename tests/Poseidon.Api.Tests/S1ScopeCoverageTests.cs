@@ -102,9 +102,10 @@ public sealed partial class DirectoryWorkspaceTests
         // SHIP-RECORD-BOOKS adds 2: one typed save and one step command for every ship record book and record kind.
         // PTW adds 5 (50.01 Rev3 N19-N39 permit create/draft save/step, isolation point step, gas reading).
         // IDEAS-RISK (PO UAT 05.12.2026) adds 7: idea save/submit/evaluate/benefit/implement/withdraw and the periodic risk review decision.
-        Assert.Equal(512, observed.Count);
-        Assert.Equal(497, observed.Count(x => x.IsCritical));
-        Assert.Equal(522, S1SecurityContract.CriticalOperationIds.Count);
+        // CONFIG-REPORTS adds 9: tenant definition save/decide, added-field values, saved report save/archive/schedule/run/due runs, tenant branding.
+        Assert.Equal(521, observed.Count);
+        Assert.Equal(506, observed.Count(x => x.IsCritical));
+        Assert.Equal(531, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(15, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");

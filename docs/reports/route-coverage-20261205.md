@@ -9,7 +9,9 @@ Tablo, `frontend/src/product/route-registry.ts` + `App.tsx` rota tablosunun ger�
 
 Bu rapor kabul kaydı değildir: ekranın açılması alanların analizle tam uyumunu kanıtlamaz (PO testi ölçer).
 
-**Toplam 241: AÇILIYOR 203 · ALIAS 32 · EKSİK 6** (ALIAS içinde: ALIAS (ad değişikliği) 4, ALIAS (U-11) 5, ALIAS-PARTIAL 9, ALIAS-FULL 14)
+**Toplam 241: AÇILIYOR 212 · ALIAS 29 · EKSİK 0** (ALIAS içinde: ALIAS (ad değişikliği) 4, ALIAS (U-11) 5, ALIAS-PARTIAL 6, ALIAS-FULL 14)
+
+CONFIG-REPORTS (dalga 10, `feature/config-reports-20261205`): 6 EKSİK (`system-lookups`, `dynamic-fields`, `report-builder`, `saved-reports`, `scheduled-reports`, `system-branding`) ve 3 ALIAS-PARTIAL (`permission-matrix`, `user-groups`, `users-mfa`) Yapılandırma rotası kendi ekranını açar (satırlardan yeniden sayıldı).
 
 IDEAS-RISK (06.12.2026, `feature/ideas-risk-20261205`): öneri sisteminin beş ekranı, `risk-periodic-review`, `risk-register`, `risk-control-matrix` ve `action-plan` kendi ekranlarını açar; `near-miss-register`, `incident-register` (sunucu tarafı kategori grubu sekmesi), `unsafe-act` (UNSAFE_ACT ön seçimli yeni bildirim) ve `idea-recognition` (kabul edilen öneriden takdir adaylığı) tam karşılık oldu.
 
@@ -252,19 +254,19 @@ Her ekranın okuyucusu biçimi belirler: komuta/rol panoları, mevzuat, römork�
 | `risk-register` | Risk | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR | `/app/risk-register` (RiskReviewWorkspace) | `/app/risk-register` (RiskReviewWorkspace) | fixed |
 | `risk-control-matrix` | Risk | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR | araç seçici → `/app/risk-control-matrix/{v}` | `/app/risk-control-matrix/{v}` (RiskReviewWorkspace) | path (zorunlu) |
 | `risk-periodic-review` | Risk | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR | `/app/risk-periodic-review` (RiskReviewWorkspace) | `/app/risk-periodic-review` (RiskReviewWorkspace) | fixed |
-| `dynamic-fields` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
+| `dynamic-fields` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR (dalga 10) | `/app/dynamic-fields` (TenantDefinitionsWorkspace) | `/app/dynamic-fields` (TenantDefinitionsWorkspace) | none |
 | `parameter-registry` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/tenant-configuration` (ParameterWorkspace) | `/app/tenant-configuration` (ParameterWorkspace) | — |
-| `system-lookups` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
+| `system-lookups` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR (dalga 10) | `/app/system-lookups` (TenantDefinitionsWorkspace) | `/app/system-lookups` (TenantDefinitionsWorkspace) | none |
 | `workflow-designer` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/workflow-engine` (WorkflowWorkspace) | `/app/workflow-engine` (WorkflowWorkspace) | — |
 | `workflow-versions` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/workflow-engine` (WorkflowWorkspace) | `/app/workflow-engine` (WorkflowWorkspace) | — |
-| `report-builder` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
-| `saved-reports` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
-| `scheduled-reports` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
-| `permission-matrix` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | ALIAS-PARTIAL | `/app/user-admin` (UserAdminWorkspace) | `/app/user-admin` (UserAdminWorkspace) | — |
-| `user-groups` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | ALIAS-PARTIAL | `/app/user-admin` (UserAdminWorkspace) | `/app/user-admin` (UserAdminWorkspace) | — |
-| `users-mfa` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | ALIAS-PARTIAL | `/app/user-admin` (UserAdminWorkspace) | `/app/user-admin` (UserAdminWorkspace) | — |
+| `report-builder` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR (dalga 10) | `/app/report-builder` (ReportCenterWorkspace) | `/app/report-builder` (ReportCenterWorkspace) | none |
+| `saved-reports` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR (dalga 10) | `/app/saved-reports` (ReportCenterWorkspace) | `/app/saved-reports` (ReportCenterWorkspace) | none |
+| `scheduled-reports` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR (dalga 10) | `/app/scheduled-reports` (ReportCenterWorkspace) | `/app/scheduled-reports` (ReportCenterWorkspace) | none |
+| `permission-matrix` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR (dalga 10) | `/app/permission-matrix` (AccessMatrixWorkspace) | `/app/permission-matrix` (AccessMatrixWorkspace) | none |
+| `user-groups` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR (dalga 10) | `/app/user-groups` (AccessMatrixWorkspace) | `/app/user-groups` (AccessMatrixWorkspace) | none |
+| `users-mfa` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR (dalga 10) | `/app/users-mfa` (AccessMatrixWorkspace) | `/app/users-mfa` (AccessMatrixWorkspace) | none |
 | `audit-log` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/audit` (ProductApp) | `/app/audit?vesselId={v}` (ProductApp) | — |
-| `system-branding` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
+| `system-branding` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR (dalga 10) | `/app/system-branding` (BrandingWorkspace) | `/app/system-branding` (BrandingWorkspace) | none |
 | `personnel-register` | İK | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/people-workspace` (PeopleWorkspace) | `/app/people-workspace` (PeopleWorkspace) | — |
 | `position-definitions` | İK | v6 kapsam matrisi (doc.txt U-01) | ALIAS-PARTIAL | `/app/people-workspace/positions` (PeopleWorkspace) | `/app/people-workspace/positions` (PeopleWorkspace) | — |
 | `employment-history` | İK | v6 kapsam matrisi (doc.txt U-01) | ALIAS-PARTIAL | `/app/people-workspace` (PeopleWorkspace) | `/app/people-workspace` (PeopleWorkspace) | — |
