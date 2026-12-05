@@ -73,7 +73,7 @@ public static class CompanyRuleFixtures
             Check("SAFE-STATE", "The ship is in a state in which this system may be taken out of use", CompanyRulePolicy.OtAuthorisation, false), Check("REPLACEMENT", "A replacement or a manual procedure is ready", CompanyRulePolicy.OtAuthorisation, true),
             Check("NO-SPREAD", "Another person looked at the systems next to it and saw no effect", CompanyRulePolicy.NoContainment, false), Check("NO-SAFETY-EFFECT", "The effect on safety was looked at by a person who did not write the case", CompanyRulePolicy.NoContainment, false)
         ] },
-        CompanyRulePolicy.CyberClosure => CompanyRuleContent.Empty with { Title = "FICTIONAL rule for closing a cyber case", Basis = Basis, ValidityMinutes = 1440,
+        CompanyRulePolicy.CyberClosure => CompanyRuleContent.Empty with { Title = "FICTIONAL rule for closing a cyber case", Basis = Basis, ValidityMinutes = 60,
             Mandates = [new(CompanyRulePolicy.PermissionHolder, null, CompanyRulePolicy.ClosureApprovals)], Items =
         [
             Check("IMPACT", "The effects of the case are written down", "IMPACT", false), Check("RESTORED", "The system works again and a person checked it", "RESTORATION", false), Check("MONITORED", "The system was watched for the whole time and nothing was seen", "MONITORING", false),

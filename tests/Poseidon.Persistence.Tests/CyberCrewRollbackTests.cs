@@ -31,7 +31,7 @@ public sealed class CyberCrewRollbackTests
         }
         await Sql($"""
             INSERT INTO cyber."CyberRevisions" ("TenantId","Kind","RecordId","Revision","VesselId","State","Action","ContentJson","EvidenceJson","Reason","ActorId","SavedAt")
-            VALUES ('{tenant}','INCIDENT','{record}',2,'{Guid.NewGuid()}','TRIAGED','REOPEN','{{}}','[]','FICTIONAL reason of the reopening','{Guid.NewGuid()}',now());
+            VALUES ('{tenant}','INCIDENT','{record}',2,'{Guid.NewGuid()}','TRIAGED','REOPEN','{"{}"}','[]','FICTIONAL reason of the reopening','{Guid.NewGuid()}',now());
             """);
         var refused = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(Before, Ct));
         Assert.Contains("cannot be taken back", refused.MessageText, StringComparison.Ordinal);
