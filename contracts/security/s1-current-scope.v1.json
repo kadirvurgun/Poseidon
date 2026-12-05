@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 495,
-  "criticalRouteTemplates": 480,
-  "criticalOperations": 505,
+  "mutationRouteTemplates": 498,
+  "criticalRouteTemplates": 483,
+  "criticalOperations": 508,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "MeasurementPointSave", "method": "POST", "routePattern": "/api/v1/equipment-hierarchy/{vessel:guid}/measurement-points", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MeasurementCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -972,6 +972,9 @@
     },
     { "operationId": "TugSubmit", "method": "POST", "routePattern": "/api/v1/tug-jobs/{id:guid}/submit", "family": "Tug", "scope": "ResolvedVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "TugLifecycle", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "TugCancel", "method": "POST", "routePattern": "/api/v1/tug-jobs/{id:guid}/cancel", "family": "Tug", "scope": "ResolvedVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "TugLifecycle", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "TugClosureRequest", "method": "POST", "routePattern": "/api/v1/tug-jobs/{id:guid}/closure", "family": "Tug", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "TugClosureCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "TugClosureDecide", "method": "POST", "routePattern": "/api/v1/tug-jobs/{id:guid}/closure/decision", "family": "Tug", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "TugClosureCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "TugClosureWithdraw", "method": "POST", "routePattern": "/api/v1/tug-jobs/{id:guid}/closure/withdrawal", "family": "Tug", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "TugClosureCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "TugAssignmentPropose", "method": "POST", "routePattern": "/api/v1/tug-assignments", "family": "Tug", "scope": "ResolvedVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "TugAssignmentCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "TugAssignmentRespond", "method": "POST", "routePattern": "/api/v1/tug-assignments/{id:guid}/respond", "family": "Tug", "scope": "ResolvedVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "TugAssignmentCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "TugAssignmentWithdraw", "method": "POST", "routePattern": "/api/v1/tug-assignments/{id:guid}/withdraw", "family": "Tug", "scope": "ResolvedVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "TugAssignmentCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },

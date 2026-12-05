@@ -303,6 +303,10 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             return new(portCallRevision.VesselId, portCallRevision.PortCallId, "VoyagePortCallRevision", null, portCallRevision.Revision, Fields(
                 Field("State", null, portCallRevision.Withdrawn ? "WITHDRAWN" : "ACTIVE"), Field("Content", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld"),
                 Field("Binding", null, "DeclaredUnverified")));
+        if (entry.Entity is TugJobClosure tugClosure)
+            return new(tugClosure.VesselId, tugClosure.JobId, "TugJobClosure", null, tugClosure.Sequence, Fields(
+                Field("Action", null, Closed(tugClosure.Action, Poseidon.Domain.TugJobClosurePolicy.Actions)), Field("Outcome", null, tugClosure.Outcome == null ? null : Closed(tugClosure.Outcome, Poseidon.Domain.TugJobClosurePolicy.Outcomes)),
+                Field("JobRevision", null, Number(tugClosure.JobRevision)), Field("RuleRevision", null, Number(tugClosure.RuleRevision)), Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference")));
         if (entry.Entity is VoyageClosure voyageClosure)
             return new(voyageClosure.VesselId, voyageClosure.VoyageId, "VoyageClosure", null, voyageClosure.Revision, Fields(
                 Field("RuleRevision", null, Number(voyageClosure.RuleRevision)), Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference")));
@@ -1543,7 +1547,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     internal static readonly string[] RiskOperations = ["RiskAssessmentCreate", "RiskAssessmentUpdate", "RiskAssessmentSubmit", "RiskAssessmentReview",
         "RiskAssessmentAmend", "RiskAssessmentAcknowledge", "RiskTemplateCreate", "RiskTemplateUpdate", "RiskTemplateSubmit", "RiskTemplateReview",
         "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodPublish",
-        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "CompanyRuleSave", "CompanyRuleDecide", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
+        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
         "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord", "ManagementReviewCancel", "ManagementReviewStepRecord",
         "ConnectorCreate", "ConnectorDraftSave", "ConnectorSubmit", "ConnectorDecide", "ConnectorRevise", "ConnectorRetire", "IntegrationMappingCreate", "IntegrationMappingDraftSave", "IntegrationMappingSubmit", "IntegrationMappingDecide", "IntegrationMappingRevise", "IntegrationMappingRetire",
         "RecommendationCreate", "RecommendationPlan", "RecommendationStep", "RecognitionProgramSave", "RecognitionProgramSubmit", "RecognitionProgramDecide", "RecognitionProgramClose", "RecognitionNominationSave", "RecognitionNominationSubmit", "RecognitionNominationDecide", "RecognitionNominationWithdraw",

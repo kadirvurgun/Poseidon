@@ -5,6 +5,7 @@ import { useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { TugOwningEvidence } from './TugOwningEvidence';
 import { TugOfflinePanel } from './TugOfflinePanel';
 import { ApiError } from './api';
+import { useTugNames } from './tug-names';
 import { planningApi, type Plan, type PlanAttempt, type PlanChange, type PlanHistory, type PlanningEvidence, type PlanningOptions } from './tug-planning-api';
 const words = localizedCopy("TugPlanningPanel_tsx_words");
 const statuses: Record<string, [
@@ -26,7 +27,7 @@ export function TugPlanningPanel({ id, vessel, requestVersion, csrf, language, o
     language: AppLocale;
     onDirty: (dirty: boolean) => void;
 }) {
-    const t = words[language], label = (s: string) => localizedTuple(statuses[s], language, 1) ?? s;
+    const names = useTugNames(), t = words[language], label = (s: string) => localizedTuple(statuses[s], language, 1) ?? s;
     const [requestState, setRequestState] = useState(''), [loading, setLoading] = useState(true);
     const [plan, setPlan] = useState<Plan | null>(null), [options, setOptions] = useState<PlanningOptions | null>(null);
     const [evidence, setEvidence] = useState<PlanningEvidence | null>(null), [history, setHistory] = useState<PlanHistory | null>(null), [selected, setSelected] = useState<Plan | null>(null);
@@ -189,7 +190,7 @@ export function TugPlanningPanel({ id, vessel, requestVersion, csrf, language, o
     return <section aria-label={t.title}><h3>{t.title}</h3><p>{t.boundary}</p>
     {notice && <p role="alert">{t[notice as keyof typeof t] ?? t.unavailable}</p>}{dirty && <p role="status">{t.dirty}</p>}
     {plan ? <p>r{plan.revision} · {plan.sourceVersion} · {plan.policyVersion} · {plan.savedAt}</p> : !['denial', 'unavailable'].includes(notice) && <p>{t.noPlan}</p>}
-    <ul aria-label={localizedText(language, "pairs.m_e58e0c09570a1012")}>{plan?.inputs.assignedTugs.map(id => <li key={id}>{options?.tugs.find(v => v.id === id)?.code ?? id}</li>)}</ul>
+    <ul aria-label={localizedText(language, "pairs.m_e58e0c09570a1012")}>{plan?.inputs.assignedTugs.map(id => <li key={id}>{names.tug(id)}</li>)}</ul>
     {requestState && <p role={requestState === 'RequestChangedSincePlan' ? 'alert' : undefined}>{label(requestState)}</p>}
     <p>{t.bp}: {evidence?.availableBollardPull ?? t.unknown} · {label(evidence?.capacityState ?? 'Unknown')}</p>
     <TugOwningEvidence value={evidence} language={language}/>

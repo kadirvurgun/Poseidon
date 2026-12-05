@@ -7,8 +7,8 @@ import { Button } from '../components/ui/button';
 import { ScopeMetric } from './DirectoryOverview';
 import { TugOwningEvidence } from './TugOwningEvidence';
 import { tugBoardWindows, tugJobStates, type TugBoard, type TugBoardWindow, type TugJobState } from './tug-api';
-import { localizedCopy } from '../i18n/messages';
-import { TugJobStateBadge, tugLifecycleCodeLabel } from './TugJobLifecycle';
+import { TugJobStateBadge, tugLifecycleCodeLabel, tugLifecycleCopy } from './TugJobLifecycle';
+import { useTugNames } from './tug-names';
 import { tugLabel } from './tug-labels';
 import './tug-board.css';
 export type TugBoardFilter = {
@@ -18,7 +18,6 @@ export type TugBoardFilter = {
     state?: TugJobState | '';
     window?: TugBoardWindow | '';
 };
-const lifecycleCopy = localizedCopy('TugJobLifecycle_tsx_copy');
 export function tugBoardHref(vessel: string, filter: TugBoardFilter) {
     const params = new URLSearchParams({ vessel });
     if (filter.q)
@@ -44,7 +43,7 @@ type Props = {
     onRefresh: () => void;
 };
 export function TugBoardView({ board, priorities, filter, language, offline, onFilter, onNavigate, onRefresh }: Props) {
-    const en = language === 'en', label = (code: string) => tugLabel(code, language), lt = lifecycleCopy[language];
+    const en = language === 'en', label = (code: string) => tugLabel(code, language), lt = tugLifecycleCopy(language), names = useTugNames();
     const filtered = !!(filter.q || filter.priority || filter.state || filter.window);
     const [query, setQuery] = useState(filter.q);
     const unknown = localizedText(en, "pairs.m_a5a7675bd7000dbd");
@@ -77,7 +76,7 @@ export function TugBoardView({ board, priorities, filter, language, offline, onF
       {board?.items.map(row => <article key={row.request.id} className="tug-board-job" aria-label={row.request.jobNumber} data-readiness={row.readiness} data-job-state={row.request.state}>
         <div className="tug-board-row-grid">
           <div className="tug-board-identity"><div><TugJobStateBadge state={row.request.state} language={language}/><Badge>r{row.request.revision}</Badge><Badge tone={['Critical', 'Emergency'].includes(row.request.inputs.priority ?? '') ? 'danger' : row.request.inputs.priority === 'High' ? 'warning' : 'neutral'}>{row.request.inputs.priority ? label(row.request.inputs.priority) : unknown}</Badge></div>
-            <h3><a href={row.detailHref} title={row.request.jobNumber} onClick={event => { event.preventDefault(); onNavigate(row.detailHref); }}>{row.request.jobNumber}</a></h3><p>{row.request.inputs.assistedVessel ?? unknown}</p><small>{row.request.inputs.jobType ? label(row.request.inputs.jobType) : unknown}{row.request.inputs.operationArea ? ` · ${row.request.inputs.operationArea}` : ''}</small>
+            <h3><a href={row.detailHref} title={row.request.jobNumber} onClick={event => { event.preventDefault(); onNavigate(row.detailHref); }}>{row.request.jobNumber}</a></h3><p>{row.request.inputs.assistedVessel ?? unknown}</p><small>{row.request.inputs.requestOwner && <>{names.role(row.request.inputs.requestOwner)} · </>}{row.request.inputs.jobType ? label(row.request.inputs.jobType) : unknown}{row.request.inputs.operationArea ? ` · ${row.request.inputs.operationArea}` : ''}</small>
           </div>
           <div className="tug-board-field"><span className="tug-board-field-label">{localizedText(en, "pairs.m_753ca9607cedf917")}</span><strong>{time(row.request.inputs.requestedStart)}</strong><span>{time(row.request.inputs.requestedEnd)}</span><small>{label(row.windowState)}</small>
             {row.draftPlan && <details className="tug-board-window"><summary>{localizedText(en, "pairs.m_ac0a6341c0dba1aa")} · r{row.draftPlan.revision}</summary><p>{time(row.draftPlan.inputs.plannedStart)} / {time(row.draftPlan.inputs.plannedEnd)}</p></details>}
@@ -89,9 +88,9 @@ export function TugBoardView({ board, priorities, filter, language, offline, onF
         </div>
         <div className="tug-board-next"><div><ArrowRight data-inline-navigation-icon aria-hidden="true"/><span>{localizedText(en, "pairs.m_c18649e05ab6fbd2")}: <strong>{tugLifecycleCodeLabel(row.nextAction, language)}</strong></span></div><Button asChild variant="outline" size="sm"><a href={row.detailHref} onClick={event => { event.preventDefault(); onNavigate(row.detailHref); }}>{localizedText(en, "pairs.m_a596c03a02f8b957")}<ArrowRight data-inline-navigation-icon aria-hidden="true"/></a></Button></div>
         <details className="tug-board-why"><summary><CircleHelp aria-hidden="true"/>{localizedText(en, "pairs.m_423d1061b74e5d2b")}</summary><div>
-          <p>{localizedText(en, "pairs.m_74e29f04505cc651")}: {row.assignedTugs.join(', ') || unknown}</p>
+          <p>{localizedText(en, "pairs.m_74e29f04505cc651")}: {row.assignedTugs.map(names.tug).join(', ') || unknown}</p>
           <TugOwningEvidence value={row.planningEvidence ?? null} language={language}/>
-          <h4>{localizedText(en, "pairs.m_dfabd926a864635d")}</h4><p>{label(row.comparisonCoverage)}</p><ul>{row.declaredComparisons.map(item => <li key={item.jobId}>{item.jobId}: {label(item.relation)}</li>)}</ul>
+          <h4>{localizedText(en, "pairs.m_dfabd926a864635d")}</h4><p>{label(row.comparisonCoverage)}</p><ul>{row.declaredComparisons.map(item => <li key={item.jobId}><a href={`/app/tug-job-detail/${item.jobId}?vessel=${row.request.vesselId}`} onClick={event => { event.preventDefault(); onNavigate(`/app/tug-job-detail/${item.jobId}?vessel=${row.request.vesselId}`); }}>{board.items.find(x => x.request.id === item.jobId)?.request.jobNumber ?? item.jobId.slice(0, 8)}</a>: {label(item.relation)}</li>)}</ul>
           <h4>{localizedText(en, "pairs.m_7f22360fce53f7c8")}</h4><ul>{row.blockingReasons.map((reason, i) => <li key={`${reason}/${i}`}>{label(reason)}</li>)}</ul>
         </div></details>
       </article>)}

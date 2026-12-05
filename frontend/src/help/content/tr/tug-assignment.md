@@ -23,7 +23,7 @@ Bu sayfa, gönderilmiş bir römorkör işi için **römorkör atama önerilerin
 1. **Gönderilmiş bir römorkör işi seçin** listesinden iş numarasını açın. İş detayındaki **Atamalar ve hazırlık** bağlantısı da bu sayfayı açar.
 2. Mevcut önerilerde **Durum**, **Römorkör Kaptanı onayı**, **Rol**, **Planlanan başlangıç** ve **Planlanan bitiş** bilgilerini okuyun.
 3. **Çakışmalar** bölümünde diğer işlerle zaman ve kaynak çakışmalarını, sonuç rozetini ve gerekçe kodunu görün.
-4. Yeni öneri için **Atama öner** formunda **Römorkör**, **Planlanan başlangıç**, **Planlanan bitiş** ve **Rol** (Lider, Destek, Eskort) seçip **Atama öner** düğmesine basın.
+4. Yeni öneri için **Atama öner** formunda **Römorkör**, **Planlanan başlangıç**, **Planlanan bitiş** ve **Rol** (Lider, Destek, Eskort) seçin. **Atamanın sorumlusu** için römorkör işine sahip olabilen bir rol seçin. İsterseniz **Bu atamanın gerekçesi**, uzaklık ve varışa kalan dakikayı (ETA) ekleyin; yazılan uzaklık veya süre için kaynağı da yazılır. Sonra **Atama öner** düğmesine basın.
 5. Tug Master olarak **Görevlendirme** seçin, gerekirse **Gerekçe** yazın ve **Kabul et** ya da **Reddet** düğmesine basın. Reddetmek için gerekçe zorunludur.
 6. Öneriyi kaldırmak için gerekçe yazıp **Öneriyi geri çek** düğmesini kullanın.
 7. Her önerinin altındaki **Operasyon hazırlık kapısı** ve **Mürettebat ve çekme yetkinliği** bağlantılarıyla hazırlık ekranlarına geçin.
@@ -36,6 +36,7 @@ Bu sayfa, gönderilmiş bir römorkör işi için **römorkör atama önerilerin
 - **Talep bu öneriden sonra değişti; yeni bir öneri gerekli.:** iş talebi önerinin dayandığı revizyondan sonra değişti.
 
 ## Yapamazsınız / dikkat
+- Yazılım uzaklık veya varış zamanı hesaplamaz. Boş değer, bunu kimsenin bildirmediği anlamına gelir. **Bildirilme zamanı** değerlerin ne zaman verildiğini gösterir.
 - Kıyıdan yapılan atama önerisi Tug Master'ın gemideki emniyet kararını ortadan kaldırmaz (13.03 §3, §7).
 - Öneriyi yapan kişi aynı öneriyi kabul edemez; yanıt yalnız o römorkör için görevlendirilmiş kişiye aittir.
 - Taslak veya iptal edilmiş iş için öneri yapılamaz.

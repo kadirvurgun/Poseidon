@@ -5,7 +5,12 @@ namespace Poseidon.Api;
 
 // SCREENS-CREW DTOs of the 13.05 crew and competence screens. Every text field is an operator declaration.
 public sealed record CompetenceDefinitionContent([property: JsonRequired] string Title, string? Family, string? Statement, bool? Critical, string? VesselTypeScope,
-    string? EvidenceType, string? SourceReference, string? RegulatoryReference, int? ValidityMonths, string? Scale);
+    string? EvidenceType, string? SourceReference, string? RegulatoryReference, int? ValidityMonths, string? Scale)
+{
+    // Written as one part of the same definition; left out of the request fingerprint when empty, so earlier commands keep theirs.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Knowledge { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? EvaluationCriteria { get; init; }
+}
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CompetenceDefinitionCommand([property: JsonRequired] Guid Id, uint? ExpectedVersion, [property: JsonRequired] string Code,
     [property: JsonRequired] CompetenceDefinitionContent Content);
@@ -22,8 +27,13 @@ public sealed record CompetenceDefinitionView(CompetenceDefinitionDto Definition
 public sealed record CrewMemberLabel(Guid AssignmentId, Guid PersonId, string? DisplayName, string NameState, string? PositionCode, string? Rank,
     DateOnly? From, DateOnly? To, string Presence);
 public sealed record CompetenceStandingRow(Guid AssignmentId, Guid RequirementId, string RequirementType, string Reference, bool Mandatory, string GapState, string Reason,
-    DateOnly? CompletedOn, DateOnly? ValidUntil, string? SignOffOutcome, Guid? DefinitionId, string? DefinitionTitle, bool? Critical, long? PublishedRevision);
-public sealed record CompetenceManagementView(Guid VesselId, CrewEligibilityWindow Window, CrewMemberLabel[] Members, CompetenceStandingRow[] Rows, bool Truncated, string[] Qualifications);
+    DateOnly? CompletedOn, DateOnly? ValidUntil, string? SignOffOutcome, Guid? DefinitionId, string? DefinitionTitle, bool? Critical, long? PublishedRevision,
+    Guid? RecordId, string? RequiredLevel, string? CurrentLevel, string? AssessmentMethod, string? RecordReference, string? ObjectiveEvidence, string? DevelopmentAction, string? Notes,
+    string? EvidenceLabel, string? AssessorDuty, string? AssessorName, DateTimeOffset? SignedOffAt, string? RenewalRule, string? RequirementRegulatoryReference, string? CompanyStandardReference);
+// The published competence behind a requirement, once per definition.
+public sealed record CompetenceStandardDto(Guid Id, string? Statement, string? Knowledge, string? EvaluationCriteria, string? EvidenceType, string? Scale, string? VesselTypeScope, int? ValidityMonths,
+    string? SourceReference, string? RegulatoryReference);
+public sealed record CompetenceManagementView(Guid VesselId, CrewEligibilityWindow Window, CrewMemberLabel[] Members, CompetenceStandingRow[] Rows, CompetenceStandardDto[] Standards, bool Truncated, string[] Qualifications);
 
 public sealed record DutyLedgerDto(Guid Id, Guid AssignmentId, DateTimeOffset CoverageStart, DateTimeOffset CoverageEnd, string State, long Revision, uint Version);
 public sealed record WorkRestRow(CrewMemberLabel Member, WorkRestResult Result, string Coverage);

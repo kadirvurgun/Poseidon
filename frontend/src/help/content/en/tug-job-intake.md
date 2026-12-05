@@ -24,12 +24,14 @@ Job intake structures a new **tug job request as a draft** in the selected tug c
 3. In **Resource needs and notes**, enter **Required BP (tonnes, exact decimal)**, **Required tug count**, **Special requirements** and **Notes**.
 4. Press **Save draft**. On success the job detail opens with "Draft saved. Operational approval remains unavailable."
 5. To abandon your edits, use **Discard changes**.
-6. In the job detail, use **Submit request** to record the request for planning. If required data is missing, submission is blocked and the missing fields are listed.
+6. In the job detail, use **Submit request** to record the request for planning. If required data is missing, submission is blocked and the missing fields are listed. After the work, open **Job record** in the job detail: it shows the lead tug, the plan, the briefing, the weather and the recorded operations. Choose the result, write what happened, answer the checks of the company rule and press **Ask to close**. Another person presses **Close** or **Return**.
 
 ## What the states mean
 - **Draft:** the request is saved and editable; not submitted yet.
 - **Submitted:** the request is recorded for planning. It is not an approval, assignment or readiness decision.
 - **Cancelled:** the request is closed; it cannot be restarted.
+- **Closed:** a second person confirmed that the record is complete. It is final and says nothing about safety.
+- **Open points before closing:** an operation is missing or has not ended, or an assigned tug has no recorded operation.
 - **Unknown:** no value was chosen for the field. Unknown is not a default and never stands in for "No" or "Not applicable".
 - **Check this value.:** the server rejected this field; correct it and save again.
 
@@ -37,6 +39,11 @@ Job intake structures a new **tug job request as a draft** in the selected tug c
 - This page assigns no tug and never declares the job ready. The assignment proposal is a separate step and never overrides the Tug Master's onboard safety decision (13.03 §7).
 - A request cannot be submitted while required data is missing; an incomplete draft can still be saved.
 - Fields of a submitted request cannot be changed from this form; a cancelled request cannot be restarted, create a new one instead.
+- A job can be closed only with an approved **Rule for closing a tug job** (Parameters and system definitions, **Company rules**). The closed job keeps the version of the rule it was made with.
+- Nobody who wrote or submitted the job, asked to close it, or started or ended its operations can close it. Only the person who asks can withdraw the request. If that person can no longer act (the right **tug.write** was removed or the person left), a person with the closing right uses **Return** instead. Deciding needs the right **tug.job.closure.verify**; if you cannot decide, the page says why.
+- While an ended operation is still waiting for its check, it needs an evidence entry: the Tug Master adds it on the operation record. Until then closing cannot be requested.
+- Two things can no longer be corrected: a check in which another person rejected the record of an operation, and an operation that was checked without any evidence entry. They do not stop closing, but the request has to state for each how it was dealt with. The person who decides reads these answers next to the reason of the rejection.
+- Asking to close and deciding need a person who can see every tug of the job; otherwise the page says so and a person who sees all of them does it. If another person rejects a record after the request, closing is refused until a new request answers it.
 - While offline the draft is kept on this page only and cannot be saved.
 
 ## If something goes wrong

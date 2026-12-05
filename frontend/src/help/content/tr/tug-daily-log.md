@@ -24,7 +24,7 @@ Römorkör günlük defteri; bir tarih ve vardiya için **işleri, makine çalı
 2. **Saat dilimi (IANA)** alanını girin.
 3. **Makine çalışma saati sayaçları** bölümünde her **Sayaç** için **Açılış okuması**, **Kapanış okuması** ve gerekirse **Sıfırlama veya tur atma kanıtı** girin.
 4. **Kullanılan yakıt** bölümünde değer, birim ve **Yakıt kaynağı referansı** girin.
-5. **Günün römorkaj icraları** listesinden bu kayda ait icraları işaretleyin; **Bağlı arıza tanımlayıcıları** ve **Günlük özet** (özet en az 20 karakter) alanlarını doldurun.
+5. **Günün römorkaj icraları** listesinden bu kayda ait icraları işaretleyin; **Bağlı arızalar** için kayıtları numara ve başlıkla seçin ve **Günlük özet** alanını doldurun (en az 20 karakter).
 6. **Kaydet** düğmesine basın. **Mutabakat** satırında tamamlanan işleri, icra saatlerini, sayaç saatlerini ve bildirilen arızaları kontrol edin.
 7. **Engeller** listesi boşsa **Kaptan incelemesine gönder** düğmesine basın.
 8. Kaptan olarak **Atama** seçip gerekçe yazın ve **Kaptan: kaydı doğrula** ya da **Kaptan: kaydı iade et** düğmesine basın.

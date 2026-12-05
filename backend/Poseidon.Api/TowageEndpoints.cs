@@ -107,14 +107,15 @@ public static class TowageEndpoints
     }
 
     // Every tug and equipment link must be visible and belong to that tug with the right kind.
-    private static async Task<bool> LinksValid(PoseidonDbContext db, TrustedActor a, TowagePlanContent c, CancellationToken ct) {
+    // Null: all links are good. Otherwise the field that has to be chosen again.
+    private static async Task<string?> RefusedPlanLink(PoseidonDbContext db, TrustedActor a, TowagePlanContent c, CancellationToken ct) {
         var tugs = c.Tugs.Select(t => t.TugId).ToArray();
-        if (await TugReadinessHttp.Tugs(db, a).CountAsync(v => tugs.Contains(v.Id), ct) != tugs.Length) return false;
+        if (await TugReadinessHttp.Tugs(db, a).CountAsync(v => tugs.Contains(v.Id), ct) != tugs.Length) return "tugId";
         foreach (var t in c.Tugs) {
-            if (t.TowlineItemId is Guid line && !await db.TowEquipmentItems.AnyAsync(x => x.Id == line && x.VesselId == t.TugId && x.Kind == "Towline", ct)) return false;
-            if (t.EmergencyReleaseItemId is Guid release && !await db.TowEquipmentItems.AnyAsync(x => x.Id == release && x.VesselId == t.TugId && x.Kind == "EmergencyRelease", ct)) return false;
+            if (t.TowlineItemId is Guid line && !await db.TowEquipmentItems.AnyAsync(x => x.Id == line && x.VesselId == t.TugId && x.Kind == "Towline", ct)) return "towlineItemId";
+            if (t.EmergencyReleaseItemId is Guid release && !await db.TowEquipmentItems.AnyAsync(x => x.Id == release && x.VesselId == t.TugId && x.Kind == "EmergencyRelease", ct)) return "emergencyReleaseItemId";
         }
-        return true;
+        return null;
     }
 
     private static void Stamp(TowagePlan p, Guid actor, DateTimeOffset now) {
@@ -130,9 +131,9 @@ public static class TowageEndpoints
         if (cmd.Id == Guid.Empty || cmd.JobId == Guid.Empty || !TowagePlanPolicy.ValidDraft(cmd.Content)) return TowageOutcome.Fail(400, "validation_failed");
         var job = await Job(db, c.Vessel, cmd.JobId, c.Ct);
         if (job == null) return TowageOutcome.Fail(404, "resource_not_found");
-        if (job.Status == TugJobLifecycle.Cancelled) return TowageOutcome.Fail(409, "invalid_state");
+        if (TugJobLifecycle.Final(job.Status)) return TowageOutcome.Fail(409, "invalid_state");
         if (await db.TowagePlans.AnyAsync(x => x.Id == cmd.Id || x.VesselId == c.Vessel && x.JobId == cmd.JobId, c.Ct)) return TowageOutcome.Fail(409, "version_conflict");
-        if (!await LinksValid(db, c.Actor, cmd.Content, c.Ct)) return TowageOutcome.Fail(422, "linked_resource_unavailable");
+        if (await RefusedPlanLink(db, c.Actor, cmd.Content, c.Ct) is { } refused) return TowageOutcome.Fail(422, "linked_resource_unavailable", [refused]);
         var p = new TowagePlan { TenantId = c.Actor.TenantId, VesselId = c.Vessel, Id = cmd.Id, JobId = job.Id, JobRevision = job.Revision,
             ContentJson = TowageBriefingPolicy.ContentJson(cmd.Content), AuthorsJson = TowageReader.WithAuthor("[]", c.Actor.Id) };
         Stamp(p, c.Actor.Id, c.Now); db.TowagePlans.Add(p); Append(db, p, "CREATE");
@@ -148,8 +149,8 @@ public static class TowageEndpoints
         if (p.Version != c.Command.ExpectedVersion) return TowageOutcome.Fail(409, "version_conflict");
         if (p.State is not (TowagePlanPolicy.Draft or TowagePlanPolicy.Returned)) return TowageOutcome.Fail(409, "invalid_state");
         var job = await Job(db, c.Vessel, p.JobId, c.Ct);
-        if (job == null || job.Status == TugJobLifecycle.Cancelled) return TowageOutcome.Fail(409, "invalid_state");
-        if (!await LinksValid(db, c.Actor, c.Command.Content, c.Ct)) return TowageOutcome.Fail(422, "linked_resource_unavailable");
+        if (job == null || TugJobLifecycle.Final(job.Status)) return TowageOutcome.Fail(409, "invalid_state");
+        if (await RefusedPlanLink(db, c.Actor, c.Command.Content, c.Ct) is { } refused) return TowageOutcome.Fail(422, "linked_resource_unavailable", [refused]);
         p.Revision = checked(p.Revision + 1); p.State = TowagePlanPolicy.Draft; p.JobRevision = job.Revision;
         p.ContentJson = TowageBriefingPolicy.ContentJson(c.Command.Content); p.AuthorsJson = TowageReader.WithAuthor(p.AuthorsJson, c.Actor.Id);
         Stamp(p, c.Actor.Id, c.Now); Append(db, p, "EDIT");
@@ -163,9 +164,10 @@ public static class TowageEndpoints
         if (p == null) return TowageOutcome.Fail(404, "resource_not_found");
         if (p.Version != c.Command.ExpectedVersion || p.Hash != c.Command.ContentHash) return TowageOutcome.Fail(409, "version_conflict");
         var job = await Job(db, c.Vessel, p.JobId, c.Ct);
-        if (job == null || job.Status == TugJobLifecycle.Cancelled) return TowageOutcome.Fail(409, "invalid_state");
+        if (job == null || TugJobLifecycle.Final(job.Status)) return TowageOutcome.Fail(409, "invalid_state");
         if (job.Revision != p.JobRevision) return TowageOutcome.Fail(409, "version_conflict");
         var content = TowageReader.PlanContent(p.ContentJson);
+        if (await RefusedPlanLink(db, c.Actor, content, c.Ct) is { } refused) return TowageOutcome.Fail(422, "linked_resource_unavailable", [refused]);
         var transition = TowagePlanPolicy.Submit(p.State, TowagePlanPolicy.SubmitBlockers(content, await AssignedTugs(db, c.Actor, c.Vessel, p.JobId, c.Ct)));
         if (transition.Failure != null) return TowageOutcome.Fail(transition.Failure == "invalid_state" ? 409 : 422, transition.Failure, transition.Blockers.Length > 0 ? transition.Blockers : null);
         p.Revision = checked(p.Revision + 1); p.State = transition.ToState!; p.SubmittedBy = c.Actor.Id;
@@ -211,8 +213,9 @@ public static class TowageEndpoints
         var transition = TowagePlanPolicy.Amend(p.State, c.Command.Reason);
         if (transition.Failure != null) return TowageOutcome.Fail(transition.Failure == "invalid_state" ? 409 : 400, transition.Failure);
         var job = await Job(db, c.Vessel, p.JobId, c.Ct);
+        if (job == null || TugJobLifecycle.Final(job.Status)) return TowageOutcome.Fail(409, "invalid_state");
         p.Revision = checked(p.Revision + 1); p.State = TowagePlanPolicy.Draft; p.ApprovedRevision = null; p.SubmittedBy = null;
-        p.JobRevision = job?.Revision ?? p.JobRevision; p.AuthorsJson = TowageReader.WithAuthor(p.AuthorsJson, c.Actor.Id); // the plan content is carried over
+        p.JobRevision = job.Revision; p.AuthorsJson = TowageReader.WithAuthor(p.AuthorsJson, c.Actor.Id); // the plan content is carried over
         Stamp(p, c.Actor.Id, c.Now); Append(db, p, "AMEND");
         await db.SaveChangesAsync(c.Ct);
         return TowageOutcome.Ok(p.Id, p.Revision);
@@ -232,14 +235,14 @@ public static class TowageEndpoints
         var p = await db.TowagePlans.AsNoTracking().SingleOrDefaultAsync(x => x.VesselId == vessel && x.JobId == job.Id, ct);
         var assigned = await AssignedTugs(db, a, vessel, job.Id, ct);
         var facts = p == null ? null : TowageReader.Facts(p);
-        if (facts != null && !await LinksValid(db, a, facts.Content, ct)) return await TowageCommands.Fail(h, PlanRead, 403, "permission_denied", p!.Id);
+        if (facts != null && await RefusedPlanLink(db, a, facts.Content, ct) == "tugId") return await TowageCommands.Fail(h, PlanRead, 403, "permission_denied", p!.Id);
         var decisions = p == null ? [] : await db.TowagePlanDecisions.AsNoTracking().Where(d => d.PlanId == p.Id).OrderByDescending(d => d.DecidedAt).Take(32)
             .Select(d => new TowageDecisionDto(d.Id, d.Revision, d.ResultRevision, d.Decision, d.Duty, d.TugId, d.ActorId, d.Reason, d.DecidedAt)).ToArrayAsync(ct);
         var revisions = p == null ? [] : await db.TowagePlanRevisions.AsNoTracking().Where(r => r.PlanId == p.Id).OrderByDescending(r => r.Revision).Take(50)
             .Select(r => new TowageRevisionDto(r.Revision, r.State, r.ReasonCode, r.Hash, r.ActorId, r.SavedAt)).ToArrayAsync(ct);
         var coordinating = CoordinatingTug(facts);
         var grants = coordinating == null ? [] : TugOperationsAuthorities.Resolve(h, a, coordinating.Value, TugOperationsAuthorities.MasterDuties);
-        var write = PlanWrite(a, vessel) && job.Status != TugJobLifecycle.Cancelled;
+        var write = PlanWrite(a, vessel) && !TugJobLifecycle.Final(job.Status);
         var authors = p == null ? [] : await Authors(db, p, ct);
         await TugReadinessHttp.Observe(h, PlanRead, "Success", p?.Id ?? job.Id);
         return Results.Ok(new TowagePlanView(vessel, job.Id, job.Revision, p == null ? "Missing" : p.JobRevision == job.Revision ? "CurrentRequestRevision" : "RequestChangedSincePlan",
@@ -262,16 +265,18 @@ public static class TowageEndpoints
         RiskRevision = b.RiskRevision, ActorId = b.ActorId, SavedAt = b.SavedAt, Provenance = b.Provenance });
 
     // Participants' tugs must be visible; the risk assessment must be readable and belong to the job vessel or a planned tug.
-    private static async Task<bool> BriefingLinksValid(PoseidonDbContext db, TrustedActor a, Guid vessel, Guid job, TowageBriefingContent c, CancellationToken ct) {
+    // Every participant is one person of this company who can read the job; an older participant who left stays readable but cannot be issued again.
+    private static async Task<string?> RefusedBriefingLink(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, Guid job, TowageBriefingContent c, CancellationToken ct) {
+        var people = await TugRecordEndpoints.Readers(h, db, a.TenantId, vessel, ct); if (c.Participants.Any(p => !people.Contains(p.ActorId))) return "participants";
         var tugs = c.Participants.Where(p => p.TugId != null).Select(p => p.TugId!.Value).Distinct().ToArray();
-        if (await TugReadinessHttp.Tugs(db, a).CountAsync(v => tugs.Contains(v.Id), ct) != tugs.Length) return false;
-        if (c.RiskAssessmentId is not Guid risk) return true;
-        if (!RiskAssessmentEndpoints.CanRead(a)) return false;
+        if (await TugReadinessHttp.Tugs(db, a).CountAsync(v => tugs.Contains(v.Id), ct) != tugs.Length) return "participants";
+        if (c.RiskAssessmentId is not Guid risk) return null;
+        if (!RiskAssessmentEndpoints.CanRead(a)) return "riskAssessmentId";
         var plan = await db.TowagePlans.AsNoTracking().SingleOrDefaultAsync(p => p.VesselId == vessel && p.JobId == job, ct);
         var allowed = new List<Guid> { vessel };
         if (plan != null) allowed.AddRange(TowageReader.PlanContent(plan.ContentJson).Tugs.Select(t => t.TugId));
         var scoped = a.Scope(db.Vessels).Select(v => v.Id);
-        return await db.RiskAssessments.AnyAsync(r => r.Id == risk && allowed.Contains(r.VesselId) && scoped.Contains(r.VesselId), ct);
+        return await db.RiskAssessments.AnyAsync(r => r.Id == risk && allowed.Contains(r.VesselId) && scoped.Contains(r.VesselId), ct) ? null : "riskAssessmentId";
     }
 
     private static async Task<TowageOutcome> CreateBriefing(TowageContext<TowageBriefingCreateCommand> c) {
@@ -279,9 +284,9 @@ public static class TowageEndpoints
         if (cmd.Id == Guid.Empty || cmd.JobId == Guid.Empty || !TowageBriefingPolicy.ValidDraft(cmd.Content)) return TowageOutcome.Fail(400, "validation_failed");
         var job = await Job(db, c.Vessel, cmd.JobId, c.Ct);
         if (job == null) return TowageOutcome.Fail(404, "resource_not_found");
-        if (job.Status == TugJobLifecycle.Cancelled) return TowageOutcome.Fail(409, "invalid_state");
+        if (TugJobLifecycle.Final(job.Status)) return TowageOutcome.Fail(409, "invalid_state");
         if (await db.TowageBriefings.AnyAsync(x => x.Id == cmd.Id || x.VesselId == c.Vessel && x.JobId == cmd.JobId, c.Ct)) return TowageOutcome.Fail(409, "version_conflict");
-        if (!await BriefingLinksValid(db, c.Actor, c.Vessel, job.Id, cmd.Content, c.Ct)) return TowageOutcome.Fail(422, "linked_resource_unavailable");
+        if (await RefusedBriefingLink(c.Http, db, c.Actor, c.Vessel, job.Id, cmd.Content, c.Ct) is { } refused) return TowageOutcome.Fail(422, "linked_resource_unavailable", [refused]);
         var b = new TowageBriefing { TenantId = c.Actor.TenantId, VesselId = c.Vessel, Id = cmd.Id, JobId = job.Id, ContentJson = TowageBriefingPolicy.ContentJson(cmd.Content) };
         Stamp(b, c.Actor.Id, c.Now); db.TowageBriefings.Add(b); Append(db, b, "CREATE");
         await db.SaveChangesAsync(c.Ct);
@@ -295,7 +300,7 @@ public static class TowageEndpoints
         if (b == null) return TowageOutcome.Fail(404, "resource_not_found");
         if (b.Version != c.Command.ExpectedVersion) return TowageOutcome.Fail(409, "version_conflict");
         if (b.State != TowageBriefingPolicy.Draft) return TowageOutcome.Fail(409, "invalid_state");
-        if (!await BriefingLinksValid(db, c.Actor, c.Vessel, b.JobId, c.Command.Content, c.Ct)) return TowageOutcome.Fail(422, "linked_resource_unavailable");
+        if (await RefusedBriefingLink(c.Http, db, c.Actor, c.Vessel, b.JobId, c.Command.Content, c.Ct) is { } refused) return TowageOutcome.Fail(422, "linked_resource_unavailable", [refused]);
         b.Revision = checked(b.Revision + 1); b.ContentJson = TowageBriefingPolicy.ContentJson(c.Command.Content);
         Stamp(b, c.Actor.Id, c.Now); Append(db, b, "EDIT");
         await db.SaveChangesAsync(c.Ct);
@@ -313,9 +318,10 @@ public static class TowageEndpoints
         if (coordinating == null) return TowageOutcome.Fail(422, "towage_plan_not_approved");
         if (grant == null || !TugReadinessHttp.Write(c.Actor, coordinating.Value)) return TowageOutcome.Fail(403, "tug_authority_required");
         if (b.Version != cmd.ExpectedVersion || b.Hash != cmd.ContentHash) return TowageOutcome.Fail(409, "version_conflict");
-        if (b.State != TowageBriefingPolicy.Draft) return TowageOutcome.Fail(409, "invalid_state");
+        if (b.State != TowageBriefingPolicy.Draft || await Job(db, c.Vessel, b.JobId, c.Ct) is not { } job || TugJobLifecycle.Final(job.Status)) return TowageOutcome.Fail(409, "invalid_state");
         if (!snapshot.RiskReadable) return TowageOutcome.Fail(403, "permission_denied");
         var content = TowageReader.BriefingContent(b.ContentJson);
+        if (await RefusedBriefingLink(c.Http, db, c.Actor, c.Vessel, b.JobId, content, c.Ct) is { } refused) return TowageOutcome.Fail(422, "linked_resource_unavailable", [refused]);
         var blockers = TowageBriefingPolicy.IssueBlockers(content, snapshot.Plan, snapshot.Risk);
         if (blockers.Length > 0) return TowageOutcome.Fail(422, "towage_record_incomplete", blockers);
         b.Revision = checked(b.Revision + 1); b.State = TowageBriefingPolicy.Issued; b.PlanId = snapshot.Plan!.Id; b.PlanRevision = snapshot.Plan.Revision;
@@ -330,7 +336,7 @@ public static class TowageEndpoints
         var b = await db.TowageBriefings.SingleOrDefaultAsync(x => x.Id == c.RouteId && x.VesselId == c.Vessel, c.Ct);
         if (b == null) return TowageOutcome.Fail(404, "resource_not_found");
         if (b.Version != c.Command.ExpectedVersion) return TowageOutcome.Fail(409, "version_conflict");
-        if (b.State != TowageBriefingPolicy.Issued) return TowageOutcome.Fail(409, "invalid_state");
+        if (b.State != TowageBriefingPolicy.Issued || await Job(db, c.Vessel, b.JobId, c.Ct) is not { } job || TugJobLifecycle.Final(job.Status)) return TowageOutcome.Fail(409, "invalid_state");
         if (!TowagePlanPolicy.Reason(c.Command.Reason)) return TowageOutcome.Fail(400, "invalid_reason");
         // A re-briefing starts a new revision: earlier acknowledgements never count for it.
         b.Revision = checked(b.Revision + 1); b.State = TowageBriefingPolicy.Draft; b.PlanId = null; b.PlanRevision = null; b.RiskRevision = null;
@@ -375,7 +381,7 @@ public static class TowageEndpoints
         if (s.Briefing?.Content.RiskAssessmentId == null && s.RiskReadable) (riskState, riskReason) = ("BLOCKED", "RiskAssessmentUnlinked");
         var coordinating = CoordinatingTug(s.Plan);
         var grants = coordinating == null ? [] : TugOperationsAuthorities.Resolve(h, a, coordinating.Value, TugOperationsAuthorities.MasterDuties);
-        var write = BriefingWrite(a, vessel) && job.Status != TugJobLifecycle.Cancelled;
+        var write = BriefingWrite(a, vessel) && !TugJobLifecycle.Final(job.Status);
         var participant = s.Briefing?.Content.Participants.Any(p => p.ActorId == a.Id) == true;
         var acknowledged = s.Briefing?.CurrentAcknowledgements.Any(k => k.Actor == a.Id) == true;
         await TugReadinessHttp.Observe(h, BriefingRead, "Success", b?.Id ?? job.Id);
@@ -385,7 +391,7 @@ public static class TowageEndpoints
             new(s.Briefing?.Content.RiskAssessmentId, riskState, riskReason, s.Risk?.Revision, s.Risk?.ApprovedRevision, s.RiskAcknowledgementState),
             s.Plan?.State, s.Plan?.Revision, TowageBriefingPolicy.Checks(s.Briefing, s.Plan, s.Risk, s.RiskReadable), revisions, TugOperationsAuthorities.Dto(grants),
             write && (b == null || b.State == TowageBriefingPolicy.Draft),
-            b != null && b.State == TowageBriefingPolicy.Draft && grants.Length > 0 && s.RiskReadable && TugReadinessHttp.Write(a, coordinating!.Value),
+            b != null && b.State == TowageBriefingPolicy.Draft && !TugJobLifecycle.Final(job.Status) && grants.Length > 0 && s.RiskReadable && TugReadinessHttp.Write(a, coordinating!.Value),
             write && b != null && b.State == TowageBriefingPolicy.Issued,
             b != null && b.State == TowageBriefingPolicy.Issued && participant && !acknowledged && a.HasWriteAttribution,
             TowageBriefingPolicy.Roles));

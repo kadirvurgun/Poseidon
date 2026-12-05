@@ -17,6 +17,8 @@ const manning = (overrides: Record<string, unknown> = {}) => ({
     hash: 'a'.repeat(64), qualifications: ['ADVISORY_ONLY'], authority: 'ADVISORY_ONLY_NOT_A_DECISION', ...overrides },
   authorities: [], canDecide: false, sequence: 0, latestDecision: null, decisions: ['MANNING_ACCEPTED', 'MANNING_NOT_ACCEPTED'],
 })
+const person = { displayName: 'FICTIONAL Person', nameState: 'Visible', positionCode: 'DEMO.MASTER', rank: null, issueDate: '2025-01-01', vesselTypeScope: null, syncState: 'Unknown', assertionDuty: null, assertionAt: null }
+const extra = { requirements: [{ id: credential, positionId: position, requirementType: 'COMPETENCE', reference: 'DEMO.PUMP' }], evidenceOptions: [] }
 beforeEach(async () => { await changeAppLanguage('en', false) })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
@@ -31,12 +33,17 @@ describe('crew compliance decoders', () => {
     expect(() => decodeSafeManning(manning({ state: 'ELIGIBLE', reasons: [] }))).toThrow()
     expect(() => decodeSafeManning(manning({ hash: 'x' }))).toThrow()
     expect(decodeSafeManning(manning()).evaluation.state).toBe('REVIEW_REQUIRED')
+    // The safe manning table names the assignment; a person record number is refused (identity policy).
+    expect(() => decodeSafeManning({ ...manning(), members: [{ assignmentId: assignment, ...person, presence: 'Unknown', personId: assignment }] })).toThrow()
+    expect(decodeSafeManning({ ...manning(), members: [{ assignmentId: assignment, ...person, presence: 'Unknown' }] }).members).toHaveLength(1)
   })
   it('refuses VERIFIED_CURRENT without a current human Verified assertion', () => {
     const row = { credentialId: credential, assignmentId: assignment, positionId: null, certificateTypeReference: 'FICTIONAL-COC', expiryDate: '2030-01-01',
-      endorsementRequired: false, endorsementExpiry: null, revision: 1, assertionState: null, assertionCurrent: false, status: 'VERIFIED_CURRENT' }
+      endorsementRequired: false, endorsementExpiry: null, revision: 1, assertionState: null, assertionCurrent: false, status: 'VERIFIED_CURRENT', ...person }
     expect(() => decodeRegister({ vesselId: vessel, referenceDate: '2026-12-01', items: [row], truncated: false, qualifications: [] })).toThrow()
     expect(decodeRegister({ vesselId: vessel, referenceDate: '2026-12-01', items: [{ ...row, status: 'UNVERIFIED' }], truncated: false, qualifications: [] }).items).toHaveLength(1)
+    // A name that the server marks as hidden must not be there at all.
+    expect(() => decodeRegister({ vesselId: vessel, referenceDate: '2026-12-01', items: [{ ...row, status: 'UNVERIFIED', nameState: 'Restricted' }], truncated: false, qualifications: [] })).toThrow()
   })
   it('never maps any state to a success (green) tone', () => {
     for (const s of ['ELIGIBLE', 'ATTENTION', 'NOT_ELIGIBLE', 'REVIEW_REQUIRED']) expect(['info', 'warning', 'danger']).toContain(eligibilityTone(s))
@@ -59,19 +66,22 @@ describe('crew compliance screens', () => {
     vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(response(String(url).includes('auth/session')
       ? { authenticated: true, actorId: assignment, tenantId: vessel, csrfToken: 'csrf' }
       : { vesselId: vessel, referenceDate: '2026-12-01', truncated: false, qualifications: [], items: [{ credentialId: credential, assignmentId: assignment, positionId: null,
-        certificateTypeReference: 'FICTIONAL-COC', expiryDate: '2030-01-01', endorsementRequired: false, endorsementExpiry: null, revision: 1, assertionState: null, assertionCurrent: false, status: 'UNVERIFIED' }] }))))
+        certificateTypeReference: 'FICTIONAL-COC', expiryDate: '2030-01-01', endorsementRequired: false, endorsementExpiry: null, revision: 1, assertionState: null, assertionCurrent: false, status: 'UNVERIFIED', ...person }] }))))
     render(<CrewComplianceWorkspace view="certificates" vessel={vessel}/>)
     expect(await screen.findByText('Unverified')).toBeVisible()
     expect(screen.getByText('FICTIONAL-COC')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'FICTIONAL Person' })).toHaveAttribute('href', `/app/crew-roster/${vessel}/crew-profile/${assignment}`)
+    expect(screen.getByText('Not verified')).toBeVisible()
   })
   it('lists competence gaps with the training-is-not-competence reason', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(response({ vesselId: vessel, assignmentId: assignment, positionId: position, window: { from: '2026-12-01', to: '2026-12-01' }, records: [],
       evaluation: { ...member('NOT_ELIGIBLE', [{ code: 'TRAINING_COMPLETION_IS_NOT_COMPETENCE', dimension: 'COMPETENCE', severity: 'NOT_ELIGIBLE', requirementId: null, sourceId: null }]),
         gaps: [{ requirementId: credential, type: 'COMPETENCE', mandatory: true, state: 'GAP', reason: 'TRAINING_COMPLETION_IS_NOT_COMPETENCE', satisfiedBy: null }] },
-      authorities: [], canWrite: false, canSignOff: false, kinds: [], qualifications: [] }))))
+      authorities: [], canWrite: false, canSignOff: false, kinds: [], qualifications: [], ...extra }))))
     render(<CrewCompetencePanel vessel={vessel} assignment={assignment} language="en"/>)
     expect((await screen.findAllByText('Not eligible')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('TRAINING_COMPLETION_IS_NOT_COMPETENCE').length).toBeGreaterThan(0)
+    expect(screen.getByText('DEMO.PUMP')).toBeVisible()
   })
   it('shows a denied state instead of data on 403', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(response({ code: 'permission_denied' }, 403))))
@@ -107,5 +117,66 @@ describe('safe manning decision form', () => {
     expect(screen.getByText('No readable evidence or controlled document is available to link.')).toBeVisible()
     expect(screen.getByLabelText('Force majeure declared (required for master or chief engineer)')).not.toBeChecked()
     expect(screen.getByText(/only in force majeure and for the shortest period/)).toBeVisible()
+  })
+})
+
+describe('competence records and the training matrix', () => {
+  const session = { authenticated: true, actorId: assignment, tenantId: vessel, csrfToken: 'csrf' }
+  const sent: { url: string; body: Record<string, unknown> }[] = []
+  let refuse = false
+  const serve = (routes: Record<string, unknown>) => vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') { sent.push({ url, body: JSON.parse(String(init.body)) as Record<string, unknown> })
+      return Promise.resolve(refuse ? response({ code: 'linked_resource_unavailable', errors: { evidence: ['linked_resource_unavailable'] } }, 422) : response({ id: credential, revision: 2, version: 8, replayed: false })) }
+    const key = Object.keys(routes).find(k => url.includes(k))
+    return Promise.resolve(url.includes('auth/session') ? response(session) : key ? response(routes[key]) : response({ code: 'resource_not_found' }, 404))
+  }))
+  beforeEach(() => { sent.length = 0; refuse = false })
+
+  it('edits a saved record with level, method, evidence and development action, and names a refused link', async () => {
+    const evidence = { kind: 'EVIDENCE', id: position, revision: 3 }
+    const record = { id: credential, requirementId: credential, kind: 'COMPETENCE_ASSESSMENT', completedOn: '2026-11-01', validUntil: null, reference: null, provenance: 'UserDeclaredUnverified', revision: 1, version: 7,
+      savedAt: '2026-11-02T08:00:00Z', actorIsRecorder: true, signOff: null, currentLevel: 'DEMO 1', assessmentMethod: null, objectiveEvidence: null, developmentAction: null, notes: null, evidence: null, evidenceLabel: null, assessorName: null }
+    serve({ '/competence?': { vesselId: vessel, assignmentId: assignment, positionId: position, window: { from: '2026-12-01', to: '2026-12-01' }, records: [record], evaluation: member(), authorities: [], canWrite: true, canSignOff: true, kinds: [], qualifications: [],
+      ...extra, evidenceOptions: [{ ...evidence, label: 'FICTIONAL drill photo · DRAFT r3' }] } })
+    const user = userEvent.setup()
+    render(<CrewCompetencePanel vessel={vessel} assignment={assignment} language="en"/>)
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    // The person who recorded never gets the sign-off button.
+    expect(screen.queryByRole('button', { name: 'Sign off' })).toBeNull()
+    await user.clear(screen.getByLabelText('Present level')); await user.type(screen.getByLabelText('Present level'), 'DEMO 2')
+    await user.selectOptions(screen.getByLabelText('Assessment method'), 'ORAL')
+    await user.selectOptions(screen.getByLabelText('Linked evidence document'), 'FICTIONAL drill photo · DRAFT r3')
+    await user.type(screen.getByLabelText('Development action'), 'DEMO course')
+    refuse = true
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect((await screen.findByText('Check these fields')).parentElement!.textContent).toContain('Linked evidence document')
+    expect(sent[0].body).toEqual({ id: credential, expectedVersion: 7, requirementId: credential, kind: 'COMPETENCE_ASSESSMENT', completedOn: '2026-11-01', validUntil: null, reference: null, currentLevel: 'DEMO 2', assessmentMethod: 'ORAL', developmentAction: 'DEMO course', evidence })
+  })
+  it('saves a matrix row with its links chosen by name and leaves empty fields out', async () => {
+    const row = (patch: Record<string, unknown>) => ({ id: credential, positionId: position, positionCode: 'DEMO.MASTER', requirementType: 'COMPETENCE', reference: 'DEMO.PUMP', mandatory: true, validityMonths: null, vesselTypeScope: null, cargoScope: null,
+      competenceLinkId: null, familiarizationLinkId: null, status: 'ACTIVE', provenance: 'x', revision: 1, version: 5, savedAt: '2026-11-02T08:00:00Z', requiredLevel: null, renewalRule: null, regulatoryReference: null, companyStandardReference: null, owner: null,
+      effectiveFrom: null, effectiveTo: null, notes: null, ...patch })
+    serve({ '/competence-matrix': { vesselId: vessel, items: [row({ effectiveTo: '2020-01-31' }), row({ id: assignment, requirementType: 'TRAINING', reference: 'DEMO.COURSE', version: 6 })], canWrite: true, requirementTypes: [], qualifications: [] }, '/positions': [{ id: position, code: 'DEMO.MASTER', rank: null, capacity: null, department: null, provenance: 'x' }] })
+    const user = userEvent.setup()
+    render(<CrewComplianceWorkspace view="matrix" vessel={vessel}/>)
+    // A requirement that ended is shown to its owner, not dropped silently.
+    expect(await screen.findByText(/No longer in force since 2020-01-31/)).toBeVisible()
+    await user.click((await screen.findAllByRole('button', { name: 'Edit' }))[1])
+    await user.type(screen.getByLabelText('Required level'), 'DEMO 3')
+    await user.type(screen.getByLabelText('Owner'), 'DEMO training office')
+    await user.selectOptions(screen.getByLabelText('Linked competence requirement'), 'DEMO.PUMP')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0].body).toEqual({ id: assignment, expectedVersion: 6, positionId: position, requirementType: 'TRAINING', reference: 'DEMO.COURSE', mandatory: true, status: 'ACTIVE', validityMonths: null, vesselTypeScope: null, cargoScope: null,
+      competenceLinkId: credential, familiarizationLinkId: null, requiredLevel: 'DEMO 3', owner: 'DEMO training office' })
+  })
+  it('names positions and people of the safe manning table and shows the document facts', async () => {
+    serve({ '/safe-manning/evaluate': { ...manning({ roles: [{ positionId: position, required: 1, qualified: 0, unknown: 1, state: 'REVIEW_REQUIRED' }] }), members: [{ assignmentId: assignment, ...person, presence: 'Unknown' }], positions: [{ id: position, code: 'DEMO.MASTER', rank: 'DEMO rank' }],
+      msmd: { id: credential, revision: 2, documentReference: 'DEMO MSMD 1', issuerReference: 'DEMO issuer', watchPattern: null, validFrom: null, validUntil: null } } })
+    render(<CrewComplianceWorkspace view="safe-manning" vessel={vessel}/>)
+    expect(await screen.findByText('DEMO MSMD 1')).toBeVisible()
+    expect(screen.getByText('Watch pattern').nextElementSibling).toHaveTextContent('Not recorded')
+    expect(screen.getAllByText('DEMO.MASTER · DEMO rank').length).toBeGreaterThan(1)
+    expect(screen.getByRole('link', { name: 'FICTIONAL Person · DEMO.MASTER' })).toBeVisible()
   })
 })

@@ -210,7 +210,7 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "rules.write", "rules.review", "import.legacy.convert", "crew.identity.convert", "crew.documents.read", "crew.documents.write", "crew.position.write", "maintenance.observation.write",
         "crew.assignment.declare", "import.read", "import.write", "crew.certificate.read", "crew.certificate.write", "crew.profile.identity.read", "crew.profile.identity.write", "crew.profile.contact.read",
         "crew.profile.contact.write", "crew.profile.medical.read", "crew.profile.medical.write", "crew.profile.employment.read", "crew.profile.employment.write", "mode.tug", "mode.cross", "tug.read",
-        "tug.write", "tug.plan.write", "tug.owner.eligible", "crew.read", "crew.write", "crew.identity.read", "crew.identity.write", "crew.history.read",
+        "tug.write", "tug.plan.write", "tug.owner.eligible", "tug.job.closure.verify", "crew.read", "crew.write", "crew.identity.read", "crew.identity.write", "crew.history.read",
         "directory.read", "directory.write", "workspace.search", "regulatory.draft.read", "regulatory.draft.write", "audit.read", "file.read", "file.write",
         "equipment.read", "equipment.write", "equipment.history.read", "maintenance.read", "maintenance.write", "maintenance.history.read", "maintenance.owner.eligible", "membership.read",
         "membership.manage", "membership.security.suspend", "reporting.run.export",

@@ -33,9 +33,9 @@ public static class CompanyRulePolicy
         Cargo = "CARGO_RULE_SET", Culture = "SAFETY_CULTURE_METHOD", Value = "CUSTOMER_VALUE_METHOD", Copilot = "COPILOT_USE_RULE", Reporting = "CONFIDENTIAL_REPORTING_RULE",
         Ports = "PORT_LIST", Suppliers = "SUPPLIER_LIST",
         CyberSeverity = "CYBER_SEVERITY_SCALE", CyberResponse = "CYBER_RESPONSE_METHOD", CyberClosure = "CYBER_CLOSURE_RULE", CyberControls = "CYBER_REQUIRED_CONTROLS",
-        CrewHandover = "CREW_HANDOVER_RULE", Certificates = "REQUIRED_CERTIFICATES", Evidence = "REQUIRED_EVIDENCE", Drills = "DRILL_INTERVAL_RULE";
+        CrewHandover = "CREW_HANDOVER_RULE", Certificates = "REQUIRED_CERTIFICATES", Evidence = "REQUIRED_EVIDENCE", Drills = "DRILL_INTERVAL_RULE", TugClosure = "TUG_JOB_CLOSURE_RULE";
     public static readonly string[] Kinds = [MocImpact, Arrival, VoyageClosure, Review, Mandate, Independence, Cargo, Culture, Value, Copilot, Reporting, Ports, Suppliers,
-        CyberSeverity, CyberResponse, CyberClosure, CyberControls, CrewHandover, Certificates, Evidence, Drills];
+        CyberSeverity, CyberResponse, CyberClosure, CyberControls, CrewHandover, Certificates, Evidence, Drills, TugClosure];
     // Lists of the company: a code and a name per entry, no question and no answer.
     public static bool IsList(string kind) => kind is Ports or Suppliers or CyberControls or Certificates or Evidence;
     public const string Draft = "DRAFT", Approved = "APPROVED", Superseded = "SUPERSEDED", Withdrawn = "WITHDRAWN";
@@ -89,11 +89,11 @@ public static class CompanyRulePolicy
     // Inputs of a review, papers a ready cargo needs, or the answer services the company allows.
     public static string[] Inputs(string kind) => kind switch { Review => ManagementReviewPolicy.InputKinds, Cargo => CargoCasePolicy.Purposes, Copilot => CopilotPolicy.Providers, _ => [] };
     public static string[] ApprovalsOf(string kind) => kind switch { Mandate => Approvals, Cargo => CargoApprovals, CyberResponse => ResponseApprovals, CyberClosure => ClosureApprovals, _ => [] };
-    private static bool HasItems(string kind) => kind is MocImpact or Arrival or VoyageClosure or Review or Cargo or Culture or Value or Reporting or CyberSeverity or CyberResponse or CyberClosure or CrewHandover or Drills || IsList(kind);
+    private static bool HasItems(string kind) => kind is MocImpact or Arrival or VoyageClosure or Review or Cargo or Culture or Value or Reporting or CyberSeverity or CyberResponse or CyberClosure or CrewHandover or Drills or TugClosure || IsList(kind);
     private static bool Measured(string kind) => kind is Culture or Value;
     // Texts, definitions and list entries are no questions: nobody answers them, so none of them is required.
     private static bool Asked(string kind) => kind != Review && kind != Reporting && kind != CyberSeverity && kind != Drills && !Measured(kind) && !IsList(kind);
-    private static bool MayNotApply(string kind) => kind is Arrival or VoyageClosure or Cargo or CyberResponse or CyberClosure or CrewHandover;
+    private static bool MayNotApply(string kind) => kind is Arrival or VoyageClosure or Cargo or CyberResponse or CyberClosure or CrewHandover or TugClosure;
     private static bool Minimum(string kind, int value) => kind switch { Review or Value => value is >= 1 and <= ManagementReviewPolicy.MaxPeople, Culture => value is >= SafetyCulturePolicy.MinimumGroup and <= ManagementReviewPolicy.MaxPeople, _ => false };
     private static bool Validity(string kind, int value) => value >= 5 && value <= (kind switch { Arrival => MaxValidityMinutes, Cargo or CyberResponse or CyberClosure or CrewHandover => MaxCargoValidityMinutes, _ => 0 });
     private static bool Aged(string kind) => Measured(kind) || kind == CyberControls;

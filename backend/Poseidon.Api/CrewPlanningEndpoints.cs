@@ -64,7 +64,7 @@ public static class CrewPlanningEndpoints
             policy.Configured, a.AssignmentPolicyVersion == policy.Version && a.AssignmentPolicyFingerprint == policy.Fingerprint(),
             policy.EffectiveStatuses, policy.PlannedStatuses, policy.Provenances, policy.RequireSourceObservation).State;
     }
-    private static async Task<Dictionary<Guid, HrPersonLabelDto>> Names(HttpContext h, PoseidonDbContext db, TrustedActor actor, IEnumerable<Guid> people, CancellationToken ct)
+    internal static async Task<Dictionary<Guid, HrPersonLabelDto>> Names(HttpContext h, PoseidonDbContext db, TrustedActor actor, IEnumerable<Guid> people, CancellationToken ct)
     {
         var ids = people.Distinct().ToArray();
         return (await db.Persons.AsNoTracking().Where(p => ids.Contains(p.Id)).ToArrayAsync(ct)).ToDictionary(p => p.Id, p => HrEndpoints.Label(h, actor, p));
@@ -99,12 +99,14 @@ public static class CrewPlanningEndpoints
         var definitions = (await (from d in db.CompetenceDefinitions.AsNoTracking()
                                   join r in db.CompetenceDefinitionRevisions.AsNoTracking() on new { d.TenantId, DefinitionId = d.Id, Revision = d.PublishedRevision ?? 0 } equals new { r.TenantId, r.DefinitionId, r.Revision }
                                   where codes.Contains(d.Code) && d.State != CompetenceDefinitionPolicy.Retired
-                                  select new { d.Id, d.Code, r.Title, r.Critical, r.Revision }).ToArrayAsync(ct)).ToDictionary(d => d.Code);
+                                  select new { d.Id, d.Code, r.Title, r.Critical, r.Revision, Standard = new CompetenceStandardDto(d.Id, r.Statement, r.Knowledge, r.EvaluationCriteria, r.EvidenceType, r.Scale,
+                                      r.VesselTypeScope, r.ValidityMonths, r.SourceReference, r.RegulatoryReference) }).ToArrayAsync(ct)).ToDictionary(d => d.Code);
         var assignmentIds = crew.Assignments.Select(a => a.Id).ToArray();
         var records = (await db.CrewCompetenceRecords.AsNoTracking().Where(r => r.VesselId == vessel && assignmentIds.Contains(r.AssignmentId)).ToArrayAsync(ct)).ToDictionary(r => r.Id);
         var recordIds = records.Keys.ToArray();
         var signOffs = (await db.CrewCompetenceSignOffs.AsNoTracking().Where(s => s.VesselId == vessel && recordIds.Contains(s.RecordId)).ToArrayAsync(ct))
-            .GroupBy(s => s.RecordId).ToDictionary(g => g.Key, g => g.OrderByDescending(s => s.Sequence).First().Outcome);
+            .GroupBy(s => s.RecordId).ToDictionary(g => g.Key, g => g.OrderByDescending(s => s.Sequence).First());
+        var assessors = await AccountNames(h, db, actor!, signOffs.Values.Select(s => s.ActorId), ct); var evidence = await EvidenceLabels(db, actor!, vessel, records.Values, ct);
         var evaluator = h.RequestServices.GetRequiredService<CrewEligibilityEvaluator>(); var now = Now(h);
         var rows = new List<CompetenceStandingRow>();
         foreach (var assignment in crew.Assignments)
@@ -115,11 +117,14 @@ public static class CrewPlanningEndpoints
                 var record = gap.SatisfiedBy is { } used && records.TryGetValue(used, out var match) ? match
                     : records.Values.Where(r => r.AssignmentId == assignment.Id && r.RequirementId == requirement.Id).OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).FirstOrDefault();
                 var definition = requirement.RequirementType == CrewRequirementTypes.Competence ? definitions.GetValueOrDefault(requirement.Reference) : null;
+                var signOff = record == null ? null : signOffs.GetValueOrDefault(record.Id);
                 rows.Add(new(assignment.Id, requirement.Id, requirement.RequirementType, requirement.Reference, requirement.Mandatory, gap.State, gap.Reason, record?.CompletedOn, record?.ValidUntil,
-                    record == null ? null : signOffs.GetValueOrDefault(record.Id), definition?.Id, definition?.Title, definition?.Critical, definition?.Revision));
+                    signOff?.Outcome, definition?.Id, definition?.Title, definition?.Critical, definition?.Revision, record?.Id, requirement.RequiredLevel, record?.CurrentLevel, record?.AssessmentMethod,
+                    record?.Reference, record?.ObjectiveEvidence, record?.DevelopmentAction, record?.Notes, record == null ? null : evidence.GetValueOrDefault(record.Id), signOff?.Duty,
+                    signOff == null ? null : assessors.GetValueOrDefault(signOff.ActorId), signOff?.SavedAt, requirement.RenewalRule, requirement.RegulatoryReference, requirement.CompanyStandardReference));
             }
         await Audit(h, audit, "Success", vessel);
-        return Results.Ok(new CompetenceManagementView(vessel, window, crew.Members, rows.ToArray(), crew.Truncated,
+        return Results.Ok(new CompetenceManagementView(vessel, window, crew.Members, rows.ToArray(), [.. definitions.Values.Select(d => d.Standard)], crew.Truncated,
             ["NO_RECORD_IS_UNKNOWN", "TRAINING_COMPLETION_IS_NOT_COMPETENCE", "NO_MANUAL_LEVEL_AND_NO_EMPLOYMENT_SCORE", "ADVISORY_ONLY"]));
     }
 

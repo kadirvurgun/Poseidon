@@ -195,20 +195,28 @@ it('asks for a vessel when none is in the address', async () => {
 
 it('shows each competence source on its own, and a source without permission as not permitted', async () => {
   const gap = { assignmentId: id, requirementId: other, requirementType: 'COMPETENCE', reference: 'DEMO.PUMP', mandatory: true, gapState: 'GAP', reason: 'COMPETENCE_RECORD_MISSING', completedOn: null, validUntil: null, signOffOutcome: null,
-    definitionId: null, definitionTitle: null, critical: null, publishedRevision: null }
-  routes = { '/crew/competency-management': { vesselId: vessel, window: window7, members: [member], rows: [gap], truncated: false, qualifications: [] }, '/crew/work-rest': rest('INCOMPLETE_RECORD', [measurement('UNKNOWN')]),
+    definitionId: ref, definitionTitle: 'DEMO pump work', critical: null, publishedRevision: 2, recordId: ref, requiredLevel: 'DEMO level 3', currentLevel: 'DEMO level 2', assessmentMethod: 'ORAL', recordReference: null, objectiveEvidence: 'DEMO seen',
+    developmentAction: 'DEMO course', notes: null, evidenceLabel: null, assessorDuty: null, assessorName: null, signedOffAt: null, renewalRule: null, requirementRegulatoryReference: null, companyStandardReference: null }
+  const standard = { id: ref, statement: 'DEMO statement', knowledge: 'DEMO knowledge', evaluationCriteria: null, evidenceType: 'ORAL', scale: null, vesselTypeScope: null, validityMonths: null, sourceReference: null, regulatoryReference: null }
+  routes = { '/crew/competency-management': { vesselId: vessel, window: window7, members: [member], standards: [standard], rows: [gap], truncated: false, qualifications: [] }, '/crew/work-rest': rest('INCOMPLETE_RECORD', [measurement('UNKNOWN')]),
     '/crew/certificates': { vesselId: vessel, referenceDate: '2026-12-04', truncated: false, qualifications: [], items: [{ credentialId: ref, assignmentId: id, positionId: null, certificateTypeReference: 'DEMO COC', expiryDate: null, endorsementRequired: null,
-      endorsementExpiry: null, revision: 1, assertionState: null, assertionCurrent: false, status: 'UNVERIFIED' }] } }
+      endorsementExpiry: null, revision: 1, assertionState: null, assertionCurrent: false, status: 'UNVERIFIED',
+      personId: other, displayName: null, nameState: 'Restricted', positionCode: null, rank: null, issueDate: '2024-01-05', vesselTypeScope: null, syncState: 'Unknown', assertionDuty: null, assertionAt: null }] } }
   const known = fetcher.getMockImplementation()!
   fetcher.mockImplementation(async (url: string, init?: RequestInit) => url.endsWith('/crew/eligibility') ? json({ code: 'permission_denied' }, 403) : known(url, init))
-  const { container } = open('crew-competence')
+  const { container, unmount } = open('crew-competence')
   const eligibility = within(await screen.findByRole('region', { name: 'Reasons' }))
   await vi.waitFor(() => expect(eligibility.getByRole('alert').getAttribute('data-state')).toBe('forbidden'))
   expect(within(screen.getByRole('region', { name: 'Open requirements' })).getByText('Gap')).toBeTruthy()
-  expect(await screen.findByText('DEMO COC')).toBeTruthy()
+  expect((await screen.findByText('DEMO COC')).closest('li')!.textContent).toContain('Issue date: 2024-01-05')
   expect((await screen.findAllByText('Record incomplete')).length).toBeGreaterThan(0)
   expect(screen.getByText(/Fitness for duty decision/).textContent).toContain('Unknown')
   expect(screen.getByText('Name hidden')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Open crew profile' }).getAttribute('href')).toBe(`/app/crew-roster/${vessel}/crew-profile/${id}`)
   expect(container.querySelector('[data-eligibility]')).toBeNull()
+  // The management page shows requirement, record and standard side by side; a missing value is "not recorded", never met.
+  unmount(); open('competency-management')
+  const detail = within((await screen.findByText('Required level')).closest('details')!)
+  expect(detail.getByText('DEMO level 3')).toBeTruthy(); expect(detail.getByText('DEMO level 2')).toBeTruthy(); expect(detail.getByText('DEMO knowledge')).toBeTruthy()
+  expect(detail.getByText('No sign-off')).toBeTruthy(); expect(detail.getAllByText('Not recorded').length).toBeGreaterThan(2)
 })

@@ -31,6 +31,7 @@ public static partial class TugEndpoints
         // Raw bounded parser rejects duplicate JSON members as well as unknown keys.
         g.MapPost("/tug-jobs", Save).WithName("TugSave").Accepts<TugSaveCommand>("application/json").Produces<TugRequestDto>();
         g.MapPut("/tug-jobs/{id:guid}", Save).WithName("TugUpdate").Accepts<TugSaveCommand>("application/json").Produces<TugRequestDto>();
+        app.MapTugRecord();
         app.MapTugAssignments(); // S7 WP-B DEV-083
         app.MapTugReadiness(); // S7 WP-B DEV-084..086
         app.MapTowage(); // S8 WP-D DEV-087/088
@@ -119,11 +120,11 @@ public static partial class TugEndpoints
         if (offset is < 0 or > 100000 || limit is < 1 or > 100 || q.Length > 100 || q.Any(char.IsControl) || priority != "" && !TugRequestPolicy.Priorities.Contains(priority) ||
             h.Request.Query.ContainsKey("state") && !TugJobLifecycle.States.Contains(state) || h.Request.Query.ContainsKey("window") && !TugBoardWindows.Hours.ContainsKey(window))
             return await Fail(h, 400, "invalid_request");
-        // DEV-082 short/frequent board: default excludes only explicit Cancelled requests. A relative
+        // DEV-082 short/frequent board: default excludes cancelled and closed requests. A relative
         // window uses the server clock and keeps requests whose start is still UNKNOWN visible.
         var now = h.UtcNow(); var horizon = window == "" ? now : now.AddHours(TugBoardWindows.Hours[window]);
         var jobs = await db.TugJobs.AsNoTracking().Where(j => j.VesselId == vessel && (priority == "" || j.Priority == priority) &&
-            (state == "" ? j.Status != TugJobLifecycle.Cancelled : j.Status == state) &&
+            (state == "" ? j.Status != TugJobLifecycle.Cancelled && j.Status != TugJobLifecycle.Closed : j.Status == state) &&
             (window == "" || j.RequestedStart == null || j.RequestedStart < horizon && (j.RequestedEnd ?? j.RequestedStart) >= now) &&
             (q == "" || j.JobNumber.Contains(q) || j.AssistedVessel != null && j.AssistedVessel.Contains(q)))
             .OrderBy(j => j.RequestedStart).ThenBy(j => j.Id).Skip(offset).Take(limit + 1).ToArrayAsync(h.RequestAborted);
@@ -148,7 +149,7 @@ public static partial class TugEndpoints
                 draft == null ? "RequestedWindowOnly;NoApprovedPlan" : "DraftPlanUnverified;NoOperationalApproval", actual, draft == null ? "UnavailableControlledAssignmentAdapter" : "CurrentDraftAssignmentsOnly", planningEvidence?.AvailableBollardPull, planningEvidence?.Readiness ?? "Unknown", planningEvidence?.ConflictState ?? "Unknown",
                 jobs.Take(limit).Where(other => other.Id != j.Id).Select(other => new TugDeclaredComparison(other.Id, TugPlanningWindowPolicy.CompareDeclared(new(j.RequestedStart, j.RequestedEnd), new(other.RequestedStart, other.RequestedEnd)).ToString())).ToArray(), "VisiblePageEnteredDataOnly;NoBufferOrOperationalAssessment",
                 [.. missing.Select(x => "Missing:" + x), draft == null ? "AssignmentCoverageUnavailable" : "DraftAssignmentsUnverified", .. (draft != null && draft.RequestRevision != j.Revision ? new[] { "RequestChangedSincePlan" } : Array.Empty<string>()), .. (planningEvidence?.OwnedBp?.Where(c => c.State != "CurrentPlanningCapacity").Select(c => c.Why) ?? new[] { "OwningCapacityMissing" }), .. (planningEvidence?.ReadinessFacts?.Where(f => f.State != "Current").Select(f => f.Why).Distinct() ?? new[] { "OwningReadinessMissing" }), "OperationalConflictInputsIncomplete", .. (planningEvidence?.ConflictState == "HumanReviewRequired" ? new[] { "AuthorizedHumanConflictReviewRequired" } : Array.Empty<string>()), "D-STATE-01"],
-                j.Status == TugJobLifecycle.Cancelled ? "NoFurtherActionCancelled" :
+                j.Status == TugJobLifecycle.Cancelled ? "NoFurtherActionCancelled" : j.Status == TugJobLifecycle.Closed ? "NoFurtherActionClosed" :
                 planningEvidence?.ConflictState == "HumanReviewRequired" ? "AuthorizedHumanConflictReviewRequired" : draft != null && draft.RequestRevision != j.Revision ? "RequestChangedSincePlan" :
                     planningEvidence?.Readiness == "Blocked" ? "ResolveOwningReadinessBlockers" : missing.Length > 0 ? "CompleteDraft" :
                     draft?.Inputs.AssignedTugs.Length > 0 && planningEvidence?.CapacityState != "CurrentPlanningCapacity" ? "RefreshOwningCapacityEvidence" : j.Status == TugJobLifecycle.Draft ? "SubmitRequest" : "AuthorizedPlanningReviewRequired", $"/app/tug-job-detail/{j.Id}?vessel={vessel}", draft, planningEvidence));
@@ -211,7 +212,7 @@ public static partial class TugEndpoints
             } else job.Revision = checked(job.Revision + 1);
             if (command.Inputs.RequestOwner is Guid role && !await db.TugOwners.AnyAsync(o => o.VesselId == vessel && o.Id == role, ct)) db.TugOwners.Add(new() { TenantId = a.TenantId, VesselId = vessel, Id = role });
             job.Apply(command.Inputs, h.UtcNow()); job.Provenance = "UserDeclaredUnverified";
-            var snapshot = job.Snapshot(); db.TugJobRevisions.Add(snapshot); await db.SaveChangesAsync(ct);
+            var snapshot = job.Snapshot(a.Id); db.TugJobRevisions.Add(snapshot); await db.SaveChangesAsync(ct);
             db.CommandReceipts.Add(new() { TenantId = a.TenantId, ActorId = a.Id, Key = key, Action = "TugSave", Fingerprint = fingerprint,
                 ResourceId = job.Id, RegisterRevision = job.Revision, RegisterVersion = job.Version, CommittedAt = job.SavedAt });
             await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); await Observe(h, "Success", job.Id);

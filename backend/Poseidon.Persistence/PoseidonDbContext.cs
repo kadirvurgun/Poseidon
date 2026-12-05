@@ -252,6 +252,7 @@ public sealed class PoseidonDbContext(
     public DbSet<TugDraftPlanTug> TugDraftPlanTugs => Set<TugDraftPlanTug>();
     public DbSet<TugJob> TugJobs => Set<TugJob>();
     public DbSet<TugJobRevision> TugJobRevisions => Set<TugJobRevision>();
+    public DbSet<TugJobClosure> TugJobClosures => Set<TugJobClosure>();
     public DbSet<TugOwner> TugOwners => Set<TugOwner>();
     public DbSet<TugAssignment> TugAssignments => Set<TugAssignment>();
     public DbSet<TugAssignmentProposal> TugAssignmentProposals => Set<TugAssignmentProposal>();
@@ -597,6 +598,7 @@ public sealed class PoseidonDbContext(
         model.Entity<TugCapabilityBinding>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TugJob>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TugJobRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<TugJobClosure>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TugOwner>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TugAssignment>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         // S7 WP-B (DEV-083..086): tug assignment, tow equipment and readiness decision records.
@@ -1351,7 +1353,7 @@ public sealed class PoseidonDbContext(
             e.Properties.Any(p => p.IsModified && p.Metadata.Name is not "ExpiresAt" and not "RevokedAt" and not "PublicSigningKey") ||
             e.State == EntityState.Modified && e.Property("PublicSigningKey").IsModified && e.Property("PublicSigningKey").OriginalValue != null)))
             throw new InvalidOperationException("Offline capture context is immutable.");
-        if (changes.Any(e => e.Entity is TugJobRevision or TugOwner or TugAssignment or TugDraftPlanRevision or TugDraftPlanTug && e.State != EntityState.Added))
+        if (changes.Any(e => e.Entity is TugJobRevision or TugJobClosure or TugOwner or TugAssignment or TugDraftPlanRevision or TugDraftPlanTug && e.State != EntityState.Added))
             throw new InvalidOperationException("Tug lineage is immutable.");
         // DEV-083..085: human acknowledgements, verifications, GO/NO_GO decisions, equipment revisions and
         // receipts are append-only. The proposal head changes only its lifecycle fields; the equipment head
@@ -1382,8 +1384,8 @@ public sealed class PoseidonDbContext(
             (e.Property("VesselId").IsModified || e.Property("JobId").IsModified))))
             throw new InvalidOperationException("Draft plan ownership is immutable.");
         if (changes.Any(e => e.Entity is TugJob && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
-            (e.Property("VesselId").IsModified || e.Property("JobNumber").IsModified))))
-            throw new InvalidOperationException("Tug request identity is immutable.");
+            (e.Property("VesselId").IsModified || e.Property("JobNumber").IsModified || Equals(e.Property("Status").OriginalValue, Poseidon.Domain.TugJobLifecycle.Closed)))))
+            throw new InvalidOperationException("Tug request identity is immutable and a closed job stays as it was closed.");
         if (changes.Any(e => e.Entity is MaintenanceObservation or MaintenanceObservationRevocation && e.State != EntityState.Added))
             throw new InvalidOperationException("Observation lineage is immutable.");
         if (changes.Any(e => e.Entity is AssetRevision or MaintenancePlanRevision or TechnicalOwner or MaintenanceJob or MaintenanceJobRevision && e.State != EntityState.Added))

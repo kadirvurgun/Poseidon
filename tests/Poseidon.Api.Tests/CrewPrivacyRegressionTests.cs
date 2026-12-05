@@ -50,8 +50,23 @@ public sealed class CrewPrivacyRegressionTests
     [MemberData(nameof(Contracts))]
     public void Crew_compliance_contracts_carry_no_protected_personal_fields(Type type)
     {
-        var names = type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name).ToArray();
-        Assert.Empty(names.Intersect(Pii, StringComparer.OrdinalIgnoreCase));
+        // Every nested record, array and nullable value is walked too: a field deep inside a view reaches the reader as well.
+        var hits = new List<string>(); var seen = new HashSet<Type>();
+        void Walk(Type t, string path)
+        {
+            t = Nullable.GetUnderlyingType(t) ?? t;
+            if (t.IsArray) { Walk(t.GetElementType()!, path + "[]"); return; }
+            if (t.IsGenericType && t.GetGenericArguments() is { Length: 1 } args && typeof(System.Collections.IEnumerable).IsAssignableFrom(t)) { Walk(args[0], path + "[]"); return; }
+            if (t.IsPrimitive || t.IsEnum || t == typeof(string) || t.Namespace?.StartsWith("System", StringComparison.Ordinal) == true || !seen.Add(t)) return;
+            foreach (var p in t.GetProperties(BindingFlags.Public | BindingFlags.Instance)) {
+                // Notes of a matrix row describe the requirement. Notes of a competence record are read with the same right as the record itself (53.02 paragraph 160-190) and never reach an audit.
+                var allowed = p.Name == "Notes" && (t == typeof(CrewCompetenceRequirementDto) || t == typeof(CrewCompetenceRecordDto));
+                if (!allowed && Pii.Contains(p.Name, StringComparer.OrdinalIgnoreCase)) hits.Add($"{path}.{p.Name}");
+                Walk(p.PropertyType, $"{path}.{p.Name}");
+            }
+        }
+        Walk(type, type.Name);
+        Assert.Empty(hits);
     }
 
     [Fact]
