@@ -1,0 +1,45 @@
+# Diagnostic branch only; never merged. The complete gate of "Application foundation" stays required.
+name: Diagnostic new PostgreSQL tests
+on:
+  push:
+    branches: ['diag/**']
+permissions:
+  contents: read
+jobs:
+  new-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        methods:
+          - "*.Acknowledgement_needs_a_server_appointment_and_the_proposer_cannot_acknowledge_their_own_proposal *.Credential_assertion_requires_document_appointment_and_independent_human *.Every_current_critical_write_requires_a_real_server_role_even_when_read_scope_is_valid *.Independent_tug_master_acknowledges_the_exact_scope_and_chief_engineer_verifies_the_updated_equipment_revision *.Readiness_is_advisory_unknown_sources_require_review_and_go_is_refused_while_no_go_is_recorded *.Shore_proposal_is_idempotent_one_active_per_job_and_tug_and_only_for_submitted_requests *.Tug_daily_log_replays_offline_commands_refuses_meter_sequence_conflicts_and_needs_an_independent_master_review"
+          - "*.All_current_mutation_routes_deny_anonymous_or_forged_IdP_privileges_without_business_effects *.Crew_competence_fixture_is_add_missing_fictional_and_seeds_no_human_act *.Every_mapped_endpoint_has_exactly_one_registered_profile_and_matching_host_metadata *.Matrix_and_record_fields_are_kept_and_a_refused_link_names_its_field *.Registered_command_and_read_profiles_are_enforced_by_the_actual_host *.Tow_equipment_is_declared_unverified_seed_stays_unknown_and_the_declarer_cannot_verify *.Withdraw_cancels_with_reason_and_frees_the_tug_for_a_new_proposal"
+          - "*.Appointed_independent_assessor_records_the_competence_sign_off_on_the_exact_record_revision *.Current_mutation_routes_are_exhaustively_classified_and_authorized_in_the_actual_host *.Field_operation_fixture_is_opt_in_idempotent_fictional_and_seeds_no_execution_review_or_verification *.Not_eligible_acceptance_needs_an_administration_dispensation_and_master_posts_need_force_majeure *.Review_required_acceptance_needs_every_reason_acknowledged_and_stores_them *.Towage_execution_starts_only_on_a_current_go_keeps_an_append_only_timeline_and_needs_an_independent_verifier"
+          - "*.Competence_matrix_records_gap_reasons_and_training_completion_is_never_competence *.Drydock_package_pins_work_orders_shows_stale_and_overdue_links_and_needs_an_independent_verifier *.High_risk_work_requires_its_permission_and_never_leaks_out_of_scope_filters *.OpenApi_operations_expose_their_registered_profile *.Roster_search_and_filters_are_server_side_scoped_and_never_match_withheld_identity *.Towage_fixture_is_opt_in_idempotent_fictional_and_seeds_no_approval_issue_or_acknowledgement"
+          - "*.Competence_sign_off_needs_an_appointment_and_the_recorder_never_signs_off *.Earlier_authors_and_submitters_of_a_towage_plan_do_not_decide_an_amendment *.Independent_appointed_verifier_records_the_credential_assertion_against_the_scanned_document *.Protected_crew_values_never_appear_in_search_metrics_audit_ready_or_eligibility_and_access_is_audited *.Safe_manning_evaluation_is_advisory_review_required_without_sources_and_decision_pins_the_hash *.Towage_plan_and_briefing_are_human_records_that_feed_readiness_and_the_fleet_high_risk_view"
+    name: group ${{ strategy.job-index }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-restore
+      - name: New tests
+        env:
+          METHODS: ${{ matrix.methods }}
+        run: |
+          set -f
+          dotnet test --project tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-build --filter-method $METHODS --output Detailed
+  persistence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-restore
+      - run: dotnet test --project tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-build --filter-trait "Category=Integration" --output Detailed
