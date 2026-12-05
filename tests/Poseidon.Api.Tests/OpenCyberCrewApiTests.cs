@@ -234,6 +234,34 @@ public sealed partial class DirectoryWorkspaceTests
         await OpenRule(c, host.Services, CompanyRulePolicy.CyberControls, list.Content with { Title = "FICTIONAL second list of controls" }); await As(checker); Assert.Equal("PASS", Assert.Single((await Section("cyber_readiness")).Rows).State);
     }
 
+    // QA M2 and M3: two people finish an IT case; a measure without effect stops the restoration until a later measure on the same system works.
+    [Fact]
+    [Trait("Requirement", "OPEN-CYBER-CREW")]
+    public async Task A_measure_without_effect_blocks_the_restoration_until_a_later_measure_works()
+    {
+        await using var host = Host(); using var client = Client(host); Guid author = actorId, lead = Guid.NewGuid(); async Task As(Guid person) { CyberActor(host.Services, person, [.. CyberAll, .. EvidenceRights]); await Token(client); }
+        await As(author); var office = await CyberSystem(client, "FICTIONAL-OFFICE", "IT"); var path = VesselPath(SeedVessel.Id) + "/cyber-incidents"; var evidence = await GraphSave(client, "evidence", GraphCommand());
+        var command = new CyberIncidentCommand(Guid.NewGuid(), null, null, null, Case1(office) with { EvidenceIds = [evidence.Id] }); var saved = await Accepted(client, path, command); var item = $"{path}/{command.Id}";
+        var scale = await OpenRule(client, host.Services, CompanyRulePolicy.CyberSeverity); var method = await OpenRule(client, host.Services, CompanyRulePolicy.CyberResponse); var closing = await OpenRule(client, host.Services, CompanyRulePolicy.CyberClosure);
+        await As(lead); saved = await Accepted(client, item + "/decision", new CyberIncidentDecisionCommand(saved.Version, "TRIAGE", "LOW", "POTENTIAL", "POSSIBLE", StepReason, scale.Id));
+        CrewCommandOutcome step = saved;
+        async Task<string> Measure(string effect) {
+            await As(author); saved = saved with { Version = (await Read<CyberIncidentView>(client, item)).Incident.Version };
+            var proposal = new CyberContainmentCommand(Guid.NewGuid(), saved.Version, office, "ACCOUNT_REQUEST", "RESTRICT_ACCESS", "FICTIONAL containment rationale"); step = await Accepted(client, item + "/containment", proposal); var measure = $"{item}/containment/{proposal.Id}";
+            Assert.False(Assert.Single((await Read<CyberIncidentView>(client, item)).Containments, c => c.Id == proposal.Id).NeedsOt);
+            await As(lead); step = await Accepted(client, measure + "/review", new CyberContainmentReviewCommand(step.Version, "AUTHORIZE", StepReason, method.Id, StepAnswers(method, "YES", CompanyRulePolicy.Containment)));
+            await As(author); step = await Accepted(client, measure + "/effect", new CyberContainmentEffectCommand(step.Version, DateTimeOffset.UtcNow, "OBSERVED", "FICTIONAL the account is locked"));
+            Assert.Contains("separation_of_duties", await Refused(client, measure + "/review", new CyberContainmentReviewCommand(step.Version, effect, StepReason), HttpStatusCode.Forbidden));
+            await As(lead); step = await Accepted(client, measure + "/review", new CyberContainmentReviewCommand(step.Version, effect, StepReason)); return measure;
+        }
+        CyberIncidentStepCommand restored() => new(saved.Version, "RECORD_RESTORATION", closing.Id, StepAnswers(closing, "YES", CompanyRulePolicy.RestorationAreas), null, StepReason, [evidence.Id]);
+        await Measure("DENY_EFFECT"); await As(author); saved = saved with { Version = (await Read<CyberIncidentView>(client, item)).Incident.Version };
+        Assert.Contains("containment_not_effective", await Refused(client, item + "/step", restored(), HttpStatusCode.Conflict));
+        await Measure("CONFIRM_EFFECT"); await As(author); saved = saved with { Version = (await Read<CyberIncidentView>(client, item)).Incident.Version };
+        saved = await Accepted(client, item + "/step", restored());
+        await As(lead); await Accepted(client, item + "/decision", new CyberIncidentDecisionCommand(saved.Version, "ACCEPT_RESTORATION", null, null, null, StepReason, closing.Id));
+    }
+
     // QA: AI and service accounts with every right still write drafts only; none of the new steps accepts them.
     [Theory]
     [Trait("Requirement", "OPEN-CYBER-CREW")]
