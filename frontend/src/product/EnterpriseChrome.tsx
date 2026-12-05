@@ -22,6 +22,7 @@ import { HelpPanel } from '../help/HelpPanel';
 import { preloadHelp } from '../help/help-content';
 import { localizedCopy } from '../i18n/messages';
 import './enterprise.css';
+import './design-shell.css';
 const labels: Record<string, {
     tr: string;
     en: string;
@@ -410,6 +411,6 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
       <div className="enterprise-sidebar-footer"><span className="enterprise-workspace-avatar">{session?.tenantName?.slice(0, 2).toLocaleUpperCase(language) ?? 'PO'}</span><div><strong>{session?.tenantName ?? (localizedText(en, "pairs.m_bdd972f1b143ec8b"))}</strong><span>{session?.authenticated ? (localizedText(en, "pairs.m_a8beb04804867ae3")) : (localizedText(en, "pairs.m_3a6354178aac6256"))}</span></div><ArrowUpRight aria-hidden="true"/></div>
     </nav>
     {helpOpen && createPortal(<HelpPanel pageKey={currentKey} title={title} language={language} destinations={navigation.destinations.flatMap(item => { const label = labels[item.key]; return label ? [{ ...item, label: localizedLabel(label, en) }] : []; })} onNavigate={href => { setHelpOpen(false); move(href); }} onClose={() => setHelpOpen(false)}/>, document.querySelector('.product-shell') ?? document.body)}
-    {searchOpen && createPortal(<WorkspaceSearch language={language} authorization={navigation.loading ? 'pending' : navigation.failed ? 'unavailable' : navigation.canSearch ? 'allowed' : 'denied'} grant={navigation.searchGrant} onRetryAuthorization={navigation.retry} onClose={() => setSearchOwner(null)} onNavigate={href => move(href, () => setSearchOwner(null))}/>, document.querySelector('.product-shell') ?? document.body)}
+    {searchOpen && createPortal(<WorkspaceSearch language={language} screens={menuItems.flatMap(item => { const label = labels[item.key]; return label ? [{ key: item.key, href: item.href, label: localizedLabel(label, en) }] : []; })} authorization={navigation.loading ? 'pending' : navigation.failed ? 'unavailable' : navigation.canSearch ? 'allowed' : 'denied'} grant={navigation.searchGrant} onRetryAuthorization={navigation.retry} onClose={() => setSearchOwner(null)} onNavigate={href => move(href, () => setSearchOwner(null))}/>, document.querySelector('.product-shell') ?? document.body)}
   </>;
 }

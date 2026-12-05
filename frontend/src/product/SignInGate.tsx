@@ -87,10 +87,20 @@ export function SignInScreen() {
           <p className="signin-headline">{t.headline}</p>
           <ul>{points.map(([Icon, label]) => <li key={label}><span aria-hidden="true"><Icon/></span>{label}</li>)}</ul>
         </div>
-        <svg className="signin-sea" viewBox="0 0 1200 240" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 120 C 200 60 400 180 600 120 S 1000 60 1200 120 V240 H0 Z"/>
-          <path d="M0 160 C 220 110 420 210 640 160 S 1020 110 1200 160 V240 H0 Z"/>
-          <path d="M0 200 C 240 160 460 240 680 200 S 1040 170 1200 200 V240 H0 Z"/>
+        {/* DESIGN-SHELL-20261205 (Giris): decorative chart contours and a dashed passage line; no data. */}
+        <svg className="signin-sea" viewBox="0 0 640 880" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g className="signin-contours">
+            <path d="M-40 520 C 80 470, 200 600, 330 560 S 560 450, 700 500"/>
+            <path d="M-40 575 C 90 525, 210 650, 340 615 S 560 510, 700 560"/>
+            <path d="M-40 630 C 100 585, 220 700, 350 670 S 570 570, 700 620"/>
+            <path d="M-40 690 C 110 650, 230 755, 360 725 S 580 635, 700 685"/>
+            <path d="M-40 755 C 120 720, 240 810, 370 785 S 590 705, 700 750"/>
+            <path d="M420 130 C 480 100, 560 120, 590 170 S 560 270, 480 260 S 380 180, 420 130 Z"/>
+            <path d="M440 150 C 485 128, 545 142, 565 178 S 545 240, 485 234 S 410 185, 440 150 Z"/>
+          </g>
+          <path className="signin-route" d="M90 820 C 180 700, 260 640, 360 600 S 520 470, 600 300"/>
+          <circle className="signin-route-dot" cx="600" cy="300" r="6"/>
+          <circle className="signin-route-ring" cx="600" cy="300" r="14"/>
         </svg>
       </section>
       <main className="signin-panel" id="main" tabIndex={-1}>

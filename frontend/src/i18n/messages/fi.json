@@ -3999,6 +3999,17 @@
       "signoutFailed": "Uloskirjautuminen epäonnistui. Tarkista yhteys ja yritä uudelleen.",
       "footer": "Vain valtuutetuille käyttäjille."
     },
+    "DesignShell_tsx_copy": {
+      "screensGroup": "Näkymät",
+      "recordsGroup": "Tietueet",
+      "placeholder": "Kirjoita näkymän nimi; Enter hakee tietueista",
+      "move": "valitse",
+      "open": "avaa",
+      "close": "sulje",
+      "scope": "Vain näkymät ja tietueet, joihin sinulla on oikeus",
+      "noScreens": "Mikään sallittu näkymä ei vastaa tätä nimeä.",
+      "supportCode": "Tukitunnus"
+    },
     "Parameter_tsx_copy": {
       "eyebrow": "Vuokraajan hallinta",
       "loading": "Ladataan…",

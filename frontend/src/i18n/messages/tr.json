@@ -3999,6 +3999,17 @@
       "signoutFailed": "Çıkış yapılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
       "footer": "Yalnızca yetkili kullanıcılar içindir."
     },
+    "DesignShell_tsx_copy": {
+      "screensGroup": "Ekranlar",
+      "recordsGroup": "Kayıtlar",
+      "placeholder": "Ekran adı yazın; kayıtlarda aramak için Enter",
+      "move": "seç",
+      "open": "aç",
+      "close": "kapat",
+      "scope": "Yalnız yetkili olduğunuz ekran ve kayıtlar",
+      "noScreens": "Bu adla yetkili olduğunuz bir ekran yok.",
+      "supportCode": "Destek no"
+    },
     "Parameter_tsx_copy": {
       "eyebrow": "Tenant yönetimi",
       "loading": "Yükleniyor…",

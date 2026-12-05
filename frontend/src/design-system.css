@@ -26,133 +26,177 @@
   --radius-sm: calc(var(--radius) - 4px);
 }
 
-/* Theme colors from https://ui.shadcn.com/init?preset=b3Zheoix4U&only=theme (MIT).
-   Apply only color/radius tokens; existing component/font/icon families stay owned locally. */
+/* DESIGN-SHELL-20261205: Claude Design "Köprüüstü" design system v0.4 (docs/design/claude-design-20261205/
+   TasarimSistemi.dc.html; night mode = BugunGece.dc.html). Built-in palettes share these surfaces and the navy
+   menu rail; they change only the accent (theme-tokens.ts selectionTokens mirrors these values and the shell
+   contrast tests measure them). The theme builder ("custom") still replaces the builder tokens per base/accent.
+   The previous root (shadcn preset b3Zheoix4U, MIT) stays available as the "emerald" accent and builder preset. */
 :root, :root.light {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.147 0.004 49.25);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.147 0.004 49.25);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.147 0.004 49.25);
-  --primary: oklch(0.508 0.118 165.612);
-  --primary-foreground: oklch(0.979 0.021 166.113);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.97 0.001 106.424);
-  --muted-foreground: oklch(0.444 0.011 73.639); /* stone-600: >= 4.5:1 on muted (THEME-BUILDER-CONTRAST) */
-  --accent: oklch(0.97 0.001 106.424);
-  --accent-foreground: oklch(0.216 0.006 56.043);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.923 0.003 48.717);
-  --input: oklch(0.923 0.003 48.717);
-  --ring: oklch(0.709 0.01 56.259);
+  --background: #f5f6f8;
+  --foreground: #0f1b2a;
+  --card: #ffffff;
+  --card-foreground: #0f1b2a;
+  --popover: #ffffff;
+  --popover-foreground: #0f1b2a;
+  --primary: #0b6e99; /* Vurgu: 5.67:1 on white, 5.24:1 on the page */
+  --primary-foreground: #ffffff;
+  --secondary: #f1f3f5;
+  --secondary-foreground: #26384a;
+  --muted: #f1f3f5;
+  --muted-foreground: #5a6b7d; /* İkincil metin: 4.92:1 on muted, 5.07:1 on the page */
+  --accent: #e6f2f8; /* Vurgu açık: selected row, filter, hover */
+  --accent-foreground: #08506f;
+  --destructive: #9b1c12;
+  --border: #e3e7ec;
+  --input: #cbd3dc;
+  --ring: #0b6e99;
   --chart-1: oklch(0.865 0.127 207.078);
   --chart-2: oklch(0.715 0.143 215.221);
   --chart-3: oklch(0.609 0.126 221.723);
   --chart-4: oklch(0.52 0.105 223.128);
   --chart-5: oklch(0.45 0.085 224.283);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0.001 106.423);
-  --sidebar-foreground: oklch(0.147 0.004 49.25);
-  --sidebar-primary: oklch(0.508 0.118 165.612); /* preset 0.596 0.145 163.225 measured 3.48:1 with its foreground; THEME-BUILDER-CONTRAST */
-  --sidebar-primary-foreground: oklch(0.979 0.021 166.113);
-  --sidebar-accent: oklch(0.97 0.001 106.424);
-  --sidebar-accent-foreground: oklch(0.216 0.006 56.043);
-  --sidebar-border: oklch(0.923 0.003 48.717);
-  --sidebar-ring: oklch(0.709 0.01 56.259);
-  --warning: #835d27;
-  --warning-surface: #fffbf4;
-  --warning-border: #c99039;
-  --danger-text: #b54554;
-  --danger-surface: #fff0f1;
-  --danger-border: #f1d4d9;
-  --info-text: #245caa;
-  --info-surface: #edf4ff;
-  --info-border: #d3e4fb;
+  /* Menu rail (Koyu yüzey): navy in light mode for every built-in palette. */
+  --sidebar: #0f1b2a;
+  --sidebar-foreground: #e6edf4;
+  --sidebar-primary: #5cc3e8;
+  --sidebar-primary-foreground: #0f1b2a;
+  --sidebar-accent: #1b3147;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #22364b;
+  --sidebar-ring: #5cc3e8;
+  --sidebar-muted-foreground: #9fb3c6;
+  /* Status language (6 states: text + icon + word; colour never carries meaning alone). */
+  --warning: #8a4108;
+  --warning-surface: #fef3e7;
+  --warning-border: #e59a1a;
+  --danger-text: #9b1c12;
+  --danger-surface: #fdecea;
+  --danger-border: #f2b8b0;
+  --info-text: #08506f;
+  --info-surface: #e6f2f8;
+  --info-border: #a7d3e6;
+  --success-text: #05603a;
+  --success-surface: #e7f6ee;
+  --success-border: #9ed9ba;
+  /* UNKNOWN is never green: neutral surface with a dashed border and its own word. */
+  --unknown-text: #4a5b6d;
+  --unknown-surface: #f1f3f5;
+  --unknown-border: #7c8c9c;
+  --assistant-text: #4b2e9b;
+  --assistant-surface: #ede9fb;
   /* Workspace-specific tokens kept from the continuation line; values follow the active mode. */
-  --focus-ring: #245fba;
+  --focus-ring: #0b6e99; /* >= 3:1 on the page, cards and the navy rail (3.06:1) */
   --focus-ring-on-dark: var(--focus-ring);
-  --sidebar-muted-foreground: var(--muted-foreground);
+  --focus-halo: #cde6f1;
   --warning-background: var(--warning-surface);
   --warning-foreground: var(--warning);
   /* THEME-TOKEN-SWEEP-01: shared surface/elevation tokens consumed by domain CSS instead of literals.
      Selection follows the active palette; shadows/backdrops use one mode-aware ink. */
-  --shadow-color: oklch(0.147 0.004 49.25);
+  --shadow-color: #0f1b2a;
+  --shadow-card: 0 1px 2px color-mix(in srgb, var(--shadow-color) 6%, transparent);
+  --shadow-popover: 0 16px 40px color-mix(in srgb, var(--shadow-color) 18%, transparent);
+  --shadow-dialog: 0 28px 70px color-mix(in srgb, var(--shadow-color) 40%, transparent);
   /* Builder radius delta (0 at preset 0.625rem); domain radii add it so the radius choice reaches every surface. */
   --radius-delta: calc(var(--radius) - 0.625rem);
+  /* Design radii: 8 tag, 12 field, 16 tile, 24 card, pill for buttons/chips; they follow the builder radius. */
+  --radius-tag: max(0px, calc(8px + var(--radius-delta)));
+  --radius-field: max(0px, calc(12px + var(--radius-delta)));
+  --radius-tile: max(0px, calc(16px + var(--radius-delta)));
+  --radius-card: max(0px, calc(20px + var(--radius-delta)));
+  --radius-panel: max(0px, calc(24px + var(--radius-delta)));
+  --radius-pill: 999px;
   --selection-surface: color-mix(in srgb, var(--primary) 10%, var(--card));
   --selection-border: color-mix(in srgb, var(--primary) 40%, var(--border));
-  /* THEME-PRESET-01: typography tokens. The preset records Oxanium (body) and Geist (heading) by name
-     only; no licensed font files are vendored, so the offline-safe system stacks stay active (gap
-     documented in docs/tasks/theme-foundation-01.md). No remote font request is made. */
-  --font-sans: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Typography: the design uses Geist / Geist Mono. No font files are vendored and no remote font request is
+     made (offline PWA); Geist is used when installed locally, otherwise the system stacks stay active. */
+  --font-sans: Geist, Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-heading: var(--font-sans);
-  --font-mono: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
   color-scheme: light;
 }
+/* Night bridge (Gece köprüüstü): warm low-glare text on near-black, amber accent. */
 :root.dark {
-  --background: oklch(0.147 0.004 49.25);
-  --foreground: oklch(0.985 0.001 106.423);
-  --card: oklch(0.216 0.006 56.043);
-  --card-foreground: oklch(0.985 0.001 106.423);
-  --popover: oklch(0.216 0.006 56.043);
-  --popover-foreground: oklch(0.985 0.001 106.423);
-  --primary: oklch(0.696 0.17 162.48); /* emerald-500: primary is also link text on the dark background */
-  --primary-foreground: oklch(0.262 0.051 172.552);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.268 0.007 34.298);
-  --muted-foreground: oklch(0.709 0.01 56.259);
-  --accent: oklch(0.268 0.007 34.298);
-  --accent-foreground: oklch(0.985 0.001 106.423);
+  --background: #0b0f14;
+  --foreground: #eadbc6;
+  --card: #141a21;
+  --card-foreground: #eadbc6;
+  --popover: #141a21;
+  --popover-foreground: #eadbc6;
+  --primary: #e08a3c; /* also link text: 7.20:1 on the page */
+  --primary-foreground: #1a1208;
+  --secondary: #1c232b;
+  --secondary-foreground: #eadbc6;
+  --muted: #1c232b;
+  --muted-foreground: #b09c82;
+  --accent: #1e252e;
+  --accent-foreground: #eadbc6;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.553 0.013 58.071);
+  --border: #26303b;
+  --input: #3a4654;
+  --ring: #b09c82;
   --chart-1: oklch(0.865 0.127 207.078);
   --chart-2: oklch(0.715 0.143 215.221);
   --chart-3: oklch(0.609 0.126 221.723);
   --chart-4: oklch(0.52 0.105 223.128);
   --chart-5: oklch(0.45 0.085 224.283);
-  --sidebar: oklch(0.216 0.006 56.043);
-  --sidebar-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-primary: oklch(0.696 0.17 162.48);
-  --sidebar-primary-foreground: oklch(0.262 0.051 172.552);
-  --sidebar-accent: oklch(0.268 0.007 34.298);
-  --sidebar-accent-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.553 0.013 58.071);
-  --warning: #fde68a;
-  --warning-surface: #352a18;
-  --warning-border: #ad8434;
-  --danger-text: #fda4af;
-  --danger-surface: #3f1822;
-  --danger-border: #9f4356;
-  --info-text: #93c5fd;
-  --info-surface: #162a46;
-  --info-border: #3d6598;
+  --sidebar: #070a0e;
+  --sidebar-foreground: #eadbc6;
+  --sidebar-primary: #f2a766;
+  --sidebar-primary-foreground: #1a1208;
+  --sidebar-accent: #2a1c12;
+  --sidebar-accent-foreground: #eadbc6;
+  --sidebar-border: #1c232b;
+  --sidebar-ring: #b09c82;
+  --sidebar-muted-foreground: #b09c82;
+  --warning: #f5b971;
+  --warning-surface: #3a2410;
+  --warning-border: #a8651f;
+  --danger-text: #f2867a;
+  --danger-surface: #3b1512;
+  --danger-border: #8a3a31;
+  --info-text: #a7d3e6;
+  --info-surface: #16242f;
+  --info-border: #2e5468;
+  --success-text: #7fd1a4;
+  --success-surface: #12291e;
+  --success-border: #2b5b41;
+  --unknown-text: #cfc4b3;
+  --unknown-surface: #1c232b;
+  --unknown-border: #7a6d5c;
+  --assistant-text: #c4b2ff;
+  --assistant-surface: #241c38;
   --focus-ring: #a5d8ff;
-  --shadow-color: oklch(0 0 0);
+  --focus-halo: #16242f;
+  --shadow-color: #000000;
   color-scheme: dark;
 }
 
-:root[data-palette="ocean"] { --primary: #1d4ed8; --primary-foreground: #ffffff; --ring: #2563eb; --sidebar-primary: #1d4ed8; --sidebar-primary-foreground: #ffffff; }
+/* Built-in accents over the shared surfaces (light rail needs a light sidebar-primary). */
+:root[data-palette="emerald"] { --primary: oklch(0.508 0.118 165.612); --primary-foreground: oklch(0.979 0.021 166.113); --ring: oklch(0.508 0.118 165.612); --sidebar-primary: oklch(0.845 0.143 164.978); --sidebar-primary-foreground: oklch(0.262 0.051 172.552); }
+:root.dark[data-palette="emerald"] { --primary: oklch(0.696 0.17 162.48); --primary-foreground: oklch(0.262 0.051 172.552); --ring: oklch(0.696 0.17 162.48); --sidebar-primary: oklch(0.696 0.17 162.48); --sidebar-primary-foreground: oklch(0.262 0.051 172.552); }
+:root[data-palette="ocean"] { --primary: #1d4ed8; --primary-foreground: #ffffff; --ring: #2563eb; --sidebar-primary: #93c5fd; --sidebar-primary-foreground: #172554; }
 :root.dark[data-palette="ocean"] { --primary: #93c5fd; --primary-foreground: #172554; --ring: #60a5fa; --sidebar-primary: #93c5fd; --sidebar-primary-foreground: #172554; }
-:root[data-palette="graphite"] { --primary: #292524; --primary-foreground: #fafaf9; --ring: #78716c; --sidebar-primary: #292524; --sidebar-primary-foreground: #fafaf9; }
+:root[data-palette="graphite"] { --primary: #292524; --primary-foreground: #fafaf9; --ring: #78716c; --sidebar-primary: #e7e5e4; --sidebar-primary-foreground: #1c1917; }
 :root.dark[data-palette="graphite"] { --primary: #e7e5e4; --primary-foreground: #1c1917; --ring: #a8a29e; --sidebar-primary: #e7e5e4; --sidebar-primary-foreground: #1c1917; }
-/* UAT-DEPLOY-01 sign-in hero: a deliberately dark maritime surface in every mode and palette
-   (text on it is checked against --signin-hero-start). Used only by product/sign-in.css. */
+/* The builder sets its own (light) sidebar; the rail's muted text then follows the builder's muted-foreground. */
+:root[data-palette="custom"] { --sidebar-muted-foreground: var(--muted-foreground); }
+/* UAT-DEPLOY-01 sign-in hero, DESIGN-SHELL-20261205 (Giris.dc.html): a deliberately dark navy maritime surface in
+   every mode and palette (text on it is checked against --signin-hero-start). Used only by product/sign-in.css. */
 :root {
-  --signin-hero-start: #0a1726;
-  --signin-hero-mid: #0d2438;
-  --signin-hero-end: #0f3350;
-  --signin-hero-foreground: #e8f1f8;
-  --signin-hero-chip: rgb(255 255 255 / 0.08);
-  --signin-hero-chip-border: rgb(255 255 255 / 0.14);
-  --signin-wave-1: rgb(255 255 255 / 0.04);
-  --signin-wave-2: rgb(255 255 255 / 0.06);
-  --signin-card-shadow: rgb(10 23 38 / 0.35);
+  --signin-hero-start: #0f1b2a;
+  --signin-hero-mid: #0f1b2a;
+  --signin-hero-end: #102236;
+  --signin-hero-foreground: #ffffff;
+  --signin-hero-muted: #9fb3c6;
+  --signin-hero-body: #d5dee7;
+  --signin-hero-chip: #1b3147;
+  --signin-hero-chip-border: #22364b;
+  --signin-hero-mark: #ffffff;
+  --signin-hero-mark-ink: #0f1b2a;
+  --signin-wave-1: #22364b;
+  --signin-wave-2: #5cc3e8;
+  --signin-card-shadow: rgb(15 27 42 / 0.18);
 }
 :root { color: var(--foreground); background: var(--background); }
 body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); }

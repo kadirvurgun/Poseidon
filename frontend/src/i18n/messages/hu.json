@@ -3999,6 +3999,17 @@
       "signoutFailed": "A kijelentkezés sikertelen. Ellenőrizze a kapcsolatot, és próbálja újra.",
       "footer": "Csak jogosult felhasználók számára."
     },
+    "DesignShell_tsx_copy": {
+      "screensGroup": "Képernyők",
+      "recordsGroup": "Rekordok",
+      "placeholder": "Írja be a képernyő nevét; Enter a rekordok kereséséhez",
+      "move": "kijelölés",
+      "open": "megnyitás",
+      "close": "bezárás",
+      "scope": "Csak azok a képernyők és rekordok, amelyekhez jogosultsága van",
+      "noScreens": "Nincs ilyen nevű engedélyezett képernyő.",
+      "supportCode": "Támogatási azonosító"
+    },
     "Parameter_tsx_copy": {
       "eyebrow": "Bérlőadminisztráció",
       "loading": "Betöltés…",

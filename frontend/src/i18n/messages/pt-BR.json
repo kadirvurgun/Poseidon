@@ -3999,6 +3999,17 @@
       "signoutFailed": "Não foi possível sair. Verifique sua conexão e tente novamente.",
       "footer": "Somente para usuários autorizados."
     },
+    "DesignShell_tsx_copy": {
+      "screensGroup": "Telas",
+      "recordsGroup": "Registros",
+      "placeholder": "Digite o nome de uma tela; Enter para pesquisar registros",
+      "move": "selecionar",
+      "open": "abrir",
+      "close": "fechar",
+      "scope": "Somente telas e registros para os quais você tem autorização",
+      "noScreens": "Nenhuma tela autorizada corresponde a este nome.",
+      "supportCode": "Ref. de suporte"
+    },
     "Parameter_tsx_copy": {
       "eyebrow": "Administração do tenant",
       "loading": "Carregando…",

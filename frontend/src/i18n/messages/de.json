@@ -3999,6 +3999,17 @@
       "signoutFailed": "Abmeldung fehlgeschlagen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
       "footer": "Nur für autorisierte Benutzer."
     },
+    "DesignShell_tsx_copy": {
+      "screensGroup": "Bildschirme",
+      "recordsGroup": "Datensätze",
+      "placeholder": "Bildschirmnamen eingeben; Eingabetaste durchsucht Datensätze",
+      "move": "auswählen",
+      "open": "öffnen",
+      "close": "schließen",
+      "scope": "Nur Bildschirme und Datensätze, für die Sie berechtigt sind",
+      "noScreens": "Kein berechtigter Bildschirm entspricht diesem Namen.",
+      "supportCode": "Support-Nr."
+    },
     "Parameter_tsx_copy": {
       "eyebrow": "Mandantenverwaltung",
       "loading": "Wird geladen…",

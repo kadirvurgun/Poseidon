@@ -16,7 +16,8 @@ export const chartStatusTokens = {
   warning: 'warning',
   reviewRequired: 'warning',
   info: 'info-text',
-  unknown: 'muted-foreground',
+  // DESIGN-SHELL-20261205: UNKNOWN has its own protected neutral token (never a palette/builder colour).
+  unknown: 'unknown-text',
 } as const
 export type ChartStatus = keyof typeof chartStatusTokens
 

@@ -3999,6 +3999,17 @@
       "signoutFailed": "退出登录失败。请检查网络连接后重试。",
       "footer": "仅限授权用户使用。"
     },
+    "DesignShell_tsx_copy": {
+      "screensGroup": "界面",
+      "recordsGroup": "记录",
+      "placeholder": "输入界面名称；按 Enter 搜索记录",
+      "move": "选择",
+      "open": "打开",
+      "close": "关闭",
+      "scope": "仅显示您有权访问的界面和记录",
+      "noScreens": "没有与此名称匹配的已授权界面。",
+      "supportCode": "支持编号"
+    },
     "Parameter_tsx_copy": {
       "eyebrow": "租户管理",
       "loading": "正在加载…",

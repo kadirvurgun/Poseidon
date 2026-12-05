@@ -3999,6 +3999,17 @@
       "signoutFailed": "登出失敗。請檢查網路連線後重試。",
       "footer": "僅限授權使用者使用。"
     },
+    "DesignShell_tsx_copy": {
+      "screensGroup": "畫面",
+      "recordsGroup": "記錄",
+      "placeholder": "輸入畫面名稱；按 Enter 搜尋記錄",
+      "move": "選擇",
+      "open": "開啟",
+      "close": "關閉",
+      "scope": "僅顯示您有權存取的畫面和記錄",
+      "noScreens": "沒有符合此名稱的已授權畫面。",
+      "supportCode": "支援編號"
+    },
     "Parameter_tsx_copy": {
       "eyebrow": "租戶管理",
       "loading": "正在載入…",
