@@ -74,6 +74,16 @@ describe('PO-UAT 241 screen IDs (U-01, U-16, U-17)', () => {
   })
 })
 
+describe('workspace root (CI browser smoke regression 05.12.2026)', () => {
+  it('opens the home page for the bare /app address, never "not found"', () => {
+    for (const path of ['/app', '/app/']) {
+      expect(resolveAppRoute(path)).toEqual({ kind: 'screen', id: '' })
+      expect(matchAppRoute(path)).toBe('ProductApp')
+    }
+    expect(resolveAppRoute('/application')).toEqual({ kind: 'not-found', id: null })
+  })
+})
+
 describe('U-16 address form table of the PO report', () => {
   it('rewrites the path form of query screens and keeps their own heading', () => {
     expect(settle(`/app/tug-command/${v}`).href).toBe(`/app/tug-command?vessel=${v}`)

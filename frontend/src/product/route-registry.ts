@@ -84,7 +84,11 @@ export type RouteResolution =
   | { kind: 'pick-vessel'; id: string; target: string }
   | { kind: 'not-found'; id: string | null }
 
-const segments = (pathname: string) => /^\/app(?:\/(.*))?$/.exec(pathname)?.[1]?.replace(/\/$/, '').split('/').filter(Boolean) ?? null
+// The bare workspace root (/app, /app/) has no screen segment: it is the home page, not an unknown address.
+const segments = (pathname: string) => {
+  const match = /^\/app(?:\/(.*))?$/.exec(pathname)
+  return match ? (match[1] ?? '').replace(/\/$/, '').split('/').filter(Boolean) : null
+}
 const withQuery = (path: string, params: URLSearchParams) => path + (params.size ? `?${params}` : '')
 
 /**
