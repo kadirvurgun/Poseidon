@@ -415,3 +415,8 @@ reviews and answers get no seed rows: each of them is a record or a decision of 
 `CompanyRuleFixtures` also adds one FICTIONAL **DRAFT** for `CYBER_SEVERITY_SCALE`, `CYBER_RESPONSE_METHOD`, `CYBER_CLOSURE_RULE`, `CYBER_REQUIRED_CONTROLS`,
 `CREW_HANDOVER_RULE`, `REQUIRED_CERTIFICATES` and `REQUIRED_EVIDENCE`. The synthetic rotation draft gets its first history row with it. Cyber steps, restore
 tests, authorisations and approvals get no seed rows: each of them is a record or a decision of a person.
+## FIELDS-SAFETY — muster list draft (`hse.SafetyRecords`), opt-in
+
+`SafetyRecordFixtures` is loaded only with `--demo-fixtures`. It adds one FICTIONAL, incomplete muster list **DRAFT** per seeded ship (scenario fire,
+two duties without a person, no date). It cannot be submitted before a tester chooses the people, and a second account approves it. Drills, support
+requests, acknowledgements, departure information and event files get no seed rows, because each of them is a record of a person. Add-missing only.

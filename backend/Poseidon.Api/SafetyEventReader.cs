@@ -85,7 +85,7 @@ internal static class SafetyEventReader
         var messages = await db.SafetyEventMessages.AsNoTracking().Where(m => m.EventId == id && m.VesselId == vessel && (team || m.Visibility == "REPORTER_SHARED"))
             .OrderBy(m => m.CreatedAt).ThenBy(m => m.Id).Take(200).Select(m => new SafetyEventMessageDto(m.Id, m.Visibility, m.AuthorKind, m.ActorId, m.Body, m.CreatedAt)).ToArrayAsync(ct);
         var head = reader ? await db.SafetyInvestigations.AsNoTracking().SingleOrDefaultAsync(v => v.EventId == id && v.VesselId == vessel, ct) : null;
-        SafetyInvestigationDto? investigation = null; SafetyInvestigationContent? approved = null;
+        SafetyInvestigationDto? investigation = null; SafetyInvestigationContent? approved = null; var uploader = reader && await SafetyEventFileEndpoints.InvestigationUploader(db, id, a.Id, ct);
         if (head != null)
         {
             var content = Investigation(head.ContentJson); var authors = SafetyEventCommands.Ids(head.AuthorsJson);
@@ -96,7 +96,7 @@ internal static class SafetyEventReader
             investigation = new(head.Revision, head.Version, head.State, content, head.Hash, head.ApprovedRevision, SafetyEventPolicy.InvestigationMissing(content), authors, decisions,
                 editable && SafetyEventAccess.Investigator(a) && CertificateRenewalEndpoints.Human(h, a) && !mine,
                 head.State is "DRAFT" or "RETURNED" && SafetyEventAccess.Investigator(a) && CertificateRenewalEndpoints.Human(h, a) && !mine && SafetyEventPolicy.InvestigationMissing(content).Length == 0,
-                SafetyEventAccess.Reviewer(a) && CertificateRenewalEndpoints.Human(h, a) && SafetyEventPolicy.ReviewInvestigation(head.State, "APPROVE", a.Id, authors, head.SubmittedBy, mine).Ok);
+                SafetyEventAccess.Reviewer(a) && !uploader && CertificateRenewalEndpoints.Human(h, a) && SafetyEventPolicy.ReviewInvestigation(head.State, "APPROVE", a.Id, authors, head.SubmittedBy, mine).Ok);
         }
         var rows = reader ? await db.SafetyActions.AsNoTracking().Where(x => x.EventId == id && x.VesselId == vessel).OrderBy(x => x.CreatedAt).ThenBy(x => x.Id).ToArrayAsync(ct) : [];
         var ids = rows.Select(r => r.Id).ToArray();
@@ -126,7 +126,7 @@ internal static class SafetyEventReader
             SafetyEventAccess.Investigator(a) && human && !mine && (e.State == SafetyEventPolicy.Triaged && head == null || head?.State is "DRAFT" or "RETURNED" or "REJECTED"),
             investigation?.CanReview == true,
             SafetyEventAccess.ActionWriter(a) && human && e.State == SafetyEventPolicy.ActionTracking && approved != null,
-            SafetyEventAccess.Reviewer(a) && human && !mine && !authorsOfInvestigation.Contains(a.Id) && e.State is SafetyEventPolicy.Triaged or SafetyEventPolicy.ActionTracking && blockers.Length == 0);
+            SafetyEventAccess.Reviewer(a) && human && !mine && !uploader && !authorsOfInvestigation.Contains(a.Id) && e.State is SafetyEventPolicy.Triaged or SafetyEventPolicy.ActionTracking && blockers.Length == 0);
         var reporter = e.ReportingMode == SafetyEventPolicy.Named ? new SafetyEventReporterDto(SafetyEventPolicy.Named, e.ReportedBy, mine)
             : new SafetyEventReporterDto(SafetyEventPolicy.Confidential, null, mine);
         return new(e.Id, e.VesselId, e.EventNo, e.Revision, e.Version, e.State, e.ReportingMode, fields, e.Hash, SafetyEventPolicy.Missing(fields), reporter,

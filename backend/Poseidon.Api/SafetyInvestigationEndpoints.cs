@@ -147,6 +147,7 @@ public static class SafetyInvestigationEndpoints
         if (v.Version != cmd.ExpectedVersion) return SafetyOutcome.Fail(409, "version_conflict");
         if (!string.Equals(v.Hash, cmd.ContentHash, StringComparison.Ordinal)) return SafetyOutcome.Fail(409, "submitted_content_changed");
         if (SafetyEventPolicy.ReviewInvestigation(v.State, cmd.Decision, c.Actor.Id, SafetyEventCommands.Ids(v.AuthorsJson), v.SubmittedBy, reporter) is { Ok: false } d) return SafetyOutcome.From(d);
+        if (await SafetyEventFileEndpoints.InvestigationUploader(c.Db, v.EventId, c.Actor.Id, c.Ct)) return SafetyOutcome.Fail(403, "separation_of_duties");
         c.Db.SafetyInvestigationDecisions.Add(new() { TenantId = v.TenantId, VesselId = v.VesselId, Id = Guid.NewGuid(), EventId = v.EventId, Revision = v.Revision,
             Decision = cmd.Decision, ContentHash = v.Hash, Reason = cmd.Reason, ActorId = c.Actor.Id, DecidedAt = c.Now });
         v.Revision++; v.State = cmd.Decision switch { "APPROVE" => "APPROVED", "RETURN" => "RETURNED", _ => "REJECTED" };
@@ -172,9 +173,9 @@ public static class SafetyInvestigationEndpoints
         var approved = SafetyEventReader.Investigation(v.ContentJson);
         if (cmd.RootCauseIds.Any(r => approved.RootCauses.All(x => x.Id != r)) || cmd.BarrierIds.Any(b => approved.Barriers.All(x => x.Id != b)))
             return SafetyOutcome.Fail(422, "linked_resource_unavailable");
-        // The owner must be a server-provisioned member of this tenant; a name typed by the user is not an owner.
-        var members = c.Http.RequestServices.GetRequiredService<FederationSettings>().Memberships;
-        if (!members.Any(m => m.ActorId == cmd.OwnerId && m.TenantId == c.Actor.TenantId)) return SafetyOutcome.Fail(422, "owner_unavailable");
+        // The owner is one person of this company who can open this vessel and complete the action; a name typed by the user is not an owner.
+        if (!SafetyEventFileEndpoints.Accounts(c.Http, c.Actor.TenantId, await c.Db.Vessels.AsNoTracking().SingleAsync(x => x.Id == c.Vessel, c.Ct)).Any(p => p.Id == cmd.OwnerId && p.CanOwn))
+            return SafetyOutcome.Fail(422, "owner_unavailable");
         if (cmd.DueDate < DateOnly.FromDateTime(c.Now.UtcDateTime)) return SafetyOutcome.Fail(422, "due_date_past");
         if (cmd.FollowUpOf is { } previous && !await c.Db.SafetyActions.AnyAsync(a => a.Id == previous && a.EventId == e.Id && a.Effectiveness == "NOT_EFFECTIVE", c.Ct))
             return SafetyOutcome.Fail(422, "linked_resource_unavailable");
@@ -225,7 +226,7 @@ public static class SafetyInvestigationEndpoints
         if (e!.Version != c.Command.ExpectedVersion) return SafetyOutcome.Fail(409, "version_conflict");
         if (e.State is not (SafetyEventPolicy.Triaged or SafetyEventPolicy.ActionTracking)) return SafetyOutcome.Fail(409, "invalid_state");
         var v = await c.Db.SafetyInvestigations.AsNoTracking().SingleOrDefaultAsync(x => x.EventId == e.Id && x.VesselId == c.Vessel, c.Ct);
-        if (reporter || v != null && SafetyEventCommands.Ids(v.AuthorsJson).Contains(c.Actor.Id)) return SafetyOutcome.Fail(403, "separation_of_duties");
+        if (reporter || v != null && SafetyEventCommands.Ids(v.AuthorsJson).Contains(c.Actor.Id) || await SafetyEventFileEndpoints.InvestigationUploader(c.Db, e.Id, c.Actor.Id, c.Ct)) return SafetyOutcome.Fail(403, "separation_of_duties");
         var actions = await c.Db.SafetyActions.AsNoTracking().Where(x => x.EventId == e.Id && x.VesselId == c.Vessel).ToArrayAsync(c.Ct);
         var blockers = SafetyEventPolicy.ClosureBlockers(e.State, e.InvestigationRequired, v?.State, v?.State == "APPROVED" ? SafetyEventReader.Investigation(v.ContentJson) : null,
             actions.Select(SafetyEventReader.View).ToArray());

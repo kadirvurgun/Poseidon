@@ -112,6 +112,11 @@ public static class DailyReferenceRegistration
         services.AddScoped<IDailyReferenceReader, SpareReferenceReader>();
         services.AddScoped<IDailyReferenceReader, CrewPositionReferenceReader>();
         services.AddScoped<IDailyReferenceReader, CompetenceReferenceReader>();
+        services.AddScoped<IDailyReferenceReader, MusterListReferenceReader>();
+        services.AddScoped<IDailyReferenceReader, TugJobReferenceReader>();
+        services.AddScoped<IDailyReferenceReader, DowntimeReferenceReader>();
+        services.AddScoped<IDailyReferenceReader, RiskAssessmentReferenceReader>();
+        services.AddScoped<IDailyReferenceReader, WeatherLogReferenceReader>();
         services.AddScoped<DailyReferenceRegistry>();
         return services;
     }
@@ -129,7 +134,7 @@ public static class DailyReferenceRegistration
 internal sealed class DailyCrewAssignmentReferenceReader(CrewAssignmentPolicy assignments, CrewPositionPolicy positions, FederationSettings settings, IServiceProvider? services = null) : IDailyReferenceReader
 {
     public string Source => "crew-assignment";
-    public bool Supports(string kind, string field) => (kind, field) is ("Deck", "officer_of_watch") or ("Engine", "watch_engineer") or ("WorkOrder", "assigned_to");
+    public bool Supports(string kind, string field) => (kind, field) is ("Deck", "officer_of_watch") or ("Engine", "watch_engineer") or ("WorkOrder", "assigned_to") or (RecordReferences.SafetyRecord, "crew_member");
     // Effectiveness is checked on the log's own log_date.
     public IReadOnlyCollection<string> DependsOn => ["log_date"];
     public bool Available(TrustedActor actor) => actor.Permissions.Contains("crew.read");
@@ -148,6 +153,9 @@ internal sealed class DailyCrewAssignmentReferenceReader(CrewAssignmentPolicy as
             var existed = await c.Db.CrewAssignmentRevisions.AsNoTracking().AnyAsync(r => r.VesselId == c.VesselId && r.AssignmentId == pin.Id && r.Revision == pin.Revision, ct);
             return existed && pin.Revision < head.Revision ? new("Superseded", head.Revision, "OWNING_REVISION_SUPERSEDED") : new("NotFound", null, "OWNING_REVISION_NOT_FOUND");
         }
+        return await Effective(c, head, ct);
+    }
+    private async Task<DailyReferenceCheck> Effective(DailyReferenceContext c, CrewAssignment head, CancellationToken ct) {
         // A work order has no log date: the person must be on board today.
         DateOnly logDate;
         if (c.Kind == "WorkOrder") { if (assignments.ReferenceDate(c.Now) is not { } today) return new("ReviewRequired", head.Revision, "ASSIGNMENT_POLICY_NOT_CONFIGURED"); logDate = today; }
@@ -156,6 +164,14 @@ internal sealed class DailyCrewAssignmentReferenceReader(CrewAssignmentPolicy as
         return position != null && await EffectiveOn(c, head, position, logDate, ct)
             ? new("Current", head.Revision, "DECLARED_ASSIGNMENT_ON_LOG_DATE_NO_QUALIFICATION_DECISION")
             : new("ReviewRequired", head.Revision, "ASSIGNMENT_NOT_EFFECTIVE_ON_LOG_DATE");
+    }
+    // A decision rests on the person, not on the revision that was chosen: every change of an assignment (also signing off) raises its revision,
+    // so the current head of a pinned assignment that really existed has to be in effect on the day of the record (QA FIELDS-SAFETY H1).
+    public async Task<bool> Usable(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) {
+        var head = await c.Db.CrewAssignments.AsNoTracking().SingleOrDefaultAsync(a => a.VesselId == c.VesselId && a.Id == pin.Id, ct);
+        if (head == null || pin.Revision > head.Revision) return false;
+        if (pin.Revision < head.Revision && !await c.Db.CrewAssignmentRevisions.AsNoTracking().AnyAsync(r => r.VesselId == c.VesselId && r.AssignmentId == pin.Id && r.Revision == pin.Revision, ct)) return false;
+        return (await Effective(c, head, ct)).State == "Current";
     }
     // Candidates for the log date the author supplies (default: today's policy date).
     public async Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) {

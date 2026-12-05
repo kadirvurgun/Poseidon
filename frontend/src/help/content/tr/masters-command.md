@@ -29,7 +29,7 @@ Gemide yapılacak açık emniyet adımlarını ve kayıtlı kalkış kararların
 
 ## Yapamazsınız / dikkat
 - Kalkış kararı bu sayfada verilmez.
-- Operasyona etki ve kara desteği bu üründe tutulmaz.
+- Operasyona etki ve kara desteği, acil durum hazırlığı sayfasındaki taleplerden gelir.
 - Bu sayfa kaptanın mesleki değerlendirmesinin yerini almaz.
 - Gizli bildirimler bu sayfada gösterilmez ve sayılmaz. Onları yalnız **Olaylar ve ramak kala** sayfasında yetkili kişiler görür.
 

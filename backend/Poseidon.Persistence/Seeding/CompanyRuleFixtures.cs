@@ -87,6 +87,8 @@ public static class CompanyRuleFixtures
             [new("FIC-SAFETY", "FICTIONAL safety certificate", CompanyRulePolicy.AllVessels, null, null), new("FIC-TOWING", "FICTIONAL towing certificate", CompanyRulePolicy.Tugs, null, null)] },
         CompanyRulePolicy.Evidence => CompanyRuleContent.Empty with { Title = "FICTIONAL list of required evidence", Basis = Basis, Items =
             [new("FIC-DRILL", "FICTIONAL drill record", null, null, null, "FICTIONAL drill control"), new("FIC-INSPECTION", "FICTIONAL inspection report", null, null, null, "FICTIONAL inspection control")] },
+        CompanyRulePolicy.Drills => CompanyRuleContent.Empty with { Title = "FICTIONAL drill intervals", Basis = Basis, Items =
+            [new("FIRE", "FICTIONAL fire drill", "FIRE", null, null, IntervalDays: 30), new("ABANDON", "FICTIONAL abandon ship drill", "ABANDON_SHIP", null, null, IntervalDays: 30), new("POLLUTION", "FICTIONAL pollution drill", "POLLUTION", null, null, IntervalDays: 180)] },
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

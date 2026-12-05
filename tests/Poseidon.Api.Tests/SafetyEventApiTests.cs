@@ -35,7 +35,7 @@ public sealed partial class DirectoryWorkspaceTests
     private static void SafetyMember(IServiceProvider services, Guid actor)
     {
         var settings = services.GetRequiredService<FederationSettings>(); var m = settings.Memberships[0];
-        settings.Memberships = [.. settings.Memberships, m with { Subject = "synthetic-safety-" + actor.ToString("N"), ActorId = actor, ActorKind = "Human" }];
+        settings.Memberships = [.. settings.Memberships, m with { Subject = "synthetic-safety-" + actor.ToString("N"), ActorId = actor, ActorKind = "Human", Permissions = [.. m.Permissions.Except(SafetyPermissions), SafetyEventPolicy.ReadPermission, SafetyEventPolicy.ActionWritePermission] }];
     }
     private string SafetyPath(string suffix = "") => "safety-events" + suffix + "?vesselId=" + SeedVessel.Id;
     private async Task<SafetyEventDto> SafetyView(HttpClient c, Guid id) => (await c.GetFromJsonAsync<SafetyEventDto>("/api/v1/" + SafetyPath("/" + id), Ct))!;

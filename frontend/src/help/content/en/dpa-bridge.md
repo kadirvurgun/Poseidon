@@ -26,11 +26,12 @@ Shows the safety steps that need an independent person or a decision ashore, wit
 
 ## What the states mean
 - **Master decisions:** the decision that the Master recorded. It is not a DPA decision or approval.
-- **DPA acknowledgement:** no record exists in this product; it is unknown.
+- **DPA acknowledgement:** the DPA has seen the latest decision. It approves nothing.
+- **Owner and Verifier:** the account role of the person, never a name.
 
 ## What you cannot do / caution
 - This page does not change a decision of the Master and records no approval for the DPA.
-- Shore support and the position of the ship come from no connected source.
+- **Shore support** shows the open requests of the ship with the position and the operational impact that were written there. Requests and the acknowledgement are recorded on **Emergency readiness**.
 - Confidential reports are neither shown nor counted on this page. Only authorised people see them, on **Safety events & near misses**.
 
 ## If something goes wrong

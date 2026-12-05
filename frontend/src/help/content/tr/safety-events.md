@@ -28,9 +28,9 @@ Olaylar ve ramak kala sayfası, bir gemide yaşanan emniyet olayını hızlıca 
 4. Eksik taslakla **Taslağı kaydet** düğmesini kullanabilirsiniz. **Göndermeden önce gerekenler** listesi boşalınca **Bildirimi gönder** düğmesine basın. Gönderilmemiş taslağı **Taslağı geri çek** ile gerekçe yazarak geri çekebilirsiniz.
 5. Gizli takip kodu verildiyse **Gizli takip kodunuz** kutusundaki kodu hemen gizli bir yerde saklayın ve **Sakladım** düğmesine basın. Kod yalnız bir kez gösterilir. Daha sonra **Gizli takip** bölümünde **Takip kodu** girip **Aç** düğmesiyle ekip yanıtlarını okuyabilirsiniz.
 6. Ön değerlendirme yetkiliniz **Ön değerlendirme** bölümünde şiddeti ve **İnceleme gerekli mi** değerini gerekçeyle girip **Ön değerlendirmeyi kaydet** düğmesine basar ya da **Bildirene iade et** ile iade eder.
-7. İnceleyici **İncelemeyi başlat**, ardından **Katkıda bulunan faktörler**, **Kök nedenler**, **Bariyerler** ve **Belirsizlikler** bölümlerini doldurur, **İncelemeyi kaydet** ve **Onaya gönder** düğmelerine basar. **Bağımsız onay** bölümünde başka bir kişi **Onayla**, **İade et** veya **Reddet** kararı verir.
-8. **Düzeltici ve önleyici aksiyonlar** bölümünde **Aksiyon ekle** ile sorumlu, termin ve ele aldığı bulguyu girin. Sorumlu **Tamamlandığını bildir**, başka bir kişi **Doğrula**, üçüncü bir kişi **Etkinliği değerlendir** adımını kaydeder.
-9. **Kapanışı engelleyenler** listesi boşaldığında, inceleme yetkisi olan ve ne bildiren ne de inceleme yazarı olan bir gözden geçiren **Olayı kapat** düğmesine basar. **Mesajlar** bölümünde **Yalnızca ekip** veya **Bildirenle paylaşılan** görünürlükle mesaj gönderebilirsiniz.
+7. İnceleyici **İncelemeyi başlat**, ardından **Katkıda bulunan faktörler**, **Kök nedenler**, **Bariyerler** ve **Belirsizlikler** bölümlerini doldurur, **İncelemeyi kaydet** ve **Onaya gönder** düğmelerine basar. **Bağımsız onay** bölümünde başka bir kişi **Onayla**, **İade et** veya **Reddet** kararı verir. İncelemeye **Gereklilik veya prosedür**, **Filo için değişiklik** ve **Notlar** da yazılabilir.
+8. **Düzeltici ve önleyici aksiyonlar** bölümünde **Aksiyon ekle** ile sorumlu, termin ve ele aldığı bulguyu girin. Sorumlu **Tamamlandığını bildir**, başka bir kişi **Doğrula**, üçüncü bir kişi **Etkinliği değerlendir** adımını kaydeder. Aksiyonun sorumlusunu listeden seçin. Kişiler rolleriyle gösterilir.
+9. **Kapanışı engelleyenler** listesi boşaldığında, inceleme yetkisi olan ve ne bildiren ne de inceleme yazarı olan bir gözden geçiren **Olayı kapat** düğmesine basar. **Mesajlar** bölümünde **Yalnızca ekip** veya **Bildirenle paylaşılan** görünürlükle mesaj gönderebilirsiniz. **Kanıt dosyaları** bölümüne PDF, PNG veya JPEG dosyası eklenir. Bildiren, bildirimi göndermeden önce; inceleyici, inceleme açıkken; aksiyonda ise sıradaki adımın sahibi ekler. Her dosya önce taranır. Dosyanın asıl adı saklanmaz ve bildirim dosyası kimsenin adını taşımaz.
 
 ## Durumlar ne anlama gelir
 - **Taslak / Gönderildi / İade edildi / Ön değerlendirildi / İnceleniyor / Aksiyon takibi / Kapalı / Geri çekildi:** olayın yaşam döngüsü.
@@ -43,6 +43,7 @@ Olaylar ve ramak kala sayfası, bir gemide yaşanan emniyet olayını hızlıca 
 - **Çevrimdışı kaydedildi / Senkronizasyon bekliyor / Bu cihaza kaydedildi. Henüz gönderilmedi.** Kuyrukta olmak gönderildi demek değildir.
 
 ## Yapamazsınız / dikkat
+- İncelemeye dosya ekleyen kişi incelemeyi onaylayamaz ve olayı kapatamaz.
 - Bildiren kendi bildirimini değerlendiremez. İnceleme yazarı, gönderen veya bildiren bağımsız onay veremez.
 - Tamamlandığını yalnız aksiyon sorumlusu bildirir. Sorumlu da tamamlayan da doğrulayamaz; sorumlu, tamamlayan veya doğrulayan kişilerden hiçbiri etkinliği değerlendiremez. Bu adımlar farklı kişilerin ayrı kayıtlarıdır.
 - Kök nedenler insan ifadeleridir; sistem asla kök neden önermez.

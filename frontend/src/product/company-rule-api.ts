@@ -5,7 +5,10 @@ import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check, 
 // approved without the person and the time of its approval is rejected. Nothing here is an expert approval or a legal text.
 export const ruleKinds = ['MOC_IMPACT_METHOD', 'ARRIVAL_CHECKLIST', 'VOYAGE_CLOSURE_RULE', 'GOVERNANCE_REVIEW_POLICY', 'GOVERNANCE_MANDATE_POLICY', 'GOVERNANCE_INDEPENDENCE_POLICY',
   'CARGO_RULE_SET', 'SAFETY_CULTURE_METHOD', 'CUSTOMER_VALUE_METHOD', 'COPILOT_USE_RULE', 'CONFIDENTIAL_REPORTING_RULE', 'PORT_LIST', 'SUPPLIER_LIST',
-  'CYBER_SEVERITY_SCALE', 'CYBER_RESPONSE_METHOD', 'CYBER_CLOSURE_RULE', 'CYBER_REQUIRED_CONTROLS', 'CREW_HANDOVER_RULE', 'REQUIRED_CERTIFICATES', 'REQUIRED_EVIDENCE'] as const
+  'CYBER_SEVERITY_SCALE', 'CYBER_RESPONSE_METHOD', 'CYBER_CLOSURE_RULE', 'CYBER_REQUIRED_CONTROLS', 'CREW_HANDOVER_RULE', 'REQUIRED_CERTIFICATES', 'REQUIRED_EVIDENCE', 'DRILL_INTERVAL_RULE'] as const
+// 61.02 §6: the emergencies a drill interval can be set for.
+export const emergencyScenarios = ['FIRE', 'COLLISION', 'GROUNDING', 'FLOODING', 'POLLUTION', 'MOB', 'BLACKOUT', 'STEERING_FAILURE', 'ABANDON_SHIP', 'MEDICAL', 'SECURITY'] as const
+export const maxIntervalDays = 1830
 // Lists of the company: every entry has a code and a name, and the other screens offer them as a choice.
 export const listKinds: readonly string[] = ['PORT_LIST', 'SUPPLIER_LIST', 'CYBER_REQUIRED_CONTROLS', 'REQUIRED_CERTIFICATES', 'REQUIRED_EVIDENCE']
 export const ruleKey = /^[A-Z0-9][A-Z0-9_-]{0,39}$/
@@ -43,7 +46,7 @@ export const ruleShape: Record<RuleKind, Choices> = {
   CYBER_SEVERITY_SCALE: { areas: severityLevels }, CYBER_RESPONSE_METHOD: { areas: responseAreas, approvals: cyberApprovals, validity: 129600, required: true, notApplicable: true },
   CYBER_CLOSURE_RULE: { areas: closureAreas, approvals: closureApprovals, validity: 129600, required: true, notApplicable: true },
   CYBER_REQUIRED_CONTROLS: { areas: controlAreas, covered: severityLevels, aged: true, objectives: true }, CREW_HANDOVER_RULE: { covered: crewSources, validity: 129600, required: true, notApplicable: true },
-  REQUIRED_CERTIFICATES: { areas: vesselAreas }, REQUIRED_EVIDENCE: { control: true },
+  REQUIRED_CERTIFICATES: { areas: vesselAreas }, REQUIRED_EVIDENCE: { control: true }, DRILL_INTERVAL_RULE: { areas: emergencyScenarios },
 }
 export const everyHolder = 'PERMISSION_HOLDER'
 export const checkAnswers = ['YES', 'NO', 'UNKNOWN', 'NOT_APPLICABLE'] as const
@@ -57,9 +60,15 @@ const extra = <T extends object>(names: (keyof T & string)[], check: Check<unkno
   return (v): v is T => { if (typeof v !== 'object' || v === null) return false; const own = { ...v } as Record<string, unknown>; for (const n of names) { if (Object.hasOwn(own, n) && !check(own[n])) return false; delete own[n] } return base(own) } }
 const key: Check<string> = (v): v is string => typeof v === 'string' && ruleKey.test(v)
 const hash: Check<string> = (v): v is string => typeof v === 'string' && /^[A-Fa-f0-9]{64}$/.test(v)
-export type RuleItem = { key: string; text: string | null; area: string | null; required: boolean | null; allowNotApplicable: boolean | null; control?: string | null }
-const item = extra<RuleItem>(['control'], nul(text), { key, text: nul(text), area: nul(one([...mocAreas, ...arrivalAreas, ...cargoAreas, ...cultureMeasures, ...valueMeasures, ...reportingAreas,
-  ...severityLevels, ...responseAreas, ...closureAreas, ...controlAreas, ...vesselAreas])), required: nul(bool), allowNotApplicable: nul(bool) } as never)
+export type RuleItem = { key: string; text: string | null; area: string | null; required: boolean | null; allowNotApplicable: boolean | null; control?: string | null; intervalDays?: number | null }
+const item0 = extra<Omit<RuleItem, 'intervalDays'>>(['control'], nul(text), { key, text: nul(text), area: nul(one([...mocAreas, ...arrivalAreas, ...cargoAreas, ...cultureMeasures, ...valueMeasures, ...reportingAreas,
+  ...severityLevels, ...responseAreas, ...closureAreas, ...controlAreas, ...vesselAreas, ...emergencyScenarios])), required: nul(bool), allowNotApplicable: nul(bool) } as never)
+// Only a drill interval has days; the server leaves the field out everywhere else.
+const item: Check<RuleItem> = (v): v is RuleItem => {
+  if (typeof v !== 'object' || v === null || !('intervalDays' in v)) return item0(v)
+  const { intervalDays, ...rest } = v
+  return item0(rest) && (intervalDays === null || int(intervalDays) && intervalDays >= 1 && intervalDays <= maxIntervalDays)
+}
 export type RuleMandate = { role: string | null; personId: string | null; approvals: string[] }
 const mandate = rec<RuleMandate>({ role: nul(text), personId: nul(guid), approvals: arr(one([...ruleApprovals, ...cargoApprovals, ...cyberApprovals, ...closureApprovals]), 20) })
 export type RuleContent = { title: string | null; basis: string | null; items: RuleItem[]; acceptableAreas: string[]; validityMinutes: number | null; requireDeparture: boolean | null; minimumPresent: number | null

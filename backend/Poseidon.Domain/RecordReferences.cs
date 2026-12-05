@@ -7,7 +7,11 @@ namespace Poseidon.Domain;
 public static class RecordReferences
 {
     public static readonly IReadOnlyDictionary<string, DailyValue> None = new Dictionary<string, DailyValue>();
-    public static readonly string[] Kinds = [.. DailyOperationsPolicy.Kinds, .. ShipOperationsPolicy.Kinds, "Downtime", "WorkOrder", "Job", "Asset", "Spare"];
+    public static readonly string[] Kinds = [.. DailyOperationsPolicy.Kinds, .. ShipOperationsPolicy.Kinds, "Downtime", "WorkOrder", "Job", "Asset", "Spare", SafetyRecord, Risk];
+    // The emergency records and the safety records of a departure.
+    public const string SafetyRecord = "SafetyRecord";
+    // The work a risk assessment belongs to (50.01 Rev3 §5). It keeps its own pin shape; only choosing and naming use the shared readers.
+    public const string Risk = "Risk";
 
     // Every field with this name is an exact link to the evidence library.
     public static readonly string[] Evidence = ["evidence_ref", "letter_of_protest", "claim_evidence", "photo_evidence", "document_evidence", "checklist_ref", "drawing_ref", "manual_ref"];
@@ -21,6 +25,8 @@ public static class RecordReferences
         "Job" => ["equipment_scope", "required_rank", "required_competence", "required_spares", "checklist_ref"],
         "Asset" => ["drawing_ref", "manual_ref"],
         "Spare" => ["preferred_supplier"],
+        SafetyRecord => ["crew_member", "equipment", "muster_list", "safety_event", "voyage_id", "risk_assessment", "weather_log", "evidence_ref"],
+        Risk => ["tug_job", "work_order", "defect", "operational_event", "evidence_ref"],
         _ => []
     };
 
