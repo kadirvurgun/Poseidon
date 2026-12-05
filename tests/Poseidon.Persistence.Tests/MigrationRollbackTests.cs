@@ -61,6 +61,8 @@ public sealed class MigrationRollbackTests
                      "OLD.\"Status\"='Closed'", "c.\"Action\"='CrewCompetenceRecordSave'" }) Assert.Contains(rule, up, StringComparison.Ordinal);
         foreach (var name in new[] { "CK_TugJob_State", "CK_TugJobRevision_State" }) Assert.EndsWith("NOT VALID;", Assert.Single(migration.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains(name + "\"", StringComparison.Ordinal)).Sql);
         Assert.Contains("DROP FUNCTION tug.guard_closed_job()", down, StringComparison.Ordinal);
+        // QA M3: the very first step of Down refuses while closing history exists, so nothing is half done.
+        Assert.Contains("tug_job_closure_rollback_refused", Assert.IsType<SqlOperation>(migration.DownOperations[0]).Sql, StringComparison.Ordinal);
     }
 
     // FIELDS-WORK QA L6: approved port and supplier lists exist by then. The older rule must not be checked against them, or the rollback stops halfway.

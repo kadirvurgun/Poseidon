@@ -398,6 +398,11 @@ namespace Poseidon.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // Closed jobs and closing steps are history: going back would lose them and a later Up would refuse the closed jobs. Stop before anything changes.
+            migrationBuilder.Sql("""
+                DO $$ BEGIN IF EXISTS (SELECT 1 FROM tug."JobClosures") OR EXISTS (SELECT 1 FROM tug."Jobs" WHERE "Status" = 'Closed')
+                THEN RAISE EXCEPTION 'tug_job_closure_rollback_refused: closing steps or closed tug jobs exist; archive them under a controlled design before going back' USING ERRCODE = '55000'; END IF; END $$;
+                """);
             migrationBuilder.Sql("""
                 DROP FUNCTION tug.guard_job_closure() CASCADE; DROP FUNCTION tug.guard_closed_job() CASCADE;
                 DROP TRIGGER tug_job_closure_immutable ON tug."JobClosures";
