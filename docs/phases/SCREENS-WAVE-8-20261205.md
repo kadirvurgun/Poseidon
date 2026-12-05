@@ -39,3 +39,7 @@ Sonraki koşular: 47438346183 (`5be12a12`) persistence 145/145, API 89/90; aynı
 - Doğrulanmış duruşun geri gönderilmesi yalnız sabit neden kodu saklar; düzeltilen sayım ekranda "düzeltildi" diye görünmez.
 - Seçim listesinin sayfaları ortak bir an görüntüsü kullanmaz; iki sayfa arasında kaydedilen kayıt bir kez eksik veya iki kez görünebilir.
 - Copilot, UAT, TR/EN dışı dillerin ve kılavuzların insan incelemesi, PO kabulü.
+
+## Tam CI, `8c212dc7`: kırmızı (push 47442366656, pull_request 47442383001)
+
+Yalnız "Offline user manual generator tests" düştü: `manual.test.ts:64`, iş emri kılavuzunun 1. adım görüntüsü TR ve EN kılavuzda iki kez. Neden: 2. adımın altındaki girintili madde numaralı listeyi ikiye bölüyordu; üretici ikinci listenin ilk maddesine görüntüyü yeniden koydu. Girintili maddeler (iş emri, sefer) adım cümlesine katıldı. Yerel: kılavuz testi 14/14, yardım vitest 1015/1015. Diğer bütün işler yeşildi.
