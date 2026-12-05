@@ -1,0 +1,32 @@
+# Diagnostic branch only; never merged. The complete gate of "Application foundation" stays required.
+name: Diagnostic review options
+on:
+  push:
+    branches: ['diag/**']
+permissions:
+  contents: read
+jobs:
+  new-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        methods:
+          - "*.Without_an_approved_interval_no_review_date_exists_and_nothing_is_confirmed *.Restricted_navigation_search_and_session_reveal_only_granted_vessel"
+          - "*.A_code_list_is_published_by_another_person_and_a_used_code_is_only_made_inactive *.A_saved_report_is_evaluated_with_the_readers_rights_shared_by_role_and_scheduled_into_the_ready_box"
+          - "*.Concurrent_duplicates_commit_once_and_receipt_failure_rolls_back_job_revision_and_audit *.Receipt_failure_rolls_back_plan_links_revision_and_attributed_write_audit"
+    name: group ${{ strategy.job-index }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-restore
+      - name: New tests
+        env:
+          METHODS: ${{ matrix.methods }}
+        run: |
+          set -f
+          dotnet test --project tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-build --filter-method $METHODS --output Detailed
