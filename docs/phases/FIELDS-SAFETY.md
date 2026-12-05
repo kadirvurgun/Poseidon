@@ -69,18 +69,19 @@ occurrence, immediate action, fleet change and notes. People appear as roles. Co
 | L7 | The departure list takes `from` and `to` and shows the records of that window and drafts without a window. | `SafetyRecords.test.tsx`, H1 test |
 | CI | `SafetyEventFileApiTests` sent a confidential report without its contact preference (test data, 400). Fixed. | same test |
 
-## Verification (05.12.2026, local)
+## Verification (05.12.2026, local, after the QA fixes)
 | Check | Result |
 | --- | --- |
 | Release build (Api, DbMigrator, three test projects) | 0 errors, 0 warnings |
 | EF pending model changes | none |
 | Non-Integration tests Domain / Persistence / Api | 2154 / 270 / 681 passed |
 | Frontend typecheck and lint | clean |
-| Frontend vitest (all) | 3722 passed, 9 failed: only `scripts/offline-shell-build.test.ts` (WebCrypto on local Node 22, known) |
+| Frontend vitest (all) | 3721 passed, 11 failed: 9 in `scripts/offline-shell-build.test.ts` (WebCrypto on local Node 22, known) and 2 timeouts in `WorkOrderWorkspace.test.tsx` (not changed by this package; 9 of 9 pass alone with a 20 s timeout) |
 | Endpoint profiles, S1 audit contract | OK, OK |
 | Secret scan | 172 findings repository-wide, none in a file changed by this package |
+| PostgreSQL diagnostic run of `b8af4f1e` (CI) | persistence 144/144; 34 of 35 new or changed API tests passed; the failing test is fixed (contact preference) |
 
-Written, DEFERRED to CI (PostgreSQL): `SafetyRecordApiTests` (3), `SafetyEventFileApiTests`, the risk assessment link test in `RiskAssessmentApiTests`, the
+Written, DEFERRED to CI (PostgreSQL): `SafetyRecordApiTests` (4, one new for H1 and changed for M2, M4, M5), `SafetyEventFileApiTests`, the risk assessment link test in `RiskAssessmentApiTests`, the
 changed `SafetyScreenApiTests` and `DemoFixtureCommandPostgresTests`. Not run: OpenAPI export, `api.d.ts`, route snapshot, browser journeys.
 
 ## Test steps with two accounts
