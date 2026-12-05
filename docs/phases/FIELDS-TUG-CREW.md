@@ -1,6 +1,6 @@
 # FIELDS-TUG-CREW — Tug jobs, towage, field operations and crew competence
 
-State: **AUTHORED_UNVERIFIED.** Independent QA of `73fa22c0`: ACCEPT-WITH-NOTES; the notes are fixed below and wait for a recheck. Local checks are listed below; PostgreSQL tests are DEFERRED to CI; browser journeys were not run; independent QA is open.
+State: **AUTHORED_UNVERIFIED.** Independent QA of `73fa22c0`: ACCEPT-WITH-NOTES; re-review of `4c7402ec`: REJECT (H1). The notes of both are fixed below and wait for a recheck. Local checks are listed below; PostgreSQL tests are DEFERRED to CI; browser journeys were not run; independent QA is open.
 Branch `feature/fields-tug-crew`, from `0ad0127e`. This is a package, not a sprint or a release gate.
 
 ## Delivered
@@ -28,13 +28,13 @@ Branch `feature/fields-tug-crew`, from `0ad0127e`. This is a package, not a spri
 ## Test steps with two accounts
 Account A: `mode.tug`, `tug.read`, `tug.write`, `tug.plan.write`. Account B: the same and `tug.job.closure.verify`.
 In UAT the administrator opens **Users and permissions**, opens account B (or invites it with **Add member**), adds `tug.job.closure.verify` under
-**Individual permissions** with the tug vessel in the scope, and saves. The administrator can grant it only when they hold it themselves. One of two further people enters the rule, the other approves it.
+**Individual permissions** with the tug vessel in the scope, and saves. The administrator who grants `tug.job.closure.verify` must hold `tug.job.closure.verify` themselves; otherwise the grant is refused. One of two further people enters the rule, the other approves it.
 1. Parameters and system definitions, Company rules: enter **Rule for closing a tug job** from the fictional example; the second person approves it.
-2. A: open a submitted job whose towage operation has ended. Open **Job record**. Choose the result, write the text, answer the checks, press **Ask to close**.
+2. A: open a submitted job whose towage operation has ended and has an evidence entry (the Tug Master adds it on the operation record while its check is pending). If a person already checked the operation without evidence, or rejected its record, the request needs an answer for that operation in the field shown for it. Open **Job record**. Choose the result, write the text, answer the checks, press **Ask to close**.
    Expected: A sees that another person decides and can only withdraw.
 3. B, who did not write the job and did not start or end the work: press **Return** with a reason. A asks again. B presses **Close**.
    Expected: the job is **Closed**, the record names the rule version, and no button is left.
-4. Ask with an operation still running. Expected: the open point is named and the request is refused.
+4. Ask with an operation still running, or with an ended operation whose check is pending and that has no evidence entry. Expected: the open point is named and the request is refused. An ended operation needs an end (Complete or Abort) and an evidence entry before its check; after its check it needs nothing more, but a rejection or a missing evidence entry must be answered in the request.
 5. Withdraw the rule after a request. Expected: **Close** is refused; **Return** and **Withdraw the request** still work.
 6. Crew certificates with and without `crew.identity.read`. Expected: names only with the right.
 
@@ -64,7 +64,7 @@ Deferred to CI: the PostgreSQL tests in `TugReadinessApiTests`, `TowageApiTests`
 | --- | --- | --- |
 | M1 | The safe manning table returns `CrewManningMemberDto` (assignment, name by the identity policy, position, rank, presence), no person record number. The client refuses a `personId` there. | `CrewPrivacyRegressionTests` walks nested records, arrays and nullable values; `CrewComplianceWorkspace.test.tsx` |
 | M3 | Down of `20261205010000_FieldsTugCrew` stops at its first statement (`tug_job_closure_rollback_refused`) while closing steps or closed jobs exist; nothing is half done. | `MigrationRollbackTests`; PostgreSQL `TugJobClosureRollbackTests` (refused with a row, Down and Up without) |
-| M2 | Closing is refused while an operation record was rejected by another person (`execution_verification_rejected`) or an ended operation has no evidence entry (`execution_evidence_missing`). CLOSE compares id, revision and state of every operation with the request. | `TugJobClosurePolicyTests`, `TugRecordPanel.test.tsx` |
+| M2 | Replaced by H1 of the re-review below: what can still be corrected blocks, what cannot is answered in the request. | see H1 |
 | M4 | Briefing participants and the tug directory also take invited people: one active persisted membership, accepted invitation, not configured otherwise, with the right to read the tug. | PostgreSQL `TowageApiTests` (accepted listed, pending not) |
 | M5 | The record says why a reader does not decide (`PERMISSION_REQUIRED`, `PERSON_REQUIRED`, `TOOK_PART`) in plain words. Granting the right in UAT: see the test steps. | `FieldOperationsApiTests` (`CloseJob`), `TugRecordPanel.test.tsx` |
 | L1 | Only the person who asked withdraws a request (`separation_of_duties` otherwise). | `CloseJob` |
@@ -73,6 +73,20 @@ Deferred to CI: the PostgreSQL tests in `TugReadinessApiTests`, `TowageApiTests`
 | L8 | A matrix row whose end date has passed shows a note to its owner; eligibility is unchanged. | `CrewComplianceWorkspace.test.tsx` |
 | Other | The database refuses a CLOSE written by the author past the application (42501); an AI principal with the right cannot decide. | `CloseJob` |
 
-Remaining deviation (M2): the request does not pin a list of evidence references (60.02 paragraph 95, T4R8 "evidence manifest"); it requires at least one evidence
-entry per ended operation and re-checks the operations at CLOSE. A pending verification does not block closing; only a rejected one does.
-Open decisions L2, L3, L4, L7: recorded as open; their text and source locators are in the QA report of `73fa22c0` and were not part of the note handed to this package.
+Remaining deviation (M2): the request does not pin a list of evidence references (60.02 paragraph 95, T4R8 "evidence manifest"); it requires an evidence
+entry while one can still be added and pins the answers to deviations. A pending verification does not block closing.
+
+## Re-review of 4c7402ec (REJECT) and what it became
+| Note | Change | Test |
+| --- | --- | --- |
+| H1 | A rejected check is final and a checked operation takes no evidence, so neither blocks any more. `execution_verification_rejected` is gone. `execution_evidence_missing` blocks only while the check is pending. A REJECTED check and an operation VERIFIED without evidence are listed as deviations (`Deviations` on the record); the request must carry one answer of 10 to 2000 characters per deviation (`deviations: [{executionId, text}]`, otherwise 422 `tug_closure_open_points` with `deviation:<id>`; an answer to an operation without a deviation is 400). The answers are pinned in the request and shown to the decider with each step. Screen and help texts name only steps that exist (the Tug Master adds evidence on the operation record while the check is pending). | `TugJobClosurePolicyTests`; PostgreSQL `FieldOperationsApiTests.CloseJob` (no evidence blocks; VERIFIED without evidence answered and shown to the decider; REJECTED after the request stops CLOSE, RETURN, then answered); `TugRecordPanel.test.tsx` |
+| M6 | CLOSE compares id, lifecycle state and verification of each operation, not the revision. A check, a note or evidence after the request do not stop closing. A new REJECTED after the request refuses CLOSE (`tug_closure_execution_changed`) until a new request answers it; every deviation present at CLOSE must have been answered in the request. | `TugJobClosurePolicyTests`; `CloseJob` (request, a third person verifies, CLOSE succeeds) |
+| L9 | Test steps 2 and 4 say what an ended operation needs; the administrator who grants the closing right must hold it; "Stated at" is a localized time. | this report; screen |
+| L1 | The trigger `tug.guard_job_closure` refuses a WITHDRAW by anyone but the actor of the latest REQUEST (42501). If the requester has lost `tug.write` or left, a person with the closing right uses **Return**; the help says so. | `MigrationRollbackTests` (trigger text); `CloseJob` |
+| Test setup | `TowageApiTests.InvitedTugReader` creates the invited membership the way the storage guard allows: invited at access revision zero with a pending invitation, then a second save that binds the subject, activates the membership one revision later and closes the invitation. Effective rights include `directory.read` from the read-only bundle. | PostgreSQL `TowageApiTests` (CI) |
+
+## Open decisions (product owner)
+- L2: the source has three steps: request-closure with `tug.job.request.closure` (60.02 p95, T4R8), verify-closure VERIFY or RETURN with findings (60.02 p97-98), and close from VERIFIED with `tug.job.close` (60.02 p99-100); keys in 54.02 p2762/2765 and p15437/15439. This package merges verify and close and gates the request with `tug.write`.
+- L3: 60.02 p98 (also 54.02 p22025) asks for an independent person. Plan and briefing authors and issuers, assignment proposers, Tug Masters and operation checkers are not excluded.
+- L4: 60.02 p99-100 ends at CLOSED with no reopen step (unlike 59.02 p434 and 62.03 p261). A wrongly closed job cannot be corrected; this needs a product decision.
+- L7: the competence free text (53.02 p667) is visible to every competence reader without the identity right; privacy baseline 23.06 p39 and 50.01 p725. Open: hide it without the identity right, or warn against personal and health data.
