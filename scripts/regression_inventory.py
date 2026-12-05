@@ -165,7 +165,16 @@ def frontend_routes(root):
     dispatched = set()
     for fragment in re.findall(r"\^\\/app\\/(.+?)(?:\(\?:|\\/|\$|\/\.test|\?)", app):
         dispatched.update(expand(fragment))
-    dispatched.update(re.findall(r"pathname === '/app/([a-z0-9-]+)'", app))
+    dispatched.update(re.findall(r"(?:pathname|path) === '/app/([a-z0-9-]+)'", app))
+    # PO U-16 (05.12.2026): renamed and detail screen IDs moved from App.tsx regexes to the route registry, which
+    # rewrites them to their page before any page mounts. Its explicit alias list is the dispatch for those IDs.
+    registry_path = root / "frontend/src/product/route-registry.ts"
+    if registry_path.exists():
+        registry = registry_path.read_text(encoding="utf-8")
+        aliases = re.search(r"export const aliasKeys: readonly string\[\] = Object\.freeze\(\[(.*?)\]\)", registry, re.S)
+        if not aliases:
+            raise ValueError("frontend_alias_keys")
+        dispatched.update(re.findall(r"'([a-z0-9-]+)'", aliases.group(1)))
     return destinations, sorted(dispatched)
 
 
