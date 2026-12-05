@@ -36,7 +36,7 @@ TENANT = '10000000-0000-0000-0000-000000000001'   # backend/seed/synthetic-demo.
 COMPANY = '20000000-0000-0000-0000-000000000001'
 ROLE_NAMESPACE = 'poseidon-uat/navigation-role/'
 # Human-authority capabilities: never granted by default (AGENTS.md: no manufactured sign-offs).
-AUTHORITY = re.compile(r'(\.(verify|approve|decide|attest|sign|verdict|assess|effectiveness|finalize|govern|qualify|activate|close|release|complete|publish|triage|investigate|review)$)'
+AUTHORITY = re.compile(r'(\.(verify|approve|decide|attest|sign|verdict|assess|effectiveness|finalize|govern|qualify|activate|close|release|complete|publish|triage|investigate|review|authorize|apply)$)'
                        r'|\.(accept|reject|revoke|eligible|owner)$|\.verify\.record$|\.override\.'
                        r'|^human\.|^membership\.security\.suspend$|^uat\.(attest|threshold\.record)$|^record\.purge\.approve$|^evidence\.verify$')
 # Real pilot/UAT release gates and expert verdicts: never opened, not even in the approval profiles.
