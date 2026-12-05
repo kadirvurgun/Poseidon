@@ -268,7 +268,9 @@ public static class CrewEndpoints
     internal static async Task<bool> PositionAllowed(HttpContext h, PoseidonDbContext db, Guid tenant, Guid vessel, CrewPositionPolicy policy, Guid? position, string? version) => policy.AllowsReference(tenant, vessel, position, version,
         await db.CrewPositions.AsNoTracking().Where(x => x.VesselId == vessel).ToArrayAsync(h.RequestAborted), h.UtcNow());
     internal static async Task<bool> Overlaps(PoseidonDbContext db, Guid person, Guid assignment, DateOnly? from, DateOnly? to, CancellationToken ct, IQueryable<Guid>? vessels = null) => from != null &&
-        await db.CrewAssignments.AnyAsync(x => x.PersonId == person && x.Id != assignment && x.From != null && (x.To == null || from < x.To) && (to == null || x.From < to) && (vessels == null || vessels.Contains(x.VesselId)), ct);
+        // The vessel filter is added outside the predicate: EF cannot translate a test of the query itself for null.
+        await (vessels == null ? db.CrewAssignments : db.CrewAssignments.Where(x => vessels.Contains(x.VesselId)))
+            .AnyAsync(x => x.PersonId == person && x.Id != assignment && x.From != null && (x.To == null || from < x.To) && (to == null || x.From < to), ct);
     internal static void Declare(HttpContext h, PoseidonDbContext db, CrewAssignment assignment, CrewSaveCommand command, CrewAssignmentPolicy assignmentPolicy, CrewPositionPolicy positionPolicy, bool imported, bool preservePositionLineage)
     {
         if (command.DeclaredStatus != null) {

@@ -591,7 +591,7 @@ namespace Poseidon.Persistence.Migrations
                     EXISTS (SELECT 1 FROM cyber."CyberRevisions" WHERE "RuleId" IS NOT NULL OR "Action" IN ('NO_CONTAINMENT','RECORD_RESTORATION','ACCEPT_RESTORATION','REQUEST_CLOSURE','CLOSE','REOPEN') OR "State" IN ('RECOVERY_REVIEW','MONITORING','CLOSURE_REVIEW','CLOSED')) OR
                     EXISTS (SELECT 1 FROM cyber."CyberContainments" WHERE "OtAuthorizedBy" IS NOT NULL OR "State" NOT IN ('SUBMITTED','RETURNED','REJECTED')) OR
                     EXISTS (SELECT 1 FROM cyber."CyberRestoreTests") OR EXISTS (SELECT 1 FROM crew."RotationPlanRevisions" WHERE "Action" IN ('APPROVE','APPLY','REVISE'))
-                  THEN RAISE EXCEPTION 'CyberCrewSteps cannot be taken back: cyber cases, measures, restore tests or rotation plans use its new steps. Nothing was changed.' USING ERRCODE='55000'; END IF;
+                  THEN RAISE EXCEPTION 'CyberCrewSteps cannot be taken back: cyber cases, measures, restore tests or rotation plans use its new steps. Nothing was changed.' USING ERRCODE='P0001'; END IF;
                 END $$;
                 """);
             migrationBuilder.Sql("""

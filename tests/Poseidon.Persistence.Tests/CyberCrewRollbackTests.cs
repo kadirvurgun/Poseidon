@@ -33,7 +33,8 @@ public sealed class CyberCrewRollbackTests
             INSERT INTO cyber."CyberRevisions" ("TenantId","Kind","RecordId","Revision","VesselId","State","Action","ContentJson","EvidenceJson","Reason","ActorId","SavedAt")
             VALUES ('{tenant}','INCIDENT','{record}',2,'{Guid.NewGuid()}','TRIAGED','REOPEN','{"{}"}','[]','FICTIONAL reason of the reopening','{Guid.NewGuid()}',now());
             """);
-        var refused = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(Before, Ct));
+        // The refusal is not a transient fault, so the migrator does not retry it.
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(Before, Ct)); Assert.Equal("P0001", refused.SqlState);
         Assert.Contains("cannot be taken back", refused.MessageText, StringComparison.Ordinal);
         // Nothing was changed: the newest migration is still applied and its column still exists.
         Assert.Equal("20261205001000_CyberCrewSteps", (await db.Database.GetAppliedMigrationsAsync(Ct)).Last());
