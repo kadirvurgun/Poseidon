@@ -6,7 +6,12 @@ public sealed record TugClosureExecution(Guid Id, Guid TugId, long Revision, str
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public string? Verification { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public int? Evidence { get; init; }
+    // In a stored request: the deviation the operation had (REJECTED | NO_EVIDENCE) and how the person who asked answered it.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public string? Deviation { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public string? Answer { get; init; }
 }
+// How the person who asks to close answers a deviation of one operation.
+public sealed record TugClosureDeviationAnswer(Guid ExecutionId, string Text);
 public sealed record TugClosureFacts(string JobStatus, Guid[] AcceptedTugs, TugClosureExecution[] Executions);
 
 // 60.02 paragraph 95-100: request-closure {outcome, closure_note} after every execution has ended, then an independent person verifies the record
@@ -34,15 +39,35 @@ public static class TugJobClosurePolicy
         if (f.Executions.Length == 0) b.Add("execution_missing");
         if (f.Executions.Any(e => e.State is not (TowageExecutionPolicy.Completed or TowageExecutionPolicy.Aborted))) b.Add("execution_not_finished");
         if (f.AcceptedTugs.Any(t => f.Executions.All(e => e.TugId != t))) b.Add("assigned_tug_without_execution");
-        // QA M2: a record that another person found wrong is not complete, and an ended operation needs at least one evidence entry (60.02 paragraph 95).
-        if (f.Executions.Any(e => e.Verification == TowageExecutionPolicy.Rejected)) b.Add("execution_verification_rejected");
-        if (f.Executions.Any(e => e.State is TowageExecutionPolicy.Completed or TowageExecutionPolicy.Aborted && e.Evidence is not > 0)) b.Add("execution_evidence_missing");
+        // An ended operation needs an evidence entry (60.02 paragraph 95) while one can still be added: until its check is recorded.
+        if (f.Executions.Any(e => e.State is TowageExecutionPolicy.Completed or TowageExecutionPolicy.Aborted && e.Verification is null or TowageExecutionPolicy.Pending && e.Evidence is not > 0)) b.Add("execution_evidence_missing");
         if (outcome == Completed && f.Executions.All(e => e.State != TowageExecutionPolicy.Completed) || outcome == Aborted && f.Executions.All(e => e.State != TowageExecutionPolicy.Aborted)) b.Add("outcome_without_execution");
         return [.. b];
     }
 
-    // The work a request reports on: the same operations in the same revision and state.
-    public static bool SameWork(IEnumerable<TugClosureExecution> now, IEnumerable<TugClosureExecution> asked) => now.Select(x => (x.Id, x.Revision, x.State)).ToHashSet().SetEquals(asked.Select(x => (x.Id, x.Revision, x.State)));
+    public const string Rejected = "REJECTED", NoEvidence = "NO_EVIDENCE";
+    // What can no longer be corrected and must be answered in the request: a check that another person rejected (final), and an operation that was checked
+    // without any evidence entry (no evidence can be added any more). Neither blocks closing; both are stated, pinned and shown to the person who decides.
+    public static (Guid Execution, string Kind)[] Deviations(TugClosureFacts f) => [.. f.Executions.Where(e => e.State is TowageExecutionPolicy.Completed or TowageExecutionPolicy.Aborted)
+        .Select(e => (e.Id, Kind: e.Verification == TowageExecutionPolicy.Rejected ? Rejected : e.Verification == TowageExecutionPolicy.Verified && e.Evidence is not > 0 ? NoEvidence : null))
+        .Where(x => x.Kind != null).Select(x => (x.Id, x.Kind!)).OrderBy(x => x.Id)];
+    // Every deviation has exactly one answer of 10 to 2000 characters, and nothing else is answered.
+    public static bool Answered((Guid Execution, string Kind)[] deviations, IReadOnlyCollection<TugClosureDeviationAnswer>? answers) =>
+        (answers ?? []).Select(a => a.ExecutionId).Order().SequenceEqual(deviations.Select(d => d.Execution)) && (answers ?? []).All(a => Note(a.Text));
+
+    // The work a request reports on: the same operations in the same state. A later check by another person is fine, unless it rejected the record; every
+    // deviation found now must have been answered in the request. A new entry in the ledger alone (a note, the check itself) changes nothing.
+    public static bool SameWork(IEnumerable<TugClosureExecution> now, IEnumerable<TugClosureExecution> asked)
+    {
+        var before = asked.ToDictionary(x => x.Id); var current = now.ToArray();
+        return current.Length == before.Count && current.All(x => before.TryGetValue(x.Id, out var a) && a.State == x.State &&
+            (x.Verification != TowageExecutionPolicy.Rejected || a.Verification == TowageExecutionPolicy.Rejected));
+    }
+    public static bool Covered(TugClosureFacts now, IEnumerable<TugClosureExecution> asked)
+    {
+        var answered = asked.Where(x => x.Answer != null).Select(x => (x.Id, x.Deviation)).ToHashSet();
+        return Deviations(now).All(d => answered.Contains((d.Execution, d.Kind)));
+    }
 
     // Nobody who wrote, submitted or asked to close the job answers the request; taking the own request back is no decision.
     public static string? Decide(string? latestAction, string decision, string? reason, Guid actor, IReadOnlyCollection<Guid> authors) =>

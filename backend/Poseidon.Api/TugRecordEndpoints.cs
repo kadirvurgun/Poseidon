@@ -24,7 +24,11 @@ public sealed record TugChoicesDto(Guid VesselId, string Field, string State, Tu
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record TugClosureRequestCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Outcome, [property: JsonRequired] string Note,
-    [property: JsonRequired] Guid RuleId, [property: JsonRequired] RuleAnswer[] Answers);
+    [property: JsonRequired] Guid RuleId, [property: JsonRequired] RuleAnswer[] Answers)
+{
+    // The answer to every deviation the record names (a rejected check, a check without evidence). Left out when empty, so earlier commands keep their fingerprint.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public TugClosureDeviationAnswer[]? Deviations { get; init; }
+}
 // Sequence: the request this answer is about.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record TugClosureDecisionCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] long Sequence, [property: JsonRequired] string Decision, [property: JsonRequired] string Reason);
@@ -33,12 +37,15 @@ public sealed record TugClosureWithdrawCommand([property: JsonRequired] uint Exp
 
 public sealed record TugRecordAssignmentDto(Guid TugId, string Role, string MasterAck, DateTimeOffset PlannedStart, DateTimeOffset PlannedEnd);
 public sealed record TugRecordExecutionDto(Guid Id, Guid TugId, string State, string Verification, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, Guid StartedBy, int Evidence);
-public sealed record TugClosureStepDto(long Sequence, string Action, string? Outcome, string? Note, string? Reason, RuleAnswer[] Answers, CompanyRuleRefDto? Rule, Guid ActorId, DateTimeOffset RecordedAt);
+public sealed record TugClosureStepDto(long Sequence, string Action, string? Outcome, string? Note, string? Reason, RuleAnswer[] Answers, CompanyRuleRefDto? Rule, Guid ActorId, DateTimeOffset RecordedAt,
+    TugClosureDeviationDto[] Deviations);
+// Kind: REJECTED (another person rejected the record of the operation) | NO_EVIDENCE (checked without any evidence entry). Answer: what the request says about it.
+public sealed record TugClosureDeviationDto(Guid ExecutionId, Guid TugId, string Kind, string? Answer);
 // Calculated from the records of the job. RiskState: LINKED | NONE | ACCESS_REQUIRED. ActualEnd stays empty while an execution runs or a tug is hidden from the reader.
 public sealed record TugJobRecordDto(Guid VesselId, Guid JobId, uint Version, string Status, TugRecordAssignmentDto[] Assignments, Guid? LeadTug, Guid? TowMaster, string? Channel, string? StandbyChannel,
     Guid? PlanId, string? PlanState, long? PlanRevision, Guid? BriefingId, string? BriefingState, string? Weather, string? Wind, string? SeaState, string RiskState, string? RiskNo, Guid? RiskId, Guid? RiskVessel,
     DateTimeOffset? ActualStart, DateTimeOffset? ActualEnd, TugRecordExecutionDto[] Executions, int Evidence, bool HiddenTugs, DateTimeOffset? ClosedAt,
-    CompanyRuleRefDto? Rule, string[] Blockers, TugClosureStepDto[] Steps, bool CanRequest, bool CanDecide, bool CanWithdraw,
+    CompanyRuleRefDto? Rule, string[] Blockers, TugClosureDeviationDto[] Deviations, TugClosureStepDto[] Steps, bool CanRequest, bool CanDecide, bool CanWithdraw,
     // Why the reader cannot decide an open request: PERMISSION_REQUIRED | PERSON_REQUIRED | TOOK_PART; empty when nothing is open or the reader can decide.
     string? CannotDecide, DateTimeOffset? BriefingAt, string Meaning = "RecordCompleteness;NoSafetyStatement", string SourceVersion = TugJobClosurePolicy.SourceVersion);
 
@@ -284,7 +291,9 @@ public static class TugRecordEndpoints
             shown.Length == 0 ? null : shown.Min(x => x.StartedAt), hidden || shown.Length == 0 || shown.Any(x => x.EndedAt == null) ? null : shown.Max(x => x.EndedAt),
             [.. shown.Select(x => new TugRecordExecutionDto(x.Id, x.TugId, x.State, x.VerificationState, x.StartedAt, x.EndedAt, x.StartedBy, evidence.GetValueOrDefault(x.Id)))], evidence.Values.Sum(), hidden, job.ClosedAt,
             CompanyRuleEndpoints.Ref(current), TugJobLifecycle.Final(job.Status) ? [] : TugJobClosurePolicy.Blockers(f.Facts, null),
-            [.. closures.Select(c => new TugClosureStepDto(c.Sequence, c.Action, c.Outcome, c.Note, c.Reason, Stored<RuleAnswer>(c.AnswersJson), CompanyRuleEndpoints.Ref(rules.GetValueOrDefault(c.RuleId)), c.ActorId, c.RecordedAt))],
+            TugJobLifecycle.Final(job.Status) ? [] : [.. TugJobClosurePolicy.Deviations(f.Facts).Select(d => (d, x: f.Facts.Executions.Single(e => e.Id == d.Execution))).Where(p => visible.Contains(p.x.TugId)).Select(p => new TugClosureDeviationDto(p.d.Execution, p.x.TugId, p.d.Kind, null))],
+            [.. closures.Select(c => new TugClosureStepDto(c.Sequence, c.Action, c.Outcome, c.Note, c.Reason, Stored<RuleAnswer>(c.AnswersJson), CompanyRuleEndpoints.Ref(rules.GetValueOrDefault(c.RuleId)), c.ActorId, c.RecordedAt,
+                [.. Stored<TugClosureExecution>(c.ExecutionsJson).Where(x => x.Answer != null && visible.Contains(x.TugId)).Select(x => new TugClosureDeviationDto(x.Id, x.TugId, x.Deviation ?? "", x.Answer))]))],
             writes && !open && current != null, verifies, writes && asker, cannot, towage.BriefingRow?.SavedAt);
     }
     private static T[] Stored<T>(string json) => JsonSerializer.Deserialize<T[]>(json, RiskCommands.Json) ?? [];
@@ -308,7 +317,12 @@ public static class TugRecordEndpoints
         if (rule.Id != cmd.RuleId) return RiskOutcome.Fail(409, "rule_changed");
         var items = CompanyRuleEndpoints.Content(rule).Items; if (!CompanyRulePolicy.ValidAnswers(items, cmd.Answers, CompanyRulePolicy.CheckAnswers)) return RiskOutcome.Fail(400, "validation_failed");
         var facts = (await Facts(c.Db, job, c.Ct)).Facts; string[] missing = [.. TugJobClosurePolicy.Blockers(facts, cmd.Outcome), .. CompanyRulePolicy.Open(items, cmd.Answers).Select(k => "rule:" + k)];
+        // A deviation that can no longer be corrected is answered in the request; the person who decides reads the answer.
+        var deviations = TugJobClosurePolicy.Deviations(facts); var given = cmd.Deviations ?? [];
+        if (given.Any(a => deviations.All(d => d.Execution != a.ExecutionId)) || given.GroupBy(a => a.ExecutionId).Any(g => g.Count() > 1)) return RiskOutcome.Fail(400, "validation_failed");
+        missing = [.. missing, .. deviations.Where(d => !given.Any(a => a.ExecutionId == d.Execution && TugJobClosurePolicy.Note(a.Text))).Select(d => "deviation:" + d.Execution)];
         if (missing.Length > 0) return RiskOutcome.Fail(422, "tug_closure_open_points", missing);
+        facts = facts with { Executions = [.. facts.Executions.Select(x => deviations.FirstOrDefault(d => d.Execution == x.Id) is { Kind: { } kind } ? x with { Deviation = kind, Answer = given.Single(a => a.ExecutionId == x.Id).Text } : x)] };
         var step = Step(c, job, (latest?.Sequence ?? 0) + 1, TugJobClosurePolicy.Request, rule); step.Outcome = cmd.Outcome; step.Note = cmd.Note;
         step.AnswersJson = JsonSerializer.Serialize(cmd.Answers, RiskCommands.Json); step.ExecutionsJson = JsonSerializer.Serialize(facts.Executions, RiskCommands.Json);
         c.Db.TugJobClosures.Add(step); await c.Db.SaveChangesAsync(c.Ct);
@@ -331,7 +345,8 @@ public static class TugRecordEndpoints
         if (decision == TugJobClosurePolicy.Close)
         {
             // The work the request reports on must still be exactly this work; a later check of it by another person is fine.
-            if (!TugJobClosurePolicy.SameWork(f.Facts.Executions, Stored<TugClosureExecution>(latest.ExecutionsJson))) return RiskOutcome.Fail(409, "tug_closure_execution_changed");
+            var asked = Stored<TugClosureExecution>(latest.ExecutionsJson);
+            if (!TugJobClosurePolicy.SameWork(f.Facts.Executions, asked) || !TugJobClosurePolicy.Covered(f.Facts, asked)) return RiskOutcome.Fail(409, "tug_closure_execution_changed");
             if (TugJobClosurePolicy.Blockers(f.Facts, latest.Outcome) is { Length: > 0 } missing) return RiskOutcome.Fail(422, "tug_closure_open_points", missing);
             // A newer version of the rule does not hurt a request made under the older one; a withdrawn rule does.
             if (rule.State is not (CompanyRulePolicy.Approved or CompanyRulePolicy.Superseded)) return RiskOutcome.Fail(409, "rule_changed");

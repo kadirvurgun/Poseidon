@@ -165,20 +165,10 @@ public sealed partial class DirectoryWorkspaceTests
         var completed = await RiskOk<TowageExecutionView>(await Send(c, Transitions(), new TowageExecutionTransitionCommand(resumed.Execution.Version, "COMPLETE",
             "FICTIONAL vessel all fast at berth 4", DateTimeOffset.UtcNow, TugMasterGrant, "FICTIONAL berth 4")));
         Assert.Equal(("COMPLETED", master), (completed.Execution.State, completed.Execution.EndedBy!.Value));
-        // Terminal: only evidence/notes; no new operating observation.
-        var evidence = await RiskOk<TowageExecutionView>(await Send(c, Events(), new TowageExecutionEventCommand(E("EVIDENCE", result: "PHOTO", reference: "FICTIONAL-PHOTO-1"))));
+        // Terminal: no new operating observation. Evidence and the independent check follow inside the closing of the job.
         await AssertCode(await Send(c, Events(), new TowageExecutionEventCommand(E("LOAD_OBSERVED", "10", "t"))), HttpStatusCode.Conflict, "invalid_state");
 
-        // Verification: never the Tug Master who started/completed; a different person records it.
-        FieldActor(host.Services, master, "tug.execution.verify"); await Token(c);
-        var verify = new TowageExecutionVerifyCommand(evidence.Execution.Version, evidence.Execution.Hash, "VERIFIED", "FICTIONAL record reviewed");
-        await AssertCode(await Send(c, $"towage-executions/{executionId}/verification?vessel={Tug.Id}", verify), HttpStatusCode.Forbidden, "separation_of_duties");
-        FieldActor(host.Services, planner, "tug.execution.verify"); await Token(c);
-        var verified = await RiskOk<TowageExecutionView>(await Send(c, $"towage-executions/{executionId}/verification?vessel={Tug.Id}", verify));
-        Assert.Equal(("VERIFIED", planner), (verified.Execution.VerificationState, verified.Execution.VerifiedBy!.Value));
-        Assert.Equal(["STARTED", "TOWLINE_CONNECTED", "LOAD_OBSERVED", "TOWLINE_RELEASED", "SUSPENDED", "RESUMED", "COMPLETED", "EVIDENCE", "VERIFIED"], verified.Timeline.Select(t => t.Kind));
-
-        await CloseJob(host.Services, c, job.Id, planner, master);
+        await CloseJob(host.Services, c, job.Id, executionId, planner, master);
 
         await using var check = Db();
         var ledger = await check.TowageExecutionEvents.Where(e => e.ExecutionId == executionId).OrderBy(e => e.Sequence).ToArrayAsync(Ct);
@@ -191,16 +181,51 @@ public sealed partial class DirectoryWorkspaceTests
     }
 
     // 60.02 paragraph 95-102: a company rule, a request and the answer of a person who took no part; the closed job is final.
-    private async Task CloseJob(IServiceProvider services, HttpClient c, Guid job, Guid planner, Guid master)
+    // The operation arrives ended, with its check PENDING and no evidence yet.
+    private async Task CloseJob(IServiceProvider services, HttpClient c, Guid job, Guid executionId, Guid planner, Guid master)
     {
-        const string why = "FICTIONAL recorded reason"; var path = $"tug-jobs/{job}/closure"; var tug = "?vesselId=" + Tug.Id; var other = Guid.NewGuid();
+        const string why = "FICTIONAL recorded reason"; var path = $"tug-jobs/{job}/closure"; var tug = "?vesselId=" + Tug.Id; var other = Guid.NewGuid(); var checker = Guid.NewGuid();
         Task<TugJobRecordDto> Record() => FieldGet<TugJobRecordDto>(c, $"tug-jobs/{job}/record{tug}");
         async Task As(Guid actor) { FieldActor(services, actor, TugJobClosurePolicy.ClosePermission); await Token(c); }
-        await As(planner); var record = await Record(); Assert.Empty(record.Blockers); Assert.Equal((Tug.Id, 1, 1), (record.LeadTug, record.Executions.Length, record.Evidence));
+        // Test arrangement of a recorded check (test database only): the product writes a check only through the verification command, which is final.
+        async Task Check(string state)
+        {
+            await using var db = Db(); var x = await db.TowageExecutions.SingleAsync(e => e.Id == executionId, Ct);
+            x.VerificationState = state; x.VerifiedBy = state == "PENDING" ? null : checker; x.VerifiedAt = state == "PENDING" ? null : DateTimeOffset.UtcNow; await db.SaveChangesAsync(Ct);
+        }
+        await As(planner); var record = await Record(); Assert.Equal((Tug.Id, 1, 0), (record.LeadTug, record.Executions.Length, record.Evidence));
+        // Evidence can still be added while the check is open, so its absence blocks.
+        Assert.Equal(["execution_evidence_missing"], record.Blockers); Assert.Empty(record.Deviations);
         TugClosureRequestCommand Ask(Guid rule, RuleAnswer[] answers, string outcome = "COMPLETED") => new(record.Version, outcome, why, rule, answers);
         if (record.Rule == null) await AssertCode(await Send(c, path + tug, Ask(Guid.NewGuid(), [])), (HttpStatusCode)422, "rule_not_approved");
         var rule = await OpenRule(c, services, CompanyRulePolicy.TugClosure); await As(planner);
         RuleAnswer[] answers = [.. rule.Content.Items.Select(i => new RuleAnswer(i.Key, "YES", null))];
+        await AssertCode(await Send(c, path + tug, Ask(rule.Id, answers)), (HttpStatusCode)422, "tug_closure_open_points");
+
+        // QA H1: checked without evidence. Nothing can be added any more: no blocker, but the request has to say how this is answered, and the decider reads it.
+        await Check("VERIFIED"); record = await Record();
+        Assert.Empty(record.Blockers); Assert.Equal(("NO_EVIDENCE", executionId), (Assert.Single(record.Deviations).Kind, record.Deviations[0].ExecutionId));
+        using (var unanswered = await Send(c, path + tug, Ask(rule.Id, answers)))
+        { Assert.Equal((HttpStatusCode)422, unanswered.StatusCode); Assert.Contains("deviation:" + executionId, await unanswered.Content.ReadAsStringAsync(Ct)); }
+        TugClosureDeviationAnswer[] stated = [new(executionId, "FICTIONAL photos were lost; the master's report is the record")];
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(c, path + tug, Ask(rule.Id, answers) with { Deviations = [.. stated, new(Guid.NewGuid(), "FICTIONAL unrelated operation")] })).StatusCode);
+        record = await RiskOk<TugJobRecordDto>(await Send(c, path + tug, Ask(rule.Id, answers) with { Deviations = stated }));
+        Assert.Equal(("NO_EVIDENCE", stated[0].Text), (record.Steps[^1].Deviations.Single().Kind, record.Steps[^1].Deviations[0].Answer));
+        await As(other); Assert.Equal(stated[0].Text, (await Record()).Steps[^1].Deviations.Single().Answer);
+        // A rejection after the request is new: closing stops, returning works, and a new request answers it.
+        await Check("REJECTED");
+        await AssertCode(await Send(c, path + "/decision" + tug, new TugClosureDecisionCommand(record.Version, record.Steps[^1].Sequence, "CLOSE", why)), HttpStatusCode.Conflict, "tug_closure_execution_changed");
+        record = await RiskOk<TugJobRecordDto>(await Send(c, path + "/decision" + tug, new TugClosureDecisionCommand(record.Version, record.Steps[^1].Sequence, "RETURN", why)));
+        await As(planner); Assert.Equal("REJECTED", Assert.Single((await Record()).Deviations).Kind);
+        record = await RiskOk<TugJobRecordDto>(await Send(c, path + tug, Ask(rule.Id, answers) with { Deviations = [new(executionId, "FICTIONAL the rejected entry was corrected in the daily log")] }));
+        Assert.Equal("REJECTED", record.Steps[^1].Deviations.Single().Kind);
+        record = await RiskOk<TugJobRecordDto>(await Send(c, path + "/withdrawal" + tug, new TugClosureWithdrawCommand(record.Version, record.Steps[^1].Sequence, why)));
+
+        // Back to the real path: the check is open again (arrangement), the Tug Master adds the evidence through the product.
+        await Check("PENDING"); FieldActor(services, master); await Token(c);
+        var evidence = await RiskOk<TowageExecutionView>(await Send(c, $"towage-executions/{executionId}/events?vessel={Tug.Id}",
+            new TowageExecutionEventCommand(new("EVIDENCE", DateTimeOffset.UtcNow, null, null, "PHOTO", null, "FICTIONAL-PHOTO-1", null))));
+        await As(planner); record = await Record(); Assert.Empty(record.Blockers); Assert.Empty(record.Deviations); Assert.Equal(1, record.Evidence);
         // The outcome follows the records: an aborted end needs an aborted operation.
         await AssertCode(await Send(c, path + tug, Ask(rule.Id, answers, "ABORTED")), (HttpStatusCode)422, "tug_closure_open_points");
         record = await RiskOk<TugJobRecordDto>(await Send(c, path + tug, Ask(rule.Id, answers))); Assert.True(record.CanWithdraw); Assert.False(record.CanDecide);
@@ -230,9 +255,17 @@ public sealed partial class DirectoryWorkspaceTests
         record = await RiskOk<TugJobRecordDto>(await Send(c, path + tug, Ask(rule.Id, answers)));
         await As(other); Assert.True((await Record()).CanDecide); record = await RiskOk<TugJobRecordDto>(await Send(c, path + "/decision" + tug, Answer("RETURN"))); Assert.Equal("Submitted", record.Status);
         await As(planner); record = await RiskOk<TugJobRecordDto>(await Send(c, path + tug, Ask(rule.Id, answers)));
+        // QA M6: the independent check is recorded after the request (never by the Tug Master who led the work); the request still stands.
+        FieldActor(services, master, "tug.execution.verify"); await Token(c);
+        var verify = new TowageExecutionVerifyCommand(evidence.Execution.Version, evidence.Execution.Hash, "VERIFIED", "FICTIONAL record reviewed");
+        await AssertCode(await Send(c, $"towage-executions/{executionId}/verification?vessel={Tug.Id}", verify), HttpStatusCode.Forbidden, "separation_of_duties");
+        FieldActor(services, checker, "tug.execution.verify"); await Token(c);
+        var verified = await RiskOk<TowageExecutionView>(await Send(c, $"towage-executions/{executionId}/verification?vessel={Tug.Id}", verify));
+        Assert.Equal(("VERIFIED", checker), (verified.Execution.VerificationState, verified.Execution.VerifiedBy!.Value));
+        Assert.Equal(["STARTED", "TOWLINE_CONNECTED", "LOAD_OBSERVED", "TOWLINE_RELEASED", "SUSPENDED", "RESUMED", "COMPLETED", "EVIDENCE", "VERIFIED"], verified.Timeline.Select(t => t.Kind));
         await As(other); record = await RiskOk<TugJobRecordDto>(await Send(c, path + "/decision" + tug, Answer("CLOSE")));
         Assert.Equal(("Closed", false, false, false), (record.Status, record.CanRequest, record.CanDecide, record.CanWithdraw)); Assert.NotNull(record.ClosedAt); Assert.Equal(rule.Id, record.Steps[^1].Rule!.Id);
-        Assert.Equal(["REQUEST", "WITHDRAW", "REQUEST", "RETURN", "REQUEST", "CLOSE"], record.Steps.Select(s => s.Action));
+        Assert.Equal(["REQUEST", "RETURN", "REQUEST", "WITHDRAW", "REQUEST", "WITHDRAW", "REQUEST", "RETURN", "REQUEST", "CLOSE"], record.Steps.Select(s => s.Action));
         await As(planner); Assert.Equal(HttpStatusCode.Conflict, (await Lifecycle(c, job, "cancel", new TugLifecycleCommand(record.Version, why))).StatusCode);
         Assert.NotEqual(job, (await FieldGet<TugFactsDto>(c, $"tug-facts{tug}")).Jobs.NextId);
         await using var db = Db();

@@ -27,20 +27,41 @@ public sealed class TugJobClosurePolicyTests
     }
 
     [Fact]
-    public void A_rejected_record_or_an_ended_operation_without_evidence_is_not_closed_and_a_changed_operation_is_noticed()
+    public void What_can_still_be_corrected_blocks_and_what_cannot_is_answered_in_the_request()
     {
-        Assert.Equal(["execution_verification_rejected"], TugJobClosurePolicy.Blockers(Facts(Work("COMPLETED", verification: "REJECTED")), TugJobClosurePolicy.Completed));
+        // Evidence can still be added while the check is open: its absence blocks. Unknown evidence is never "enough".
         Assert.Equal(["execution_evidence_missing"], TugJobClosurePolicy.Blockers(Facts(Work("ABORTED", evidence: 0)), TugJobClosurePolicy.Aborted));
-        // Unknown evidence is never "enough".
         Assert.Equal(["execution_evidence_missing"], TugJobClosurePolicy.Blockers(Facts(Work("COMPLETED") with { Evidence = null }), TugJobClosurePolicy.Completed));
+        // A rejected check is final and a checked operation takes no evidence: no blocker, a deviation to answer.
+        var rejected = Work("COMPLETED", verification: "REJECTED"); var bare = Work("COMPLETED", verification: "VERIFIED", evidence: 0);
+        var facts = new TugClosureFacts(TugJobLifecycle.Submitted, [Tug], [rejected, bare]);
+        Assert.Empty(TugJobClosurePolicy.Blockers(facts, TugJobClosurePolicy.Completed));
+        Assert.Equal([(rejected.Id, "REJECTED"), (bare.Id, "NO_EVIDENCE")], TugJobClosurePolicy.Deviations(facts).OrderBy(d => d.Kind == "NO_EVIDENCE").ToArray());
+        Assert.Empty(TugJobClosurePolicy.Deviations(Facts(Work("COMPLETED", verification: "VERIFIED"))));
+        var deviations = TugJobClosurePolicy.Deviations(facts);
+        Assert.True(TugJobClosurePolicy.Answered(deviations, [.. deviations.Select(d => new TugClosureDeviationAnswer(d.Execution, Why))]));
+        Assert.False(TugJobClosurePolicy.Answered(deviations, [new(rejected.Id, Why)]));
+        Assert.False(TugJobClosurePolicy.Answered(deviations, [.. deviations.Select(d => new TugClosureDeviationAnswer(d.Execution, "short"))]));
+    }
+
+    [Fact]
+    public void A_later_check_keeps_the_request_but_a_later_rejection_does_not()
+    {
         var work = Work("COMPLETED");
-        Assert.True(TugJobClosurePolicy.SameWork([work with { Evidence = 2, Verification = "VERIFIED" }], [work]));
-        Assert.False(TugJobClosurePolicy.SameWork([work with { Revision = 2 }], [work]));
+        // QA M6: the check, a note or evidence raise the revision of the operation; that alone changes nothing.
+        Assert.True(TugJobClosurePolicy.SameWork([work with { Evidence = 2, Verification = "VERIFIED", Revision = 5 }], [work]));
+        Assert.False(TugJobClosurePolicy.SameWork([work with { Verification = "REJECTED" }], [work]));
+        Assert.True(TugJobClosurePolicy.SameWork([work with { Verification = "REJECTED" }], [work with { Verification = "REJECTED" }]));
+        Assert.False(TugJobClosurePolicy.SameWork([work with { State = "ABORTED" }], [work]));
         Assert.False(TugJobClosurePolicy.SameWork([work, Work("COMPLETED")], [work]));
+        // Every deviation found at closing time must have been answered in the request.
+        var rejected = work with { Verification = "REJECTED" }; var now = new TugClosureFacts(TugJobLifecycle.Submitted, [Tug], [rejected]);
+        Assert.False(TugJobClosurePolicy.Covered(now, [work]));
+        Assert.True(TugJobClosurePolicy.Covered(now, [rejected with { Deviation = "REJECTED", Answer = Why }]));
         // A stored request from before these fields still reads.
         var old = JsonSerializer.Deserialize<TugClosureExecution[]>($$"""[{"id":"{{work.Id}}","tugId":"{{Tug}}","revision":1,"state":"COMPLETED"}]""", JsonSerializerOptions.Web)!;
         Assert.True(TugJobClosurePolicy.SameWork([work], old));
-        Assert.DoesNotContain("evidence", JsonSerializer.Serialize(old, JsonSerializerOptions.Web), StringComparison.Ordinal);
+        Assert.DoesNotContain("answer", JsonSerializer.Serialize(old, JsonSerializerOptions.Web), StringComparison.Ordinal);
     }
 
     [Theory]
