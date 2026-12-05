@@ -348,13 +348,14 @@ namespace Poseidon.Persistence.Migrations
             migrationBuilder.Sql("""
                 CREATE TRIGGER tug_job_closure_immutable BEFORE UPDATE OR DELETE OR TRUNCATE ON tug."JobClosures" FOR EACH STATEMENT EXECUTE FUNCTION config.reject_step_mutation();
                 CREATE FUNCTION tug.guard_job_closure() RETURNS trigger LANGUAGE plpgsql AS $$
-                DECLARE last_sequence bigint; last_action text;
+                DECLARE last_sequence bigint; last_action text; last_actor uuid;
                 BEGIN
-                  SELECT c."Sequence", c."Action" INTO last_sequence, last_action FROM tug."JobClosures" c
+                  SELECT c."Sequence", c."Action", c."ActorId" INTO last_sequence, last_action, last_actor FROM tug."JobClosures" c
                     WHERE c."TenantId"=NEW."TenantId" AND c."VesselId"=NEW."VesselId" AND c."JobId"=NEW."JobId" ORDER BY c."Sequence" DESC LIMIT 1;
                   IF NEW."Sequence"<>COALESCE(last_sequence,0)+1 OR (NEW."Action"='REQUEST')=(COALESCE(last_action,'')='REQUEST') OR COALESCE(last_action,'')='CLOSE' OR
                      NOT EXISTS (SELECT 1 FROM tug."Jobs" j WHERE j."TenantId"=NEW."TenantId" AND j."VesselId"=NEW."VesselId" AND j."Id"=NEW."JobId" AND j."Status"='Submitted' AND j."Revision"=NEW."JobRevision")
                   THEN RAISE EXCEPTION 'Closing steps follow one another on the current version of a submitted job' USING ERRCODE='55000'; END IF;
+                  IF NEW."Action"='WITHDRAW' AND NEW."ActorId"<>last_actor THEN RAISE EXCEPTION 'Only the person who asked takes the request back' USING ERRCODE='42501'; END IF;
                   IF NEW."Action" IN ('CLOSE','RETURN') AND (
                      EXISTS (SELECT 1 FROM tug."JobRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."VesselId"=NEW."VesselId" AND r."JobId"=NEW."JobId" AND r."ActorId"=NEW."ActorId") OR
                      EXISTS (SELECT 1 FROM core."CommandReceipts" r WHERE r."TenantId"=NEW."TenantId" AND r."ResourceId"=NEW."JobId" AND r."ActorId"=NEW."ActorId" AND r."Action" IN ('TugSave','TugSubmit','TugCancel')) OR

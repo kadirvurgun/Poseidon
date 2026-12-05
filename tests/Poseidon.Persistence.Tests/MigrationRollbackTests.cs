@@ -58,7 +58,7 @@ public sealed class MigrationRollbackTests
         var migration = new Migrations.FieldsTugCrew { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
         var up = string.Concat(migration.UpOperations.OfType<SqlOperation>().Select(o => o.Sql)); var down = string.Concat(migration.DownOperations.OfType<SqlOperation>().Select(o => o.Sql));
         foreach (var rule in new[] { "BEFORE UPDATE OR DELETE OR TRUNCATE ON tug.\"JobClosures\"", "BEFORE UPDATE OR DELETE OR TRUNCATE ON crew.\"CompetenceSignOffs\"", "IN ('TugSave','TugSubmit','TugCancel')", "e.\"StartedBy\"=NEW.\"ActorId\"",
-                     "OLD.\"Status\"='Closed'", "c.\"Action\"='CrewCompetenceRecordSave'" }) Assert.Contains(rule, up, StringComparison.Ordinal);
+                     "OLD.\"Status\"='Closed'", "NEW.\"Action\"='WITHDRAW' AND NEW.\"ActorId\"<>last_actor", "c.\"Action\"='CrewCompetenceRecordSave'" }) Assert.Contains(rule, up, StringComparison.Ordinal);
         foreach (var name in new[] { "CK_TugJob_State", "CK_TugJobRevision_State" }) Assert.EndsWith("NOT VALID;", Assert.Single(migration.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains(name + "\"", StringComparison.Ordinal)).Sql);
         Assert.Contains("DROP FUNCTION tug.guard_closed_job()", down, StringComparison.Ordinal);
         // QA M3: the very first step of Down refuses while closing history exists, so nothing is half done.
