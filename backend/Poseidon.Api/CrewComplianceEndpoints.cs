@@ -79,7 +79,9 @@ public sealed record ManningEvidenceOption(string Kind, Guid Id, long Revision, 
 public sealed record SafeManningView(SafeManningEvaluation Evaluation, CrewAuthorityDto[] Authorities, bool CanDecide, long Sequence,
     SafeManningDecisionDto? LatestDecision, string[] Decisions, string[]? ReviewReasonCodes = null, ManningDispensationMember[]? DispensationMembers = null,
     ManningEvidenceOption[]? EvidenceOptions = null, string[]? Posts = null, string[]? Rules = null,
-    CrewMemberLabel[]? Members = null, CrewPositionOption[]? Positions = null, MsmdDocumentDto? Msmd = null);
+    CrewManningMemberDto[]? Members = null, CrewPositionOption[]? Positions = null, MsmdDocumentDto? Msmd = null);
+// A crew member in the safe manning table: the assignment, never the person record. The name follows the crew identity policy.
+public sealed record CrewManningMemberDto(Guid AssignmentId, string? DisplayName, string NameState, string? PositionCode, string? Rank, string Presence);
 // What the minimum safe manning document itself says, for readers of the evidence library only.
 public sealed record MsmdDocumentDto(Guid Id, long Revision, string? DocumentReference, string? IssuerReference, string? WatchPattern, DateTimeOffset? ValidFrom, DateTimeOffset? ValidUntil);
 public sealed record SafeManningDecisionPage(SafeManningDecisionDto[] Items, int Offset, bool HasMore);
@@ -570,7 +572,7 @@ public static class CrewComplianceEndpoints
         return Results.Ok(new SafeManningView(evaluation, CrewAuthorityResolver.Dto(authorities), authorities.Length > 0, latest?.Sequence ?? 0,
             latest == null ? null : DecisionDto(latest), CrewCompetenceStorage.Decisions, SafeManningDecisionPolicy.ReviewReasonCodes(evaluation),
             SafeManningDecisionPolicy.NotEligibleMembers(evaluation).Select(m => new ManningDispensationMember(m.AssignmentId, m.PositionId)).ToArray(),
-            evidence, SafeManningDecisionPolicy.Posts, ManningRules, crew.Members, positions, msmd));
+            evidence, SafeManningDecisionPolicy.Posts, ManningRules, [.. crew.Members.Select(m => new CrewManningMemberDto(m.AssignmentId, m.DisplayName, m.NameState, m.PositionCode, m.Rank, m.Presence))], positions, msmd));
     }
 
     private static async Task<IResult> Decisions(Guid vessel, HttpContext h, PoseidonDbContext db)

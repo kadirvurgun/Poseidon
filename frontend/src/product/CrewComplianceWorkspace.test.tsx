@@ -17,7 +17,7 @@ const manning = (overrides: Record<string, unknown> = {}) => ({
     hash: 'a'.repeat(64), qualifications: ['ADVISORY_ONLY'], authority: 'ADVISORY_ONLY_NOT_A_DECISION', ...overrides },
   authorities: [], canDecide: false, sequence: 0, latestDecision: null, decisions: ['MANNING_ACCEPTED', 'MANNING_NOT_ACCEPTED'],
 })
-const person = { personId: position, displayName: 'FICTIONAL Person', nameState: 'Visible', positionCode: 'DEMO.MASTER', rank: null, issueDate: '2025-01-01', vesselTypeScope: null, syncState: 'Unknown', assertionDuty: null, assertionAt: null }
+const person = { displayName: 'FICTIONAL Person', nameState: 'Visible', positionCode: 'DEMO.MASTER', rank: null, issueDate: '2025-01-01', vesselTypeScope: null, syncState: 'Unknown', assertionDuty: null, assertionAt: null }
 const extra = { requirements: [{ id: credential, positionId: position, requirementType: 'COMPETENCE', reference: 'DEMO.PUMP' }], evidenceOptions: [] }
 beforeEach(async () => { await changeAppLanguage('en', false) })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
@@ -33,6 +33,9 @@ describe('crew compliance decoders', () => {
     expect(() => decodeSafeManning(manning({ state: 'ELIGIBLE', reasons: [] }))).toThrow()
     expect(() => decodeSafeManning(manning({ hash: 'x' }))).toThrow()
     expect(decodeSafeManning(manning()).evaluation.state).toBe('REVIEW_REQUIRED')
+    // The safe manning table names the assignment; a person record number is refused (identity policy).
+    expect(() => decodeSafeManning({ ...manning(), members: [{ assignmentId: assignment, ...person, presence: 'Unknown', personId: assignment }] })).toThrow()
+    expect(decodeSafeManning({ ...manning(), members: [{ assignmentId: assignment, ...person, presence: 'Unknown' }] }).members).toHaveLength(1)
   })
   it('refuses VERIFIED_CURRENT without a current human Verified assertion', () => {
     const row = { credentialId: credential, assignmentId: assignment, positionId: null, certificateTypeReference: 'FICTIONAL-COC', expiryDate: '2030-01-01',
@@ -166,7 +169,7 @@ describe('competence records and the training matrix', () => {
       competenceLinkId: credential, familiarizationLinkId: null, requiredLevel: 'DEMO 3', owner: 'DEMO training office' })
   })
   it('names positions and people of the safe manning table and shows the document facts', async () => {
-    serve({ '/safe-manning/evaluate': { ...manning({ roles: [{ positionId: position, required: 1, qualified: 0, unknown: 1, state: 'REVIEW_REQUIRED' }] }), members: [{ assignmentId: assignment, ...person }], positions: [{ id: position, code: 'DEMO.MASTER', rank: 'DEMO rank' }],
+    serve({ '/safe-manning/evaluate': { ...manning({ roles: [{ positionId: position, required: 1, qualified: 0, unknown: 1, state: 'REVIEW_REQUIRED' }] }), members: [{ assignmentId: assignment, ...person, presence: 'Unknown' }], positions: [{ id: position, code: 'DEMO.MASTER', rank: 'DEMO rank' }],
       msmd: { id: credential, revision: 2, documentReference: 'DEMO MSMD 1', issuerReference: 'DEMO issuer', watchPattern: null, validFrom: null, validUntil: null } } })
     render(<CrewComplianceWorkspace view="safe-manning" vessel={vessel}/>)
     expect(await screen.findByText('DEMO MSMD 1')).toBeVisible()
