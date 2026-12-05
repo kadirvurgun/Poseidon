@@ -19,6 +19,8 @@ Kimin ne zaman katılacağını, kimi değiştireceğini veya hangi gemiye nakle
 - Rotasyon planlarını okuma yetkisi ve gemiye erişim gerekir. Hazırlama, inceleme ve uygulama (`crew.rotation.apply`) ayrı yetkilerdir. Uygulamak için mürettebat görevlendirmesi yazma yetkisi de gerekir.
 - Onay için şirketin **devir teslim kuralı** gerekir. Eksikse sayfa adını yazar.
 - Kişinin, görebildiğiniz bir gemide mürettebat kaydı olmalıdır.
+- Yetkiler tek tek verilir. `crew.rotation.apply` ayrıca verilir; onaylayan kişinin uygunluk kontrolünü görmesi için `crew.eligibility.read` yetkisi de gerekir.
+- Bir plan en çok 366 günü kapsar; daha uzun bir dönem kontrol edilemez ve reddedilir.
 
 ## Adım adım
 1. Kişinin katılacağı gemiyi seçin.
@@ -50,5 +52,7 @@ Kimin ne zaman katılacağını, kimi değiştireceğini veya hangi gemiye nakle
 - **Zorunlu alanlar eksik:** planın altındaki listeyi tamamlayın.
 - **Seçilen kişi veya pozisyon kullanılamıyor:** kayıt artık bu gemide görünmüyor. Sayfayı yenileyip yeniden seçin.
 - **Bu adım mevcut durumda yapılamaz:** plan bu arada başka bir duruma geçmiş. **Yenile**'ye basın.
+- **Dönem 366 günden uzun:** yeni bir taslakta kısaltın.
+- **Uygularken bir kişi veya pozisyon kullanılamıyor:** göremediğiniz başka bir gemideki mürettebat çakışıyor olabilir veya kayıt kaldırılmıştır. İlgili tüm gemileri gören bir kişiye başvurun.
 
 ## İlgili sayfalar

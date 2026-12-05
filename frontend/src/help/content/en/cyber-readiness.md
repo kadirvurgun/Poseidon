@@ -37,5 +37,7 @@ This page shows what the cyber records of **one ship** prove, and what is missin
 - **The data could not be read:** check your connection and press **Try again**.
 - **You do not have permission for this information:** check your role; contact your tenant administrator if needed (13.03 §10).
 - **A reason names a source you may not read:** ask a person with that permission to look at it.
+- **A system was lowered after the list was approved:** the result stays **Unknown** until a newer list is approved, so a failed test cannot disappear by lowering the system.
+- **Linked evidence is not current, not verified or not open to you:** the control counts only with current, verified evidence you may open.
 
 ## Related pages

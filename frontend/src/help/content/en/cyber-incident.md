@@ -20,6 +20,8 @@ This page keeps the **cyber cases** of a ship and lists the open safety events w
 - The steps use three company rules: the severity scale, the response method and the rule for restoring and closing. The page names a missing rule and leads to the place where it is entered. A rule also names who may approve.
 - For the safety events you need `hse.safety_event.read`. Confidential reports never appear on this page and are never counted here.
 - Choose a ship to open or change a case.
+- Rights are granted one by one, never as a bundle. `cyber.ot.authorize` in particular is given to each person on board separately. Whoever wrote or changed the case, or carries out a measure, cannot authorize, return, reject, confirm or deny measures of this case. A case on a ship system therefore needs at least three people with rights plus the one who reports it; a pure IT case needs two.
+- In the fictional example the closure rule has a monitoring time of 60 minutes. Your own rule sets its own time.
 
 ## Step by step
 1. In a real emergency, act first by the procedures of the ship. Write the case afterwards.
@@ -56,5 +58,9 @@ This page keeps the **cyber cases** of a ship and lists the open safety events w
 - **The severity scale has changed:** assess the case again.
 - **This safety event already has a cyber case:** open the existing case.
 - **A record you expect is not in the list:** lists of events and actions show at most 25 records. Look for the record on the screen that owns it.
+- **A measure had no effect:** record a later measure on the same system that works, or decide again that no measure is needed.
+- **The restoration needs an authorized measure:** a system that is not clearly IT, or a case without a system, is restored only after a measure **Restore by hand** was authorized on board, carried out and confirmed. If the authorization expired, cancel the measure and propose it again.
+- **Evidence is missing, changed or not open to you:** choose current evidence in the restoration step; a decider who cannot open the evidence asks a person who may.
+- **Personal data were confirmed as affected:** this stays; only a new assessment changes it.
 
 ## Related pages

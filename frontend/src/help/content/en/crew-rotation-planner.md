@@ -19,6 +19,8 @@ Lets you plan ahead who joins, who relieves whom, or who transfers to another ve
 - You need permission to read rotation plans and access to the vessel. Preparing, reviewing and applying (`crew.rotation.apply`) are separate permissions. Applying also needs the right to write crew assignments.
 - An approval needs the **handover rule** of the company. The page names it if it is missing.
 - The person must have a crew record on a vessel you can see.
+- Rights are granted one by one. `crew.rotation.apply` is given separately, and the approver also needs `crew.eligibility.read` to see the suitability check.
+- A plan covers at most 366 days; a longer period cannot be checked and is refused.
 
 ## Step by step
 1. Choose the vessel the person will join.
@@ -50,5 +52,7 @@ Lets you plan ahead who joins, who relieves whom, or who transfers to another ve
 - **Required fields are missing:** complete the list under the plan.
 - **A selected person or position is not available:** the record is no longer visible on this vessel. Refresh and choose again.
 - **This step is not possible in the current status:** the plan has moved on meanwhile. Press **Refresh**.
+- **The period is longer than 366 days:** shorten it in a new draft.
+- **A person or position is not available when applying:** the crew of another vessel you cannot see may overlap, or the record is gone. Ask a person who sees all vessels involved.
 
 ## Related pages

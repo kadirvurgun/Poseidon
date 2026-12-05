@@ -20,6 +20,8 @@ Bu sayfada bir geminin **siber vakaları** tutulur; türü **Siber** olan açık
 - Adımlar üç şirket kuralı kullanır: önem ölçeği, müdahale yöntemi, geri yükleme ve kapatma kuralı. Sayfa eksik kuralı adıyla gösterir ve girildiği yere götürür. Kural, kimin onaylayabileceğini de belirtir.
 - Emniyet olayları için `hse.safety_event.read` gerekir. Gizli bildirimler bu sayfada hiçbir zaman görünmez ve sayılmaz.
 - Vaka açmak veya değiştirmek için bir gemi seçin.
+- Yetkiler tek tek verilir, paket hâlinde verilmez. Özellikle `cyber.ot.authorize` gemideki her kişiye ayrı verilir. Vakayı yazan veya değiştiren ya da bir önlemi uygulayan kişi, bu vakanın önlemlerini yetkilendiremez, geri gönderemez, reddedemez, doğrulayamaz veya çürütemez. Bu yüzden bir gemi sistemi vakası, bildiren kişiye ek olarak en az üç yetkili kişi ister; yalnız BT vakası iki kişi ister.
+- Kurgusal örnekte kapatma kuralının izleme süresi 60 dakikadır. Kendi kuralınız kendi süresini belirler.
 
 ## Adım adım
 1. Gerçek bir acil durumda önce geminin prosedürlerine göre hareket edin. Vakayı sonra yazın.
@@ -56,5 +58,9 @@ Bu sayfada bir geminin **siber vakaları** tutulur; türü **Siber** olan açık
 - **Önem ölçeği değişti:** vakayı yeniden değerlendirin.
 - **Bu emniyet olayının zaten bir siber vakası var:** mevcut vakayı açın.
 - **Beklediğiniz kayıt listede yok:** olay ve aksiyon listeleri en çok 25 kayıt gösterir. Kaydı sahibi olan ekranda arayın.
+- **Bir önlem etkisiz kaldı:** aynı sistemde işe yarayan sonraki bir önlemi kaydedin veya önleme gerek olmadığına yeniden karar verin.
+- **Geri yükleme yetkilendirilmiş bir önlem istiyor:** açıkça BT olmayan bir sistem veya sistemsiz bir vaka, ancak gemide yetkilendirilen, uygulanan ve doğrulanan bir **Elle geri yükle** önleminden sonra geri yüklenir. Yetki süresi dolduysa önlemi iptal edip yeniden önerin.
+- **Kanıt eksik, değişmiş veya size açık değil:** geri yükleme adımında güncel kanıtı seçin; kanıtı açamayan karar verici, açabilen bir kişiden ister.
+- **Kişisel verilerin etkilendiği doğrulandı:** bu değişmez; yalnızca yeni bir değerlendirme değiştirir.
 
 ## İlgili sayfalar

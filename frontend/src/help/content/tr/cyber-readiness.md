@@ -37,5 +37,7 @@ Bu sayfa **tek bir geminin** siber kayıtlarının neyi gösterdiğini ve neyin 
 - **Veriler okunamadı:** bağlantıyı kontrol edip **Yeniden dene** düğmesine basın.
 - **Bu veri için yetkiniz yok:** rolünüzü kontrol edin; gerekirse kiracı yöneticisine başvurun (13.03 §10).
 - **Bir neden, okuyamadığınız bir kaynağı gösteriyor:** o yetkiye sahip bir kişiden bakmasını isteyin.
+- **Liste onaylandıktan sonra bir sistemin önemi düşürüldü:** daha yeni bir liste onaylanana kadar sonuç **Bilinmiyor** kalır; böylece başarısız bir test, sistemin önemi düşürülerek kaybolmaz.
+- **Bağlı kanıt güncel değil, doğrulanmamış veya size açık değil:** kontrol yalnızca açabildiğiniz güncel ve doğrulanmış kanıtla sayılır.
 
 ## İlgili sayfalar
