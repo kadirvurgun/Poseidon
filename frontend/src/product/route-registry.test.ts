@@ -28,7 +28,10 @@ describe('PO-UAT 241 screen IDs (U-01, U-16, U-17)', () => {
     const ids = analysisScreens.map(([id]) => id)
     expect(ids).toHaveLength(241)
     expect(new Set(ids).size).toBe(241)
-    expect(Object.keys(missingRoutes).length + Object.keys(aliasRoutes).length).toBe(45)
+    // IDEAS-RISK (06.12.2026): nine of the 45 have their own screen now; the rest are aliases or still missing.
+    const built = ['idea-inbox', 'idea-new', 'idea-evaluation', 'idea-benefit', 'idea-history', 'risk-periodic-review', 'risk-register', 'risk-control-matrix', 'action-plan']
+    for (const id of built) { expect(routeEntries[id], id).toBeDefined(); expect(Object.hasOwn(missingRoutes, id) || Object.hasOwn(aliasRoutes, id), id).toBe(false) }
+    expect(Object.keys(missingRoutes).length + Object.keys(aliasRoutes).length + built.length).toBe(45)
     expect(Object.keys(aliasCoverage).sort()).toEqual(Object.keys(aliasRoutes).sort())
   })
 

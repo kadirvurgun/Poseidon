@@ -7701,6 +7701,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/safety-events/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyActionRegisterRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/safety-events/follow-up": {
         parameters: {
             query?: never;
@@ -9937,6 +9953,150 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["RecognitionNominationWithdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ideas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["IdeaRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ideas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["IdeaSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ideas/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["IdeaSubmit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ideas/{id}/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["IdeaEvaluate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ideas/{id}/benefit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["IdeaBenefitRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ideas/{id}/implement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["IdeaImplement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ideas/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["IdeaWithdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/risk-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RiskReviewList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/risk-reviews/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RiskReviewDecide"];
         delete?: never;
         options?: never;
         head?: never;
@@ -21542,6 +21702,138 @@ export interface components {
             asOf: string;
             recording?: null | components["schemas"]["RecordedDecision"];
         };
+        IdeaBenefit: {
+            unit: null | string;
+            /** Format: double */
+            estimated: null | number;
+            /** Format: double */
+            realised: null | number;
+            /** Format: date */
+            measuredOn: null | string;
+            note: null | string;
+        };
+        IdeaBenefitCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            benefit: components["schemas"]["IdeaBenefit"];
+        };
+        IdeaContent: {
+            title: null | string;
+            area: null | string;
+            problem: null | string;
+            proposal: null | string;
+            expectedBenefit: null | string;
+            anonymous: boolean;
+        };
+        IdeaDto: {
+            /** Format: uuid */
+            id: string;
+            company: components["schemas"]["ReviewCompanyDto"];
+            /** Format: uuid */
+            vesselId: null | string;
+            code: string;
+            content: components["schemas"]["IdeaContent"];
+            benefit: components["schemas"]["IdeaBenefit"];
+            state: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            submitterId: null | string;
+            mine: boolean;
+            missing: string[];
+            benefitMissing: string[];
+            history: components["schemas"]["IdeaEventDto"][];
+            evaluations: components["schemas"]["IdeaEvaluationDto"][];
+            canEdit: boolean;
+            canSubmit: boolean;
+            canEvaluate: boolean;
+            canRecordBenefit: boolean;
+            canImplement: boolean;
+            canWithdraw: boolean;
+            recognisable: boolean;
+        };
+        IdeaEvaluateCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: string;
+            scores: components["schemas"]["IdeaScore"][];
+        };
+        IdeaEvaluationDto: {
+            /** Format: int64 */
+            revision: number;
+            decision: string;
+            reason: string;
+            scores: components["schemas"]["IdeaScore"][];
+            /** Format: int64 */
+            ruleRevision: number;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            decidedAt: string;
+        };
+        IdeaEventDto: {
+            /** Format: int64 */
+            revision: number;
+            state: string;
+            reasonCode: string;
+            reason: null | string;
+            /** Format: uuid */
+            actorId: null | string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        IdeaReasonCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+        };
+        IdeaSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            vesselId: null | string;
+            content: components["schemas"]["IdeaContent"];
+            benefit: null | components["schemas"]["IdeaBenefit"];
+        };
+        IdeaScore: {
+            key: string;
+            /** Format: int32 */
+            score: number;
+        };
+        IdeasDto: {
+            schemaVersion: string;
+            items: components["schemas"]["IdeaDto"][];
+            more: boolean;
+            companies: components["schemas"]["ReviewCompanyDto"][];
+            vessels: components["schemas"]["IdeaVesselDto"][];
+            method: null | components["schemas"]["CompanyRuleRefDto"];
+            anonymityAllowed: boolean;
+            areas: string[];
+            units: string[];
+            states: string[];
+            people: components["schemas"]["ReviewPersonDto"][];
+            canSubmit: boolean;
+            canEvaluate: boolean;
+            canRecordBenefit: boolean;
+            sourceVersion: string;
+        };
+        IdeaSubmitCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+        };
+        IdeaVesselDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            code: string;
+            name: string;
+        };
         ImportBatchDto: {
             /** Format: uuid */
             id: string;
@@ -26757,6 +27049,24 @@ export interface components {
             actorId: string;
             role: string;
         };
+        RiskPeriodicReviewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            assessmentRevision: number;
+            decision: string;
+            reason: string;
+            /** Format: int32 */
+            intervalDays: null | number;
+            /** Format: int64 */
+            ruleRevision: null | number;
+            /** Format: date */
+            nextDueOn: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            decidedAt: string;
+        };
         RiskRating: {
             likelihood: null | string;
             severity: null | string;
@@ -26767,6 +27077,58 @@ export interface components {
             result: null | string;
             /** Format: int32 */
             rank: null | number;
+        };
+        RiskReviewDecisionCommand: {
+            /** Format: int64 */
+            revision: number;
+            /** Format: uuid */
+            expectedLastReviewId: null | string;
+            decision: string;
+            reason: string;
+        };
+        RiskReviewListDto: {
+            schemaVersion: string;
+            /** Format: date */
+            asOf: string;
+            /** Format: uuid */
+            vesselId: null | string;
+            items: components["schemas"]["RiskReviewRowDto"][];
+            more: boolean;
+            rule: null | components["schemas"]["CompanyRuleRefDto"];
+            /** Format: int32 */
+            dueSoonDays: number;
+            reviewStates: string[];
+            sourceVersion: string;
+        };
+        RiskReviewRowDto: {
+            /** Format: uuid */
+            assessmentId: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            assessmentNo: string;
+            title: null | string;
+            workType: null | string;
+            state: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            approvedRevision: null | number;
+            /** Format: int32 */
+            hazardCount: number;
+            /** Format: int32 */
+            controlCount: number;
+            highestResidual: components["schemas"]["RiskResult"];
+            reviewState: string;
+            /** Format: date */
+            basis: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            /** Format: int32 */
+            intervalDays: null | number;
+            reviews: components["schemas"]["RiskPeriodicReviewDto"][];
+            canReview: boolean;
         };
         RiskRevisionSummaryDto: {
             /** Format: int64 */
@@ -27335,6 +27697,34 @@ export interface components {
             effectiveness: string;
             steps: components["schemas"]["SafetyActionStepDto"][];
             allowedSteps: string[];
+        };
+        SafetyActionRegisterDto: {
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: date */
+            asOf: string;
+            items: components["schemas"]["SafetyActionRegisterItemDto"][];
+            hasMore: boolean;
+            sourceVersion: string;
+        };
+        SafetyActionRegisterItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            eventId: string;
+            eventNo: string;
+            eventCategory: null | string;
+            kind: string;
+            title: string;
+            /** Format: uuid */
+            ownerId: string;
+            /** Format: date */
+            dueDate: string;
+            overdue: boolean;
+            state: string;
+            effectiveness: string;
+            /** Format: date-time */
+            createdAt: string;
         };
         SafetyActionStepCommand: {
             /** Format: int64 */
@@ -45551,6 +45941,26 @@ export interface operations {
             };
         };
     };
+    SafetyActionRegisterRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyActionRegisterDto"];
+                };
+            };
+        };
+    };
     SafetyEventFollowUpRead: {
         parameters: {
             query?: never;
@@ -49912,6 +50322,291 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecognitionNominationDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    IdeaRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdeasDto"];
+                };
+            };
+        };
+    };
+    IdeaSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdeaSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdeaDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    IdeaSubmit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdeaSubmitCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdeaDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    IdeaEvaluate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdeaEvaluateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdeaDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    IdeaBenefitRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdeaBenefitCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdeaDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    IdeaImplement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdeaReasonCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdeaDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    IdeaWithdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdeaReasonCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdeaDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RiskReviewList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskReviewListDto"];
+                };
+            };
+        };
+    };
+    RiskReviewDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskReviewDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskReviewRowDto"];
                 };
             };
             /** @description Unprocessable Entity */

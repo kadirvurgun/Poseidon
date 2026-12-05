@@ -8,7 +8,7 @@ import { ApiError, session, vessels as listVessels, type Session, type Vessel } 
 import { isGuid } from './identifiers';
 import type { Command } from './tug-readiness-api';
 import {
-  barrierFunctions, barrierPerformances, categories, contexts, decodeEvent, emptyDraft, emptyInvestigation, factorCategories, factorKinds, identityPurposes, missingFields,
+  barrierFunctions, barrierPerformances, categories, categoryGroups, contexts, isCategoryGroup, type CategoryGroup, decodeEvent, emptyDraft, emptyInvestigation, factorCategories, factorKinds, identityPurposes, missingFields,
   precisions, safetyApi, severities, verifications, yesNoUnknown, type DraftFields, type FollowUp, type Identity, type InvestigationContent, type Page, type SafetyAction,
   type SafetyEvent,
 } from './safety-events-api';
@@ -25,12 +25,15 @@ export const label = (t: Copy, key: string) => (t as Record<string, string>)[key
 // /app/safety-events?vessel=<id>[&event=<id> | &new=1]. Unknown or malformed parameters are refused.
 export function safetyRoute(href: string) {
   const url = new URL(href, 'http://local'), p = url.searchParams, value = (k: string) => p.get(k) ?? '';
-  const invalid = !/^\/app\/safety-events\/?$/.test(url.pathname) || [...p.keys()].some(k => !['vessel', 'event', 'new'].includes(k) || p.getAll(k).length !== 1) ||
-    ['vessel', 'event'].some(k => value(k) !== '' && !isGuid(value(k))) || value('new') !== '' && value('new') !== '1' || value('event') !== '' && value('new') !== '';
-  return { vessel: value('vessel'), event: value('event'), creating: value('new') === '1', invalid };
+  // group = a register tab (near-miss-register, incident-register, unsafe-act); category = the preset of a new report (unsafe-act).
+  const invalid = !/^\/app\/safety-events\/?$/.test(url.pathname) || [...p.keys()].some(k => !['vessel', 'event', 'new', 'group', 'category'].includes(k) || p.getAll(k).length !== 1) ||
+    ['vessel', 'event'].some(k => value(k) !== '' && !isGuid(value(k))) || value('new') !== '' && value('new') !== '1' || value('event') !== '' && value('new') !== '' ||
+    value('group') !== '' && !isCategoryGroup(value('group')) || value('category') !== '' && (value('new') !== '1' || !(categories as readonly string[]).includes(value('category')));
+  return { vessel: value('vessel'), event: value('event'), creating: value('new') === '1', group: isCategoryGroup(value('group')) ? value('group') as CategoryGroup : null,
+    category: value('category') || null, invalid };
 }
-const routeHref = (r: { vessel: string; event?: string; creating?: boolean }) =>
-  `/app/safety-events?vessel=${r.vessel}${r.event ? `&event=${r.event}` : ''}${r.creating ? '&new=1' : ''}`;
+const routeHref = (r: { vessel: string; event?: string; creating?: boolean; group?: CategoryGroup | null }) =>
+  `/app/safety-events?vessel=${r.vessel}${r.event ? `&event=${r.event}` : ''}${r.creating ? '&new=1' : ''}${r.group && !r.event && !r.creating ? `&group=${r.group}` : ''}`;
 
 // Exact retained command: an uncertain outcome is retried with the SAME key and body.
 export type Failure = { status: number; code: string; missing: string[] };
@@ -81,13 +84,13 @@ export function SafetyEventsWorkspace() {
       if (route.invalid) throw new ApiError(400, 'invalid_route');
       setUser(await session(c.signal));
       if (!route.vessel) { setVesselOptions((await listVessels(0, '', c.signal)).items); setPage(null); setEvent(null); return; }
-      setPage(await safetyApi.list(route.vessel, { mine }, c.signal));
+      setPage(await safetyApi.list(route.vessel, { mine, group: route.group }, c.signal));
       setEvent(route.event ? await safetyApi.detail(route.vessel, route.event, c.signal) : null);
       setLoadedAt(Date.now());
     })().then(() => { if (!c.signal.aborted) setLoading(false); }).catch(e => { if (c.signal.aborted) return; setError(e instanceof ApiError ? e.status : 500); setLoading(false); });
     return () => c.abort();
   }, [route, reload, mine]);
-  const go = (next: { vessel: string; event?: string; creating?: boolean }) => { history.pushState(null, '', routeHref(next)); setRoute(safetyRoute(window.location.href)); setFailure(null); setSecret(null); };
+  const go = (next: { vessel: string; event?: string; creating?: boolean; group?: CategoryGroup | null }) => { history.pushState(null, '', routeHref(next)); setRoute(safetyRoute(window.location.href)); setFailure(null); setSecret(null); };
   const stale = now - loadedAt > 15 * 60000;
 
   // Runs one command; on success the canonical event id is put in the URL before any further read.
@@ -136,9 +139,9 @@ export function SafetyEventsWorkspace() {
         <BlockerSummary page={page} t={t}/>
         {secret && <section role="alert" aria-label={t.secretHeading} className="safety-secret"><h2>{t.secretHeading}</h2><p>{t.secretBody}</p><code data-testid="follow-up-secret">{secret}</code>
           <Button type="button" variant="outline" onClick={() => setSecret(null)}>{t.secretSaved}</Button></section>}
-        {route.creating ? <CaptureForm t={t} busy={busy || offline} onCreate={(mode, fields, contact) => void run(safetyApi.create(route.vessel, crypto.randomUUID(), mode, fields, contact))}/>
+        {route.creating ? <CaptureForm t={t} busy={busy || offline} category={route.category} onCreate={(mode, fields, contact) => void run(safetyApi.create(route.vessel, crypto.randomUUID(), mode, fields, contact))}/>
           : event ? <EventDetail key={`${event.id}:${event.version}:${event.investigation?.version ?? 0}:${event.actions.map(a => a.revision).join('.')}`} t={t} vessel={route.vessel} event={event} busy={busy || offline} run={run} back={() => go({ vessel: route.vessel })}/>
-            : <EventList t={t} page={page} mine={mine} setMine={setMine} open={id => go({ vessel: route.vessel, event: id })}
+            : <EventList t={t} page={page} mine={mine} setMine={setMine} open={id => go({ vessel: route.vessel, event: id })} group={route.group} setGroup={group => go({ vessel: route.vessel, group })}
               create={() => go({ vessel: route.vessel, creating: true })}/>}
         {!event && !route.creating && can.canReport && <FollowUpPanel t={t} csrf={user?.csrfToken ?? null} busy={busy || offline}/>}
         {!event && can.canReport && <OfflinePanel t={t} vessel={route.vessel} available={can.offline.available} online={!offline} onSynced={() => setReload(n => n + 1)}/>}
@@ -166,9 +169,14 @@ function BlockerSummary({ page, t }: { page: Page; t: Copy }) {
   </section>;
 }
 
-function EventList({ t, page, mine, setMine, open, create }: { t: Copy; page: Page; mine: boolean; setMine: (v: boolean) => void; open: (id: string) => void; create: () => void }) {
+const groupTabs: (CategoryGroup | null)[] = [null, ...Object.keys(categoryGroups) as CategoryGroup[]];
+function EventList({ t, page, mine, setMine, open, create, group = null, setGroup = () => {} }: { t: Copy; page: Page; mine: boolean; setMine: (v: boolean) => void; open: (id: string) => void; create: () => void
+  group?: CategoryGroup | null; setGroup?: (g: CategoryGroup | null) => void }) {
   return <section aria-label={t.listHeading}>
     <h2>{t.listHeading}</h2>
+    <nav className="safety-tabs" aria-label={t.registerTabs}>{groupTabs.map(g => <Button key={g ?? 'ALL'} type="button" variant={g === group ? 'default' : 'outline'} aria-pressed={g === group}
+      data-group={g ?? 'ALL'} onClick={() => setGroup(g)}>{label(t, 'grp_' + (g ?? 'ALL'))}</Button>)}</nav>
+    {group === 'UNSAFE' && <p role="note" className="safety-note">{t.blameFree}</p>}
     <div className="safety-toolbar">
       {page.capabilities.canReport && <Button type="button" onClick={create}>{t.report}</Button>}
       {page.capabilities.canRead && <label><input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)}/> {t.mineOnly}</label>}
@@ -212,8 +220,8 @@ function DraftEditor({ t, value, onChange, disabled }: { t: Copy; value: DraftFi
 }
 
 // `confidential` is set by the confidential channel: that page offers no other mode.
-export function CaptureForm({ t, busy, onCreate, confidential }: { t: Copy; busy: boolean; confidential?: true; onCreate: (mode: string, fields: DraftFields, contact: string | null) => void }) {
-  const [fields, setFields] = useState(emptyDraft()), [mode, setMode] = useState<'NAMED' | 'CONFIDENTIAL'>(confidential ? 'CONFIDENTIAL' : 'NAMED'), [contact, setContact] = useState('IN_APP_FOLLOW_UP');
+export function CaptureForm({ t, busy, onCreate, confidential, category = null }: { t: Copy; busy: boolean; confidential?: true; category?: string | null; onCreate: (mode: string, fields: DraftFields, contact: string | null) => void }) {
+  const [fields, setFields] = useState(() => ({ ...emptyDraft(), category })), [mode, setMode] = useState<'NAMED' | 'CONFIDENTIAL'>(confidential ? 'CONFIDENTIAL' : 'NAMED'), [contact, setContact] = useState('IN_APP_FOLLOW_UP');
   const missing = missingFields(fields);
   return <form aria-label={t.captureHeading} onSubmit={e => { e.preventDefault(); onCreate(mode, fields, mode === 'CONFIDENTIAL' ? contact : null); }}>
     <h2>{t.captureHeading}</h2>

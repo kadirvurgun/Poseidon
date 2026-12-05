@@ -18,18 +18,20 @@ import './risk-workspace.css'
 
 // recognition-review; 57.01 with RECOGNITION_ONLY. People nominate, another person decides. No points, money, ranking or machine assessment, and no
 // number of nominations: in a small crew a number alone can point to a person. The server decides who may see a nomination.
-type Route = { id: string | null; invalid: boolean }
+// ?idea=IDEA-XXXXXXXX (IDEAS-RISK, idea-recognition): an accepted employee idea opens a nomination draft with the idea as its evidence reference.
+type Route = { id: string | null; idea: string | null; invalid: boolean }
 export function readRecognitionRoute(location: { pathname: string; search: string }): Route {
-  const params = new URLSearchParams(location.search), id = params.get('id')?.toLowerCase() ?? null
-  const invalid = !/^\/app\/recognition-review\/?$/.test(location.pathname) || [...params.keys()].some(k => k !== 'id') || params.getAll('id').length > 1 || id !== null && !isGuid(id)
-  return { id: invalid ? null : id, invalid }
+  const params = new URLSearchParams(location.search), id = params.get('id')?.toLowerCase() ?? null, idea = params.get('idea')
+  const invalid = !/^\/app\/recognition-review\/?$/.test(location.pathname) || [...params.keys()].some(k => k !== 'id' && k !== 'idea') || params.getAll('id').length > 1 || params.getAll('idea').length > 1 ||
+    id !== null && !isGuid(id) || idea !== null && !/^IDEA-[0-9A-F]{8}$/.test(idea)
+  return { id: invalid ? null : id, idea: invalid ? null : idea, invalid }
 }
 const inside = /^\/app\/recognition-review(?:\/|$|\?)/, href = (id: string) => '/app/recognition-review?id=' + id
 type Send = (method: 'POST' | 'PUT', path: string, body: unknown) => void
 type Form = { kind: 'program'; record: Program | null } | { kind: 'nomination'; record: Nomination | null }
 
 export function RecognitionWorkspace() {
-  const [language, setLanguage] = useAppLanguage(), [{ id, invalid }, go] = usePageRoute(inside, readRecognitionRoute), x = followUpCopyOf(language), { f, r: t } = x, title = x.titles.recognition, offline = useOffline()
+  const [language, setLanguage] = useAppLanguage(), [{ id, idea, invalid }, go] = usePageRoute(inside, readRecognitionRoute), x = followUpCopyOf(language), { f, r: t } = x, title = x.titles.recognition, offline = useOffline()
   const [loaded, setLoaded] = useState<{ user: Session; data: Recognition } | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0), [form, setForm] = useState<Form | null>(null)
   useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
   useEffect(() => {
@@ -44,8 +46,11 @@ export function RecognitionWorkspace() {
     setForm(null); setAttempt(n => n + 1); if (saved.id !== id) go(href(saved.id))
   })
   const reload = () => { command.clear(); setFailed(null); setAttempt(n => n + 1) }
+  // An accepted idea proposed for recognition: the nominator still chooses the program, the person and every answer.
+  const [ideaClosed, setIdeaClosed] = useState(false)
   const send: Send = (method, path, body) => command.send(method, 'recognition/' + path, body, '')
   const data = loaded?.data, program = data?.programs.find(p => p.id === id), nomination = data?.nominations.find(n => n.id === id), busy = command.busy || offline || command.pending !== null, open = data?.programs.filter(p => p.state === 'PUBLISHED') ?? []
+  const ideaForm = idea !== null && !ideaClosed && form === null && !!data?.canNominate && open.length > 0
 
   return <>
     <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="recognition-main"/>
@@ -57,7 +62,7 @@ export function RecognitionWorkspace() {
       <CommandStatus command={command} offline={offline} x={x} reload={reload}/>
       {invalid ? <p role="alert">{x.t.invalidRoute}</p> : failed ? <Failed status={failed.status} x={x} reload={reload}/> : !data ? <p role="status">{t.loading}</p>
         : form?.kind === 'program' ? <ProgramForm record={form.record} data={data} x={x} busy={busy} onCancel={() => setForm(null)} send={send}/>
-        : form?.kind === 'nomination' ? <NominationForm record={form.record} data={data} me={loaded.user.actorId} x={x} busy={busy} onCancel={() => setForm(null)} send={send}/>
+        : form?.kind === 'nomination' || ideaForm ? <NominationForm record={form?.kind === 'nomination' ? form.record : null} data={data} me={loaded.user.actorId} x={x} busy={busy} onCancel={() => { setIdeaClosed(true); setForm(null) }} send={send} idea={form?.record ? null : idea}/>
         : <div className="risk-layout">
             <section className="risk-panel" aria-label={x.s.list}>
               <h2>{f.nominations}</h2>{!data.nominations.length ? <p role="status">{f.noNomination}</p> : <ul className="risk-list">{data.nominations.map(n => <li key={n.id} aria-current={n.id === id ? 'true' : undefined}>
@@ -133,9 +138,9 @@ function ProgramForm({ record, data, x, busy, onCancel, send }: FormProps<Progra
       onSave={() => send('PUT', `programs/${id}`, { expectedVersion: record?.version ?? 0, companyId: company, code, content: { ...content, name: tidy(content.name), criteria } })}/></section>
 }
 
-function NominationForm({ record, data, me, x, busy, onCancel, send }: FormProps<Nomination> & { me: string | null }) {
+function NominationForm({ record, data, me, x, busy, onCancel, send, idea = null }: FormProps<Nomination> & { me: string | null; idea?: string | null }) {
   const { f } = x, [id] = useState(() => record?.id ?? crypto.randomUUID()), programs = data.programs.filter(p => p.state === 'PUBLISHED' || p.id === record?.programId), [program, setProgram] = useState(record?.programId ?? (programs.length === 1 ? programs[0].id : null))
-  const [nominee, setNominee] = useState(record?.nomineeId ?? null), [content, setContent] = useState<NominationContent>(record?.content ?? emptyNomination()), set = (part: Partial<NominationContent>) => setContent(c => ({ ...c, ...part })), chosen = programs.find(p => p.id === program)?.content
+  const [nominee, setNominee] = useState(record?.nomineeId ?? null), [content, setContent] = useState<NominationContent>(record?.content ?? (idea ? { ...emptyNomination(), contributionType: 'IMPROVEMENT', impactCategory: 'IMPROVE', evidenceReference: idea } : emptyNomination())), set = (part: Partial<NominationContent>) => setContent(c => ({ ...c, ...part })), chosen = programs.find(p => p.id === program)?.content
   return <section className="risk-panel risk-editor" aria-label={f.newNomination}><h2>{record ? name(record.programCode, record.content.title) : f.newNomination}</h2><p className="risk-note">{f.evidenceHint}</p>
     {!record && <><Choice label={f.program} value={program} options={programs.map(p => [p.id, name(p.code, p.content.name)])} onChange={setProgram} x={x}/>
       <Choice label={f.nominee} value={nominee} options={data.people.filter(p => p.id !== me).map(p => [p.id, personName(p.id, data.people, x)])} onChange={setNominee} x={x} hint={x.m.personNote}/></>}

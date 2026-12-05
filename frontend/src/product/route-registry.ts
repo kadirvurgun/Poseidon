@@ -58,6 +58,10 @@ const screens: Record<string, RouteEntry> = {
   'management-review': none, 'management-governance': none, 'connector-catalog': none, 'integration-mapping': none, 'workflow-engine': none,
   'recognition-review': none, 'competency-pool': none, 'people-workspace': none, 'crew-assignments': none, 'user-admin': none,
   'tenant-configuration': none, 'role-uat': none, 'pilot-gate': none, 'pilot-program': none,
+  // IDEAS-RISK (05.12.2026, U-01): employee ideas (company scope, record in ?id=), the fleet risk register and periodic review,
+  // the hazard x control matrix of one vessel and the action register of one vessel.
+  'idea-inbox': none, 'idea-new': none, 'idea-evaluation': none, 'idea-benefit': none, 'idea-history': none,
+  'risk-register': fixed, 'risk-periodic-review': fixed, 'risk-control-matrix': req, 'action-plan': q(),
 }
 // Command and role screens (one server read): vessel-scoped ones read `?vessel=`, the rest their own scope.
 for (const [key, scope] of Object.entries(commandScopes)) screens[key] = scope.startsWith('VESSEL') ? q() : fixed
