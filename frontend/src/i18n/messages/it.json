@@ -7824,7 +7824,8 @@
       "code_permission_denied": "Non hai il permesso per questo.",
       "f_seasonal_draft": "Immersione della marca stagionale registrata",
       "f_comparison_method": "Metodo di confronto approvato dalla compagnia",
-      "methodNote": "Un’immersione superiore a quella della marca registrata dà NO-GO. READY richiede tutte le letture e un metodo di confronto approvato dalla compagnia; senza di esso il risultato resta Sconosciuto."
+      "methodNote": "Un’immersione superiore a quella della marca registrata dà Non pronto. Una marca estiva si confronta con l’immersione estiva; qualsiasi altra marca richiede la propria immersione stagionale. Pronto richiede tutte le letture e un metodo di confronto presente nella lista valida della compagnia sia alla verifica della registrazione sia ora; altrimenti il risultato resta Sconosciuto.",
+      "holdNote": "È aperta una correzione o un ritiro di questa registrazione, quindi il suo uso attuale è sospeso e il risultato è Sconosciuto. La versione verificata in vigore è mostrata sotto."
     }
   },
   "pairs": {

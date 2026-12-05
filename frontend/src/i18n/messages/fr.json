@@ -7824,7 +7824,8 @@
       "code_permission_denied": "Vous n’avez pas le droit pour cela.",
       "f_seasonal_draft": "Tirant d’eau de la marque saisonnière enregistrée",
       "f_comparison_method": "Méthode de comparaison approuvée de la compagnie",
-      "methodNote": "Un tirant d’eau supérieur à celui de la marque enregistrée donne NO-GO. READY exige toutes les lectures et une méthode de comparaison approuvée de la compagnie ; sans elle, le résultat reste Inconnu."
+      "methodNote": "Un tirant d’eau supérieur à celui de la marque enregistrée donne Pas prêt. Une marque d’été se compare au tirant d’eau d’été ; toute autre marque exige son propre tirant d’eau saisonnier. Prêt exige toutes les lectures et une méthode de comparaison figurant dans la liste valide de la compagnie lors de la vérification de l’enregistrement et encore maintenant ; sinon, le résultat reste Inconnu.",
+      "holdNote": "Une correction ou un retrait de cet enregistrement est ouvert ; son usage actuel est donc suspendu et le résultat est Inconnu. La version vérifiée en vigueur est affichée ci-dessous."
     }
   },
   "pairs": {

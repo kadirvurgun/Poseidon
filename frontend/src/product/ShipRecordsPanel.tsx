@@ -196,6 +196,7 @@ function Detail({ ctx, id, fields }: { ctx: Ctx; id: string; fields: FieldDef[] 
       <Content ctx={ctx} fields={fields} content={r.content}/>
       {isBook(kind) && <p><TotalText v={v} r={r}/></p>}
       {r.componentResult && <p>{v.componentResult}: <ResultBadge v={v} result={r.componentResult}/> <small>{v.componentNote}</small></p>}
+      {r.componentResult && r.state !== 'VERIFIED' && <p className="technical-note" data-hold-note="">{v.holdNote}</p>}
       {kind === 'LOADLINE' && <p className="technical-note" data-method-note="">{v.methodNote}</p>}
       {r.missing.length > 0 && <div data-state="missing"><p>{v.missing}</p><ul>{r.missing.map(f => <li key={f} data-field={f}>{say(v, 'f_' + f, f)}</li>)}</ul></div>}
       {r.unknowns.length > 0 && <div data-state="unknown"><p>{v.unknowns}</p><ul>{r.unknowns.map(f => <li key={f} data-field={f}>{say(v, 'f_' + f, f)}</li>)}</ul></div>}

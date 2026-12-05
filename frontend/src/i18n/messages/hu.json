@@ -7824,7 +7824,8 @@
       "code_permission_denied": "Ehhez nincs jogosultsága.",
       "f_seasonal_draft": "A rögzített évszakos jel merülése",
       "f_comparison_method": "A társaság jóváhagyott összehasonlító módszere",
-      "methodNote": "A rögzített jel merülésénél nagyobb merülés NO-GO eredményt ad. A READY minden leolvasást és a társaság jóváhagyott összehasonlító módszerét igényli; enélkül az eredmény Ismeretlen marad."
+      "methodNote": "A rögzített jel merülésénél nagyobb merülés Nem kész eredményt ad. A nyári jelet a nyári merüléssel kell összevetni; minden más jelhez a saját évszakos merülése szükséges. A Kész minden leolvasást és olyan összehasonlító módszert igényel, amely a bejegyzés ellenőrzésekor és most is szerepel a társaság érvényes listájában; különben az eredmény Ismeretlen marad.",
+      "holdNote": "Ennek a bejegyzésnek nyitott javítása vagy visszavonása van, ezért jelenlegi használata fel van függesztve, és az eredmény Ismeretlen. A hatályos ellenőrzött változat lent látható."
     }
   },
   "pairs": {

@@ -62,7 +62,7 @@ const inForce = (v: ShipRecord) => v.acceptedRevision !== null && v.state !== 'R
 const record: Check<ShipRecord> = (v): v is ShipRecord => record0(v) && (!['VERIFIED', 'RETRACTION_REQUESTED', 'RETRACTED'].includes(v.state) || v.acceptedRevision !== null) &&
   (v.total === null || isBook(v.kind) && v.content.amounts.every(a => a.quality !== 'MISSING' && a.quality !== 'DISPUTED' && a.quantity !== null)) &&
   (v.totalGap === null || isBook(v.kind) && v.total === null) && (!isBook(v.kind) || (v.total === null) === (v.totalGap !== null)) &&
-  (v.componentResult !== null) === (v.kind === 'LOADLINE' && inForce(v)) && (v.entries.length === 0 || isBook(v.kind)) && (v.state !== 'VERIFIED' || !v.actions.includes('VERIFY'))
+  (v.componentResult !== null) === (v.kind === 'LOADLINE' && inForce(v)) && (v.componentResult === null || v.state === 'VERIFIED' || v.componentResult === 'UNKNOWN') && (v.entries.length === 0 || isBook(v.kind)) && (v.state !== 'VERIFIED' || !v.actions.includes('VERIFY'))
 
 export type HistoryRow = { revision: number; action: typeof historyActions[number]; state: typeof recordStates[number]; cause: typeof causes[number] | null; reason: string | null; content: ShipContent; actorIsYou: boolean; savedAt: string }
 const historyRow = rec<HistoryRow>({ revision: int, action: one(historyActions), state: one(recordStates), cause: nul(one(causes)), reason: nul(long), content, actorIsYou: bool, savedAt: time })

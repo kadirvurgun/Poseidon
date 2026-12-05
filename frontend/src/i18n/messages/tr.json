@@ -7824,7 +7824,8 @@
       "code_permission_denied": "Bunun için yetkiniz yok.",
       "f_seasonal_draft": "Kaydedilen mevsimsel markanın su çekimi",
       "f_comparison_method": "Şirketin onaylı karşılaştırma yöntemi",
-      "methodNote": "Kaydedilen markanın su çekiminin üzerindeki bir su çekimi NO-GO verir. READY için tüm okumalar ve şirketin onaylı bir karşılaştırma yöntemi gerekir; yöntem yoksa sonuç Bilinmiyor kalır."
+      "methodNote": "Kaydedilen markanın su çekiminin üzerindeki bir su çekimi Hazır değil sonucunu verir. Yaz markası yaz su çekimiyle karşılaştırılır; diğer her marka kendi mevsimsel su çekimini gerektirir. Hazır için tüm okumalar ve kayıt doğrulandığında da şimdi de şirketin geçerli listesinde olan bir karşılaştırma yöntemi gerekir; aksi halde sonuç Bilinmiyor kalır.",
+      "holdNote": "Bu kaydın bir düzeltmesi veya geri çekilmesi açık; bu nedenle güncel kullanımı beklemede ve sonuç Bilinmiyor. Yürürlükteki doğrulanmış sürüm aşağıda gösterilir."
     }
   },
   "pairs": {

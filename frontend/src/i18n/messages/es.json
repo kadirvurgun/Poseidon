@@ -7824,7 +7824,8 @@
       "code_permission_denied": "No tiene permiso para esto.",
       "f_seasonal_draft": "Calado de la marca estacional registrada",
       "f_comparison_method": "Método de comparación aprobado por la compañía",
-      "methodNote": "Un calado por encima del calado de la marca registrada da NO-GO. READY requiere todas las lecturas y un método de comparación aprobado por la compañía; sin él, el resultado sigue siendo Desconocido."
+      "methodNote": "Un calado por encima del calado de la marca registrada da No listo. Una marca de verano se compara con el calado de verano; cualquier otra marca necesita su propio calado estacional. Listo requiere todas las lecturas y un método de comparación que esté en la lista válida de la compañía tanto al verificar el registro como ahora; si no, el resultado sigue siendo Desconocido.",
+      "holdNote": "Hay una corrección o retirada abierta de este registro, por lo que su uso actual está en espera y el resultado es Desconocido. La versión verificada en vigor se muestra abajo."
     }
   },
   "pairs": {

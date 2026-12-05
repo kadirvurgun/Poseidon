@@ -7824,7 +7824,8 @@
       "code_permission_denied": "You do not have the right for this.",
       "f_seasonal_draft": "Draught of the recorded seasonal mark",
       "f_comparison_method": "Approved comparison method of the company",
-      "methodNote": "A draught above the draught of the recorded mark gives NO-GO. READY needs every reading and an approved comparison method of the company; without one the result stays Unknown."
+      "methodNote": "A draught above the draught of the recorded mark gives Not ready. A summer mark is compared with the summer draught; any other mark needs its own seasonal draught. Ready needs every reading and a comparison method that is in the company's valid list both when the record was verified and now; otherwise the result stays Unknown.",
+      "holdNote": "A correction or retraction of this record is open, so its current use is on hold and the result is Unknown. The verified version in force is shown below."
     }
   },
   "pairs": {

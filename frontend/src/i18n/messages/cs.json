@@ -7824,7 +7824,8 @@
       "code_permission_denied": "K tomu nemáte oprávnění.",
       "f_seasonal_draft": "Ponor zapsané sezónní značky",
       "f_comparison_method": "Schválená srovnávací metoda společnosti",
-      "methodNote": "Ponor nad ponorem zapsané značky dává NO-GO. READY vyžaduje všechna čtení a schválenou srovnávací metodu společnosti; bez ní zůstává výsledek Neznámý."
+      "methodNote": "Ponor nad ponorem zapsané značky dává Nepřipraveno. Letní značka se porovnává s letním ponorem; každá jiná značka potřebuje vlastní sezónní ponor. Připraveno vyžaduje všechna čtení a srovnávací metodu, která je v platném seznamu společnosti při ověření záznamu i nyní; jinak zůstává výsledek Neznámý.",
+      "holdNote": "U tohoto záznamu je otevřena oprava nebo stažení, proto je jeho současné použití pozastaveno a výsledek je Neznámý. Platná ověřená verze je zobrazena níže."
     }
   },
   "pairs": {

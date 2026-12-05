@@ -7824,7 +7824,8 @@
       "code_permission_denied": "Sinulla ei ole tähän oikeutta.",
       "f_seasonal_draft": "Kirjatun vuodenaikamerkin syväys",
       "f_comparison_method": "Yhtiön hyväksymä vertailumenetelmä",
-      "methodNote": "Kirjatun merkin syväystä suurempi syväys antaa NO-GO. READY edellyttää kaikkia lukemia ja yhtiön hyväksymää vertailumenetelmää; ilman sitä tulos jää tuntemattomaksi."
+      "methodNote": "Kirjatun merkin syväystä suurempi syväys antaa tuloksen Ei valmis. Kesämerkkiä verrataan kesäsyväykseen; mikä tahansa muu merkki tarvitsee oman kausisyväyksensä. Valmis edellyttää kaikkia lukemia ja vertailumenetelmää, joka on yhtiön voimassa olevassa luettelossa sekä kirjauksen vahvistushetkellä että nyt; muuten tulos jää tuntemattomaksi.",
+      "holdNote": "Tälle kirjaukselle on avoinna korjaus tai peruutus, joten sen nykyinen käyttö on pidossa ja tulos on Tuntematon. Voimassa oleva vahvistettu versio näytetään alla."
     }
   },
   "pairs": {

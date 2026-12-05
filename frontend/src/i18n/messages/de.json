@@ -7824,7 +7824,8 @@
       "code_permission_denied": "Dafür haben Sie keine Berechtigung.",
       "f_seasonal_draft": "Tiefgang der erfassten Jahreszeitenmarke",
       "f_comparison_method": "Genehmigte Vergleichsmethode des Unternehmens",
-      "methodNote": "Ein Tiefgang über dem Tiefgang der erfassten Marke ergibt NO-GO. READY erfordert alle Ablesungen und eine genehmigte Vergleichsmethode des Unternehmens; ohne sie bleibt das Ergebnis Unbekannt."
+      "methodNote": "Ein Tiefgang über dem Tiefgang der erfassten Marke ergibt Nicht bereit. Eine Sommermarke wird mit dem Sommertiefgang verglichen; jede andere Marke braucht ihren eigenen jahreszeitlichen Tiefgang. Bereit erfordert alle Ablesungen und eine Vergleichsmethode, die bei der Verifizierung des Eintrags und jetzt in der gültigen Liste des Unternehmens steht; sonst bleibt das Ergebnis Unbekannt.",
+      "holdNote": "Für diesen Eintrag ist eine Korrektur oder Rücknahme offen; die aktuelle Verwendung ist daher angehalten und das Ergebnis ist Unbekannt. Die gültige verifizierte Version wird unten gezeigt."
     }
   },
   "pairs": {

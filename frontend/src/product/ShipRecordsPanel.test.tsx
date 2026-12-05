@@ -125,10 +125,33 @@ it('refuses answers that break the contract', async () => {
   await expect(decodeLoadLine(loadline({ state: 'DRAFT', componentResult: 'READY' }))).rejects.toBeTruthy()
   await expect(decodeLoadLine(loadline({ state: 'DRAFT', componentResult: null }))).resolves.toBeTruthy()
   await expect(decodeLoadLine(loadline({ state: 'VERIFIED', acceptedRevision: 3, actions: [], componentResult: 'UNKNOWN' }))).resolves.toBeTruthy()
-  await expect(decodeLoadLine(loadline({ state: 'DRAFT', acceptedRevision: 2, componentResult: 'READY' }))).resolves.toBeTruthy()
+  // Re-review 1: while a correction is open or a retraction is requested, current use is on hold and the result in force is Unknown.
+  await expect(decodeLoadLine(loadline({ state: 'DRAFT', acceptedRevision: 2, componentResult: 'READY' }))).rejects.toBeTruthy()
+  await expect(decodeLoadLine(loadline({ state: 'RETRACTION_REQUESTED', acceptedRevision: 2, actions: [], componentResult: 'READY' }))).rejects.toBeTruthy()
+  await expect(decodeLoadLine(loadline({ state: 'DRAFT', acceptedRevision: 2, componentResult: 'UNKNOWN' }))).resolves.toBeTruthy()
   await expect(decodeLoadLine(loadline({ state: 'RETRACTED', acceptedRevision: 2, actions: [], componentResult: 'NO_GO' }))).rejects.toBeTruthy()
   await expect(decode(list([item({ content: { ...content, amounts: [{ tankId: tank, name: 'FICTIONAL', quantity: '1', unit: 'm3', quality: 'MEASURED' }] } })]))).rejects.toBeTruthy()
   await expect(decode({ ...ok, vesselId: actor })).rejects.toBeTruthy()
+})
+
+it('holds the load line result while a correction is open and keeps the verified version readable', async () => {
+  const fact = (value: string) => ({ state: 'Known', value, reason: null })
+  const verified = { fields: { observed_at: fact('2026-12-04T08:00:00Z'), draft_forward: fact('8.1') }, amounts: [] }
+  const head = item({ kind: 'LOADLINE', category: null, state: 'DRAFT', totalGap: null, componentResult: 'UNKNOWN', acceptedRevision: 2, accepted: verified, unknowns: [], actions: [],
+    content: { fields: { observed_at: fact('2026-12-04T08:00:00Z'), draft_forward: fact('10.2') }, amounts: [] } })
+  replies[listPath('LOADLINE')] = list([head], { kind: 'LOADLINE', book: null, canExport: false, canWrite: false })
+  replies[`ship-records/LOADLINE/${record}?vesselId=${ship}`] = detail(head)
+  const shown = render(<ShipRecordsPanel screen="loadline-control" sections={['loadline_measurement']} vessel={ship} language="en"/>)
+  const tab = screen.queryByRole('tab'); if (tab) fireEvent.click(tab)
+  const toggle = await waitFor(() => { const b = shown.container.querySelector(`[data-record="${record}"] button`); expect(b).toBeTruthy(); return b as HTMLElement })
+  expect(shown.container.querySelector(`[data-record="${record}"]`)?.textContent).toContain('Unknown')
+  fireEvent.click(toggle)
+  const facts = await waitFor(() => { const node = shown.container.querySelector('[data-detail]'); expect(node).toBeTruthy(); return node as HTMLElement })
+  expect(facts.querySelector('[data-hold-note]')?.textContent).toContain('on hold')
+  expect(within(facts).getByText('Verified version in force (2)')).toBeTruthy()
+  // The method note uses the words of the result badge, never the raw codes.
+  const note = facts.querySelector('[data-method-note]')?.textContent ?? ''
+  expect(note).toContain('Not ready'); expect(note).not.toContain('NO-GO'); expect(note).not.toContain('READY')
 })
 
 it('opens only for readable sections and names ship record rows on the command screens', () => {
