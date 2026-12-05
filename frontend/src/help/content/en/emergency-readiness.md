@@ -36,13 +36,13 @@ Keeps the muster lists, drills and requests to the shore office of a vessel, and
 ## What the states mean
 - **Warning about undeclared criticality:** this equipment is not in the list but may be critical.
 - **No approved list:** no list of this emergency was approved yet.
-- **Needs attention:** a drill is overdue, never took place, or its result was not fully met.
+- **Needs attention:** a drill is overdue, never took place, its result was not fully met, or a critical finding has no closed safety event.
 - **Unknown:** the company has not set a drill interval.
-- **List approved and drilled:** an approved list and a reviewed drill inside the interval exist. It does not mean that the ship is ready.
+- **List approved and drilled:** an approved list and a reviewed drill inside the interval exist. It does not mean that the ship is ready. A drill held on an older list, or without a list, shows **Last drill not on the current list**. Only a completed drill with somebody present and an assessed result counts.
 
 ## What you cannot do / caution
 - This page does not say whether the ship is prepared for an emergency, and it does not change the departure assessment.
-- Nobody who wrote, changed or submitted any version of a list approves it. The leader of a drill does not review it.
+- Nobody who wrote, changed or submitted any version of a list approves it. The leader of a drill does not review it. A drill or departure information recorded by mistake is withdrawn with a reason; it stays in the history.
 - A request to the shore office cannot be changed after it was sent. Cancel it and send a new one.
 - An acknowledgement approves nothing.
 

@@ -7720,7 +7720,10 @@
       "code_safety_record_incomplete": "Il manque encore des informations.",
       "code_assignee_unavailable": "Cette personne ne peut pas prendre la demande. Choisissez-en une autre.",
       "code_decision_not_current": "Le capitaine a enregistré une décision plus récente. Actualisez la page.",
-      "code_separation_of_duties": "Vous avez travaillé sur cet enregistrement ou dirigé l’exercice. Une autre personne doit décider."
+      "code_separation_of_duties": "Vous avez travaillé sur cet enregistrement ou dirigé l’exercice. Une autre personne doit décider.",
+      "st_OLDER_LIST": "Dernier exercice hors de la liste en vigueur",
+      "openRules": "Ouvrir les règles de l’entreprise",
+      "code_scenario_mismatch": "Le rôle d’appel concerne une autre urgence. Choisissez le rôle de cette urgence."
     }
   },
   "pairs": {

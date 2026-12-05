@@ -7720,7 +7720,10 @@
       "code_safety_record_incomplete": "Niektoré údaje ešte chýbajú.",
       "code_assignee_unavailable": "Táto osoba žiadosť nemôže prevziať. Vyberte inú.",
       "code_decision_not_current": "Kapitán zapísal novšie rozhodnutie. Obnovte stránku.",
-      "code_separation_of_duties": "Na tomto zázname ste pracovali alebo ste viedli cvičenie. Rozhodnúť musí niekto iný."
+      "code_separation_of_duties": "Na tomto zázname ste pracovali alebo ste viedli cvičenie. Rozhodnúť musí niekto iný.",
+      "st_OLDER_LIST": "Posledné cvičenie neprebehlo podľa platného zoznamu",
+      "openRules": "Otvoriť pravidlá spoločnosti",
+      "code_scenario_mismatch": "Zoznam zhromaždenia patrí k inej núdzovej situácii. Vyberte zoznam tejto situácie."
     }
   },
   "pairs": {

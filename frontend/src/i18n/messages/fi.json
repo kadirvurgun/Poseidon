@@ -7720,7 +7720,10 @@
       "code_safety_record_incomplete": "Joitakin tietoja puuttuu vielä.",
       "code_assignee_unavailable": "Tämä henkilö ei voi ottaa pyyntöä. Valitse toinen.",
       "code_decision_not_current": "Päällikkö on kirjannut uudemman päätöksen. Päivitä sivu.",
-      "code_separation_of_duties": "Olet työstänyt tätä tietuetta tai johtanut harjoitusta. Toisen henkilön on päätettävä."
+      "code_separation_of_duties": "Olet työstänyt tätä tietuetta tai johtanut harjoitusta. Toisen henkilön on päätettävä.",
+      "st_OLDER_LIST": "Viimeisin harjoitus ei ollut voimassa olevan luettelon mukainen",
+      "openRules": "Avaa yrityksen säännöt",
+      "code_scenario_mismatch": "Kokoontumisluettelo kuuluu toiseen hätätilanteeseen. Valitse tämän hätätilanteen luettelo."
     }
   },
   "pairs": {

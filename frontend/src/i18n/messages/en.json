@@ -7720,7 +7720,10 @@
       "code_safety_record_incomplete": "Some details are still missing.",
       "code_assignee_unavailable": "This person cannot take the request. Choose another one.",
       "code_decision_not_current": "The Master has recorded a newer decision. Refresh the page.",
-      "code_separation_of_duties": "You worked on this record or led the drill. Another person has to decide."
+      "code_separation_of_duties": "You worked on this record or led the drill. Another person has to decide.",
+      "st_OLDER_LIST": "Last drill not on the current list",
+      "openRules": "Open the company rules",
+      "code_scenario_mismatch": "The muster list is for another emergency. Choose the list of this emergency."
     }
   },
   "pairs": {

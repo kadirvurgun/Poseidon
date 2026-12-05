@@ -7720,7 +7720,10 @@
       "code_safety_record_incomplete": "Néhány adat még hiányzik.",
       "code_assignee_unavailable": "Ez a személy nem vállalhatja a kérést. Válasszon mást.",
       "code_decision_not_current": "A kapitány újabb döntést rögzített. Frissítse az oldalt.",
-      "code_separation_of_duties": "Ön dolgozott ezen a bejegyzésen, vagy vezette a gyakorlatot. Másnak kell döntenie."
+      "code_separation_of_duties": "Ön dolgozott ezen a bejegyzésen, vagy vezette a gyakorlatot. Másnak kell döntenie.",
+      "st_OLDER_LIST": "Az utolsó gyakorlat nem az érvényes lista szerint volt",
+      "openRules": "A vállalati szabályok megnyitása",
+      "code_scenario_mismatch": "A gyülekezési lista egy másik vészhelyzethez tartozik. Válassza ennek a vészhelyzetnek a listáját."
     }
   },
   "pairs": {

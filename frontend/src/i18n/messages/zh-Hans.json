@@ -7720,7 +7720,10 @@
       "code_safety_record_incomplete": "仍缺少一些信息。",
       "code_assignee_unavailable": "此人无法接受该请求。请选择其他人。",
       "code_decision_not_current": "船长已记录更新的决定。请刷新页面。",
-      "code_separation_of_duties": "您参与过此记录或领导过演习，必须由其他人决定。"
+      "code_separation_of_duties": "您参与过此记录或领导过演习，必须由其他人决定。",
+      "st_OLDER_LIST": "上次演习未按现行清单进行",
+      "openRules": "打开公司规则",
+      "code_scenario_mismatch": "该应变部署表属于另一种紧急情况。请选择本紧急情况的部署表。"
     }
   },
   "pairs": {

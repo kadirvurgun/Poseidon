@@ -7720,7 +7720,10 @@
       "code_safety_record_incomplete": "Todavía faltan datos.",
       "code_assignee_unavailable": "Esta persona no puede encargarse de la solicitud. Elija otra.",
       "code_decision_not_current": "El capitán ha registrado una decisión más reciente. Actualice la página.",
-      "code_separation_of_duties": "Usted trabajó en este registro o dirigió el ejercicio. Debe decidir otra persona."
+      "code_separation_of_duties": "Usted trabajó en este registro o dirigió el ejercicio. Debe decidir otra persona.",
+      "st_OLDER_LIST": "El último simulacro no fue con la lista vigente",
+      "openRules": "Abrir las reglas de la empresa",
+      "code_scenario_mismatch": "La lista de reunión es de otra emergencia. Elija la lista de esta emergencia."
     }
   },
   "pairs": {

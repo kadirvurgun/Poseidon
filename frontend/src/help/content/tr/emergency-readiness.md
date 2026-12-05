@@ -36,13 +36,13 @@ Geminin rol cetvellerini, talimlerini ve kara ofisine yaptığı destek talepler
 ## Durumlar ne anlama gelir
 - **Kritikliği beyan edilmemiş ekipman uyarısı:** bu ekipmanlar listede yoktur ama kritik olabilir.
 - **Onaylı cetvel yok:** bu acil durum için henüz cetvel onaylanmadı.
-- **Dikkat gerekiyor:** talim gecikti, hiç yapılmadı veya hedeflere tam ulaşılmadı.
+- **Dikkat gerekiyor:** talim gecikti, hiç yapılmadı, hedeflere tam ulaşılmadı veya kritik bir bulgunun emniyet olayı kapanmadı.
 - **Bilinmiyor:** şirket talim aralığı belirlemedi.
-- **Cetvel onaylı, talim yapıldı:** onaylı cetvel ve süresi içinde incelenmiş talim var. Geminin hazır olduğu anlamına gelmez.
+- **Cetvel onaylı, talim yapıldı:** onaylı cetvel ve süresi içinde incelenmiş talim var. Geminin hazır olduğu anlamına gelmez. Eski bir cetvelle veya cetvelsiz yapılan talim **Son tatbikat güncel listeyle yapılmadı** olarak görünür. Yalnız katılımcısı olan, tamamlanmış ve sonucu değerlendirilmiş talim sayılır.
 
 ## Yapamazsınız / dikkat
 - Bu sayfa geminin acil duruma hazır olup olmadığını söylemez ve kalkış değerlendirmesini değiştirmez.
-- Cetvelin herhangi bir sürümünü yazan, değiştiren veya gönderen kişi onu onaylayamaz. Talimin lideri talimi inceleyemez.
+- Cetvelin herhangi bir sürümünü yazan, değiştiren veya gönderen kişi onu onaylayamaz. Talimin lideri talimi inceleyemez. Yanlışlıkla kaydedilen talim veya kalkış bilgisi gerekçeyle geri çekilir; geçmişte kalır.
 - Gönderilen kara desteği talebi değiştirilemez. İptal edip yenisini gönderin.
 - Alındı bildirimi hiçbir şeyi onaylamaz.
 

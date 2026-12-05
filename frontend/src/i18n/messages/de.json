@@ -7720,7 +7720,10 @@
       "code_safety_record_incomplete": "Einige Angaben fehlen noch.",
       "code_assignee_unavailable": "Diese Person kann die Anfrage nicht übernehmen. Wählen Sie eine andere.",
       "code_decision_not_current": "Der Kapitän hat eine neuere Entscheidung erfasst. Laden Sie die Seite neu.",
-      "code_separation_of_duties": "Sie haben an diesem Datensatz gearbeitet oder die Übung geleitet. Eine andere Person muss entscheiden."
+      "code_separation_of_duties": "Sie haben an diesem Datensatz gearbeitet oder die Übung geleitet. Eine andere Person muss entscheiden.",
+      "st_OLDER_LIST": "Letzte Übung nicht nach der gültigen Liste",
+      "openRules": "Firmenregeln öffnen",
+      "code_scenario_mismatch": "Die Musterrolle gehört zu einem anderen Notfall. Wählen Sie die Liste dieses Notfalls."
     }
   },
   "pairs": {

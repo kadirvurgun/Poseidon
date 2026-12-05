@@ -13,7 +13,7 @@ const states = ['DRAFT', 'IN_REVIEW', 'APPROVED', 'SUPERSEDED', 'WITHDRAWN', 'PL
 const actions = ['CREATE', 'SAVE', 'SUBMIT', 'RECALL', 'APPROVE', 'RETURN', 'WITHDRAW', 'SUPERSEDE', 'EXECUTE', 'ACCEPT', 'REOPEN', 'CANCEL', 'ASSIGN', 'START', 'REPORT', 'REVISE'] as const
 export type RecordAction = typeof actions[number]
 // Steps the server refuses without a reason.
-const reasoned: Readonly<Partial<Record<RecordKind, readonly RecordAction[]>>> = { MUSTER: ['APPROVE', 'RETURN', 'WITHDRAW'], DRILL: ['CANCEL', 'ACCEPT', 'RETURN', 'REOPEN'], SUPPORT: ['REPORT', 'ACCEPT', 'RETURN', 'CANCEL'], DEPARTURE_CONTEXT: ['APPROVE', 'RETURN', 'REVISE'] }
+const reasoned: Readonly<Partial<Record<RecordKind, readonly RecordAction[]>>> = { MUSTER: ['APPROVE', 'RETURN', 'WITHDRAW'], DRILL: ['CANCEL', 'ACCEPT', 'RETURN', 'REOPEN', 'WITHDRAW'], SUPPORT: ['REPORT', 'ACCEPT', 'RETURN', 'CANCEL'], DEPARTURE_CONTEXT: ['APPROVE', 'RETURN', 'REVISE', 'WITHDRAW'] }
 export const needsReason = (kind: RecordKind, action: RecordAction) => reasoned[kind]?.includes(action) === true
 
 export const attendances = ['UNKNOWN', 'PRESENT', 'ABSENT', 'EXCUSED'] as const, performances = ['NOT_OBSERVED', 'SATISFACTORY', 'NEEDS_PRACTICE', 'UNSATISFACTORY'] as const
@@ -65,9 +65,9 @@ const row0 = rec<SafetyRecord>({ id: guid, vesselId: guid, kind: one(recordKinds
   assigneeId: nul(guid), decisionId: nul(guid), createdBy: guid, createdAt: time, savedAt: time, missing: arr(text, 40), steps: arr(one(actions), 16), canSave: bool,
   history: nul(arr(rec<RecordHistory>({ revision: int, action: one(actions), state: one(states), actorId: guid, reason: nul(text), savedAt: time }), 200)) })
 const row: Check<SafetyRecord> = (v): v is SafetyRecord => row0(v) && partOf(v.kind, v.content) !== null && (v.state !== 'APPROVED' || v.kind === 'MUSTER' && v.versionNo !== null) && (v.drilledOn === null || v.kind === 'DRILL' && v.state === 'REVIEWED')
-export type ScenarioState = { scenario: Scenario; status: 'OPEN' | 'IN_REVIEW' | 'ATTENTION' | 'UNKNOWN' | 'EFFECTIVE'; musterId: string | null; musterVersion: number | null; lastDrill: string | null; lastResult: typeof drillResults[number] | null
+export type ScenarioState = { scenario: Scenario; status: 'OPEN' | 'IN_REVIEW' | 'ATTENTION' | 'UNKNOWN' | 'OLDER_LIST' | 'EFFECTIVE'; musterId: string | null; musterVersion: number | null; lastDrill: string | null; lastResult: typeof drillResults[number] | null
   intervalDays: number | null; dueState: 'NO_INTERVAL' | 'NEVER_DRILLED' | 'OVERDUE' | 'NOT_DUE'; drillDue: string | null }
-const state0 = rec<ScenarioState>({ scenario, status: one(['OPEN', 'IN_REVIEW', 'ATTENTION', 'UNKNOWN', 'EFFECTIVE']), musterId: nul(guid), musterVersion: nul(int), lastDrill: nul(day), lastResult: nul(one(drillResults)), intervalDays: nul(int),
+const state0 = rec<ScenarioState>({ scenario, status: one(['OPEN', 'IN_REVIEW', 'ATTENTION', 'UNKNOWN', 'OLDER_LIST', 'EFFECTIVE']), musterId: nul(guid), musterVersion: nul(int), lastDrill: nul(day), lastResult: nul(one(drillResults)), intervalDays: nul(int),
   dueState: one(['NO_INTERVAL', 'NEVER_DRILLED', 'OVERDUE', 'NOT_DUE']), drillDue: nul(day) })
 const scenarioState: Check<ScenarioState> = (v): v is ScenarioState => state0(v) && (v.drillDue === null || v.intervalDays !== null && v.lastDrill !== null) && (v.status !== 'EFFECTIVE' || v.musterId !== null && v.dueState === 'NOT_DUE')
 export type SafetyDecision = { id: string; decision: 'RELEASE' | 'HOLD' | 'DENY'; recordedAt: string; windowFrom: string; windowTo: string; canAcknowledge: boolean; acknowledgedBy: string | null; acknowledgedAt: string | null }
@@ -81,7 +81,9 @@ export type RecordCommand = { key: string; method: 'POST' | 'PUT'; path: string;
 const path = (vessel: string, suffix = '') => { if (!isGuid(vessel)) throw new ApiError(400, 'invalid_context'); return `safety-records${suffix}?vesselId=${vessel}` }
 const command = (method: RecordCommand['method'], target: string, body: object): RecordCommand => ({ key: crypto.randomUUID(), method, path: target, body: JSON.stringify(body) })
 export const safetyRecordsApi = {
-  list: async (vessel: string, area: SafetyRecordPage['area'], offset: number, signal: AbortSignal) => decodeHr(page, await request<unknown>(`${path(vessel)}&area=${area}&offset=${offset}`, signal),
+  // The departure screen asks for the information of its own window.
+  list: async (vessel: string, area: SafetyRecordPage['area'], offset: number, signal: AbortSignal, window?: { from: string; to: string }) => decodeHr(page,
+    await request<unknown>(`${path(vessel)}&area=${area}&offset=${offset}${window && area === 'departure' ? `&from=${encodeURIComponent(window.from)}&to=${encodeURIComponent(window.to)}` : ''}`, signal),
     p => p.vesselId === vessel && p.area === area && p.offset === offset && p.items.every(i => i.vesselId === vessel && (i.kind === 'DEPARTURE_CONTEXT') === (area === 'departure'))),
   read: async (vessel: string, id: string, signal: AbortSignal) => decodeHr(row, await request<unknown>(path(vessel, '/' + id), signal), r => r.id === id && r.vesselId === vessel && r.history !== null),
   create: (vessel: string, kind: RecordKind, part: RecordPart, decisionId: string | null = null) => command('POST', path(vessel), { id: crypto.randomUUID(), kind, content: contentOf(kind, part), decisionId }),

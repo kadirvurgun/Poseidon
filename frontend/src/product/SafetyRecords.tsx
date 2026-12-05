@@ -155,6 +155,12 @@ function RiskOfDeparture({ vessel, pin }: { vessel: string; pin: string }) {
     {data.content.hazards.length === 0 ? <p>{r.empty}</p> : <ul>{data.content.hazards.map(h => <li key={h.id}>{h.description}{h.controls.length > 0 && <> · {r.controls}: {h.controls.map(c => c.description).join('; ')}</>}</li>)}</ul>}</>}</section>
 }
 
+// A confirmed departure context whose assessment is not approved says so in the list as well, read with the rights of this person.
+function RiskWarning({ vessel, pin }: { vessel: string; pin: string }) {
+  const [language] = useAppLanguage(), t: Words = recordCopy[language], id = pin.slice(pin.indexOf(':') + 1, pin.indexOf('@')), { data } = useHrData(`departure-risk:${vessel}:${id}`, signal => riskApi.read(vessel, id, signal))
+  return data && data.state !== 'APPROVED' ? <> <Badge tone="warning" data-status="RISK_NOT_APPROVED">{t.riskNotApproved}</Badge></> : null
+}
+
 function Detail({ record, page, disabled, run, edit, copy }: { record: SafetyRecord; page: SafetyRecordPage; disabled: boolean; run: (c: RecordCommand) => void; edit: () => void; copy: (() => void) | null }) {
   const [language] = useAppLanguage(), t: Words = recordCopy[language], r: Words = riskCopy[language], [reason, setReason] = useState(''), [assignee, setAssignee] = useState('')
   const kind = record.kind as Exclude<RecordKind, 'DPA_ACK'>, part = partOf(kind, record.content)!, x: Ctx = { t, r, language, vessel: record.vesselId, id: 'sr-view', points: kind === 'MUSTER' ? part.points as RecordPart[] : [] }
@@ -193,7 +199,7 @@ export function SafetyRecords({ vessel, area: part, window: days }: { vessel: st
   const [offset, setOffset] = useState(0), [attempt, setAttempt] = useState(0), [open, setOpen] = useState<string | null>(null), [form, setForm] = useState<{ kind: Exclude<RecordKind, 'DPA_ACK'>; first: RecordPart; record: SafetyRecord | null } | null>(null)
   const [offline, setOffline] = useState(() => navigator.onLine === false)
   useEffect(() => { const on = () => setOffline(false), off = () => setOffline(true); window.addEventListener('online', on); window.addEventListener('offline', off); return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) } }, [])
-  const list = useHrData(`safety-records:${vessel}:${part}:${offset}:${attempt}`, async signal => { const [user, page] = await Promise.all([readSession(signal), safetyRecordsApi.list(vessel, part, offset, signal)]); return { user, page } })
+  const list = useHrData(`safety-records:${vessel}:${part}:${days?.from ?? ''}:${days?.to ?? ''}:${offset}:${attempt}`, async signal => { const [user, page] = await Promise.all([readSession(signal), safetyRecordsApi.list(vessel, part, offset, signal, days)]); return { user, page } })
   const detail = useHrData(`safety-record:${vessel}:${open ?? ''}:${attempt}`, signal => open ? safetyRecordsApi.read(vessel, open, signal) : Promise.resolve(null))
   const cmd = useRecordCommand(list.data?.user ?? null, record => { setForm(null); setOpen(record.kind === 'DPA_ACK' ? null : record.id); setAttempt(n => n + 1) }), reload = () => { cmd.clear(); setAttempt(n => n + 1) }
   const page = list.data?.page, disabled = cmd.busy || offline || cmd.retained !== null, kinds = part === 'departure' ? ['DEPARTURE_CONTEXT'] as const : ['MUSTER', 'DRILL', 'SUPPORT'] as const
@@ -206,7 +212,7 @@ export function SafetyRecords({ vessel, area: part, window: days }: { vessel: st
       {cmd.failure && Object.keys(cmd.failure.errors).length > 0 && <ul>{Object.keys(cmd.failure.errors).map(f => <li key={f} data-field={f}>{missingText(f, t)}</li>)}</ul>}
       {cmd.retained && <Button type="button" disabled={cmd.busy || offline} onClick={() => void cmd.run(cmd.retained!)}>{h.retry}</Button>}{cmd.notice === 'conflict' && <Button type="button" variant="outline" onClick={reload}>{h.refresh}</Button>}</div>}
     {part === 'emergency' && <><section className="technical-panel" aria-label={t.overview}><h2>{t.overview}</h2><p><small>{t.overviewNote}</small></p>
-      <p data-state={page.intervalRule === null ? 'RULE_MISSING' : 'RULE'}>{page.intervalRule === null ? t.noIntervalRule : `${say(ruleCopy[language], 'kind_DRILL_INTERVAL_RULE')} · ${t.versionNo} ${page.intervalRule}`}</p>
+      <p data-state={page.intervalRule === null ? 'RULE_MISSING' : 'RULE'}>{page.intervalRule === null ? <>{t.noIntervalRule} <a href="/app/tenant-configuration/rules">{t.openRules}</a></> : `${say(ruleCopy[language], 'kind_DRILL_INTERVAL_RULE')} · ${t.versionNo} ${page.intervalRule}`}</p>
       <div className="technical-table"><table className="pms-table" aria-label={t.overview}><thead><tr>{[t.scenario, t.status, t.musterList, t.lastDrill, t.lastResult, t.nextDrill].map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>
         <tbody>{page.scenarios.map(s => <tr key={s.scenario} data-scenario={s.scenario}><th scope="row">{say(ruleCopy[language], 'ar_' + s.scenario)}</th><td><RecordBadge state={s.status} t={t}/></td>
           <td>{s.musterId ? <Button type="button" variant="link" onClick={() => { setForm(null); setOpen(s.musterId) }}>{t.versionNo} {s.musterVersion}</Button> : t.noList}</td><td>{s.lastDrill ?? t.noDrill}</td><td>{s.lastResult ? t['rs_' + s.lastResult] : '—'}</td>
@@ -214,7 +220,7 @@ export function SafetyRecords({ vessel, area: part, window: days }: { vessel: st
       <DecisionSeen decision={page.decision} page={page} disabled={disabled} acknowledge={id => void cmd.run(safetyRecordsApi.create(vessel, 'DPA_ACK', {}, id))}/></>}
     {kinds.map(kind => { const rows = page.items.filter(i => i.kind === kind)
       return <section key={kind} className="technical-panel" aria-label={t['kind_' + kind]}><h2>{t['kind_' + kind]}</h2><p><small>{t['note_' + kind]}</small></p>{rows.length === 0 ? <p role="status" data-state="empty">{t.none}</p> :
-        <ul className="technical-list">{rows.map(i => <li key={i.id} aria-current={i.id === open ? 'true' : undefined}><Button type="button" variant="link" onClick={() => { cmd.clear(); setForm(null); setOpen(i.id) }}>{summary(i, language)}</Button> <RecordBadge state={i.state} t={t}/></li>)}</ul>}
+        <ul className="technical-list">{rows.map(i => <li key={i.id} aria-current={i.id === open ? 'true' : undefined}><Button type="button" variant="link" onClick={() => { cmd.clear(); setForm(null); setOpen(i.id) }}>{summary(i, language)}</Button> <RecordBadge state={i.state} t={t}/>{i.kind === 'DEPARTURE_CONTEXT' && i.state === 'CONFIRMED' && typeof partOf(i.kind, i.content)?.riskAssessment === 'string' && <RiskWarning vessel={vessel} pin={partOf(i.kind, i.content)!.riskAssessment as string}/>}</li>)}</ul>}
         {page.canCreate.includes(kind) && <Button type="button" variant="outline" disabled={disabled} onClick={() => start(kind, days ? { windowFrom: days.from, windowTo: days.to } : {})}>{t.add}: {t['kind_' + kind]}</Button>}</section> })}
     {(offset > 0 || page.hasMore) && <EnterpriseActions><Button type="button" variant="outline" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))}>{t.newer}</Button><Button type="button" variant="outline" disabled={!page.hasMore} onClick={() => setOffset(offset + 50)}>{t.older}</Button></EnterpriseActions>}
     {form ? <Form key={`${form.kind}:${form.record?.id ?? 'new'}`} kind={form.kind} first={form.first} vessel={vessel} disabled={disabled} cancel={() => setForm(null)} save={p => void cmd.run(form.record ? safetyRecordsApi.save(form.record, p) : safetyRecordsApi.create(vessel, form.kind, p))}/>

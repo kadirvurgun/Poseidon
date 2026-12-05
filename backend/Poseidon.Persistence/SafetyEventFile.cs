@@ -5,7 +5,9 @@ namespace Poseidon.Persistence;
 
 // FIELDS-SAFETY. One evidence file of one safety event. It uses the same quarantine spool, validation, virus scan and object store as every other
 // secure file, but has an own table: the file is restricted exactly like its event and never appears on a vessel file route.
-// The file keeps no original name, and a file of a confidential report keeps no uploader: a photo must not name its reporter.
+// The file keeps no original name, and the file row of a confidential report keeps no uploader, so no screen or list names its reporter. The idempotency
+// receipt, the EF audit and the security audit of the upload do hold the account and the file id, as they do for the confidential report itself
+// (QA FIELDS-SAFETY M1); they are not shown on any screen and are read only through the audit log and the database.
 public sealed class SafetyEventFile : ITenantEntity
 {
     public const string Report = "REPORT", Investigation = "INVESTIGATION", Action = "ACTION";

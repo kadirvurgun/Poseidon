@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { changeAppLanguage } from '../i18n'
 import { SafetyRecords, SafetySupport } from './SafetyRecords'
 import { needsReason, partOf, safetyRecordsApi } from './safety-records-api'
+import { riskApi } from './risk-api'
 
 // FIELDS-SAFETY. FICTIONAL content only.
 const id = (n: number) => `${String(n).repeat(8)}-1111-4111-8111-111111111111`
@@ -37,6 +38,21 @@ it('shows no due date without an interval of the company and never a ready ship'
   const table = await screen.findByRole('table')
   expect(within(table).getByRole('row', { name: /Fire/ })).toHaveTextContent('No interval set'); expect(screen.getByText(/The company has set no drill intervals/)).toBeInTheDocument()
   expect(screen.getByText(/does not say that the ship is ready/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Open the company rules' })).toHaveAttribute('href', '/app/tenant-configuration/rules') // QA L1
+})
+
+it('shows a drill on an older list and a confirmed departure whose assessment is not approved', async () => {
+  shown = page({ scenarios: [{ ...scenario, status: 'OLDER_LIST', musterId: list, musterVersion: 2, lastDrill: '2026-11-30', lastResult: 'MET' }] })
+  const view = render(<SafetyRecords vessel={vessel} area="emergency"/>)
+  expect(within(await screen.findByRole('table')).getByRole('row', { name: /Fire/ })).toHaveTextContent('Last drill not on the current list'); view.unmount()
+  const departure = { windowFrom: '2026-12-05', windowTo: '2026-12-06', operationType: 'DEPARTURE', location: 'FICTIONAL berth', voyage: null, personInCharge: crew, requirementReference: 'FICTIONAL SMS 7',
+    riskAssessment: `risk-assessment:${id(9)}@2`, permitReference: null, toolboxAt: null, toolboxLeader: null, toolboxPeople: [], toolboxTopics: null, weatherLog: null, weatherNote: null, evidence: [], notes: null }
+  shown = page({ area: 'departure', scenarios: [], decision: null, canCreate: ['DEPARTURE_CONTEXT'], items: [row({ id: drill, kind: 'DEPARTURE_CONTEXT', scenario: null, state: 'CONFIRMED', content: { departure } })] })
+  const read = vi.spyOn(riskApi, 'read').mockResolvedValue({ state: 'DRAFT' } as Awaited<ReturnType<typeof riskApi.read>>)
+  render(<SafetyRecords vessel={vessel} area="departure" window={{ from: '2026-12-05', to: '2026-12-06' }}/>)
+  expect(await screen.findByText('This risk assessment is not approved.')).toHaveAttribute('data-status', 'RISK_NOT_APPROVED'); expect(read).toHaveBeenCalledWith(vessel, id(9), expect.anything())
+  // QA L7: the list is read for the window of the screen.
+  expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('area=departure') && String(url).includes('&from=2026-12-05&to=2026-12-06'))).toBe(true); read.mockRestore()
 })
 
 it('opens a list with names instead of ids and decides only with a reason', async () => {
@@ -95,4 +111,6 @@ it('refuses answers that claim more than the records can say', async () => {
   await expect(read({ scenarios: [{ ...scenario, drillDue: '2026-12-31' }] })).rejects.toMatchObject({ status: 502 }) // a date without an interval
   await expect(read({ scenarios: [{ ...scenario, status: 'EFFECTIVE' }] })).rejects.toMatchObject({ status: 502 })
   expect(partOf('DRILL', { muster: musterPart })).toBeNull(); expect(needsReason('MUSTER', 'SUBMIT')).toBe(false); expect(needsReason('SUPPORT', 'ACCEPT')).toBe(true)
+  expect(needsReason('DRILL', 'WITHDRAW')).toBe(true); expect(needsReason('DEPARTURE_CONTEXT', 'WITHDRAW')).toBe(true) // QA M4
+  await expect(read({ scenarios: [{ ...scenario, status: 'READY' }] })).rejects.toMatchObject({ status: 502 })
 })

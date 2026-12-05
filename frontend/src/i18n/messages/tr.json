@@ -7720,7 +7720,10 @@
       "code_safety_record_incomplete": "Bazı bilgiler hâlâ eksik.",
       "code_assignee_unavailable": "Bu kişi talebi alamaz. Başka birini seçin.",
       "code_decision_not_current": "Kaptan daha yeni bir karar kaydetti. Sayfayı yenileyin.",
-      "code_separation_of_duties": "Bu kayıt üzerinde çalıştınız veya talimi yönettiniz. Kararı başka bir kişi vermelidir."
+      "code_separation_of_duties": "Bu kayıt üzerinde çalıştınız veya talimi yönettiniz. Kararı başka bir kişi vermelidir.",
+      "st_OLDER_LIST": "Son tatbikat güncel listeyle yapılmadı",
+      "openRules": "Şirket kurallarını aç",
+      "code_scenario_mismatch": "Toplanma listesi başka bir acil duruma ait. Bu acil durumun listesini seçin."
     }
   },
   "pairs": {
