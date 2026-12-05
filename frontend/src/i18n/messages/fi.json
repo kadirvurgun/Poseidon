@@ -8308,6 +8308,22 @@
       "entity_file_stage": "Tiedoston latausvaihe",
       "entity_stored_file": "Tallennettu tiedosto",
       "entity_unknown": "Muu tietue"
+    },
+    "RouteStates_copy": {
+      "notFoundTitle": "Sivua ei löytynyt",
+      "notFoundBody": "Tässä osoitteessa ei ole näkymää. Tarkista osoite tai valitse näkymä valikosta.",
+      "home": "Takaisin etusivulle",
+      "chooseVessel": "Valitse alus",
+      "chooseVesselBody": "Tämä näkymä avautuu yhdelle alukselle tai hinaajalle. Jatka valitsemalla alus.",
+      "vessel": "Alus tai hinaaja",
+      "loading": "Ladataan…",
+      "loadError": "Alusluetteloa ei voitu ladata.",
+      "retry": "Yritä uudelleen",
+      "noVessels": "Sinulla ei ole pääsyä yhteenkään alukseen.",
+      "denied": "Sinulla ei ole pääsyä tähän työtilaan.",
+      "previous": "Edellinen",
+      "next": "Seuraava",
+      "vesselList": "Alukset"
     }
   },
   "pairs": {
@@ -11503,6 +11519,8 @@
     "m_5c0a1d3e7b9f2802": "IMDG-lastin tarkastus",
     "m_5c0a1d3e7b9f2803": "Irtolastin valmius",
     "m_5c0a1d3e7b9f2804": "Vaarallisten aineiden hätätilanne",
-    "m_1305000000000171": "Työnkulku ja hyväksynnät"
+    "m_1305000000000171": "Työnkulku ja hyväksynnät",
+    "m_9a0c1205a0000001": "Projektialue",
+    "m_9a0c1205a0000002": "Ladataan käyttöoikeuksia…"
   }
 }

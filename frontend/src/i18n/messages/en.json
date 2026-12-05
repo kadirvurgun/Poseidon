@@ -8308,6 +8308,22 @@
       "entity_file_stage": "File upload stage",
       "entity_stored_file": "Stored file",
       "entity_unknown": "Other record"
+    },
+    "RouteStates_copy": {
+      "notFoundTitle": "Page not found",
+      "notFoundBody": "There is no screen at this address. Check the address or choose a screen from the menu.",
+      "home": "Back to the home page",
+      "chooseVessel": "Choose a vessel",
+      "chooseVesselBody": "This screen opens for one ship or tug. Choose a vessel to continue.",
+      "vessel": "Ship or tug",
+      "loading": "Loading…",
+      "loadError": "The vessel list could not be loaded.",
+      "retry": "Try again",
+      "noVessels": "There is no vessel you can access.",
+      "denied": "You do not have access to this workspace.",
+      "previous": "Previous",
+      "next": "Next",
+      "vesselList": "Vessels"
     }
   },
   "pairs": {
@@ -11503,6 +11519,8 @@
     "m_5c0a1d3e7b9f2802": "IMDG cargo control",
     "m_5c0a1d3e7b9f2803": "Bulk cargo readiness",
     "m_5c0a1d3e7b9f2804": "Dangerous goods response",
-    "m_1305000000000171": "Workflow and approvals"
+    "m_1305000000000171": "Workflow and approvals",
+    "m_9a0c1205a0000001": "Project area",
+    "m_9a0c1205a0000002": "Loading access rights…"
   }
 }

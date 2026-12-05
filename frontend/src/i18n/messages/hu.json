@@ -8308,6 +8308,22 @@
       "entity_file_stage": "Fájlfeltöltési szakasz",
       "entity_stored_file": "Tárolt fájl",
       "entity_unknown": "Egyéb rekord"
+    },
+    "RouteStates_copy": {
+      "notFoundTitle": "Az oldal nem található",
+      "notFoundBody": "Ezen a címen nincs képernyő. Ellenőrizze a címet, vagy válasszon képernyőt a menüből.",
+      "home": "Vissza a kezdőlapra",
+      "chooseVessel": "Válasszon hajót",
+      "chooseVesselBody": "Ez a képernyő egy hajóhoz vagy vontatóhoz nyílik meg. A folytatáshoz válasszon hajót.",
+      "vessel": "Hajó vagy vontató",
+      "loading": "Betöltés…",
+      "loadError": "A hajólistát nem sikerült betölteni.",
+      "retry": "Újra",
+      "noVessels": "Nincs olyan hajó, amelyhez hozzáfér.",
+      "denied": "Nincs hozzáférése ehhez a munkaterülethez.",
+      "previous": "Előző",
+      "next": "Következő",
+      "vesselList": "Hajók"
     }
   },
   "pairs": {
@@ -11503,6 +11519,8 @@
     "m_5c0a1d3e7b9f2802": "IMDG-rakomány ellenőrzése",
     "m_5c0a1d3e7b9f2803": "Ömlesztett rakomány előkészítése",
     "m_5c0a1d3e7b9f2804": "Veszélyes áruk vészhelyzete",
-    "m_1305000000000171": "Munkafolyamat és jóváhagyások"
+    "m_1305000000000171": "Munkafolyamat és jóváhagyások",
+    "m_9a0c1205a0000001": "Projektterület",
+    "m_9a0c1205a0000002": "Hozzáférési jogok betöltése…"
   }
 }

@@ -24,10 +24,12 @@ type Notice = '' | 'done' | 'uncertain' | 'conflict' | 'stale' | 'goBlocked' | '
 export function tugReadinessRoute(href: string) {
   const url = new URL(href, 'http://local'), params = url.searchParams;
   const match = /^\/app\/(tug-assignment|tug-readiness|tug-equipment-readiness|tug-crew-readiness)\/?$/.exec(url.pathname);
+  // PO-UAT U-16: an address in another form keeps its own screen heading (it is refused as invalid, never shown as another screen).
+  const named = /^\/app\/(tug-assignment|tug-readiness|tug-equipment-readiness|tug-crew-readiness)(?:\/|$)/.exec(url.pathname);
   const value = (k: string) => params.get(k) ?? '';
   const invalid = !match || [...params.keys()].some(k => !['vessel', 'job', 'assignment'].includes(k) || params.getAll(k).length !== 1) ||
     ['vessel', 'job', 'assignment'].some(k => value(k) !== '' && !isGuid(value(k)));
-  return { screen: (match?.[1] ?? 'tug-assignment') as Screen, vessel: value('vessel'), job: value('job'), assignment: value('assignment'), invalid };
+  return { screen: (match?.[1] ?? named?.[1] ?? 'tug-assignment') as Screen, vessel: value('vessel'), job: value('job'), assignment: value('assignment'), invalid };
 }
 export const tugReadinessHref = (screen: Screen, vessel: string, extra: { job?: string; assignment?: string } = {}) =>
   `/app/${screen}?vessel=${vessel}${extra.job ? `&job=${extra.job}` : ''}${extra.assignment ? `&assignment=${extra.assignment}` : ''}`;

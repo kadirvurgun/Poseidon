@@ -65,7 +65,7 @@ export function AuditWorkspace({ language, selected, query = '', allowed, onNavi
     language: AppLocale;
     selected: string | null;
     query?: string;
-    allowed: boolean;
+    allowed: boolean | null;
     onNavigate: (href: string) => void;
 }) {
     const en = language === 'en';
@@ -105,6 +105,9 @@ export function AuditWorkspace({ language, selected, query = '', allowed, onNavi
         return () => { active = false; clearTimeout(timer); c.abort(); };
     }, [allowed, query, selected, attempt]);
     const href = (id: string | null, value = query) => `/app/audit${id ? `/${id}` : ''}${value ? `?${value}` : ''}`;
+    // PO-UAT U-24: the grant is still being read; access is judged only after the answer.
+    if (allowed === null)
+        return <p role="status">{localizedText(en, "pairs.m_9a0c1205a0000002")}</p>;
     if (!allowed)
         return <p role="alert">{localizedText(en, "pairs.m_15521da446dac71b")}</p>;
     return <section className="audit-workspace" aria-label={localizedText(en, "pairs.m_9f8662ba28b5b4fc")}>

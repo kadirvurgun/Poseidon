@@ -28,10 +28,12 @@ const label = (t: Copy, key: string) => (t as Record<string, string>)[key] ?? ke
 export function towageRoute(href: string) {
   const url = new URL(href, 'http://local'), params = url.searchParams;
   const match = /^\/app\/(towage-plan|towage-risk-briefing)\/?$/.exec(url.pathname);
+  // PO-UAT U-16: an address in another form keeps its own screen heading (it is refused as invalid, never shown as another screen).
+  const named = /^\/app\/(towage-plan|towage-risk-briefing)(?:\/|$)/.exec(url.pathname);
   const value = (k: string) => params.get(k) ?? '';
   const invalid = !match || [...params.keys()].some(k => !['vessel', 'job'].includes(k) || params.getAll(k).length !== 1) ||
     ['vessel', 'job'].some(k => value(k) !== '' && !isGuid(value(k)));
-  return { screen: (match?.[1] ?? 'towage-plan') as Screen, vessel: value('vessel'), job: value('job'), invalid };
+  return { screen: (match?.[1] ?? named?.[1] ?? 'towage-plan') as Screen, vessel: value('vessel'), job: value('job'), invalid };
 }
 export const towageHref = (screen: Screen, vessel: string, job?: string) => `/app/${screen}?vessel=${vessel}${job ? `&job=${job}` : ''}`;
 

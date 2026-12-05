@@ -41,6 +41,9 @@ AUTHORITY = re.compile(r'(\.(verify|approve|decide|attest|sign|verdict|assess|ef
                        r'|^human\.|^membership\.security\.suspend$|^uat\.(attest|threshold\.record)$|^record\.purge\.approve$|^evidence\.verify$')
 # Real pilot/UAT release gates and expert verdicts: never opened, not even in the approval profiles.
 RELEASE_GATES = re.compile(r'^(uat\.|pilot\.)|^regulatory\.(review\.verdict|qualify|facts\.attest)$')
+# PO-UAT U-22 (05.12.2026): UAT records, pilot gate/program/overview and measured value are project screens. Product
+# profiles never see them; only the separate 'proje' profile does. Decision permissions keep their own rules above.
+PROJECT_SCREENS = re.compile(r'^(uat\.|pilot\.|value\.)')
 PROFILE_FORMAT = 1
 APPROVAL_PROFILES = ('admin-onay', 'onay')
 MANAGE_PROFILES = ('admin', 'po', *APPROVAL_PROFILES)
@@ -98,7 +101,8 @@ def never_opened(permission: str) -> bool:
 
 def default_profiles(caps: dict) -> dict:
     perms = caps['permissions']
-    ordinary = [p for p in perms if not AUTHORITY.search(p)]
+    everyday = [p for p in perms if not AUTHORITY.search(p)]
+    ordinary = [p for p in everyday if not PROJECT_SCREENS.search(p)]
     approvals = [p for p in perms if AUTHORITY.search(p) and not never_opened(p)]
     return {
         '_note': 'Edit deliberately, then run "manage.py render": it keeps your additions and removals in '
@@ -112,6 +116,8 @@ def default_profiles(caps: dict) -> dict:
         # No membership.manage: the API refuses data-owner sign-off to identity administrators. No security suspension either.
         'onay': [p for p in ordinary + approvals if p not in ADMIN_ONLY],
         'viewer': [p for p in ordinary if p.endswith('.read') or p in ('workspace.search', 'mode.tug', 'mode.cross', 'notification.acknowledge')],
+        # Project team only: product screens plus the UAT/pilot/value project screens, without any decision permission.
+        'proje': everyday,
     }
 
 
@@ -440,13 +446,13 @@ def main() -> None:
     p.set_defaults(fn=init)
     p = sub.add_parser('add-user')
     p.add_argument('username')
-    p.add_argument('--profile', choices=['admin', 'po', 'viewer', *APPROVAL_PROFILES], required=True)
+    p.add_argument('--profile', choices=['admin', 'po', 'viewer', 'proje', *APPROVAL_PROFILES], required=True)
     p.add_argument('--first-name')
     p.add_argument('--last-name')
     p.set_defaults(fn=add_user)
     p = sub.add_parser('set-profile')
     p.add_argument('username')
-    p.add_argument('--profile', choices=['admin', 'po', 'viewer', *APPROVAL_PROFILES], required=True)
+    p.add_argument('--profile', choices=['admin', 'po', 'viewer', 'proje', *APPROVAL_PROFILES], required=True)
     p.set_defaults(fn=set_profile)
     p = sub.add_parser('reset-password')
     p.add_argument('username')

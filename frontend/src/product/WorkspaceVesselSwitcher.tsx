@@ -11,6 +11,7 @@ import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { decodeTodayVessels } from './today-api';
 import { currentUnsavedState } from './unsaved-changes';
 import { regulatoryScreenKeys } from './workspace-lens-api';
+import { vesselHref } from './route-registry';
 import './workspace-vessel-switcher.css';
 type Props = {
     session: Session;
@@ -69,6 +70,12 @@ export function vesselContextHref(path: string, vessel: string, kind: 'Ship' | '
     // S9 WP-D DEV-111: drydock planning applies to ships and tugs alike.
     if (/^\/app\/drydock-planning(?:\/|$)/.test(path))
         return `/app/drydock-planning?vessel=${id}`;
+    // PO-UAT U-16: any other screen keeps its page in the form that page reads (route-registry.ts).
+    const screen = /^\/app\/([a-z0-9-]+)(?:\/|$)/.exec(path)?.[1];
+    const own = screen ? vesselHref(screen, id) : null;
+    // Tug/towage screens keep their kind rule above; record-owning pages (form 'none') never take a vessel.
+    if (own && screen && !/^(tug-|towage-)/.test(screen) && own !== `/app/${screen}` && screen !== 'fleet' && screen !== 'companies')
+        return own;
     return `/app/fleet/${id}`;
 }
 export function WorkspaceVesselSwitcher({ session, vessel, language, onClose, onNavigate }: Props) {

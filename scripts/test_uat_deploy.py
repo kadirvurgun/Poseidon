@@ -87,6 +87,17 @@ class CapabilityTests(unittest.TestCase):
         self.assertTrue(all(p.endswith('.read') or p in ('workspace.search', 'mode.tug', 'mode.cross', 'notification.acknowledge')
                             for p in profiles['viewer']))
 
+    def test_project_screens_stay_out_of_product_profiles(self):
+        # PO-UAT U-22: UAT records, pilot gate/program/overview and measured value only for the 'proje' profile.
+        profiles = manage.default_profiles(capabilities())
+        project = ('uat.read', 'pilot.gate.read', 'pilot.program.read')
+        for name in ('admin', 'po', 'viewer', *manage.APPROVAL_PROFILES):
+            for permission in project:
+                self.assertNotIn(permission, profiles[name], (name, permission))
+        for permission in project:
+            self.assertIn(permission, profiles['proje'])
+        self.assertFalse([p for p in profiles['proje'] if manage.AUTHORITY.search(p)])
+
     def test_approval_profiles_open_approvals_but_never_release_gates(self):
         profiles = manage.default_profiles(capabilities())
         for name in manage.APPROVAL_PROFILES:

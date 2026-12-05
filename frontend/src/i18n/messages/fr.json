@@ -8308,6 +8308,22 @@
       "entity_file_stage": "Étape de téléversement",
       "entity_stored_file": "Fichier stocké",
       "entity_unknown": "Autre enregistrement"
+    },
+    "RouteStates_copy": {
+      "notFoundTitle": "Page introuvable",
+      "notFoundBody": "Aucun écran à cette adresse. Vérifiez l’adresse ou choisissez un écran dans le menu.",
+      "home": "Retour à l’accueil",
+      "chooseVessel": "Choisir un navire",
+      "chooseVesselBody": "Cet écran s’ouvre pour un navire ou un remorqueur. Choisissez un navire pour continuer.",
+      "vessel": "Navire ou remorqueur",
+      "loading": "Chargement…",
+      "loadError": "La liste des navires n’a pas pu être chargée.",
+      "retry": "Réessayer",
+      "noVessels": "Aucun navire ne vous est accessible.",
+      "denied": "Vous n’avez pas accès à cet espace de travail.",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "vesselList": "Navires"
     }
   },
   "pairs": {
@@ -11503,6 +11519,8 @@
     "m_5c0a1d3e7b9f2802": "Contrôle de cargaison IMDG",
     "m_5c0a1d3e7b9f2803": "Préparation du vrac",
     "m_5c0a1d3e7b9f2804": "Intervention marchandises dangereuses",
-    "m_1305000000000171": "Flux de travail et approbations"
+    "m_1305000000000171": "Flux de travail et approbations",
+    "m_9a0c1205a0000001": "Espace projet",
+    "m_9a0c1205a0000002": "Chargement des droits d’accès…"
   }
 }

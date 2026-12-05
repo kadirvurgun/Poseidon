@@ -176,6 +176,7 @@ Eski biçimdeki dosya ilk render'da dönüştürülür; aslı `state/profiles.js
 - `admin`: kullanıcı yönetimi dahil sıradan yetkiler (`membership.manage`).
 - `po`: admin'den kullanıcı/kayıt saklama yönetimi çıkarılmış hâli; kiracı genelinde okuma/yazma.
 - `viewer`: yalnız okuma.
+- `proje` (PO-UAT U-22, 05.12.2026): Rol UAT kayıtları, pilot kapısı/programı/genel görünümü ve ölçülen değer (`uat.*`, `pilot.*`, `value.*` okuma/kayıt yetkileri) yalnız bu profildedir; `admin`, `po`, `viewer`, `admin-onay`, `onay` bu proje ekranlarını görmez. Mevcut kurulumda `python3 manage.py render` ile yeniden üretilir; proje ekibi hesabı `--profile proje` ile eklenir.
 - `excludedAuthorityPermissions`: verify/approve/decide/sign/attest/close/release/owner/override vb. `admin`, `po` ve `viewer` profillerine **varsayılan olarak verilmez** ve bu profiller için atama (`*Authorities`) üretilmez. `admin-onay` ve `onay` için bkz. "Onay testi". Bir akışın uçtan uca denenmesi için birine eklemek, bu SENTETİK ortam için bilinçli bir operatör kararıdır; gerçek bir imza/onay değildir. Düzenleme sonrası `python3 manage.py render` ve API'nin yeniden oluşturulması gerekir (`... compose.uat.yaml up -d --force-recreate --no-deps api`).
 
 ## 5. Açık güvenlik maddeleri

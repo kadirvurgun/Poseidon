@@ -8308,6 +8308,22 @@
       "entity_file_stage": "Fáze nahrávání souboru",
       "entity_stored_file": "Uložený soubor",
       "entity_unknown": "Jiný záznam"
+    },
+    "RouteStates_copy": {
+      "notFoundTitle": "Stránka nenalezena",
+      "notFoundBody": "Na této adrese není žádná obrazovka. Zkontrolujte adresu nebo vyberte obrazovku z nabídky.",
+      "home": "Zpět na úvodní stránku",
+      "chooseVessel": "Vyberte plavidlo",
+      "chooseVesselBody": "Tato obrazovka se otevírá pro jednu loď nebo remorkér. Pokračujte výběrem plavidla.",
+      "vessel": "Loď nebo remorkér",
+      "loading": "Načítání…",
+      "loadError": "Seznam plavidel se nepodařilo načíst.",
+      "retry": "Zkusit znovu",
+      "noVessels": "Nemáte přístup k žádnému plavidlu.",
+      "denied": "K tomuto pracovnímu prostoru nemáte přístup.",
+      "previous": "Předchozí",
+      "next": "Další",
+      "vesselList": "Plavidla"
     }
   },
   "pairs": {
@@ -11503,6 +11519,8 @@
     "m_5c0a1d3e7b9f2802": "Kontrola nákladu IMDG",
     "m_5c0a1d3e7b9f2803": "Připravenost hromadného nákladu",
     "m_5c0a1d3e7b9f2804": "Zásah u nebezpečného nákladu",
-    "m_1305000000000171": "Pracovní postup a schválení"
+    "m_1305000000000171": "Pracovní postup a schválení",
+    "m_9a0c1205a0000001": "Projektová oblast",
+    "m_9a0c1205a0000002": "Načítání přístupových práv…"
   }
 }

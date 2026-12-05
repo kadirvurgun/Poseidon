@@ -8308,6 +8308,22 @@
       "entity_file_stage": "檔案上傳階段",
       "entity_stored_file": "已儲存檔案",
       "entity_unknown": "其他記錄"
+    },
+    "RouteStates_copy": {
+      "notFoundTitle": "找不到頁面",
+      "notFoundBody": "此位址沒有畫面。請檢查位址或從選單中選擇畫面。",
+      "home": "返回首頁",
+      "chooseVessel": "選擇船舶",
+      "chooseVesselBody": "此畫面針對一艘船或拖船開啟。請選擇船舶以繼續。",
+      "vessel": "船舶或拖船",
+      "loading": "載入中…",
+      "loadError": "無法載入船舶清單。",
+      "retry": "重試",
+      "noVessels": "沒有您可以存取的船舶。",
+      "denied": "您無權存取此工作區。",
+      "previous": "上一頁",
+      "next": "下一頁",
+      "vesselList": "船舶"
     }
   },
   "pairs": {
@@ -11503,6 +11519,8 @@
     "m_5c0a1d3e7b9f2802": "IMDG 貨物檢查",
     "m_5c0a1d3e7b9f2803": "散貨準備情況",
     "m_5c0a1d3e7b9f2804": "危險貨物應急",
-    "m_1305000000000171": "工作流程與審批"
+    "m_1305000000000171": "工作流程與審批",
+    "m_9a0c1205a0000001": "專案區",
+    "m_9a0c1205a0000002": "正在載入存取權限…"
   }
 }
