@@ -20,7 +20,7 @@ Bu sayfada bir geminin **siber vakaları** tutulur; türü **Siber** olan açık
 - Adımlar üç şirket kuralı kullanır: önem ölçeği, müdahale yöntemi, geri yükleme ve kapatma kuralı. Sayfa eksik kuralı adıyla gösterir ve girildiği yere götürür. Kural, kimin onaylayabileceğini de belirtir.
 - Emniyet olayları için `hse.safety_event.read` gerekir. Gizli bildirimler bu sayfada hiçbir zaman görünmez ve sayılmaz.
 - Vaka açmak veya değiştirmek için bir gemi seçin.
-- Yetkiler tek tek verilir, paket hâlinde verilmez. Özellikle `cyber.ot.authorize` gemideki her kişiye ayrı verilir. Vakayı yazan veya değiştiren ya da bir önlemi uygulayan kişi, bu vakanın önlemlerini yetkilendiremez, geri gönderemez, reddedemez, doğrulayamaz veya çürütemez. Bu yüzden bir gemi sistemi vakası, bildiren kişiye ek olarak en az üç yetkili kişi ister; yalnız BT vakası iki kişi ister.
+- Yetkiler tek tek verilir, paket hâlinde verilmez. Özellikle `cyber.ot.authorize` gemideki her kişiye ayrı verilir. Vakayı yazan veya değiştiren ya da bir önlemi uygulayan kişi, bu vakanın önlemlerini yetkilendiremez, geri gönderemez, reddedemez, doğrulayamaz veya çürütemez. Bu yüzden bir gemi sistemi vakası üç yetkili kişi ister: yazan, karar veren ve gemideki sorumlu. Yalnız BT vakası iki kişi ister.
 - Kurgusal örnekte kapatma kuralının izleme süresi 60 dakikadır. Kendi kuralınız kendi süresini belirler.
 
 ## Adım adım

@@ -20,7 +20,7 @@ This page keeps the **cyber cases** of a ship and lists the open safety events w
 - The steps use three company rules: the severity scale, the response method and the rule for restoring and closing. The page names a missing rule and leads to the place where it is entered. A rule also names who may approve.
 - For the safety events you need `hse.safety_event.read`. Confidential reports never appear on this page and are never counted here.
 - Choose a ship to open or change a case.
-- Rights are granted one by one, never as a bundle. `cyber.ot.authorize` in particular is given to each person on board separately. Whoever wrote or changed the case, or carries out a measure, cannot authorize, return, reject, confirm or deny measures of this case. A case on a ship system therefore needs at least three people with rights plus the one who reports it; a pure IT case needs two.
+- Rights are granted one by one, never as a bundle. `cyber.ot.authorize` in particular is given to each person on board separately. Whoever wrote or changed the case, or carries out a measure, cannot authorize, return, reject, confirm or deny measures of this case. A case on a ship system therefore needs three people with rights: the writer, the decider and the person on board. A pure IT case needs two.
 - In the fictional example the closure rule has a monitoring time of 60 minutes. Your own rule sets its own time.
 
 ## Step by step
