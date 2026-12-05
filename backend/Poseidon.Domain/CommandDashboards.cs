@@ -157,9 +157,9 @@ public static class CommandDashboards
         new("cargo_conditions", "OPERATIONS", Record, null, Configured: false),
         new("cargo_rules", "OPERATIONS", Record, null, Configured: false),
         new("cargo_response_content", "OPERATIONS", Record, null, Configured: false),
-        new("operation_plan", "OPERATIONS", Record, null, Configured: false),
-        new("navigation_observation", "OPERATIONS", Record, null, Configured: false),
-        new("environmental_record_book", "OPERATIONS", Record, null, Configured: false),
+        new("operation_plan", "OPERATIONS", Record, "ship-operations"),
+        new("navigation_observation", "OPERATIONS", Record, "colreg-navigation"),
+        new("environmental_record_book", "OPERATIONS", Record, "environmental-records"),
         new("dpa_receipts", "ASSURANCE", Task, null, Configured: false),
         new("knowledge_review", "ASSURANCE", Task, null, Configured: false),
         new("evidence_set", "ASSURANCE", Record, null, Configured: false),
@@ -171,10 +171,10 @@ public static class CommandDashboards
         new("audit_programme", "ASSURANCE", Record, null, Configured: false),
         new("auditor_assignment", "ASSURANCE", Record, null, Configured: false),
         new("ism_company_records", "ASSURANCE", Record, null, Configured: false),
-        new("dmlc_records", "ASSURANCE", Record, null, Configured: false),
-        new("security_records", "ASSURANCE", Record, null, Configured: false),
-        new("ballast_records", "OPERATIONS", Record, null, Configured: false),
-        new("loadline_measurement", "OPERATIONS", Record, null, Configured: false),
+        new("dmlc_records", "ASSURANCE", Record, "mlc-certification"),
+        new("security_records", "ASSURANCE", Record, "isps-security"),
+        new("ballast_records", "OPERATIONS", Record, "bwm-compliance"),
+        new("loadline_measurement", "OPERATIONS", Record, "loadline-control"),
         new("connector_records", "ADMINISTRATION", Record, "connector-catalog"),
         new("mapping_records", "ADMINISTRATION", Record, "integration-mapping"),
         // 63.02 §9-14: every run of an approved connector, and the runs that wait for a person.
@@ -195,11 +195,11 @@ public static class CommandDashboards
         new("device_queue", "OWN", Record, null, Configured: false),
         new("equipment_labels", "OWN", Record, null, Configured: false),
         new("assigned_work_orders", "OWN", Task, null, Configured: false),
-        new("employment_agreements", "CREW", Record, null, Configured: false),
-        new("wage_repatriation", "CREW", Record, null, Configured: false),
+        new("employment_agreements", "CREW", Record, "seafarer-welfare"),
+        new("wage_repatriation", "CREW", Record, "seafarer-welfare"),
         new("onboard_complaints", "CREW", Record, null, Configured: false),
-        new("welfare_inspections", "CREW", Record, null, Configured: false),
-        new("medical_access", "CREW", Record, null, Configured: false),
+        new("welfare_inspections", "CREW", Record, "seafarer-welfare"),
+        new("medical_access", "CREW", Record, "seafarer-welfare"),
         // SCREENS-REMAINING-B: sources the remaining screens ask for and nobody records or has approved.
         new("package_catalogue", "ADMINISTRATION", Record, null, Configured: false),
         new("crew_duty", "OWN", Record, null, Configured: false),
@@ -268,7 +268,7 @@ public static class CommandDashboards
             ["departure_decisions", "deck_log_reviews", "engine_log_reviews", "port_sof_open", "downtime_open", "noon_reports"], [],
             ["ship-operations", "voyage-live", "arrival-readiness", "environmental-ops", "colreg-navigation", "watch-handover", "departure-signoff", "noon-report", "deck-daily-log", "engine-daily-log",
                 "fuel-bunker-log", "port-activity-sof", "operational-downtime"], Queue: true) { Mode = ShipMode },
-        new("ship-operations", VesselRequired, ["port_events", "fuel_records", "port_sof_open", "downtime_open", "risk_reviews", "operation_plan"], ["port_events", "fuel_records"], [],
+        new("ship-operations", VesselRequired, ["port_events", "fuel_records", "port_sof_open", "downtime_open", "risk_reviews", "operation_plan"], ["port_events", "fuel_records", "operation_plan"], [],
             ["operations-workspace", "port-activity-sof", "fuel-bunker-log", "operational-downtime", "risk-assessment", "high-risk-work"]) { Mode = ShipMode },
         new("vessel-type-hub", VesselOptional, ["vessel_types", "vessel_types_missing", "type_profile"], ["vessel_types"], [],
             ["tanker-workspace", "oil-tanker-workspace", "chemical-tanker-workspace", "gas-tanker-workspace", "bulk-workspace", "container-workspace", "special-ship-profile", "tug-workspace", "fleet"]) { Facts = TypeFacts },
@@ -283,9 +283,9 @@ public static class CommandDashboards
             ["operations-workspace", "noon-report", "deck-daily-log", "port-activity-sof", "departure-signoff"]) { Mode = ShipMode },
         new("arrival-readiness", VesselRequired, ["noon_reports", "certificates", "critical_overdue_jobs", "condition_alerts", "risk_reviews", "safety_actions", "port_events", "arrival_assessment"], ["noon_reports", "port_events", "arrival_assessment"], [],
             ["operations-workspace", "voyage-live", "certificate-command-center", "pms-command-center", "port-activity-sof", "safety-events"]) { Mode = ShipMode },
-        new("environmental-ops", VesselRequired, ["environment_engine", "environment_deck", "fuel_records", "environmental_events", "environmental_record_book"], ["environment_engine", "environment_deck", "fuel_records"], [],
+        new("environmental-ops", VesselRequired, ["environment_engine", "environment_deck", "fuel_records", "environmental_events", "environmental_record_book"], ["environment_engine", "environment_deck", "fuel_records", "environmental_record_book"], [],
             ["operations-workspace", "engine-daily-log", "deck-daily-log", "fuel-bunker-log", "safety-events"]) { Mode = ShipMode },
-        new("colreg-navigation", VesselRequired, ["deck_navigation", "safety_events_open", "navigation_observation", "vessel_position"], ["deck_navigation"], [],
+        new("colreg-navigation", VesselRequired, ["deck_navigation", "safety_events_open", "navigation_observation", "vessel_position"], ["deck_navigation", "navigation_observation"], [],
             ["operations-workspace", "watch-handover", "deck-daily-log", "safety-events"]) { Mode = ShipMode },
         new("watch-handover", VesselRequired, ["deck_handover_notes", "engine_handover_notes", "handover"], ["deck_handover_notes", "engine_handover_notes", "handover"], [],
             ["operations-workspace", "colreg-navigation", "deck-daily-log", "engine-daily-log", "watchkeeping"]) { Mode = ShipMode },
@@ -347,22 +347,22 @@ public static class CommandDashboards
             ["audit-ready", "data-trust-center", "evidence-quality", "audit", "auditor-dashboard"]),
         new("ism-certification", VesselOptional, ["ism_certificates", "ism_company_records"], ["ism_certificates"], [], ["certificate-command-center", "ism-requirements", "assurance-review", "renewal-workflow"])
             { Facts = ["imo", "flag", "classSociety"] },
-        new("mlc-certification", VesselOptional, ["mlc_certificates", "dmlc_records"], ["mlc_certificates"], [], ["certificate-command-center", "mlc-control", "safe-manning", "renewal-workflow"])
+        new("mlc-certification", VesselOptional, ["mlc_certificates", "dmlc_records"], ["mlc_certificates", "dmlc_records"], [], ["certificate-command-center", "mlc-control", "safe-manning", "renewal-workflow"])
             { Facts = ["imo", "flag", "gt"] },
-        new("isps-security", VesselOptional, ["security_certificates", "security_records"], ["security_certificates"], [], ["certificate-command-center", "solas-chapters", "renewal-workflow"])
+        new("isps-security", VesselOptional, ["security_certificates", "security_records"], ["security_certificates", "security_records"], [], ["certificate-command-center", "solas-chapters", "renewal-workflow"])
             { Facts = ["imo", "flag"] },
-        new("bwm-compliance", VesselRequired, ["ballast_certificates", "environment_deck", "ballast_records"], ["ballast_certificates"], [],
+        new("bwm-compliance", VesselRequired, ["ballast_certificates", "environment_deck", "ballast_records"], ["ballast_certificates", "ballast_records"], [],
             ["certificate-command-center", "deck-daily-log", "environmental-ops", "environmental-records", "equipment"]) { Facts = ["imo", "flag", "gt", "buildDate", "tradingArea"] },
-        new("loadline-control", VesselRequired, ["loadline_certificates", "draught_records", "loadline_measurement"], ["loadline_certificates"], [],
+        new("loadline-control", VesselRequired, ["loadline_certificates", "draught_records", "loadline_measurement"], ["loadline_certificates", "loadline_measurement"], [],
             ["certificate-command-center", "port-activity-sof", "departure-signoff", "pre-survey-checklist"]) { Facts = ["imo", "flag", "loa", "breadth", "draft", "dwt"] },
-        new("environmental-records", VesselRequired, ["marpol_certificates", "environment_engine", "fuel_records", "environmental_history", "environmental_record_book"], ["marpol_certificates", "environmental_history"], [],
+        new("environmental-records", VesselRequired, ["marpol_certificates", "environment_engine", "fuel_records", "environmental_history", "environmental_record_book"], ["marpol_certificates", "environmental_history", "environmental_record_book"], [],
             ["environmental-ops", "marpol-control", "fuel-bunker-log", "engine-daily-log", "safety-events"]) { Facts = ["imo", "flag", "gt", "mainPropulsionKw"] },
         // SCREENS-REMAINING-A. 63.03 §13: one list of the caller's own work; nothing is started, completed or approved here.
         new("mobile-task-center", Self, ["own_documents", "own_actions", "own_reports", "own_workflow_tasks", "offline_conflicts", "offline_permissions", "assigned_work_orders", "crew_training", "device_queue"],
             ["own_documents", "own_actions", "own_reports", "offline_conflicts"], [], ["today", "mobile-operations", "offline-conflict-center", "document-compare", "safety-events", "voice-event-draft"], Queue: true),
         // 14.02 rows 929-951: MLC record points of one ship. It decides nothing about a seafarer, an agreement or compliance.
         new("seafarer-welfare", VesselRequired, ["mlc_certificates", "crew_terms", "rest_records", "employment_agreements", "wage_repatriation", "onboard_complaints", "welfare_inspections", "medical_access", "dmlc_records"],
-            ["mlc_certificates", "crew_terms", "rest_records"], [], ["mlc-certification", "mlc-control", "watchkeeping", "fatigue-intelligence", "crew-rotation-planner", "confidential-reporting"])
+            ["mlc_certificates", "crew_terms", "rest_records", "welfare_inspections", "dmlc_records"], [], ["mlc-certification", "mlc-control", "watchkeeping", "fatigue-intelligence", "crew-rotation-planner", "confidential-reporting"])
             { Mode = ShipMode, Facts = ["imo", "flag", "gt"] },
         // SCREENS-REMAINING-B. 64.01 §5 and §25: the recorded state of one ship or tug. No simulation, no prediction, no risk number.
         new("safety-digital-twin", VesselRequired,
