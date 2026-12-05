@@ -98,7 +98,9 @@ namespace Poseidon.Persistence.Migrations
                     PreviousHash = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
                     Hash = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
                     ActorId = table.Column<Guid>(type: "uuid", nullable: false),
-                    PostedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                    PostedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    AcceptanceId = table.Column<Guid>(type: "uuid", nullable: true),
+                    AcceptanceRevision = table.Column<long>(type: "bigint", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -151,7 +153,7 @@ namespace Poseidon.Persistence.Migrations
                 name: "CK_CompanyRule_State",
                 schema: "config",
                 table: "CompanyRules",
-                sql: "\"Revision\">0 AND \"Kind\" IN ('MOC_IMPACT_METHOD','ARRIVAL_CHECKLIST','VOYAGE_CLOSURE_RULE','GOVERNANCE_REVIEW_POLICY','GOVERNANCE_MANDATE_POLICY','GOVERNANCE_INDEPENDENCE_POLICY','CARGO_RULE_SET','SAFETY_CULTURE_METHOD','CUSTOMER_VALUE_METHOD','COPILOT_USE_RULE','CONFIDENTIAL_REPORTING_RULE','PORT_LIST','SUPPLIER_LIST','RECORD_BOOK_CODES') AND \"State\" IN ('DRAFT','APPROVED','SUPERSEDED','WITHDRAWN') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovalReason\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndedAt\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndReason\" IS NULL) AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\"<>'DRAFT' OR \"ApprovedBy\" IS NULL) AND (\"State\" IN ('SUPERSEDED','WITHDRAWN'))=(\"EndedBy\" IS NOT NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)");
+                sql: "\"Revision\">0 AND \"Kind\" IN ('MOC_IMPACT_METHOD','ARRIVAL_CHECKLIST','VOYAGE_CLOSURE_RULE','GOVERNANCE_REVIEW_POLICY','GOVERNANCE_MANDATE_POLICY','GOVERNANCE_INDEPENDENCE_POLICY','CARGO_RULE_SET','SAFETY_CULTURE_METHOD','CUSTOMER_VALUE_METHOD','COPILOT_USE_RULE','CONFIDENTIAL_REPORTING_RULE','PORT_LIST','SUPPLIER_LIST','RECORD_BOOK_CODES','LOADLINE_METHODS') AND \"State\" IN ('DRAFT','APPROVED','SUPERSEDED','WITHDRAWN') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovalReason\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndedAt\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndReason\" IS NULL) AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\"<>'DRAFT' OR \"ApprovedBy\" IS NULL) AND (\"State\" IN ('SUPERSEDED','WITHDRAWN'))=(\"EndedBy\" IS NOT NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)");
 
             migrationBuilder.CreateIndex(
                 name: "IX_ShipRecordEntries_TenantId_RecordId_Revision",
@@ -202,6 +204,21 @@ namespace Poseidon.Persistence.Migrations
                 END; $$;
                 CREATE TRIGGER ship_record_guard BEFORE UPDATE ON ship."ShipRecords" FOR EACH ROW EXECUTE FUNCTION ship.guard_ship_record();
 
+                -- At commit the head is exactly its newest version, and a verified version in force is a verification of this record.
+                CREATE FUNCTION ship.check_ship_record_head() RETURNS trigger LANGUAGE plpgsql AS $$
+                DECLARE last_revision bigint; last_state text; last_hash text; last_content text;
+                BEGIN
+                  SELECT r."Revision", r."State", r."Hash", r."ContentJson"::text INTO last_revision, last_state, last_hash, last_content FROM ship."ShipRecordRevisions" r
+                    WHERE r."TenantId"=NEW."TenantId" AND r."RecordId"=NEW."Id" ORDER BY r."Revision" DESC LIMIT 1;
+                  IF last_revision IS DISTINCT FROM NEW."Revision" OR last_state IS DISTINCT FROM NEW."State" OR last_hash IS DISTINCT FROM NEW."Hash" OR last_content IS DISTINCT FROM NEW."ContentJson"::text
+                  THEN RAISE EXCEPTION 'The record head does not match its newest version' USING ERRCODE='23514'; END IF;
+                  IF NEW."AcceptedRevision" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ship."ShipRecordRevisions" r
+                      WHERE r."TenantId"=NEW."TenantId" AND r."RecordId"=NEW."Id" AND r."Revision"=NEW."AcceptedRevision" AND r."Action"='VERIFY')
+                  THEN RAISE EXCEPTION 'The version in force is no verification of the record' USING ERRCODE='23514'; END IF;
+                  RETURN NULL;
+                END; $$;
+                CREATE CONSTRAINT TRIGGER ship_record_head_check AFTER INSERT OR UPDATE ON ship."ShipRecords" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION ship.check_ship_record_head();
+
                 CREATE FUNCTION ship.guard_ship_record_decision() RETURNS trigger LANGUAGE plpgsql AS $$
                 BEGIN
                   IF NEW."Action" IN ('VERIFY','INCONCLUSIVE','RETURN','ACCEPT_RETRACTION','REJECT_RETRACTION') AND EXISTS (
@@ -222,6 +239,10 @@ namespace Poseidon.Persistence.Migrations
                   IF NOT EXISTS (SELECT 1 FROM ship."ShipRecordRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."RecordId"=NEW."RecordId" AND r."Revision"=NEW."Revision" AND r."ActorId"=NEW."ActorId"
                       AND r."Action"=CASE WHEN NEW."EntryKind"='RETRACTION_NOTICE' THEN 'ACCEPT_RETRACTION' ELSE 'VERIFY' END)
                   THEN RAISE EXCEPTION 'A line needs a verified version' USING ERRCODE='23514'; END IF;
+                  IF (NEW."AcceptanceId" IS NULL)<>(NEW."AcceptanceRevision" IS NULL) OR NEW."AcceptanceId" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ship."ShipRecordRevisions" r
+                      JOIN ship."ShipRecords" h ON h."TenantId"=r."TenantId" AND h."Id"=r."RecordId"
+                      WHERE r."TenantId"=NEW."TenantId" AND r."RecordId"=NEW."AcceptanceId" AND r."Revision"=NEW."AcceptanceRevision" AND r."Action"='VERIFY' AND h."Kind"='BOOK_ACCEPTANCE' AND h."VesselId"=NEW."VesselId")
+                  THEN RAISE EXCEPTION 'A line names no verified acceptance of its vessel' USING ERRCODE='23514'; END IF;
                   RETURN NEW;
                 END; $$;
                 CREATE TRIGGER ship_record_entry_guard BEFORE INSERT ON ship."ShipRecordEntries" FOR EACH ROW EXECUTE FUNCTION ship.guard_ship_record_entry();
@@ -244,6 +265,15 @@ namespace Poseidon.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // Going back would remove the ship's own records with their history; it is refused while one exists.
+            migrationBuilder.Sql("""
+                DO $$ BEGIN
+                  IF EXISTS (SELECT 1 FROM ship."ShipRecords") THEN
+                    RAISE EXCEPTION 'Ship records exist; going back before ShipRecordBooks would delete them. Export and archive them, then remove them under a controlled procedure first.' USING ERRCODE='55000';
+                  END IF;
+                END $$;
+                """);
+
             migrationBuilder.DropTable(
                 name: "ShipRecordPages",
                 schema: "ship");
@@ -260,7 +290,7 @@ namespace Poseidon.Persistence.Migrations
                 name: "ShipRecords",
                 schema: "ship");
 
-            migrationBuilder.Sql("DROP FUNCTION ship.guard_ship_record_page(); DROP FUNCTION ship.guard_ship_record_entry(); DROP FUNCTION ship.guard_ship_record_decision(); DROP FUNCTION ship.guard_ship_record(); DROP FUNCTION ship.reject_ship_record_mutation();");
+            migrationBuilder.Sql("DROP FUNCTION ship.check_ship_record_head(); DROP FUNCTION ship.guard_ship_record_page(); DROP FUNCTION ship.guard_ship_record_entry(); DROP FUNCTION ship.guard_ship_record_decision(); DROP FUNCTION ship.guard_ship_record(); DROP FUNCTION ship.reject_ship_record_mutation();");
 
             migrationBuilder.DropCheckConstraint(
                 name: "CK_CompanyRule_State",

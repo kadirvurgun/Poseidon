@@ -121,17 +121,62 @@ public sealed class ShipRecordPolicyTests
         Assert.Null(ShipRecordPolicy.Total(ShipRecordPolicy.OilOne, Oil(null)));
         Assert.Null(ShipRecordPolicy.Total(ShipRecordPolicy.Ballast, new(new() { ["operation"] = K(ShipRecordPolicy.Circulation) }, [Tank("5")])));
         Assert.Null(ShipRecordPolicy.Total(ShipRecordPolicy.Security, new(new(), [])));
+        // L5: the book says why there is no total.
+        Assert.Null(ShipRecordPolicy.TotalGap(ShipRecordPolicy.OilOne, Oil(null, Tank("10.5"))));
+        Assert.Equal("MISSING_PART", ShipRecordPolicy.TotalGap(ShipRecordPolicy.OilOne, Oil(null, Tank("10.5"), Tank(null, ShipRecordPolicy.Missing))));
+        Assert.Equal("DISPUTED_PART", ShipRecordPolicy.TotalGap(ShipRecordPolicy.OilOne, Oil(null, Tank("10.5"), Tank("1", ShipRecordPolicy.Disputed))));
+        Assert.Equal("MIXED_UNITS", ShipRecordPolicy.TotalGap(ShipRecordPolicy.OilOne, Oil(null, Tank("10.5"), Tank("1", unit: "t"))));
+        Assert.Equal("NO_AMOUNTS", ShipRecordPolicy.TotalGap(ShipRecordPolicy.OilOne, Oil(null)));
+        Assert.Equal("CIRCULATION", ShipRecordPolicy.TotalGap(ShipRecordPolicy.Ballast, new(new() { ["operation"] = K(ShipRecordPolicy.Circulation) }, [Tank("5")])));
+        Assert.Equal("OPERATION_UNKNOWN", ShipRecordPolicy.TotalGap(ShipRecordPolicy.OilOne, new(new(), [Tank("5")])));
+        Assert.Null(ShipRecordPolicy.TotalGap(ShipRecordPolicy.Security, new(new(), [])));
     }
 
+    // QA M2: a disputed quantity is not known, so the entry is not verified with it.
+    [Fact]
+    public void A_disputed_quantity_blocks_the_verification()
+    {
+        var disputed = Oil(null, Tank("12.5", ShipRecordPolicy.Disputed));
+        Assert.Empty(ShipRecordPolicy.Open(ShipRecordPolicy.OilOne, disputed));
+        Assert.Equal(["amounts"], ShipRecordPolicy.Unknowns(ShipRecordPolicy.OilOne, disputed));
+    }
+
+    // QA L6, 62.02 paragraph:689-691: a discharge answers where it took place; unknown special area blocks the verification.
+    [Fact]
+    public void A_discharge_answers_the_special_area()
+    {
+        var discharge = new ShipRecordContent(new() { ["operation"] = K("GARBAGE_DISCHARGE"), ["start_time"] = K("2026-12-04T08:00Z"), ["end_time"] = K("2026-12-04T09:00Z"), ["position"] = K("FICTIONAL 41N 29E"),
+            ["method"] = K("FICTIONAL by hand"), ["officer"] = K(Pin("crew-assignment")) }, [new(null, "FICTIONAL food waste", "0.2", "m3", ShipRecordPolicy.Measured)]);
+        Assert.Equal(["special_area"], ShipRecordPolicy.Open(ShipRecordPolicy.Garbage, discharge));
+        var unknown = discharge with { Fields = new(discharge.Fields) { ["special_area"] = U() } };
+        Assert.Empty(ShipRecordPolicy.Open(ShipRecordPolicy.Garbage, unknown));
+        Assert.Equal(["special_area"], ShipRecordPolicy.Unknowns(ShipRecordPolicy.Garbage, unknown));
+        Assert.Empty(ShipRecordPolicy.Unknowns(ShipRecordPolicy.Garbage, discharge with { Fields = new(discharge.Fields) { ["special_area"] = K("FICTIONAL none reported") } }));
+        // A handover ashore has no special area to answer.
+        var handover = discharge with { Fields = new(discharge.Fields) { ["operation"] = K("GARBAGE_HANDOVER") } };
+        Assert.Empty(ShipRecordPolicy.Open(ShipRecordPolicy.Garbage, handover));
+    }
+
+    // QA H1, 62.01 paragraph:340-341 and 2462: READY needs a known comparison under an approved method; a draft above the mark's draft stops.
     [Fact]
     public void The_load_line_result_is_ready_only_when_every_fact_is_known()
     {
         var c = new Dictionary<string, ShipFact>
         {
             ["marks_visible"] = K("YES"), ["closures"] = K("EFFECTIVE_REPORTED"), ["freeing_ports"] = K("CLEAR"), ["summer_freeboard"] = K("2100"), ["summer_draft"] = K("9.5"),
-            ["draft_forward"] = K("8.1"), ["draft_aft"] = K("8.4"), ["zone"] = K("FICTIONAL summer zone"), ["seasonal_mark"] = K("S")
+            ["draft_forward"] = K("8.1"), ["draft_aft"] = K("8.4"), ["zone"] = K("FICTIONAL summer zone"), ["seasonal_mark"] = K("S"), [ShipRecordPolicy.ComparisonMethod] = K(Pin("loadline-method"))
         };
         Assert.Equal("READY", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(c, [])));
+        // Without an approved method nothing is compared: unknown, never ready.
+        Assert.Equal("UNKNOWN", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(c.Where(f => f.Key != ShipRecordPolicy.ComparisonMethod).ToDictionary(), [])));
+        Assert.Equal("UNKNOWN", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(new(c) { [ShipRecordPolicy.ComparisonMethod] = U() }, [])));
+        // Drafts above the summer draft stop, with or without a method; the seasonal mark's draft is the limit when it is recorded.
+        Assert.Equal("NO_GO", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(new(c) { ["draft_forward"] = K("10.2"), ["draft_aft"] = K("10.4") }, [])));
+        Assert.Equal("NO_GO", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(new Dictionary<string, ShipFact>(c) { ["draft_aft"] = K("9.51") }.Where(f => f.Key != ShipRecordPolicy.ComparisonMethod).ToDictionary(), [])));
+        Assert.Equal("NO_GO", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(new(c) { ["seasonal_draft"] = K("8.3") }, [])));
+        Assert.Equal("READY", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(new(c) { ["seasonal_draft"] = K("9.7"), ["draft_aft"] = K("9.6") }, [])));
+        // A draft that is not read is no comparison.
+        Assert.Equal("UNKNOWN", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(new(c) { ["draft_aft"] = U() }, [])));
         Assert.Equal("UNKNOWN", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(new(c) { ["zone"] = U() }, [])));
         Assert.Equal("UNKNOWN", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(new(c) { ["defect_ref"] = U() }, [])));
         Assert.Equal("NO_GO", ShipRecordPolicy.LoadLineResult(ShipRecordPolicy.LoadLine, new(new(c) { ["freeing_ports"] = K("BLOCKED") }, [])));

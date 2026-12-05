@@ -146,6 +146,12 @@ internal sealed class RecordCodeReferenceReader() : CompanyListReferenceReader(C
     protected override bool Fits(string kind, RuleItem item) => item.Area == kind;
 }
 
+// 62.01 paragraph:340 and 2461-2467: the comparison method of a load line check is one the company approved; the product names none.
+internal sealed class LoadLineMethodReferenceReader() : CompanyListReferenceReader(CompanyRulePolicy.LoadLineMethods, "loadline-method")
+{
+    public override bool Supports(string kind, string field) => kind == ShipRecordPolicy.LoadLine && field == ShipRecordPolicy.ComparisonMethod;
+}
+
 // 60.01 paragraph:1555: a tank is an asset of the equipment list of this vessel, not a list of its own.
 internal sealed class EquipmentReferenceReader : IDailyReferenceReader
 {

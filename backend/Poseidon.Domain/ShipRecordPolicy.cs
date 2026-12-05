@@ -36,7 +36,9 @@ public static class ShipRecordPolicy
     public static bool IsWelfare(string kind) => kind is Welfare or Dmlc;
 
     public const string ReadPermission = "operations.record.read", WritePermission = "operations.record.write", VerifyPermission = "operations.record.verify",
-        WelfareReadPermission = "crew.welfare.read", WelfareWritePermission = "crew.welfare.write", WelfareVerifyPermission = "crew.welfare.verify";
+        WelfareReadPermission = "crew.welfare.read", WelfareWritePermission = "crew.welfare.write", WelfareVerifyPermission = "crew.welfare.verify",
+        // 62.02 paragraph:290: the company's record of an accepted electronic book is decided with its own right, which no role bundle carries.
+        AcceptanceVerifyPermission = "env.book.acceptance.verify";
 
     public const string Draft = "DRAFT", Submitted = "SUBMITTED", Returned = "RETURNED", Verified = "VERIFIED", Inconclusive = "INCONCLUSIVE", RetractionRequested = "RETRACTION_REQUESTED", Retracted = "RETRACTED", Withdrawn = "WITHDRAWN";
     public static readonly string[] States = [Draft, Submitted, Returned, Verified, Inconclusive, RetractionRequested, Retracted, Withdrawn];
@@ -111,6 +113,7 @@ public static class ShipRecordPolicy
             F("ssas_status", Select, Explained, ["PASS_REPORTED", "FAIL_REPORTED", "NOT_TESTED"]), F("security_action", Narrative), F("evidence_ref", Reference), F("notes", Narrative)],
         LoadLine => [F("observed_at", Instant, Required), F("assignment_document", Reference), F("summer_freeboard", Number, Explained, unit: "mm", min: 0), F("summer_draft", Number, Explained, unit: "m", min: 0),
             F("draft_forward", Number, Explained, unit: "m", min: 0), F("draft_aft", Number, Explained, unit: "m", min: 0), F("water_density", Number, unit: "t/m3", min: 0), F("zone", Text, Explained), F("seasonal_mark", Text, Explained),
+            F("seasonal_draft", Number, unit: "m", min: 0), F(ComparisonMethod, Reference),
             F("marks_visible", Select, Explained, ["YES", "ATTENTION", "NO"]), F("closures", Select, Explained, ["EFFECTIVE_REPORTED", "ATTENTION", "RESTRICTED"]), F("freeing_ports", Select, Explained, ["CLEAR", "ATTENTION", "BLOCKED"]),
             F("defect_ref", Reference), F("officer", Reference, Explained), F("evidence_ref", Reference), F("notes", Narrative)],
         Navigation => [F("observed_at", Instant, Required), .. Position, F("oow", Reference, Required), F("lookout", Reference, Explained), F("visibility", Text, Explained), F("weather", Text, Explained), F("speed", Number, Required, unit: "kn", min: 0, max: 100),
@@ -181,13 +184,17 @@ public static class ShipRecordPolicy
     // What the submission still needs: a value, or for an explained field the reason why nobody knows it.
     public static string[] Open(string kind, ShipRecordContent c)
     {
-        var open = Schema(kind).Where(f => f.Need != Optional && Applies(c, f) && c.Fields.GetValueOrDefault(f.Key) is var fact && fact?.State != "Known" && (f.Need == Required || fact is not { State: "Unknown", Reason: not null })).Select(f => f.Key).ToList();
+        var open = Schema(kind).Where(f => NeedOf(kind, c, f) != Optional && Applies(c, f) && c.Fields.GetValueOrDefault(f.Key) is var fact && fact?.State != "Known" && (NeedOf(kind, c, f) == Required || fact is not { State: "Unknown", Reason: not null })).Select(f => f.Key).ToList();
         if (HasAmounts(kind) && (c.Amounts.Length == 0 || c.Amounts.Any(a => a.TankId == null && a.Name == null || a.Quality != Missing && (a.Quantity == null || a.Unit == null)))) open.Add("amounts");
         return [.. open];
     }
     // 62.02 paragraph:240-271: a book entry is verified only with all facts known; a record with unknown facts can be closed as not conclusive. The other records state what is known and what is not.
     public static string[] Unknowns(string kind, ShipRecordContent c) => !IsBook(kind) ? [] :
-        [.. Schema(kind).Where(f => f.Need != Optional && Applies(c, f) && c.Fields.GetValueOrDefault(f.Key)?.State != "Known").Select(f => f.Key), .. c.Amounts.Length == 0 || c.Amounts.Any(a => a.Quantity == null || a.Quality == Missing) ? new[] { "amounts" } : []];
+        // A disputed quantity is no known quantity (review M2).
+        [.. Schema(kind).Where(f => NeedOf(kind, c, f) != Optional && Applies(c, f) && c.Fields.GetValueOrDefault(f.Key)?.State != "Known").Select(f => f.Key), .. c.Amounts.Length == 0 || c.Amounts.Any(a => a.Quantity == null || a.Quality is Missing or Disputed) ? new[] { "amounts" } : []];
+    // 62.02 paragraph:689-691: where a discharge or a release took place, the special area is answered (a reported text, or why nobody knows it); it is never assumed.
+    public static readonly string[] Discharges = ["OILY_WATER_DISCHARGE", "NLS_WASH_DISCHARGE", "SEWAGE_DISCHARGE", "GARBAGE_DISCHARGE", "DISCHARGE_TO_SEA", "ACCIDENTAL_RELEASE"];
+    public static string NeedOf(string kind, ShipRecordContent c, ShipRecordField f) => IsBook(kind) && f.Key == "special_area" && Discharges.Contains(Known(c, "operation")) ? Explained : f.Need;
 
     // The sum of one unit. Null as soon as a part is missing or disputed, units differ, or the operation moves the same water in a circle.
     public static (string Quantity, string Unit)? Total(string kind, ShipRecordContent c)
@@ -197,11 +204,32 @@ public static class ShipRecordPolicy
         foreach (var a in c.Amounts) { if (a.Unit == null || a.Unit != unit || a.Quality is Missing or Disputed || !Decimal(a.Quantity, out var q)) return null; sum += q; }
         return (sum.ToString("0.######", CultureInfo.InvariantCulture), unit!);
     }
-    // 62.01 paragraph:341: the result of this component only. It is no departure release; what is not known stays unknown.
-    public static string? LoadLineResult(string kind, ShipRecordContent c) => kind != LoadLine ? null :
-        Known(c, "marks_visible") == "NO" || Known(c, "closures") == "RESTRICTED" || Known(c, "freeing_ports") == "BLOCKED" ? "NO_GO" :
-        Known(c, "marks_visible") == "YES" && Known(c, "closures") == "EFFECTIVE_REPORTED" && Known(c, "freeing_ports") == "CLEAR" && Known(c, "defect_ref") == null && c.Fields.GetValueOrDefault("defect_ref") == null &&
-        new[] { "summer_freeboard", "summer_draft", "draft_forward", "draft_aft", "zone", "seasonal_mark" }.All(k => Known(c, k) != null) ? "READY" : "UNKNOWN";
+    // Why there is no total: no amounts, the operation is not known, the water only circulates, a part is missing or disputed, or the units differ. Null: there is a total, or the record has no amounts.
+    public static string? TotalGap(string kind, ShipRecordContent c)
+    {
+        if (!HasAmounts(kind) || Total(kind, c) != null) return null;
+        if (c.Amounts.Length == 0) return "NO_AMOUNTS";
+        if (Known(c, "operation") is not { } operation) return "OPERATION_UNKNOWN";
+        if (operation == Circulation) return "CIRCULATION";
+        if (c.Amounts.Any(a => a.Quality == Missing || !Decimal(a.Quantity, out _))) return "MISSING_PART";
+        return c.Amounts.Any(a => a.Quality == Disputed) ? "DISPUTED_PART" : "MIXED_UNITS";
+    }
+
+    // 62.01 paragraph:340-341: the result of this component only. It is no departure release; what is not known stays unknown.
+    // A draft read directly above the draft of the recorded mark (the seasonal mark's draft when it is recorded, otherwise the summer draft) is a stop.
+    // A draft within it is READY only under the company's approved comparison method (a pinned entry of its approved method list); without one the
+    // comparison is not made and the result stays UNKNOWN (62.01 paragraph:2462 NO_APPROVED_METHOD). No mean draft, density or stability is computed.
+    public const string ComparisonMethod = "comparison_method";
+    public static string? LoadLineResult(string kind, ShipRecordContent c)
+    {
+        if (kind != LoadLine) return null;
+        if (Known(c, "marks_visible") == "NO" || Known(c, "closures") == "RESTRICTED" || Known(c, "freeing_ports") == "BLOCKED") return "NO_GO";
+        decimal? Number(string key) => Decimal(Known(c, key), out var value) ? value : null;
+        var limit = Number("seasonal_draft") ?? Number("summer_draft"); decimal? forward = Number("draft_forward"), aft = Number("draft_aft");
+        if (limit != null && (forward > limit || aft > limit)) return "NO_GO";
+        return Known(c, "marks_visible") == "YES" && Known(c, "closures") == "EFFECTIVE_REPORTED" && Known(c, "freeing_ports") == "CLEAR" && c.Fields.GetValueOrDefault("defect_ref") == null &&
+            new[] { "summer_freeboard", "summer_draft", "zone", "seasonal_mark", ComparisonMethod }.All(k => Known(c, k) != null) && limit != null && forward <= limit && aft <= limit ? "READY" : "UNKNOWN";
+    }
 
     // The word a list is filtered by: the operation of a book, the subject of a welfare record, the book of an acceptance, the part of a DMLC.
     public static string? Category(string kind, ShipRecordContent c) => Known(c, kind switch { Welfare => "category", Acceptance => "book", Dmlc => "part", Operation => "operation_type", _ => "operation" });

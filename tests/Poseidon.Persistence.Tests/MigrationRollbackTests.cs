@@ -63,7 +63,12 @@ public sealed class MigrationRollbackTests
         var up = string.Join(Environment.NewLine, migration.UpOperations.OfType<SqlOperation>().Select(o => o.Sql));
         foreach (var table in new[] { "\"ShipRecordRevisions\"", "\"ShipRecordEntries\"", "\"ShipRecordPages\"" }) Assert.Contains("ON ship." + table, up, StringComparison.Ordinal);
         Assert.Contains("TRUNCATE", up, StringComparison.Ordinal);
-        foreach (var function in new[] { "guard_ship_record()", "guard_ship_record_decision()", "guard_ship_record_entry()", "guard_ship_record_page()" }) Assert.Contains("FUNCTION ship." + function, up, StringComparison.Ordinal);
+        foreach (var function in new[] { "guard_ship_record()", "guard_ship_record_decision()", "guard_ship_record_entry()", "guard_ship_record_page()", "check_ship_record_head()" }) Assert.Contains("FUNCTION ship." + function, up, StringComparison.Ordinal);
+        // QA M5: the head is checked against its newest version at commit, so raw SQL cannot claim a verification.
+        Assert.Contains("CREATE CONSTRAINT TRIGGER ship_record_head_check AFTER INSERT OR UPDATE ON ship.\"ShipRecords\" DEFERRABLE INITIALLY DEFERRED", up, StringComparison.Ordinal);
+        // QA L4: going back refuses at the start while ship records exist.
+        var first = Assert.IsType<SqlOperation>(migration.DownOperations[0]).Sql;
+        Assert.Contains("RAISE EXCEPTION", first, StringComparison.Ordinal); Assert.Contains("FROM ship.\"ShipRecords\"", first, StringComparison.Ordinal);
     }
 
     // FIELDS-WORK QA L6: approved port and supplier lists exist by then. The older rule must not be checked against them, or the rollback stops halfway.

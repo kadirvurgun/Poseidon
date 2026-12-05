@@ -113,6 +113,7 @@ public static class DailyReferenceRegistration
         services.AddScoped<IDailyReferenceReader, CrewPositionReferenceReader>();
         services.AddScoped<IDailyReferenceReader, CompetenceReferenceReader>();
         services.AddScoped<IDailyReferenceReader, RecordCodeReferenceReader>();
+        services.AddScoped<IDailyReferenceReader, LoadLineMethodReferenceReader>();
         services.AddScoped<IDailyReferenceReader, ControlledDocumentReferenceReader>();
         services.AddScoped<IDailyReferenceReader, RequirementReferenceReader>();
         services.AddScoped<IDailyReferenceReader, RiskAssessmentReferenceReader>();

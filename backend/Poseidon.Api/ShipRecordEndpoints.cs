@@ -15,8 +15,9 @@ public sealed record ShipRecordStepCommand([property: JsonRequired] uint Expecte
 
 public sealed record ShipRecordTotalDto(string Quantity, string Unit);
 public sealed record ShipRecordEntryDto(long Sequence, string EntryKind, long? CorrectsSequence, long Revision, string Hash, DateTimeOffset PostedAt, bool PostedByYou, DateTimeOffset? SignedAt, bool SignedByYou);
-// Content is the version somebody works on; Accepted is the verified version in force, when it is an older one.
-public sealed record ShipRecordDto(Guid Id, string Kind, long Revision, uint Version, string State, string? Category, DateTimeOffset? OccurredAt, ShipRecordContent Content, ShipRecordTotalDto? Total, string? ComponentResult,
+// Content is the version somebody works on; Accepted is the verified version in force, when it is an older one. TotalGap says why there is no total.
+// ComponentResult is the load line result of the verified version in force only; a draft, a returned or a retracted record has none.
+public sealed record ShipRecordDto(Guid Id, string Kind, long Revision, uint Version, string State, string? Category, DateTimeOffset? OccurredAt, ShipRecordContent Content, ShipRecordTotalDto? Total, string? TotalGap, string? ComponentResult,
     long? AcceptedRevision, ShipRecordContent? Accepted, string[] Missing, string[] Unknowns, string[] Actions, bool CanEdit, DateTimeOffset SavedAt, ShipRecordEntryDto[] Entries);
 public sealed record ShipRecordHistoryDto(long Revision, string Action, string State, string? Cause, string? Reason, ShipRecordContent Content, bool ActorIsYou, DateTimeOffset SavedAt);
 // Id is the record id at the top, as every command answer names the record it wrote.
@@ -34,13 +35,20 @@ public static class ShipRecordEndpoints
     internal static bool Reads(TrustedActor? a, string kind) => a?.CanRead == true && a.Permissions.Contains(ShipRecordPolicy.IsWelfare(kind) ? ShipRecordPolicy.WelfareReadPermission : ShipRecordPolicy.ReadPermission) &&
         // Security records have the same wall as security documents, for every read, write, decision, link and count.
         (kind != ShipRecordPolicy.Security || ControlledDocumentEndpoints.Isps(a));
+    // The right to write; a link picker offers its options with it. Writing itself also needs a person (Authors).
     internal static bool Writes(TrustedActor? a, string kind, Guid vessel) => Reads(a, kind) && a!.HasWriteAttribution && a.CanEditVessel(vessel) &&
         a.Permissions.Contains(ShipRecordPolicy.IsWelfare(kind) ? ShipRecordPolicy.WelfareWritePermission : ShipRecordPolicy.WritePermission);
-    private static bool Verifies(HttpContext h, TrustedActor? a, string kind) => Reads(a, kind) && a!.HasWriteAttribution &&
-        a.Permissions.Contains(ShipRecordPolicy.IsWelfare(kind) ? ShipRecordPolicy.WelfareVerifyPermission : ShipRecordPolicy.VerifyPermission) && CertificateRenewalEndpoints.Human(h, a);
+    // Every statement of the ship is written, changed, recalled, withdrawn or retracted by one human membership; an AI or service account writes none of them.
+    private static bool Authors(HttpContext h, TrustedActor? a, string kind, Guid vessel) => Writes(a, kind, vessel) && CertificateRenewalEndpoints.Human(h, a!);
+    // 62.02 paragraph:290: the acceptance of an electronic book is decided with its own right, for a vessel the person may change.
+    private static bool Verifies(HttpContext h, TrustedActor? a, string kind, Guid vessel) => Reads(a, kind) && a!.HasWriteAttribution && CertificateRenewalEndpoints.Human(h, a) &&
+        (kind == ShipRecordPolicy.Acceptance ? a.Permissions.Contains(ShipRecordPolicy.AcceptanceVerifyPermission) && a.CanEditVessel(vessel) :
+            a.Permissions.Contains(ShipRecordPolicy.IsWelfare(kind) ? ShipRecordPolicy.WelfareVerifyPermission : ShipRecordPolicy.VerifyPermission));
     private static bool Exports(TrustedActor? a, string kind) => ShipRecordPolicy.IsBook(kind) && Reads(a, kind) && a!.Permissions.Contains("reporting.run.export");
-    private static bool May(HttpContext h, TrustedActor? a, string kind, Guid vessel, string action) => ShipRecordPolicy.DecisionActions.Contains(action) || action == ShipRecordPolicy.SignPage ? Verifies(h, a, kind) :
-        Writes(a, kind, vessel) && (action != ShipRecordPolicy.Submit || CertificateRenewalEndpoints.Human(h, a!));
+    private static bool May(HttpContext h, TrustedActor? a, string kind, Guid vessel, string action) => ShipRecordPolicy.DecisionActions.Contains(action) || action == ShipRecordPolicy.SignPage ? Verifies(h, a, kind, vessel) :
+        Authors(h, a, kind, vessel);
+    // The book is part of what a repeated request must match: the same key sent to another book is another command.
+    private static Guid KindId(string kind) => new(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes("poseidon.ship-record.kind|" + kind)).AsSpan(0, 16));
 
     public static void MapShipRecords(this IEndpointRouteBuilder app)
     {
@@ -48,15 +56,15 @@ public static class ShipRecordEndpoints
         g.MapGet("", (string kind, HttpContext h, PoseidonDbContext db) => List(kind, h, db)).WithName("ShipRecordList").Produces<ShipRecordListDto>();
         g.MapGet("/{id:guid}", (string kind, Guid id, HttpContext h, PoseidonDbContext db) => Detail(kind, id, h, db)).WithName("ShipRecordRead").Produces<ShipRecordDetailDto>();
         g.MapGet("/export", (string kind, HttpContext h, PoseidonDbContext db) => Export(kind, h, db)).WithName("ShipRecordExport").Produces(200, contentType: "text/csv");
-        g.MapPost("", (string kind, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<ShipRecordSaveCommand>(h, db, "ShipRecordSave", Command, true, null, null,
-                (a, v) => ShipRecordPolicy.Kinds.Contains(kind) && Writes(a, kind, v!.Value), c => c.Id, c => Save(h, kind, c), Fresh(h, kind)))
+        g.MapPost("", (string kind, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<ShipRecordSaveCommand>(h, db, "ShipRecordSave", Command, true, null, KindId(kind),
+                (a, v) => ShipRecordPolicy.Kinds.Contains(kind) && Authors(h, a, kind, v!.Value), c => c.Id, c => Save(h, kind, c), Fresh(h, kind)))
             .WithName("ShipRecordSave").Accepts<ShipRecordSaveCommand>("application/json").Produces<ShipRecordDetailDto>().Produces<RiskFailure>(422);
         g.MapPost("/{id:guid}/steps", (string kind, Guid id, HttpContext h, PoseidonDbContext db) =>
         {
             // Before the body is read any right on the record is enough; afterwards the right of exactly this step, also at the last check before the commit.
             string? action = null;
-            return RiskCommands.Run<ShipRecordStepCommand>(h, db, "ShipRecordStep", Command, true, id, null,
-                (a, v) => ShipRecordPolicy.Kinds.Contains(kind) && (action == null ? Writes(a, kind, v!.Value) || Verifies(h, a, kind) : May(h, a, kind, v!.Value, action)), _ => id,
+            return RiskCommands.Run<ShipRecordStepCommand>(h, db, "ShipRecordStep", Command, true, id, KindId(kind),
+                (a, v) => ShipRecordPolicy.Kinds.Contains(kind) && (action == null ? Authors(h, a, kind, v!.Value) || Verifies(h, a, kind, v!.Value) : May(h, a, kind, v!.Value, action)), _ => id,
                 c => { action = c.Command.Action; return Step(h, kind, c); }, Fresh(h, kind));
         }).WithName("ShipRecordStep").Accepts<ShipRecordStepCommand>("application/json").Produces<ShipRecordDetailDto>().Produces<RiskFailure>(422);
     }
@@ -117,7 +125,11 @@ public static class ShipRecordEndpoints
         if (cmd.Action == ShipRecordPolicy.SignPage) return await Sign(c, row);
         if (ShipRecordPolicy.Next(row.State, row.AcceptedRevision != null, cmd.Action) is not { } next) return RiskOutcome.Fail(409, "invalid_state");
         if (ShipRecordPolicy.DecisionActions.Contains(cmd.Action) && RiskCommands.AuthorIds(row.AuthorsJson).Contains(c.Actor.Id)) return RiskOutcome.Fail(403, "separation_of_duties");
+        // A retraction request is taken back only by the person who made it.
+        if (cmd.Action == ShipRecordPolicy.Recall && row.State == ShipRecordPolicy.RetractionRequested && await Requester(c.Db, row.Id, c.Ct) != c.Actor.Id) return RiskOutcome.Fail(403, "permission_denied");
         var content = ShipRecordPolicy.Read(row.ContentJson);
+        // A person named in the record (the officer, the officer of the watch, the seafarer) does not decide about it.
+        if (ShipRecordPolicy.DecisionActions.Contains(cmd.Action) && await NamesSelf(c.Db, await OwnPersons(c.Db, c.Actor.Id, c.Ct), content, c.Ct)) return RiskOutcome.Fail(403, "separation_of_duties");
         if (cmd.Action is ShipRecordPolicy.Submit or ShipRecordPolicy.Verify)
         {
             if (ShipRecordPolicy.Open(kind, content) is { Length: > 0 } open) return RiskOutcome.Fail(422, "required_fields_missing", open);
@@ -131,15 +143,31 @@ public static class ShipRecordEndpoints
             Set(row, accepted.ContentJson, ShipRecordPolicy.Read(accepted.ContentJson));
         }
         await Append(c.Db, row, cmd.Action, next, cmd.Cause, cmd.Reason, c.Actor.Id, c.Now, c.Ct);
-        if (ShipRecordPolicy.IsBook(kind) && cmd.Action is ShipRecordPolicy.Verify or ShipRecordPolicy.AcceptRetraction) await Post(c, row, cmd.Action);
+        if (ShipRecordPolicy.IsBook(kind) && cmd.Action is ShipRecordPolicy.Verify or ShipRecordPolicy.AcceptRetraction) await Post(h, c, row, cmd.Action);
         return RiskOutcome.Ok(row.Id, row.Revision);
     }
-    private static async Task Post(RiskContext<ShipRecordStepCommand> c, ShipRecord row, string action)
+    private static async Task<Guid?> Requester(PoseidonDbContext db, Guid record, CancellationToken ct) =>
+        await db.ShipRecordRevisions.AsNoTracking().Where(r => r.RecordId == record).OrderByDescending(r => r.Revision).Select(r => r.Action == ShipRecordPolicy.Retract ? (Guid?)r.ActorId : null).FirstOrDefaultAsync(ct);
+    // The people this account was confirmed for (the same list a shift case uses).
+    private static Task<Guid[]> OwnPersons(PoseidonDbContext db, Guid account, CancellationToken ct) =>
+        db.HrPersonAccounts.AsNoTracking().Where(x => x.AccountId == account && x.ApprovedBy != null).Select(x => x.PersonId).Distinct().ToArrayAsync(ct);
+    private static readonly string[] NamedPeople = ["officer", "oow", "lookout", "master_called_person", "pic", "sso", "mlc_seafarer"];
+    private static async Task<bool> NamesSelf(PoseidonDbContext db, Guid[] own, ShipRecordContent content, CancellationToken ct)
+    {
+        if (own.Length == 0) return false;
+        var assignments = NamedPeople.Select(k => content.Fields.GetValueOrDefault(k)).Where(f => f is { State: "Known" }).Select(f => DailyReferencePin.TryParse(f!.Value, out var pin) && pin.Source == "crew-assignment" ? pin.Id : Guid.Empty)
+            .Where(id => id != Guid.Empty).Distinct().ToArray();
+        return assignments.Length > 0 && await db.CrewAssignments.AsNoTracking().AnyAsync(x => assignments.Contains(x.Id) && own.Contains(x.PersonId), ct);
+    }
+    private static async Task Post(HttpContext h, RiskContext<ShipRecordStepCommand> c, ShipRecord row, string action)
     {
         var last = await c.Db.ShipRecordEntries.AsNoTracking().Where(e => e.VesselId == row.VesselId && e.Kind == row.Kind).OrderByDescending(e => e.Sequence).Select(e => new { e.Sequence, e.Hash }).FirstOrDefaultAsync(c.Ct);
         var earlier = await c.Db.ShipRecordEntries.AsNoTracking().Where(e => e.RecordId == row.Id).MaxAsync(e => (long?)e.Sequence, c.Ct); var sequence = (last?.Sequence ?? 0) + 1;
         var entryKind = action == ShipRecordPolicy.AcceptRetraction ? ShipRecordPolicy.RetractionNotice : earlier == null ? ShipRecordPolicy.Original : ShipRecordPolicy.Correction;
+        // 62.02 paragraph:291: the line keeps the acceptance that was in force when it was written, not the one of the day it is read.
+        var acceptance = await AcceptedBook(h, c.Db, c.Actor, row.VesselId, row.Kind, c.Ct);
         c.Db.ShipRecordEntries.Add(new() { TenantId = row.TenantId, VesselId = row.VesselId, Kind = row.Kind, Sequence = sequence, RecordId = row.Id, Revision = row.Revision, EntryKind = entryKind, CorrectsSequence = earlier, PreviousHash = last?.Hash,
+            AcceptanceId = acceptance?.Id, AcceptanceRevision = acceptance?.Revision,
             Hash = ShipRecordPolicy.EntryHash(last?.Hash, row.Kind, sequence, entryKind, row.Id, row.Revision, row.Hash), ActorId = c.Actor.Id, PostedAt = c.Now });
         await c.Db.SaveChangesAsync(c.Ct);
     }
@@ -163,30 +191,38 @@ public static class ShipRecordEndpoints
 
     private static async Task<ShipRecordDto[]> Rows(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, string kind, ShipRecord[] rows, CancellationToken ct)
     {
-        var ids = rows.Select(r => r.Id).ToArray(); bool writes = Writes(a, kind, vessel), verifies = Verifies(h, a, kind);
+        var ids = rows.Select(r => r.Id).ToArray(); bool writes = Authors(h, a, kind, vessel), verifies = Verifies(h, a, kind, vessel);
+        var own = verifies ? await OwnPersons(db, a.Id, ct) : [];
+        var requested = rows.Where(r => r.State == ShipRecordPolicy.RetractionRequested).Select(r => r.Id).ToArray();
+        var requesters = new Dictionary<Guid, Guid?>(); foreach (var id in requested) requesters[id] = await Requester(db, id, ct);
         // The verified version of a record that is being corrected.
         var older = rows.Where(r => r.AcceptedRevision != null && r.State is not (ShipRecordPolicy.Verified or ShipRecordPolicy.RetractionRequested or ShipRecordPolicy.Retracted)).Select(r => r.Id).ToArray();
+        var named = new HashSet<Guid>(); if (own.Length > 0) foreach (var r in rows) if (await NamesSelf(db, own, ShipRecordPolicy.Read(r.ContentJson), ct)) named.Add(r.Id);
         var accepted = older.Length == 0 ? [] : await (from r in db.ShipRecords.AsNoTracking().Where(r => older.Contains(r.Id))
             join v in db.ShipRecordRevisions.AsNoTracking() on new { r.TenantId, r.Id, Revision = r.AcceptedRevision!.Value } equals new { v.TenantId, Id = v.RecordId, v.Revision }
             select new { v.RecordId, v.ContentJson }).ToDictionaryAsync(v => v.RecordId, v => v.ContentJson, ct);
         var entries = ShipRecordPolicy.IsBook(kind) ? await db.ShipRecordEntries.AsNoTracking().Where(e => ids.Contains(e.RecordId)).OrderBy(e => e.Sequence).ToArrayAsync(ct) : [];
-        ShipRecordPage[] pages = []; long signed = 0; long? own = null;
+        ShipRecordPage[] pages = []; long signed = 0; long? wrote = null;
         if (entries.Length > 0)
         {
             long first = entries.Min(e => e.Sequence), last = entries.Max(e => e.Sequence);
             pages = await db.ShipRecordPages.AsNoTracking().Where(p => p.VesselId == vessel && p.Kind == kind && p.ToSequence >= first && p.FromSequence <= last).ToArrayAsync(ct); signed = await Signed(db, vessel, kind, ct);
-            if (verifies) own = await Written(db, db.ShipRecordEntries.AsNoTracking().Where(e => e.VesselId == vessel && e.Kind == kind), signed, a.Id).MinAsync(s => (long?)s, ct);
+            if (verifies) wrote = await Written(db, db.ShipRecordEntries.AsNoTracking().Where(e => e.VesselId == vessel && e.Kind == kind), signed, a.Id).MinAsync(s => (long?)s, ct);
         }
         return [.. rows.Select(r =>
         {
             var content = ShipRecordPolicy.Read(r.ContentJson); var author = RiskCommands.AuthorIds(r.AuthorsJson).Contains(a.Id); var lines = entries.Where(e => e.RecordId == r.Id).ToArray(); var total = ShipRecordPolicy.Total(kind, content);
             var open = ShipRecordPolicy.Open(kind, content); var unknown = ShipRecordPolicy.Unknowns(kind, content); var last = lines.LastOrDefault()?.Sequence;
             // A step is offered only to a person for whom the command accepts it. Links are checked by the step itself.
-            var actions = ShipRecordPolicy.Actions.Where(x => x != ShipRecordPolicy.Save && ShipRecordPolicy.Next(r.State, r.AcceptedRevision != null, x) != null && May(h, a, kind, vessel, x) && (!author || !ShipRecordPolicy.DecisionActions.Contains(x)) &&
+            var actions = ShipRecordPolicy.Actions.Where(x => x != ShipRecordPolicy.Save && ShipRecordPolicy.Next(r.State, r.AcceptedRevision != null, x) != null && May(h, a, kind, vessel, x) &&
+                (!(author || named.Contains(r.Id)) || !ShipRecordPolicy.DecisionActions.Contains(x)) && (x != ShipRecordPolicy.Recall || r.State != ShipRecordPolicy.RetractionRequested || requesters.GetValueOrDefault(r.Id) == a.Id) &&
                 (x is not (ShipRecordPolicy.Submit or ShipRecordPolicy.Verify) || open.Length == 0) && (x != ShipRecordPolicy.Verify || unknown.Length == 0)).ToList();
-            if (verifies && last > signed && !(own <= last)) actions.Add(ShipRecordPolicy.SignPage);
-            return new ShipRecordDto(r.Id, r.Kind, r.Revision, r.Version, r.State, r.Category, r.OccurredAt, content, total is { } t ? new(t.Quantity, t.Unit) : null, ShipRecordPolicy.LoadLineResult(kind, content), r.AcceptedRevision,
-                accepted.TryGetValue(r.Id, out var old) ? ShipRecordPolicy.Read(old) : null, open, unknown, [.. actions], writes && ShipRecordPolicy.Editable(r.State), r.SavedAt,
+            if (verifies && last > signed && !(wrote <= last)) actions.Add(ShipRecordPolicy.SignPage);
+            var old = accepted.GetValueOrDefault(r.Id) is { } json ? ShipRecordPolicy.Read(json) : null;
+            // The result of the verified version in force: the head itself when it is verified or its retraction is only requested, the older verified version while a correction is open.
+            var inForce = r.AcceptedRevision == null || r.State is ShipRecordPolicy.Retracted or ShipRecordPolicy.Withdrawn ? null : r.State is ShipRecordPolicy.Verified or ShipRecordPolicy.RetractionRequested ? content : old;
+            return new ShipRecordDto(r.Id, r.Kind, r.Revision, r.Version, r.State, r.Category, r.OccurredAt, content, total is { } t ? new(t.Quantity, t.Unit) : null, ShipRecordPolicy.TotalGap(kind, content),
+                inForce == null ? null : ShipRecordPolicy.LoadLineResult(kind, inForce), r.AcceptedRevision, old, open, unknown, [.. actions], writes && ShipRecordPolicy.Editable(r.State), r.SavedAt,
                 [.. lines.Select(e =>
                 {
                     var page = pages.SingleOrDefault(p => p.FromSequence <= e.Sequence && p.ToSequence >= e.Sequence);
@@ -203,20 +239,24 @@ public static class ShipRecordEndpoints
     }
 
     // What the company itself recorded about the acceptance of this book: a verified record, in force today, whose document is still in force.
-    private static async Task<ShipRecordContent?> AcceptedBook(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, string kind, CancellationToken ct)
+    private sealed record Acceptance(Guid Id, long Revision, ShipRecordContent Content);
+    private static async Task<Acceptance?> AcceptedBook(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, string kind, CancellationToken ct)
     {
         var now = RiskCommands.Now(h); var today = DateOnly.FromDateTime(now.UtcDateTime); const string acceptance = ShipRecordPolicy.Acceptance;
         var rows = await (from r in db.ShipRecords.AsNoTracking().Where(r => r.VesselId == vessel && r.Kind == acceptance && r.AcceptedRevision != null && r.State != ShipRecordPolicy.RetractionRequested && r.State != ShipRecordPolicy.Retracted)
                           join v in db.ShipRecordRevisions.AsNoTracking() on new { r.TenantId, r.Id, Revision = r.AcceptedRevision!.Value } equals new { v.TenantId, Id = v.RecordId, v.Revision }
-                          orderby v.SavedAt descending, v.RecordId select v.ContentJson).ToArrayAsync(ct);
-        foreach (var content in rows.Select(ShipRecordPolicy.Read))
+                          orderby v.SavedAt descending, v.RecordId select new { v.RecordId, v.Revision, v.ContentJson }).ToArrayAsync(ct);
+        foreach (var row in rows)
+        {
+            var content = ShipRecordPolicy.Read(row.ContentJson);
             if (ShipRecordPolicy.Category(acceptance, content) == kind && ShipRecordPolicy.OccurredAt(acceptance, content) is { } from && DateOnly.FromDateTime(from.UtcDateTime) <= today && !(ShipRecordPolicy.Until(content) < today) &&
-                await Broken(h, Links(db, a, vessel, acceptance, content, now), content, ct) == null) return content;
+                await Broken(h, Links(db, a, vessel, acceptance, content, now), content, ct) == null) return new(row.RecordId, row.Revision, content);
+        }
         return null;
     }
     private static async Task<ShipBookDto> Book(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, string kind, CancellationToken ct)
     {
-        var content = await AcceptedBook(h, db, a, vessel, kind, ct); string? known(string key) => content?.Fields.GetValueOrDefault(key)?.Value;
+        var content = (await AcceptedBook(h, db, a, vessel, kind, ct))?.Content; string? known(string key) => content?.Fields.GetValueOrDefault(key)?.Value;
         var lines = await db.ShipRecordEntries.Where(e => e.VesselId == vessel && e.Kind == kind).MaxAsync(e => (long?)e.Sequence, ct) ?? 0;
         var page = await db.ShipRecordPages.AsNoTracking().Where(p => p.VesselId == vessel && p.Kind == kind).OrderByDescending(p => p.ToSequence).Select(p => new { p.ToSequence, p.SignedAt }).FirstOrDefaultAsync(ct);
         return new(content == null ? "NOT_RECORDED" : "RECORDED_BY_COMPANY", known("accepted_by"), known("acceptance_document"), known("conditions"), content == null ? null : DateOnly.FromDateTime(ShipRecordPolicy.OccurredAt(ShipRecordPolicy.Acceptance, content)!.Value.UtcDateTime),
@@ -234,7 +274,7 @@ public static class ShipRecordEndpoints
         if (db.TenantId != a!.TenantId || !await Scope(db, a, vessel, ct)) return await RiskCommands.Fail(h, ReadAction, 404, "resource_not_found");
         var state = q["state"].ToString();
         var rows = await db.ShipRecords.AsNoTracking().Where(r => r.VesselId == vessel && r.Kind == kind && (state == "" || r.State == state)).OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Skip(skip).Take(Page + 1).ToArrayAsync(ct);
-        var result = new ShipRecordListDto(vessel, kind, ShipRecordPolicy.Schema(kind), await Rows(h, db, a, vessel, kind, [.. rows.Take(Page)], ct), rows.Length > Page, Writes(a, kind, vessel), Verifies(h, a, kind), Exports(a, kind),
+        var result = new ShipRecordListDto(vessel, kind, ShipRecordPolicy.Schema(kind), await Rows(h, db, a, vessel, kind, [.. rows.Take(Page)], ct), rows.Length > Page, Authors(h, a, kind, vessel), Verifies(h, a, kind, vessel), Exports(a, kind),
             ShipRecordPolicy.IsBook(kind) ? await Book(h, db, a, vessel, kind, ct) : null);
         return await Answer(h, ReadAction, kind, vessel, Results.Json(result, RiskCommands.Json));
     }
@@ -253,6 +293,14 @@ public static class ShipRecordEndpoints
         return Reads(RiskCommands.Actor(h), kind) ? result : await RiskCommands.Fail(h, action, 403, "permission_denied", id);
     }
 
+    // A spreadsheet formula is never written (55.01 paragraph:990); a negative number keeps its sign, as it is a number and no formula.
+    private static string Cell(string? value) => value is { Length: > 1 } && value[0] == '-' && ShipRecordPolicy.Decimal(value, out _) ? "\"" + value + "\"" : StandardReports.CsvCell(value);
+    private static string Csv(IEnumerable<string> columns, IEnumerable<IReadOnlyList<string?>> rows)
+    {
+        var text = new StringBuilder().AppendJoin(',', columns.Select(Cell)).Append("\r\n");
+        foreach (var row in rows) text.AppendJoin(',', row.Select(Cell)).Append("\r\n");
+        return text.ToString();
+    }
     private static string Stamp(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
     // The lines of one book as a company copy (62.02 paragraph:600-601). Names of linked records need the caller's own right on them.
     private static async Task<IResult> Export(string kind, HttpContext h, PoseidonDbContext db)
@@ -270,7 +318,13 @@ public static class ShipRecordEndpoints
                           orderby e.Sequence select new { Entry = e, r.ContentJson, r.Cause, r.Reason }).Take(MaxExport + 1).ToArrayAsync(ct);
         if (rows.Length > MaxExport) return await RiskCommands.Fail(h, ExportAction, 422, "record_limit_reached");
         var pages = await db.ShipRecordPages.AsNoTracking().Where(p => p.VesselId == vessel && p.Kind == kind).OrderBy(p => p.FromSequence).ToArrayAsync(ct);
-        var status = await AcceptedBook(h, db, a, vessel, kind, ct) == null ? "COMPANY RECORD - FLAG ACCEPTANCE NOT RECORDED" : "COMPANY RECORD - ACCEPTANCE RECORDED BY THE COMPANY";
+        // The acceptance each line was written under, as the line pinned it.
+        var pinned = rows.Where(r => r.Entry.AcceptanceId != null).Select(r => r.Entry.AcceptanceId!.Value).Distinct().ToArray();
+        var acceptances = pinned.Length == 0 ? [] : (await db.ShipRecordRevisions.AsNoTracking().Where(r => pinned.Contains(r.RecordId) && r.Action == ShipRecordPolicy.Verify).Select(r => new { r.RecordId, r.Revision, r.ContentJson }).ToArrayAsync(ct))
+            .ToDictionary(r => (r.RecordId, r.Revision), r => ShipRecordPolicy.Read(r.ContentJson));
+        string Status(ShipRecordEntry e) => e.AcceptanceId is { } id && acceptances.TryGetValue((id, e.AcceptanceRevision!.Value), out var accepted)
+            ? "COMPANY RECORD - ACCEPTANCE RECORDED BY THE COMPANY: " + (accepted.Fields.GetValueOrDefault("accepted_by")?.Value ?? "UNKNOWN") + " FROM " + (accepted.Fields.GetValueOrDefault("effective_from")?.Value ?? "UNKNOWN")
+            : "COMPANY RECORD - FLAG ACCEPTANCE NOT RECORDED";
         var fields = ShipRecordPolicy.Schema(kind); var names = new Dictionary<(string, string), string>(); var registry = DailyOperationsEndpoints.References(h); var links = new DailyReferenceContext(db, a, vessel, kind, RiskCommands.Now(h));
         async Task<string> Name(string field, string pin)
         {
@@ -281,7 +335,7 @@ public static class ShipRecordEndpoints
         var table = new List<IReadOnlyList<string?>>();
         foreach (var row in rows)
         {
-            var c = ShipRecordPolicy.Read(row.ContentJson); var e = row.Entry; var cells = new List<string?> { status, e.Sequence.ToString(CultureInfo.InvariantCulture), e.EntryKind, e.CorrectsSequence?.ToString(CultureInfo.InvariantCulture) ?? "", Stamp(e.PostedAt) };
+            var c = ShipRecordPolicy.Read(row.ContentJson); var e = row.Entry; var cells = new List<string?> { Status(e), e.Sequence.ToString(CultureInfo.InvariantCulture), e.EntryKind, e.CorrectsSequence?.ToString(CultureInfo.InvariantCulture) ?? "", Stamp(e.PostedAt) };
             foreach (var f in fields) cells.Add(c.Fields.GetValueOrDefault(f.Key) switch
             {
                 null => "", { State: "Known", Value: { } v } => f.Type == ShipRecordPolicy.Reference ? await Name(f.Key, v) : v, { Reason: var why } => "UNKNOWN" + (why == null ? "" : ": " + why)
@@ -289,11 +343,11 @@ public static class ShipRecordEndpoints
             var amounts = new List<string>();
             foreach (var x in c.Amounts) amounts.Add(ReferenceText.Join(x.TankId != null ? await Name(ShipRecordPolicy.TankField, x.TankId) : x.Name, x.Quantity ?? "UNKNOWN", x.Unit, x.Quality));
             var total = ShipRecordPolicy.Total(kind, c); var page = pages.SingleOrDefault(p => p.FromSequence <= e.Sequence && p.ToSequence >= e.Sequence);
-            cells.AddRange([string.Join("; ", amounts), total?.Quantity ?? "UNKNOWN", total?.Unit ?? "", row.Cause ?? "", row.Reason ?? "", page == null ? "NOT SIGNED" : Stamp(page.SignedAt), e.PreviousHash ?? "", e.Hash]);
+            cells.AddRange([string.Join("; ", amounts), total?.Quantity ?? "UNKNOWN: " + ShipRecordPolicy.TotalGap(kind, c), total?.Unit ?? "", row.Cause ?? "", row.Reason ?? "", page == null ? "NOT SIGNED" : Stamp(page.SignedAt), e.PreviousHash ?? "", e.Hash]);
             table.Add(cells);
         }
         string[] columns = ["record_status", "line", "line_kind", "replaces_line", "entered_at_utc", .. fields.Select(f => f.Key), "amounts", "total", "total_unit", "retraction_cause", "reason", "page_signed_at_utc", "previous_hash", "line_hash"];
-        var text = StandardReports.Csv(columns, table);
+        var text = Csv(columns, table);
         await RiskCommands.Audit(h, ExportAction, "Success", vessel);
         if (!Exports(RiskCommands.Actor(h), kind)) return await RiskCommands.Fail(h, ExportAction, 403, "permission_denied", vessel);
         return Results.File(Encoding.UTF8.GetBytes("﻿" + text), "text/csv; charset=utf-8", $"poseidon-{kind.ToLowerInvariant().Replace('_', '-')}.csv");

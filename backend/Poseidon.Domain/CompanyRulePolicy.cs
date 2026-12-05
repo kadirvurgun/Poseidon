@@ -27,10 +27,11 @@ public static class CompanyRulePolicy
     public const string MocImpact = "MOC_IMPACT_METHOD", Arrival = "ARRIVAL_CHECKLIST", VoyageClosure = "VOYAGE_CLOSURE_RULE",
         Review = "GOVERNANCE_REVIEW_POLICY", Mandate = "GOVERNANCE_MANDATE_POLICY", Independence = "GOVERNANCE_INDEPENDENCE_POLICY",
         Cargo = "CARGO_RULE_SET", Culture = "SAFETY_CULTURE_METHOD", Value = "CUSTOMER_VALUE_METHOD", Copilot = "COPILOT_USE_RULE", Reporting = "CONFIDENTIAL_REPORTING_RULE",
-        Ports = "PORT_LIST", Suppliers = "SUPPLIER_LIST", RecordCodes = "RECORD_BOOK_CODES";
-    public static readonly string[] Kinds = [MocImpact, Arrival, VoyageClosure, Review, Mandate, Independence, Cargo, Culture, Value, Copilot, Reporting, Ports, Suppliers, RecordCodes];
+        Ports = "PORT_LIST", Suppliers = "SUPPLIER_LIST", RecordCodes = "RECORD_BOOK_CODES", LoadLineMethods = "LOADLINE_METHODS";
+    public static readonly string[] Kinds = [MocImpact, Arrival, VoyageClosure, Review, Mandate, Independence, Cargo, Culture, Value, Copilot, Reporting, Ports, Suppliers, RecordCodes, LoadLineMethods];
     // Lists of the company: a code and a name per entry, no question and no answer.
-    public static bool IsList(string kind) => kind is Ports or Suppliers or RecordCodes;
+    // 62.01 paragraph:340 and 2461-2467: a draft is compared only under an approved method; the source names its shape but no approved method, so the company lists the ones it approved.
+    public static bool IsList(string kind) => kind is Ports or Suppliers or RecordCodes or LoadLineMethods;
     public const string Draft = "DRAFT", Approved = "APPROVED", Superseded = "SUPERSEDED", Withdrawn = "WITHDRAWN";
     public static readonly string[] States = [Draft, Approved, Superseded, Withdrawn];
     public const string ReadPermission = "config.read", DraftPermission = "config.draft", ApprovePermission = "config.approve";

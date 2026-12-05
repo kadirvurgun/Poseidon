@@ -55,6 +55,9 @@ public sealed class ShipRecordEntry : ITenantEntity
     public string Hash { get; set; } = "";
     public Guid ActorId { get; set; }
     public DateTimeOffset PostedAt { get; set; }
+    // The verified acceptance record of the book in force when the line was written; none: no acceptance was recorded then (62.02 paragraph:291).
+    public Guid? AcceptanceId { get; set; }
+    public long? AcceptanceRevision { get; set; }
 }
 // The signature of the responsible person under all lines since the last signature.
 public sealed class ShipRecordPage : ITenantEntity
