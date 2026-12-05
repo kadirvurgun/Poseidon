@@ -13,6 +13,7 @@ import { CopilotPanel, CustomerValuePanel, SafetyCulturePanel } from './Knowledg
 import { cargoSection, CargoRecordsPanel, cargoWord } from './CargoRecordsPanel'
 import { ruleCopyOf, RuleLine, rulesHref } from './CompanyRuleParts'
 import { CyberRecordsPanel, cyberSections, cyberWord } from './CyberRecordsPanel'
+import { shipSections, ShipRecordsPanel, shipWord } from './ShipRecordsPanel'
 import { dailyFields, type DailyKind } from './daily-report-fields'
 import { dailyOptionLabel } from './DailyReportFields'
 import { downtimeCodeLabel, downtimeFieldInfo } from './downtime-fields'
@@ -78,6 +79,7 @@ export function rowStateText(language: Locale, row: CommandRow): string {
     : row.kind === 'WatchHandover' || row.kind === 'Voyage' || row.kind === 'ArrivalAssessment' ? voyageWord(language, 'st_' + s)
     : row.kind.startsWith('Cyber') ? cyberWord(language, 'st_' + s)
     : row.kind === 'CargoCase' ? cargoWord(language, 'st_' + s)
+    : row.kind === 'ShipRecord' ? shipWord(language, 'st_' + s)
     : row.kind === 'DutyLedger' || row.kind === 'LearningCard' ? pick(planningCopy(language), 'st_' + s)
     : row.kind === 'PortActivity' ? pick(safety[language], 's_' + s) : undefined
   return own ?? pick(commandCopy[language], 'row_' + s) ?? (s === 'UNKNOWN' ? analytics[language].unknown : s === 'WITHHELD' ? analytics[language].withheld : s === 'UNREADABLE' ? commandCopy[language].unreadable : undefined) ?? pick(analytics[language], 'val_' + s) ?? s
@@ -104,6 +106,8 @@ export function factText(language: Locale, kind: string, fact: { key: string; va
   if (['ImportBatch', 'IntegrationRun', 'AssuranceImport', 'InvitationDelivery', 'OfflineReceipt'].includes(kind)) return { label: pick(commandCopy[language], 'fact_' + fact.key) ?? fact.key, value: fact.value }
   if (kind === 'CrewAssignment' || kind === 'DutyLedger') return { label: pick(commandCopy[language], 'fact_' + fact.key) ?? fact.key, value: fact.value }
   if (kind === 'Voyage' || kind === 'WatchHandover') return { label: voyageFact(language, fact.key), value: fact.value }
+  // A ship record row names its kind, its code and its time; the code keeps the word of the record screen.
+  if (kind === 'ShipRecord') return { label: shipWord(language, 'fact_' + fact.key) ?? fact.key, value: fact.key === 'occurred_at' ? fact.value : shipWord(language, 'o_' + fact.value) ?? shipWord(language, 'k_' + fact.value) ?? shipWord(language, 'r_' + fact.value) ?? fact.value }
   const daily = kind.endsWith('DailyLog') ? kind.slice(0, -8) as DailyKind : null, ship = kind === 'PortActivity' ? 'Port' : kind === 'FuelRecord' ? 'Fuel' : null
   const fields: readonly { key: string; en: string; tr: string }[] = daily ? dailyFields(daily) : ship ? shipOpsFields(ship) : kind === 'Downtime' ? downtimeFieldInfo() : []
   const option = daily ? (dailyFields(daily).some(f => f.key === fact.key && f.kind === 'enum') ? dailyOptionLabel(fact.value, language) : fact.value) : ship && ['activity_type', 'record_type', 'fuel_type'].includes(fact.key) ? shipOpsOptionLabel(fact.value, language === 'en')
@@ -121,7 +125,8 @@ const titleText = (language: Locale, row: CommandRow) => row.kind === 'SafetyEve
   : (row.kind === 'ImportBatch' || row.kind === 'IntegrationRun') && row.title ? pick(integration[language], 'ts_' + row.title) ?? row.title
   // The title of an offline row is the source code of the conflict screen.
   : row.kind.startsWith('Offline') && row.title ? pick(conflicts[language].sources, row.title) ?? (row.title === 'safetyEvent' ? linkText(language, 'safety-events') : row.title)
-  : row.kind === 'WatchHandover' ? voyageWord(language, 'dep_' + row.title) ?? row.title : row.title
+  : row.kind === 'WatchHandover' ? voyageWord(language, 'dep_' + row.title) ?? row.title
+  : row.kind === 'ShipRecord' && row.title ? shipWord(language, 'k_' + row.title) ?? row.title : row.title
 const sectionText = (language: Locale, key: string) => pick(commandCopy[language], 'sec_' + key) ?? pick(technical[language], 'sec_' + key) ?? key
 const utilityLabels: Record<string, string> = { 'system-health': 'pairs.m_4e40e458d82d0a06', 'notification-escalation': 'pairs.m_11fcfe7e5ea66ca5', 'offline-conflict-center': 'pairs.m_494839deca172186' }
 const linkText = (language: Locale, key: string) => Object.hasOwn(lensLabels, key) ? localizedTuple(lensLabels[key], language, 1) : utilityLabels[key] ? localizedText(language, utilityLabels[key]) : key
@@ -165,6 +170,7 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
   const own = data.sections.some(s => s.key === ownSection(data.screenId)) ? data.screenId as RecordScreen : null
   const cyber = cyberSections(data.screenId, data.vesselId).filter(key => data.sections.some(s => s.key === key))
   const cargo = data.sections.some(s => s.key === cargoSection(data.screenId)) ? cargoSection(data.screenId) : undefined
+  const shipOwn = shipSections(data.screenId, data.vesselId, data.sections.map(s => s.key))
   if (scope === 'VESSEL_REQUIRED' && !data.vesselId) return <section className="technical-panel"><p>{c.chooseVessel}</p>
     {!data.vessels.length ? <p role="status">{t.noVessels}</p> : <ul className="technical-list">{data.vessels.map(v =>
       <li key={v.id}><Button variant="link" onClick={() => onNavigate(`${path}?vessel=${v.id}`)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
@@ -174,7 +180,7 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
       : scope === 'VESSEL_OPTIONAL' && <EnterpriseField label={t.vessel} htmlFor="command-vessel"><select id="command-vessel" value="" onChange={e => onNavigate(`${path}?vessel=${e.target.value}`)}>
           <option value="">{t.allVessels}</option>{data.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></EnterpriseField>}
     <p className="technical-note">{t.asOf}: <time dateTime={data.asOf}>{data.asOf}</time> · {t.basis}</p>
-    <p className="technical-banner">{own || cyber.length > 0 || cargo ? voyageCopy[language].notice : c.notice}</p>
+    <p className="technical-banner">{own || cyber.length > 0 || cargo || shipOwn.length > 0 ? voyageCopy[language].notice : c.notice}</p>
     {data.context.length > 0 && <dl className="command-facts">{data.context.map(f => <div key={f.key} data-state={f.state}><dt>{contextText(language, f.key)}</dt>
       <dd>{f.value ?? (f.state === 'WITHHELD' ? t.withheld : f.state === 'UNREADABLE' ? c.unreadable : t.val_NOT_RECORDED)}</dd></div>)}</dl>}
     {data.screenId === 'command-center' && data.canSearch && <CommandSearch language={language} onNavigate={onNavigate}/>}
@@ -190,7 +196,8 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
     {own && data.vesselId && <VoyageRecordsPanel key={own + data.vesselId} screen={own} vessel={data.vesselId} language={language}/>}
     {cyber.length > 0 && <CyberRecordsPanel key={data.screenId + data.vesselId} sections={cyber} vessel={data.vesselId} language={language} onNavigate={onNavigate}/>}
     {cargo && data.vesselId && <CargoRecordsPanel key={data.screenId + data.vesselId} screen={data.screenId} vessel={data.vesselId} language={language} onNavigate={onNavigate}/>}
-    {sectionGroups.map(group => { const sections = data.sections.filter(s => s.group === group && s.key !== ownSection(data.screenId) && !cyber.includes(s.key) && s.key !== cargo); return sections.length > 0 &&
+    {shipOwn.length > 0 && data.vesselId && <ShipRecordsPanel key={data.screenId + data.vesselId} screen={data.screenId} sections={shipOwn} vessel={data.vesselId} language={language}/>}
+    {sectionGroups.map(group => { const sections = data.sections.filter(s => s.group === group && s.key !== ownSection(data.screenId) && !cyber.includes(s.key) && s.key !== cargo && !shipOwn.includes(s.key)); return sections.length > 0 &&
       <section key={group} aria-labelledby={'command-' + group} data-group={group}><h2 id={'command-' + group}>{pick(c, 'group_' + group)}</h2>
         {sections.map(s => <SectionPanel key={s.key} section={s} folded={queued} data={data} t={t} c={c} language={language} onNavigate={onNavigate}/>)}</section> })}
     {data.links.length > 0 && <nav className="technical-panel" aria-label={c.related}><h2>{c.related}</h2><ul className="command-links">{data.links.map(l =>

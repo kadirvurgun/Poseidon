@@ -91,6 +91,11 @@ public static class CompanyRuleFixtures
             [new("FIC-DRILL", "FICTIONAL drill record", null, null, null, "FICTIONAL drill control"), new("FIC-INSPECTION", "FICTIONAL inspection report", null, null, null, "FICTIONAL inspection control")] },
         CompanyRulePolicy.Drills => CompanyRuleContent.Empty with { Title = "FICTIONAL drill intervals", Basis = Basis, Items =
             [new("FIRE", "FICTIONAL fire drill", "FIRE", null, null, IntervalDays: 30), new("ABANDON", "FICTIONAL abandon ship drill", "ABANDON_SHIP", null, null, IntervalDays: 30), new("POLLUTION", "FICTIONAL pollution drill", "POLLUTION", null, null, IntervalDays: 180)] },
+        CompanyRulePolicy.RecordCodes => CompanyRuleContent.Empty with { Title = "FICTIONAL record book codes", Basis = Basis, Items =
+            [new("FIC-OIL-1", "FICTIONAL transfer of oil residue", ShipRecordPolicy.OilOne, null, null), new("FIC-GARBAGE-1", "FICTIONAL garbage given ashore", ShipRecordPolicy.Garbage, null, null), new("FIC-BALLAST-1", "FICTIONAL ballast uptake", ShipRecordPolicy.Ballast, null, null)] },
+        // A draft only: the method stays unapproved until another person approves it, so no seeded load line check reads READY.
+        CompanyRulePolicy.LoadLineMethods => CompanyRuleContent.Empty with { Title = "FICTIONAL load line comparison methods", Basis = Basis, Items =
+            [new("FIC-DIRECT-DRAFT", "FICTIONAL direct reading of each draft against the draft of the recorded mark", null, null, null)] },
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

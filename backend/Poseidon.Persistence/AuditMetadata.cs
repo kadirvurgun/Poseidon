@@ -287,6 +287,24 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             return new(handoverRevision.VesselId, handoverRevision.HandoverId, "WatchHandoverRevision", null, handoverRevision.Revision, Fields(
                 Field("State", null, Closed(handoverRevision.State, WatchHandoverPolicy.States)), Field("Content", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld"),
                 Field("Binding", null, "DeclaredUnverified")));
+        // The audit names the book and the state only. A security record is shown without its kind, its time and its content.
+        if (entry.Entity is ShipRecord shipRecord)
+            return new(shipRecord.VesselId, shipRecord.Id, "ShipRecord", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, shipRecord.Revision, Fields(
+                Field("Kind", null, shipRecord.Kind == ShipRecordPolicy.Security ? "RESTRICTED" : Closed(shipRecord.Kind, ShipRecordPolicy.Kinds)),
+                Field("State", entry.State == EntityState.Added ? null : Closed((string)entry.Property("State").OriginalValue!, ShipRecordPolicy.States), Closed(shipRecord.State, ShipRecordPolicy.States)),
+                Field("AcceptedRevision", null, shipRecord.AcceptedRevision is { } acceptedRecord ? Number(acceptedRecord) : null), Field("Content", null, null, "ValuesWithheld")));
+        if (entry.Entity is ShipRecordRevision shipRecordRevision)
+            return new(shipRecordRevision.VesselId, shipRecordRevision.RecordId, "ShipRecordRevision", null, shipRecordRevision.Revision, Fields(
+                Field("State", null, Closed(shipRecordRevision.State, ShipRecordPolicy.States)), Field("Operation", null, Closed(shipRecordRevision.Action, ShipRecordPolicy.Actions)),
+                Field("Content", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "DeclaredUnverified")));
+        if (entry.Entity is ShipRecordEntry shipRecordEntry)
+            return new(shipRecordEntry.VesselId, shipRecordEntry.RecordId, "ShipRecordEntry", null, shipRecordEntry.Revision, Fields(
+                Field("Kind", null, Closed(shipRecordEntry.Kind, ShipRecordPolicy.Books)), Field("EntryKind", null, Closed(shipRecordEntry.EntryKind, ShipRecordPolicy.EntryKinds)),
+                Field("Sequence", null, Number(shipRecordEntry.Sequence)), Field("Binding", null, "OwnerReference")));
+        if (entry.Entity is ShipRecordPage shipRecordPage)
+            return new(shipRecordPage.VesselId, shipRecordPage.VesselId, "ShipRecordPage", null, null, Fields(
+                Field("Kind", null, Closed(shipRecordPage.Kind, ShipRecordPolicy.Books)), Field("FromSequence", null, Number(shipRecordPage.FromSequence)), Field("ToSequence", null, Number(shipRecordPage.ToSequence)),
+                Field("Binding", null, "OwnerReference")));
         if (entry.Entity is Voyage voyage)
             return new(voyage.VesselId, voyage.Id, "Voyage", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, voyage.Revision, Fields(
                 Field("State", entry.State == EntityState.Added ? null : Closed((string)entry.Property("State").OriginalValue!, VoyagePolicy.States), Closed(voyage.State, VoyagePolicy.States)),
@@ -1547,7 +1565,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     internal static readonly string[] RiskOperations = ["RiskAssessmentCreate", "RiskAssessmentUpdate", "RiskAssessmentSubmit", "RiskAssessmentReview",
         "RiskAssessmentAmend", "RiskAssessmentAcknowledge", "RiskTemplateCreate", "RiskTemplateUpdate", "RiskTemplateSubmit", "RiskTemplateReview",
         "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodPublish",
-        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
+        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "ShipRecordSave", "ShipRecordStep", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
         "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord", "ManagementReviewCancel", "ManagementReviewStepRecord",
         "ConnectorCreate", "ConnectorDraftSave", "ConnectorSubmit", "ConnectorDecide", "ConnectorRevise", "ConnectorRetire", "IntegrationMappingCreate", "IntegrationMappingDraftSave", "IntegrationMappingSubmit", "IntegrationMappingDecide", "IntegrationMappingRevise", "IntegrationMappingRetire",
         "RecommendationCreate", "RecommendationPlan", "RecommendationStep", "RecognitionProgramSave", "RecognitionProgramSubmit", "RecognitionProgramDecide", "RecognitionProgramClose", "RecognitionNominationSave", "RecognitionNominationSubmit", "RecognitionNominationDecide", "RecognitionNominationWithdraw",

@@ -2,13 +2,15 @@
 key: ship-operations
 title: Ship operation records
 roles: [Master, Crew / OOW, Chief Engineer]
-permissions: [directory.read]
+permissions: [directory.read, operations.record.read, operations.record.write, operations.record.verify]
 related: [operations-workspace, port-activity-sof, fuel-bunker-log, operational-downtime]
 screenshots: []
 reviewed: false
 ---
 ## What this page is for
 This page shows the port events, fuel records, open downtime and risk assessments in review of the selected ship **in time order**. Each row shows the values written in the record.
+
+The panel **Ship records** on this page holds the plans of ship operations. Each record is a company record kept for the ship.
 
 ## Who uses it
 - **Master and Chief Officer:** to follow port events and cargo work.
@@ -17,6 +19,7 @@ This page shows the port events, fuel records, open downtime and risk assessment
 ## Before you start
 - You need directory read permission (`directory.read`) and the module read permission of at least one main list of this page. Lists you may not read are not on the page.
 - The page covers ships only; tugs are not listed.
+- To read the ship records you need `operations.record.read`; to write them `operations.record.write`; to verify them `operations.record.verify`.
 
 ## Step by step
 1. Open the page and choose a vessel in the list. No vessel is selected for you.
@@ -24,15 +27,19 @@ This page shows the port events, fuel records, open downtime and risk assessment
 3. Find the records to complete in **Port records (SOF) that are not final**.
 4. Press the name of a record to open the screen that owns it, and do the work there.
 5. Come back to the page and press **Refresh**.
+6. In **Ship records**: choose the record kind, write a draft (each field is known with a value, unknown with its reason, or not answered), submit it, and let another person verify it. A correction is a new version; the old text stays readable in the history.
 
 ## What the states mean
 - **Declared:** the value was written in a log or record; it is not verified.
 - **The source of this information is not configured:** the product has no record for this information. The state is unknown.
+- **Draft / Submitted / Returned / Verified / Not conclusive / Retraction requested / Retracted / Withdrawn:** the state of the ship record. A person who wrote, changed or submitted any version of a record cannot verify it.
+- **Total unknown:** a quantity is missing or disputed, or the units differ. Unknown is never zero.
 
 ## What you cannot do / caution
 - Fuel quantities are declared values; the page makes no calculation or compliance check.
 - The product has no record for an operation plan, toolbox talk or permit.
-- The page only reads. It changes no record and gives no authority.
+- Outside the panel **Ship records** the page only reads. Nothing on it gives an authority.
+- An electronic record book is a company record. The page shows "flag acceptance not recorded" unless the company recorded and another person verified the acceptance as its own document; the page never claims a flag State approval.
 
 ## If something goes wrong
 - **The data could not be read:** check your connection and press **Try again**.

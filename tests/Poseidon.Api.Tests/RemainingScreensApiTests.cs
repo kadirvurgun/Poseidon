@@ -95,8 +95,9 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(("DRAFT", $"/app/watchkeeping/{SeedVessel.Id}", (string?)null), (row.State, row.Href, row.Title));
         var assignment = Assert.Single(PlatformSection(screen, "crew_terms").Rows, r => r.SourceId == duty);
         Assert.Equal((CommandDashboards.Declared, $"/app/crew-roster/{SeedVessel.Id}"), (assignment.State, assignment.Href));
-        Assert.All(new[] { "employment_agreements", "wage_repatriation", "onboard_complaints", "welfare_inspections", "medical_access", "dmlc_records" },
-            key => Assert.Equal((CommandDashboards.NotConfigured, (int?)null), (PlatformSection(screen, key).State, PlatformSection(screen, key).Total)));
+        Assert.Equal((CommandDashboards.NotConfigured, (int?)null), (PlatformSection(screen, "onboard_complaints").State, PlatformSection(screen, "onboard_complaints").Total));
+        // Welfare and DMLC records need the welfare read right; without it those lists are left out.
+        Assert.All(new[] { "employment_agreements", "wage_repatriation", "welfare_inspections", "medical_access", "dmlc_records" }, key => Assert.DoesNotContain(key, screen.Sections.Select(s => s.Key)));
         Assert.DoesNotContain(person.ToString(), JsonSerializer.Serialize(screen), StringComparison.OrdinalIgnoreCase);
         Assert.Empty(screen.Queue);
     }

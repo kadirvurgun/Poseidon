@@ -45,10 +45,10 @@ public sealed class CommandDashboardsTests
         string[] missing(string id) => CommandDashboards.Find(id)!.Sections.Where(k => !CommandDashboards.Section(k).Configured).ToArray();
         Assert.Equal(["vessel_position"], missing("voyage-live"));
         Assert.Empty(missing("arrival-readiness"));
-        Assert.Equal(["navigation_observation", "vessel_position"], missing("colreg-navigation"));
+        Assert.Equal(["vessel_position"], missing("colreg-navigation"));
         Assert.Empty(missing("watch-handover"));
-        Assert.Equal(["environmental_record_book"], missing("environmental-ops"));
-        Assert.Equal(["operation_plan"], missing("ship-operations"));
+        Assert.Empty(missing("environmental-ops"));
+        Assert.Empty(missing("ship-operations"));
         Assert.Equal(CommandDashboards.TugMode, CommandDashboards.Find("tug-workspace")!.Mode);
         Assert.Null(CommandDashboards.Find("my-vessel")!.Mode); Assert.Null(CommandDashboards.Find("vessel-type-hub")!.Mode);
         var types = CommandDashboards.Screens.Where(s => s.VesselType != null).ToArray();
@@ -93,11 +93,11 @@ public sealed class CommandDashboardsTests
         Assert.Equal(["audit_programme"], missing("assurance-review"));
         Assert.Equal(["auditor_assignment"], missing("auditor-mode"));
         Assert.Equal(["ism_company_records"], missing("ism-certification"));
-        Assert.Equal(["dmlc_records"], missing("mlc-certification"));
-        Assert.Equal(["security_records"], missing("isps-security"));
-        Assert.Equal(["ballast_records"], missing("bwm-compliance"));
-        Assert.Equal(["loadline_measurement"], missing("loadline-control"));
-        Assert.Equal(["environmental_record_book"], missing("environmental-records"));
+        Assert.Empty(missing("mlc-certification"));
+        Assert.Empty(missing("isps-security"));
+        Assert.Empty(missing("bwm-compliance"));
+        Assert.Empty(missing("loadline-control"));
+        Assert.Empty(missing("environmental-records"));
         // Security plans are no source of any screen.
         Assert.DoesNotContain(CommandDashboards.Find("isps-security")!.Sections, k => k.StartsWith("documents_", StringComparison.Ordinal));
     }
@@ -122,7 +122,7 @@ public sealed class CommandDashboardsTests
     {
         string[] missing(string id) => CommandDashboards.Find(id)!.Sections.Where(k => !CommandDashboards.Section(k).Configured).ToArray();
         Assert.Equal(["assigned_work_orders", "crew_training", "device_queue"], missing("mobile-task-center"));
-        Assert.Equal(["employment_agreements", "wage_repatriation", "onboard_complaints", "welfare_inspections", "medical_access", "dmlc_records"], missing("seafarer-welfare"));
+        Assert.Equal(["onboard_complaints"], missing("seafarer-welfare"));
         var welfare = CommandDashboards.Find("seafarer-welfare")!;
         Assert.Equal(CommandDashboards.ShipMode, welfare.Mode); Assert.Empty(welfare.Metrics);
         // Crew terms and duty records are recorded information: they never enter a work queue or an open task count.

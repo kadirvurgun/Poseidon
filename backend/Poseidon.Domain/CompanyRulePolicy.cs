@@ -33,11 +33,13 @@ public static class CompanyRulePolicy
         Cargo = "CARGO_RULE_SET", Culture = "SAFETY_CULTURE_METHOD", Value = "CUSTOMER_VALUE_METHOD", Copilot = "COPILOT_USE_RULE", Reporting = "CONFIDENTIAL_REPORTING_RULE",
         Ports = "PORT_LIST", Suppliers = "SUPPLIER_LIST",
         CyberSeverity = "CYBER_SEVERITY_SCALE", CyberResponse = "CYBER_RESPONSE_METHOD", CyberClosure = "CYBER_CLOSURE_RULE", CyberControls = "CYBER_REQUIRED_CONTROLS",
-        CrewHandover = "CREW_HANDOVER_RULE", Certificates = "REQUIRED_CERTIFICATES", Evidence = "REQUIRED_EVIDENCE", Drills = "DRILL_INTERVAL_RULE", TugClosure = "TUG_JOB_CLOSURE_RULE";
+        CrewHandover = "CREW_HANDOVER_RULE", Certificates = "REQUIRED_CERTIFICATES", Evidence = "REQUIRED_EVIDENCE", Drills = "DRILL_INTERVAL_RULE", TugClosure = "TUG_JOB_CLOSURE_RULE",
+        RecordCodes = "RECORD_BOOK_CODES", LoadLineMethods = "LOADLINE_METHODS";
     public static readonly string[] Kinds = [MocImpact, Arrival, VoyageClosure, Review, Mandate, Independence, Cargo, Culture, Value, Copilot, Reporting, Ports, Suppliers,
-        CyberSeverity, CyberResponse, CyberClosure, CyberControls, CrewHandover, Certificates, Evidence, Drills, TugClosure];
+        CyberSeverity, CyberResponse, CyberClosure, CyberControls, CrewHandover, Certificates, Evidence, Drills, TugClosure, RecordCodes, LoadLineMethods];
     // Lists of the company: a code and a name per entry, no question and no answer.
-    public static bool IsList(string kind) => kind is Ports or Suppliers or CyberControls or Certificates or Evidence;
+    // 62.01 paragraph:340 and 2461-2467: a draft is compared only under an approved method; the source names its shape but no approved method, so the company lists the ones it approved.
+    public static bool IsList(string kind) => kind is Ports or Suppliers or CyberControls or Certificates or Evidence or RecordCodes or LoadLineMethods;
     public const string Draft = "DRAFT", Approved = "APPROVED", Superseded = "SUPERSEDED", Withdrawn = "WITHDRAWN";
     public static readonly string[] States = [Draft, Approved, Superseded, Withdrawn];
     public const string ReadPermission = "config.read", DraftPermission = "config.draft", ApprovePermission = "config.approve";
@@ -81,7 +83,9 @@ public static class CompanyRulePolicy
 
     // The areas an item of this kind may name. Null: the kind has no areas.
     public static string[]? Areas(string kind) => kind switch { MocImpact => MocAreas, Arrival => ArrivalComponents, Cargo => CargoAreas, Culture => SafetyCulturePolicy.Measures, Value => CustomerValuePolicy.Measures, Reporting => ReportingAreas,
-        CyberSeverity => SeverityAreas, CyberResponse => ResponseAreas, CyberClosure => ClosureAreas, CyberControls => ControlAreas, Certificates => CertificateAreas, Drills => SafetyRecordPolicy.Scenarios, _ => null };
+        CyberSeverity => SeverityAreas, CyberResponse => ResponseAreas, CyberClosure => ClosureAreas, CyberControls => ControlAreas, Certificates => CertificateAreas, Drills => SafetyRecordPolicy.Scenarios,
+        // The source names no codes of the record books (62.02 paragraph:286-306): the company writes the ones of its books.
+        RecordCodes => ShipRecordPolicy.Books, _ => null };
     // What may be listed as covered: components a Master may accept, forms of cargo, counted kinds of reports, or record groups the assistant may use.
     public static string[] Covered(string kind) => kind switch { Arrival => ArrivalComponents, Cargo => CargoForms, Culture => SafetyCulturePolicy.Categories, Copilot => CopilotPolicy.Groups,
         // Systems of these levels need a restore test; sources an approver may accept as unknown.

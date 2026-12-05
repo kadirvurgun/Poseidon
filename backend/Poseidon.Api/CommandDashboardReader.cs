@@ -97,6 +97,7 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
         "parameter_decisions_pending" => ParameterEndpoints.Can(a, "config.read"),
         "notification_dispatch" => SystemHealthEndpoints.Permitted(a),
         "workflow_tasks" or "own_workflow_tasks" => WorkflowEndpoints.CanReadTasks(a),
+        _ when ShipRecordKinds(section) != null => CanReadShipRecords(a, section),
         _ => false
     };
 
@@ -163,6 +164,7 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
             "towage_decisions" => TowageDecisions(d),
             "manning_decisions" => ManningDecisions(d),
             "crew_terms" => CrewTerms(d),
+            _ when ShipRecordKinds(key) != null => ShipRecords(d),
             "rest_records" => RestRecords(d),
             "postponement_decisions" => PostponementDecisions(d),
             "pilot_programs" => PilotPrograms(d),

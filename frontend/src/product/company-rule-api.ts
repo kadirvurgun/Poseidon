@@ -5,12 +5,15 @@ import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check, 
 // approved without the person and the time of its approval is rejected. Nothing here is an expert approval or a legal text.
 export const ruleKinds = ['MOC_IMPACT_METHOD', 'ARRIVAL_CHECKLIST', 'VOYAGE_CLOSURE_RULE', 'GOVERNANCE_REVIEW_POLICY', 'GOVERNANCE_MANDATE_POLICY', 'GOVERNANCE_INDEPENDENCE_POLICY',
   'CARGO_RULE_SET', 'SAFETY_CULTURE_METHOD', 'CUSTOMER_VALUE_METHOD', 'COPILOT_USE_RULE', 'CONFIDENTIAL_REPORTING_RULE', 'PORT_LIST', 'SUPPLIER_LIST',
-  'CYBER_SEVERITY_SCALE', 'CYBER_RESPONSE_METHOD', 'CYBER_CLOSURE_RULE', 'CYBER_REQUIRED_CONTROLS', 'CREW_HANDOVER_RULE', 'REQUIRED_CERTIFICATES', 'REQUIRED_EVIDENCE', 'DRILL_INTERVAL_RULE', 'TUG_JOB_CLOSURE_RULE'] as const
+  'CYBER_SEVERITY_SCALE', 'CYBER_RESPONSE_METHOD', 'CYBER_CLOSURE_RULE', 'CYBER_REQUIRED_CONTROLS', 'CREW_HANDOVER_RULE', 'REQUIRED_CERTIFICATES', 'REQUIRED_EVIDENCE', 'DRILL_INTERVAL_RULE', 'TUG_JOB_CLOSURE_RULE',
+  'RECORD_BOOK_CODES', 'LOADLINE_METHODS'] as const
 // 61.02 §6: the emergencies a drill interval can be set for.
 export const emergencyScenarios = ['FIRE', 'COLLISION', 'GROUNDING', 'FLOODING', 'POLLUTION', 'MOB', 'BLACKOUT', 'STEERING_FAILURE', 'ABANDON_SHIP', 'MEDICAL', 'SECURITY'] as const
 export const maxIntervalDays = 1830
 // Lists of the company: every entry has a code and a name, and the other screens offer them as a choice.
-export const listKinds: readonly string[] = ['PORT_LIST', 'SUPPLIER_LIST', 'CYBER_REQUIRED_CONTROLS', 'REQUIRED_CERTIFICATES', 'REQUIRED_EVIDENCE']
+export const listKinds: readonly string[] = ['PORT_LIST', 'SUPPLIER_LIST', 'CYBER_REQUIRED_CONTROLS', 'REQUIRED_CERTIFICATES', 'REQUIRED_EVIDENCE', 'RECORD_BOOK_CODES', 'LOADLINE_METHODS']
+// SHIP-RECORD-BOOKS: a record code of the company belongs to exactly one book; the book is the area of the entry.
+export const recordBooks = ['OIL_PART_I', 'OIL_PART_II', 'NLS', 'GARBAGE', 'BWM', 'OTHER_ENVIRONMENTAL'] as const
 export const ruleKey = /^[A-Z0-9][A-Z0-9_-]{0,39}$/
 export type RuleKind = typeof ruleKinds[number]
 const ruleStates = ['DRAFT', 'APPROVED', 'SUPERSEDED', 'WITHDRAWN'] as const
@@ -47,6 +50,7 @@ export const ruleShape: Record<RuleKind, Choices> = {
   CYBER_CLOSURE_RULE: { areas: closureAreas, approvals: closureApprovals, validity: 129600, required: true, notApplicable: true },
   CYBER_REQUIRED_CONTROLS: { areas: controlAreas, covered: severityLevels, aged: true, objectives: true }, CREW_HANDOVER_RULE: { covered: crewSources, validity: 129600, required: true, notApplicable: true },
   REQUIRED_CERTIFICATES: { areas: vesselAreas }, REQUIRED_EVIDENCE: { control: true }, DRILL_INTERVAL_RULE: { areas: emergencyScenarios }, TUG_JOB_CLOSURE_RULE: { required: true, notApplicable: true },
+  RECORD_BOOK_CODES: { areas: recordBooks }, LOADLINE_METHODS: {},
 }
 export const everyHolder = 'PERMISSION_HOLDER'
 export const checkAnswers = ['YES', 'NO', 'UNKNOWN', 'NOT_APPLICABLE'] as const
@@ -62,7 +66,7 @@ const key: Check<string> = (v): v is string => typeof v === 'string' && ruleKey.
 const hash: Check<string> = (v): v is string => typeof v === 'string' && /^[A-Fa-f0-9]{64}$/.test(v)
 export type RuleItem = { key: string; text: string | null; area: string | null; required: boolean | null; allowNotApplicable: boolean | null; control?: string | null; intervalDays?: number | null }
 const item0 = extra<Omit<RuleItem, 'intervalDays'>>(['control'], nul(text), { key, text: nul(text), area: nul(one([...mocAreas, ...arrivalAreas, ...cargoAreas, ...cultureMeasures, ...valueMeasures, ...reportingAreas,
-  ...severityLevels, ...responseAreas, ...closureAreas, ...controlAreas, ...vesselAreas, ...emergencyScenarios])), required: nul(bool), allowNotApplicable: nul(bool) } as never)
+  ...severityLevels, ...responseAreas, ...closureAreas, ...controlAreas, ...vesselAreas, ...emergencyScenarios, ...recordBooks])), required: nul(bool), allowNotApplicable: nul(bool) } as never)
 // Only a drill interval has days; the server leaves the field out everywhere else.
 const item: Check<RuleItem> = (v): v is RuleItem => {
   if (typeof v !== 'object' || v === null || !('intervalDays' in v)) return item0(v)

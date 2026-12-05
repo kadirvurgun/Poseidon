@@ -26,12 +26,12 @@ internal sealed class MusterListReferenceReader : IDailyReferenceReader
     public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => await Lists(c).SingleOrDefaultAsync(r => r.Id == pin.Id, ct) is { } row ? Text(row) : null;
 }
 
-// An assessment can be chosen in every state; the departure screen shows the state next to the link.
+// An assessment can be chosen in every state; the departure screen and an operation plan show the state next to the link. It is no permit.
 internal sealed class RiskAssessmentReferenceReader : IDailyReferenceReader
 {
     private const string Qualification = "RISK_ASSESSMENT_NO_PERMIT";
     public string Source => "risk-assessment";
-    public bool Supports(string kind, string field) => (kind, field) is (RecordReferences.SafetyRecord, "risk_assessment");
+    public bool Supports(string kind, string field) => (kind, field) is (RecordReferences.SafetyRecord, "risk_assessment") or (ShipRecordPolicy.Operation, "risk_assessment_id");
     public bool Available(TrustedActor actor) => RiskAssessmentEndpoints.CanRead(actor);
     private static string Text(RiskAssessment r) => ReferenceText.Join(r.AssessmentNo, ReferenceText.Short(JsonSerializer.Deserialize<RiskAssessmentContent>(r.ContentJson, RiskCommands.Json)?.Title), r.State);
     private static IQueryable<RiskAssessment> Rows(DailyReferenceContext c) => c.Db.RiskAssessments.AsNoTracking().Where(r => r.VesselId == c.VesselId);

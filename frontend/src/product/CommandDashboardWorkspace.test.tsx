@@ -133,10 +133,10 @@ it('shows declared log values with the field names of the log and says that they
   const log = row({ section: 'deck_navigation', kind: 'DeckDailyLog', reference: '2026-12-04 0400-0800', title: null, state: 'DECLARED', dueDate: null, reasons: [], href: `/app/deck-daily-log/${ship}?id=${source}`,
     facts: [{ key: 'position', value: 'FICTIONAL position' }] })
   open(`/app/colreg-navigation?vessel=${ship}`, dashboard('colreg-navigation', { sections: [section({ key: 'deck_navigation', group: 'OPERATIONS', kind: 'RECORD', rows: [log] }),
-    missing('navigation_observation', 'NOT_CONFIGURED', { group: 'OPERATIONS', kind: 'RECORD' })] }))
+    missing('vessel_position', 'NOT_CONFIGURED', { group: 'OPERATIONS', kind: 'RECORD' })] }))
   expect(await screen.findByText('FICTIONAL position')).toBeVisible()
   expect(document.querySelector('[data-section="deck_navigation"]')).toHaveTextContent('They are not the current position or weather')
-  expect(document.querySelector('[data-section="navigation_observation"]')).toHaveTextContent('not configured. The state is unknown')
+  expect(document.querySelector('[data-section="vessel_position"]')).toHaveTextContent('not configured. The state is unknown')
 })
 
 it('lists a ship by its recorded type and shows an unresolved type as a lower bound', async () => {
@@ -196,12 +196,13 @@ it('opens the numbered route and shows a certificate by declared values, without
   expect(readCommandRoute(`/app/psc-readiness-2026?vessel=${ship}`)).toEqual({ screen: 'psc-readiness-2026', vessel: ship, invalid: false })
   const certificate = row({ section: 'security_certificates', kind: 'Certificate', reference: null, title: 'FICTIONAL Ship Security certificate', state: 'VALID', dueDate: '2027-12-01', reasons: ['CERTIFICATE_FILE_NOT_LINKED'],
     href: `/app/certificate-command-center/${ship}?id=${source}`, facts: [{ key: 'verification', value: 'NOT_RECORDED' }, { key: 'issuer', value: 'FICTIONAL issuer' }] })
-  open(`/app/isps-security?vessel=${ship}`, dashboard('isps-security', { sections: [section({ key: 'security_certificates', kind: 'RECORD', rows: [certificate] }), missing('security_records', 'NOT_CONFIGURED', { kind: 'RECORD' })] }))
+  open(`/app/isps-security?vessel=${ship}`, dashboard('isps-security', { sections: [section({ key: 'security_certificates', kind: 'RECORD', rows: [certificate] })] }))
   expect(await screen.findByRole('button', { name: 'FICTIONAL Ship Security certificate' })).toBeVisible()
   const list = document.querySelector<HTMLElement>('[data-section="security_certificates"]')!
   expect(list).toHaveTextContent('No certificate file is linked'); expect(list).toHaveTextContent('FICTIONAL issuer'); expect(list).toHaveTextContent('uses only the words of the declared certificate fields')
   expect(list).not.toHaveTextContent(/\bvalid\b/i)
-  expect(document.querySelector('[data-section="security_records"]')).toHaveTextContent('not configured. The state is unknown')
+  // Without the security document right the server leaves the security records out: no list, no panel and no count.
+  expect(document.querySelector('[data-section="security_records"]')).toBeNull(); expect(document.querySelector('[data-testid="ship-records"]')).toBeNull()
 })
 
 it('names renewal, checklist and audit pack rows with the words of their modules', () => {

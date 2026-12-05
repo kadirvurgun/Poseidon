@@ -99,9 +99,10 @@ public sealed partial class DirectoryWorkspaceTests
         // OPEN-CYBER-CREW: case step, authorisation on board, carried out containment, two restore test commands, approval and application of a rotation plan (+7).
         // FIELDS-SAFETY adds 7 (safety event file stage/upload/withdraw/access; safety record create/save/step; file access is the non-critical observation).
         // FIELDS-TUG-CREW adds 3: request, decision and withdrawal of closing a tug job.
-        Assert.Equal(498, observed.Count);
-        Assert.Equal(483, observed.Count(x => x.IsCritical));
-        Assert.Equal(508, S1SecurityContract.CriticalOperationIds.Count);
+        // SHIP-RECORD-BOOKS adds 2: one typed save and one step command for every ship record book and record kind.
+        Assert.Equal(500, observed.Count);
+        Assert.Equal(485, observed.Count(x => x.IsCritical));
+        Assert.Equal(510, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(15, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");

@@ -7,7 +7,7 @@ namespace Poseidon.Domain;
 public static class RecordReferences
 {
     public static readonly IReadOnlyDictionary<string, DailyValue> None = new Dictionary<string, DailyValue>();
-    public static readonly string[] Kinds = [.. DailyOperationsPolicy.Kinds, .. ShipOperationsPolicy.Kinds, "Downtime", "WorkOrder", "Job", "Asset", "Spare", SafetyRecord, Risk];
+    public static readonly string[] Kinds = [.. DailyOperationsPolicy.Kinds, .. ShipOperationsPolicy.Kinds, "Downtime", "WorkOrder", "Job", "Asset", "Spare", SafetyRecord, Risk, .. ShipRecordPolicy.Kinds];
     // The emergency records and the safety records of a departure.
     public const string SafetyRecord = "SafetyRecord";
     // The work a risk assessment belongs to (50.01 Rev3 §5). It keeps its own pin shape; only choosing and naming use the shared readers.
@@ -27,6 +27,7 @@ public static class RecordReferences
         "Spare" => ["preferred_supplier"],
         SafetyRecord => ["crew_member", "equipment", "muster_list", "safety_event", "voyage_id", "risk_assessment", "weather_log", "evidence_ref"],
         Risk => ["tug_job", "work_order", "defect", "operational_event", "evidence_ref"],
+        _ when ShipRecordPolicy.Kinds.Contains(kind) => ShipRecordPolicy.ReferenceFields(kind),
         _ => []
     };
 
