@@ -2059,7 +2059,8 @@
       "e_duplicate_code": "Ce code est déjà utilisé sur ce navire.",
       "e_immutable_context": "Ce champ ne peut pas changer une fois des relevés présents.",
       "e_linked_resource_unavailable": "Un enregistrement référencé n’est pas disponible sur ce navire.",
-      "e_generic": "La requête a été refusée."
+      "e_generic": "La requête a été refusée.",
+      "e_validation_failed": "Certains champs ne sont pas valides ; vérifiez les valeurs saisies (par exemple, la limite basse doit être inférieure à la limite haute)."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Événements de sécurité et presque-accidents",
@@ -8279,6 +8280,34 @@
       "f_comparison_method": "Méthode de comparaison approuvée de la compagnie",
       "methodNote": "Un tirant d’eau supérieur à celui de la marque enregistrée donne Pas prêt. Une marque d’été se compare au tirant d’eau d’été ; toute autre marque exige son propre tirant d’eau saisonnier. Prêt exige toutes les lectures et une méthode de comparaison figurant dans la liste valide de la compagnie lors de la vérification de l’enregistrement et encore maintenant ; sinon, le résultat reste Inconnu.",
       "holdNote": "Une correction ou un retrait de cet enregistrement est ouvert ; son usage actuel est donc suspendu et le résultat est Inconnu. La version vérifiée en vigueur est affichée ci-dessous."
+    },
+    "AuditWorkspace_tsx_copy": {
+      "actorColumn": "Personne",
+      "correlationColumn": "ID de corrélation",
+      "actor_System": "Système",
+      "actor_CurrentUser": "Vous",
+      "actor_TenantUser": "Utilisateur enregistré",
+      "actor_UnknownUser": "Utilisateur inconnu",
+      "zone": "TRT",
+      "capabilityCount": "{{count}} autorisations",
+      "entity_tenant": "Locataire",
+      "entity_company": "Société",
+      "entity_vessel": "Navire",
+      "entity_vessel_profile": "Profil du navire",
+      "entity_tug_job": "Mission de remorquage",
+      "entity_tug_job_revision": "Version de la mission de remorquage",
+      "entity_tug_assignment": "Affectation de remorqueur",
+      "entity_tug_draft_plan": "Plan provisoire de remorquage",
+      "entity_tug_draft_plan_revision": "Version du plan provisoire de remorquage",
+      "entity_tug_draft_plan_tug": "Remorqueur du plan provisoire",
+      "entity_tug_profile": "Profil du remorqueur",
+      "entity_regulatory_draft": "Projet réglementaire",
+      "entity_regulatory_draft_revision": "Version du projet réglementaire",
+      "entity_register_draft": "Projet de registre",
+      "entity_register_revision": "Version du registre",
+      "entity_file_stage": "Étape de téléversement",
+      "entity_stored_file": "Fichier stocké",
+      "entity_unknown": "Autre enregistrement"
     }
   },
   "pairs": {

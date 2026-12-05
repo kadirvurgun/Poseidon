@@ -262,8 +262,9 @@ public static class AccountMembershipStorage
                 "\"Revision\" >= 1 AND length(\"Bundles\") > 0 AND length(\"Permissions\") > 0 AND length(\"GrantedBy\") > 0"));
             b.HasKey(x => new { x.TenantId, x.MembershipId, x.Revision });
             b.Property(x => x.Bundles).HasMaxLength(512);
-            b.Property(x => x.IndividualPermissions).HasMaxLength(8192);
-            b.Property(x => x.Permissions).HasMaxLength(8192);
+            // U-02: the full catalogue already joins to ~6.9k characters; a fixed cap would reject a full grant as it grows.
+            b.Property(x => x.IndividualPermissions).HasColumnType("text");
+            b.Property(x => x.Permissions).HasColumnType("text");
             b.Property(x => x.GrantedBy).HasMaxLength(200);
             b.HasOne<AccountMembership>().WithMany().HasForeignKey(x => new { x.TenantId, x.MembershipId }).HasConstraintName("FK_MembershipGrantRevisions_Membership").OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Company>().WithMany().HasForeignKey(x => new { x.TenantId, x.ActiveCompanyId }).HasConstraintName("FK_MembershipGrantRevisions_Company").OnDelete(DeleteBehavior.Restrict);

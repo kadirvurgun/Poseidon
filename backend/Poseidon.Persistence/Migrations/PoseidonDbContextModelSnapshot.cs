@@ -1152,8 +1152,7 @@ namespace Poseidon.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<string>("CapabilityContext")
-                        .HasMaxLength(2048)
-                        .HasColumnType("character varying(2048)");
+                        .HasColumnType("text");
 
                     b.Property<string>("ChangeSummary")
                         .HasMaxLength(2048)
@@ -12026,13 +12025,11 @@ namespace Poseidon.Persistence.Migrations
 
                     b.Property<string>("IndividualPermissions")
                         .IsRequired()
-                        .HasMaxLength(8192)
-                        .HasColumnType("character varying(8192)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Permissions")
                         .IsRequired()
-                        .HasMaxLength(8192)
-                        .HasColumnType("character varying(8192)");
+                        .HasColumnType("text");
 
                     b.Property<bool>("TenantWideManage")
                         .HasColumnType("boolean");

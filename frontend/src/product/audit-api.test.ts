@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { auditDetail, auditPage, changes, decodeAuditRecord } from './audit-api'
+import { auditDetail, auditPage, changes, decodeAuditRecord, knownAuditCapabilities } from './audit-api'
 
 // Public synthetic record metadata only: no actual actor, role appointment,
 // private response, authentication state or before/after personal value.
@@ -18,7 +18,7 @@ const wire = () => ({ id, occurredAt: '2026-11-03T00:00:00Z', actorReference: ac
   entityType: 'RegulatoryDraft', resourceId: vessel, vesselId: vessel, capabilityContext, roleContext: `${actor},${reviewer}`,
   changeSummary: '[{"field":"ContentJson","before":null,"after":null,"evidence":"RevisionReference"}]',
   beforeVersion: 7, afterVersion: 8, beforeRevision: 1, afterRevision: 2, reasonStatus: 'NotRequiredForCommand',
-  correlationId: 'a'.repeat(32), metadataStatus: 'Recorded', revisionHref: `/api/v1/audit/${id}/revision` })
+  correlationId: 'a'.repeat(32), metadataStatus: 'Recorded', revisionHref: `/api/v1/audit/${id}/revision`, entityCode: 'regulatory_draft', actorDisplay: 'TenantUser' })
 const response = (value: unknown) => ({ ok: true, status: 200, json: async () => value }) as Response
 const invalid = { status: 502, code: 'invalid_audit_contract' }
 const signal = () => new AbortController().signal
@@ -65,5 +65,16 @@ describe('current audit producer metadata remains closed', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ items: [wire()], total: 1, limit: 25, nextCursor: null })))
     await expect(auditPage(`vesselId=${reviewer}`, signal())).rejects.toMatchObject(invalid)
     await expect(auditPage(`resourceId=${reviewer}`, signal())).rejects.toMatchObject(invalid)
+  })
+})
+
+describe('U-02 broad role capability context', () => {
+  it('accepts the full known catalogue beyond the former 2048 characters but still rejects unknown or repeated codes', () => {
+    const padded = [...knownAuditCapabilities].sort()
+    expect(padded.join(',').length).toBeGreaterThan(2048)
+    const row = { ...wire(), capabilityContext: padded.join(',') }
+    expect(decodeAuditRecord(row)).toBe(row)
+    expect(() => decodeAuditRecord({ ...wire(), capabilityContext: `${row.capabilityContext},tug.read` })).toThrow(expect.objectContaining(invalid))
+    expect(() => decodeAuditRecord({ ...wire(), capabilityContext: `${row.capabilityContext},tug.superuser` })).toThrow(expect.objectContaining(invalid))
   })
 })

@@ -2059,7 +2059,8 @@
       "e_duplicate_code": "This code is already used on this vessel.",
       "e_immutable_context": "This field cannot change after readings exist.",
       "e_linked_resource_unavailable": "A referenced record is not available in this vessel.",
-      "e_generic": "The request was refused."
+      "e_generic": "The request was refused.",
+      "e_validation_failed": "Some fields are not valid; check the entered values (for example, the lower limit must be below the upper limit)."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Safety events & near misses",
@@ -8279,6 +8280,34 @@
       "f_comparison_method": "Approved comparison method of the company",
       "methodNote": "A draught above the draught of the recorded mark gives Not ready. A summer mark is compared with the summer draught; any other mark needs its own seasonal draught. Ready needs every reading and a comparison method that is in the company's valid list both when the record was verified and now; otherwise the result stays Unknown.",
       "holdNote": "A correction or retraction of this record is open, so its current use is on hold and the result is Unknown. The verified version in force is shown below."
+    },
+    "AuditWorkspace_tsx_copy": {
+      "actorColumn": "Actor",
+      "correlationColumn": "Correlation ID",
+      "actor_System": "System",
+      "actor_CurrentUser": "You",
+      "actor_TenantUser": "Registered user",
+      "actor_UnknownUser": "Unknown user",
+      "zone": "TRT",
+      "capabilityCount": "{{count}} permissions",
+      "entity_tenant": "Tenant",
+      "entity_company": "Company",
+      "entity_vessel": "Vessel",
+      "entity_vessel_profile": "Vessel profile",
+      "entity_tug_job": "Tug job",
+      "entity_tug_job_revision": "Tug job revision",
+      "entity_tug_assignment": "Tug assignment",
+      "entity_tug_draft_plan": "Tug draft plan",
+      "entity_tug_draft_plan_revision": "Tug draft plan revision",
+      "entity_tug_draft_plan_tug": "Tug in draft plan",
+      "entity_tug_profile": "Tug profile",
+      "entity_regulatory_draft": "Regulatory draft",
+      "entity_regulatory_draft_revision": "Regulatory draft revision",
+      "entity_register_draft": "Register draft",
+      "entity_register_revision": "Register revision",
+      "entity_file_stage": "File upload stage",
+      "entity_stored_file": "Stored file",
+      "entity_unknown": "Other record"
     }
   },
   "pairs": {

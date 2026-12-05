@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import { AuditWorkspace } from './AuditWorkspace'
@@ -8,7 +8,7 @@ import { changeAppLanguage } from '../i18n'
 
 const id = '10000000-0000-0000-0000-000000000001'
 const vessel = '10000000-0000-0000-0000-000000000002'
-const record = { id, occurredAt: '2026-11-01T00:00:00Z', actorReference: null, actorType: 'User', action: 'Modified', entityType: 'RegulatoryDraft', resourceId: vessel, vesselId: vessel, roleContext: null, capabilityContext: 'audit.read,directory.read', changeSummary: '[{"field":"ContentJson","before":null,"after":null,"evidence":"RevisionReference"}]', beforeVersion: 21, afterVersion: 22, beforeRevision: 1, afterRevision: 2, reasonStatus: 'NotRequiredForCommand', correlationId: null, metadataStatus: 'Recorded', revisionHref: `/api/v1/audit/${id}/revision` }
+const record = { id, occurredAt: '2026-11-01T00:00:00Z', actorReference: null, actorType: 'User', action: 'Modified', entityType: 'RegulatoryDraft', resourceId: vessel, vesselId: vessel, roleContext: null, capabilityContext: 'audit.read,directory.read', changeSummary: '[{"field":"ContentJson","before":null,"after":null,"evidence":"RevisionReference"}]', beforeVersion: 21, afterVersion: 22, beforeRevision: 1, afterRevision: 2, reasonStatus: 'NotRequiredForCommand', correlationId: null, metadataStatus: 'Recorded', revisionHref: `/api/v1/audit/${id}/revision`, entityCode: 'regulatory_draft', actorDisplay: 'UnknownUser' }
 const page = { items: [record], total: 1, limit: 25, nextCursor: null }
 const response = (value: unknown, status = 200) => ({ ok: status === 200, status, json: async () => value }) as Response
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
@@ -31,7 +31,7 @@ it('opens exact audit history and immutable revision with current operational ca
   vi.stubGlobal('fetch', vi.fn(async (url: string) => response(url.includes('?') ? { ...page, items: [current] } : current)))
   render(<AuditWorkspace language="en" selected={id} allowed onNavigate={vi.fn()} />)
   expect(await screen.findByRole('heading', { name: 'Record details' })).toBeVisible()
-  expect(screen.getByText(current.capabilityContext)).toBeVisible()
+  expect(screen.getByText(`${current.capabilityContext.split(',').length} permissions`)).toBeVisible()
   expect(screen.getByText(vessel, { selector: 'dd' })).toBeVisible()
   expect(screen.getByRole('link', { name: 'Open exact immutable revision' })).toHaveAttribute('href', record.revisionHref)
   expect(screen.getByText('21 → 22')).toBeVisible()
@@ -170,4 +170,30 @@ it.each([
     expect(cells[2]).toHaveTextContent(label)
     expect(cells[2]).not.toHaveTextContent(new RegExp(`^${action}$`))
   } finally { await changeAppLanguage('tr', false) }
+})
+
+it('U-15: lists local Turkish time, a localized object label, the actor kind and the correlation id without raw ids', async () => {
+  const row = { ...record, actorReference: '10000000-0000-4000-8000-000000000009', actorDisplay: 'TenantUser', correlationId: 'b'.repeat(32), occurredAt: '2026-12-05T19:04:00Z' }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => response(url.includes('?') ? { ...page, items: [row] } : row)))
+  render(<AuditWorkspace language="tr" selected={null} allowed onNavigate={vi.fn()} />)
+  const table = await screen.findByRole('table')
+  expect(within(table).getByRole('columnheader', { name: 'Kişi' })).toBeVisible()
+  expect(within(table).getByRole('columnheader', { name: 'Korelasyon kimliği' })).toBeVisible()
+  expect(within(table).getByText('05.12.2026 22:04 TSİ')).toBeVisible()
+  expect(within(table).getByRole('button', { name: 'Mevzuat taslağı' })).toBeVisible()
+  expect(within(table).getByText('Kayıtlı kullanıcı')).toBeVisible()
+  expect(within(table).getByText('b'.repeat(32))).toBeVisible()
+  expect(table).not.toHaveTextContent(row.actorReference)
+  expect(table).not.toHaveTextContent(vessel)
+  expect(table).not.toHaveTextContent('RegulatoryDraft')
+  expect(table).not.toHaveTextContent('2026-12-05T19:04:00Z')
+})
+
+it('U-15: a record without a known person is an unknown user, never a raw reference', async () => {
+  const row = { ...record, actorReference: '10000000-0000-4000-8000-000000000009', actorDisplay: 'UnknownUser' }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => response(url.includes('?') ? { ...page, items: [row] } : row)))
+  render(<AuditWorkspace language="tr" selected={id} allowed onNavigate={vi.fn()} />)
+  expect(await screen.findByRole('heading', { name: 'Kayıt ayrıntıları' })).toBeVisible()
+  expect(screen.getAllByText('Bilinmeyen kullanıcı').length).toBeGreaterThan(0)
+  expect(screen.queryByText(row.actorReference)).not.toBeInTheDocument()
 })

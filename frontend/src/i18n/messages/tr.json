@@ -2059,7 +2059,8 @@
       "e_duplicate_code": "Bu kod bu gemide zaten kullanılıyor.",
       "e_immutable_context": "Okumalar varken bu alan değiştirilemez.",
       "e_linked_resource_unavailable": "Referans verilen kayıt bu gemide mevcut değil.",
-      "e_generic": "İstek reddedildi."
+      "e_generic": "İstek reddedildi.",
+      "e_validation_failed": "Bazı alanlar geçerli değil; girilen değerleri (ör. alt sınırın üst sınırdan küçük olması) kontrol edin."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Olaylar ve ramak kala",
@@ -8279,6 +8280,34 @@
       "f_comparison_method": "Şirketin onaylı karşılaştırma yöntemi",
       "methodNote": "Kaydedilen markanın su çekiminin üzerindeki bir su çekimi Hazır değil sonucunu verir. Yaz markası yaz su çekimiyle karşılaştırılır; diğer her marka kendi mevsimsel su çekimini gerektirir. Hazır için tüm okumalar ve kayıt doğrulandığında da şimdi de şirketin geçerli listesinde olan bir karşılaştırma yöntemi gerekir; aksi halde sonuç Bilinmiyor kalır.",
       "holdNote": "Bu kaydın bir düzeltmesi veya geri çekilmesi açık; bu nedenle güncel kullanımı beklemede ve sonuç Bilinmiyor. Yürürlükteki doğrulanmış sürüm aşağıda gösterilir."
+    },
+    "AuditWorkspace_tsx_copy": {
+      "actorColumn": "Kişi",
+      "correlationColumn": "Korelasyon kimliği",
+      "actor_System": "Sistem",
+      "actor_CurrentUser": "Siz",
+      "actor_TenantUser": "Kayıtlı kullanıcı",
+      "actor_UnknownUser": "Bilinmeyen kullanıcı",
+      "zone": "TSİ",
+      "capabilityCount": "{{count}} yetki",
+      "entity_tenant": "Kiracı",
+      "entity_company": "Şirket",
+      "entity_vessel": "Gemi",
+      "entity_vessel_profile": "Gemi profili",
+      "entity_tug_job": "Römorkör işi",
+      "entity_tug_job_revision": "Römorkör işi sürümü",
+      "entity_tug_assignment": "Römorkör ataması",
+      "entity_tug_draft_plan": "Römorkör taslak planı",
+      "entity_tug_draft_plan_revision": "Römorkör taslak planı sürümü",
+      "entity_tug_draft_plan_tug": "Taslak plandaki römorkör",
+      "entity_tug_profile": "Römorkör profili",
+      "entity_regulatory_draft": "Mevzuat taslağı",
+      "entity_regulatory_draft_revision": "Mevzuat taslağı sürümü",
+      "entity_register_draft": "Kayıt taslağı",
+      "entity_register_revision": "Kayıt sürümü",
+      "entity_file_stage": "Dosya yükleme aşaması",
+      "entity_stored_file": "Saklanan dosya",
+      "entity_unknown": "Diğer kayıt"
     }
   },
   "pairs": {

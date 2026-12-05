@@ -2059,7 +2059,8 @@
       "e_duplicate_code": "Tämä koodi on jo käytössä tällä aluksella.",
       "e_immutable_context": "Tätä kenttää ei voi muuttaa, kun lukemia on olemassa.",
       "e_linked_resource_unavailable": "Viitattu tietue ei ole saatavilla tällä aluksella.",
-      "e_generic": "Pyyntö hylättiin."
+      "e_generic": "Pyyntö hylättiin.",
+      "e_validation_failed": "Jotkin kentät eivät kelpaa; tarkista syötetyt arvot (esimerkiksi alarajan on oltava ylärajaa pienempi)."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Turvallisuustapahtumat ja läheltä piti -tilanteet",
@@ -8279,6 +8280,34 @@
       "f_comparison_method": "Yhtiön hyväksymä vertailumenetelmä",
       "methodNote": "Kirjatun merkin syväystä suurempi syväys antaa tuloksen Ei valmis. Kesämerkkiä verrataan kesäsyväykseen; mikä tahansa muu merkki tarvitsee oman kausisyväyksensä. Valmis edellyttää kaikkia lukemia ja vertailumenetelmää, joka on yhtiön voimassa olevassa luettelossa sekä kirjauksen vahvistushetkellä että nyt; muuten tulos jää tuntemattomaksi.",
       "holdNote": "Tälle kirjaukselle on avoinna korjaus tai peruutus, joten sen nykyinen käyttö on pidossa ja tulos on Tuntematon. Voimassa oleva vahvistettu versio näytetään alla."
+    },
+    "AuditWorkspace_tsx_copy": {
+      "actorColumn": "Henkilö",
+      "correlationColumn": "Korrelaatiotunnus",
+      "actor_System": "Järjestelmä",
+      "actor_CurrentUser": "Sinä",
+      "actor_TenantUser": "Rekisteröity käyttäjä",
+      "actor_UnknownUser": "Tuntematon käyttäjä",
+      "zone": "TRT",
+      "capabilityCount": "{{count}} käyttöoikeutta",
+      "entity_tenant": "Vuokralainen",
+      "entity_company": "Yhtiö",
+      "entity_vessel": "Alus",
+      "entity_vessel_profile": "Aluksen profiili",
+      "entity_tug_job": "Hinaustyö",
+      "entity_tug_job_revision": "Hinaustyön versio",
+      "entity_tug_assignment": "Hinaajan määräys",
+      "entity_tug_draft_plan": "Hinauksen suunnitelmaluonnos",
+      "entity_tug_draft_plan_revision": "Hinauksen suunnitelmaluonnoksen versio",
+      "entity_tug_draft_plan_tug": "Hinaaja suunnitelmaluonnoksessa",
+      "entity_tug_profile": "Hinaajan profiili",
+      "entity_regulatory_draft": "Sääntelyluonnos",
+      "entity_regulatory_draft_revision": "Sääntelyluonnoksen versio",
+      "entity_register_draft": "Rekisteriluonnos",
+      "entity_register_revision": "Rekisterin versio",
+      "entity_file_stage": "Tiedoston latausvaihe",
+      "entity_stored_file": "Tallennettu tiedosto",
+      "entity_unknown": "Muu tietue"
     }
   },
   "pairs": {

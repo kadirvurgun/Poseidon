@@ -120,7 +120,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             var actor = sp.GetRequiredService<ActorResolver>().Resolve(http.User) ?? throw new UnauthorizedAccessException();
             var connection = OperatorSecretReferences.Database(configuration, hostEnvironment);
             if (string.IsNullOrWhiteSpace(connection)) throw new AuditUnavailableException();
-            return new PoseidonDbContext(new DbContextOptionsBuilder<PoseidonDbContext>().UseNpgsql(connection).Options,
+            var failures = new DatabaseFailureInterceptor(http, sp.GetRequiredService<ILoggerFactory>().CreateLogger(DatabaseFailureObservation.Category));
+            return new PoseidonDbContext(new DbContextOptionsBuilder<PoseidonDbContext>().UseNpgsql(connection).AddInterceptors(failures).Options,
                 actor.TenantId, new ActorContext(actor.Id.ToString(), "User", http.TraceIdentifier, actor.AuditCapabilities, "WebCommand", actor.RoleContext,
                     S1SecurityContract.Command(http)), qualifiedInputs: sp.GetRequiredService<IQualifiedInputRuntime>(), timeProvider: sp.GetRequiredService<TimeProvider>());
         });

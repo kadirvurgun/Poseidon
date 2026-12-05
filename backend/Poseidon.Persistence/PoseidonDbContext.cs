@@ -950,7 +950,9 @@ public sealed class PoseidonDbContext(
             b.Property(x => x.EntityId).HasMaxLength(512);
             b.Property(x => x.CorrelationId).HasMaxLength(128);
             b.Property(x => x.RoleContext).HasMaxLength(600);
-            b.Property(x => x.CapabilityContext).HasMaxLength(2048);
+            // U-02: the joined permission list grows with the permission catalogue (300+ codes). A bounded varchar
+            // rejected every write of a broad role with 22001. RoleContext stays bounded: at most 16 role GUIDs (591 chars).
+            b.Property(x => x.CapabilityContext).HasColumnType("text");
             b.Property(x => x.ChangeSummary).HasMaxLength(2048);
             b.Property(x => x.ResourceKind).HasMaxLength(64);
             b.Property(x => x.ReasonStatus).HasMaxLength(32);

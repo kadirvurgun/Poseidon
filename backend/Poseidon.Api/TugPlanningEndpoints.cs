@@ -153,9 +153,11 @@ public static partial class TugEndpoints
                 ResourceId = id, RegisterRevision = plan.Revision, RegisterVersion = plan.Version, CommittedAt = plan.SavedAt });
             await db.SaveChangesAsync(ct); if (tx != null) await tx.CommitAsync(ct); await Observe(h, "Success", id);
             return Results.Ok(PlanDto(revision, plan.Version));
-        } catch (Exception e) when (e is DbUpdateException || PostgresFailure.IsSerialization(e)) {
+        } catch (Exception e) when (PostgresFailure.IsDatabase(e)) {
             DatabaseFailureObservation.Record(h, e);
-            if (tx != null) await tx.RollbackAsync(ct); return await Fail(h, 409, "version_conflict");
+            if (tx != null) await tx.RollbackAsync(CancellationToken.None);
+            // U-02: a non-conflict rejection (e.g. 22001) is a server failure, not a stale draft.
+            return PostgresFailure.IsWriteConflict(e) ? await Fail(h, 409, "version_conflict") : await Fail(h, 503, "service_unavailable");
         }
     }
 }

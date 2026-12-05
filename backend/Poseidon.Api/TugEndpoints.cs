@@ -49,6 +49,11 @@ public static partial class TugEndpoints
     private static async Task<IResult> Fail(HttpContext h, int status, string code) {
         await Observe(h, code); return Results.Json(new { code, correlationId = h.TraceIdentifier }, statusCode: status);
     }
+    // U-14: validation refusals carry field paths and stable codes (same shape as ReferenceText.Refusal).
+    private static async Task<IResult> Invalid(HttpContext h, Dictionary<string, string[]> errors) {
+        await Observe(h, "validation_failed");
+        return Results.Json(new { code = "validation_failed", errors, correlationId = h.TraceIdentifier }, statusCode: 400);
+    }
     private static IQueryable<Vessel> Tugs(PoseidonDbContext db, TrustedActor a) => a.Scope(db.Vessels).Where(v => v.Kind == VesselKind.Tug);
     internal static Guid[] Owners(HttpContext h, Guid vessel) => h.RequestServices.GetRequiredService<FederationSettings>().Memberships
         .Where(m => m.TenantId == Actor(h).TenantId && m.ActorId != Guid.Empty && m.Permissions.Contains("tug.owner.eligible") &&
@@ -180,11 +185,13 @@ public static partial class TugEndpoints
             if (!Unique(doc.RootElement)) return await Fail(h, 400, "invalid_request");
             // Offset is explicit; never interpret a zone-free local datetime using the server clock zone.
             foreach (var p in doc.RootElement.GetProperty("inputs").EnumerateObject().Where(p => (p.Name is "requestedStart" or "requestedEnd") && p.Value.ValueKind != JsonValueKind.Null)) {
-                if (p.Value.ValueKind != JsonValueKind.String || !System.Text.RegularExpressions.Regex.IsMatch(p.Value.GetString()!, @"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,7})?(?:Z|[+-]\d{2}:\d{2})$")) return await Fail(h, 400, "validation_failed");
+                if (p.Value.ValueKind != JsonValueKind.String || !System.Text.RegularExpressions.Regex.IsMatch(p.Value.GetString()!, @"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,7})?(?:Z|[+-]\d{2}:\d{2})$")) return await Invalid(h, new() { ["inputs." + p.Name] = ["invalid_datetime"] });
             }
             command = doc.RootElement.Deserialize<TugSaveCommand>(new JsonSerializerOptions(JsonSerializerDefaults.Web) { PropertyNameCaseInsensitive = false }) ?? throw new JsonException();
         } catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException) { return await Fail(h, 400, "invalid_request"); }
-        if (command.ClientId == Guid.Empty || command.Inputs == null || command.BaseVersion == 0 || TugRequestPolicy.Invalid(command.Inputs).Length != 0) return await Fail(h, 400, "validation_failed");
+        if (command.ClientId == Guid.Empty || command.Inputs == null) return await Invalid(h, new() { [command.Inputs == null ? "inputs" : "clientId"] = ["required"] });
+        if (command.BaseVersion == 0) return await Invalid(h, new() { ["baseVersion"] = ["invalid"] });
+        if (TugRequestPolicy.FieldErrors(command.Inputs) is { Count: > 0 } fieldErrors) return await Invalid(h, fieldErrors);
         var update = h.Request.Method == "PUT";
         if (update != (command.BaseVersion != null) || update && h.Request.RouteValues["id"]?.ToString() != command.ClientId.ToString()) return await Fail(h, 400, "validation_failed");
         // Authorize referenced owner on every attempt, including a replay after revocation.
@@ -217,8 +224,12 @@ public static partial class TugEndpoints
                 ResourceId = job.Id, RegisterRevision = job.Revision, RegisterVersion = job.Version, CommittedAt = job.SavedAt });
             await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); await Observe(h, "Success", job.Id);
             return Results.Ok(Dto(snapshot, job.Version, false));
-        } catch (Exception e) when (e is DbUpdateException || PostgresFailure.IsSerialization(e)) {
-            await tx.RollbackAsync(ct); return await Fail(h, 409, "version_conflict");
+        } catch (Exception e) when (PostgresFailure.IsDatabase(e)) {
+            // U-02: only a real concurrency conflict is 409. The UAT 409s on a fresh POST and on a PUT whose baseVersion
+            // matched were an audit-row 22001 rejection classified as a conflict.
+            DatabaseFailureObservation.Record(h, e);
+            await tx.RollbackAsync(CancellationToken.None);
+            return PostgresFailure.IsWriteConflict(e) ? await Fail(h, 409, "version_conflict") : await Fail(h, 503, "service_unavailable");
         }
     }
 }

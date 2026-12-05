@@ -2059,7 +2059,8 @@
       "e_duplicate_code": "此代碼已在本船使用。",
       "e_immutable_context": "已有讀數後此欄位不能變更。",
       "e_linked_resource_unavailable": "所參考的紀錄在本船不可用。",
-      "e_generic": "請求被拒絕。"
+      "e_generic": "請求被拒絕。",
+      "e_validation_failed": "部分欄位無效；請檢查輸入的值（例如下限必須小於上限）。"
     },
     "SafetyEvents_tsx_copy": {
       "title": "安全事件與虛驚事件",
@@ -8279,6 +8280,34 @@
       "f_comparison_method": "公司核准的比較方法",
       "methodNote": "吃水超過所記錄標誌的吃水即為未就緒。夏季標誌與夏季吃水比較；其他任何標誌都需要其自身的季節吃水。就緒需要全部讀數，以及在記錄核實時和現在都列於公司有效清單中的比較方法；否則結果維持未知。",
       "holdNote": "此記錄有未結的更正或撤回，因此其目前使用處於暫停狀態，結果為未知。現行已核實版本顯示於下方。"
+    },
+    "AuditWorkspace_tsx_copy": {
+      "actorColumn": "人員",
+      "correlationColumn": "關聯 ID",
+      "actor_System": "系統",
+      "actor_CurrentUser": "您",
+      "actor_TenantUser": "已註冊使用者",
+      "actor_UnknownUser": "未知使用者",
+      "zone": "TRT",
+      "capabilityCount": "{{count}} 項權限",
+      "entity_tenant": "租戶",
+      "entity_company": "公司",
+      "entity_vessel": "船舶",
+      "entity_vessel_profile": "船舶檔案",
+      "entity_tug_job": "拖船作業",
+      "entity_tug_job_revision": "拖船作業版本",
+      "entity_tug_assignment": "拖船指派",
+      "entity_tug_draft_plan": "拖船計畫草稿",
+      "entity_tug_draft_plan_revision": "拖船計畫草稿版本",
+      "entity_tug_draft_plan_tug": "計畫草稿中的拖船",
+      "entity_tug_profile": "拖船檔案",
+      "entity_regulatory_draft": "法規草稿",
+      "entity_regulatory_draft_revision": "法規草稿版本",
+      "entity_register_draft": "登記草稿",
+      "entity_register_revision": "登記版本",
+      "entity_file_stage": "檔案上傳階段",
+      "entity_stored_file": "已儲存檔案",
+      "entity_unknown": "其他記錄"
     }
   },
   "pairs": {

@@ -2059,7 +2059,8 @@
       "e_duplicate_code": "Dieser Code wird auf diesem Schiff bereits verwendet.",
       "e_immutable_context": "Dieses Feld kann nach vorhandenen Messwerten nicht geändert werden.",
       "e_linked_resource_unavailable": "Ein referenzierter Datensatz ist auf diesem Schiff nicht verfügbar.",
-      "e_generic": "Die Anfrage wurde abgelehnt."
+      "e_generic": "Die Anfrage wurde abgelehnt.",
+      "e_validation_failed": "Einige Felder sind ungültig; prüfen Sie die Eingaben (z. B. muss die Untergrenze unter der Obergrenze liegen)."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Sicherheitsereignisse und Beinaheunfälle",
@@ -8279,6 +8280,34 @@
       "f_comparison_method": "Genehmigte Vergleichsmethode des Unternehmens",
       "methodNote": "Ein Tiefgang über dem Tiefgang der erfassten Marke ergibt Nicht bereit. Eine Sommermarke wird mit dem Sommertiefgang verglichen; jede andere Marke braucht ihren eigenen jahreszeitlichen Tiefgang. Bereit erfordert alle Ablesungen und eine Vergleichsmethode, die bei der Verifizierung des Eintrags und jetzt in der gültigen Liste des Unternehmens steht; sonst bleibt das Ergebnis Unbekannt.",
       "holdNote": "Für diesen Eintrag ist eine Korrektur oder Rücknahme offen; die aktuelle Verwendung ist daher angehalten und das Ergebnis ist Unbekannt. Die gültige verifizierte Version wird unten gezeigt."
+    },
+    "AuditWorkspace_tsx_copy": {
+      "actorColumn": "Person",
+      "correlationColumn": "Korrelations-ID",
+      "actor_System": "System",
+      "actor_CurrentUser": "Sie",
+      "actor_TenantUser": "Registrierter Benutzer",
+      "actor_UnknownUser": "Unbekannter Benutzer",
+      "zone": "TRT",
+      "capabilityCount": "{{count}} Berechtigungen",
+      "entity_tenant": "Mandant",
+      "entity_company": "Unternehmen",
+      "entity_vessel": "Schiff",
+      "entity_vessel_profile": "Schiffsprofil",
+      "entity_tug_job": "Schlepperauftrag",
+      "entity_tug_job_revision": "Schlepperauftragsversion",
+      "entity_tug_assignment": "Schlepperzuweisung",
+      "entity_tug_draft_plan": "Schlepper-Planentwurf",
+      "entity_tug_draft_plan_revision": "Version des Schlepper-Planentwurfs",
+      "entity_tug_draft_plan_tug": "Schlepper im Planentwurf",
+      "entity_tug_profile": "Schlepperprofil",
+      "entity_regulatory_draft": "Regulatorischer Entwurf",
+      "entity_regulatory_draft_revision": "Version des regulatorischen Entwurfs",
+      "entity_register_draft": "Registerentwurf",
+      "entity_register_revision": "Registerversion",
+      "entity_file_stage": "Datei-Upload-Phase",
+      "entity_stored_file": "Gespeicherte Datei",
+      "entity_unknown": "Anderer Datensatz"
     }
   },
   "pairs": {

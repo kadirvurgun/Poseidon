@@ -2059,7 +2059,8 @@
       "e_duplicate_code": "Tento kód je na tomto plavidle již použit.",
       "e_immutable_context": "Toto pole nelze po existenci odečtů změnit.",
       "e_linked_resource_unavailable": "Odkazovaný záznam není na tomto plavidle k dispozici.",
-      "e_generic": "Požadavek byl odmítnut."
+      "e_generic": "Požadavek byl odmítnut.",
+      "e_validation_failed": "Některá pole nejsou platná; zkontrolujte zadané hodnoty (např. dolní mez musí být nižší než horní)."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Bezpečnostní události a skoronehody",
@@ -8279,6 +8280,34 @@
       "f_comparison_method": "Schválená srovnávací metoda společnosti",
       "methodNote": "Ponor nad ponorem zapsané značky dává Nepřipraveno. Letní značka se porovnává s letním ponorem; každá jiná značka potřebuje vlastní sezónní ponor. Připraveno vyžaduje všechna čtení a srovnávací metodu, která je v platném seznamu společnosti při ověření záznamu i nyní; jinak zůstává výsledek Neznámý.",
       "holdNote": "U tohoto záznamu je otevřena oprava nebo stažení, proto je jeho současné použití pozastaveno a výsledek je Neznámý. Platná ověřená verze je zobrazena níže."
+    },
+    "AuditWorkspace_tsx_copy": {
+      "actorColumn": "Osoba",
+      "correlationColumn": "ID korelace",
+      "actor_System": "Systém",
+      "actor_CurrentUser": "Vy",
+      "actor_TenantUser": "Registrovaný uživatel",
+      "actor_UnknownUser": "Neznámý uživatel",
+      "zone": "TRT",
+      "capabilityCount": "Oprávnění: {{count}}",
+      "entity_tenant": "Tenant",
+      "entity_company": "Společnost",
+      "entity_vessel": "Plavidlo",
+      "entity_vessel_profile": "Profil plavidla",
+      "entity_tug_job": "Vlečná zakázka",
+      "entity_tug_job_revision": "Verze vlečné zakázky",
+      "entity_tug_assignment": "Přidělení remorkéru",
+      "entity_tug_draft_plan": "Návrh plánu vlečení",
+      "entity_tug_draft_plan_revision": "Verze návrhu plánu vlečení",
+      "entity_tug_draft_plan_tug": "Remorkér v návrhu plánu",
+      "entity_tug_profile": "Profil remorkéru",
+      "entity_regulatory_draft": "Regulatorní návrh",
+      "entity_regulatory_draft_revision": "Verze regulatorního návrhu",
+      "entity_register_draft": "Návrh registru",
+      "entity_register_revision": "Verze registru",
+      "entity_file_stage": "Fáze nahrávání souboru",
+      "entity_stored_file": "Uložený soubor",
+      "entity_unknown": "Jiný záznam"
     }
   },
   "pairs": {

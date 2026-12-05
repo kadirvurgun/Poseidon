@@ -2059,7 +2059,8 @@
       "e_duplicate_code": "هذا الرمز مستخدم بالفعل على هذه السفينة.",
       "e_immutable_context": "لا يمكن تغيير هذا الحقل بعد وجود قراءات.",
       "e_linked_resource_unavailable": "السجل المشار إليه غير متاح على هذه السفينة.",
-      "e_generic": "تم رفض الطلب."
+      "e_generic": "تم رفض الطلب.",
+      "e_validation_failed": "بعض الحقول غير صالحة؛ تحقّق من القيم المُدخلة (مثلًا يجب أن يكون الحد الأدنى أقل من الحد الأعلى)."
     },
     "SafetyEvents_tsx_copy": {
       "title": "أحداث السلامة والحوادث الوشيكة",
@@ -8279,6 +8280,34 @@
       "f_comparison_method": "طريقة المقارنة المعتمدة من الشركة",
       "methodNote": "الغاطس الذي يزيد على غاطس العلامة المسجلة يعطي «غير جاهز». تُقارن العلامة الصيفية بالغاطس الصيفي؛ وأي علامة أخرى تحتاج إلى غاطسها الموسمي الخاص. تتطلب «جاهز» جميع القراءات وطريقة مقارنة موجودة في القائمة السارية للشركة عند التحقق من السجل والآن أيضًا؛ وإلا تبقى النتيجة غير معروفة.",
       "holdNote": "يوجد تصحيح أو سحب مفتوح لهذا السجل، لذا فإن استخدامه الحالي معلّق والنتيجة غير معروفة. تظهر النسخة المُتحقق منها السارية أدناه."
+    },
+    "AuditWorkspace_tsx_copy": {
+      "actorColumn": "الشخص",
+      "correlationColumn": "معرّف الارتباط",
+      "actor_System": "النظام",
+      "actor_CurrentUser": "أنت",
+      "actor_TenantUser": "مستخدم مسجّل",
+      "actor_UnknownUser": "مستخدم غير معروف",
+      "zone": "TRT",
+      "capabilityCount": "{{count}} صلاحيات",
+      "entity_tenant": "المستأجر",
+      "entity_company": "الشركة",
+      "entity_vessel": "السفينة",
+      "entity_vessel_profile": "ملف السفينة",
+      "entity_tug_job": "مهمة القطر",
+      "entity_tug_job_revision": "نسخة مهمة القطر",
+      "entity_tug_assignment": "تعيين القاطرة",
+      "entity_tug_draft_plan": "مسودة خطة القطر",
+      "entity_tug_draft_plan_revision": "نسخة مسودة خطة القطر",
+      "entity_tug_draft_plan_tug": "قاطرة في مسودة الخطة",
+      "entity_tug_profile": "ملف القاطرة",
+      "entity_regulatory_draft": "مسودة تنظيمية",
+      "entity_regulatory_draft_revision": "نسخة المسودة التنظيمية",
+      "entity_register_draft": "مسودة السجل",
+      "entity_register_revision": "نسخة السجل",
+      "entity_file_stage": "مرحلة رفع الملف",
+      "entity_stored_file": "ملف مخزّن",
+      "entity_unknown": "سجل آخر"
     }
   },
   "pairs": {

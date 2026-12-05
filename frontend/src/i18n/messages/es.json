@@ -2059,7 +2059,8 @@
       "e_duplicate_code": "Este código ya se usa en este buque.",
       "e_immutable_context": "Este campo no puede cambiar cuando existen lecturas.",
       "e_linked_resource_unavailable": "Un registro referenciado no está disponible en este buque.",
-      "e_generic": "La solicitud fue rechazada."
+      "e_generic": "La solicitud fue rechazada.",
+      "e_validation_failed": "Algunos campos no son válidos; revise los valores introducidos (por ejemplo, el límite inferior debe ser menor que el superior)."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Eventos de seguridad y casi accidentes",
@@ -8279,6 +8280,34 @@
       "f_comparison_method": "Método de comparación aprobado por la compañía",
       "methodNote": "Un calado por encima del calado de la marca registrada da No listo. Una marca de verano se compara con el calado de verano; cualquier otra marca necesita su propio calado estacional. Listo requiere todas las lecturas y un método de comparación que esté en la lista válida de la compañía tanto al verificar el registro como ahora; si no, el resultado sigue siendo Desconocido.",
       "holdNote": "Hay una corrección o retirada abierta de este registro, por lo que su uso actual está en espera y el resultado es Desconocido. La versión verificada en vigor se muestra abajo."
+    },
+    "AuditWorkspace_tsx_copy": {
+      "actorColumn": "Persona",
+      "correlationColumn": "ID de correlación",
+      "actor_System": "Sistema",
+      "actor_CurrentUser": "Usted",
+      "actor_TenantUser": "Usuario registrado",
+      "actor_UnknownUser": "Usuario desconocido",
+      "zone": "TRT",
+      "capabilityCount": "{{count}} permisos",
+      "entity_tenant": "Inquilino",
+      "entity_company": "Empresa",
+      "entity_vessel": "Buque",
+      "entity_vessel_profile": "Perfil del buque",
+      "entity_tug_job": "Trabajo de remolque",
+      "entity_tug_job_revision": "Versión del trabajo de remolque",
+      "entity_tug_assignment": "Asignación de remolcador",
+      "entity_tug_draft_plan": "Plan borrador de remolque",
+      "entity_tug_draft_plan_revision": "Versión del plan borrador de remolque",
+      "entity_tug_draft_plan_tug": "Remolcador del plan borrador",
+      "entity_tug_profile": "Perfil del remolcador",
+      "entity_regulatory_draft": "Borrador normativo",
+      "entity_regulatory_draft_revision": "Versión del borrador normativo",
+      "entity_register_draft": "Borrador de registro",
+      "entity_register_revision": "Versión del registro",
+      "entity_file_stage": "Etapa de carga de archivo",
+      "entity_stored_file": "Archivo almacenado",
+      "entity_unknown": "Otro registro"
     }
   },
   "pairs": {
