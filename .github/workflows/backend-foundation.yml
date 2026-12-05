@@ -28,9 +28,77 @@ jobs:
       - name: Verify owned object-root Windows ACL validation without reapplication
         run: python -m unittest discover -s scripts -p test_bundle_object_root.py -v
 
-  persistence-and-security:
+  api-gate-part:
+    # The PostgreSQL API integration gate no longer fits one 4-vCPU runner. Every part
+    # discovers the full integration method set, runs only its deterministic, disjoint
+    # part (POSEIDON_API_GATE_SHARDS shards, own deadline, own owned S3 and ClamAV) and
+    # uploads value-free evidence plus its critical-write captures. persistence-and-security
+    # merges them (scripts/api_gate_merge.py) and is the only required gate. The part
+    # count is the matrix length; the merge's --parts must equal it.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1]
+    name: api-gate-part (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - name: Restore locked packages
+        run: dotnet restore Poseidon.slnx --locked-mode
+      - name: Build API test project
+        run: dotnet build tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-restore
+      - name: Build pinned source S3 provider for actual API integration
+        run: |
+          mkdir -p .runtime
+          docker build --iidfile .runtime/s3-gate-image-id --file infra/s3-gate/Dockerfile infra/s3-gate
+      - name: Start pinned real loopback ClamAV for the integrated file gate
+        run: |
+          python3 scripts/clamd_gate.py start --state .runtime/clamd-gate.json
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          state = json.loads(Path('.runtime/clamd-gate.json').read_text())
+          with open(os.environ['GITHUB_ENV'], 'a') as output:
+              output.write(f"POSEIDON_GATE_CLAMD_PORT={state['port']}\n")
+          PY
+      - name: PostgreSQL API integration gate part
+        env:
+          POSEIDON_API_GATE_SHARDS: 5
+        run: |
+          python3 scripts/s3_gate.py --image "$(cat .runtime/s3-gate-image-id)" --child-timeout 4380 -- python3 scripts/api_test_gate.py --scope integration --part ${{ matrix.part }} --parts ${{ strategy.job-total }}
+      - name: Show failed API gate evidence
+        # The owned S3 driver discards child output; the gate evidence is value-free by design
+        # (status, counts, static test names, source file:line), so surface it where agents look.
+        if: failure()
+        run: python3 scripts/show_api_gate_evidence.py .runtime/api-gate
+      - name: Remove only the owned scanner
+        if: always()
+        run: |
+          if [ -f .runtime/clamd-gate.json ]; then
+            python3 scripts/clamd_gate.py stop --state .runtime/clamd-gate.json
+          fi
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: api-gate-part-${{ matrix.part }}
+          path: |
+            .runtime/api-gate/*.json
+            .runtime/api-gate/critical-write-*/*.json
+            .runtime/api-gate/markers/*.log
+          if-no-files-found: ignore
+
+  persistence-and-security:
+    # Runs after the API gate parts even when one failed (never skipped: a skipped
+    # required check would count as passed), and goes green only when the persistence
+    # integration tests and the merged API integration gate are green.
+    needs: api-gate-part
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Scan every tracked repository input including controlled documents
@@ -51,71 +119,22 @@ jobs:
           dotnet test --project tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-build --filter-not-trait "Category=Integration"
           dotnet test --project tests/Poseidon.Domain.Tests/Poseidon.Domain.Tests.csproj --configuration Release --no-build
           python3 scripts/api_test_gate.py --scope unit
-      - name: Build pinned source S3 provider for actual API integration
-        run: |
-          mkdir -p .runtime
-          docker build --iidfile .runtime/s3-gate-image-id --file infra/s3-gate/Dockerfile infra/s3-gate
-      - name: Start pinned real loopback ClamAV for the integrated file gate
-        run: |
-          python3 scripts/clamd_gate.py start --state .runtime/clamd-gate.json
-          python3 - <<'PY'
-          import json, os
-          from pathlib import Path
-          state = json.loads(Path('.runtime/clamd-gate.json').read_text())
-          with open(os.environ['GITHUB_ENV'], 'a') as output:
-              output.write(f"POSEIDON_GATE_CLAMD_PORT={state['port']}\n")
-          PY
       - name: PostgreSQL integration tests
-        env:
-          POSEIDON_API_GATE_SHARDS: 5
+        run: dotnet test --project tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-build --filter-trait "Category=Integration"
+      - uses: actions/download-artifact@v8.0.2
+        if: ${{ !cancelled() }}
+        with:
+          pattern: api-gate-part-*
+          path: .runtime/api-gate-parts
+      - name: Merge PostgreSQL API integration gate parts
+        if: ${{ !cancelled() }}
         run: |
-          dotnet test --project tests/Poseidon.Persistence.Tests/Poseidon.Persistence.Tests.csproj --configuration Release --no-build --filter-trait "Category=Integration"
-          python3 scripts/s3_gate.py --image "$(cat .runtime/s3-gate-image-id)" --child-timeout 4380 -- python3 scripts/api_test_gate.py --scope integration
+          python3 scripts/api_gate_merge.py --parts-root .runtime/api-gate-parts --parts 2
+          test "${{ needs.api-gate-part.result }}" = success
       - name: Show failed API gate evidence
-        # The owned S3 driver discards child output; the gate evidence is value-free by design
-        # (status, counts, static test names, source file:line), so surface it where agents look.
+        # Merged evidence carries every part's value-free diagnostics under `parts`.
         if: failure()
-        run: |
-          python3 - <<'PY'
-          import json, os
-          from pathlib import Path
-          lines = []
-          for path in sorted(Path('.runtime/api-gate').glob('*.json')):
-              e = json.loads(path.read_text())
-              if e.get('status') == 'PASS_EXACT_DISCOVERED_SCOPE':
-                  continue
-              lines.append(f"### API gate `{e.get('scope')}`: {e.get('status')}")
-              lines.append(f"counts: {json.dumps(e.get('count_observations'))}")
-              lines += [f"- failed: `{n}`" for n in e.get('failed_static_test_names', [])]
-              lines += [f"- at: `{l['file']}:{l['line']}`" for l in e.get('failure_source_locations', [])]
-              lines += [f"- values: `{v['test']}` expected `{v['expected']}`, actual `{v['actual']}`" for s in e.get('shards', [e]) for v in s.get('failure_assertion_values', [])]
-              coverage = e.get('critical_write_coverage')
-              if coverage:
-                  lines.append(f"critical writes: {coverage.get('status')}; observed={coverage.get('observed_operations')}, required={coverage.get('required_operations')}")
-                  lines += [f"- coverage cause: `{code}`" for code in coverage.get('errors', [])]
-                  lines += [f"- audit field violation: `{code}`" for code in coverage.get('violations', [])]
-                  lines += [f"- coverage observation: `{source['method']}` at `{source['file']}:{source['line']}`" for source in coverage.get('audit_observation_diagnostics', [])]
-                  for missing in coverage.get('missing_operation_diagnostics', []):
-                      lines.append(f"- unobserved critical operation: `{missing['operation_id']}` at `{missing['contract_file']}:{missing['contract_line']}`; positive HTTP audit fixture: `{missing['test_fixture_file']}`")
-              if e.get('interrupted_stage'):
-                  lines.append(f"interrupted stage: {e['interrupted_stage']}")
-              for index, shard in enumerate(e.get('shards', [])):
-                  lines.append(f"shard {index}: {shard.get('status')} elapsed={shard.get('elapsed_seconds')}s")
-              for index, markers in [(None, e.get('test_markers'))] + [(i, s.get('test_markers')) for i, s in enumerate(e.get('shards', []))]:
-                  if markers:
-                      lines += [f"- started, never finished (shard {index}): `{n}`" for n in markers.get('started_unfinished_identifiers', [])]
-                      lines += [f"- last started (shard {index}): `{n}`" for n in markers.get('last_started_identifiers', [])]
-          text = '\n'.join(lines) or 'No API gate evidence was written; the failure is outside api_test_gate.'
-          print(text)
-          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
-              summary.write(text + '\n')
-          PY
-      - name: Remove only the owned scanner
-        if: always()
-        run: |
-          if [ -f .runtime/clamd-gate.json ]; then
-            python3 scripts/clamd_gate.py stop --state .runtime/clamd-gate.json
-          fi
+        run: python3 scripts/show_api_gate_evidence.py .runtime/api-gate
       - name: Check migration model
         run: dotnet ef migrations has-pending-model-changes --context PoseidonDbContext --project backend/Poseidon.Persistence --startup-project backend/Poseidon.DbMigrator --configuration Release --no-build
       - uses: actions/upload-artifact@v7.0.2

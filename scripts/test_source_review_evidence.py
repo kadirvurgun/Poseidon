@@ -76,8 +76,12 @@ class SafeSourceEvidenceTests(unittest.TestCase):
         workflow = (Path(__file__).resolve().parents[1] / '.github/workflows/backend-foundation.yml').read_text()
         backend = workflow.split('  persistence-and-security:\n', 1)[1].split('\n  frontend-and-browser:', 1)[0]
         frontend = workflow.split('  frontend-and-browser:\n', 1)[1].split('\n  nightly-installer-construction:', 1)[0]
+        # The backend job waits for the API gate part runners, but must still run (and so
+        # scan) when a part failed: a skipped required job would count as passed.
+        self.assertNotIn('needs:', frontend)
+        self.assertEqual(1, backend.count('needs:'))
+        self.assertIn('    needs: api-gate-part\n    if: ${{ !cancelled() }}\n', backend)
         for job in (backend, frontend):
-            self.assertNotIn('needs:', job)
             self.assertNotIn('continue-on-error:', job)
         self.assertIn('run: python3 scripts/reviewed_secret_scan.py --mode repository', backend)
         command = 'run: python3 scripts/reviewed_secret_scan.py --mode client --bundle frontend/dist'
