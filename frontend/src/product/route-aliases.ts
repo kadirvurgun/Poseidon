@@ -71,7 +71,6 @@ export const aliasCoverage: Record<string, AliasCoverage> = {
 
 /** Route IDs with no page that delivers their function: "Sayfa bulunamadı" until their screens are built. */
 export const missingRoutes: Record<string, string> = {
-  'ptw-center': 'PTW', 'ptw-application': 'PTW', 'ptw-hazard-controls': 'PTW', 'ptw-isolation': 'PTW', 'ptw-gas-check': 'PTW', 'ptw-approval': 'PTW', 'ptw-closeout': 'PTW',
   'idea-inbox': 'Öneri', 'idea-new': 'Öneri', 'idea-evaluation': 'Öneri', 'idea-benefit': 'Öneri', 'idea-history': 'Öneri',
   'unsafe-act': 'Olay ve ramak kala', 'risk-periodic-review': 'Risk',
   'dynamic-fields': 'Yapılandırma', 'system-lookups': 'Yapılandırma', 'report-builder': 'Yapılandırma', 'saved-reports': 'Yapılandırma',
@@ -84,6 +83,7 @@ export const missingRoutes: Record<string, string> = {
  */
 export const menuSynonyms: Readonly<Record<string, readonly string[]>> = Object.freeze({
   'safety-events': ['Ramak kala kaydı', 'Olay kaydı', 'Olay soruşturması', 'Emniyet gözlemi', 'Aksiyon planı', 'Near miss register', 'Incident register', 'Incident investigation', 'Safety observation', 'Action plan'],
+  'ptw-center': ['İş izni', 'Permit to work', 'İzin başvurusu', 'Permit application', 'Tehlikeler ve kontroller', 'Hazards and controls', 'İzolasyon', 'LOTO', 'Isolation', 'Gaz ölçümü', 'Gas test', 'İzin onayı', 'Permit approval', 'Askı ve kapanış', 'Close-out', 'Sıcak iş', 'Hot work', 'Kapalı alan', 'Enclosed space'],
   'risk-assessment': ['Risk sicili', 'Risk kontrol matrisi', 'Risk register', 'Risk control matrix'],
   'tenant-configuration': ['Parametre sicili', 'Parameter registry'],
   'workflow-engine': ['İş akışı tasarımcısı', 'İş akışı sürümleri', 'Workflow designer', 'Workflow versions'],

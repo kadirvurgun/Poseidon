@@ -1,0 +1,28 @@
+/* PTW screens (KayitListe, KayitForm, KararKapisi, TabletGaz patterns) on the design-system tokens. */
+.ptw-workspace .ptw-steps { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-block:12px; }
+.ptw-workspace .ptw-steps ol { display:flex; flex-wrap:wrap; gap:6px; list-style:none; margin:0; padding:0; }
+.ptw-workspace .ptw-steps li[data-stage="current"] button { box-shadow:0 0 0 2px var(--primary); }
+.ptw-workspace .ptw-badges { display:inline-flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.ptw-workspace .ptw-filters { display:flex; flex-wrap:wrap; gap:12px; margin-block:12px; }
+.ptw-workspace .ptw-filters label { display:grid; gap:4px; font-size:13px; color:var(--muted-foreground); }
+.ptw-workspace .ptw-register { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:16px; align-items:start; }
+.ptw-workspace .ptw-table { width:100%; border-collapse:collapse; font-size:14px; }
+.ptw-workspace .ptw-table th, .ptw-workspace .ptw-table td { text-align:start; padding:6px 8px; border-bottom:1px solid var(--border); vertical-align:top; }
+.ptw-workspace .ptw-table tr[aria-selected="true"] { background:var(--muted); }
+.ptw-workspace .ptw-pair { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; }
+.ptw-workspace .ptw-error { color:var(--destructive); }
+.ptw-workspace .ptw-reasons { margin:6px 0 0; padding-inline-start:20px; }
+.ptw-workspace .ptw-gate-list { display:grid; gap:6px; margin-block:12px; }
+.ptw-workspace .ptw-gate-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 10px; border:1px solid var(--border); border-radius:max(0px, calc(8px + var(--radius-delta))); }
+.ptw-workspace .ptw-gate-row[data-state="BLOCKED"] { border-color:var(--destructive); }
+.ptw-workspace .ptw-gate-row[data-state="UNKNOWN"] { border-style:dashed; }
+.ptw-workspace .ptw-gate-name { font-weight:600; min-width:12ch; }
+.ptw-workspace .ptw-gas-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-block:12px; }
+.ptw-workspace .ptw-gas-tile { display:grid; gap:6px; padding:14px; border:1px solid var(--border); border-radius:max(0px, calc(10px + var(--radius-delta))); background:var(--card); }
+.ptw-workspace .ptw-gas-tile[data-outside] { border-color:var(--destructive); }
+.ptw-workspace .ptw-gas-tile label { font-weight:600; }
+.ptw-workspace .ptw-gas-input { display:flex; gap:6px; align-items:center; }
+.ptw-workspace .ptw-gas-input input { width:7ch; font-size:28px; text-align:center; min-height:48px; }
+.ptw-workspace .ptw-gas-input button { min-width:44px; min-height:44px; font-size:20px; }
+.ptw-workspace .ptw-fact { display:contents; }
+@media(max-width:800px) { .ptw-workspace .ptw-register { grid-template-columns:minmax(0,1fr); } .ptw-workspace .ptw-table { font-size:13px; } }

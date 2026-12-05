@@ -174,6 +174,7 @@ export const lensLabels: Record<string, readonly [
     'user-admin': [sourceText("tr", "pairs.m_7c3d9a1e5b2f4a68"), sourceText("en", "pairs.m_7c3d9a1e5b2f4a68")],
     'tenant-configuration': [sourceText("tr", "pairs.m_54010c24e7a1b301"), sourceText("en", "pairs.m_54010c24e7a1b301")],
     'high-risk-work': [sourceText("tr", "pairs.m_04076d4cdaa5ec7d"), sourceText("en", "pairs.m_04076d4cdaa5ec7d")],
+    'ptw-center': [sourceText("tr", "pairs.m_9a0c1205b0000001"), sourceText("en", "pairs.m_9a0c1205b0000001")],
     'work-order-center': [sourceText("tr", "pairs.m_8b20599d8e3aae73"), sourceText("en", "pairs.m_8b20599d8e3aae73")],
     'critical-spares': [sourceText("tr", "pairs.m_5e7a1c0d2b4f9b10"), sourceText("en", "pairs.m_5e7a1c0d2b4f9b10")],
     defects: [sourceText("tr", "pairs.m_e3d6ff22743649dc"), sourceText("en", "pairs.m_e3d6ff22743649dc")],
@@ -226,7 +227,7 @@ export function lensHref(key: string, vessel: string | null) {
         return vessel ? `/app/${key}/${vessel}` : `/app/${key}`;
     if (Object.hasOwn(root, key))
         return vessel ? `/app/${root[key]}/${vessel}` : null;
-    return `/app/${key}${vessel && (key.startsWith('tug-') || key.startsWith('towage-') || key === 'drydock-planning' || vesselQueryKeys.includes(key)) ? `?vessel=${vessel}` : vessel && key === 'today' ? `/${vessel}` : ''}`;
+    return `/app/${key}${vessel && (key.startsWith('tug-') || key.startsWith('towage-') || key === 'drydock-planning' || key === 'ptw-center' || vesselQueryKeys.includes(key)) ? `?vessel=${vessel}` : vessel && key === 'today' ? `/${vessel}` : ''}`;
 }
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const text = (v: unknown, max: number): v is string => typeof v === 'string' && v.length > 0 && v.length <= max && v.trim() === v && !/\p{Cc}/u.test(v);
@@ -237,7 +238,7 @@ const lensesKeys = ['tenantId', 'actorId', 'vesselId', 'mode', 'state', 'version
 // mapped data-trust-center, industry-assurance or regulatory-review.
 export const reviewKeys: readonly string[] = ['management-of-change', 'safety-barrier-health', 'safety-intelligence', 'safety-performance', 'fleet-control-tower', 'fleet-risk-clusters', 'fleet-learning',
     'audit', 'audit-ready', 'sources', 'requirements', 'import', 'data-reconciliation', 'certificate-command-center', 'renewal-workflow',
-    'risk-template-library', 'high-risk-work', 'crew-certificates', 'pre-survey-checklist', 'crew-competence', 'training-position-matrix', 'survey-planner', 'safe-manning', 'data-trust-center',
+    'risk-template-library', 'high-risk-work', 'ptw-center', 'crew-certificates', 'pre-survey-checklist', 'crew-competence', 'training-position-matrix', 'survey-planner', 'safe-manning', 'data-trust-center',
     'industry-assurance', 'regulatory-review', 'analytics-reports', 'metric-catalog', 'management-review', 'management-governance', 'connector-catalog', 'integration-mapping', 'recommendation-inbox', 'recognition-review', 'future-regulation-sandbox', 'workflow-engine', 'auditor-dashboard', 'competency-pool', 'competency-management', 'crew-eligibility',
     'ocimf-crew-matrix', 'fatigue-intelligence', ...regulatoryScreenKeys];
 const closed = (v: Record<string, unknown>, keys: string[]) => Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));

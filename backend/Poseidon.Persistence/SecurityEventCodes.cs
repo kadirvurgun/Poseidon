@@ -30,7 +30,7 @@ public static class SecurityEventCodes
         "VesselCreate", "VesselUpdate", "VesselsRead", "WorkspaceRead",
         "WorkspaceSearch", "SystemHealthRead", "NotificationRead", "NotificationCommand", "ComplianceWorkspaceRead", "CriticalStateRead", "DailyOfflineRead", "DailyOfflineRequest", "DailyOperationsRead", "DailyOperationsCommand", "DailyReviewRead", "DailyReviewCommand", "ShipOperationsRead", "ShipRecordRead", "ShipRecordCommand", "ShipRecordExport", "ShipOperationsCommand",
         "TugAssignmentRead", "TugAssignmentCommand", "TugReadinessRead", "TugReadinessDecision", "TugEquipmentRead", "TugEquipmentCommand", "TugCrewReadinessRead",
-        "TowagePlanRead", "TowagePlanCommand", "TowageBriefingRead", "TowageBriefingCommand", "HighRiskWorkRead",
+        "TowagePlanRead", "TowagePlanCommand", "TowageBriefingRead", "TowageBriefingCommand", "HighRiskWorkRead", "PermitRead", "PermitCommand",
         "SafetyEventRead", "SafetyEventCommand", "SafetyEventOfflineRead", "SafetyEventOfflineRequest",
         "TowageExecutionRead", "TowageExecutionCommand", "TugDailyLogRead", "TugDailyLogCommand", "DrydockRead", "DrydockCommand",
         "TugOperationHistoryRead", "TugDirectoryRead", "TugJobRecordRead", "TugClosureCommand", "TugOperationsOfflineRead", "TugOperationsOfflineCommand",
@@ -187,6 +187,8 @@ public static class SecurityEventCodes
         "port_not_in_list", "sequence_already_used", "voyage_already_arrived", "voyage_not_planned", "arrival_release_closed", "arrival_authority_required",
         // Company rules and the steps they open.
         "rule_not_approved", "record_facts_unknown", "rule_changed", "tug_closure_open_points", "tug_closure_execution_changed", "tug_closure_deviation_unanswered", "tug_not_visible", "assignment_owner_required", "copilot_not_configured", "provider_not_allowed", "copilot_unavailable", "copilot_key_refused", "copilot_request_refused", "copilot_cancelled", "copilot_company_limit", "copilot_busy", "value_already_confirmed", "vessel_required", "measure_not_defined", "period_not_finished", "no_value_to_confirm", "period_already_published", "suspected_personal_data", "rule_incomplete", "change_window_closed", "voyage_not_arrived", "voyage_closure_open_points", "arrival_blocked", "arrival_not_current", "arrival_conditions_open", "arrival_sources_unreadable",
+        // PTW (50.01 Rev3 N19-N39).
+        "permit_prerequisites_open", "permit_window_closed", "permit_window_not_started", "permit_handback_open", "isolation_in_place", "isolation_needed_by_permit", "gas_reading_time_invalid",
         // SCREENS-CYBER.
         "secret_material_not_allowed", "network_detail_not_allowed", "exploit_detail_not_allowed", "cyber_case_exists", "safety_event_link_immutable", "severity_policy_missing",
         "containment_runbook_missing", "closure_sources_missing", "operational_authorization_missing", "containment_open", "containment_missing", "safety_impact_unknown", "severity_not_assessed", "severity_rule_changed",

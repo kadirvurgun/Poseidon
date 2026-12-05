@@ -36,6 +36,7 @@ import { DowntimeWorkspace } from './product/DowntimeWorkspace';
 import { RiskAssessmentWorkspace } from './product/RiskAssessmentWorkspace';
 import { SafetyScreensWorkspace } from './product/SafetyScreensWorkspace';
 import { ManagementOfChangeWorkspace } from './product/ManagementOfChangeWorkspace';
+import { PermitToWorkWorkspace } from './product/PermitToWorkWorkspace';
 import { ManagementReviewWorkspace } from './product/ManagementReviewWorkspace';
 import { RecommendationInboxWorkspace } from './product/RecommendationInboxWorkspace';
 import { RecognitionWorkspace } from './product/RecognitionWorkspace';
@@ -146,6 +147,7 @@ const appRoutes: readonly AppRouteRule[] = [
     ['RecognitionWorkspace', path => /^\/app\/recognition-review(?:\/|$)/.test(path), () => <RecognitionWorkspace />],
     ['WorkflowWorkspace', path => /^\/app\/workflow-engine(?:\/|$)/.test(path), () => <WorkflowWorkspace />],
     ['ManagementOfChangeWorkspace', path => /^\/app\/management-of-change(?:\/|$)/.test(path), () => <ManagementOfChangeWorkspace />],
+    ['PermitToWorkWorkspace', path => /^\/app\/ptw-(?:center|application|hazard-controls|isolation|gas-check|approval|closeout)\/?$/.test(path), () => <PermitToWorkWorkspace />],
     ['TechnicalScreensWorkspace', path => /^\/app\/(technical-workspace|asset-reliability|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|equipment-component-profile|qr-asset-scan)(?:\/|$)/.test(path), () => <TechnicalScreensWorkspace />],
     ['PmsCommandCenterWorkspace', path => /^\/app\/pms-command-center(?:\/|$)/.test(path), () => <PmsCommandCenterWorkspace />],
     ['ServiceReportWorkspace', path => /^\/app\/service-engineer-report(?:\/|$)/.test(path), () => <ServiceReportWorkspace />],

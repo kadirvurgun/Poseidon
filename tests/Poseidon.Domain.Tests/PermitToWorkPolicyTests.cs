@@ -1,0 +1,184 @@
+using Poseidon.Domain;
+using Xunit;
+
+namespace Poseidon.Domain.Tests;
+
+// PTW (50.01 Rev3 paragraphs 152, 468-628, 660-668, 856, N19-N39, PF01-PF05). Synthetic FICTIONAL data only.
+public sealed class PermitToWorkPolicyTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 5, 10, 0, 0, TimeSpan.Zero);
+    private static readonly Guid Performer = Guid.NewGuid(), Supervisor = Guid.NewGuid(), Approver = Guid.NewGuid(), Author = Guid.NewGuid();
+    private static readonly PermitGasLimits Limits = new(19.5m, 23.5m, 1m, 1m, 25m, 120);
+
+    private static PermitContent Complete(string isolation = "YES", string gas = "YES", string confirmation = "YES") => new("HOT_WORK", "FICTIONAL welding", "FICTIONAL engine room", null,
+        "FICTIONAL weld a bracket", Now.AddHours(-1), Now.AddHours(6), Guid.NewGuid(), [new(Performer, "PERFORMER"), new(Supervisor, "SUPERVISOR")], isolation, gas,
+        [new(Guid.NewGuid(), "FICTIONAL fire", null, [new(Guid.NewGuid(), "FICTIONAL fire watch", true, confirmation)])]);
+    private static PermitGasValues Reading(decimal? o2 = 20.9m, decimal? lel = 0m, decimal? h2s = 0m, decimal? co = 0m, int minutesAgo = 10, int calibrationDays = 30) =>
+        new(o2, lel, h2s, co, DateOnly.FromDateTime(Now.UtcDateTime).AddDays(calibrationDays), Now.AddMinutes(-minutesAgo));
+    private static PermitIsolationState[] Verified => [new(Guid.NewGuid(), PermitToWorkPolicy.Verified, Performer)];
+    private static PermitCheck[] Gate(PermitContent c, PermitIsolationState[]? points = null, PermitGasLimits? limits = null, PermitGasValues? reading = null, bool? listed = true,
+        string? risk = "APPROVED_CURRENT", Guid? decider = null) =>
+        PermitToWorkPolicy.Gate(c, listed, risk, points ?? Verified, limits ?? Limits, reading ?? Reading(), Now, decider ?? Approver, [Author]);
+
+    [Fact]
+    public void A_complete_permit_with_current_evidence_opens_the_gate()
+    {
+        var gate = Gate(Complete());
+        Assert.True(PermitToWorkPolicy.Open(gate), string.Join(",", PermitToWorkPolicy.Blockers(gate)));
+        Assert.Contains(gate, g => g.Key == "independence" && g.State == "OK");
+    }
+
+    [Fact]
+    public void Drafts_are_free_but_submission_names_every_missing_field()
+    {
+        Assert.True(PermitToWorkPolicy.ValidDraft(PermitContent.Empty));
+        var missing = PermitToWorkPolicy.SubmitMissing(PermitContent.Empty);
+        foreach (var field in new[] { "work_type", "title", "location", "work_scope", "planned_from", "planned_to", "risk_assessment", "team_performer", "team_supervisor", "hazards", "isolation_required", "gas_test_required" })
+            Assert.Contains(field, missing);
+        var t = PermitToWorkPolicy.Next(PermitToWorkPolicy.Draft, PermitToWorkPolicy.Submit, false, PermitContent.Empty, Now);
+        Assert.Equal("required_fields_missing", t.Failure);
+        Assert.Equal(PermitToWorkPolicy.Submitted, PermitToWorkPolicy.Next(PermitToWorkPolicy.Draft, PermitToWorkPolicy.Submit, false, Complete("UNKNOWN", "UNKNOWN"), Now).ToState);
+    }
+
+    [Fact]
+    public void Unknown_answers_never_count_as_not_needed()
+    {
+        var gate = Gate(Complete("UNKNOWN", "UNKNOWN", "UNKNOWN"));
+        Assert.False(PermitToWorkPolicy.Open(gate));
+        Assert.Equal("UNKNOWN", gate.Single(g => g.Key == "isolation").State);
+        Assert.Equal("UNKNOWN", gate.Single(g => g.Key == "gas").State);
+        Assert.Equal("UNKNOWN", gate.Single(g => g.Key == "hazards").State);
+        Assert.Equal("BLOCKED", Gate(Complete(confirmation: "NO")).Single(g => g.Key == "hazards").State);
+        Assert.Equal("OK", Gate(Complete("NO", "NO"), points: []).Single(g => g.Key == "isolation").State);
+    }
+
+    [Fact]
+    public void Gas_without_company_limits_is_unknown_and_an_outside_value_blocks()
+    {
+        var c = Complete();
+        Assert.Equal(["gas_limits_rule_missing"], PermitToWorkPolicy.GasCheck(c, null, Reading(), Now).Reasons);
+        Assert.Equal("BLOCKED", PermitToWorkPolicy.GasCheck(c, Limits, Reading(o2: 18m), Now).State);
+        Assert.Equal("BLOCKED", PermitToWorkPolicy.GasCheck(c, Limits, Reading(h2s: 5m), Now).State);
+        Assert.Equal(["gas_value_unknown"], PermitToWorkPolicy.GasCheck(c, Limits, Reading(co: null), Now).Reasons);
+        Assert.Equal(["gas_reading_expired"], PermitToWorkPolicy.GasCheck(c, Limits, Reading(minutesAgo: 121), Now).Reasons);
+        Assert.Equal(["calibration_expired"], PermitToWorkPolicy.GasCheck(c, Limits, Reading(calibrationDays: -1), Now).Reasons);
+        Assert.Equal(["gas_reading"], PermitToWorkPolicy.GasCheck(c, Limits, null, Now).Reasons);
+        // An outside value is outside even when another value was not measured.
+        Assert.Equal("OUTSIDE", PermitToWorkPolicy.GasResult(Limits, Reading(o2: null, lel: 5m)));
+    }
+
+    [Fact]
+    public void Gas_limits_come_only_from_a_complete_company_rule()
+    {
+        (string?, string?)[] items = [("O2_MIN", "19.5"), ("O2_MAX", "23.5"), ("LEL_MAX", "1"), ("H2S_MAX", "1"), ("CO_MAX", "25"), ("RETEST_MINUTES", "120")];
+        Assert.Equal(Limits, PermitToWorkPolicy.Limits(items));
+        Assert.Null(PermitToWorkPolicy.Limits(items.Take(5)));
+        Assert.Null(PermitToWorkPolicy.Limits([.. items.Take(5), ("RETEST_MINUTES", "1.5")]));
+        Assert.Null(PermitToWorkPolicy.Limits([("O2_MIN", "24"), .. items.Skip(1)]));
+        Assert.False(PermitToWorkPolicy.Decimal("1,5", out _));
+        Assert.False(PermitToWorkPolicy.Decimal("-1", out _));
+    }
+
+    [Fact]
+    public void Isolation_needs_every_live_point_verified_by_another_person()
+    {
+        var c = Complete();
+        Assert.Equal(["isolation_points"], PermitToWorkPolicy.IsolationCheck(c, []).Reasons);
+        Assert.Equal(["isolation_not_verified"], PermitToWorkPolicy.IsolationCheck(c, [new(Guid.NewGuid(), PermitToWorkPolicy.Applied, Performer)]).Reasons);
+        Assert.Equal("separation_of_duties", PermitToWorkPolicy.IsolationFailure(PermitToWorkPolicy.Submitted, PermitToWorkPolicy.Applied, "VERIFY", Performer, Performer));
+        Assert.Null(PermitToWorkPolicy.IsolationFailure(PermitToWorkPolicy.Submitted, PermitToWorkPolicy.Applied, "VERIFY", Supervisor, Performer));
+        // Removing a point while the permit relies on it is refused; after the handback it is allowed.
+        Assert.Equal("isolation_needed_by_permit", PermitToWorkPolicy.IsolationFailure(PermitToWorkPolicy.Active, PermitToWorkPolicy.Verified, "REMOVE", Performer, Performer));
+        Assert.Null(PermitToWorkPolicy.IsolationFailure(PermitToWorkPolicy.HandbackPending, PermitToWorkPolicy.Verified, "REMOVE", Performer, Performer));
+        Assert.Equal("invalid_state", PermitToWorkPolicy.IsolationFailure(PermitToWorkPolicy.Issued, null, "ADD", Performer, null));
+    }
+
+    [Fact]
+    public void The_decider_wrote_nothing_and_works_in_nothing()
+    {
+        Assert.Equal(["decider_is_author"], Gate(Complete(), decider: Author).Single(g => g.Key == "independence").Reasons);
+        Assert.Equal(["decider_in_team"], Gate(Complete(), decider: Performer).Single(g => g.Key == "independence").Reasons);
+    }
+
+    [Fact]
+    public void Risk_work_type_and_window_are_part_of_the_gate()
+    {
+        Assert.Equal("BLOCKED", Gate(Complete(), risk: "NOT_APPROVED").Single(g => g.Key == "risk_assessment").State);
+        Assert.Equal("BLOCKED", Gate(Complete(), risk: "CHANGED").Single(g => g.Key == "risk_assessment").State);
+        Assert.Equal("UNKNOWN", Gate(Complete(), listed: null).Single(g => g.Key == "work_type").State);
+        Assert.Equal("BLOCKED", Gate(Complete(), listed: false).Single(g => g.Key == "work_type").State);
+        var late = Complete() with { PlannedFrom = Now.AddHours(-8), PlannedTo = Now.AddHours(-1) };
+        Assert.Equal(["window_passed"], Gate(late).Single(g => g.Key == "window").Reasons);
+    }
+
+    [Fact]
+    public void Only_an_active_permit_with_current_prerequisites_is_valid()
+    {
+        var c = Complete();
+        Assert.Equal("VALID", PermitToWorkPolicy.Authorization(PermitToWorkPolicy.Active, c, Now, Gate(c)).State);
+        var outside = Gate(c, reading: Reading(o2: 17m));
+        var (state, reasons) = PermitToWorkPolicy.Authorization(PermitToWorkPolicy.Active, c, Now, outside);
+        Assert.Equal("REVIEW_REQUIRED", state); Assert.Contains("gas_outside_limits", reasons);
+        Assert.Equal("UNCONFIRMED", PermitToWorkPolicy.Authorization(PermitToWorkPolicy.Issued, c, Now, Gate(c)).State);
+        Assert.Equal("EXPIRED", PermitToWorkPolicy.Authorization(PermitToWorkPolicy.Active, c, c.PlannedTo!.Value, Gate(c)).State);
+        Assert.Equal("SUSPENDED", PermitToWorkPolicy.Authorization(PermitToWorkPolicy.Suspended, c, Now, Gate(c)).State);
+    }
+
+    [Fact]
+    public void Workflow_follows_the_source_lifecycle()
+    {
+        var c = Complete();
+        Assert.Equal(PermitToWorkPolicy.Issued, PermitToWorkPolicy.Next(PermitToWorkPolicy.Submitted, PermitToWorkPolicy.Approve, false, c, Now).ToState);
+        Assert.Equal(PermitToWorkPolicy.Active, PermitToWorkPolicy.Next(PermitToWorkPolicy.Issued, PermitToWorkPolicy.Activate, false, c, Now).ToState);
+        Assert.Equal("permit_window_not_started", PermitToWorkPolicy.Next(PermitToWorkPolicy.Issued, PermitToWorkPolicy.Activate, false, c with { PlannedFrom = Now.AddHours(1) }, Now).Failure);
+        Assert.Equal("permit_window_closed", PermitToWorkPolicy.Next(PermitToWorkPolicy.Issued, PermitToWorkPolicy.Activate, false, c, c.PlannedTo!.Value).Failure);
+        Assert.Equal(PermitToWorkPolicy.Issued, PermitToWorkPolicy.Next(PermitToWorkPolicy.Suspended, PermitToWorkPolicy.Resume, false, c, Now).ToState);
+        Assert.Equal(PermitToWorkPolicy.Active, PermitToWorkPolicy.Next(PermitToWorkPolicy.Suspended, PermitToWorkPolicy.Resume, true, c, Now).ToState);
+        Assert.Equal("invalid_state", PermitToWorkPolicy.Next(PermitToWorkPolicy.Active, PermitToWorkPolicy.Cancel, true, c, Now).Failure);
+        Assert.Equal(PermitToWorkPolicy.HandbackPending, PermitToWorkPolicy.Next(PermitToWorkPolicy.Active, PermitToWorkPolicy.Handback, true, c, Now).ToState);
+        Assert.Equal(PermitToWorkPolicy.Closed, PermitToWorkPolicy.Next(PermitToWorkPolicy.HandbackPending, PermitToWorkPolicy.Close, true, c, Now).ToState);
+        Assert.Equal("invalid_state", PermitToWorkPolicy.Next(PermitToWorkPolicy.Active, PermitToWorkPolicy.Close, true, c, Now).Failure);
+    }
+
+    [Fact]
+    public void An_unknown_handback_answer_blocks_closure_but_not_the_record()
+    {
+        var h = new PermitHandback("YES", "UNKNOWN", "NO", null);
+        Assert.True(PermitToWorkPolicy.ValidHandback(h));
+        Assert.Equal(["tools_removed", "site_restored"], PermitToWorkPolicy.HandbackOpen(h));
+        Assert.Empty(PermitToWorkPolicy.HandbackOpen(new("YES", "YES", "YES", null)));
+    }
+
+    [Fact]
+    public void Register_stage_follows_the_first_open_part()
+    {
+        var c = Complete();
+        var gas = PermitToWorkPolicy.GasCheck(c, Limits, Reading(), Now);
+        Assert.Equal("APPLICATION", PermitToWorkPolicy.Stage(PermitToWorkPolicy.Draft, PermitContent.Empty, [], gas));
+        Assert.Equal("HAZARDS", PermitToWorkPolicy.Stage(PermitToWorkPolicy.Draft, Complete(confirmation: "UNKNOWN"), Verified, gas));
+        Assert.Equal("ISOLATION", PermitToWorkPolicy.Stage(PermitToWorkPolicy.Draft, c, [], gas));
+        Assert.Equal("GAS", PermitToWorkPolicy.Stage(PermitToWorkPolicy.Draft, c, Verified, PermitToWorkPolicy.GasCheck(c, Limits, null, Now)));
+        Assert.Equal("APPROVAL", PermitToWorkPolicy.Stage(PermitToWorkPolicy.Draft, c, Verified, gas));
+        Assert.Equal("HANDBACK", PermitToWorkPolicy.Stage(PermitToWorkPolicy.HandbackPending, c, Verified, gas));
+    }
+
+    [Fact]
+    public void Gas_limits_are_a_company_rule_kind_with_one_value_per_threshold()
+    {
+        Assert.Contains(CompanyRulePolicy.PtwGasLimits, CompanyRulePolicy.Kinds);
+        Assert.True(CompanyRulePolicy.IsList(CompanyRulePolicy.PtwWorkTypes));
+        var draft = CompanyRuleContent.Empty with { Title = "FICTIONAL", Basis = "FICTIONAL basis", Items = [new("O2-MIN", "19.5", "O2_MIN", null, null)] };
+        Assert.True(CompanyRulePolicy.ValidDraft(CompanyRulePolicy.PtwGasLimits, draft));
+        Assert.Contains("limits", CompanyRulePolicy.Missing(CompanyRulePolicy.PtwGasLimits, draft));
+        Assert.False(CompanyRulePolicy.ValidDraft(CompanyRulePolicy.PtwGasLimits, draft with { Items = [new("O2-MIN", "low", "O2_MIN", null, null)] }));
+    }
+
+    [Fact]
+    public void High_risk_permit_states_rank_suspended_and_expired_as_critical()
+    {
+        Assert.Equal("CRITICAL", HighRiskWorkPolicy.Level("SUSPENDED"));
+        Assert.Equal("CRITICAL", HighRiskWorkPolicy.Level("EXPIRED"));
+        Assert.Equal("REVIEW", HighRiskWorkPolicy.Level("UNCONFIRMED"));
+        Assert.Equal("OK", HighRiskWorkPolicy.Level("VALID"));
+    }
+}

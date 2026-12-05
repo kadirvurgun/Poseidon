@@ -40,9 +40,10 @@ public sealed class MigrationRollbackTests
 
     // The packages of wave 9 each replaced the list of rule kinds. The joining migration must hold every kind, and going back must keep the rows.
     [Fact]
+    // PTW: the latest migration that writes the rule kind list (PermitToWork adds PTW_WORK_TYPES and PTW_GAS_LIMITS) carries every kind.
     public void The_joined_rule_kinds_are_complete_and_their_rollback_keeps_the_rows()
     {
-        var migration = new Migrations.Wave9CompanyRuleKinds { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
+        var migration = new Migrations.PermitToWork { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
         var up = Assert.Single(migration.UpOperations.OfType<AddCheckConstraintOperation>(), o => o.Table == "CompanyRules").Sql; Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
         Assert.DoesNotContain(migration.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
         Assert.EndsWith("NOT VALID;", Assert.Single(migration.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql);

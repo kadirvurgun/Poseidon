@@ -66,6 +66,10 @@ public sealed class PoseidonDbContext(
     public DbSet<RiskMethod> RiskMethods => Set<RiskMethod>();
     public DbSet<RiskCommandReceipt> RiskCommandReceipts => Set<RiskCommandReceipt>();
     public DbSet<MocRecord> MocRecords => Set<MocRecord>();
+    public DbSet<WorkPermit> WorkPermits => Set<WorkPermit>();
+    public DbSet<WorkPermitEvent> WorkPermitEvents => Set<WorkPermitEvent>();
+    public DbSet<WorkPermitIsolation> WorkPermitIsolations => Set<WorkPermitIsolation>();
+    public DbSet<WorkPermitGasReading> WorkPermitGasReadings => Set<WorkPermitGasReading>();
     public DbSet<MocVessel> MocVessels => Set<MocVessel>();
     public DbSet<MocImpactAssessment> MocImpactAssessments => Set<MocImpactAssessment>();
     public DbSet<MocStep> MocSteps => Set<MocStep>();
@@ -752,6 +756,11 @@ public sealed class PoseidonDbContext(
         model.Entity<RiskMethod>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<RiskCommandReceipt>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         MocStorage.Configure(model);
+        PermitToWorkStorage.Configure(model);
+        model.Entity<WorkPermit>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<WorkPermitEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<WorkPermitIsolation>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<WorkPermitGasReading>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         CompanyRuleStorage.Configure(model);
         model.Entity<CompanyRule>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         ValueMeasurementStorage.Configure(model);
@@ -1223,6 +1232,7 @@ public sealed class PoseidonDbContext(
             throw new InvalidOperationException("WorkOrder ownership is immutable; append one revision.");
         RiskStorage.Guard(changes);
         MocStorage.Guard(changes);
+        PermitToWorkStorage.Guard(changes);
         CompanyRuleStorage.Guard(changes);
         ShipRecordStorage.Guard(changes);
         ValueMeasurementStorage.Guard(changes);

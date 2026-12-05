@@ -28,7 +28,8 @@ describe('PO-UAT 241 screen IDs (U-01, U-16, U-17)', () => {
     const ids = analysisScreens.map(([id]) => id)
     expect(ids).toHaveLength(241)
     expect(new Set(ids).size).toBe(241)
-    expect(Object.keys(missingRoutes).length + Object.keys(aliasRoutes).length).toBe(45)
+    // PTW (05.12.2026): the seven PTW screens open their own page, so 7 fewer missing routes.
+    expect(Object.keys(missingRoutes).length + Object.keys(aliasRoutes).length).toBe(38)
     expect(Object.keys(aliasCoverage).sort()).toEqual(Object.keys(aliasRoutes).sort())
   })
 
@@ -135,8 +136,14 @@ describe('U-17 / U-09 / U-11 / U-26', () => {
   it('says "not found" for an address without a screen and never sends it to the access page', () => {
     expect(resolveAppRoute('/app/nonexistent-xyz')).toEqual({ kind: 'not-found', id: 'nonexistent-xyz' })
     expect(opens('/app/nonexistent-xyz').page).toBe('RouteNotFound')
-    expect(opens('/app/ptw-center').page).toBe('RouteNotFound')
+    expect(opens('/app/system-branding').page).toBe('RouteNotFound')
     expect(pageOf('/app/nonexistent-xyz')).toBeNull()
+  })
+
+  it('opens the seven PTW screens on one workspace, with the vessel in the query', () => {
+    for (const id of ['ptw-center', 'ptw-application', 'ptw-hazard-controls', 'ptw-isolation', 'ptw-gas-check', 'ptw-approval', 'ptw-closeout'])
+      expect(opens(`/app/${id}`).page).toBe('PermitToWorkWorkspace')
+    expect(opens(`/app/ptw-isolation/${v}`)).toEqual({ final: `/app/ptw-isolation?vessel=${v}`, page: 'PermitToWorkWorkspace' })
   })
 
   it('opens the detail screen of the seven redirected IDs or a documented equivalent', () => {

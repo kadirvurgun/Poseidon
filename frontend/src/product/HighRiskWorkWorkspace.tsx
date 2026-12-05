@@ -34,7 +34,7 @@ const href = (r: Omit<Route, 'invalid'>) => {
 
 // UNKNOWN / REVIEW_REQUIRED are grey-amber with their reason; nothing here is shown as a green "go".
 function StateCell({ state, t }: { state: string; t: Copy }) {
-  const tone = ['BLOCKED', 'FAILED', 'NOT_READY'].includes(state) ? 'danger' : ['READY', 'HEALTHY'].includes(state) ? 'info' : ['UNKNOWN'].includes(state) ? 'neutral' : 'warning';
+  const tone = ['BLOCKED', 'FAILED', 'NOT_READY', 'SUSPENDED', 'EXPIRED'].includes(state) ? 'danger' : ['READY', 'HEALTHY', 'VALID'].includes(state) ? 'info' : ['UNKNOWN', 'UNCONFIRMED', 'CLOSED'].includes(state) ? 'neutral' : 'warning';
   return <Badge tone={tone} data-state={state}>{label(t, 'st_' + state)}</Badge>;
 }
 
