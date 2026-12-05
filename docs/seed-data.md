@@ -420,3 +420,11 @@ tests, authorisations and approvals get no seed rows: each of them is a record o
 `SafetyRecordFixtures` is loaded only with `--demo-fixtures`. It adds one FICTIONAL, incomplete muster list **DRAFT** per seeded ship (scenario fire,
 two duties without a person, no date). It cannot be submitted before a tester chooses the people, and a second account approves it. Drills, support
 requests, acknowledgements, departure information and event files get no seed rows, because each of them is a record of a person. Add-missing only.
+
+## IDEAS-RISK — employee idea draft (`ideas.Ideas`), opt-in
+
+`IdeaFixtures` is loaded only with `--demo-fixtures`. It adds one FICTIONAL, incomplete idea **DRAFT** per seeded company (no topic and no
+proposal, so it cannot be sent as it is). No submission, evaluation, score, benefit measurement, recognition nomination or periodic risk review is
+seeded: each of them is a record of a person. `CompanyRuleFixtures` adds one unapproved FICTIONAL draft each of `IDEA_EVALUATION_METHOD` (three
+criteria, anonymous sending allowed) and `RISK_REVIEW_INTERVAL` (hot work and enclosed space 180 days, maintenance 365 days); nothing can be
+evaluated and no review date exists until a second account approves them. Add-missing only.

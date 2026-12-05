@@ -96,6 +96,12 @@ public static class CompanyRuleFixtures
         // A draft only: the method stays unapproved until another person approves it, so no seeded load line check reads READY.
         CompanyRulePolicy.LoadLineMethods => CompanyRuleContent.Empty with { Title = "FICTIONAL load line comparison methods", Basis = Basis, Items =
             [new("FIC-DIRECT-DRAFT", "FICTIONAL direct reading of each draft against the draft of the recorded mark", null, null, null)] },
+        // Drafts only: no idea can be evaluated and no review date exists until another person approves them.
+        CompanyRulePolicy.IdeaMethod => CompanyRuleContent.Empty with { Title = "FICTIONAL idea evaluation criteria", Basis = Basis, AcceptableAreas = [IdeaPolicy.Anonymous], Items =
+            [new("SAFETY", "FICTIONAL effect on safety", null, null, null), new("EFFORT", "FICTIONAL effort to carry it out", null, null, null), new("REACH", "FICTIONAL number of vessels it helps", null, null, null)] },
+        CompanyRulePolicy.RiskReview => CompanyRuleContent.Empty with { Title = "FICTIONAL risk review intervals", Basis = Basis, Items =
+            [new("HOT", "FICTIONAL hot work review", "HOT_WORK", null, null, IntervalDays: 180), new("ENCLOSED", "FICTIONAL enclosed space review", "ENCLOSED_SPACE", null, null, IntervalDays: 180),
+             new("MAINT", "FICTIONAL maintenance review", "MAINTENANCE", null, null, IntervalDays: 365)] },
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

@@ -100,9 +100,10 @@ public sealed partial class DirectoryWorkspaceTests
         // FIELDS-SAFETY adds 7 (safety event file stage/upload/withdraw/access; safety record create/save/step; file access is the non-critical observation).
         // FIELDS-TUG-CREW adds 3: request, decision and withdrawal of closing a tug job.
         // SHIP-RECORD-BOOKS adds 2: one typed save and one step command for every ship record book and record kind.
-        Assert.Equal(500, observed.Count);
-        Assert.Equal(485, observed.Count(x => x.IsCritical));
-        Assert.Equal(510, S1SecurityContract.CriticalOperationIds.Count);
+        // IDEAS-RISK (PO UAT 05.12.2026) adds 7: idea save/submit/evaluate/benefit/implement/withdraw and the periodic risk review decision.
+        Assert.Equal(507, observed.Count);
+        Assert.Equal(492, observed.Count(x => x.IsCritical));
+        Assert.Equal(517, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(15, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");
