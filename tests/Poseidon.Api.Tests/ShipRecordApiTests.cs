@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Poseidon.Api;
 using Poseidon.Domain;
 using Poseidon.Persistence;
+using Poseidon.Persistence.Seeding;
 using Xunit;
 
 namespace Poseidon.Api.Tests;
@@ -108,10 +109,10 @@ public sealed partial class DirectoryWorkspaceTests
         await OpenRule(c, host.Services, CompanyRulePolicy.LoadLineMethods);
         await ShipRecordActor(c, host.Services, author, ShipRecordRights);
         var method = Assert.Single((await Choices(c, kind, ShipRecordPolicy.ComparisonMethod)).Items).Token;
-        Dictionary<string, ShipFact> fields(string forward, string aft, bool approved) => new()
+        Dictionary<string, ShipFact> fields(string forward, string aft, bool approved, string mark = "S") => new()
         {
             ["observed_at"] = ShipKnown(ShipAt(-1)), ["summer_freeboard"] = ShipKnown("2100"), ["summer_draft"] = ShipKnown("9.5"), ["draft_forward"] = ShipKnown(forward), ["draft_aft"] = ShipKnown(aft),
-            ["zone"] = ShipKnown("FICTIONAL summer zone"), ["seasonal_mark"] = ShipKnown("S"), ["marks_visible"] = ShipKnown("YES"), ["closures"] = ShipKnown("EFFECTIVE_REPORTED"),
+            ["zone"] = ShipKnown("FICTIONAL summer zone"), ["seasonal_mark"] = ShipKnown(mark), ["marks_visible"] = ShipKnown("YES"), ["closures"] = ShipKnown("EFFECTIVE_REPORTED"),
             ["freeing_ports"] = ShipKnown("CLEAR"), ["officer"] = new("Unknown", null, "FICTIONAL officer not recorded"),
             [ShipRecordPolicy.ComparisonMethod] = approved ? ShipKnown(method) : new("Unknown", null, "FICTIONAL no approved method")
         };
@@ -137,18 +138,54 @@ public sealed partial class DirectoryWorkspaceTests
         var unknown = await verified(fields("8.1", "8.4", false));
         Assert.Equal("UNKNOWN", unknown.ComponentResult);
 
-        // While a correction is open the verified version stays in force, and so does its result.
+        // Re-review 3: a winter mark is compared with its own seasonal draft; without it the result is unknown, never ready against the summer draft.
+        Assert.Equal("UNKNOWN", (await verified(fields("8.1", "8.4", true, "W"))).ComponentResult);
+        Assert.Equal("READY", (await verified(new(fields("8.1", "8.4", true, "W")) { ["seasonal_draft"] = ShipKnown("9.3") })).ComponentResult);
+        Assert.Equal("NO_GO", (await verified(new(fields("8.1", "8.4", true, "W")) { ["seasonal_draft"] = ShipKnown("8.3") })).ComponentResult);
+
+        // Re-review 1, 62.02 paragraph:264: while a correction is open current use is on hold. The result in force is UNKNOWN, before and after
+        // the drafts 10.2 and 10.4 are saved; the verified version stays readable as the version in force.
         await ShipRecordActor(c, host.Services, author, ShipRecordRights);
         var correcting = await ShipRecordOk(await ShipRecordStep(c, kind, ready, ShipRecordPolicy.Correct, reason: ShipWhy));
-        Assert.Equal((ShipRecordPolicy.Draft, "READY"), (correcting.State, correcting.ComponentResult));
+        Assert.Equal((ShipRecordPolicy.Draft, "UNKNOWN", (long?)ready.Revision), (correcting.State, correcting.ComponentResult, correcting.AcceptedRevision));
+        Assert.Equal("8.1", correcting.Accepted!.Fields["draft_forward"].Value);
         var changed = await ShipRecordOk(await Send(c, ShipRecordPath(kind), new ShipRecordSaveCommand(ready.Id, correcting.Version, new(fields("10.2", "10.4", true), []))));
-        Assert.Equal("READY", changed.ComponentResult);
+        Assert.Equal(("UNKNOWN", "8.1"), (changed.ComponentResult, changed.Accepted!.Fields["draft_forward"].Value));
+        var submitted = await ShipRecordOk(await ShipRecordStep(c, kind, changed, ShipRecordPolicy.Submit, confirmed: true));
+        Assert.Equal("UNKNOWN", submitted.ComponentResult);
+        // A requested retraction holds the result too.
+        var other = await verified(fields("8.1", "8.4", true));
+        await ShipRecordActor(c, host.Services, author, ShipRecordRights);
+        var retracting = await ShipRecordOk(await ShipRecordStep(c, kind, other, ShipRecordPolicy.Retract, reason: ShipWhy, cause: "DUPLICATE"));
+        Assert.Equal((ShipRecordPolicy.RetractionRequested, "UNKNOWN"), (retracting.State, retracting.ComponentResult));
+        var still = await verified(fields("8.1", "8.4", true));
+        Assert.Equal("READY", still.ComponentResult);
 
+        // The command screen shows the same result in force as the record screen.
         await ShipRecordActor(c, host.Services, checker, ShipRecordRights);
         var screen = await Command(c, "loadline-control", SeedVessel.Id);
-        var row = Assert.Single(PlatformSection(screen, "loadline_measurement").Rows, r => r.SourceId == unknown.Id);
+        CommandRow Row(Guid id) => Assert.Single(PlatformSection(screen, "loadline_measurement").Rows, r => r.SourceId == id);
+        var row = Row(unknown.Id);
         Assert.Equal(("ShipRecord", ShipRecordPolicy.Verified, $"/app/loadline-control?vessel={SeedVessel.Id}"), (row.Kind, row.State, row.Href));
         Assert.Contains(new CommandRowFact("loadline_result", "UNKNOWN"), row.Facts);
+        Assert.Contains(new CommandRowFact("loadline_result", "READY"), Row(still.Id).Facts);
+        Assert.Contains(new CommandRowFact("loadline_result", "UNKNOWN"), Row(ready.Id).Facts);
+        Assert.Contains(new CommandRowFact("loadline_result", "UNKNOWN"), Row(other.Id).Facts);
+        Assert.DoesNotContain("FICTIONAL", JsonSerializer.Serialize(screen));
+
+        // Re-review 2: a later list version that changes the method's text replaces it; a record verified under the old method stays readable
+        // and verifiable, but its result is UNKNOWN on both screens. A list that is withdrawn has the same effect.
+        await ShipRecordActor(c, host.Services, author, ShipRecordRights);
+        var pending = await ShipRecordOk(await Send(c, ShipRecordPath(kind), new ShipRecordSaveCommand(Guid.NewGuid(), null, new(fields("8.1", "8.4", true), []))));
+        pending = await ShipRecordOk(await ShipRecordStep(c, kind, pending, ShipRecordPolicy.Submit, confirmed: true));
+        var example = CompanyRuleFixtures.Example(CompanyRulePolicy.LoadLineMethods);
+        await OpenRule(c, host.Services, CompanyRulePolicy.LoadLineMethods, example with { Items = [.. example.Items.Select(i => i with { Text = i.Text + " FICTIONAL revised" })] });
+        await ShipRecordActor(c, host.Services, checker, ShipRecordRights);
+        Assert.Equal("UNKNOWN", (await Read<ShipRecordDetailDto>(c, ShipRecordPath(kind, $"/{still.Id}"))).Record.ComponentResult);
+        Assert.Contains(new CommandRowFact("loadline_result", "UNKNOWN"), Assert.Single(PlatformSection(await Command(c, "loadline-control", SeedVessel.Id), "loadline_measurement").Rows, r => r.SourceId == still.Id).Facts);
+        // A record submitted under the replaced method can still be verified, as UNKNOWN.
+        var late = await ShipRecordOk(await ShipRecordStep(c, kind, pending, ShipRecordPolicy.Verify, confirmed: true));
+        Assert.Equal((ShipRecordPolicy.Verified, "UNKNOWN"), (late.State, late.ComponentResult));
         Assert.DoesNotContain("FICTIONAL", JsonSerializer.Serialize(screen));
     }
 

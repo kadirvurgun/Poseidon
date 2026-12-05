@@ -147,7 +147,7 @@ internal sealed class RecordCodeReferenceReader() : CompanyListReferenceReader(C
 }
 
 // 62.01 paragraph:340 and 2461-2467: the comparison method of a load line check is one the company approved; the product names none.
-internal sealed class LoadLineMethodReferenceReader() : CompanyListReferenceReader(CompanyRulePolicy.LoadLineMethods, "loadline-method")
+internal sealed class LoadLineMethodReferenceReader() : CompanyListReferenceReader(CompanyRulePolicy.LoadLineMethods, ShipRecordEndpoints.MethodSource)
 {
     public override bool Supports(string kind, string field) => kind == ShipRecordPolicy.LoadLine && field == ShipRecordPolicy.ComparisonMethod;
 }

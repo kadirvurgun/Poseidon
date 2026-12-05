@@ -30,7 +30,7 @@ internal sealed partial class CommandDashboardReader
     private static readonly string[] AgreementCategories = ["SEA"], WageCategories = ["WAGE_PROOF", "REPATRIATION_PROOF"], MedicalCategories = ["MEDICAL_ACCESS"];
     private static readonly string[] OtherWelfare = [.. AgreementCategories, .. WageCategories, .. MedicalCategories];
 
-    private Task<CommandSectionDto> ShipRecords(CommandSectionDefinition d)
+    private async Task<CommandSectionDto> ShipRecords(CommandSectionDefinition d)
     {
         var kinds = ShipRecordKinds(d.Key)!;
         var ships = d.Key is "operation_plan" or "navigation_observation" ? Ships : all;
@@ -44,27 +44,39 @@ internal sealed partial class CommandDashboardReader
             _ => source
         }).Where(r => r.State != ShipRecordPolicy.Withdrawn);
         var withContent = d.Key == "loadline_measurement";
-        return Rows(d, ships, source.Select(r => r.VesselId),
-            shown.OrderByDescending(r => r.OccurredAt ?? r.SavedAt).ThenBy(r => r.Id)
-                .Select(r => new { r.Id, r.VesselId, r.Kind, r.Category, r.State, r.OccurredAt, r.SavedAt, Content = withContent ? r.ContentJson : null }),
+        var ordered = shown.OrderByDescending(r => r.OccurredAt ?? r.SavedAt).ThenBy(r => r.Id);
+        // The method of a verified load line is checked against the company list before the rows are mapped. The verified rows among the
+        // first rows shown are always among the first verified rows in the same order.
+        var methods = new Dictionary<Guid, bool>();
+        if (withContent)
+        {
+            var verified = await ordered.Where(r => r.State == ShipRecordPolicy.Verified && r.AcceptedRevision != null).Take(CommandDashboards.MaxRows)
+                .Select(r => new { r.Id, r.Kind, r.State, r.AcceptedRevision, r.ContentJson }).ToArrayAsync(ct);
+            try { methods = await ShipRecordEndpoints.MethodsCurrent(db, verified.Select(r => (r.Id, r.Kind, r.State, r.AcceptedRevision, r.ContentJson)), ct); }
+            catch (Exception e) when (e is System.Text.Json.JsonException or InvalidDataException) { }
+        }
+        return await Rows(d, ships, source.Select(r => r.VesselId),
+            ordered.Select(r => new { r.Id, r.VesselId, r.Kind, r.Category, r.State, r.AcceptedRevision, r.OccurredAt, r.SavedAt, Content = withContent ? r.ContentJson : null }),
             r => new(d.Key, "ShipRecord", r.Id, r.VesselId, null, r.Kind, r.State, null, null, r.OccurredAt ?? r.SavedAt, [], $"/app/{d.ListKey}?vessel={r.VesselId}")
             {
-                Facts = ShipFacts(r.Kind, r.Category, r.State == ShipRecordPolicy.Verified ? r.Content : null, r.OccurredAt)
+                Facts = ShipFacts(r.Kind, r.Category, r.State, r.AcceptedRevision, r.Content, methods.GetValueOrDefault(r.Id), r.OccurredAt)
             });
     }
 
-    private static CommandRowFact[] ShipFacts(string kind, string? category, string? content, DateTimeOffset? occurred)
+    private static CommandRowFact[] ShipFacts(string kind, string? category, string state, long? accepted, string? content, bool methodCurrent, DateTimeOffset? occurred)
     {
         var facts = new List<CommandRowFact> { new("record_kind", kind) };
         if (category != null) facts.Add(new("record_code", category));
         facts.AddRange(Times(("occurred_at", occurred)));
-        // The load line result of a verified record only: READY, NO_GO or UNKNOWN. A record that cannot be read is UNKNOWN, never READY;
-        // a record that is not verified shows no result.
+        // The same result in force as the record screen: READY, NO_GO or UNKNOWN for a verified record, UNKNOWN while a correction is open or a
+        // retraction is requested (current use on hold), none for a record never verified. A record that cannot be read is UNKNOWN, never READY.
         if (kind == ShipRecordPolicy.LoadLine && content != null)
         {
             ShipRecordContent? parsed = null;
             try { parsed = ShipRecordPolicy.Read(content); } catch (Exception e) when (e is System.Text.Json.JsonException or InvalidDataException) { }
-            facts.Add(new("loadline_result", parsed == null ? "UNKNOWN" : ShipRecordPolicy.LoadLineResult(kind, parsed) ?? "UNKNOWN"));
+            var result = parsed == null ? accepted != null && state is not (ShipRecordPolicy.Retracted or ShipRecordPolicy.Withdrawn) ? "UNKNOWN" : null
+                : ShipRecordPolicy.CurrentLoadLineResult(kind, state, accepted, parsed, methodCurrent);
+            if (result != null) facts.Add(new("loadline_result", result));
         }
         return facts.ToArray();
     }

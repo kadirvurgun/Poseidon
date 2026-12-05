@@ -189,6 +189,30 @@ public static class ShipRecordEndpoints
         var id = actor.ToString("D"); return entries.Where(e => e.Sequence > signed && db.ShipRecords.Any(r => r.Id == e.RecordId && r.AuthorsJson.Contains(id))).Select(e => e.Sequence);
     }
 
+    // QA re-review 2: the pinned comparison method counts only when the valid company list had it, with the same text, when the record was
+    // verified and still has it now. A withdrawn list, a later version without it or a changed text all read as not current.
+    internal static async Task<bool> MethodCurrent(PoseidonDbContext db, Guid record, long acceptedRevision, ShipRecordContent c, CancellationToken ct)
+    {
+        if (c.Fields.GetValueOrDefault(ShipRecordPolicy.ComparisonMethod) is not { State: "Known" } field || !DailyReferencePin.TryParse(field.Value, out var pin) || pin.Source != MethodSource) return false;
+        var decided = await db.ShipRecordRevisions.AsNoTracking().Where(v => v.RecordId == record && v.Revision == acceptedRevision && v.Action == ShipRecordPolicy.Verify).Select(v => (DateTimeOffset?)v.SavedAt).SingleOrDefaultAsync(ct);
+        if (decided is not { } at) return false;
+        const string list = CompanyRulePolicy.LoadLineMethods;
+        var rules = await db.CompanyRules.AsNoTracking().Where(r => r.Kind == list && r.ApprovedAt != null &&
+            (r.Revision == pin.Revision || r.State == CompanyRulePolicy.Approved || (r.ApprovedAt <= at && (r.EndedAt == null || r.EndedAt > at)))).ToArrayAsync(ct);
+        string? Text(CompanyRule[] found) => found.Length == 1 ? CompanyRuleEndpoints.Content(found[0]).Items.SingleOrDefault(i => RecordReferences.ListItemId(list, i.Key) == pin.Id)?.Text : null;
+        var pinned = Text([.. rules.Where(r => r.Revision == pin.Revision)]);
+        return pinned != null && Text([.. rules.Where(r => r.State == CompanyRulePolicy.Approved)]) == pinned && Text([.. rules.Where(r => r.ApprovedAt <= at && (r.EndedAt == null || r.EndedAt > at))]) == pinned;
+    }
+    internal const string MethodSource = "loadline-method";
+    // The load line result in force of each verified record: READY only while its method is current.
+    internal static async Task<Dictionary<Guid, bool>> MethodsCurrent(PoseidonDbContext db, IEnumerable<(Guid Id, string Kind, string State, long? Accepted, string Content)> rows, CancellationToken ct)
+    {
+        var current = new Dictionary<Guid, bool>();
+        foreach (var r in rows.Where(r => r.Kind == ShipRecordPolicy.LoadLine && r.State == ShipRecordPolicy.Verified && r.Accepted != null))
+            current[r.Id] = await MethodCurrent(db, r.Id, r.Accepted!.Value, ShipRecordPolicy.Read(r.Content), ct);
+        return current;
+    }
+
     private static async Task<ShipRecordDto[]> Rows(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, string kind, ShipRecord[] rows, CancellationToken ct)
     {
         var ids = rows.Select(r => r.Id).ToArray(); bool writes = Authors(h, a, kind, vessel), verifies = Verifies(h, a, kind, vessel);
@@ -201,6 +225,7 @@ public static class ShipRecordEndpoints
         var accepted = older.Length == 0 ? [] : await (from r in db.ShipRecords.AsNoTracking().Where(r => older.Contains(r.Id))
             join v in db.ShipRecordRevisions.AsNoTracking() on new { r.TenantId, r.Id, Revision = r.AcceptedRevision!.Value } equals new { v.TenantId, Id = v.RecordId, v.Revision }
             select new { v.RecordId, v.ContentJson }).ToDictionaryAsync(v => v.RecordId, v => v.ContentJson, ct);
+        var methods = await MethodsCurrent(db, rows.Select(r => (r.Id, r.Kind, r.State, r.AcceptedRevision, r.ContentJson)), ct);
         var entries = ShipRecordPolicy.IsBook(kind) ? await db.ShipRecordEntries.AsNoTracking().Where(e => ids.Contains(e.RecordId)).OrderBy(e => e.Sequence).ToArrayAsync(ct) : [];
         ShipRecordPage[] pages = []; long signed = 0; long? wrote = null;
         if (entries.Length > 0)
@@ -219,10 +244,11 @@ public static class ShipRecordEndpoints
                 (x is not (ShipRecordPolicy.Submit or ShipRecordPolicy.Verify) || open.Length == 0) && (x != ShipRecordPolicy.Verify || unknown.Length == 0)).ToList();
             if (verifies && last > signed && !(wrote <= last)) actions.Add(ShipRecordPolicy.SignPage);
             var old = accepted.GetValueOrDefault(r.Id) is { } json ? ShipRecordPolicy.Read(json) : null;
-            // The result of the verified version in force: the head itself when it is verified or its retraction is only requested, the older verified version while a correction is open.
-            var inForce = r.AcceptedRevision == null || r.State is ShipRecordPolicy.Retracted or ShipRecordPolicy.Withdrawn ? null : r.State is ShipRecordPolicy.Verified or ShipRecordPolicy.RetractionRequested ? content : old;
+            // The result in force: that of the verified head, or UNKNOWN while a correction is open or a retraction is requested (62.02 paragraph:264,
+            // current use is on hold). The older verified version stays readable as Accepted.
+            var result = ShipRecordPolicy.CurrentLoadLineResult(kind, r.State, r.AcceptedRevision, content, methods.GetValueOrDefault(r.Id));
             return new ShipRecordDto(r.Id, r.Kind, r.Revision, r.Version, r.State, r.Category, r.OccurredAt, content, total is { } t ? new(t.Quantity, t.Unit) : null, ShipRecordPolicy.TotalGap(kind, content),
-                inForce == null ? null : ShipRecordPolicy.LoadLineResult(kind, inForce), r.AcceptedRevision, old, open, unknown, [.. actions], writes && ShipRecordPolicy.Editable(r.State), r.SavedAt,
+                result, r.AcceptedRevision, old, open, unknown, [.. actions], writes && ShipRecordPolicy.Editable(r.State), r.SavedAt,
                 [.. lines.Select(e =>
                 {
                     var page = pages.SingleOrDefault(p => p.FromSequence <= e.Sequence && p.ToSequence >= e.Sequence);
