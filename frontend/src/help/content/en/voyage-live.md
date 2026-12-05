@@ -22,9 +22,8 @@ In the voyage center the **voyage record** of the selected ship is kept by hand:
 
 ## Step by step
 1. Open the page and choose a vessel in the list. No vessel is selected for you.
-2. Open **New voyage**, write the voyage number, the ports and the planned times, and press **Save**. Times are in UTC.
+2. Open **New voyage**, write the voyage number, the ports and the planned times, and press **Save**. Times are in UTC. Under **Port calls** press **Add a port call**: order number, port from the approved **Port list**, terminal and planned times. Port activity records choose these calls.
 3. When no field is missing, press **Set as planned**.
-   - Under **Port calls** press **Add a port call**: order number, port from the approved **Port list**, terminal and planned times. Port activity records choose these calls.
 4. Use **Record the actual departure** when the ship has left and **Record the actual arrival** when it has arrived. To change a recorded time, write a reason.
 5. If the plan changes, use **Open a new draft**. A voyage that has not started can be cancelled.
 6. After the arrival, a person who never wrote this voyage opens **Close the voyage**, answers the questions of the company rule and writes a reason.

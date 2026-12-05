@@ -21,8 +21,7 @@ The work order center holds the **draft work orders and declared execution recor
 
 ## Step by step
 1. Choose the vessel. In **Recorded work orders**, filter this page with **Search returned work order numbers** and open a record.
-2. For new work, press **New work order draft**, fill in the fields and press **Save unassessed draft**. Incomplete drafts can be saved.
-   - Choose **Equipment reference**, **Job reference**, **Assigned person**, **Photo evidence reference** and **Document evidence reference** by name. Work order type, priority (P1 to P4) and criticality come from the list of the source. The list of persons holds the crew members assigned to the vessel today.
+2. For new work, press **New work order draft**, fill in the fields and press **Save unassessed draft**. Incomplete drafts can be saved. Choose **Equipment reference**, **Job reference**, **Assigned person**, **Photo evidence reference** and **Document evidence reference** by name. Work order type, priority (P1 to P4) and criticality come from the list of the source. The list of persons holds the crew members assigned to the vessel today.
 3. In **Execution and evidence**, if you have release permission, choose **Declare required evidence** under **Required evidence policy**, tick the evidence kinds and press **Release work order**. If you release without declaring, verification stays blocked until a releaser uses **Change required evidence** → **Save required evidence**.
 4. The executor presses **Start work**, fills in **Readings**, **Spares consumed**, **Photo and document evidence**, **Work done** and **Findings**, presses **Save evidence** and then **Submit evidence**.
 5. An authorised verifier who did not execute the work reviews the evidence. They press **Record verification**, or choose a **Return reason** and press **Return to executor**.
