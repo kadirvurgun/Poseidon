@@ -8,7 +8,12 @@ namespace Poseidon.Api;
 // Total is null unless the source was read. ReadVessels: vessels with at least one record in the owning module, so a
 // total over a partly recorded fleet is never read as a complete one. Partial: some records could not be shown or read.
 public sealed record CommandSectionDto(string Key, string Group, string Kind, string State, string? Reason, int ReadVessels, int ExpectedVessels,
-    int? Total, bool Partial, CommandRow[] Rows);
+    int? Total, bool Partial, CommandRow[] Rows)
+{
+    // Only for a list the company approved: how many of its entries have a usable record in the vessels of this screen.
+    public CommandCoverageDto? Coverage { get; init; }
+}
+public sealed record CommandCoverageDto(int Covered, int Required, CompanyRuleRefDto Rule);
 
 // SCREENS-COMMAND: every section reuses the owning module's read predicate, states and route. The caller has applied
 // tenant and vessel scope and runs the reader inside one read-only snapshot.
@@ -31,7 +36,7 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
     internal static bool CanRead(TrustedActor a, string section) => a.CanRead && section switch
     {
         "documents_effective" or "documents_unpublished" => ControlledDocumentEndpoints.CanReadDocuments(a),
-        "controls_without_evidence" or "evidence_to_review" or "evidence_verified" => DataTrustSignalSource.CanRead(a),
+        "controls_without_evidence" or "evidence_to_review" or "evidence_verified" or "evidence_set" => DataTrustSignalSource.CanRead(a),
         "connector_records" => IntegrationDefinitionEndpoints.CanRead(a, IntegrationPolicy.Connector),
         "connector_events" or "connector_reviews" => IntegrationRunEndpoints.CanRead(a),
         "mapping_records" => IntegrationDefinitionEndpoints.CanRead(a, IntegrationPolicy.Mapping),
@@ -41,7 +46,7 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
         "cyber_events" or "cyber_actions" => SafetyEventAccess.Reader(a),
         "cyber_assets" => CyberAccess.ReadsAssets(a),
         "cyber_company_assets" => CyberAssetEndpoints.ReadsCompany(a),
-        "cyber_controls" or "cyber_controls_review" => CyberAccess.ReadsControls(a),
+        "cyber_controls" or "cyber_controls_review" or "cyber_requirements" => CyberAccess.ReadsControls(a),
         "cyber_case" => CyberAccess.ReadsIncidents(a),
         "cyber_readiness" => CyberAccess.ReadsReadiness(a),
         "risk_decisions" => RiskAssessmentEndpoints.CanRead(a),
@@ -76,7 +81,7 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
         "service_reports_submitted" => ServiceReportEndpoints.CanRead(a),
         "postponements_requested" => MaintenancePostponementEndpoints.CanRead(a),
         "risk_reviews" => RiskAssessmentEndpoints.CanRead(a),
-        "certificates" or "certificate_register" or "survey_certificates" or "certificate_renewals_open" or "pre_survey_checklists" => CertificateReader.Read(a),
+        "required_certificates" or "certificates" or "certificate_register" or "survey_certificates" or "certificate_renewals_open" or "pre_survey_checklists" => CertificateReader.Read(a),
         _ when CertificateFamilies.Known(section) => CertificateReader.Read(a),
         "audit_packs" => AuditReadyEndpoints.CanRead(a),
         // Work of the safety team (triage, investigation, review); other readers see the open event list instead.
@@ -92,6 +97,7 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
         "parameter_decisions_pending" => ParameterEndpoints.Can(a, "config.read"),
         "notification_dispatch" => SystemHealthEndpoints.Permitted(a),
         "workflow_tasks" or "own_workflow_tasks" => WorkflowEndpoints.CanReadTasks(a),
+        _ when ShipRecordKinds(section) != null => CanReadShipRecords(a, section),
         _ => false
     };
 
@@ -151,10 +157,14 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
             "cyber_controls_review" => CyberControls(d, review: true),
             "cyber_case" => CyberCases(d),
             "cyber_readiness" => CyberReadiness(d),
+            "cyber_requirements" => CyberRequirements(d),
+            "required_certificates" => RequiredCertificates(d),
+            "evidence_set" => RequiredEvidence(d),
             "risk_decisions" => RiskDecisions(d),
             "towage_decisions" => TowageDecisions(d),
             "manning_decisions" => ManningDecisions(d),
             "crew_terms" => CrewTerms(d),
+            _ when ShipRecordKinds(key) != null => ShipRecords(d),
             "rest_records" => RestRecords(d),
             "postponement_decisions" => PostponementDecisions(d),
             "pilot_programs" => PilotPrograms(d),
@@ -202,6 +212,9 @@ internal sealed partial class CommandDashboardReader(HttpContext http, PoseidonD
         });
     }
 
+    // The approved list of the company and what it is compared with. Only entries without a usable record are rows.
+    private CommandSectionDto Covered(CommandSectionDefinition d, CompanyRule rule, int read, CommandRow?[] entries, bool partial) =>
+        InMemory(d, read, all.Length, [.. entries.OfType<CommandRow>()], partial) with { Coverage = entries.Length == 0 ? null : new(entries.Count(e => e == null), entries.Length, CompanyRuleEndpoints.Ref(rule)!) };
     internal static CommandSectionDto Empty(CommandSectionDefinition d, string state, string reason, int expected = 0) =>
         new(d.Key, d.Group, d.Kind, state, reason, 0, expected, null, false, []);
     private static string Short(Guid id) => id.ToString("N")[..8];

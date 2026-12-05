@@ -79,9 +79,9 @@ public static class TugDailyLogEndpoints
         if (captured is { } at && (at.Offset != TimeSpan.Zero || at > now + TowageExecutionPolicy.ClockSkew)) return TowageOutcome.Fail(400, "validation_failed");
         if (TugDailyLogPolicy.MeterSequenceConflict(c)) return TowageOutcome.Fail(409, "meter_sequence_conflict");
         if (c.ExecutionIds.Length > 0 && await db.TowageExecutions.CountAsync(x => c.ExecutionIds.Contains(x.Id) && x.TugId == tug, ct) != c.ExecutionIds.Length)
-            return TowageOutcome.Fail(422, "linked_resource_unavailable");
+            return TowageOutcome.Fail(422, "linked_resource_unavailable", ["executionIds"]);
         if (c.DefectIds.Length > 0 && (!DefectEndpoints.CanRead(a) || await db.Defects.CountAsync(d => c.DefectIds.Contains(d.Id) && d.VesselId == tug, ct) != c.DefectIds.Length))
-            return TowageOutcome.Fail(422, "linked_resource_unavailable");
+            return TowageOutcome.Fail(422, "linked_resource_unavailable", ["defectIds"]);
         return null;
     }
 
@@ -120,6 +120,9 @@ public static class TugDailyLogEndpoints
         var content = Content(l.ContentJson);
         var blockers = TugDailyLogPolicy.SubmitBlockers(content, Zone(content.TimeZone) != null);
         if (blockers.Length > 0) return TowageOutcome.Fail(422, "daily_log_incomplete", blockers);
+        // The records linked while drafting are checked again when the log is handed in.
+        if (content.ExecutionIds.Length > 0 && await db.TowageExecutions.CountAsync(x => content.ExecutionIds.Contains(x.Id) && x.TugId == l.VesselId, c.Ct) != content.ExecutionIds.Length) return TowageOutcome.Fail(422, "linked_resource_unavailable", ["executionIds"]);
+        if (content.DefectIds.Length > 0 && (!DefectEndpoints.CanRead(c.Actor) || await db.Defects.CountAsync(d => content.DefectIds.Contains(d.Id) && d.VesselId == l.VesselId, c.Ct) != content.DefectIds.Length)) return TowageOutcome.Fail(422, "linked_resource_unavailable", ["defectIds"]);
         l.Revision = checked(l.Revision + 1); l.State = TugDailyLogPolicy.Submitted; l.SubmittedBy = c.Actor.Id;
         l.AuthorsJson = FieldOpsCommands.WithAuthor(l.AuthorsJson, c.Actor.Id);
         Stamp(l, c.Actor.Id, c.Now); Append(db, l, "SUBMIT");

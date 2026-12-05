@@ -26,11 +26,12 @@ Bağımsız bir kişi veya karada karar bekleyen emniyet adımlarını, kaptanı
 
 ## Durumlar ne anlama gelir
 - **Kaptan kararları:** kaptanın kaydettiği karar. DPA kararı veya onayı değildir.
-- **DPA onayı (alındı bilgisi):** bu üründe kaydı yok; bilinmiyor.
+- **DPA alındı bildirimi:** DPA son kararı gördü. Hiçbir şeyi onaylamaz.
+- **Sorumlu ve Doğrulayan:** kişinin hesap rolü; ad gösterilmez.
 
 ## Yapamazsınız / dikkat
 - Bu sayfa kaptanın kararını değiştirmez ve DPA adına onay kaydetmez.
-- Kara desteği ve gemi mevkii bağlı bir kaynaktan gelmez.
+- **Kara desteği** geminin açık taleplerini, orada yazılan mevki ve operasyona etki ile gösterir. Talepler ve alındı bildirimi acil durum hazırlığı sayfasında kaydedilir.
 - Gizli bildirimler bu sayfada gösterilmez ve sayılmaz. Onları yalnız **Olaylar ve ramak kala** sayfasında yetkili kişiler görür.
 
 ## Sorun olursa

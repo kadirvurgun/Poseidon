@@ -159,38 +159,57 @@ internal static class RiskLinkReader
         "WorkOrder" => WorkOrderEndpoints.CanRead(actor),
         "Defect" => DefectAssetContextReader.CanRead(actor),
         "OperationalEvent" => OperationalDowntimeEndpoints.CanRead(actor),
+        "Evidence" => ControlEvidenceEndpoints.Read(actor),
         _ => false
     };
+    // The field of the form a link belongs to: refusals and blockers name it.
+    internal static string Field(string kind) => kind switch { "TugJob" => "tug_job", "WorkOrder" => "work_order", "Defect" => "defect", "Evidence" => "evidence_ref", _ => "operational_event" };
+    // What one person may see of a record: an evidence record is restricted row by row, not only by its module.
+    private static Task<long?> Seen(PoseidonDbContext db, TrustedActor actor, string kind, Guid vessel, Guid id, CancellationToken ct) => !Visible(actor, kind) ? Task.FromResult<long?>(null) : kind == "Evidence" ?
+        ControlEvidenceEndpoints.Visible(db, vessel, actor).Where(r => r.Kind == "Evidence" && r.Id == id && db.ControlEvidenceHeads.Any(x => x.VesselId == r.VesselId && x.Kind == r.Kind && x.Id == r.Id && x.Revision == r.Revision)).Select(r => (long?)r.Revision).SingleOrDefaultAsync(ct) :
+        Head(db, kind, vessel, id, ct);
     private static Task<long?> Head(PoseidonDbContext db, string kind, Guid vessel, Guid id, CancellationToken ct) => kind switch
     {
         "TugJob" => db.TugJobs.AsNoTracking().Where(j => j.VesselId == vessel && j.Id == id).Select(j => (long?)j.Revision).SingleOrDefaultAsync(ct),
         "WorkOrder" => db.WorkOrders.AsNoTracking().Where(j => j.VesselId == vessel && j.Id == id).Select(j => (long?)j.Revision).SingleOrDefaultAsync(ct),
         "Defect" => db.Defects.AsNoTracking().Where(j => j.VesselId == vessel && j.Id == id).Select(j => (long?)j.Revision).SingleOrDefaultAsync(ct),
         "OperationalEvent" => db.Downtimes.AsNoTracking().Where(j => j.VesselId == vessel && j.Id == id).Select(j => (long?)j.Revision).SingleOrDefaultAsync(ct),
+        "Evidence" => db.ControlEvidenceHeads.AsNoTracking().Where(j => j.VesselId == vessel && j.Kind == "Evidence" && j.Id == id).Select(j => (long?)j.Revision).SingleOrDefaultAsync(ct),
         _ => Task.FromResult<long?>(null)
     };
-    internal static async Task<RiskLinkPin[]?> Pin(PoseidonDbContext db, TrustedActor actor, Guid vessel, RiskLinkRequest[]? requests, RiskLinkPin[] existing, CancellationToken ct)
+    // Pins null: the request is refused; Refused then names the fields of the links that cannot be used.
+    internal static async Task<(RiskLinkPin[]? Pins, string[]? Refused)> Pin(PoseidonDbContext db, TrustedActor actor, Guid vessel, RiskLinkRequest[]? requests, RiskLinkPin[] existing, CancellationToken ct)
     {
         if (requests == null || requests.Length > RiskPolicy.MaxLinks || requests.Any(r => r == null || r.Id == Guid.Empty || !RiskPolicy.LinkKinds.Contains(r.Kind)) ||
-            requests.Select(r => (r.Kind, r.Id)).Distinct().Count() != requests.Length) return null;
-        var pins = new List<RiskLinkPin>();
+            requests.Select(r => (r.Kind, r.Id)).Distinct().Count() != requests.Length) return (null, null);
+        var pins = new List<RiskLinkPin>(); var refused = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var r in requests)
         {
             var kept = existing.SingleOrDefault(p => p.Kind == r.Kind && p.Id == r.Id);
             if (kept != null) { pins.Add(kept); continue; }
-            if (!Visible(actor, r.Kind)) return null;
-            var revision = await Head(db, r.Kind, vessel, r.Id, ct);
-            if (revision is not > 0) return null;
-            pins.Add(new(r.Kind, r.Id, revision.Value));
+            if (await Seen(db, actor, r.Kind, vessel, r.Id, ct) is { } revision and > 0 && new RiskLinkPin(r.Kind, r.Id, revision) is var pin && !await Broken(db, vessel, pin, ct)) pins.Add(pin);
+            else refused.Add(Field(r.Kind));
         }
-        return [.. pins];
+        return refused.Count > 0 ? (null, [.. refused]) : ([.. pins], null);
+    }
+    // A link whose record is gone or was cancelled. A newer revision of the record is no reason to refuse.
+    private static async Task<bool> Broken(PoseidonDbContext db, Guid vessel, RiskLinkPin pin, CancellationToken ct) => await Head(db, pin.Kind, vessel, pin.Id, ct) is not { } head || head < pin.Revision ||
+        pin.Kind == "TugJob" && await db.TugJobs.AsNoTracking().AnyAsync(j => j.VesselId == vessel && j.Id == pin.Id && j.Status == TugJobLifecycle.Cancelled, ct) ||
+        // Work orders, defects and downtimes have no withdrawn or cancelled state: a finished or closed one is still the record the assessment was made for.
+        pin.Kind == "Evidence" && await db.ControlEvidenceHeads.AsNoTracking().AnyAsync(j => j.VesselId == vessel && j.Kind == "Evidence" && j.Id == pin.Id && j.ControlState == "RETIRED", ct);
+    // The refused links by field. A reader learns this only about the modules that person may read; the final steps check every link.
+    internal static async Task<string[]> Blockers(PoseidonDbContext db, TrustedActor? reader, Guid vessel, RiskLinkPin[] pins, CancellationToken ct)
+    {
+        var blockers = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var pin in pins) if ((reader == null || Visible(reader, pin.Kind)) && await Broken(db, vessel, pin, ct)) blockers.Add("link_" + Field(pin.Kind));
+        return [.. blockers];
     }
     internal static async Task<RiskLinkDto[]> Describe(PoseidonDbContext db, TrustedActor actor, Guid vessel, RiskLinkPin[] pins, CancellationToken ct)
     {
         var result = new List<RiskLinkDto>();
         foreach (var p in pins)
         {
-            var head = Visible(actor, p.Kind) ? await Head(db, p.Kind, vessel, p.Id, ct) : null;
+            var head = await Seen(db, actor, p.Kind, vessel, p.Id, ct);
             result.Add(new(p.Kind, p.Id, p.Revision, head == null ? "UNAVAILABLE" : head == p.Revision ? "CURRENT" : "STALE"));
         }
         return [.. result];

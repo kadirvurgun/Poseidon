@@ -12,7 +12,7 @@
   const accents = ['emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'rose', 'orange', 'amber']
   const bases = { stone: '#0c0a09', zinc: '#09090b', neutral: '#0a0a0a', slate: '#020618', gray: '#030712' }
   const mode = pick(['light', 'dark', 'system'], value?.mode, 'system')
-  const palette = pick(['emerald', 'ocean', 'graphite', ...(value?.v === 2 ? ['custom'] : [])], value?.palette, 'emerald')
+  const palette = pick(['harbor', 'emerald', 'ocean', 'graphite', ...(value?.v === 2 ? ['custom'] : [])], value?.palette, 'harbor')
   const custom = value?.v === 2 && value.custom && typeof value.custom === 'object' ? value.custom : {}
   const dark = mode === 'dark' || (mode === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches)
   const root = document.documentElement
@@ -20,7 +20,7 @@
   root.classList.toggle('light', !dark)
   root.dataset.appearanceMode = mode
   root.dataset.palette = palette
-  let themeColor = dark ? '#1c1917' : '#ffffff'
+  let themeColor = dark ? '#0b0f14' : '#f5f6f8'
   if (palette === 'custom') {
     const base = pick(Object.keys(bases), custom.base, 'stone')
     const accent = pick(accents, custom.accent, 'emerald')

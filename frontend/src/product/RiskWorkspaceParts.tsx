@@ -3,6 +3,7 @@ import type { Locale as AppLocale } from '../i18n'
 import type { ReactNode } from 'react'
 import { Button } from '../components/ui/button'
 import type { RiskResult } from './risk-api'
+import { SystemValue } from '../components/CodeLabel'
 
 export const riskCopy = localizedCopy('RiskWorkspace_tsx_copy')
 export type RiskCopy = (typeof riskCopy)[AppLocale]
@@ -24,7 +25,7 @@ export function RiskBanner({ issue, t, onReload, missing }: { issue: RiskIssue; 
   const text = { offline: t.offline, conflict: t.conflict, incomplete: t.incomplete, forbidden: t.forbidden, stale: t.stale, error: t.error }[issue]
   return <div className={`risk-banner risk-banner-${issue}`} role={issue === 'offline' ? 'status' : 'alert'} data-issue={issue}>
     <p>{text}</p>
-    {missing && missing.length > 0 && <ul>{missing.map(code => <li key={code}><code>{code}</code></li>)}</ul>}
+    {missing && missing.length > 0 && <ul>{missing.map(code => <li key={code}><SystemValue value={code}/></li>)}</ul>}
     {onReload && issue !== 'offline' && <Button variant="outline" size="sm" onClick={onReload}>{t.reload}</Button>}
   </div>
 }

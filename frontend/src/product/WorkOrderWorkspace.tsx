@@ -17,6 +17,7 @@ import { WorkOrderExecutionPanel } from './WorkOrderExecutionPanel';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { DowntimeSourceLaunch } from './DowntimeSourceLaunch';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
+import { UncertainOutcomePanel } from './UncertainOutcomePanel';
 type Editor = {
     owner: string;
     id: string;
@@ -247,7 +248,7 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
                     setFrozen(command);
                     setFailure(new ApiError(0, 'outcome_unknown'));
                 }
-                onSaving(uncertain);
+                onSaving(false); // U-07: an unknown result no longer locks navigation; the draft and the frozen command stay in this page.
             }
         }
     }
@@ -259,7 +260,7 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
     return <ReferenceNames vessel={route.vessel} kind="WorkOrder" records={named}><div className="product-shell enterprise-shell work-order-workspace">
     <EnterpriseChrome session={user ?? null} vessel={route.vessel} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="work-order-main"/>
     <main id="work-order-main" tabIndex={-1}>
-      <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_c6e0aadc0edded7e")} title={title} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_f628a734e0aadd1a"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={editor ? <Button variant="outline" disabled={busy || !!frozen} onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_8c6e029f02c6250a")}</Button> : route.vessel && current?.caps?.canWrite && owner ? <Button onClick={() => setEditor({ owner, id: draftId, fields: emptyWorkOrderFields(), record: null, plan: null, dirty: false })}>{localizedText(en, "pairs.m_114e006ba548d0d7")}</Button> : undefined}/>
+      <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_c6e0aadc0edded7e")} title={title} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_f628a734e0aadd1a"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={editor ? <Button variant="outline" disabled={busy} onClick={() => { if (frozen) onDirty(false); onNavigate(base); }}>{localizedText(en, "pairs.m_8c6e029f02c6250a")}</Button> : route.vessel && current?.caps?.canWrite && owner ? <Button onClick={() => setEditor({ owner, id: draftId, fields: emptyWorkOrderFields(), record: null, plan: null, dirty: false })}>{localizedText(en, "pairs.m_114e006ba548d0d7")}</Button> : undefined}/>
       {route.invalid ? <p role="alert">{localizedText(en, "pairs.m_e3646887fa1b0343")}</p>
             : !online || !visible ? <p role="status">{localizedText(en, "pairs.m_b84189767a8f6392")}</p>
                 : !current ? <p role="status">{localizedText(en, "pairs.m_b255804c7c3294a7")}</p>
@@ -276,7 +277,8 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
                                     setEditor({ ...editor, plan: current.planContext.pin, dirty: true });
                                     onDirty(true);
                                 } }}>{localizedText(en, "pairs.m_054cb08c65334d5a")}</Button>}<Button variant="outline" onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_77edda8b13575a76")}</Button></div>}
-          {(failure || conflict) && <p role="alert">{frozen ? (localizedText(en, "pairs.m_edf32af32bcb5995")) : conflict ? (localizedText(en, "pairs.m_92325c4c9196412d")) : linkRefusal(failure, key => { const info = workOrderFieldInfo().find(f => f.key === key); return info && localizedLabel(info, en); }, language) ?? (localizedText(en, "pairs.m_4403e0983ae041f7"))}</p>}
+          {frozen && <UncertainOutcomePanel busy={busy} language={language} onCheck={() => void save()} onEdit={() => { setFrozen(null); setFailure(null); }} onLeave={() => { onDirty(false); onNavigate(base); }}/>}
+          {!frozen && (failure || conflict) && <p role="alert">{conflict ? (localizedText(en, "pairs.m_92325c4c9196412d")) : linkRefusal(failure, key => { const info = workOrderFieldInfo().find(f => f.key === key); return info && localizedLabel(info, en); }, language) ?? (localizedText(en, "pairs.m_4403e0983ae041f7"))}</p>}
           {!editable && !frozen && <p>{localizedText(en, "pairs.m_4fe3ab054e101b0d")}</p>}
           <form noValidate aria-label={localizedText(en, "pairs.m_b1ebbc9f26d1baea")} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
             <EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_79b34eda155292bd")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_71be3ecd3d59de10")}</Button>{current.caps.canWrite && <Button type="submit" disabled={busy || denied || conflict || !frozen && (!editable || planBlocked)}>{frozen ? (localizedText(en, "pairs.m_7c830d4d474f568e")) : busy ? (localizedText(en, "pairs.m_5b598bccc6931d54")) : (localizedText(en, "pairs.m_8ca7b135ec822147"))}</Button>}</EnterpriseActions>

@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
-This page keeps two records of one ship: the list of **IT and OT systems**, and the **cyber controls** with their evidence and their independent review.
+This page keeps three records of one ship: the list of **IT and OT systems**, the **cyber controls** with their evidence and independent review, and the **restore tests**.
 
 ## Who uses it
 - **Master and Technical Superintendent:** to list the systems and to write the controls.
@@ -27,18 +27,22 @@ This page keeps two records of one ship: the list of **IT and OT systems**, and 
 4. Complete the fields under **Missing before submission**, then press **Submit**.
 5. A person who wrote no version of the control opens it, writes a reason and chooses **Approve**, **Send back** or **Reject**.
 6. If the facts change later, use **Open a new draft**. The approved version stays in the history.
+7. After a restore test, open **New restore test**. Choose the system and enter the times, the integrity check and the scope. If it is not known up to when the data is complete, leave that time empty and write why.
+8. Another person with `cyber.control.approve` opens the test, checks it and verifies it or sends it back. A test that was sent back is recorded again as a new test.
 
 ## What the states mean
 - **Draft / Sent back:** the control can be edited.
 - **In review:** the text is locked until a person decides.
 - **Approved:** a person confirmed the content of the record. It does not say that the ship is secure.
+- **Result against the targets:** **Met** only if another person verified the test, it is complete and correct, it is not too old, and the recovery time and the loss of data are inside the targets of the company list.
 - **Unknown:** nobody recorded a value. Unknown never counts as good.
 
 ## What you cannot do / caution
 - Do not write passwords, keys, network addresses or attack details. The server refuses them.
 - If you wrote or edited any version of a control, you can never review it, even if another person edited it last.
 - **Implemented** and **None identified** need linked evidence.
-- No control can be published as a requirement of the ship, because the product has no approved list of required controls, no recovery objective and no restore test.
+- The list of required controls, the recovery targets and the age limit are a company rule. Without an approved list no test result can be met.
+- An access review is a control too. Use the code that the list has for it.
 
 ## If something goes wrong
 - **The data could not be read:** check your connection and press **Try again**.

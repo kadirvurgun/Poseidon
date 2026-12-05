@@ -29,7 +29,7 @@ Brings the open safety steps on board and the recorded departure decisions toget
 
 ## What you cannot do / caution
 - The departure decision is not taken on this page.
-- Operational impact and shore support are not held in this product.
+- Operational impact and shore support come from the requests on **Emergency readiness**.
 - This page does not replace the professional judgement of the Master.
 - Confidential reports are neither shown nor counted on this page. Only authorised people see them, on **Safety events & near misses**.
 

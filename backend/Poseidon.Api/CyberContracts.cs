@@ -31,7 +31,7 @@ public sealed record CyberControlCommand([property: JsonRequired] Guid Id, uint?
 public sealed record CyberControlDto(Guid Id, string State, long Revision, long? ReviewedRevision, uint Version, CyberControlContent Content, string[] MissingFields, bool PreparedByYou,
     CyberEvidenceDto[] Evidence, bool EvidenceWithheld, DateTimeOffset SavedAt);
 public sealed record CyberControlList(Guid VesselId, CyberControlDto[] Items, bool Truncated, CyberAssetOption[] Assets, string EvidenceState, CyberOption[] Evidence, bool CanWrite, bool CanReview,
-    string[] PublicationMissing);
+    CyberRequiredListDto? Required);
 public sealed record CyberControlRevisionDto(long Revision, string State, string Action, string? Reason, Guid ActorId, bool ActorIsYou, DateTimeOffset SavedAt, CyberControlContent Content);
 public sealed record CyberControlView(CyberControlDto Control, CyberControlRevisionDto[] History, bool HistoryTruncated, bool CanWrite, bool CanReview);
 
@@ -40,18 +40,35 @@ public sealed record CyberControlView(CyberControlDto Control, CyberControlRevis
 public sealed record CyberIncidentCommand([property: JsonRequired] Guid Id, uint? ExpectedVersion, Guid? SafetyEventId, string? Reason, [property: JsonRequired] CyberIncidentContent Content);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CyberIncidentDecisionCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Action, string? Severity, string? SafetyImpact, string? PrivacyImpact,
-    [property: JsonRequired] string Reason);
+    [property: JsonRequired] string Reason, Guid? RuleId = null, RuleAnswer[]? Answers = null, string? Cause = null);
+// A prepared step: the answers about the restoration, or about the monitoring, the personal data and the keeping of the records.
+// EvidenceIds: all evidence of the case that the author can open, with that of the restoration; only for the restoration.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CyberIncidentStepCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Action, [property: JsonRequired] Guid RuleId, [property: JsonRequired] RuleAnswer[] Answers, string? PrivacyImpact,
+    [property: JsonRequired] string Reason, Guid[]? EvidenceIds = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CyberContainmentCommand([property: JsonRequired] Guid Id, [property: JsonRequired] uint ExpectedVersion, Guid? AssetId, [property: JsonRequired] string TargetKind, [property: JsonRequired] string Effect,
     [property: JsonRequired] string Rationale);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CyberContainmentReviewCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Action, [property: JsonRequired] string Reason, Guid? RuleId = null, RuleAnswer[]? Answers = null);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CyberOtAuthorizationCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] Guid RuleId, [property: JsonRequired] RuleAnswer[] Answers, [property: JsonRequired] string Reason);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CyberContainmentEffectCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] DateTimeOffset PerformedAt, [property: JsonRequired] string EffectState, [property: JsonRequired] string Note);
+// A step that the state allows. Refusal: why it is not possible now for this reader; null: it is possible.
+public sealed record CyberStepDto(string Action, string? Refusal);
+// The assessment after a step of the case.
+public sealed record CyberCaseDetail(string Severity, string SafetyImpact, string PrivacyImpact, string? Cause);
 // State: NOT_LINKED, LINKED or WITHHELD. A reader without the safety event right always gets WITHHELD, linked or not.
 public sealed record CyberSafetyEventLink(string State, Guid? Id, string? EventNo, string? EventState);
 public sealed record CyberIncidentDto(Guid Id, string CaseNo, string State, string Severity, string SafetyImpact, string PrivacyImpact, long Revision, uint Version, CyberIncidentContent Content, bool PreparedByYou,
-    CyberSafetyEventLink SafetyEvent, CyberEvidenceDto[] Evidence, bool EvidenceWithheld, DateTimeOffset SavedAt);
+    CyberSafetyEventLink SafetyEvent, CyberEvidenceDto[] Evidence, bool EvidenceWithheld, DateTimeOffset SavedAt, CompanyRuleRefDto? SeverityRule);
 public sealed record CyberIncidentList(Guid VesselId, CyberIncidentDto[] Items, bool Truncated, CyberAssetOption[] Assets, string EvidenceState, CyberOption[] Evidence, string SafetyEventState, CyberOption[] SafetyEvents,
-    bool CanWrite, bool CanDecide, string[] ClosureMissing);
-public sealed record CyberIncidentRevisionDto(long Revision, string State, string Action, string? Reason, Guid ActorId, bool ActorIsYou, DateTimeOffset SavedAt, CyberIncidentContent Content);
-// Request, delivery and effect are separate facts (CYP-011). Delivery and EffectState never change here: no owning system is connected.
-public sealed record CyberContainmentDto(Guid Id, Guid? AssetId, string TargetKind, string Effect, string Rationale, string State, string Delivery, string EffectState, string AuthorizationMissing, bool ProposedByYou,
-    DateTimeOffset ProposedAt, string? DecisionReason, DateTimeOffset? DecidedAt, uint Version);
-public sealed record CyberIncidentView(CyberIncidentDto Incident, CyberContainmentDto[] Containments, CyberIncidentRevisionDto[] History, bool HistoryTruncated, bool CanWrite, bool CanDecide, string[] ClosureMissing);
+    bool CanWrite, bool CanDecide, CompanyRuleRefDto? SeverityScale, CompanyRuleRefDto? ResponseMethod, CompanyRuleRefDto? ClosureRule);
+public sealed record CyberIncidentRevisionDto(long Revision, string State, string Action, string? Reason, Guid ActorId, bool ActorIsYou, DateTimeOffset SavedAt, CyberIncidentContent Content,
+    CompanyRuleRefDto? Rule, RuleAnswer[]? Answers, CyberCaseDetail? Detail);
+// Request, delivery and effect are separate facts (CYP-011). Delivery never changes: no owning system is connected. EffectState is the word of the person who carried it out.
+public sealed record CyberContainmentDto(Guid Id, Guid? AssetId, string TargetKind, string Effect, string Rationale, string State, string Delivery, string EffectState, bool NeedsOt, bool ProposedByYou,
+    DateTimeOffset ProposedAt, string? DecisionReason, DateTimeOffset? DecidedAt, uint Version, CyberStepDto[] Steps, bool CaseCorrected, CompanyRuleRefDto? Rule, RuleAnswer[]? Answers, DateTimeOffset? ValidUntil, bool Expired,
+    DateTimeOffset? OtAuthorizedAt, string? OtReason, CompanyRuleRefDto? OtRule, RuleAnswer[]? OtAnswers, DateTimeOffset? PerformedAt, string? EffectNote, DateTimeOffset? EndedAt, string? EndReason);
+public sealed record CyberIncidentView(CyberIncidentDto Incident, CyberContainmentDto[] Containments, CyberIncidentRevisionDto[] History, bool HistoryTruncated, bool CanWrite, bool CanDecide, CyberStepDto[] Steps);

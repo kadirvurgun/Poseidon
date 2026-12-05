@@ -47,6 +47,19 @@ public static class FileReconciliation
             try { await remove(file.TenantId, file.Id, ct); removed++; }
             catch (IOException) { }
         }
+        // And for the evidence files of safety events. A withdrawn file keeps its bytes until retention; only unaccepted attempts are removed.
+        var evidence = await db.SafetyEventFiles.Where(x => (x.State == "Pending" || x.State == "Receiving" || x.State == "Abandoned") && x.CreatedAt < cutoff)
+            .OrderBy(x => x.CreatedAt).Take(batch).ToArrayAsync(ct);
+        foreach (var file in evidence.Where(x => owns(x.StorageReference)))
+        {
+            if (file.State != "Abandoned") {
+                file.State = "Abandoned";
+                try { await db.SaveChangesAsync(ct); }
+                catch (DbUpdateConcurrencyException) { db.Entry(file).State = EntityState.Detached; continue; }
+            }
+            try { await remove(file.TenantId, file.Id, ct); removed++; }
+            catch (IOException) { }
+        }
         return removed;
     }
 }

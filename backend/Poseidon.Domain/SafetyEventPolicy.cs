@@ -43,7 +43,10 @@ public sealed record SafetyBarrier([property: JsonRequired] Guid Id, [property: 
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SafetyInvestigationContent(string? Scope, [property: JsonRequired] SafetyFactor[] Factors, [property: JsonRequired] SafetyRootCause[] RootCauses,
-    [property: JsonRequired] SafetyBarrier[] Barriers, [property: JsonRequired] string[] Uncertainties, [property: JsonRequired] CertificateFilePin[] Evidence)
+    [property: JsonRequired] SafetyBarrier[] Barriers, [property: JsonRequired] string[] Uncertainties, [property: JsonRequired] CertificateFilePin[] Evidence,
+    // 61.01: the requirement, what the fleet changes because of it and remarks. Left out of the stored text while empty, so older content and its hash stay the same.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? RequirementReference = null, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? FleetChange = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Notes = null)
 { public override string ToString() => nameof(SafetyInvestigationContent); }
 
 public sealed record SafetyActionView(Guid Id, string State, string Effectiveness, Guid OwnerId, Guid? CompletedBy, Guid? VerifiedBy, Guid? EffectivenessBy,
@@ -188,7 +191,7 @@ public static partial class SafetyEventPolicy
     public static bool ValidInvestigation(SafetyInvestigationContent? c)
     {
         if (c == null || !Optional(c.Scope, MaxText) || c.Factors.Length > MaxItems || c.RootCauses.Length > MaxItems || c.Barriers.Length > MaxItems ||
-            c.Uncertainties.Length > MaxItems || !ValidPins(c.Evidence)) return false;
+            c.Uncertainties.Length > MaxItems || !ValidPins(c.Evidence) || !Optional(c.RequirementReference, 500) || !Optional(c.FleetChange, MaxText) || !Optional(c.Notes, MaxText)) return false;
         if (c.Factors.Any(f => f == null || f.Id == Guid.Empty || !In(f.Kind, FactorKinds) || !In(f.Category, FactorCategories) || !Text(f.Statement, 1, MaxText))) return false;
         var factors = c.Factors.Select(f => f.Id).ToHashSet();
         if (factors.Count != c.Factors.Length) return false;

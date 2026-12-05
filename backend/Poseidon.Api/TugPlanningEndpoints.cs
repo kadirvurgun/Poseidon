@@ -124,7 +124,7 @@ public static partial class TugEndpoints
             var job = await db.TugJobs.SingleOrDefaultAsync(j => j.Id == id && j.VesselId == vessel, ct);
             if (job == null) return await Fail(h, 404, "resource_not_found");
             // DEV-081: a cancelled request is terminal (60.02 paragraph 102); no new draft plan revision.
-            if (job.Status == Poseidon.Domain.TugJobLifecycle.Cancelled) return await Fail(h, 409, "invalid_state");
+            if (Poseidon.Domain.TugJobLifecycle.Final(job.Status)) return await Fail(h, 409, "invalid_state");
             var receipt = await db.CommandReceipts.AsNoTracking().SingleOrDefaultAsync(r => r.ActorId == a.Id && r.Key == key, ct);
             if (receipt != null) {
                 if (receipt.Action != "TugPlanSave" || receipt.ResourceId != id || receipt.Fingerprint != digest) return await Fail(h, 409, "idempotency_key_reused");
@@ -153,9 +153,11 @@ public static partial class TugEndpoints
                 ResourceId = id, RegisterRevision = plan.Revision, RegisterVersion = plan.Version, CommittedAt = plan.SavedAt });
             await db.SaveChangesAsync(ct); if (tx != null) await tx.CommitAsync(ct); await Observe(h, "Success", id);
             return Results.Ok(PlanDto(revision, plan.Version));
-        } catch (Exception e) when (e is DbUpdateException || PostgresFailure.IsSerialization(e)) {
+        } catch (Exception e) when (PostgresFailure.IsDatabase(e)) {
             DatabaseFailureObservation.Record(h, e);
-            if (tx != null) await tx.RollbackAsync(ct); return await Fail(h, 409, "version_conflict");
+            if (tx != null) await tx.RollbackAsync(CancellationToken.None);
+            // U-02: a non-conflict rejection (e.g. 22001) is a server failure, not a stale draft.
+            return PostgresFailure.IsWriteConflict(e) ? await Fail(h, 409, "version_conflict") : await Fail(h, 503, "service_unavailable");
         }
     }
 }

@@ -13,6 +13,8 @@ import { Badge } from '../components/ui/badge';
 import { Card } from '../components/ui/card';
 import { TodayOverview } from './TodayOverview';
 import { EnterpriseActions, EnterprisePagination } from './EnterprisePatterns';
+import { DateTimeText } from '../components/DateTimeText';
+import { presentTitle } from '../lib/synthetic-text';
 const copy = localizedCopy("TodayWorkspace_tsx_copy");
 type Load<T> = {
     state: 'loading';
@@ -132,8 +134,8 @@ function TodayContext({ id, language, offline, onNavigate }: Props) {
     </EnterpriseActions></>}</section>;
     return <section aria-label={localizedText(language, "pairs.m_14d5741b2e6e2585")} aria-busy={!offline && data.state === 'loading'} data-today-state={offline ? 'offline' : data.state}><EnterpriseActions align="start" className="today-card-toolbar" aria-label={localizedText(language, "pairs.m_76ee6d9d280d1972")}><Button variant="outline" disabled={offline || data.state === 'loading'} onClick={refresh}><RefreshCw aria-hidden="true"/>{t.refresh}</Button><Button variant="ghost" onClick={() => onNavigate('/app/today')}><ArrowLeft data-inline-navigation-icon aria-hidden="true"/>{t.switch}</Button></EnterpriseActions>
     {data.state === 'loading' ? <p role="status">{offline ? t.offlineEmpty : t.loading}</p> : data.state === 'error' ? <TodayError code={data.status} contract={data.contract} retry={refresh} offline={offline} t={t}/> : <>
-      <h2>{t.context}: {data.data.vessel.kind === 'Tug' ? (localizedText(language, "pairs.m_306aaabcb4e04a9f")) : (localizedText(language, "pairs.m_bb1dbfbac5d5c650"))} · {data.data.vessel.code} · {data.data.vessel.name}</h2>
-      <p role="status">{offline ? t.offline : t.stale}</p><p>{t.read}: <time dateTime={data.data.readAt}>{data.data.readAt}</time></p>
+      <h2>{t.context}: {data.data.vessel.kind === 'Tug' ? (localizedText(language, "pairs.m_306aaabcb4e04a9f")) : (localizedText(language, "pairs.m_bb1dbfbac5d5c650"))} · {data.data.vessel.code} · {presentTitle(data.data.vessel.name)}</h2>
+      <p role="status">{offline ? t.offline : t.stale}</p><p>{t.read}: <DateTimeText value={data.data.readAt}/></p>
       <TodayViewStateNotice state={data.data.viewState} t={t}/>
       <TodayOverview data={data.data} language={language}/>
       <h3>{t.coverage}</h3><ul className="today-source-coverage">{data.data.coverage.map(c => <li key={c.source}>{t[c.source as keyof typeof t]}: {t[c.status as keyof typeof t]}</li>)}</ul>
@@ -191,7 +193,7 @@ function TodayCardSource({ source, language, t }: {
       <div><dt>{t.sourceOwner}</dt><dd>{t[source.owner]}</dd></div>
       <div><dt>{localizedText(language, "pairs.m_2e37798ea762793a")}</dt><dd>{t[source.kind as keyof typeof t]} · {source.id}</dd></div>
       <div><dt>{localizedText(language, "pairs.m_291f25245b3342d1")}</dt><dd>{source.revision ?? t.noRevision}</dd></div>
-      <div><dt>{t.sourceSaved}</dt><dd>{source.savedAt ? <time dateTime={source.savedAt}>{source.savedAt}</time> : t.noRevision}</dd></div>
+      <div><dt>{t.sourceSaved}</dt><dd>{source.savedAt ? <DateTimeText value={source.savedAt}/> : t.noRevision}</dd></div>
     </dl>;
 }
 function TodayExplanation({ why, language, t }: {
@@ -201,7 +203,7 @@ function TodayExplanation({ why, language, t }: {
 }) {
     return <><p>{t[why.reason as keyof typeof t]}</p><p>{t.rule}: {why.rule}</p>
     {why.source && <dl className="today-why-lineage" aria-label={localizedText(language, "pairs.m_b8ae2d08ef1646de")}><div><dt>{localizedText(language, "pairs.m_10c331bd1a515ec2")}</dt><dd>{t[why.source.kind as keyof typeof t]}</dd></div><div><dt>{localizedText(language, "pairs.m_2e37798ea762793a")}</dt><dd>{why.source.id}</dd></div><div><dt>{localizedText(language, "pairs.m_291f25245b3342d1")}</dt><dd>{why.source.revision ?? t.unknown}</dd></div></dl>}
-    <p>{t.read}: <time dateTime={why.readAt}>{why.readAt}</time></p><p>{t.currentOwner}: {why.owner ?? t.unknown}</p>
+    <p>{t.read}: <DateTimeText value={why.readAt}/></p><p>{t.currentOwner}: {why.owner ?? t.unknown}</p>
     {why.inputs && <p>{t.counts}: {why.inputs.known} / {why.inputs.missing} / {why.inputs.unknown}</p>}
     {why.tug && <TodayTugExplanation detail={why.tug} language={language}/>}
     {why.maintenance && <><p>{dueState(why.maintenance.calculation.state, language === 'en')} · {dueReason(why.maintenance.calculation.reason, language === 'en')}</p>

@@ -144,7 +144,7 @@ describe('Control/Evidence original-owner recovery, authored execution DEFERRED'
       return response(original)
     }, [initial])
     render(<ControlEvidence {...props()} />); const user = await open()
-    await user.click(screen.getByRole('button', { name: /FICTIONAL baseline · 1/ }))
+    await user.click(screen.getByRole('button', { name: /(FICTIONAL|KURGUSAL) baseline · 1/ }))
     await user.clear(await screen.findByLabelText('Title')); await user.type(screen.getByLabelText('Title'), text)
     await user.click(screen.getByRole('button', { name: 'Save incomplete draft' }))
     await screen.findByText('Outcome uncertain. The exact original attempt is locked until retry.')
@@ -188,7 +188,7 @@ describe('Control/Evidence original-owner recovery, authored execution DEFERRED'
     const waiting = new Promise<Response>(resolve => { finish = resolve })
     const state = fixture(async command => { const row = echoControl(command, 'Evidence', 2); state.rows = [row]; return response(row) }, [evidence]); state.acknowledgment = waiting
     const p = props(), view = render(<ControlEvidence {...p} />), user = await open('Evidence')
-    await user.click(screen.getByRole('button', { name: new RegExp(`${text} · 1`) }))
+    await user.click(screen.getByRole('button', { name: new RegExp(`${text.replace(/^FICTIONAL/, "(FICTIONAL|KURGUSAL)")} · 1`) }))
     await user.click(await screen.findByRole('button', { name: /Acknowledge exact source revision/ }))
     await waitFor(() => expect(state.acknowledgmentReads).toBe(1))
     if (change === 'owner') { state.user = { ...state.user, actorId: controlId }; view.rerender(<ControlEvidence {...p} owner={`${state.user.tenantId}/${state.user.actorId}`} />) }

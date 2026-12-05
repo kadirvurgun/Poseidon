@@ -55,6 +55,28 @@ public sealed class CompanyRulePolicyTests
     }
 
     [Fact]
+    public void The_cyber_crew_and_coverage_rules_need_every_part_they_decide_about()
+    {
+        RuleItem entry(string key, string? area = null, string? control = null) => new(key, "FICTIONAL entry", area, null, null, control);
+        RuleMandate[] everyone(params string[] approvals) => [new(CompanyRulePolicy.PermissionHolder, null, approvals)];
+        var scale = Basic with { Items = [.. new[] { "LOW", "MEDIUM", "HIGH", "CRITICAL" }.Select(a => entry(a, a))] };
+        var response = Basic with { Items = [Item("C", "CONTAINMENT"), Item("O", "OT_AUTHORISATION"), Item("N", "NO_CONTAINMENT")], ValidityMinutes = 60, Mandates = everyone("CYBER_CONTAINMENT", "CYBER_OT_AUTHORISATION", "CYBER_NO_CONTAINMENT") };
+        var closing = Basic with { Items = [.. new[] { "IMPACT", "RESTORATION", "MONITORING", "PERSONAL_DATA", "RETENTION" }.Select(a => Item(a, a))], ValidityMinutes = 60, Mandates = everyone("CYBER_RESTORATION", "CYBER_CLOSURE") };
+        var controls = Basic with { Items = [entry("C1", "CONTROL"), entry("A1", "ACCESS_REVIEW")], AcceptableAreas = ["HIGH"], PeriodMonths = 6, RecoveryMinutes = 240, DataLossMinutes = 60 };
+        var handover = Basic with { Items = [Item("H")], ValidityMinutes = 60, AcceptableAreas = ["TRAVEL"] };
+        var certificates = Basic with { Items = [entry("CERT", "SHIPS")] }; var evidence = Basic with { Items = [entry("EV", control: "FICTIONAL control")] };
+        foreach (var (kind, c) in new[] { (CompanyRulePolicy.CyberSeverity, scale), (CompanyRulePolicy.CyberResponse, response), (CompanyRulePolicy.CyberClosure, closing), (CompanyRulePolicy.CyberControls, controls), (CompanyRulePolicy.CrewHandover, handover),
+            (CompanyRulePolicy.Certificates, certificates), (CompanyRulePolicy.Evidence, evidence) }) { Assert.True(CompanyRulePolicy.ValidDraft(kind, c), kind); Assert.Empty(CompanyRulePolicy.Missing(kind, c)); Assert.Contains("items", CompanyRulePolicy.Missing(kind, c with { Items = [] })); }
+        Assert.Equal(["areas"], CompanyRulePolicy.Missing(CompanyRulePolicy.CyberSeverity, scale with { Items = [.. scale.Items.Skip(1)] })); Assert.Equal(["measures"], CompanyRulePolicy.Missing(CompanyRulePolicy.CyberSeverity, scale with { Items = [.. scale.Items, entry("LOW2", "LOW")] }));
+        Assert.Equal(["areas"], CompanyRulePolicy.Missing(CompanyRulePolicy.CyberResponse, response with { Items = [response.Items[0], response.Items[2], Item("O", "OT_AUTHORISATION", false)] })); Assert.Equal(["mandate_coverage"], CompanyRulePolicy.Missing(CompanyRulePolicy.CyberClosure, closing with { Mandates = everyone("CYBER_CLOSURE") }));
+        Assert.Equal(["objectives"], CompanyRulePolicy.Missing(CompanyRulePolicy.CyberControls, controls with { DataLossMinutes = null })); Assert.Equal(["period"], CompanyRulePolicy.Missing(CompanyRulePolicy.CyberControls, controls with { PeriodMonths = null })); Assert.Equal(["covered"], CompanyRulePolicy.Missing(CompanyRulePolicy.CyberControls, controls with { AcceptableAreas = [] }));
+        Assert.Equal(["validity"], CompanyRulePolicy.Missing(CompanyRulePolicy.CrewHandover, handover with { ValidityMinutes = null })); Assert.Equal(["item_incomplete"], CompanyRulePolicy.Missing(CompanyRulePolicy.Evidence, evidence with { Items = [entry("EV")] })); Assert.Equal(["item_incomplete"], CompanyRulePolicy.Missing(CompanyRulePolicy.Certificates, certificates with { Items = [entry("CERT")] }));
+        // A field of one kind is not accepted in another one.
+        Assert.False(CompanyRulePolicy.ValidDraft(CompanyRulePolicy.Certificates, evidence)); Assert.False(CompanyRulePolicy.ValidDraft(CompanyRulePolicy.Evidence, certificates)); Assert.False(CompanyRulePolicy.ValidDraft(CompanyRulePolicy.CrewHandover, handover with { RecoveryMinutes = 5 }));
+        Assert.False(CompanyRulePolicy.ValidDraft(CompanyRulePolicy.CyberControls, controls with { RecoveryMinutes = 0 })); Assert.False(CompanyRulePolicy.ValidDraft(CompanyRulePolicy.CrewHandover, handover with { AcceptableAreas = ["HIGH"] }));
+    }
+
+    [Fact]
     public void Nobody_approves_a_draft_they_wrote_and_an_incomplete_one_is_not_approved()
     {
         Guid author = Guid.NewGuid(), other = Guid.NewGuid(); string? decide(string state, string decision, Guid actor, params string[] missing) => CompanyRulePolicy.Decide(state, decision, Why, actor, [author], missing);

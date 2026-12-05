@@ -138,3 +138,14 @@ it('keeps icon-only search and its keyboard shortcut unavailable when the server
   await user.keyboard('{Control>}k{/Control}')
   expect(screen.queryByRole('dialog', { name: 'Workspace search' })).not.toBeInTheDocument()
 })
+
+it('PO-UAT U-10 gives every page under the chrome its own tab title, never the technical connection title', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => response(menu)))
+  document.title = 'POSEIDON'
+  const { rerender } = render(view({ ...props, title: 'Applicability' }))
+  expect(document.title).toBe('POSEIDON · Applicability')
+  rerender(view({ ...props, title: 'Tug operation readiness' }))
+  expect(document.title).toBe('POSEIDON · Tug operation readiness')
+  expect(document.title).not.toContain('Sistem bağlantısı')
+  await screen.findByRole('button', { name: 'Fleet' })
+})

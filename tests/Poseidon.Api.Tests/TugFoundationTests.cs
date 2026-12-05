@@ -99,7 +99,8 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(HttpStatusCode.OK,(await Send(a,TugUrl,cmd,key)).StatusCode);
         await using(var db=Db()) {Assert.Single(await db.TugJobRevisions.Where(r=>r.JobId==cmd.ClientId).ToArrayAsync(Ct));}
         await Sql("CREATE TRIGGER reject_tug_receipt BEFORE INSERT ON core.\"CommandReceipts\" FOR EACH STATEMENT EXECUTE FUNCTION audit.reject_mutation();");
-        var fail=Draft(); var failedKey=Guid.NewGuid().ToString(); var response=await Send(a,TugUrl,fail,failedKey); Assert.Equal(HttpStatusCode.Conflict,response.StatusCode);
+        // PO UAT U-02: a rejected write that is not a stale version (here a trigger RAISE, SQLSTATE P0001) is service_unavailable (503), never version_conflict.
+        var fail=Draft(); var failedKey=Guid.NewGuid().ToString(); var response=await Send(a,TugUrl,fail,failedKey); Assert.Equal(HttpStatusCode.ServiceUnavailable,response.StatusCode);
         await using(var db=Db()) { Assert.False(await db.TugJobs.AnyAsync(j=>j.Id==fail.ClientId,Ct)); Assert.False(await db.TugJobRevisions.AnyAsync(r=>r.JobId==fail.ClientId,Ct)); Assert.False(await db.CommandReceipts.AnyAsync(r=>r.Key==failedKey,Ct)); Assert.DoesNotContain(await db.AuditEvents.ToArrayAsync(Ct),e=>e.ResourceId==fail.ClientId); }
         await Sql("DROP TRIGGER reject_tug_receipt ON core.\"CommandReceipts\";"); Assert.Equal(HttpStatusCode.OK,(await Send(a,TugUrl,fail,failedKey)).StatusCode);
     }

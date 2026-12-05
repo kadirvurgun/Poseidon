@@ -2,13 +2,15 @@
 key: mlc-certification
 title: MLC sertifikaları
 roles: [Master, DPA / HSEQ]
-permissions: [certificate.read]
+permissions: [certificate.read, crew.welfare.read, crew.welfare.write, crew.welfare.verify]
 related: [certificate-command-center, mlc-control, renewal-workflow]
 screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
 Bu sayfa, beyan edilen adı, türü veya dayanağı Denizcilik Çalışma Sözleşmesini (MLC) anan sertifikaları listeler.
+
+Bu sayfadaki **Gemi kayıtları** paneli DMLC kayıtları içerir. Her kayıt, gemi için tutulan bir şirket kaydıdır.
 
 ## Kim kullanır
 - **Master:** bu sertifikaların tarihlerini ve dosyasını görmek için.
@@ -17,24 +19,29 @@ Bu sayfa, beyan edilen adı, türü veya dayanağı Denizcilik Çalışma Sözle
 ## Başlamadan önce
 - Sertifika okuma yetkisi (`certificate.read`) gerekir.
 - Sayfa yalnız, sahibi olan modülde zaten okuyabildiğiniz kayıtları gösterir.
+- Gemi kayıtlarını okumak için `crew.welfare.read`, yazmak için `crew.welfare.write`, doğrulamak için `crew.welfare.verify` yetkisi gerekir.
 
 ## Adım adım
 1. Sayfayı açın. Bir gemi seçin veya tüm gemilerde bırakın.
 2. **MLC'yi anan sertifikalar** bölümünde numaraya, düzenleyene ve bitiş tarihine bakın.
 3. Dosyası veya tarihi olmayan satırları bulun.
 4. Bir kaydın adına basıp sahibi olan ekranı açın; işi orada yapın.
+5. **Gemi kayıtları** panelinde kayıt türünü seçin, bir taslak yazın (her alan değeriyle bilinir, gerekçesiyle bilinmiyor olarak işaretlenir ya da cevapsız kalır), gönderin ve başka bir kişinin doğrulamasını bekleyin. Düzeltme yeni bir sürümdür; eski metin geçmişte okunabilir kalır.
 
 ## Durumlar ne anlama gelir
 - **İnsan doğrulaması:** bir kişinin beyan edilen alanlar için kaydettiği sonuçtur. Bayrak veya klas onayı değildir.
 - **Sertifika dosyası bağlanmamış:** kaydın belgesi yoktur. Eklemek için sertifika merkezini açın.
 - **Tarih girilmemiş:** kayıtta tarih yoktur. Durum bilinmiyor.
 - **Bu bilginin kaynağı yapılandırılmadı:** üründe bu bilgi için kayıt yoktur. Durum bilinmiyor.
+- **Taslak / Gönderildi / İade edildi / Doğrulandı / Sonuçsuz / Geri çekme istendi / Geri çekildi / Vazgeçildi:** gemi kaydının durumudur. Bir kaydın herhangi bir sürümünü yazan, değiştiren veya gönderen kişi onu doğrulayamaz.
+- **Toplam bilinmiyor:** bir miktar eksik veya itirazlıdır ya da birimler farklıdır. Bilinmeyen asla sıfır sayılmaz.
 
 ## Yapamazsınız / dikkat
 - Liste sertifikaları yalnız beyan edilen ad, tür ve dayanaktaki sözcüklerle bulur. Bu sözcükleri içermeyen sertifika, sertifika kaydı sayfasındadır.
 - Üründe DMLC Bölüm I ve II ile çalışma şartları denetimleri için kayıt yoktur. Gemi adamlarının şikâyetleri ve kişisel kayıtları burada hiç gösterilmez.
 - Sertifika alanları beyan edilen değerlerdir. Gelecekteki bir tarih, sertifikanın geçerli olduğunu kanıtlamaz.
-- Sayfa yalnız okur. Hiçbir kaydı değiştirmez ve yetki vermez.
+- **Gemi kayıtları** paneli dışında sayfa yalnız okur. Hiçbir şey yetki vermez.
+- Elektronik kayıt defteri bir şirket kaydıdır. Şirket kabulü kendi belgesi olarak kaydetmedikçe ve başka bir kişi doğrulamadıkça sayfa "Bayrak Devleti kabulü kaydedilmedi" gösterir; sayfa hiçbir zaman Bayrak Devleti onayı iddia etmez.
 
 ## Sorun olursa
 - **Veriler okunamadı:** bağlantıyı kontrol edip **Yeniden dene** düğmesine basın.

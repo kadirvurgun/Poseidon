@@ -2,6 +2,7 @@ import { localizedCopy } from '../i18n/messages'
 import type { Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import type { ChangeRoot, EffectiveSummary, InventoryItem, ParameterValue, Revision } from './parameter-api'
+import { SystemValue } from '../components/CodeLabel'
 
 // Shared presentation of the parameter screens (54.01 section 6). Technical keys, hashes and identifiers stay untranslated.
 export const parameterCopy = localizedCopy('Parameter_tsx_copy')
@@ -23,7 +24,7 @@ export function ValueView({ t, value, unit, inherit = false }: { t: Copy; value:
   if (typeof value !== 'object') return <span data-value={String(value)}><bdi>{String(value)}</bdi>{unit && <> {word(t, 'unit_' + unit)}</>}</span>
   if (Array.isArray(value)) return <code data-value="list">{JSON.stringify(value)}</code>
   return <dl className="parameter-facts parameter-ref" data-value="reference">{Object.entries(value).map(([k, v]) =>
-    <div key={k}><dt>{word(t, 'ref_' + k)}</dt><dd><code>{typeof v === 'string' ? v : JSON.stringify(v)}</code></dd></div>)}</dl>
+    <div key={k}><dt>{word(t, 'ref_' + k)}</dt><dd><SystemValue value={typeof v === 'string' ? v : JSON.stringify(v)}/></dd></div>)}</dl>
 }
 
 export function ScopeView({ t, root, label }: { t: Copy; root: Pick<ChangeRoot, 'scopeKind' | 'scopeId' | 'applicability'>; label?: string | null }) {

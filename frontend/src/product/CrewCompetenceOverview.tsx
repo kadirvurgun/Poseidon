@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Badge } from '../components/ui/badge'
 import { credentialTone, crewComplianceApi, eligibilityTone } from './crew-compliance-api'
 import { crewPlanningApi } from './crew-planning-api'
-import { GapBadge, hours, MemberHead, ReasonText, say, type Ctx } from './crew-planning-shared'
+import { GapBadge, hours, MemberHead, ReasonText, say, showInstant, type Ctx } from './crew-planning-shared'
 import { RestBadge } from './CrewDutyViews'
 import { Facts, HrState, useHrData } from './hr-shared'
 
@@ -14,11 +14,12 @@ function Part<T>({ ctx, title, source, children }: { ctx: Ctx; title: string; so
 }
 
 export function CrewCompetenceOverview({ ctx }: { ctx: Ctx }) {
-  const { t, vessel, window: w, reload, refresh } = ctx, key = `${vessel}:${w?.from}:${w?.to}:${reload}`
+  const { t, vessel, window: w, reload, refresh, language } = ctx, key = `${vessel}:${w?.from}:${w?.to}:${reload}`
   const standing = useHrData(`overview-standing:${key}`, signal => crewPlanningApi.management(vessel, w, signal))
   const eligibility = useHrData(`overview-eligibility:${key}`, signal => crewPlanningApi.eligibility(vessel, w, signal))
   const certificates = useHrData(`overview-certificates:${vessel}:${reload}`, signal => crewComplianceApi.register(vessel, signal))
   const rest = useHrData(`overview-rest:${key}`, signal => crewPlanningApi.workRest(vessel, w, signal))
+  const period = standing.data?.window, manning = useHrData(`overview-manning:${vessel}:${period?.from}:${period?.to}:${reload}`, signal => period ? crewComplianceApi.evaluate(vessel, period.from, period.to, signal) : Promise.resolve(null))
   if (!standing.data) return <HrState t={t} loading={standing.loading} error={standing.error} retry={refresh}/>
   const { members, rows, window } = standing.data
   const truncated = [standing.data, eligibility.data, certificates.data, rest.data].some(x => x?.truncated)
@@ -39,12 +40,17 @@ export function CrewCompetenceOverview({ ctx }: { ctx: Ctx }) {
         <Part ctx={ctx} title={t.titleCertificates} source={certificates}>{value => {
           const mine = value.items.filter(c => c.assignmentId === m.assignmentId)
           return mine.length === 0 ? <p data-state="empty">{t.r_missing}</p> : <ul className="hr-list">{mine.map(c => <li key={c.credentialId} data-credential={c.credentialId}>
-            <bdi>{c.certificateTypeReference ?? t.unknown}</bdi> <Badge tone={credentialTone(c.status)}>{say(t, 'cert_' + c.status)}</Badge> · {t.colExpiry}: {c.expiryDate ?? t.notRecorded} · {t.colEndorsement}: {c.endorsementRequired === false ? t.notRequired : c.endorsementExpiry ?? t.notRecorded}</li>)}</ul> }}</Part>
+            <bdi>{c.certificateTypeReference ?? t.unknown}</bdi> <Badge tone={credentialTone(c.status)}>{say(t, 'cert_' + c.status)}</Badge> · {t.issueDate}: {c.issueDate ?? t.notRecorded} · {t.colExpiry}: {c.expiryDate ?? t.notRecorded} · {t.verifiedBy}: {c.assertionDuty === null ? t.notVerified : <><bdi>{c.assertionDuty}</bdi> · {showInstant(language, c.assertionAt, t)}</>} · {t.colEndorsement}: {c.endorsementRequired === false ? t.notRequired : c.endorsementExpiry ?? t.notRecorded}</li>)}</ul> }}</Part>
         <Part ctx={ctx} title={t.ledgers} source={rest}>{value => {
           const row = value.rows.find(r => r.member.assignmentId === m.assignmentId)
           return !row ? <p data-state="unknown">{t.rs_NO_VERIFIED_RECORD}</p> : <><p><RestBadge t={t} state={row.result.state}/></p>
             <Facts items={row.result.measurements.map(x => [say(t, 'rule_' + x.code), <>{t.lowestRest}: {hours(x.lowestRestSeconds, t)}{!x.completeCoverage && <> · {t.missingNotRest}</>}</>])}/></> }}</Part>
+        <Part ctx={ctx} title={t.ov_MANNING_ROLE} source={manning}>{value => {
+          const post = value.evaluation.members.find(x => x.assignmentId === m.assignmentId)?.positionId, role = post ? value.evaluation.roles.find(r => r.positionId === post) : undefined, name = value.positions?.find(p => p.id === post)
+          return !role ? <p data-state="unknown" data-field="ov_MANNING_ROLE">{value.evaluation.roles.length === 0 || !post ? t.unknown : t.none}</p>
+            : <p data-field="ov_MANNING_ROLE"><bdi>{[name?.code, name?.rank].filter(Boolean).join(' · ') || t.unknown}</bdi> · {t.required}: {role.required} · {t.qualified}: {role.qualified} · {t.unknownCount}: {role.unknown}</p> }}</Part>
+        <section aria-label={t.ov_FITNESS} data-field="ov_FITNESS"><p>{t.ov_FITNESS}: <strong>{t.unknown}</strong></p>
+          {own.filter(r => r.requirementType === 'MEDICAL').map(r => <p key={r.requirementId}>{t.type_MEDICAL}: <bdi>{r.reference}</bdi> <GapBadge t={t} state={r.gapState}/> · <ReasonText t={t} code={r.reason}/></p>)}</section>
       </li> })}</ul>}
-    <section aria-label={t.fieldsUnavailable} data-state="missing"><p>{t.fieldsUnavailable}</p><ul>{(['ov_FITNESS', 'ov_MANNING_ROLE'] as const).map(f => <li key={f} data-field={f}>{t[f]}: <strong>{t.unknown}</strong></li>)}</ul></section>
   </section>
 }

@@ -1,3 +1,7 @@
+## UAT-PO-20261205 U-13/U-18 — richer fictional fleet and module records (optional)
+
+`backend/seed/synthetic-fleet.json` is a second manifest of the same `synthetic-demo` dataset: tenant DEMO-A gets four more FICTIONAL vessels (DEMO-CHEM chemical tanker GT 4200, DEMO-BULK bulk carrier GT 28500, DEMO-ROPAX ro-ro passenger GT 2950, DEMO-TUG2 harbour tug GT 290). `synthetic-demo.json` is unchanged, so the default seed counts stay exact. The `--demo-fixtures` command now also runs `VesselProfileFixtures`: an untouched synthetic profile (revision 1, provenance `Synthetic`) gets revision 2 with FICTIONAL particulars (made-up IMO 1000xxx with a valid check digit, flag, type, fictional class society, GT spread below 500 / 500-3000 / above 3000, build date, trading area, cargo context). Provenance stays `Synthetic`, the declaration and the source reference say FICTIONAL/KURGUSAL and the observation time stays Unknown, so applicability reads every field as Unverified; an operator-edited profile is never touched. It also runs the existing incomplete `DefectFixtures`, `WorkOrderFixtures`, `CriticalSpareFixtures` and `VesselCertificateFixtures` drafts, so dashboards read a module instead of "no record": nothing is released, closed, verified or given an expiry. UAT: `infra/uat/deploy.sh` loads both manifests with `--seed` and `--demo-fixtures` once per seed set name (`state/seed-set`, now `fleet-v1`), also on a database seeded by an older build; `manage.py` gives the approval profiles the same FICTIONAL duties on the new vessels (earlier appointment ids unchanged). Unit tests `VesselProfileFixtureTests` executed; real-PostgreSQL `DemoFixtureCommandPostgresTests` extended, execution DEFERRED (CI).
+
 ## USER-GUIDE-01 UG-2 — demo fixture command for documentation screenshots (optional)
 
 `dotnet run --project backend/Poseidon.DbMigrator -- --demo-fixtures backend/seed/synthetic-demo.json` (`DemoFixtureCommand`) is the explicit administrative command that loads opt-in FICTIONAL demo fixtures into an already seeded database. It runs only when `DOTNET_ENVIRONMENT` is exactly `Development` or `Test` (checked before any connection is opened), refuses a database without the synthetic seed vessels, and is never wired into startup, normal seed import or an HTTP endpoint. In one audited administrative transaction (actor `system:synthetic-demo-fixture`) it composes `TugDemoFixtures` (towage plan DRAFT, briefing DRAFT, tug daily log DRAFT) and `AccountMembershipFixtures` (one grant-less FICTIONAL member per tenant on the reserved `.invalid` issuer). No readiness GO, release, execution, acknowledgement, review, verification, signature, grant, credential or receipt is seeded (D5): screenshots show pending/UNKNOWN states only. Add-missing; a second run adds nothing. The lab exposes it as `py -3.13 scripts/help_screenshots_lab.py prepare_screenshots`. Unit test `DemoFixtureCommandTests` (environment guard) executed; the composed fixtures keep their existing real-PostgreSQL tests.
@@ -409,3 +413,14 @@ the company. Impact assessments, steps, closings, releases and approvals get no 
 `CompanyRuleFixtures` also adds one FICTIONAL **DRAFT** for `CARGO_RULE_SET`, `SAFETY_CULTURE_METHOD`, `CUSTOMER_VALUE_METHOD`, `COPILOT_USE_RULE` and
 `CONFIDENTIAL_REPORTING_RULE`. The assistant draft allows only the test service without AI. Learning cards, published measures, measured values, cargo
 reviews and answers get no seed rows: each of them is a record or a decision of a person, and answers are never stored.
+
+## OPEN-CYBER-CREW — seven more rule kinds, opt-in
+
+`CompanyRuleFixtures` also adds one FICTIONAL **DRAFT** for `CYBER_SEVERITY_SCALE`, `CYBER_RESPONSE_METHOD`, `CYBER_CLOSURE_RULE`, `CYBER_REQUIRED_CONTROLS`,
+`CREW_HANDOVER_RULE`, `REQUIRED_CERTIFICATES` and `REQUIRED_EVIDENCE`. The synthetic rotation draft gets its first history row with it. Cyber steps, restore
+tests, authorisations and approvals get no seed rows: each of them is a record or a decision of a person.
+## FIELDS-SAFETY — muster list draft (`hse.SafetyRecords`), opt-in
+
+`SafetyRecordFixtures` is loaded only with `--demo-fixtures`. It adds one FICTIONAL, incomplete muster list **DRAFT** per seeded ship (scenario fire,
+two duties without a person, no date). It cannot be submitted before a tester chooses the people, and a second account approves it. Drills, support
+requests, acknowledgements, departure information and event files get no seed rows, because each of them is a record of a person. Add-missing only.

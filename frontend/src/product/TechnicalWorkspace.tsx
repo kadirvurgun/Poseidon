@@ -25,6 +25,9 @@ import { EnterpriseActions, EnterpriseFormGrid, EnterprisePageHeader } from './E
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { isGuid } from './identifiers';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
+import { DateTimeText } from '../components/DateTimeText';
+import { SystemValue } from '../components/CodeLabel';
+import { presentTitle } from '../lib/synthetic-text';
 type Route = {
     vessel: string;
     plan: boolean;
@@ -386,7 +389,7 @@ export function TechnicalWorkspace() {
       {offline && <p role="alert">{localizedText(en, "pairs.m_20305c523753febe")}</p>}
       {owner && (!sameOwner || !sameObservationOwner) && <p role="alert">{localizedText(en, 'pairs.m_1110a2b47b9eb7dd')}</p>}
       {(error || uncertain || draftContext && !canShowPrivate || (observationDirty || observationUncertain) && !canShowPrivate) && <EnterpriseActions align="start" aria-label={localizedText(en, 'pairs.m_79b34eda155292bd')}><Button variant="outline" disabled={busy || observationBusy || offline || !visible} onClick={() => setAttempt(x => x + 1)}>{localizedText(en, 'pairs.m_542619365a11df9d')}</Button></EnterpriseActions>}
-      {confirmed && confirmed.owner === owner && confirmed.vessel === route.vessel && confirmed.plan === route.plan && route.id === confirmed.id && <div role="status"><p>{localizedText(en, 'pairs.m_79054af08f971230')}</p><code>{confirmed.id}</code></div>}
+      {confirmed && confirmed.owner === owner && confirmed.vessel === route.vessel && confirmed.plan === route.plan && route.id === confirmed.id && <div role="status"><p>{localizedText(en, 'pairs.m_79054af08f971230')}</p><SystemValue value={confirmed.id}/></div>}
       {error ? <div role="alert"><p>{error === 401 ? (localizedText(en, "pairs.m_a5811cfb5b422a85")) : error === 403 || error === 404 ? (localizedText(en, "pairs.m_37decc04e315e7ef")) : (localizedText(en, "pairs.m_45f069187f5778f4"))}</p></div> : !canShowPrivate || !assets || route.plan && !plans ? <p role="status">{localizedText(en, "pairs.m_c9914bd9caad7a7f")}</p> : <>
         <p className="technical-boundary">{localizedText(en, "pairs.m_4bef44fe990058ed")}</p>
         <TechnicalOverview assets={assets} plans={route.plan ? plans : null} en={en}/>
@@ -416,7 +419,7 @@ export function TechnicalWorkspace() {
                         due?: api.Due;
                         asset?: api.Asset;
                     };
-                    return <li key={i}><details><summary>{localizedText(en, "pairs.m_9063738166a73fc0")} {record.revision ?? '—'} · {record.savedAt ?? '—'}</summary>{record.due && <p>{dueState(record.due.state, en)} · {dueReason(record.due.reason, en)} · {record.referenceAt}</p>}<dl>{record.inputs && planFields.map(([key, english, turkish]) => <div key={key}><dt>{localizedLabel({ en: english, tr: turkish }, en)}</dt><dd>{record.inputs![key] ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))}</dd></div>)}{record.asset && assetFields.map(([key, english, turkish]) => <div key={key}><dt>{localizedLabel({ en: english, tr: turkish }, en)}</dt><dd>{record.asset![key] ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))}</dd></div>)}</dl>{record.asset?.details && <AssetDetailsList vessel={route.vessel} details={record.asset.details} language={language}/>}</details></li>;
+                    return <li key={i}><details><summary>{localizedText(en, "pairs.m_9063738166a73fc0")} {record.revision ?? '—'} · {record.savedAt ?? '—'}</summary>{record.due && <p>{dueState(record.due.state, en)} · {dueReason(record.due.reason, en)} · <DateTimeText value={record.referenceAt}/></p>}<dl>{record.inputs && planFields.map(([key, english, turkish]) => <div key={key}><dt>{localizedLabel({ en: english, tr: turkish }, en)}</dt><dd>{record.inputs![key] ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))}</dd></div>)}{record.asset && assetFields.map(([key, english, turkish]) => <div key={key}><dt>{localizedLabel({ en: english, tr: turkish }, en)}</dt><dd>{record.asset![key] ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))}</dd></div>)}</dl>{record.asset?.details && <AssetDetailsList vessel={route.vessel} details={record.asset.details} language={language}/>}</details></li>;
                 })}</ol>}
         </section></div>
       </>}
@@ -432,7 +435,7 @@ export function TechnicalWorkspace() {
       {canShowPrivate && editor && <form className="enterprise-editor-panel" onSubmit={e => { e.preventDefault(); save(); }}><EnterpriseFormGrid disabled={busy || uncertain || conflict || offline || !canWrite}><legend>{localizedText(en, "pairs.m_9714969a2eddcfe7")}</legend>
         {'inputs' in editor ? <>
           <label>{localizedText(en, "pairs.m_77e9d3d4c2e4b44f")}<select required value={editor.assetId} onChange={e => change('assetId', e.target.value)}><option value="">{localizedText(en, "pairs.m_01b23fcd15621f8f")}</option>{assets?.items.map(a => <option key={a.id} value={a.id}>{a.name || a.code || a.id}</option>)}</select></label>
-          <label>{localizedText(en, "pairs.m_519c4012eb685675")}<select value={editor.jobId ?? ''} onChange={e => change('jobId', e.target.value)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{refs?.jobs.map(j => <option key={j.id} value={j.id}>{j.code} · {j.title}</option>)}</select></label>
+          <label>{localizedText(en, "pairs.m_519c4012eb685675")}<select value={editor.jobId ?? ''} onChange={e => change('jobId', e.target.value)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{refs?.jobs.map(j => <option key={j.id} value={j.id}>{j.code} · {presentTitle(j.title)}</option>)}</select></label>
           <label>{localizedText(en, "pairs.m_aad8c1474d4ec372")}<select value={editor.ownerRoleId ?? ''} onChange={e => change('ownerRoleId', e.target.value)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{refs?.owners.map(o => <option key={o} value={o}>{ownerRoleName(o, assets?.roles, language)}</option>)}</select></label>
           <label>{localizedText(en, "pairs.m_3a79b494843d5477")}<select value={editor.inputs.triggerType ?? ''} onChange={e => change('triggerType', e.target.value, true)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option><option value="Calendar">{localizedText(en, "pairs.m_74edb9597529c78a")}</option><option value="Meter">{localizedText(en, "pairs.m_896af24280cadb66")}</option><option value="Condition">{localizedText(en, "pairs.m_6867907ad1d51eb8")}</option></select></label>
           <label>{localizedText(en, "pairs.m_9b7af1a254187cf1")}<select value={editor.inputs.condition ?? ''} onChange={e => change('condition', e.target.value, true)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option><option value="True">{localizedText(en, "pairs.m_129a7406352aa95e")}</option><option value="False">{localizedText(en, "pairs.m_f2b1c53b82a3e806")}</option></select></label>

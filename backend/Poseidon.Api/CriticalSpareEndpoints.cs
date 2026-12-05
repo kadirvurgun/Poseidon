@@ -74,6 +74,11 @@ public static class CriticalSpareEndpoints
     private static async Task<IResult> Fail(HttpContext h,string action,int status,string code,string? field=null) {
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h,action,code);return Results.Json(ReferenceText.Refusal(code,field),statusCode:status);
     }
+    // U-14: an authorized writer's malformed body is answered per field (path -> codes), not with a bare code.
+    private static async Task<IResult> Invalid(HttpContext h,string action,Dictionary<string,string[]> errors) {
+        await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h,action,"validation_failed");
+        return Results.Json(new{code="validation_failed",errors,correlationId=h.TraceIdentifier},statusCode:400);
+    }
     internal static CriticalSpareContent Content(CriticalSpareRevision row)=>JsonSerializer.Deserialize<CriticalSpareContent>(row.ContentJson,Json)??throw new InvalidDataException("critical_spare_unavailable");
     internal static TechnicalRequisitionContent Content(TechnicalRequisitionRevision row)=>JsonSerializer.Deserialize<TechnicalRequisitionContent>(row.ContentJson,Json)??throw new InvalidDataException("requisition_unavailable");
     internal static IQueryable<CriticalSpareRevision> CurrentRevisions(PoseidonDbContext db,Guid vessel)=>db.CriticalSpareRevisions.AsNoTracking()
@@ -189,10 +194,14 @@ public static class CriticalSpareEndpoints
     }
 
     private sealed record Envelope(TrustedActor Actor,Guid Vessel,string Key,string Rights,string AuditAction);
-    private static async Task<(Envelope? Env,IResult? Error)> Command(HttpContext h,string audit,Func<TrustedActor,Guid,bool> allowed,bool human) {
+    // U-21: the decision order is fixed. (1) An actor without the command permission anywhere is refused 403 whatever the
+    // request looks like. (2) Only then is the request shape judged (400), then CSRF/idempotency, then the vessel-scoped grant
+    // (403, unchanged: no weakening of vessel scope), then existence (404) and finally the body (400 with field errors).
+    private static async Task<(Envelope? Env,IResult? Error)> Command(HttpContext h,string audit,string permission,Func<TrustedActor,Guid,bool> allowed,bool human) {
         h.Response.Headers.CacheControl="no-store";var a=WorkOrderExecutionEndpoints.Actor(h);Guid vessel=Guid.Empty;
-        if(!CanRead(a) || !a!.HasWriteAttribution || !h.Request.Query.All(q=>q.Value.Count==1 && q.Key=="vesselId") || !Guid.TryParseExact(h.Request.Query["vesselId"],"D",out vessel) || vessel==Guid.Empty)
-            return (null,await Fail(h,audit,403,"permission_denied"));
+        if(!CanRead(a) || !a!.HasWriteAttribution || !a.Permissions.Contains(permission))return (null,await Fail(h,audit,403,"permission_denied"));
+        if(!h.Request.Query.All(q=>q.Value.Count==1 && q.Key=="vesselId") || !Guid.TryParseExact(h.Request.Query["vesselId"],"D",out vessel) || vessel==Guid.Empty)
+            return (null,await Fail(h,audit,400,"invalid_request","vesselId"));
         try{await h.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(h);}catch(AntiforgeryValidationException){return (null,await Fail(h,audit,403,"csrf_invalid"));}
         var keys=h.Request.Headers["Idempotency-Key"];var key=keys.Count==1?keys[0]:null;
         if(key==null || !Guid.TryParseExact(key,"D",out _))return (null,await Fail(h,audit,400,"invalid_idempotency_key"));
@@ -241,13 +250,17 @@ public static class CriticalSpareEndpoints
     }
 
     private static async Task<IResult> Save(Guid? routeId,HttpContext h,PoseidonDbContext db) {
-        var (env,error)=await Command(h,"CriticalSpareCommand",CanWrite,false);if(error!=null)return error;var e=env!;
+        var (env,error)=await Command(h,"CriticalSpareCommand","spare.write",CanWrite,false);if(error!=null)return error;var e=env!;
         CriticalSpareSaveCommand command;
         try {
             command=await WorkOrderExecutionEndpoints.Body<CriticalSpareSaveCommand>(h,32768);
-            if(command.Id==Guid.Empty || routeId!=null && routeId!=command.Id || (routeId==null ? command.ExpectedVersion!=0 || command.ExpectedRevision!=0 : command.ExpectedVersion==0 || command.ExpectedRevision<=0) ||
-                !CriticalSparePolicy.ValidDefinition(command.Definition) || !CriticalSparePolicy.ValidCount(command.Count,WorkOrderExecutionEndpoints.Now(h)))throw new JsonException();
-        }catch(Exception ex)when(ex is JsonException or InvalidDataException){return await Fail(h,e.AuditAction,400,"validation_failed");}
+        }catch(Exception ex)when(ex is JsonException or InvalidDataException){return await Invalid(h,e.AuditAction,new(){["$"]=["invalid_body"]});}
+        if(command.Id==Guid.Empty || routeId!=null && routeId!=command.Id)return await Invalid(h,e.AuditAction,new(){["id"]=["invalid"]});
+        if(routeId==null ? command.ExpectedVersion!=0 || command.ExpectedRevision!=0 : command.ExpectedVersion==0 || command.ExpectedRevision<=0)
+            return await Invalid(h,e.AuditAction,new(){["expectedVersion"]=["invalid"]});
+        if(CriticalSparePolicy.FieldErrors(command.Definition,command.Count,WorkOrderExecutionEndpoints.Now(h)) is {Count:>0} fieldErrors)return await Invalid(h,e.AuditAction,fieldErrors);
+        if(!CriticalSparePolicy.ValidDefinition(command.Definition) || !CriticalSparePolicy.ValidCount(command.Count,WorkOrderExecutionEndpoints.Now(h)))
+            return await Invalid(h,e.AuditAction,new(){["definition"]=["invalid"]});
         var action=routeId==null?"CriticalSpareCreate":"CriticalSpareUpdate";
         var fingerprint=RegisterStorage.Hash(JsonSerializer.Serialize(new{e.Vessel,routeId,command},Json));
         return await Apply(h,db,e,action,command.Id,fingerprint,async now=> {
@@ -281,7 +294,7 @@ public static class CriticalSpareEndpoints
         });
     }
     private static async Task<IResult> Propose(HttpContext h,PoseidonDbContext db) {
-        var (env,error)=await Command(h,"TechnicalRequisitionCommand",(a,v)=>CanPropose(h,a,v),true);if(error!=null)return error;var e=env!;
+        var (env,error)=await Command(h,"TechnicalRequisitionCommand","requisition.propose",(a,v)=>CanPropose(h,a,v),true);if(error!=null)return error;var e=env!;
         TechnicalRequisitionProposeCommand command;
         try {
             command=await WorkOrderExecutionEndpoints.Body<TechnicalRequisitionProposeCommand>(h,4096);
@@ -313,7 +326,7 @@ public static class CriticalSpareEndpoints
             Hash=RegisterStorage.Hash(JsonSerializer.Serialize(new{e.Vessel,head.Id,head.Revision,transition,json},Json))};
     }
     private static async Task<IResult> Decide(Guid id,HttpContext h,PoseidonDbContext db) {
-        var (env,error)=await Command(h,"TechnicalRequisitionCommand",(a,v)=>CanApprove(h,a,v),true);if(error!=null)return error;var e=env!;
+        var (env,error)=await Command(h,"TechnicalRequisitionCommand","requisition.approve",(a,v)=>CanApprove(h,a,v),true);if(error!=null)return error;var e=env!;
         TechnicalRequisitionDecisionCommand command;
         try {
             command=await WorkOrderExecutionEndpoints.Body<TechnicalRequisitionDecisionCommand>(h,4096);

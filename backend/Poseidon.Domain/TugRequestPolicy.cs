@@ -52,6 +52,22 @@ public static class TugRequestPolicy
         if (TugPlanningWindowPolicy.Assess(new(x.RequestedStart, x.RequestedEnd)) == TugPlanningWindowState.InvalidOrder) errors.Add("requested_end");
         return errors.ToArray();
     }
+    // U-14: field path (request body path) + stable code per rejected input, so the form can mark the field itself.
+    public static Dictionary<string, string[]> FieldErrors(TugRequestInputs x) => Invalid(x).Select(key => key switch
+    {
+        "requested_end" => ("inputs.requestedEnd", "end_before_start"),
+        "time_offset" => (x.RequestedStart is { } s && s.Offset != TimeSpan.Zero ? "inputs.requestedStart" : "inputs.requestedEnd", "utc_offset_required"),
+        "required_tug_count" => ("inputs.requiredTugCount", "out_of_range"),
+        "required_bollard_pull" => ("inputs.requiredBollardPull", "invalid_number"),
+        "assisted_vessel_imo" => ("inputs.assistedVesselImo", "invalid_imo"),
+        "request_source" or "job_type" or "priority" or "request_owner" => ("inputs." + Camel(key), "unknown_code"),
+        _ => ("inputs." + Camel(key), "invalid_text"),
+    }).GroupBy(e => e.Item1, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Select(e => e.Item2).Distinct().ToArray(), StringComparer.Ordinal);
+    private static string Camel(string snake)
+    {
+        var parts = snake.Split('_');
+        return parts[0] + string.Concat(parts.Skip(1).Select(p => char.ToUpperInvariant(p[0]) + p[1..]));
+    }
     public static bool ValidImo(string text) => text.Length == 7 && Regex.IsMatch(text, @"\A[0-9]{7}\z", RegexOptions.CultureInvariant) &&
         Enumerable.Range(0, 6).Sum(i => (text[i] - '0') * (7 - i)) % 10 == text[6] - '0';
     public static string[] Missing(TugRequestInputs x) => new (string Key, bool Missing)[] {

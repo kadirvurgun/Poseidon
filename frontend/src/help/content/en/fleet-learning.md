@@ -21,7 +21,7 @@ Brings the causes, uncertainties, barriers and actions of independently approved
 1. Choose the start and end date.
 2. Press **Show**.
 3. Read the causes together with the uncertainties.
-4. Open the event number for the details.
+4. Read **Details** for the immediate action, the requirement, the change for the fleet and the dates of verification. Open the event number for the whole record.
 
 ## What the states mean
 - **Unverified / Supported / Contradicted / Inconclusive:** how the investigation verified the cause.

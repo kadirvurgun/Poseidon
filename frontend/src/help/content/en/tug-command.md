@@ -26,7 +26,7 @@ Shown in the menu as **Tug command**, this page shows the **source context** of 
 3. In **Mode visibility**, see whether Ship Mode screens are open. The **Ship Mode screens** section links only to screens granted to you.
 4. Check from **Tug type**, **Type source / revision** and **Type source observation / policy** which source and revision the type comes from.
 5. Read **Profile BP (unverified)**, **BP source / version / provenance** and **BP freshness / observation**. This is a declared value, not a measured one.
-6. In **Equipment context**, see the equipment declarations, their levels, revisions and provenance.
+6. In **Equipment context**, see the equipment declarations, their levels, revisions and provenance. **What the records say now** shows open jobs, the next job, the fuel used in the last daily log, crew on board and the last record received from the tug. A missing record is shown as missing, never as zero.
 7. Use the page tabs to move to **Job board** or (with write access) **Job intake**, or (with write access) press **New request**.
 
 ## What the states mean

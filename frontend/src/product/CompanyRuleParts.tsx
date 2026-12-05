@@ -10,6 +10,7 @@ import type { Answer, RuleAnswer, RuleItem, RuleKind, RuleRef } from './company-
 // What every step shows that works with a company rule: the version in use, or which rule is missing and where it is entered.
 const own = localizedCopy('CompanyRules_tsx_copy'), risk = localizedCopy('RiskWorkspace_tsx_copy'), departure = localizedCopy('DepartureReadiness_tsx_copy'), voyage = localizedCopy('VoyageRecords_tsx_copy'),
   review = localizedCopy('ManagementReview_tsx_copy'), roles = localizedCopy('UserAdmin_tsx_copy'),
+  technical = localizedCopy('TechnicalRecords_tsx_copy'), pack = localizedCopy('AuditPack_tsx_copy'), dashboard = localizedCopy('CommandDashboard_tsx_copy'),
   cargo = localizedCopy('CargoRecords_tsx_copy'), safety = localizedCopy('SafetyEvents_tsx_copy'), measured = localizedCopy('RuleMeasures_tsx_copy'), analytics = localizedCopy('Analytics_tsx_copy')
 export const rulesHref = '/app/tenant-configuration/rules'
 export const ruleCopyOf = (language: Locale) => {
@@ -18,6 +19,8 @@ export const ruleCopyOf = (language: Locale) => {
   return { ...c, r, m, p, roles: roles[language], explanation: m.explanation, an_YES: r.yes, an_NO: r.no, an_UNKNOWN: r.unknown, an_NOT_APPLICABLE: p.g_NOT_APPLICABLE, ar_crew: d.cat_crew, ar_technical: d.cat_technical, ar_statutory: d.cat_statutory,
     ar_safety: d.cat_safety, ar_emergency: d.cat_emergency, ar_duty: v.comp_duty, ar_port: v.comp_port, ar_pilotage: v.comp_pilotage, ar_cargo: v.comp_cargo, ar_weather: v.comp_weather, st_DRAFT: r.st_DRAFT, st_APPROVED: r.st_APPROVED,
     st_SUPERSEDED: r.st_SUPERSEDED, st_WITHDRAWN: p.st_WITHDRAWN,
+    kind_REQUIRED_CERTIFICATES: dashboard[language].sec_required_certificates, kind_REQUIRED_EVIDENCE: dashboard[language].sec_evidence_set, ar_LOW: s.sev_LOW, ar_MEDIUM: s.sev_MEDIUM, ar_HIGH: s.sev_HIGH, ar_CRITICAL: technical[language].sv_CRITICAL,
+    ar_OT_AUTHORISATION: c.ap_CYBER_OT_AUTHORISATION, ar_NO_CONTAINMENT: c.ap_CYBER_NO_CONTAINMENT, ar_CONTROL: pack[language].kind_Control, ar_ALL_VESSELS: analytics[language].allVessels, vessels: analytics[language].vessel,
     ar_CLASSIFICATION: k.d_CLASSIFICATION, ar_SEGREGATION: k.k_SEGREGATION, ar_MARKING: k.k_MARKING, ar_COMPATIBILITY: k.d_COMPATIBILITY, ar_EVIDENCE_COMPLETENESS: k.k_EVIDENCE_COMPLETENESS, ar_CREW_COMPETENCE: k.k_CREW_COMPETENCE, ar_BULK_CONDITION: k.k_BULK_CONDITION,
     ar_GRAIN_PLAN: k.k_GRAIN_PLAN, ar_PACKAGED: k.val_PACKAGED, ar_SOLID_BULK: k.val_SOLID_BULK, ar_LIQUID_BULK: k.val_LIQUID_BULK, ar_GAS_BULK: k.val_GAS_BULK, ar_OTHER: p.v_Other, ar_OBSERVATION: s.cat_OBSERVATION, ar_NEAR_MISS: s.cat_NEAR_MISS, definition: analytics[language].definition, papers: k, ...q }
 }

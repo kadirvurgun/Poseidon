@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, request } from './api';
 import { crewFileVersions, type CrewFileVersion } from './crew-files-api';
 import { label } from './import-api';
+import { DateTimeText } from '../components/DateTimeText';
 type Declaration = {
     certificateTypeReference: string | null;
     certificateNumber: string | null;
@@ -164,7 +165,7 @@ export function CertificatePanel({ vessel, assignment, language, csrf, onDirty, 
       {!editor && <button onClick={() => { setEditor({ id: crypto.randomUUID(), version: null, metadata: blank() }); onDirty(true); }}>{localizedText(en, "pairs.m_c0333bcdea432247")}</button>}
       <ul>{rows.map((r, i) => <li key={r.id}>{localizedText(en, "pairs.m_0f8b179e58b474b2")} {i + 1} · {localizedText(en, "pairs.m_b980704b1fa89cd9")} · {r.metadata.declaration.certificateNumber ?? '—'}
         {r.lookupState === 'LegacyDocumentReferenceUnavailable' && <span role="status">{localizedText(en, "pairs.m_dd2a1fa9566b87bb")}</span>}
-        <span> · {localizedText(en, "pairs.m_7968c71442d3eb2d")}: {r.referenceDate}; {localizedText(en, "pairs.m_c23ba1443c8f2992")}: {calendarFact(r.dates.issue, false, en)} / {calendarFact(r.dates.expiry, false, en)} / {calendarFact(r.dates.order, true, en)}</span>
+        <span> · {localizedText(en, "pairs.m_7968c71442d3eb2d")}: <DateTimeText value={r.referenceDate}/>; {localizedText(en, "pairs.m_c23ba1443c8f2992")}: {calendarFact(r.dates.issue, false, en)} / {calendarFact(r.dates.expiry, false, en)} / {calendarFact(r.dates.order, true, en)}</span>
         <button disabled={!!editor} onClick={() => { setEditor({ id: r.id, version: r.version, metadata: structuredClone(r.metadata) }); onDirty(true); }}>{localizedText(en, "pairs.m_59e5e4b44fb02a49")}</button></li>)}</ul>
       <a href={`/app/excel-migration/${vessel}?assignment=${assignment}`}>{localizedText(en, "pairs.m_1825999a24d3a86b")}</a>
     </>}

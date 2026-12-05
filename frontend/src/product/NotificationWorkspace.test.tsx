@@ -6,6 +6,7 @@ import * as service from './notification-inbox-api'
 import { ApiError } from './api'
 import { notificationInbox, notificationPreference, noticeVessel, noticeId } from './notification.test-fixture'
 import type { Session } from './directory-contract'
+import { formatInstant } from '../lib/datetime'
 
 vi.mock('./notification-inbox-api', async original => ({ ...await original<typeof import('./notification-inbox-api')>(), loadInbox: vi.fn(), loadPreference: vi.fn(), sendNoticeCommand: vi.fn() }))
 const session: Session = { authenticated: true, canRead: true, tenantId: noticeVessel, actorId: noticeId, tenantName: 'FICTIONAL tenant', csrfToken: 'synthetic-only', setupRequired: false, canCreate: false, canReadCompanies: false, canSearch: false }
@@ -108,7 +109,7 @@ it('DEV-036 clears quiet hours as an explicit all-null setting', async () => {
 it('DEV-036 shows the server quiet window while the mandatory notice stays visible and actionable', async () => {
   vi.mocked(service.loadInbox).mockResolvedValue({ ...notificationInbox(), quietHoursState: 'Active', quietUntil: '2026-11-20T04:00:00Z' })
   render(<NotificationInbox {...props()} />)
-  expect(await screen.findByText(/Optional notices raised during this period are deferred until/)).toHaveTextContent('2026-11-20T04:00:00Z')
+  expect(await screen.findByText(/Optional notices raised during this period are deferred until/)).toHaveTextContent(formatInstant('2026-11-20T04:00:00Z'))
   expect(screen.getByText('Critical')).toBeVisible()
   expect(screen.getByRole('button', { name: 'Acknowledge' })).toBeEnabled()
 })

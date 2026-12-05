@@ -23,7 +23,7 @@ This page shows the **tug assignment proposals** for a submitted tug job and the
 1. Open the job number from **Select a submitted tug job**. The **Assignments and readiness** link in the job detail opens this page too.
 2. For existing proposals, read **State**, **Tug Master acknowledgement**, **Role**, **Planned start** and **Planned end**.
 3. In **Conflicts**, see time and resource conflicts with other jobs, their result badge and reason code.
-4. For a new proposal, choose **Tug**, **Planned start**, **Planned end** and **Role** (Lead, Support, Escort) in the **Propose assignment** form and press **Propose assignment**.
+4. For a new proposal, choose **Tug**, **Planned start**, **Planned end** and **Role** (Lead, Support, Escort) in the **Propose assignment** form. Choose the **Assignment owner**, a role that may own tug work. You can add the **Reason for this assignment**, the distance and the minutes to arrival (ETA); a stated distance or time needs its source. Press **Propose assignment**.
 5. As Tug Master, choose your **Appointment**, add a **Reason** if needed and press **Accept** or **Reject**. A reason is required to reject.
 6. To remove a proposal, enter a reason and press **Withdraw proposal**.
 7. Use the **Operation readiness gate** and **Crew and towage competence** links under each proposal to move to the readiness screens.
@@ -36,6 +36,7 @@ This page shows the **tug assignment proposals** for a submitted tug job and the
 - **The request changed after this proposal; a new proposal is required.:** the job request changed after the revision the proposal was based on.
 
 ## What you cannot do / caution
+- The software calculates no distance and no arrival time. An empty value means that nobody stated it. **Stated at** shows when the values were given.
 - A shore assignment proposal never overrides the Tug Master's onboard safety decision (13.03 §3, §7).
 - The proposer cannot accept their own proposal; the response belongs only to the person appointed for that tug.
 - No proposal can be made for a draft or cancelled job.

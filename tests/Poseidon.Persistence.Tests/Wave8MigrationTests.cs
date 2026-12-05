@@ -26,6 +26,7 @@ public sealed class Wave8MigrationTests
         }
         var before = await Rows(); Assert.Equal(CompanyRulePolicy.Kinds.Order(StringComparer.Ordinal), before.Keys.Order(StringComparer.Ordinal));
         // First only the last steps, then every step of wave 8 (the guards of wave 7 lie between them).
+        await migrator.MigrateAsync("20261204214217_Wave8CompanyRuleKinds", ct); Assert.Equal(before, await Rows());
         await migrator.MigrateAsync("20261204175317_Wave7QaGuards", ct); Assert.Equal(before, await Rows());
         await migrator.MigrateAsync("20261204163549_HrPlacementChecklist", ct); Assert.Equal(before, await Rows());
         await migrator.MigrateAsync(null, ct); Assert.Equal(before, await Rows());

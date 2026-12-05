@@ -32,7 +32,8 @@ This page shows the certificates of one vessel that have a declared survey windo
 - **No date is recorded:** the record has no date. The state is unknown.
 
 ## What you cannot do / caution
-- The product has no list of required certificates. A certificate without a declared survey window is not on this page.
+- **List of required certificates** compares the certificates with the approved list of the company. An entry is covered only by an available, verified certificate that has not expired. Without an approved list the page shows **Not configured** and no ratio.
+- A certificate without a declared survey window is not in the survey list.
 - Certificate fields are declared values. A date in the future does not prove that the certificate is valid.
 - The page only reads. It changes no record and gives no authority.
 

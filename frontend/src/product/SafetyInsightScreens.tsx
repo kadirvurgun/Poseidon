@@ -1,9 +1,13 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
+import { roleNames } from './technical-details'
 import { safetyScreensApi, type BarrierRow, type Contribution, type ControlStatusRow, type EffectivenessRow, type FleetEvent, type Observation } from './safety-screens-api'
 import { effectName, Open, ownerHref, ownerName, PeriodScreen, utc, workState, type SafetyCopy, type SafetyScreenProps } from './safety-screens-view'
 import { Grid, Missing, name, Panel, Read, Unavailable, word, type Column, type Go } from './technical-screens-view'
+import { DateTimeText } from '../components/DateTimeText'
+import { SystemValue } from '../components/CodeLabel'
+import { presentTitle } from '../lib/synthetic-text'
 
 type VesselProps = SafetyScreenProps & { vessel: string }
 const unread = (pairs: readonly (readonly [string, string])[], x: SafetyCopy) => { const gaps = pairs.filter(([, state]) => state !== 'AVAILABLE')
@@ -50,6 +54,15 @@ export function patterns(items: readonly FleetEvent[]): Pattern[] {
   return [...groups.values()].filter(g => new Set(g.events.map(e => e.vesselId)).size > 1).sort((a, b) => a.kind === b.kind ? (a.value < b.value ? -1 : 1) : a.kind < b.kind ? 1 : -1)
 }
 
+// What the report, the approved investigation and the actions say about one event. People are shown by role; an empty line reads "not recorded".
+const roleText = (codes: readonly string[], x: SafetyCopy) => codes.length ? roleNames(codes, x.language) : null
+function EventFacts({ event: e, x }: { event: FleetEvent; x: SafetyCopy }) {
+  const facts: readonly (readonly [string, ReactNode])[] = [[x.e.colOccurred, utc(e.occurredAt) ?? e.occurredOn], [x.e.colSeverity, e.severity === null ? x.t.unknown : word(x.e, 'sev_', e.severity)], [x.e.colState, word(x.e, 's_', e.state)], [x.e.f_immediate_action_text, e.immediateAction],
+    [x.ev.requirement, e.requirement], [x.ev.evidence, e.hasEvidence ? x.o.hasFile : x.ev.evidenceNone], [x.ev.fleetChange, e.fleetChange], [x.ev.notes, e.notes], [x.o.recorded, utc(e.submittedAt)]]
+  return <><dl className="risk-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? x.t.notSet}</dd></div>)}</dl>
+    {e.actions.length > 0 && <ul>{e.actions.map(a => <li key={a.id}>{presentTitle(a.title)} · {x.e.owner}: {roleText(a.ownerRoles, x) ?? x.t.notSet} · {x.s.f_VERIFIER}: {roleText(a.verifierRoles, x) ?? x.t.notSet} · {x.o.verifiedAt}: {utc(a.verifiedAt) ?? x.t.notSet} · {x.o.effectReview}: {a.reviewedAt ? `${utc(a.reviewedAt)} · ${a.review ?? ''}` : x.t.notSet}</li>)}</ul>}</>
+}
+
 export type FleetScreen = 'safety-performance' | 'fleet-risk-clusters' | 'fleet-learning'
 // 64.01 Rev3. Records only: without a published privacy policy no count, rate, trend or comparison may be shown, so none is calculated.
 export function FleetSafetyScreen({ screen, x, go }: SafetyScreenProps & { screen: FleetScreen }) {
@@ -60,8 +73,9 @@ function FleetRead({ period, screen, x, go }: SafetyScreenProps & { period: { fr
   const event = (e: FleetEvent) => <Open href={ownerHref('SAFETY_EVENT', e.vesselId, e.eventId)} text={name(e.eventNo, e.summary)} go={go}/>
   const category = (value: string | null) => value === null ? x.t.unknown : word(x.e, 'cat_', value)
   const columns: Column<FleetEvent>[] = [[x.c.vessel, e => name(e.vesselCode, e.vesselName)], [x.o.reference, event], [x.e.colCategory, e => category(e.category)], [x.e.colState, e => word(x.e, 's_', e.state)],
-    [x.e.colSeverity, e => e.severity === null ? x.t.unknown : word(x.e, 'sev_', e.severity)], [x.o.recorded, e => utc(e.submittedAt)],
-    [x.e.actionsHeading, e => list(e.actions.map(a => <>{a.title} · {word(x.e, 'as_', a.state)} · {x.e.due} {a.dueDate}{a.overdue && <> <Badge tone="danger">{x.e.overdue}</Badge></>} · {x.e.effectiveness}: {effectName(a.effectiveness, x)}</>))]]
+    [x.e.colSeverity, e => e.severity === null ? x.t.unknown : word(x.e, 'sev_', e.severity)], [x.e.colOccurred, e => utc(e.occurredAt) ?? e.occurredOn], [x.o.recorded, e => utc(e.submittedAt)],
+    [x.e.actionsHeading, e => list(e.actions.map(a => <>{presentTitle(a.title)} · {word(x.e, 'as_', a.state)} · {x.e.due} <DateTimeText value={a.dueDate}/>{a.overdue && <> <Badge tone="danger">{x.e.overdue}</Badge></>} · {x.e.effectiveness}: {effectName(a.effectiveness, x)}</>))],
+    [x.e.rootCauses, e => list(e.causes.map(c => c.statement))], [x.o.details, e => <details><summary>{x.o.details}</summary><EventFacts event={e} x={x}/></details>]]
   return <Read load={load} x={x}>{view => {
     if (view.state === 'UNKNOWN') return <Panel title={x.s.list}><Unavailable reason={view.reason} x={x}/></Panel>
     const learning = view.items.filter(e => e.investigationApproved), found = screen === 'fleet-risk-clusters' ? patterns(view.items) : []
@@ -71,10 +85,10 @@ function FleetRead({ period, screen, x, go }: SafetyScreenProps & { period: { fr
           <p>{name(e.vesselCode, e.vesselName)} · {category(e.category)} · {e.operationContext === null ? x.t.unknown : word(x.e, 'ctx_', e.operationContext)} · {event(e)}</p>
           <h3>{x.e.rootCauses}</h3>{list(e.causes.map(c => <>{c.statement} · {word(x.e, 'v_', c.verification)}</>))}{!e.causes.length && <p>{x.t.notSet}</p>}
           {e.uncertainties.length > 0 && <><h3>{x.e.uncertainties}</h3>{list(e.uncertainties)}</>}
-          {e.barriers.length > 0 && <><h3>{x.e.barriers}</h3>{list(e.barriers.map(b => <>{b.name} · {word(x.e, 'bp_', b.performance)}</>))}</>}
-          <h3>{x.e.actionsHeading}</h3>{list(e.actions.map(a => <>{a.title} · {word(x.e, 'as_', a.state)} · {x.e.effectiveness}: {effectName(a.effectiveness, x)}</>))}{!e.actions.length && <p>{x.e.noActions}</p>}</Panel>))
+          {e.barriers.length > 0 && <><h3>{x.e.barriers}</h3>{list(e.barriers.map(b => <>{presentTitle(b.name)} · {word(x.e, 'bp_', b.performance)}</>))}</>}
+          <h3>{x.e.actionsHeading}</h3>{list(e.actions.map(a => <>{presentTitle(a.title)} · {word(x.e, 'as_', a.state)} · {x.e.effectiveness}: {effectName(a.effectiveness, x)}</>))}{!e.actions.length && <p>{x.e.noActions}</p>}<h3>{x.o.details}</h3><EventFacts event={e} x={x}/></Panel>))
         : <><p className="technical-note">{x.o.patternNote}</p>{found.length === 0 ? <Panel title={x.s.list}><p role="status">{x.o.noPattern}</p></Panel> : found.map(g => <Panel key={g.kind + g.value} title={`${g.kind === 'CATEGORY' ? x.o.sameCategory : x.o.sameBarrier}: ${g.kind === 'CATEGORY' ? category(g.value) : g.value}`}>
-          {list(g.events.map(e => <>{name(e.vesselCode, e.vesselName)} · {event(e)}</>))}</Panel>)}</>}
+          {list(g.events.map(e => <>{name(e.vesselCode, e.vesselName)} · {event(e)}<details><summary>{x.o.details}</summary><EventFacts event={e} x={x}/></details></>))}</Panel>)}</>}
       <Missing fields={view.notRecorded} x={x}/></>
   }}</Read>
 }
@@ -86,9 +100,9 @@ export function ControlStatusScreen({ vessel, x }: SafetyScreenProps & { vessel:
   const columns: Column<ControlStatusRow>[] = [...(vessel === null ? [[x.c.vessel, (c: ControlStatusRow) => name(c.vesselCode, c.vesselName)] as const] : []),
     [x.o.control, c => <>{c.title ?? x.t.notSet}{c.critical === true && <> <Badge tone="warning">{x.t.sv_CRITICAL}</Badge></>}{c.critical === null && <> <Badge tone="warning">{x.p.criticality}: {x.t.unknown}</Badge></>}</>],
     [x.requirements, c => list(c.requirements.map(r => [r.instrument, r.clause, r.edition, r.effectiveDate, r.authority, r.sourceTitle].filter(Boolean).join(' · ') || x.t.unknown))],
-    [x.e.colState, c => word(x.r, 'st_', c.definitionState)], [x.e.owner, c => c.ownerAssigned ? x.s.assigned : x.t.notSet], [x.o.frequency, c => c.frequency], [x.o.evidencePolicy, c => c.evidencePolicy],
+    [x.e.colState, c => word(x.r, 'st_', c.definitionState)], [x.e.owner, c => c.ownerAssigned ? roleText(c.ownerRoles, x) ?? x.s.assigned : x.t.notSet], [x.o.frequency, c => c.frequency], [x.o.evidencePolicy, c => c.evidencePolicy],
     [x.s.verified, c => <Badge tone={c.verificationState === 'VERIFIED' ? 'neutral' : 'warning'} data-state={c.verificationState}>{verification[c.verificationState]}</Badge>],
-    [x.o.validity, c => <span data-state={c.timeState}>{x.time[c.timeState] ?? c.timeState}</span>], [x.s.missingReasons, c => list(c.missing.map(m => <code key={m}>{m}</code>))]]
+    [x.s.f_VERIFIER, c => roleText(c.verifierRoles, x)], [x.o.verifiedAt, c => utc(c.lastVerifiedAt)], [x.o.recorded, c => utc(c.recordedAt)], [x.o.validity, c => <span data-state={c.timeState}>{x.time[c.timeState] ?? c.timeState}</span>], [x.s.missingReasons, c => list(c.missing.map(m => <SystemValue key={m} value={m}/>))]]
   return <Read load={load} x={x}>{view => <><Panel title={x.s.list}><p className="technical-note">{x.o.noRating}</p>
     <Grid rows={view.items} id={c => c.vesselId + c.controlId} columns={columns} search={c => name(c.vesselCode, c.title)} caption={x.s.list} x={x} tally={false}/>
     {(offset > 0 || view.hasMore) && <nav className="technical-actions" aria-label={x.c.pages}><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - view.limit))}>{x.c.previous}</Button>

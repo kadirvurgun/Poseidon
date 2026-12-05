@@ -1,17 +1,24 @@
 import { request } from './api'
 import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check, type HrCommand } from './hr-api'
+import { ruleAnswers, ruleRef, severityLevels, type RuleAnswer, type RuleKind, type RuleRef } from './company-rule-api'
 
 // SCREENS-CYBER client contract (63.06). Closed server shapes only: an unknown state or an extra member is a contract failure (502).
-// No decoder knows a passed check, a closed case, an authorized containment or a severity, because the server cannot record them.
+// A severity, an authorization and a closure are accepted only together with the company rule they were decided with.
 const long: Check<string> = (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 4000
 const code: Check<string> = (v): v is string => typeof v === 'string' && /^[A-Z0-9_]{1,80}$/.test(v)
-const codes = arr(code, 20)
+const refOf = (kind: RuleKind): Check<RuleRef> => (v): v is RuleRef => ruleRef(v) && v.kind === kind
+const answersFor = (rule: RuleRef | null, given: RuleAnswer[] | null) => given === null || rule !== null && given.every(a => rule.items.some(i => i.key === a.key))
+// A step the state allows. A refusal says why this person cannot take it now.
+export type CyberStep = { action: string; refusal: string | null }
+const cyberSteps = arr(rec<CyberStep>({ action: code, refusal: nul(text) }), 20)
 
 export const itOtClasses = ['IT', 'OT', 'INTEGRATED'] as const, criticalities = ['UNKNOWN', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const
 export const threats = ['MALWARE', 'UNAUTHORIZED_ACCESS', 'SUPPLY_CHAIN', 'CONFIGURATION', 'AVAILABILITY', 'DATA_EXPOSURE', 'OTHER'] as const
 export const likelihoods = ['UNKNOWN', 'LOW', 'MEDIUM', 'HIGH'] as const, exposures = ['UNKNOWN', 'SUSPECTED', 'CONFIRMED'] as const, impacts = ['UNKNOWN', 'NONE_IDENTIFIED', 'POTENTIAL', 'ACTUAL'] as const
 export const privacyImpacts = ['UNKNOWN', 'POSSIBLE', 'CONFIRMED', 'NONE_IDENTIFIED'] as const
 export const restrictions = ['NONE', 'MONITOR', 'HOLD'] as const, backups = ['UNKNOWN', 'YES', 'NO'] as const, implementations = ['UNKNOWN', 'IMPLEMENTED', 'NOT_IMPLEMENTED'] as const
+export const severities = ['UNASSESSED', ...severityLevels] as const, causes = ['NEW_EVIDENCE', 'SOURCE_INVALIDATED', 'RESTORE_REGRESSION', 'WRONG_CLOSURE'] as const, observations = ['OBSERVED', 'NOT_OBSERVED', 'UNKNOWN'] as const
+export const integrities = ['UNKNOWN', 'PASS', 'FAIL'] as const, coverages = ['UNKNOWN', 'COMPLETE', 'PARTIAL'] as const
 export const targets = ['ACCOUNT_REQUEST', 'GRANT_REQUEST', 'AI_KILL_REQUEST', 'MANUAL_OT_TASK'] as const
 export const effects = ['RESTRICT_ACCESS', 'REVOKE_ACCESS', 'DISABLE_AI_ROUTE', 'ISOLATE_MANUALLY', 'RESTORE_MANUALLY'] as const
 
@@ -54,31 +61,66 @@ export type CyberControl = { id: string; state: typeof controlStates[number]; re
 const control0 = rec<CyberControl>({ id: guid, state: one(controlStates), revision: int, reviewedRevision: nul(int), version: int, content: controlContent, missingFields: arr(text, 20), preparedByYou: bool, evidence, evidenceWithheld: bool, savedAt: time })
 // An approved state always names the version a person approved.
 const control: Check<CyberControl> = (v): v is CyberControl => control0(v) && (v.state !== 'APPROVED' || v.reviewedRevision === v.revision)
-export type ControlList = { vesselId: string; items: CyberControl[]; truncated: boolean; assets: AssetOption[]; evidenceState: ReadState; evidence: Option[]; canWrite: boolean; canReview: boolean; publicationMissing: string[] }
-const controlList = rec<ControlList>({ vesselId: guid, items: arr(control, 100), truncated: bool, assets: assetOptions, evidenceState: readState, evidence: options, canWrite: bool, canReview: bool, publicationMissing: codes })
+// The approved company list with the targets of a restore test.
+export type RequiredList = { rule: RuleRef; recoveryMinutes: number; dataLossMinutes: number; periodMonths: number }
+const requiredList = nul(rec<RequiredList>({ rule: refOf('CYBER_REQUIRED_CONTROLS'), recoveryMinutes: int, dataLossMinutes: int, periodMonths: int }))
+export type ControlList = { vesselId: string; items: CyberControl[]; truncated: boolean; assets: AssetOption[]; evidenceState: ReadState; evidence: Option[]; canWrite: boolean; canReview: boolean; required: RequiredList | null }
+const controlList = rec<ControlList>({ vesselId: guid, items: arr(control, 100), truncated: bool, assets: assetOptions, evidenceState: readState, evidence: options, canWrite: bool, canReview: bool, required: requiredList })
 export type ControlView = { control: CyberControl; history: Step<ControlContent>[]; historyTruncated: boolean; canWrite: boolean; canReview: boolean }
 const controlView = rec<ControlView>({ control, history: arr(step(one(controlStates), one(['SAVE', 'SUBMIT', 'REVISE', 'RETIRE', 'APPROVE', 'RETURN', 'REJECT']), controlContent), 100), historyTruncated: bool, canWrite: bool, canReview: bool })
 
+export type RestoreContent = { summary: string; backupCapturedAt: string; failureAt: string; startedAt: string; completedAt: string; dataRestoredThrough: string | null; dataUnknownReason: string | null; integrity: typeof integrities[number]; coverage: typeof coverages[number] }
+const restoreContent = rec<RestoreContent>({ summary: long, backupCapturedAt: time, failureAt: time, startedAt: time, completedAt: time, dataRestoredThrough: nul(time), dataUnknownReason: nul(text), integrity: one(integrities), coverage: one(coverages) })
+const minutes: Check<number> = (v): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
+export type RestoreTest = { id: string; assetId: string; state: 'RECORDED' | 'VERIFIED' | 'RETURNED'; outcome: 'PASS' | 'FAIL' | 'UNKNOWN'; content: RestoreContent; recoveryMinutes: number; dataLossMinutes: number | null; recordedByYou: boolean; recordedAt: string
+  verifyReason: string | null; verifiedAt: string | null; version: number }
+const restoreTest0 = rec<RestoreTest>({ id: guid, assetId: guid, state: one(['RECORDED', 'VERIFIED', 'RETURNED']), outcome: one(['PASS', 'FAIL', 'UNKNOWN']), content: restoreContent, recoveryMinutes: minutes, dataLossMinutes: nul(minutes), recordedByYou: bool,
+  recordedAt: time, verifyReason: nul(long), verifiedAt: nul(time), version: int })
+// Only a test that another person checked, with known data and a complete, correct restore, can meet the targets.
+const restoreTest: Check<RestoreTest> = (v): v is RestoreTest => restoreTest0(v) && (v.state === 'RECORDED') === (v.verifiedAt === null) && (v.dataLossMinutes === null) === (v.content.dataRestoredThrough === null) &&
+  (v.outcome !== 'PASS' || v.state === 'VERIFIED' && v.dataLossMinutes !== null && v.content.integrity === 'PASS' && v.content.coverage === 'COMPLETE')
+export type RestoreList = { vesselId: string; items: RestoreTest[]; truncated: boolean; assets: AssetOption[]; required: RequiredList | null; canWrite: boolean; canReview: boolean }
+const restoreList0 = rec<RestoreList>({ vesselId: guid, items: arr(restoreTest, 100), truncated: bool, assets: assetOptions, required: requiredList, canWrite: bool, canReview: bool })
+const restoreList: Check<RestoreList> = (v): v is RestoreList => restoreList0(v) && (v.required !== null || v.items.every(t => t.outcome !== 'PASS'))
+
 export type CaseContent = { summary: string; initialObservation: string; timePrecision: 'UNKNOWN' | 'EXACT'; observedAt: string | null; uncertaintyReason: string | null; threatCategory: typeof threats[number] | null; notes: string | null; assetIds: string[]; evidenceIds: string[] }
 const caseContent = rec<CaseContent>({ summary: text, initialObservation: long, timePrecision: one(['UNKNOWN', 'EXACT']), observedAt: nul(time), uncertaintyReason: nul(text), threatCategory: nul(one(threats)), notes: nul(long), assetIds: ids, evidenceIds: ids })
-const caseStates = ['REPORTED', 'TRIAGED', 'CONTAINMENT_COORDINATION'] as const
+const caseStates = ['REPORTED', 'TRIAGED', 'CONTAINMENT_COORDINATION', 'RECOVERY_REVIEW', 'MONITORING', 'CLOSURE_REVIEW', 'CLOSED'] as const
 export type EventLink = { state: 'NOT_LINKED' | 'LINKED' | 'WITHHELD'; id: string | null; eventNo: string | null; eventState: string | null }
 const link0 = rec<EventLink>({ state: one(['NOT_LINKED', 'LINKED', 'WITHHELD']), id: nul(guid), eventNo: nul(text), eventState: nul(code) })
 // A withheld link carries nothing, so that it looks the same with and without an event behind it.
 const link: Check<EventLink> = (v): v is EventLink => link0(v) && [v.id, v.eventNo, v.eventState].every(x => (x !== null) === (v.state === 'LINKED'))
-export type CyberCase = { id: string; caseNo: string; state: typeof caseStates[number]; severity: 'UNASSESSED'; safetyImpact: typeof impacts[number]; privacyImpact: typeof privacyImpacts[number]; revision: number; version: number; content: CaseContent
-  preparedByYou: boolean; safetyEvent: EventLink; evidence: Evidence[]; evidenceWithheld: boolean; savedAt: string }
-const incident = rec<CyberCase>({ id: guid, caseNo: text, state: one(caseStates), severity: one(['UNASSESSED']), safetyImpact: one(impacts), privacyImpact: one(privacyImpacts), revision: int, version: int, content: caseContent, preparedByYou: bool,
-  safetyEvent: link, evidence, evidenceWithheld: bool, savedAt: time })
-export type CaseList = { vesselId: string; items: CyberCase[]; truncated: boolean; assets: AssetOption[]; evidenceState: ReadState; evidence: Option[]; safetyEventState: ReadState; safetyEvents: Option[]; canWrite: boolean; canDecide: boolean; closureMissing: string[] }
-const caseList0 = rec<CaseList>({ vesselId: guid, items: arr(incident, 100), truncated: bool, assets: assetOptions, evidenceState: readState, evidence: options, safetyEventState: readState, safetyEvents: options, canWrite: bool, canDecide: bool, closureMissing: codes })
-const caseList: Check<CaseList> = (v): v is CaseList => caseList0(v) && v.closureMissing.length > 0 && (v.safetyEventState === 'AVAILABLE' || v.safetyEvents.length === 0)
-export type Containment = { id: string; assetId: string | null; targetKind: typeof targets[number]; effect: typeof effects[number]; rationale: string; state: 'SUBMITTED' | 'RETURNED' | 'REJECTED'; delivery: 'NOT_SENT'; effectState: 'NOT_OBSERVED'
-  authorizationMissing: 'operational_authorization_missing' | 'containment_runbook_missing'; proposedByYou: boolean; proposedAt: string; decisionReason: string | null; decidedAt: string | null; version: number }
-const containment = rec<Containment>({ id: guid, assetId: nul(guid), targetKind: one(targets), effect: one(effects), rationale: long, state: one(['SUBMITTED', 'RETURNED', 'REJECTED']), delivery: one(['NOT_SENT']), effectState: one(['NOT_OBSERVED']),
-  authorizationMissing: one(['operational_authorization_missing', 'containment_runbook_missing']), proposedByYou: bool, proposedAt: time, decisionReason: nul(long), decidedAt: nul(time), version: int })
-export type CaseView = { incident: CyberCase; containments: Containment[]; history: Step<CaseContent>[]; historyTruncated: boolean; canWrite: boolean; canDecide: boolean; closureMissing: string[] }
-const caseView = rec<CaseView>({ incident, containments: arr(containment, 100), history: arr(step(one(caseStates), one(['SAVE', 'CORRECT', 'TRIAGE', 'PROPOSE_CONTAINMENT']), caseContent), 100), historyTruncated: bool, canWrite: bool, canDecide: bool, closureMissing: codes })
+export type CyberCase = { id: string; caseNo: string; state: typeof caseStates[number]; severity: typeof severities[number]; safetyImpact: typeof impacts[number]; privacyImpact: typeof privacyImpacts[number]; revision: number; version: number; content: CaseContent
+  preparedByYou: boolean; safetyEvent: EventLink; evidence: Evidence[]; evidenceWithheld: boolean; savedAt: string; severityRule: RuleRef | null }
+const incident0 = rec<CyberCase>({ id: guid, caseNo: text, state: one(caseStates), severity: one(severities), safetyImpact: one(impacts), privacyImpact: one(privacyImpacts), revision: int, version: int, content: caseContent, preparedByYou: bool,
+  safetyEvent: link, evidence, evidenceWithheld: bool, savedAt: time, severityRule: nul(refOf('CYBER_SEVERITY_SCALE')) })
+// A level always names the scale it was taken from, and a case never closes while the question about personal data is open.
+const decided = (privacy: string) => privacy === 'CONFIRMED' || privacy === 'NONE_IDENTIFIED'
+const incident: Check<CyberCase> = (v): v is CyberCase => incident0(v) && (v.severity === 'UNASSESSED') === (v.severityRule === null) && (!['CLOSURE_REVIEW', 'CLOSED'].includes(v.state) || v.severityRule !== null && decided(v.privacyImpact))
+export type CaseList = { vesselId: string; items: CyberCase[]; truncated: boolean; assets: AssetOption[]; evidenceState: ReadState; evidence: Option[]; safetyEventState: ReadState; safetyEvents: Option[]; canWrite: boolean; canDecide: boolean
+  severityScale: RuleRef | null; responseMethod: RuleRef | null; closureRule: RuleRef | null }
+const caseList0 = rec<CaseList>({ vesselId: guid, items: arr(incident, 100), truncated: bool, assets: assetOptions, evidenceState: readState, evidence: options, safetyEventState: readState, safetyEvents: options, canWrite: bool, canDecide: bool,
+  severityScale: nul(refOf('CYBER_SEVERITY_SCALE')), responseMethod: nul(refOf('CYBER_RESPONSE_METHOD')), closureRule: nul(refOf('CYBER_CLOSURE_RULE')) })
+const caseList: Check<CaseList> = (v): v is CaseList => caseList0(v) && (v.safetyEventState === 'AVAILABLE' || v.safetyEvents.length === 0)
+const containmentStates = ['SUBMITTED', 'RETURNED', 'REJECTED', 'AUTHORIZED', 'CARRIED_OUT', 'VERIFIED', 'NOT_EFFECTIVE', 'CANCELLED'] as const
+export type Containment = { id: string; assetId: string | null; targetKind: typeof targets[number]; effect: typeof effects[number]; rationale: string; state: typeof containmentStates[number]; delivery: 'NOT_SENT'; effectState: typeof observations[number]; needsOt: boolean
+  proposedByYou: boolean; proposedAt: string; decisionReason: string | null; decidedAt: string | null; version: number; steps: CyberStep[]; caseCorrected: boolean; rule: RuleRef | null; answers: RuleAnswer[] | null; validUntil: string | null; expired: boolean
+  otAuthorizedAt: string | null; otReason: string | null; otRule: RuleRef | null; otAnswers: RuleAnswer[] | null; performedAt: string | null; effectNote: string | null; endedAt: string | null; endReason: string | null }
+const method = nul(refOf('CYBER_RESPONSE_METHOD'))
+const containment0 = rec<Containment>({ id: guid, assetId: nul(guid), targetKind: one(targets), effect: one(effects), rationale: long, state: one(containmentStates), delivery: one(['NOT_SENT']), effectState: one(observations), needsOt: bool,
+  proposedByYou: bool, proposedAt: time, decisionReason: nul(long), decidedAt: nul(time), version: int, steps: cyberSteps, caseCorrected: bool, rule: method, answers: nul(ruleAnswers), validUntil: nul(time), expired: bool,
+  otAuthorizedAt: nul(time), otReason: nul(long), otRule: method, otAnswers: nul(ruleAnswers), performedAt: nul(time), effectNote: nul(long), endedAt: nul(time), endReason: nul(long) })
+// Nothing is authorized without the method and its answers, and only an effect a person saw can be confirmed.
+const containment: Check<Containment> = (v): v is Containment => containment0(v) && (!['AUTHORIZED', 'CARRIED_OUT', 'VERIFIED', 'NOT_EFFECTIVE', 'CANCELLED'].includes(v.state) || v.rule !== null && v.answers !== null && v.validUntil !== null) &&
+  ['CARRIED_OUT', 'VERIFIED', 'NOT_EFFECTIVE'].includes(v.state) === (v.performedAt !== null) && (v.state !== 'VERIFIED' || v.effectState === 'OBSERVED') && (v.otAuthorizedAt === null) === (v.otRule === null) &&
+  answersFor(v.rule, v.answers) && answersFor(v.otRule, v.otAnswers)
+export type CaseDetail = { severity: typeof severities[number]; safetyImpact: typeof impacts[number]; privacyImpact: typeof privacyImpacts[number]; cause: typeof causes[number] | null }
+export type CaseStep = Step<CaseContent> & { rule: RuleRef | null; answers: RuleAnswer[] | null; detail: CaseDetail | null }
+const caseStep0 = rec<CaseStep>({ revision: int, state: one(caseStates), action: one(['SAVE', 'CORRECT', 'TRIAGE', 'PROPOSE_CONTAINMENT', 'NO_CONTAINMENT', 'RECORD_RESTORATION', 'ACCEPT_RESTORATION', 'REQUEST_CLOSURE', 'RETURN', 'CLOSE', 'REOPEN']), reason: nul(long),
+  actorId: guid, actorIsYou: bool, savedAt: time, content: caseContent, rule: nul(ruleRef), answers: nul(ruleAnswers), detail: nul(rec<CaseDetail>({ severity: one(severities), safetyImpact: one(impacts), privacyImpact: one(privacyImpacts), cause: nul(one(causes)) })) })
+const caseStep: Check<CaseStep> = (v): v is CaseStep => caseStep0(v) && answersFor(v.rule, v.answers)
+export type CaseView = { incident: CyberCase; containments: Containment[]; history: CaseStep[]; historyTruncated: boolean; canWrite: boolean; canDecide: boolean; steps: CyberStep[] }
+const caseView = rec<CaseView>({ incident, containments: arr(containment, 100), history: arr(caseStep, 100), historyTruncated: bool, canWrite: bool, canDecide: bool, steps: cyberSteps })
 
 const base = (vessel: string) => `vessels/${encodeURIComponent(vessel)}/`
 // A null vessel is the company inventory.
@@ -92,6 +134,7 @@ export const cyberApi = {
   assetHistory: (vessel: string | null, id: string, signal: AbortSignal) => read(assetHistory, `${assetsPath(vessel)}/${encodeURIComponent(id)}`, signal, v => v.id === id),
   controls: (vessel: string, signal: AbortSignal) => read(controlList, base(vessel) + 'cyber-controls', signal, same(vessel)),
   control: (vessel: string, id: string, signal: AbortSignal) => read(controlView, `${base(vessel)}cyber-controls/${encodeURIComponent(id)}`, signal, v => v.control.id === id),
+  restoreTests: (vessel: string, signal: AbortSignal) => read(restoreList, base(vessel) + 'cyber-restore-tests', signal, same(vessel)),
   cases: (vessel: string, signal: AbortSignal) => read(caseList, base(vessel) + 'cyber-incidents', signal, same(vessel)),
   case: (vessel: string, id: string, signal: AbortSignal) => read(caseView, `${base(vessel)}cyber-incidents/${encodeURIComponent(id)}`, signal, v => v.incident.id === id),
 }

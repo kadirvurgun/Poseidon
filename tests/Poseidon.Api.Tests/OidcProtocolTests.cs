@@ -164,7 +164,10 @@ public sealed class OidcProtocolTests(OwnedPostgresFixture fixture)
             Assert.True(ticket.Principal.Identity?.IsAuthenticated == true, "The protected callback ticket does not contain an authenticated principal.");
             Assert.True(actor != null, "The protected callback principal does not resolve to the configured trusted membership.");
             Assert.Equal(tenant, actor!.TenantId);
-            Assert.True(ticket.Properties.ExpiresUtc <= DateTimeOffset.UtcNow.AddMinutes(11));
+            // U-03: the session is one sliding idle window (30 min), not the ID token's lifetime (10 min here).
+            Assert.True(ticket.Properties.ExpiresUtc <= DateTimeOffset.UtcNow.AddMinutes(31) && ticket.Properties.ExpiresUtc >= DateTimeOffset.UtcNow.AddMinutes(29));
+            Assert.NotEqual(false, ticket.Properties.AllowRefresh);
+            Assert.Single(ticket.Principal.FindAll(FoundationIdentity.SessionStartedClaim));
             Assert.Null(ticket.Properties.GetTokenValue("access_token"));
             using var explicitCookieClient = host.CreateClient(new() { BaseAddress = new("https://localhost"), AllowAutoRedirect = false, HandleCookies = false });
             explicitCookieClient.DefaultRequestHeaders.Add("Cookie", "__Host-poseidon-session=" + protectedValue);

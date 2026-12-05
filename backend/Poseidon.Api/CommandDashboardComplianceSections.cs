@@ -13,6 +13,28 @@ internal sealed partial class CommandDashboardReader
     private const int MaxSurveyRows = 100;
 
     // Current, not superseded certificates with their declared fields and the recorded human assertion, earliest expiry first.
+    // The approved list against the certificates of each vessel it names. A record matches an entry when its declared type or document name is the
+    // code or the name of the entry. Only a certificate that is available, not expired and verified by a person counts.
+    private async Task<CommandSectionDto> RequiredCertificates(CommandSectionDefinition d)
+    {
+        var rule = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Certificates, ct);
+        if (rule == null) return Empty(d, CommandDashboards.NotConfigured, RequirementCoverage.ListNotApproved);
+        var source = await metrics.CertificateRows(all); var items = CompanyRuleEndpoints.Content(rule).Items;
+        static bool Matches(RuleItem i, VesselCertificateContent c) => new[] { c.Metadata.Declaration.CertificateTypeReference, c.DocumentName }.Any(n => RequirementCoverage.Same(n, i.Key) || RequirementCoverage.Same(n, i.Text));
+        var found = source.Values.OfType<VesselCertificateRows>().SelectMany(r => r.Rows).Where(r => { var c = CertificateReader.Content(r.Revision); return items.Any(i => Matches(i, c)); }).ToArray();
+        var records = (await CertificateAssertions.Decorate(http, db, actor, found.Select(r => CertificateReader.Dto(r.Revision, actor, today)).ToArray(), ct)).Zip(found).ToArray();
+        // No certificate at all was recorded for a vessel: nothing is withheld there.
+        bool Hidden(Guid vessel) => source.TryGetValue(vessel, out var rows) && rows is not { Hidden: false };
+        var entries = vessels.SelectMany(v => items.Where(i => RequirementCoverage.Applies(i.Area, v.Kind == VesselKind.Tug)).Select(i => {
+            var own = records.Where(r => r.Second.Revision.VesselId == v.Id && Matches(i, r.First.Content)).ToArray();
+            var state = RequirementCoverage.State(own.Select(r => RequirementCoverage.Certificate(r.Second.Calendar, r.First.Content.Availability, StandardReportEndpoints.Verification(r.First.Verification))), Hidden(v.Id));
+            var shown = own.FirstOrDefault().Second;
+            return state == null ? null : new CommandRow(d.Key, "RequiredCertificate", v.Id, v.Id, i.Key, i.Text, state, null, shown?.Revision.ExpiryDate, shown?.Revision.SavedAt, [],
+                $"/app/certificate-command-center/{v.Id}" + (shown == null ? "" : $"?id={shown.Revision.CertificateId}"));
+        })).ToArray();
+        return Covered(d, rule, all.Count(v => !Hidden(v)), entries, all.Any(Hidden));
+    }
+
     private async Task<CommandSectionDto> CertificateList(CommandSectionDefinition d, Func<VesselCertificateContent, bool> matches)
     {
         var source = await metrics.CertificateRows(all);

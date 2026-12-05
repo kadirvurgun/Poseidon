@@ -11,7 +11,9 @@ import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { decodeTodayVessels } from './today-api';
 import { currentUnsavedState } from './unsaved-changes';
 import { regulatoryScreenKeys } from './workspace-lens-api';
+import { vesselHref } from './route-registry';
 import './workspace-vessel-switcher.css';
+import { presentTitle } from '../lib/synthetic-text';
 type Props = {
     session: Session;
     vessel: string | null;
@@ -69,6 +71,12 @@ export function vesselContextHref(path: string, vessel: string, kind: 'Ship' | '
     // S9 WP-D DEV-111: drydock planning applies to ships and tugs alike.
     if (/^\/app\/drydock-planning(?:\/|$)/.test(path))
         return `/app/drydock-planning?vessel=${id}`;
+    // PO-UAT U-16: any other screen keeps its page in the form that page reads (route-registry.ts).
+    const screen = /^\/app\/([a-z0-9-]+)(?:\/|$)/.exec(path)?.[1];
+    const own = screen ? vesselHref(screen, id) : null;
+    // Tug/towage screens keep their kind rule above; record-owning pages (form 'none') never take a vessel.
+    if (own && screen && !/^(tug-|towage-)/.test(screen) && own !== `/app/${screen}` && screen !== 'fleet' && screen !== 'companies')
+        return own;
     return `/app/fleet/${id}`;
 }
 export function WorkspaceVesselSwitcher({ session, vessel, language, onClose, onNavigate }: Props) {
@@ -200,7 +208,7 @@ export function WorkspaceVesselSwitcher({ session, vessel, language, onClose, on
       {choosing?.state === 'denied' && <p role="alert">{localizedText(en, "pairs.m_09c28a05eb60c775")} {localizedText(en, switchDenialKey[choosing.reason ?? 'unavailable'])}</p>}
       {choosing?.state === 'checking' && <p role="status">{localizedText(en, "pairs.m_62efeb5e3f768a57")}</p>}
       {!current.data.items.length && <p role="status">{localizedText(en, "pairs.m_ae517ef119c87e49")}</p>}
-      <ul className="vessel-switch-results">{current.data.items.map(row => { const Icon = row.kind === 'Tug' ? Anchor : Ship; const selected = row.id.toLowerCase() === vessel?.toLowerCase(); return <li key={row.id}><button type="button" disabled={choosing?.state === 'checking' || selected} onClick={() => void choose(row.id)} aria-label={`${row.code} · ${row.name} · ${row.kind === 'Tug' ? (localizedText(en, "pairs.m_306aaabcb4e04a9f")) : (localizedText(en, "pairs.m_bb1dbfbac5d5c650"))}`}><Icon aria-hidden="true"/><span><strong>{row.code} · {row.name}</strong><small>{row.kind === 'Tug' ? (localizedText(en, "pairs.m_306aaabcb4e04a9f")) : (localizedText(en, "pairs.m_bb1dbfbac5d5c650"))}{selected && ` · ${localizedText(en, "pairs.m_566583a89f579f0f")}`}</small></span><ArrowUpRight aria-hidden="true"/></button></li>; })}</ul>
+      <ul className="vessel-switch-results">{current.data.items.map(row => { const Icon = row.kind === 'Tug' ? Anchor : Ship; const selected = row.id.toLowerCase() === vessel?.toLowerCase(); return <li key={row.id}><button type="button" disabled={choosing?.state === 'checking' || selected} onClick={() => void choose(row.id)} aria-label={`${row.code} · ${row.name} · ${row.kind === 'Tug' ? (localizedText(en, "pairs.m_306aaabcb4e04a9f")) : (localizedText(en, "pairs.m_bb1dbfbac5d5c650"))}`}><Icon aria-hidden="true"/><span><strong>{row.code} · {presentTitle(row.name)}</strong><small>{row.kind === 'Tug' ? (localizedText(en, "pairs.m_306aaabcb4e04a9f")) : (localizedText(en, "pairs.m_bb1dbfbac5d5c650"))}{selected && ` · ${localizedText(en, "pairs.m_566583a89f579f0f")}`}</small></span><ArrowUpRight aria-hidden="true"/></button></li>; })}</ul>
       <div className="vessel-switch-pagination"><Button variant="outline" disabled={!offset || choosing?.state === 'checking'} onClick={() => setOffset(n => Math.max(0, n - 25))}>{localizedText(en, "pairs.m_3ebc6aea5e3f139e")}</Button><Button variant="outline" disabled={!current.data.hasMore || offset >= 100000 || choosing?.state === 'checking'} onClick={() => setOffset(n => n + 25)}>{localizedText(en, "pairs.m_1062ab19d3959cdd")}</Button></div>
     </>}
   </dialog>;

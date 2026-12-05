@@ -20,7 +20,7 @@ Operasyon geçmişi, römorkör işlerinin, yürütmelerin, günlük defterlerin
 - Geçmiş sunucudan okunur; çevrimdışıyken yenilenemez.
 
 ## Adım adım
-1. **Filtreler** formunda gerekirse **Römorkör kimliği**, **Başlangıç (UTC tarih)**, **Bitiş (UTC tarih)** ve **Sonuç** seçin; **Filtreleri uygula** düğmesine basın. Tarih aralığı en fazla 400 gündür.
+1. **Filtreler** formunda gerekirse adıyla **Römorkör**, **Başlangıç (UTC tarih)**, **Bitiş (UTC tarih)** ve **Sonuç** seçin; **Filtreleri uygula** düğmesine basın. Tarih aralığı en fazla 400 gündür.
 2. Tablodaki her satırda **İş** (iş numarası, hizmet verilen gemi, iş tipi, plan ve brifing durumu), **Faaliyet zamanı**, **Sonuç** ve **Kanıt** sütunlarını okuyun.
 3. **Yürütmeler** sütununda her yürütmenin durumunu, doğrulama durumunu, süresini, Master kaydını ve kanıt girişi sayısını görün; **Yürütme zaman çizelgesini aç** bağlantısıyla yürütme konsoluna geçin.
 4. **Günlük defterler** sütunundaki bağlantılarla ilgili günlük defteri açın. "defter tarafından bağlanmamış" notu, defterin bu yürütmeyi bağlamadığını gösterir.
@@ -39,7 +39,7 @@ Operasyon geçmişi, römorkör işlerinin, yürütmelerin, günlük defterlerin
 - Gösterilen veri **Okunma zamanı** anındaki durumdur; çevrimdışıyken yenilenmez.
 
 ## Sorun olursa
-- **"Filtre geçerli değil" mesajı:** römorkör kimliğinin UUID olduğunu ve tarih aralığının 400 günü aşmadığını kontrol edin.
+- **"Filtre geçerli değil" mesajı:** tarih aralığının 400 günü aşmadığını kontrol edin.
 - **"Geçmiş yüklenemedi." mesajı:** bağlantınızı kontrol edip **Yeniden dene** düğmesine basın.
 - **"Bu römorkör kapsamına erişiminiz yok.":** rol ve römorkör bağlamınızı kontrol edin; gerekirse kiracı yöneticisine başvurun (13.03 §10).
 - **Kayıt doğrulanamıyor:** yürütme zaman çizelgesindeki kanıt referansını ve kaynağını kontrol edin; doğrulayıcıya başvurun (13.03 §10).

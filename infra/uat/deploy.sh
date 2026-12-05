@@ -210,6 +210,20 @@ if [[ ! -f state/seeded ]]; then
   done
   date -u +%FT%TZ > state/seeded
 fi
+# U-13/U-18: a later set of FICTIONAL test data (more vessels with different flag/GT/type profiles, unverified particulars,
+# incomplete module records for the dashboards). Every step is add-missing and keeps operator edits, so it runs once per
+# set name, also on a database that was seeded by an older build.
+SEED_SET="fleet-v1"
+if [[ "$(cat state/seed-set 2>/dev/null || true)" != "$SEED_SET" ]]; then
+  log "synthetic seed set $SEED_SET"
+  for manifest in synthetic-demo.json synthetic-fleet.json; do
+    for kind in --seed --demo-fixtures; do
+      quiet dc "$TAG" --profile ops run --rm -T -e DOTNET_ENVIRONMENT=Development migrator "$kind" "/app/backend/seed/$manifest" \
+        || failed "seed set"
+    done
+  done
+  echo "$SEED_SET" > state/seed-set
+fi
 
 STARTED=1
 up "$TAG" --remove-orphans web api keycloak postgres || failed "start"

@@ -63,7 +63,9 @@ public sealed partial class DirectoryWorkspaceTests
         // The unknown speed is left out; it is neither zero nor a safe value.
         Assert.Equal([new CommandRowFact("position", "FICTIONAL position")], row.Facts);
         Assert.Equal(CommandDashboards.Declared, row.State); Assert.StartsWith("2026-12-04", row.Reference, StringComparison.Ordinal);
-        Assert.All(colreg.Sections.Where(s => s.Key is "navigation_observation" or "vessel_position"), s => Assert.Equal((CommandDashboards.NotConfigured, (int?)null), (s.State, s.Total)));
+        Assert.All(colreg.Sections.Where(s => s.Key is "vessel_position"), s => Assert.Equal((CommandDashboards.NotConfigured, (int?)null), (s.State, s.Total)));
+        // Navigation observations are ship records under their own read right; without it the list is left out.
+        Assert.DoesNotContain("navigation_observation", colreg.Sections.Select(s => s.Key));
 
         var watch = await Command(client, "watch-handover", SeedVessel.Id);
         var handover = Assert.Single(watch.Sections.Single(s => s.Key == "deck_handover_notes").Rows, r => r.SourceId == command.Id);

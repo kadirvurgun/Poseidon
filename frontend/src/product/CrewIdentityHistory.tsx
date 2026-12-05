@@ -3,6 +3,7 @@ import { type Locale as AppLocale } from "../i18n";
 import { useEffect, useState } from 'react';
 import { request } from './api';
 import { crewPath } from './crew-api';
+import { DateTimeText } from '../components/DateTimeText';
 // Safe metadata only. No historic identity values or ciphertext are fetched or cached.
 export function CrewIdentityHistory({ vessel, assignment, language }: {
     vessel: string;
@@ -65,6 +66,6 @@ export function CrewIdentityHistory({ vessel, assignment, language }: {
     return <section><button type="button" aria-expanded={open} onClick={() => setOpen(v => !v)}>{localizedText(language, "pairs.m_eef335e2a0bc14b4")}</button>
     {open && available && <><p>{localizedText(language, "pairs.m_70a01d06afc42682")}</p>
       {denied && <p role="alert">{localizedText(language, "pairs.m_6833150f1d363663")}</p>}
-      {items && <ol>{items.map(item => <li key={item.revision}>{item.revision} · {item.operation} · {item.savedAt}</li>)}</ol>}</>}
+      {items && <ol>{items.map(item => <li key={item.revision}>{item.revision} · {item.operation} · <DateTimeText value={item.savedAt}/></li>)}</ol>}</>}
   </section>;
 }

@@ -135,7 +135,7 @@ public static class MeasurementPointEndpoints
         var cmd = c.Command; var db = c.Db;
         var definition = new MeasurementPointDefinition(cmd.Code, cmd.Kind, cmd.Unit, cmd.Source, cmd.Precision, cmd.RangeMin, cmd.RangeMax, cmd.ParentPointId);
         if (cmd.Id == Guid.Empty || cmd.AssetId == Guid.Empty) return PmsOutcome.Fail(400, "invalid_request");
-        if (PmsMeasurementPolicy.ValidateDefinition(definition, cmd.Id) is { } invalid) return PmsOutcome.Fail(422, invalid);
+        if (PmsMeasurementPolicy.DefinitionErrors(definition, cmd.Id) is { Count: > 0 } invalid) return PmsOutcome.Invalid(invalid);
         if (!await db.Assets.AnyAsync(a => a.VesselId == c.Vessel && a.Id == cmd.AssetId, c.Ct)) return PmsOutcome.Fail(400, "linked_resource_unavailable");
         var row = await db.MeasurementPoints.SingleOrDefaultAsync(p => p.Id == cmd.Id, c.Ct);
         if (row != null && row.VesselId != c.Vessel) return PmsOutcome.Fail(404, "resource_not_found");

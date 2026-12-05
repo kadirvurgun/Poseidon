@@ -5,7 +5,10 @@ namespace Poseidon.Domain;
 // Rules the source documents leave to the company: which questions an assessment asks, who may approve, when a record may close.
 // A rule is entered by one person and approved by another one. It says "defined by the company"; it is no expert approval and no legal text.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record RuleItem([property: JsonRequired] string Key, string? Text, string? Area, bool? Required, bool? AllowNotApplicable)
+public sealed record RuleItem([property: JsonRequired] string Key, string? Text, string? Area, bool? Required, bool? AllowNotApplicable,
+    // Required evidence only: the title of the control the evidence belongs to.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Control = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? IntervalDays = null)
 { public override string ToString() => nameof(RuleItem); }
 // Exactly one of Role (a role bundle code, or PERMISSION_HOLDER for everybody with the approval permission) and PersonId.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -13,7 +16,8 @@ public sealed record RuleMandate(string? Role, Guid? PersonId, [property: JsonRe
 // One shape for every kind; a field that the kind does not use stays empty.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CompanyRuleContent(string? Title, string? Basis, [property: JsonRequired] RuleItem[] Items, [property: JsonRequired] string[] AcceptableAreas, int? ValidityMinutes, bool? RequireDeparture,
-    int? MinimumPresent, [property: JsonRequired] string[] RequiredInputs, [property: JsonRequired] RuleMandate[] Mandates, bool? ChairMayApproveMinutes, bool? ParticipantMayDecide, bool? VerifierMayEvaluate, int? PeriodMonths = null)
+    int? MinimumPresent, [property: JsonRequired] string[] RequiredInputs, [property: JsonRequired] RuleMandate[] Mandates, bool? ChairMayApproveMinutes, bool? ParticipantMayDecide, bool? VerifierMayEvaluate, int? PeriodMonths = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? RecoveryMinutes = null, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? DataLossMinutes = null)
 {
     public static readonly CompanyRuleContent Empty = new(null, null, [], [], null, null, null, [], [], null, null, null);
     public override string ToString() => nameof(CompanyRuleContent);
@@ -27,15 +31,20 @@ public static class CompanyRulePolicy
     public const string MocImpact = "MOC_IMPACT_METHOD", Arrival = "ARRIVAL_CHECKLIST", VoyageClosure = "VOYAGE_CLOSURE_RULE",
         Review = "GOVERNANCE_REVIEW_POLICY", Mandate = "GOVERNANCE_MANDATE_POLICY", Independence = "GOVERNANCE_INDEPENDENCE_POLICY",
         Cargo = "CARGO_RULE_SET", Culture = "SAFETY_CULTURE_METHOD", Value = "CUSTOMER_VALUE_METHOD", Copilot = "COPILOT_USE_RULE", Reporting = "CONFIDENTIAL_REPORTING_RULE",
-        Ports = "PORT_LIST", Suppliers = "SUPPLIER_LIST";
-    public static readonly string[] Kinds = [MocImpact, Arrival, VoyageClosure, Review, Mandate, Independence, Cargo, Culture, Value, Copilot, Reporting, Ports, Suppliers];
+        Ports = "PORT_LIST", Suppliers = "SUPPLIER_LIST",
+        CyberSeverity = "CYBER_SEVERITY_SCALE", CyberResponse = "CYBER_RESPONSE_METHOD", CyberClosure = "CYBER_CLOSURE_RULE", CyberControls = "CYBER_REQUIRED_CONTROLS",
+        CrewHandover = "CREW_HANDOVER_RULE", Certificates = "REQUIRED_CERTIFICATES", Evidence = "REQUIRED_EVIDENCE", Drills = "DRILL_INTERVAL_RULE", TugClosure = "TUG_JOB_CLOSURE_RULE",
+        RecordCodes = "RECORD_BOOK_CODES", LoadLineMethods = "LOADLINE_METHODS";
+    public static readonly string[] Kinds = [MocImpact, Arrival, VoyageClosure, Review, Mandate, Independence, Cargo, Culture, Value, Copilot, Reporting, Ports, Suppliers,
+        CyberSeverity, CyberResponse, CyberClosure, CyberControls, CrewHandover, Certificates, Evidence, Drills, TugClosure, RecordCodes, LoadLineMethods];
     // Lists of the company: a code and a name per entry, no question and no answer.
-    public static bool IsList(string kind) => kind is Ports or Suppliers;
+    // 62.01 paragraph:340 and 2461-2467: a draft is compared only under an approved method; the source names its shape but no approved method, so the company lists the ones it approved.
+    public static bool IsList(string kind) => kind is Ports or Suppliers or CyberControls or Certificates or Evidence or RecordCodes or LoadLineMethods;
     public const string Draft = "DRAFT", Approved = "APPROVED", Superseded = "SUPERSEDED", Withdrawn = "WITHDRAWN";
     public static readonly string[] States = [Draft, Approved, Superseded, Withdrawn];
     public const string ReadPermission = "config.read", DraftPermission = "config.draft", ApprovePermission = "config.approve";
     public const string PermissionHolder = "PERMISSION_HOLDER";
-    public const int MaxItems = 100, MaxListItems = 500, MaxMandates = 200, MaxValidityMinutes = 7 * 24 * 60, MaxCargoValidityMinutes = 90 * 24 * 60;
+    public const int MaxItems = 100, MaxListItems = 500, MaxMandates = 200, MaxValidityMinutes = 7 * 24 * 60, MaxCargoValidityMinutes = 90 * 24 * 60, MaxIntervalDays = 1830;
 
     // 50.01 §14 (180): the effects a change is assessed for.
     public static readonly string[] MocAreas = ["PERMITS", "OPERATIONS", "BARRIERS", "ISOLATIONS", "PEOPLE", "EQUIPMENT", "TRAINING", "REGULATORY"];
@@ -54,21 +63,45 @@ public static class CompanyRulePolicy
     public const string PrivacyNotice = "PRIVACY_NOTICE", ReportingProcedure = "REPORTING_PROCEDURE";
     public static readonly string[] ReportingAreas = [PrivacyNotice, ReportingProcedure];
     public static readonly int[] Periods = [1, 3, 6, 12];
+    // 63.06 CYP-010..012: the levels of a case, the questions before a containment or before none, and the questions before a case closes.
+    public static readonly string[] SeverityAreas = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
+    public const string Containment = "CONTAINMENT", OtAuthorisation = "OT_AUTHORISATION", NoContainment = "NO_CONTAINMENT";
+    public static readonly string[] ResponseAreas = [Containment, OtAuthorisation, NoContainment];
+    public static readonly string[] RestorationAreas = ["IMPACT", "RESTORATION"], ClosingAreas = ["MONITORING", "PERSONAL_DATA", "RETENTION"], ClosureAreas = [.. RestorationAreas, .. ClosingAreas];
+    public const string ApproveContainment = "CYBER_CONTAINMENT", AuthoriseOt = "CYBER_OT_AUTHORISATION", ApproveNoContainment = "CYBER_NO_CONTAINMENT", ApproveRestoration = "CYBER_RESTORATION", ApproveClosure = "CYBER_CLOSURE";
+    public static readonly string[] ResponseApprovals = [ApproveContainment, AuthoriseOt, ApproveNoContainment], ClosureApprovals = [ApproveRestoration, ApproveClosure];
+    // CYP-008: a control, or the regular check of who has access. Both are codes of control records of the vessel.
+    public const string ControlArea = "CONTROL", AccessReview = "ACCESS_REVIEW";
+    public static readonly string[] ControlAreas = [ControlArea, AccessReview];
+    // 52.01 §67: sources an approver may accept as unknown, with a written reason. An unknown source stays shown as unknown.
+    public const string Suitability = "SUITABILITY", Travel = "TRAVEL";
+    public static readonly string[] CrewSources = [Suitability, Travel];
+    // Which vessels of the company need a certificate.
+    public const string AllVessels = "ALL_VESSELS", Ships = "SHIPS", Tugs = "TUGS";
+    public static readonly string[] CertificateAreas = [AllVessels, Ships, Tugs];
+    public const int MaxObjectiveMinutes = 365 * 24 * 60;
 
     // The areas an item of this kind may name. Null: the kind has no areas.
-    public static string[]? Areas(string kind) => kind switch { MocImpact => MocAreas, Arrival => ArrivalComponents, Cargo => CargoAreas, Culture => SafetyCulturePolicy.Measures, Value => CustomerValuePolicy.Measures, Reporting => ReportingAreas, _ => null };
+    public static string[]? Areas(string kind) => kind switch { MocImpact => MocAreas, Arrival => ArrivalComponents, Cargo => CargoAreas, Culture => SafetyCulturePolicy.Measures, Value => CustomerValuePolicy.Measures, Reporting => ReportingAreas,
+        CyberSeverity => SeverityAreas, CyberResponse => ResponseAreas, CyberClosure => ClosureAreas, CyberControls => ControlAreas, Certificates => CertificateAreas, Drills => SafetyRecordPolicy.Scenarios,
+        // The source names no codes of the record books (62.02 paragraph:286-306): the company writes the ones of its books.
+        RecordCodes => ShipRecordPolicy.Books, _ => null };
     // What may be listed as covered: components a Master may accept, forms of cargo, counted kinds of reports, or record groups the assistant may use.
-    public static string[] Covered(string kind) => kind switch { Arrival => ArrivalComponents, Cargo => CargoForms, Culture => SafetyCulturePolicy.Categories, Copilot => CopilotPolicy.Groups, _ => [] };
+    public static string[] Covered(string kind) => kind switch { Arrival => ArrivalComponents, Cargo => CargoForms, Culture => SafetyCulturePolicy.Categories, Copilot => CopilotPolicy.Groups,
+        // Systems of these levels need a restore test; sources an approver may accept as unknown.
+        CyberControls => SeverityAreas, CrewHandover => CrewSources, _ => [] };
     // Inputs of a review, papers a ready cargo needs, or the answer services the company allows.
     public static string[] Inputs(string kind) => kind switch { Review => ManagementReviewPolicy.InputKinds, Cargo => CargoCasePolicy.Purposes, Copilot => CopilotPolicy.Providers, _ => [] };
-    public static string[] ApprovalsOf(string kind) => kind switch { Mandate => Approvals, Cargo => CargoApprovals, _ => [] };
-    private static bool HasItems(string kind) => kind is MocImpact or Arrival or VoyageClosure or Review or Cargo or Culture or Value or Reporting || IsList(kind);
+    public static string[] ApprovalsOf(string kind) => kind switch { Mandate => Approvals, Cargo => CargoApprovals, CyberResponse => ResponseApprovals, CyberClosure => ClosureApprovals, _ => [] };
+    private static bool HasItems(string kind) => kind is MocImpact or Arrival or VoyageClosure or Review or Cargo or Culture or Value or Reporting or CyberSeverity or CyberResponse or CyberClosure or CrewHandover or Drills or TugClosure || IsList(kind);
     private static bool Measured(string kind) => kind is Culture or Value;
     // Texts, definitions and list entries are no questions: nobody answers them, so none of them is required.
-    private static bool Asked(string kind) => kind != Review && kind != Reporting && !Measured(kind) && !IsList(kind);
-    private static bool MayNotApply(string kind) => kind is Arrival or VoyageClosure or Cargo;
+    private static bool Asked(string kind) => kind != Review && kind != Reporting && kind != CyberSeverity && kind != Drills && !Measured(kind) && !IsList(kind);
+    private static bool MayNotApply(string kind) => kind is Arrival or VoyageClosure or Cargo or CyberResponse or CyberClosure or CrewHandover or TugClosure;
     private static bool Minimum(string kind, int value) => kind switch { Review or Value => value is >= 1 and <= ManagementReviewPolicy.MaxPeople, Culture => value is >= SafetyCulturePolicy.MinimumGroup and <= ManagementReviewPolicy.MaxPeople, _ => false };
-    private static bool Validity(string kind, int value) => value >= 5 && value <= (kind switch { Arrival => MaxValidityMinutes, Cargo => MaxCargoValidityMinutes, _ => 0 });
+    private static bool Validity(string kind, int value) => value >= 5 && value <= (kind switch { Arrival => MaxValidityMinutes, Cargo or CyberResponse or CyberClosure or CrewHandover => MaxCargoValidityMinutes, _ => 0 });
+    private static bool Aged(string kind) => Measured(kind) || kind == CyberControls;
+    private static bool Objective(string kind, int? value) => value == null || kind == CyberControls && value is >= 1 and <= MaxObjectiveMinutes;
     // Named by the rule: the person, a role of the person, or everybody who holds the permission of the step.
     public static bool Mandated(CompanyRuleContent c, string approval, Guid actor, IReadOnlyCollection<string> roles) => c.Mandates.Any(m => m.Approvals.Contains(approval) &&
         (m.PersonId == actor || m.Role == PermissionHolder || m.Role != null && roles.Contains(m.Role)));
@@ -77,10 +110,11 @@ public static class CompanyRulePolicy
     public static bool ValidDraft(string kind, CompanyRuleContent? c) => Kinds.Contains(kind) && c is { Items: not null, AcceptableAreas: not null, RequiredInputs: not null, Mandates: not null } &&
         (c.Title == null || RiskPolicy.TextShort(c.Title)) && (c.Basis == null || RiskPolicy.TextLong(c.Basis)) &&
         c.Items.Length <= (IsList(kind) ? MaxListItems : HasItems(kind) ? MaxItems : 0) && c.Items.All(i => i != null && ManagementReviewPolicy.Key(i.Key) && (i.Text == null || RiskPolicy.TextShort(i.Text)) &&
-            (i.Area == null || Areas(kind)?.Contains(i.Area) == true) && (i.AllowNotApplicable == null || MayNotApply(kind)) && (i.Required == null || Asked(kind))) && Unique(c.Items.Select(i => i.Key)) &&
+            (i.Area == null || Areas(kind)?.Contains(i.Area) == true) && (i.AllowNotApplicable == null || MayNotApply(kind)) && (i.Required == null || Asked(kind)) && (i.Control == null || kind == Evidence && RiskPolicy.TextShort(i.Control)) &&
+            (i.IntervalDays == null || kind == Drills && i.IntervalDays is >= 1 and <= MaxIntervalDays)) && Unique(c.Items.Select(i => i.Key)) &&
         c.AcceptableAreas.Length <= Covered(kind).Length && c.AcceptableAreas.All(Covered(kind).Contains) && Unique(c.AcceptableAreas) &&
         (c.ValidityMinutes == null || Validity(kind, c.ValidityMinutes.Value)) && (c.RequireDeparture == null || kind == VoyageClosure) &&
-        (c.MinimumPresent == null || Minimum(kind, c.MinimumPresent.Value)) && (c.PeriodMonths == null || Measured(kind) && Periods.Contains(c.PeriodMonths.Value)) &&
+        (c.MinimumPresent == null || Minimum(kind, c.MinimumPresent.Value)) && (c.PeriodMonths == null || Aged(kind) && Periods.Contains(c.PeriodMonths.Value)) && Objective(kind, c.RecoveryMinutes) && Objective(kind, c.DataLossMinutes) &&
         c.RequiredInputs.Length <= Inputs(kind).Length && c.RequiredInputs.All(Inputs(kind).Contains) && Unique(c.RequiredInputs) &&
         c.Mandates.Length <= (ApprovalsOf(kind).Length > 0 ? MaxMandates : 0) && c.Mandates.All(m => m is { Approvals: not null } && m.PersonId != Guid.Empty && (m.Role == null || m.PersonId == null) &&
             (m.Role == null || m.Role == PermissionHolder || MembershipRoleBundles.Codes.Contains(m.Role)) && m.Approvals.Length <= ApprovalsOf(kind).Length && m.Approvals.All(ApprovalsOf(kind).Contains) && Unique(m.Approvals)) &&
@@ -94,19 +128,25 @@ public static class CompanyRulePolicy
         if (c.Title == null) missing.Add("title");
         if (c.Basis == null) missing.Add("basis");
         if (HasItems(kind) && c.Items.Length == 0) missing.Add("items");
-        if (c.Items.Any(i => i.Text == null || Areas(kind) != null && i.Area == null || Asked(kind) && i.Required == null || MayNotApply(kind) && i.AllowNotApplicable == null)) missing.Add("item_incomplete");
+        if (c.Items.Any(i => i.Text == null || kind == Evidence && i.Control == null || Areas(kind) != null && i.Area == null || Asked(kind) && i.Required == null || MayNotApply(kind) && i.AllowNotApplicable == null || kind == Drills && i.IntervalDays == null)) missing.Add("item_incomplete");
         if (Asked(kind) && c.Items.Length > 0 && c.Items.All(i => i.Required != true)) missing.Add("required_item");
         if (kind == MocImpact && MocAreas.Any(a => c.Items.All(i => i.Area != a))) missing.Add("areas");
         if (kind == Arrival && ArrivalAreas.Any(a => c.Items.All(i => i.Area != a))) missing.Add("areas");
         if (kind == Reporting && ReportingAreas.Any(a => c.Items.All(i => i.Area != a))) missing.Add("areas");
         // Every kind of check has to be answered by the company; a check that nobody asked for is never "not needed".
         if (kind == Cargo && (CargoAreas.Any(a => c.Items.All(i => i.Area != a)) || c.Items.All(i => i.Area != CargoClassification || i.Required != true))) missing.Add("areas");
+        if (kind is CyberSeverity or CyberControls && Areas(kind)!.Any(a => c.Items.All(i => i.Area != a))) missing.Add("areas");
+        // A step without a required question would open by itself.
+        if (kind is CyberResponse or CyberClosure && Areas(kind)!.Any(a => c.Items.All(i => i.Area != a || i.Required != true))) missing.Add("areas");
+        // One interval per scenario; a scenario without one has no due date (61.02 §10).
+        if (kind == Drills && c.Items.Where(i => i.Area != null).GroupBy(i => i.Area).Any(g => g.Count() > 1)) missing.Add("scenarios");
         // One definition per measure; safety culture needs its three fixed measures (61.01 §43).
-        if (Measured(kind) && c.Items.Where(i => i.Area != null).GroupBy(i => i.Area).Any(g => g.Count() > 1) || kind == Culture && SafetyCulturePolicy.Measures.Any(a => c.Items.All(i => i.Area != a))) missing.Add("measures");
-        if (kind is Cargo or Culture or Copilot && c.AcceptableAreas.Length == 0) missing.Add("covered");
+        if ((Measured(kind) || kind == CyberSeverity) && c.Items.Where(i => i.Area != null).GroupBy(i => i.Area).Any(g => g.Count() > 1) || kind == Culture && SafetyCulturePolicy.Measures.Any(a => c.Items.All(i => i.Area != a))) missing.Add("measures");
+        if (kind is Cargo or Culture or Copilot or CyberControls && c.AcceptableAreas.Length == 0) missing.Add("covered");
         if (kind == Copilot && c.RequiredInputs.Length == 0) missing.Add("answer_service");
-        if (Measured(kind) && c.PeriodMonths == null) missing.Add("period");
-        if (kind is Arrival or Cargo && c.ValidityMinutes == null) missing.Add("validity");
+        if (Aged(kind) && c.PeriodMonths == null) missing.Add("period");
+        if (kind is Arrival or Cargo or CyberResponse or CyberClosure or CrewHandover && c.ValidityMinutes == null) missing.Add("validity");
+        if (kind == CyberControls && (c.RecoveryMinutes == null || c.DataLossMinutes == null)) missing.Add("objectives");
         if (kind == VoyageClosure && c.RequireDeparture == null) missing.Add("require_departure");
         if ((kind == Review || Measured(kind)) && c.MinimumPresent == null) missing.Add("minimum_present");
         if (ApprovalsOf(kind).Length > 0 && (c.Mandates.Length == 0 || c.Mandates.Any(m => m.Role == null && m.PersonId == null || m.Approvals.Length == 0))) missing.Add("mandates");

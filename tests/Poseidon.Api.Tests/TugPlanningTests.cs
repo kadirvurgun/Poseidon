@@ -127,7 +127,8 @@ public sealed partial class DirectoryWorkspaceTests
         int before; await using (var db = Db()) before = await db.AuditEvents.CountAsync(a => a.ResourceId == job.Id, Ct);
         await Sql("CREATE TRIGGER reject_planning_receipt BEFORE INSERT ON core.\"CommandReceipts\" FOR EACH STATEMENT EXECUTE FUNCTION audit.reject_mutation();");
         var key = Guid.NewGuid().ToString(); var cmd = new TugPlanCommand(null, job.Version, "synthetic-plan-v1", new("Assign", TugId: Tug.Id));
-        Assert.Equal(HttpStatusCode.Conflict, (await Send(c, PlanningUrl(job.Id), cmd, key, update: true)).StatusCode);
+        // PO UAT U-02: a receipt rejected by a trigger (P0001) is not a stale version: 503, not 409.
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await Send(c, PlanningUrl(job.Id), cmd, key, update: true)).StatusCode);
         await using (var db = Db()) {
             Assert.False(await db.TugDraftPlans.AnyAsync(p => p.JobId == job.Id, Ct)); Assert.False(await db.TugDraftPlanRevisions.AnyAsync(p => p.JobId == job.Id, Ct));
             Assert.False(await db.TugDraftPlanTugs.AnyAsync(p => p.JobId == job.Id, Ct)); Assert.Equal(before, await db.AuditEvents.CountAsync(a => a.ResourceId == job.Id, Ct));

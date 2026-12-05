@@ -10,6 +10,7 @@ import { AssetReliabilityScreen, EquipmentCardScreen, JobPoolScreen, Maintenance
 import { AssetScanScreen } from './AssetScanScreen'
 import { OrdersScreen, ReliabilityScreen, SparesScreen } from './TechnicalSupplyScreens'
 import { copyOf, word, type Go } from './technical-screens-view'
+import { problemText } from './request-problem'
 
 // 13.05 "Teknik ve PMS" screens. Each screen opens at its 13.05 Screen ID: /app/<screen-id>[/<vessel>]. The equipment card is a
 // detail screen (13.05 "Menüde: Hayır") and is opened from equipment rows with ?id=<equipment>.
@@ -65,7 +66,7 @@ function Surface({ route, language, onLanguage, go }: { route: TechnicalScreenRo
         actions={vessel ? <Button variant="outline" disabled={offline} onClick={() => setAttempt(n => n + 1)}>{x.t.refresh}</Button> : undefined}/>
       {offline && <div className="technical-banner" role="status"><p>{x.t.offlineStale}</p></div>}
       {invalid ? <p role="alert">{x.t.invalidRoute}</p>
-        : failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? x.t.offline : x.t.error}</p>
+        : failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? x.t.offline : problemText(failed, x.t.error)}</p>
             <Button variant="outline" onClick={() => setAttempt(n => n + 1)}>{x.t.reload}</Button></div>
         : !loaded ? <p role="status">{x.t.loading}</p>
         : !props ? <section className="technical-panel"><p>{x.t.chooseVessel}</p>{!loaded.vessels?.length ? <p role="status">{x.t.noVessels}</p> :

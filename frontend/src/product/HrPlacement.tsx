@@ -7,6 +7,7 @@ import { settingsPath, ruleCopy } from './HrRuleScreens'
 import { LeaveBadge, type LeaveCtx } from './HrLeaveScreens'
 import { Changes, HrForm, HrState, options, PersonName, showTime, useHrData, value, word, type Field } from './hr-shared'
 import type { Ctx } from './PeopleWorkspace'
+import { presentTitle } from '../lib/synthetic-text'
 
 // OPEN-HR: department, position and manager of a person, and the company's checklist (52.01, paragraph:206-211, 313-318). Used inside pages whose copy already holds the leave and contract words.
 type PlaceCtx = Omit<LeaveCtx, 't'> & { t: LeaveCtx['t'] & (typeof ruleCopy)['en'] & (typeof placementCopy)['en'] }
@@ -79,7 +80,7 @@ export function CompanyChecklist({ ctx: shared, process, subjectId }: { ctx: Ctx
   return <section aria-label={t.checklist} data-checklist={process}><h4>{t.checklist}</h4>
     {!data ? <HrState t={t} loading={loading} error={error} retry={refresh}/> : !data.rule ? <div data-state="unconfigured"><p>{t.checklistNone}</p>
       {ws.rules.read ? <Button type="button" variant="link" onClick={() => go(settingsPath)}>{t.openChecklistSetting}</Button> : <p>{t.askChecklistSetting}</p>}</div> : <>
-      <p><bdi>{data.rule.code} · {data.rule.name}</bdi> · {t.ruleVersion} {new Intl.NumberFormat(language).format(data.rule.revisionNo)}</p>
+      <p><bdi>{data.rule.code} · {presentTitle(data.rule.name)}</bdi> · {t.ruleVersion} {new Intl.NumberFormat(language).format(data.rule.revisionNo)}</p>
       {process !== 'Placement' && !list?.settled && <p>{t.checklistRequired}</p>}
       {!list ? data.allowedActions.includes('Start') && <HrForm t={t} id={`checklist-${subjectId}`} label={t.startChecklist} submit={t.startChecklist} disabled={disabled} fields={[]}
         onSubmit={() => void run(hrCommand('POST', 'checklists', { process, subjectId }))}><p>{t.startChecklistHint}</p></HrForm> : <>

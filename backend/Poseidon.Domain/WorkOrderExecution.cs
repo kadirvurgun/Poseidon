@@ -249,6 +249,39 @@ public static class CriticalSparePolicy
         TechnicalCodes.Pin(d.PreferredSupplier) && d.ResponsibleRoleId!=Guid.Empty && (d.RiskImpact==null || Text(d.RiskImpact,2000));
     public static bool ValidCount(CriticalSpareCount? c,DateTimeOffset now)=>c==null || NonNegative(c.Quantity,out _) && c.CountedAt.Offset==TimeSpan.Zero && c.CountedAt<=now &&
         TechnicalCodes.Text(c.BatchNo,120) && (c.Expected==null || decimal.TryParse(c.Expected,NumberStyles.AllowDecimalPoint|NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out _));
+    // U-14: the same rules as ValidDefinition/ValidCount, reported per field (request body path -> stable codes) so the form
+    // can mark the input. A rule without a specific entry still fails through "definition"/"count" (never a silent accept).
+    public static Dictionary<string,string[]> FieldErrors(CriticalSpareDefinition? d,CriticalSpareCount? c,DateTimeOffset now) {
+        var errors=new Dictionary<string,List<string>>(StringComparer.Ordinal);
+        void Add(string field,string code){if(!errors.TryGetValue(field,out var list))errors[field]=list=[];if(!list.Contains(code))list.Add(code);}
+        if(d==null)Add("definition","required");
+        else {
+            if(!Text(d.PartNumber,64))Add("definition.partNumber","required_text");
+            if(!Text(d.Name,200))Add("definition.name","required_text");
+            if(!Text(d.Unit,32))Add("definition.unit","required_text");
+            if(!Criticalities.Contains(d.Criticality))Add("definition.criticality","unknown_code");
+            if(d.Location!=null && !Text(d.Location,120))Add("definition.location","invalid_text");
+            bool Number(string? value,string field){if(value==null)return false;if(NonNegative(value,out _))return true;
+                Add(field,decimal.TryParse(value,NumberStyles.AllowDecimalPoint|NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var n) && n<0?"negative_not_allowed":"invalid_number");return false;}
+            var min=Number(d.MinQuantity,"definition.minQuantity");var max=Number(d.MaxQuantity,"definition.maxQuantity");
+            if(min && max && Dec(d.MaxQuantity!)<Dec(d.MinQuantity!))Add("definition.maxQuantity","below_minimum");
+            if(Number(d.ReorderPoint,"definition.reorderPoint")) {
+                if(min && Dec(d.ReorderPoint!)<Dec(d.MinQuantity!))Add("definition.reorderPoint","below_minimum");
+                if(max && Dec(d.ReorderPoint!)>Dec(d.MaxQuantity!))Add("definition.reorderPoint","above_maximum");
+            }
+            if(d.ShelfLifeDays is <0 or >36500)Add("definition.shelfLifeDays","out_of_range");
+            if(!TechnicalCodes.Code(d.HazardState,HazardStates))Add("definition.hazardState","unknown_code");
+            if(!TechnicalCodes.Code(d.Status,Statuses))Add("definition.status","unknown_code");
+            if(errors.Count==0 && !ValidDefinition(d))Add("definition","invalid");
+        }
+        if(c!=null) {
+            if(!NonNegative(c.Quantity,out _))Add("count.quantity",decimal.TryParse(c.Quantity,NumberStyles.AllowDecimalPoint|NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var q) && q<0?"negative_not_allowed":"invalid_number");
+            if(c.CountedAt.Offset!=TimeSpan.Zero)Add("count.countedAt","utc_offset_required");
+            else if(c.CountedAt>now)Add("count.countedAt","in_future");
+            if(!errors.Keys.Any(k=>k.StartsWith("count",StringComparison.Ordinal)) && !ValidCount(c,now))Add("count","invalid");
+        }
+        return errors.ToDictionary(x=>x.Key,x=>x.Value.ToArray(),StringComparer.Ordinal);
+    }
     // What the stock should have been at the moment of this count: the previous count less the consumption between the two.
     // The same count time is the same count, also when its quantity is corrected: the expectation stays. Nothing is expected for a first count, for a
     // count before the previous one, or when the consumption is not known: no variance is shown then.

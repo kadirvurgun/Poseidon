@@ -25,6 +25,7 @@ Lists **all open** safety events, actions, risk assessments, changes and defects
 
 ## What the states mean
 - **Order:** overdue first, then the earliest due date, then the oldest record. There is no severity score.
+- **Owner, Verifier, Requirement and Evidence files:** come from the safety action and the approved investigation. People are shown by their account role. An empty cell means not recorded.
 - **Not held in this product:** fields without a record or connected source. They are unknown, not empty or zero.
 
 ## What you cannot do / caution

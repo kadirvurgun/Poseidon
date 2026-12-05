@@ -4,6 +4,7 @@ import { Button } from '../components/ui/button'
 import { MeasurementPointsPanel } from './PmsPanels'
 import { snapshot, type Asset } from './technical-api'
 import { Facts, Missing, name, Panel, Read, word, type Copy, type Go } from './technical-screens-view'
+import { SystemValue } from '../components/CodeLabel'
 
 // 13.05 qr-asset-scan, 63.03 paragraph:111-135. The product has no signed label store, so a label is read as the equipment code that the
 // register already holds. A match finds a record; it is no proof of the item, the person or the place. Nothing scanned is stored or sent.
@@ -63,10 +64,10 @@ export function AssetScanScreen({ vessel, x, go }: { vessel: string; x: Copy; go
           <Button type="submit" disabled={!text.trim()}>{x.s.scanFind}</Button></form>
         <Camera x={x} onRead={value => { const code = value.trim().slice(0, 200); setText(code); setAsked(code) }}/>
       </Panel>
-      {asked !== null && !asset && <p role="alert" data-state="not-found">{x.s.scanNotFound} <bdi><code>{asked.trim()}</code></bdi></p>}
+      {asked !== null && !asset && <p role="alert" data-state="not-found">{x.s.scanNotFound} <bdi><SystemValue value={asked.trim()}/></bdi></p>}
       {asset && <div data-equipment={asset.id}><Panel title={name(asset.code, asset.name)}><p role="status">{x.s.scanFound}</p>
         <Facts x={x} rows={[[x.system, asset.systemFamily], [x.p.kind, asset.equipmentType], [x.p.criticality, word(x.p, 'crit_', asset.criticality ?? 'UNKNOWN')], [x.location, asset.location], [x.serial, asset.serialNumber],
-          [x.status, asset.status], [x.s.provenance, <code key="p">{asset.provenance}</code>]]}/>
+          [x.status, asset.status], [x.s.provenance, <SystemValue key="p" value={asset.provenance}/>]]}/>
         <p><Button variant="link" onClick={() => go(`/app/equipment-component-profile/${vessel}?id=${asset.id}`)}>{x.s.scanOpenCard}</Button>{' '}
           <Button variant="link" onClick={() => go(`/app/work-order-center/${vessel}`)}>{x.workOrder}</Button>{' '}<Button variant="link" onClick={() => go(`/app/defects/${vessel}`)}>{x.findings}</Button></p>
         <p>{x.s.scanOpenWork}</p></Panel>

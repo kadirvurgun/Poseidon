@@ -97,14 +97,14 @@ it('shows history with recorded outcomes, unverified evidence and unlinked logs,
   expect(requests.some(r => r.includes(`vesselId=${vessel}`) && r.includes('outcome=CANCELLED'))).toBe(true)
 })
 
-it('blocks an invalid tug filter and shows forbidden and offline states without sending anything', async () => {
+it('offers tugs by name only and shows forbidden and offline states without sending anything', async () => {
   history.replaceState(null, '', `/app/tug-operation-history?vessel=${vessel}`)
   fetcher.mockImplementation(async (url: string) => url.endsWith('auth/session') ? json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'x' }) : json({ code: 'permission_denied' }, 403))
   render(<TugOperationsWorkspace />)
   expect(await screen.findByText('You do not have access to this tug scope.')).toBeInTheDocument()
-  const user = userEvent.setup()
-  await user.type(screen.getByLabelText('Tug ID'), 'not-a-uuid')
-  expect(screen.getByRole('button', { name: 'Apply filters' })).toBeDisabled()
+  // The tug is chosen by name; without the list of names nothing can be typed by hand.
+  expect(screen.getByLabelText('Tug').tagName).toBe('SELECT')
+  expect(screen.getByLabelText('Tug')).toHaveDisplayValue('—')
 })
 
 it('never offers a snapshot when no offline policy is configured and lists online-only decisions', async () => {

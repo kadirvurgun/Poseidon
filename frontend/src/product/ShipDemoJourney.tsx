@@ -13,6 +13,7 @@ import { downtimeLocationPath } from './downtime-location'
 import { shipOperationsApi, type ShipOpsRecord } from './ship-operations-api'
 import { s10Copy } from './CertificateRenewalOfflinePanel'
 import './product.css'
+import { presentTitle } from '../lib/synthetic-text'
 
 // S10 WP-C DEV-120 (18.01 sheet:Backlog/row:121) ship buyer demo: Departure -> Noon/Daily -> Fuel/BDN -> SOF ->
 // Downtime -> Readiness. A guided, read-only walk over the EXISTING screens; it never offers a second entry form.
@@ -100,7 +101,7 @@ export function ShipDemoJourney() {
           <EnterpriseToolbar><label>{t.vessel}<select value={vessel} onChange={event => { const id = event.target.value; setVessel(id); history.replaceState(null, '', shipDemoPath(id || null)) }}>
             <option value="">{t.chooseVessel}</option>
             {vessel && vessels && vessels !== 'error' && !vessels.items.some(row => row.id === vessel) && <option value={vessel}>{vessel}</option>}
-            {vessels && vessels !== 'error' && vessels.items.filter(row => isGuid(row.id)).map(row => <option key={row.id} value={row.id}>{row.code} · {row.name}</option>)}
+            {vessels && vessels !== 'error' && vessels.items.filter(row => isGuid(row.id)).map(row => <option key={row.id} value={row.id}>{row.code} · {presentTitle(row.name)}</option>)}
           </select></label></EnterpriseToolbar>
           {vessels === 'error' && <p role="alert">{t.error}</p>}
           {vessels && vessels !== 'error' && vessels.items.length === 0 && <p role="status">{t.empty}</p>}

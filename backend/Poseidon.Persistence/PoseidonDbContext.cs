@@ -205,16 +205,22 @@ public sealed class PoseidonDbContext(
     public DbSet<CrewDutyLedgerRevision> CrewDutyLedgerRevisions => Set<CrewDutyLedgerRevision>();
     public DbSet<CrewEmergencyDuty> CrewEmergencyDuties => Set<CrewEmergencyDuty>();
     public DbSet<CrewRotationPlan> CrewRotationPlans => Set<CrewRotationPlan>();
+    public DbSet<CrewRotationPlanRevision> CrewRotationPlanRevisions => Set<CrewRotationPlanRevision>();
     public DbSet<WatchHandover> WatchHandovers => Set<WatchHandover>();
     public DbSet<WatchHandoverRevision> WatchHandoverRevisions => Set<WatchHandoverRevision>();
     public DbSet<Voyage> Voyages => Set<Voyage>();
     public DbSet<VoyageRevision> VoyageRevisions => Set<VoyageRevision>();
+    public DbSet<ShipRecord> ShipRecords => Set<ShipRecord>();
+    public DbSet<ShipRecordRevision> ShipRecordRevisions => Set<ShipRecordRevision>();
+    public DbSet<ShipRecordEntry> ShipRecordEntries => Set<ShipRecordEntry>();
+    public DbSet<ShipRecordPage> ShipRecordPages => Set<ShipRecordPage>();
     public DbSet<ArrivalAssessment> ArrivalAssessments => Set<ArrivalAssessment>();
     public DbSet<CyberAsset> CyberAssets => Set<CyberAsset>();
     public DbSet<CyberControl> CyberControls => Set<CyberControl>();
     public DbSet<CyberIncident> CyberIncidents => Set<CyberIncident>();
     public DbSet<CyberContainment> CyberContainments => Set<CyberContainment>();
     public DbSet<CyberRevision> CyberRevisions => Set<CyberRevision>();
+    public DbSet<CyberRestoreTest> CyberRestoreTests => Set<CyberRestoreTest>();
     public DbSet<CargoCase> CargoCases => Set<CargoCase>();
     public DbSet<CargoCaseRevision> CargoCaseRevisions => Set<CargoCaseRevision>();
     public DbSet<CargoObservation> CargoObservations => Set<CargoObservation>();
@@ -250,6 +256,7 @@ public sealed class PoseidonDbContext(
     public DbSet<TugDraftPlanTug> TugDraftPlanTugs => Set<TugDraftPlanTug>();
     public DbSet<TugJob> TugJobs => Set<TugJob>();
     public DbSet<TugJobRevision> TugJobRevisions => Set<TugJobRevision>();
+    public DbSet<TugJobClosure> TugJobClosures => Set<TugJobClosure>();
     public DbSet<TugOwner> TugOwners => Set<TugOwner>();
     public DbSet<TugAssignment> TugAssignments => Set<TugAssignment>();
     public DbSet<TugAssignmentProposal> TugAssignmentProposals => Set<TugAssignmentProposal>();
@@ -282,6 +289,9 @@ public sealed class PoseidonDbContext(
     public DbSet<SafetyAction> SafetyActions => Set<SafetyAction>();
     public DbSet<SafetyActionStep> SafetyActionSteps => Set<SafetyActionStep>();
     public DbSet<SafetyEventReceipt> SafetyEventReceipts => Set<SafetyEventReceipt>();
+    public DbSet<SafetyEventFile> SafetyEventFiles => Set<SafetyEventFile>();
+    public DbSet<SafetyRecord> SafetyRecords => Set<SafetyRecord>();
+    public DbSet<SafetyRecordRevision> SafetyRecordRevisions => Set<SafetyRecordRevision>();
     public DbSet<SafetyEventOfflineEnrollment> SafetyEventOfflineEnrollments => Set<SafetyEventOfflineEnrollment>();
     public DbSet<SafetyEventOfflineLifecycle> SafetyEventOfflineLifecycles => Set<SafetyEventOfflineLifecycle>();
     public DbSet<SafetyEventOfflineOutcome> SafetyEventOfflineOutcomes => Set<SafetyEventOfflineOutcome>();
@@ -549,7 +559,13 @@ public sealed class PoseidonDbContext(
         model.Entity<CrewDutyLedgerRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CrewEmergencyDuty>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CrewRotationPlan>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CrewRotationPlanRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         VoyageStorage.Configure(model);
+        ShipRecordStorage.Configure(model);
+        model.Entity<ShipRecord>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<ShipRecordRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<ShipRecordEntry>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<ShipRecordPage>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<WatchHandover>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<WatchHandoverRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<Voyage>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -562,6 +578,7 @@ public sealed class PoseidonDbContext(
         model.Entity<CyberIncident>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CyberContainment>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CyberRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CyberRestoreTest>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         CargoStorage.Configure(model);
         model.Entity<CargoCase>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CargoCaseRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -590,6 +607,7 @@ public sealed class PoseidonDbContext(
         model.Entity<TugCapabilityBinding>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TugJob>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TugJobRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<TugJobClosure>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TugOwner>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TugAssignment>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         // S7 WP-B (DEV-083..086): tug assignment, tow equipment and readiness decision records.
@@ -616,6 +634,11 @@ public sealed class PoseidonDbContext(
         model.Entity<TowageReceipt>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         // S9 WP-B (DEV-060/061): safety events.
         SafetyEventStorage.Configure(model);
+        SafetyEventFileStorage.Configure(model);
+        SafetyRecordStorage.Configure(model);
+        model.Entity<SafetyEventFile>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<SafetyRecord>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<SafetyRecordRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SafetyEvent>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SafetyEventRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SafetyEventIdentity>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -927,7 +950,9 @@ public sealed class PoseidonDbContext(
             b.Property(x => x.EntityId).HasMaxLength(512);
             b.Property(x => x.CorrelationId).HasMaxLength(128);
             b.Property(x => x.RoleContext).HasMaxLength(600);
-            b.Property(x => x.CapabilityContext).HasMaxLength(2048);
+            // U-02: the joined permission list grows with the permission catalogue (300+ codes). A bounded varchar
+            // rejected every write of a broad role with 22001. RoleContext stays bounded: at most 16 role GUIDs (591 chars).
+            b.Property(x => x.CapabilityContext).HasColumnType("text");
             b.Property(x => x.ChangeSummary).HasMaxLength(2048);
             b.Property(x => x.ResourceKind).HasMaxLength(64);
             b.Property(x => x.ReasonStatus).HasMaxLength(32);
@@ -972,14 +997,15 @@ public sealed class PoseidonDbContext(
             CompetenceDefinition d => receipt.Action is "CompetenceDefinitionSave" or "CompetenceDefinitionState" && d.Id == receipt.ResourceId && d.TenantId == receipt.TenantId,
             CrewDutyLedger l => receipt.Action is "CrewDutyLedgerSave" or "CrewDutyLedgerState" && l.Id == receipt.ResourceId && l.TenantId == receipt.TenantId,
             CrewEmergencyDuty d => receipt.Action == "CrewEmergencyDutySave" && d.Id == receipt.ResourceId && d.TenantId == receipt.TenantId,
-            CrewRotationPlan p => receipt.Action is "CrewRotationPlanSave" or "CrewRotationPlanState" && p.Id == receipt.ResourceId && p.TenantId == receipt.TenantId,
+            CrewRotationPlan p => receipt.Action is "CrewRotationPlanSave" or "CrewRotationPlanState" or "CrewRotationPlanApprove" or "CrewRotationPlanApply" && p.Id == receipt.ResourceId && p.TenantId == receipt.TenantId,
             WatchHandover w => receipt.Action is "WatchHandoverSave" or "WatchHandoverState" && w.Id == receipt.ResourceId && w.TenantId == receipt.TenantId,
             VoyagePortCall v => receipt.Action == "VoyagePortCallSave" && v.Id == receipt.ResourceId && v.TenantId == receipt.TenantId,
             Voyage v => receipt.Action is "VoyageSave" or "VoyageState" or "VoyageActualRecord" or "VoyageClose" && v.Id == receipt.ResourceId && v.TenantId == receipt.TenantId,
             CyberAsset c => receipt.Action is "CyberAssetSave" or "CyberAssetState" or "CyberCompanyAssetSave" or "CyberCompanyAssetState" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
             CyberControl c => receipt.Action is "CyberControlSave" or "CyberControlState" or "CyberControlReview" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
-            CyberIncident c => receipt.Action is "CyberIncidentSave" or "CyberIncidentDecision" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
-            CyberContainment c => receipt.Action is "CyberContainmentPropose" or "CyberContainmentReview" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
+            CyberIncident c => receipt.Action is "CyberIncidentSave" or "CyberIncidentDecision" or "CyberIncidentStep" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
+            CyberContainment c => receipt.Action is "CyberContainmentPropose" or "CyberContainmentReview" or "CyberOtAuthorize" or "CyberContainmentEffect" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
+            CyberRestoreTest c => receipt.Action is "CyberRestoreTestRecord" or "CyberRestoreTestReview" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
             CargoCase c => receipt.Action is "CargoCaseSave" or "CargoCaseState" or "CargoRetractionReview" or "CargoClassificationReview" or "CargoObservationRecord" or "CargoObservationReview" && c.Id == receipt.ResourceId && c.TenantId == receipt.TenantId,
             TugDraftPlan p => receipt.Action == "TugPlanSave" && p.JobId == receipt.ResourceId && p.TenantId == receipt.TenantId,
             TugJob j => receipt.Action is "TugSave" or "TugSubmit" or "TugCancel" && j.Id == receipt.ResourceId && j.TenantId == receipt.TenantId,
@@ -1089,15 +1115,16 @@ public sealed class PoseidonDbContext(
         "CompetenceDefinitionSave" or "CompetenceDefinitionState" => TenantResource(CompetenceDefinitions, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "CrewDutyLedgerSave" or "CrewDutyLedgerState" => OwnedVessel(CrewDutyLedgers, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CrewEmergencyDutySave" => OwnedVessel(CrewEmergencyDuties, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
-        "CrewRotationPlanSave" or "CrewRotationPlanState" => OwnedVessel(CrewRotationPlans, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "CrewRotationPlanSave" or "CrewRotationPlanState" or "CrewRotationPlanApprove" or "CrewRotationPlanApply" => OwnedVessel(CrewRotationPlans, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "WatchHandoverSave" or "WatchHandoverState" => OwnedVessel(WatchHandovers, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "VoyagePortCallSave" => OwnedVessel(VoyagePortCalls, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "VoyageSave" or "VoyageState" or "VoyageActualRecord" or "VoyageClose" => OwnedVessel(Voyages, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CyberAssetSave" or "CyberAssetState" => OwnedVessel(CyberAssets, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId ?? Guid.Empty, asynchronous, ct),
         "CyberCompanyAssetSave" or "CyberCompanyAssetState" => TenantResource(CyberAssets, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "CyberControlSave" or "CyberControlState" or "CyberControlReview" => OwnedVessel(CyberControls, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
-        "CyberIncidentSave" or "CyberIncidentDecision" => OwnedVessel(CyberIncidents, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
-        "CyberContainmentPropose" or "CyberContainmentReview" => OwnedVessel(CyberContainments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "CyberIncidentSave" or "CyberIncidentDecision" or "CyberIncidentStep" => OwnedVessel(CyberIncidents, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "CyberContainmentPropose" or "CyberContainmentReview" or "CyberOtAuthorize" or "CyberContainmentEffect" => OwnedVessel(CyberContainments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        "CyberRestoreTestRecord" or "CyberRestoreTestReview" => OwnedVessel(CyberRestoreTests, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CargoCaseSave" or "CargoCaseState" or "CargoRetractionReview" or "CargoClassificationReview" or "CargoObservationRecord" or "CargoObservationReview" =>
             OwnedVessel(CargoCases, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "ArrivalAssessmentRecord" => OwnedVessel(ArrivalAssessments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
@@ -1197,6 +1224,7 @@ public sealed class PoseidonDbContext(
         RiskStorage.Guard(changes);
         MocStorage.Guard(changes);
         CompanyRuleStorage.Guard(changes);
+        ShipRecordStorage.Guard(changes);
         ValueMeasurementStorage.Guard(changes);
         SafetyCultureStorage.Guard(changes);
         ManagementReviewStorage.Guard(changes);
@@ -1219,6 +1247,8 @@ public sealed class PoseidonDbContext(
         PilotMetricsStorage.Guard(changes, Clock.GetUtcNow());
         TowageStorage.Guard(changes);
         SafetyEventStorage.Guard(changes);
+        SafetyEventFileStorage.Guard(changes);
+        SafetyRecordStorage.Guard(changes);
         FieldOperationsStorage.Guard(changes);
         if(changes.Any(e=>e.Entity is ShipOpsLifecycleEvent && e.State!=EntityState.Added))
             throw new InvalidOperationException("Ship operations lifecycle events are immutable.");
@@ -1335,7 +1365,7 @@ public sealed class PoseidonDbContext(
             e.Properties.Any(p => p.IsModified && p.Metadata.Name is not "ExpiresAt" and not "RevokedAt" and not "PublicSigningKey") ||
             e.State == EntityState.Modified && e.Property("PublicSigningKey").IsModified && e.Property("PublicSigningKey").OriginalValue != null)))
             throw new InvalidOperationException("Offline capture context is immutable.");
-        if (changes.Any(e => e.Entity is TugJobRevision or TugOwner or TugAssignment or TugDraftPlanRevision or TugDraftPlanTug && e.State != EntityState.Added))
+        if (changes.Any(e => e.Entity is TugJobRevision or TugJobClosure or TugOwner or TugAssignment or TugDraftPlanRevision or TugDraftPlanTug && e.State != EntityState.Added))
             throw new InvalidOperationException("Tug lineage is immutable.");
         // DEV-083..085: human acknowledgements, verifications, GO/NO_GO decisions, equipment revisions and
         // receipts are append-only. The proposal head changes only its lifecycle fields; the equipment head
@@ -1366,8 +1396,8 @@ public sealed class PoseidonDbContext(
             (e.Property("VesselId").IsModified || e.Property("JobId").IsModified))))
             throw new InvalidOperationException("Draft plan ownership is immutable.");
         if (changes.Any(e => e.Entity is TugJob && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
-            (e.Property("VesselId").IsModified || e.Property("JobNumber").IsModified))))
-            throw new InvalidOperationException("Tug request identity is immutable.");
+            (e.Property("VesselId").IsModified || e.Property("JobNumber").IsModified || Equals(e.Property("Status").OriginalValue, Poseidon.Domain.TugJobLifecycle.Closed)))))
+            throw new InvalidOperationException("Tug request identity is immutable and a closed job stays as it was closed.");
         if (changes.Any(e => e.Entity is MaintenanceObservation or MaintenanceObservationRevocation && e.State != EntityState.Added))
             throw new InvalidOperationException("Observation lineage is immutable.");
         if (changes.Any(e => e.Entity is AssetRevision or MaintenancePlanRevision or TechnicalOwner or MaintenanceJob or MaintenanceJobRevision && e.State != EntityState.Added))
@@ -1421,8 +1451,8 @@ public sealed class PoseidonDbContext(
         if (changes.Any(e => e.Entity is CrewCompetenceRecord && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
             new[] { "VesselId", "AssignmentId", "PersonId", "RequirementId", "Kind" }.Any(n => e.Property(n).IsModified))))
             throw new InvalidOperationException("Competence record ownership and kind are immutable.");
-        if (changes.Any(e => e.Entity is CompetenceDefinitionRevision or CrewDutyLedgerRevision && e.State != EntityState.Added))
-            throw new InvalidOperationException("Competence definition and duty ledger revisions are append-only.");
+        if (changes.Any(e => e.Entity is CompetenceDefinitionRevision or CrewDutyLedgerRevision or CrewRotationPlanRevision && e.State != EntityState.Added))
+            throw new InvalidOperationException("Competence definition, duty ledger and rotation plan revisions are append-only.");
         if (changes.Any(e => e.Entity is CompetenceDefinition or CrewDutyLedger or CrewEmergencyDuty or CrewRotationPlan && (e.State == EntityState.Deleted ||
             e.State == EntityState.Modified && (e.Entity switch {
                 CompetenceDefinition => new[] { "Code" },
@@ -1439,11 +1469,12 @@ public sealed class PoseidonDbContext(
             throw new InvalidOperationException("Handover and voyage ownership is immutable; correct or cancel instead of deleting.");
         if (changes.Any(e => e.Entity is CyberRevision && e.State != EntityState.Added))
             throw new InvalidOperationException("Cyber record revisions are append-only.");
-        if (changes.Any(e => e.Entity is CyberAsset or CyberControl or CyberIncident or CyberContainment && (e.State == EntityState.Deleted || e.State == EntityState.Modified && (e.Entity switch {
+        if (changes.Any(e => e.Entity is CyberAsset or CyberControl or CyberIncident or CyberContainment or CyberRestoreTest && (e.State == EntityState.Deleted || e.State == EntityState.Modified && (e.Entity switch {
                 CyberAsset => new[] { "VesselId", "CompanyId" },
                 CyberControl => ["VesselId"],
+                CyberRestoreTest => ["VesselId", "AssetId", "CompletedAt", "ContentJson", "ActorId", "RecordedAt"],
                 CyberIncident i => e.Property("SafetyEventId").OriginalValue == null ? ["VesselId", "CaseNo"] : ["VesselId", "CaseNo", "SafetyEventId"],
-                _ => ["VesselId", "IncidentId", "AssetId", "TargetKind", "Effect", "Rationale", "ProposedBy", "ProposedAt"]
+                _ => ["VesselId", "IncidentId", "AssetId", "TargetKind", "Effect", "Rationale", "ProposedBy", "ProposedAt", "CaseRevision"]
             }).Any(n => e.Property(n).IsModified))))
             throw new InvalidOperationException("Cyber record ownership and proposals are immutable; retire, correct or propose again instead.");
         if (changes.Any(e => e.Entity is CargoCaseRevision or CargoObservation or CargoReview && e.State != EntityState.Added))

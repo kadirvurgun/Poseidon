@@ -22,7 +22,8 @@ import { getSystemStatus } from './api';
 import { AgentsDashboard } from './agents/AgentsDashboard';
 import { ProductApp } from './product/ProductApp';
 import { SignInGate } from './product/SignInGate';
-import { screenIdTarget } from './product/screen-id-routes';
+import { canonicalizeLocation } from './product/route-registry';
+import { RouteNotFound, RouteVesselPicker } from './product/RouteStates';
 import { ConfidentialReportingWorkspace } from './product/ConfidentialReportingWorkspace';
 import { SystemHealthWorkspace } from './product/SystemHealthWorkspace';
 import { NotificationWorkspace } from './product/NotificationWorkspace';
@@ -57,6 +58,7 @@ import { PeopleWorkspace } from './product/PeopleWorkspace';
 import { CrewAssignmentsWorkspace } from './product/CrewAssignmentsWorkspace';
 import { CrewPlanningWorkspace } from './product/CrewPlanningWorkspace';
 import { crewPlanningKeys } from './product/crew-planning-api';
+import type { JSX } from 'react';
 import { AcceptInvitationPage } from './product/AcceptInvitationPage';
 import { RiskTemplateLibraryWorkspace } from './product/RiskTemplateLibraryWorkspace';
 import { CriticalSparesWorkspace } from './product/CriticalSparesWorkspace';
@@ -78,160 +80,114 @@ const content = localizedCopy("App_tsx_content");
 export function App() {
     // UAT-DEPLOY-01: a signed-out visitor gets one full-page sign-in screen on every /app page.
     const path = window.location.pathname;
-    // SCREENS-REMAINING-A: 13.05 Screen IDs that are delivered by an existing page open that page under its own address.
-    if (/^\/app\/(poseidon-today|fleet-vessels|vessel-compliance-passport|crew-profile|work-order-detail|departure-readiness|events-learning|evidence-graph|technical-requisition|commercial-packages|seven-minute-demo)(?:\/|$)/.test(path)) {
-        const target = screenIdTarget(path, window.location.search);
-        if (target)
-            window.history.replaceState(null, '', target);
-    }
+    // PO-UAT U-16/U-11: renamed Screen IDs, U-01 equivalents and the other vessel address form are rewritten (replaceState)
+    // before sign-in, so the return address after sign-in is already the canonical one (route-registry.ts).
+    if (path === '/app' || path.startsWith('/app/'))
+        canonicalizeLocation();
     if (path === '/app' || path.startsWith('/app/'))
         return <SignInGate><AppRoutes /></SignInGate>;
     return <AppRoutes />;
 }
-function AppRoutes() {
+type AppRouteRule = readonly [name: string, matches: (path: string) => boolean, render: (path: string) => JSX.Element];
+const planningKey = (path: string) => crewPlanningKeys.find(key => path === `/app/${key}` || path.startsWith(`/app/${key}/`));
+const crewPattern = /^\/app\/crew-roster\/([0-9a-fA-F-]{36})(?:\/crew-profile\/([0-9a-fA-F-]{36}))?\/?$/;
+const compliancePattern = /^\/app\/(crew-certificates|training-position-matrix|safe-manning)\/([0-9a-fA-F-]{36})\/?$/;
+// PO-UAT U-16/U-09: one ordered table of /app pages (first match wins). An address no rule matches is "not found",
+// never "no access"; route-registry.ts rewrites other address forms to the one these rules and the pages read.
+const appRoutes: readonly AppRouteRule[] = [
     // S10 WP-C DEV-120 ship buyer demo journey (read-only guide over existing screens).
-    if (/^\/app\/ship-demo(?:\/|$)/.test(window.location.pathname))
-        return <ShipDemoJourney />;
-    if (/^\/app\/(fuel-bunker-log|port-activity-sof)(?:\/|$)/.test(window.location.pathname))
-        return <ShipOperationsWorkspace />;
-    if (/^\/app\/(certificate-command-center|renewal-workflow)(?:\/|$)/.test(window.location.pathname))
-        return <CertificateWorkspace />;
-    if (/^\/app\/(pre-survey-checklist|survey-planner)(?:\/|$)/.test(window.location.pathname))
-        return <SurveyWorkspace />;
-    if (/^\/app\/(noon-report|deck-daily-log|engine-daily-log)(?:\/|$)/.test(window.location.pathname))
-        return <DailyReportWorkspace />;
-    if (/^\/app\/audit-ready(?:\/|$)/.test(window.location.pathname))
-        return <AuditReadyWorkspace />;
+    ['ShipDemoJourney', path => /^\/app\/ship-demo(?:\/|$)/.test(path), () => <ShipDemoJourney />],
+    ['ShipOperationsWorkspace', path => /^\/app\/(fuel-bunker-log|port-activity-sof)(?:\/|$)/.test(path), () => <ShipOperationsWorkspace />],
+    ['CertificateWorkspace', path => /^\/app\/(certificate-command-center|renewal-workflow)(?:\/|$)/.test(path), () => <CertificateWorkspace />],
+    ['SurveyWorkspace', path => /^\/app\/(pre-survey-checklist|survey-planner)(?:\/|$)/.test(path), () => <SurveyWorkspace />],
+    ['DailyReportWorkspace', path => /^\/app\/(noon-report|deck-daily-log|engine-daily-log)(?:\/|$)/.test(path), () => <DailyReportWorkspace />],
+    ['AuditReadyWorkspace', path => /^\/app\/audit-ready(?:\/|$)/.test(path), () => <AuditReadyWorkspace />],
     // HELP-CENTER-01: page guide index; lists only guides of the caller's own granted pages.
-    if (/^\/app\/help\/?$/.test(window.location.pathname))
-        return <HelpCenterWorkspace />;
-    if (window.location.pathname === '/app/system-health')
-        return <SystemHealthWorkspace />;
-    if (window.location.pathname === '/app/notification-escalation')
-        return <NotificationWorkspace />;
-    if (window.location.pathname === '/app/offline-conflict-center')
-        return <ConflictCenterWorkspace />;
+    ['HelpCenterWorkspace', path => /^\/app\/help\/?$/.test(path), () => <HelpCenterWorkspace />],
+    ['SystemHealthWorkspace', path => !!(path === '/app/system-health'), () => <SystemHealthWorkspace />],
+    ['NotificationWorkspace', path => !!(path === '/app/notification-escalation'), () => <NotificationWorkspace />],
+    ['ConflictCenterWorkspace', path => !!(path === '/app/offline-conflict-center'), () => <ConflictCenterWorkspace />],
     // S11 WP-A DEV-070 pilot data reconciliation report and data owner sign-off.
-    if (/^\/app\/data-reconciliation\/[0-9a-fA-F-]{36}\/?$/.test(window.location.pathname))
-        return <DataReconciliationWorkspace />;
-    const importer = /^\/app\/excel-migration\/([0-9a-fA-F-]{36})\/?$/.exec(window.location.pathname);
-    if (importer)
-        return <ImportWorkspace key={importer[1]} vessel={importer[1]}/>;
-    if (/^\/app\/tug-(assignment|readiness|equipment-readiness|crew-readiness)(?:\/|$)/.test(window.location.pathname))
-        return <TugReadinessWorkspace />;
+    ['DataReconciliationWorkspace', path => /^\/app\/data-reconciliation\/[0-9a-fA-F-]{36}\/?$/.test(path), () => <DataReconciliationWorkspace />],
+    ['TugReadinessWorkspace', path => /^\/app\/tug-(assignment|readiness|equipment-readiness|crew-readiness)(?:\/|$)/.test(path), () => <TugReadinessWorkspace />],
     // S8 WP-D DEV-087/088 towage plan and risk & briefing; DEV-107 fleet high-risk work.
     // S9 WP-D DEV-089/090/111 towage execution console, tug daily log and drydock planning.
-    if (/^\/app\/(towage-execution|tug-daily-log|drydock-planning)(?:\/|$)/.test(window.location.pathname))
-        return <FieldOpsWorkspace />;
+    ['FieldOpsWorkspace', path => /^\/app\/(towage-execution|tug-daily-log|drydock-planning)(?:\/|$)/.test(path), () => <FieldOpsWorkspace />],
     // S10 WP-B DEV-091/092/119 tug operation history, offline tug operations and tug demo journey.
-    if (/^\/app\/(tug-operation-history|tug-operations-offline|tug-demo-journey)(?:\/|$)/.test(window.location.pathname))
-        return <TugOperationsWorkspace />;
-    if (/^\/app\/towage-(plan|risk-briefing)(?:\/|$)/.test(window.location.pathname))
-        return <TowageWorkspace />;
-    if (/^\/app\/high-risk-work(?:\/|$)/.test(window.location.pathname))
-        return <HighRiskWorkWorkspace />;
+    ['TugOperationsWorkspace', path => /^\/app\/(tug-operation-history|tug-operations-offline|tug-demo-journey)(?:\/|$)/.test(path), () => <TugOperationsWorkspace />],
+    ['TowageWorkspace', path => /^\/app\/towage-(plan|risk-briefing)(?:\/|$)/.test(path), () => <TowageWorkspace />],
+    ['HighRiskWorkWorkspace', path => /^\/app\/high-risk-work(?:\/|$)/.test(path), () => <HighRiskWorkWorkspace />],
     // S9 WP-B DEV-060/061 safety events, investigation and action tracking.
-    if (/^\/app\/safety-events(?:\/|$)/.test(window.location.pathname))
-        return <SafetyEventsWorkspace />;
+    ['SafetyEventsWorkspace', path => /^\/app\/safety-events(?:\/|$)/.test(path), () => <SafetyEventsWorkspace />],
     // SCREENS-REMAINING-A: 61.01 confidential channel over the safety event flow and its identity vault.
-    if (/^\/app\/confidential-reporting(?:\/|$)/.test(window.location.pathname))
-        return <ConfidentialReportingWorkspace />;
+    ['ConfidentialReportingWorkspace', path => /^\/app\/confidential-reporting(?:\/|$)/.test(path), () => <ConfidentialReportingWorkspace />],
     // SCREENS-REPORTS: 13.05 executive-dashboard, 55.01 report library/run and metric catalog (read-only).
     // SCREENS-COMPLIANCE-1: 13.05 compliance, code library and change screens over one server read.
-    if (readRegulatoryRoute(window.location.pathname).screen)
-        return <RegulatoryScreensWorkspace />;
+    ['RegulatoryScreensWorkspace', path => !!(readRegulatoryRoute(path).screen), () => <RegulatoryScreensWorkspace />],
     // SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126 (read-only command and role screens over one server read).
-    if (readCommandRoute(window.location.pathname).screen)
-        return <CommandDashboardWorkspace />;
-    if (/^\/app\/executive-dashboard(?:\/|$)/.test(window.location.pathname))
-        return <ExecutiveDashboardWorkspace />;
-    if (/^\/app\/analytics-reports(?:\/|$)/.test(window.location.pathname))
-        return <AnalyticsReportsWorkspace />;
-    if (/^\/app\/metric-catalog(?:\/|$)/.test(window.location.pathname))
-        return <MetricCatalogWorkspace />;
+    ['CommandDashboardWorkspace', path => !!(readCommandRoute(path).screen), () => <CommandDashboardWorkspace />],
+    ['ExecutiveDashboardWorkspace', path => /^\/app\/executive-dashboard(?:\/|$)/.test(path), () => <ExecutiveDashboardWorkspace />],
+    ['AnalyticsReportsWorkspace', path => /^\/app\/analytics-reports(?:\/|$)/.test(path), () => <AnalyticsReportsWorkspace />],
+    ['MetricCatalogWorkspace', path => /^\/app\/metric-catalog(?:\/|$)/.test(path), () => <MetricCatalogWorkspace />],
     // S10 WP-A DEV-065 data trust center and DEV-113 industry assurance (SIRE 2.0 synthetic schema).
-    if (/^\/app\/data-trust-center(?:\/|$)/.test(window.location.pathname))
-        return <DataTrustCenterWorkspace />;
-    if (/^\/app\/industry-assurance(?:\/|$)/.test(window.location.pathname))
-        return <IndustryAssuranceWorkspace />;
-    if (/^\/app\/tug-(command|job-board|job-intake|job-detail)(?:\/|$)/.test(window.location.pathname))
-        return <TugWorkspace />;
-    if (/^\/app\/(equipment-hierarchy|maintenance-plan)\//.test(window.location.pathname))
-        return <TechnicalWorkspace />;
-    if (/^\/app\/defects(?:\/|$)/.test(window.location.pathname))
-        return <DefectWorkspace />;
-    if (/^\/app\/departure-signoff(?:\/|$)/.test(window.location.pathname))
-        return <DepartureReadinessWorkspace />;
-    if (/^\/app\/regulatory-review(?:\/|$)/.test(window.location.pathname))
-        return <RegulatoryReviewWorkspace />;
-    if (/^\/app\/(safety-inbox|safety-workspace|safety-command|dpa-bridge|masters-command|emergency-readiness|safety-barrier-health|safety-intelligence|safety-performance|fleet-control-tower|fleet-risk-clusters|fleet-learning|my-safety-impact|control-effectiveness)(?:\/|$)/.test(window.location.pathname))
-        return <SafetyScreensWorkspace />;
-    if (/^\/app\/management-(review|governance)(?:\/|$)/.test(window.location.pathname))
-        return <ManagementReviewWorkspace />;
-    if (/^\/app\/(connector-catalog|integration-mapping)(?:\/|$)/.test(window.location.pathname))
-        return <IntegrationDefinitionWorkspace />;
+    ['DataTrustCenterWorkspace', path => /^\/app\/data-trust-center(?:\/|$)/.test(path), () => <DataTrustCenterWorkspace />],
+    ['IndustryAssuranceWorkspace', path => /^\/app\/industry-assurance(?:\/|$)/.test(path), () => <IndustryAssuranceWorkspace />],
+    ['TugWorkspace', path => /^\/app\/tug-(command|job-board|job-intake|job-detail)(?:\/|$)/.test(path), () => <TugWorkspace />],
+    ['TechnicalWorkspace', path => /^\/app\/(equipment-hierarchy|maintenance-plan)\//.test(path), () => <TechnicalWorkspace />],
+    ['DefectWorkspace', path => /^\/app\/defects(?:\/|$)/.test(path), () => <DefectWorkspace />],
+    ['DepartureReadinessWorkspace', path => /^\/app\/departure-signoff(?:\/|$)/.test(path), () => <DepartureReadinessWorkspace />],
+    ['RegulatoryReviewWorkspace', path => /^\/app\/regulatory-review(?:\/|$)/.test(path), () => <RegulatoryReviewWorkspace />],
+    ['SafetyScreensWorkspace', path => /^\/app\/(safety-inbox|safety-workspace|safety-command|dpa-bridge|masters-command|emergency-readiness|safety-barrier-health|safety-intelligence|safety-performance|fleet-control-tower|fleet-risk-clusters|fleet-learning|my-safety-impact|control-effectiveness)(?:\/|$)/.test(path), () => <SafetyScreensWorkspace />],
+    ['ManagementReviewWorkspace', path => /^\/app\/management-(review|governance)(?:\/|$)/.test(path), () => <ManagementReviewWorkspace />],
+    ['IntegrationDefinitionWorkspace', path => /^\/app\/(connector-catalog|integration-mapping)(?:\/|$)/.test(path), () => <IntegrationDefinitionWorkspace />],
     // SCREENS-REMAINING-B
-    if (/^\/app\/recommendation-inbox(?:\/|$)/.test(window.location.pathname))
-        return <RecommendationInboxWorkspace />;
-    if (/^\/app\/future-regulation-sandbox(?:\/|$)/.test(window.location.pathname))
-        return <RuleTrialWorkspace />;
-    if (/^\/app\/recognition-review(?:\/|$)/.test(window.location.pathname))
-        return <RecognitionWorkspace />;
-    if (/^\/app\/workflow-engine(?:\/|$)/.test(window.location.pathname))
-        return <WorkflowWorkspace />;
-    if (/^\/app\/management-of-change(?:\/|$)/.test(window.location.pathname))
-        return <ManagementOfChangeWorkspace />;
-    if (/^\/app\/(technical-workspace|asset-reliability|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|equipment-component-profile|qr-asset-scan)(?:\/|$)/.test(window.location.pathname))
-        return <TechnicalScreensWorkspace />;
-    if (/^\/app\/pms-command-center(?:\/|$)/.test(window.location.pathname))
-        return <PmsCommandCenterWorkspace />;
-    if (/^\/app\/service-engineer-report(?:\/|$)/.test(window.location.pathname))
-        return <ServiceReportWorkspace />;
-    if (/^\/app\/voice-event-draft(?:\/|$)/.test(window.location.pathname))
-        return <VoiceEventDraftWorkspace />;
-    if (/^\/app\/role-uat(?:\/|$)/.test(window.location.pathname))
-        return <UatWorkspace />;
-    if (/^\/app\/pilot-gate(?:\/|$)/.test(window.location.pathname))
-        return <PilotGateWorkspace />;
-    if (/^\/app\/pilot-program(?:\/|$)/.test(window.location.pathname))
-        return <PilotProgramWorkspace />;
+    ['RecommendationInboxWorkspace', path => /^\/app\/recommendation-inbox(?:\/|$)/.test(path), () => <RecommendationInboxWorkspace />],
+    ['RuleTrialWorkspace', path => /^\/app\/future-regulation-sandbox(?:\/|$)/.test(path), () => <RuleTrialWorkspace />],
+    ['RecognitionWorkspace', path => /^\/app\/recognition-review(?:\/|$)/.test(path), () => <RecognitionWorkspace />],
+    ['WorkflowWorkspace', path => /^\/app\/workflow-engine(?:\/|$)/.test(path), () => <WorkflowWorkspace />],
+    ['ManagementOfChangeWorkspace', path => /^\/app\/management-of-change(?:\/|$)/.test(path), () => <ManagementOfChangeWorkspace />],
+    ['TechnicalScreensWorkspace', path => /^\/app\/(technical-workspace|asset-reliability|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|equipment-component-profile|qr-asset-scan)(?:\/|$)/.test(path), () => <TechnicalScreensWorkspace />],
+    ['PmsCommandCenterWorkspace', path => /^\/app\/pms-command-center(?:\/|$)/.test(path), () => <PmsCommandCenterWorkspace />],
+    ['ServiceReportWorkspace', path => /^\/app\/service-engineer-report(?:\/|$)/.test(path), () => <ServiceReportWorkspace />],
+    ['VoiceEventDraftWorkspace', path => /^\/app\/voice-event-draft(?:\/|$)/.test(path), () => <VoiceEventDraftWorkspace />],
+    ['UatWorkspace', path => /^\/app\/role-uat(?:\/|$)/.test(path), () => <UatWorkspace />],
+    ['PilotGateWorkspace', path => /^\/app\/pilot-gate(?:\/|$)/.test(path), () => <PilotGateWorkspace />],
+    ['PilotProgramWorkspace', path => /^\/app\/pilot-program(?:\/|$)/.test(path), () => <PilotProgramWorkspace />],
     // USER-ADMIN-02: invitation acceptance; reached only through an invitation link, never a navigation destination.
-    if (/^\/app\/accept-invitation\/?$/.test(window.location.pathname))
-        return <AcceptInvitationPage />;
-    if (/^\/app\/people-workspace(?:\/|$)/.test(window.location.pathname))
-        return <PeopleWorkspace />;
-    if (/^\/app\/crew-assignments(?:\/|$)/.test(window.location.pathname))
-        return <CrewAssignmentsWorkspace />;
-    if (/^\/app\/user-admin(?:\/|$)/.test(window.location.pathname))
-        return <UserAdminWorkspace />;
-    if (/^\/app\/tenant-configuration(?:\/|$)/.test(window.location.pathname))
-        return <ParameterWorkspace />;
-    if (/^\/app\/document-compare(?:\/|$)/.test(window.location.pathname))
-        return <DocumentCompareWorkspace />;
-    if (/^\/app\/work-order-center(?:\/|$)/.test(window.location.pathname))
-        return <WorkOrderWorkspace />;
-    if (/^\/app\/operational-downtime(?:\/|$)/.test(window.location.pathname))
-        return <DowntimeWorkspace />;
-    if (/^\/app\/risk-assessment(?:\/|$)/.test(window.location.pathname))
-        return <RiskAssessmentWorkspace />;
-    if (/^\/app\/risk-template-library(?:\/|$)/.test(window.location.pathname))
-        return <RiskTemplateLibraryWorkspace />;
-    if (/^\/app\/critical-spares(?:\/|$)/.test(window.location.pathname))
-        return <CriticalSparesWorkspace />;
+    ['AcceptInvitationPage', path => /^\/app\/accept-invitation\/?$/.test(path), () => <AcceptInvitationPage />],
+    ['PeopleWorkspace', path => /^\/app\/people-workspace(?:\/|$)/.test(path), () => <PeopleWorkspace />],
+    ['CrewAssignmentsWorkspace', path => /^\/app\/crew-assignments(?:\/|$)/.test(path), () => <CrewAssignmentsWorkspace />],
+    ['UserAdminWorkspace', path => /^\/app\/user-admin(?:\/|$)/.test(path), () => <UserAdminWorkspace />],
+    ['ParameterWorkspace', path => /^\/app\/tenant-configuration(?:\/|$)/.test(path), () => <ParameterWorkspace />],
+    ['DocumentCompareWorkspace', path => /^\/app\/document-compare(?:\/|$)/.test(path), () => <DocumentCompareWorkspace />],
+    ['WorkOrderWorkspace', path => /^\/app\/work-order-center(?:\/|$)/.test(path), () => <WorkOrderWorkspace />],
+    ['DowntimeWorkspace', path => /^\/app\/operational-downtime(?:\/|$)/.test(path), () => <DowntimeWorkspace />],
+    ['RiskAssessmentWorkspace', path => /^\/app\/risk-assessment(?:\/|$)/.test(path), () => <RiskAssessmentWorkspace />],
+    ['RiskTemplateLibraryWorkspace', path => /^\/app\/risk-template-library(?:\/|$)/.test(path), () => <RiskTemplateLibraryWorkspace />],
+    ['CriticalSparesWorkspace', path => /^\/app\/critical-spares(?:\/|$)/.test(path), () => <CriticalSparesWorkspace />],
+    ['ImportWorkspace', path => /^\/app\/excel-migration\/([0-9a-fA-F-]{36})\/?$/.test(path), path => { const vessel = /^\/app\/excel-migration\/([0-9a-fA-F-]{36})/.exec(path)![1]; return <ImportWorkspace key={vessel} vessel={vessel}/>; }],
     // SCREENS-CREW: the crew and competence screens of 13.05 at their own Screen ID routes.
-    const planning = crewPlanningKeys.find(key => window.location.pathname === `/app/${key}` || window.location.pathname.startsWith(`/app/${key}/`));
-    if (planning)
-        return <CrewPlanningWorkspace screen={planning} />;
-    const crew = /^\/app\/crew-roster\/([0-9a-fA-F-]{36})(?:\/crew-profile\/([0-9a-fA-F-]{36}))?\/?$/.exec(window.location.pathname);
-    if (crew)
-        return <CrewWorkspace key={`${crew[1]}:${crew[2] ?? ''}`} vessel={crew[1]} assignment={crew[2]}/>;
+    ['CrewPlanningWorkspace', path => !!planningKey(path), path => <CrewPlanningWorkspace screen={planningKey(path)!} />],
+    ['CrewWorkspace', path => crewPattern.test(path), path => { const crew = crewPattern.exec(path)!; return <CrewWorkspace key={`${crew[1]}:${crew[2] ?? ''}`} vessel={crew[1]} assignment={crew[2]}/>; }],
     // S7 WP-A: crew certificates (DEV-048), training-position matrix (DEV-049), Safe Manning (DEV-050).
-    const compliance = /^\/app\/(crew-certificates|training-position-matrix|safe-manning)\/([0-9a-fA-F-]{36})\/?$/.exec(window.location.pathname);
-    if (compliance)
-        return <CrewComplianceWorkspace key={`${compliance[1]}:${compliance[2]}`} view={compliance[1] === 'crew-certificates' ? 'certificates' : compliance[1] === 'training-position-matrix' ? 'matrix' : 'safe-manning'} vessel={compliance[2]}/>;
-    if (window.location.pathname === '/app' || window.location.pathname.startsWith('/app/'))
-        return <ProductApp />;
-    return window.location.pathname.replace(/\/$/, '') === '/agents' ? <AgentsDashboard /> : <ExistingApp />;
+    ['CrewComplianceWorkspace', path => compliancePattern.test(path), path => { const compliance = compliancePattern.exec(path)!; return <CrewComplianceWorkspace key={`${compliance[1]}:${compliance[2]}`} view={compliance[1] === 'crew-certificates' ? 'certificates' : compliance[1] === 'training-position-matrix' ? 'matrix' : 'safe-manning'} vessel={compliance[2]}/>; }],
+    // ProductApp tabs: /app, companies, fleet, today, sources, requirements, audit.
+    ['ProductApp', path => /^\/app(?:\/(?:companies|fleet|today|sources|requirements|audit)(?:\/.*)?)?\/?$/.test(path), () => <ProductApp />],
+];
+/** Name of the page an /app address opens, or null when no page matches (exported for the route tests). */
+export function matchAppRoute(path: string): string | null {
+    return appRoutes.find(([, matches]) => matches(path))?.[0] ?? null;
+}
+function AppRoutes() {
+    const path = window.location.pathname;
+    if (path !== '/app' && !path.startsWith('/app/'))
+        return path.replace(/\/$/, '') === '/agents' ? <AgentsDashboard /> : <ExistingApp />;
+    const resolution = canonicalizeLocation();
+    if (resolution.kind === 'pick-vessel')
+        return <RouteVesselPicker key={window.location.pathname} screen={resolution.id} target={resolution.target} />;
+    const current = window.location.pathname;
+    const rule = resolution.kind === 'screen' ? appRoutes.find(([, matches]) => matches(current)) : undefined;
+    return rule ? rule[2](current) : <RouteNotFound />;
 }
 export function ExistingApp() {
     const [language, setLanguage] = useAppLanguage();

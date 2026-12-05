@@ -28,7 +28,7 @@ public static class CompetencePoolEndpoints
     private static bool Publishes(TrustedActor? a) => Writes(a, "competence.catalog.publish");
 
     private static CompetenceDefinitionContent Content(CompetenceDefinitionRevision r) =>
-        new(r.Title, r.Family, r.Statement, r.Critical, r.VesselTypeScope, r.EvidenceType, r.SourceReference, r.RegulatoryReference, r.ValidityMonths, r.Scale);
+        new(r.Title, r.Family, r.Statement, r.Critical, r.VesselTypeScope, r.EvidenceType, r.SourceReference, r.RegulatoryReference, r.ValidityMonths, r.Scale) { Knowledge = r.Knowledge, EvaluationCriteria = r.EvaluationCriteria };
     private static string[] Missing(CompetenceDefinitionRevision r) =>
         CompetenceDefinitionPolicy.Missing(r.Family, r.Statement, r.Critical, r.VesselTypeScope, r.EvidenceType, r.SourceReference, r.Scale);
     private static CompetenceDefinitionDto Dto(CompetenceDefinition d, CompetenceDefinitionRevision r) =>
@@ -91,18 +91,20 @@ public static class CompetencePoolEndpoints
                 return !EqualityComparer<T?>.Default.Equals(value, old) && EqualityComparer<T?>.Default.Equals(value, field(current));
             }
             return r.Title != before?.Title || r.Statement != before?.Statement || Kept(x => x.Family) || Kept(x => x.Critical) || Kept(x => x.VesselTypeScope) || Kept(x => x.EvidenceType) ||
-                Kept(x => x.SourceReference) || Kept(x => x.RegulatoryReference) || Kept(x => x.ValidityMonths) || Kept(x => x.Scale);
+                Kept(x => x.SourceReference) || Kept(x => x.RegulatoryReference) || Kept(x => x.ValidityMonths) || Kept(x => x.Scale) ||
+                Kept(x => x.Knowledge) || Kept(x => x.EvaluationCriteria);
         });
     }
 
     private static bool Valid(CompetenceDefinitionContent? c) => c != null && Text(c.Title, 200, true) && c.Title.Trim() == c.Title && c.Title.Length >= 3 && Code(c.Family, 100) &&
         Text(c.Statement, 4000, false) && Code(c.VesselTypeScope, 100) && (c.EvidenceType == null || CompetenceDefinitionPolicy.EvidenceTypes.Contains(c.EvidenceType)) &&
-        Code(c.SourceReference, 200) && Code(c.RegulatoryReference, 200) && c.ValidityMonths is null or (>= 1 and <= 240) && Code(c.Scale, 100);
+        Code(c.SourceReference, 200) && Code(c.RegulatoryReference, 200) && c.ValidityMonths is null or (>= 1 and <= 240) && Code(c.Scale, 100) &&
+        Text(c.Knowledge, 4000, false) && Text(c.EvaluationCriteria, 4000, false);
 
     private static CompetenceDefinitionRevision Snapshot(CompetenceDefinition d, CompetenceDefinitionContent c, string action, string? reason, Guid actor, DateTimeOffset now) => new() {
         TenantId = d.TenantId, DefinitionId = d.Id, Revision = d.Revision, State = d.State, Action = action, Title = c.Title, Family = c.Family, Statement = c.Statement, Critical = c.Critical,
         VesselTypeScope = c.VesselTypeScope, EvidenceType = c.EvidenceType, SourceReference = c.SourceReference, RegulatoryReference = c.RegulatoryReference, ValidityMonths = c.ValidityMonths,
-        Scale = c.Scale, Reason = reason, ActorId = actor, SavedAt = now };
+        Scale = c.Scale, Knowledge = c.Knowledge, EvaluationCriteria = c.EvaluationCriteria, Reason = reason, ActorId = actor, SavedAt = now };
 
     private static Task<IResult> Save(HttpContext h, PoseidonDbContext db) =>
         Command<CompetenceDefinitionCommand>(h, db, WriteAction, "CompetenceDefinitionSave", null, Edits, new { },

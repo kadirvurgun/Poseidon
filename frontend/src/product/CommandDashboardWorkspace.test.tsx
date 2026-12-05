@@ -14,7 +14,8 @@ const json = (value: unknown, status = 200) => new Response(JSON.stringify(value
 const vessels = [{ id: ship, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship' }, { id: tug, code: 'FIC-2', name: 'FICTIONAL tug', kind: 'Tug' }]
 const row = (patch: Partial<CommandRow> = {}): CommandRow => ({ section: 'safety_actions', kind: 'SafetyAction', sourceId: source, vesselId: ship, reference: 'FIC-EV-1', title: 'FICTIONAL action', state: 'OPEN',
   severity: null, dueDate: '2026-12-01', at, reasons: ['OVERDUE'], href: `/app/safety-events?vessel=${ship}&event=${source}`, facts: [], ...patch })
-const section = (patch: Record<string, unknown> = {}) => ({ key: 'safety_actions', group: 'ASSURANCE', kind: 'EXCEPTION', state: 'AVAILABLE', reason: null, readVessels: 1, expectedVessels: 1, total: 1, partial: false, rows: [row()], ...patch })
+const section = (patch: Record<string, unknown> = {}) => ({ key: 'safety_actions', group: 'ASSURANCE', kind: 'EXCEPTION', state: 'AVAILABLE', reason: null, readVessels: 1, expectedVessels: 1, total: 1, partial: false, rows: [row()], coverage: null, ...patch })
+const list = { id: source, kind: 'REQUIRED_CERTIFICATES', revision: 4, state: 'APPROVED', title: 'FICTIONAL certificate list', basis: 'FICTIONAL basis', items: [], acceptableAreas: [], validityMinutes: null, requireDeparture: null, approvedAt: at }
 const missing = (key: string, state: string, patch: Record<string, unknown> = {}) => section({ key, state, reason: 'SOURCE_' + state, readVessels: 0, total: null, rows: [], ...patch })
 const decision = () => section({ key: 'departure_decisions', group: 'OPERATIONS', kind: 'RECORD', rows: [row({ section: 'departure_decisions', kind: 'DepartureDecision', reference: null, title: null, state: 'RELEASE', dueDate: null,
   reasons: ['CURRENT_USE_NOT_CHECKED'], href: `/app/departure-signoff/${ship}?from=2026-12-04&to=2026-12-05` })] })
@@ -42,7 +43,8 @@ it('decoder fails closed on a false zero, hidden rows, a foreign vessel, an outs
   expect(decode({}).sections).toHaveLength(1)
   for (const bad of [missing('voyage', 'NOT_CONFIGURED', { total: 0 }), missing('voyage', 'NOT_CONFIGURED', { reason: null }), section({ total: 2 }), section({ total: null }), section({ readVessels: 2 }),
     section({ rows: [row({ vesselId: tug })] }), section({ rows: [row({ href: 'https://example.invalid/' })] }), section({ rows: [row({ href: '/app/../x' })] }), section({ rows: [row({ section: 'other_list' })] }),
-    section({ rows: [row({ dueDate: '2026-13-01' })] }), section({ verdict: 'READY' })]) expect(() => decode({ sections: [bad] })).toThrow()
+    section({ rows: [row({ dueDate: '2026-13-01' })] }), section({ verdict: 'READY' }),
+    section({ coverage: { covered: 2, required: 1, rule: list } }), section({ coverage: { covered: 0, required: 0, rule: list } }), section({ coverage: { covered: 1, required: 1, rule: null } }), missing('evidence_set', 'NOT_CONFIGURED', { coverage: { covered: 1, required: 1, rule: list } })]) expect(() => decode({ sections: [bad] })).toThrow()
   expect(() => decode({ score: 90 })).toThrow()
   expect(() => decode({ sections: [section(), section()] })).toThrow()
   // A recorded decision is not work and never enters the queue.
@@ -95,6 +97,15 @@ it('keeps unread sources unknown, an empty list without a verdict and a release 
   expect(screen.queryByTestId('command-queue')).toBeNull()
 })
 
+it('shows a ratio only with the approved list it was counted from, and two open entries of one vessel', async () => {
+  const entry = (reference: string, state: string) => row({ section: 'required_certificates', kind: 'RequiredCertificate', sourceId: ship, reference, title: `FICTIONAL ${reference}`, state, dueDate: null, at: null, reasons: [], href: null })
+  open(`/app/statutory-readiness?vessel=${ship}`, dashboard('statutory-readiness', { sections: [section({ key: 'required_certificates', total: 2, rows: [entry('FIC-A', 'NOT_RECORDED'), entry('FIC-B', 'CERTIFICATE_NOT_VERIFIED')], coverage: { covered: 3, required: 5, rule: list } }),
+    missing('evidence_set', 'NOT_CONFIGURED', { reason: 'LIST_NOT_APPROVED' })] }))
+  expect(await screen.findByTestId('coverage')).toHaveTextContent('3 of 5 required entries'); const of = (key: string) => document.querySelector<HTMLElement>(`[data-section="${key}"]`)!
+  expect(of('required_certificates')).toHaveTextContent('FICTIONAL certificate list, version 4'); expect(of('required_certificates').querySelectorAll('tbody tr')).toHaveLength(2)
+  expect(of('evidence_set')).toHaveTextContent('no list is approved'); expect(of('evidence_set')).not.toHaveTextContent('100'); expect(within(of('evidence_set')).getByRole('button', { name: 'Open company rules' })).toBeVisible()
+})
+
 it('shows the merged queue on the command center and the open task count as a lower bound', async () => {
   const tasks = section({ kind: 'TASK' })
   open(`/app/command-center?vessel=${ship}`, dashboard('command-center', { sections: [tasks], queue: tasks.rows, openTasks: { value: 1, partial: true } }))
@@ -122,10 +133,10 @@ it('shows declared log values with the field names of the log and says that they
   const log = row({ section: 'deck_navigation', kind: 'DeckDailyLog', reference: '2026-12-04 0400-0800', title: null, state: 'DECLARED', dueDate: null, reasons: [], href: `/app/deck-daily-log/${ship}?id=${source}`,
     facts: [{ key: 'position', value: 'FICTIONAL position' }] })
   open(`/app/colreg-navigation?vessel=${ship}`, dashboard('colreg-navigation', { sections: [section({ key: 'deck_navigation', group: 'OPERATIONS', kind: 'RECORD', rows: [log] }),
-    missing('navigation_observation', 'NOT_CONFIGURED', { group: 'OPERATIONS', kind: 'RECORD' })] }))
+    missing('vessel_position', 'NOT_CONFIGURED', { group: 'OPERATIONS', kind: 'RECORD' })] }))
   expect(await screen.findByText('FICTIONAL position')).toBeVisible()
   expect(document.querySelector('[data-section="deck_navigation"]')).toHaveTextContent('They are not the current position or weather')
-  expect(document.querySelector('[data-section="navigation_observation"]')).toHaveTextContent('not configured. The state is unknown')
+  expect(document.querySelector('[data-section="vessel_position"]')).toHaveTextContent('not configured. The state is unknown')
 })
 
 it('lists a ship by its recorded type and shows an unresolved type as a lower bound', async () => {
@@ -185,12 +196,13 @@ it('opens the numbered route and shows a certificate by declared values, without
   expect(readCommandRoute(`/app/psc-readiness-2026?vessel=${ship}`)).toEqual({ screen: 'psc-readiness-2026', vessel: ship, invalid: false })
   const certificate = row({ section: 'security_certificates', kind: 'Certificate', reference: null, title: 'FICTIONAL Ship Security certificate', state: 'VALID', dueDate: '2027-12-01', reasons: ['CERTIFICATE_FILE_NOT_LINKED'],
     href: `/app/certificate-command-center/${ship}?id=${source}`, facts: [{ key: 'verification', value: 'NOT_RECORDED' }, { key: 'issuer', value: 'FICTIONAL issuer' }] })
-  open(`/app/isps-security?vessel=${ship}`, dashboard('isps-security', { sections: [section({ key: 'security_certificates', kind: 'RECORD', rows: [certificate] }), missing('security_records', 'NOT_CONFIGURED', { kind: 'RECORD' })] }))
+  open(`/app/isps-security?vessel=${ship}`, dashboard('isps-security', { sections: [section({ key: 'security_certificates', kind: 'RECORD', rows: [certificate] })] }))
   expect(await screen.findByRole('button', { name: 'FICTIONAL Ship Security certificate' })).toBeVisible()
   const list = document.querySelector<HTMLElement>('[data-section="security_certificates"]')!
   expect(list).toHaveTextContent('No certificate file is linked'); expect(list).toHaveTextContent('FICTIONAL issuer'); expect(list).toHaveTextContent('uses only the words of the declared certificate fields')
   expect(list).not.toHaveTextContent(/\bvalid\b/i)
-  expect(document.querySelector('[data-section="security_records"]')).toHaveTextContent('not configured. The state is unknown')
+  // Without the security document right the server leaves the security records out: no list, no panel and no count.
+  expect(document.querySelector('[data-section="security_records"]')).toBeNull(); expect(document.querySelector('[data-testid="ship-records"]')).toBeNull()
 })
 
 it('names renewal, checklist and audit pack rows with the words of their modules', () => {

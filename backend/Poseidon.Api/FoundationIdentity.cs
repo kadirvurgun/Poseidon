@@ -186,16 +186,16 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "assurance.mapping.write", "drydock.read", "drydock.write", "drydock.verify", "voice.draft.read", "voice.draft.write", "document.isps.read", "document.restricted.download",
         "document.acknowledge", "departure.readiness.read", "departure.decide", "crew.credential.verify", "crew.competence.read", "crew.competence.write", "crew.competence.assess", "crew.eligibility.read",
         "competence.catalog.edit", "competence.catalog.publish", "crew.work_rest.read", "crew.work_rest.write", "crew.work_rest.verify", "crew.emergency_role.read", "crew.emergency_role.write", "crew.rotation.read", "crew.rotation.write", "crew.rotation.review",
-        "operations.voyage.read", "operations.voyage.write", "operations.voyage.close", "operations.watch.read", "operations.watch.prepare", "operations.watch.accept", "operations.arrival.read", "operations.arrival.assess", "operations.arrival.decide",
+        "operations.voyage.read", "operations.voyage.write", "operations.voyage.close", "operations.record.read", "operations.record.write", "operations.record.verify", "env.book.acceptance.verify", "crew.welfare.read", "crew.welfare.write", "crew.welfare.verify", "operations.watch.read", "operations.watch.prepare", "operations.watch.accept", "operations.arrival.read", "operations.arrival.assess", "operations.arrival.decide",
         "value.dashboard.read", "value.measurement.write", "value.measurement.verify", "ai.copilot.read", "incident.culture.read", "incident.culture.refresh", "incident.learning.read", "incident.learning.update", "incident.learning.approve", "incident.learning.publish", "incident.learning.verify", "cargo.case.read", "cargo.detail.read", "cargo.logistics.read", "cargo.case.write", "cargo.observation.record", "cargo.classification.verify", "cargo.observation.review", "cargo.retraction.verify", "emergency.dangerous_goods_response.read",
-        "cyber.asset.read", "cyber.asset.write", "cyber.control.read", "cyber.control.write", "cyber.control.approve", "cyber.incident.read", "cyber.incident.write", "cyber.incident.decide", "cyber.readiness.read",
+        "cyber.asset.read", "cyber.asset.write", "cyber.control.read", "cyber.control.write", "cyber.control.approve", "cyber.incident.read", "cyber.incident.write", "cyber.incident.decide", "cyber.ot.authorize", "crew.rotation.apply", "cyber.readiness.read",
         "crew.safe_manning.read", "crew.safe_manning.decide", "document.publish", "evidence.verify", "record.hold", "record.retention.manage", "record.purge.request", "record.purge.approve",
         "hr.legal_entity.read", "hr.legal_entity.write", "hr.legal_entity.identifier.read", "hr.person.read", "hr.person.write", "hr.person.verify", "hr.employment.read", "hr.employment.write",
         "hr.employment.approve", "hr.organization.read", "hr.organization.write", "hr.organization.approve", "hr.assignment.read", "hr.assignment.write", "hr.assignment.approve", "hr.actual.record",
         "hr.leave.read", "hr.leave.write", "hr.leave.approve", "hr.leave.cancel.approve", "hr.leave.type.write", "hr.leave.type.approve", "hr.leave.balance.write", "hr.leave.balance.approve", "hr.leave.calendar.read",
         "hr.shift.template.read", "hr.shift.template.write", "hr.shift.template.approve", "hr.shift.roster.read", "hr.shift.roster.write", "hr.shift.roster.approve", "hr.shift.attendance.read", "hr.shift.attendance.capture", "hr.shift.attendance.verify", "hr.contract.document.read", "hr.shift.self", "hr.person.account.write", "hr.person.account.approve", "hr.rule.read", "hr.rule.write", "hr.rule.approve", "hr.absence.read", "hr.absence.capture", "hr.absence.verify", "hr.contract.read", "hr.contract.write", "hr.contract.verify", "hr.contract.activate", "hr.contract.type.write", "hr.contract.type.approve",
         "hr.transfer.read", "hr.transfer.write", "hr.transfer.approve", "config.read", "config.resolve", "config.draft",
-        "config.approve", "config.reject", "hse.risk.read", "hse.risk.write", "hse.risk.approve", "hse.risk.acknowledge", "hse.high_risk_work.read", "hse.moc.read", "hse.moc.write", "hse.moc.review", "hse.moc.approve", "hse.moc.implement", "hse.moc.verify", "governance.read", "governance.attendance.read", "governance.review.write", "governance.review.approve", "recommendation.read", "recommendation.write", "reward.nomination.create", "reward.review.decide", "reward.program.manage", "reward.program.publish", "integration.connector.read", "integration.connector.write", "integration.connector.approve", "integration.mapping.read", "integration.mapping.write", "integration.mapping.approve", "integration.run.read", "integration.run.activate", "integration.run.start", "integration.run.review", "workflow.read", "workflow.draft", "workflow.approve", "workflow.publish", "workflow.start", "workflow.operate", "workflow.task.decide", "hse.safety_event.read",
+        "config.approve", "config.reject", "hse.risk.read", "hse.risk.write", "hse.risk.approve", "hse.risk.acknowledge", "hse.high_risk_work.read", "hse.emergency.read", "hse.emergency.write", "hse.emergency.approve", "hse.emergency.support", "hse.emergency.dpa.acknowledge", "departure.context.write", "departure.context.verify", "hse.moc.read", "hse.moc.write", "hse.moc.review", "hse.moc.approve", "hse.moc.implement", "hse.moc.verify", "governance.read", "governance.attendance.read", "governance.review.write", "governance.review.approve", "recommendation.read", "recommendation.write", "reward.nomination.create", "reward.review.decide", "reward.program.manage", "reward.program.publish", "integration.connector.read", "integration.connector.write", "integration.connector.approve", "integration.mapping.read", "integration.mapping.write", "integration.mapping.approve", "integration.run.read", "integration.run.activate", "integration.run.start", "integration.run.review", "workflow.read", "workflow.draft", "workflow.approve", "workflow.publish", "workflow.start", "workflow.operate", "workflow.task.decide", "hse.safety_event.read",
         "hse.safety_event.report", "hse.safety_event.triage", "hse.safety_event.identity.read", "hse.safety_event.investigate", "hse.safety_event.review", "hse.safety_action.write", "hse.safety_action.verify", "hse.safety_action.effectiveness",
         "hse.risk_template.read", "hse.risk_template.write", "hse.risk_template.publish", "hse.risk_template.suggest", "hse.risk_method.write", "hse.risk_method.publish", "operations.downtime.read", "operations.downtime.write",
         "workorder.read", "workorder.write", "workorder.release", "workorder.execute", "workorder.verify", "workorder.close", "spare.read", "spare.write",
@@ -210,7 +210,7 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "rules.write", "rules.review", "import.legacy.convert", "crew.identity.convert", "crew.documents.read", "crew.documents.write", "crew.position.write", "maintenance.observation.write",
         "crew.assignment.declare", "import.read", "import.write", "crew.certificate.read", "crew.certificate.write", "crew.profile.identity.read", "crew.profile.identity.write", "crew.profile.contact.read",
         "crew.profile.contact.write", "crew.profile.medical.read", "crew.profile.medical.write", "crew.profile.employment.read", "crew.profile.employment.write", "mode.tug", "mode.cross", "tug.read",
-        "tug.write", "tug.plan.write", "tug.owner.eligible", "crew.read", "crew.write", "crew.identity.read", "crew.identity.write", "crew.history.read",
+        "tug.write", "tug.plan.write", "tug.owner.eligible", "tug.job.closure.verify", "crew.read", "crew.write", "crew.identity.read", "crew.identity.write", "crew.history.read",
         "directory.read", "directory.write", "workspace.search", "regulatory.draft.read", "regulatory.draft.write", "audit.read", "file.read", "file.write",
         "equipment.read", "equipment.write", "equipment.history.read", "maintenance.read", "maintenance.write", "maintenance.history.read", "maintenance.owner.eligible", "membership.read",
         "membership.manage", "membership.security.suspend", "reporting.run.export",
@@ -258,6 +258,29 @@ public static class FoundationIdentity
         redirect.StartsWith(InvitationPage, StringComparison.Ordinal) && (redirect.Length == InvitationPage.Length || redirect[InvitationPage.Length] is '?' or '#');
 
     public static readonly TimeSpan InvitationSessionLifetime = TimeSpan.FromMinutes(10);
+
+    // U-03 (PO UAT 05.12.2026, B-02/B-18): a working user was signed out every ~5 minutes because the session cookie
+    // expired with the ID token (Keycloak access/ID token lifespan 300 s). The ID token only proves the sign-in moment;
+    // the application session is this cookie: 30 minutes idle (sliding, renewed by use) and at most 10 hours in total,
+    // after which a new IdP sign-in is required. Every request still revalidates membership (MembershipSessionGate).
+    public static readonly TimeSpan SessionIdleTimeout = TimeSpan.FromMinutes(30);
+    public static readonly TimeSpan SessionAbsoluteLifetime = TimeSpan.FromHours(10);
+    public const string SessionStartedClaim = "poseidon_session_started";
+
+    public static Claim SessionStarted(DateTimeOffset now) =>
+        new(SessionStartedClaim, now.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture), ClaimValueTypes.Integer64);
+
+    /// <summary>True when the session passed its absolute lifetime. A provisioned/configured session without a start claim
+    /// was issued before this rule and is treated as expired, so no session outlives the cap.</summary>
+    public static bool SessionPastAbsoluteLifetime(ClaimsPrincipal principal, DateTimeOffset now)
+    {
+        if (principal.FindFirst(ActorResolver.SessionSourceClaim)?.Value == ActorResolver.InvitationSource) return false; // own 10 minute non-sliding cap
+        var values = principal.FindAll(SessionStartedClaim).ToArray();
+        if (values.Length != 1 || !long.TryParse(values[0].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var seconds))
+            return true;
+        var started = DateTimeOffset.FromUnixTimeSeconds(seconds);
+        return started > now.AddMinutes(1) || now - started >= SessionAbsoluteLifetime;
+    }
 
     // USER-ADMIN-02 (QA N6): the decision OnTokenValidated applies to an IdP-validated identity that resolved to no
     // membership. Only a login that returns to the invitation page, for an identity with exactly one issuer and subject and
@@ -311,8 +334,8 @@ public static class FoundationIdentity
             o.Cookie.HttpOnly = true;
             o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             o.Cookie.SameSite = SameSiteMode.Lax;
-            o.ExpireTimeSpan = TimeSpan.FromMinutes(30);
-            o.SlidingExpiration = false;
+            o.ExpireTimeSpan = SessionIdleTimeout;
+            o.SlidingExpiration = true; // U-03: renewed while in use; an idle tab still ends after 30 minutes.
             o.Events = new CookieAuthenticationEvents
             {
                 OnRedirectToLogin = c => { c.Response.StatusCode = 401; return Task.CompletedTask; },
@@ -322,7 +345,7 @@ public static class FoundationIdentity
                     // A provisioned session is revalidated by MembershipSessionGate against the database on every request.
                     var actors = c.HttpContext.RequestServices.GetRequiredService<ActorResolver>();
                     if (!settings.Configured || actors.Resolve(c.Principal!) == null && actors.ProvisionedIdentityFor(c.Principal!) == null &&
-                        actors.InvitationIdentityFor(c.Principal!) == null)
+                        actors.InvitationIdentityFor(c.Principal!) == null || SessionPastAbsoluteLifetime(c.Principal!, c.HttpContext.UtcNow()))
                         c.RejectPrincipal();
                     return Task.CompletedTask;
                 }
@@ -382,6 +405,7 @@ public static class FoundationIdentity
                         c.Principal = invitation.Principal;
                         c.Properties!.ExpiresUtc = invitation.ExpiresUtc;
                         c.Properties.IsPersistent = false;
+                        c.Properties.AllowRefresh = false; // An invitation session never slides past its own cap.
                         return;
                     }
                     if (identity == null || !identity.Provisioned && (actor == null || !actor.Permissions.Contains("directory.read")))
@@ -410,11 +434,14 @@ public static class FoundationIdentity
                         claims.Add(new Claim(ActorResolver.ProvisionedTenantClaim, identity.TenantId.ToString("D")));
                         claims.Add(new Claim(ActorResolver.SessionSourceClaim, ActorResolver.ProvisionedSource));
                     }
+                    var now = c.HttpContext.UtcNow();
+                    claims.Add(SessionStarted(now));
                     c.Principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Oidc));
-                    // Cookie must expire no later than the validated ID token, with a 30 minute ceiling.
-                    var expiry = new DateTimeOffset(c.SecurityToken.ValidTo, TimeSpan.Zero);
-                    var ceiling = c.HttpContext.UtcNow().AddMinutes(30);
-                    c.Properties!.ExpiresUtc = expiry < ceiling ? expiry : ceiling;
+                    // U-03: the session starts with one idle window and slides with use; the ID token's short lifetime
+                    // (validated above) is not the session lifetime. SessionAbsoluteLifetime caps the total.
+                    c.Properties!.IssuedUtc = now;
+                    c.Properties.ExpiresUtc = now + SessionIdleTimeout;
+                    c.Properties.AllowRefresh = true;
                     c.Properties.IsPersistent = false;
                 },
                 OnTicketReceived = async c => await c.HttpContext.RequestServices.GetRequiredService<SecurityAudit>()

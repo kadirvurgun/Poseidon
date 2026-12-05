@@ -109,7 +109,7 @@ public sealed partial class DirectoryWorkspaceTests
         var work = (await c.GetFromJsonAsync<SafetyWorkView>(HsePath("safety-work"), Ct))!;
         Assert.Equal(["SAFETY_EVENT:ACCESS_REQUIRED", "SAFETY_ACTION:ACCESS_REQUIRED", "RISK_ASSESSMENT:AVAILABLE", "CHANGE:ACCESS_REQUIRED", "DEFECT:ACCESS_REQUIRED", "DEPARTURE_DECISION:ACCESS_REQUIRED"],
             work.Sources.Select(s => s.Owner + ":" + s.State).ToArray());
-        Assert.All(work.Items, i => Assert.Equal("RISK_ASSESSMENT", i.Owner)); Assert.Equal("UNCONFIRMED", work.MasterDuty); Assert.Contains("DPA_ACK", work.NotRecorded);
+        Assert.All(work.Items, i => Assert.Equal("RISK_ASSESSMENT", i.Owner)); Assert.Equal("UNCONFIRMED", work.MasterDuty); Assert.Equal(["VESSEL_IMO", "VOYAGE"], work.NotRecorded);
         var controls = (await c.GetFromJsonAsync<SafetyControlsView>(HsePath("safety-controls"), Ct))!;
         Assert.Equal(("AVAILABLE", "ACCESS_REQUIRED", "ACCESS_REQUIRED"), (controls.RiskState, controls.EventState, controls.DefectState)); Assert.All(controls.Barriers, b => Assert.Equal("UNKNOWN", b.Condition));
         Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync("/api/v1/hse/fleet-safety" + HsePeriod(now), Ct)).StatusCode);
@@ -144,6 +144,7 @@ public sealed partial class DirectoryWorkspaceTests
         var full = settings.Memberships[0]; await Token(c);
         var seen = Assert.Single((await c.GetFromJsonAsync<FleetSafetyView>("/api/v1/hse/fleet-safety" + HsePeriod(now), Ct))!.Items, i => i.EventId == named.Id);
         Assert.True(seen.InvestigationApproved); Assert.Equal("BAR-1", Assert.Single(seen.Barriers).Reference); Assert.Equal("COMPLETED", Assert.Single(seen.Actions).State);
+        Assert.Null(seen.Actions[0].VerifiedAt); Assert.Null(seen.Actions[0].Review); Assert.Empty(seen.Actions[0].VerifierRoles); Assert.False(seen.HasEvidence); Assert.True(seen.OccurredAt != null || seen.OccurredOn != null);
         settings.Memberships[0] = full with { TenantWideManage = false, TenantWideRead = false, VesselGrants = [new(other.Id)] }; await Token(c);
         Assert.DoesNotContain((await c.GetFromJsonAsync<FleetSafetyView>("/api/v1/hse/fleet-safety" + HsePeriod(now), Ct))!.Items, i => i.VesselId == SeedVessel.Id);
         Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync(HsePath("safety-controls"), Ct)).StatusCode);

@@ -5,6 +5,7 @@ import { analyticsApi, type AnalyticsVessel, type ExecutiveDashboard, type Indic
 import { AnalyticsShell, fill, metricText, useAnalyticsLocation, word, type AnalyticsCopy } from './AnalyticsShell'
 import { EnterpriseField } from './EnterprisePatterns'
 import { isGuid } from './identifiers'
+import { DateTimeText } from '../components/DateTimeText'
 
 // SCREENS-REPORTS, 13.05 screen 4 (executive-dashboard). Server-computed indicators over operational records.
 // No target, threshold, score or ranking: vessels keep code order and colour never carries a verdict.
@@ -42,7 +43,7 @@ function Dashboard({ data, t, onNavigate }: { data: ExecutiveDashboard; t: Analy
         <Button variant="outline" size="sm" onClick={() => onNavigate('/app/executive-dashboard')}>{t.allVessels}</Button></div>
       : <EnterpriseField label={t.vessel} htmlFor="dashboard-vessel"><select id="dashboard-vessel" value="" onChange={e => onNavigate('/app/executive-dashboard?vessel=' + e.target.value)}>
           <option value="">{t.allVessels}</option>{data.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></EnterpriseField>}
-    <p className="technical-note">{t.asOf}: <time dateTime={data.asOf}>{data.asOf}</time> · {t.basis}</p>
+    <p className="technical-note">{t.asOf}: <DateTimeText value={data.asOf}/> · {t.basis}</p>
     {!data.indicators.length ? <p role="status">{t.noIndicators}</p> : <section aria-label={t.indicators} className="analytics-tiles">
       {data.indicators.map(i => <Tile key={i.metric.metricId} indicator={i} vessel={data.vesselId} selected={!data.vesselId && i.metric.metricId === selected} t={t}
         onSelect={() => setSelected(i.metric.metricId)} onNavigate={onNavigate}/>)}</section>}

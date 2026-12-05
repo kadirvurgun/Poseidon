@@ -1,5 +1,6 @@
 import { ApiError, request } from './api'
 import { decodeIndicator, decodeVessels, type AnalyticsVessel, type Indicator } from './analytics-api'
+import { ruleRef, type RuleRef } from './company-rule-api'
 import { calendar, timestamp } from './date-validation'
 import { isGuid } from './identifiers'
 import { lensHref, lensLabels, reviewKeys } from './workspace-lens-api'
@@ -26,7 +27,9 @@ export const sectionGroups = ['FLEET', 'OPERATIONS', 'TECHNICAL', 'CREW', 'ASSUR
 export type CommandRow = { section: string; kind: string; sourceId: string; vesselId: string | null; reference: string | null; title: string | null; state: string; severity: string | null
   dueDate: string | null; at: string | null; reasons: string[]; href: string | null; facts: { key: string; value: string }[] }
 export type CommandSection = { key: string; group: typeof sectionGroups[number]; kind: 'RECORD' | 'TASK' | 'EXCEPTION'
-  state: 'AVAILABLE' | 'NOT_COLLECTED' | 'NOT_CONFIGURED' | 'UNAVAILABLE' | 'VESSEL_REQUIRED'; reason: string | null; readVessels: number; expectedVessels: number; total: number | null; partial: boolean; rows: CommandRow[] }
+  state: 'AVAILABLE' | 'NOT_COLLECTED' | 'NOT_CONFIGURED' | 'UNAVAILABLE' | 'VESSEL_REQUIRED'; reason: string | null; readVessels: number; expectedVessels: number; total: number | null; partial: boolean; rows: CommandRow[]
+  // How many entries of an approved company list have a usable record. Null: this section has no such list.
+  coverage: { covered: number; required: number; rule: RuleRef } | null }
 export const contextKeys = ['company', 'imo', 'flag', 'shipType', 'classSociety', 'classNumber', 'gt', 'nt', 'dwt', 'loa', 'breadth', 'draft', 'buildDate', 'mainPropulsionKw', 'tradingArea', 'cargoContext'] as const
 export type CommandFact = { key: typeof contextKeys[number]; state: 'RECORDED' | 'NOT_RECORDED' | 'WITHHELD' | 'UNREADABLE'; value: string | null }
 export type CommandLink = { key: string; href: string }
@@ -54,12 +57,15 @@ function decodeRow(r: unknown, vessels: Set<string>): CommandRow {
 }
 
 function decodeSection(s: unknown, vessels: Set<string>): CommandSection {
-  if (!object(s) || !exact(s, ['key', 'group', 'kind', 'state', 'reason', 'readVessels', 'expectedVessels', 'total', 'partial', 'rows']) || !key(s.key) ||
+  if (!object(s) || !exact(s, ['key', 'group', 'kind', 'state', 'reason', 'readVessels', 'expectedVessels', 'total', 'partial', 'rows', 'coverage']) || !key(s.key) ||
     !(sectionGroups as readonly unknown[]).includes(s.group) || !['RECORD', 'TASK', 'EXCEPTION'].includes(s.kind as string) ||
     !['AVAILABLE', 'NOT_COLLECTED', 'NOT_CONFIGURED', 'UNAVAILABLE', 'VESSEL_REQUIRED'].includes(s.state as string) || !count(s.readVessels) || !count(s.expectedVessels) ||
     s.readVessels > s.expectedVessels || typeof s.partial !== 'boolean' || !Array.isArray(s.rows) || s.rows.length > 25 ||
     // Only a source that was read has a count and rows; every other state names its reason.
     (s.state === 'AVAILABLE' ? !count(s.total) || s.rows.length !== Math.min(s.total, 25) || s.reason !== null : s.total !== null || s.rows.length > 0 || !code(s.reason))) fail()
+  // Without an approved list there is no ratio, and an empty list never counts as complete.
+  const k = s.coverage
+  if (k !== null && (!object(k) || !exact(k, ['covered', 'required', 'rule']) || !count(k.covered) || !count(k.required) || k.required === 0 || k.covered > k.required || !ruleRef(k.rule) || s.state !== 'AVAILABLE')) fail()
   const rows = s.rows.map(row => decodeRow(row, vessels))
   if (rows.some(row => row.section !== s.key)) fail()
   return { ...s, rows } as CommandSection

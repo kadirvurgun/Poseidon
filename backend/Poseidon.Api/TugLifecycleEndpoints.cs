@@ -99,7 +99,7 @@ public static partial class TugEndpoints
             else { job.CancelledAt = now; job.CancelReason = command.Reason; }
             // The submitted/cancelled body is the frozen content of the current draft revision, byte for byte.
             var current = await db.TugJobRevisions.AsNoTracking().SingleAsync(r => r.JobId == id && r.VesselId == vessel && r.Revision == job.Revision - 1, ct);
-            var snapshot = job.Snapshot();
+            var snapshot = job.Snapshot(a.Id);
             snapshot.ContentJson = current.ContentJson; snapshot.SourceVersion = current.SourceVersion; db.TugJobRevisions.Add(snapshot); await db.SaveChangesAsync(ct);
             db.CommandReceipts.Add(new() { TenantId = a.TenantId, ActorId = a.Id, Key = key, Action = action, Fingerprint = fingerprint,
                 ResourceId = job.Id, RegisterRevision = job.Revision, RegisterVersion = job.Version, CommittedAt = now });

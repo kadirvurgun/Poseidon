@@ -65,6 +65,16 @@ public static class ControlEvidenceEndpoints
         if (await publications.AnyAsync(e => e.ControlRevision == revision, ct)) return await publications.AnyAsync(e => e.ControlRevision > revision, ct);
         return await db.ControlEvidenceRevisions.AnyAsync(x => x.VesselId == vessel && x.Kind == "Control" && x.Id == control && x.Revision > revision && x.SavedAt <= asOf, ct);
     }
+    // The latest verification decision about this exact revision, only when the reader may see the evidence behind it.
+    internal static Task<HumanReviewEvent?> LastVerification(PoseidonDbContext db, TrustedActor actor, ControlEvidenceRevision r, DateTimeOffset asOf, CancellationToken ct)
+    {
+        var visibleEvidence = Visible(db, r.VesselId, actor);
+        return db.HumanReviewEvents.AsNoTracking().Where(e => e.VesselId == r.VesselId && e.Kind == "Verification" && e.SavedAt <= asOf &&
+            (r.Kind == "Evidence" ? e.EvidenceId == r.Id && e.EvidenceRevision == r.Revision : e.ControlId == r.Id && e.ControlRevision == r.Revision) &&
+            visibleEvidence.Any(visible => visible.Kind == "Evidence" && visible.Id == e.EvidenceId && visible.Revision == e.EvidenceRevision) &&
+            !db.HumanReviewEvents.Any(later => later.VesselId == e.VesselId && later.Id == e.Id && later.Revision > e.Revision && later.SavedAt <= asOf))
+            .OrderByDescending(e => e.SavedAt).ThenBy(e => e.Id).FirstOrDefaultAsync(ct);
+    }
     internal static Task<ControlEvidenceDto> ProjectCurrent(PoseidonDbContext db, ControlEvidenceRevision row, uint version,
         DateTimeOffset now, CancellationToken ct, TrustedActor actor, FederationSettings settings) => Dto(db, row, version, now, ct, actor, settings);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { PropertyNameCaseInsensitive = false, MaxDepth = 12 };
@@ -150,12 +160,7 @@ public static class ControlEvidenceEndpoints
         var qualified = await QualifiedControlContext.Resolve(db, r.VesselId, requirements.Select(x => new RequirementPin(x.RequirementId, x.RequirementRevision, x.SourceId, x.SourceRevision, x.RuleId, x.RuleRevision)).ToArray(), r.Kind, content, r.FileId != null, asOf, ct, settings);
         var missing = ControlEvidencePolicy.Blockers(r.Kind, content, requirements.Length, r.FileId != null, requirements.Count(p => p.RuleId != null))
             .Where(x => x is not ("SOURCE_ADMISSION_UNAVAILABLE" or "VERIFICATION_NOT_PERFORMED" or "CLEAN_FILE_MISSING")).Concat(qualified.Blockers).Distinct().ToArray();
-        var visibleEvidence = Visible(db, r.VesselId, actor);
-        var verification = await db.HumanReviewEvents.AsNoTracking().Where(e => e.VesselId == r.VesselId && e.Kind == "Verification" && e.SavedAt <= asOf &&
-            (r.Kind == "Evidence" ? e.EvidenceId == r.Id && e.EvidenceRevision == r.Revision : e.ControlId == r.Id && e.ControlRevision == r.Revision) &&
-            visibleEvidence.Any(visible => visible.Kind == "Evidence" && visible.Id == e.EvidenceId && visible.Revision == e.EvidenceRevision) &&
-            !db.HumanReviewEvents.Any(later => later.VesselId == e.VesselId && later.Id == e.Id && later.Revision > e.Revision && later.SavedAt <= asOf))
-            .OrderByDescending(e => e.SavedAt).ThenBy(e => e.Id).FirstOrDefaultAsync(ct);
+        var verification = await LastVerification(db, actor, r, asOf, ct);
         // A retired control (this control, or the control an evidence verification binds) is never VERIFIED.
         var retired = verification?.State == "VERIFIED" && await ControlRetired(db, r.VesselId, verification.ControlId, asOf, ct);
         var verificationState = verification?.State == "VERIFIED" ? verification.ValidUntil > asOf && !superseded && !retired && qualified.Blockers.Length == 0 ? "VERIFIED" : "REVIEW_REQUIRED" : "UNVERIFIED";

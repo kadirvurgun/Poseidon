@@ -9,6 +9,7 @@ import { useQualificationRecovery } from './use-qualification-recovery';
 import { loginHref } from './workspace-location';
 import { TugCalculationEditor } from './TugCalculationEditor';
 import * as api from './qualification-api';
+import { DateTimeText } from '../components/DateTimeText';
 type Props = {
     rule: string;
     ruleRevision: number;
@@ -39,7 +40,7 @@ export function RegulatoryQualification({ rule, ruleRevision, vessel, language, 
     {canShow && <>
     {data?.items.length === 0 && <p>{localizedText(language, "pairs.m_6865d2343faf7ae9")}</p>}
     {current && current.ruleRevision !== ruleRevision && <p role="alert">{localizedText(language, "pairs.m_f2f67f1fe95584ab")}</p>}
-    {current && <p>{current.state} · {current.revision} · {current.savedAt} · {current.policyVersion}<br /><span className="register-hash">{current.sourceHash || '—'} · {current.hash}</span><br />{current.blockers.join(' · ')}<br />{current.contract?.sourceLocator} · {current.contract?.requiredMechanism}</p>}
+    {current && <p>{current.state} · {current.revision} · <DateTimeText value={current.savedAt}/> · {current.policyVersion}<br /><span className="register-hash">{current.sourceHash || '—'} · {current.hash}</span><br />{current.blockers.join(' · ')}<br />{current.contract?.sourceLocator} · {current.contract?.requiredMechanism}</p>}
     {current?.sourceHash && data && data.authorities.length > 0 && <a href={`/api/v1/regulatory-source-governance/${rule}/revisions/${current.revision}/source`} download>{localizedText(language, "pairs.m_9c6448c23e8fa864")}</a>}
     <fieldset disabled={locked || !data?.actions.includes('draft')}><legend>{localizedText(language, "pairs.m_06a550d753abddc9")}</legend>
       <label>{localizedText(language, "pairs.m_27729a6ee466ec3a")}<input type="file" onChange={e => void source(e.target.files?.[0])}/></label>
@@ -76,7 +77,7 @@ export function RegulatoryQualification({ rule, ruleRevision, vessel, language, 
                     capture('fact-attestations', { authorityId, vesselId: vessel, profileRevision: profile.revision, profileVersion: profile.version, qualificationRevision: current?.revision, qualificationVersion: current?.version, fields: content.inputs?.filter(p => p.basis === 'HumanAttested' && api.profileInputs.includes(p.field)).map(p => p.field) ?? [], validUntil: until });
             }}>{localizedText(language, "pairs.m_55c9915df68385a0")}</button></>}
     </fieldset>
-    <details><summary>{localizedText(language, "pairs.m_279e367745c63e95")}</summary>{historyRows.map(row => <p key={row.revision}>{row.revision} · {row.state} · {row.savedAt} · {row.hash} · {row.authorityHash}</p>)}<Button type="button" variant="outline" disabled={locked || !historyMore || historyRows.length === 0} onClick={() => void more()}>{localizedText(language, "pairs.m_ff1beddacf15fc11")}</Button></details>
+    <details><summary>{localizedText(language, "pairs.m_279e367745c63e95")}</summary>{historyRows.map(row => <p key={row.revision}>{row.revision} · {row.state} · <DateTimeText value={row.savedAt}/> · {row.hash} · {row.authorityHash}</p>)}<Button type="button" variant="outline" disabled={locked || !historyMore || historyRows.length === 0} onClick={() => void more()}>{localizedText(language, "pairs.m_ff1beddacf15fc11")}</Button></details>
     </>}
     <EnterpriseActions>
       <Button type="button" variant="outline" disabled={busy || !available} onClick={recheck}>{localizedText(language, 'pairs.m_542619365a11df9d')}</Button>

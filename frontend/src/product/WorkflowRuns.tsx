@@ -12,6 +12,8 @@ import { name, word } from './technical-screens-view'
 import type { Person } from './management-review-api'
 import { parseSpans, runPath, settingPath, spansText, type Approvers, type Calendar, type MyTasks, type RunPage, type RunRow, type Setting, type SettingList, type StartOption, type Task, type WorkflowRun } from './workflow-run-api'
 import { blockerText, missingText, nodeById, nodeName, resultName, stepName, subjectName, wayName, type WorkflowCopy } from './workflow-view'
+import { SystemValue } from '../components/CodeLabel'
+import { presentTitle } from '../lib/synthetic-text'
 
 // 54.03 §7-9 and §12: the settings a company enters, the runs of a published text and the tasks of the reader. The decision on a record has no
 // control here; it is given on the page of its module.
@@ -45,7 +47,7 @@ export function SettingDetail({ record: s, x, busy, send, onEdit }: Props & { re
   const { i, r: t, w } = x, [reason, setReason] = useState(''), ready = !busy && reasonValid(reason), { version: expectedVersion, contentHash } = s, back = settingHref(s.id), path = `${settingPath}/${s.id}`
   const decide = (decision: string) => send('POST', `${path}/decision`, { expectedVersion, contentHash, decision, reason: reason.trim() }, back), step = (suffix: string) => send('POST', `${path}/${suffix}`, { expectedVersion, reason: reason.trim() }, back)
   return <section className="risk-panel risk-detail" aria-labelledby="workflow-setting"><h2 id="workflow-setting">{settingName(s.kind, s.subjectType, x)}</h2>
-    <p><State state={s.state} x={x}/> {i.versionNo} {s.versionNo}{s.provenance === 'SyntheticUnverified' && <> · <code>{s.provenance}</code></>}</p>
+    <p><State state={s.state} x={x}/> {i.versionNo} {s.versionNo}{s.provenance === 'SyntheticUnverified' && <> · <SystemValue value={s.provenance}/></>}</p>
     <dl className="risk-facts"><dt>{x.m.company}</dt><dd>{name(s.company.code, s.company.name)}</dd><dt>{i.approvedVersion}</dt><dd>{s.approvedVersionNo ?? x.t.notSet}</dd></dl><p className="risk-note">{w.companyRule}</p>
     {s.calendar && <CalendarView calendar={s.calendar} record={s} x={x}/>}
     {s.approvers && <ApproversView approvers={s.approvers} people={s.people} x={x}/>}
@@ -62,12 +64,12 @@ function CalendarView({ calendar: c, record, x }: { calendar: Calendar; record: 
   const { w } = x, none = x.t.notSet
   return <><dl className="risk-facts"><dt>{x.i.name}</dt><dd>{c.name ?? none}</dd><dt>{w.timeZone}</dt><dd>{c.timeZone ?? none}</dd>
       {[1, 2, 3, 4, 5, 6, 7].map(day => <div key={day} style={{ display: 'contents' }}><dt>{weekday(day, x)}</dt><dd data-day={day}>{spansText(c.days.find(d => d.day === day)?.spans ?? []) || w.closed}</dd></div>)}<dt>{x.notes}</dt><dd>{c.notes ?? none}</dd></dl>
-    <h3>{w.holidays}</h3>{!c.holidays.length ? <p>{x.r.empty}</p> : <ul>{c.holidays.map(h => <li key={h.date}>{h.date} · {h.name ?? none} · {spansText(h.spans) || w.closed}</li>)}</ul>}
+    <h3>{w.holidays}</h3>{!c.holidays.length ? <p>{x.r.empty}</p> : <ul>{c.holidays.map(h => <li key={h.date}>{h.date} · {presentTitle(h.name) ?? none} · {spansText(h.spans) || w.closed}</li>)}</ul>}
     {record.examples.length > 0 && <><h3>{w.examples}</h3><ul>{record.examples.map(e => <li key={e.minutes} data-example={e.minutes}>{e.minutes} {w.minutes}: {e.dueAt ? inZone(e.dueAt, c.timeZone, x) : w.noWorkingTime}</li>)}</ul></>}</>
 }
 function ApproversView({ approvers: a, people, x }: { approvers: Approvers; people: Person[]; x: WorkflowCopy }) {
   const { w } = x, none = x.t.notSet, minutes = (v: number | null) => v === null ? none : `${v} ${w.minutes}`
-  return <><dl className="risk-facts"><dt>{x.i.name}</dt><dd>{a.name ?? none}</dd>{a.steps.map(s => <div key={s.step} style={{ display: 'contents' }}><dt>{w.moduleStep}: {stepName(s.step, x)}</dt><dd data-step={s.step}>{s.people.map(p => personName(p, people, x)).join('; ') || none} · {minutes(s.durationMinutes)}</dd></div>)}
+  return <><dl className="risk-facts"><dt>{x.i.name}</dt><dd>{presentTitle(a.name) ?? none}</dd>{a.steps.map(s => <div key={s.step} style={{ display: 'contents' }}><dt>{w.moduleStep}: {stepName(s.step, x)}</dt><dd data-step={s.step}>{s.people.map(p => personName(p, people, x)).join('; ') || none} · {minutes(s.durationMinutes)}</dd></div>)}
     <dt>{w.additional}</dt><dd>{minutes(a.additionalMinutes)}</dd><dt>{w.reminder}</dt><dd>{minutes(a.reminderMinutes)}</dd><dt>{w.escalation}</dt><dd>{minutes(a.escalationMinutes)}</dd><dt>{w.escalationTo}</dt><dd>{a.escalationId ? personName(a.escalationId, people, x) : none}</dd><dt>{x.notes}</dt><dd>{a.notes ?? none}</dd></dl></>
 }
 

@@ -8,6 +8,7 @@ import { Button } from '../components/ui/button';
 import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid } from './EnterprisePatterns';
 import { LegalEntitySummary } from './LegalEntitySummary';
 import { FormErrorSummary } from '../components/a11y/FormErrorSummary';
+import { SystemValue } from '../components/CodeLabel';
 export type EditorTarget = {
     instanceKey?: string;
     resource: 'companies' | 'vessels';
@@ -151,7 +152,7 @@ export function DirectoryEditor({ target, language, csrf, onDirty, onSaving, onC
         </>}
       </EnterpriseFormGrid>
       {initial && 'kind' in initial && <p>{t.immutable} {initial.kind === 'Ship' ? t.ship : t.tug}</p>}
-      {failure && <div role="alert"><p>{errorText}</p>{failure.correlationId && <p>{t.reference}: <code>{failure.correlationId}</code></p>}{failure.code === 'version_conflict' && <Button variant="outline" onClick={onReload}>{t.reload}</Button>}</div>}
+      {failure && <div role="alert"><p>{errorText}</p>{failure.correlationId && <p>{t.reference}: <SystemValue value={failure.correlationId}/></p>}{failure.code === 'version_conflict' && <Button variant="outline" onClick={onReload}>{t.reload}</Button>}</div>}
       <EnterpriseActions layout="form" aria-label={localizedText(language, "pairs.m_ae1f2ff34e96c6a8")}><Button variant="outline" disabled={saving} onClick={onCancel}>{t.cancel}</Button><Button type="submit" disabled={saving || failure?.code === 'version_conflict'}>{saving ? t.saving : uncertain ? t.retry : t.save}</Button></EnterpriseActions>
     </form>
     {target.resource === 'companies' && initial && <LegalEntitySummary companyId={initial.id} language={language}/>}

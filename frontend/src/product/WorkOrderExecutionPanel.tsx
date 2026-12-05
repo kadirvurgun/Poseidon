@@ -14,6 +14,7 @@ import { detailsCopy, roleNames } from './technical-details'
 import { copyOf, word } from './technical-screens-view'
 import { riskCopy } from './RiskWorkspaceParts'
 import { WorkOrderOfflinePanel } from './WorkOrderOfflinePanel'
+import { SystemValue } from '../components/CodeLabel'
 
 // DEV-054 / T-S8-003 work-order-detail execution and evidence. The server decides every gate (state,
 // required evidence, verifier/closer != executor, Human-only, version and evidence-hash fences).
@@ -153,7 +154,7 @@ export function WorkOrderExecutionPanel({ vessel, workOrder, language }: { vesse
     {!online && <p role="status">{t.offlineReadOnly}</p>}
     {stale && <p role="alert">{t.stale}</p>}
     {failure && <p role="alert" data-code={failure.code}>{failure.status === 409 ? t.conflict : [401, 403].includes(failure.status) ? t.denied : failure.status === 422 ? t.gateRejected : failure.status >= 500 || failure.status === 0 ? t.uncertain : t.invalid}
-      {failure.code ? <> <code>{failure.code}</code></> : null}</p>}
+      {failure.code ? <> <SystemValue value={failure.code}/></> : null}</p>}
     {receipt && !failure && <p role="status">{t.recorded} r{receipt.revision}</p>}
     <dl className="work-order-summary-grid" aria-label={d.context}>
       <div><dt>{d.executedBy}</dt><dd>{view.context.executedBy.map(r => roleNames(r, language)).join(' · ') || x.t.notSet}</dd></div>
@@ -175,7 +176,7 @@ export function WorkOrderExecutionPanel({ vessel, workOrder, language }: { vesse
         {current.returnReason && <div><dt>{t.returned}</dt><dd>{t[`reason${current.returnReason}`]}</dd></div>}
       </dl>
       {current.executedByCurrentActor && <p className="work-order-hint">{t.youExecuted}</p>}
-      <details><summary>{t.blockers}</summary><ul>{current.blockers.map(code => <li key={code}><code>{code}</code></li>)}</ul></details>
+      <details><summary>{t.blockers}</summary><ul>{current.blockers.map(code => <li key={code}><SystemValue value={code}/></li>)}</ul></details>
       {current.state === 'IN_PROGRESS' && caps.canExecute ? <form onSubmit={e => { e.preventDefault(); if (current && validEvidence(evidence)) void run(() => freezeEvidence(vessel, current, evidence)) }}>
         <EvidenceEditor value={evidence} onChange={setEvidence} disabled={!may || stale || pending?.kind === 'transition'} vessel={vessel} owner={owner ?? ''} spares={spares} language={language} t={t}/>
         {!validEvidence(evidence) && <p role="alert">{t.evidenceInvalid}</p>}

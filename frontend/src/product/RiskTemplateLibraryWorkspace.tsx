@@ -10,6 +10,10 @@ import { decodeRiskTemplate, emptyTemplate, failureKind, freezeRiskCommand, risk
   type RiskAttempt, type RiskMethod, type RiskMethodContent, type RiskMethodList, type RiskTemplateContent, type RiskTemplateDetail, type RiskTemplatePage } from './risk-api'
 import { RiskBanner, RiskField, RiskReason, RiskState, reasonValid, riskCopy, type RiskCopy, type RiskIssue } from './RiskWorkspaceParts'
 import './risk-workspace.css'
+import { SystemValue } from '../components/CodeLabel'
+import { codeLabel } from '../lib/code-label'
+import { RequestProblemNotice } from './RequestProblemNotice'
+import { presentTitle } from '../lib/synthetic-text'
 
 // DEV-106 / T-RISK2-002 risk-template-library screen (18.01 row 107; 50.01 Rev3 §3-4).
 // Publication is a separate HSEQ human record; superseded revisions stay listed.
@@ -74,14 +78,16 @@ function TemplateSurface({ route, language, onLanguage, onNavigate }: { route: {
       {pending && issue === 'offline' && <Button variant="outline" disabled={busy || offline} onClick={() => execute(pending)}>{t.retry}</Button>}
       <RiskBanner issue={issue === 'offline' ? null : issue} t={t} onReload={reload}/>
       {route.invalid ? <p role="alert">{t.error}</p>
-        : failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 0 ? t.offline : t.error}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
+        // U-14: a 503 is a temporary service problem, not "not available with your access"; only a 403 says so.
+        : failed ? failed.status === 403 ? <div role="alert" className="risk-banner risk-banner-error"><p>{t.error}</p></div>
+          : <div className="risk-banner risk-banner-error"><RequestProblemNotice error={failed} language={language} onRetry={reload}/></div>
         : !loaded ? <p role="status">{t.loading}</p>
         : draft ? <TemplateEditor draft={draft} t={t} busy={busy || offline} onCancel={() => setDraft(null)} onSave={next => next.revision === null
             ? command('POST', 'hse/risk-templates', { id: next.id, templateCode: next.code, content: next.content })
             : command('PUT', 'hse/risk-templates/' + next.id, { revision: next.revision, expectedVersion: next.version, content: next.content })}/>
         : <div className="risk-layout">
             <section className="risk-panel">{loaded.page.items.length === 0 ? <p role="status">{t.templateEmpty}</p> : <ul className="risk-list">{loaded.page.items.map(item =>
-              <li key={item.id} aria-current={item.id === route.id ? 'true' : undefined}><Button variant="link" onClick={() => onNavigate('/app/risk-template-library?id=' + item.id)}>{item.templateCode} · {item.title ?? t.unknown}</Button>
+              <li key={item.id} aria-current={item.id === route.id ? 'true' : undefined}><Button variant="link" onClick={() => onNavigate('/app/risk-template-library?id=' + item.id)}>{item.templateCode} · {presentTitle(item.title) ?? t.unknown}</Button>
                 <RiskState value={item.latestStatus} t={t}/> {item.currentRevision ? <span className="risk-badge risk-badge-recorded">{t.st_CURRENT} r{item.currentRevision}</span> : null}
                 <span> {t.suggestionCount.replace('{{count}}', String(item.suggestionCount))}</span></li>)}</ul>}</section>
             {detail && <TemplateDetail detail={detail} t={t} busy={busy || offline} onEdit={revision => setDraft({ id: detail.id, code: detail.templateCode, revision: revision.revision, version: revision.version, content: structuredClone(revision.content) })}
@@ -105,11 +111,11 @@ function TemplateDetail({ detail, t, busy, onEdit, onCommand }: { detail: RiskTe
     <p>{t.suggestionCount.replace('{{count}}', String(detail.suggestionCount))}</p>
     {detail.revisions.map(r => <article key={r.revision} className="risk-revision" data-status={r.status}>
       <h3>{t.revision} {r.revision} · <RiskState value={r.status} t={t}/> <RiskState value={r.effectiveState} t={t}/></h3>
-      <dl className="risk-facts"><dt>{t.fieldTitle}</dt><dd>{r.content.title ?? t.unknown}</dd><dt>{t.workType}</dt><dd>{r.content.workType ?? t.unknown}</dd>
-        <dt>{t.vesselKinds}</dt><dd>{r.content.vesselKinds.join(', ') || t.unknown}</dd><dt>{t.approvalOwner}</dt><dd>{r.content.approvalOwner ?? t.unknown}</dd>
+      <dl className="risk-facts"><dt>{t.fieldTitle}</dt><dd>{presentTitle(r.content.title) ?? t.unknown}</dd><dt>{t.workType}</dt><dd>{r.content.workType ? codeLabel(r.content.workType) : t.unknown}</dd>
+        <dt>{t.vesselKinds}</dt><dd>{r.content.vesselKinds.map(k => codeLabel(k)).join(', ') || t.unknown}</dd><dt>{t.approvalOwner}</dt><dd>{r.content.approvalOwner ?? t.unknown}</dd>
         <dt>{t.effectiveFrom}</dt><dd>{r.effectiveFrom ?? t.unknown}</dd>{r.content.changeReason && <><dt>{t.changeReason}</dt><dd>{r.content.changeReason}</dd></>}</dl>
       <ol>{r.content.hazards.map(h => <li key={h.id}>{h.description}<ul>{h.defaultControls.map(x => <li key={x.id}>{x.description}</li>)}</ul></li>)}</ol>
-      {r.blockers.length > 0 && ['DRAFT', 'RETURNED'].includes(r.status) && <ul aria-label={t.blockers}>{r.blockers.map(b => <li key={b}><code>{b}</code></li>)}</ul>}
+      {r.blockers.length > 0 && ['DRAFT', 'RETURNED'].includes(r.status) && <ul aria-label={t.blockers}>{r.blockers.map(b => <li key={b}><SystemValue value={b}/></li>)}</ul>}
       <EnterpriseActions>
         {r.canEdit && <Button variant="outline" disabled={busy} onClick={() => onEdit(r)}>{t.edit}</Button>}
         {r.canSubmit && <Button disabled={busy} onClick={() => onCommand('/submit', { revision: r.revision, expectedVersion: r.version, contentHash: r.hash })}>{t.submit}</Button>}
@@ -150,9 +156,9 @@ function TemplateEditor({ draft, t, busy, onCancel, onSave }: { draft: Draft; t:
   return <section className="risk-panel risk-editor" aria-label={t.edit}>
     {state.revision === null && <RiskField label={t.templateCode}><input value={state.code} maxLength={50} required onChange={e => setState(s => ({ ...s, code: e.target.value }))}/></RiskField>}
     <RiskField label={t.fieldTitle}><input value={c.title ?? ''} maxLength={200} onChange={e => set({ title: textOrNull(e.target.value) })}/></RiskField>
-    <RiskField label={t.workType}><select value={c.workType ?? ''} onChange={e => set({ workType: textOrNull(e.target.value) })}><option value="">{t.unknown}</option>{riskWorkTypes.map(w => <option key={w}>{w}</option>)}</select></RiskField>
+    <RiskField label={t.workType}><select value={c.workType ?? ''} onChange={e => set({ workType: textOrNull(e.target.value) })}><option value="">{t.unknown}</option>{riskWorkTypes.map(w => <option key={w} value={w}>{codeLabel(w)}</option>)}</select></RiskField>
     <fieldset><legend>{t.vesselKinds}</legend>{['SHIP', 'TUG'].map(k => <label key={k} className="risk-check"><input type="checkbox" checked={c.vesselKinds.includes(k)}
-      onChange={e => set({ vesselKinds: e.target.checked ? [...c.vesselKinds, k] : c.vesselKinds.filter(x => x !== k) })}/>{k}</label>)}</fieldset>
+      onChange={e => set({ vesselKinds: e.target.checked ? [...c.vesselKinds, k] : c.vesselKinds.filter(x => x !== k) })}/>{codeLabel(k)}</label>)}</fieldset>
     <RiskField label={t.approvalOwner}><input value={c.approvalOwner ?? ''} maxLength={200} onChange={e => set({ approvalOwner: textOrNull(e.target.value) })}/></RiskField>
     <RiskField label={t.changeReason}><textarea rows={2} value={c.changeReason ?? ''} maxLength={1000} onChange={e => set({ changeReason: textOrNull(e.target.value) })}/></RiskField>
     <RiskField label={t.requiredBarriers}><textarea rows={2} value={c.requiredBarriers.join('\n')} onChange={e => set({ requiredBarriers: splitList(e.target.value) })}/></RiskField>
@@ -176,7 +182,7 @@ function MethodsPanel({ methods, t, busy, open, onOpen, onCreate, onPublish }: {
   const complete = content.code && content.title && content.likelihoods.length >= 2 && content.severities.length >= 2 && content.sourceRefs.length > 0 && reasonValid(form.reason) &&
     content.cells.length === content.likelihoods.length * content.severities.length && content.cells.every(c => Number.isInteger(c.rank) && c.rank >= 0 && c.result)
   return <section className="risk-panel" aria-labelledby="risk-methods-title"><h2 id="risk-methods-title">{t.methods}</h2>
-    {methods.items.length === 0 ? <p className="risk-note">{t.methodUnconfigured}</p> : <ul>{methods.items.map(m => <li key={m.id}>{m.code} r{m.revision} · {m.content.title} · <RiskState value={m.status} t={t}/>
+    {methods.items.length === 0 ? <p className="risk-note">{t.methodUnconfigured}</p> : <ul>{methods.items.map(m => <li key={m.id}>{m.code} r{m.revision} · {presentTitle(m.content.title)} · <RiskState value={m.status} t={t}/>
       {m.canPublish && <span> <Button size="sm" disabled={busy || !reasonValid(reason)} onClick={() => onPublish(m, reason)}>{t.publishMethod}</Button></span>}</li>)}</ul>}
     {methods.items.some(m => m.canPublish) && <RiskReason value={reason} onChange={setReason} t={t}/>}
     {methods.canWrite && !open && <Button variant="outline" disabled={busy} onClick={() => onOpen(true)}>{t.newMethod}</Button>}

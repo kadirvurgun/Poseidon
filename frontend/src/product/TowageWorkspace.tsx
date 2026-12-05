@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
@@ -8,13 +8,20 @@ import { EnterpriseActions } from './EnterprisePatterns';
 import { ApiError, session, type Session } from './api';
 import { isGuid } from './identifiers';
 import { tugApi, type TugBoard } from './tug-api';
-import { send, type Command } from './tug-readiness-api';
+import { send, tugReadinessApi, type Command } from './tug-readiness-api';
 import { emptyBriefing, emptyPlan, lineSources, limitParameters, methods, participantRoles, positions, scenarios, towageApi,
   type Authority, type BriefingContent, type BriefingView, type Item, type PlanContent, type PlanView } from './towage-api';
+import { RefusedFields, TugChoicePicker, TugNamesProvider, TugPersonSelect, tugRecordCopy, useTugNames } from './tug-names';
+import { useHrData } from './hr-shared';
+import { tugLabel } from './tug-labels';
 import './tug.css';
+import { DateTimeText } from '../components/DateTimeText';
+import { SystemValue } from '../components/CodeLabel';
 
-const copy = localizedCopy('Towage_tsx_copy');
-type Copy = (typeof copy)[AppLocale];
+const base = localizedCopy('Towage_tsx_copy'), ops = localizedCopy('FieldOps_tsx_copy'), readiness = localizedCopy('TugReadiness_tsx_copy'), voyage = localizedCopy('VoyageRecords_tsx_copy'), hr = localizedCopy('Hr_tsx_copy'), details = localizedCopy('TechnicalDetails_tsx_copy');
+const copyOf = (l: AppLocale) => { const o = ops[l], r = readiness[l]; return { ...base[l], ...tugRecordCopy(l), towlineItem: r.kind_Towline, releaseItem: r.kind_EmergencyRelease, actor: hr[l].person, seaState: o.seaState, traffic: voyage[l].f_traffic, communicationCheck: o.kind_COMMS_CHECK,
+  notes: r.notes, job: o.job, assistedVessel: o.assistedVessel, jobType: details[l].jobType, bpRequired: r.bpRequired, bpAvailable: r.bpAvailable }; };
+type Copy = ReturnType<typeof copyOf>;
 export const towageScreens = ['towage-plan', 'towage-risk-briefing'] as const;
 type Screen = typeof towageScreens[number];
 type Notice = '' | 'done' | 'uncertain' | 'conflict' | 'denied' | 'failed' | 'incomplete';
@@ -23,10 +30,12 @@ const label = (t: Copy, key: string) => (t as Record<string, string>)[key] ?? ke
 export function towageRoute(href: string) {
   const url = new URL(href, 'http://local'), params = url.searchParams;
   const match = /^\/app\/(towage-plan|towage-risk-briefing)\/?$/.exec(url.pathname);
+  // PO-UAT U-16: an address in another form keeps its own screen heading (it is refused as invalid, never shown as another screen).
+  const named = /^\/app\/(towage-plan|towage-risk-briefing)(?:\/|$)/.exec(url.pathname);
   const value = (k: string) => params.get(k) ?? '';
   const invalid = !match || [...params.keys()].some(k => !['vessel', 'job'].includes(k) || params.getAll(k).length !== 1) ||
     ['vessel', 'job'].some(k => value(k) !== '' && !isGuid(value(k)));
-  return { screen: (match?.[1] ?? 'towage-plan') as Screen, vessel: value('vessel'), job: value('job'), invalid };
+  return { screen: (match?.[1] ?? named?.[1] ?? 'towage-plan') as Screen, vessel: value('vessel'), job: value('job'), invalid };
 }
 export const towageHref = (screen: Screen, vessel: string, job?: string) => `/app/${screen}?vessel=${vessel}${job ? `&job=${job}` : ''}`;
 
@@ -57,7 +66,8 @@ function ItemList({ id, title, items, onChange, t, disabled }: { id: string; tit
 const itemsValid = (xs: Item[]) => xs.every(x => x.description.trim() !== '');
 
 export function TowageWorkspace() {
-  const [lang, language] = useAppLanguage(), t = copy[lang];
+  const [lang, language] = useAppLanguage(), t = copyOf(lang);
+  const [refused, setRefused] = useState<string[]>([]);
   const [route, setRoute] = useState(() => towageRoute(window.location.href));
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true), [error, setError] = useState(0), [offline, setOffline] = useState(!navigator.onLine);
@@ -88,9 +98,9 @@ export function TowageWorkspace() {
   }, [route, reload]);
 
   // One command at a time; an uncertain outcome keeps the exact key/body for an identical retry.
-  const run = useCallback(async (command: Command): Promise<boolean> => {
+  const run = async (command: Command): Promise<boolean> => {
     if (lock.current || offline || !navigator.onLine) return false;
-    lock.current = true; setBusy(true); setNotice(''); setRetained(command);
+    lock.current = true; setBusy(true); setNotice(''); setRefused([]); setRetained(command);
     const c = new AbortController(), timeout = setTimeout(() => c.abort(), 15000);
     let sent = false;
     try {
@@ -104,16 +114,17 @@ export function TowageWorkspace() {
       if (!mounted.current) return false;
       const definite = e instanceof ApiError && [400, 401, 403, 404, 409, 422].includes(e.status);
       if (!sent || definite) setRetained(null);
+      if (definite && e.status === 422) setRefused(Object.keys(e.errors));
       setNotice(sent && !definite ? 'uncertain' : e instanceof ApiError && e.code === 'towage_record_incomplete' ? 'incomplete'
         : e instanceof ApiError && e.status === 409 ? 'conflict' : e instanceof ApiError && [401, 403, 404].includes(e.status) ? 'denied' : 'failed');
       return false;
     } finally { clearTimeout(timeout); lock.current = false; if (mounted.current) setBusy(false); }
-  }, [offline, user]);
+  };
 
   const disabled = busy || offline || !!retained && notice !== 'uncertain';
   const titles: Record<Screen, string> = { 'towage-plan': t.screenPlan, 'towage-risk-briefing': t.screenBriefing };
   const message = notice ? label(t, 'notice_' + notice) : '';
-  return <div className="product-shell enterprise-shell tug-workspace">
+  return <TugNamesProvider vessel={user ? route.vessel : ''} language={lang}><div className="product-shell enterprise-shell tug-workspace">
     <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy) window.location.assign(href); }} title={titles[route.screen]} mainId="towage-main"/>
     <main id="towage-main" tabIndex={-1} aria-busy={loading || busy}>
       <div className="enterprise-page-heading"><div><p className="enterprise-page-eyebrow">{t.title}</p><h1>{titles[route.screen]}</h1></div></div>
@@ -121,7 +132,7 @@ export function TowageWorkspace() {
       {offline && <p role="alert">{t.offline}</p>}
       {route.vessel && <nav aria-label={t.title}>{towageScreens.map(s => <a key={s} aria-current={route.screen === s ? 'page' : undefined} href={towageHref(s, route.vessel, route.job)}
         onClick={e => { e.preventDefault(); move(towageHref(s, route.vessel, route.job)); }}>{titles[s]} </a>)}</nav>}
-      {message && <div role={notice === 'done' ? 'status' : 'alert'}><p>{message}</p>
+      {message && <div role={notice === 'done' ? 'status' : 'alert'}><p>{message}</p><RefusedFields fields={refused}/>
         {notice === 'uncertain' && retained && <Button type="button" disabled={busy || offline} onClick={() => void run(retained)}>{t.retry}</Button>}
         {notice === 'conflict' && <Button type="button" variant="outline" onClick={() => { setNotice(''); setReload(n => n + 1); }}>{t.reload}</Button>}</div>}
       {loading && <p role="status">{t.loading}</p>}
@@ -132,11 +143,24 @@ export function TowageWorkspace() {
           onClick={e => { e.preventDefault(); move(towageHref(route.screen, route.vessel, row.request.id)); }}>{row.request.jobNumber}</a></li>)}</ul>}</section>}
       {!loading && !error && plan && <PlanPanel key={`${plan.plan?.id ?? 'new'}:${plan.plan?.version ?? 0}`} data={plan} vessel={route.vessel} t={t} disabled={disabled} run={run}/>}
       {!loading && !error && briefing && <BriefingPanel key={`${briefing.briefing?.id ?? 'new'}:${briefing.briefing?.version ?? 0}`} data={briefing} vessel={route.vessel} t={t} disabled={disabled} run={run}/>}
-    </main></div>;
+    </main></div></TugNamesProvider>;
 }
 
 type PanelProps = { vessel: string; t: Copy; disabled: boolean; run: (c: Command) => Promise<boolean> };
 
+// What the job and the assigned tugs say, next to the plan: the request, the needed and the verified bollard pull.
+function JobFacts({ vessel, job, tugs, t }: { vessel: string; job: string; tugs: string[]; t: Copy }) {
+  const names = useTugNames(), request = useHrData(`${vessel}:${job}`, signal => tugApi.detail(job, vessel, signal)), i = request.data?.inputs;
+  const assigned = useHrData(`${vessel}:${job}:a`, signal => tugReadinessApi.assignments(vessel, job, signal)), current = assigned.data?.items.filter(x => x.assignment.state !== 'Cancelled' && tugs.includes(x.assignment.tugId)) ?? [];
+  return <dl className="tug-assignment-facts"><dt>{t.job}</dt><dd><a href={`/app/tug-job-detail/${job}?vessel=${vessel}`}>{request.data?.jobNumber ?? job.slice(0, 8)}</a></dd>
+    <dt>{t.assistedVessel}</dt><dd>{i?.assistedVessel ?? t.unknownValue}</dd><dt>{t.jobType}</dt><dd>{i?.jobType ? tugLabel(i.jobType, names.language) : t.unknownValue}</dd>
+    <dt>{t.route}</dt><dd>{[i?.operationArea, i?.pickupPoint, i?.destinationPoint].filter(Boolean).join(' · ') || t.unknownValue}</dd><dt>{t.bpRequired}</dt><dd>{i?.requiredBollardPull ?? t.unknownValue}</dd>
+    {current.map(x => <AvailablePull key={x.assignment.id} vessel={vessel} assignment={x.assignment.id} tug={names.tug(x.assignment.tugId)} t={t}/>)}</dl>;
+}
+function AvailablePull({ vessel, assignment, tug, t }: { vessel: string; assignment: string; tug: string; t: Copy }) {
+  const r = useHrData(`${vessel}:${assignment}`, signal => tugReadinessApi.readiness(vessel, assignment, signal));
+  return <><dt>{t.bpAvailable} · {tug}</dt><dd>{r.data?.availableBollardPull ?? t.unknownValue}</dd></>;
+}
 function ReasonAction({ id, text, t, disabled, onSubmit, variant }: { id: string; text: string; t: Copy; disabled: boolean; onSubmit: (reason: string) => void; variant?: 'outline' | 'destructive' }) {
   const [reason, setReason] = useState('');
   return <form aria-label={text} onSubmit={e => { e.preventDefault(); if (reason.trim().length >= 10) onSubmit(reason.trim()); }}>
@@ -148,21 +172,22 @@ function PlanPanel({ data, vessel, t, disabled, run }: PanelProps & { data: Plan
   const p = data.plan;
   const [form, setForm] = useState<PlanContent>(() => p?.content ?? emptyPlan());
   const [authority, setAuthority] = useState(data.authorities.length === 1 ? data.authorities[0].id : ''), [reason, setReason] = useState('');
-  const edit = !data.canEdit || disabled;
+  const names = useTugNames(), edit = !data.canEdit || disabled;
   const set = (patch: Partial<PlanContent>) => setForm(f => ({ ...f, ...patch }));
-  const valid = form.tugs.every(x => isGuid(x.tugId) && (x.towlineItemId === null || isGuid(x.towlineItemId)) && (x.emergencyReleaseItemId === null || isGuid(x.emergencyReleaseItemId))) &&
+  const valid = form.tugs.every(x => isGuid(x.tugId)) &&
     form.limits.every(l => l.value === null || /^\d{1,6}(?:\.\d{1,2})?$/.test(l.value)) && new Set(form.limits.map(l => l.parameter)).size === form.limits.length &&
     form.contingencies.every(x => x.action.trim() !== '') && itemsValid(form.snapBack.controls);
   return <section aria-label={t.screenPlan}>
-    <p>{t.state}: {p ? <StateBadge state={p.state} t={t}/> : <Badge tone="warning">{t.empty}</Badge>}{p && <> · {t.revision} {p.revision}</>}</p>
+    <p>{t.state}: {p ? <StateBadge state={p.state} t={t}/> : <Badge tone="warning">{t.empty}</Badge>}{p && <> · {t.revision} {p.revision} · {t.recordNo} <SystemValue value={p.id.slice(0, 8)}/></>}</p>
+    <JobFacts vessel={vessel} job={data.jobId} tugs={data.assignedTugs} t={t}/>
     {data.requestState === 'RequestChangedSincePlan' && <p role="alert">{t.requestChanged}</p>}
-    <h2>{t.blockers}</h2>{data.blockers.length === 0 ? <p>{p ? t.noBlockers : t.empty}</p> : <ul>{data.blockers.map(b => <li key={b}><code>{b}</code></li>)}</ul>}
+    <h2>{t.blockers}</h2>{data.blockers.length === 0 ? <p>{p ? t.noBlockers : t.empty}</p> : <ul>{data.blockers.map(b => <li key={b}><SystemValue value={b}/></li>)}</ul>}
     <form aria-label={t.screenPlan} onSubmit={e => { e.preventDefault(); if (valid) void run(towageApi.savePlan(vessel, data.jobId, p, form)); }}>
       <fieldset><legend>{t.secTugs}</legend>
         {form.tugs.map((x, i) => { const up = (patch: Partial<typeof x>) => set({ tugs: form.tugs.map((y, j) => j === i ? { ...y, ...patch } : y) });
           return <div key={`${x.tugId}-${i}`} className="towage-tug-row">
-            <label htmlFor={`tow-tug-${i}`}>{t.tug}</label><select id={`tow-tug-${i}`} disabled={edit} value={x.tugId} onChange={e => up({ tugId: e.target.value })}>
-              <option value="">—</option>{data.assignedTugs.map(id => <option key={id} value={id}>{id.slice(0, 8)}</option>)}</select>
+            <label htmlFor={`tow-tug-${i}`}>{t.tug}</label><select id={`tow-tug-${i}`} disabled={edit} value={x.tugId} onChange={e => up({ tugId: e.target.value, towlineItemId: null, emergencyReleaseItemId: null })}>
+              <option value="">—</option>{data.assignedTugs.map(id => <option key={id} value={id}>{names.tug(id)}</option>)}{x.tugId && !data.assignedTugs.includes(x.tugId) && <option value={x.tugId}>{names.tug(x.tugId)}</option>}</select>
             <label htmlFor={`tow-pos-${i}`}>{t.position}</label><select id={`tow-pos-${i}`} disabled={edit} value={x.position ?? ''} onChange={e => up({ position: e.target.value || null })}>
               <option value="">{t.unknownOption}</option>{positions.map(v => <option key={v} value={v}>{label(t, 'pos_' + v)}</option>)}</select>
             <label htmlFor={`tow-method-${i}`}>{t.method}</label><select id={`tow-method-${i}`} disabled={edit} value={x.method ?? ''} onChange={e => up({ method: e.target.value || null })}>
@@ -171,8 +196,8 @@ function PlanPanel({ data, vessel, t, disabled, run }: PanelProps & { data: Plan
             <label htmlFor={`tow-line-${i}`}>{t.lineSource}</label><select id={`tow-line-${i}`} disabled={edit} value={x.lineSource ?? ''} onChange={e => up({ lineSource: e.target.value || null })}>
               <option value="">{t.unknownOption}</option>{lineSources.map(v => <option key={v} value={v}>{label(t, 'line_' + v)}</option>)}</select>
             <Field id={`tow-cp-${i}`} text={t.connectionPoint} value={x.connectionPoint} disabled={edit} onChange={v => up({ connectionPoint: v })}/>
-            <Field id={`tow-towline-${i}`} text={t.towlineItem} value={x.towlineItemId} disabled={edit} onChange={v => up({ towlineItemId: v })}/>
-            <Field id={`tow-release-${i}`} text={t.releaseItem} value={x.emergencyReleaseItemId} disabled={edit} onChange={v => up({ emergencyReleaseItemId: v })}/>
+            <TugChoicePicker id={`tow-towline-${i}`} label={t.towlineItem} field="TOWLINE" vessel={x.tugId} disabled={edit} value={x.towlineItemId} onChange={v => up({ towlineItemId: v })}/>
+            <TugChoicePicker id={`tow-release-${i}`} label={t.releaseItem} field="EMERGENCY_RELEASE" vessel={x.tugId} disabled={edit} value={x.emergencyReleaseItemId} onChange={v => up({ emergencyReleaseItemId: v })}/>
             <Button type="button" variant="outline" disabled={edit} onClick={() => set({ tugs: form.tugs.filter((_, j) => j !== i) })}>{t.remove}</Button></div>; })}
         <Button type="button" variant="outline" disabled={edit || form.tugs.length >= 12} onClick={() => set({ tugs: [...form.tugs, { tugId: data.assignedTugs[0] ?? '', position: null, method: null,
           coordinating: form.tugs.length === 0, lineSource: null, connectionPoint: null, towlineItemId: null, emergencyReleaseItemId: null }] })}>{t.add}</Button>
@@ -226,8 +251,8 @@ function PlanPanel({ data, vessel, t, disabled, run }: PanelProps & { data: Plan
       </EnterpriseActions></form>}
     {p && data.canAmend && <ReasonAction id="tow-amend" text={t.amend} t={t} disabled={disabled} variant="outline" onSubmit={r => void run(towageApi.amendPlan(vessel, p, r))}/>}
     <h2>{t.decisions}</h2>{data.decisions.length === 0 ? <p>{t.noDecisions}</p> :
-      <ul>{data.decisions.map(d => <li key={d.id} data-decision={d.decision}>{d.decision === 'APPROVE' ? t.approve : t.returnPlan} · {label(t, 'duty_' + d.duty)} · r{d.revision} · {d.reason} · <time dateTime={d.decidedAt}>{d.decidedAt}</time></li>)}</ul>}
-    <h2>{t.revisions}</h2><ul>{data.revisions.map(r => <li key={r.revision}>r{r.revision} · {label(t, 'state_' + r.state)} · <code>{r.reasonCode}</code> · <time dateTime={r.savedAt}>{r.savedAt}</time></li>)}</ul>
+      <ul>{data.decisions.map(d => <li key={d.id} data-decision={d.decision}>{d.decision === 'APPROVE' ? t.approve : t.returnPlan} · {label(t, 'duty_' + d.duty)} · <bdi>{names.person(d.actorId)}</bdi> · r{d.revision} · {d.reason} · <DateTimeText value={d.decidedAt}/></li>)}</ul>}
+    <h2>{t.revisions}</h2><ul>{data.revisions.map(r => <li key={r.revision}>r{r.revision} · {label(t, 'state_' + r.state)} · <SystemValue value={r.reasonCode}/> · <bdi>{names.person(r.actorId)}</bdi> · <DateTimeText value={r.savedAt}/></li>)}</ul>
     <p><a href={towageHref('towage-risk-briefing', vessel, data.jobId)}>{t.openBriefing}</a></p>
   </section>;
 }
@@ -236,20 +261,24 @@ function BriefingPanel({ data, vessel, t, disabled, run }: PanelProps & { data: 
   const b = data.briefing;
   const [form, setForm] = useState<BriefingContent>(() => b?.content ?? emptyBriefing());
   const [authority, setAuthority] = useState(data.authorities.length === 1 ? data.authorities[0].id : ''), [disputeReason, setDisputeReason] = useState('');
-  const edit = !data.canEdit || disabled;
+  const names = useTugNames(), edit = !data.canEdit || disabled, issuer = data.revisions.find(r => r.reasonCode === 'ISSUE')?.actorId;
   const set = (patch: Partial<BriefingContent>) => setForm(f => ({ ...f, ...patch }));
-  const valid = [form.hazards, form.preventiveBarriers, form.mitigatingBarriers, form.stopWorkTriggers].every(itemsValid) && (form.riskAssessmentId === null || isGuid(form.riskAssessmentId)) &&
+  const valid = [form.hazards, form.preventiveBarriers, form.mitigatingBarriers, form.stopWorkTriggers].every(itemsValid) &&
     form.participants.every(p => isGuid(p.actorId)) && new Set(form.participants.map(p => p.actorId)).size === form.participants.length;
   return <section aria-label={t.screenBriefing}>
-    <p>{t.state}: {b ? <StateBadge state={b.state} t={t}/> : <Badge tone="warning">{t.empty}</Badge>}{b && <> · {t.revision} {b.revision}</>}
+    <p>{t.state}: {b ? <StateBadge state={b.state} t={t}/> : <Badge tone="warning">{t.empty}</Badge>}{b && <> · {t.revision} {b.revision} · {t.recordNo} <SystemValue value={b.id.slice(0, 8)}/>{issuer && <> · {t.issuedBy}: <bdi>{names.person(issuer)}</bdi></>}</>}
       {' · '}{t.ackState}: <Badge tone={data.acknowledgementState === 'COMPLETE' ? 'info' : data.acknowledgementState === 'DISPUTED' ? 'danger' : 'warning'} data-ack={data.acknowledgementState}>{label(t, 'ack_' + data.acknowledgementState)}</Badge></p>
-    <p>{t.riskState}: <Badge tone={data.risk.state === 'BLOCKED' ? 'danger' : data.risk.state === 'READY' ? 'info' : 'warning'} data-risk={data.risk.state}>{label(t, 'risk_' + data.risk.state)}</Badge> <code>{data.risk.reason}</code>
+    <p>{t.riskState}: <Badge tone={data.risk.state === 'BLOCKED' ? 'danger' : data.risk.state === 'READY' ? 'info' : 'warning'} data-risk={data.risk.state}>{label(t, 'risk_' + data.risk.state)}</Badge> <SystemValue value={data.risk.reason}/>
       {' · '}{t.planState}: {data.planState ? label(t, 'state_' + data.planState) : t.unknownValue}</p>
-    <h2>{t.readinessEffect}</h2><ul>{data.readinessChecks.map((c, i) => <li key={`${c.reason}-${i}`} data-result={c.result}>{label(t, 'result_' + c.result)} · <code>{c.reason}</code></li>)}</ul>
-    {b && b.state === 'DRAFT' && <><h2>{t.blockers}</h2>{data.blockers.length === 0 ? <p>{t.noBlockers}</p> : <ul>{data.blockers.map(x => <li key={x}><code>{x}</code></li>)}</ul>}</>}
+    <h2>{t.readinessEffect}</h2><ul>{data.readinessChecks.map((c, i) => <li key={`${c.reason}-${i}`} data-result={c.result}>{label(t, 'result_' + c.result)} · <SystemValue value={c.reason}/></li>)}</ul>
+    {b && b.state === 'DRAFT' && <><h2>{t.blockers}</h2>{data.blockers.length === 0 ? <p>{t.noBlockers}</p> : <ul>{data.blockers.map(x => <li key={x}><SystemValue value={x}/></li>)}</ul>}</>}
     <form aria-label={t.screenBriefing} onSubmit={e => { e.preventDefault(); if (valid) void run(towageApi.saveBriefing(vessel, data.jobId, b, form)); }}>
       <fieldset><legend>{t.secConditions}</legend>
         <Field id="brf-weather" text={t.weather} long value={form.weather} disabled={edit} onChange={v => set({ weather: v })}/>
+        <Field id="brf-wind" text={t.wind} value={form.wind ?? null} disabled={edit} onChange={v => set({ wind: v })}/>
+        <Field id="brf-sea" text={t.seaState} value={form.seaState ?? null} disabled={edit} onChange={v => set({ seaState: v })}/>
+        <Field id="brf-traffic" text={t.traffic} long value={form.traffic ?? null} disabled={edit} onChange={v => set({ traffic: v })}/>
+        <Field id="brf-comms" text={t.communicationCheck} long value={form.communicationCheck ?? null} disabled={edit} onChange={v => set({ communicationCheck: v })}/>
         <Field id="brf-current" text={t.current} long value={form.current} disabled={edit} onChange={v => set({ current: v })}/>
         <Field id="brf-visibility" text={t.visibility} long value={form.visibility} disabled={edit} onChange={v => set({ visibility: v })}/>
       </fieldset>
@@ -261,12 +290,15 @@ function BriefingPanel({ data, vessel, t, disabled, run }: PanelProps & { data: 
         <ItemList id="brf-swt" title={t.stopWorkTriggers} items={form.stopWorkTriggers} t={t} disabled={edit} onChange={stopWorkTriggers => set({ stopWorkTriggers })}/>
       </fieldset>
       <fieldset><legend>{t.secEmergency}</legend><Field id="brf-emergency" text={t.secEmergency} long value={form.emergencyArrangements} disabled={edit} onChange={v => set({ emergencyArrangements: v })}/></fieldset>
-      <Field id="brf-risk" text={t.riskAssessment} value={form.riskAssessmentId} disabled={edit} onChange={v => set({ riskAssessmentId: v })}/>
+      <TugChoicePicker id="brf-risk" label={t.riskAssessment} field="RISK_ASSESSMENT" vessel={vessel} job={data.jobId} disabled={edit} value={form.riskAssessmentId} onChange={v => set({ riskAssessmentId: v })}/>
+      <Field id="brf-notes" text={t.notes} long value={form.notes ?? null} disabled={edit} onChange={v => set({ notes: v })}/>
       <fieldset><legend>{t.secParticipants}</legend>
         {form.participants.map((p, i) => { const up = (patch: Partial<typeof p>) => set({ participants: form.participants.map((y, j) => j === i ? { ...y, ...patch } : y) });
-          return <div key={i}><Field id={`brf-actor-${i}`} text={t.actor} value={p.actorId} disabled={edit} onChange={v => up({ actorId: v ?? '' })}/>
+          return <div key={i}><TugPersonSelect id={`brf-actor-${i}`} label={t.actor} value={p.actorId} disabled={edit} taken={form.participants.map(x => x.actorId)} onChange={actorId => up({ actorId })}/>
             <label htmlFor={`brf-role-${i}`}>{t.role}</label><select id={`brf-role-${i}`} disabled={edit} value={p.role} onChange={e => up({ role: e.target.value })}>
               {participantRoles.map(r => <option key={r} value={r}>{label(t, 'role_' + r)}</option>)}</select>
+            <label htmlFor={`brf-tug-${i}`}>{t.tug}</label><select id={`brf-tug-${i}`} disabled={edit} value={p.tugId ?? ''} onChange={e => up({ tugId: e.target.value || null })}><option value="">—</option>
+              {[...new Set([vessel, ...names.directory?.tugs.map(x => x.id) ?? [], ...p.tugId ? [p.tugId] : []])].map(x => <option key={x} value={x}>{names.tug(x)}</option>)}</select>
             <Button type="button" variant="outline" disabled={edit} onClick={() => set({ participants: form.participants.filter((_, j) => j !== i) })}>{t.remove}</Button></div>; })}
         <Button type="button" variant="outline" disabled={edit || form.participants.length >= 50} onClick={() => set({ participants: [...form.participants, { actorId: '', role: 'DECK_CREW', tugId: vessel }] })}>{t.add}</Button>
       </fieldset>
@@ -283,8 +315,8 @@ function BriefingPanel({ data, vessel, t, disabled, run }: PanelProps & { data: 
       </EnterpriseActions></form>}
     {b && data.canAmend && <ReasonAction id="brf-amend" text={t.amend} t={t} disabled={disabled} variant="outline" onSubmit={r => void run(towageApi.amendBriefing(vessel, b, r))}/>}
     <h2>{t.acknowledgements}</h2>{data.acknowledgements.length === 0 ? <p>{t.empty}</p> :
-      <ul>{data.acknowledgements.map(k => <li key={`${k.actorId}-${k.revision}`} data-choice={k.choice}>{k.choice === 'ACK' ? t.acknowledge : t.dispute} · r{k.revision} · {k.actorId.slice(0, 8)}{k.reason ? ` · ${k.reason}` : ''}</li>)}</ul>}
-    <h2>{t.revisions}</h2><ul>{data.revisions.map(r => <li key={r.revision}>r{r.revision} · {label(t, 'state_' + r.state)} · <code>{r.reasonCode}</code></li>)}</ul>
+      <ul>{data.acknowledgements.map(k => <li key={`${k.actorId}-${k.revision}`} data-choice={k.choice}>{k.choice === 'ACK' ? t.acknowledge : t.dispute} · r{k.revision} · <bdi>{names.person(k.actorId)}</bdi>{k.reason ? ` · ${k.reason}` : ''}</li>)}</ul>}
+    <h2>{t.revisions}</h2><ul>{data.revisions.map(r => <li key={r.revision}>r{r.revision} · {label(t, 'state_' + r.state)} · <SystemValue value={r.reasonCode}/> · <bdi>{names.person(r.actorId)}</bdi></li>)}</ul>
     <p><a href={towageHref('towage-plan', vessel, data.jobId)}>{t.openPlan}</a></p>
   </section>;
 }

@@ -1,0 +1,7 @@
+.session-expired { max-inline-size: min(92vw, 30rem); padding: 1.5rem; border: 1px solid var(--border); border-radius: max(0px, calc(12px + var(--radius-delta, 0px))); background: var(--card); color: var(--foreground); }
+.session-expired::backdrop { background: color-mix(in srgb, var(--foreground) 35%, transparent); }
+.session-expired h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
+.session-expired p { margin: 0 0 1rem; }
+.session-restored { position: fixed; inset-block-end: 1rem; inset-inline-end: 1rem; z-index: 60; display: flex; gap: .75rem; align-items: center; max-inline-size: min(92vw, 32rem);
+  padding: .75rem 1rem; border: 1px solid var(--border); border-radius: max(0px, calc(10px + var(--radius-delta, 0px))); background: var(--card); color: var(--foreground); box-shadow: 0 8px 24px color-mix(in srgb, var(--shadow-color) 15%, transparent); }
+.session-restored p { margin: 0; }

@@ -41,7 +41,8 @@ public sealed partial class DirectoryWorkspaceTests
         return (await (await Lifecycle(c, draft.Id, "submit", new TugLifecycleCommand(draft.Version))).Content.ReadFromJsonAsync<TugRequestDto>(Ct))!;
     }
     private TugAssignmentProposeCommand Proposal(TugRequestDto job, Guid? id = null, int fromHours = 2) => new(id ?? Guid.NewGuid(), job.Id, job.Version, Tug.Id,
-        DateTimeOffset.UtcNow.AddHours(fromHours).ToString("yyyy-MM-ddTHH:mm:ssZ"), DateTimeOffset.UtcNow.AddHours(fromHours + 2).ToString("yyyy-MM-ddTHH:mm:ssZ"), "Lead");
+        DateTimeOffset.UtcNow.AddHours(fromHours).ToString("yyyy-MM-ddTHH:mm:ssZ"), DateTimeOffset.UtcNow.AddHours(fromHours + 2).ToString("yyyy-MM-ddTHH:mm:ssZ"), "Lead")
+        { OwnerRole = Guid.Parse(SyntheticRole) };
 
     [Fact]
     public async Task Shore_proposal_is_idempotent_one_active_per_job_and_tug_and_only_for_submitted_requests() {
@@ -54,6 +55,9 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal("Proposed", first.State); Assert.Equal("Pending", first.MasterAck); Assert.Equal(64, first.ScopeHash.Length); Assert.False(first.Replayed);
         var replay = (await (await Send(c, $"tug-assignments?vessel={Tug.Id}", command, key)).Content.ReadFromJsonAsync<TugAssignmentDto>(Ct))!;
         Assert.True(replay.Replayed); Assert.Equal(first.Id, replay.Id);
+        // The owner is a role that may own tug work, and a stated distance or time needs its source.
+        await AssertCode(await Send(c, $"tug-assignments?vessel={Tug.Id}", Proposal(job) with { OwnerRole = null }), (HttpStatusCode)422, "assignment_owner_required");
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(c, $"tug-assignments?vessel={Tug.Id}", Proposal(job) with { EtaMinutes = 40 })).StatusCode);
         var duplicate = await Send(c, $"tug-assignments?vessel={Tug.Id}", Proposal(job));
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
         var list = (await c.GetFromJsonAsync<TugAssignmentList>($"/api/v1/tug-assignments?vessel={Tug.Id}&job={job.Id}", Ct))!;

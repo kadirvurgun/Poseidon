@@ -64,7 +64,9 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
             assignment.AssignmentPolicyVersion == declarations.Version && assignment.AssignmentPolicyFingerprint == declarations.Fingerprint(),
             declarations.EffectiveStatuses, declarations.PlannedStatuses, declarations.Provenances, declarations.RequireSourceObservation);
         var requirements = assignment.PositionId is { } position
-            ? await db.CrewCompetenceRequirements.AsNoTracking().Where(r => r.VesselId == vessel && r.PositionId == position && r.Status == "ACTIVE")
+            ? await db.CrewCompetenceRequirements.AsNoTracking().Where(r => r.VesselId == vessel && r.PositionId == position && r.Status == "ACTIVE" &&
+                // A requirement counts when its period touches the dates; without dates it always counts.
+                (r.EffectiveFrom == null || r.EffectiveFrom <= window.To) && (r.EffectiveTo == null || r.EffectiveTo >= window.From))
                 .OrderBy(r => r.Id).Take(201).ToArrayAsync(ct) : [];
         var credentials = await db.Credentials.AsNoTracking().Where(c => c.VesselId == vessel && c.AssignmentId == assignment.Id && c.PersonId == assignment.PersonId)
             .OrderBy(c => c.Id).Take(101).ToArrayAsync(ct);

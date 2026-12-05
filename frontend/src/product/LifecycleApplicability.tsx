@@ -16,6 +16,9 @@ import * as directory from './api';
 import { isGuid } from './identifiers';
 import { timestamp } from './date-validation';
 import type { Capabilities, Evaluation, FrozenCommand, Page, RuleDraft, HistoryItem } from './applicability-api';
+import { DateTimeText } from '../components/DateTimeText';
+import { presentationText } from '../i18n/presentation';
+import { codeLabel } from '../lib/code-label';
 type Props = {
     language: AppLocale;
     csrf: string;
@@ -232,11 +235,11 @@ export function LifecycleApplicability({ language, csrf, offline, onDirty, onSav
           <Button type="button" onClick={() => void freeze('review', `rules/${selected.current.id}/review`, { expectedVersion: selected.version, requestedLifecycle: requested, reasonCode: 'REQUEST_REVIEW' })}>{localizedText(language, "pairs.m_c255b69eae61088f")}</Button>
         </fieldset>
         <h3>{localizedText(language, "pairs.m_4f4e6d5860f1e82a")}</h3>
-        {ruleHistory?.items.map(row => <details key={row.current.revision}><summary>{row.current.revision} · {row.current.lifecycle} · {row.current.requestedLifecycle} · {row.current.reviewStatus}</summary><p>{row.current.savedAt}</p><pre className="register-hash">{row.current.hash}</pre><pre>{row.current.ruleJson ?? '—'}</pre></details>)}
+        {ruleHistory?.items.map(row => <details key={row.current.revision}><summary>{row.current.revision} · {row.current.lifecycle} · {row.current.requestedLifecycle} · {row.current.reviewStatus}</summary><p><DateTimeText value={row.current.savedAt}/></p><pre className="register-hash">{row.current.hash}</pre><pre>{row.current.ruleJson ?? '—'}</pre></details>)}
         {paging(ruleHistory, ruleHistoryOffset, setRuleHistoryOffset)}
       </>}
       <fieldset disabled={locked || dirty || offline || !caps.canEvaluate}><legend>{localizedText(language, "pairs.m_8c2a0dc2d55145a6")}</legend>
-        <label>{localizedText(language, "pairs.m_ba91f7fe5286366c")}<select value={vessel} onChange={e => { setVessel(e.target.value); setEvaluation(null); setHistoryOffset(0); }}><option value="">{localizedText(language, "pairs.m_2bf32faa5cd6ab8a")}</option>{vessel && !vessels.some(v => v.id === vessel) && <option value={vessel}>{vessel}</option>}{vessels.map(v => <option key={v.id} value={v.id}>{v.name} · {v.kind}</option>)}</select></label>
+        <label>{localizedText(language, "pairs.m_ba91f7fe5286366c")}<select value={vessel} onChange={e => { setVessel(e.target.value); setEvaluation(null); setHistoryOffset(0); }}><option value="">{localizedText(language, "pairs.m_2bf32faa5cd6ab8a")}</option>{vessel && !vessels.some(v => v.id === vessel) && <option value={vessel}>{presentationText('code.unknown', undefined, language)}</option>}{vessels.map(v => <option key={v.id} value={v.id}>{v.name} · {codeLabel(v.kind, language)}</option>)}</select></label>
         {paging({ hasMore: moreVessels }, vesselPage, setVesselPage)}
         {rows?.items.map(row => <label key={row.current.id}><input type="checkbox" disabled={!row.current.rule} checked={checked.includes(row.current.id)} onChange={e => setChecked(v => e.target.checked ? [...v, row.current.id] : v.filter(id => id !== row.current.id))}/>{row.current.id}</label>)}
         <label>{localizedText(language, "pairs.m_36def52bd0e188bc")}<input value={asOf} maxLength={40} onChange={e => setAsOf(e.target.value)}/></label>
@@ -253,7 +256,7 @@ export function LifecycleApplicability({ language, csrf, offline, onDirty, onSav
       <OwningEvaluationSelector key={vessel} vessel={vessel} language={language} offline={offline} disabled={locked} onChange={v => setOwningInputs(previous => v ? { ...previous, ...v } : previous ? { ...previous, operationId: null, cargoPlanId: null, winchFitmentId: null } : null)}/>
       <Button disabled={locked || dirty || offline || !vessel || checked.length === 0 || !caps?.canEvaluate} onClick={() => void freeze('evaluate', 'applicability/evaluate', { vesselId: vessel, ruleIds: checked, asOf: null, owningInputs })}>{localizedText(language, "pairs.m_8c47453afe8d875c")}</Button>
       {evaluation?.authoritative && <><Button disabled={offline || saving} onClick={() => { const c = new AbortController(); qualification.current(evaluation.id, c.signal).then(v => setCurrentState({ ...v, id: evaluation.id })).catch(() => setCurrentState({ id: evaluation.id, current: false, causes: ['EVALUATION_UNAVAILABLE'] })); }}>{localizedText(language, "pairs.m_e654f741ae6ef5bc")}</Button><p role="status">{currentState?.id === evaluation.id ? currentState.current ? localizedText(language, "pairs.m_46402d63c780a37b") : `${localizedText(language, "pairs.m_6edb7d9a4aca3fd7")}: ${currentState.causes.join(' · ')}` : localizedText(language, "pairs.m_8e993843da88051b")}</p></>}
-      {evaluation && <section aria-label={localizedText(language, "pairs.m_3d258805ad3da5d0")}><h3>{evaluation.authoritative ? localizedText(language, "pairs.m_5c0384d5869105f9") : localizedText(language, "pairs.m_d67ccbef4e42cd66")}</h3><p>{evaluation.asOf} · {evaluation.snapshotHash}</p>{evaluation.conflicts.map(c => <p role="alert" key={`${c.code}:${c.target}`}>{localizedText(language, "pairs.m_4f994eae441a6ee3")} {c.target} · {c.ruleReferences.join(' · ')}</p>)}<ApplicabilityReasonView results={evaluation.results} language={language}/><CapturedEvaluationInputs inputs={evaluation.snapshot} inputHash={evaluation.snapshotHash} ruleSetHash={evaluation.ruleSetHash} language={language}/></section>}
+      {evaluation && <section aria-label={localizedText(language, "pairs.m_3d258805ad3da5d0")}><h3>{evaluation.authoritative ? localizedText(language, "pairs.m_5c0384d5869105f9") : localizedText(language, "pairs.m_d67ccbef4e42cd66")}</h3><p><DateTimeText value={evaluation.asOf}/> · {evaluation.snapshotHash}</p>{evaluation.conflicts.map(c => <p role="alert" key={`${c.code}:${c.target}`}>{localizedText(language, "pairs.m_4f994eae441a6ee3")} {c.target} · {c.ruleReferences.join(' · ')}</p>)}<ApplicabilityReasonView results={evaluation.results} language={language}/><CapturedEvaluationInputs inputs={evaluation.snapshot} inputHash={evaluation.snapshotHash} ruleSetHash={evaluation.ruleSetHash} language={language}/></section>}
       {vessel && <section aria-label={localizedText(language, "pairs.m_1b73e15dd8a526c3")}><h3>{localizedText(language, "pairs.m_1b73e15dd8a526c3")}</h3>{!history ? <p role="status">{localizedText(language, "pairs.m_9e04b8b6eafff876")}</p> : history.items.length === 0 ? <p>{localizedText(language, "pairs.m_420e5835187133da")}</p> : history.items.map(row => <Button type="button" disabled={saving || offline} key={row.id} onClick={() => {
                         const c = new AbortController();
                         const timer = setTimeout(() => c.abort(), 15000);
@@ -264,7 +267,7 @@ export function LifecycleApplicability({ language, csrf, offline, onDirty, onSav
                             if (row.vesselId === liveVessel.current)
                                 setError(e instanceof directory.ApiError ? e.status : 0);
                         }).finally(() => clearTimeout(timer));
-                    }}>{row.asOf} · {localizedText(language, "pairs.m_9c88fc0eef9f2aa9")}</Button>)}{paging(history, historyOffset, setHistoryOffset)}</section>}
+                    }}><DateTimeText value={row.asOf}/> · {localizedText(language, "pairs.m_9c88fc0eef9f2aa9")}</Button>)}{paging(history, historyOffset, setHistoryOffset)}</section>}
     </>}
     {frozen && <Button type="button" disabled={offline || saving || conflict} onClick={() => void send(frozen)}>{localizedText(language, "pairs.m_71c9516fa1dbb80c")}</Button>}
     {(dirty || frozen || conflict) && <><p role="status">{localizedText(language, "pairs.m_1a4ea6bacbf91b32")}</p><Button type="button" disabled={saving} onClick={() => { setDirty(false); setFrozen(null); setConflict(false); setSelected(null); setRuleJson(''); setSource(''); setSourceRevision(''); setRequirement(''); setRequirementRevision(''); setAttempt(v => v + 1); setError(null); }}>{localizedText(language, "pairs.m_10e1dc6328309ecd")}</Button></>}
