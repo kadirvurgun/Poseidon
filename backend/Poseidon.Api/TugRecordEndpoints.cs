@@ -40,14 +40,16 @@ public sealed record TugRecordExecutionDto(Guid Id, Guid TugId, string State, st
 public sealed record TugClosureStepDto(long Sequence, string Action, string? Outcome, string? Note, string? Reason, RuleAnswer[] Answers, CompanyRuleRefDto? Rule, Guid ActorId, DateTimeOffset RecordedAt,
     TugClosureDeviationDto[] Deviations);
 // Kind: REJECTED (another person rejected the record of the operation) | NO_EVIDENCE (checked without any evidence entry). Answer: what the request says about it.
-public sealed record TugClosureDeviationDto(Guid ExecutionId, Guid TugId, string Kind, string? Answer);
+// Reason: the text of the person who rejected the check (REJECTED only); the reader sees it because every tug of the job is visible to a person who asks or decides.
+public sealed record TugClosureDeviationDto(Guid ExecutionId, Guid TugId, string Kind, string? Answer, string? Reason);
 // Calculated from the records of the job. RiskState: LINKED | NONE | ACCESS_REQUIRED. ActualEnd stays empty while an execution runs or a tug is hidden from the reader.
 public sealed record TugJobRecordDto(Guid VesselId, Guid JobId, uint Version, string Status, TugRecordAssignmentDto[] Assignments, Guid? LeadTug, Guid? TowMaster, string? Channel, string? StandbyChannel,
     Guid? PlanId, string? PlanState, long? PlanRevision, Guid? BriefingId, string? BriefingState, string? Weather, string? Wind, string? SeaState, string RiskState, string? RiskNo, Guid? RiskId, Guid? RiskVessel,
     DateTimeOffset? ActualStart, DateTimeOffset? ActualEnd, TugRecordExecutionDto[] Executions, int Evidence, bool HiddenTugs, DateTimeOffset? ClosedAt,
     CompanyRuleRefDto? Rule, string[] Blockers, TugClosureDeviationDto[] Deviations, TugClosureStepDto[] Steps, bool CanRequest, bool CanDecide, bool CanWithdraw,
-    // Why the reader cannot decide an open request: PERMISSION_REQUIRED | PERSON_REQUIRED | TOOK_PART; empty when nothing is open or the reader can decide.
-    string? CannotDecide, DateTimeOffset? BriefingAt, string Meaning = "RecordCompleteness;NoSafetyStatement", string SourceVersion = TugJobClosurePolicy.SourceVersion);
+    // Why the reader cannot decide an open request: PERMISSION_REQUIRED | PERSON_REQUIRED | TOOK_PART | TUG_NOT_VISIBLE; empty when nothing is open or the reader can decide.
+    // CannotRequest: TUG_NOT_VISIBLE when the reader could ask but cannot see every tug of the job. Neither names the tug.
+    string? CannotDecide, string? CannotRequest, DateTimeOffset? BriefingAt, string Meaning = "RecordCompleteness;NoSafetyStatement", string SourceVersion = TugJobClosurePolicy.SourceVersion);
 
 // One job with the names of the people, tugs and roles in it, what can be chosen in its link fields, and its closing (60.02 paragraph 95-102).
 public static class TugRecordEndpoints
@@ -243,7 +245,21 @@ public static class TugRecordEndpoints
         return Results.Json(dto, RiskCommands.Json);
     }
 
-    private sealed record JobFacts(TugClosureFacts Facts, TowageExecution[] Executions, TugAssignmentProposal[] Assignments);
+    private sealed record JobFacts(TugClosureFacts Facts, TowageExecution[] Executions, TugAssignmentProposal[] Assignments)
+    {
+        public Guid[] Tugs => [.. Executions.Select(x => x.TugId).Union(Assignments.Select(p => p.TugId))];
+    }
+    // QA M7: asking and deciding answer for every operation of the job, so the person has to see every tug of it.
+    private static async Task<bool> SeesEveryTug(PoseidonDbContext db, TrustedActor a, JobFacts f, CancellationToken ct)
+    {
+        var tugs = f.Tugs; return tugs.Length == await TugReadinessHttp.Tugs(db, a).CountAsync(v => tugs.Contains(v.Id), ct);
+    }
+    // The text of the latest rejection of each operation, read from its ledger.
+    private static async Task<Dictionary<Guid, string?>> Rejections(PoseidonDbContext db, Guid[] executions, CancellationToken ct)
+    {
+        var rows = await db.TowageExecutionEvents.AsNoTracking().Where(e => executions.Contains(e.ExecutionId) && e.Kind == "VERIFICATION_REJECTED").Select(e => new { e.ExecutionId, e.Sequence, e.PayloadJson }).ToArrayAsync(ct);
+        return rows.GroupBy(r => r.ExecutionId).ToDictionary(g => g.Key, g => { try { return TowageExecutionPolicy.Payload(g.MaxBy(r => r.Sequence)!.PayloadJson).Reason; } catch (Exception e) when (e is JsonException or InvalidDataException) { return null; } });
+    }
     private static async Task<JobFacts> Facts(PoseidonDbContext db, TugJob job, CancellationToken ct)
     {
         var executions = await db.TowageExecutions.AsNoTracking().Where(x => x.VesselId == job.VesselId && x.JobId == job.Id).OrderBy(x => x.StartedAt).ThenBy(x => x.Id).ToArrayAsync(ct);
@@ -283,7 +299,10 @@ public static class TugRecordEndpoints
         var writes = submitted && Writes(h, a, vessel); Guid[] authors = submitted && open ? await Authors(db, job, f.Executions, ct) : []; var verifies = submitted && open && Verifies(h, a) && !authors.Contains(a.Id);
         // Only the person who asked takes the request back.
         var asker = open && closures[^1].ActorId == a.Id;
-        var cannot = !submitted || !open || verifies ? null : !(a.CanReadTug && a.HasWriteAttribution && a.Permissions.Contains(TugJobClosurePolicy.ClosePermission)) ? "PERMISSION_REQUIRED" : !HumanMembership.Is(h, a) ? "PERSON_REQUIRED" : "TOOK_PART";
+        var blind = f.Tugs.Any(t => !visible.Contains(t)); var mayDecide = verifies; verifies = verifies && !blind;
+        var cannot = !submitted || !open || verifies ? null : !(a.CanReadTug && a.HasWriteAttribution && a.Permissions.Contains(TugJobClosurePolicy.ClosePermission)) ? "PERMISSION_REQUIRED" : !HumanMembership.Is(h, a) ? "PERSON_REQUIRED"
+            : mayDecide ? "TUG_NOT_VISIBLE" : "TOOK_PART";
+        var mayAsk = writes && !open && current != null; var reasons = await Rejections(db, shownIds, ct);
         return new TugJobRecordDto(vessel, id, job.Version, job.Status, [.. f.Assignments.Where(p => visible.Contains(p.TugId)).Select(p => new TugRecordAssignmentDto(p.TugId, p.Role, p.MasterAck, p.PlannedStart, p.PlannedEnd))], lead,
             lead == null ? null : briefing?.Participants.Where(p => p.Role == "TUG_MASTER" && p.TugId == lead).Select(p => (Guid?)p.ActorId).FirstOrDefault(), plan?.Content.Communication.PrimaryChannel, plan?.Content.Communication.StandbyChannel,
             plan?.Id, plan?.State, plan?.Revision, towage.Briefing?.Id, towage.Briefing?.State, briefing?.Weather, briefing?.Wind, briefing?.SeaState,
@@ -291,10 +310,11 @@ public static class TugRecordEndpoints
             shown.Length == 0 ? null : shown.Min(x => x.StartedAt), hidden || shown.Length == 0 || shown.Any(x => x.EndedAt == null) ? null : shown.Max(x => x.EndedAt),
             [.. shown.Select(x => new TugRecordExecutionDto(x.Id, x.TugId, x.State, x.VerificationState, x.StartedAt, x.EndedAt, x.StartedBy, evidence.GetValueOrDefault(x.Id)))], evidence.Values.Sum(), hidden, job.ClosedAt,
             CompanyRuleEndpoints.Ref(current), TugJobLifecycle.Final(job.Status) ? [] : TugJobClosurePolicy.Blockers(f.Facts, null),
-            TugJobLifecycle.Final(job.Status) ? [] : [.. TugJobClosurePolicy.Deviations(f.Facts).Select(d => (d, x: f.Facts.Executions.Single(e => e.Id == d.Execution))).Where(p => visible.Contains(p.x.TugId)).Select(p => new TugClosureDeviationDto(p.d.Execution, p.x.TugId, p.d.Kind, null))],
+            TugJobLifecycle.Final(job.Status) ? [] : [.. TugJobClosurePolicy.Deviations(f.Facts).Select(d => (d, x: f.Facts.Executions.Single(e => e.Id == d.Execution))).Where(p => visible.Contains(p.x.TugId)).Select(p => new TugClosureDeviationDto(p.d.Execution, p.x.TugId, p.d.Kind, null, Reason(p.d.Kind, p.d.Execution)))],
             [.. closures.Select(c => new TugClosureStepDto(c.Sequence, c.Action, c.Outcome, c.Note, c.Reason, Stored<RuleAnswer>(c.AnswersJson), CompanyRuleEndpoints.Ref(rules.GetValueOrDefault(c.RuleId)), c.ActorId, c.RecordedAt,
-                [.. Stored<TugClosureExecution>(c.ExecutionsJson).Where(x => x.Answer != null && visible.Contains(x.TugId)).Select(x => new TugClosureDeviationDto(x.Id, x.TugId, x.Deviation ?? "", x.Answer))]))],
-            writes && !open && current != null, verifies, writes && asker, cannot, towage.BriefingRow?.SavedAt);
+                [.. Stored<TugClosureExecution>(c.ExecutionsJson).Where(x => x.Answer != null && visible.Contains(x.TugId)).Select(x => new TugClosureDeviationDto(x.Id, x.TugId, x.Deviation ?? "", x.Answer, Reason(x.Deviation, x.Id)))]))],
+            mayAsk && !blind, verifies, writes && asker, cannot, mayAsk && blind ? "TUG_NOT_VISIBLE" : null, towage.BriefingRow?.SavedAt);
+        string? Reason(string? kind, Guid execution) => kind == TugJobClosurePolicy.Rejected ? reasons.GetValueOrDefault(execution) : null;
     }
     private static T[] Stored<T>(string json) => JsonSerializer.Deserialize<T[]>(json, RiskCommands.Json) ?? [];
 
@@ -316,12 +336,14 @@ public static class TugRecordEndpoints
         if (await CompanyRuleEndpoints.Current(c.Db, CompanyRulePolicy.TugClosure, c.Ct) is not { } rule) return RiskOutcome.Fail(422, "rule_not_approved");
         if (rule.Id != cmd.RuleId) return RiskOutcome.Fail(409, "rule_changed");
         var items = CompanyRuleEndpoints.Content(rule).Items; if (!CompanyRulePolicy.ValidAnswers(items, cmd.Answers, CompanyRulePolicy.CheckAnswers)) return RiskOutcome.Fail(400, "validation_failed");
-        var facts = (await Facts(c.Db, job, c.Ct)).Facts; string[] missing = [.. TugJobClosurePolicy.Blockers(facts, cmd.Outcome), .. CompanyRulePolicy.Open(items, cmd.Answers).Select(k => "rule:" + k)];
+        var jobFacts = await Facts(c.Db, job, c.Ct); if (!await SeesEveryTug(c.Db, c.Actor, jobFacts, c.Ct)) return RiskOutcome.Fail(403, "tug_not_visible");
+        var facts = jobFacts.Facts; string[] missing = [.. TugJobClosurePolicy.Blockers(facts, cmd.Outcome), .. CompanyRulePolicy.Open(items, cmd.Answers).Select(k => "rule:" + k)];
         // A deviation that can no longer be corrected is answered in the request; the person who decides reads the answer.
         var deviations = TugJobClosurePolicy.Deviations(facts); var given = cmd.Deviations ?? [];
         if (given.Any(a => deviations.All(d => d.Execution != a.ExecutionId)) || given.GroupBy(a => a.ExecutionId).Any(g => g.Count() > 1)) return RiskOutcome.Fail(400, "validation_failed");
-        missing = [.. missing, .. deviations.Where(d => !given.Any(a => a.ExecutionId == d.Execution && TugJobClosurePolicy.Note(a.Text))).Select(d => "deviation:" + d.Execution)];
         if (missing.Length > 0) return RiskOutcome.Fail(422, "tug_closure_open_points", missing);
+        string[] unanswered = [.. deviations.Where(d => !given.Any(a => a.ExecutionId == d.Execution && TugJobClosurePolicy.Note(a.Text))).Select(d => "deviation:" + d.Execution)];
+        if (unanswered.Length > 0) return RiskOutcome.Fail(422, "tug_closure_deviation_unanswered", unanswered);
         facts = facts with { Executions = [.. facts.Executions.Select(x => deviations.FirstOrDefault(d => d.Execution == x.Id) is { Kind: { } kind } ? x with { Deviation = kind, Answer = given.Single(a => a.ExecutionId == x.Id).Text } : x)] };
         var step = Step(c, job, (latest?.Sequence ?? 0) + 1, TugJobClosurePolicy.Request, rule); step.Outcome = cmd.Outcome; step.Note = cmd.Note;
         step.AnswersJson = JsonSerializer.Serialize(cmd.Answers, RiskCommands.Json); step.ExecutionsJson = JsonSerializer.Serialize(facts.Executions, RiskCommands.Json);
@@ -340,6 +362,7 @@ public static class TugRecordEndpoints
         var refusal = job.Status != TugJobLifecycle.Submitted ? "invalid_state" : TugJobClosurePolicy.Decide(latest?.Action, decision, reason, c.Actor.Id, authors);
         if (refusal != null) return RiskOutcome.Fail(refusal switch { "invalid_state" => 409, "separation_of_duties" => 403, _ => 400 }, refusal);
         if (decision == TugJobClosurePolicy.Withdraw && latest!.ActorId != c.Actor.Id) return RiskOutcome.Fail(403, "separation_of_duties");
+        if (decision != TugJobClosurePolicy.Withdraw && !await SeesEveryTug(c.Db, c.Actor, f, c.Ct)) return RiskOutcome.Fail(403, "tug_not_visible");
         if (latest!.Sequence != sequence || latest.JobRevision != job.Revision) return RiskOutcome.Fail(409, "version_conflict");
         var rule = (await CompanyRuleEndpoints.Pinned(c.Db, latest.RuleId, c.Ct))!;
         if (decision == TugJobClosurePolicy.Close)
