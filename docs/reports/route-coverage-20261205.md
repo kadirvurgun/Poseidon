@@ -9,7 +9,7 @@ Tablo, `frontend/src/product/route-registry.ts` + `App.tsx` rota tablosunun ger�
 
 Bu rapor kabul kaydı değildir: ekranın açılması alanların analizle tam uyumunu kanıtlamaz (PO testi ölçer).
 
-**Toplam 241: AÇILIYOR 187 · ALIAS 34 · EKSİK 20** (ALIAS içinde: ALIAS (ad değişikliği) 4, ALIAS (U-11) 5, ALIAS-PARTIAL 15, ALIAS-FULL 10)
+**Toplam 241: AÇILIYOR 194 · ALIAS 34 · EKSİK 13** (ALIAS içinde: ALIAS (ad değişikliği) 4, ALIAS (U-11) 5, ALIAS-PARTIAL 15, ALIAS-FULL 10)
 
 ## Kanonik araç bağlamı (U-16)
 
@@ -227,13 +227,13 @@ Her ekranın okuyucusu biçimi belirler: komuta/rol panoları, mevzuat, römork�
 | `cyber-control` | Sistem ve Ayarlar | 13.05 #120 Siber Emniyet Kontrol Kütüphanesi | AÇILIYOR | `/app/cyber-control` (CommandDashboardWorkspace) | `/app/cyber-control?vessel={v}` (CommandDashboardWorkspace) | query |
 | `cyber-readiness` | Sistem ve Ayarlar | 13.05 #121 Siber Hazırlık | AÇILIYOR | `/app/cyber-readiness` (CommandDashboardWorkspace) | `/app/cyber-readiness?vessel={v}` (CommandDashboardWorkspace) | query |
 | `cyber-incident` | Sistem ve Ayarlar | 13.05 #122 Siber Olay Müdahalesi | AÇILIYOR | `/app/cyber-incident` (CommandDashboardWorkspace) | `/app/cyber-incident?vessel={v}` (CommandDashboardWorkspace) | query |
-| `ptw-center` | PTW | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
-| `ptw-application` | PTW | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
-| `ptw-hazard-controls` | PTW | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
-| `ptw-isolation` | PTW | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
-| `ptw-gas-check` | PTW | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
-| `ptw-approval` | PTW | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
-| `ptw-closeout` | PTW | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
+| `ptw-center` | PTW | v6 kapsam matrisi (doc.txt U-01); 50.01 Rev3 N19-N39 | AÇILIYOR | `/app/ptw-center` (PermitToWorkWorkspace) | `/app/ptw-center?vessel={v}` (PermitToWorkWorkspace) | query |
+| `ptw-application` | PTW | v6 kapsam matrisi (doc.txt U-01); 50.01 Rev3 N19-N39 | AÇILIYOR | `/app/ptw-application` (PermitToWorkWorkspace) | `/app/ptw-application?vessel={v}` (PermitToWorkWorkspace) | query |
+| `ptw-hazard-controls` | PTW | v6 kapsam matrisi (doc.txt U-01); 50.01 Rev3 N19-N39 | AÇILIYOR | `/app/ptw-hazard-controls` (PermitToWorkWorkspace) | `/app/ptw-hazard-controls?vessel={v}` (PermitToWorkWorkspace) | query |
+| `ptw-isolation` | PTW | v6 kapsam matrisi (doc.txt U-01); 50.01 Rev3 N19-N39 | AÇILIYOR | `/app/ptw-isolation` (PermitToWorkWorkspace) | `/app/ptw-isolation?vessel={v}` (PermitToWorkWorkspace) | query |
+| `ptw-gas-check` | PTW | v6 kapsam matrisi (doc.txt U-01); 50.01 Rev3 N19-N39 | AÇILIYOR | `/app/ptw-gas-check` (PermitToWorkWorkspace) | `/app/ptw-gas-check?vessel={v}` (PermitToWorkWorkspace) | query |
+| `ptw-approval` | PTW | v6 kapsam matrisi (doc.txt U-01); 50.01 Rev3 N19-N39 | AÇILIYOR | `/app/ptw-approval` (PermitToWorkWorkspace) | `/app/ptw-approval?vessel={v}` (PermitToWorkWorkspace) | query |
+| `ptw-closeout` | PTW | v6 kapsam matrisi (doc.txt U-01); 50.01 Rev3 N19-N39 | AÇILIYOR | `/app/ptw-closeout` (PermitToWorkWorkspace) | `/app/ptw-closeout?vessel={v}` (PermitToWorkWorkspace) | query |
 | `idea-inbox` | Öneri | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
 | `idea-new` | Öneri | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |
 | `idea-evaluation` | Öneri | v6 kapsam matrisi (doc.txt U-01) | EKSİK | Sayfa bulunamadı | Sayfa bulunamadı | — |

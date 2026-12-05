@@ -1,0 +1,123 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { changeAppLanguage } from '../i18n'
+import { PermitToWorkWorkspace, authorizationTone, checkTone, readPermitRoute } from './PermitToWorkWorkspace'
+import { decodePermit, decodePermitPage, emptyPermit, hazardsFromRisk, parseReading, permitFieldErrors } from './permit-api'
+import { techActor, techTenant, techVessel } from './technical-records-test-fixtures'
+
+// PTW (50.01 Rev3 N19-N39, PF01-PF05). Synthetic FICTIONAL data only.
+const id = (n: number) => `66666666-6666-4666-8666-${String(n).padStart(12, '0')}`
+const permitId = id(1), at = '2026-12-05T08:00:00Z', hash = 'B'.repeat(64)
+const ok = (key: string) => ({ key, state: 'OK', reasons: [] })
+const gateOpen = ['application', 'work_type', 'risk_assessment', 'hazards', 'isolation', 'gas', 'window', 'independence'].map(ok)
+const content = { ...emptyPermit(), workType: 'HOT_WORK', title: 'FICTIONAL welding', location: 'FICTIONAL engine room', workScope: 'FICTIONAL bracket', plannedFrom: '2026-12-05T07:00:00Z',
+  plannedTo: '2026-12-05T18:00:00Z', riskAssessmentId: id(50), team: [{ actorId: id(60), role: 'PERFORMER' }, { actorId: id(61), role: 'SUPERVISOR' }], isolationRequired: 'YES', gasTestRequired: 'YES',
+  hazards: [{ id: id(70), description: 'FICTIONAL fire', sourceHazardId: null, controls: [{ id: id(71), description: 'FICTIONAL fire watch', required: true, confirmation: 'YES' }] }] }
+const permit = (over: Record<string, unknown> = {}) => ({ id: permitId, vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Ship', permitNo: 'FICTIONAL-PTW-1', revision: 4, version: 9,
+  state: 'SUBMITTED', stage: 'APPROVAL', authorization: 'UNCONFIRMED', authorizationReasons: ['permit_not_issued'], expired: false, content, hash, team: [], risk: null, isolations: [], gasReadings: [],
+  gasLimits: { o2Min: 19.5, o2Max: 23.5, lelMax: 1, h2sMax: 1, coMax: 25, retestMinutes: 120, ruleRevision: 2 }, gate: gateOpen, missing: [], handback: null, submittedByYou: false, approvedByYou: false,
+  handbackByYou: false, events: [{ revision: 4, action: 'SUBMIT', state: 'SUBMITTED', reason: null, actorIsYou: false, recordedAt: at }], canEdit: false, canIsolate: false, canVerifyIsolation: false,
+  canRecordGas: true, actions: ['APPROVE', 'RETURN', 'REJECT'], provenance: 'UserDeclaredUnverified', savedAt: at, evaluatedAt: at, sourceVersion: '50.01-Rev3', ...over })
+const options = { vesselId: techVessel, canWrite: true, canApprove: true, canVerifyIsolation: true, canRecordGas: true, canClose: true, workTypeRule: 'APPROVED',
+  workTypes: [{ code: 'HOT_WORK', label: 'FICTIONAL hot work' }], riskAssessments: [{ id: id(50), assessmentNo: 'FICTIONAL-RA-1', title: 'FICTIONAL RA', state: 'APPROVED',
+    hazards: [{ id: id(80), description: 'FICTIONAL sparks', controls: [{ id: id(81), description: 'FICTIONAL screen', required: true }] }] }], people: [], gasLimits: null, sourceVersion: '50.01-Rev3' }
+const page = { items: [{ id: permitId, vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Ship', permitNo: 'FICTIONAL-PTW-1', title: 'FICTIONAL welding', workType: 'HOT_WORK',
+  location: 'FICTIONAL engine room', plannedFrom: at, plannedTo: at, state: 'SUBMITTED', stage: 'APPROVAL', authorization: 'UNCONFIRMED', expired: false, savedAt: at }],
+  offset: 0, limit: 25, hasMore: false, stages: ['APPLICATION', 'APPROVAL'], workTypes: [{ code: 'HOT_WORK', label: 'FICTIONAL hot work' }], vessels: [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Ship', canWrite: true }],
+  coverage: ['GasLimitsRuleNotApproved'], evaluatedAt: at }
+
+const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
+function open(path: string, record: unknown, write: (body: Record<string, unknown>) => Response = () => json(record)) {
+  window.history.replaceState(null, '', path)
+  const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+    const route = new URL(url, 'https://synthetic.invalid').pathname.replace('/api/v1/', '')
+    if (route === 'auth/session') return json({ authenticated: true, canRead: true, actorId: techActor, tenantId: techTenant, csrfToken: 'synthetic-csrf' })
+    if (init?.method === 'POST' || init?.method === 'PUT') return write(JSON.parse(String(init.body)) as Record<string, unknown>)
+    return route === 'hse/permits' ? json(page) : route === 'hse/permits/options' ? json(options) : route === 'hse/permits/' + permitId ? json(record) : json({ code: 'permission_denied' }, 403)
+  })
+  vi.stubGlobal('fetch', fetch)
+  render(<PermitToWorkWorkspace/>)
+  return () => fetch.mock.calls.filter(([, init]) => init?.method === 'POST' || init?.method === 'PUT').map(([url, init]) => ({ url: String(url), body: JSON.parse(String(init!.body)) as Record<string, unknown> }))
+}
+beforeEach(async () => { vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true); await changeAppLanguage('en', false) })
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
+
+describe('contract and helpers', () => {
+  it('reads the seven routes and refuses foreign parameters', () => {
+    expect(readPermitRoute({ pathname: '/app/ptw-gas-check', search: `?vessel=${techVessel}&permit=${permitId}` })).toMatchObject({ screen: 'ptw-gas-check', vessel: techVessel, permit: permitId, invalid: false })
+    expect(readPermitRoute({ pathname: '/app/ptw-center', search: '?stage=APPROVAL&workType=HOT_WORK' })).toMatchObject({ stage: 'APPROVAL', workType: 'HOT_WORK', invalid: false })
+    expect(readPermitRoute({ pathname: '/app/ptw-approval', search: `?permit=${permitId}` }).invalid).toBe(true)
+    expect(readPermitRoute({ pathname: '/app/ptw-approval', search: '?tenant=x' }).invalid).toBe(true)
+    expect(readPermitRoute({ pathname: '/app/ptw-isolation', search: '?stage=ACTIVE' }).invalid).toBe(true)
+  })
+  it('never accepts a VALID authorization outside ACTIVE or an approval step on another state', () => {
+    expect(decodePermit(permit(), techVessel, permitId).state).toBe('SUBMITTED')
+    expect(() => decodePermit(permit({ authorization: 'VALID' }), techVessel)).toThrow()
+    expect(decodePermit(permit({ state: 'ACTIVE', stage: 'ACTIVE', authorization: 'VALID', actions: [] }), techVessel).authorization).toBe('VALID')
+    expect(() => decodePermit(permit({ state: 'DRAFT', actions: ['APPROVE'] }), techVessel)).toThrow()
+    expect(() => decodePermit(permit({ gate: [{ key: 'gas', state: 'READY', reasons: [] }] }), techVessel)).toThrow()
+    expect(() => decodePermit(permit(), techTenant)).toThrow()
+    expect(() => decodePermitPage({ ...page, items: [{ ...page.items[0], authorization: 'VALID' }] })).toThrow()
+  })
+  it('keeps unknown apart from success in every tone', () => {
+    expect(authorizationTone('UNCONFIRMED')).toBe('unknown'); expect(checkTone('UNKNOWN')).toBe('unknown'); expect(authorizationTone('VALID')).toBe('success'); expect(checkTone('BLOCKED')).toBe('danger')
+  })
+  it('takes hazards over unconfirmed, names field errors and keeps an empty reading unmeasured', () => {
+    const [h] = hazardsFromRisk(options.riskAssessments[0])
+    expect(h.sourceHazardId).toBe(id(80)); expect(h.controls[0].confirmation).toBeNull()
+    expect(permitFieldErrors({ ...emptyPermit(), plannedFrom: '2026-12-05T10:00:00Z', plannedTo: '2026-12-05T09:00:00Z' })).toEqual({ planned_to: ['window_order'] })
+    expect(parseReading('')).toBeNull(); expect(parseReading('20,9')).toBe(20.9); expect(parseReading('1.234')).toBe('invalid')
+  })
+})
+
+describe('screens', () => {
+  it('register lists permits with stage and authorization, and names the missing company rule', async () => {
+    open('/app/ptw-center', permit())
+    expect(await screen.findByRole('button', { name: 'FICTIONAL-PTW-1' })).toBeInTheDocument()
+    expect(screen.getByText('The company has not approved gas limits yet.')).toBeInTheDocument()
+    expect(document.querySelector('[data-authorization="UNCONFIRMED"]')).toHaveTextContent('Not in force')
+  })
+  it('approval opens only with every prerequisite and sends the human decision with its reason', async () => {
+    const writes = open(`/app/ptw-approval?vessel=${techVessel}&permit=${permitId}`, permit()), user = userEvent.setup()
+    const approve = await screen.findByRole('button', { name: 'Approve the permit' })
+    expect(approve).toBeDisabled()
+    await user.type(screen.getByLabelText('Reason and measures *'), 'FICTIONAL all checks seen on site')
+    expect(approve).toBeEnabled(); await user.click(approve)
+    expect(writes()[0].url).toContain(`hse/permits/${permitId}/steps?vesselId=${techVessel}`)
+    expect(writes()[0].body).toEqual({ expectedVersion: 9, contentHash: hash, action: 'APPROVE', reason: 'FICTIONAL all checks seen on site', handback: null })
+  })
+  it('keeps the approval closed and lists why when a prerequisite is unknown', async () => {
+    const gate = gateOpen.map(g => g.key === 'gas' ? { key: 'gas', state: 'UNKNOWN', reasons: ['gas_limits_rule_missing'] } : g)
+    open(`/app/ptw-approval?vessel=${techVessel}&permit=${permitId}`, permit({ gate })); const user = userEvent.setup()
+    const approve = await screen.findByRole('button', { name: 'Approve the permit' })
+    await user.type(screen.getByLabelText('Reason and measures *'), 'FICTIONAL reason for approval')
+    expect(approve).toBeDisabled()
+    expect(within(screen.getByTestId('approve-blocked')).getByText(/No approved company gas limits/)).toBeInTheDocument()
+    expect(document.querySelector('[data-check="gas"][data-state="UNKNOWN"]')).toHaveTextContent('Unknown')
+  })
+  it('gas test sends the values, keeps an empty value unmeasured and warns outside the company limit', async () => {
+    const writes = open(`/app/ptw-gas-check?vessel=${techVessel}&permit=${permitId}`, permit({ actions: [] })), user = userEvent.setup()
+    await user.type(await screen.findByLabelText('O₂'), '18')
+    expect(screen.getByText(/Outside the company limit/)).toBeInTheDocument()
+    await user.type(screen.getByLabelText('LEL'), '0'); await user.type(screen.getByLabelText('Measuring point'), 'FICTIONAL tank top'); await user.type(screen.getByLabelText('Device'), 'FICTIONAL meter')
+    await user.click(screen.getByRole('button', { name: 'Save reading' }))
+    const body = writes()[0].body
+    expect(writes()[0].url).toContain(`hse/permits/${permitId}/gas-readings?vesselId=${techVessel}`)
+    expect(body).toMatchObject({ expectedVersion: 9, o2: 18, lel: 0, h2s: null, co: null, location: 'FICTIONAL tank top', device: 'FICTIONAL meter', calibrationDueOn: null })
+  })
+  it('isolation offers only the server actions and says another person verifies', async () => {
+    const writes = open(`/app/ptw-isolation?vessel=${techVessel}&permit=${permitId}`, permit({ actions: [],
+      isolations: [{ id: id(90), description: 'FICTIONAL breaker 3', method: 'FICTIONAL lock 12', state: 'APPLIED', appliedByYou: true, appliedAt: at, verifiedByYou: false, verifiedAt: null, removedAt: null, actions: [] },
+        { id: id(91), description: 'FICTIONAL valve 7', method: 'FICTIONAL tag 4', state: 'APPLIED', appliedByYou: false, appliedAt: at, verifiedByYou: false, verifiedAt: null, removedAt: null, actions: ['VERIFY'] }] })), user = userEvent.setup()
+    expect(await screen.findByText('Another person verifies')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Verify' }))
+    expect(writes()[0].body).toEqual({ expectedVersion: 9, pointId: id(91), action: 'VERIFY', description: null, method: null })
+  })
+  it('application names the server refusal on its field and blocks submission until required data exists', async () => {
+    open(`/app/ptw-application?vessel=${techVessel}&permit=${permitId}`, permit({ state: 'DRAFT', stage: 'APPLICATION', canEdit: true, actions: ['CANCEL'], missing: ['location', 'team_supervisor'] }))
+    expect(await screen.findByText('Submission is blocked until these are entered:')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled()
+  })
+})

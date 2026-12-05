@@ -96,6 +96,14 @@ public static class CompanyRuleFixtures
         // A draft only: the method stays unapproved until another person approves it, so no seeded load line check reads READY.
         CompanyRulePolicy.LoadLineMethods => CompanyRuleContent.Empty with { Title = "FICTIONAL load line comparison methods", Basis = Basis, Items =
             [new("FIC-DIRECT-DRAFT", "FICTIONAL direct reading of each draft against the draft of the recorded mark", null, null, null)] },
+        // PTW lists and thresholds stay drafts: no permit gate opens until a person approves the company's own values.
+        CompanyRulePolicy.PtwWorkTypes => CompanyRuleContent.Empty with { Title = "FICTIONAL permit work types", Basis = Basis, Items =
+            [new("HOT_WORK", "FICTIONAL hot work", null, null, null), new("ENCLOSED_SPACE", "FICTIONAL enclosed space entry", null, null, null), new("WORK_AT_HEIGHT", "FICTIONAL work at height", null, null, null),
+             new("ELECTRICAL", "FICTIONAL electrical work", null, null, null), new("LIFTING", "FICTIONAL lifting operation", null, null, null)] },
+        // FICTIONAL numbers for testing the screens only; they are not expert thresholds and no product default.
+        CompanyRulePolicy.PtwGasLimits => CompanyRuleContent.Empty with { Title = "FICTIONAL gas limits for testing", Basis = Basis, Items =
+            [new("O2-MIN", "19.5", PermitToWorkPolicy.O2Min, null, null), new("O2-MAX", "23.5", PermitToWorkPolicy.O2Max, null, null), new("LEL-MAX", "1", PermitToWorkPolicy.LelMax, null, null),
+             new("H2S-MAX", "1", PermitToWorkPolicy.H2sMax, null, null), new("CO-MAX", "25", PermitToWorkPolicy.CoMax, null, null), new("RETEST", "120", PermitToWorkPolicy.RetestMinutes, null, null)] },
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

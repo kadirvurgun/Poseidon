@@ -176,6 +176,7 @@ const labels: Record<string, {
     'user-admin': { tr: sourceText("tr", "pairs.m_7c3d9a1e5b2f4a68"), en: sourceText("en", "pairs.m_7c3d9a1e5b2f4a68"), icon: UserCog, group: 'workspace' },
     'tenant-configuration': { tr: sourceText("tr", "pairs.m_54010c24e7a1b301"), en: sourceText("en", "pairs.m_54010c24e7a1b301"), icon: SlidersHorizontal, group: 'workspace' },
     'high-risk-work': { tr: sourceText("tr", "pairs.m_04076d4cdaa5ec7d"), en: sourceText("en", "pairs.m_04076d4cdaa5ec7d"), icon: ShieldCheck, group: 'assurance' },
+    'ptw-center': { tr: sourceText("tr", "pairs.m_9a0c1205b0000001"), en: sourceText("en", "pairs.m_9a0c1205b0000001"), icon: ShieldCheck, group: 'assurance' },
     'work-order-center': { tr: sourceText("tr", "pairs.m_8b20599d8e3aae73"), en: sourceText("en", "pairs.m_8b20599d8e3aae73"), icon: ClipboardList, group: 'operations' },
     'critical-spares': { tr: sourceText("tr", "pairs.m_5e7a1c0d2b4f9b10"), en: sourceText("en", "pairs.m_5e7a1c0d2b4f9b10"), icon: ClipboardList, group: 'operations' },
     defects: { tr: sourceText("tr", "pairs.m_e3d6ff22743649dc"), en: sourceText("en", "pairs.m_e3d6ff22743649dc"), icon: Wrench, group: 'operations' },

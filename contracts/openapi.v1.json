@@ -15151,6 +15151,327 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/hse/permits": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "PermitList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermitPageDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "PermitCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermitCreateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermitDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/hse/permits/options": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "PermitOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermitOptionsDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/hse/permits/{id}": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "PermitRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermitDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/hse/permits/{id}/draft": {
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "PermitUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermitUpdateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermitDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/hse/permits/{id}/steps": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "PermitStep",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermitStepCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermitDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/hse/permits/{id}/isolations": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "PermitIsolationRecord",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermitIsolationCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermitDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/hse/permits/{id}/gas-readings": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "PermitGasRecord",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermitGasCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermitDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/vessels/{vessel}/arrival-assessments": {
       "get": {
         "tags": [
@@ -84153,6 +84474,1234 @@
           },
           "grantable": {
             "type": "boolean"
+          }
+        }
+      },
+      "PermitCheck": {
+        "required": [
+          "key",
+          "state",
+          "reasons"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PermitContent": {
+        "required": [
+          "workType",
+          "title",
+          "location",
+          "equipment",
+          "workScope",
+          "plannedFrom",
+          "plannedTo",
+          "riskAssessmentId",
+          "team",
+          "isolationRequired",
+          "gasTestRequired",
+          "hazards"
+        ],
+        "type": "object",
+        "properties": {
+          "workType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "location": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "equipment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "workScope": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "plannedFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "plannedTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "riskAssessmentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "team": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitTeamMember"
+            }
+          },
+          "isolationRequired": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gasTestRequired": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hazards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitHazard"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PermitControl": {
+        "required": [
+          "id",
+          "description",
+          "required",
+          "confirmation"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "confirmation": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PermitCreateCommand": {
+        "required": [
+          "id",
+          "permitNo",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "permitNo": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/PermitContent"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PermitDto": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "permitNo",
+          "revision",
+          "version",
+          "state",
+          "stage",
+          "authorization",
+          "authorizationReasons",
+          "expired",
+          "content",
+          "hash",
+          "team",
+          "risk",
+          "isolations",
+          "gasReadings",
+          "gasLimits",
+          "gate",
+          "missing",
+          "handback",
+          "submittedByYou",
+          "approvedByYou",
+          "handbackByYou",
+          "events",
+          "canEdit",
+          "canIsolate",
+          "canVerifyIsolation",
+          "canRecordGas",
+          "actions",
+          "provenance",
+          "savedAt",
+          "evaluatedAt",
+          "sourceVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "permitNo": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "authorization": {
+            "type": "string"
+          },
+          "authorizationReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "content": {
+            "$ref": "#/components/schemas/PermitContent"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "team": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitPersonDto"
+            }
+          },
+          "risk": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PermitRiskDto"
+              }
+            ]
+          },
+          "isolations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitIsolationDto"
+            }
+          },
+          "gasReadings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitGasReadingDto"
+            }
+          },
+          "gasLimits": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PermitGasLimitsDto"
+              }
+            ]
+          },
+          "gate": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitCheck"
+            }
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "handback": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PermitHandback"
+              }
+            ]
+          },
+          "submittedByYou": {
+            "type": "boolean"
+          },
+          "approvedByYou": {
+            "type": "boolean"
+          },
+          "handbackByYou": {
+            "type": "boolean"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitEventDto"
+            }
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canIsolate": {
+            "type": "boolean"
+          },
+          "canVerifyIsolation": {
+            "type": "boolean"
+          },
+          "canRecordGas": {
+            "type": "boolean"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "evaluatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sourceVersion": {
+            "type": "string"
+          }
+        }
+      },
+      "PermitEventDto": {
+        "required": [
+          "revision",
+          "action",
+          "state",
+          "reason",
+          "actorIsYou",
+          "recordedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "action": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actorIsYou": {
+            "type": "boolean"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PermitGasCommand": {
+        "required": [
+          "expectedVersion",
+          "id",
+          "measuredAt",
+          "location",
+          "o2",
+          "lel",
+          "h2s",
+          "co",
+          "device",
+          "calibrationDueOn"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "measuredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "location": {
+            "type": "string"
+          },
+          "o2": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "lel": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "h2s": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "co": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "device": {
+            "type": "string"
+          },
+          "calibrationDueOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PermitGasLimitsDto": {
+        "required": [
+          "o2Min",
+          "o2Max",
+          "lelMax",
+          "h2sMax",
+          "coMax",
+          "retestMinutes",
+          "ruleRevision"
+        ],
+        "type": "object",
+        "properties": {
+          "o2Min": {
+            "type": "number",
+            "format": "double"
+          },
+          "o2Max": {
+            "type": "number",
+            "format": "double"
+          },
+          "lelMax": {
+            "type": "number",
+            "format": "double"
+          },
+          "h2sMax": {
+            "type": "number",
+            "format": "double"
+          },
+          "coMax": {
+            "type": "number",
+            "format": "double"
+          },
+          "retestMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ruleRevision": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PermitGasReadingDto": {
+        "required": [
+          "id",
+          "measuredAt",
+          "location",
+          "o2",
+          "lel",
+          "h2s",
+          "co",
+          "device",
+          "calibrationDueOn",
+          "result",
+          "resultWhenRecorded",
+          "measuredByYou",
+          "recordedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "measuredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "location": {
+            "type": "string"
+          },
+          "o2": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "lel": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "h2s": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "co": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "device": {
+            "type": "string"
+          },
+          "calibrationDueOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "result": {
+            "type": "string"
+          },
+          "resultWhenRecorded": {
+            "type": "string"
+          },
+          "measuredByYou": {
+            "type": "boolean"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PermitHandback": {
+        "required": [
+          "personnelAccounted",
+          "toolsRemoved",
+          "siteRestored",
+          "remarks"
+        ],
+        "type": "object",
+        "properties": {
+          "personnelAccounted": {
+            "type": "string"
+          },
+          "toolsRemoved": {
+            "type": "string"
+          },
+          "siteRestored": {
+            "type": "string"
+          },
+          "remarks": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PermitHazard": {
+        "required": [
+          "id",
+          "description",
+          "sourceHazardId",
+          "controls"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string"
+          },
+          "sourceHazardId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "controls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitControl"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PermitIsolationCommand": {
+        "required": [
+          "expectedVersion",
+          "pointId",
+          "action",
+          "description",
+          "method"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "pointId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "method": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PermitIsolationDto": {
+        "required": [
+          "id",
+          "description",
+          "method",
+          "state",
+          "appliedByYou",
+          "appliedAt",
+          "verifiedByYou",
+          "verifiedAt",
+          "removedAt",
+          "actions"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "appliedByYou": {
+            "type": "boolean"
+          },
+          "appliedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "verifiedByYou": {
+            "type": "boolean"
+          },
+          "verifiedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "removedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PermitListItemDto": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "permitNo",
+          "title",
+          "workType",
+          "location",
+          "plannedFrom",
+          "plannedTo",
+          "state",
+          "stage",
+          "authorization",
+          "expired",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "permitNo": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "workType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "location": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "plannedFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "plannedTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "authorization": {
+            "type": "string"
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PermitOptionsDto": {
+        "required": [
+          "vesselId",
+          "canWrite",
+          "canApprove",
+          "canVerifyIsolation",
+          "canRecordGas",
+          "canClose",
+          "workTypeRule",
+          "workTypes",
+          "riskAssessments",
+          "people",
+          "gasLimits",
+          "sourceVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "canApprove": {
+            "type": "boolean"
+          },
+          "canVerifyIsolation": {
+            "type": "boolean"
+          },
+          "canRecordGas": {
+            "type": "boolean"
+          },
+          "canClose": {
+            "type": "boolean"
+          },
+          "workTypeRule": {
+            "type": "string"
+          },
+          "workTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitWorkTypeDto"
+            }
+          },
+          "riskAssessments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitRiskOptionDto"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SafetyPersonDto"
+            }
+          },
+          "gasLimits": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PermitGasLimitsDto"
+              }
+            ]
+          },
+          "sourceVersion": {
+            "type": "string"
+          }
+        }
+      },
+      "PermitPageDto": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "hasMore",
+          "stages",
+          "workTypes",
+          "vessels",
+          "coverage",
+          "evaluatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitListItemDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "workTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitWorkTypeDto"
+            }
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evaluatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PermitPersonDto": {
+        "required": [
+          "actorId",
+          "role",
+          "accountRoles",
+          "isYou"
+        ],
+        "type": "object",
+        "properties": {
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string"
+          },
+          "accountRoles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isYou": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PermitRiskControlDto": {
+        "required": [
+          "id",
+          "description",
+          "required"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PermitRiskDto": {
+        "required": [
+          "id",
+          "assessmentNo",
+          "title",
+          "state",
+          "pinnedRevision",
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessmentNo": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "pinnedRevision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          }
+        }
+      },
+      "PermitRiskHazardDto": {
+        "required": [
+          "id",
+          "description",
+          "controls"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string"
+          },
+          "controls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitRiskControlDto"
+            }
+          }
+        }
+      },
+      "PermitRiskOptionDto": {
+        "required": [
+          "id",
+          "assessmentNo",
+          "title",
+          "state",
+          "hazards"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessmentNo": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "hazards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitRiskHazardDto"
+            }
+          }
+        }
+      },
+      "PermitStepCommand": {
+        "required": [
+          "expectedVersion",
+          "contentHash",
+          "action",
+          "reason",
+          "handback"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "contentHash": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "handback": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PermitHandback"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PermitTeamMember": {
+        "required": [
+          "actorId",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PermitUpdateCommand": {
+        "required": [
+          "expectedVersion",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "content": {
+            "$ref": "#/components/schemas/PermitContent"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PermitVesselDto": {
+        "required": [
+          "id",
+          "code",
+          "name",
+          "canWrite"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "canWrite": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PermitWorkTypeDto": {
+        "required": [
+          "code",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
           }
         }
       },

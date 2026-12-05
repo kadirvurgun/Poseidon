@@ -37,6 +37,8 @@ const screens: Record<string, RouteEntry> = {
   'system-health': q(), 'notification-escalation': q(), 'offline-conflict-center': q(),
   'safety-events': q(), 'confidential-reporting': q(), 'data-trust-center': q(), 'industry-assurance': q(), 'executive-dashboard': q(),
   'high-risk-work': q('vesselId'),
+  // PTW: the register reads an optional ?vessel=; the record screens read ?vessel= and ?permit=.
+  'ptw-center': q(), 'ptw-application': q(), 'ptw-hazard-controls': q(), 'ptw-isolation': q(), 'ptw-gas-check': q(), 'ptw-approval': q(), 'ptw-closeout': q(),
   // Vessel in the path: the record lists.
   'risk-assessment': p, 'operational-downtime': p, 'audit-ready': p, 'departure-signoff': p, 'regulatory-review': p, 'pms-command-center': p,
   'safety-inbox': p, 'safety-workspace': p, 'safety-command': p, 'dpa-bridge': p, 'masters-command': p, 'management-of-change': p,

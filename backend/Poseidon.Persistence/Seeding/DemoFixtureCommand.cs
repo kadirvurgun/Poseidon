@@ -48,6 +48,8 @@ public static class DemoFixtureCommand
         await IntegrationFixtures.AddMissingSamplesAsync(db, seed.Companies, ct);
         // One FICTIONAL muster list draft without people per ship; a tester completes it and a second account approves it.
         await SafetyRecordFixtures.AddMissingAsync(db, seed.Vessels, ct);
+        // One FICTIONAL incomplete permit-to-work draft per vessel; nothing is submitted, approved or active (PermitToWorkFixtures).
+        await PermitToWorkFixtures.AddMissingAsync(db, seed.Vessels, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }

@@ -66,7 +66,8 @@ public static class HighRiskWorkEndpoints
         // An out-of-scope filter is indistinguishable from an empty one: no existence or count leaks.
         var vessels = scoped.Where(v => (company == null || v.CompanyId == company) && (vesselFilter == null || v.Id == vesselFilter)).ToDictionary(v => v.Id);
         var ids = vessels.Keys.ToArray();
-        var coverage = new List<string> { "PermitToWorkSourceUnavailable", "BarrierHealthSourceUnavailable" };
+        var coverage = new List<string> { "BarrierHealthSourceUnavailable" };
+        if (!PermitToWorkEndpoints.CanRead(a)) coverage.Add("PermitsRequirePtwRead");
         var rows = new List<Candidate>();
         var jobRows = new HashSet<Guid>();
 
@@ -82,7 +83,6 @@ public static class HighRiskWorkEndpoints
                 var (riskState, riskReason) = s.Briefing?.Content.RiskAssessmentId == null ? ("BLOCKED", "RiskAssessmentUnlinked") : TowageBriefingPolicy.RiskState(s.Risk, s.RiskReadable, s.RiskAcknowledgementState);
                 if (s.Risk?.State == RiskPolicy.Returned) riskReason = "RiskAssessmentReturned";
                 why.Add(new("risk", riskState, riskReason, s.Risk?.Id));
-                why.Add(new("permit", HighRiskWorkPolicy.PermitUnknown, "PermitToWorkSourceUnavailable"));
                 // Plan and briefing states are shown as their own dimensions.
                 var plan = s.Plan == null ? new HighRiskDimension("towage_plan", "BLOCKED", "TowagePlanMissing")
                     : s.Plan.State == TowagePlanPolicy.Approved && s.Plan.ApprovedRevision == s.Plan.Revision
@@ -115,7 +115,6 @@ public static class HighRiskWorkEndpoints
             if (r.State == RiskPolicy.Returned) reason = "RiskAssessmentReturned";
             var why = new List<HighRiskDimension> {
                 new("risk", state, reason, r.Id),
-                new("permit", HighRiskWorkPolicy.PermitUnknown, "PermitToWorkSourceUnavailable"),
                 new("critical_barrier", "UNKNOWN", content.Hazards.Any(x => x.BarrierRefs.Length > 0 || x.Controls.Any(c => c.BarrierRefs.Length > 0)) ? "BarrierHealthSourceUnavailable" : "NoCriticalBarrierDeclared"),
                 new("crew", TugReadinessEngine.ReviewRequired, "CrewReadinessSourceUnavailable"),
                 new("equipment", TugReadinessEngine.ReviewRequired, "EquipmentReadinessSourceUnavailable") };
@@ -129,9 +128,14 @@ public static class HighRiskWorkEndpoints
         // paging, so a row whose only critical blocker comes from live tug readiness still sorts first.
         // Bounded by MaxSource tug jobs x MaxProposals live evaluations.
         var candidates = rows.Where(x => workType == null || x.WorkType == workType).ToArray();
+        // The permit of each work comes from the PTW records linked to its risk assessment (effective authorization, never the stored ACTIVE).
+        var permits = await PermitToWorkEndpoints.ForRisks(db, a, ids, [.. candidates.Select(x => x.Risk.Source).OfType<Guid>().Distinct()], now, ct);
         var items = new List<(HighRiskWorkRow Row, DateTimeOffset UpdatedAt)>();
         foreach (var x in candidates) {
             var why = x.Why;
+            var permit = x.Risk.Source is { } riskId && permits.TryGetValue(riskId, out var found) ? found
+                : new HighRiskDimension("permit", HighRiskWorkPolicy.PermitUnknown, PermitToWorkEndpoints.CanRead(a) ? "NoPermitLinked" : "PermitRequiresPtwRead");
+            why.Insert(Math.Min(1, why.Count), permit);
             string crew, equipment, barrier;
             if (x.Job is { } job) {
                 // Live DEV-084 evaluation of every active tug proposal for this job (bounded); worst state wins.
@@ -164,7 +168,7 @@ public static class HighRiskWorkEndpoints
             var dims = why.ToArray();
             var link = x.Kind == "TugJob" ? $"/app/towage-risk-briefing?vessel={x.Vessel.Id:D}&job={x.Id:D}" : $"/app/risk-assessment/{x.Vessel.Id:D}?id={x.Id:D}";
             items.Add((new(x.Kind, x.Id, x.Ref, x.Vessel.Id, x.Vessel.Code, x.Vessel.Name, x.Vessel.Kind.ToString(), x.WorkType, x.PlannedStart, x.Role, x.Risk.State,
-                HighRiskWorkPolicy.PermitUnknown, barrier, crew, equipment, HighRiskWorkPolicy.NextAction(dims), x.OwnerDue, dims,
+                permit.State, barrier, crew, equipment, HighRiskWorkPolicy.NextAction(dims), x.OwnerDue, dims,
                 HighRiskWorkPolicy.Count(dims, "CRITICAL"), HighRiskWorkPolicy.Count(dims, "REVIEW"), link), x.UpdatedAt));
         }
         var filtered = Order(items);

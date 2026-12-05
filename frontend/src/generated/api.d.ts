@@ -6149,6 +6149,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hse/permits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PermitList"];
+        put?: never;
+        post: operations["PermitCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/permits/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PermitOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/permits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PermitRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/permits/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["PermitUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/permits/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PermitStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/permits/{id}/isolations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PermitIsolationRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/permits/{id}/gas-readings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PermitGasRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vessels/{vessel}/arrival-assessments": {
         parameters: {
             query?: never;
@@ -24073,6 +24185,309 @@ export interface components {
             decisionAuthority: boolean;
             delegable: boolean;
             grantable: boolean;
+        };
+        PermitCheck: {
+            key: string;
+            state: string;
+            reasons: string[];
+        };
+        PermitContent: {
+            workType: null | string;
+            title: null | string;
+            location: null | string;
+            equipment: null | string;
+            workScope: null | string;
+            /** Format: date-time */
+            plannedFrom: null | string;
+            /** Format: date-time */
+            plannedTo: null | string;
+            /** Format: uuid */
+            riskAssessmentId: null | string;
+            team: components["schemas"]["PermitTeamMember"][];
+            isolationRequired: null | string;
+            gasTestRequired: null | string;
+            hazards: components["schemas"]["PermitHazard"][];
+        };
+        PermitControl: {
+            /** Format: uuid */
+            id: string;
+            description: string;
+            required: boolean;
+            confirmation: null | string;
+        };
+        PermitCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            permitNo: string;
+            content: components["schemas"]["PermitContent"];
+        };
+        PermitDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            permitNo: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            state: string;
+            stage: string;
+            authorization: string;
+            authorizationReasons: string[];
+            expired: boolean;
+            content: components["schemas"]["PermitContent"];
+            hash: string;
+            team: components["schemas"]["PermitPersonDto"][];
+            risk: null | components["schemas"]["PermitRiskDto"];
+            isolations: components["schemas"]["PermitIsolationDto"][];
+            gasReadings: components["schemas"]["PermitGasReadingDto"][];
+            gasLimits: null | components["schemas"]["PermitGasLimitsDto"];
+            gate: components["schemas"]["PermitCheck"][];
+            missing: string[];
+            handback: null | components["schemas"]["PermitHandback"];
+            submittedByYou: boolean;
+            approvedByYou: boolean;
+            handbackByYou: boolean;
+            events: components["schemas"]["PermitEventDto"][];
+            canEdit: boolean;
+            canIsolate: boolean;
+            canVerifyIsolation: boolean;
+            canRecordGas: boolean;
+            actions: string[];
+            provenance: string;
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: date-time */
+            evaluatedAt: string;
+            sourceVersion: string;
+        };
+        PermitEventDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            reason: null | string;
+            actorIsYou: boolean;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        PermitGasCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            measuredAt: string;
+            location: string;
+            /** Format: double */
+            o2: null | number;
+            /** Format: double */
+            lel: null | number;
+            /** Format: double */
+            h2s: null | number;
+            /** Format: double */
+            co: null | number;
+            device: string;
+            /** Format: date */
+            calibrationDueOn: null | string;
+        };
+        PermitGasLimitsDto: {
+            /** Format: double */
+            o2Min: number;
+            /** Format: double */
+            o2Max: number;
+            /** Format: double */
+            lelMax: number;
+            /** Format: double */
+            h2sMax: number;
+            /** Format: double */
+            coMax: number;
+            /** Format: int32 */
+            retestMinutes: number;
+            /** Format: int64 */
+            ruleRevision: number;
+        };
+        PermitGasReadingDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            measuredAt: string;
+            location: string;
+            /** Format: double */
+            o2: null | number;
+            /** Format: double */
+            lel: null | number;
+            /** Format: double */
+            h2s: null | number;
+            /** Format: double */
+            co: null | number;
+            device: string;
+            /** Format: date */
+            calibrationDueOn: null | string;
+            result: string;
+            resultWhenRecorded: string;
+            measuredByYou: boolean;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        PermitHandback: {
+            personnelAccounted: string;
+            toolsRemoved: string;
+            siteRestored: string;
+            remarks: null | string;
+        };
+        PermitHazard: {
+            /** Format: uuid */
+            id: string;
+            description: string;
+            /** Format: uuid */
+            sourceHazardId: null | string;
+            controls: components["schemas"]["PermitControl"][];
+        };
+        PermitIsolationCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            pointId: string;
+            action: string;
+            description: null | string;
+            method: null | string;
+        };
+        PermitIsolationDto: {
+            /** Format: uuid */
+            id: string;
+            description: string;
+            method: string;
+            state: string;
+            appliedByYou: boolean;
+            /** Format: date-time */
+            appliedAt: null | string;
+            verifiedByYou: boolean;
+            /** Format: date-time */
+            verifiedAt: null | string;
+            /** Format: date-time */
+            removedAt: null | string;
+            actions: string[];
+        };
+        PermitListItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            permitNo: string;
+            title: null | string;
+            workType: null | string;
+            location: null | string;
+            /** Format: date-time */
+            plannedFrom: null | string;
+            /** Format: date-time */
+            plannedTo: null | string;
+            state: string;
+            stage: string;
+            authorization: string;
+            expired: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        PermitOptionsDto: {
+            /** Format: uuid */
+            vesselId: string;
+            canWrite: boolean;
+            canApprove: boolean;
+            canVerifyIsolation: boolean;
+            canRecordGas: boolean;
+            canClose: boolean;
+            workTypeRule: string;
+            workTypes: components["schemas"]["PermitWorkTypeDto"][];
+            riskAssessments: components["schemas"]["PermitRiskOptionDto"][];
+            people: components["schemas"]["SafetyPersonDto"][];
+            gasLimits: null | components["schemas"]["PermitGasLimitsDto"];
+            sourceVersion: string;
+        };
+        PermitPageDto: {
+            items: components["schemas"]["PermitListItemDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+            stages: string[];
+            workTypes: components["schemas"]["PermitWorkTypeDto"][];
+            vessels: components["schemas"]["PermitVesselDto"][];
+            coverage: string[];
+            /** Format: date-time */
+            evaluatedAt: string;
+        };
+        PermitPersonDto: {
+            /** Format: uuid */
+            actorId: string;
+            role: string;
+            accountRoles: string[];
+            isYou: boolean;
+        };
+        PermitRiskControlDto: {
+            /** Format: uuid */
+            id: string;
+            description: string;
+            required: boolean;
+        };
+        PermitRiskDto: {
+            /** Format: uuid */
+            id: string;
+            assessmentNo: string;
+            title: null | string;
+            state: string;
+            /** Format: int64 */
+            pinnedRevision: null | number;
+            currency: string;
+        };
+        PermitRiskHazardDto: {
+            /** Format: uuid */
+            id: string;
+            description: string;
+            controls: components["schemas"]["PermitRiskControlDto"][];
+        };
+        PermitRiskOptionDto: {
+            /** Format: uuid */
+            id: string;
+            assessmentNo: string;
+            title: null | string;
+            state: string;
+            hazards: components["schemas"]["PermitRiskHazardDto"][];
+        };
+        PermitStepCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            contentHash: string;
+            action: string;
+            reason: null | string;
+            handback: null | components["schemas"]["PermitHandback"];
+        };
+        PermitTeamMember: {
+            /** Format: uuid */
+            actorId: string;
+            role: string;
+        };
+        PermitUpdateCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["PermitContent"];
+        };
+        PermitVesselDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            canWrite: boolean;
+        };
+        PermitWorkTypeDto: {
+            code: string;
+            label: string;
         };
         PilotChecklistItem: {
             code: string;
@@ -42533,6 +42948,241 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShipRecordDetailDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PermitList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitPageDto"];
+                };
+            };
+        };
+    };
+    PermitCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermitCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PermitOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitOptionsDto"];
+                };
+            };
+        };
+    };
+    PermitRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitDto"];
+                };
+            };
+        };
+    };
+    PermitUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermitUpdateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PermitStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermitStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PermitIsolationRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermitIsolationCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PermitGasRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermitGasCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitDto"];
                 };
             };
             /** @description Unprocessable Entity */

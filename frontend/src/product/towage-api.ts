@@ -131,6 +131,7 @@ export function decodeBriefingView(v: unknown, vessel: string, job: string): Bri
   revisions(v.revisions); authorities(v.authorities)
   return v as unknown as BriefingView
 }
+export const highRiskPermitStates = ['UNKNOWN', 'UNCONFIRMED', 'VALID', 'REVIEW_REQUIRED', 'SUSPENDED', 'EXPIRED', 'CLOSED'] as const
 export function decodeHighRiskPage(v: unknown): HighRiskPage {
   if (!object(v) || !list(v.items, 20) || !int(v.offset) || !int(v.limit, 1) || typeof v.hasMore !== 'boolean' || !strings(v.coverage, 32) || !list(v.vessels, 500) ||
     !list(v.fleets, 500) || !time(v.evaluatedAt) || !text(v.scoring, 200)) fail()
@@ -142,9 +143,10 @@ export function decodeHighRiskPage(v: unknown): HighRiskPage {
       !int(r.criticalBlockers) || !int(r.reviewItems) || !text(r.link, 300) || !String(r.link).startsWith('/app/')) fail()
     const why = r.why as unknown[]
     if (why.some(d => !object(d) || !text(d.dimension, 40) || !text(d.state, 20) || !text(d.reason, 120) || !optGuid(d.sourceId))) fail()
-    // Defense in depth: a critical blocker can never coexist with "no action", and permit stays UNKNOWN until a PTW source exists.
+    // Defense in depth: a critical blocker can never coexist with "no action". The permit column is UNKNOWN (no linked permit, no PTW read right)
+    // or the effective authorization of the linked permit (50.01 N35); a stored workflow state such as APPROVED or ACTIVE is never accepted here.
     if ((r.criticalBlockers as number) > 0 && r.nextAction.kind === 'NONE') fail()
-    if (r.permitState !== 'UNKNOWN') fail()
+    if (!highRiskPermitStates.includes(r.permitState as typeof highRiskPermitStates[number])) fail()
   }
   return v as unknown as HighRiskPage
 }
