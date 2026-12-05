@@ -464,3 +464,4 @@ Kullanıcı isteği: kalan ekranlar durmadan geliştirilsin; 5 saatlik kota %97'
 - 05.12 13:29: gece bilgisayar uyudu, yazarlar durdu. Dalga 8 tam CI kırmızıydı yalnız kılavuz testi (girintili madde); düzeltme 936fa997 push, CI bekleniyor. fields-safety b8af4f1e bitti: diag/safety-check + QA başladı. open-cyber-crew düzeltmeleri sürüyor (e4b6a75e).
 - 05.12 13:38: fields-safety QA REJECT (H1: ayrılmış kişi Superseded ile karar adımını geçiyor, ortak crew reader; M1-M5). Yazar full-screens'te düzeltiyor. fields-tug-crew 73fa22c0: diag/tug-check + QA sürüyor.
 - 05.12 13:45: fields-tug-crew QA ACCEPT-WITH-NOTES, PG yeşil (47509970705). Yazar notları düzeltiyor (M1 PersonId, M3 Down, M2/M4/M5). fields-safety PG 34/35 (gizli olay testi 400).
+- 05.12 14:41: open-cyber-crew yeniden QA REJECT yalnız 2 PG hatası için (Overlaps LINQ 500, Down 55000 geçici); ben düzelttim 6a054956, diag/cyber-check3 koşuyor.
