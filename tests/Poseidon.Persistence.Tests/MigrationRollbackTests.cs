@@ -57,6 +57,12 @@ public sealed class MigrationRollbackTests
         Assert.DoesNotContain(migration.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
         Assert.Equal(2, migration.DownOperations.OfType<SqlOperation>().Count(o => o.Sql.EndsWith("NOT VALID;", StringComparison.Ordinal)));
         Assert.Contains(migration.UpOperations.OfType<SqlOperation>(), o => o.Sql.Contains("OR TRUNCATE ON hse.\"SafetyRecordRevisions\"", StringComparison.Ordinal));
+        // QA M2: the record needs its revision at commit, and the leader of a drill does not review it.
+        Assert.Contains(migration.UpOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CREATE CONSTRAINT TRIGGER safety_record_change AFTER INSERT OR UPDATE ON hse.\"SafetyRecords\" DEFERRABLE INITIALLY DEFERRED", StringComparison.Ordinal) &&
+            o.Sql.Contains("'{drill,leader}'", StringComparison.Ordinal));
+        // QA L4: the rollback is refused first, before anything is dropped, while rows exist that the older version cannot read.
+        var first = Assert.IsType<SqlOperation>(migration.DownOperations[0]).Sql;
+        Assert.Contains("RAISE EXCEPTION", first, StringComparison.Ordinal); Assert.Contains("DRILL_INTERVAL_RULE", first, StringComparison.Ordinal); Assert.Contains("SafetyEventFiles", first, StringComparison.Ordinal);
     }
 
     // FIELDS-WORK QA L6: approved port and supplier lists exist by then. The older rule must not be checked against them, or the rollback stops halfway.

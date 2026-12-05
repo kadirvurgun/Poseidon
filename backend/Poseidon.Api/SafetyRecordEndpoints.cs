@@ -31,7 +31,7 @@ public sealed record SafetyRecordPageDto(Guid VesselId, string Area, SafetyRecor
 // Nothing here changes a readiness result, issues a permit or releases a ship.
 public static class SafetyRecordEndpoints
 {
-    private const string ReadAction = "SafetyRecordRead", Command = "SafetyRecordCommand", Emergency = "emergency", DepartureArea = "departure"; private const int Page = 50;
+    private const string ReadAction = "SafetyRecordRead", Command = "SafetyRecordCommand", Emergency = "emergency", DepartureArea = "departure"; private const int Page = 50, WindowScan = 2000;
 
     public static void MapSafetyRecords(this IEndpointRouteBuilder app)
     {
@@ -161,7 +161,7 @@ public static class SafetyRecordEndpoints
         if (SafetyRecordPolicy.Step(row.Kind, row.State, cmd.Action) is not { } step) return RiskOutcome.Fail(409, "invalid_state");
         x.Access.Needed = a => Holds(x.Http, a, x.Vessel, step); if (!x.Access.Needed(c.Actor)) return RiskOutcome.Fail(403, "permission_denied");
         var content = Content(row); var refusal = SafetyRecordPolicy.Take(step, cmd.Reason, c.Actor.Id, [.. (await Authors(c.Db, [row], c.Ct))[row.Id]], await Reporter(c.Db, row.Id, c.Ct), row.AssigneeId);
-        if (refusal == null && step.Right == SafetyRecordPolicy.Reviewer && SafetyRecordPolicy.DecisionActions.Contains(step.Action) && await Leads(c.Db, row, content, c.Actor.Id, c.Ct)) refusal = "separation_of_duties";
+        if (refusal == null && step.Right == SafetyRecordPolicy.Reviewer && await Leads(c.Db, row, content, c.Actor.Id, c.Ct)) refusal = "separation_of_duties";
         if (refusal != null) return RiskOutcome.Fail(refusal == "invalid_state" ? 409 : refusal == "invalid_reason" ? 400 : 403, refusal);
         if (row.Kind != SafetyRecordPolicy.Support && cmd.Action is "SUBMIT" or "APPROVE" or "EXECUTE" or "ACCEPT")
         {
@@ -175,6 +175,10 @@ public static class SafetyRecordEndpoints
             if (missing.Count > 0) return RiskOutcome.Fail(422, "safety_record_incomplete", [.. missing]);
             // Withdrawn, cancelled or missing targets stop the step; every other way out of this state stays open.
             if (await DailyOperationsEndpoints.References(x.Http).BrokenLink(Links(x.Http, c.Db, c.Actor, x.Vessel, content, c.Now), SafetyRecordPolicy.Links(content), c.Ct) is { } field) return Link(field);
+            // A drill is held on the list of its own emergency (QA FIELDS-SAFETY M5).
+            if (content.Drill is { MusterList: { } list } held && DailyReferencePin.TryParse(list, out var used) &&
+                await c.Db.SafetyRecords.AsNoTracking().Where(r => r.VesselId == row.VesselId && r.Id == used.Id && r.Kind == SafetyRecordPolicy.Muster).Select(r => r.Scenario).SingleOrDefaultAsync(c.Ct) != held.Scenario)
+                return RiskOutcome.Fail(422, "scenario_mismatch", ["muster_list"]);
         }
         if (cmd.Assignee is { } assignee)
         {
@@ -193,7 +197,7 @@ public static class SafetyRecordEndpoints
             }
             row.VersionNo = number;
         }
-        if (row.Kind == SafetyRecordPolicy.Drill) row.DrilledOn = cmd.Action == "ACCEPT" && content.Drill is { Outcome: "COMPLETED", EndedAt: { } ended } ? DateOnly.FromDateTime(ended.UtcDateTime) : null;
+        if (row.Kind == SafetyRecordPolicy.Drill) row.DrilledOn = cmd.Action == "ACCEPT" && SafetyRecordPolicy.Counts(content.Drill) ? DateOnly.FromDateTime(content.Drill!.EndedAt!.Value.UtcDateTime) : null;
         row.State = step.To; row.Revision++; row.SavedAt = c.Now; Record(c.Db, row, cmd.Action, c.Actor.Id, cmd.Reason, c.Now);
         await c.Db.SaveChangesAsync(c.Ct);
         return RiskOutcome.Ok(row.Id, row.Revision);
@@ -207,9 +211,9 @@ public static class SafetyRecordEndpoints
         var authors = await Authors(db, rows, ct); var now = RiskCommands.Now(h); var reason = new string('x', 10); var result = new List<SafetyRecordDto>();
         foreach (var r in rows)
         {
-            var content = Content(r); var reporter = r.Kind == SafetyRecordPolicy.Support ? await Reporter(db, r.Id, ct) : null; var leads = r.State == "IN_REVIEW" && await Leads(db, r, content, a.Id, ct);
+            var content = Content(r); var reporter = r.Kind == SafetyRecordPolicy.Support ? await Reporter(db, r.Id, ct) : null; var leads = r.State is "IN_REVIEW" or "REVIEWED" && await Leads(db, r, content, a.Id, ct);
             var steps = SafetyRecordPolicy.Steps.Where(s => s.Kind == r.Kind && s.From == r.State && Holds(h, a, r.VesselId, s) && SafetyRecordPolicy.Take(s, reason, a.Id, [.. authors[r.Id]], reporter, r.AssigneeId) == null &&
-                !(leads && SafetyRecordPolicy.DecisionActions.Contains(s.Action))).Select(s => s.Action).ToArray();
+                !(leads && s.Right == SafetyRecordPolicy.Reviewer)).Select(s => s.Action).ToArray();
             var next = r.State switch { "DRAFT" or "EXECUTED" => "SUBMIT", "PLANNED" => "EXECUTE", "IN_REVIEW" => r.Kind == SafetyRecordPolicy.Drill ? "ACCEPT" : "APPROVE", _ => null };
             result.Add(new(r.Id, r.VesselId, r.Kind, r.Scenario, r.State, r.Revision, r.Version, r.Hash, content, r.VersionNo, r.DrilledOn, r.AssigneeId, r.DecisionId, r.CreatedBy, r.CreatedAt, r.SavedAt,
                 next == null ? [] : SafetyRecordPolicy.Missing(r.Kind, next, content, now), steps, SafetyRecordPolicy.Editable(r.Kind, r.State) && Writes(a, r.VesselId, r.Kind),
@@ -233,14 +237,24 @@ public static class SafetyRecordEndpoints
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
     {
         h.Response.Headers.CacheControl = "no-store"; var ct = h.RequestAborted; var offset = 0;
-        if (!RiskCommands.Query(h, true, out var vessel, ["area", "offset"]) || h.Request.Query["area"].ToString() is not (Emergency or DepartureArea) || h.Request.Query.ContainsKey("offset") &&
+        if (!RiskCommands.Query(h, true, out var vessel, ["area", "offset", "from", "to"]) || h.Request.Query["area"].ToString() is not (Emergency or DepartureArea) || h.Request.Query.ContainsKey("offset") &&
             (!int.TryParse(h.Request.Query["offset"], NumberStyles.None, CultureInfo.InvariantCulture, out offset) || offset > 100000)) return await RiskCommands.Fail(h, ReadAction, 400, "invalid_query");
-        var area = h.Request.Query["area"].ToString(); var kinds = area == Emergency ? SafetyRecordPolicy.EmergencyKinds : [SafetyRecordPolicy.Departure];
+        var area = h.Request.Query["area"].ToString();
+        // The departure screen shows the information of its own window, and the drafts that have no window yet (QA FIELDS-SAFETY L7).
+        static bool Day(HttpContext h, string key, out DateOnly day) => DateOnly.TryParseExact(h.Request.Query[key].ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day);
+        (DateOnly From, DateOnly To)? window = null;
+        if (h.Request.Query.ContainsKey("from") || h.Request.Query.ContainsKey("to"))
+        {
+            if (area != DepartureArea || !Day(h, "from", out var first) || !Day(h, "to", out var last) || last < first) return await RiskCommands.Fail(h, ReadAction, 400, "invalid_query");
+            window = (first, last);
+        } var kinds = area == Emergency ? SafetyRecordPolicy.EmergencyKinds : [SafetyRecordPolicy.Departure];
         var a = RiskCommands.Actor(h); if (!Reads(a, kinds[0]) || db.TenantId != a!.TenantId) return await RiskCommands.Fail(h, ReadAction, 403, "permission_denied");
         var ship = await RiskCommands.Vessels(db, a, vessel).SingleOrDefaultAsync(ct); if (ship == null) return await RiskCommands.Fail(h, ReadAction, 404, "resource_not_found");
         var now = RiskCommands.Now(h); string[] done = ["SUPERSEDED", "WITHDRAWN", "REVIEWED", "CANCELLED", "COMPLETED", "ACKNOWLEDGED"];
         // Open work first, then the newest records.
-        var rows = await db.SafetyRecords.AsNoTracking().Where(r => r.VesselId == vessel && kinds.Contains(r.Kind)).OrderBy(r => done.Contains(r.State) ? 1 : 0).ThenByDescending(r => r.SavedAt).ThenBy(r => r.Id).Skip(offset).Take(Page + 1).ToArrayAsync(ct);
+        var ordered = db.SafetyRecords.AsNoTracking().Where(r => r.VesselId == vessel && kinds.Contains(r.Kind)).OrderBy(r => done.Contains(r.State) ? 1 : 0).ThenByDescending(r => r.SavedAt).ThenBy(r => r.Id);
+        var rows = window is not { } w ? await ordered.Skip(offset).Take(Page + 1).ToArrayAsync(ct) :
+            [.. (await ordered.Take(WindowScan).ToArrayAsync(ct)).Where(r => Content(r).Departure is not { WindowFrom: { } from, WindowTo: { } to } || from <= w.To && to >= w.From).Skip(offset).Take(Page + 1)];
         var rule = area == Emergency ? await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Drills, ct) : null;
         var dto = new SafetyRecordPageDto(vessel, area, await Dtos(h, db, a, [.. rows.Take(Page)], false, ct), offset, rows.Length > Page, area == Emergency ? await Scenarios(db, vessel, rule, DateOnly.FromDateTime(now.UtcDateTime), ct) : [], rule?.Revision,
             area == Emergency ? await Decision(h, db, a, vessel, ct) : null, People(h, a.TenantId, ship), [.. kinds.Where(k => Writes(a, vessel, k) && (k != SafetyRecordPolicy.Acknowledgement || HumanMembership.Is(h, a)))], now);
@@ -258,7 +272,12 @@ public static class SafetyRecordEndpoints
             var approved = lists.SingleOrDefault(l => l.Scenario == scenario && l.State == "APPROVED");
             var last = await db.SafetyRecords.AsNoTracking().Where(r => r.VesselId == vessel && r.Kind == SafetyRecordPolicy.Drill && r.Scenario == scenario && r.DrilledOn != null).OrderByDescending(r => r.DrilledOn).ThenByDescending(r => r.SavedAt).FirstOrDefaultAsync(ct);
             var drill = last == null ? null : Content(last).Drill; var due = SafetyRecordPolicy.Due(last?.DrilledOn, intervals.GetValueOrDefault(scenario), today);
-            result.Add(new(scenario, SafetyRecordPolicy.Status(approved != null, lists.Any(l => l.Scenario == scenario && l.State == "IN_REVIEW"), due.State, drill != null && (drill.Result != "MET" || drill.Equipment.Any(e => e.Result != "PASS"))),
+            // The last drill counts for the approved list only when it was held on it; a critical finding stays open until its safety event is closed.
+            var onList = drill == null || approved != null && DailyReferencePin.TryParse(drill.MusterList, out var used) && used.Id == approved.Id; var critical = false;
+            foreach (var finding in drill?.Findings.Where(f => f.Criticality == "CRITICAL") ?? [])
+                if (!DailyReferencePin.TryParse(finding.SafetyEvent, out var ev) || !await db.SafetyEvents.AsNoTracking().AnyAsync(e => e.VesselId == vessel && e.Id == ev.Id && e.State == SafetyEventPolicy.Closed, ct)) { critical = true; break; }
+            result.Add(new(scenario, SafetyRecordPolicy.Status(approved != null, lists.Any(l => l.Scenario == scenario && l.State == "IN_REVIEW"), due.State,
+                drill != null && (drill.Result != "MET" || drill.Equipment.Any(e => e.Result != "PASS") || critical), onList),
                 approved?.Id, approved?.VersionNo, last?.DrilledOn, drill?.Result, intervals.GetValueOrDefault(scenario), due.State, due.Date));
         }
         return [.. result];

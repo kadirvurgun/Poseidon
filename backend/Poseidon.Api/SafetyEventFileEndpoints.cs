@@ -44,8 +44,9 @@ public static class SafetyEventFileEndpoints
 
     // Every person with one account of this company is listed, independent of any event, so the list says nothing about a reporter.
     internal static SafetyPersonDto[] Accounts(HttpContext h, Guid tenant, Vessel vessel, Func<TrustedActor, bool> own) => [.. h.RequestServices.GetRequiredService<FederationSettings>().Memberships
-        .Where(m => m.TenantId == tenant && m.ActorKind == "Human" && ActorResolver.TrustedRoleContext(m.RoleReferences) != null).GroupBy(m => m.ActorId).Where(m => m.Count() == 1).Select(m => m.Single())
-        .Select(m => new SafetyPersonDto(m.ActorId, [.. MembershipRoleBundles.All.Where(b => m.RoleReferences!.Contains(b.RoleId.ToString("D"), StringComparer.OrdinalIgnoreCase)).Select(b => b.Code)], Opens(m, vessel) is { } a && own(a)))
+        .Where(m => m.TenantId == tenant && m.ActorKind == "Human" && ActorResolver.TrustedRoleContext(m.RoleReferences) != null).GroupBy(m => m.ActorId)
+        // An account with more than one membership is one person: shown once, with the roles of all of them, and chosen only when every one of them may do the work.
+        .Select(g => new SafetyPersonDto(g.Key, [.. MembershipRoleBundles.All.Where(b => g.Any(m => m.RoleReferences!.Contains(b.RoleId.ToString("D"), StringComparer.OrdinalIgnoreCase))).Select(b => b.Code)], g.All(m => Opens(m, vessel) is { } a && own(a))))
         .OrderBy(p => string.Join(',', p.Roles), StringComparer.Ordinal).ThenBy(p => p.Id)];
     // The owner of an action has to be able to open this vessel and to complete the action.
     internal static SafetyPersonDto[] Accounts(HttpContext h, Guid tenant, Vessel vessel) => Accounts(h, tenant, vessel, SafetyEventAccess.ActionActor);

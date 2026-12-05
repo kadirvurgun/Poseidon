@@ -94,7 +94,7 @@ namespace Poseidon.Persistence.Migrations
                 {
                     table.PrimaryKey("PK_SafetyRecords", x => new { x.TenantId, x.Id });
                     table.UniqueConstraint("AK_SafetyRecords_TenantId_VesselId_Id", x => new { x.TenantId, x.VesselId, x.Id });
-                    table.CheckConstraint("CK_SafetyRecord_State", "\"Revision\" > 0 AND (\"Kind\" = 'MUSTER' AND \"State\" IN ('DRAFT','IN_REVIEW','APPROVED','WITHDRAWN','SUPERSEDED') OR \"Kind\" = 'DRILL' AND \"State\" IN ('PLANNED','EXECUTED','CANCELLED','IN_REVIEW','REVIEWED') OR \"Kind\" = 'SUPPORT' AND \"State\" IN ('REQUESTED','ASSIGNED','IN_PROGRESS','COMPLETION_REPORTED','COMPLETED','CANCELLED') OR \"Kind\" = 'DPA_ACK' AND \"State\" IN ('ACKNOWLEDGED') OR \"Kind\" = 'DEPARTURE_CONTEXT' AND \"State\" IN ('DRAFT','IN_REVIEW','CONFIRMED'))");
+                    table.CheckConstraint("CK_SafetyRecord_State", "\"Revision\" > 0 AND (\"Kind\" = 'MUSTER' AND \"State\" IN ('DRAFT','IN_REVIEW','APPROVED','WITHDRAWN','SUPERSEDED') OR \"Kind\" = 'DRILL' AND \"State\" IN ('PLANNED','EXECUTED','CANCELLED','IN_REVIEW','REVIEWED','WITHDRAWN') OR \"Kind\" = 'SUPPORT' AND \"State\" IN ('REQUESTED','ASSIGNED','IN_PROGRESS','COMPLETION_REPORTED','COMPLETED','CANCELLED') OR \"Kind\" = 'DPA_ACK' AND \"State\" IN ('ACKNOWLEDGED') OR \"Kind\" = 'DEPARTURE_CONTEXT' AND \"State\" IN ('DRAFT','IN_REVIEW','CONFIRMED','WITHDRAWN'))");
                     table.CheckConstraint("CK_SafetyRecord_Values", "(\"Scenario\" IS NULL OR \"Scenario\" IN ('FIRE','COLLISION','GROUNDING','FLOODING','POLLUTION','MOB','BLACKOUT','STEERING_FAILURE','ABANDON_SHIP','MEDICAL','SECURITY') AND \"Kind\" IN ('MUSTER','DRILL')) AND (\"Kind\" = 'DPA_ACK') = (\"DecisionId\" IS NOT NULL) AND (\"VersionNo\" IS NULL OR \"VersionNo\" > 0 AND \"Kind\" = 'MUSTER' AND \"Scenario\" IS NOT NULL) AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"VersionNo\" IS NOT NULL) AND (\"State\" NOT IN ('ASSIGNED','IN_PROGRESS','COMPLETION_REPORTED','COMPLETED') OR \"AssigneeId\" IS NOT NULL) AND (\"AssigneeId\" IS NULL OR \"Kind\" = 'SUPPORT') AND (\"DrilledOn\" IS NULL OR \"Kind\" = 'DRILL' AND \"State\" = 'REVIEWED' AND \"Scenario\" IS NOT NULL)");
                     table.ForeignKey(
                         name: "FK_SafetyRecords_Decision",
@@ -211,7 +211,9 @@ namespace Poseidon.Persistence.Migrations
             migrationBuilder.Sql("""
                 CREATE FUNCTION hse.safety_record_authority() RETURNS trigger LANGUAGE plpgsql AS $$
                 BEGIN
-                    IF NEW."Action" NOT IN ('APPROVE','RETURN','ACCEPT') THEN RETURN NEW; END IF;
+                    -- Every step of the reviewer is a decision: also withdrawing an approved list and reopening a reviewed drill (QA FIELDS-SAFETY L2).
+                    IF NEW."Action" NOT IN ('APPROVE','RETURN','ACCEPT','REOPEN') AND NOT (NEW."Action" = 'WITHDRAW' AND EXISTS (SELECT 1 FROM hse."SafetyRecordRevisions" p
+                        WHERE p."TenantId" = NEW."TenantId" AND p."RecordId" = NEW."RecordId" AND p."Revision" = NEW."Revision" - 1 AND p."State" = 'APPROVED')) THEN RETURN NEW; END IF;
                     IF EXISTS (SELECT 1 FROM hse."SafetyRecords" r WHERE r."TenantId" = NEW."TenantId" AND r."Id" = NEW."RecordId" AND (
                         r."Kind" = 'SUPPORT' AND (r."AssigneeId" = NEW."ActorId" OR EXISTS (SELECT 1 FROM hse."SafetyRecordRevisions" v WHERE v."TenantId" = r."TenantId" AND v."RecordId" = r."Id" AND v."Action" = 'REPORT' AND v."ActorId" = NEW."ActorId"))
                         OR r."Kind" <> 'SUPPORT' AND EXISTS (SELECT 1 FROM hse."SafetyRecordRevisions" v JOIN hse."SafetyRecords" o ON o."TenantId" = v."TenantId" AND o."Id" = v."RecordId"
@@ -219,8 +221,29 @@ namespace Poseidon.Persistence.Migrations
                                 r."Kind" = 'MUSTER' AND o."Kind" = 'MUSTER' AND o."VesselId" = r."VesselId" AND o."Scenario" = r."Scenario")))) THEN
                         RAISE EXCEPTION 'An author of a safety record cannot decide about it.' USING ERRCODE = '23514';
                     END IF;
+                    -- The leader of a drill does not review it: the account linked by an approved person link to the person of the leader's assignment.
+                    IF EXISTS (SELECT 1 FROM hse."SafetyRecords" r JOIN crew."Assignments" a ON a."TenantId" = r."TenantId"
+                            AND a."Id"::text = substring(r."ContentJson"::jsonb #>> '{drill,leader}' from '^crew-assignment:([0-9a-f-]{36})@')
+                        JOIN hr."PersonAccounts" l ON l."TenantId" = a."TenantId" AND l."PersonId" = a."PersonId"
+                        WHERE r."TenantId" = NEW."TenantId" AND r."Id" = NEW."RecordId" AND r."Kind" = 'DRILL' AND l."AccountId" = NEW."ActorId" AND l."ApprovedBy" IS NOT NULL) THEN
+                        RAISE EXCEPTION 'The leader of a drill cannot review it.' USING ERRCODE = '23514';
+                    END IF;
                     RETURN NEW;
                 END $$;
+                -- A record changes only together with its revision, and an approved list or a counted drill only through the step that decides it (QA FIELDS-SAFETY M2).
+                CREATE FUNCTION hse.safety_record_change() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                    IF TG_OP = 'UPDATE' AND NEW."Revision" <> OLD."Revision" + 1 THEN
+                        RAISE EXCEPTION 'A safety record grows by one revision.' USING ERRCODE = '23514';
+                    END IF;
+                    IF NOT EXISTS (SELECT 1 FROM hse."SafetyRecordRevisions" v WHERE v."TenantId" = NEW."TenantId" AND v."RecordId" = NEW."Id" AND v."Revision" = NEW."Revision"
+                            AND v."State" = NEW."State" AND v."Hash" = NEW."Hash" AND (NEW."DrilledOn" IS NULL OR v."Action" = 'ACCEPT')
+                            AND (NEW."State" <> 'APPROVED' OR v."Action" = 'APPROVE') AND (NEW."State" <> 'CONFIRMED' OR v."Action" = 'APPROVE')) THEN
+                        RAISE EXCEPTION 'A safety record changes only with its revision.' USING ERRCODE = '23514';
+                    END IF;
+                    RETURN NULL;
+                END $$;
+                CREATE CONSTRAINT TRIGGER safety_record_change AFTER INSERT OR UPDATE ON hse."SafetyRecords" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION hse.safety_record_change();
                 CREATE TRIGGER safety_record_authority BEFORE INSERT ON hse."SafetyRecordRevisions" FOR EACH ROW EXECUTE FUNCTION hse.safety_record_authority();
                 CREATE TRIGGER immutable_safety_record BEFORE UPDATE OR DELETE OR TRUNCATE ON hse."SafetyRecordRevisions" FOR EACH STATEMENT EXECUTE FUNCTION audit.reject_mutation();
                 CREATE TRIGGER kept_safety_record BEFORE DELETE OR TRUNCATE ON hse."SafetyRecords" FOR EACH STATEMENT EXECUTE FUNCTION audit.reject_mutation();
@@ -231,6 +254,16 @@ namespace Poseidon.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // Going back leaves no row that the older version cannot read: it is refused, with nothing changed, while the new records exist (QA FIELDS-SAFETY L4).
+            migrationBuilder.Sql("""
+                DO $$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM hse."SafetyRecords") OR EXISTS (SELECT 1 FROM hse."SafetyEventFiles") OR EXISTS (SELECT 1 FROM config."CompanyRules" WHERE "Kind" = 'DRILL_INTERVAL_RULE') THEN
+                        RAISE EXCEPTION 'FieldsSafety cannot be rolled back while safety records, safety event files or drill interval rules exist; the older version cannot read them.' USING ERRCODE = '55000';
+                    END IF;
+                END $$;
+                """);
+
             migrationBuilder.DropTable(
                 name: "SafetyEventFiles",
                 schema: "hse");
@@ -243,7 +276,7 @@ namespace Poseidon.Persistence.Migrations
                 name: "SafetyRecords",
                 schema: "hse");
 
-            migrationBuilder.Sql("DROP FUNCTION hse.safety_record_authority();");
+            migrationBuilder.Sql("DROP FUNCTION hse.safety_record_authority(); DROP FUNCTION hse.safety_record_change();");
 
             migrationBuilder.DropCheckConstraint(
                 name: "CK_SafetyEventReceipt_Action",

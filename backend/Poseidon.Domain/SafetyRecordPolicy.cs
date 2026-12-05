@@ -73,12 +73,14 @@ public static class SafetyRecordPolicy
         new(Muster, "IN_REVIEW", "RETURN", "DRAFT", Reviewer, true), new(Muster, "DRAFT", "WITHDRAW", "WITHDRAWN", Writer, true), new(Muster, "APPROVED", "WITHDRAW", "WITHDRAWN", Reviewer, true),
         new(Drill, "PLANNED", "EXECUTE", "EXECUTED", Writer), new(Drill, "PLANNED", "CANCEL", "CANCELLED", Writer, true), new(Drill, "EXECUTED", "SUBMIT", "IN_REVIEW", Writer),
         new(Drill, "IN_REVIEW", "RECALL", "EXECUTED", Writer), new(Drill, "IN_REVIEW", "ACCEPT", "REVIEWED", Reviewer, true), new(Drill, "IN_REVIEW", "RETURN", "EXECUTED", Reviewer, true),
-        new(Drill, "REVIEWED", "REOPEN", "EXECUTED", Reviewer, true),
+        new(Drill, "REVIEWED", "REOPEN", "EXECUTED", Reviewer, true), new(Drill, "EXECUTED", "WITHDRAW", "WITHDRAWN", Writer, true),
         new(Support, "REQUESTED", "ASSIGN", "ASSIGNED", Shore), new(Support, "ASSIGNED", "ASSIGN", "ASSIGNED", Shore), new(Support, "IN_PROGRESS", "ASSIGN", "ASSIGNED", Shore), new(Support, "ASSIGNED", "START", "IN_PROGRESS", Assignee),
         new(Support, "IN_PROGRESS", "REPORT", "COMPLETION_REPORTED", Assignee, true), new(Support, "COMPLETION_REPORTED", "ACCEPT", "COMPLETED", Writer, true), new(Support, "COMPLETION_REPORTED", "RETURN", "ASSIGNED", Writer, true),
         new(Support, "REQUESTED", "CANCEL", "CANCELLED", Writer, true), new(Support, "ASSIGNED", "CANCEL", "CANCELLED", Writer, true), new(Support, "IN_PROGRESS", "CANCEL", "CANCELLED", Writer, true),
         new(Departure, "DRAFT", "SUBMIT", "IN_REVIEW", Writer), new(Departure, "IN_REVIEW", "RECALL", "DRAFT", Writer), new(Departure, "IN_REVIEW", "APPROVE", "CONFIRMED", Reviewer, true),
-        new(Departure, "IN_REVIEW", "RETURN", "DRAFT", Reviewer, true), new(Departure, "CONFIRMED", "REVISE", "DRAFT", Writer, true)];
+        new(Departure, "IN_REVIEW", "RETURN", "DRAFT", Reviewer, true), new(Departure, "CONFIRMED", "REVISE", "DRAFT", Writer, true),
+        // A record made by mistake leaves the open list with a reason; it stays in the history (QA FIELDS-SAFETY M4).
+        new(Departure, "DRAFT", "WITHDRAW", "WITHDRAWN", Writer, true)];
 
     public static string Start(string kind) => kind switch { Drill => "PLANNED", Support => "REQUESTED", Acknowledgement => "ACKNOWLEDGED", _ => "DRAFT" };
     // The states in which the content is open. A support request is not changed after it was sent: it is cancelled and asked again.
@@ -168,12 +170,16 @@ public static class SafetyRecordPolicy
 
     // Refusal of a step; null when it may be taken. The right itself was checked by the caller.
     public static string? Take(SafetyRecordStep? step, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, Guid? reporter, Guid? assignee) => step == null ? "invalid_state" : step.Reason && !RiskPolicy.Reason(reason) ? "invalid_reason" :
-        actor == Guid.Empty || step.Right == Reviewer && DecisionActions.Contains(step.Action) && authors.Contains(actor) || step.Kind == Support && DecisionActions.Contains(step.Action) && (reporter == actor || assignee == actor) ? "separation_of_duties" :
+        actor == Guid.Empty || step.Right == Reviewer && authors.Contains(actor) || step.Kind == Support && DecisionActions.Contains(step.Action) && (reporter == actor || assignee == actor) ? "separation_of_duties" :
         step.Right == Assignee && assignee != actor ? "permission_denied" : null;
 
     // 61.02 §10: the due date exists only when the company set an interval and a reviewed, completed drill exists. Postponing or cancelling changes nothing.
     public static DrillDue Due(DateOnly? last, int? intervalDays, DateOnly today) => intervalDays == null ? new("NO_INTERVAL", null) : last == null ? new("NEVER_DRILLED", null) :
         last.Value.AddDays(intervalDays.Value) is var due && due < today ? new("OVERDUE", due) : new("NOT_DUE", due);
     // 61.02 §25: the status is read from the records and never entered. It does not say that the ship is ready.
-    public static string Status(bool approved, bool inReview, string due, bool openFinding) => !approved ? inReview ? "IN_REVIEW" : "OPEN" : due is "OVERDUE" or "NEVER_DRILLED" || openFinding ? "ATTENTION" : due == "NO_INTERVAL" ? "UNKNOWN" : "EFFECTIVE";
+    // A drill that was held on an older list, or without a list, does not show the approved list as drilled.
+    public static string Status(bool approved, bool inReview, string due, bool openFinding, bool onCurrentList = true) => !approved ? inReview ? "IN_REVIEW" : "OPEN" :
+        due is "OVERDUE" or "NEVER_DRILLED" || openFinding ? "ATTENTION" : !onCurrentList ? "OLDER_LIST" : due == "NO_INTERVAL" ? "UNKNOWN" : "EFFECTIVE";
+    // Only a completed drill with somebody present and an assessed result is the last drill; it alone starts the next interval.
+    public static bool Counts(DrillContent? d) => d is { Outcome: "COMPLETED", EndedAt: not null, Result: not (null or "NOT_ASSESSED") } && d.People.Any(p => p.Attendance == "PRESENT");
 }

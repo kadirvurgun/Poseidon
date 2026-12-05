@@ -29,6 +29,32 @@ public sealed partial class DirectoryWorkspaceTests
     private async Task<SafetyRecordDto> RecordSave(HttpClient c, SafetyRecordDto r, SafetyRecordContent content) => await RiskOk<SafetyRecordDto>(await Send(c, RecordPath(r.VesselId, $"/{r.Id}"), new SafetyRecordSaveCommand(r.Version, content), update: true));
     private async Task<SafetyRecordPageDto> RecordPage(HttpClient c, Guid vessel, string area = "emergency") => (await c.GetFromJsonAsync<SafetyRecordPageDto>("/api/v1/" + RecordPath(vessel) + "&area=" + area, Ct))!;
     private const string RecordReason = "FICTIONAL checked against the plan on board";
+    // A synthetic crew assignment on the seed vessel and a way to end it later; ending raises the revision of the assignment.
+    private async Task<(string Pin, Func<DateOnly, Task> End)> RecordCrew(IServiceProvider services, HttpClient c, DateOnly from, DateOnly to)
+    {
+        var settings = services.GetRequiredService<FederationSettings>();
+        settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions, "crew.read", "crew.write", "crew.assignment.declare", "crew.identity.write", "crew.identity.read"] }; await Token(c);
+        var declaration = NewCrew() with { From = from, To = to, PositionId = SeedVessel.Id, PositionPolicyVersion = "synthetic-position-v1", DeclaredStatus = "FICTIONAL-onboard",
+            AssignmentPolicyVersion = "FICTIONAL-oow-assignment-v1", SourceObservedAt = DateTimeOffset.UtcNow.AddSeconds(-1) };
+        using (var saved = await Send(c, CrewUrl, declaration)) Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        long revision; await using (var db = Db()) revision = (await db.CrewAssignments.AsNoTracking().SingleAsync(a => a.Id == declaration.Id, Ct)).Revision;
+        async Task End(DateOnly until)
+        {
+            await using var db = Db(); var now = await db.CrewAssignments.AsNoTracking().SingleAsync(a => a.Id == declaration.Id, Ct);
+            using var changed = await Send(c, CrewUrl, declaration with { PersonId = now.PersonId, BaseVersion = now.Version, To = until }); Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+        }
+        return (new DailyReferencePin("crew-assignment", declaration.Id, revision).Token, End);
+    }
+    // An approved link between the person of an assignment and an account, as the HR screens make it.
+    private async Task RecordLink(string pin, Guid account)
+    {
+        Assert.True(DailyReferencePin.TryParse(pin, out var p)); await using var db = Db(); var a = await db.CrewAssignments.AsNoTracking().SingleAsync(x => x.Id == p.Id, Ct);
+        var company = await db.Vessels.AsNoTracking().Where(v => v.Id == a.VesselId).Select(v => v.CompanyId).SingleAsync(Ct); var employment = Guid.NewGuid(); var now = DateTimeOffset.UtcNow;
+        db.Employments.Add(new() { TenantId = a.TenantId, Id = employment, PersonId = a.PersonId, LegalEntityId = company, EmployeeNo = "SYN-" + employment.ToString("N")[..8], EmploymentType = "Employee", StartAt = now.AddDays(-30), CreatedBy = "synthetic-test", CreatedAt = now });
+        db.HrPersonAccounts.Add(new() { TenantId = a.TenantId, Id = Guid.NewGuid(), EmploymentId = employment, PersonId = a.PersonId, LegalEntityId = company, AccountId = account, State = "Active", Authors = ["synthetic-test"],
+            CreatedBy = "synthetic-test", CreatedAt = now, ApprovedBy = "synthetic-approver", ApprovedAt = now });
+        await db.SaveChangesAsync(Ct);
+    }
 
     [Fact]
     [Trait("Requirement", "FIELDS-SAFETY")]
@@ -67,15 +93,27 @@ public sealed partial class DirectoryWorkspaceTests
         // The drill follows the approved list. The people who wrote it do not review it.
         RecordActor(host.Services, author, EmergencyAll); await Token(c); var pin = Assert.Single((await Choices(c, RecordReferences.SafetyRecord, "muster_list")).Items).Token; Assert.Contains(next.Id.ToString(), pin);
         var plan = new DrillContent("FIRE", now.AddDays(-1), now.AddDays(-1).AddHours(1), "FICTIONAL SMS 4", pin, null, person, "FICTIONAL find and fight", [new(person, "FICTIONAL hose", "UNKNOWN", "NOT_OBSERVED", null)], [], null, null, null, null, [], null, null, [], null);
+        // A drill is held on the list of its own emergency; one recorded by mistake leaves the open list with a reason (QA M4, M5).
+        var wrong = await RecordCreate(c, vessel, SafetyRecordPolicy.Drill, new(Drill: plan with { Scenario = "FLOODING" }));
+        using (var refused = await RecordTry(c, wrong, "EXECUTE"))
+        { Assert.Equal((HttpStatusCode)422, refused.StatusCode); var body = await refused.Content.ReadFromJsonAsync<JsonElement>(Ct); Assert.Equal(("scenario_mismatch", "muster_list"), (body.GetProperty("code").GetString(), body.GetProperty("missing")[0].GetString())); }
+        wrong = await RecordStep(c, await RecordSave(c, wrong, new(Drill: plan)), "EXECUTE"); Assert.Contains("WITHDRAW", wrong.Steps);
+        await AssertCode(await RecordTry(c, wrong, "WITHDRAW"), HttpStatusCode.BadRequest, "invalid_reason"); wrong = await RecordStep(c, wrong, "WITHDRAW", RecordReason); Assert.Equal("WITHDRAWN", wrong.State);
         var drill = await RecordStep(c, await RecordCreate(c, vessel, SafetyRecordPolicy.Drill, new(Drill: plan)), "EXECUTE"); Assert.Contains("attendance", drill.Missing);
         await AssertCode(await RecordTry(c, drill, "SUBMIT"), (HttpStatusCode)422, "safety_record_incomplete");
         drill = await RecordSave(c, drill, new(Drill: plan with { People = [plan.People[0] with { Attendance = "PRESENT", Performance = "SATISFACTORY" }], StartedAt = now.AddDays(-1), EndedAt = now.AddDays(-1).AddHours(1), Outcome = "COMPLETED", Result = "MET",
             FindingsComplete = true, Findings = [new("FICTIONAL door left open", "CRITICAL", "FICTIONAL briefed the team", null)], Learning = "FICTIONAL close the door first" }));
         drill = await RecordStep(c, drill, "SUBMIT"); await AssertCode(await RecordTry(c, drill, "ACCEPT", RecordReason), HttpStatusCode.Forbidden, "separation_of_duties");
-        RecordActor(host.Services, reviewer, EmergencyAll); await Token(c); drill = await RecordStep(c, drill, "ACCEPT", RecordReason); Assert.Equal(("REVIEWED", (DateOnly?)today.AddDays(-1)), (drill.State, drill.DrilledOn));
+        // The leader does not review the drill, in the command, in the screen flags and in the database (61.02 §8, QA M2).
+        await RecordLink(person, reviewer); RecordActor(host.Services, reviewer, EmergencyAll); await Token(c);
+        Assert.Empty((await RecordPage(c, vessel)).Items.Single(i => i.Id == drill.Id).Steps); await AssertCode(await RecordTry(c, drill, "ACCEPT", RecordReason), HttpStatusCode.Forbidden, "separation_of_duties");
+        await using (var raw = Db())
+            await Assert.ThrowsAsync<Npgsql.PostgresException>(() => raw.Database.ExecuteSqlAsync($"""INSERT INTO hse."SafetyRecordRevisions" ("TenantId","VesselId","RecordId","Revision","State","Action","ContentJson","Hash","ActorId","Reason","SavedAt") VALUES ({SeedVessel.TenantId},{vessel},{drill.Id},{drill.Revision + 1},'REVIEWED','ACCEPT','',{drill.Hash},{reviewer},'FICTIONAL my own drill',now())""", Ct));
+        reviewer = Guid.NewGuid(); RecordActor(host.Services, reviewer, EmergencyAll); await Token(c); drill = await RecordStep(c, drill, "ACCEPT", RecordReason); Assert.Equal(("REVIEWED", (DateOnly?)today.AddDays(-1)), (drill.State, drill.DrilledOn));
         await OpenRule(c, host.Services, CompanyRulePolicy.Drills); RecordActor(host.Services, reviewer, EmergencyAll); await Token(c);
         fire = (await RecordPage(c, vessel)).Scenarios.Single(s => s.Scenario == "FIRE"); var days = CompanyRuleFixtures.Example(CompanyRulePolicy.Drills).Items.Single(i => i.Area == "FIRE").IntervalDays!.Value;
-        Assert.Equal((today.AddDays(-1), today.AddDays(-1 + days), "NOT_DUE", "EFFECTIVE"), (fire.LastDrill!.Value, fire.DrillDue!.Value, fire.DueState, fire.Status));
+        // The critical finding of the drill has no closed safety event, so the scenario needs attention (QA M5).
+        Assert.Equal((today.AddDays(-1), today.AddDays(-1 + days), "NOT_DUE", "ATTENTION"), (fire.LastDrill!.Value, fire.DrillDue!.Value, fire.DueState, fire.Status));
         Assert.Equal("OPEN", (await RecordPage(c, vessel)).Scenarios.Single(s => s.Scenario == "MEDICAL").Status); // no list and no drill is never ready
 
         // Readers without the module right see nothing; the audit holds no text; history cannot be changed.
@@ -84,8 +122,57 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.DoesNotContain("FICTIONAL", JsonSerializer.Serialize(await db.AuditEvents.Where(e => e.ResourceId == id || e.ResourceId == drill.Id).ToArrayAsync(Ct)));
         await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""UPDATE hse."SafetyRecordRevisions" SET "Reason"='changed text' WHERE "RecordId"={id}""", Ct));
         await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlRawAsync("""TRUNCATE hse."SafetyRecordRevisions" """, Ct));
+        // A record changes only with its revision: no raw update counts a drill (QA M2).
+        await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""UPDATE hse."SafetyRecords" SET "State" = 'REVIEWED', "DrilledOn" = current_date, "Revision" = "Revision" + 1 WHERE "Id"={wrong.Id}""", Ct));
+        await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""UPDATE hse."SafetyRecords" SET "DrilledOn" = NULL WHERE "Id"={drill.Id}""", Ct));
         // The database refuses a deciding author on its own.
         await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""INSERT INTO hse."SafetyRecordRevisions" ("TenantId","VesselId","RecordId","Revision","State","Action","ContentJson","Hash","ActorId","Reason","SavedAt") VALUES ({SeedVessel.TenantId},{vessel},{id},99,'APPROVED','APPROVE','','',{author},'FICTIONAL own approval',now())""", Ct));
+    }
+
+    // QA H1: every change of an assignment raises its revision, also signing off. A decision checks that the person of the link is still on board
+    // on the day of the record; a newer revision alone is no reason to refuse.
+    [Fact]
+    [Trait("Requirement", "FIELDS-SAFETY")]
+    public async Task A_person_who_left_does_not_carry_a_muster_duty_a_drill_or_a_departure_at_the_decision()
+    {
+        await using var host = OfficerHost(); using var c = Client(host); var today = DateOnly.FromDateTime(DateTime.UtcNow); var now = DateTimeOffset.UtcNow; var vessel = SeedVessel.Id;
+        var author = Guid.NewGuid(); var reviewer = Guid.NewGuid(); string[] all = [.. EmergencyAll, "hse.risk.read", "hse.risk.write"];
+        var (bosun, endBosun) = await RecordCrew(host.Services, c, today.AddDays(-5), today.AddDays(5)); var (cook, endCook) = await RecordCrew(host.Services, c, today.AddDays(-5), today.AddDays(5));
+        var (mate, endMate) = await RecordCrew(host.Services, c, today.AddDays(-5), today.AddDays(5));
+        async Task<HttpResponseMessage> As(Guid actor, Func<Task<HttpResponseMessage>> send) { RecordActor(host.Services, actor, all); await Token(c); return await send(); }
+        async Task Refused(HttpResponseMessage response) { using (response) { Assert.Equal((HttpStatusCode)422, response.StatusCode); var body = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            Assert.Equal(("unresolved_reference", "crew_member"), (body.GetProperty("code").GetString(), body.GetProperty("missing")[0].GetString())); } }
+
+        // A muster duty.
+        RecordActor(host.Services, author, all); await Token(c);
+        var list = await RecordStep(c, await RecordCreate(c, vessel, SafetyRecordPolicy.Muster, new(Muster: new("COLLISION", today, "FICTIONAL SMS 5", [new("A", "FICTIONAL bridge wing", 10)],
+            [new("D1", "FICTIONAL lookout", bosun, [], "A", true, null)], [new("DPA", "FICTIONAL channel 2")], [], "FICTIONAL channel 16", [], null))), "SUBMIT");
+        await endBosun(today); await Refused(await As(reviewer, () => RecordTry(c, list, "APPROVE", RecordReason)));
+        Assert.Equal("DRAFT", (await RecordStep(c, list, "RETURN", RecordReason)).State); // the way out stays open
+
+        // A drill participant and leader, on the day of the drill.
+        RecordActor(host.Services, author, all); await Token(c);
+        var drill = await RecordStep(c, await RecordCreate(c, vessel, SafetyRecordPolicy.Drill, new(Drill: new("COLLISION", now.AddDays(-1), now.AddDays(-1).AddHours(1), "FICTIONAL SMS 5", null, "FICTIONAL no approved list yet", cook,
+            "FICTIONAL collision alarm", [new(cook, "FICTIONAL lookout", "PRESENT", "SATISFACTORY", null)], [], now.AddDays(-1), now.AddDays(-1).AddHours(1), "COMPLETED", "MET", [], true, null, [], null))), "EXECUTE");
+        drill = await RecordStep(c, drill, "SUBMIT"); await endCook(today.AddDays(-1)); await Refused(await As(reviewer, () => RecordTry(c, drill, "ACCEPT", RecordReason)));
+        Assert.Equal("EXECUTED", (await RecordStep(c, drill, "RETURN", RecordReason)).State);
+
+        // The person in charge of a departure: a second person confirms, the author never does; after a change the person has left.
+        RecordActor(host.Services, author, all); await Token(c);
+        var risk = await RiskOk<RiskAssessmentDto>(await Send(c, $"hse/risk-assessments?vesselId={vessel}", new RiskAssessmentCreateCommand(Guid.NewGuid(), "FICTIONAL-DEP-H1", new("FICTIONAL departure", null, null, null, null, [], null, [], []), [], null)));
+        var context = await RecordStep(c, await RecordCreate(c, vessel, SafetyRecordPolicy.Departure, new(Departure: new(today, today.AddDays(2), "DEPARTURE", "FICTIONAL berth 4", null, mate, "FICTIONAL SMS 7",
+            $"risk-assessment:{risk.Id:D}@{risk.Revision}", "FICTIONAL permit 12", null, null, [], null, null, null, [], null))), "SUBMIT");
+        await AssertCode(await RecordTry(c, context, "APPROVE", RecordReason), HttpStatusCode.Forbidden, "separation_of_duties");
+        RecordActor(host.Services, reviewer, all); await Token(c); Assert.Contains("APPROVE", (await RecordPage(c, vessel, "departure")).Items.Single(i => i.Id == context.Id).Steps);
+        context = await RecordStep(c, context, "APPROVE", RecordReason); Assert.Equal("CONFIRMED", context.State);
+        RecordActor(host.Services, author, all); await Token(c); context = await RecordStep(c, await RecordStep(c, context, "REVISE", RecordReason), "SUBMIT");
+        await endMate(today); await Refused(await As(reviewer, () => RecordTry(c, context, "APPROVE", RecordReason)));
+        context = await RecordStep(c, context, "RETURN", RecordReason);
+        RecordActor(host.Services, author, all); await Token(c); Assert.Equal("WITHDRAWN", (await RecordStep(c, context, "WITHDRAW", RecordReason)).State);
+        // The departure screen lists the information of its own window only (QA L7).
+        var other = (await c.GetFromJsonAsync<SafetyRecordPageDto>("/api/v1/" + RecordPath(vessel) + $"&area=departure&from={today.AddDays(30):yyyy-MM-dd}&to={today.AddDays(31):yyyy-MM-dd}", Ct))!;
+        Assert.DoesNotContain(other.Items, i => i.Id == context.Id);
+        Assert.Contains((await c.GetFromJsonAsync<SafetyRecordPageDto>("/api/v1/" + RecordPath(vessel) + $"&area=departure&from={today:yyyy-MM-dd}&to={today.AddDays(1):yyyy-MM-dd}", Ct))!.Items, i => i.Id == context.Id);
     }
 
     [Fact]

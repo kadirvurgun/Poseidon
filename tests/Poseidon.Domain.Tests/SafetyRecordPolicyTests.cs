@@ -63,7 +63,8 @@ public sealed class SafetyRecordPolicyTests
     {
         var author = Guid.NewGuid(); var other = Guid.NewGuid(); const string reason = "FICTIONAL checked on board";
         foreach (var kind in new[] { SafetyRecordPolicy.Muster, SafetyRecordPolicy.Drill, SafetyRecordPolicy.Departure })
-        foreach (var step in SafetyRecordPolicy.Steps.Where(s => s.Kind == kind && SafetyRecordPolicy.DecisionActions.Contains(s.Action)))
+        // Every step of the reviewer is a decision, also withdrawing an approved list and reopening a reviewed drill (QA L2).
+        foreach (var step in SafetyRecordPolicy.Steps.Where(s => s.Kind == kind && s.Right == SafetyRecordPolicy.Reviewer))
         {
             Assert.Equal("separation_of_duties", SafetyRecordPolicy.Take(step, reason, author, [author], null, null));
             Assert.Null(SafetyRecordPolicy.Take(step, reason, other, [author], null, null)); Assert.Equal("invalid_reason", SafetyRecordPolicy.Take(step, "short", other, [author], null, null));
@@ -73,10 +74,12 @@ public sealed class SafetyRecordPolicyTests
         Assert.Equal("separation_of_duties", SafetyRecordPolicy.Take(accept, reason, other, [], author, other)); Assert.Null(SafetyRecordPolicy.Take(accept, reason, author, [author], other, other));
         Assert.Equal("permission_denied", SafetyRecordPolicy.Take(SafetyRecordPolicy.Step(SafetyRecordPolicy.Support, "ASSIGNED", "START"), null, other, [], null, author));
         Assert.Equal("invalid_state", SafetyRecordPolicy.Take(SafetyRecordPolicy.Step(SafetyRecordPolicy.Muster, "SUPERSEDED", "APPROVE"), reason, other, [], null, null));
-        // A broken link stops only forward steps: from every open state another step or the editor remains.
+        // A broken link stops only forward steps: every open state has a step out that checks no link. Being editable alone is no way out:
+        // a record made by mistake must leave the open list (QA M4).
         string[] ends = ["SUPERSEDED", "WITHDRAWN", "CANCELLED", "COMPLETED"], forward = ["SUBMIT", "APPROVE", "EXECUTE", "ACCEPT"];
-        Assert.All(SafetyRecordPolicy.Steps.Select(s => (s.Kind, State: s.To)).Distinct().Where(s => !ends.Contains(s.State)), s => Assert.True(SafetyRecordPolicy.Editable(s.Kind, s.State) ||
-            SafetyRecordPolicy.Steps.Any(x => x.Kind == s.Kind && x.From == s.State && (s.Kind == SafetyRecordPolicy.Support || !forward.Contains(x.Action))), s.Kind + s.State));
+        Assert.All(SafetyRecordPolicy.Steps.Select(s => (s.Kind, State: s.To)).Concat(SafetyRecordPolicy.Kinds.Where(k => k != SafetyRecordPolicy.Acknowledgement).Select(k => (Kind: k, State: SafetyRecordPolicy.Start(k))))
+            .Distinct().Where(s => !ends.Contains(s.State)), s => Assert.True(SafetyRecordPolicy.Steps.Any(x => x.Kind == s.Kind && x.From == s.State && (s.Kind == SafetyRecordPolicy.Support || !forward.Contains(x.Action))), s.Kind + s.State));
+        Assert.True(SafetyRecordPolicy.Step(SafetyRecordPolicy.Departure, "DRAFT", "WITHDRAW")!.Reason); Assert.True(SafetyRecordPolicy.Step(SafetyRecordPolicy.Drill, "EXECUTED", "WITHDRAW")!.Reason);
     }
 
     [Fact]
@@ -87,6 +90,13 @@ public sealed class SafetyRecordPolicyTests
         Assert.Equal(new DrillDue("NOT_DUE", today), SafetyRecordPolicy.Due(today.AddDays(-30), 30, today)); Assert.Equal(new DrillDue("OVERDUE", today.AddDays(-1)), SafetyRecordPolicy.Due(today.AddDays(-31), 30, today));
         Assert.Equal("OPEN", SafetyRecordPolicy.Status(false, false, "NOT_DUE", false)); Assert.Equal("UNKNOWN", SafetyRecordPolicy.Status(true, false, "NO_INTERVAL", false)); Assert.Equal("ATTENTION", SafetyRecordPolicy.Status(true, false, "NEVER_DRILLED", false));
         Assert.Equal("ATTENTION", SafetyRecordPolicy.Status(true, false, "NOT_DUE", true)); Assert.Equal("EFFECTIVE", SafetyRecordPolicy.Status(true, false, "NOT_DUE", false));
+        // A drill on an older list or without one does not show the approved list as drilled (QA M5).
+        Assert.Equal("OLDER_LIST", SafetyRecordPolicy.Status(true, false, "NOT_DUE", false, false)); Assert.Equal("OLDER_LIST", SafetyRecordPolicy.Status(true, false, "NO_INTERVAL", false, false));
+        Assert.Equal("ATTENTION", SafetyRecordPolicy.Status(true, false, "OVERDUE", false, false));
+        // Only a completed drill with somebody present and an assessed result starts the next interval.
+        Assert.True(SafetyRecordPolicy.Counts(Drill().Drill)); Assert.False(SafetyRecordPolicy.Counts(Drill(d => d with { Result = "NOT_ASSESSED" }).Drill));
+        Assert.False(SafetyRecordPolicy.Counts(Drill(d => d with { People = [new(Crew(1), null, "ABSENT", "NOT_OBSERVED", null)] }).Drill)); Assert.False(SafetyRecordPolicy.Counts(Drill(d => d with { Outcome = "ABORTED" }).Drill));
+        Assert.False(SafetyRecordPolicy.Counts(null));
     }
 
     [Fact]

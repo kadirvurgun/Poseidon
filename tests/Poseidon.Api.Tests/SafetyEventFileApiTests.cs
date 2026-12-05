@@ -31,7 +31,7 @@ public sealed partial class DirectoryWorkspaceTests
         SafetyMember(host.Services, owner);
         SafetyActor(host.Services, reporter, SafetyEventPolicy.ReportPermission); await Token(c);
         var now = DateTimeOffset.UtcNow;
-        var draft = await RiskOk<SafetyEventDto>(await Send(c, SafetyPath(), new SafetyEventCreateCommand(Guid.NewGuid(), SafetyEventPolicy.Confidential, NearMiss(now.AddHours(-2)))));
+        var draft = await RiskOk<SafetyEventDto>(await Send(c, SafetyPath(), new SafetyEventCreateCommand(Guid.NewGuid(), SafetyEventPolicy.Confidential, NearMiss(now.AddHours(-2)), "IN_APP_FOLLOW_UP")));
 
         // The reporter adds a picture to the own draft. An investigation file is not the reporter's.
         await AssertCode(await Send(c, SafetyPath($"/{draft.Id}/files"), SafetyStage("INVESTIGATION")), HttpStatusCode.Conflict, "invalid_state");
