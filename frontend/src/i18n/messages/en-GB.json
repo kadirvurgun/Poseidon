@@ -5481,7 +5481,11 @@
       "code_rotation_not_suitable": "The person does not meet a mandatory requirement of the position.",
       "code_rotation_period_overlap": "The person already has an assignment in this period. End it in the crew module first.",
       "code_rotation_approval_expired": "The approval has expired. Open a new draft.",
-      "code_evidence_changed": "The sources changed after the approval. Open a new draft."
+      "code_evidence_changed": "The sources changed after the approval. Open a new draft.",
+      "code_rotation_period_too_long": "The period is longer than 366 days and cannot be checked. Shorten it in a new draft.",
+      "code_field_policy_denied": "The position policy of the vessel does not allow this position now.",
+      "sr_PERIOD_TOO_LONG": "The period is longer than the check covers (366 days).",
+      "sr_WORK_REST": "A breach of the rest hours is recorded."
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requirement records with their source, edition, applicability, control and verification. The page holds no legal text and gives no compliance verdict.",
@@ -6400,7 +6404,13 @@
       "why_REQUIRED_EVIDENCE_MISSING": "A required control has no linked evidence",
       "why_RESTORE_TESTS_WITHHELD": "You may not read the restore tests",
       "why_RESTORE_TEST_FAILED": "A restore test did not meet the targets",
-      "why_RESTORE_TEST_NOT_CONFIRMED": "A restore test is not confirmed or is too old"
+      "why_RESTORE_TEST_NOT_CONFIRMED": "A restore test is not confirmed or is too old",
+      "code_containment_not_effective": "A measure on this system had no effect. Record a later measure that works, or decide again that none is needed.",
+      "code_restoration_authorization_missing": "A system that is not clearly IT is restored only by a confirmed measure \"Restore by hand\" with the authorization on board.",
+      "code_privacy_impact_confirmed": "Personal data were confirmed as affected. Only a new assessment can change this.",
+      "why_SYSTEM_LOWERED_AFTER_LIST": "A system was lowered or retired after the list was approved",
+      "why_EVIDENCE_NOT_CURRENT": "Linked evidence is no longer current",
+      "restorationEvidence": "Evidence of the restoration (at least one)"
     },
     "ConfidentialReporting_tsx_copy": {
       "intro": "Report a safety concern without showing your name to the readers. The report uses the same protected safety event record; only an authorized person with a stated purpose can read the identity, and each reading is recorded.",
@@ -7226,7 +7236,8 @@
       "ar_SHIPS": "Ships",
       "ar_TUGS": "Tugs",
       "ar_SUITABILITY": "Suitability for the position",
-      "ar_TRAVEL": "Travel and visa"
+      "ar_TRAVEL": "Travel and visa",
+      "travelHint": "Without \"Travel and visa\" among the open points that may be accepted, no plan can be approved: this product has no travel or visa source."
     },
     "HrRule_tsx_copy": {
       "settings": "Settings",

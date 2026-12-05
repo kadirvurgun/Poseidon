@@ -5481,7 +5481,11 @@
       "code_rotation_not_suitable": "A személy nem teljesíti a beosztás egy kötelező követelményét.",
       "code_rotation_period_overlap": "A személynek már van beosztása ebben az időszakban. Előbb zárja le a személyzeti modulban.",
       "code_rotation_approval_expired": "A jóváhagyás lejárt. Nyisson új tervezetet.",
-      "code_evidence_changed": "A források a jóváhagyás után megváltoztak. Nyisson új tervezetet."
+      "code_evidence_changed": "A források a jóváhagyás után megváltoztak. Nyisson új tervezetet.",
+      "code_rotation_period_too_long": "Az időszak hosszabb 366 napnál, és nem ellenőrizhető. Rövidítse le egy új tervezetben.",
+      "code_field_policy_denied": "A hajó beosztási szabálya most nem engedi ezt a beosztást.",
+      "sr_PERIOD_TOO_LONG": "Az időszak hosszabb, mint amit az ellenőrzés lefed (366 nap).",
+      "sr_WORK_REST": "A pihenőidő megsértése rögzítve van."
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Követelmények forrással, kiadással, alkalmazhatósággal, ellenőrzéssel és igazolással. Az oldal nem tartalmaz jogszabályszöveget, és nem mond megfelelőségi ítéletet.",
@@ -6400,7 +6404,13 @@
       "why_REQUIRED_EVIDENCE_MISSING": "Egy kötelező ellenőrzéshez nincs kapcsolt bizonyíték",
       "why_RESTORE_TESTS_WITHHELD": "Nem olvashatja a visszaállítási teszteket",
       "why_RESTORE_TEST_FAILED": "Egy visszaállítási teszt nem érte el a célokat",
-      "why_RESTORE_TEST_NOT_CONFIRMED": "Egy visszaállítási teszt nincs megerősítve, vagy túl régi"
+      "why_RESTORE_TEST_NOT_CONFIRMED": "Egy visszaállítási teszt nincs megerősítve, vagy túl régi",
+      "code_containment_not_effective": "Egy intézkedés ezen a rendszeren hatástalan volt. Rögzítsen egy későbbi, hatásos intézkedést, vagy döntsön újra, hogy nincs rá szükség.",
+      "code_restoration_authorization_missing": "Az egyértelműen nem IT-rendszert csak megerősített „Kézi helyreállítás” intézkedés állíthatja helyre, a fedélzeti engedéllyel.",
+      "code_privacy_impact_confirmed": "Megerősítették, hogy személyes adatok érintettek. Ezt csak új értékelés változtathatja meg.",
+      "why_SYSTEM_LOWERED_AFTER_LIST": "A lista jóváhagyása után egy rendszert alacsonyabbra soroltak vagy kivontak",
+      "why_EVIDENCE_NOT_CURRENT": "A kapcsolt bizonyíték már nem aktuális",
+      "restorationEvidence": "A helyreállítás bizonyítéka (legalább egy)"
     },
     "ConfidentialReporting_tsx_copy": {
       "intro": "Jelentsen biztonsági problémát úgy, hogy az olvasók nem látják a nevét. A bejelentés ugyanazt a védett biztonsági eseményt használja. A személyazonosságot csak jogosult személy olvashatja a cél megadásával, és minden olvasás rögzül.",
@@ -7226,7 +7236,8 @@
       "ar_SHIPS": "Hajók",
       "ar_TUGS": "Vontatók",
       "ar_SUITABILITY": "Alkalmasság a beosztásra",
-      "ar_TRAVEL": "Utazás és vízum"
+      "ar_TRAVEL": "Utazás és vízum",
+      "travelHint": "Ha az elfogadható nyitott pontok között nincs „Utazás és vízum”, egyetlen terv sem hagyható jóvá: a terméknek nincs utazási vagy vízumforrása."
     },
     "HrRule_tsx_copy": {
       "settings": "Beállítások",

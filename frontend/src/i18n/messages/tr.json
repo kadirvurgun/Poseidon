@@ -5481,7 +5481,11 @@
       "code_rotation_not_suitable": "Kişi, pozisyonun zorunlu bir gereğini karşılamıyor.",
       "code_rotation_period_overlap": "Kişinin bu dönemde zaten bir görevlendirmesi var. Önce onu personel modülünde bitirin.",
       "code_rotation_approval_expired": "Onayın süresi doldu. Yeni bir taslak açın.",
-      "code_evidence_changed": "Kaynaklar onaydan sonra değişti. Yeni bir taslak açın."
+      "code_evidence_changed": "Kaynaklar onaydan sonra değişti. Yeni bir taslak açın.",
+      "code_rotation_period_too_long": "Dönem 366 günden uzun ve kontrol edilemiyor. Yeni bir taslakta kısaltın.",
+      "code_field_policy_denied": "Geminin pozisyon politikası bu pozisyona şu anda izin vermiyor.",
+      "sr_PERIOD_TOO_LONG": "Dönem, kontrolün kapsadığı süreden (366 gün) uzun.",
+      "sr_WORK_REST": "Dinlenme saatlerinin ihlali kayıtlı."
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Gereksinim kayıtları; kaynağı, sürümü, uygulanabilirliği, kontrolü ve doğrulamasıyla birlikte. Sayfada mevzuat metni yoktur ve uyum hükmü verilmez.",
@@ -6400,7 +6404,13 @@
       "why_REQUIRED_EVIDENCE_MISSING": "Zorunlu bir kontrole bağlı kanıt yok",
       "why_RESTORE_TESTS_WITHHELD": "Geri yükleme testlerini okuma yetkiniz yok",
       "why_RESTORE_TEST_FAILED": "Bir geri yükleme testi hedefleri karşılamadı",
-      "why_RESTORE_TEST_NOT_CONFIRMED": "Bir geri yükleme testi doğrulanmadı veya çok eski"
+      "why_RESTORE_TEST_NOT_CONFIRMED": "Bir geri yükleme testi doğrulanmadı veya çok eski",
+      "code_containment_not_effective": "Bu sistemdeki bir önlem etkisiz kaldı. Sonradan işe yarayan bir önlem kaydedin veya önleme gerek olmadığına yeniden karar verin.",
+      "code_restoration_authorization_missing": "Açıkça BT olmayan bir sistem yalnızca gemide yetkilendirilmiş ve etkisi doğrulanmış bir \"Elle geri yükle\" önlemiyle geri yüklenir.",
+      "code_privacy_impact_confirmed": "Kişisel verilerin etkilendiği doğrulandı. Bunu yalnızca yeni bir değerlendirme değiştirebilir.",
+      "why_SYSTEM_LOWERED_AFTER_LIST": "Liste onaylandıktan sonra bir sistemin önemi düşürüldü veya sistem kullanımdan kaldırıldı",
+      "why_EVIDENCE_NOT_CURRENT": "Bağlı kanıt artık güncel değil",
+      "restorationEvidence": "Geri yüklemenin kanıtı (en az bir)"
     },
     "ConfidentialReporting_tsx_copy": {
       "intro": "Adınızı okuyuculara göstermeden bir emniyet konusunu bildirin. Bildirim, aynı korumalı emniyet olayı kaydını kullanır. Kimliği yalnız yetkili kişi, amacını belirterek okuyabilir ve her okuma kaydedilir.",
@@ -7226,7 +7236,8 @@
       "ar_SHIPS": "Gemiler",
       "ar_TUGS": "Römorkörler",
       "ar_SUITABILITY": "Pozisyona uygunluk",
-      "ar_TRAVEL": "Seyahat ve vize"
+      "ar_TRAVEL": "Seyahat ve vize",
+      "travelHint": "Kabul edilebilecek açık noktalar arasında \"Seyahat ve vize\" yoksa hiçbir plan onaylanamaz: bu üründe seyahat veya vize kaynağı yoktur."
     },
     "HrRule_tsx_copy": {
       "settings": "Ayarlar",

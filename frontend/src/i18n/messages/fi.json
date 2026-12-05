@@ -5481,7 +5481,11 @@
       "code_rotation_not_suitable": "Henkilö ei täytä tehtävän pakollista vaatimusta.",
       "code_rotation_period_overlap": "Henkilöllä on jo määräys tällä jaksolla. Päätä se ensin miehistömoduulissa.",
       "code_rotation_approval_expired": "Hyväksyntä on vanhentunut. Avaa uusi luonnos.",
-      "code_evidence_changed": "Lähteet muuttuivat hyväksynnän jälkeen. Avaa uusi luonnos."
+      "code_evidence_changed": "Lähteet muuttuivat hyväksynnän jälkeen. Avaa uusi luonnos.",
+      "code_rotation_period_too_long": "Jakso on yli 366 päivää eikä sitä voi tarkistaa. Lyhennä sitä uudessa luonnoksessa.",
+      "code_field_policy_denied": "Aluksen tehtäväkäytäntö ei nyt salli tätä tehtävää.",
+      "sr_PERIOD_TOO_LONG": "Jakso on pidempi kuin tarkistus kattaa (366 päivää).",
+      "sr_WORK_REST": "Lepoaikojen rikkominen on kirjattu."
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Vaatimukset lähteineen, painoksineen, sovellettavuuksineen, kontrolleineen ja varmennuksineen. Sivulla ei ole säädöstekstiä eikä vaatimustenmukaisuuspäätöstä.",
@@ -6400,7 +6404,13 @@
       "why_REQUIRED_EVIDENCE_MISSING": "Vaaditulla kontrollilla ei ole liitettyä todistetta",
       "why_RESTORE_TESTS_WITHHELD": "Et saa lukea palautustestejä",
       "why_RESTORE_TEST_FAILED": "Palautustesti ei täyttänyt tavoitteita",
-      "why_RESTORE_TEST_NOT_CONFIRMED": "Palautustestiä ei ole vahvistettu tai se on liian vanha"
+      "why_RESTORE_TEST_NOT_CONFIRMED": "Palautustestiä ei ole vahvistettu tai se on liian vanha",
+      "code_containment_not_effective": "Tämän järjestelmän toimenpiteellä ei ollut vaikutusta. Kirjaa myöhempi toimiva toimenpide tai päätä uudelleen, ettei toimenpidettä tarvita.",
+      "code_restoration_authorization_missing": "Järjestelmä, joka ei selvästi ole IT-järjestelmä, palautetaan vain vahvistetulla toimenpiteellä ”Palauta käsin” aluksella annetulla luvalla.",
+      "code_privacy_impact_confirmed": "Henkilötietojen on vahvistettu olevan osallisina. Vain uusi arviointi voi muuttaa tämän.",
+      "why_SYSTEM_LOWERED_AFTER_LIST": "Järjestelmää laskettiin tai se poistettiin käytöstä luettelon hyväksymisen jälkeen",
+      "why_EVIDENCE_NOT_CURRENT": "Linkitetty näyttö ei ole enää ajantasainen",
+      "restorationEvidence": "Palautuksen näyttö (vähintään yksi)"
     },
     "ConfidentialReporting_tsx_copy": {
       "intro": "Ilmoita turvallisuushuolesta niin, etteivät lukijat näe nimeäsi. Ilmoitus käyttää samaa suojattua turvallisuustapahtuman tietuetta. Vain valtuutettu henkilö voi lukea henkilöllisyyden ilmoittamalla tarkoituksen, ja jokainen luku kirjataan.",
@@ -7226,7 +7236,8 @@
       "ar_SHIPS": "Alukset",
       "ar_TUGS": "Hinaajat",
       "ar_SUITABILITY": "Soveltuvuus tehtävään",
-      "ar_TRAVEL": "Matka ja viisumi"
+      "ar_TRAVEL": "Matka ja viisumi",
+      "travelHint": "Ilman kohtaa ”Matka ja viisumi” hyväksyttävien avointen kohtien joukossa mitään suunnitelmaa ei voi hyväksyä: tuotteessa ei ole matka- tai viisumilähdettä."
     },
     "HrRule_tsx_copy": {
       "settings": "Asetukset",

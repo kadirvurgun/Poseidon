@@ -98,12 +98,12 @@ function Links({ ctx, list, value, onChange }: { ctx: View; list: Pick<ControlLi
 function Refused({ v, step }: { v: Copy; step: CyberStep }) { return <p className="technical-note" data-refused={step.action} data-code={step.refusal}>{say(v, 'a_' + step.action)}: {step.refusal === 'separation_of_duties' ? v.writtenByYou : say(v, 'code_' + step.refusal)}</p> }
 type Answered = { ruleId: string | null; answers: RuleAnswer[] | null }
 // The questions of one part of the company rule, the fields of the step and the reason of the person.
-function StepForm({ ctx, id, action, rule, areas = [], fields = [], onSubmit }: { ctx: View; id: string; action: string; rule: RuleRef | null; areas?: readonly string[]; fields?: Field[]; onSubmit: (values: Record<string, string | null>, given: Answered) => void }) {
+function StepForm({ ctx, id, action, rule, areas = [], fields = [], onSubmit, children }: { ctx: View; id: string; action: string; rule: RuleRef | null; areas?: readonly string[]; fields?: Field[]; onSubmit: (values: Record<string, string | null>, given: Answered) => void; children?: ReactNode }) {
   const { v, language } = ctx, [draft, setDraft] = useState<AnswerDraft>({}), items = rule ? itemsOf(rule, areas) : [], label = say(v, 'a_' + action)
   return <HrForm t={v} id={`${action}-${id}`} label={label} submit={label} zone="UTC" disabled={ctx.disabled || !answered(items, draft)} fields={[...fields, reason(v)]}
     onSubmit={x => onSubmit(x, { ruleId: rule?.id ?? null, answers: areas.length ? answerBody(items, draft) : null })}>
     {rule && <RuleLine rule={rule} kind={rule.kind} language={language} go={ctx.go}/>}
-    <RuleAnswers id={`${action}-${id}`} items={items} options={checkAnswers} draft={draft} onChange={setDraft} language={language} disabled={ctx.disabled}/></HrForm>
+    <RuleAnswers id={`${action}-${id}`} items={items} options={checkAnswers} draft={draft} onChange={setDraft} language={language} disabled={ctx.disabled}/>{children}</HrForm>
 }
 function Used({ ctx, rule, answers }: { ctx: View; rule: RuleRef | null; answers: RuleAnswer[] | null }) {
   return rule && <><RuleLine rule={rule} kind={rule.kind} language={ctx.language} go={ctx.go}/>{answers && <RuleAnswerList items={rule.items} answers={answers} language={ctx.language}/>}</>
@@ -257,11 +257,19 @@ function CaseStepForm({ ctx, incident: x, list, action }: { ctx: View; incident:
       { ...pick(v, 'safetyImpact', impacts, x.safetyImpact), hint: v.claimHint }, pick(v, 'privacyImpact', privacyImpacts, x.privacyImpact), reason(v)]}
       onSubmit={y => { const severity = y.severity ?? 'UNASSESSED'; decide({ ...y, severity, ruleId: severity === 'UNASSESSED' ? null : scale?.id ?? null }) }}>
       <RuleLine rule={scale} kind="CYBER_SEVERITY_SCALE" language={ctx.language} go={ctx.go}/>{scale && <ul>{scale.items.map(i => <li key={i.key}>{word(v, i.area)}: <bdi>{i.text}</bdi></li>)}</ul>}</HrForm> }
-  if (action === 'RECORD_RESTORATION') return prepare(restorationAreas, [])
-  if (action === 'REQUEST_CLOSURE') return prepare(closingAreas, [pick(v, 'privacyImpact', ['CONFIRMED', 'NONE_IDENTIFIED'], x.privacyImpact === 'CONFIRMED' || x.privacyImpact === 'NONE_IDENTIFIED' ? x.privacyImpact : null)])
+  if (action === 'RECORD_RESTORATION') return <RestorationForm ctx={ctx} incident={x} list={list}/>
+  // Confirmed personal data stay confirmed; only a new assessment changes them.
+  if (action === 'REQUEST_CLOSURE') return prepare(closingAreas, [pick(v, 'privacyImpact', x.privacyImpact === 'CONFIRMED' ? ['CONFIRMED'] : ['CONFIRMED', 'NONE_IDENTIFIED'], x.privacyImpact === 'CONFIRMED' || x.privacyImpact === 'NONE_IDENTIFIED' ? x.privacyImpact : null)])
   if (action === 'REOPEN') return <StepForm ctx={ctx} id={x.id} action={action} rule={null} fields={[pick(v, 'cause', causes, null)]} onSubmit={y => decide(y)}/>
   if (action === 'NO_CONTAINMENT') return <StepForm ctx={ctx} id={x.id} action={action} rule={list.responseMethod} areas={['NO_CONTAINMENT']} onSubmit={(y, given) => decide({ ...y, ...given })}/>
   return <StepForm ctx={ctx} id={x.id} action={action} rule={action === 'RETURN' ? null : list.closureRule} onSubmit={(y, given) => decide({ ...y, ruleId: given.ruleId })}/>
+}
+// CYP-012: the restoration names its evidence itself. The current evidence of the case is selected; evidence the author cannot open stays linked.
+function RestorationForm({ ctx, incident: x, list }: { ctx: View; incident: CyberCase; list: CaseList }) {
+  const { v } = ctx, [evidenceIds, setEvidence] = useState(() => x.evidence.filter(e => e.current).map(e => e.id))
+  return <StepForm ctx={ctx} id={x.id} action="RECORD_RESTORATION" rule={list.closureRule} areas={restorationAreas}
+    onSubmit={(y, given) => send(ctx, `cyber-incidents/${x.id}/step`, { expectedVersion: x.version, action: 'RECORD_RESTORATION', privacyImpact: null, evidenceIds, ...given, ...y })}>
+    {list.evidenceState === 'WITHHELD' ? <p className="technical-note">{v.evidenceHidden}</p> : <Picks label={v.restorationEvidence} options={list.evidence} value={evidenceIds} onChange={setEvidence}/>}</StepForm>
 }
 function ProposalStep({ ctx, rest, item: p, method, action }: { ctx: View; rest: string; item: Containment; method: RuleRef | null; action: string }) {
   const { v } = ctx, form = (areas: readonly string[], path: string, body: Record<string, unknown>) => <StepForm ctx={ctx} id={p.id} action={action} rule={areas.length ? method : null} areas={areas}
@@ -283,7 +291,7 @@ function Proposal({ ctx, item: p, incident, list }: { ctx: View; item: Containme
 }
 function ProposalForm({ ctx, incident, list }: { ctx: View; incident: CyberCase; list: CaseList }) {
   const { v } = ctx, [id] = useState(() => crypto.randomUUID())
-  return <HrForm t={v} id={'contain-' + incident.id} label={v.a_PROPOSE_CONTAINMENT} submit={v.save} disabled={ctx.disabled} fields={[{ name: 'assetId', kind: 'select', options: systems(list.assets, []).map(a => [a.id, a.label] as const) },
+  return <HrForm t={v} id={'contain-' + incident.id} label={v.a_PROPOSE_CONTAINMENT} submit={v.save} disabled={ctx.disabled} fields={[{ name: 'assetId', kind: 'select', options: systems(list.assets, incident.content.assetIds).map(a => [a.id, a.label] as const) },
     pick(v, 'targetKind', targets, null), pick(v, 'effect', effects, null), { name: 'rationale', kind: 'area', required: true, max: 2000, hint: v.reasonMin }]}
     onSubmit={x => send(ctx, `cyber-incidents/${incident.id}/containment`, { id, expectedVersion: incident.version, ...x })}/>
 }

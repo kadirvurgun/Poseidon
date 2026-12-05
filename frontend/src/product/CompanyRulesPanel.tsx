@@ -121,7 +121,7 @@ function Editor({ kind, content, rule, ctx }: { kind: RuleKind; content: RuleCon
     {shape.minimum && number('minimumPresent', l.minimum, shape.minimum, 200)}
     {shape.measured || shape.aged ? <EnterpriseField label={l.period} htmlFor={id + '-period'}><select id={id + '-period'} value={v.periodMonths ?? ''} onChange={e => set({ periodMonths: e.target.value === '' ? null : Number(e.target.value) })}><option value="">{c.p.choose}</option>{periods.map(n => <option key={n} value={n}>{n}</option>)}</select></EnterpriseField> : null}
     {shape.objectives && <>{number('recoveryMinutes', c.recoveryMinutes, 1, 525600)}{number('dataLossMinutes', c.dataLossMinutes, 1, 525600)}<p><small>{c.controlsHint}</small></p></>}
-    {kind === 'REQUIRED_CERTIFICATES' && <p><small>{c.certificatesHint}</small></p>}{kind === 'REQUIRED_EVIDENCE' && <p><small>{c.evidenceHint}</small></p>}{kind === 'CREW_HANDOVER_RULE' && <p><small>{c.unknownHint}</small></p>}
+    {kind === 'REQUIRED_CERTIFICATES' && <p><small>{c.certificatesHint}</small></p>}{kind === 'REQUIRED_EVIDENCE' && <p><small>{c.evidenceHint}</small></p>}{kind === 'CREW_HANDOVER_RULE' && <><p><small>{c.unknownHint}</small></p><p role="note"><small>{c.travelHint}</small></p></>}
     {shape.inputs && boxes(l.inputs, shape.inputs, v.requiredInputs, i => inputName(kind, i, language), requiredInputs => set({ requiredInputs }))}
     {kind === 'GOVERNANCE_INDEPENDENCE_POLICY' && independence.map(([key, label]) => <div key={key}>{tri(key, c[label], v[key], value => set({ [key]: value }))}</div>)}
     {items && <><h5>{l.items}</h5>{v.items.map(i => <fieldset key={i.key}><legend>{i.key}</legend>

@@ -5481,7 +5481,11 @@
       "code_rotation_not_suitable": "此人不满足该岗位的强制要求。",
       "code_rotation_period_overlap": "此人在该期间已有派任。请先在船员模块中结束该派任。",
       "code_rotation_approval_expired": "批准已过期。请打开新草稿。",
-      "code_evidence_changed": "批准之后来源已更改。请打开新草稿。"
+      "code_evidence_changed": "批准之后来源已更改。请打开新草稿。",
+      "code_rotation_period_too_long": "期间超过 366 天，无法检查。请在新草稿中缩短。",
+      "code_field_policy_denied": "船舶的职位规则目前不允许此职位。",
+      "sr_PERIOD_TOO_LONG": "期间超出检查覆盖范围（366 天）。",
+      "sr_WORK_REST": "已记录违反休息时间的情况。"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "要求记录及其来源、版本、适用性、控制和验证。本页不含法规原文，也不作合规结论。",
@@ -6400,7 +6404,13 @@
       "why_REQUIRED_EVIDENCE_MISSING": "必需的控制措施没有关联证据",
       "why_RESTORE_TESTS_WITHHELD": "您无权查看恢复测试",
       "why_RESTORE_TEST_FAILED": "恢复测试未达到目标",
-      "why_RESTORE_TEST_NOT_CONFIRMED": "恢复测试未确认或已过旧"
+      "why_RESTORE_TEST_NOT_CONFIRMED": "恢复测试未确认或已过旧",
+      "code_containment_not_effective": "此系统上的一项措施无效。请记录之后一项有效的措施，或重新决定无需措施。",
+      "code_restoration_authorization_missing": "非明确属于 IT 的系统，只能通过经船上授权且效果已确认的“手动恢复”措施来恢复。",
+      "code_privacy_impact_confirmed": "已确认个人数据受到影响。只有新的评估才能更改这一点。",
+      "why_SYSTEM_LOWERED_AFTER_LIST": "清单批准后，有系统被降级或停用",
+      "why_EVIDENCE_NOT_CURRENT": "关联的证据已不再有效",
+      "restorationEvidence": "恢复的证据（至少一项）"
     },
     "ConfidentialReporting_tsx_copy": {
       "intro": "报告安全问题时不向读者显示您的姓名。报告使用同一受保护的安全事件记录。只有获授权人员说明目的后才能读取身份，每次读取都会被记录。",
@@ -7226,7 +7236,8 @@
       "ar_SHIPS": "船舶",
       "ar_TUGS": "拖轮",
       "ar_SUITABILITY": "岗位适任性",
-      "ar_TRAVEL": "差旅和签证"
+      "ar_TRAVEL": "差旅和签证",
+      "travelHint": "如果可接受的未决事项中没有“差旅和签证”，任何计划都无法批准：本产品没有差旅或签证数据来源。"
     },
     "HrRule_tsx_copy": {
       "settings": "设置",

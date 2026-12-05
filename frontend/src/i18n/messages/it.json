@@ -5481,7 +5481,11 @@
       "code_rotation_not_suitable": "La persona non soddisfa un requisito obbligatorio della posizione.",
       "code_rotation_period_overlap": "La persona ha già un’assegnazione in questo periodo. Chiudila prima nel modulo equipaggio.",
       "code_rotation_approval_expired": "L’approvazione è scaduta. Apri una nuova bozza.",
-      "code_evidence_changed": "Le fonti sono cambiate dopo l’approvazione. Apri una nuova bozza."
+      "code_evidence_changed": "Le fonti sono cambiate dopo l’approvazione. Apri una nuova bozza.",
+      "code_rotation_period_too_long": "Il periodo supera i 366 giorni e non può essere verificato. Accorciarlo in una nuova bozza.",
+      "code_field_policy_denied": "La regola delle posizioni della nave non consente ora questa posizione.",
+      "sr_PERIOD_TOO_LONG": "Il periodo è più lungo di quanto copre la verifica (366 giorni).",
+      "sr_WORK_REST": "È registrata una violazione delle ore di riposo."
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requisiti con fonte, edizione, applicabilità, controllo e verifica. La pagina non contiene testo di legge e non esprime un giudizio di conformità.",
@@ -6400,7 +6404,13 @@
       "why_REQUIRED_EVIDENCE_MISSING": "Un controllo obbligatorio non ha evidenze collegate",
       "why_RESTORE_TESTS_WITHHELD": "Non puoi leggere i test di ripristino",
       "why_RESTORE_TEST_FAILED": "Un test di ripristino non ha raggiunto gli obiettivi",
-      "why_RESTORE_TEST_NOT_CONFIRMED": "Un test di ripristino non è confermato o è troppo vecchio"
+      "why_RESTORE_TEST_NOT_CONFIRMED": "Un test di ripristino non è confermato o è troppo vecchio",
+      "code_containment_not_effective": "Una misura su questo sistema non ha avuto effetto. Registrare una misura successiva efficace o decidere di nuovo che non serve nessuna.",
+      "code_restoration_authorization_missing": "Un sistema che non è chiaramente IT si ripristina solo con una misura confermata «Ripristino manuale» con l'autorizzazione a bordo.",
+      "code_privacy_impact_confirmed": "È stato confermato che i dati personali sono coinvolti. Solo una nuova valutazione può cambiarlo.",
+      "why_SYSTEM_LOWERED_AFTER_LIST": "Un sistema è stato declassato o dismesso dopo l'approvazione dell'elenco",
+      "why_EVIDENCE_NOT_CURRENT": "Le evidenze collegate non sono più attuali",
+      "restorationEvidence": "Evidenze del ripristino (almeno una)"
     },
     "ConfidentialReporting_tsx_copy": {
       "intro": "Segnala un problema di sicurezza senza mostrare il tuo nome ai lettori. La segnalazione usa la stessa registrazione protetta degli eventi di sicurezza. Solo una persona autorizzata può leggere l'identità indicando lo scopo, e ogni lettura viene registrata.",
@@ -7226,7 +7236,8 @@
       "ar_SHIPS": "Navi",
       "ar_TUGS": "Rimorchiatori",
       "ar_SUITABILITY": "Idoneità alla posizione",
-      "ar_TRAVEL": "Viaggio e visto"
+      "ar_TRAVEL": "Viaggio e visto",
+      "travelHint": "Senza «Viaggio e visto» tra i punti aperti accettabili nessun piano può essere approvato: questo prodotto non ha una fonte di viaggi o visti."
     },
     "HrRule_tsx_copy": {
       "settings": "Impostazioni",

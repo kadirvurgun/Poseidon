@@ -5481,7 +5481,11 @@
       "code_rotation_not_suitable": "La persona no cumple un requisito obligatorio del puesto.",
       "code_rotation_period_overlap": "La persona ya tiene una asignación en este periodo. Finalícela antes en el módulo de tripulación.",
       "code_rotation_approval_expired": "La aprobación ha caducado. Abra un borrador nuevo.",
-      "code_evidence_changed": "Las fuentes cambiaron después de la aprobación. Abra un borrador nuevo."
+      "code_evidence_changed": "Las fuentes cambiaron después de la aprobación. Abra un borrador nuevo.",
+      "code_rotation_period_too_long": "El periodo supera los 366 días y no se puede comprobar. Acórtelo en un nuevo borrador.",
+      "code_field_policy_denied": "La política de puestos del buque no permite este puesto ahora.",
+      "sr_PERIOD_TOO_LONG": "El periodo es más largo de lo que cubre la comprobación (366 días).",
+      "sr_WORK_REST": "Hay registrado un incumplimiento de las horas de descanso."
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requisitos con su fuente, edición, aplicabilidad, control y verificación. La página no contiene texto legal ni emite un dictamen de cumplimiento.",
@@ -6400,7 +6404,13 @@
       "why_REQUIRED_EVIDENCE_MISSING": "Un control obligatorio no tiene evidencia vinculada",
       "why_RESTORE_TESTS_WITHHELD": "No puede leer las pruebas de restauración",
       "why_RESTORE_TEST_FAILED": "Una prueba de restauración no cumplió los objetivos",
-      "why_RESTORE_TEST_NOT_CONFIRMED": "Una prueba de restauración no está confirmada o es demasiado antigua"
+      "why_RESTORE_TEST_NOT_CONFIRMED": "Una prueba de restauración no está confirmada o es demasiado antigua",
+      "code_containment_not_effective": "Una medida en este sistema no tuvo efecto. Registre una medida posterior que funcione o decida de nuevo que no hace falta ninguna.",
+      "code_restoration_authorization_missing": "Un sistema que no es claramente TI solo se restablece con una medida confirmada «Restablecer a mano» con la autorización a bordo.",
+      "code_privacy_impact_confirmed": "Se confirmó que los datos personales están afectados. Solo una nueva evaluación puede cambiarlo.",
+      "why_SYSTEM_LOWERED_AFTER_LIST": "Un sistema se rebajó o se retiró después de aprobar la lista",
+      "why_EVIDENCE_NOT_CURRENT": "La evidencia vinculada ya no está vigente",
+      "restorationEvidence": "Evidencia del restablecimiento (al menos una)"
     },
     "ConfidentialReporting_tsx_copy": {
       "intro": "Notifique un problema de seguridad sin mostrar su nombre a los lectores. La notificación usa el mismo registro protegido de sucesos de seguridad. Solo una persona autorizada puede leer la identidad indicando el motivo, y cada lectura queda registrada.",
@@ -7226,7 +7236,8 @@
       "ar_SHIPS": "Buques",
       "ar_TUGS": "Remolcadores",
       "ar_SUITABILITY": "Idoneidad para el puesto",
-      "ar_TRAVEL": "Viaje y visado"
+      "ar_TRAVEL": "Viaje y visado",
+      "travelHint": "Sin «Viaje y visado» entre los puntos abiertos aceptables no se puede aprobar ningún plan: este producto no tiene fuente de viajes ni de visados."
     },
     "HrRule_tsx_copy": {
       "settings": "Configuración",

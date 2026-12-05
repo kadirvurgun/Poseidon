@@ -5481,7 +5481,11 @@
       "code_rotation_not_suitable": "此人不符合該職位的強制要求。",
       "code_rotation_period_overlap": "此人在該期間已有派任。請先在船員模組中結束該派任。",
       "code_rotation_approval_expired": "核准已過期。請開啟新草稿。",
-      "code_evidence_changed": "核准之後來源已變更。請開啟新草稿。"
+      "code_evidence_changed": "核准之後來源已變更。請開啟新草稿。",
+      "code_rotation_period_too_long": "期間超過 366 天，無法檢查。請在新草稿中縮短。",
+      "code_field_policy_denied": "船舶的職位規則目前不允許此職位。",
+      "sr_PERIOD_TOO_LONG": "期間超出檢查涵蓋範圍（366 天）。",
+      "sr_WORK_REST": "已記錄違反休息時間的情況。"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "要求記錄及其來源、版本、適用性、控制與驗證。本頁不含法規原文，也不作合規結論。",
@@ -6400,7 +6404,13 @@
       "why_REQUIRED_EVIDENCE_MISSING": "必要的控制措施沒有關聯證據",
       "why_RESTORE_TESTS_WITHHELD": "您無權檢視復原測試",
       "why_RESTORE_TEST_FAILED": "復原測試未達到目標",
-      "why_RESTORE_TEST_NOT_CONFIRMED": "復原測試未確認或已過舊"
+      "why_RESTORE_TEST_NOT_CONFIRMED": "復原測試未確認或已過舊",
+      "code_containment_not_effective": "此系統上的一項措施無效。請記錄之後一項有效的措施，或重新決定無需措施。",
+      "code_restoration_authorization_missing": "非明確屬於 IT 的系統，只能透過經船上授權且效果已確認的「手動恢復」措施來恢復。",
+      "code_privacy_impact_confirmed": "已確認個人資料受到影響。只有新的評估才能更改這一點。",
+      "why_SYSTEM_LOWERED_AFTER_LIST": "清單核准後，有系統被降級或停用",
+      "why_EVIDENCE_NOT_CURRENT": "關聯的證據已不再有效",
+      "restorationEvidence": "恢復的證據（至少一項）"
     },
     "ConfidentialReporting_tsx_copy": {
       "intro": "報告安全問題時不向讀者顯示您的姓名。報告使用同一受保護的安全事件記錄。只有獲授權人員說明目的後才能讀取身分，每次讀取都會被記錄。",
@@ -7226,7 +7236,8 @@
       "ar_SHIPS": "船舶",
       "ar_TUGS": "拖船",
       "ar_SUITABILITY": "職位適任性",
-      "ar_TRAVEL": "差旅和簽證"
+      "ar_TRAVEL": "差旅和簽證",
+      "travelHint": "如果可接受的未決事項中沒有「差旅和簽證」，任何計畫都無法核准：本產品沒有差旅或簽證資料來源。"
     },
     "HrRule_tsx_copy": {
       "settings": "設定",

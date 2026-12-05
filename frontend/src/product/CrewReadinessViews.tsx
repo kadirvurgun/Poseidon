@@ -119,7 +119,8 @@ function PlanDecision({ ctx, plan: p, position }: { ctx: Ctx; plan: Plan; positi
   return <><Button type="button" variant="link" aria-expanded={open} onClick={() => setOpen(!open)}>{t.openPlan}</Button>{open && <PlanDecisionBody ctx={ctx} plan={p} position={position}/>}</>
 }
 const sourceReasons: Record<string, keyof Ctx['t']> = { NO_RECORDS_ON_PROPOSED_VESSEL: 'sr_NO_RECORDS', MANDATORY_REQUIREMENT_NOT_MET: 'sr_NOT_MET', TOO_MANY_RECORDS: 'sr_TOO_MANY', NO_REQUIREMENT_FOR_POSITION: 'noRequirements', REQUIREMENT_NOT_CONFIRMED: 'sr_NOT_CONFIRMED',
-  NO_TRAVEL_SOURCE: 'b_TRAVEL_AND_VISA_SOURCE_UNAVAILABLE' }
+  NO_TRAVEL_SOURCE: 'b_TRAVEL_AND_VISA_SOURCE_UNAVAILABLE',
+  PERIOD_TOO_LONG: 'sr_PERIOD_TOO_LONG', WORK_REST_NON_COMPLIANT: 'sr_WORK_REST' }
 function SourceList({ ctx, sources }: { ctx: Ctx; sources: RotationSource[] }) {
   const { t, language } = ctx, c = ruleCopyOf(language)
   return <ul>{sources.map(s => <li key={s.code} data-source={s.code} data-state={s.state}>{ruleWord(c, 'ar_' + s.code)}: <strong>{s.state === 'UNKNOWN' ? t.unknown : s.state === 'WITHHELD' ? t.hidden : t[`src_${s.state}`]}</strong>
@@ -128,7 +129,7 @@ function SourceList({ ctx, sources }: { ctx: Ctx; sources: RotationSource[] }) {
 function PlanDecisionBody({ ctx, plan: p, position }: { ctx: Ctx; plan: Plan; position: (id: string | null) => string }) {
   const { t, vessel, language, refresh } = ctx, detail = useHrData(`rotation-plan:${p.id}:${p.version}:${ctx.reload}`, signal => crewPlanningApi.rotationPlan(vessel, p.id, signal)), d = detail.data
   if (!d) return <HrState t={t} loading={detail.loading} error={detail.error} retry={refresh}/>
-  const path = crewPath(vessel, `rotation-plans/${p.id}/`), refused = (s: RotationDetail['steps'][number]) => <p key={s.action} className="technical-note" data-refused={s.action} data-code={s.refusal}>{say(t, 'a_' + s.action)}: {say(t, 'code_' + s.refusal)}</p>
+  const path = crewPath(vessel, `rotation-plans/${p.id}/`), refused = (s: RotationDetail['steps'][number]) => <p key={s.action} className="technical-note" data-refused={s.action} data-code={s.refusal}>{say(t, 'a_' + s.action)}: {s.refusal === 'rule_changed' ? ruleCopyOf(language).ruleChanged : say(t, 'code_' + s.refusal)}</p>
   return <div data-detail={p.id}>
     {['SUBMITTED', 'APPROVED'].includes(p.state) && <section aria-label={t.sourcesTitle}><h4>{t.sourcesTitle}</h4><SourceList ctx={ctx} sources={d.sources}/></section>}
     {p.state === 'APPROVED' && d.approvalValidUntil && <p>{fill(t.approvedUntil, { date: showInstant(language, d.approvalValidUntil, t) })}</p>}

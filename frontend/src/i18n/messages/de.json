@@ -5481,7 +5481,11 @@
       "code_rotation_not_suitable": "Die Person erfüllt eine zwingende Anforderung der Position nicht.",
       "code_rotation_period_overlap": "Die Person hat in diesem Zeitraum bereits einen Einsatz. Beenden Sie ihn zuerst im Besatzungsmodul.",
       "code_rotation_approval_expired": "Die Genehmigung ist abgelaufen. Öffnen Sie einen neuen Entwurf.",
-      "code_evidence_changed": "Die Quellen haben sich nach der Genehmigung geändert. Öffnen Sie einen neuen Entwurf."
+      "code_evidence_changed": "Die Quellen haben sich nach der Genehmigung geändert. Öffnen Sie einen neuen Entwurf.",
+      "code_rotation_period_too_long": "Der Zeitraum ist länger als 366 Tage und kann nicht geprüft werden. Kürzen Sie ihn in einem neuen Entwurf.",
+      "code_field_policy_denied": "Die Positionsregel des Schiffs lässt diese Position derzeit nicht zu.",
+      "sr_PERIOD_TOO_LONG": "Der Zeitraum ist länger als die Prüfung abdeckt (366 Tage).",
+      "sr_WORK_REST": "Ein Verstoß gegen die Ruhezeiten ist erfasst."
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Anforderungen mit Quelle, Ausgabe, Anwendbarkeit, Kontrolle und Verifizierung. Die Seite enthält keinen Gesetzestext und kein Compliance-Urteil.",
@@ -6400,7 +6404,13 @@
       "why_REQUIRED_EVIDENCE_MISSING": "Eine erforderliche Kontrolle hat keinen verknüpften Nachweis",
       "why_RESTORE_TESTS_WITHHELD": "Sie dürfen die Wiederherstellungstests nicht lesen",
       "why_RESTORE_TEST_FAILED": "Ein Wiederherstellungstest hat die Ziele nicht erreicht",
-      "why_RESTORE_TEST_NOT_CONFIRMED": "Ein Wiederherstellungstest ist nicht bestätigt oder zu alt"
+      "why_RESTORE_TEST_NOT_CONFIRMED": "Ein Wiederherstellungstest ist nicht bestätigt oder zu alt",
+      "code_containment_not_effective": "Eine Maßnahme an diesem System war wirkungslos. Erfassen Sie eine spätere wirksame Maßnahme oder entscheiden Sie erneut, dass keine nötig ist.",
+      "code_restoration_authorization_missing": "Ein System, das nicht eindeutig IT ist, wird nur durch eine bestätigte Maßnahme „Von Hand wiederherstellen“ mit der Freigabe an Bord wiederhergestellt.",
+      "code_privacy_impact_confirmed": "Die Betroffenheit personenbezogener Daten wurde bestätigt. Nur eine neue Bewertung kann das ändern.",
+      "why_SYSTEM_LOWERED_AFTER_LIST": "Ein System wurde nach der Freigabe der Liste herabgestuft oder außer Betrieb genommen",
+      "why_EVIDENCE_NOT_CURRENT": "Verknüpfte Nachweise sind nicht mehr aktuell",
+      "restorationEvidence": "Nachweise der Wiederherstellung (mindestens einer)"
     },
     "ConfidentialReporting_tsx_copy": {
       "intro": "Melden Sie ein Sicherheitsanliegen, ohne dass Lesende Ihren Namen sehen. Die Meldung nutzt dieselbe geschützte Aufzeichnung für Sicherheitsereignisse. Nur eine berechtigte Person kann die Identität mit Angabe des Zwecks lesen, und jeder Zugriff wird erfasst.",
@@ -7226,7 +7236,8 @@
       "ar_SHIPS": "Schiffe",
       "ar_TUGS": "Schlepper",
       "ar_SUITABILITY": "Eignung für die Position",
-      "ar_TRAVEL": "Reise und Visum"
+      "ar_TRAVEL": "Reise und Visum",
+      "travelHint": "Ohne „Reise und Visum“ unter den annehmbaren offenen Punkten kann kein Plan freigegeben werden: Dieses Produkt hat keine Reise- oder Visumquelle."
     },
     "HrRule_tsx_copy": {
       "settings": "Einstellungen",

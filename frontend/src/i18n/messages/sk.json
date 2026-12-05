@@ -5481,7 +5481,11 @@
       "code_rotation_not_suitable": "Osoba nespĺňa povinnú požiadavku pozície.",
       "code_rotation_period_overlap": "Osoba už má v tomto období pridelenie. Najprv ho ukončite v module posádky.",
       "code_rotation_approval_expired": "Schválenie vypršalo. Otvorte nový koncept.",
-      "code_evidence_changed": "Zdroje sa po schválení zmenili. Otvorte nový koncept."
+      "code_evidence_changed": "Zdroje sa po schválení zmenili. Otvorte nový koncept.",
+      "code_rotation_period_too_long": "Obdobie je dlhšie ako 366 dní a nedá sa overiť. Skráťte ho v novom návrhu.",
+      "code_field_policy_denied": "Pravidlá pozícií plavidla túto pozíciu teraz nepovoľujú.",
+      "sr_PERIOD_TOO_LONG": "Obdobie je dlhšie, ako pokrýva kontrola (366 dní).",
+      "sr_WORK_REST": "Je zaznamenané porušenie času odpočinku."
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Záznamy požiadaviek so zdrojom, vydaním, použiteľnosťou, kontrolou a overením. Stránka neobsahuje právny text ani verdikt o súlade.",
@@ -6400,7 +6404,13 @@
       "why_REQUIRED_EVIDENCE_MISSING": "Povinná kontrola nemá prepojený dôkaz",
       "why_RESTORE_TESTS_WITHHELD": "Nesmiete čítať testy obnovy",
       "why_RESTORE_TEST_FAILED": "Test obnovy nesplnil ciele",
-      "why_RESTORE_TEST_NOT_CONFIRMED": "Test obnovy nie je potvrdený alebo je príliš starý"
+      "why_RESTORE_TEST_NOT_CONFIRMED": "Test obnovy nie je potvrdený alebo je príliš starý",
+      "code_containment_not_effective": "Opatrenie na tomto systéme nemalo účinok. Zaznamenajte neskoršie účinné opatrenie alebo znova rozhodnite, že žiadne nie je potrebné.",
+      "code_restoration_authorization_missing": "Systém, ktorý nie je jednoznačne IT, sa obnovuje iba potvrdeným opatrením „Obnoviť ručne“ s povolením na palube.",
+      "code_privacy_impact_confirmed": "Bolo potvrdené, že sa to týka osobných údajov. Zmeniť to môže iba nové posúdenie.",
+      "why_SYSTEM_LOWERED_AFTER_LIST": "Po schválení zoznamu bol systém znížený alebo vyradený",
+      "why_EVIDENCE_NOT_CURRENT": "Prepojené doklady už nie sú aktuálne",
+      "restorationEvidence": "Doklady o obnovení (aspoň jeden)"
     },
     "ConfidentialReporting_tsx_copy": {
       "intro": "Nahláste bezpečnostný problém bez toho, aby čitatelia videli vaše meno. Hlásenie používa rovnaký chránený záznam bezpečnostnej udalosti. Totožnosť môže čítať len oprávnená osoba s uvedením účelu a každé čítanie sa zaznamená.",
@@ -7226,7 +7236,8 @@
       "ar_SHIPS": "Lode",
       "ar_TUGS": "Remorkéry",
       "ar_SUITABILITY": "Vhodnosť na pozíciu",
-      "ar_TRAVEL": "Cesta a vízum"
+      "ar_TRAVEL": "Cesta a vízum",
+      "travelHint": "Bez položky „Cesta a vízum“ medzi prijateľnými otvorenými bodmi nemožno schváliť žiadny plán: tento produkt nemá zdroj ciest ani víz."
     },
     "HrRule_tsx_copy": {
       "settings": "Nastavenia",

@@ -5481,7 +5481,11 @@
       "code_rotation_not_suitable": "La personne ne satisfait pas une exigence obligatoire du poste.",
       "code_rotation_period_overlap": "La personne a déjà une affectation sur cette période. Terminez-la d’abord dans le module équipage.",
       "code_rotation_approval_expired": "L’approbation a expiré. Ouvrez un nouveau brouillon.",
-      "code_evidence_changed": "Les sources ont changé après l’approbation. Ouvrez un nouveau brouillon."
+      "code_evidence_changed": "Les sources ont changé après l’approbation. Ouvrez un nouveau brouillon.",
+      "code_rotation_period_too_long": "La période dépasse 366 jours et ne peut pas être vérifiée. Raccourcissez-la dans un nouveau brouillon.",
+      "code_field_policy_denied": "La règle des postes du navire n'autorise pas ce poste actuellement.",
+      "sr_PERIOD_TOO_LONG": "La période dépasse ce que couvre la vérification (366 jours).",
+      "sr_WORK_REST": "Un manquement aux heures de repos est enregistré."
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Exigences avec leur source, édition, applicabilité, contrôle et vérification. La page ne contient aucun texte légal et ne rend aucun verdict de conformité.",
@@ -6400,7 +6404,13 @@
       "why_REQUIRED_EVIDENCE_MISSING": "Une mesure obligatoire n’a aucune preuve liée",
       "why_RESTORE_TESTS_WITHHELD": "Vous n’avez pas le droit de lire les tests de restauration",
       "why_RESTORE_TEST_FAILED": "Un test de restauration n’a pas atteint les objectifs",
-      "why_RESTORE_TEST_NOT_CONFIRMED": "Un test de restauration n’est pas confirmé ou est trop ancien"
+      "why_RESTORE_TEST_NOT_CONFIRMED": "Un test de restauration n’est pas confirmé ou est trop ancien",
+      "code_containment_not_effective": "Une mesure sur ce système n'a pas eu d'effet. Enregistrez une mesure ultérieure efficace ou décidez à nouveau qu'aucune n'est nécessaire.",
+      "code_restoration_authorization_missing": "Un système qui n'est pas clairement informatique n'est rétabli que par une mesure confirmée « Rétablir à la main » avec l'autorisation à bord.",
+      "code_privacy_impact_confirmed": "L'atteinte aux données personnelles a été confirmée. Seule une nouvelle évaluation peut le changer.",
+      "why_SYSTEM_LOWERED_AFTER_LIST": "Un système a été déclassé ou retiré après l'approbation de la liste",
+      "why_EVIDENCE_NOT_CURRENT": "Les preuves liées ne sont plus à jour",
+      "restorationEvidence": "Preuves du rétablissement (au moins une)"
     },
     "ConfidentialReporting_tsx_copy": {
       "intro": "Signalez un problème de sécurité sans montrer votre nom aux lecteurs. Le signalement utilise le même enregistrement protégé d'événement de sécurité. Seule une personne autorisée peut lire l'identité en indiquant son motif, et chaque lecture est enregistrée.",
@@ -7226,7 +7236,8 @@
       "ar_SHIPS": "Navires",
       "ar_TUGS": "Remorqueurs",
       "ar_SUITABILITY": "Aptitude au poste",
-      "ar_TRAVEL": "Voyage et visa"
+      "ar_TRAVEL": "Voyage et visa",
+      "travelHint": "Sans « Voyage et visa » parmi les points ouverts acceptables, aucun plan ne peut être approuvé : ce produit n'a aucune source de voyage ou de visa."
     },
     "HrRule_tsx_copy": {
       "settings": "Paramètres",
