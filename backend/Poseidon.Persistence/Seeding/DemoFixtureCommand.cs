@@ -40,6 +40,8 @@ public static class DemoFixtureCommand
         await AccountMembershipFixtures.AddMissingAsync(db, seed.Tenants, ct);
         // One FICTIONAL complete draft per company rule kind; a person approves it before any step opens (CompanyRuleFixtures).
         await CompanyRuleFixtures.AddMissingAsync(db, seed.Tenants, ct);
+        // One FICTIONAL code list draft and one draft of added change-form fields per tenant; a second account publishes them (TenantDefinitionFixtures).
+        await TenantDefinitionFixtures.AddMissingAsync(db, seed.Tenants, ct);
         // FICTIONAL company-defined HR settings as drafts; a second account approves them (HrRuleFixtures).
         await HrRuleFixtures.AddMissingAsync(db, seed.Companies, ct);
         // FICTIONAL settings a tester completes and a second account approves: a working calendar and an approver mapping per company.

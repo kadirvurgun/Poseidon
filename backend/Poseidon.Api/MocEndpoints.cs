@@ -182,7 +182,8 @@ public static class MocEndpoints
         if (r.Version != c.Command.ExpectedVersion || r.Hash != c.Command.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
         if (!RiskPolicy.Reason(c.Command.Reason)) return RiskOutcome.Fail(400, "invalid_request");
         var content = Content(r.ContentJson); var risk = await ApprovedRisk(c.Db, vessel, content.RiskAssessmentId, c.Ct);
-        var t = MocPolicy.Submit(r.State, MocPolicy.SubmitMissing(content, risk != null, await impact.StateAsync(c.Db, r, c.Ct))); if (t.ToState == null) return Failed(t);
+        // Added required fields of the tenant (dynamic-fields, POL-DEFAULT-01) stop the submission like the fields of the plan itself.
+        var t = MocPolicy.Submit(r.State, [.. MocPolicy.SubmitMissing(content, risk != null, await impact.StateAsync(c.Db, r, c.Ct)), .. await DynamicFieldGate.Missing(c.Db, TenantDefinitionPolicy.Moc, r.Id, c.Now, c.Ct)]); if (t.ToState == null) return Failed(t);
         if (!await FullScope(c.Db, c.Actor, content.VesselIds, c.Ct)) return RiskOutcome.Fail(422, "scope_incomplete");
         Submitted(r, c.Actor.Id, risk);
         return await Save(c, r, t.ToState, "SUBMIT", c.Command.Reason);
@@ -332,7 +333,7 @@ public static class MocEndpoints
         var revisions = await db.MocRevisions.AsNoTracking().Where(x => x.MocId == id && x.VesselId == vessel).OrderByDescending(x => x.Revision).Take(50)
             .Select(x => new MocRevisionDto(x.Revision, x.State, x.ReasonCode, x.Reason, x.SavedAt)).ToArrayAsync(ct);
         var reviews = decisions.Where(d => d.Current && d.ReviewType != "APPROVAL").Select(d => new MocReview(d.ReviewType, d.Decision, d.ActorId, r.Hash)).ToArray();
-        var authors = RiskCommands.AuthorIds(r.AuthorsJson); var impact = await Impact(h).StateAsync(db, r, ct); var missing = MocPolicy.SubmitMissing(stored, approvedRisk != null, impact); var write = CanWrite(a, vessel) && complete; var reason = new string('x', 10);
+        var authors = RiskCommands.AuthorIds(r.AuthorsJson); var impact = await Impact(h).StateAsync(db, r, ct); var missing = (string[])[.. MocPolicy.SubmitMissing(stored, approvedRisk != null, impact), .. await DynamicFieldGate.Missing(db, TenantDefinitionPolicy.Moc, r.Id, now, ct)]; var write = CanWrite(a, vessel) && complete; var reason = new string('x', 10);
         string[] types = !CanReview(a) || !human || !complete ? [] : [.. MocPolicy.ReviewTypes.Where(t => MocPolicy.Review(r.State, t, "APPROVE", reason, a.Id, authors, r.SubmittedBy, reviews).ToState != null)];
         var method = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.MocImpact, ct); var steps = await Steps(db, id, ct); var rollbackImpact = await RollbackImpact(db, r, ct);
         var reasons = (await db.MocRevisions.AsNoTracking().Where(x => x.MocId == id && db.MocSteps.Any(s => s.MocId == id && s.Revision == x.Revision)).Select(x => new { x.Revision, x.Reason, x.SavedAt }).ToArrayAsync(ct)).ToDictionary(x => x.Revision);
