@@ -152,6 +152,15 @@ namespace Poseidon.Persistence.Migrations
                 type: "uuid",
                 nullable: true);
 
+            // Proposals that exist already wait for the person on board like every new one on a system that is not clearly IT.
+            migrationBuilder.AddColumn<bool>(
+                name: "NeedsOt",
+                schema: "cyber",
+                table: "CyberContainments",
+                type: "boolean",
+                nullable: false,
+                defaultValue: true);
+
             migrationBuilder.AddColumn<string>(
                 name: "OtAnswersJson",
                 schema: "cyber",
@@ -379,7 +388,7 @@ namespace Poseidon.Persistence.Migrations
                 name: "CK_CyberContainment_Values",
                 schema: "cyber",
                 table: "CyberContainments",
-                sql: "\"State\" IN ('SUBMITTED','RETURNED','REJECTED','AUTHORIZED','CARRIED_OUT','VERIFIED','NOT_EFFECTIVE','CANCELLED') AND \"TargetKind\" IN ('ACCOUNT_REQUEST','GRANT_REQUEST','AI_KILL_REQUEST','MANUAL_OT_TASK') AND \"Effect\" IN ('RESTRICT_ACCESS','REVOKE_ACCESS','DISABLE_AI_ROUTE','ISOLATE_MANUALLY','RESTORE_MANUALLY') AND \"Revision\">0 AND char_length(\"Rationale\")>=10 AND num_nonnulls(\"DecidedBy\",\"DecidedAt\",\"DecisionReason\")=CASE WHEN \"State\"='SUBMITTED' THEN 0 ELSE 3 END AND \"DecidedBy\" IS DISTINCT FROM \"ProposedBy\" AND (\"DecisionReason\" IS NULL OR char_length(\"DecisionReason\")>=10) AND num_nonnulls(\"RuleId\",\"RuleRevision\",\"AnswersJson\",\"ValidUntil\")=CASE WHEN \"State\" IN ('SUBMITTED','RETURNED','REJECTED') THEN 0 ELSE 4 END AND num_nonnulls(\"OtAuthorizedBy\",\"OtAuthorizedAt\",\"OtReason\",\"OtRuleId\",\"OtRuleRevision\",\"OtAnswersJson\") IN (0,6) AND (\"RuleId\" IS NULL OR \"TargetKind\"<>'MANUAL_OT_TASK' OR \"OtAuthorizedBy\" IS NOT NULL) AND (\"OtAuthorizedBy\" IS NULL OR \"OtAuthorizedBy\"<>\"ProposedBy\" AND (\"RuleId\" IS NULL OR \"OtAuthorizedBy\" IS DISTINCT FROM \"DecidedBy\") AND char_length(\"OtReason\")>=10) AND num_nonnulls(\"PerformedBy\",\"PerformedAt\",\"PerformedRecordedAt\",\"EffectNote\")=CASE WHEN \"State\" IN ('CARRIED_OUT','VERIFIED','NOT_EFFECTIVE') THEN 4 ELSE 0 END AND \"EffectState\" IN ('OBSERVED','NOT_OBSERVED','UNKNOWN') AND (\"PerformedBy\" IS NOT NULL OR \"EffectState\"='NOT_OBSERVED') AND (\"PerformedAt\" IS NULL OR \"PerformedAt\">=\"DecidedAt\" AND \"PerformedAt\"<=\"ValidUntil\") AND num_nonnulls(\"EndedBy\",\"EndedAt\",\"EndReason\")=CASE WHEN \"State\" IN ('VERIFIED','NOT_EFFECTIVE','CANCELLED') THEN 3 ELSE 0 END AND (\"State\" NOT IN ('VERIFIED','NOT_EFFECTIVE') OR \"EndedBy\"<>\"PerformedBy\" AND \"EndedBy\"<>\"ProposedBy\") AND (\"State\"<>'VERIFIED' OR \"EffectState\"='OBSERVED')");
+                sql: "\"State\" IN ('SUBMITTED','RETURNED','REJECTED','AUTHORIZED','CARRIED_OUT','VERIFIED','NOT_EFFECTIVE','CANCELLED') AND \"TargetKind\" IN ('ACCOUNT_REQUEST','GRANT_REQUEST','AI_KILL_REQUEST','MANUAL_OT_TASK') AND \"Effect\" IN ('RESTRICT_ACCESS','REVOKE_ACCESS','DISABLE_AI_ROUTE','ISOLATE_MANUALLY','RESTORE_MANUALLY') AND \"Revision\">0 AND char_length(\"Rationale\")>=10 AND num_nonnulls(\"DecidedBy\",\"DecidedAt\",\"DecisionReason\")=CASE WHEN \"State\"='SUBMITTED' THEN 0 ELSE 3 END AND \"DecidedBy\" IS DISTINCT FROM \"ProposedBy\" AND (\"DecisionReason\" IS NULL OR char_length(\"DecisionReason\")>=10) AND num_nonnulls(\"RuleId\",\"RuleRevision\",\"AnswersJson\",\"ValidUntil\")=CASE WHEN \"State\" IN ('SUBMITTED','RETURNED','REJECTED') THEN 0 ELSE 4 END AND num_nonnulls(\"OtAuthorizedBy\",\"OtAuthorizedAt\",\"OtReason\",\"OtRuleId\",\"OtRuleRevision\",\"OtAnswersJson\") IN (0,6) AND (\"RuleId\" IS NULL OR NOT \"NeedsOt\" OR \"OtAuthorizedBy\" IS NOT NULL) AND (\"NeedsOt\" OR \"TargetKind\"<>'MANUAL_OT_TASK' AND \"Effect\" NOT IN ('ISOLATE_MANUALLY','RESTORE_MANUALLY') AND \"AssetId\" IS NOT NULL) AND (\"OtAuthorizedBy\" IS NULL OR \"OtAuthorizedBy\"<>\"ProposedBy\" AND (\"RuleId\" IS NULL OR \"OtAuthorizedBy\" IS DISTINCT FROM \"DecidedBy\") AND char_length(\"OtReason\")>=10) AND num_nonnulls(\"PerformedBy\",\"PerformedAt\",\"PerformedRecordedAt\",\"EffectNote\")=CASE WHEN \"State\" IN ('CARRIED_OUT','VERIFIED','NOT_EFFECTIVE') THEN 4 ELSE 0 END AND \"EffectState\" IN ('OBSERVED','NOT_OBSERVED','UNKNOWN') AND (\"PerformedBy\" IS NOT NULL OR \"EffectState\"='NOT_OBSERVED') AND (\"PerformedAt\" IS NULL OR \"PerformedAt\">\"DecidedAt\"-interval '1 minute' AND \"PerformedAt\"<=\"ValidUntil\") AND num_nonnulls(\"EndedBy\",\"EndedAt\",\"EndReason\")=CASE WHEN \"State\" IN ('VERIFIED','NOT_EFFECTIVE','CANCELLED') THEN 3 ELSE 0 END AND (\"State\" NOT IN ('VERIFIED','NOT_EFFECTIVE') OR \"EndedBy\"<>\"PerformedBy\" AND \"EndedBy\"<>\"ProposedBy\") AND (\"State\"<>'VERIFIED' OR \"EffectState\"='OBSERVED')");
 
             migrationBuilder.AddCheckConstraint(
                 name: "CK_CompanyRule_State",
@@ -469,22 +478,29 @@ namespace Poseidon.Persistence.Migrations
                     SELECT 1 FROM crew."RotationPlanRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."PlanId"=NEW."PlanId" AND
                       (r."PreparedBy"=NEW."ActorId" OR r."ActorId"=NEW."ActorId" AND r."Action" IN ('SAVE','SUBMIT','REVISE')))
                   THEN RAISE EXCEPTION 'The deciding account prepared this plan' USING ERRCODE='23514'; END IF;
+                  IF NEW."Action"='SAVE' AND NEW."PreparedBy"<>NEW."ActorId" THEN RAISE EXCEPTION 'The account that saves a plan prepared it' USING ERRCODE='23514'; END IF;
                   RETURN NEW;
                 END; $$;
                 CREATE TRIGGER rotation_decision_guard BEFORE INSERT ON crew."RotationPlanRevisions"
                 FOR EACH ROW EXECUTE FUNCTION crew.guard_rotation_decision();
                 CREATE FUNCTION crew.guard_rotation_plan() RETURNS trigger LANGUAGE plpgsql AS $$
                 BEGIN
+                  IF TG_OP='INSERT' THEN
+                    IF NEW."Revision"<>1 OR NEW."State"<>'DRAFT' THEN RAISE EXCEPTION 'A rotation plan starts as a draft' USING ERRCODE='55000'; END IF;
+                    RETURN NEW;
+                  END IF;
+                  IF NEW."Revision"<>OLD."Revision"+1 OR NEW."State"='APPLIED' AND (NEW."ApprovedRevision",NEW."ApprovalValidUntil") IS DISTINCT FROM (OLD."ApprovedRevision",OLD."ApprovalValidUntil") OR NEW."State"='APPROVED' AND NEW."ApprovedRevision"<>NEW."Revision"
+                  THEN RAISE EXCEPTION 'A rotation plan changes only together with its history' USING ERRCODE='55000'; END IF;
                   IF OLD."State" IN ('REJECTED','CANCELLED','APPLIED') OR NEW."State"='APPROVED' AND OLD."State"<>'SUBMITTED' OR NEW."State"='APPLIED' AND OLD."State"<>'APPROVED' OR
                     OLD."State" IN ('SUBMITTED','APPROVED') AND (NEW."PersonId",NEW."CurrentAssignmentId",NEW."OutgoingAssignmentId",NEW."PositionId",NEW."PlanningReason",NEW."PlannedReliefOn",NEW."ProposedFrom",NEW."ProposedTo",NEW."TravelLeadDays",NEW."Notes")
                       IS DISTINCT FROM (OLD."PersonId",OLD."CurrentAssignmentId",OLD."OutgoingAssignmentId",OLD."PositionId",OLD."PlanningReason",OLD."PlannedReliefOn",OLD."ProposedFrom",OLD."ProposedTo",OLD."TravelLeadDays",OLD."Notes")
                   THEN RAISE EXCEPTION 'This state of a rotation plan does not allow the change' USING ERRCODE='55000'; END IF;
                   RETURN NEW;
                 END; $$;
-                CREATE TRIGGER rotation_plan_guard BEFORE UPDATE ON crew."RotationPlans" FOR EACH ROW EXECUTE FUNCTION crew.guard_rotation_plan();
+                CREATE TRIGGER rotation_plan_guard BEFORE INSERT OR UPDATE ON crew."RotationPlans" FOR EACH ROW EXECUTE FUNCTION crew.guard_rotation_plan();
                 CREATE FUNCTION crew.check_rotation_step() RETURNS trigger LANGUAGE plpgsql AS $$
                 BEGIN
-                  IF NOT EXISTS (SELECT 1 FROM crew."RotationPlanRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."PlanId"=NEW."Id" AND r."Revision"=NEW."Revision" AND r."State"=NEW."State")
+                  IF NOT EXISTS (SELECT 1 FROM crew."RotationPlanRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."PlanId"=NEW."Id" AND r."Revision"=NEW."Revision" AND r."State"=NEW."State" AND r."PreparedBy"=NEW."PreparedBy" AND r."ActorId"=NEW."ActorId")
                   THEN RAISE EXCEPTION 'A rotation plan changes only together with its history' USING ERRCODE='23514'; END IF;
                   RETURN NULL;
                 END; $$;
@@ -497,10 +513,11 @@ namespace Poseidon.Persistence.Migrations
                 """));
             migrationBuilder.Sql("""
                 CREATE OR REPLACE FUNCTION cyber.guard_containment() RETURNS trigger LANGUAGE plpgsql AS $$
+                DECLARE judge uuid;
                 BEGIN
                   IF TG_OP<>'UPDATE' THEN RAISE EXCEPTION 'A containment proposal is never removed' USING ERRCODE='55000'; END IF;
-                  IF (NEW."TenantId",NEW."Id",NEW."VesselId",NEW."IncidentId",NEW."AssetId",NEW."TargetKind",NEW."Effect",NEW."Rationale",NEW."ProposedBy",NEW."ProposedAt",NEW."CaseRevision")
-                    IS DISTINCT FROM (OLD."TenantId",OLD."Id",OLD."VesselId",OLD."IncidentId",OLD."AssetId",OLD."TargetKind",OLD."Effect",OLD."Rationale",OLD."ProposedBy",OLD."ProposedAt",OLD."CaseRevision")
+                  IF NEW."Revision"<>OLD."Revision"+1 OR (NEW."TenantId",NEW."Id",NEW."VesselId",NEW."IncidentId",NEW."AssetId",NEW."TargetKind",NEW."Effect",NEW."Rationale",NEW."NeedsOt",NEW."ProposedBy",NEW."ProposedAt",NEW."CaseRevision")
+                    IS DISTINCT FROM (OLD."TenantId",OLD."Id",OLD."VesselId",OLD."IncidentId",OLD."AssetId",OLD."TargetKind",OLD."Effect",OLD."Rationale",OLD."NeedsOt",OLD."ProposedBy",OLD."ProposedAt",OLD."CaseRevision")
                     OR NOT ((OLD."State",NEW."State") IN (('SUBMITTED','SUBMITTED'),('SUBMITTED','AUTHORIZED'),('SUBMITTED','RETURNED'),('SUBMITTED','REJECTED'),('AUTHORIZED','CARRIED_OUT'),('AUTHORIZED','CANCELLED'),('CARRIED_OUT','VERIFIED'),('CARRIED_OUT','NOT_EFFECTIVE')))
                     OR (OLD."OtAuthorizedBy" IS NOT NULL OR NEW."State"<>'SUBMITTED') AND (NEW."OtAuthorizedBy",NEW."OtAuthorizedAt",NEW."OtReason",NEW."OtRuleId",NEW."OtRuleRevision",NEW."OtAnswersJson")
                       IS DISTINCT FROM (OLD."OtAuthorizedBy",OLD."OtAuthorizedAt",OLD."OtReason",OLD."OtRuleId",OLD."OtRuleRevision",OLD."OtAnswersJson")
@@ -509,11 +526,31 @@ namespace Poseidon.Persistence.Migrations
                     OR OLD."State"='CARRIED_OUT' AND (NEW."PerformedBy",NEW."PerformedAt",NEW."PerformedRecordedAt",NEW."EffectState",NEW."EffectNote")
                       IS DISTINCT FROM (OLD."PerformedBy",OLD."PerformedAt",OLD."PerformedRecordedAt",OLD."EffectState",OLD."EffectNote")
                   THEN RAISE EXCEPTION 'A containment proposal is decided once per step and never edited' USING ERRCODE='55000'; END IF;
+                  judge := CASE WHEN NEW."State"='SUBMITTED' THEN NEW."OtAuthorizedBy" WHEN OLD."State"='SUBMITTED' THEN NEW."DecidedBy" WHEN NEW."State" IN ('VERIFIED','NOT_EFFECTIVE') THEN NEW."EndedBy" END;
+                  IF judge IS NOT NULL AND (EXISTS (SELECT 1 FROM cyber."CyberRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."Kind"='INCIDENT' AND r."RecordId"=NEW."IncidentId" AND r."ActorId"=judge AND
+                      r."Action" IN ('SAVE','CORRECT','PROPOSE_CONTAINMENT','RECORD_RESTORATION','REQUEST_CLOSURE')) OR
+                    EXISTS (SELECT 1 FROM cyber."CyberContainments" c WHERE c."TenantId"=NEW."TenantId" AND c."IncidentId"=NEW."IncidentId" AND c."PerformedBy"=judge))
+                  THEN RAISE EXCEPTION 'The deciding account prepared this case' USING ERRCODE='23514'; END IF;
                   RETURN NEW;
                 END; $$;
+                CREATE FUNCTION cyber.guard_new_record() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                  IF NEW."Revision"<>1 OR NEW."State"<>TG_ARGV[0] OR to_jsonb(NEW)->>'OtAuthorizedBy' IS NOT NULL THEN RAISE EXCEPTION 'A cyber record starts with its first state' USING ERRCODE='55000'; END IF;
+                  RETURN NEW;
+                END; $$;
+                CREATE TRIGGER cyber_incident_new BEFORE INSERT ON cyber."CyberIncidents" FOR EACH ROW EXECUTE FUNCTION cyber.guard_new_record('REPORTED');
+                CREATE TRIGGER cyber_containment_new BEFORE INSERT ON cyber."CyberContainments" FOR EACH ROW EXECUTE FUNCTION cyber.guard_new_record('SUBMITTED');
+                CREATE TRIGGER cyber_restore_test_new BEFORE INSERT ON cyber."CyberRestoreTests" FOR EACH ROW EXECUTE FUNCTION cyber.guard_new_record('RECORDED');
+                CREATE FUNCTION cyber.guard_incident() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                  IF NEW."Revision"<>OLD."Revision"+1 THEN RAISE EXCEPTION 'A cyber case changes only together with its history' USING ERRCODE='55000'; END IF;
+                  RETURN NEW;
+                END; $$;
+                CREATE TRIGGER cyber_incident_step_guard BEFORE UPDATE ON cyber."CyberIncidents" FOR EACH ROW EXECUTE FUNCTION cyber.guard_incident();
                 CREATE FUNCTION cyber.check_incident_step() RETURNS trigger LANGUAGE plpgsql AS $$
                 BEGIN
-                  IF NOT EXISTS (SELECT 1 FROM cyber."CyberRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."Kind"='INCIDENT' AND r."RecordId"=NEW."Id" AND r."Revision"=NEW."Revision" AND r."State"=NEW."State")
+                  IF NOT EXISTS (SELECT 1 FROM cyber."CyberRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."Kind"='INCIDENT' AND r."RecordId"=NEW."Id" AND r."Revision"=NEW."Revision" AND r."State"=NEW."State" AND
+                    (NEW."State"='REPORTED' OR (r."DetailJson"::jsonb->>'severity',r."DetailJson"::jsonb->>'safetyImpact',r."DetailJson"::jsonb->>'privacyImpact') IS NOT DISTINCT FROM (NEW."Severity"::text,NEW."SafetyImpact"::text,NEW."PrivacyImpact"::text)))
                   THEN RAISE EXCEPTION 'A cyber case changes only together with its history' USING ERRCODE='23514'; END IF;
                   RETURN NULL;
                 END; $$;
@@ -547,7 +584,19 @@ namespace Poseidon.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // The older version has no place for the new states and their history. While such records exist nothing is taken back, not even a part.
             migrationBuilder.Sql("""
+                DO $$ BEGIN
+                  IF EXISTS (SELECT 1 FROM cyber."CyberIncidents" WHERE "Severity"<>'UNASSESSED' OR "State" NOT IN ('REPORTED','TRIAGED','CONTAINMENT_COORDINATION')) OR
+                    EXISTS (SELECT 1 FROM cyber."CyberRevisions" WHERE "RuleId" IS NOT NULL OR "Action" IN ('NO_CONTAINMENT','RECORD_RESTORATION','ACCEPT_RESTORATION','REQUEST_CLOSURE','CLOSE','REOPEN') OR "State" IN ('RECOVERY_REVIEW','MONITORING','CLOSURE_REVIEW','CLOSED')) OR
+                    EXISTS (SELECT 1 FROM cyber."CyberContainments" WHERE "OtAuthorizedBy" IS NOT NULL OR "State" NOT IN ('SUBMITTED','RETURNED','REJECTED')) OR
+                    EXISTS (SELECT 1 FROM cyber."CyberRestoreTests") OR EXISTS (SELECT 1 FROM crew."RotationPlanRevisions" WHERE "Action" IN ('APPROVE','APPLY','REVISE'))
+                  THEN RAISE EXCEPTION 'CyberCrewSteps cannot be taken back: cyber cases, measures, restore tests or rotation plans use its new steps. Nothing was changed.' USING ERRCODE='55000'; END IF;
+                END $$;
+                """);
+            migrationBuilder.Sql("""
+                DROP TRIGGER cyber_incident_new ON cyber."CyberIncidents"; DROP TRIGGER cyber_containment_new ON cyber."CyberContainments"; DROP TRIGGER cyber_restore_test_new ON cyber."CyberRestoreTests"; DROP FUNCTION cyber.guard_new_record();
+                DROP TRIGGER cyber_incident_step_guard ON cyber."CyberIncidents"; DROP FUNCTION cyber.guard_incident();
                 DROP TRIGGER cyber_incident_step_recorded ON cyber."CyberIncidents"; DROP FUNCTION cyber.check_incident_step();
                 DROP TRIGGER rotation_step_recorded ON crew."RotationPlans"; DROP TRIGGER rotation_plan_guard ON crew."RotationPlans"; DROP FUNCTION crew.check_rotation_step(); DROP FUNCTION crew.guard_rotation_plan();
                 CREATE OR REPLACE FUNCTION cyber.guard_containment() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -725,6 +774,11 @@ namespace Poseidon.Persistence.Migrations
 
             migrationBuilder.DropColumn(
                 name: "EndedBy",
+                schema: "cyber",
+                table: "CyberContainments");
+
+            migrationBuilder.DropColumn(
+                name: "NeedsOt",
                 schema: "cyber",
                 table: "CyberContainments");
 

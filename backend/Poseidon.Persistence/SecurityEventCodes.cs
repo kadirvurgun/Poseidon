@@ -191,8 +191,9 @@ public static class SecurityEventCodes
         "secret_material_not_allowed", "network_detail_not_allowed", "exploit_detail_not_allowed", "cyber_case_exists", "safety_event_link_immutable", "severity_policy_missing",
         "containment_runbook_missing", "closure_sources_missing", "operational_authorization_missing", "containment_open", "containment_missing", "safety_impact_unknown", "severity_not_assessed", "severity_rule_changed",
         "monitoring_period_open", "cyber_mandate_required", "cyber_questions_open", "containment_case_corrected", "containment_effect_not_observed", "containment_authorization_not_valid",
+        "containment_not_effective", "restoration_authorization_missing", "privacy_impact_confirmed",
         // Rotation plans: approval and application.
-        "handover_rule_missing", "handover_questions_open", "rotation_source_withheld", "rotation_source_unknown", "rotation_not_suitable", "rotation_period_overlap", "rotation_approval_expired",
+        "handover_rule_missing", "handover_questions_open", "rotation_source_withheld", "rotation_source_unknown", "rotation_not_suitable", "rotation_period_too_long", "rotation_period_overlap", "rotation_approval_expired",
         // SCREENS-CARGO.
         "cargo_operation_active", "classification_source_unavailable", "control_rule_unavailable", "applicability_source_unavailable",
         "cargo_mandate_required", "cargo_questions_open", "cargo_form_not_covered", "cargo_observation_not_met",

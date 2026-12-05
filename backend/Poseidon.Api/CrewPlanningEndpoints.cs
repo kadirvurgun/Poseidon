@@ -240,7 +240,7 @@ public static class CrewPlanningEndpoints
             result = await h.RequestServices.GetRequiredService<CrewEligibilityEvaluator>().CoreAsync(basis, window, Now(h), ct);
             pins.AddRange(result.Gaps.OrderBy(g => g.RequirementId).Select(g => new RotationPin("Requirement", g.RequirementId, g.State + ":" + g.SatisfiedBy)));
         }
-        return new([CrewRotationPolicy.Suitability(result), CrewRotationPolicy.TravelUnknown], [.. pins]);
+        return new([CrewRotationPolicy.Suitability(result, CrewRotationPolicy.TooLong(plan.ProposedFrom, plan.ProposedTo)), CrewRotationPolicy.TravelUnknown], [.. pins]);
     }
     // The result of the suitability check belongs to the eligibility module and is shown with its right only.
     private static CrewRotationPolicy.Source[] Readable(TrustedActor? actor, CrewRotationPolicy.Source[] sources) =>
@@ -248,18 +248,24 @@ public static class CrewPlanningEndpoints
     private static bool AppliesRotation(HttpContext h, TrustedActor? a, Guid vessel) => Decides(h, a, "crew.rotation.read", CrewRotationPolicy.ApplyPermission) && CrewEndpoints.Writes(a, vessel);
 
     private static async Task<string?> ApprovalRefusal(CrewRotationPlan plan, RotationSources sources, CompanyRule? rule, HttpContext h, PoseidonDbContext db, TrustedActor actor) =>
-        CrewRotationPolicy.ApprovalRefusal(plan.State, (await PreparedRotations(db, [plan.Id], actor.Id, h.RequestAborted)).Count > 0, Missing(plan), rule == null ? null : CompanyRuleEndpoints.Content(rule), Readable(actor, sources.Sources)) ??
-        // An approval that could not be applied helps nobody: the period is corrected first.
-        (await CrewEndpoints.Overlaps(db, plan.PersonId, Guid.Empty, plan.ProposedFrom, plan.ProposedTo, h.RequestAborted) ? "rotation_period_overlap" : null);
-    private static async Task<string?> ApplyRefusal(CrewRotationPlan plan, CompanyRule? rule, HttpContext h, PoseidonDbContext db)
+        CrewRotationPolicy.ApprovalRefusal(plan.State, (await PreparedRotations(db, [plan.Id], actor.Id, h.RequestAborted)).Count > 0, Missing(plan), CrewRotationPolicy.TooLong(plan.ProposedFrom, plan.ProposedTo), rule == null ? null : CompanyRuleEndpoints.Content(rule), Readable(actor, sources.Sources)) ??
+        // An approval that could not be applied helps nobody: the period is corrected first. A duty on a vessel this person may not see is not named here.
+        (await CrewEndpoints.Overlaps(db, plan.PersonId, Guid.Empty, plan.ProposedFrom, plan.ProposedTo, h.RequestAborted, Seen(db, actor)) ? "rotation_period_overlap" : null);
+    private static IQueryable<Guid> Seen(PoseidonDbContext db, TrustedActor actor) => actor.Scope(db.Vessels.AsNoTracking()).Select(v => v.Id);
+    // The screen and the command ask here, so that the button names every refusal before it is used.
+    private static async Task<string?> ApplyRefusal(CrewRotationPlan plan, CompanyRule? rule, HttpContext h, PoseidonDbContext db, TrustedActor actor, CrewPositionPolicy positions)
     {
         var ct = h.RequestAborted;
         var approval = plan.ApprovedRevision is not { } revision ? null : await db.CrewRotationPlanRevisions.AsNoTracking().SingleOrDefaultAsync(r => r.PlanId == plan.Id && r.Revision == revision, ct);
         var current = plan.State == CrewRotationPolicy.Approved && approval?.SourcesJson == System.Text.Json.JsonSerializer.Serialize(await ReadRotationSources(plan, h, db), Json);
-        return CrewRotationPolicy.ApplyRefusal(plan.State, plan.ApprovalValidUntil, Now(h), rule != null && approval?.RuleId == rule.Id, current,
-            await CrewEndpoints.Overlaps(db, plan.PersonId, Guid.Empty, plan.ProposedFrom, plan.ProposedTo, ct));
+        var visible = Seen(db, actor);
+        if (CrewRotationPolicy.ApplyRefusal(plan.State, plan.ApprovalValidUntil, Now(h), rule != null && approval?.RuleId == rule.Id, current,
+            await CrewEndpoints.Overlaps(db, plan.PersonId, Guid.Empty, plan.ProposedFrom, plan.ProposedTo, ct, visible)) is { } refusal) return refusal;
+        // A person who is out of sight and a duty on a hidden vessel answer the same way: the person is not available.
+        if (!await db.CrewAssignments.AnyAsync(a => a.PersonId == plan.PersonId && visible.Contains(a.VesselId), ct) || await CrewEndpoints.Overlaps(db, plan.PersonId, Guid.Empty, plan.ProposedFrom, plan.ProposedTo, ct)) return "linked_resource_unavailable";
+        return await CrewEndpoints.PositionAllowed(h, db, actor.TenantId, plan.VesselId, positions, plan.PositionId, positions.Version) ? null : "field_policy_denied";
     }
-    private static int RotationStatus(string refusal) => refusal switch { "separation_of_duties" or "rotation_source_withheld" => 403, "required_fields_missing" or "validation_failed" => 400, _ => 409 };
+    private static int RotationStatus(string refusal) => refusal switch { "separation_of_duties" or "rotation_source_withheld" or "field_policy_denied" => 403, "required_fields_missing" or "validation_failed" or "linked_resource_unavailable" => 400, _ => 409 };
 
     private static async Task<IResult> RotationPlan(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db)
     {
@@ -272,7 +278,7 @@ public static class CrewPlanningEndpoints
         var used = history.Select(r => r.RuleId).OfType<Guid>().Distinct().ToArray(); var rules = await db.CompanyRules.AsNoTracking().Where(r => used.Contains(r.Id)).ToDictionaryAsync(r => r.Id, ct);
         var rule = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.CrewHandover, ct); var sources = await ReadRotationSources(plan, h, db); var steps = new List<RotationStepDto>();
         if (plan.State == CrewRotationPolicy.Submitted && Decides(h, actor, "crew.rotation.read", "crew.rotation.review")) steps.Add(new(CrewRotationPolicy.Approve, await ApprovalRefusal(plan, sources, rule, h, db, actor!)));
-        if (plan.State == CrewRotationPolicy.Approved && AppliesRotation(h, actor, vessel)) steps.Add(new(CrewRotationPolicy.Apply, await ApplyRefusal(plan, rule, h, db)));
+        if (plan.State == CrewRotationPolicy.Approved && AppliesRotation(h, actor, vessel)) steps.Add(new(CrewRotationPolicy.Apply, await ApplyRefusal(plan, rule, h, db, actor!, await CrewPositionPolicy.Current(h, db, vessel))));
         var prepared = (await PreparedRotations(db, [id], actor!.Id, ct)).Count > 0; var names = await Names(h, db, actor, [plan.PersonId], ct);
         await Audit(h, audit, "Success", id);
         return Results.Ok(new RotationPlanDetail(vessel, Dto(plan, names.GetValueOrDefault(plan.PersonId), prepared), Readable(actor, sources.Sources), CompanyRuleEndpoints.Ref(rule), plan.ApprovalValidUntil, plan.AssignmentId, [.. steps],
@@ -322,11 +328,8 @@ public static class CrewPlanningEndpoints
                 var plan = await db.CrewRotationPlans.SingleOrDefaultAsync(p => p.VesselId == vessel && p.Id == id, ct);
                 if (plan == null) return new(await Fail(h, audit, 404, "resource_not_found"));
                 if (plan.Version != command.ExpectedVersion) return new(await Fail(h, audit, 409, "version_conflict"));
-                if (await ApplyRefusal(plan, await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.CrewHandover, ct), h, db) is { } refusal) return new(await Fail(h, audit, RotationStatus(refusal), refusal));
-                var visible = actor.Scope(db.Vessels.AsNoTracking()).Select(v => v.Id);
-                if (!await db.CrewAssignments.AnyAsync(a => a.PersonId == plan.PersonId && visible.Contains(a.VesselId), ct)) return new(await Fail(h, audit, 400, "linked_resource_unavailable"));
                 var positions = await CrewPositionPolicy.Current(h, db, vessel);
-                if (!await CrewEndpoints.PositionAllowed(h, db, actor.TenantId, vessel, positions, plan.PositionId, positions.Version)) return new(await Fail(h, audit, 403, "field_policy_denied"));
+                if (await ApplyRefusal(plan, await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.CrewHandover, ct), h, db, actor, positions) is { } refusal) return new(await Fail(h, audit, RotationStatus(refusal), refusal));
                 var assignment = new CrewAssignment { TenantId = actor.TenantId, Id = Guid.NewGuid(), VesselId = vessel, PersonId = plan.PersonId };
                 db.CrewAssignments.Add(assignment);
                 CrewEndpoints.Declare(h, db, assignment, new(assignment.Id, plan.PersonId, null, null, null, plan.PositionId, plan.ProposedFrom, plan.ProposedTo, null, null, null),

@@ -61,16 +61,20 @@ public static class CyberIncidentEndpoints
     private static CompanyRuleRefDto? Used(Dictionary<Guid, CompanyRuleRefDto?> rules, Guid? id) => id is { } x ? rules.GetValueOrDefault(x) : null;
 
     // Everything a step of the case depends on. The screen and the command read it the same way, the command inside its transaction.
-    private sealed record CaseState(CyberRevision Current, CyberIncidentPolicy.Facts Facts, CompanyRule? Scale, CompanyRule? Method, CompanyRule? Closure, bool Prepared, bool EvidenceSeen, bool EvidenceChanged);
+    private sealed record CaseState(CyberRevision Current, CyberIncidentPolicy.Facts Facts, CompanyRule? Scale, CompanyRule? Method, CompanyRule? Closure, bool Prepared, CyberEvidencePin[] Pins, bool EvidenceHidden, bool EvidenceChanged, HashSet<Guid> AlwaysIt);
     private static async Task<CaseState> Sources(PoseidonDbContext db, TrustedActor a, Guid vessel, CyberIncident x, CancellationToken ct)
     {
         var steps = await CyberAccess.Revisions(db, CyberIncidentPolicy.Kind, x.Id).OrderBy(r => r.Revision).Select(r => new CyberIncidentPolicy.Step(r.Revision, r.Action, r.RuleId, r.SavedAt)).ToArrayAsync(ct);
-        var proposals = await db.CyberContainments.AsNoTracking().Where(p => p.IncidentId == x.Id).Select(p => new CyberIncidentPolicy.Proposal(p.State, p.CaseRevision)).ToArrayAsync(ct);
+        var proposals = await db.CyberContainments.AsNoTracking().Where(p => p.IncidentId == x.Id).Select(p => new CyberIncidentPolicy.Proposal(p.State, p.CaseRevision, p.AssetId, p.Effect)).ToArrayAsync(ct);
         var current = await CyberAccess.Revisions(db, CyberIncidentPolicy.Kind, x.Id).SingleAsync(r => r.Revision == x.Revision, ct); var pins = CyberAccess.Pins(current);
-        var visible = await CyberAccess.Visible(db, a, vessel, pins.Select(p => p.Id).ToArray(), ct);
-        return new(current, new(x.State, x.Severity, x.SeverityRuleId, x.SafetyImpact, steps, proposals), await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.CyberSeverity, ct), await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.CyberResponse, ct),
+        // Whether linked evidence is still the same does not depend on the reader; whether this person may judge it does.
+        var ids = pins.Select(p => p.Id).ToArray(); var held = await CyberAccess.Held(db, vessel, ids, ct); var visible = await CyberAccess.Visible(db, a, vessel, ids, ct);
+        // The systems of the case and of its measures. A case without a system says nothing about the kind of system, so it counts like one that is not IT.
+        var assets = CyberAccess.Content<CyberIncidentContent>(current).AssetIds.Concat(proposals.Where(p => p.State == CyberContainmentPolicy.Verified).Select(p => p.AssetId).OfType<Guid>()).Distinct().ToArray();
+        var it = await CyberAccess.AlwaysIt(db, vessel, [.. assets.Concat(proposals.Select(p => p.AssetId).OfType<Guid>()).Distinct()], steps[0].At, ct);
+        return new(current, new(x.State, x.Severity, x.SeverityRuleId, x.SafetyImpact, steps, proposals, assets.Length == 0 ? [new(null, true)] : [.. assets.Select(id => new CyberIncidentPolicy.Subject(id, !it.Contains(id)))]), await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.CyberSeverity, ct), await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.CyberResponse, ct),
             await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.CyberClosure, ct), (await CyberAccess.Prepared(db, CyberIncidentPolicy.Kind, [x.Id], a.Id, ct)).Count > 0,
-            pins.Any(p => visible.TryGetValue(p.Id, out var revision) && revision == p.Revision), pins.Any(p => visible.TryGetValue(p.Id, out var revision) && revision != p.Revision));
+            pins, pins.Any(p => !visible.ContainsKey(p.Id)), pins.Any(p => !held.TryGetValue(p.Id, out var revision) || revision != p.Revision), it);
     }
     private static CompanyRule? Rule(CaseState s, string action) => CyberIncidentPolicy.RuleKind(action) switch { CompanyRulePolicy.CyberResponse => s.Method, CompanyRulePolicy.CyberClosure => s.Closure, _ => null };
     private static string? Refusal(HttpContext h, TrustedActor a, CaseState s, string action)
@@ -78,24 +82,25 @@ public static class CyberIncidentEndpoints
         if (CyberIncidentPolicy.Decisions.Contains(action) && s.Prepared) return "separation_of_duties";
         if (CyberIncidentPolicy.Refusal(action, s.Facts, new(s.Scale?.Id, s.Method?.Id, s.Closure?.Id, s.Closure == null ? null : CompanyRuleEndpoints.Content(s.Closure).ValidityMinutes), Now(h)) is { } refusal) return refusal;
         if (CyberIncidentPolicy.Approval(action) is { } approval && !CyberAccess.Mandated(h, a, Rule(s, action), approval)) return "cyber_mandate_required";
-        if (CyberIncidentPolicy.RuleKind(action) != null && s.EvidenceChanged) return "evidence_changed";
-        // "No containment" is a claim and needs evidence this person can open.
-        return action == CyberIncidentPolicy.NoContainment && !s.EvidenceSeen ? "required_evidence_missing" : null;
+        // The record of the restoration links its evidence itself, so it is checked there.
+        return CyberIncidentPolicy.RuleKind(action) == null || action == CyberIncidentPolicy.Restoration ? null : EvidenceRefusal(s, CyberIncidentPolicy.Decisions.Contains(action));
     }
+    // A case is judged with evidence that is unchanged and that the deciding person can open.
+    private static string? EvidenceRefusal(CaseState s, bool decides) => s.Pins.Length == 0 ? "required_evidence_missing" : s.EvidenceChanged ? "evidence_changed" : decides && s.EvidenceHidden ? "linked_resource_unavailable" : null;
     private static CyberStepDto[] Offered(HttpContext h, TrustedActor a, Guid vessel, CaseState s) => [.. (Prepares(h, a, vessel) ? CyberIncidentPolicy.Steps : []).Concat(Decides(h, a) ? CyberIncidentPolicy.Decisions : [])
         .Where(x => CyberIncidentPolicy.Next(s.Facts.State, x) != null).Select(x => new CyberStepDto(x, Refusal(h, a, s, x)))];
 
-    private static CyberContainmentPolicy.Facts Facts(CyberContainment p, string? itOt, long since) => new(p.State, p.EffectState, CyberContainmentPolicy.NeedsOt(p.TargetKind, itOt), p.CaseRevision, since, p.ProposedBy, p.OtAuthorizedBy, p.OtRuleId, p.PerformedBy);
+    private static CyberContainmentPolicy.Facts Facts(CyberContainment p, HashSet<Guid> it, long since) => new(p.State, p.EffectState, p.NeedsOt || CyberContainmentPolicy.NeedsOt(p.TargetKind, p.Effect, p.AssetId is { } asset && it.Contains(asset)), p.CaseRevision, since, p.ProposedBy, p.OtAuthorizedBy, p.OtRuleId, p.PerformedBy);
     private static string? Approval(string action) => action switch { CyberContainmentPolicy.Authorize => CompanyRulePolicy.ApproveContainment, CyberContainmentPolicy.AuthorizeOt => CompanyRulePolicy.AuthoriseOt, _ => null };
-    private static string? Refusal(HttpContext h, TrustedActor a, CyberContainmentPolicy.Facts p, CompanyRule? method, string action) => CyberContainmentPolicy.Refusal(action, p, method?.Id, a.Id) ??
+    private static string? Refusal(HttpContext h, TrustedActor a, CyberContainmentPolicy.Facts p, CompanyRule? method, string action, bool prepared) => CyberContainmentPolicy.Refusal(action, p, method?.Id, a.Id, prepared) ??
         (Approval(action) is { } approval && !CyberAccess.Mandated(h, a, method, approval) ? "cyber_mandate_required" : null);
-    private static CyberStepDto[] Offered(HttpContext h, TrustedActor a, Guid vessel, CyberContainmentPolicy.Facts p, CompanyRule? method)
+    private static CyberStepDto[] Offered(HttpContext h, TrustedActor a, Guid vessel, CyberContainmentPolicy.Facts p, CompanyRule? method, bool prepared)
     {
         var actions = new List<string>();
         if (AuthorizesOt(h, a, vessel) && p is { NeedsOt: true, OtBy: null }) actions.Add(CyberContainmentPolicy.AuthorizeOt);
         if (Prepares(h, a, vessel)) actions.Add(CyberContainmentPolicy.CarryOut);
         if (Decides(h, a)) actions.AddRange(CyberContainmentPolicy.Decisions);
-        return [.. actions.Where(x => CyberContainmentPolicy.Next(p.State, x) != null).Select(x => new CyberStepDto(x, Refusal(h, a, p, method, x)))];
+        return [.. actions.Where(x => CyberContainmentPolicy.Next(p.State, x) != null).Select(x => new CyberStepDto(x, Refusal(h, a, p, method, x, prepared)))];
     }
 
     private static CyberIncidentDto Dto(CyberIncident x, CyberRevision r, DataTrustItemDto[]? readable, Dictionary<Guid, CyberSafetyEventLink>? links, bool prepared, Dictionary<Guid, CompanyRuleRefDto?> rules)
@@ -130,15 +135,14 @@ public static class CyberIncidentEndpoints
         if (head == null) return await Fail(h, ReadAction, 404, "resource_not_found");
         var history = await CyberAccess.Revisions(db, CyberIncidentPolicy.Kind, id).Where(r => r.Revision <= head.Revision).OrderByDescending(r => r.Revision).Take(CyberAccess.Limit + 1).ToArrayAsync(ct);
         var proposals = await db.CyberContainments.AsNoTracking().Where(x => x.IncidentId == id).OrderByDescending(x => x.ProposedAt).ThenBy(x => x.Id).Take(CyberAccess.Limit).ToArrayAsync(ct);
-        var classes = (await CyberAccess.Assets(db, vessel, ct)).ToDictionary(a => a.Id, a => a.ItOt);
         var readable = await CyberAccess.Evidence(h, db, actor!, vessel); var links = await Links(db, actor!, vessel, [head], ct); var prepared = await CyberAccess.Prepared(db, CyberIncidentPolicy.Kind, [id], actor!.Id, ct);
         var state = await Sources(db, actor, vessel, head, ct); var now = Now(h);
         var rules = await Rules(db, [head.SeverityRuleId, .. history.Select(r => r.RuleId), .. proposals.Select(p => p.RuleId), .. proposals.Select(p => p.OtRuleId)], ct);
         await Audit(h, ReadAction, "Success", id);
         return Results.Ok(new CyberIncidentView(Dto(head, history[0], readable, links, prepared.Contains(id), rules),
-            proposals.Select(x => { var facts = Facts(x, x.AssetId is { } asset ? classes.GetValueOrDefault(asset) : null, state.Facts.Since);
+            proposals.Select(x => { var facts = Facts(x, state.AlwaysIt, state.Facts.Since);
                 return new CyberContainmentDto(x.Id, x.AssetId, x.TargetKind, x.Effect, x.Rationale, x.State, CyberContainmentPolicy.NotSent, x.EffectState, facts.NeedsOt, x.ProposedBy == actor.Id, x.ProposedAt, x.DecisionReason, x.DecidedAt, x.Version,
-                    Offered(h, actor, vessel, facts, state.Method), !(x.CaseRevision >= state.Facts.Since), Used(rules, x.RuleId), CyberAccess.Answers(x.AnswersJson), x.ValidUntil, x.State == CyberContainmentPolicy.Authorized && x.ValidUntil < now,
+                    Offered(h, actor, vessel, facts, state.Method, state.Prepared), !(x.CaseRevision >= state.Facts.Since), Used(rules, x.RuleId), CyberAccess.Answers(x.AnswersJson), x.ValidUntil, x.State == CyberContainmentPolicy.Authorized && x.ValidUntil < now,
                     x.OtAuthorizedAt, x.OtReason, Used(rules, x.OtRuleId), CyberAccess.Answers(x.OtAnswersJson), x.PerformedAt, x.EffectNote, x.EndedAt, x.EndReason); }).ToArray(),
             history.Take(CyberAccess.Limit).Select(r => new CyberIncidentRevisionDto(r.Revision, r.State, r.Action, r.Reason, r.ActorId, r.ActorId == actor.Id, r.SavedAt,
                 Shown(CyberAccess.Content<CyberIncidentContent>(r), CyberAccess.Evidence(CyberAccess.Pins(r), readable)), Used(rules, r.RuleId), CyberAccess.Answers(r.AnswersJson),
@@ -185,7 +189,7 @@ public static class CyberIncidentEndpoints
     private static void Advance(PoseidonDbContext db, TrustedActor a, CyberIncident head, CaseState s, string action, string? reason, CompanyRule? rule, RuleAnswer[]? answers, string? cause, DateTimeOffset now)
     {
         head.Revision = checked(head.Revision + 1); head.State = CyberIncidentPolicy.Next(head.State, action)!; head.SavedAt = now;
-        var row = CyberAccess.Revision(CyberIncidentPolicy.Kind, head.Id, head.VesselId, head.Revision, head.State, action, CyberAccess.Content<CyberIncidentContent>(s.Current), CyberAccess.Pins(s.Current), reason, a, now);
+        var row = CyberAccess.Revision(CyberIncidentPolicy.Kind, head.Id, head.VesselId, head.Revision, head.State, action, CyberAccess.Content<CyberIncidentContent>(s.Current) with { EvidenceIds = [.. s.Pins.Select(p => p.Id)] }, s.Pins, reason, a, now);
         row.RuleId = rule?.Id; row.RuleRevision = rule?.Revision; row.AnswersJson = answers == null ? null : CyberAccess.Answers(answers);
         row.DetailJson = JsonSerializer.Serialize(new CyberCaseDetail(head.Severity, head.SafetyImpact, head.PrivacyImpact, cause), Json);
         db.CyberRevisions.Add(row);
@@ -208,7 +212,7 @@ public static class CyberIncidentEndpoints
                 var rule = !triage ? Rule(state, command.Action) : command.Severity == CyberIncidentPolicy.Unassessed ? null : state.Scale;
                 // A level without an approved scale would be an invented one.
                 if (triage && command.Severity != CyberIncidentPolicy.Unassessed && rule == null) return new(await Fail(h, WriteAction, 409, "severity_policy_missing"));
-                if (triage && command.SafetyImpact == CyberControlPolicy.NoneIdentified && CyberAccess.Pins(state.Current).Length == 0) return new(await Fail(h, WriteAction, 409, "required_evidence_missing"));
+                if (triage && command.SafetyImpact == CyberControlPolicy.NoneIdentified && EvidenceRefusal(state, true) is { } unproven) return new(await Fail(h, WriteAction, 409, unproven));
                 if (rule?.Id != command.RuleId) return new(await Fail(h, WriteAction, 409, "rule_changed"));
                 if (command.Action == CyberIncidentPolicy.NoContainment && CyberAccess.AnswersRefusal(CyberAccess.Items(rule!, CyberIncidentPolicy.Areas(command.Action)), command.Answers) is { } open) return new(await Fail(h, WriteAction, CyberAccess.Status(open), open));
                 if (triage) { head.Severity = command.Severity!; head.SeverityRuleId = rule?.Id; head.SeverityRuleRevision = rule?.Revision; head.SafetyImpact = command.SafetyImpact!; head.PrivacyImpact = command.PrivacyImpact!; }
@@ -220,7 +224,8 @@ public static class CyberIncidentEndpoints
     private static Task<IResult> Step(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db) =>
         Command<CyberIncidentStepCommand>(h, db, WriteAction, "CyberIncidentStep", vessel, a => Prepares(h, a, vessel), new { id },
             c => CyberIncidentPolicy.Steps.Contains(c.Action) && c.RuleId != Guid.Empty && c.Answers != null && CyberAccess.Reason(c.Reason, true) &&
-                (c.Action == CyberIncidentPolicy.Close ? CyberIncidentPolicy.PrivacyDecisions.Contains(c.PrivacyImpact) : c.PrivacyImpact == null),
+                (c.Action == CyberIncidentPolicy.Close ? CyberIncidentPolicy.PrivacyDecisions.Contains(c.PrivacyImpact) : c.PrivacyImpact == null) &&
+                (c.Action == CyberIncidentPolicy.Restoration ? CyberAccess.Ids(c.EvidenceIds) : c.EvidenceIds == null),
             async (actor, command) => {
                 var ct = h.RequestAborted;
                 if (CyberTextPolicy.Refusal(command.Reason) is { } refused) return new(await Fail(h, WriteAction, 422, refused));
@@ -231,6 +236,15 @@ public static class CyberIncidentEndpoints
                 if (Refusal(h, actor, state, command.Action) is { } refusal) return new(await Fail(h, WriteAction, CyberAccess.Status(refusal), refusal));
                 if (state.Closure!.Id != command.RuleId) return new(await Fail(h, WriteAction, 409, "rule_changed"));
                 if (CyberAccess.AnswersRefusal(CyberAccess.Items(state.Closure, CyberIncidentPolicy.Areas(command.Action)), command.Answers) is { } open) return new(await Fail(h, WriteAction, CyberAccess.Status(open), open));
+                if (command.EvidenceIds != null) {
+                    // CYP-012: a restoration names its evidence. Adding it here keeps the measures; a correction of the case would start again.
+                    if (await CyberAccess.Link(db, actor, vessel, command.EvidenceIds, state.Pins, ct) is not { } pins) return new(await Fail(h, WriteAction, 400, "linked_resource_unavailable"));
+                    var held = await CyberAccess.Held(db, vessel, [.. pins.Select(p => p.Id)], ct);
+                    state = state with { Pins = pins, EvidenceChanged = pins.Any(p => held.GetValueOrDefault(p.Id) != p.Revision) };
+                    if (EvidenceRefusal(state, false) is { } unproven) return new(await Fail(h, WriteAction, 409, unproven));
+                }
+                // The person who asks for the closure does not take back what was confirmed; a new assessment can.
+                if (command.PrivacyImpact != null && head.PrivacyImpact == CyberIncidentPolicy.PrivacyConfirmed && command.PrivacyImpact != head.PrivacyImpact) return new(await Fail(h, WriteAction, 409, "privacy_impact_confirmed"));
                 if (command.PrivacyImpact != null) head.PrivacyImpact = command.PrivacyImpact;
                 Advance(db, actor, head, state, command.Action, command.Reason, state.Closure, command.Answers, null, Now(h));
                 await db.SaveChangesAsync(ct);
@@ -247,10 +261,12 @@ public static class CyberIncidentEndpoints
                 if (head == null) return new(await Fail(h, WriteAction, 404, "resource_not_found"));
                 if (head.Version != command.ExpectedVersion || await db.CyberContainments.AnyAsync(x => x.Id == command.Id, ct)) return new(await Fail(h, WriteAction, 409, "version_conflict"));
                 if (CyberIncidentPolicy.Next(head.State, CyberIncidentPolicy.Propose) == null) return new(await Fail(h, WriteAction, 409, "invalid_transition"));
-                if (!await CyberAccess.Linkable(db, vessel, command.AssetId is { } asset ? [asset] : [], [], ct)) return new(await Fail(h, WriteAction, 400, "linked_resource_unavailable"));
                 var state = await Sources(db, actor, vessel, head, ct);
+                // A system of the case stays available for its measures, also when it was retired meanwhile.
+                if (!await CyberAccess.Linkable(db, vessel, command.AssetId is { } asset ? [asset] : [], CyberAccess.Content<CyberIncidentContent>(state.Current).AssetIds, ct)) return new(await Fail(h, WriteAction, 400, "linked_resource_unavailable"));
+                var it = command.AssetId is { } target && (await CyberAccess.AlwaysIt(db, vessel, [target], state.Facts.Steps[0].At, ct)).Contains(target);
                 var proposal = new CyberContainment { TenantId = actor.TenantId, Id = command.Id, VesselId = vessel, IncidentId = id, AssetId = command.AssetId, TargetKind = command.TargetKind, Effect = command.Effect,
-                    Rationale = command.Rationale, ProposedBy = actor.Id, ProposedAt = now, CaseRevision = checked(head.Revision + 1) };
+                    Rationale = command.Rationale, NeedsOt = CyberContainmentPolicy.NeedsOt(command.TargetKind, command.Effect, it), ProposedBy = actor.Id, ProposedAt = now, CaseRevision = checked(head.Revision + 1) };
                 db.CyberContainments.Add(proposal);
                 Advance(db, actor, head, state, CyberIncidentPolicy.Propose, null, null, null, null, now);
                 await db.SaveChangesAsync(ct);
@@ -258,15 +274,14 @@ public static class CyberIncidentEndpoints
             });
 
     // The proposal with everything its steps depend on, read in the transaction of the step.
-    private sealed record ProposalState(CyberContainment Row, CyberContainmentPolicy.Facts Facts, CompanyRule? Method);
-    private static async Task<(ProposalState? State, IResult? Error)> Proposal(Guid vessel, Guid id, Guid proposal, uint version, HttpContext h, PoseidonDbContext db)
+    private sealed record ProposalState(CyberContainment Row, CyberContainmentPolicy.Facts Facts, CompanyRule? Method, bool Prepared);
+    private static async Task<(ProposalState? State, IResult? Error)> Proposal(Guid vessel, Guid id, Guid proposal, uint version, HttpContext h, PoseidonDbContext db, TrustedActor a)
     {
         var ct = h.RequestAborted; var row = await db.CyberContainments.SingleOrDefaultAsync(x => x.VesselId == vessel && x.IncidentId == id && x.Id == proposal, ct);
         if (row == null) return (null, await Fail(h, WriteAction, 404, "resource_not_found"));
         if (row.Version != version) return (null, await Fail(h, WriteAction, 409, "version_conflict"));
-        var itOt = row.AssetId == null ? null : await db.CyberAssets.Where(a => a.Id == row.AssetId).Select(a => a.ItOt).SingleAsync(ct);
-        var since = await CyberAccess.Revisions(db, CyberIncidentPolicy.Kind, id).Where(r => r.Action == CyberIncidentPolicy.Save || r.Action == CyberIncidentPolicy.Correct || r.Action == CyberIncidentPolicy.Reopen).MaxAsync(r => r.Revision, ct);
-        return (new(row, Facts(row, itOt, since), await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.CyberResponse, ct)), null);
+        var state = await Sources(db, a, vessel, await db.CyberIncidents.AsNoTracking().SingleAsync(x => x.Id == id, ct), ct);
+        return (new(row, Facts(row, state.AlwaysIt, state.Facts.Since), state.Method, state.Prepared), null);
     }
     // The method of today with all its questions of one part answered.
     private static string? MethodRefusal(CompanyRule method, Guid? rule, string area, RuleAnswer[]? answers) => method.Id != rule ? "rule_changed" : CyberAccess.AnswersRefusal(CyberAccess.Items(method, area), answers);
@@ -277,8 +292,8 @@ public static class CyberIncidentEndpoints
             async (actor, command) => {
                 var ct = h.RequestAborted; var now = Now(h);
                 if (CyberTextPolicy.Refusal(command.Reason) is { } refused) return new(await Fail(h, WriteAction, 422, refused));
-                var (state, error) = await Proposal(vessel, id, proposal, command.ExpectedVersion, h, db); if (state == null) return new(error!);
-                if (Refusal(h, actor, state.Facts, state.Method, command.Action) is { } refusal) return new(await Fail(h, WriteAction, CyberAccess.Status(refusal), refusal));
+                var (state, error) = await Proposal(vessel, id, proposal, command.ExpectedVersion, h, db, actor); if (state == null) return new(error!);
+                if (Refusal(h, actor, state.Facts, state.Method, command.Action, state.Prepared) is { } refusal) return new(await Fail(h, WriteAction, CyberAccess.Status(refusal), refusal));
                 var row = state.Row;
                 if (command.Action == CyberContainmentPolicy.Authorize) {
                     var method = state.Method!;
@@ -298,8 +313,8 @@ public static class CyberIncidentEndpoints
             async (actor, command) => {
                 var ct = h.RequestAborted;
                 if (CyberTextPolicy.Refusal(command.Reason) is { } refused) return new(await Fail(h, WriteAction, 422, refused));
-                var (state, error) = await Proposal(vessel, id, proposal, command.ExpectedVersion, h, db); if (state == null) return new(error!);
-                if (Refusal(h, actor, state.Facts, state.Method, CyberContainmentPolicy.AuthorizeOt) is { } refusal) return new(await Fail(h, WriteAction, CyberAccess.Status(refusal), refusal));
+                var (state, error) = await Proposal(vessel, id, proposal, command.ExpectedVersion, h, db, actor); if (state == null) return new(error!);
+                if (Refusal(h, actor, state.Facts, state.Method, CyberContainmentPolicy.AuthorizeOt, state.Prepared) is { } refusal) return new(await Fail(h, WriteAction, CyberAccess.Status(refusal), refusal));
                 var row = state.Row; var method = state.Method!;
                 if (MethodRefusal(method, command.RuleId, CompanyRulePolicy.OtAuthorisation, command.Answers) is { } open) return new(await Fail(h, WriteAction, CyberAccess.Status(open), open));
                 row.OtAuthorizedBy = actor.Id; row.OtAuthorizedAt = Now(h); row.OtReason = command.Reason; row.OtRuleId = method.Id; row.OtRuleRevision = method.Revision; row.OtAnswersJson = CyberAccess.Answers(command.Answers);
@@ -315,8 +330,8 @@ public static class CyberIncidentEndpoints
             async (actor, command) => {
                 var ct = h.RequestAborted; var now = Now(h);
                 if (CyberTextPolicy.Refusal(command.Note) is { } refused) return new(await Fail(h, WriteAction, 422, refused));
-                var (state, error) = await Proposal(vessel, id, proposal, command.ExpectedVersion, h, db); if (state == null) return new(error!);
-                if (Refusal(h, actor, state.Facts, state.Method, CyberContainmentPolicy.CarryOut) is { } refusal) return new(await Fail(h, WriteAction, CyberAccess.Status(refusal), refusal));
+                var (state, error) = await Proposal(vessel, id, proposal, command.ExpectedVersion, h, db, actor); if (state == null) return new(error!);
+                if (Refusal(h, actor, state.Facts, state.Method, CyberContainmentPolicy.CarryOut, state.Prepared) is { } refusal) return new(await Fail(h, WriteAction, CyberAccess.Status(refusal), refusal));
                 var row = state.Row; var used = await CompanyRuleEndpoints.Pinned(db, row.RuleId, ct);
                 if (!CyberContainmentPolicy.InTime(command.PerformedAt, row.DecidedAt!.Value, row.ValidUntil!.Value, used!.EndedAt, now)) return new(await Fail(h, WriteAction, 409, "containment_authorization_not_valid"));
                 row.State = CyberContainmentPolicy.CarriedOut; row.PerformedBy = actor.Id; row.PerformedAt = command.PerformedAt; row.PerformedRecordedAt = now; row.EffectState = command.EffectState; row.EffectNote = command.Note;

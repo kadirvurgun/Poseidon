@@ -44,7 +44,7 @@ public static class CyberRestoreEndpoints
         if (await CyberAccess.Denied(h, db, ReadAction, vessel, CyberAccess.ReadsControls(actor)) is { } denied) return denied;
         var rows = await db.CyberRestoreTests.AsNoTracking().Where(t => t.VesselId == vessel).OrderByDescending(t => t.CompletedAt).ThenBy(t => t.Id).Take(CyberAccess.Limit + 1).ToArrayAsync(ct);
         var assets = await CyberAccess.Assets(db, vessel, ct); var required = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.CyberControls, ct);
-        var targets = CyberReadinessPolicy.From(required == null ? null : CompanyRuleEndpoints.Content(required))?.Targets;
+        var targets = CyberReadinessPolicy.From(required == null ? null : CompanyRuleEndpoints.Content(required), required?.ApprovedAt)?.Targets;
         await Audit(h, ReadAction, "Success", vessel);
         return Results.Ok(new CyberRestoreList(vessel, rows.Take(CyberAccess.Limit).Select(t => { var c = Content(t);
             return new CyberRestoreDto(t.Id, t.AssetId, t.State, CyberRestorePolicy.Outcome(t.State, c, targets, now), c, CyberRestorePolicy.RecoveryMinutes(c), CyberRestorePolicy.DataLossMinutes(c), t.ActorId == actor!.Id, t.RecordedAt,

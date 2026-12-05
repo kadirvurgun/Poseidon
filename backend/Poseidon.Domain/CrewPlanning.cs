@@ -192,20 +192,25 @@ public static class CrewRotationPolicy
     // State of one source at one moment. Travel and visa data have no source in this product and stay unknown.
     public sealed record Source(string Code, string State, string[] Reasons);
     // Only the requirements of the proposed position count. Without a requirement or without records on this vessel nothing is known.
-    public static Source Suitability(CrewEligibilityResult? result)
+    public static Source Suitability(CrewEligibilityResult? result, bool tooLong = false)
     {
+        if (tooLong) return new(CompanyRulePolicy.Suitability, Unknown, ["PERIOD_TOO_LONG"]);
         if (result == null) return new(CompanyRulePolicy.Suitability, Unknown, ["NO_RECORDS_ON_PROPOSED_VESSEL"]);
         var gaps = result.Gaps.Where(g => g.Mandatory && g.State != CrewGapStates.NotApplicable).ToArray();
         if (gaps.Any(g => g.State == CrewGapStates.Gap)) return new(CompanyRulePolicy.Suitability, NotSuitable, ["MANDATORY_REQUIREMENT_NOT_MET"]);
+        if (result.Reasons.Any(r => r.Code == "WORK_REST_NON_COMPLIANT")) return new(CompanyRulePolicy.Suitability, NotSuitable, ["WORK_REST_NON_COMPLIANT"]);
         if (result.Reasons.Any(r => r.Code == "CREW_INPUT_LIMIT_EXCEEDED")) return new(CompanyRulePolicy.Suitability, Unknown, ["TOO_MANY_RECORDS"]);
         return gaps.Length == 0 ? new(CompanyRulePolicy.Suitability, Unknown, ["NO_REQUIREMENT_FOR_POSITION"]) :
             gaps.All(g => g.State == CrewGapStates.Satisfied) ? new(CompanyRulePolicy.Suitability, Suitable, []) : new(CompanyRulePolicy.Suitability, Unknown, ["REQUIREMENT_NOT_CONFIRMED"]);
     }
     public static readonly Source TravelUnknown = new(CompanyRulePolicy.Travel, Unknown, ["NO_TRAVEL_SOURCE"]);
 
+    // The check of the requirements covers a limited period. A longer one was not checked, so it cannot be accepted as unknown either.
+    public static bool TooLong(DateOnly? from, DateOnly? to) => from is { } start && to is { } end && !new CrewEligibilityWindow(start, end).Valid;
+
     // Why a plan cannot be approved now. A known gap always stops; an unknown source only passes when the company rule allows it.
-    public static string? ApprovalRefusal(string state, bool author, string[] missing, CompanyRuleContent? rule, IReadOnlyCollection<Source> sources) =>
-        Next(state, Approve) == null ? "invalid_transition" : author ? "separation_of_duties" : missing.Length > 0 ? "required_fields_missing" : rule == null ? "handover_rule_missing" :
+    public static string? ApprovalRefusal(string state, bool author, string[] missing, bool tooLong, CompanyRuleContent? rule, IReadOnlyCollection<Source> sources) =>
+        Next(state, Approve) == null ? "invalid_transition" : author ? "separation_of_duties" : missing.Length > 0 ? "required_fields_missing" : tooLong ? "rotation_period_too_long" : rule == null ? "handover_rule_missing" :
         sources.Any(s => s.State == Withheld) ? "rotation_source_withheld" : sources.Any(s => s.State == NotSuitable) ? "rotation_not_suitable" :
         sources.Any(s => s.State == Unknown && !rule.AcceptableAreas.Contains(s.Code)) ? "rotation_source_unknown" : null;
     // The approval is used once, with the rule and the sources it was given for.

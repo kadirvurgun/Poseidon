@@ -70,6 +70,8 @@ public sealed class CyberContainment : ITenantEntity
     public string TargetKind { get; set; } = CyberContainmentPolicy.Targets[0];
     public string Effect { get; set; } = CyberContainmentPolicy.Effects[0];
     public string Rationale { get; set; } = "";
+    // Whether the person on board has to authorise it, fixed with the proposal. A later change of the system can only add the need.
+    public bool NeedsOt { get; set; } = true;
     public string State { get; set; } = CyberContainmentPolicy.Submitted;
     public Guid ProposedBy { get; set; }
     public DateTimeOffset ProposedAt { get; set; }
@@ -199,10 +201,10 @@ internal static class CyberStorage
                 " AND \"DecidedBy\" IS DISTINCT FROM \"ProposedBy\" AND (\"DecisionReason\" IS NULL OR char_length(\"DecisionReason\")>=10)" +
                 // An authorisation names its method and its end; a measure on a system that is not IT also names the person on board.
                 " AND num_nonnulls(\"RuleId\",\"RuleRevision\",\"AnswersJson\",\"ValidUntil\")=CASE WHEN \"State\" IN ('SUBMITTED','RETURNED','REJECTED') THEN 0 ELSE 4 END" +
-                " AND num_nonnulls(\"OtAuthorizedBy\",\"OtAuthorizedAt\",\"OtReason\",\"OtRuleId\",\"OtRuleRevision\",\"OtAnswersJson\") IN (0,6) AND (\"RuleId\" IS NULL OR \"TargetKind\"<>'MANUAL_OT_TASK' OR \"OtAuthorizedBy\" IS NOT NULL)" +
+                " AND num_nonnulls(\"OtAuthorizedBy\",\"OtAuthorizedAt\",\"OtReason\",\"OtRuleId\",\"OtRuleRevision\",\"OtAnswersJson\") IN (0,6) AND (\"RuleId\" IS NULL OR NOT \"NeedsOt\" OR \"OtAuthorizedBy\" IS NOT NULL) AND (\"NeedsOt\" OR \"TargetKind\"<>'MANUAL_OT_TASK' AND \"Effect\" NOT IN ('ISOLATE_MANUALLY','RESTORE_MANUALLY') AND \"AssetId\" IS NOT NULL)" +
                 " AND (\"OtAuthorizedBy\" IS NULL OR \"OtAuthorizedBy\"<>\"ProposedBy\" AND (\"RuleId\" IS NULL OR \"OtAuthorizedBy\" IS DISTINCT FROM \"DecidedBy\") AND char_length(\"OtReason\")>=10)" +
                 " AND num_nonnulls(\"PerformedBy\",\"PerformedAt\",\"PerformedRecordedAt\",\"EffectNote\")=CASE WHEN \"State\" IN ('CARRIED_OUT','VERIFIED','NOT_EFFECTIVE') THEN 4 ELSE 0 END AND " + In("EffectState", CyberContainmentPolicy.Observations) +
-                " AND (\"PerformedBy\" IS NOT NULL OR \"EffectState\"='NOT_OBSERVED') AND (\"PerformedAt\" IS NULL OR \"PerformedAt\">=\"DecidedAt\" AND \"PerformedAt\"<=\"ValidUntil\")" +
+                " AND (\"PerformedBy\" IS NOT NULL OR \"EffectState\"='NOT_OBSERVED') AND (\"PerformedAt\" IS NULL OR \"PerformedAt\">\"DecidedAt\"-interval '1 minute' AND \"PerformedAt\"<=\"ValidUntil\")" +
                 " AND num_nonnulls(\"EndedBy\",\"EndedAt\",\"EndReason\")=CASE WHEN \"State\" IN ('VERIFIED','NOT_EFFECTIVE','CANCELLED') THEN 3 ELSE 0 END" +
                 " AND (\"State\" NOT IN ('VERIFIED','NOT_EFFECTIVE') OR \"EndedBy\"<>\"PerformedBy\" AND \"EndedBy\"<>\"ProposedBy\") AND (\"State\"<>'VERIFIED' OR \"EffectState\"='OBSERVED')"));
             b.HasKey(x => new { x.TenantId, x.Id });

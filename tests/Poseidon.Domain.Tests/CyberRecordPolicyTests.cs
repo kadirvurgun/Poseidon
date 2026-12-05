@@ -58,16 +58,16 @@ public sealed class CyberRecordPolicyTests
 
     private static readonly DateTimeOffset Now = new(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
     private static readonly CyberRestorePolicy.Targets Targets = new(240, 60, 6);
-    private static readonly CyberReadinessPolicy.List Required = new([new("FICTIONAL-C1", CompanyRulePolicy.ControlArea), new("FICTIONAL-A1", CompanyRulePolicy.AccessReview)], ["HIGH", "CRITICAL"], Targets);
+    private static readonly CyberReadinessPolicy.List Required = new([new("FICTIONAL-C1", CompanyRulePolicy.ControlArea), new("FICTIONAL-A1", CompanyRulePolicy.AccessReview)], ["HIGH", "CRITICAL"], Targets, Now.AddMonths(-1));
     private static CyberControlContent Done(DateTimeOffset? observed = null) => Control("IMPLEMENTED", "NONE_IDENTIFIED", evidence: [Guid.NewGuid()]) with { ObservedAt = observed ?? Now.AddDays(-10) };
-    private static CyberReadinessPolicy.Control[] Good => [new("FICTIONAL-C1", Done(), false, true), new("FICTIONAL-A1", Done(), false, true)];
+    private static CyberReadinessPolicy.Control[] Good => [new("FICTIONAL-C1", Done(), false, null), new("FICTIONAL-A1", Done(), false, null)];
     private static CyberRestoreContent Restore(int minutes = 120, int? loss = 30, string integrity = "PASS", string coverage = "COMPLETE", int daysAgo = 3) => new("FICTIONAL restore", Now.AddDays(-daysAgo).AddMinutes(-600), Now.AddDays(-daysAgo).AddMinutes(-minutes),
         Now.AddDays(-daysAgo).AddMinutes(-minutes), Now.AddDays(-daysAgo), loss is { } m ? Now.AddDays(-daysAgo).AddMinutes(-minutes - m) : null, loss == null ? "FICTIONAL log was lost" : null, integrity, coverage);
 
     [Fact]
     public void Readiness_passes_only_with_the_list_and_a_current_answer_for_every_point()
     {
-        CyberReadinessPolicy.Asset system = new(Guid.NewGuid(), "OT", "HIGH"); CyberReadinessPolicy.Asset[] assets = [system]; CyberReadinessPolicy.Test tested = new(system.Id, "VERIFIED", Restore());
+        CyberReadinessPolicy.Asset system = new(Guid.NewGuid(), "OT", "HIGH"); CyberReadinessPolicy.Asset[] assets = [system]; CyberReadinessPolicy.Test tested = new(system.Id, "VERIFIED", Restore(), Now.AddDays(-2), Guid.NewGuid());
         CyberReadinessPolicy.Outcome assess(CyberReadinessPolicy.Control[]? controls = null, CyberReadinessPolicy.Incident[]? incidents = null, CyberReadinessPolicy.Test[]? tests = null, CyberReadinessPolicy.List? list = null, CyberReadinessPolicy.Asset[]? systems = null) =>
             CyberReadinessPolicy.Assess(systems ?? assets, controls ?? Good, incidents ?? [], tests ?? [tested], list ?? Required, Now);
         void open(string code, CyberReadinessPolicy.Outcome o) { Assert.Equal("UNKNOWN", o.Result); Assert.Contains(code, o.Reasons); }
@@ -77,15 +77,37 @@ public sealed class CyberRecordPolicyTests
         var empty = CyberReadinessPolicy.Assess([], [], [], [], Required, Now); Assert.Equal("UNKNOWN", empty.Result); Assert.Contains("NO_ASSETS_RECORDED", empty.Reasons); Assert.Contains("REQUIRED_CONTROL_MISSING", empty.Reasons); Assert.Contains("ACCESS_REVIEW_MISSING", empty.Reasons);
         var hidden = CyberReadinessPolicy.Assess(null, null, null, null, Required, Now); Assert.Equal("UNKNOWN", hidden.Result); Assert.Equal(["ASSETS_WITHHELD", "CONTROLS_WITHHELD", "INCIDENTS_WITHHELD", "RESTORE_TESTS_WITHHELD"], hidden.Reasons);
         CyberReadinessPolicy.Control[] with(CyberReadinessPolicy.Control c) => [c, Good[1]];
-        open("EVIDENCE_NOT_VERIFIED", assess(with(Good[0] with { EvidenceVerified = false }))); open("EVIDENCE_WITHHELD", assess(with(Good[0] with { EvidenceVerified = null }))); open("CONTROL_REVIEW_OPEN", assess(with(Good[0] with { NewerVersionOpen = true })));
+        foreach (var code in new[] { "EVIDENCE_NOT_VERIFIED", "EVIDENCE_WITHHELD", "EVIDENCE_NOT_CURRENT" }) open(code, assess(with(Good[0] with { Evidence = code }))); open("CONTROL_REVIEW_OPEN", assess(with(Good[0] with { NewerVersionOpen = true })));
         open("CONTROL_REVIEW_OPEN", assess(with(Good[0] with { Reviewed = null }))); open("CONTROL_OBSERVATION_OLD", assess(with(Good[0] with { Reviewed = Done(Now.AddMonths(-7)) }))); open("REQUIRED_EVIDENCE_MISSING", assess(with(Good[0] with { Reviewed = Done() with { EvidenceIds = [] } })));
         open("ACCESS_REVIEW_OLD", assess([Good[0], Good[1] with { Reviewed = Done(Now.AddMonths(-7)) }])); open("ASSET_NOT_CLASSIFIED", assess(systems: [system, new(Guid.NewGuid(), null, "LOW")])); open("INCIDENT_OPEN", assess(incidents: [new("REPORTED", "UNKNOWN")]));
-        open("RESTORE_TEST_MISSING", assess(tests: [])); open("RESTORE_TEST_MISSING", assess(tests: [tested with { State = "RETURNED" }])); open("RESTORE_TEST_NOT_CONFIRMED", assess(tests: [tested with { State = "RECORDED" }])); open("RESTORE_TEST_NOT_CONFIRMED", assess(tests: [tested with { Content = Restore(daysAgo: 250) }]));
+        open("RESTORE_TEST_MISSING", assess(tests: [])); open("RESTORE_TEST_NOT_CONFIRMED", assess(tests: [tested with { State = "RETURNED" }])); open("RESTORE_TEST_NOT_CONFIRMED", assess(tests: [tested with { State = "RECORDED" }])); open("RESTORE_TEST_NOT_CONFIRMED", assess(tests: [tested with { Content = Restore(daysAgo: 250) }]));
         // Only the systems of the named criticalities need a test.
         Assert.Equal("PASS", assess(systems: [system, new(Guid.NewGuid(), "IT", "LOW")]).Result);
         // The newest test counts; a known failure is not hidden by unknown or withheld sources.
         Assert.Equal("FAIL", assess(tests: [tested, tested with { Content = Restore(minutes: 300, daysAgo: 1) }]).Result); Assert.Equal("PASS", assess(tests: [tested, tested with { Content = Restore(minutes: 300, daysAgo: 9) }]).Result);
-        Assert.Equal("FAIL", CyberReadinessPolicy.Assess(null, [Good[0], new("FICTIONAL-X", Control(), false, true)], null, null, null, Now).Result); Assert.Equal("FAIL", assess(incidents: [new("MONITORING", "ACTUAL")]).Result);
+        Assert.Equal("FAIL", CyberReadinessPolicy.Assess(null, [Good[0], new("FICTIONAL-X", Control(), false, null)], null, null, null, Now).Result); Assert.Equal("FAIL", assess(incidents: [new("MONITORING", "ACTUAL")]).Result);
+    }
+
+    [Fact]
+    public void A_returned_newest_test_stays_open_until_it_is_recorded_again_and_equal_times_keep_their_order()
+    {
+        CyberReadinessPolicy.Test test(string state, int daysAgo, int recordedDaysAgo, byte id = 1) => new(Guid.Empty, state, Restore(daysAgo: daysAgo), Now.AddDays(-recordedDaysAgo), new Guid(id, 0, 0, [0, 0, 0, 0, 0, 0, 0, 0]));
+        var good = test("VERIFIED", 9, 8); var returned = test("RETURNED", 3, 2); var again = test("VERIFIED", 4, 1);
+        Assert.Equal(returned, CyberReadinessPolicy.Newest([good, returned])); Assert.Equal(again, CyberReadinessPolicy.Newest([good, returned, again])); Assert.Null(CyberReadinessPolicy.Newest([]));
+        var first = test("VERIFIED", 3, 2); var second = test("RECORDED", 3, 1); Assert.Equal(second, CyberReadinessPolicy.Newest([first, second])); Assert.Equal(second, CyberReadinessPolicy.Newest([second, first]));
+        var twin = first with { Id = new Guid(2, 0, 0, [0, 0, 0, 0, 0, 0, 0, 0]) }; Assert.Equal(CyberReadinessPolicy.Newest([first, twin]), CyberReadinessPolicy.Newest([twin, first]));
+    }
+
+    [Fact]
+    public void A_system_that_was_lowered_or_retired_after_the_list_keeps_the_result_open_until_a_newer_list()
+    {
+        var id = Guid.NewGuid(); CyberReadinessPolicy.AssetVersion version(long revision, string state, string criticality, int daysAgo) => new(id, revision, state, criticality, Now.AddDays(-daysAgo));
+        CyberReadinessPolicy.AssetVersion high = version(1, "DECLARED", "HIGH", 90), low = version(2, "DECLARED", "LOW", 5), retired = version(2, "RETIRED", "HIGH", 5);
+        Assert.False(CyberReadinessPolicy.Dropped([high], Required)); Assert.True(CyberReadinessPolicy.Dropped([high, low], Required)); Assert.True(CyberReadinessPolicy.Dropped([high, retired], Required)); Assert.False(CyberReadinessPolicy.Dropped([high, low], null));
+        // Lowered and then retired, or raised and lowered after the approval: the same. A change before the approval was seen by the person who approved the list.
+        Assert.True(CyberReadinessPolicy.Dropped([high, low, version(3, "RETIRED", "LOW", 1)], Required)); Assert.True(CyberReadinessPolicy.Dropped([low with { Revision = 1 }, version(2, "DECLARED", "CRITICAL", 4), version(3, "DECLARED", "LOW", 3)], Required));
+        Assert.False(CyberReadinessPolicy.Dropped([high, low], Required with { ApprovedAt = Now.AddDays(-1) })); Assert.False(CyberReadinessPolicy.Dropped([high, retired, version(3, "DECLARED", "HIGH", 1)], Required));
+        var result = CyberReadinessPolicy.Assess([new(id, "OT", "LOW")], Good, [], [], Required, Now, true); Assert.Equal("UNKNOWN", result.Result); Assert.Equal(["SYSTEM_LOWERED_AFTER_LIST"], result.Reasons);
     }
 
     [Fact]
@@ -105,14 +127,14 @@ public sealed class CyberRecordPolicyTests
     {
         Guid severity = Guid.NewGuid(), response = Guid.NewGuid(), closure = Guid.NewGuid(); CyberIncidentPolicy.Rules rules = new(severity, response, closure, 60);
         CyberIncidentPolicy.Step step(long revision, string action, Guid? rule = null, int minutesAgo = 600) => new(revision, action, rule, Now.AddMinutes(-minutesAgo));
-        CyberIncidentPolicy.Facts facts(string state, CyberIncidentPolicy.Step[] steps, params CyberIncidentPolicy.Proposal[] proposals) => new(state, "HIGH", severity, "POTENTIAL", [step(1, "SAVE"), step(2, "TRIAGE", severity), .. steps], proposals);
+        CyberIncidentPolicy.Facts facts(string state, CyberIncidentPolicy.Step[] steps, params CyberIncidentPolicy.Proposal[] proposals) => new(state, "HIGH", severity, "POTENTIAL", [step(1, "SAVE"), step(2, "TRIAGE", severity), .. steps], proposals, []);
         string? refusal(string action, CyberIncidentPolicy.Facts f, CyberIncidentPolicy.Rules? r = null) => CyberIncidentPolicy.Refusal(action, f, r ?? rules, Now);
         var none = new CyberIncidentPolicy.Rules(null, null, null, null); var triaged = facts("TRIAGED", []);
         Assert.Equal("containment_runbook_missing", refusal("NO_CONTAINMENT", triaged, none)); foreach (var a in new[] { "RECORD_RESTORATION", "ACCEPT_RESTORATION", "REQUEST_CLOSURE", "CLOSE" }) Assert.Equal("closure_sources_missing", refusal(a, triaged, none));
         Assert.Null(refusal("TRIAGE", triaged, none)); Assert.Null(refusal("NO_CONTAINMENT", triaged)); Assert.Equal("safety_impact_unknown", refusal("NO_CONTAINMENT", triaged with { SafetyImpact = "UNKNOWN" })); Assert.Equal("containment_missing", refusal("RECORD_RESTORATION", triaged));
         var contained = facts("CONTAINMENT_COORDINATION", [step(3, "PROPOSE_CONTAINMENT")], new CyberIncidentPolicy.Proposal("VERIFIED", 3)); Assert.Null(refusal("RECORD_RESTORATION", contained));
         Assert.Equal("severity_not_assessed", refusal("RECORD_RESTORATION", contained with { Severity = "UNASSESSED" })); Assert.Equal("severity_rule_changed", refusal("RECORD_RESTORATION", contained, rules with { Severity = Guid.NewGuid() }));
-        Assert.Equal("containment_open", refusal("RECORD_RESTORATION", contained with { Proposals = [new("VERIFIED", 3), new("AUTHORIZED", 4)] })); Assert.Equal("containment_missing", refusal("RECORD_RESTORATION", contained with { Proposals = [new("NOT_EFFECTIVE", 3)] }));
+        Assert.Equal("containment_open", refusal("RECORD_RESTORATION", contained with { Proposals = [new("VERIFIED", 3), new("AUTHORIZED", 4)] })); Assert.Equal("containment_not_effective", refusal("RECORD_RESTORATION", contained with { Proposals = [new("NOT_EFFECTIVE", 3)] }));
         // A correction makes older containments and decisions worthless; a changed method does the same with "none needed".
         Assert.Equal("containment_missing", refusal("RECORD_RESTORATION", contained with { Steps = [.. contained.Steps, step(4, "CORRECT"), step(5, "TRIAGE", severity)] }));
         var notNeeded = facts("CONTAINMENT_COORDINATION", [step(3, "NO_CONTAINMENT", response)]); Assert.Null(refusal("RECORD_RESTORATION", notNeeded)); Assert.Equal("containment_missing", refusal("RECORD_RESTORATION", notNeeded, rules with { Response = Guid.NewGuid() }));
@@ -128,11 +150,48 @@ public sealed class CyberRecordPolicyTests
     }
 
     [Fact]
+    public void A_measure_without_effect_a_later_proposal_and_a_system_that_is_not_IT_keep_the_restoration_closed()
+    {
+        Guid severity = Guid.NewGuid(), response = Guid.NewGuid(), closure = Guid.NewGuid(), pump = Guid.NewGuid(), office = Guid.NewGuid(); CyberIncidentPolicy.Rules rules = new(severity, response, closure, 60);
+        CyberIncidentPolicy.Step step(long revision, string action, Guid? rule = null) => new(revision, action, rule, Now.AddHours(-9)); CyberIncidentPolicy.Proposal measure(string state, long revision, Guid? asset, string effect = "ISOLATE_MANUALLY") => new(state, revision, asset, effect);
+        CyberIncidentPolicy.Facts facts(CyberIncidentPolicy.Step[] steps, CyberIncidentPolicy.Proposal[] measures, params CyberIncidentPolicy.Subject[] systems) => new("CONTAINMENT_COORDINATION", "HIGH", severity, "POTENTIAL", [step(1, "SAVE"), step(2, "TRIAGE", severity), .. steps], measures, systems);
+        string? refusal(CyberIncidentPolicy.Facts f, string action = "RECORD_RESTORATION", CyberIncidentPolicy.Rules? r = null) => CyberIncidentPolicy.Refusal(action, f, r ?? rules, Now); var failed = measure("NOT_EFFECTIVE", 3, pump);
+        // The measure that worked has to be a later one on the same system; another system, an earlier one or a restoration does not answer for it.
+        Assert.Null(refusal(facts([], [failed, measure("VERIFIED", 4, pump)]))); foreach (var other in new[] { measure("VERIFIED", 4, office), measure("VERIFIED", 2, pump), measure("VERIFIED", 4, pump, "RESTORE_MANUALLY") }) Assert.Equal("containment_not_effective", refusal(facts([], [failed, other])));
+        Assert.Null(refusal(facts([step(4, "NO_CONTAINMENT", response)], [failed]))); Assert.Equal("containment_not_effective", refusal(facts([step(4, "CORRECT"), step(5, "TRIAGE", severity)], [failed, measure("VERIFIED", 6, office)])));
+        // A later proposal ends the decision that none is needed; restoring is no containment and does not end it.
+        Assert.Equal("containment_missing", refusal(facts([step(3, "NO_CONTAINMENT", response)], [measure("RETURNED", 4, pump)]))); Assert.Null(refusal(facts([step(3, "NO_CONTAINMENT", response)], [measure("VERIFIED", 4, pump, "RESTORE_MANUALLY")]))); Assert.Equal("containment_missing", refusal(facts([], [measure("VERIFIED", 3, pump, "RESTORE_MANUALLY")])));
+        // 63.06 paragraph 232 and 245: a system that is not clearly IT is restored with the authorisation on board, in this round of the case.
+        CyberIncidentPolicy.Subject ot = new(pump, true), it = new(office, false), unnamed = new(null, true); CyberIncidentPolicy.Proposal isolated = measure("VERIFIED", 3, pump), restored = measure("VERIFIED", 4, pump, "RESTORE_MANUALLY");
+        Assert.Equal("restoration_authorization_missing", refusal(facts([], [isolated], ot, it))); Assert.Null(refusal(facts([], [isolated], it))); Assert.Null(refusal(facts([], [isolated, restored], ot, it))); Assert.Equal("restoration_authorization_missing", refusal(facts([], [isolated], unnamed))); Assert.Equal("restoration_authorization_missing", refusal(facts([], [isolated, restored with { State = "CANCELLED" }], ot)));
+        var review = facts([step(5, "RECORD_RESTORATION", closure)], [isolated], ot) with { State = "RECOVERY_REVIEW" }; Assert.Equal("restoration_authorization_missing", refusal(review, "ACCEPT_RESTORATION")); Assert.Null(refusal(review, "RETURN"));
+        // The severity scale counts until the case is closed; a new assessment is always possible.
+        foreach (var (state, action) in new[] { ("RECOVERY_REVIEW", "ACCEPT_RESTORATION"), ("MONITORING", "REQUEST_CLOSURE"), ("CLOSURE_REVIEW", "CLOSE") }) {
+            var late = facts([step(5, "RECORD_RESTORATION", closure), step(6, "ACCEPT_RESTORATION", closure), step(7, "REQUEST_CLOSURE", closure)], [isolated, restored], ot) with { State = state };
+            Assert.Null(refusal(late, action)); Assert.Equal("severity_rule_changed", refusal(late, action, rules with { Severity = Guid.NewGuid() })); Assert.Null(refusal(late, "TRIAGE", rules with { Severity = Guid.NewGuid() }));
+        }
+    }
+
+    [Fact]
+    public void A_system_counts_as_IT_only_when_it_was_so_since_the_start_of_the_case()
+    {
+        (string?, DateTimeOffset) version(string? itOt, int daysAgo) => (itOt, Now.AddDays(-daysAgo)); var start = Now.AddDays(-5);
+        Assert.True(CyberAssetPolicy.AlwaysIt([version("IT", 9)], start)); Assert.True(CyberAssetPolicy.AlwaysIt([version("OT", 9), version("IT", 6)], start)); Assert.True(CyberAssetPolicy.AlwaysIt([version("IT", 2)], start));
+        foreach (var versions in new[] { new[] { version("OT", 9), version("IT", 2) }, [version("IT", 9), version(null, 3), version("IT", 2)], [version("INTEGRATED", 3), version("IT", 2)], [version("OT", 9)], [] }) Assert.False(CyberAssetPolicy.AlwaysIt(versions, start));
+    }
+
+    [Fact]
     public void A_containment_needs_the_method_the_person_on_board_and_another_person_for_each_fact()
     {
         Guid author = Guid.NewGuid(), master = Guid.NewGuid(), other = Guid.NewGuid(), method = Guid.NewGuid(); CyberContainmentPolicy.Facts it = new("SUBMITTED", "NOT_OBSERVED", false, 3, 1, author, null, null, null), ot = it with { NeedsOt = true };
-        string? refusal(string action, CyberContainmentPolicy.Facts p, Guid actor, Guid? rule) => CyberContainmentPolicy.Refusal(action, p, rule, actor);
-        foreach (var itOt in new[] { "OT", "INTEGRATED", null }) Assert.True(CyberContainmentPolicy.NeedsOt("ACCOUNT_REQUEST", itOt)); Assert.False(CyberContainmentPolicy.NeedsOt("ACCOUNT_REQUEST", "IT")); Assert.True(CyberContainmentPolicy.NeedsOt("MANUAL_OT_TASK", "IT"));
+        string? refusal(string action, CyberContainmentPolicy.Facts p, Guid actor, Guid? rule, bool prepared = false) => CyberContainmentPolicy.Refusal(action, p, rule, actor, prepared);
+        Assert.False(CyberContainmentPolicy.NeedsOt("ACCOUNT_REQUEST", "REVOKE_ACCESS", true)); Assert.True(CyberContainmentPolicy.NeedsOt("ACCOUNT_REQUEST", "REVOKE_ACCESS", false)); Assert.True(CyberContainmentPolicy.NeedsOt("MANUAL_OT_TASK", "REVOKE_ACCESS", true));
+        foreach (var byHand in new[] { "ISOLATE_MANUALLY", "RESTORE_MANUALLY" }) Assert.True(CyberContainmentPolicy.NeedsOt("ACCOUNT_REQUEST", byHand, true));
+        // Whoever wrote or prepared the case decides about none of its measures, also when another person proposed it; carrying out and cancelling stay possible.
+        foreach (var (action, facts) in new[] { ("AUTHORIZE", it), ("AUTHORIZE_OT", ot), ("RETURN", it), ("CONFIRM_EFFECT", it with { State = "CARRIED_OUT", EffectState = "OBSERVED", PerformedBy = master }), ("DENY_EFFECT", it with { State = "CARRIED_OUT", PerformedBy = master }) }) { Assert.Null(refusal(action, facts, other, method)); Assert.Equal("separation_of_duties", refusal(action, facts, other, method, true)); }
+        Assert.Null(refusal("CANCEL", it with { State = "AUTHORIZED" }, other, method, true)); Assert.Null(refusal("CARRY_OUT", it with { State = "AUTHORIZED" }, other, method, true));
+        // After a correction of the case an old authorisation is not used any more, only cancelled.
+        Assert.Equal("containment_case_corrected", refusal("CARRY_OUT", it with { State = "AUTHORIZED", CaseSince = 4 }, other, method)); Assert.Null(refusal("CANCEL", it with { State = "AUTHORIZED", CaseSince = 4 }, other, method));
         Assert.Equal("containment_runbook_missing", refusal("AUTHORIZE", it, other, null)); Assert.Equal("operational_authorization_missing", refusal("AUTHORIZE", ot, other, null)); Assert.Equal("operational_authorization_missing", refusal("AUTHORIZE", ot, other, method));
         Assert.Null(refusal("AUTHORIZE", it, other, method)); Assert.Equal("separation_of_duties", refusal("AUTHORIZE", it, author, method)); Assert.Equal("containment_case_corrected", refusal("AUTHORIZE", it with { CaseSince = 4 }, other, method));
         Assert.Null(refusal("AUTHORIZE_OT", ot, master, method)); Assert.Equal("separation_of_duties", refusal("AUTHORIZE_OT", ot, author, method)); Assert.Equal("invalid_transition", refusal("AUTHORIZE_OT", it, master, method));
@@ -141,6 +200,7 @@ public sealed class CyberRecordPolicyTests
         var done = it with { State = "CARRIED_OUT", EffectState = "OBSERVED", PerformedBy = master }; Assert.Null(refusal("CONFIRM_EFFECT", done, other, null)); foreach (var a in new[] { author, master }) Assert.Equal("separation_of_duties", refusal("CONFIRM_EFFECT", done, a, null));
         foreach (var seen in new[] { "UNKNOWN", "NOT_OBSERVED" }) { Assert.Equal("containment_effect_not_observed", refusal("CONFIRM_EFFECT", done with { EffectState = seen }, other, null)); Assert.Null(refusal("DENY_EFFECT", done with { EffectState = seen }, other, null)); }
         bool inTime(int performed, int? ended = null) => CyberContainmentPolicy.InTime(Now.AddMinutes(performed), Now.AddMinutes(-60), Now.AddMinutes(-10), ended is { } e ? Now.AddMinutes(e) : null, Now);
+        Assert.True(CyberContainmentPolicy.InTime(Now.AddMinutes(-60), Now.AddMinutes(-60).AddSeconds(59), Now, null, Now)); Assert.False(CyberContainmentPolicy.InTime(Now.AddMinutes(-61), Now.AddMinutes(-60).AddSeconds(59), Now, null, Now));
         Assert.True(inTime(-30)); Assert.False(inTime(-61)); Assert.False(inTime(-5)); Assert.False(inTime(-30, -40)); Assert.True(inTime(-30, -20));
         Assert.Null(CyberContainmentPolicy.Next("RETURNED", "REJECT")); Assert.Equal("CANCELLED", CyberContainmentPolicy.Next("AUTHORIZED", "CANCEL"));
     }

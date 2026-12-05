@@ -97,12 +97,18 @@ public sealed class CrewPlanningPolicyTests
     public void A_rotation_is_approved_only_with_the_rule_and_every_source_known_or_accepted_by_the_rule()
     {
         CrewRotationPolicy.Source suitability(string state) => new(CompanyRulePolicy.Suitability, state, []); var rule = CompanyRuleContent.Empty with { AcceptableAreas = [CompanyRulePolicy.Travel] }; CrewRotationPolicy.Source[] good = [suitability("SUITABLE"), CrewRotationPolicy.TravelUnknown];
-        string? refusal(CrewRotationPolicy.Source[] sources, CompanyRuleContent? r, bool author = false, string state = "SUBMITTED", params string[] missing) => CrewRotationPolicy.ApprovalRefusal(state, author, missing, r, sources);
+        string? refusal(CrewRotationPolicy.Source[] sources, CompanyRuleContent? r, bool author = false, string state = "SUBMITTED", params string[] missing) => CrewRotationPolicy.ApprovalRefusal(state, author, missing, false, r, sources);
         Assert.Null(refusal(good, rule)); Assert.Equal("separation_of_duties", refusal(good, rule, true)); Assert.Equal("handover_rule_missing", refusal(good, null)); Assert.Equal("invalid_transition", refusal(good, rule, state: "DRAFT")); Assert.Equal("required_fields_missing", refusal(good, rule, missing: "positionId"));
         Assert.Equal("rotation_source_unknown", refusal(good, rule with { AcceptableAreas = [] })); Assert.Equal("rotation_source_unknown", refusal([suitability("UNKNOWN"), CrewRotationPolicy.TravelUnknown], rule));
         // A known gap or a hidden source is never accepted, whatever the rule says.
         var all = rule with { AcceptableAreas = [CompanyRulePolicy.Suitability, CompanyRulePolicy.Travel] }; Assert.Null(refusal([suitability("UNKNOWN"), CrewRotationPolicy.TravelUnknown], all));
         Assert.Equal("rotation_not_suitable", refusal([suitability("NOT_SUITABLE"), CrewRotationPolicy.TravelUnknown], all)); Assert.Equal("rotation_source_withheld", refusal([suitability("WITHHELD"), CrewRotationPolicy.TravelUnknown], all));
+        // The check covers 366 days. A longer period was not checked, and an acceptable "unknown" does not help it.
+        DateOnly from = new(2027, 1, 1); Assert.False(CrewRotationPolicy.TooLong(from, from.AddDays(366))); Assert.True(CrewRotationPolicy.TooLong(from, from.AddDays(367))); Assert.False(CrewRotationPolicy.TooLong(from, null));
+        Assert.Equal("rotation_period_too_long", CrewRotationPolicy.ApprovalRefusal("SUBMITTED", false, [], true, all, [suitability("UNKNOWN"), CrewRotationPolicy.TravelUnknown])); Assert.Equal(["PERIOD_TOO_LONG"], CrewRotationPolicy.Suitability(null, true).Reasons);
+        // A known breach of the rest hours is a known failure, also when every requirement is met.
+        CrewEligibilityResult result(params CrewEligibilityReason[] reasons) => new(Guid.NewGuid(), Guid.NewGuid(), "NOT_ELIGIBLE", reasons, [new(Guid.NewGuid(), "COMPETENCE", true, CrewGapStates.Satisfied, "", null)], []);
+        Assert.Equal("SUITABLE", CrewRotationPolicy.Suitability(result()).State); var tired = CrewRotationPolicy.Suitability(result(new CrewEligibilityReason("WORK_REST_NON_COMPLIANT", "WORK_REST", "NOT_ELIGIBLE"))); Assert.Equal("NOT_SUITABLE", tired.State); Assert.Equal(["WORK_REST_NON_COMPLIANT"], tired.Reasons);
         Assert.Equal("UNKNOWN", CrewRotationPolicy.Suitability(null).State); Assert.Equal("UNKNOWN", CrewRotationPolicy.TravelUnknown.State);
     }
 

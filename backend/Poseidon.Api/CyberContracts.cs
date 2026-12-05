@@ -42,9 +42,10 @@ public sealed record CyberIncidentCommand([property: JsonRequired] Guid Id, uint
 public sealed record CyberIncidentDecisionCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Action, string? Severity, string? SafetyImpact, string? PrivacyImpact,
     [property: JsonRequired] string Reason, Guid? RuleId = null, RuleAnswer[]? Answers = null, string? Cause = null);
 // A prepared step: the answers about the restoration, or about the monitoring, the personal data and the keeping of the records.
+// EvidenceIds: all evidence of the case that the author can open, with that of the restoration; only for the restoration.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CyberIncidentStepCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Action, [property: JsonRequired] Guid RuleId, [property: JsonRequired] RuleAnswer[] Answers, string? PrivacyImpact,
-    [property: JsonRequired] string Reason);
+    [property: JsonRequired] string Reason, Guid[]? EvidenceIds = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CyberContainmentCommand([property: JsonRequired] Guid Id, [property: JsonRequired] uint ExpectedVersion, Guid? AssetId, [property: JsonRequired] string TargetKind, [property: JsonRequired] string Effect,
     [property: JsonRequired] string Rationale);
