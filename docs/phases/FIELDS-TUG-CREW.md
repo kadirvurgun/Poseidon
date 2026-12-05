@@ -51,10 +51,10 @@ In UAT the administrator opens **Users and permissions**, opens account B (or in
 | --- | --- |
 | Release build (solution with test projects) | 0 errors, 0 warnings |
 | EF pending model changes | none |
-| Non-Integration tests Domain / Persistence / Api | 2153 / 268 / 681 passed, 0 failed |
+| Non-Integration tests Domain / Persistence / Api (at e881e067) | 2155 / 268 / 681 passed, 0 failed |
 | Frontend typecheck and lint (whole project) | clean |
-| Vitest: tug, towage, field operations, crew compliance and planning, company rules, hr, help | 33 files, 1265 tests passed |
-| Secret scan (repository) | no finding in a file changed by this package |
+| Vitest: tug, towage, field operations, crew compliance and planning, company rules, hr, help | 33 files, 1266 tests passed |
+| Secret scan (repository) | not run again for the re-review; the earlier full scan had no finding in a changed file |
 
 Deferred to CI: the PostgreSQL tests in `TugReadinessApiTests`, `TowageApiTests`, `FieldOperationsApiTests` (closing a tug job end to end) and `CrewComplianceTests`,
 `MigrationRollbackTests`, model parity and the S1 probes. The full vitest run was not completed locally.
