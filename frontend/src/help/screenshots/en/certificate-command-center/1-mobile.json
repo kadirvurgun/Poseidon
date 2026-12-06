@@ -1,11 +1,11 @@
 {
  "schemaVersion": "poseidon.help.screenshot-provenance.v2",
  "generator": "tests/Poseidon.Browser.Tests/screenshots/capture.ts",
- "commit": "d0aac6f6e6815fca0ab7c849c8fb5b0719fe11cf",
+ "commit": "92e09323b2b2b8801da4df8775697be0f3b8be84",
  "generatorBlobs": {
-  "tests/Poseidon.Browser.Tests/screenshots/capture.ts": "13161f5d298c7f210607aa34ae5a5b3d79d73e21",
+  "tests/Poseidon.Browser.Tests/screenshots/capture.ts": "e978fe5fb59800544a83247c797f7f412247c7b1",
   "tests/Poseidon.Browser.Tests/screenshots/png-palette.ts": "3a0f780074c6da126fc96cee0869800475e2709d",
-  "frontend/src/help/screenshots/steps.json": "5239b1cd352b1a5882e079f96e408f981587e66f"
+  "frontend/src/help/screenshots/steps.json": "b54095f099ddb118920a2ed40db7568acb9a901f"
  },
  "dirty": false,
  "key": "certificate-command-center",
@@ -17,11 +17,11 @@
   "DemoFixtureCommand"
  ],
  "tenant": "Synthetic Fleet A",
- "fixedClock": "2026-11-23T00:00:00.000Z",
+ "fixedClock": "2026-12-06T00:00:00.000Z",
  "png": {
-  "sha256": "a92d578c0057c91c5ea371511a2bd18157ed9e83f07774684c04c4b1ac90d831",
+  "sha256": "b73aedebddadf8815f71a6aff297799e744cd8659dfa13589ca18659d544eda2",
   "width": 390,
   "height": 844
  },
- "domText": "Skip to main content\nCertificate command center\nAppearance\nChoose language\nNo vessel selected\nSynthetic Fleet A\nCompany context:\nUnavailable\nNo vessel selected\nRole context: Not assigned\nChange vessel context\nOnline\n\nCERTIFICATES AND ASSURANCE\n\nCertificate command center\n\nReview declared calendar dates, source lineage and unresolved authority separately.\n\nSelect a vessel\nDEMO-SHIP · Synthetic Ship A\nDEMO-TUG · Synthetic Tug A\nPrevious vessels\nMore vessels\n\nUnsupported offline capture, approval and issuer verification remain unavailable."
+ "domText": "Skip to main content\nCertificate command center\nAppearance\nChoose language\nNo vessel selected\nSynthetic Fleet A\nCompany context:\nUnavailable\nNo vessel selected\nRole context: Not assigned\nChange vessel context\nOnline\nCertificate center\nCertificate renewal\nPre-survey checklist\nSurvey planner\nCertificate and document register\nSurveys and statutory certificates\nPSC preparation records\nISM certificates\nMLC certificates\nISPS certificates\n\nCERTIFICATES AND ASSURANCE\n\nCertificate command center\n\nReview declared calendar dates, source lineage and unresolved authority separately.\n\nSelect a vessel\nDEMO-SHIP · Synthetic Ship A\nDEMO-TUG · Synthetic Tug A\nPrevious vessels\nMore vessels\n\nUnsupported offline capture, approval and issuer verification remain unavailable."
 }
