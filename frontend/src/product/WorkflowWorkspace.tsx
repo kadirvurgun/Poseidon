@@ -14,7 +14,7 @@ import { utc } from './safety-screens-view'
 import { name, word } from './technical-screens-view'
 import { decodeDefinition, decodeRun, definitionPath, subjectGroups, workflowApi, type Content, type Definition, type ModuleStep, type Options, type Page, type Run, type Sample, type StepView, type Subject } from './workflow-api'
 import { SimulationForm, WorkflowCreate, WorkflowEditor } from './WorkflowForms'
-import { Runs, RunDetail, SettingDetail, SettingEditor, Settings, Tasks, type Send } from './WorkflowRuns'
+import { Runs, RunDetail, SettingDetail, SettingEditor, Settings, Tasks, WorkflowFlowDiagram, type Send } from './WorkflowRuns'
 import { decodeSetting, decodeWorkflowRun, settingPath, workflowRunApi, type MyTasks, type RunPage, type Setting, type SettingList, type StartOption, type WorkflowRun } from './workflow-run-api'
 import { blockerText, conditionText, missingText, nodeById, nodeName, refusalText, resultName, ruleText, stepName, subjectName, waitingState, wayName, workflowCopyOf, type WorkflowCopy } from './workflow-view'
 import './risk-workspace.css'
@@ -186,6 +186,7 @@ function Detail({ record: d, user, x, busy, command, go, onEdit }: { record: Def
 function ContentView({ content: c, record, x }: { content: Content; record: Definition; x: WorkflowCopy }) {
   const { w } = x, none = x.t.notSet
   return <><dl className="risk-facts"><dt>{x.i.name}</dt><dd>{c.name ?? none}</dd><dt>{w.risk}</dt><dd>{c.risk ? x.riskLevels[c.risk] : none}</dd><dt>{x.e.owner}</dt><dd>{c.ownerId ? personName(c.ownerId, record.people, x) : none}</dd><dt>{x.notes}</dt><dd>{c.notes ?? none}</dd></dl>
+    <WorkflowFlowDiagram content={c} x={x}/>
     <h4>{w.steps}</h4>{!c.nodes.length ? <p>{x.r.empty}</p> : <ol>{c.nodes.map(n => <li key={n.id} data-node={n.id}><strong>{nodeName(n, x)}</strong> · {n.kind !== 'APPROVAL' ? word(w, 'k_', n.kind) : n.step !== null ? `${w.moduleStep}: ${stepName(n.step, x)}` : w.k_APPROVAL}
       {n.kind === 'END' && <> · {n.result ? x.ends[n.result] : none}</>}
       {n.kind === 'APPROVAL' && n.step === null && <><br/><small>{w.people}: {n.people ?? none} · {w.voteMode}: {n.voteMode ? word(w, 'v_', n.voteMode) : none}{n.quorum !== null && ` (${n.quorum})`} · {w.named}: {n.named.map(p => personName(p, record.people, x)).join('; ') || none}</small></>}

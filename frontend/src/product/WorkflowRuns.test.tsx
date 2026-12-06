@@ -97,6 +97,12 @@ describe('runs and tasks', () => {
     const writes = open(`?run=${runId}`, { 'workflows/instances': { ...runs, canStart: false }, [`workflows/instances/${runId}`]: run() }, () => json(run({ version: 8 }))), user = userEvent.setup(), approve = await screen.findByRole('button', { name: 'Approve' }); expect(approve).toBeDisabled(); expect(screen.getByText(/Automatic check of the server/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cancel the run' })).toBeNull(); await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL second look'); await user.click(approve); expect(writes()[0]).toEqual({ url: `workflows/instances/${runId}/tasks/${taskId}/vote`, method: 'POST', body: { expectedVersion: 7, vote: 'APPROVE', reason: 'FICTIONAL second look' } })
   })
+  it('DESIGN-D6 shows the run position: passed trace steps done, the open task current', async () => {
+    open(`?run=${runId}`, { 'workflows/instances': { ...runs, canStart: false }, [`workflows/instances/${runId}`]: run() }, () => json(run()))
+    const progress = await screen.findByRole('group', { name: 'Steps of this run' })
+    const states = [...progress.querySelectorAll('[data-state]')].filter(e => e.classList.contains('step-progress__item')).map(e => e.getAttribute('data-state'))
+    expect(states).toEqual(['done', 'current'])
+  })
   it('offers no decision for a step of the module, only the way to its page', async () => {
     open(`?run=${runId}`, { 'workflows/instances': runs, [`workflows/instances/${runId}`]: run({ tasks: [{ ...task, nodeId: 'step_decision', step: 'DECISION', votes: [], canReassign: false }] }) }, () => json({}, 500)); expect(await screen.findByText(/^This decision is given on the page of the module/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Open the record' })).toBeInTheDocument(); for (const label of ['Approve', 'Reject', 'Return']) expect(screen.queryByRole('button', { name: label })).toBeNull()

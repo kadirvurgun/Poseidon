@@ -38,7 +38,7 @@ export function AccessMatrixWorkspace() {
     const totals = await Promise.all(catalog.bundles.map(b => userAdminApi.list({ status: 'Active', bundle: b.code, q: '', offset: 0 }, signal).then(p => [b.code, p.total] as const)))
     return { catalog, counts: Object.fromEntries(totals) }
   }, [tab])
-  return <ConfigShell titleKey="pairs.m_c0f1a2b3c4d5e604" description={t => t.accessDescription} load={load} onNavigate={navigate}
+  return <ConfigShell settings={tab === 'matrix' ? 'permission-matrix' : tab === 'groups' ? 'user-groups' : 'users-mfa'} titleKey="pairs.m_c0f1a2b3c4d5e604" description={t => t.accessDescription} load={load} onNavigate={navigate}
     tabs={t => [{ href: '/app/permission-matrix', label: t.tabMatrix, current: tab === 'matrix' }, { href: '/app/user-groups', label: t.tabGroups, current: tab === 'groups' },
       { href: '/app/users-mfa', label: t.tabMfa, current: tab === 'mfa' }]}>
     {(data, view) => tab === 'matrix' ? <Matrix catalog={data.catalog} view={view}/> : tab === 'groups' ? <Groups catalog={data.catalog} counts={data.counts!} view={view} onNavigate={navigate}/>

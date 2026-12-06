@@ -1,3 +1,4 @@
+import { SettingsHub } from './SettingsNav'
 import { useCallback, useState, type FormEvent, type ReactNode } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -202,6 +203,7 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
     {contextFacts}
     {dashboardScreens.includes(data.screenId) && <KpiStrip data-testid="dashboard-kpis" label={insightsCopy[language].keyFigures} items={dashboardFigures(data, t, c, language)}/>}
     {data.screenId === 'command-center' && data.canSearch && <CommandSearch language={language} onNavigate={onNavigate}/>}
+    {data.screenId === 'admin-dashboard' && <SettingsHub language={language} onNavigate={onNavigate}/>}
     {(data.screenId === 'poseidon-copilot' || data.screenId === 'regulatory-ai-governance') && <><MachineBoundaries f={followUp[language]}/>
       <CopilotPanel key={data.screenId + data.vesselId} ask={data.screenId === 'poseidon-copilot'} vessel={data.vesselId} language={language} onNavigate={onNavigate}/></>}
     {data.screenId === 'safety-culture-pulse' && <SafetyCulturePanel language={language} onNavigate={onNavigate}/>}

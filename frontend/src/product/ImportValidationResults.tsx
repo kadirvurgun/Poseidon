@@ -1,7 +1,10 @@
 import { sourceText, localizedTuple } from "../i18n/messages";
 import { localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import { Badge } from '../components/ui/badge';
+import { useManageCopy } from '../components/manage';
+import '../components/manage/manage.css';
 import './import-validation-results.css';
 // Authorized server projection only: no uploaded cell values, private keys or raw
 // server diagnostics. The workspace maps generated DTOs and uses fresh scoped APIs.
@@ -105,7 +108,8 @@ export function ImportValidationResults(props: Props) {
 function Results({ language, page, fieldLabels, busy, canDownloadRejectReport, onDownloadRejectReport, onPage }: Props & {
     page: ImportValidationPage;
 }) {
-    const prefix = useId(), en = language === 'en';
+    const prefix = useId(), en = language === 'en', mc = useManageCopy(language);
+    const [onlyRejected, setOnlyRejected] = useState(false);
     const format = (value: number) => value.toLocaleString(language);
     return <section className="import-results" aria-label={localizedText(en, "pairs.m_ff295213612daaca")} aria-busy={busy || undefined}>
     <h3>{localizedText(en, "pairs.m_cfa1aa6d2a83459f")}</h3>
@@ -117,13 +121,14 @@ function Results({ language, page, fieldLabels, busy, canDownloadRejectReport, o
       <div><dt>{localizedText(en, "pairs.m_a7b0cc08dd730597")}</dt><dd>{format(page.rejectedRows)}</dd></div>
     </dl>
     {page.totalRows === 0 ? <p role="status">{localizedText(en, "pairs.m_af06cfad2f54df8c")}</p> : <>
+      {page.rejectedRows > 0 && <label className="import-results__filter"><input type="checkbox" checked={onlyRejected} onChange={e => setOnlyRejected(e.target.checked)}/> {mc.onlyRejected}</label>}
       <div className="import-results__scroll" role="region" aria-label={localizedText(en, "pairs.m_c7bbb94340fe6ec2")} tabIndex={0}>
         <table aria-describedby={`${prefix}-notice`}>
           <caption>{localizedText(en, "pairs.m_3a72819265c3457c")}</caption>
           <thead><tr><th scope="col">{localizedText(en, "pairs.m_c872871c60cb759e")}</th><th scope="col">{localizedText(en, "pairs.m_7e3fe0cfaf147171")}</th><th scope="col">{localizedText(en, "pairs.m_d159417b7b49aa08")}</th></tr></thead>
-          <tbody>{page.rows.map(row => <tr key={row.rowNumber}>
+          <tbody>{page.rows.filter(row => !onlyRejected || row.outcome === 'rejected').map(row => <tr key={row.rowNumber} data-outcome={row.outcome}>
             <th scope="row">{format(row.rowNumber)}</th>
-            <td>{row.outcome === 'valid' ? (localizedText(en, "pairs.m_9a33c62faffd5873")) : (localizedText(en, "pairs.m_116c426da11868d8"))}</td>
+            <td><Badge tone={row.outcome === 'valid' ? 'info' : 'danger'}>{row.outcome === 'valid' ? (localizedText(en, "pairs.m_9a33c62faffd5873")) : (localizedText(en, "pairs.m_116c426da11868d8"))}</Badge></td>
             <td>{row.issues.length === 0 ? '—' : <ul>{row.issues.map((issue, ordinal) => <li key={ordinal}>
               {issue.fieldOrdinal !== null && <><bdi>{fieldLabels[issue.fieldOrdinal]}</bdi>: </>}
               {Object.hasOwn(issues, issue.code) ? localizedTuple(issues[issue.code], en, 1) : (localizedText(en, "pairs.m_7b405f80b6ce50ce"))}

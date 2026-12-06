@@ -3,6 +3,7 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
 import { EnterpriseActions } from './EnterprisePatterns'
+import { PublishFlow } from '../components/manage'
 import { configApi, type Definition, type DefinitionContent, type DefinitionKind, type DefinitionList, type FieldDefinition, type LookupItem } from './config-reports-api'
 import { ConfigShell, failureText, fieldError, fill, when, word, useConfigLocation, type ConfigCopy, type ConfigView } from './ConfigShell'
 
@@ -32,7 +33,7 @@ export function TenantDefinitionsWorkspace() {
     // The field editor offers the published lists; the list screen needs no field sets.
     return route.kind === 'FIELD_SET' ? { lists, fields: await configApi.definitions('FIELD_SET', signal) } : { lists }
   }, [route.kind])
-  return <ConfigShell titleKey="pairs.m_c0f1a2b3c4d5e601" description={t => route.kind === 'LOOKUP_LIST' ? t.lookupsDescription : t.fieldsDescription} load={load} onNavigate={navigate}
+  return <ConfigShell settings={route.kind === 'LOOKUP_LIST' ? 'system-lookups' : 'dynamic-fields'} titleKey="pairs.m_c0f1a2b3c4d5e601" description={t => route.kind === 'LOOKUP_LIST' ? t.lookupsDescription : t.fieldsDescription} load={load} onNavigate={navigate}
     tabs={t => [{ href: '/app/system-lookups', label: t.tabLookups, current: route.kind === 'LOOKUP_LIST' }, { href: '/app/dynamic-fields', label: t.tabFields, current: route.kind === 'FIELD_SET' }]}>
     {(data, view) => <>
       <Definitions key={route.kind} kind={route.kind} list={route.kind === 'LOOKUP_LIST' ? data.lists : data.fields!} lookups={data.lists} view={view}/>
@@ -116,6 +117,8 @@ function DefinitionEditor({ kind, group, list, lookups, view }: { kind: Definiti
   const title = kind === 'LOOKUP_LIST' ? content.name ?? group.code : word(t, 'record_', group.code)
   return <section className="config-panel config-editor" aria-labelledby="definition-title">
     <h2 id="definition-title">{title}</h2>
+    <PublishFlow language={language} stage={group.draft ? (group.draft.missing.length === 0 ? 'review' : 'draft')
+      : group.published && group.inForce?.id !== group.published.id ? 'scheduled' : group.inForce ? 'published' : 'none'}/>
     <p className="config-meta">{group.inForce ? fill(t.inForceSince, { revision: group.inForce.revision, date: when(group.inForce.effectiveFrom, language)! }) : t.noneInForce}
       {group.published && group.inForce?.id !== group.published.id && <> · {fill(t.scheduledFrom, { revision: group.published.revision, date: when(group.published.effectiveFrom, language)! })}</>}</p>
     {group.draft && <p className="config-meta">{fill(t.draftRevision, { revision: group.draft.revision, date: when(group.draft.savedAt, language)! })}

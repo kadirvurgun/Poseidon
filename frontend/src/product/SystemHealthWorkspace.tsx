@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { EnterpriseChrome } from './EnterpriseChrome';
+import { SettingsLayout } from './SettingsNav';
 import { EnterprisePageHeader, EnterprisePagination, EnterpriseToolbar } from './EnterprisePatterns';
 import * as api from './api';
 import { isGuid } from './identifiers';
@@ -75,7 +76,7 @@ export function SystemHealthWorkspace() {
     const title = localizedText(en, "pairs.m_4e40e458d82d0a06");
     useEffect(() => { document.title = `POSEIDON · ${title}`; }, [title, language]);
     return <div className="product-shell enterprise-shell"><EnterpriseChrome session={user} vessel={vessel || null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => { committed?.(); window.location.assign(href); }} title={title} mainId="health-main"/>
-    <main id="health-main" tabIndex={-1}><EnterprisePageHeader title={title} eyebrow={localizedText(en, "pairs.m_65573df431fdbeba")} description={localizedText(en, "pairs.m_1870cb83b9ffd55f")} actions={<Button variant="outline" disabled={!online} onClick={() => retry(n => n + 1)}>{localizedText(en, "pairs.m_707ce97fea8c0150")}</Button>}/>
+    <main id="health-main" tabIndex={-1}><SettingsLayout session={user} current="system-health" language={language} onNavigate={href => window.location.assign(href)}><EnterprisePageHeader title={title} eyebrow={localizedText(en, "pairs.m_65573df431fdbeba")} description={localizedText(en, "pairs.m_1870cb83b9ffd55f")} actions={<Button variant="outline" disabled={!online} onClick={() => retry(n => n + 1)}>{localizedText(en, "pairs.m_707ce97fea8c0150")}</Button>}/>
       {route.invalid ? <p role="alert">{localizedText(en, "pairs.m_1fc8daca0d6aa881")}</p> : !online ? <p role="status">{localizedText(en, "pairs.m_9c0377f404da833f")}</p> : !visible ? <p role="status">{localizedText(en, "pairs.m_7d13b28eba99609f")}</p> : !user ? <p role={currentIdentity?.error ? 'alert' : 'status'}>{currentIdentity?.error ? (localizedText(en, "pairs.m_d193a7c3b108e061")) : (localizedText(en, "pairs.m_fd79802c7b54938a"))}</p> : !user.authenticated || !user.canRead ? <p role="alert">{localizedText(en, "pairs.m_8af78b9d88834709")}</p> : <>
         <HealthViews language={language} view={view} onChange={next => { setView(next); history.replaceState(null, '', `/app/system-health?view=${next}${next === 'vessel' && vessel ? '&vessel=' + vessel : ''}`); }}/>
         {view === 'services' && <ServicesPanel key={`${user.tenantId}:${user.actorId}:${epoch}:${attempt}`} language={language}/>}
@@ -87,7 +88,7 @@ export function SystemHealthWorkspace() {
         {vessel ? <HealthSnapshot key={`${user.tenantId}:${user.actorId}:${vessel}:${epoch}:${attempt}`} vessel={vessel} language={language}/> : <p role="status">{localizedText(en, "pairs.m_a558c33c8fd047aa")}</p>}
         </>}
       </>}
-    </main></div>;
+    </SettingsLayout></main></div>;
 }
 const staleAfterMs = 120000;
 function HealthSnapshot({ vessel, language }: {
