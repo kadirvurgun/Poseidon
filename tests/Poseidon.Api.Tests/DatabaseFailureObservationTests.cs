@@ -84,4 +84,16 @@ public sealed class DatabaseFailureObservationTests
         Assert.All(AuditHistoryEndpoints.EntityCodes.Values, code => Assert.Matches("^[a-z]+(_[a-z]+)*$", code));
         Assert.Equal("tug_job", AuditHistoryEndpoints.EntityCodes["TugJob"]);
     }
+
+    [Fact]
+    public void Type_chain_names_the_exception_types_and_never_their_messages()
+    {
+        var error = new InvalidOperationException("secret value 12345", new TimeoutException("host=db password=x"));
+        var chain = DatabaseFailureObservation.TypeChain(error);
+        Assert.Equal("InvalidOperationException>TimeoutException", chain);
+        Assert.DoesNotContain("secret", chain); Assert.DoesNotContain("password", chain);
+        Exception deep = new Exception("x");
+        for (var i = 0; i < 10; i++) deep = new Exception("x", deep);
+        Assert.Equal(6, DatabaseFailureObservation.TypeChain(deep).Split('>').Length);
+    }
 }

@@ -220,6 +220,10 @@ public sealed class MembershipSessionGate(RequestDelegate next)
             catch (Exception ex) when (StateUnavailable(ex))
             {
                 // Fail closed: current state unknown => no request proceeds with the old authority.
+                // Value-free evidence for the 503: type chain and SQL state only, joined by the correlation id the caller sees.
+                context.RequestServices.GetService<ILogger<MembershipSessionGate>>()?.LogWarning(
+                    "Membership state unavailable: {ExceptionTypes}; SQL state {SqlState}; correlation {CorrelationId}",
+                    DatabaseFailureObservation.TypeChain(ex), DatabaseFailureObservation.Describe(ex).SqlState, context.TraceIdentifier);
                 context.User = new ClaimsPrincipal(new ClaimsIdentity());
                 if (context.Response.HasStarted) throw;
                 context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
