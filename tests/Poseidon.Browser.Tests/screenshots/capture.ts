@@ -53,9 +53,15 @@ const report = { status: 'running', mode, commit, threshold, shots: [] as Shot[]
 const persist = () => writeFileSync(resolve(privateRoot, 'screenshot-report.json'), JSON.stringify(report, null, 1))
 persist()
 
-// Bounded failure code: first line only, URLs and quoted values removed.
-const code = (error: unknown) => (error instanceof Error ? error.message : 'step_failed').split('\n')[0]
-  .replace(/https?:\/\/\S+/g, '<url>').slice(0, 240)
+// Bounded failure code: the first line plus, when Playwright reports them, the locator expression (built
+// from steps.json names only), its one-line error cause (a strict-mode match count, never the matched
+// elements' markup) and the waited-for locator of a timeout. URLs removed; no DOM text or values.
+const code = (error: unknown) => {
+  const lines = (error instanceof Error ? error.message : 'step_failed').replace(/\x1b\[\d+m/g, '').split('\n').map(line => line.trim())
+  const cause = lines.find(line => line.startsWith('Error: '))?.replace(/ resolved to (\d+) elements:.*$/, ' resolved to $1 elements')
+  return [lines[0], lines.find(line => line.startsWith('Locator: ')), cause, lines.find(line => line.startsWith('- waiting for '))]
+    .filter(Boolean).join(' | ').replace(/https?:\/\/\S+/g, '<url>').slice(0, 400)
+}
 
 const pattern = (value: string) => value.startsWith('re:') ? new RegExp(value.slice(3)) : value
 function locate(scope: Page | Locator, target: Target, locale: ScreenshotLocale): Locator {
