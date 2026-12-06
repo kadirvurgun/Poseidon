@@ -1,6 +1,10 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
 
+## PO-UAT-FIXES-20261205 — PO UAT raporu U-01..U-26, dalga 9/10, yeni arayüz D1–D6; UAT'de yayında, kabul edilmedi (06.12.2026)
+- PR #69 → #70 → #71 (taslak). UAT `uat-20261206-3227851`. Canonical sayım değişmez: 114/121 iş, 932/970 SP; pilot/emniyet/mevzuat kapıları açık.
+- CI: tek kırmızı adım gizli tarama (dalga 8'den kalan insan pini). Diğer adımlar yeşil. Ayrıntı: `docs/phases/PO-UAT-FIXES-20261205.md`.
+
 ## SCREENS-WAVE-6 — kalan 15 ekran; kabul edilmedi (04.12.2026)
 - Öneri takibi, takdir, gemi durumu, yük ve tehlikeli madde, iş akışı. 196 ekranın 196'sı rotalı; rota kabul demek değildir. Yerel kapı geçti, QA ve CI bekliyor.
 - Canonical sayım değişmez: 114/121 iş, 932/970 SP. Ayrıntı: `docs/phases/SCREENS-WAVE-6-20261204.md`.

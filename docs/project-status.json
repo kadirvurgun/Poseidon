@@ -18875,5 +18875,17 @@
     "independent_qa": "PENDING",
     "required_ci": "NOT_RUN",
     "uat_deploy": "NOT_DEPLOYED"
+  },
+  "po_uat_fixes_20261205": {
+    "status": "DEPLOYED_UAT_NOT_ACCEPTED",
+    "prs": [
+      69,
+      70,
+      71
+    ],
+    "uat_tag": "uat-20261206-3227851",
+    "ci_blocker": "secret-scan human review pin (scripts/test_source_review_evidence.py changed in wave 8)",
+    "phase_report": "docs/phases/PO-UAT-FIXES-20261205.md",
+    "canonical_counts_changed": false
   }
 }
