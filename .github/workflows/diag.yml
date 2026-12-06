@@ -1,0 +1,106 @@
+# Diagnostic branch only; never merged. The complete gate of "Application foundation" stays required.
+# diag/foundation-race-20261206: FoundationApiTests.Missing_role_or_mapping_cannot_read_and_denial_is_persisted
+# returned 503 instead of 403 on push run 47579322507 (same commit green on pull_request run 47579329962).
+name: Diagnostic review options
+on:
+  push:
+    branches: ['diag/**']
+permissions:
+  contents: read
+jobs:
+  repeat:
+    # 5 concurrent processes of the class per iteration, like the 5 parallel shards of a gate part on one runner.
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: [0, 1, 2]
+    name: repeat ${{ matrix.worker }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-restore
+      - run: docker pull postgres:18.6
+      - name: FoundationApiTests x20 iterations x5 parallel processes
+        run: |
+          mkdir -p .runtime/diag
+          fails=0
+          for i in $(seq 1 20); do
+            pids=()
+            for p in 1 2 3 4 5; do
+              dotnet test --project tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-build \
+                --filter-class Poseidon.Api.Tests.FoundationApiTests --output Detailed > .runtime/diag/run-$i-$p.log 2>&1 &
+              pids+=($!)
+            done
+            for idx in "${!pids[@]}"; do
+              if ! wait "${pids[$idx]}"; then fails=$((fails+1)); echo "::warning::iteration $i process $((idx+1)) FAILED"; fi
+            done
+            echo "iteration $i done, cumulative failed processes: $fails"
+          done
+          echo "TOTAL failed processes: $fails / 100"
+          grep -h -A25 "failed \|DIAG" .runtime/diag/*.log | cut -c1-2000 > .runtime/diag/summary.txt || true
+          cat .runtime/diag/summary.txt | head -400
+          grep -h "Total:\|total:\|failed:\|succeeded:" .runtime/diag/*.log | sort | uniq -c | head -40
+          test "$fails" = 0
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: repeat-${{ matrix.worker }}
+          path: .runtime/diag/summary.txt
+          if-no-files-found: ignore
+  gate-part:
+    # Exact replica of the api-gate-part job (part 0 of 2, 5 shards) with DIAG line capture.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1]
+    name: gate-part ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-restore
+      - run: |
+          mkdir -p .runtime
+          docker build --iidfile .runtime/s3-gate-image-id --file infra/s3-gate/Dockerfile infra/s3-gate
+      - run: |
+          python3 scripts/clamd_gate.py start --state .runtime/clamd-gate.json
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          state = json.loads(Path('.runtime/clamd-gate.json').read_text())
+          with open(os.environ['GITHUB_ENV'], 'a') as output:
+              output.write(f"POSEIDON_GATE_CLAMD_PORT={state['port']}\n")
+          PY
+      - name: PostgreSQL API integration gate part
+        env:
+          POSEIDON_API_GATE_SHARDS: 5
+        run: |
+          python3 scripts/s3_gate.py --image "$(cat .runtime/s3-gate-image-id)" --child-timeout 4380 -- python3 scripts/api_test_gate.py --scope integration --part ${{ matrix.part }} --parts 2
+      - name: Show gate evidence and DIAG lines
+        if: always()
+        run: |
+          python3 scripts/show_api_gate_evidence.py .runtime/api-gate || true
+          for f in .runtime/api-gate/diag-shard*.log; do echo "== $f"; head -300 "$f"; done
+      - if: always()
+        run: |
+          if [ -f .runtime/clamd-gate.json ]; then
+            python3 scripts/clamd_gate.py stop --state .runtime/clamd-gate.json
+          fi
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: gate-part-${{ matrix.part }}
+          path: |
+            .runtime/api-gate/*.json
+            .runtime/api-gate/diag-shard*.log
+            .runtime/api-gate/markers/*.log
+          if-no-files-found: ignore

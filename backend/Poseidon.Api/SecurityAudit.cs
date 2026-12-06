@@ -30,7 +30,7 @@ public sealed class SecurityAudit(IConfiguration configuration, ActorResolver ac
             }, deadline.Token);
             persisted = true;
         }
-        catch (Exception) { throw new AuditUnavailableException(); }
+        catch (Exception e) { throw new AuditUnavailableException("DIAG audit " + AuditUnavailableException.Chain(e) + " elapsedMs=" + System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds.ToString("F0")); }
         finally { AuditTelemetry.Record(persisted, System.Diagnostics.Stopwatch.GetElapsedTime(started), actor?.TenantId); }
     }
 
@@ -45,4 +45,16 @@ public sealed class SecurityAudit(IConfiguration configuration, ActorResolver ac
     }
 }
 
-public sealed class AuditUnavailableException : Exception;
+public sealed class AuditUnavailableException : Exception
+{
+    public AuditUnavailableException() { }
+    public AuditUnavailableException(string diag) : base(diag) { }
+    // DIAG ONLY (diag/foundation-race-20261206, never merged): exception type chain and SQL state, no provider messages.
+    public static string Chain(Exception? e)
+    {
+        var parts = new List<string>();
+        for (; e != null; e = e.InnerException)
+            parts.Add(e.GetType().Name + (e is Npgsql.PostgresException p ? "(" + p.SqlState + ")" : "") + (e is AuditUnavailableException && e.Message.StartsWith("DIAG", StringComparison.Ordinal) ? "[" + e.Message + "]" : ""));
+        return string.Join(" <- ", parts);
+    }
+}

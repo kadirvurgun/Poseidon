@@ -219,11 +219,12 @@ public sealed class MembershipSessionGate(RequestDelegate next)
             try { snapshot = await reader.ReadAsync(identity, context.TraceIdentifier, context.RequestAborted); }
             catch (Exception ex) when (StateUnavailable(ex))
             {
+                var diagChain = "DIAG gate " + AuditUnavailableException.Chain(ex);
                 // Fail closed: current state unknown => no request proceeds with the old authority.
                 context.User = new ClaimsPrincipal(new ClaimsIdentity());
                 if (context.Response.HasStarted) throw;
                 context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
-                await context.Response.WriteAsJsonAsync(new { code = "service_unavailable", correlationId = context.TraceIdentifier }, context.RequestAborted);
+                await context.Response.WriteAsJsonAsync(new { code = "service_unavailable", correlationId = context.TraceIdentifier, diag = diagChain }, context.RequestAborted);
                 return;
             }
             // A provisioned session has no operator source to fall back to: missing state or grant denies.

@@ -325,6 +325,15 @@ def run(scope, root=ROOT, timeout=4200, shards=1, part=None, parts=1):
                 path, environment = marked(child_environment, index)
                 markers.append(path); environments.append(environment)
             results = parallel([[*cmd, '--output', 'Detailed'] for cmd in shard_commands], environments)
+            # DIAG ONLY (diag/foundation-race-20261206, never merged): keep DIAG lines and failing-test blocks.
+            for diag_index, diag_result in enumerate(results):
+                diag_text = getattr(diag_result, 'stdout', None) or getattr(diag_result, 'output', None) or b''
+                if isinstance(diag_text, bytes): diag_text = diag_text.decode('utf-8', 'replace')
+                diag_lines, keep = [], 0
+                for line in diag_text.splitlines():
+                    if 'DIAG' in line or line.lstrip().startswith('failed '): keep = 25
+                    if keep > 0: diag_lines.append(line[:2000]); keep -= 1
+                (root / '.runtime/api-gate' / f'diag-shard{diag_index}.log').write_text(chr(10).join(diag_lines), encoding='utf-8')
             evidence['shards'] = []
             complete, native_code = True, 2
             totals = {key: 0 for key in ('total', 'failed', 'succeeded', 'skipped')}

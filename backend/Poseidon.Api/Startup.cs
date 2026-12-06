@@ -175,7 +175,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             {
                 if (context.Response.HasStarted) throw;
                 context.Response.StatusCode = 503;
-                await context.Response.WriteAsJsonAsync(new { code = "service_unavailable", correlationId = context.TraceIdentifier });
+                await context.Response.WriteAsJsonAsync(new { code = "service_unavailable", correlationId = context.TraceIdentifier, diag = "DIAG outer " + AuditUnavailableException.Chain(exception) });
             }
         });
         app.UseRouting();
