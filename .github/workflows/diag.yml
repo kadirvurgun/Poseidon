@@ -1,0 +1,69 @@
+# Diagnostic branch only; never merged. The complete gate of "Application foundation" stays required.
+name: Diagnostic wave 10 critical-write coverage
+on:
+  push:
+    branches: ['diag/**']
+permissions:
+  contents: read
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: permit
+            methods: "*.A_permit_is_approved_only_by_another_person_when_every_prerequisite_holds_and_closes_only_after_handback *.The_register_is_read_only_inside_the_reader_scope_and_needs_the_ptw_read_right"
+          - group: config
+            methods: "*.A_code_list_is_published_by_another_person_and_a_used_code_is_only_made_inactive *.A_missing_required_added_field_blocks_the_change_submission_but_not_its_draft *.A_saved_report_is_evaluated_with_the_readers_rights_shared_by_role_and_scheduled_into_the_ready_box *.A_due_schedule_is_produced_once_into_the_owners_box_and_archiving_the_report_stops_it *.Tenant_branding_is_read_by_every_member_and_written_with_the_configuration_right"
+          - group: ideas
+            methods: "*.An_idea_is_sent_scored_by_another_person_measured_and_offered_for_recognition *.Only_the_writer_withdraws_an_idea_that_is_not_decided_yet *.A_periodic_review_of_an_approved_assessment_is_decided_by_someone_other_than_its_author *.Without_an_approved_interval_no_review_date_exists_and_nothing_is_confirmed"
+    name: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Poseidon.slnx --locked-mode
+      - run: dotnet build tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-restore
+      - name: Tests with critical-write capture
+        env:
+          METHODS: ${{ matrix.methods }}
+        run: |
+          set -f
+          run=$(python3 -c 'import uuid; print(uuid.uuid4().hex)')
+          dir="$GITHUB_WORKSPACE/.runtime/api-gate/critical-write-$run"
+          mkdir -p "$dir"
+          export POSEIDON_CRITICAL_WRITE_COVERAGE_DIRECTORY="$dir"
+          export POSEIDON_CRITICAL_WRITE_COVERAGE_CONTRACT="$GITHUB_WORKSPACE/contracts/security/s1-current-scope.v1.json"
+          export POSEIDON_CRITICAL_WRITE_COVERAGE_CONTRACT_SHA256=$(sha256sum "$POSEIDON_CRITICAL_WRITE_COVERAGE_CONTRACT" | cut -d' ' -f1)
+          export POSEIDON_CRITICAL_WRITE_COVERAGE_RUN_ID="$run"
+          export POSEIDON_CRITICAL_WRITE_COVERAGE_TARGET_COMMIT=$(git rev-parse HEAD)
+          export POSEIDON_CRITICAL_WRITE_COVERAGE_TARGET_TREE=$(git rev-parse 'HEAD^{tree}')
+          export POSEIDON_CRITICAL_WRITE_COVERAGE_SCOPE=integration
+          dotnet test --project tests/Poseidon.Api.Tests/Poseidon.Api.Tests.csproj --configuration Release --no-build --filter-method $METHODS --output Detailed
+      - name: Capture summary
+        if: always()
+        run: |
+          python3 - <<'EOF'
+          import glob, json
+          ops = {}
+          bad = []
+          for p in sorted(glob.glob('.runtime/api-gate/critical-write-*/*.json')):
+              d = json.load(open(p))
+              if d['violations']:
+                  bad.append((d['testMethod'], d['violations']))
+              for o in d['observations']:
+                  cur = ops.setdefault(o['operationId'], [0, 0, 0, set()])
+                  cur[0] += o['observedRows']; cur[1] += o['validRows']; cur[2] += o['validSuccessfulHttpRows']; cur[3].update(o['entityTypes'])
+          for name, (rows, valid, ok, entities) in sorted(ops.items()):
+              print(f'{name}: rows={rows} valid={valid} validSuccessfulHttp={ok} entities={sorted(entities)}')
+          print('VIOLATIONS', bad)
+          EOF
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: critical-write-${{ matrix.group }}
+          path: .runtime/api-gate/
+          include-hidden-files: true
