@@ -55,6 +55,11 @@ public static class WorkspaceEndpoints
         // 52.01 HR01/HR04/HR05 and 13.05 crew-assignments: the same tenant-wide predicates as GET /api/v1/hr/*.
         if (HrEndpoints.ShowsPeople(actor)) destinations = [.. destinations, new("people-workspace", "/app/people-workspace")];
         if (HrEndpoints.Allowed(actor, "hr.assignment.read")) destinations = [.. destinations, new("crew-assignments", "/app/crew-assignments")];
+        // HR-PARTIAL-SCREENS-20261207: the same tenant-wide predicates as GET /api/v1/hr/position-definitions, training-plan, qualification-reviews and dashboard.
+        if (HrEndpoints.ShowsPositionCatalog(actor)) destinations = [.. destinations, new("position-definitions", "/app/position-definitions")];
+        if (HrEndpoints.ShowsTrainingPlan(actor)) destinations = [.. destinations, new("training-plan", "/app/training-plan")];
+        if (HrEndpoints.ShowsQualificationReviews(actor)) destinations = [.. destinations, new("crew-qualification-review", "/app/crew-qualification-review")];
+        if (HrEndpoints.ShowsHrDashboard(actor)) destinations = [.. destinations, new("crew-hr-dashboard", "/app/crew-hr-dashboard")];
         // SCREENS-CREW: the same server predicates as the endpoints each screen reads first.
         if (CrewComplianceEndpoints.CompetenceRead(actor)) destinations = [.. destinations, new("competency-pool", "/app/competency-pool"),
             new("competency-management", "/app/competency-management"), new("crew-competence", "/app/crew-competence"), new("ocimf-crew-matrix", "/app/ocimf-crew-matrix")];

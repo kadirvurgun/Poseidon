@@ -36,8 +36,8 @@ const areas: Area[] = [
     ['tech-stock', 'pairs.m_d4a0000000000117', ['critical-spares', 'spare-parts-catalog', 'inventory-stock', 'supplier-order-tracking']],
   ] },
   { key: 'people', label: 'pairs.m_d4a0000000000006', groups: [
-    ['people-records', 'pairs.m_d4a0000000000118', ['people-workspace', 'crew', 'crew-assignments', 'crew-rotation-planner', 'crew-certificates']],
-    ['people-competence', 'pairs.m_d4a0000000000119', ['competency-pool', 'competency-management', 'crew-competence', 'training-position-matrix', 'ocimf-crew-matrix']],
+    ['people-records', 'pairs.m_d4a0000000000118', ['crew-hr-dashboard', 'people-workspace', 'position-definitions', 'crew', 'crew-assignments', 'crew-rotation-planner', 'crew-certificates']],
+    ['people-competence', 'pairs.m_d4a0000000000119', ['competency-pool', 'competency-management', 'crew-competence', 'training-position-matrix', 'training-plan', 'crew-qualification-review', 'ocimf-crew-matrix']],
     ['people-fitness', 'pairs.m_d4a0000000000120', ['crew-eligibility', 'safe-manning', 'emergency-role-readiness']],
     ['people-rest', 'pairs.m_d4a0000000000121', ['watchkeeping', 'fatigue-intelligence', 'seafarer-welfare']],
   ] },

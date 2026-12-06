@@ -42,6 +42,7 @@ import { ManagementReviewWorkspace } from './product/ManagementReviewWorkspace';
 import { RecommendationInboxWorkspace } from './product/RecommendationInboxWorkspace';
 import { RecognitionWorkspace } from './product/RecognitionWorkspace';
 import { IdeasWorkspace } from './product/IdeasWorkspace';
+import { HrTalentWorkspace } from './product/HrTalentWorkspace';
 import { RiskReviewWorkspace } from './product/RiskReviewWorkspace';
 import { ActionRegisterWorkspace } from './product/ActionRegisterWorkspace';
 import { RuleTrialWorkspace } from './product/RuleTrialWorkspace';
@@ -155,6 +156,7 @@ const appRoutes: readonly AppRouteRule[] = [
     ['RecognitionWorkspace', path => /^\/app\/recognition-review(?:\/|$)/.test(path), () => <RecognitionWorkspace />],
     // IDEAS-RISK (PO UAT 05.12.2026 U-01)
     ['IdeasWorkspace', path => /^\/app\/idea-(inbox|new|evaluation|benefit|history)(?:\/|$)/.test(path), () => <IdeasWorkspace />],
+    ['HrTalentWorkspace', path => /^\/app\/(position-definitions|training-plan|crew-qualification-review|crew-hr-dashboard)(?:\/|$)/.test(path), () => <HrTalentWorkspace />],
     ['RiskReviewWorkspace', path => /^\/app\/risk-(register|periodic-review|control-matrix)(?:\/|$)/.test(path), () => <RiskReviewWorkspace />],
     ['ActionRegisterWorkspace', path => /^\/app\/action-plan(?:\/|$)/.test(path), () => <ActionRegisterWorkspace />],
     ['WorkflowWorkspace', path => /^\/app\/workflow-engine(?:\/|$)/.test(path), () => <WorkflowWorkspace />],
