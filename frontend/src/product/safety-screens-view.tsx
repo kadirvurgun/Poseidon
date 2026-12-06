@@ -4,9 +4,10 @@ import { localizedCopy, localizedText } from '../i18n/messages'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { riskCopy } from './RiskWorkspaceParts'
-import { copyOf, Panel, word, type Go } from './technical-screens-view'
+import { copyOf, word, type Go } from './technical-screens-view'
 import type { SourceState, WorkOwner, WorkSource, WorkStep } from './safety-screens-api'
 import { formatInstant } from '../lib/datetime'
+import { PeriodPicker } from '../components/insights'
 
 export const safetyCopy = localizedCopy('SafetyScreens_tsx_copy')
 const fieldsCopy = localizedCopy('SafetyFields_tsx_copy'), eventCopy = localizedCopy('SafetyEvents_tsx_copy'), departureCopy = localizedCopy('DepartureReadiness_tsx_copy')
@@ -44,12 +45,11 @@ export const Open = ({ href, text, go }: { href: string; text: string; go: Go })
 
 const day = (offset: number) => new Date(Date.now() - offset * 86400000).toISOString().slice(0, 10)
 // The reader chooses the period: no approved default window exists, so nothing is read before a choice. The end day is not included.
+// DESIGN-D5-20261206 (Analiz.dc.html "dönem seç → göster"): presets only fill the draft; nothing is read before "Show".
 export function PeriodScreen({ x, children }: { x: SafetyCopy; children: (period: { from: string; to: string }) => ReactNode }) {
   const [draft, setDraft] = useState(() => ({ from: day(90), to: day(-1) })), [latest] = useState(() => day(-1)), [period, setPeriod] = useState<{ from: string; to: string } | null>(null)
   const days = (Date.parse(draft.to) - Date.parse(draft.from)) / 86400000
-  return <><Panel title={x.s.period}><form className="technical-filters" onSubmit={e => { e.preventDefault(); setPeriod({ ...draft }) }}>
-    <label className="pms-field"><span>{x.s.periodFrom}</span><input type="date" required max={draft.to} value={draft.from} onChange={e => setDraft({ ...draft, from: e.target.value })}/></label>
-    <label className="pms-field"><span>{x.s.periodToExclusive}</span><input type="date" required min={draft.from} max={latest} value={draft.to} onChange={e => setDraft({ ...draft, to: e.target.value })}/></label>
-    <Button type="submit" disabled={!(days > 0 && days <= 366)}>{x.o.show}</Button></form></Panel>
+  return <><PeriodPicker legend={x.s.period} fromLabel={x.s.periodFrom} toLabel={x.s.periodToExclusive} submitLabel={x.o.show} value={draft} onChange={setDraft}
+      onSubmit={value => setPeriod({ ...value })} max={latest} valid={days > 0 && days <= 366}/>
     {period && children(period)}</>
 }

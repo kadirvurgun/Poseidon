@@ -14,6 +14,7 @@ import './certificates-enterprise.css'
 import './product.css'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
+import { TimeLane, insightsCopy } from '../components/insights'
 
 // DEV-104 / DEV-112 workspace. Presentation only: the server authorizes every read and write and
 // computes window, readiness and fit. Nothing here renders a ready/fit/green state.
@@ -129,10 +130,11 @@ export function PlannerView({ online, t, onOpen }: { online: boolean; t: SurveyC
       <EnterpriseActions align="start" aria-label={t.range}><Button type="submit" disabled={!online || !valid}>{t.apply}</Button></EnterpriseActions>
     </form>
     <p className="certificate-field-hint">{t.coordination}</p>
-    {!result ? (online ? <p role="status">{t.loading}</p> : null) : !result.data ? <p role="alert">{failureText(t, result.error)}</p> : <PlannerCalendar planner={result.data} t={t} onOpen={onOpen}/>}
+    {!result ? (online ? <p role="status">{t.loading}</p> : null) : !result.data ? <p role="alert">{failureText(t, result.error)}</p> : <PlannerCalendar planner={result.data} range={range} t={t} onOpen={onOpen}/>}
   </>
 }
-function PlannerCalendar({ planner, t, onOpen }: { planner: Planner; t: SurveyCopy; onOpen: (href: string) => void }) {
+function PlannerCalendar({ planner, range, t, onOpen }: { planner: Planner; range: { from: string; to: string }; t: SurveyCopy; onOpen: (href: string) => void }) {
+  const [language] = useAppLanguage()
   if (planner.items.length === 0) return <p role="status" data-state="empty">{t.empty}</p>
   // Month buckets of the declared window start; undeclared windows are a separate UNKNOWN group.
   const groups = new Map<string, Planner['items']>()
@@ -141,6 +143,7 @@ function PlannerCalendar({ planner, t, onOpen }: { planner: Planner; t: SurveyCo
   return <section aria-label={t.plannerTitle}>
     <p role="status">{t.counts.replace('{{open}}', String(c.windowOpen)).replace('{{upcoming}}', String(c.windowUpcoming)).replace('{{overdue}}', String(c.windowOverdue)).replace('{{unknown}}', String(c.windowUnknown))}</p>
     {(planner.truncated || planner.vesselsTruncated) && <p role="note">{t.truncated}</p>}
+    <SurveyLane planner={planner} range={range} t={t} language={language}/>
     {[...groups.entries()].map(([month, rows]) => <section key={month || 'unknown'} aria-label={month || t.unknownMonth} className="survey-month">
       <h2><time dateTime={month || undefined}>{month || t.unknownMonth}</time></h2>
       <ul className="survey-rows">{rows.map(row => <li key={`${row.vesselId}/${row.certificateId}`} data-window={row.window.state} data-fit={row.fit.state}>
@@ -231,4 +234,15 @@ function ChecklistDetail({ vessel, id, online, t, language, onDirty, onBack }: {
     <PreSurveyChecklistPanel key={`${record.id}/${record.revision}`} vessel={vessel} record={record} capabilities={capabilities} language={language} onDirty={onDirty}
       onApplied={() => setReload(n => n + 1)} onReload={() => setReload(n => n + 1)}/>
   </>
+}
+
+// DESIGN-D5-20261206 (Takvim.dc.html): the declared survey windows on one time axis, in the server's order. An undeclared window
+// has no bar ("date unknown"); the tone follows the server's window state and is never green.
+const windowTone = { OPEN: 'info', UPCOMING: 'neutral', OVERDUE: 'danger', UNKNOWN: 'unknown' } as const
+function SurveyLane({ planner, range, t, language }: { planner: Planner; range: { from: string; to: string }; t: SurveyCopy; language: AppLocale }) {
+  const k = insightsCopy[language]
+  const format = (day: string) => new Intl.DateTimeFormat(language, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(new Date(day.slice(0, 10) + 'T00:00:00Z'))
+  return <TimeLane data-testid="survey-lane" label={k.laneSurvey} rowHeader={k.rowCertificate} from={range.from} to={range.to} formatDay={format}
+    rows={planner.items.map(row => ({ id: `${row.vesselId}/${row.certificateId}`, label: `${row.vesselCode} · ${row.certificateType ?? t.certificate}`, sub: row.vesselName,
+      bars: [{ id: 'window', start: row.window.start, end: row.window.end, label: t[`window${row.window.state}`], tone: windowTone[row.window.state] }] }))}/>
 }

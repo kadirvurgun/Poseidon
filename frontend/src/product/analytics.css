@@ -35,3 +35,15 @@
 .command-row-facts dd { margin:0; max-width:60ch; overflow-wrap:anywhere; white-space:pre-wrap; }
 .command-open { margin-block:12px; }
 .command-links { display:flex; flex-wrap:wrap; gap:4px 16px; margin:0; padding:0; list-style:none; }
+/* DESIGN-D5-20261206 (Panolar.dc.html KPI card). The tone is the completeness of a figure (partial / unknown), never a verdict:
+   there is no green "good" figure. "No data" keeps the plain frame, unknown the dashed neutral one. */
+.analytics-tile { display:flex; flex-direction:column; gap:4px; border-radius:var(--radius-card); box-shadow:var(--shadow-card); }
+.analytics-tile h2 { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:500; color:var(--muted-foreground); }
+.analytics-tile[data-state="VALUE"] .analytics-value { font-variant-numeric:tabular-nums; }
+.analytics-tile-dot { inline-size:8px; block-size:8px; flex:none; border-radius:50%; background:var(--muted-foreground); }
+.analytics-tile[data-tone="warning"] .analytics-tile-dot { background:var(--warning); }
+.analytics-tile[data-tone="warning"] h2 { color:var(--warning); }
+.analytics-tile[data-tone="unknown"] { border-color:var(--unknown-border); background:var(--unknown-surface); }
+.analytics-tile[data-tone="unknown"] .analytics-tile-dot { background:transparent; border:1px dashed var(--unknown-border); }
+.analytics-tile[data-tone="unknown"] :is(h2, .analytics-value) { color:var(--unknown-text); }
+.analytics-tile[data-selected] { outline-color:var(--focus-ring); }

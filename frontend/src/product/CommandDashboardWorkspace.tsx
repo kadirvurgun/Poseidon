@@ -37,6 +37,7 @@ import { HeroTaskCard } from '../components/cards/hero-task-card'
 import { TaskQueue, kindTile, type QueueItem } from '../components/cards/task-queue'
 import { cardsCopy, monogram } from '../components/cards/cards-copy'
 import type { BadgeTone } from '../components/ui/badge'
+import { KpiStrip, insightsCopy, type KpiItem } from '../components/insights'
 
 // SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126, the record screens of SCREENS-VOYAGE and SCREENS-CYBER, and the read-only screens of SCREENS-READONLY-A, SCREENS-READONLY-B and SCREENS-COMPLIANCE-2, over one server read. The server chooses the sections of each role;
 // this file only lays them out. Colour marks a due date in the past or a declared critical severity, never "safe".
@@ -199,6 +200,7 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
     <p className="technical-note">{t.asOf}: <DateTimeText value={data.asOf}/> · {t.basis}</p>
     <p className="technical-banner">{own || cyber.length > 0 || cargo || shipOwn.length > 0 ? voyageCopy[language].notice : c.notice}</p>
     {contextFacts}
+    {dashboardScreens.includes(data.screenId) && <KpiStrip data-testid="dashboard-kpis" label={insightsCopy[language].keyFigures} items={dashboardFigures(data, t, c, language)}/>}
     {data.screenId === 'command-center' && data.canSearch && <CommandSearch language={language} onNavigate={onNavigate}/>}
     {(data.screenId === 'poseidon-copilot' || data.screenId === 'regulatory-ai-governance') && <><MachineBoundaries f={followUp[language]}/>
       <CopilotPanel key={data.screenId + data.vesselId} ask={data.screenId === 'poseidon-copilot'} vessel={data.vesselId} language={language} onNavigate={onNavigate}/></>}
@@ -218,6 +220,24 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
     {data.links.length > 0 && <nav className="technical-panel" aria-label={c.related}><h2>{c.related}</h2><ul className="command-links">{data.links.map(l =>
       <li key={l.key}><Button variant="link" onClick={() => onNavigate(l.href)}>{linkText(language, l.key)}</Button></li>)}</ul></nav>}
   </>
+}
+
+// DESIGN-D5-20261206 (Panolar.dc.html "şerit KPI satırı"): the role dashboards open with one strip of figures. Every figure is a
+// server total: the open-task count and the task / exception lists in server order. A list the server could not read is
+// "unknown", a list whose module collects nothing is "no data"; neither is shown as 0. Only an exception list with entries
+// gets the warning tone; no figure is ever green.
+const dashboardScreens: readonly CommandScreenId[] = ['command-center', 'master-dashboard', 'chief-engineer-dashboard', 'dpa-dashboard', 'fleet-dashboard']
+export function dashboardFigures(data: CommandDashboard, t: AnalyticsCopy, c: CommandCopy, language: Locale): KpiItem[] {
+  const open: KpiItem[] = queueScreens.includes(data.screenId) ? [{ id: 'open-tasks', label: c.openTasks, state: data.openTasks.value === null ? 'unknown' : 'value',
+    value: data.openTasks.value === null ? undefined : data.openTasks.partial ? fill(t.atLeast, { value: data.openTasks.value }) : data.openTasks.value }] : []
+  const lists = data.sections.filter(s => s.kind !== 'RECORD' && s.state !== 'VESSEL_REQUIRED').slice(0, 6 - open.length).map((s): KpiItem => {
+    const note = pick(c, 'group_' + s.group)
+    if (s.state === 'NOT_COLLECTED') return { id: s.key, label: sectionText(language, s.key), state: 'no-data', note }
+    if (s.state !== 'AVAILABLE' || s.total === null) return { id: s.key, label: sectionText(language, s.key), state: 'unknown', note }
+    return { id: s.key, label: sectionText(language, s.key), state: 'value', value: s.partial ? fill(t.atLeast, { value: s.total }) : s.total, note,
+      tone: s.kind === 'EXCEPTION' && s.total > 0 ? 'warning' : 'neutral' }
+  })
+  return [...open, ...lists]
 }
 
 // DESIGN-WAVE3-20261206 (GemiKarti.dc.html): the vessel screens as one vessel card. Figures are section totals the server

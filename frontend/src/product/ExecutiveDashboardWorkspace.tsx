@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { analyticsApi, type AnalyticsVessel, type ExecutiveDashboard, type Indicator } from './analytics-api'
-import { AnalyticsShell, fill, metricText, useAnalyticsLocation, word, type AnalyticsCopy } from './AnalyticsShell'
+import { AnalyticsShell, fill, metricText, noRecords, useAnalyticsLocation, word, type AnalyticsCopy } from './AnalyticsShell'
+import { ChartCard } from '../components/insights'
 import { EnterpriseField } from './EnterprisePatterns'
 import { isGuid } from './identifiers'
 import { DateTimeText } from '../components/DateTimeText'
@@ -55,8 +56,10 @@ function Dashboard({ data, t, onNavigate }: { data: ExecutiveDashboard; t: Analy
 export function Tile({ indicator, vessel, selected, t, onSelect, onNavigate }: { indicator: Indicator; vessel: string | null; selected: boolean; t: AnalyticsCopy
   onSelect: () => void; onNavigate: (href: string) => void }) {
   const m = indicator.metric, target = vessel ? indicatorHref(m.metricId, vessel) : null
-  return <article className="analytics-tile" data-metric={m.metricId} data-state={m.state} data-selected={selected || undefined}>
-    <h2>{word(t, 'metric_', m.metricId)}</h2>
+  // DESIGN-D5-20261206 (Panolar.dc.html KPI card): the tone says how complete the figure is, never whether it is good.
+  const tone = m.state !== 'VALUE' ? (noRecords(m) ? 'none' : 'unknown') : m.quality === 'PARTIAL' ? 'warning' : undefined
+  return <article className="analytics-tile" data-metric={m.metricId} data-state={m.state} data-tone={tone} data-selected={selected || undefined}>
+    <h2>{tone && tone !== 'none' && <span className="analytics-tile-dot" aria-hidden="true"/>}{word(t, 'metric_', m.metricId)}</h2>
     <p className="analytics-value">{metricText(t, m)}</p>
     {m.quality === 'PARTIAL' && <Badge tone="warning">{t.partial}</Badge>}
     {m.reasons.length > 0 && <ul className="technical-note">{m.reasons.map(r => <li key={r}>{word(t, 'reason_', r)}</li>)}</ul>}
@@ -71,17 +74,19 @@ export function Breakdown({ indicator, vessels, t, onNavigate }: { indicator: In
   const byId = new Map(indicator.byVessel.map(v => [v.vesselId, v])), name = word(t, 'metric_', indicator.metric.metricId)
   const rows = vessels.flatMap(v => { const value = byId.get(v.id); return value ? [{ vessel: v, value }] : [] })
   const max = Math.max(1, ...rows.map(r => Number(r.value.value ?? 0)))
-  return <section className="technical-panel" aria-labelledby="dashboard-breakdown" data-testid="dashboard-breakdown">
-    <h2 id="dashboard-breakdown">{fill(t.byVesselTitle, { name })}</h2>
-    {!rows.length ? <p role="status">{t.noVessels}</p> : <ul className="analytics-bars">{rows.map(({ vessel, value }) => {
+  // DESIGN-D5-20261206 (Analiz.dc.html chart card): the same rows are offered as a table; the bar colour is the chart token.
+  const chart = !rows.length ? <p role="status">{t.noVessels}</p> : <ul className="analytics-bars">{rows.map(({ vessel, value }) => {
       const label = metricText(t, value), target = indicatorHref(indicator.metric.metricId, vessel.id)
       return <li key={vessel.id} data-state={value.state} title={`${vessel.code} · ${vessel.name}: ${label}${value.reasons.map(r => ' · ' + word(t, 'reason_', r)).join('')}`}>
         <span className="analytics-bar-label">{target ? <Button variant="link" onClick={() => onNavigate(target)}>{vessel.code} · {vessel.name}</Button> : `${vessel.code} · ${vessel.name}`}</span>
         <span className="analytics-track" aria-hidden="true">{value.value !== null && value.value !== '0' && <span style={{ inlineSize: `${Number(value.value) / max * 100}%` }}/>}</span>
         <span className="analytics-bar-value">{label}</span>
       </li>
-    })}</ul>}
-  </section>
+    })}</ul>
+  const table = !rows.length ? <p role="status">{t.noVessels}</p> : <div className="analytics-table" tabIndex={0} role="region" aria-label={fill(t.byVesselTitle, { name })}><table>
+    <thead><tr><th scope="col">{t.vessel}</th><th scope="col">{name}</th></tr></thead>
+    <tbody>{rows.map(({ vessel, value }) => <tr key={vessel.id}><th scope="row">{vessel.code} · {vessel.name}</th><td data-state={value.state}>{metricText(t, value)}</td></tr>)}</tbody></table></div>
+  return <ChartCard data-testid="dashboard-breakdown" title={fill(t.byVesselTitle, { name })} chart={chart} table={table}/>
 }
 
 export function Matrix({ data, t, onNavigate, vesselHref }: { data: Pick<ExecutiveDashboard, 'vessels' | 'indicators'>; t: AnalyticsCopy; onNavigate: (href: string) => void; vesselHref?: (id: string) => string }) {

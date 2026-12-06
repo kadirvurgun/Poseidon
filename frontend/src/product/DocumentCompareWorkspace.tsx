@@ -13,6 +13,7 @@ import { s9Copy, s9Label, type S9Copy } from './VoiceEventDraftWorkspace'
 import './technical-records.css'
 import { DateTimeText } from '../components/DateTimeText'
 import { presentTitle } from '../lib/synthetic-text'
+import { DiffColumns } from '../components/insights'
 
 // DEV-114 / T-DOC2-001 (18.01 row 115; 58.02 Rev4 §33 CMP-001..T20). A read-only, side-by-side view of
 // two revisions of the same controlled document. No publish/approval command, no AI/OCR diff; a hash
@@ -169,9 +170,11 @@ function ComparePanel({ document, vessel, csrf, t, offline, onReload }: { docume
     {comparison && l && r && <>
       {comparison.state === 'SAME_REVISION' ? <p role="status">{t.dcSameRevision}</p> : <>
         <p role="status" data-testid="byte-statement">{comparison.bytes === 'BYTE_IDENTICAL' ? t.dcBytesSame : t.dcBytesDifferent}</p>
-        <table className="technical-table" aria-label={t.dcMetadata}><thead><tr><th>{t.dcField}</th><th>{t.dcLeft} r{l.revision}</th><th>{t.dcRight} r{r.revision}</th><th>{t.dcStatus}</th></tr></thead>
-          <tbody>{comparison.rows.map(row => <tr key={row.field} data-status={row.status}><td>{s9Label(t, 'mf_', row.field)}</td><td>{row.left ?? '—'}</td><td>{row.right ?? '—'}</td>
-            <td>{s9Label(t, 'cs_', row.status)}</td></tr>)}</tbody></table></>}
+        {/* DESIGN-D5-20261206 (Karsilastirma.dc.html): the two revisions' metadata side by side. "Not comparable" stays its own
+            state; only metadata is compared here (no content diff, no review). */}
+        <DiffColumns data-testid="compare-metadata" label={t.dcMetadata} fieldHeader={t.dcField} leftHeader={`${t.dcLeft} r${l.revision}`} rightHeader={`${t.dcRight} r${r.revision}`}
+          rows={comparison.rows.map(row => ({ id: row.field, label: s9Label(t, 'mf_', row.field), left: row.left ?? '—', right: row.right ?? '—', attrs: { 'data-status': row.status },
+            status: row.status === 'SAME' ? 'same' : row.status === 'CHANGED' ? 'changed' : 'unknown' }))}/></>}
       <div className="technical-layout">{panel('left', l)}{comparison.state !== 'SAME_REVISION' && panel('right', r)}</div>
     </>}
   </section>

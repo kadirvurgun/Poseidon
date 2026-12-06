@@ -7,6 +7,8 @@ import { ApiError } from './api'
 import { EnterpriseActions, EnterpriseField, EnterprisePagination, EnterpriseToolbar } from './EnterprisePatterns'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
+import { ReportCard, ReportCardGrid, RunPanel, insightsCopy } from '../components/insights'
+import { useAppLanguage } from '../i18n'
 
 // SCREENS-REPORTS, 55.01 RPT 01 (library) and RPT 04 (parameters and table view) for the fixed standard reports.
 type Loaded = { library: ReportLibrary; report?: StandardReport; result?: ReportResult }
@@ -36,18 +38,18 @@ export function AnalyticsReportsWorkspace() {
   </AnalyticsShell>
 }
 
+// DESIGN-D5-20261206 (Raporlar.dc.html): the library as a report card grid. A card shows only what the library returned.
 function Library({ items, t, onNavigate }: { items: StandardReport[]; t: AnalyticsCopy; onNavigate: (href: string) => void }) {
   if (!items.length) return <p role="status">{t.noReports}</p>
-  return <section className="technical-panel" aria-label={t.reportName}><div className="analytics-table" tabIndex={0} role="region" aria-label={t.reportName}><table>
-    <thead><tr><th scope="col">{t.reportName}</th><th scope="col">{t.owner}</th><th scope="col">{t.source}</th><th scope="col">{t.status}</th></tr></thead>
-    <tbody>{items.map(r => <tr key={r.id} data-report={r.id} data-state={r.datasetState}>
-      <th scope="row">{r.id} · {word(t, 'report_', r.id)}</th><td>{r.datasetState === 'ACTIVE' ? r.ownerModule : t.unknown}</td><td><SystemValue value={r.source}/></td>
-      <td>{r.datasetState === 'ACTIVE' ? <Button variant="link" aria-label={`${t.openReport}: ${word(t, 'report_', r.id)}`} onClick={() => onNavigate(reportHref(r.id, defaultPeriod(r)))}>{t.openReport}</Button>
-        : <Badge tone="warning">{t.datasetNotActive}</Badge>}</td></tr>)}</tbody>
-  </table></div></section>
+  return <ReportCardGrid label={t.reportName} data-testid="report-library">{items.map(r => <ReportCard key={r.id} data-report={r.id} state={r.datasetState} code={r.id} title={word(t, 'report_', r.id)}
+    status={r.datasetState === 'ACTIVE' ? undefined : <Badge tone="warning">{t.datasetNotActive}</Badge>}
+    meta={<dl><dt>{t.owner}</dt><dd>{r.datasetState === 'ACTIVE' ? r.ownerModule : t.unknown}</dd><dt>{t.source}</dt><dd><SystemValue value={r.source}/></dd></dl>}
+    actions={r.datasetState === 'ACTIVE' && <Button variant="outline" size="sm" aria-label={`${t.openReport}: ${word(t, 'report_', r.id)}`} onClick={() => onNavigate(reportHref(r.id, defaultPeriod(r)))}>{t.openReport}</Button>}/>)}
+  </ReportCardGrid>
 }
 
 function ReportTable({ library, report, result, filter, t, onNavigate }: Common & { result: ReportResult }) {
+  const [language] = useAppLanguage()
   const [draft, setDraft] = useState(filter), [busy, setBusy] = useState(false), [failure, setFailure] = useState('')
   const exporting = useRef<AbortController | null>(null)
   useEffect(() => () => exporting.current?.abort(), [])
@@ -67,7 +69,7 @@ function ReportTable({ library, report, result, filter, t, onNavigate }: Common 
   }
   const c = result.coverage
   return <>
-    <form onSubmit={apply} aria-label={t.filters}><EnterpriseToolbar>
+    <RunPanel title={insightsCopy[language].runSettings} data-testid="report-run"><form onSubmit={apply} aria-label={t.filters}><EnterpriseToolbar>
       <EnterpriseField label={t.vessel} htmlFor="report-vessel"><select id="report-vessel" value={draft.vessel} onChange={e => setDraft({ ...draft, vessel: e.target.value })}>
         <option value="">{t.allVessels}</option>{library.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></EnterpriseField>
       {report.periodField && <>
@@ -78,7 +80,7 @@ function ReportTable({ library, report, result, filter, t, onNavigate }: Common 
         {library.canExport && <Button type="button" variant="outline" disabled={busy} onClick={() => void download()}>{t.exportCsv}</Button>}</EnterpriseActions>
     </EnterpriseToolbar></form>
     {reversed && <p role="alert">{t.invalidPeriod}</p>}
-    {failure && <p role="alert">{failure}</p>}
+    {failure && <p role="alert">{failure}</p>}</RunPanel>
     <p className="technical-note">{t.asOf}: <DateTimeText value={result.asOf}/> · {t.basis}</p>
     {(c.notCollected > 0 || c.unreadable > 0 || c.partial) && <ul className="technical-banner" data-testid="report-coverage">
       {c.notCollected > 0 && <li>{fill(t.covNotCollected, { count: c.notCollected, total: c.vessels })}</li>}
