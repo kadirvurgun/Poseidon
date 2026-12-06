@@ -216,7 +216,8 @@ public sealed class MembershipSessionGate(RequestDelegate next)
         if (actors.SessionIdentityFor(context.User) is { } identity)
         {
             MembershipSnapshot? snapshot;
-            try { snapshot = await reader.ReadAsync(identity, context.TraceIdentifier, context.RequestAborted); }
+            var diagGate = System.Diagnostics.Stopwatch.GetTimestamp();
+            try { snapshot = await reader.ReadAsync(identity, context.TraceIdentifier, context.RequestAborted); context.Items["diag"] = (context.Items["diag"] as string) + $" gate:{System.Diagnostics.Stopwatch.GetElapsedTime(diagGate).TotalMilliseconds:F0}ms"; }
             catch (Exception ex) when (StateUnavailable(ex))
             {
                 var diagChain = "DIAG gate " + AuditUnavailableException.Chain(ex);

@@ -29,6 +29,7 @@ public sealed class SecurityAudit(IConfiguration configuration, ActorResolver ac
                 Action = action, Result = result, CorrelationId = http.TraceIdentifier, OccurredAt = PoseidonDbContext.AuditRecordingClock.GetUtcNow()
             }, deadline.Token);
             persisted = true;
+            http.Items["diag"] = (http.Items["diag"] as string) + $" audit:{action}:{System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds:F0}ms@{System.Diagnostics.Stopwatch.GetElapsedTime((long)(http.Items["diagStart"] ?? 0L)).TotalMilliseconds:F0}";
         }
         catch (Exception e) { throw new AuditUnavailableException("DIAG audit " + AuditUnavailableException.Chain(e) + " elapsedMs=" + System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds.ToString("F0")); }
         finally { AuditTelemetry.Record(persisted, System.Diagnostics.Stopwatch.GetElapsedTime(started), actor?.TenantId); }

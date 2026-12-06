@@ -145,6 +145,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         app.Use(async (context, next) =>
         {
             context.TraceIdentifier = Guid.NewGuid().ToString("N");
+            context.Items["diagStart"] = System.Diagnostics.Stopwatch.GetTimestamp();
+            context.Response.OnStarting(() => { context.Response.Headers["X-Diag"] = (context.Items["diag"] as string ?? "") + $" total:{System.Diagnostics.Stopwatch.GetElapsedTime((long)context.Items["diagStart"]!).TotalMilliseconds:F0}ms"; return Task.CompletedTask; });
             context.Response.Headers["X-Correlation-ID"] = context.TraceIdentifier;
             // Public diagnostics contain no tenant/user context and must not be cached.
             context.Response.Headers.CacheControl = "no-store";

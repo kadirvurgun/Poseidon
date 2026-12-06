@@ -95,13 +95,14 @@ public sealed class FoundationApiTests : IAsyncLifetime
         var began = System.Diagnostics.Stopwatch.GetTimestamp();
         using var response = await client.GetAsync("/api/v1/companies", TestContext.Current.CancellationToken);
         var requestMs = System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds;
+        var xdiag = response.Headers.TryGetValues("X-Diag", out var diagValues) ? string.Join(",", diagValues) : "";
         if (response.StatusCode != HttpStatusCode.Forbidden)
         {
             var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-            TestContext.Current.TestOutputHelper?.WriteLine($"DIAG Missing_role({permission},{mapped}) status={(int)response.StatusCode} requestMs={requestMs:F0} body={body}");
-            Assert.Fail($"DIAG Missing_role({permission},{mapped}) status={(int)response.StatusCode} requestMs={requestMs:F0} body={body}");
+            TestContext.Current.TestOutputHelper?.WriteLine($"DIAG Missing_role({permission},{mapped}) status={(int)response.StatusCode} requestMs={requestMs:F0} xdiag={xdiag} body={body}");
+            Assert.Fail($"DIAG Missing_role({permission},{mapped}) status={(int)response.StatusCode} requestMs={requestMs:F0} xdiag={xdiag} body={body}");
         }
-        TestContext.Current.TestOutputHelper?.WriteLine($"DIAG Missing_role({permission},{mapped}) status=403 requestMs={requestMs:F0}");
+        TestContext.Current.TestOutputHelper?.WriteLine($"DIAG Missing_role({permission},{mapped}) status=403 requestMs={requestMs:F0} xdiag={xdiag}");
         await using var connection = new Npgsql.NpgsqlConnection(postgres.GetConnectionString());
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         await using var command = new Npgsql.NpgsqlCommand("SELECT count(*) FROM audit.\"SecurityEvents\" WHERE \"Action\"='AccessDenied' AND \"Result\"='Denied'", connection);

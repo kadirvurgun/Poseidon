@@ -11,6 +11,7 @@ public sealed class DirectoryAuthorizationResultHandler : IAuthorizationMiddlewa
     {
         // Cover every classified mutation route, including security-only commands
         // and aliases. A durable denied observation must precede its response.
+        context.Items["diag"] = (context.Items["diag"] as string) + $" authz@{System.Diagnostics.Stopwatch.GetElapsedTime((long)(context.Items["diagStart"] ?? 0L)).TotalMilliseconds:F0}";
         var operation = S1SecurityContract.Match(context);
         if (!result.Succeeded && operation != null)
         {

@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sample: [0, 1, 2, 3]
+        sample: [0, 1, 2]
     name: gate-part 0 sample ${{ matrix.sample }}
     runs-on: ubuntu-latest
     timeout-minutes: 95
