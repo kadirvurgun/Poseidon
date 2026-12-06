@@ -19,6 +19,24 @@ export function signInHref(path = window.location.pathname) {
 
 type GateState = 'checking' | 'signed-out' | 'open';
 
+// PO 06.12: a signed-out visitor goes straight to the identity provider's sign-in form (one sign-in screen,
+// not a welcome page plus the provider form). The welcome screen stays only as a fallback: after a failed or
+// rate-limited sign-in (?auth=...) and when an automatic redirect already happened moments ago (loop guard).
+const REDIRECT_MARK = 'poseidon.signin-gate.redirected';
+const REDIRECT_GUARD_MS = 60_000;
+export const signInNavigation = { go: (href: string) => window.location.assign(href) };
+function mayRedirectToSignIn() {
+    if (new URLSearchParams(window.location.search).has('auth'))
+        return false;
+    try {
+        const last = Number(sessionStorage.getItem(REDIRECT_MARK) ?? 0);
+        if (Date.now() - last < REDIRECT_GUARD_MS)
+            return false;
+        sessionStorage.setItem(REDIRECT_MARK, String(Date.now()));
+        return true;
+    } catch { return false; }
+}
+
 // Per-tab hint that this tab already saw a signed-in session. It only decides whether a page may
 // render before the background check answers (no sign-in flash between menu page loads); it never
 // grants anything: the check still runs and an explicit signed-out answer still shows sign-in.
@@ -28,7 +46,7 @@ function readSessionHint() {
 }
 export function rememberSessionHint(signedIn: boolean) {
     try {
-        if (signedIn) sessionStorage.setItem(SESSION_HINT, '1');
+        if (signedIn) { sessionStorage.setItem(SESSION_HINT, '1'); sessionStorage.removeItem(REDIRECT_MARK); }
         else sessionStorage.removeItem(SESSION_HINT);
     } catch { /* storage unavailable: every page load just shows the short check */ }
 }
@@ -52,6 +70,12 @@ export function SignInGate({ children }: { children: ReactNode }) {
                     return;
                 const signedOut = s?.authenticated === false && s.setupRequired !== true && s.invitationSession !== true;
                 rememberSessionHint(s?.authenticated === true);
+                if (signedOut && mayRedirectToSignIn()) {
+                    // Keep the neutral wait on screen while the browser leaves for the provider's form.
+                    setState('checking');
+                    signInNavigation.go(signInHref());
+                    return;
+                }
                 setState(signedOut ? 'signed-out' : 'open');
             })
             .catch(() => { if (live) setState(current => current === 'checking' ? 'open' : current); })
