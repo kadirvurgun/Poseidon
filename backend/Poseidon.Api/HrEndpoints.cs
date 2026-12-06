@@ -83,7 +83,8 @@ public static partial class HrEndpoints
     // An approval, a decision or an independent check is the act of one person: the caller's account has exactly one membership and it is
     // a human one. These permissions open a decision route of their own; DecisionDenied covers decisions inside a status route.
     internal static readonly string[] DecisionPermissions = ["hr.person.verify", "hr.leave.approve", "hr.leave.cancel.approve", "hr.leave.balance.approve", "hr.absence.verify",
-        "hr.contract.verify", "hr.contract.activate", "hr.employment.approve", "hr.transfer.approve", "hr.rule.approve", "hr.person.account.approve"];
+        "hr.contract.verify", "hr.contract.activate", "hr.employment.approve", "hr.transfer.approve", "hr.rule.approve", "hr.person.account.approve",
+        "training.verify", "hr.qualification.decide"];
     internal static bool Decides(HttpContext h, TrustedActor a, string permission) => a.HasWriteAttribution && Allowed(a, permission) && CertificateRenewalEndpoints.Human(h, a);
     private static Outcome? DecisionDenied(Ctx c, string permission) => !c.Actor.Permissions.Contains(permission) ? Outcome.Fail(403, "permission_denied") :
         CertificateRenewalEndpoints.Human(c.Http, c.Actor) ? null : Outcome.Fail(403, "human_actor_required");
@@ -147,6 +148,7 @@ public static partial class HrEndpoints
         MapShiftCases(g);
         MapPlacements(g);
         MapRules(g);
+        MapTalent(g);
     }
 
     private static void Command<TCommand, TResult>(RouteHandlerBuilder route, string name) where TCommand : notnull where TResult : notnull => route.WithName(name)
@@ -283,7 +285,8 @@ public static partial class HrEndpoints
                     "HrContractTypeCreate" => "hr_contract_type_code_duplicate", "HrContractCreate" => "hr_contract_successor_open", "HrExitPlanCreate" => "hr_exit_plan_open",
                     "HrTransferStatus" => "hr_transfer_reserved", "HrPlacementCreate" => "hr_placement_open", "HrChecklistStart" => "hr_checklist_exists",
                     "HrShiftTemplateCreate" => command is HrShiftTemplateCreateCommand { RevisionOfId: null } ? "hr_shift_template_code_duplicate" : "hr_shift_revision_open",
-                    "HrShiftRosterRevise" => "hr_shift_revision_open", "HrShiftRosterAmend" => "hr_shift_duplicate", "HrShiftAttendanceCreate" => "hr_attendance_exists", _ => "version_conflict" },
+                    "HrShiftRosterRevise" => "hr_shift_revision_open", "HrShiftRosterAmend" => "hr_shift_duplicate", "HrShiftAttendanceCreate" => "hr_attendance_exists",
+                    "HrPositionDefinitionCreate" => "hr_position_code_duplicate", "HrTrainingPlanCreate" => "hr_training_item_open", _ => "version_conflict" },
                 _ => "version_conflict"
             };
             return await Fail(h, CommandAction, 409, code, routeId);
