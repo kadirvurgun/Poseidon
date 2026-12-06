@@ -182,3 +182,7 @@
   flex: 0 0 auto !important; inline-size: 18px !important; block-size: 18px !important; min-inline-size: 18px !important; min-block-size: 0 !important; min-height: 0 !important; max-inline-size: 18px !important;
   margin: 0; padding: 0 !important; border-radius: 4px; box-shadow: none !important; vertical-align: middle; accent-color: var(--primary); cursor: pointer; }
 @media (pointer: coarse) { .product-shell input:is([type="checkbox"], [type="radio"]), .enterprise-shell input:is([type="checkbox"], [type="radio"]) { inline-size: 22px !important; block-size: 22px !important; min-inline-size: 22px !important; max-inline-size: 22px !important; } }
+
+/* POSEIDON mark 07.12: the mark carries its own navy tile, so the slot only sizes it. */
+.product-shell.enterprise-shell .enterprise-brand-mark { background: transparent; border: 0; padding: 0; color: inherit; overflow: visible; }
+.product-shell.enterprise-shell .enterprise-brand-mark svg { width: 100%; height: 100%; }
