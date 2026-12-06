@@ -30,7 +30,8 @@ Yüksek riskli işler sayfası, filodaki sıcak çalışma, kapalı alan, yükse
 ## Durumlar ne anlama gelir
 - **Hazır / Koşullu / Dikkat / Hazır değil / Engellendi:** boyutun kaynaktaki durumu. Bir boyutun Hazır olması işin başlayabileceği anlamına gelmez; karar yetkili insandadır.
 - **İnceleme gerekli:** bir insanın incelemesi gerekir.
-- **Bilinmiyor:** kaynak kullanılamıyor; asla hazır değildir. POSEIDON'da henüz çalışma izni kaynağı olmadığı için **Çalışma izni** sütunu her zaman **Bilinmiyor** görünür.
+- **Bilinmiyor:** kaynak kullanılamıyor; asla hazır değildir. İşin risk değerlendirmesine bağlı bir izin yoksa veya izin okuma yetkiniz yoksa **Çalışma izni** sütunu **Bilinmiyor** görünür.
+- **Şu an geçerli / Yürürlükte değil / İnceleme gerekli / Askıda / Süresi doldu / Kapandı:** işin risk değerlendirmesine bağlı iznin güncel yetki durumu. Yalnız bütün güncel ön koşulları sağlanan aktif izin **Şu an geçerli** görünür.
 - **Sağlıklı / Düşük performans / Başarısız:** kritik bariyerin durumu.
 - **Sınıflandırılmamış:** iş türü bilinmiyor veya kritikliği belirlenmemiş; liste dışı bırakılmaz.
 - **Kaynak bekleniyor / Durdurma veya itirazı çöz / Süresi dolan öğeyi yenile / Zorunlu öğeyi tamamla / Yeniden değerlendir / Sahip kaydını aç:** sabit öncelik sırasıyla gösterilen sonraki eylem.

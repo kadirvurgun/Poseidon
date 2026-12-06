@@ -25,7 +25,18 @@ describe('session keeper', () => {
     expect(calls).toEqual(['/api/v1/defects?vessel=x', '/api/v1/auth/session', '/api/v1/defects?vessel=x'])
   })
 
+  it('never tells an anonymous visitor that a session ended', async () => {
+    sessionStorage.removeItem('poseidon.signin-gate.session')
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => String(input).endsWith('/auth/session') ? json(200, { authenticated: false, setupRequired: true }) : json(401, {})))
+    dispose = installSessionKeeper()
+    const heard = vi.fn(); window.addEventListener(SESSION_EXPIRED_EVENT, heard)
+    expect((await window.fetch('/api/v1/tenant-branding')).status).toBe(401)
+    expect(heard).not.toHaveBeenCalled()
+    window.removeEventListener(SESSION_EXPIRED_EVENT, heard)
+  })
+
   it('announces the end of the session once and keeps the visible fields', async () => {
+    sessionStorage.setItem('poseidon.signin-gate.session', '1')
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => String(input).endsWith('/auth/session') ? json(200, { authenticated: false }) : json(401, {})))
     dispose = installSessionKeeper()
     render(<main><form><input id="defect-title" defaultValue="Ana makine sızıntısı"/><input type="password" id="secret" defaultValue="x"/></form></main>)

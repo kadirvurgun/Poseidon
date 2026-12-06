@@ -1,0 +1,214 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { changeAppLanguage } from '../i18n'
+import { AccessMatrixWorkspace, accessTab, moduleLevel } from './AccessMatrixWorkspace'
+import { BrandingWorkspace } from './BrandingWorkspace'
+import { command, decodeBranding, decodeDefinition, decodeValues } from './config-reports-api'
+import { DynamicFieldsSection } from './DynamicFieldsSection'
+import { ReportCenterWorkspace, reportRoute } from './ReportCenterWorkspace'
+import { TenantDefinitionsWorkspace, definitionRoute, groupDefinitions } from './TenantDefinitionsWorkspace'
+import type { Catalog } from './user-admin-api'
+
+// v6 system-lookups, dynamic-fields, report-builder/saved/scheduled reports, system-branding and the access views. Synthetic values only.
+const me = '11111111-1111-4111-8111-111111111111', tenant = '22222222-2222-4222-8222-222222222222', vessel = '33333333-3333-4333-8333-333333333333'
+const record = '44444444-4444-4444-8444-444444444444', def = '55555555-5555-4555-8555-555555555555', report = '66666666-6666-4666-8666-666666666666'
+const at = '2026-12-05T08:00:00Z'
+const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
+const definition = (patch: Record<string, unknown> = {}) => ({ id: def, kind: 'LOOKUP_LIST', code: 'FIC_PRIORITY', revision: 1, version: 7, state: 'PUBLISHED',
+  content: { name: 'FICTIONAL priority', items: [{ code: 'LOW', label: 'FICTIONAL low', active: true, order: 1 }, { code: 'HIGH', label: 'FICTIONAL high', active: true, order: 2 }], fields: [] },
+  hash: 'a'.repeat(64), missing: [], savedAt: at, provenance: 'UserDeclaredUnverified', approvedAt: at, effectiveFrom: at, effectiveTo: null, inForce: true, inUse: ['HIGH'],
+  canEdit: false, canPublish: false, canWithdraw: false, ...patch })
+const lists = (items: unknown[], patch: Record<string, unknown> = {}) => ({ kind: 'LOOKUP_LIST', items, systemLists: [{ code: 'SYS_MOC_TYPES', codes: ['EQUIPMENT', 'SOFTWARE'] }],
+  recordTypes: ['MOC'], fieldTypes: ['TEXT', 'NUMBER', 'DATE', 'LOOKUP', 'BOOLEAN'], canDraft: true, canApprove: true, ...patch })
+const values = (patch: Record<string, unknown> = {}) => ({ recordType: 'MOC', recordId: record, vesselId: vessel, fieldSetRevision: 2,
+  fields: [{ key: 'fic_cost', label: 'FICTIONAL cost', type: 'NUMBER', required: true, active: true, help: null, order: 1, listCode: null, systemList: false, options: [] },
+    { key: 'fic_priority', label: 'FICTIONAL priority', type: 'LOOKUP', required: false, active: true, help: null, order: 2, listCode: 'FIC_PRIORITY', systemList: false,
+      options: [{ code: 'LOW', label: 'FICTIONAL low', active: true }, { code: 'OLD', label: 'FICTIONAL old', active: false }] },
+    { key: 'fic_ok', label: 'FICTIONAL checked', type: 'BOOLEAN', required: false, active: true, help: null, order: 3, listCode: null, systemList: false, options: [] }],
+  values: { fic_priority: 'OLD' }, missing: ['extra_field:fic_cost'], version: 3, revision: 1, editable: true, ...patch })
+const center = (patch: Record<string, unknown> = {}) => ({ sources: [{ id: 'STD-02', columns: ['vesselCode', 'expiryDate', 'dateState'], periodField: 'expiryDate' }],
+  definitions: [{ id: report, name: 'FICTIONAL expiry', sourceReportId: 'STD-02', design: { columns: ['vesselCode', 'expiryDate'], vesselId: null, periodDays: 30, groupBy: null },
+    sharedRoles: ['master'], mine: true, state: 'ACTIVE', revision: 1, version: 4, savedAt: at, sourceAvailable: true, schedule: null }],
+  vessels: [{ id: vessel, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship' }], roles: ['master', 'dpa-hseq'], canShare: false, canExport: true, dueRuns: 2, delivery: 'IN_APP_ONLY', ...patch })
+const branding = (patch: Record<string, unknown> = {}) => ({ configured: false, displayName: null, shortName: null, palette: 'harbor', mode: 'system', revision: 0, version: null, savedAt: null,
+  palettes: ['harbor', 'emerald', 'ocean', 'graphite'], modes: ['system', 'light', 'dark'], canEdit: true, logoState: 'NOT_SUPPORTED', ...patch })
+const catalog: Catalog = { bundles: [{ code: 'master', roleId: me, locator: 'x', permissions: ['directory.read', 'hse.moc.read', 'hse.moc.approve'], grantable: true },
+  { code: 'read-only', roleId: tenant, locator: 'x', permissions: ['directory.read'], grantable: true }],
+  permissions: [{ code: 'directory.read', module: 'directory', decisionAuthority: false, delegable: false, grantable: true },
+    { code: 'hse.moc.read', module: 'hse', decisionAuthority: false, delegable: false, grantable: true }, { code: 'hse.moc.approve', module: 'hse', decisionAuthority: true, delegable: false, grantable: true }],
+  canManage: false, canSecuritySuspend: false, grantorTenantWideRead: true, grantorTenantWideManage: false, vessels: [], companies: [], delegationReasons: [], trustedIssuer: 'https://idp.invalid/realms/fic', actorId: me }
+
+const fetcher = vi.fn()
+let replies: Record<string, (init?: RequestInit) => Response> = {}
+beforeEach(async () => {
+  await changeAppLanguage('en', false)
+  replies = {}
+  fetcher.mockReset()
+  fetcher.mockImplementation(async (input: string, init?: RequestInit) => {
+    const path = String(input)
+    if (path.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId: me, tenantId: tenant, csrfToken: 'synthetic-only' })
+    if (path.endsWith('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+    const key = Object.keys(replies).sort((a, b) => b.length - a.length).find(k => path.includes(k))
+    return key ? replies[key](init) : json({}, 404)
+  })
+  vi.stubGlobal('fetch', fetcher)
+})
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceState(null, '', '/') })
+
+describe('contract', () => {
+  it('fails closed on impossible shapes', () => {
+    expect(decodeDefinition(definition()).inUse).toEqual(['HIGH'])
+    expect(() => decodeDefinition(definition({ state: 'DRAFT', inForce: true, approvedAt: null }))).toThrow()
+    expect(() => decodeDefinition(definition({ state: 'PUBLISHED', effectiveFrom: null }))).toThrow()
+    expect(() => decodeValues(values({ values: { other: 'x' } }))).toThrow()
+    expect(() => decodeBranding(branding({ logoState: 'URL' }))).toThrow()
+    expect(() => decodeBranding(branding({ configured: true }))).toThrow()
+  })
+  it('keeps field errors and the missing list of a refusal', async () => {
+    replies = { 'tenant-definitions': () => json({ code: 'validation_failed', errors: { 'items[0].code': ['invalid_code'] } }, 400),
+      'dynamic-field-values': () => json({ code: 'moc_incomplete', missing: ['extra_field:fic_cost'] }, 422) }
+    await expect(command('tenant-definitions', 'POST', {}, 'c', 'k', decodeDefinition)).rejects.toMatchObject({ status: 400, errors: { 'items[0].code': ['invalid_code'] } })
+    await expect(command('dynamic-field-values/MOC/x', 'PUT', {}, 'c', 'k', decodeValues)).rejects.toMatchObject({ errors: { 'extra_field:fic_cost': ['moc_incomplete'] } })
+  })
+  it('reads only the addresses of its screens', () => {
+    expect(definitionRoute('/app/dynamic-fields')).toEqual({ kind: 'FIELD_SET' })
+    expect(reportRoute(`/app/saved-reports?id=${report}`)).toEqual({ tab: 'saved', id: report })
+    expect(reportRoute('/app/saved-reports?id=nope')).toBeNull()
+    expect(accessTab('/app/users-mfa')).toBe('mfa')
+  })
+})
+
+describe('system-lookups', () => {
+  it('shows the list in force, keeps a used code from removal and reads the product lists as read-only', async () => {
+    history.replaceState(null, '', '/app/system-lookups')
+    const draft = definition({ id: report, revision: 2, version: 9, state: 'DRAFT', inForce: false, approvedAt: null, effectiveFrom: null, canEdit: true, canPublish: false, missing: [] })
+    replies = { 'tenant-definitions': () => json(lists([definition(), draft])) }
+    render(<TenantDefinitionsWorkspace/>)
+    expect(await screen.findByRole('heading', { name: 'FICTIONAL priority' })).toBeInTheDocument()
+    expect(screen.getByText('In force · version 1')).toBeInTheDocument()
+    expect(screen.getByText('Draft open')).toBeInTheDocument()
+    // HIGH is used: no remove button on its row, only the in-use mark.
+    const high = document.querySelector('tr[data-code="HIGH"]') as HTMLElement
+    expect(within(high).queryByRole('button', { name: 'Remove' })).toBeNull()
+    expect(within(high).getByText('In use')).toBeInTheDocument()
+    expect(within(document.querySelector('tr[data-code="LOW"]') as HTMLElement).getByRole('button', { name: 'Remove' })).toBeInTheDocument()
+    // The author of the draft sees why there is no publish button.
+    expect(screen.getByText('You prepared this draft; another authorised person must publish it.')).toBeInTheDocument()
+    expect(screen.getByText('Change types')).toBeInTheDocument()
+    expect(screen.getByText('Equipment · Software')).toBeInTheDocument()
+    expect(document.body.textContent).not.toContain('SYS_MOC_TYPES')
+  })
+
+  it('shows the server field errors next to the field', async () => {
+    history.replaceState(null, '', '/app/system-lookups')
+    const draft = definition({ state: 'DRAFT', inForce: false, approvedAt: null, effectiveFrom: null, canEdit: true, inUse: [] })
+    replies = { 'tenant-definitions': init => init?.method === 'POST' ? json({ code: 'validation_failed', errors: { 'items[0].label': ['invalid_text'] } }, 400) : json(lists([draft])) }
+    render(<TenantDefinitionsWorkspace/>)
+    await userEvent.click(await screen.findByRole('button', { name: 'Save draft' }))
+    expect(await screen.findByText('Text is empty or too long')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Display name 1' })).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('groups revisions by code: in force, scheduled and draft', () => {
+    const later = definition({ id: report, revision: 2, inForce: false, effectiveFrom: '2027-01-01T00:00:00Z' })
+    const [group] = groupDefinitions([definition({ state: 'SUPERSEDED', effectiveTo: '2027-01-01T00:00:00Z' }), later].map(decodeDefinition))
+    expect(group.inForce?.revision).toBe(1)
+    expect(group.published?.revision).toBe(2)
+  })
+})
+
+describe('dynamic-fields on the change form', () => {
+  it('marks a missing required field, keeps unknown apart from no and saves the values', async () => {
+    let body: unknown = null
+    replies = { 'dynamic-field-values': init => { if (init?.method === 'PUT') { body = JSON.parse(String(init.body)); return json(values({ values: { fic_cost: '12.5', fic_priority: 'OLD' }, missing: [], version: 4 })) } return json(values()) } }
+    const saved = vi.fn()
+    render(<DynamicFieldsSection recordType="MOC" recordId={record} vessel={vessel} csrf="synthetic-only" language="en" offline={false} onSaved={saved}/>)
+    const cost = await screen.findByRole('textbox', { name: /FICTIONAL cost/ })
+    expect(cost).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByText('Must be filled in before submission.')).toBeInTheDocument()
+    // The inactive code stays on the record that holds it; it is not offered for a new choice elsewhere.
+    expect(screen.getByRole('option', { name: 'FICTIONAL old (inactive)' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Not answered' })).toBeChecked()
+    await userEvent.type(cost, '12.5')
+    await userEvent.click(screen.getByRole('button', { name: 'Save added fields' }))
+    await waitFor(() => expect(saved).toHaveBeenCalled())
+    expect(body).toEqual({ expectedVersion: 3, values: { fic_priority: 'OLD', fic_cost: '12.5' } })
+    expect(screen.getByRole('status')).toHaveTextContent('Added fields saved.')
+  })
+
+  it('renders nothing without a published field set and stays read-only after submission', async () => {
+    replies = { 'dynamic-field-values': () => json(values({ fields: [], values: {}, missing: [], fieldSetRevision: null })) }
+    const { container, unmount } = render(<DynamicFieldsSection recordType="MOC" recordId={record} vessel={vessel} csrf="c" language="en" offline={false}/>)
+    await waitFor(() => expect(fetcher).toHaveBeenCalled())
+    await waitFor(() => expect(container.querySelector('[data-testid="dynamic-fields"]')).toBeNull())
+    unmount()
+    replies = { 'dynamic-field-values': () => json(values({ editable: false, missing: [] })) }
+    render(<DynamicFieldsSection recordType="MOC" recordId={record} vessel={vessel} csrf="c" language="en" offline={false}/>)
+    expect(await screen.findByText('The record was submitted, so the added fields can no longer change.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save added fields' })).toBeNull()
+  })
+})
+
+describe('report center', () => {
+  it('builds from the columns of the chosen source and says sharing gives no data', async () => {
+    history.replaceState(null, '', '/app/report-builder')
+    replies = { 'reporting/definitions': () => json(center()) }
+    render(<ReportCenterWorkspace/>)
+    expect(await screen.findByRole('checkbox', { name: 'Vessel code' })).toBeInTheDocument()
+    expect(screen.getAllByRole('checkbox', { name: /./ }).filter(x => (x as HTMLInputElement).closest('fieldset')?.querySelector('legend')?.textContent === 'Columns')).toHaveLength(3)
+    expect(screen.getByText(/every recipient sees only what their own rights allow/)).toBeInTheDocument()
+    // Without the configuration right the role list is disabled and says why.
+    expect(screen.getByText('Sharing needs the right to prepare company settings.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save report' })).toBeDisabled()
+  })
+
+  it('says e-mail delivery is off and produces the due runs on request', async () => {
+    history.replaceState(null, '', '/app/scheduled-reports')
+    let produced = false
+    replies = { 'reporting/definitions': () => json(center()), 'reporting/inbox/due': () => { produced = true; return json({ items: [], dueRuns: 0, delivery: 'IN_APP_ONLY' }) },
+      'reporting/inbox': () => json({ items: [{ id: def, definitionId: report, definitionName: null, trigger: 'SCHEDULED', dueAt: at, producedAt: at, state: 'REFUSED', failureCode: 'report_source_unavailable', rowCount: 0 }], dueRuns: 2, delivery: 'IN_APP_ONLY' }) }
+    render(<ReportCenterWorkspace/>)
+    expect(await screen.findByText('E-mail delivery is off')).toBeInTheDocument()
+    expect(screen.getByText('Report no longer visible')).toBeInTheDocument()
+    expect(screen.getByText('You may not read the data source')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Produce 2 due runs' }))
+    await waitFor(() => expect(produced).toBe(true))
+  })
+})
+
+describe('access views', () => {
+  it('derives one access level per bundle and module', () => {
+    expect(moduleLevel(catalog, 'master', 'hse')).toBe('decide')
+    expect(moduleLevel(catalog, 'read-only', 'directory')).toBe('read')
+    expect(moduleLevel(catalog, 'read-only', 'hse')).toBe('none')
+  })
+  it('shows MFA as managed in the identity provider, never as on or off', async () => {
+    history.replaceState(null, '', '/app/users-mfa')
+    replies = { 'memberships/catalog': () => json(catalog) }
+    render(<AccessMatrixWorkspace/>)
+    expect(await screen.findByText('Managed in the identity provider')).toBeInTheDocument()
+    expect(screen.getByText('Unknown in this product')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open your own account security in the identity provider' })).toHaveAttribute('href', 'https://idp.invalid/realms/fic/account')
+  })
+  it('renders the matrix with plain module names and keeps codes as support detail', async () => {
+    history.replaceState(null, '', '/app/permission-matrix')
+    replies = { 'memberships/catalog': () => json(catalog) }
+    render(<AccessMatrixWorkspace/>)
+    const table = await screen.findByTestId('permission-matrix')
+    expect(within(table).getByRole('rowheader', { name: 'Health, safety and environment' })).toBeInTheDocument()
+    expect(table.textContent).not.toContain('hse.moc')
+  })
+})
+
+describe('system-branding', () => {
+  it('offers only closed palettes and a text mark, with no logo upload', async () => {
+    history.replaceState(null, '', '/app/system-branding')
+    replies = { 'tenant-branding': () => json(branding()) }
+    render(<BrandingWorkspace/>)
+    expect(await screen.findByText('Logo upload is off')).toBeInTheDocument()
+    expect(screen.getAllByRole('radio', { name: /Harbor blue|Emerald|Ocean|Graphite/ })).toHaveLength(4)
+    expect(document.querySelector('input[type="file"]')).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Short mark' })).toHaveAttribute('maxlength', '4')
+  })
+})

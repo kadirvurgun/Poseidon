@@ -36,9 +36,13 @@ import { DowntimeWorkspace } from './product/DowntimeWorkspace';
 import { RiskAssessmentWorkspace } from './product/RiskAssessmentWorkspace';
 import { SafetyScreensWorkspace } from './product/SafetyScreensWorkspace';
 import { ManagementOfChangeWorkspace } from './product/ManagementOfChangeWorkspace';
+import { PermitToWorkWorkspace } from './product/PermitToWorkWorkspace';
 import { ManagementReviewWorkspace } from './product/ManagementReviewWorkspace';
 import { RecommendationInboxWorkspace } from './product/RecommendationInboxWorkspace';
 import { RecognitionWorkspace } from './product/RecognitionWorkspace';
+import { IdeasWorkspace } from './product/IdeasWorkspace';
+import { RiskReviewWorkspace } from './product/RiskReviewWorkspace';
+import { ActionRegisterWorkspace } from './product/ActionRegisterWorkspace';
 import { RuleTrialWorkspace } from './product/RuleTrialWorkspace';
 import { IntegrationDefinitionWorkspace } from './product/IntegrationDefinitionWorkspace';
 import { WorkflowWorkspace } from './product/WorkflowWorkspace';
@@ -54,6 +58,10 @@ import { PilotGateWorkspace } from './product/PilotGateWorkspace';
 import { PilotProgramWorkspace } from './product/PilotProgramWorkspace';
 import { UserAdminWorkspace } from './product/UserAdminWorkspace';
 import { ParameterWorkspace } from './product/ParameterWorkspace';
+import { TenantDefinitionsWorkspace } from './product/TenantDefinitionsWorkspace';
+import { ReportCenterWorkspace } from './product/ReportCenterWorkspace';
+import { BrandingWorkspace } from './product/BrandingWorkspace';
+import { AccessMatrixWorkspace } from './product/AccessMatrixWorkspace';
 import { PeopleWorkspace } from './product/PeopleWorkspace';
 import { CrewAssignmentsWorkspace } from './product/CrewAssignmentsWorkspace';
 import { CrewPlanningWorkspace } from './product/CrewPlanningWorkspace';
@@ -144,8 +152,13 @@ const appRoutes: readonly AppRouteRule[] = [
     ['RecommendationInboxWorkspace', path => /^\/app\/recommendation-inbox(?:\/|$)/.test(path), () => <RecommendationInboxWorkspace />],
     ['RuleTrialWorkspace', path => /^\/app\/future-regulation-sandbox(?:\/|$)/.test(path), () => <RuleTrialWorkspace />],
     ['RecognitionWorkspace', path => /^\/app\/recognition-review(?:\/|$)/.test(path), () => <RecognitionWorkspace />],
+    // IDEAS-RISK (PO UAT 05.12.2026 U-01)
+    ['IdeasWorkspace', path => /^\/app\/idea-(inbox|new|evaluation|benefit|history)(?:\/|$)/.test(path), () => <IdeasWorkspace />],
+    ['RiskReviewWorkspace', path => /^\/app\/risk-(register|periodic-review|control-matrix)(?:\/|$)/.test(path), () => <RiskReviewWorkspace />],
+    ['ActionRegisterWorkspace', path => /^\/app\/action-plan(?:\/|$)/.test(path), () => <ActionRegisterWorkspace />],
     ['WorkflowWorkspace', path => /^\/app\/workflow-engine(?:\/|$)/.test(path), () => <WorkflowWorkspace />],
     ['ManagementOfChangeWorkspace', path => /^\/app\/management-of-change(?:\/|$)/.test(path), () => <ManagementOfChangeWorkspace />],
+    ['PermitToWorkWorkspace', path => /^\/app\/ptw-(?:center|application|hazard-controls|isolation|gas-check|approval|closeout)\/?$/.test(path), () => <PermitToWorkWorkspace />],
     ['TechnicalScreensWorkspace', path => /^\/app\/(technical-workspace|asset-reliability|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|equipment-component-profile|qr-asset-scan)(?:\/|$)/.test(path), () => <TechnicalScreensWorkspace />],
     ['PmsCommandCenterWorkspace', path => /^\/app\/pms-command-center(?:\/|$)/.test(path), () => <PmsCommandCenterWorkspace />],
     ['ServiceReportWorkspace', path => /^\/app\/service-engineer-report(?:\/|$)/.test(path), () => <ServiceReportWorkspace />],
@@ -159,6 +172,10 @@ const appRoutes: readonly AppRouteRule[] = [
     ['CrewAssignmentsWorkspace', path => /^\/app\/crew-assignments(?:\/|$)/.test(path), () => <CrewAssignmentsWorkspace />],
     ['UserAdminWorkspace', path => /^\/app\/user-admin(?:\/|$)/.test(path), () => <UserAdminWorkspace />],
     ['ParameterWorkspace', path => /^\/app\/tenant-configuration(?:\/|$)/.test(path), () => <ParameterWorkspace />],
+    ['TenantDefinitionsWorkspace', path => /^\/app\/(?:system-lookups|dynamic-fields)(?:\/|$)/.test(path), () => <TenantDefinitionsWorkspace />],
+    ['ReportCenterWorkspace', path => /^\/app\/(?:report-builder|saved-reports|scheduled-reports)(?:\/|$)/.test(path), () => <ReportCenterWorkspace />],
+    ['BrandingWorkspace', path => /^\/app\/system-branding(?:\/|$)/.test(path), () => <BrandingWorkspace />],
+    ['AccessMatrixWorkspace', path => /^\/app\/(?:permission-matrix|user-groups|users-mfa)(?:\/|$)/.test(path), () => <AccessMatrixWorkspace />],
     ['DocumentCompareWorkspace', path => /^\/app\/document-compare(?:\/|$)/.test(path), () => <DocumentCompareWorkspace />],
     ['WorkOrderWorkspace', path => /^\/app\/work-order-center(?:\/|$)/.test(path), () => <WorkOrderWorkspace />],
     ['DowntimeWorkspace', path => /^\/app\/operational-downtime(?:\/|$)/.test(path), () => <DowntimeWorkspace />],

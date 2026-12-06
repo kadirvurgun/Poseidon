@@ -1,0 +1,500 @@
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useAppLanguage, type Locale } from '../i18n'
+import { localizedCopy } from '../i18n/messages'
+import { Badge, type BadgeTone } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { StateMessage } from '../components/ui/state-message'
+import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseChrome } from './EnterpriseChrome'
+import { ApiError, session as readSession, type Session } from './api'
+import { isGuid } from './identifiers'
+import { answers, emptyControl, emptyHazard, emptyPermit, hazardsFromRisk, parseReading, permitApi, permitFieldErrors, permitPath, permitScreens, reasonSteps, teamRoles,
+  decodePermit, type Permit, type PermitCheck, type PermitContent, type PermitOptions, type PermitPage, type PermitScreen, type PermitStep } from './permit-api'
+import { failureKind, freezeRiskCommand, sendAssessmentCommand } from './risk-api'
+import './risk-workspace.css'
+import './permit-to-work.css'
+
+// PTW (50.01 Rev3 paragraphs 20, 152, 468-668, 856, 888, N19-N39, PF01-PF05). Seven screens over one permit record: register (KayitListe),
+// application (KayitForm), hazards and controls, isolation points, gas test (TabletGaz), approval (KararKapisi) and close-out.
+// The server decides every state, every gate row and every allowed step. Information only in the ISM/SOLAS context: no legal permit authority,
+// no automatic approval or activation, and UNKNOWN is never shown as ready.
+const copy = localizedCopy('PermitToWork_tsx_copy')
+type Copy = (typeof copy)[Locale]
+const sid = (screen: string) => screen.replace(/-/g, '_')
+const say = (t: Copy, key: string, fallback?: string): string => (t as Record<string, string>)[key] ?? fallback ?? (t as Record<string, string>).unknownCode
+
+export type PermitRoute = { screen: PermitScreen; vessel: string | null; permit: string | null; workType: string | null; stage: string | null; invalid: boolean }
+export function readPermitRoute(location: { pathname: string; search: string }): PermitRoute {
+  const match = /^\/app\/(ptw-[a-z-]+)\/?$/.exec(location.pathname), params = new URLSearchParams(location.search)
+  const screen = (match && (permitScreens as readonly string[]).includes(match[1]) ? match[1] : 'ptw-center') as PermitScreen
+  const allowed = screen === 'ptw-center' ? ['vessel', 'workType', 'stage', 'permit'] : ['vessel', 'permit']
+  const vessel = params.get('vessel')?.toLowerCase() ?? null, permit = params.get('permit')?.toLowerCase() ?? null
+  const workType = params.get('workType'), stage = params.get('stage')
+  const invalid = !match || [...params.keys()].some(k => !allowed.includes(k) || params.getAll(k).length > 1) || vessel !== null && !isGuid(vessel) || permit !== null && (!isGuid(permit) || vessel === null) ||
+    workType !== null && !/^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(workType) || stage !== null && !/^[A-Z_]{1,20}$/.test(stage)
+  return invalid ? { screen, vessel: null, permit: null, workType: null, stage: null, invalid } : { screen, vessel, permit, workType, stage, invalid }
+}
+export const permitHref = (screen: PermitScreen, vessel: string | null, permit?: string | null, extra: Record<string, string | null> = {}) => {
+  const q = new URLSearchParams()
+  if (vessel) q.set('vessel', vessel)
+  if (permit) q.set('permit', permit)
+  for (const [k, v] of Object.entries(extra)) if (v) q.set(k, v)
+  const s = q.toString(); return `/app/${screen}${s ? `?${s}` : ''}`
+}
+
+// Tone of a state: a human record is never green; VALID is the only success tone and UNKNOWN keeps its own dashed look.
+export const authorizationTone = (a: string): BadgeTone => a === 'VALID' ? 'success' : a === 'SUSPENDED' || a === 'EXPIRED' ? 'danger' : a === 'REVIEW_REQUIRED' ? 'warning' : a === 'UNCONFIRMED' ? 'unknown' : 'neutral'
+export const checkTone = (s: string): BadgeTone => s === 'OK' ? 'success' : s === 'BLOCKED' ? 'danger' : s === 'MISSING' ? 'warning' : 'unknown'
+const resultTone = (r: string): BadgeTone => r === 'WITHIN' ? 'success' : r === 'OUTSIDE' || r === 'CALIBRATION_EXPIRED' ? 'danger' : 'unknown'
+
+type Loaded = { user: Session; page?: PermitPage; options?: PermitOptions; permit?: Permit }
+type Issue = { kind: ReturnType<typeof failureKind> | null; code: string | null; missing: string[] }
+const noIssue: Issue = { kind: null, code: null, missing: [] }
+
+export function PermitToWorkWorkspace() {
+  const [language, setLanguage] = useAppLanguage()
+  const [route, setRoute] = useState(() => readPermitRoute(window.location))
+  useEffect(() => { const pop = () => setRoute(readPermitRoute(window.location)); window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop) }, [])
+  const go = useCallback((target: string) => {
+    if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
+    if (/^\/app\/ptw-[a-z-]+(?:\?|$)/.test(target)) { window.history.pushState(null, '', target); setRoute(readPermitRoute(window.location)) }
+    else window.location.assign(target)
+  }, [])
+  return <Surface route={route} language={language} onLanguage={setLanguage} go={go}/>
+}
+
+function Surface({ route, language, onLanguage, go }: { route: PermitRoute; language: Locale; onLanguage: (l: Locale) => void; go: (href: string) => void }) {
+  const t = copy[language], { screen, vessel, permit, invalid } = route
+  const title = say(t, 'screen_' + sid(screen))
+  const [loaded, setLoaded] = useState<Loaded | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0), [offset, setOffset] = useState(0)
+  const [issue, setIssue] = useState<Issue>(noIssue), [busy, setBusy] = useState(false), [offline, setOffline] = useState(() => navigator.onLine === false)
+  useEffect(() => { const on = () => setOffline(false), off = () => setOffline(true); window.addEventListener('online', on); window.addEventListener('offline', off)
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) } }, [])
+  useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
+  useEffect(() => {
+    if (invalid) return
+    const controller = new AbortController(), signal = controller.signal
+    ;(async (): Promise<Loaded> => {
+      const user = await readSession(signal)
+      // The register lists every vessel in scope; a record screen without a permit lists the permits of the vessel to choose from.
+      const page = screen === 'ptw-center' || !permit ? await permitApi.list({ vesselId: vessel, workType: route.workType, stage: route.stage, offset }, signal) : undefined
+      const options = vessel && screen !== 'ptw-center' ? await permitApi.options(vessel, signal) : undefined
+      const record = vessel && permit ? await permitApi.read(vessel, permit, signal) : undefined
+      return { user, page, options, permit: record }
+    })().then(v => { if (!signal.aborted) { setFailed(null); setLoaded(v) } })
+      .catch(e => { if (!signal.aborted) setFailed(e instanceof ApiError ? e : new ApiError(0, 'network')) })
+    return () => controller.abort()
+  }, [screen, vessel, permit, route.workType, route.stage, offset, attempt, invalid])
+  const reload = () => { setFailed(null); setIssue(noIssue); setAttempt(n => n + 1) }
+
+  // One command at a time; a new key per attempt. A refusal names its fields and gate rows; the outcome is read again from the server.
+  const send = async (method: 'POST' | 'PUT', suffix: string, body: unknown, next?: PermitScreen) => {
+    if (!loaded?.user.csrfToken || !vessel || busy || offline) return
+    setBusy(true); setIssue(noIssue)
+    try {
+      const saved = decodePermit(await sendAssessmentCommand(freezeRiskCommand(method, permitPath(vessel, suffix), body, vessel), loaded.user.csrfToken, new AbortController().signal), vessel)
+      setLoaded(current => current ? { ...current, permit: saved } : current)
+      go(permitHref(next ?? (screen === 'ptw-center' ? 'ptw-application' : screen), vessel, saved.id)); setAttempt(n => n + 1)
+    } catch (e) {
+      setIssue({ kind: failureKind(e), code: e instanceof ApiError ? e.code : null, missing: e instanceof ApiError ? Object.keys(e.errors ?? {}) : [] })
+    } finally { setBusy(false) }
+  }
+  const record = loaded?.permit?.id === permit ? loaded?.permit : undefined
+  const disabled = busy || offline
+
+  return <>
+    <EnterpriseChrome session={loaded?.user ?? null} vessel={vessel} language={language} onLanguageChange={onLanguage} onNavigate={go} title={title} mainId="ptw-main"/>
+    <main id="ptw-main" tabIndex={-1} className="risk-workspace ptw-workspace" data-testid="permit-to-work" data-screen={screen}>
+      <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span className="risk-gate-notice">{t.notice}</span>}
+        actions={screen === 'ptw-center' && vessel && loaded?.page?.vessels.some(v => v.id === vessel && v.canWrite) && !offline
+          ? <Button onClick={() => go(permitHref('ptw-application', vessel))}>{t.newPermit}</Button> : undefined}/>
+      {(screen !== 'ptw-center' || permit) && <StepNav t={t} screen={screen} vessel={vessel} permit={permit} record={record} go={go}/>}
+      {offline && <StateMessage kind="offline" title={t.offline}>{t.offlineText}</StateMessage>}
+      {issue.kind && <IssueMessage t={t} issue={issue} onReload={reload}/>}
+      {invalid ? <StateMessage kind="not-found" title={t.invalidRoute} actions={<Button variant="outline" onClick={() => go('/app/ptw-center')}>{t.openRegister}</Button>}/>
+        : failed ? <StateMessage kind={failed.status === 403 ? 'denied' : failed.status === 0 ? 'offline' : 'error'} title={failed.status === 403 ? t.forbidden : failed.status === 404 ? t.notFound : t.error}
+            actions={<Button variant="outline" onClick={reload}>{t.retry}</Button>} supportCode={failed.code}/>
+        : !loaded ? <StateMessage kind="loading" title={t.loading}/>
+        : screen === 'ptw-center' ? <Register t={t} language={language} route={route} page={loaded.page!} selected={permit} go={go} offset={offset} setOffset={setOffset}/>
+        : !vessel ? <VesselPick t={t} page={loaded.page!} screen={screen} go={go}/>
+        : !permit ? screen === 'ptw-application' && loaded.options
+            ? <ApplicationForm key="new" t={t} options={loaded.options} record={null} disabled={disabled || !loaded.options.canWrite} issue={issue} send={send}/>
+            : <PermitPick t={t} language={language} page={loaded.page!} screen={screen} vessel={vessel} go={go} canWrite={!!loaded.options?.canWrite}/>
+        : !record || !loaded.options ? <StateMessage kind="loading" title={t.loading}/>
+        : <PermitScreenView t={t} language={language} screen={screen} record={record} options={loaded.options} disabled={disabled} issue={issue} send={send} go={go}/>}
+    </main>
+  </>
+}
+
+function IssueMessage({ t, issue, onReload }: { t: Copy; issue: Issue; onReload: () => void }) {
+  const title = issue.code ? say(t, 'e_' + issue.code, t.error) : t.error
+  return <StateMessage kind={issue.kind === 'offline' ? 'offline' : issue.kind === 'incomplete' ? 'warning' : 'error'} title={title}
+    actions={issue.kind === 'conflict' || issue.kind === 'stale' ? <Button variant="outline" onClick={onReload}>{t.reload}</Button> : undefined}>
+    {issue.missing.length > 0 && <ul className="ptw-reasons" data-testid="refusal-reasons">{issue.missing.map(m => <li key={m}>{say(t, 'r_' + m, say(t, 'f_' + m))}</li>)}</ul>}
+  </StateMessage>
+}
+
+// Adım göstergesi: the six record screens of one permit, the current stage marked.
+const flow: PermitScreen[] = ['ptw-application', 'ptw-hazard-controls', 'ptw-isolation', 'ptw-gas-check', 'ptw-approval', 'ptw-closeout']
+const stageScreen: Record<string, PermitScreen> = { APPLICATION: 'ptw-application', HAZARDS: 'ptw-hazard-controls', ISOLATION: 'ptw-isolation', GAS: 'ptw-gas-check', APPROVAL: 'ptw-approval',
+  ISSUED: 'ptw-approval', ACTIVE: 'ptw-closeout', SUSPENDED: 'ptw-closeout', HANDBACK: 'ptw-closeout', CLOSED: 'ptw-closeout', ENDED: 'ptw-closeout' }
+function StepNav({ t, screen, vessel, permit, record, go }: { t: Copy; screen: PermitScreen; vessel: string | null; permit: string | null; record?: Permit; go: (h: string) => void }) {
+  return <nav className="ptw-steps" aria-label={t.steps}>
+    <Button variant="link" onClick={() => go(permitHref('ptw-center', vessel, null))}>{t.screen_ptw_center_short}</Button>
+    <ol>{flow.map((s, i) => <li key={s} aria-current={s === screen ? 'step' : undefined} data-stage={record && stageScreen[record.stage] === s ? 'current' : undefined}>
+      <Button variant={s === screen ? 'default' : 'outline'} size="sm" disabled={!vessel} onClick={() => go(permitHref(s, vessel, permit))}>{i + 1}. {say(t, 'tab_' + sid(s))}</Button></li>)}</ol>
+  </nav>
+}
+
+function StateBadges({ t, state, stage, authorization, expired }: { t: Copy; state: string; stage: string; authorization: string; expired: boolean }) {
+  return <span className="ptw-badges">
+    <Badge tone="neutral" data-state={state}>{say(t, 'st_' + state)}</Badge>
+    <Badge tone="info" data-stage={stage}>{say(t, 'sg_' + stage)}</Badge>
+    <Badge tone={authorizationTone(authorization)} data-authorization={authorization}>{say(t, 'au_' + authorization)}</Badge>
+    {expired && <Badge tone="danger">{t.expired}</Badge>}
+  </span>
+}
+const when = (language: Locale, iso: string | null | undefined, t: Copy) => iso ? new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : t.notSet
+
+// ---- ptw-center: register (KayitListe) -------------------------------------------------------------
+function Register({ t, language, route, page, selected, go, offset, setOffset }: { t: Copy; language: Locale; route: PermitRoute; page: PermitPage; selected: string | null; go: (h: string) => void; offset: number; setOffset: (n: number) => void }) {
+  const filter = (patch: Record<string, string | null>) => { setOffset(0); go(permitHref('ptw-center', patch.vessel !== undefined ? patch.vessel : route.vessel, null,
+    { workType: patch.workType !== undefined ? patch.workType : route.workType, stage: patch.stage !== undefined ? patch.stage : route.stage })) }
+  const current = page.items.find(i => i.id === selected)
+  const workTypeName = (code: string | null) => code === null ? t.notSet : page.workTypes.find(w => w.code === code)?.label ?? code
+  return <>
+    {page.coverage.includes('WorkTypeRuleNotApproved') && <StateMessage kind="unknown" title={t.workTypeRuleMissing}>{t.ruleHint}</StateMessage>}
+    {page.coverage.includes('GasLimitsRuleNotApproved') && <StateMessage kind="unknown" title={t.gasRuleMissing}>{t.ruleHint}</StateMessage>}
+    {page.coverage.includes('PermitSourceLimitExceeded') && <StateMessage kind="warning" title={t.limitExceeded}/>}
+    <div className="ptw-filters" role="group" aria-label={t.filters}>
+      <label>{t.vessel}<select value={route.vessel ?? ''} onChange={e => filter({ vessel: e.target.value || null })}><option value="">{t.allVessels}</option>
+        {page.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></label>
+      <label>{t.workType}<select value={route.workType ?? ''} onChange={e => filter({ workType: e.target.value || null })}><option value="">{t.all}</option>
+        {page.workTypes.map(w => <option key={w.code} value={w.code}>{w.label}</option>)}</select></label>
+      <label>{t.stage}<select value={route.stage ?? ''} onChange={e => filter({ stage: e.target.value || null })}><option value="">{t.all}</option>
+        {page.stages.map(s => <option key={s} value={s}>{say(t, 'sg_' + s)}</option>)}</select></label>
+    </div>
+    <div className="ptw-register">
+      <section className="risk-panel" aria-label={t.register}>
+        {page.items.length === 0 ? <StateMessage kind="empty" title={t.empty}>{route.vessel ? t.emptyHint : t.chooseVesselHint}</StateMessage> :
+          <table className="ptw-table"><thead><tr><th>{t.colPermit}</th><th>{t.vessel}</th><th>{t.workType}</th><th>{t.window}</th><th>{t.colStatus}</th></tr></thead>
+            <tbody>{page.items.map(i => <tr key={i.id} aria-selected={i.id === selected} data-permit={i.id}>
+              <td><Button variant="link" onClick={() => go(permitHref('ptw-center', i.vesselId, i.id, { workType: route.workType, stage: route.stage }))}>{i.permitNo}</Button><div className="risk-note">{i.title ?? t.notSet}</div></td>
+              <td>{i.vesselCode}</td><td>{workTypeName(i.workType)}</td><td>{when(language, i.plannedFrom, t)} – {when(language, i.plannedTo, t)}</td>
+              <td><StateBadges t={t} state={i.state} stage={i.stage} authorization={i.authorization} expired={i.expired}/></td></tr>)}</tbody></table>}
+        {(offset > 0 || page.hasMore) && <EnterpriseActions><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - page.limit))}>{t.previous}</Button>
+          <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(offset + page.limit)}>{t.next}</Button></EnterpriseActions>}
+      </section>
+      {current && <aside className="risk-panel ptw-side" aria-label={current.permitNo}>
+        <h2>{current.permitNo}</h2><p>{current.title ?? t.notSet}</p>
+        <StateBadges t={t} state={current.state} stage={current.stage} authorization={current.authorization} expired={current.expired}/>
+        <dl className="risk-facts"><dt>{t.vessel}</dt><dd>{current.vesselCode} · {current.vesselName}</dd><dt>{t.location}</dt><dd>{current.location ?? t.notSet}</dd>
+          <dt>{t.window}</dt><dd>{when(language, current.plannedFrom, t)} – {when(language, current.plannedTo, t)}</dd></dl>
+        <EnterpriseActions align="start"><Button onClick={() => go(permitHref(stageScreen[current.stage] ?? 'ptw-application', current.vesselId, current.id))}>{t.openStage}</Button>
+          <Button variant="outline" onClick={() => go(permitHref('ptw-application', current.vesselId, current.id))}>{t.tab_ptw_application}</Button></EnterpriseActions>
+      </aside>}
+    </div>
+  </>
+}
+
+function VesselPick({ t, page, screen, go }: { t: Copy; page: PermitPage; screen: PermitScreen; go: (h: string) => void }) {
+  return <section className="risk-panel"><p>{t.chooseVessel}</p>{page.vessels.length === 0 ? <StateMessage kind="empty" title={t.noVessels}/> :
+    <ul className="risk-list">{page.vessels.map(v => <li key={v.id}><Button variant="link" onClick={() => go(permitHref(screen, v.id))}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
+}
+function PermitPick({ t, language, page, screen, vessel, go, canWrite }: { t: Copy; language: Locale; page: PermitPage; screen: PermitScreen; vessel: string; go: (h: string) => void; canWrite: boolean }) {
+  return <section className="risk-panel"><p>{t.choosePermit}</p>
+    {page.items.length === 0 ? <StateMessage kind="empty" title={t.empty} actions={canWrite ? <Button onClick={() => go(permitHref('ptw-application', vessel))}>{t.newPermit}</Button> : undefined}/> :
+      <ul className="risk-list">{page.items.map(i => <li key={i.id}><Button variant="link" onClick={() => go(permitHref(screen, vessel, i.id))}>{i.permitNo} · {i.title ?? t.notSet}</Button>{' '}
+        <StateBadges t={t} state={i.state} stage={i.stage} authorization={i.authorization} expired={i.expired}/> <span className="risk-note">{when(language, i.plannedFrom, t)}</span></li>)}</ul>}
+  </section>
+}
+
+type Send = (method: 'POST' | 'PUT', suffix: string, body: unknown, next?: PermitScreen) => Promise<void>
+type ViewProps = { t: Copy; language: Locale; record: Permit; options: PermitOptions; disabled: boolean; issue: Issue; send: Send; go: (h: string) => void }
+
+function PermitScreenView(props: ViewProps & { screen: PermitScreen }) {
+  const { t, language, record, screen } = props
+  return <div className="ptw-record">
+    <section className="risk-panel ptw-head" aria-label={record.permitNo}>
+      <h2>{record.permitNo} · {record.content.title ?? t.notSet}</h2>
+      <StateBadges t={t} state={record.state} stage={record.stage} authorization={record.authorization} expired={record.expired}/>
+      {record.authorizationReasons.length > 0 && <p className="risk-note">{t.authorizationWhy}: {record.authorizationReasons.map(r => say(t, 'r_' + r)).join(' · ')}</p>}
+      <p className="risk-note">{record.vesselCode} · {record.vesselName} · {t.revision} {record.revision} · {when(language, record.savedAt, t)}{record.provenance === 'SyntheticUnverified' && <> · {t.fictional}</>}</p>
+    </section>
+    {screen === 'ptw-application' && <ApplicationForm key={`${record.id}:${record.version}`} {...props} record={record}/>}
+    {screen === 'ptw-hazard-controls' && <HazardEditor key={`${record.id}:${record.version}`} {...props}/>}
+    {screen === 'ptw-isolation' && <IsolationView {...props}/>}
+    {screen === 'ptw-gas-check' && <GasView key={`${record.id}:${record.version}`} {...props}/>}
+    {screen === 'ptw-approval' && <ApprovalGate key={`${record.id}:${record.version}`} {...props}/>}
+    {screen === 'ptw-closeout' && <Closeout key={`${record.id}:${record.version}`} {...props}/>}
+    <History t={t} language={language} record={record}/>
+  </div>
+}
+
+// ---- ptw-application (KayitForm) -----------------------------------------------------------------
+const localInput = (iso: string | null) => { if (!iso) return ''; const d = new Date(iso); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}` }
+const fromLocal = (value: string) => value ? new Date(value).toISOString() : null
+const nullable = (v: string) => v.trim() === '' ? null : v
+const personLabel = (t: Copy, options: PermitOptions, id: string, index: number) => {
+  const p = options.people.find(x => x.id === id)
+  return `${t.person} ${index + 1}${p && p.roles.length ? ' · ' + p.roles.map(r => say(t, 'role_' + r, r)).join(', ') : ''}`
+}
+
+function Field({ id, label, errors, t, children, hint }: { id: string; label: string; errors?: string[]; t: Copy; children: ReactNode; hint?: string }) {
+  return <div className="risk-field" data-field={id}><label htmlFor={`ptw-${id}`}>{label}</label>{children}
+    {hint && <small>{hint}</small>}
+    {errors?.length ? <small role="alert" className="ptw-error" id={`ptw-${id}-error`}>{errors.map(e => say(t, 'fe_' + e, say(t, 'r_' + e))).join(' · ')}</small> : null}</div>
+}
+
+function ApplicationForm({ t, options, record, disabled, issue, send }: { t: Copy; options: PermitOptions; record: Permit | null; disabled: boolean; issue: Issue; send: Send }) {
+  const [content, setContent] = useState<PermitContent>(() => record ? structuredClone(record.content) : emptyPermit())
+  const [permitNo, setPermitNo] = useState(''), [reason, setReason] = useState('')
+  const set = <K extends keyof PermitContent>(k: K, v: PermitContent[K]) => setContent(c => ({ ...c, [k]: v }))
+  const editable = record === null ? options.canWrite : record.canEdit
+  const local = permitFieldErrors(content)
+  // Field errors: the client mirror plus what the server named in its refusal (submission or link).
+  const errors = (field: string) => [...(local[field] ?? []), ...(issue.missing.includes(field) ? [issue.code === 'linked_resource_unavailable' ? 'unavailable' : 'required'] : [])]
+  const missing = record ? record.missing : []
+  const team = (role: string) => content.team.filter(x => x.role === role).map(x => x.actorId)
+  const toggle = (role: string, actor: string) => set('team', content.team.some(x => x.role === role && x.actorId === actor)
+    ? content.team.filter(x => !(x.role === role && x.actorId === actor)) : [...content.team, { actorId: actor, role }])
+  const save = () => record ? void send('PUT', `/${record.id}/draft`, { expectedVersion: record.version, content })
+    : void send('POST', '', { id: crypto.randomUUID(), permitNo: permitNo.trim(), content })
+  const ro = disabled || !editable
+  const risk = options.riskAssessments.find(r => r.id === content.riskAssessmentId)
+  return <section className="risk-panel" aria-label={t.tab_ptw_application}>
+    {!editable && record && <StateMessage kind="info" title={t.readOnly}>{say(t, 'st_' + record.state)}</StateMessage>}
+    {options.workTypeRule !== 'APPROVED' && <StateMessage kind="unknown" title={t.workTypeRuleMissing}>{t.ruleHint}</StateMessage>}
+    <form className="ptw-form" onSubmit={e => { e.preventDefault(); save() }} noValidate>
+      {!record && <Field id="permit_no" label={t.permitNo} t={t} errors={issue.code === 'duplicate_code' ? ['duplicate'] : []}>
+        <input id="ptw-permit_no" required maxLength={50} value={permitNo} disabled={ro} onChange={e => setPermitNo(e.target.value)}/></Field>}
+      <Field id="work_type" label={t.workType} t={t} errors={errors('work_type')}>
+        <select id="ptw-work_type" value={content.workType ?? ''} disabled={ro} onChange={e => set('workType', e.target.value || null)}><option value="">{t.notSet}</option>
+          {options.workTypes.map(w => <option key={w.code} value={w.code}>{w.label}</option>)}
+          {content.workType && !options.workTypes.some(w => w.code === content.workType) && <option value={content.workType}>{t.notListed}</option>}</select></Field>
+      <Field id="title" label={t.title} t={t} errors={errors('title')}><input id="ptw-title" maxLength={200} value={content.title ?? ''} disabled={ro} onChange={e => set('title', nullable(e.target.value))}/></Field>
+      <Field id="location" label={t.location} t={t} errors={errors('location')}><input id="ptw-location" maxLength={200} value={content.location ?? ''} disabled={ro} onChange={e => set('location', nullable(e.target.value))}/></Field>
+      <Field id="equipment" label={t.equipment} t={t} errors={errors('equipment')}><input id="ptw-equipment" maxLength={200} value={content.equipment ?? ''} disabled={ro} onChange={e => set('equipment', nullable(e.target.value))}/></Field>
+      <Field id="work_scope" label={t.workScope} t={t} errors={errors('work_scope')}><textarea id="ptw-work_scope" maxLength={4000} rows={3} value={content.workScope ?? ''} disabled={ro} onChange={e => set('workScope', nullable(e.target.value))}/></Field>
+      <div className="ptw-pair">
+        <Field id="planned_from" label={t.plannedFrom} t={t} errors={errors('planned_from')}><input id="ptw-planned_from" type="datetime-local" value={localInput(content.plannedFrom)} disabled={ro} onChange={e => set('plannedFrom', fromLocal(e.target.value))}/></Field>
+        <Field id="planned_to" label={t.plannedTo} t={t} errors={errors('planned_to')} hint={t.windowHint}><input id="ptw-planned_to" type="datetime-local" value={localInput(content.plannedTo)} disabled={ro} onChange={e => set('plannedTo', fromLocal(e.target.value))}/></Field>
+      </div>
+      <Field id="risk_assessment" label={t.riskAssessment} t={t} errors={errors('risk_assessment')} hint={t.riskHint}>
+        <select id="ptw-risk_assessment" value={content.riskAssessmentId ?? ''} disabled={ro} onChange={e => set('riskAssessmentId', e.target.value || null)}><option value="">{t.notSet}</option>
+          {options.riskAssessments.map(r => <option key={r.id} value={r.id}>{r.assessmentNo} · {r.title ?? t.notSet} · {say(t, 'ra_' + r.state, r.state)}</option>)}
+          {content.riskAssessmentId && !risk && <option value={content.riskAssessmentId}>{t.riskNotReadable}</option>}</select></Field>
+      <fieldset className="ptw-team" disabled={ro}><legend>{t.team}</legend>
+        {errors('team_performer').length > 0 || errors('team_supervisor').length > 0 || issue.missing.includes('team') ? <small role="alert" className="ptw-error">{[...(missing.includes('team_performer') || issue.missing.includes('team_performer') ? [t.r_team_performer] : []), ...(missing.includes('team_supervisor') || issue.missing.includes('team_supervisor') ? [t.r_team_supervisor] : []), ...(issue.missing.includes('team') ? [t.r_team] : [])].join(' · ')}</small> : null}
+        {options.people.length === 0 ? <p className="risk-note">{t.noPeople}</p> : <table className="ptw-table"><thead><tr><th>{t.person}</th>{teamRoles.map(r => <th key={r}>{say(t, 'tr_' + r)}</th>)}</tr></thead>
+          <tbody>{options.people.map((p, i) => <tr key={p.id}><td>{personLabel(t, options, p.id, i)}{!p.canOwn && <span className="risk-note"> · {t.cannotJoin}</span>}</td>
+            {teamRoles.map(r => <td key={r}><input type="checkbox" aria-label={`${personLabel(t, options, p.id, i)} ${say(t, 'tr_' + r)}`} checked={team(r).includes(p.id)} disabled={!p.canOwn && !team(r).includes(p.id)} onChange={() => toggle(r, p.id)}/></td>)}</tr>)}</tbody></table>}
+      </fieldset>
+      <div className="ptw-pair">
+        <Answer id="isolation_required" label={t.isolationRequired} value={content.isolationRequired} t={t} disabled={ro} errors={errors('isolation_required')} onChange={v => set('isolationRequired', v)}/>
+        <Answer id="gas_test_required" label={t.gasRequired} value={content.gasTestRequired} t={t} disabled={ro} errors={errors('gas_test_required')} onChange={v => set('gasTestRequired', v)}/>
+      </div>
+      {editable && <EnterpriseActions align="start">
+        <Button type="submit" disabled={disabled || Object.keys(local).length > 0 || !record && permitNo.trim() === ''}>{t.saveDraft}</Button>
+      </EnterpriseActions>}
+    </form>
+    {record && editable && <div className="risk-decision">
+      <h3>{t.submitTitle}</h3>
+      {missing.length > 0 ? <><p>{t.submitBlocked}</p><ul className="ptw-reasons">{missing.map(m => <li key={m}>{say(t, 'r_' + m)}</li>)}</ul></> : <p className="risk-note">{t.submitReady}</p>}
+      <StepButton t={t} record={record} step="SUBMIT" reason={reason} setReason={setReason} disabled={disabled || missing.length > 0} send={send} next="ptw-hazard-controls"/>
+    </div>}
+  </section>
+}
+
+function Answer({ id, label, value, onChange, t, disabled, errors }: { id: string; label: string; value: string | null; onChange: (v: string | null) => void; t: Copy; disabled: boolean; errors: string[] }) {
+  return <fieldset className="risk-field" data-field={id} disabled={disabled}><legend>{label}</legend>
+    {answers.map(a => <label key={a} className="risk-check"><input type="radio" name={`ptw-${id}`} checked={value === a} onChange={() => onChange(a)}/>{say(t, 'a_' + a)}</label>)}
+    <label className="risk-check"><input type="radio" name={`ptw-${id}`} checked={value === null} onChange={() => onChange(null)}/>{t.notAnswered}</label>
+    {errors.length > 0 && <small role="alert" className="ptw-error">{errors.map(e => say(t, 'fe_' + e, say(t, 'r_' + e))).join(' · ')}</small>}
+  </fieldset>
+}
+
+// ---- ptw-hazard-controls --------------------------------------------------------------------------
+function HazardEditor({ t, record, options, disabled, send }: ViewProps) {
+  const [hazards, setHazards] = useState(() => structuredClone(record.content.hazards))
+  const ro = disabled || !record.canEdit, risk = options.riskAssessments.find(r => r.id === record.content.riskAssessmentId)
+  const local = permitFieldErrors({ ...record.content, hazards })
+  const patch = (i: number, f: (h: typeof hazards[number]) => typeof hazards[number]) => setHazards(hs => hs.map((h, j) => j === i ? f(h) : h))
+  const check = record.gate.find(g => g.key === 'hazards')
+  return <section className="risk-panel" aria-label={t.tab_ptw_hazard_controls}>
+    {check && <GateRow t={t} check={check}/>}
+    <p className="risk-note">{t.hazardHint}</p>
+    {!ro && risk && risk.hazards.length > 0 && <Button variant="outline" onClick={() => setHazards(hs => [...hs, ...hazardsFromRisk(risk).filter(h => !hs.some(x => x.sourceHazardId === h.sourceHazardId))])}>{t.copyFromRisk}</Button>}
+    {!risk && <p className="risk-note">{t.noRiskLinked}</p>}
+    {hazards.length === 0 && <StateMessage kind="empty" title={t.noHazards}/>}
+    {hazards.map((h, i) => <fieldset key={h.id} className="risk-hazard-edit" disabled={ro} data-hazard={h.id}>
+      <legend>{t.hazard} {i + 1}{h.sourceHazardId && <> · {t.fromRisk}</>}</legend>
+      <Field id={`hazards.${i}`} label={t.hazardDescription} t={t} errors={local[`hazards.${i}`]}><textarea id={`ptw-hazards.${i}`} rows={2} value={h.description} onChange={e => patch(i, x => ({ ...x, description: e.target.value }))}/></Field>
+      <table className="ptw-table"><thead><tr><th>{t.control}</th><th>{t.required}</th><th>{t.inPlace}</th><th/></tr></thead>
+        <tbody>{h.controls.map((c, j) => <tr key={c.id}>
+          <td><input aria-label={`${t.control} ${j + 1}`} value={c.description} onChange={e => patch(i, x => ({ ...x, controls: x.controls.map((y, k) => k === j ? { ...y, description: e.target.value } : y) }))}/>
+            {local[`hazards.${i}.controls.${j}`] && <small role="alert" className="ptw-error">{t.fe_required}</small>}</td>
+          <td><input type="checkbox" aria-label={t.required} checked={c.required} onChange={e => patch(i, x => ({ ...x, controls: x.controls.map((y, k) => k === j ? { ...y, required: e.target.checked } : y) }))}/></td>
+          <td><select aria-label={t.inPlace} value={c.confirmation ?? ''} onChange={e => patch(i, x => ({ ...x, controls: x.controls.map((y, k) => k === j ? { ...y, confirmation: e.target.value || null } : y) }))}>
+            <option value="">{t.notAnswered}</option>{answers.map(a => <option key={a} value={a}>{say(t, 'a_' + a)}</option>)}</select></td>
+          <td><Button type="button" variant="ghost" size="sm" onClick={() => patch(i, x => ({ ...x, controls: x.controls.filter((_, k) => k !== j) }))}>{t.remove}</Button></td></tr>)}</tbody></table>
+      <EnterpriseActions align="start"><Button type="button" variant="outline" size="sm" onClick={() => patch(i, x => ({ ...x, controls: [...x.controls, emptyControl()] }))}>{t.addControl}</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => setHazards(hs => hs.filter((_, k) => k !== i))}>{t.removeHazard}</Button></EnterpriseActions>
+    </fieldset>)}
+    {!ro && <EnterpriseActions align="start"><Button variant="outline" onClick={() => setHazards(hs => [...hs, emptyHazard()])}>{t.addHazard}</Button>
+      <Button disabled={Object.keys(local).length > 0} onClick={() => void send('PUT', `/${record.id}/draft`, { expectedVersion: record.version, content: { ...record.content, hazards } })}>{t.saveDraft}</Button></EnterpriseActions>}
+    {!record.canEdit && <p className="risk-note">{t.hazardsLocked}</p>}
+  </section>
+}
+
+// ---- ptw-isolation (LOTO) -------------------------------------------------------------------------
+function IsolationView({ t, language, record, disabled, send }: ViewProps) {
+  const [description, setDescription] = useState(''), [method, setMethod] = useState('')
+  const check = record.gate.find(g => g.key === 'isolation'), add = ['DRAFT', 'RETURNED', 'SUBMITTED'].includes(record.state) && record.canIsolate
+  const act = (pointId: string, action: string) => void send('POST', `/${record.id}/isolations`, { expectedVersion: record.version, pointId, action, description: null, method: null })
+  return <section className="risk-panel" aria-label={t.tab_ptw_isolation}>
+    {check && <GateRow t={t} check={check}/>}
+    <p className="risk-note">{t.isolationHint}</p>
+    {record.isolations.length === 0 ? <StateMessage kind="empty" title={t.noIsolations}/> :
+      <table className="ptw-table"><thead><tr><th>{t.isolationPoint}</th><th>{t.isolationMethod}</th><th>{t.colStatus}</th><th>{t.applied}</th><th>{t.verified}</th><th/></tr></thead>
+        <tbody>{record.isolations.map(p => <tr key={p.id} data-point={p.id} data-state={p.state}>
+          <td>{p.description}</td><td>{p.method}</td><td><Badge tone={p.state === 'VERIFIED' ? 'success' : p.state === 'REMOVED' ? 'neutral' : 'warning'}>{say(t, 'is_' + p.state)}</Badge></td>
+          <td>{p.appliedAt ? `${when(language, p.appliedAt, t)}${p.appliedByYou ? ' · ' + t.you : ''}` : t.notSet}</td>
+          <td>{p.verifiedAt ? `${when(language, p.verifiedAt, t)}${p.verifiedByYou ? ' · ' + t.you : ''}` : p.state === 'APPLIED' && p.appliedByYou ? t.otherPersonVerifies : t.notSet}</td>
+          <td>{p.actions.map(a => <Button key={a} size="sm" variant={a === 'VERIFY' ? 'default' : 'outline'} disabled={disabled} onClick={() => act(p.id, a)}>{say(t, 'ia_' + a)}</Button>)}</td></tr>)}</tbody></table>}
+    {add && <form className="ptw-pair" onSubmit={e => { e.preventDefault(); void send('POST', `/${record.id}/isolations`, { expectedVersion: record.version, pointId: crypto.randomUUID(), action: 'ADD', description: description.trim(), method: method.trim() }) }}>
+      <Field id="isolation_point" label={t.isolationPoint} t={t}><input id="ptw-isolation_point" maxLength={200} value={description} disabled={disabled} onChange={e => setDescription(e.target.value)}/></Field>
+      <Field id="isolation_method" label={t.isolationMethod} t={t} hint={t.isolationMethodHint}><input id="ptw-isolation_method" maxLength={200} value={method} disabled={disabled} onChange={e => setMethod(e.target.value)}/></Field>
+      <EnterpriseActions align="start"><Button type="submit" disabled={disabled || !description.trim() || !method.trim()}>{t.addPoint}</Button></EnterpriseActions>
+    </form>}
+  </section>
+}
+
+// ---- ptw-gas-check (TabletGaz) --------------------------------------------------------------------
+const gases = [{ key: 'o2', unit: '%' }, { key: 'lel', unit: '% LEL' }, { key: 'h2s', unit: 'ppm' }, { key: 'co', unit: 'ppm' }] as const
+function GasView({ t, language, record, disabled, send }: ViewProps) {
+  const [values, setValues] = useState<Record<string, string>>({ o2: '', lel: '', h2s: '', co: '' })
+  const [measuredAt, setMeasuredAt] = useState(() => localInput(new Date().toISOString())), [location, setLocation] = useState(''), [device, setDevice] = useState(''), [calibration, setCalibration] = useState('')
+  const limits = record.gasLimits, check = record.gate.find(g => g.key === 'gas')
+  const parsed = Object.fromEntries(gases.map(g => [g.key, parseReading(values[g.key])])) as Record<string, number | null | 'invalid'>
+  const invalid = Object.values(parsed).some(v => v === 'invalid'), none = Object.values(parsed).every(v => v === null)
+  const range = (key: string) => !limits ? t.limitUnknown : key === 'o2' ? `${limits.o2Min} – ${limits.o2Max}` : `≤ ${key === 'lel' ? limits.lelMax : key === 'h2s' ? limits.h2sMax : limits.coMax}`
+  const outside = (key: string) => { const v = parsed[key]; if (!limits || typeof v !== 'number') return false; return key === 'o2' ? v < limits.o2Min || v > limits.o2Max : v > (key === 'lel' ? limits.lelMax : key === 'h2s' ? limits.h2sMax : limits.coMax) }
+  const step = (key: string, delta: number) => setValues(v => { const n = parseReading(v[key]); const base = typeof n === 'number' ? n : 0; return { ...v, [key]: String(Math.max(0, Math.round((base + delta) * 10) / 10)) } })
+  const save = () => void send('POST', `/${record.id}/gas-readings`, { expectedVersion: record.version, id: crypto.randomUUID(), measuredAt: fromLocal(measuredAt), location: location.trim(), device: device.trim(),
+    calibrationDueOn: calibration || null, o2: parsed.o2, lel: parsed.lel, h2s: parsed.h2s, co: parsed.co })
+  return <section className="risk-panel ptw-gas" aria-label={t.tab_ptw_gas_check}>
+    {check && <GateRow t={t} check={check}/>}
+    {!limits && <StateMessage kind="unknown" title={t.gasRuleMissing}>{t.ruleHint}</StateMessage>}
+    {limits && <p className="risk-note">{t.retestEvery.replace('{{minutes}}', String(limits.retestMinutes))}</p>}
+    {record.canRecordGas ? <form onSubmit={e => { e.preventDefault(); save() }}>
+      <div className="ptw-gas-grid">{gases.map(g => <div key={g.key} className="ptw-gas-tile" data-gas={g.key} data-outside={outside(g.key) || undefined}>
+        <label htmlFor={`ptw-gas-${g.key}`}>{say(t, 'gas_' + g.key)}</label>
+        <div className="ptw-gas-input"><Button type="button" variant="outline" aria-label={`${say(t, 'gas_' + g.key)} −`} onClick={() => step(g.key, -0.1)} disabled={disabled}>−</Button>
+          <input id={`ptw-gas-${g.key}`} inputMode="decimal" value={values[g.key]} disabled={disabled} aria-invalid={parsed[g.key] === 'invalid' || outside(g.key)} onChange={e => setValues(v => ({ ...v, [g.key]: e.target.value }))}/>
+          <span>{g.unit}</span><Button type="button" variant="outline" aria-label={`${say(t, 'gas_' + g.key)} +`} onClick={() => step(g.key, 0.1)} disabled={disabled}>+</Button></div>
+        <small>{t.allowedRange} {range(g.key)}</small>
+        {parsed[g.key] === null && <small className="risk-note">{t.notMeasured}</small>}
+        {outside(g.key) && <small role="alert" className="ptw-error">{t.outsideLimit}</small>}
+      </div>)}</div>
+      <div className="ptw-pair">
+        <Field id="measured_at" label={t.measuredAt} t={t}><input id="ptw-measured_at" type="datetime-local" value={measuredAt} disabled={disabled} onChange={e => setMeasuredAt(e.target.value)}/></Field>
+        <Field id="sample_location" label={t.sampleLocation} t={t}><input id="ptw-sample_location" maxLength={200} value={location} disabled={disabled} onChange={e => setLocation(e.target.value)}/></Field>
+        <Field id="device" label={t.device} t={t}><input id="ptw-device" maxLength={200} value={device} disabled={disabled} onChange={e => setDevice(e.target.value)}/></Field>
+        <Field id="calibration" label={t.calibrationDue} t={t} hint={t.calibrationHint}><input id="ptw-calibration" type="date" value={calibration} disabled={disabled} onChange={e => setCalibration(e.target.value)}/></Field>
+      </div>
+      <p className="risk-note">{t.measuredByYou}</p>
+      <EnterpriseActions align="start"><Button type="submit" disabled={disabled || invalid || none || !location.trim() || !device.trim() || !measuredAt}>{t.saveReading}</Button></EnterpriseActions>
+    </form> : <p className="risk-note">{t.gasLocked}</p>}
+    <h3>{t.readings}</h3>
+    {record.gasReadings.length === 0 ? <StateMessage kind="empty" title={t.noReadings}/> :
+      <table className="ptw-table"><thead><tr><th>{t.measuredAt}</th>{gases.map(g => <th key={g.key}>{say(t, 'gas_' + g.key)}</th>)}<th>{t.device}</th><th>{t.result}</th></tr></thead>
+        <tbody>{record.gasReadings.map(r => <tr key={r.id} data-result={r.result}><td>{when(language, r.measuredAt, t)}<div className="risk-note">{r.location}{r.measuredByYou ? ' · ' + t.you : ''}</div></td>
+          <td>{r.o2 ?? t.notMeasured}</td><td>{r.lel ?? t.notMeasured}</td><td>{r.h2s ?? t.notMeasured}</td><td>{r.co ?? t.notMeasured}</td>
+          <td>{r.device}<div className="risk-note">{t.calibrationDue}: {r.calibrationDueOn ? new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(new Date(r.calibrationDueOn + 'T00:00:00')) : t.notSet}</div></td>
+          <td><Badge tone={resultTone(r.result)}>{say(t, 'g_' + r.result)}</Badge></td></tr>)}</tbody></table>}
+  </section>
+}
+
+// ---- ptw-approval (KararKapisi) -------------------------------------------------------------------
+function GateRow({ t, check }: { t: Copy; check: PermitCheck }) {
+  return <div className="ptw-gate-row" data-check={check.key} data-state={check.state}>
+    <span className="ptw-gate-name">{say(t, 'c_' + check.key)}</span><Badge tone={checkTone(check.state)}>{say(t, 'cs_' + check.state)}</Badge>
+    {check.reasons.length > 0 && <span className="risk-note">{check.reasons.map(r => say(t, 'r_' + r)).join(' · ')}</span>}
+  </div>
+}
+function ApprovalGate({ t, record, options, disabled, send }: ViewProps) {
+  const [reason, setReason] = useState('')
+  const open = record.gate.every(g => g.state === 'OK'), blockers = record.gate.filter(g => g.state !== 'OK')
+  const decide = (['APPROVE', 'RETURN', 'REJECT', 'ACTIVATE', 'RESUME'] as PermitStep[]).filter(s => record.actions.includes(s))
+  const approverKnown = record.gate.some(g => g.key === 'independence')
+  return <section className="risk-panel ptw-gate" aria-label={t.tab_ptw_approval}>
+    <h3>{t.gateTitle}</h3>
+    <p className="risk-note">{t.gateHint}</p>
+    <div className="ptw-gate-list" role="list">{record.gate.map(g => <div role="listitem" key={g.key}><GateRow t={t} check={g}/></div>)}</div>
+    {!approverKnown && <p className="risk-note">{options.canApprove ? t.approverNotHuman : t.noApproveRight}</p>}
+    {record.state === 'SUBMITTED' && !open && <StateMessage kind="warning" title={t.approveBlocked} data-testid="approve-blocked">
+      <ul className="ptw-reasons">{blockers.map(b => <li key={b.key}>{say(t, 'c_' + b.key)}: {b.reasons.map(r => say(t, 'r_' + r)).join(' · ') || say(t, 'cs_' + b.state)}</li>)}</ul></StateMessage>}
+    <div className="risk-decision">
+      <h3>{t.decisionTitle}</h3>
+      <p className="risk-note">{t.humanDecision}</p>
+      {decide.length === 0 && <p>{record.state === 'SUBMITTED' ? t.noDecisionForYou : say(t, 'st_' + record.state)}</p>}
+      {decide.length > 0 && <Reason t={t} value={reason} onChange={setReason} disabled={disabled} required={decide.some(s => reasonSteps.includes(s))}/>}
+      <EnterpriseActions align="start">{decide.map(s => <StepButton key={s} t={t} record={record} step={s} reason={reason} setReason={setReason} bare
+        disabled={disabled || (s === 'APPROVE' || s === 'RESUME' || s === 'ACTIVATE') && !(s === 'ACTIVATE' ? activationOpen(record.gate) : open)} send={send}/>)}</EnterpriseActions>
+    </div>
+  </section>
+}
+// Activation re-reads the current evidence; the approver's own independence row is not asked here.
+const activationOpen = (gate: PermitCheck[]) => gate.filter(g => g.key !== 'independence').every(g => g.state === 'OK')
+
+function Reason({ t, value, onChange, disabled, required }: { t: Copy; value: string; onChange: (v: string) => void; disabled: boolean; required: boolean }) {
+  return <div className="risk-field"><label htmlFor="ptw-reason">{t.reason}{required && ' *'}</label>
+    <textarea id="ptw-reason" rows={3} maxLength={1000} value={value} disabled={disabled} onChange={e => onChange(e.target.value)}/>
+    {required && value.trim().length > 0 && value.trim().length < 10 && <small role="alert" className="ptw-error">{t.reasonShort}</small>}</div>
+}
+function StepButton({ t, record, step, reason, setReason, disabled, send, next, bare, handback }: { t: Copy; record: Permit; step: PermitStep; reason: string; setReason: (v: string) => void; disabled: boolean; send: Send; next?: PermitScreen; bare?: boolean; handback?: unknown }) {
+  const needs = reasonSteps.includes(step), ready = !needs || reason.trim().length >= 10
+  return <>
+    {!bare && needs && <Reason t={t} value={reason} onChange={setReason} disabled={disabled} required/>}
+    <Button variant={step === 'REJECT' || step === 'CANCEL' || step === 'SUSPEND' ? 'outline' : 'default'} disabled={disabled || !ready || !record.actions.includes(step)} data-step={step}
+      onClick={() => void send('POST', `/${record.id}/steps`, { expectedVersion: record.version, contentHash: record.hash, action: step, reason: needs ? reason.trim() : null, handback: handback ?? null }, next)}>{say(t, 's_' + step)}</Button>
+  </>
+}
+
+// ---- ptw-closeout ---------------------------------------------------------------------------------
+function Closeout({ t, record, disabled, send, go }: ViewProps) {
+  const [reason, setReason] = useState(''), [h, setH] = useState({ personnelAccounted: 'UNKNOWN', toolsRemoved: 'UNKNOWN', siteRestored: 'UNKNOWN', remarks: '' })
+  const inPlace = record.isolations.filter(p => p.state === 'APPLIED' || p.state === 'VERIFIED')
+  const steps = (['SUSPEND', 'RESUME', 'CANCEL', 'CLOSE'] as PermitStep[]).filter(s => record.actions.includes(s))
+  const handback = { personnelAccounted: h.personnelAccounted, toolsRemoved: h.toolsRemoved, siteRestored: h.siteRestored, remarks: h.remarks.trim() || null }
+  const stored = record.handback
+  return <section className="risk-panel" aria-label={t.tab_ptw_closeout}>
+    <p className="risk-note">{t.closeoutHint}</p>
+    {inPlace.length > 0 && <StateMessage kind="warning" title={t.isolationStillInPlace} actions={<Button variant="outline" onClick={() => go(permitHref('ptw-isolation', record.vesselId, record.id))}>{t.tab_ptw_isolation}</Button>}>
+      <ul className="ptw-reasons">{inPlace.map(p => <li key={p.id}>{p.description}</li>)}</ul></StateMessage>}
+    {record.actions.includes('HANDBACK') && <fieldset className="risk-decision" disabled={disabled}><legend>{t.handbackTitle}</legend>
+      {(['personnelAccounted', 'toolsRemoved', 'siteRestored'] as const).map(k => <div key={k} className="risk-field"><span>{say(t, 'hb_' + k)}</span>
+        <div>{answers.map(a => <label key={a} className="risk-check"><input type="radio" name={`ptw-${k}`} checked={h[k] === a} onChange={() => setH(x => ({ ...x, [k]: a }))}/>{say(t, 'a_' + a)}</label>)}</div></div>)}
+      <div className="risk-field"><label htmlFor="ptw-remarks">{t.remarks}</label><textarea id="ptw-remarks" rows={2} maxLength={4000} value={h.remarks} onChange={e => setH(x => ({ ...x, remarks: e.target.value }))}/></div>
+      <p className="risk-note">{t.handbackHint}</p>
+      <StepButton t={t} record={record} step="HANDBACK" reason="" setReason={() => {}} disabled={disabled} send={send} handback={handback}/>
+    </fieldset>}
+    {stored && <dl className="risk-facts" data-testid="handback">{(['personnelAccounted', 'toolsRemoved', 'siteRestored'] as const).map(k => <div key={k} className="ptw-fact"><dt>{say(t, 'hb_' + k)}</dt>
+      <dd><Badge tone={stored[k] === 'YES' ? 'success' : stored[k] === 'NO' ? 'danger' : 'unknown'}>{say(t, 'a_' + stored[k])}</Badge></dd></div>)}
+      {stored.remarks && <><dt>{t.remarks}</dt><dd>{stored.remarks}</dd></>}{record.handbackByYou && <p className="risk-note">{t.closeByOther}</p>}</dl>}
+    {steps.length > 0 && <div className="risk-decision"><Reason t={t} value={reason} onChange={setReason} disabled={disabled} required/>
+      <EnterpriseActions align="start">{steps.map(s => <StepButton key={s} t={t} record={record} step={s} reason={reason} setReason={setReason} bare disabled={disabled} send={send}/>)}</EnterpriseActions></div>}
+    {steps.length === 0 && !record.actions.includes('HANDBACK') && <p>{say(t, 'st_' + record.state)}</p>}
+  </section>
+}
+
+function History({ t, language, record }: { t: Copy; language: Locale; record: Permit }) {
+  const [open, setOpen] = useState(false)
+  const rows = useMemo(() => open ? record.events : record.events.slice(0, 5), [open, record.events])
+  return <section className="risk-panel" aria-label={t.history}><h3>{t.history}</h3>
+    <ol className="risk-list">{rows.map(e => <li key={e.revision} data-action={e.action}>{when(language, e.recordedAt, t)} · {say(t, 'ev_' + e.action, say(t, 's_' + e.action))} · {say(t, 'st_' + e.state)}{e.actorIsYou ? ' · ' + t.you : ''}
+      {e.reason && <div className="risk-note risk-text">{e.reason}</div>}</li>)}</ol>
+    {record.events.length > 5 && <Button variant="link" onClick={() => setOpen(o => !o)}>{open ? t.showLess : t.showAll}</Button>}
+  </section>
+}
