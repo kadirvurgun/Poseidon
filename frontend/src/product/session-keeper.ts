@@ -77,7 +77,9 @@ export function installSessionKeeper(): () => void {
       const again = await base(input, init)
       if (again.status !== 401) return again
     }
-    announceSessionExpired()
+    // Only a person who signed in in this tab can lose a session. An anonymous visitor (sign-in page, federation not
+    // configured, a shell read before sign-in) gets the 401 as an answer, never the "session ended" dialog.
+    if (wasSignedIn()) announceSessionExpired()
     return response
   }
   window.fetch = wrapped
