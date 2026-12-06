@@ -15,6 +15,7 @@ import './risk-workspace.css'
 import './permit-to-work.css'
 import { RangeMeter, ReadingState, readingState } from '../components/manage'
 import { DataTable, RecordForm, RecordFormActions, RecordSummaryPanel, RecordTypeTile, StepProgress, fieldErrorItems, patternText, type FilterChip } from '../components/patterns'
+import { navigateTo } from './app-navigation';
 
 // PTW (50.01 Rev3 paragraphs 20, 152, 468-668, 856, 888, N19-N39, PF01-PF05). Seven screens over one permit record: register (KayitListe),
 // application (KayitForm), hazards and controls, isolation points, gas test (TabletGaz), approval (KararKapisi) and close-out.
@@ -60,7 +61,7 @@ export function PermitToWorkWorkspace() {
   const go = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (/^\/app\/ptw-[a-z-]+(?:\?|$)/.test(target)) { window.history.pushState(null, '', target); setRoute(readPermitRoute(window.location)) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <Surface route={route} language={language} onLanguage={setLanguage} go={go}/>
 }

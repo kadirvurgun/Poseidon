@@ -11,6 +11,7 @@ import './tug.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { DataTable, RecordTypeTile, patternText, type FilterChip } from '../components/patterns';
+import { navigateTo } from './app-navigation';
 
 const copy = localizedCopy('HighRiskWork_tsx_copy');
 type Copy = (typeof copy)[AppLocale];
@@ -74,7 +75,7 @@ export function HighRiskWorkWorkspace() {
   const view = new URLSearchParams(Object.entries({ companyId: route.companyId, vesselId: route.vesselId, workType: route.workType }).filter(([, v]) => v)).toString();
   const applyView = (value: string) => { const v = highRiskRoute('/app/high-risk-work?' + value); if (!v.invalid) go({ companyId: v.companyId, vesselId: v.vesselId, workType: v.workType }); };
   return <div className="product-shell enterprise-shell tug-workspace">
-    <EnterpriseChrome session={user} vessel={route.vesselId || null} language={lang} onLanguageChange={language} onNavigate={h => window.location.assign(h)} title={t.title} mainId="high-risk-main"/>
+    <EnterpriseChrome session={user} vessel={route.vesselId || null} language={lang} onLanguageChange={language} onNavigate={h => navigateTo(h)} title={t.title} mainId="high-risk-main"/>
     <main id="high-risk-main" tabIndex={-1} aria-busy={loading}>
       <div className="enterprise-page-heading"><div><h1>{t.title}</h1></div></div>
       <p className="tug-planning-boundary">{t.boundary}</p>

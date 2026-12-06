@@ -22,6 +22,7 @@ import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import './certificates-enterprise.css';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { DateTimeText } from '../components/DateTimeText';
+import { navigateTo } from './app-navigation';
 const ownerOf = (user?: Session | null) => user?.authenticated && user.canRead && isGuid(user.tenantId) && isGuid(user.actorId) ? user.tenantId + '/' + user.actorId : null;
 export function CertificateWorkspace() {
     const [language, setLanguage] = useAppLanguage(), [pending, setPending] = useState<(() => void) | null>(null), [instance, setInstance] = useState(0);
@@ -40,7 +41,7 @@ export function CertificateWorkspace() {
             return;
         const next = readCertificateLocation(href);
         guard(() => { committed?.(); clear(); if (next.invalid)
-            window.location.assign(href);
+            navigateTo(href);
         else
             move(next); });
     };

@@ -19,6 +19,7 @@ import { decodeSetting, decodeWorkflowRun, settingPath, workflowRunApi, type MyT
 import { blockerText, conditionText, missingText, nodeById, nodeName, refusalText, resultName, ruleText, stepName, subjectName, waitingState, wayName, workflowCopyOf, type WorkflowCopy } from './workflow-view'
 import './risk-workspace.css'
 import { SystemValue } from '../components/CodeLabel'
+import { navigateTo } from './app-navigation';
 
 // workflow-engine; 13.02 paragraph:111 and 54.03 Rev4. The decisions that the modules take today, the records that wait for them, and written
 // definitions with the life draft, review by another person, publication, new version, retirement. The settings, the runs and the tasks are in
@@ -41,7 +42,7 @@ export function WorkflowWorkspace() {
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (/^\/app\/workflow-engine(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readWorkflowRoute(window.location)) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <Surface key={`${route.tab} ${route.id}`} route={route} language={language} onLanguage={setLanguage} go={navigate}/>
 }

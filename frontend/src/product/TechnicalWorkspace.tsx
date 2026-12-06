@@ -28,6 +28,7 @@ import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { presentTitle } from '../lib/synthetic-text';
+import { navigateTo } from './app-navigation';
 type Route = {
     vessel: string;
     plan: boolean;
@@ -379,11 +380,11 @@ export function TechnicalWorkspace() {
             if (a && (dirty || observationDirty || busy || observationBusy || uncertain || observationUncertain)) {
                 e.preventDefault();
                 e.stopPropagation();
-                guard(() => { window.location.assign(a.href); });
+                guard(() => { navigateTo(a.href); });
             }
         }}>
 
-    <EnterpriseChrome session={user} vessel={route.vessel} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => guard(() => { committed?.(); window.location.assign(href); })} title={route.plan ? (localizedText(en, "pairs.m_2546e6e66d60b12f")) : (localizedText(en, "pairs.m_d0517aed8e15637a"))} mainId="technical-main"/>
+    <EnterpriseChrome session={user} vessel={route.vessel} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => guard(() => { committed?.(); navigateTo(href); })} title={route.plan ? (localizedText(en, "pairs.m_2546e6e66d60b12f")) : (localizedText(en, "pairs.m_d0517aed8e15637a"))} mainId="technical-main"/>
     <main id="technical-main" tabIndex={-1}><EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_3f733356f26f9757")} title={route.plan ? (localizedText(en, "pairs.m_2546e6e66d60b12f")) : (localizedText(en, "pairs.m_d0517aed8e15637a"))} description={localizedText(en, "pairs.m_c75e40d5e0f8d2bc")} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={canWrite && !editor && !jobDraft && !error && <Button disabled={busy || uncertain || observationBusy || observationUncertain || offline} onClick={() => start(true)}><Plus aria-hidden="true"/>{localizedText(en, "pairs.m_9b0263faba2b6d6f")}</Button>}/>
       <nav className="enterprise-section-tabs" aria-label={localizedText(en, "pairs.m_3c3c7be095bfceaa")}><Button variant={!route.plan ? 'secondary' : 'ghost'} aria-current={!route.plan ? 'page' : undefined} disabled={busy || uncertain || observationBusy || observationUncertain || (!!draftContext || observationDirty) && !canShowPrivate} onClick={() => navigate({ ...route, plan: false, id: null })}>{localizedText(en, "pairs.m_77e9d3d4c2e4b44f")}</Button><Button variant={route.plan ? 'secondary' : 'ghost'} aria-current={route.plan ? 'page' : undefined} disabled={busy || uncertain || observationBusy || observationUncertain || (!!draftContext || observationDirty) && !canShowPrivate} onClick={() => navigate({ ...route, plan: true, id: null })}>{localizedText(en, "pairs.m_aa23756ffbae97e7")}</Button></nav>
       {offline && <p role="alert">{localizedText(en, "pairs.m_20305c523753febe")}</p>}
@@ -402,12 +403,12 @@ export function TechnicalWorkspace() {
           {route.id && !(route.plan ? plan : asset) && <p role="alert">{localizedText(en, "pairs.m_d3956072850197af")}</p>}
           {!route.id && !editor && <TechnicalEmptyDetail plan={route.plan} en={en}/>}
           {!editor && asset && !route.plan && <EquipmentSummary asset={asset} vessel={route.vessel} roles={assets.roles} language={language} en={en}/>}
-          {!editor && asset && !route.plan && <button onClick={() => guard(() => window.location.assign(`/app/equipment-component-profile/${route.vessel}?id=${asset.id}`))}>{screensCopy[language].openCard}</button>}
-          {!editor && asset && !route.plan && user && <DefectEquipmentLaunch session={user} vessel={route.vessel} assetId={asset.id} revision={asset.revision} language={language} disabled={dirty || observationDirty || busy || observationBusy || uncertain || observationUncertain || offline} onNavigate={href => guard(() => window.location.assign(href))}/>}
+          {!editor && asset && !route.plan && <button onClick={() => guard(() => navigateTo(`/app/equipment-component-profile/${route.vessel}?id=${asset.id}`))}>{screensCopy[language].openCard}</button>}
+          {!editor && asset && !route.plan && user && <DefectEquipmentLaunch session={user} vessel={route.vessel} assetId={asset.id} revision={asset.revision} language={language} disabled={dirty || observationDirty || busy || observationBusy || uncertain || observationUncertain || offline} onNavigate={href => guard(() => navigateTo(href))}/>}
           {!editor && plan && route.plan && <MaintenancePlanSummary plan={plan} asset={assets.items.find(asset => asset.id === plan.assetId)} references={refs} roles={assets.roles} language={language} en={en}/>}
           {!editor && asset && !route.plan && canShowPrivate && <MeasurementPointsPanel key={`${owner}:${route.vessel}:${asset.id}`} vessel={route.vessel} asset={asset.id} language={language}/>}
           {!editor && plan && route.plan && canShowPrivate && <PostponementPanel key={`${owner}:${route.vessel}:${plan.id}:${plan.revision}`} vessel={route.vessel} plan={plan.id} language={language}/>}
-          {!editor && plan && route.plan && user && <WorkOrderPlanLaunch session={user} vessel={route.vessel} planId={plan.id} revision={plan.revision} language={language} disabled={dirty || observationDirty || busy || observationBusy || uncertain || observationUncertain || offline} onNavigate={href => guard(() => window.location.assign(href))}/>}
+          {!editor && plan && route.plan && user && <WorkOrderPlanLaunch session={user} vessel={route.vessel} planId={plan.id} revision={plan.revision} language={language} disabled={dirty || observationDirty || busy || observationBusy || uncertain || observationUncertain || offline} onNavigate={href => guard(() => navigateTo(href))}/>}
           {(canWrite && !editor && (asset || plan) || canHistory && route.id) && <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_2ce1bd8b350fd2a6")}>{canWrite && !editor && (asset || plan) && <Button variant="outline" disabled={busy || uncertain || observationBusy || observationUncertain || offline} onClick={() => start(false)}>{localizedText(en, "pairs.m_2a8233db25e97857")}</Button>}{canHistory && route.id && <Button variant="outline" disabled={observationBusy || observationUncertain} onClick={loadHistory}>{localizedText(en, "pairs.m_247303d64af5e1f0")}</Button>}</EnterpriseActions>}
           {historyError && <p role="alert">{localizedText(en, "pairs.m_8918abcb6db89258")}</p>}
           {history && <ol>{history.map((r, i) => {

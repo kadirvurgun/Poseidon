@@ -12,6 +12,7 @@ import { CommandNotice, GateBadge, pilotCopy, pilotWord, useOnline, usePilotComm
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { problemText } from './request-problem'
+import { navigateTo } from './app-navigation';
 
 // S11 WP-D DEV-075 pilot go/no-go review (18.01 row 76; DoR DoD Gates row 4; 23.03 §5). The review is advisory and
 // never shows GO: UNKNOWN/DEFERRED gates and unknown/open P0 recommend NO-GO. Only the appointed Product Owner records
@@ -37,7 +38,7 @@ export function PilotGateWorkspace() {
       .catch(e => { if (c.signal.aborted) return; setError(e instanceof ApiError ? e : new ApiError(0, 'network')); setLoading(false) })
     return () => c.abort()
   }, [reload])
-  const move = useCallback((href: string) => { if (!cmd.retained && !cmd.busy) window.location.assign(href) }, [cmd])
+  const move = useCallback((href: string) => { if (!cmd.retained && !cmd.busy) navigateTo(href) }, [cmd])
   const disabled = cmd.busy || offline || !!cmd.retained && cmd.notice !== 'uncertain'
   return <div className="product-shell enterprise-shell pilot-gate-workspace">
     <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="pilot-gate-main"/>

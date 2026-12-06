@@ -12,6 +12,7 @@ import { ImportMappingEditor, type ImportMappingBinding } from './ImportMappingE
 import { ImportValidationResults } from './ImportValidationResults';
 import './import-workspace.css';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
+import { navigateTo } from './app-navigation';
 export function ImportWorkspace({ vessel }: {
     vessel: string;
 }) {
@@ -73,7 +74,7 @@ export function ImportWorkspace({ vessel }: {
     useEffect(() => { document.title = `POSEIDON · ${localizedText(en, "pairs.m_f1779f35acec39d7")}`; }, [language, en]);
     function commitNavigation(next: string) {
         if (!next.startsWith(`/app/excel-migration/${vessel}`)) {
-            window.location.assign(next);
+            navigateTo(next);
             return;
         }
         history.pushState(null, '', next);

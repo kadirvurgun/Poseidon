@@ -12,6 +12,7 @@ import { Facts, hrCopy, HrNotice, HrState, showTime, useHrCommand, useHrData } f
 import { closureCommand, closureOutcomes, sendClosure, tugRecordApi, type JobRecord } from './tug-record-api'
 import { tugRecordCopy, useTugNames } from './tug-names'
 import './hr.css'
+import { navigateTo } from './app-navigation';
 
 // One tug job on one page: what was planned, who led it, what was recorded, and its closing by a second person with the rule of the company.
 const readiness = localizedCopy('TugReadiness_tsx_copy'), towage = localizedCopy('Towage_tsx_copy'), ops = localizedCopy('FieldOps_tsx_copy'), shifts = localizedCopy('HrShift_tsx_copy'), shell = localizedCopy('ProductApp_tsx_copy'), technical = localizedCopy('TechnicalRecords_tsx_copy')
@@ -45,7 +46,7 @@ export function TugRecordPanel({ vessel, job, version, language, user, offline, 
     <h3>{o.screenExecution}</h3>
     {v.executions.length === 0 ? <p>{h.empty}</p> : <ul>{v.executions.map(x => <li key={x.id} data-execution={x.id}><a href={`/app/towage-execution?vessel=${vessel}&id=${x.id}`}>{names.tug(x.tugId)}</a> · {word(o, 'state_' + x.state)} · {word(o, 'state_' + x.verification)} · {at(x.startedAt)} – {x.endedAt ? at(x.endedAt) : o.openInterval} · <bdi>{names.person(x.startedBy)}</bdi> · {o.kind_EVIDENCE}: {x.evidence}</li>)}</ul>}
     <h3>{t.closing}</h3><p role="note">{v.status === 'Closed' ? t.closedFinal : t.closingNote}</p>{v.closedAt && <p data-state="closed">{word(h, 'v_Completed')}: {at(v.closedAt)}</p>}
-    {v.status === 'Submitted' && <RuleLine rule={v.rule} kind="TUG_JOB_CLOSURE_RULE" language={language} go={href => window.location.assign(href)}/>}
+    {v.status === 'Submitted' && <RuleLine rule={v.rule} kind="TUG_JOB_CLOSURE_RULE" language={language} go={href => navigateTo(href)}/>}
     <HrNotice t={codeWords} cmd={notice} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
     {v.status === 'Submitted' && v.blockers.length > 0 && <><h4>{t.openPoints}</h4><ul>{v.blockers.map(b => <li key={b} data-blocker={b}>{word(t, 'b_' + b)}</li>)}</ul></>}
     {v.status === 'Submitted' && v.deviations.length > 0 && <><h4>{t.deviations}</h4><ul>{v.deviations.map(d => <li key={d.executionId} data-deviation={d.kind}>{names.tug(d.tugId)} · {word(t, 'd_' + d.kind)}{d.reason && <>: <bdi>{d.reason}</bdi></>}</li>)}</ul></>}

@@ -18,6 +18,7 @@ import { bundleCodes, decodeInvitationIssue, invitationLink, localToIso, plausib
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { problemText } from './request-problem'
+import { navigateTo } from './app-navigation';
 
 // USER-ADMIN-01 "Kullanıcılar ve yetkiler" (13.03 §9 paragraph:102-106). Server authority only: the page renders
 // nothing about permissions until the membership catalog read succeeds, never grants in the browser, and keeps the
@@ -138,7 +139,7 @@ export function UserAdminWorkspace() {
   }, [refresh])
   const move = useCallback((href: string) => {
     if (cmd.busy) return
-    if (!/^\/app\/user-admin(?:\/|\?|$)/.test(href)) { window.location.assign(href); return }
+    if (!/^\/app\/user-admin(?:\/|\?|$)/.test(href)) { navigateTo(href); return }
     clear(); go(href)
   }, [cmd.busy, clear, go])
   useEffect(() => {

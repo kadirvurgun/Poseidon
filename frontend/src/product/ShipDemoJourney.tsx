@@ -14,6 +14,7 @@ import { shipOperationsApi, type ShipOpsRecord } from './ship-operations-api'
 import { s10Copy } from './CertificateRenewalOfflinePanel'
 import './product.css'
 import { presentTitle } from '../lib/synthetic-text'
+import { navigateTo } from './app-navigation';
 
 // S10 WP-C DEV-120 (18.01 sheet:Backlog/row:121) ship buyer demo: Departure -> Noon/Daily -> Fuel/BDN -> SOF ->
 // Downtime -> Readiness. A guided, read-only walk over the EXISTING screens; it never offers a second entry form.
@@ -88,7 +89,7 @@ export function ShipDemoJourney() {
     return () => { active = false; c.abort() }
   }, [session, online])
   return <div className="product-shell enterprise-shell">
-    <EnterpriseChrome session={session} vessel={vessel || null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => { committed?.(); window.location.assign(href) }} title={t.title} mainId="ship-demo-main"/>
+    <EnterpriseChrome session={session} vessel={vessel || null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => { committed?.(); navigateTo(href) }} title={t.title} mainId="ship-demo-main"/>
     <main id="ship-demo-main" tabIndex={-1}>
       <EnterprisePageHeader title={t.title} eyebrow={t.eyebrow} description={t.description}/>
       <p><Badge tone="warning">{t.syntheticNotice}</Badge></p>

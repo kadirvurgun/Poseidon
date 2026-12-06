@@ -21,6 +21,7 @@ import { UncertainOutcomePanel } from './UncertainOutcomePanel';
 import { RequestProblemNotice } from './RequestProblemNotice';
 import { presentationText } from '../i18n/presentation';
 import { RecordForm, RecordFormActions, patternText } from '../components/patterns';
+import { navigateTo } from './app-navigation';
 // U-07: a parked defect command is offered back only when it still has the exact frozen shape.
 const isDefectAttempt = (value: unknown): value is DefectAttempt => !!value && typeof value === 'object' && ['owner', 'vessel', 'id', 'key', 'body'].every(key => typeof (value as Record<string, unknown>)[key] === 'string') &&
     Number.isInteger((value as Record<string, unknown>).expectedVersion) && isGuid((value as DefectAttempt).vessel) && isGuid((value as DefectAttempt).id);
@@ -66,7 +67,7 @@ export function DefectWorkspace() {
             return;
         const next = readDefectLocation(href);
         guard(() => { committed?.(); clear(); if (next.invalid)
-            window.location.assign(href);
+            navigateTo(href);
         else
             move(next); });
     };

@@ -22,6 +22,7 @@ import { SystemValue } from '../components/CodeLabel';
 import { presentTitle } from '../lib/synthetic-text';
 import { DataTable, RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, RecordTypeTile, StepProgress, linearSteps, patternText, type RecordKind } from '../components/patterns';
 import { CaptureChooser } from './SafetyQuickCapture';
+import { navigateTo } from './app-navigation';
 
 export const safetyCopy = localizedCopy('SafetyEvents_tsx_copy');
 export type Copy = (typeof safetyCopy)[AppLocale];
@@ -119,7 +120,7 @@ export function SafetyEventsWorkspace() {
 
   const can = page?.capabilities;
   return <div className="product-shell enterprise-shell tug-workspace safety-events">
-    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={h => window.location.assign(h)} title={t.title} mainId="safety-main"/>
+    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={h => navigateTo(h)} title={t.title} mainId="safety-main"/>
     <main id="safety-main" tabIndex={-1} aria-busy={loading || busy}>
       <div className="enterprise-page-heading"><div><h1>{t.title}</h1></div></div>
       <p className="tug-planning-boundary">{t.boundary}</p>

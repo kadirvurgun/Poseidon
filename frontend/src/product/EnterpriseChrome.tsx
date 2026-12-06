@@ -280,6 +280,7 @@ type Props = {
     onDrawerChange?: (open: boolean) => void;
     parentManagesFocus?: boolean;
 };
+let rememberedNavScroll = 0;
 export function EnterpriseChrome({ session, vessel = null, language, onLanguageChange, onNavigate, title, mainId, drawer: controlledDrawer, onDrawerChange, parentManagesFocus = false }: Props) {
     const [signOutFailed, setSignOutFailed] = useState(false);
     const en = language === 'en';
@@ -287,6 +288,15 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     // PO-UAT U-10: every page under the chrome has its own localized tab title (index.html only says "POSEIDON").
     // A page that sets a more specific title in its own effect runs after this one and keeps it.
     useEffect(() => { if (title) document.title = `POSEIDON · ${title}`; }, [title]);
+    // PO 06.12: a page opened in place keeps the menu where the reader left it (scroll position of the rail panel).
+    useLayoutEffect(() => {
+        const scroller = document.querySelector<HTMLElement>('#workspace-navigation .enterprise-nav-scroll');
+        if (!scroller) return;
+        scroller.scrollTop = rememberedNavScroll;
+        const keep = () => { rememberedNavScroll = scroller.scrollTop; };
+        scroller.addEventListener('scroll', keep, { passive: true });
+        return () => scroller.removeEventListener('scroll', keep);
+    }, [navigation.destinations.length > 0]);
     const [localDrawer, setLocalDrawer] = useState(false);
     const [searchOwner, setSearchOwner] = useState<{
         owner: Session;
@@ -439,7 +449,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
           panelEnd={<>
         {/* HELP-CENTER-01: the help center is not a server navigation destination; it grants nothing and lists only granted pages' guides; shown to a signed-in reader. */}
         {session?.authenticated && session.canRead && <a className="enterprise-help-center-link" href="/app/help" aria-current={/^\/app\/help\/?$/.test(path) ? 'page' : undefined} onClick={event => { event.preventDefault(); move('/app/help'); }}><BookOpen aria-hidden="true"/><span>{helpCenterCopy[language].title}</span></a>}
-        {navigation.loading && <div className="enterprise-nav-loading" role="status">{localizedText(en, "pairs.m_e6da24e466eb33e9")}</div>}
+        {navigation.loading && !navigation.stale && <div className="enterprise-nav-loading" role="status">{localizedText(en, "pairs.m_e6da24e466eb33e9")}</div>}
         {navigation.failed && <div className="enterprise-nav-loading" role="status"><p>{localizedText(en, "pairs.m_5f4cc449dea3b70e")}</p><Button variant="ghost" onClick={navigation.retry}>{localizedText(en, "pairs.m_80a0813ed59604de")}</Button></div>}
         {currentLens && menuItems.length === 0 && <p className="enterprise-nav-loading" role="status">{localizedText(en, "pairs.m_aa0ed8645844937f")}</p>}
         </>}/>

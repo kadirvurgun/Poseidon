@@ -18,6 +18,7 @@ import { name, word } from './technical-screens-view'
 import './risk-workspace.css'
 import { SystemValue } from '../components/CodeLabel'
 import { problemText } from './request-problem'
+import { navigateTo } from './app-navigation';
 
 // 13.05 management-review and management-governance; 63.04 §4-14. Two views of one company record: the first shows plan, meeting and minutes,
 // the second decisions and commitments. The server decides every state and every allowed step.
@@ -43,7 +44,7 @@ export function ManagementReviewWorkspace() {
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (/^\/app\/management-(review|governance)(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readReviewRoute(window.location)) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <Surface key={`${route.screen}:${route.id ?? ''}`} route={route} language={language} onLanguage={setLanguage} go={navigate}/>
 }

@@ -11,6 +11,7 @@ import { send, type Command } from './tug-readiness-api';
 import { decisions, exceptionKinds, reconciliationApi, type ListView, type ReconException, type ReportView } from './data-reconciliation-api';
 import { formatInstant } from '../lib/datetime';
 import { SystemValue } from '../components/CodeLabel';
+import { navigateTo } from './app-navigation';
 
 const copy = localizedCopy('DataReconciliation_tsx_copy');
 type Copy = (typeof copy)[AppLocale];
@@ -105,7 +106,7 @@ export function DataReconciliationWorkspace() {
 
   // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
   return <div className="product-shell enterprise-shell">
-    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy) window.location.assign(href); }}
+    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy) navigateTo(href); }}
       title={t.title} mainId="data-reconciliation-main"/>
     <main id="data-reconciliation-main" tabIndex={-1} aria-busy={loading || busy}>
       <div className="enterprise-page-heading"><div><p className="enterprise-page-eyebrow">{t.eyebrow}</p><h1>{t.title}</h1></div></div>

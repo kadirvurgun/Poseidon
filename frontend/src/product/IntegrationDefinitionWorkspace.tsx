@@ -19,6 +19,7 @@ import { name, word } from './technical-screens-view'
 import './risk-workspace.css'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
+import { navigateTo } from './app-navigation';
 
 // connector-catalog and integration-mapping; 63.02 §3-7. Two lists of definitions with the same life: draft, review by another person, new
 // version, retirement. Approval covers the text. The
@@ -44,7 +45,7 @@ export function IntegrationDefinitionWorkspace() {
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (/^\/app\/(connector-catalog|integration-mapping)(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readDefinitionRoute(window.location)) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <Surface key={`${route.screen}:${route.id ?? ''}:${route.run ?? ''}:${route.runs}`} route={route} language={language} onLanguage={setLanguage} go={navigate}/>
 }

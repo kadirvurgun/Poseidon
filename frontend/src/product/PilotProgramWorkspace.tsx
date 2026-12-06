@@ -15,6 +15,7 @@ import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { problemText } from './request-problem'
 import { presentTitle } from '../lib/synthetic-text'
+import { navigateTo } from './app-navigation';
 
 // Pilot program kit (DEV-076/077/078/079 weeks, DEV-095 dual-mode proof, DEV-096/121 value readout). The page records
 // human pilot evidence only: an item turns "linked and verified" solely from a server-verified link to a real record,
@@ -47,7 +48,7 @@ export function PilotProgramWorkspace() {
   }, [refresh])
   const move = useCallback((href: string) => {
     if (cmd.retained || cmd.busy) return
-    if (!/^\/app\/pilot-program(?:\/|$)/.test(href)) { window.location.assign(href); return }
+    if (!/^\/app\/pilot-program(?:\/|$)/.test(href)) { navigateTo(href); return }
     history.pushState(null, '', href); setRoute(readProgramRoute(window.location.href)); cmd.clear(); refresh()
   }, [cmd, refresh])
   useEffect(() => {

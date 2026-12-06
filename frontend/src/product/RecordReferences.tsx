@@ -6,6 +6,7 @@ import { fill } from './AnalyticsShell'
 import { RuleLine } from './CompanyRuleParts'
 import { useHrData } from './hr-shared'
 import { isReferenceToken, recordReferenceApi, referenceNameKey, type ReferenceDepends, type ReferenceKind, type ReferenceName } from './record-reference-api'
+import { navigateTo } from './app-navigation';
 
 // Choosing and showing the links of a record. A person sees names, never a technical id; a link nobody may read stays a link without a name.
 const copy = localizedCopy('RecordReferences_tsx_copy')
@@ -75,6 +76,6 @@ function Choice({ id, vessel, kind, field, label, value, depends = {}, invalid, 
       <option value="">{t.choose}</option>{value && !listed && <option value={value}>{selected}</option>}{data?.items.map(i => <option key={i.token} value={i.token}>{i.label}</option>)}</select>
     {note && <p id={id + '-note'} role="status" className="technical-note">{note}</p>}
     {!loading && !data && <p role="alert">{t.failed} <Button type="button" variant="outline" size="sm" onClick={() => setAttempt(n => n + 1)}>{t.retry}</Button></p>}
-    {data?.state === 'LIST_NOT_APPROVED' && <RuleLine rule={null} kind={data.companyList!} language={language} go={href => window.location.assign(href)}/>}
+    {data?.state === 'LIST_NOT_APPROVED' && <RuleLine rule={null} kind={data.companyList!} language={language} go={href => navigateTo(href)}/>}
   </div>
 }

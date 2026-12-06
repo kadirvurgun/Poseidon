@@ -9,6 +9,7 @@ import { decodeTodayVessels } from './today-api'
 import { isGuid } from './identifiers'
 import './product.css'
 import { presentTitle } from '../lib/synthetic-text'
+import { navigateTo } from './app-navigation';
 
 const copy = localizedCopy('RouteStates_copy')
 type Copy = (typeof copy)[keyof typeof copy]
@@ -22,7 +23,7 @@ function useRouteSession() {
   }, [])
   return user
 }
-const go = (href: string) => window.location.assign(href)
+const go = (href: string) => navigateTo(href)
 
 /** PO-UAT U-09: an address without a screen says so; it is not reported as missing access. */
 export function RouteNotFound() {

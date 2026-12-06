@@ -19,6 +19,7 @@ import { DowntimeSourceLaunch } from './DowntimeSourceLaunch';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { UncertainOutcomePanel } from './UncertainOutcomePanel';
 import { RecordForm, RecordFormActions, patternText } from '../components/patterns';
+import { navigateTo } from './app-navigation';
 type Editor = {
     owner: string;
     id: string;
@@ -60,7 +61,7 @@ export function WorkOrderWorkspace() {
             return;
         const next = readWorkOrderLocation(href);
         guard(() => { committed?.(); clear(); if (next.invalid)
-            window.location.assign(href);
+            navigateTo(href);
         else
             move(next); });
     };

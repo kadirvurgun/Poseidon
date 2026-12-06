@@ -8,6 +8,7 @@ import { EnterprisePageHeader } from './EnterprisePatterns'
 import { ApiError, session as readSession, type Session } from './api'
 import './config-reports.css'
 import { SettingsLayout } from './SettingsNav'
+import { navigateTo } from './app-navigation';
 
 // v6 configuration screens (Parametreler, Ayarlar, Raporlar, Kullanicilar designs): one frame with a header block, the tab row of the
 // screen family and the shared loading / error / offline / denied states.
@@ -32,7 +33,7 @@ export function useConfigLocation(prefixes: readonly string[]): [string, (href: 
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (prefixes.some(p => target === p || target.startsWith(p + '/') || target.startsWith(p + '?'))) { window.history.pushState(null, '', target); setHref(target) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [prefixes])
   return [href, navigate]
 }

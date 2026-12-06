@@ -19,6 +19,7 @@ import { DateTimeText } from '../components/DateTimeText';
 import { ShiftHeader, Timeline } from '../components/cards/timeline';
 import { SystemValue } from '../components/CodeLabel';
 import { TimeLane, insightsCopy, type LaneTone } from '../components/insights';
+import { navigateTo } from './app-navigation';
 
 const base = localizedCopy('FieldOps_tsx_copy'), readiness = localizedCopy('TugReadiness_tsx_copy'), pack = localizedCopy('AuditPack_tsx_copy');
 const copyOf = (language: AppLocale) => ({ ...base[language], recordNo: tugRecordCopy(language).recordNo, equipment: readiness[language].cat_equipment, defectIds: base[language].link_DEFECT, targetId: pack[language].resource });
@@ -155,7 +156,7 @@ export function FieldOpsWorkspace() {
   const message = notice ? label(t, 'notice_' + notice) : '';
   const props = { vessel: route.vessel, t, disabled, offline, run };
   return <TugNamesProvider vessel={user && route.screen !== 'drydock-planning' ? route.vessel : ''} language={lang}><div className="product-shell enterprise-shell tug-workspace">
-    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy && !outbox) window.location.assign(href); }}
+    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy && !outbox) navigateTo(href); }}
       title={titles[route.screen]} mainId="field-ops-main"/>
     <main id="field-ops-main" tabIndex={-1} aria-busy={loading || busy}>
       <div className="enterprise-page-heading"><div><p className="enterprise-page-eyebrow">{t.title}</p><h1>{titles[route.screen]}</h1></div></div>

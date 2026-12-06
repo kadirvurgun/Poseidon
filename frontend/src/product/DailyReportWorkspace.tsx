@@ -26,6 +26,7 @@ import { DateTimeText } from '../components/DateTimeText';
 import { ShiftHeader, Timeline, shiftDays } from '../components/cards/timeline';
 import { cardsCopy } from '../components/cards/cards-copy';
 import { SystemValue } from '../components/CodeLabel';
+import { navigateTo } from './app-navigation';
 type GuardChannel = 'ordinary' | 'review' | 'offline';
 type View = {
     scope: string;
@@ -58,7 +59,7 @@ export function DailyReportWorkspace() {
         guard(() => { committed?.(); clear(); if (!next.invalid)
             move(next);
         else
-            window.location.assign(href); });
+            navigateTo(href); });
     };
     const startDraft = () => guard(() => { clear(); move({ ...route, id: null, draft: crypto.randomUUID(), offset: 0 }, true); });
     const recordSaved = (id: string) => { clear(); setSavedNotice(true); move({ ...route, id, draft: undefined, offset: 0 }, true); };

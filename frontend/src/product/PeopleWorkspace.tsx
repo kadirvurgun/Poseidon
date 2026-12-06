@@ -22,6 +22,7 @@ import { Changes, companyName, companyZone, Facts, HrForm, HrNotice, HrState, hr
 import { SystemValue } from '../components/CodeLabel'
 import { EntityCard } from '../components/cards/entity-card'
 import { cardsCopy, monogram } from '../components/cards/cards-copy'
+import { navigateTo } from './app-navigation';
 
 // SCREENS-HR "Personel ve organizasyon" (13.05 people-workspace; 52.01 HR01, HR03, HR04, HR05, paragraph:952-971).
 // The person is the one crew person master; names, employments and plans appear only as far as the server sends them.
@@ -68,7 +69,7 @@ export function PeopleWorkspace() {
   }, [refresh])
   const move = useCallback((href: string) => {
     if (busy) return
-    if (!/^\/app\/people-workspace(?:\/|$)/.test(href)) { window.location.assign(href); return }
+    if (!/^\/app\/people-workspace(?:\/|$)/.test(href)) { navigateTo(href); return }
     clear(); go(href)
   }, [busy, clear, go])
   const head = useHrData(`ws:${reload}`, async signal => { setUser(await readSession(signal)); return hrApi.workspace(signal) })

@@ -19,6 +19,7 @@ import { SofFinalizationPanel } from './ShipOpsLifecyclePanel';
 import { ShipOpsRecordHistory, ShipOpsRecordList, ShipOpsRecordSummary } from './ShipOperationsRecordView';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
+import { navigateTo } from './app-navigation';
 type Editor = {
     owner: string;
     id: string;
@@ -59,7 +60,7 @@ export function ShipOperationsWorkspace() {
             return;
         const next = readShipOpsLocation(href);
         guard(() => { committed?.(); clear(); if (next.invalid)
-            window.location.assign(href);
+            navigateTo(href);
         else
             move(next); });
     };

@@ -13,6 +13,7 @@ import {
 import './tug.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
+import { navigateTo } from './app-navigation';
 
 // S10 WP-A DEV-113 / T-ASS2-001 (route industry-assurance). SIRE 2.0 intake on a SYNTHETIC column schema (the licensed
 // OCIMF format is not present). Import is staged with a diff; a different human decides every changed item (no blind
@@ -102,7 +103,7 @@ export function IndustryAssuranceWorkspace() {
   };
 
   return <div className="product-shell enterprise-shell tug-workspace industry-assurance">
-    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={h => window.location.assign(h)} title={t.title} mainId="assurance-main"/>
+    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={h => navigateTo(h)} title={t.title} mainId="assurance-main"/>
     <main id="assurance-main" tabIndex={-1} aria-busy={loading || busy} data-testid="industry-assurance">
       <div className="enterprise-page-heading"><div><h1>{t.title}</h1></div></div>
       <p className="tug-planning-boundary">{t.boundary}</p>

@@ -34,6 +34,14 @@ export function decodeEnterpriseNavigation(value: unknown): { destinations: Ente
   return { destinations: result, canSearch: v.canSearch }
 }
 
+// PO 06.12: the last menu this tab received, by owner, so a page opened in place shows the same menu at once instead of
+// an empty rail that fills again. Display only: links grant nothing (every API still authorizes), the live projection
+// replaces it as soon as it answers, and search stays 'pending' until then.
+let remembered: { owner: string; destinations: EnterpriseDestination[]; canSearch: boolean } | null = null
+const ownerOf = (session: Session) => `${session.tenantId ?? ''}:${session.actorId ?? ''}`
+/** Test hook: forget the remembered menu. */
+export function forgetRememberedNavigation() { remembered = null }
+
 export function useEnterpriseNavigation(session: Session | null) {
   const epoch = useWorkspaceRevalidation()
   const [attempt, retry] = useState(0)
@@ -43,12 +51,13 @@ export function useEnterpriseNavigation(session: Session | null) {
     const controller = new AbortController(); let active = true
     const timer = setTimeout(() => controller.abort(), 10000)
     request<unknown>('workspace', controller.signal).then(decodeEnterpriseNavigation).then(value => {
-      if (active) setState({ owner: session, epoch, attempt, ...value })
+      if (active) { remembered = { owner: ownerOf(session), ...value }; setState({ owner: session, epoch, attempt, ...value }) }
     }).catch(() => { if (active) setState({ owner: session, epoch, attempt, destinations: [], canSearch: false, failed: true }) })
     return () => { active = false; controller.abort(); clearTimeout(timer) }
   }, [session, epoch, attempt])
   const current = state?.owner === session && state.epoch === epoch && state.attempt === attempt ? state : null
-  return { destinations: current?.destinations ?? [], canSearch: current?.canSearch ?? false,
+  const stale = !current && remembered && (session === null || (session.authenticated && session.canRead && ownerOf(session) === remembered.owner)) ? remembered : null
+  return { destinations: current?.destinations ?? stale?.destinations ?? [], canSearch: current?.canSearch ?? stale?.canSearch ?? false, stale: !!stale,
     searchGrant: current?.canSearch && !current.failed ? current : null,
     epoch, loading: !!session?.authenticated && session.canRead && !current, failed: current?.failed ?? false, retry: () => retry(n => n + 1) }
 }

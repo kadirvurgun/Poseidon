@@ -6,6 +6,7 @@ import { integrationCopyOf } from './integration-definition-view'
 import { failureKind, freezeRiskCommand, sendRiskCommand, type RiskAttempt } from './risk-api'
 import type { RiskIssue } from './RiskWorkspaceParts'
 import { word } from './technical-screens-view'
+import { navigateTo } from './app-navigation';
 
 // Words of the owning modules are reused; only new words live in FollowUp_tsx_copy.
 const copy = localizedCopy('FollowUp_tsx_copy'), ruleCopy = localizedCopy('RegulatoryScreens_tsx_copy'), fieldCopy = localizedCopy('FieldOps_tsx_copy'), dashboardCopy = localizedCopy('CommandDashboard_tsx_copy'),
@@ -41,7 +42,7 @@ export function usePageRoute<T>(inside: RegExp, read: (location: { pathname: str
   useEffect(() => { const pop = () => setRoute(read(window.location)); window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop) }, [read])
   const go = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
-    if (inside.test(target)) { window.history.pushState(null, '', target); setRoute(read(window.location)) } else window.location.assign(target)
+    if (inside.test(target)) { window.history.pushState(null, '', target); setRoute(read(window.location)) } else navigateTo(target)
   }, [inside, read])
   return [route, go] as const
 }

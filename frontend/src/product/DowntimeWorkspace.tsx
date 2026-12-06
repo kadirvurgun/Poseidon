@@ -17,6 +17,7 @@ import { DowntimeOriginAside, DowntimeRecordHistory, DowntimeRecordList, Downtim
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { UncertainOutcomePanel } from './UncertainOutcomePanel';
+import { navigateTo } from './app-navigation';
 type Editor = {
     owner: string;
     id: string;
@@ -58,7 +59,7 @@ export function DowntimeWorkspace() {
             return;
         const next = readDowntimeLocation(href);
         guard(() => { committed?.(); clear(); if (next.invalid)
-            window.location.assign(href);
+            navigateTo(href);
         else
             move(next); });
     };

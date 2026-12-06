@@ -18,6 +18,7 @@ import './product.css'
 import './conflict-center.css'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
+import { navigateTo } from './app-navigation';
 
 // DEV-035 / T-S4-003 screen offline-conflict-center. Lists the actor's own recorded material conflicts
 // for one selected vessel and opens an explicit, reasoned human resolution. Nothing is auto-resolved,
@@ -71,7 +72,7 @@ export function ConflictCenterWorkspace() {
   const stable = owner
   const authorized = !!stable && (!user || user.actorId === stable.actorId && user.tenantId === stable.tenantId) && (!currentIdentity || !!user?.authenticated && !!user.canRead)
   return <div className="product-shell enterprise-shell">
-    <EnterpriseChrome session={user} vessel={vessel || null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => { committed?.(); window.location.assign(href) }} title={t.title} mainId="conflict-center-main"/>
+    <EnterpriseChrome session={user} vessel={vessel || null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => { committed?.(); navigateTo(href) }} title={t.title} mainId="conflict-center-main"/>
     <main id="conflict-center-main" tabIndex={-1}>
       <EnterprisePageHeader title={t.title} eyebrow={t.eyebrow} description={t.description} actions={<Button variant="outline" disabled={!online} onClick={() => retry(n => n + 1)}>{t.refresh}</Button>}/>
       {route.invalid ? <p role="alert">{t.invalidRoute}</p>

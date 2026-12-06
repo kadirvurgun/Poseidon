@@ -7,6 +7,7 @@ import { EnterprisePageHeader } from './EnterprisePatterns'
 import { ApiError, session as readSession, type Session } from './api'
 import './technical-records.css'
 import './analytics.css'
+import { navigateTo } from './app-navigation';
 
 // SCREENS-REPORTS: shared frame of the executive dashboard, report library and metric catalog (all read-only).
 export const analyticsCopy = localizedCopy('Analytics_tsx_copy')
@@ -32,7 +33,7 @@ export function useAnalyticsLocation(path: string): [string, (href: string) => v
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (target === path || target.startsWith(path + '/') || target.startsWith(path + '?')) { window.history.pushState(null, '', target); setHref(target) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [path])
   return [href, navigate]
 }

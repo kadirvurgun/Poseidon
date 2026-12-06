@@ -14,6 +14,7 @@ import './technical-records.css'
 import { DateTimeText } from '../components/DateTimeText'
 import { presentTitle } from '../lib/synthetic-text'
 import { DiffColumns } from '../components/insights'
+import { navigateTo } from './app-navigation';
 
 // DEV-114 / T-DOC2-001 (18.01 row 115; 58.02 Rev4 §33 CMP-001..T20). A read-only, side-by-side view of
 // two revisions of the same controlled document. No publish/approval command, no AI/OCR diff; a hash
@@ -35,7 +36,7 @@ export function DocumentCompareWorkspace() {
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (/^\/app\/document-compare(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readCompareRoute(window.location)) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <CompareSurface key={(route.vessel ?? 'fleet') + ':' + (route.document ?? '')} route={route} language={language} onLanguage={setLanguage} onNavigate={navigate}/>
 }

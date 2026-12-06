@@ -20,6 +20,7 @@ import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
 import { problemText } from './request-problem'
 import { DataTable, RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, RecordTypeTile, StepProgress, linearSteps, patternText } from '../components/patterns'
+import { navigateTo } from './app-navigation';
 
 // DEV-105 / T-RISK2-001 risk-assessment screen (18.01 row 106; 50.01 Rev3 §5-6). Server state is
 // authoritative: approval, acknowledgement and rating badges come from the owning API only.
@@ -50,7 +51,7 @@ export function RiskAssessmentWorkspace() {
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (/^\/app\/risk-assessment(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readRiskRoute(window.location)) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <RiskAssessmentSurface key={route.vessel ?? 'fleet'} route={route} language={language} onLanguage={setLanguage} onNavigate={navigate}/>
 }

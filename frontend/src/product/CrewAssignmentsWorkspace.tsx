@@ -13,6 +13,7 @@ import { EntityCard } from '../components/cards/entity-card'
 import '../components/cards/cards.css'
 import { Changes, companyName, Facts, HrForm, HrNotice, HrState, hrCopy, options, PersonName, positionName, reasonField, showTime, StateBadge, useHrCommand, useHrData, value,
   vesselName, type HrCopy, type Run } from './hr-shared'
+import { navigateTo } from './app-navigation';
 
 // SCREENS-HR "Atama ve giriş/çıkış" (13.05 crew-assignments; 52.01 paragraph:404-418, P5201-D17). Plan and actual facts are
 // separate: an accepted check-in is a time fact only, never eligibility, safe manning or proof of being on board.
@@ -44,7 +45,7 @@ export function CrewAssignmentsWorkspace() {
   }, [refresh])
   const move = useCallback((href: string) => {
     if (busy) return
-    if (!/^\/app\/crew-assignments(?:\/|\?|$)/.test(href)) { window.location.assign(href); return }
+    if (!/^\/app\/crew-assignments(?:\/|\?|$)/.test(href)) { navigateTo(href); return }
     clear(); go(href)
   }, [busy, clear, go])
   const head = useHrData(`ws:${reload}`, async signal => { setUser(await readSession(signal)); return hrApi.workspace(signal) })

@@ -24,6 +24,7 @@ import { EnterpriseActions, EnterpriseFormGrid, EnterprisePageHeader } from './E
 import { EntityCard } from '../components/cards/entity-card';
 import { monogram } from '../components/cards/cards-copy';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
+import { navigateTo } from './app-navigation';
 const words = localizedCopy("CrewWorkspace_tsx_words");
 type Editor = {
     command: crew.CrewCommand;
@@ -206,7 +207,7 @@ export function CrewWorkspace({ vessel, assignment }: {
     }
     else {
         committed?.();
-        window.location.assign(href);
+        navigateTo(href);
     } };
     return <div className="product-shell enterprise-shell crew-shell">
     <EnterpriseChrome session={user} vessel={vessel} language={language} onLanguageChange={setLanguage} onNavigate={navigate} title={assignment ? t.profile : t.title} mainId="crew-main"/>
@@ -234,7 +235,7 @@ export function CrewWorkspace({ vessel, assignment }: {
         <label>{t.contract}<input type="date" value={editor.command.contractEndDate ?? ''} onChange={e => change('contractEndDate', e.target.value)}/></label>{page?.declarationPolicy && <label>{localizedText(language, "pairs.m_0a0d99752eb81b8e")}<select value={editor.command.declaredStatus ?? ''} onChange={e => change('declaredStatus', e.target.value)}><option value="">{localizedText(language, "pairs.m_c61f94b717836eaf")}</option>{page.declarationPolicy.statuses.map(status => <option key={status}>{status}</option>)}</select></label>}
         <label>{localizedText(language, "pairs.m_bde6f213fcb482b3")}<input placeholder="2026-11-02T10:00:00+03:00" value={editor.command.sourceObservedAt ?? ''} onChange={e => change('sourceObservedAt', e.target.value)}/></label><label>{t.watch}<input maxLength={64} value={editor.command.watchGroup ?? ''} onChange={e => change('watchGroup', e.target.value)}/></label></>}
       </EnterpriseFormGrid><EnterpriseActions layout="form" aria-label={localizedText(language, "pairs.m_ae1f2ff34e96c6a8")}><Button variant="outline" disabled={saving || result === 'uncertain'} onClick={() => { setEditor(null); setResult('idle'); setGeneration(v => v + 1); }}>{result === 'conflict' ? t.reload : t.cancel}</Button><Button type="submit" disabled={saving || !online || result === 'conflict'}>{result === 'uncertain' ? t.retry : t.save}</Button></EnterpriseActions></form>}
-      {destination && <dialog ref={dialog} aria-label={t.dirty} onCancel={() => { navigationCommit.current = null; setDestination(null); }}><p>{t.dirty}</p><button autoFocus disabled={saving || result === 'uncertain'} onClick={() => { navigationCommit.current?.(); navigationCommit.current = null; window.location.assign(destination); }}>{t.reload}</button><button onClick={() => { navigationCommit.current = null; setDestination(null); }}>{t.cancel}</button></dialog>}
+      {destination && <dialog ref={dialog} aria-label={t.dirty} onCancel={() => { navigationCommit.current = null; setDestination(null); }}><p>{t.dirty}</p><button autoFocus disabled={saving || result === 'uncertain'} onClick={() => { navigationCommit.current?.(); navigationCommit.current = null; navigateTo(destination); }}>{t.reload}</button><button onClick={() => { navigationCommit.current = null; setDestination(null); }}>{t.cancel}</button></dialog>}
       {assignment && detail && user && !editor && !paused && online && error === 0 && <details className="crew-enterprise-disclosure"><summary>{localizedText(language, "pairs.m_ff2239b7ea2f296a")}</summary><div><CrewIdentityHistory key={`identity:${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} language={language}/></div></details>}
       {assignment && detail && user && !editor && !paused && online && error === 0 && <details className="crew-enterprise-disclosure"><summary>{localizedText(language, "pairs.m_44f33c577ce6a69b")}</summary><div><CrewAssignmentHistory key={`assignment-history:${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} language={language}/></div></details>}
       {assignment && detail && user && !editor && !paused && online && error === 0 && <CrewCompetencePanel key={`competence:${user.actorId}:${user.tenantId}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} language={language}/>}

@@ -14,6 +14,7 @@ import { SystemValue } from '../components/CodeLabel'
 import { codeLabel } from '../lib/code-label'
 import { RequestProblemNotice } from './RequestProblemNotice'
 import { presentTitle } from '../lib/synthetic-text'
+import { navigateTo } from './app-navigation';
 
 // DEV-106 / T-RISK2-002 risk-template-library screen (18.01 row 107; 50.01 Rev3 §3-4).
 // Publication is a separate HSEQ human record; superseded revisions stay listed.
@@ -33,7 +34,7 @@ export function RiskTemplateLibraryWorkspace() {
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (/^\/app\/risk-template-library(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readTemplateRoute(window.location)) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <TemplateSurface route={route} language={language} onLanguage={setLanguage} onNavigate={navigate}/>
 }

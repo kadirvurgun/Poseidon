@@ -13,6 +13,7 @@ import { TugNamesProvider, useTugNames } from './tug-names';
 import './tug.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
+import { navigateTo } from './app-navigation';
 
 // S10 WP-B screens: DEV-091 tug-operation-history (13.02 screen 185), DEV-092 tug-operations-offline (Tug Ops offline
 // queue) and DEV-119 tug-demo-journey. Server authority only: nothing here starts, releases, verifies or resolves on
@@ -52,7 +53,7 @@ export function TugOperationsWorkspace() {
   useEffect(() => { const c = new AbortController(); session(c.signal).then(setUser).catch(() => setUser(null)); return () => c.abort(); }, []);
   const titles: Record<Screen, string> = { 'tug-operation-history': t.screenHistory, 'tug-operations-offline': t.screenOffline, 'tug-demo-journey': t.screenDemo };
   return <TugNamesProvider vessel={user ? route.vessel : ''} language={lang}><div className="product-shell enterprise-shell tug-workspace">
-    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => window.location.assign(href)}
+    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => navigateTo(href)}
       title={titles[route.screen]} mainId="tug-operations-main"/>
     <main id="tug-operations-main" tabIndex={-1}>
       <div className="enterprise-page-heading"><div><p className="enterprise-page-eyebrow">{t.title}</p><h1>{titles[route.screen]}</h1></div></div>

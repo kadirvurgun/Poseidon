@@ -16,6 +16,7 @@ import { label as importLabel } from './import-api';
 import './crew-enterprise.css';
 import { SystemValue } from '../components/CodeLabel';
 import { MatrixGrid, insightsCopy, type MatrixAxis, type MatrixCell } from '../components/insights';
+import { navigateTo } from './app-navigation';
 
 const own = localizedCopy('CrewCompliance_tsx_copy');
 // The words of this screen win; everything else comes from the shared crew words.
@@ -320,7 +321,7 @@ export function CrewComplianceWorkspace({ view, vessel }: { view: CrewCompliance
     const intro = view === 'certificates' ? t.introCertificates : view === 'matrix' ? t.introMatrix : t.introManning;
     useEffect(() => { document.title = `POSEIDON · ${title}`; }, [title]);
     return <div className="product-shell enterprise-shell crew-shell">
-        <EnterpriseChrome session={user} vessel={vessel} language={language} onLanguageChange={setLanguage} onNavigate={href => window.location.assign(href)} title={title} mainId="crew-compliance-main"/>
+        <EnterpriseChrome session={user} vessel={vessel} language={language} onLanguageChange={setLanguage} onNavigate={href => navigateTo(href)} title={title} mainId="crew-compliance-main"/>
         <main id="crew-compliance-main" tabIndex={-1}>
             <nav className="crew-enterprise-breadcrumbs" aria-label={t.breadcrumbs}><a href={`/app/crew-roster/${vessel}`}>{t.roster}</a></nav>
             <EnterprisePageHeader title={title} description={<>{intro}<span className="enterprise-heading-badge"><Badge tone="warning">{t.advisory}</Badge></span></>}/>

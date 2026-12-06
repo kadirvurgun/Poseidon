@@ -14,6 +14,7 @@ import { departureApi, type DepartureDecisionCode, type DepartureReadiness, type
 import { DateTimeText } from '../components/DateTimeText'
 import { problemText } from './request-problem'
 import { DecisionGate, GateList, HumanDecisionNote, KpiStrip, insightsCopy, type GateKind, type KpiItem } from '../components/insights'
+import { navigateTo } from './app-navigation';
 
 // S9 WP-A DEV-058 departure readiness (crew/technical/statutory/emergency/safety + "Why" list) and DEV-059 Master sign-off.
 // UNKNOWN/REVIEW_REQUIRED is never shown as ready; READY is informational (no green "go" tone). A sign-off is the
@@ -62,7 +63,7 @@ export function DepartureReadinessWorkspace() {
   }, [])
   const move = useCallback((href: string) => {
     if (retained || busy) return
-    if (!/^\/app\/departure-signoff(?:\/|\?|$)/.test(href)) { window.location.assign(href); return }
+    if (!/^\/app\/departure-signoff(?:\/|\?|$)/.test(href)) { navigateTo(href); return }
     history.pushState(null, '', href); setRoute(readDepartureRoute(window.location.href)); setNotice(''); setReload(n => n + 1)
   }, [retained, busy])
   useEffect(() => {

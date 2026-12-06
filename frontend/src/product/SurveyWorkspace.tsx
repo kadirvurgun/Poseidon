@@ -15,6 +15,7 @@ import './product.css'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
 import { TimeLane, insightsCopy } from '../components/insights'
+import { navigateTo } from './app-navigation';
 
 // DEV-104 / DEV-112 workspace. Presentation only: the server authorizes every read and write and
 // computes window, readiness and fit. Nothing here renders a ready/fit/green state.
@@ -70,7 +71,7 @@ export function SurveyWorkspace() {
   }
   const user = identity?.user ?? null, allowed = !!user?.authenticated && !!user.canRead
   return <div className="product-shell enterprise-shell"><EnterpriseChrome session={user} vessel={route.vessel} language={language} onLanguageChange={setLanguage}
-      onNavigate={(href, committed) => { committed?.(); window.location.assign(href) }} title={title} mainId="survey-main"/>
+      onNavigate={(href, committed) => { committed?.(); navigateTo(href) }} title={title} mainId="survey-main"/>
     <main id="survey-main" tabIndex={-1} data-testid={route.page === 'planner' ? 'survey-planner' : 'pre-survey-checklist'}>
       <EnterprisePageHeader title={title} description={route.page === 'planner' ? t.plannerDescription : t.checklistDescription}
         actions={<Button variant="outline" disabled={!online} onClick={() => retry(n => n + 1)}>{t.retry}</Button>}/>

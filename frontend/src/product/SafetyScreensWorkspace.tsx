@@ -11,6 +11,7 @@ import { EmergencyReadinessScreen, SafetyWorkScreen } from './SafetyWorkScreens'
 import { safetyCopyOf } from './safety-screens-view'
 import { word, type Go } from './technical-screens-view'
 import { problemText } from './request-problem'
+import { navigateTo } from './app-navigation';
 
 // 13.05 "Emniyet, Risk ve Acil Durum" screens. Each opens at its 13.05 Screen ID: /app/<screen-id>[/<vessel>]. Management of change writes
 // records and has its own workspace. control-effectiveness is a detail screen (13.05 "Menüde: Hayır") opened from the barrier screen.
@@ -39,7 +40,7 @@ export function SafetyScreensWorkspace() {
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (readSafetyScreenRoute(target.split('?')[0])) { window.history.pushState(null, '', target); setRoute(here()) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <Surface key={`${route.screen}/${route.vessel ?? ''}`} route={route} language={language} onLanguage={setLanguage} go={navigate}/>
 }

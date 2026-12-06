@@ -19,6 +19,7 @@ import './risk-workspace.css'
 import { SystemValue } from '../components/CodeLabel'
 import { problemText } from './request-problem'
 import { DataTable, RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, RecordTypeTile, StepProgress, linearSteps, patternText } from '../components/patterns'
+import { navigateTo } from './app-navigation';
 
 // 13.05 management-of-change; 50.01 Rev3 §14-15. The server decides every state and every allowed step. Every step is a record of a person:
 // the product changes nothing on board, and an approval is no work permit.
@@ -42,7 +43,7 @@ export function ManagementOfChangeWorkspace() {
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (/^\/app\/management-of-change(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readMocRoute(window.location)) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <Surface key={route.vessel ?? 'fleet'} route={route} language={language} onLanguage={setLanguage} go={navigate}/>
 }

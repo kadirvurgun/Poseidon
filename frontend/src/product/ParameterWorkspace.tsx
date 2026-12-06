@@ -22,6 +22,7 @@ import { SystemValue } from '../components/CodeLabel'
 import { documentTitle, parameterTitle, selectorLabel } from './parameter-presentation'
 import { codeLabel } from '../lib/code-label'
 import { TechnicalDetails } from '../components/TechnicalDetails'
+import { navigateTo } from './app-navigation';
 
 // 54.01 section 6, CFG-S01..S07 "Parametreler ve sistem tanımları" (13.05 module 24 tenant-configuration). The server owns
 // every rule: visibility, typed validation, separation of duties and activation. A definition that is not implemented is
@@ -98,7 +99,7 @@ export function ParameterWorkspace() {
   }, [refresh])
   const move = useCallback((href: string) => {
     if (cmd.busy) return
-    if (!/^\/app\/tenant-configuration(?:\/|\?|$)/.test(href)) { window.location.assign(href); return }
+    if (!/^\/app\/tenant-configuration(?:\/|\?|$)/.test(href)) { navigateTo(href); return }
     clear(); go(href)
   }, [cmd.busy, clear, go])
   useEffect(() => {

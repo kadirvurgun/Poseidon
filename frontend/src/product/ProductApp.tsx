@@ -28,6 +28,7 @@ import { presentTitle } from '../lib/synthetic-text';
 import { EntityCard } from '../components/cards/entity-card';
 import { cardsCopy, monogram } from '../components/cards/cards-copy';
 import { Badge } from '../components/ui/badge';
+import { navigateTo } from './app-navigation';
 const copy = localizedCopy("ProductApp_tsx_copy");
 const routeCopy = localizedCopy("RouteStates_copy");
 type State<T> = {
@@ -237,7 +238,7 @@ export function ProductApp() {
     } ; guard(() => { closeEditor(); setDrawer(false); setNotice(''); setTab(value); setSearch(''); setSearchInput(''); setOffset(0); setRecords({ state: 'loading' }); setAttempt(v => v + 1); document.getElementById('product-main')?.focus(); }); };
     const follow = (href: string, committed?: () => void) => {
         if (/^\/app\/tug-job-detail\/[0-9a-f-]{36}\?vessel=[0-9a-f-]{36}$/.test(href) || /^\/app\/maintenance-plan\/[0-9a-f-]{36}\?id=[0-9a-f-]{36}$/.test(href) || isSeparateWorkspaceDestination(href.split('?')[0]) || /^\/app\/(crew-roster|crew-certificates|training-position-matrix|safe-manning|equipment-hierarchy|maintenance-plan|excel-migration)\/[0-9a-f-]{36}$/.test(href)) {
-            guard(() => { committed?.(); closeEditor(); window.location.assign(href); });
+            guard(() => { committed?.(); closeEditor(); navigateTo(href); });
             return;
         }
         const next = href === '/app' && !user?.canReadCompanies ? { tab: 'fleet' as const, selected: null, profile: false } : readLocation(href);
@@ -263,7 +264,7 @@ export function ProductApp() {
                 if (url.origin === window.location.origin && !readLocation(url.pathname).invalid)
                     follow(url.pathname + url.search);
                 else
-                    guard(() => { window.location.assign(anchor.href); });
+                    guard(() => { navigateTo(anchor.href); });
             }
         }}>
     <EnterpriseChrome session={route.invalid ? null : user} vessel={tab === 'fleet' || tab === 'today' ? selected : null} language={language} onLanguageChange={setLanguage} onNavigate={follow} title={heading} mainId="product-main" drawer={drawer} onDrawerChange={setDrawer} parentManagesFocus/>

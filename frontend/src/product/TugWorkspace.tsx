@@ -22,6 +22,7 @@ import { TugRecordPanel } from './TugRecordPanel';
 import { TugFactsPanel } from './TugFactsPanel';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { presentTitle } from '../lib/synthetic-text';
+import { navigateTo } from './app-navigation';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const text = localizedCopy("TugWorkspace_tsx_text");
 const readinessLink = localizedCopy("TugReadiness_tsx_copy");
@@ -299,7 +300,7 @@ export function TugWorkspace() {
     const formOpen = ctx?.canWrite && editing;
     const pageTitle = route.screen === 'tug-job-board' ? t.board : route.screen === 'tug-job-intake' ? t.intake : route.screen === 'tug-job-detail' ? t.detail : t.title;
     return <TugNamesProvider vessel={authorityAvailable ? route.vessel : ''} language={lang}><div className="product-shell enterprise-shell tug-workspace">
-    <EnterpriseChrome session={!route.vessel || authorityAvailable ? user : null} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={(href, committed) => guard(() => { committed?.(); window.location.assign(href); })} title={pageTitle} mainId="tug-main"/>
+    <EnterpriseChrome session={!route.vessel || authorityAvailable ? user : null} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={(href, committed) => guard(() => { committed?.(); navigateTo(href); })} title={pageTitle} mainId="tug-main"/>
     <main id="tug-main" tabIndex={-1}><div className="enterprise-page-heading"><div><p className="enterprise-page-eyebrow">{t.title}</p><h1>{pageTitle}</h1><p>{localizedText(lang, "pairs.m_7650a9d70b658ff3")}</p></div>
       {!loading && !error && ctx?.canWrite && ['tug-command', 'tug-job-board'].includes(route.screen ?? '') && <Button onClick={() => move(href('tug-job-intake'))}><Plus />{localizedText(lang, "pairs.m_8e8286012600f519")}</Button>}</div><p className="tug-planning-boundary">{t.boundary}</p>{offline && <p role="alert">{t.offline}</p>}
       {loading && <p role="status">{t.loading}</p>}{error > 0 && <div role="alert"><p>{[401, 403, 404].includes(error) ? t.denied : t.unavailable}</p><button onClick={() => guard(() => setReload(n => n + 1))}>{t.retry}</button></div>}

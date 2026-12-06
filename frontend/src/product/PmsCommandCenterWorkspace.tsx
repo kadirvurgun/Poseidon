@@ -13,6 +13,7 @@ import './technical-records.css'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { problemText } from './request-problem'
+import { navigateTo } from './app-navigation';
 
 // DEV-056 / T-S8-005 PMS Command Center (18.01 row 57; 59.04 pms-command-center). Advisory exception
 // view: healthy items stay quiet (counted), unknown/forbidden sources are UNKNOWN/ACCESS_REQUIRED and
@@ -33,7 +34,7 @@ export function PmsCommandCenterWorkspace() {
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (/^\/app\/pms-command-center(?:\/|$)/.test(target)) { window.history.pushState(null, '', target); setRoute(readPmsRoute(window.location.pathname)) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <CommandCenterSurface key={route.vessel ?? 'fleet'} vessel={route.vessel} invalid={route.invalid} language={language} onLanguage={setLanguage} onNavigate={navigate}/>
 }
