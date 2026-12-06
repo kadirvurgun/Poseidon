@@ -98,10 +98,10 @@ public sealed class FoundationApiTests : IAsyncLifetime
         if (response.StatusCode != HttpStatusCode.Forbidden)
         {
             var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-            Console.WriteLine($"DIAG Missing_role({permission},{mapped}) status={(int)response.StatusCode} requestMs={requestMs:F0} body={body}");
+            TestContext.Current.TestOutputHelper?.WriteLine($"DIAG Missing_role({permission},{mapped}) status={(int)response.StatusCode} requestMs={requestMs:F0} body={body}");
             Assert.Fail($"DIAG Missing_role({permission},{mapped}) status={(int)response.StatusCode} requestMs={requestMs:F0} body={body}");
         }
-        Console.WriteLine($"DIAG Missing_role({permission},{mapped}) status=403 requestMs={requestMs:F0}");
+        TestContext.Current.TestOutputHelper?.WriteLine($"DIAG Missing_role({permission},{mapped}) status=403 requestMs={requestMs:F0}");
         await using var connection = new Npgsql.NpgsqlConnection(postgres.GetConnectionString());
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         await using var command = new Npgsql.NpgsqlCommand("SELECT count(*) FROM audit.\"SecurityEvents\" WHERE \"Action\"='AccessDenied' AND \"Result\"='Denied'", connection);
