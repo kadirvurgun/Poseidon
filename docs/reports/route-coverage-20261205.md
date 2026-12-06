@@ -9,7 +9,9 @@ Tablo, `frontend/src/product/route-registry.ts` + `App.tsx` rota tablosunun ger�
 
 Bu rapor kabul kaydı değildir: ekranın açılması alanların analizle tam uyumunu kanıtlamaz (PO testi ölçer).
 
-**Toplam 241: AÇILIYOR 212 · ALIAS 29 · EKSİK 0** (ALIAS içinde: ALIAS (ad değişikliği) 4, ALIAS (U-11) 5, ALIAS-PARTIAL 6, ALIAS-FULL 14)
+**Toplam 241: AÇILIYOR 216 · ALIAS 25 · EKSİK 0** (ALIAS içinde: ALIAS (ad değişikliği) 4, ALIAS (U-11) 5, ALIAS-PARTIAL 1, ALIAS-FULL 15)
+
+HR-PARTIAL-SCREENS (07.12.2026, `feature/hr-partial-screens-20261207`): `position-definitions`, `training-plan`, `crew-qualification-review` ve `crew-hr-dashboard` kendi ekranlarını açar (HrTalentWorkspace; sunucu: `/api/v1/hr/position-definitions`, `/training-plan`, `/qualification-reviews`, `/dashboard`). `employment-history` tam karşılık oldu: kişi kartı tüm istihdamları dönem ve durumla, istihdam kartı yerleşim, sözleşme, transfer, ayrılış planı ve durum geçmişini gösterir; kişi kimliğiyle açılınca o kişinin kartı açılır. Kalan tek ALIAS-PARTIAL `reward-and-incentive`.
 
 CONFIG-REPORTS (dalga 10, `feature/config-reports-20261205`): 6 EKSİK (`system-lookups`, `dynamic-fields`, `report-builder`, `saved-reports`, `scheduled-reports`, `system-branding`) ve 3 ALIAS-PARTIAL (`permission-matrix`, `user-groups`, `users-mfa`) Yapılandırma rotası kendi ekranını açar (satırlardan yeniden sayıldı).
 
@@ -268,11 +270,11 @@ Her ekranın okuyucusu biçimi belirler: komuta/rol panoları, mevzuat, römork�
 | `audit-log` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/audit` (ProductApp) | `/app/audit?vesselId={v}` (ProductApp) | — |
 | `system-branding` | Yapılandırma | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR (dalga 10) | `/app/system-branding` (BrandingWorkspace) | `/app/system-branding` (BrandingWorkspace) | none |
 | `personnel-register` | İK | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/people-workspace` (PeopleWorkspace) | `/app/people-workspace` (PeopleWorkspace) | — |
-| `position-definitions` | İK | v6 kapsam matrisi (doc.txt U-01) | ALIAS-PARTIAL | `/app/people-workspace/positions` (PeopleWorkspace) | `/app/people-workspace/positions` (PeopleWorkspace) | — |
-| `employment-history` | İK | v6 kapsam matrisi (doc.txt U-01) | ALIAS-PARTIAL | `/app/people-workspace` (PeopleWorkspace) | `/app/people-workspace` (PeopleWorkspace) | — |
+| `position-definitions` | İK | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR (07.12) | `/app/position-definitions` (HrTalentWorkspace) | `/app/position-definitions` (HrTalentWorkspace) | fixed |
+| `employment-history` | İK | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/people-workspace[/{kişi}]` (PeopleWorkspace) | `/app/people-workspace` (PeopleWorkspace) | — |
 | `onboard-offboard` | İK | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/crew-assignments` (CrewAssignmentsWorkspace) | `/app/crew-assignments?vesselId={v}` (CrewAssignmentsWorkspace) | — |
-| `training-plan` | İK | v6 kapsam matrisi (doc.txt U-01) | ALIAS-PARTIAL | araç seçici | `/app/training-position-matrix/{v}` (CrewComplianceWorkspace) | — |
-| `crew-qualification-review` | İK | v6 kapsam matrisi (doc.txt U-01) | ALIAS-PARTIAL | `/app/crew-eligibility` (CrewPlanningWorkspace) | `/app/crew-eligibility/{v}` (CrewPlanningWorkspace) | — |
+| `training-plan` | İK | v6 kapsam matrisi (doc.txt U-01); 53.01 paragraph:102 | AÇILIYOR (07.12) | `/app/training-plan` (HrTalentWorkspace) | `/app/training-plan?vessel={v}` (HrTalentWorkspace) | query |
+| `crew-qualification-review` | İK | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR (07.12) | `/app/crew-qualification-review` (HrTalentWorkspace) | `/app/crew-qualification-review` (HrTalentWorkspace) | none |
 | `watch-rest-register` | İK | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/watchkeeping` (CrewPlanningWorkspace) | `/app/watchkeeping/{v}` (CrewPlanningWorkspace) | — |
 | `reward-and-incentive` | İK | v6 kapsam matrisi (doc.txt U-01) | ALIAS-PARTIAL | `/app/recognition-review` (RecognitionWorkspace) | `/app/recognition-review` (RecognitionWorkspace) | — |
-| `crew-hr-dashboard` | İK | v6 kapsam matrisi (doc.txt U-01) | ALIAS-PARTIAL | `/app/crew-dashboard` (CommandDashboardWorkspace) | `/app/crew-dashboard` (CommandDashboardWorkspace) | — |
+| `crew-hr-dashboard` | İK | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR (07.12) | `/app/crew-hr-dashboard` (HrTalentWorkspace) | `/app/crew-hr-dashboard` (HrTalentWorkspace) | fixed |

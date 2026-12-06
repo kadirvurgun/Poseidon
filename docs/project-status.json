@@ -18887,5 +18887,34 @@
     "ci_blocker": "secret-scan human review pin (scripts/test_source_review_evidence.py changed in wave 8)",
     "phase_report": "docs/phases/PO-UAT-FIXES-20261205.md",
     "canonical_counts_changed": false
+  },
+  "hr_partial_screens_20261207": {
+    "status": "LOCAL_SUBPACKAGE_NOT_ACCEPTED",
+    "branch": "feature/hr-partial-screens-20261207",
+    "routes_built": [
+      "position-definitions",
+      "training-plan",
+      "crew-qualification-review",
+      "crew-hr-dashboard"
+    ],
+    "routes_full_alias": [
+      "employment-history"
+    ],
+    "routes_still_partial": [
+      "reward-and-incentive"
+    ],
+    "route_counts": {
+      "opens": 216,
+      "alias": 25,
+      "alias_partial": 1,
+      "missing": 0
+    },
+    "deferred": [
+      "HrTalentApiTests (real PostgreSQL)",
+      "DemoFixtureCommand HrTalentFixtures (real PostgreSQL)",
+      "full frontend/backend regression at bundle gate"
+    ],
+    "phase_report": "docs/phases/HR-PARTIAL-SCREENS-20261207.md",
+    "canonical_counts_changed": false
   }
 }
