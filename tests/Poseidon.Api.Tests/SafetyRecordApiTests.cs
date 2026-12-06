@@ -101,7 +101,7 @@ public sealed partial class DirectoryWorkspaceTests
         await AssertCode(await RecordTry(c, wrong, "WITHDRAW"), HttpStatusCode.BadRequest, "invalid_reason"); wrong = await RecordStep(c, wrong, "WITHDRAW", RecordReason); Assert.Equal("WITHDRAWN", wrong.State);
         var drill = await RecordStep(c, await RecordCreate(c, vessel, SafetyRecordPolicy.Drill, new(Drill: plan)), "EXECUTE"); Assert.Contains("attendance", drill.Missing);
         await AssertCode(await RecordTry(c, drill, "SUBMIT"), (HttpStatusCode)422, "safety_record_incomplete");
-        drill = await RecordSave(c, drill, new(Drill: plan with { People = [plan.People[0] with { Attendance = "PRESENT", Performance = "SATISFACTORY" }], StartedAt = now.AddDays(-1), EndedAt = now.AddDays(-1).AddHours(1), Outcome = "COMPLETED", Result = "MET",
+        drill = await RecordSave(c, drill, new(Drill: plan with { People = [plan.People[0] with { Attendance = "PRESENT", Performance = "SATISFACTORY" }], StartedAt = now.AddDays(-1).AddHours(-1), EndedAt = now.AddDays(-1), Outcome = "COMPLETED", Result = "MET",
             FindingsComplete = true, Findings = [new("FICTIONAL door left open", "CRITICAL", "FICTIONAL briefed the team", null)], Learning = "FICTIONAL close the door first" }));
         drill = await RecordStep(c, drill, "SUBMIT"); await AssertCode(await RecordTry(c, drill, "ACCEPT", RecordReason), HttpStatusCode.Forbidden, "separation_of_duties");
         // The leader does not review the drill, in the command, in the screen flags and in the database (61.02 §8, QA M2).
