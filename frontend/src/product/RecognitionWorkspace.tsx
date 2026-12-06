@@ -52,7 +52,8 @@ export function RecognitionWorkspace() {
   const data = loaded?.data, program = data?.programs.find(p => p.id === id), nomination = data?.nominations.find(n => n.id === id), busy = command.busy || offline || command.pending !== null, open = data?.programs.filter(p => p.state === 'PUBLISHED') ?? []
   const ideaForm = idea !== null && !ideaClosed && form === null && !!data?.canNominate && open.length > 0
 
-  return <>
+  // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="recognition-main"/>
     <main id="recognition-main" tabIndex={-1} className="risk-workspace" data-testid="recognition-review">
       <EnterprisePageHeader eyebrow={x.assurance} title={title} description={<span className="risk-gate-notice">{f.noticeRecog}</span>} actions={data && !form && !offline ? <EnterpriseActions>
@@ -75,7 +76,7 @@ export function RecognitionWorkspace() {
             {id && !program && !nomination && <p role="alert">{x.e.notFound}</p>}
           </div>}
     </main>
-  </>
+  </div>
 }
 
 const missingText = (code: string, x: FollowUpCopy) => {

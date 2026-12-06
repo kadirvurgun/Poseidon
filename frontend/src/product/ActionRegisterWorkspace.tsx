@@ -38,7 +38,8 @@ export function ActionRegisterWorkspace() {
   // A register of another vessel is never shown while the chosen one is read.
   const data = loaded && loaded.vesselId === route.vessel ? loaded : null
   const rows = data?.items.filter(a => route.state === null || a.state === route.state) ?? []
-  return <>
+  // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={user} vessel={route.vessel} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="action-register-main"/>
     <main id="action-register-main" tabIndex={-1} className="ir-page" data-testid="action-plan">
       <EnterprisePageHeader eyebrow={t.safetyEyebrow} title={title} description={t.actionRegisterText}/>
@@ -65,5 +66,5 @@ export function ActionRegisterWorkspace() {
           <p className="ir-note">{t.actionRegisterNote}</p>
         </section>}
     </main>
-  </>
+  </div>
 }

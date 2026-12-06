@@ -195,6 +195,11 @@ const appRoutes: readonly AppRouteRule[] = [
 export function matchAppRoute(path: string): string | null {
     return appRoutes.find(([, matches]) => matches(path))?.[0] ?? null;
 }
+/** The page element an /app address renders, or null when no page matches (exported for the shell coverage test). */
+export function appRouteElement(path: string): JSX.Element | null {
+    const rule = appRoutes.find(([, matches]) => matches(path));
+    return rule ? rule[2](path) : null;
+}
 function AppRoutes() {
     const path = window.location.pathname;
     if (path !== '/app' && !path.startsWith('/app/'))

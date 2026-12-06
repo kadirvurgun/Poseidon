@@ -69,7 +69,8 @@ function TemplateSurface({ route, language, onLanguage, onNavigate }: { route: {
   }
   const command = (method: 'POST' | 'PUT', path: string, body: unknown, isMethod = false) => execute(freezeRiskCommand(method, path, body, 'tenant'), isMethod)
   const detail = loaded?.detail
-  return <>
+  // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="risk-template-main"/>
     <main id="risk-template-main" tabIndex={-1} className="risk-workspace">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span className="risk-gate-notice">{t.gateNotice}</span>}
@@ -97,7 +98,7 @@ function TemplateSurface({ route, language, onLanguage, onNavigate }: { route: {
         onCreate={content => command('POST', 'hse/risk-methods', { id: crypto.randomUUID(), content }, true)}
         onPublish={(m, reason) => command('POST', 'hse/risk-methods/' + m.id + '/publish', { expectedVersion: m.version, contentHash: m.hash, reason }, true)}/>}
     </main>
-  </>
+  </div>
 }
 
 function TemplateDetail({ detail, t, busy, onEdit, onCommand }: { detail: RiskTemplateDetail; t: RiskCopy; busy: boolean; onEdit: (revision: RiskTemplateDetail['revisions'][number]) => void;
