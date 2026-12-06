@@ -15,6 +15,9 @@ import { TodayOverview } from './TodayOverview';
 import { EnterpriseActions, EnterprisePagination } from './EnterprisePatterns';
 import { DateTimeText } from '../components/DateTimeText';
 import { presentTitle } from '../lib/synthetic-text';
+import { HeroTaskCard } from '../components/cards/hero-task-card';
+import { TaskQueue, kindTile, type QueueItem } from '../components/cards/task-queue';
+import { cardsCopy } from '../components/cards/cards-copy';
 const copy = localizedCopy("TodayWorkspace_tsx_copy");
 type Load<T> = {
     state: 'loading';
@@ -138,8 +141,9 @@ function TodayContext({ id, language, offline, onNavigate }: Props) {
       <p role="status">{offline ? t.offline : t.stale}</p><p>{t.read}: <DateTimeText value={data.data.readAt}/></p>
       <TodayViewStateNotice state={data.data.viewState} t={t}/>
       <TodayOverview data={data.data} language={language}/>
+      <TodayBoard data={data.data} language={language} t={t} onNavigate={onNavigate}/>
       <h3>{t.coverage}</h3><ul className="today-source-coverage">{data.data.coverage.map(c => <li key={c.source}>{t[c.source as keyof typeof t]}: {t[c.status as keyof typeof t]}</li>)}</ul>
-      {data.data.cards.items.length === 0 && <p>{t.empty}</p>}
+      {data.data.cards.items.length === 0 ? <p>{t.empty}</p> : <h3 className="today-all-items">{cardsCopy[language].allItems}</h3>}
       {data.data.cards.items.map(card => {
                 const open = expanded === card.key;
                 const disclosureId = card.key === 'regulatory-draft' ? 'today-why' : `today-why-${card.key.replace(/[^a-z0-9-]/g, '-')}`;
@@ -161,6 +165,34 @@ function TodayContext({ id, language, offline, onNavigate }: Props) {
       <EnterprisePagination label={localizedText(language, "pairs.m_790248ce9984ffa4")} previous={t.previousCards} next={t.nextCards} previousDisabled={offline || cardOffset === 0} nextDisabled={offline || !data.data.cards.hasMore || cardOffset >= 100000} onPrevious={() => { setExpanded(null); setWhy({ state: 'loading' }); setData({ state: 'loading' }); setCardOffset(v => Math.max(0, v - 25)); }} onNext={() => { setExpanded(null); setWhy({ state: 'loading' }); setData({ state: 'loading' }); setCardOffset(v => v + 25); }}/>
     </>}
   </section>;
+}
+// DESIGN-WAVE3-20261206 (Bugun.dc.html): the first returned item (server order: Attention, Review, Advisory) leads as the hero;
+// the rest follow in "Sırada" tabs by the same priorities. Nothing is added, ranked or coloured green by the browser: the
+// hero action is the item's own link, and the detailed cards with their "Why?" disclosure stay below.
+function TodayBoard({ data, language, t, onNavigate }: {
+    data: service.Today;
+    language: AppLocale;
+    t: Record<keyof typeof copy.en, string>;
+    onNavigate: (href: string) => void;
+}) {
+    const c = cardsCopy[language], items = data.cards.items;
+    if (items.length === 0)
+        return null;
+    const [first, ...rest] = items;
+    const word = (key: string) => t[key as keyof typeof t] ?? key;
+    const tugRef = (key: string) => key.startsWith('tug-job:') ? ` · ${key.slice('tug-job:'.length, 'tug-job:'.length + 8)}` : '';
+    const open = (href: string) => (event: { preventDefault: () => void }) => { event.preventDefault(); onNavigate(href); };
+    const queue = (priority: string): QueueItem[] => rest.filter(card => card.priority === priority).map(card => ({
+        id: card.key, kind: kindTile(word(card.source)), kindLabel: word(card.source), title: `${word(card.source)}${tugRef(card.key)}`,
+        meta: `${word(card.reason)} · ${word(card.nextAction)}`, status: { label: word(card.priority), tone: todayPriorityTone(card.priority) },
+        href: card.href, onOpen: () => onNavigate(card.href),
+    }));
+    return <div className="today-board today-board-single" data-testid="today-board">
+      <HeroTaskCard aria-label={c.heroTop} eyebrow={c.heroTop} status={{ label: word(first.priority), tone: todayPriorityTone(first.priority) }}
+        reference={word(first.sourceRef.owner)} title={`${word(first.source)}${tugRef(first.key)}`} note={`${c.reason}: ${word(first.reason)}`}
+        actions={<a href={first.href} onClick={open(first.href)}>{word(first.nextAction)}<ArrowUpRight aria-hidden="true"/></a>}/>
+      <TaskQueue title={c.queueTitle} emptyNote={c.queuePageNote} tabs={['Attention', 'Review', 'Advisory'].map(priority => ({ id: priority, label: word(priority), items: queue(priority) }))}/>
+    </div>;
 }
 function TodayError({ code, contract, retry, offline, t }: {
     code: number;

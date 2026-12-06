@@ -1,4 +1,4 @@
-import { useCallback, useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent, type ReactNode } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { useAppLanguage, type Locale } from '../i18n'
@@ -31,6 +31,12 @@ import { searchWorkspace, type SearchItem } from './workspace-search-api'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { presentText } from '../lib/present-value'
+import { EntityCard, type EntityFact } from '../components/cards/entity-card'
+import { FleetList } from '../components/cards/fleet-list'
+import { HeroTaskCard } from '../components/cards/hero-task-card'
+import { TaskQueue, kindTile, type QueueItem } from '../components/cards/task-queue'
+import { cardsCopy, monogram } from '../components/cards/cards-copy'
+import type { BadgeTone } from '../components/ui/badge'
 
 // SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126, the record screens of SCREENS-VOYAGE and SCREENS-CYBER, and the read-only screens of SCREENS-READONLY-A, SCREENS-READONLY-B and SCREENS-COMPLIANCE-2, over one server read. The server chooses the sections of each role;
 // this file only lays them out. Colour marks a due date in the past or a declared critical severity, never "safe".
@@ -174,9 +180,17 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
   const cyber = cyberSections(data.screenId, data.vesselId).filter(key => data.sections.some(s => s.key === key))
   const cargo = data.sections.some(s => s.key === cargoSection(data.screenId)) ? cargoSection(data.screenId) : undefined
   const shipOwn = shipSections(data.screenId, data.vesselId, data.sections.map(s => s.key))
+  // DESIGN-WAVE3-20261206 (Bugun.dc.html "Filom"): the vessel choice is the caller's fleet list; the server returned these vessels.
   if (scope === 'VESSEL_REQUIRED' && !data.vesselId) return <section className="technical-panel"><p>{c.chooseVessel}</p>
-    {!data.vessels.length ? <p role="status">{t.noVessels}</p> : <ul className="technical-list">{data.vessels.map(v =>
-      <li key={v.id}><Button variant="link" onClick={() => onNavigate(`${path}?vessel=${v.id}`)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
+    {!data.vessels.length ? <p role="status">{t.noVessels}</p> : <FleetList title={cardsCopy[language].fleetTitle} items={data.vessels.map(v =>
+      ({ id: v.id, kind: v.kind, name: `${v.code} · ${v.name}`, onOpen: () => onNavigate(`${path}?vessel=${v.id}`) }))}/>}</section>
+  const contextFacts = data.context.length > 0 && <dl className="command-facts">{data.context.map(f => <div key={f.key} data-state={f.state}><dt>{contextText(language, f.key)}</dt>
+      <dd>{f.value !== null && f.value !== undefined ? presentText(f.value, language) : (f.state === 'WITHHELD' ? t.withheld : f.state === 'UNREADABLE' ? c.unreadable : t.val_NOT_RECORDED)}</dd></div>)}</dl>
+  const card = !!data.vesselId && vesselCardScreens.includes(data.screenId) && !own && !cyber.length && !cargo && !shipOwn.length
+  const groups = (only: string) => sectionGroups.filter(group => !only || group === only).map(group => { const sections = data.sections.filter(s => s.group === group && s.key !== ownSection(data.screenId) && !cyber.includes(s.key) && s.key !== cargo && !shipOwn.includes(s.key)); return sections.length > 0 &&
+      <section key={group} aria-labelledby={'command-' + group} data-group={group}><h2 id={'command-' + group}>{pick(c, 'group_' + group)}</h2>
+        {sections.map(s => <SectionPanel key={s.key} section={s} folded={queued} data={data} t={t} c={c} language={language} onNavigate={onNavigate}/>)}</section> })
+  if (card) return <VesselCard data={data} t={t} c={c} language={language} onNavigate={onNavigate} context={contextFacts} groups={groups} path={path}/>
   return <>
     {data.vesselId ? <div className="technical-actions"><strong>{data.vessels[0]?.code} · {data.vessels[0]?.name}</strong>
         <Button variant="outline" size="sm" onClick={() => onNavigate(path)}>{scope === 'VESSEL_REQUIRED' ? c.changeVessel : t.allVessels}</Button></div>
@@ -184,8 +198,7 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
           <option value="">{t.allVessels}</option>{data.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></EnterpriseField>}
     <p className="technical-note">{t.asOf}: <DateTimeText value={data.asOf}/> · {t.basis}</p>
     <p className="technical-banner">{own || cyber.length > 0 || cargo || shipOwn.length > 0 ? voyageCopy[language].notice : c.notice}</p>
-    {data.context.length > 0 && <dl className="command-facts">{data.context.map(f => <div key={f.key} data-state={f.state}><dt>{contextText(language, f.key)}</dt>
-      <dd>{f.value !== null && f.value !== undefined ? presentText(f.value, language) : (f.state === 'WITHHELD' ? t.withheld : f.state === 'UNREADABLE' ? c.unreadable : t.val_NOT_RECORDED)}</dd></div>)}</dl>}
+    {contextFacts}
     {data.screenId === 'command-center' && data.canSearch && <CommandSearch language={language} onNavigate={onNavigate}/>}
     {(data.screenId === 'poseidon-copilot' || data.screenId === 'regulatory-ai-governance') && <><MachineBoundaries f={followUp[language]}/>
       <CopilotPanel key={data.screenId + data.vesselId} ask={data.screenId === 'poseidon-copilot'} vessel={data.vesselId} language={language} onNavigate={onNavigate}/></>}
@@ -195,17 +208,62 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
       : data.openTasks.partial ? fill(t.atLeast, { value: data.openTasks.value }) : data.openTasks.value}</strong></p>}
     {data.indicators.length > 0 && <Indicators data={data} t={t} c={c} onNavigate={onNavigate}/>}
     {queued && <section className="technical-panel" aria-labelledby="command-queue" data-testid="command-queue"><h2 id="command-queue">{c.queueTitle}</h2><p className="technical-note">{c.queueNote}</p>
-      {data.queue.length ? <RowTable rows={data.queue} data={data} t={t} c={c} language={language} onNavigate={onNavigate} withSection/> : <p role="status">{c.emptyList}</p>}</section>}
+      {data.screenId === 'production-home' && data.queue.length ? <QueueBoard data={data} t={t} c={c} language={language} onNavigate={onNavigate}/>
+        : data.queue.length ? <RowTable rows={data.queue} data={data} t={t} c={c} language={language} onNavigate={onNavigate} withSection/> : <p role="status">{c.emptyList}</p>}</section>}
     {own && data.vesselId && <VoyageRecordsPanel key={own + data.vesselId} screen={own} vessel={data.vesselId} language={language}/>}
     {cyber.length > 0 && <CyberRecordsPanel key={data.screenId + data.vesselId} sections={cyber} vessel={data.vesselId} language={language} onNavigate={onNavigate}/>}
     {cargo && data.vesselId && <CargoRecordsPanel key={data.screenId + data.vesselId} screen={data.screenId} vessel={data.vesselId} language={language} onNavigate={onNavigate}/>}
     {shipOwn.length > 0 && data.vesselId && <ShipRecordsPanel key={data.screenId + data.vesselId} screen={data.screenId} sections={shipOwn} vessel={data.vesselId} language={language}/>}
-    {sectionGroups.map(group => { const sections = data.sections.filter(s => s.group === group && s.key !== ownSection(data.screenId) && !cyber.includes(s.key) && s.key !== cargo && !shipOwn.includes(s.key)); return sections.length > 0 &&
-      <section key={group} aria-labelledby={'command-' + group} data-group={group}><h2 id={'command-' + group}>{pick(c, 'group_' + group)}</h2>
-        {sections.map(s => <SectionPanel key={s.key} section={s} folded={queued} data={data} t={t} c={c} language={language} onNavigate={onNavigate}/>)}</section> })}
+    {groups('')}
     {data.links.length > 0 && <nav className="technical-panel" aria-label={c.related}><h2>{c.related}</h2><ul className="command-links">{data.links.map(l =>
       <li key={l.key}><Button variant="link" onClick={() => onNavigate(l.href)}>{linkText(language, l.key)}</Button></li>)}</ul></nav>}
   </>
+}
+
+// DESIGN-WAVE3-20261206 (GemiKarti.dc.html): the vessel screens as one vessel card. Figures are section totals the server
+// read; a source it could not read shows "Unknown", never 0. Recorded profile values are declared, not verified.
+const vesselCardScreens: readonly CommandScreenId[] = ['vessel-dashboard', 'my-vessel']
+const rowTone = (row: CommandRow): BadgeTone => row.severity === 'CRITICAL' || row.reasons.includes('OVERDUE') ? 'danger' : row.severity ? 'warning' : 'neutral'
+function VesselCard({ data, t, c, language, onNavigate, context, groups, path }: ViewProps & { context: ReactNode; groups: (only: string) => ReactNode; path: string }) {
+  const k = cardsCopy[language], vessel = data.vessels[0], [tab, setTab] = useState('')
+  const present = sectionGroups.filter(g => data.sections.some(s => s.group === g))
+  const facts: EntityFact[] = data.sections.filter(s => s.kind !== 'RECORD').slice(0, 4).map(s => ({ id: s.key, label: sectionText(language, s.key),
+    value: s.state === 'AVAILABLE' && s.total !== null ? (s.partial ? fill(t.atLeast, { value: s.total }) : s.total) : null,
+    tone: s.state === 'AVAILABLE' && s.total ? (s.kind === 'EXCEPTION' ? 'warning' : undefined) : undefined }))
+  return <>
+    <p className="technical-note">{t.asOf}: <DateTimeText value={data.asOf}/> · {t.basis}</p>
+    <p className="technical-banner">{c.notice}</p>
+    <EntityCard data-testid="vessel-card" monogram={monogram(vessel?.name, 3)} title={vessel?.name ?? ''} meta={[vessel?.code, vessel?.kind === 'Tug' ? t.val_TUG : t.val_SHIP].filter(Boolean).join(' · ')}
+      actions={<Button variant="outline" size="sm" onClick={() => onNavigate(path)}>{c.changeVessel}</Button>}
+      facts={facts} factsLabel={k.keyFigures} tabs={[{ id: '', label: k.all }, ...present.map(g => ({ id: g, label: pick(c, 'group_' + g) ?? g, count: data.sections.filter(s => s.group === g).length }))]}
+      activeTab={tab} onTabChange={setTab} tabsLabel={k.tabs}
+      aside={<><h3>{k.vesselInfo}</h3><Badge tone="unknown">{k.declaredUnverified}</Badge>{context || <p className="technical-note">{t.val_NOT_RECORDED}</p>}</>} asideLabel={k.vesselInfo}>
+      {data.indicators.length > 0 && !tab && <Indicators data={data} t={t} c={c} onNavigate={onNavigate}/>}
+      {groups(tab)}
+      {data.links.length > 0 && !tab && <nav className="technical-panel" aria-label={c.related}><h2>{c.related}</h2><ul className="command-links">{data.links.map(l =>
+        <li key={l.key}><Button variant="link" onClick={() => onNavigate(l.href)}>{linkText(language, l.key)}</Button></li>)}</ul></nav>}
+    </EntityCard>
+  </>
+}
+
+// DESIGN-WAVE3-20261206 (Bugun.dc.html): the production home queue as the next item and "Sırada" tabs by list. The server order
+// (nearest due date first) is kept; the hero is that first row, not a choice of the browser.
+function QueueBoard({ data, c, language, onNavigate }: ViewProps) {
+  const k = cardsCopy[language], [first, ...rest] = data.queue, vessels = new Map(data.vessels.map(v => [v.id, v]))
+  const label = (r: CommandRow) => [r.reference, titleText(language, r)].filter(Boolean).join(' · ') || c.openRecord
+  const meta = (r: CommandRow) => [sectionText(language, r.section), r.vesselId && !data.vesselId ? vessels.get(r.vesselId)?.code : null].filter(Boolean).join(' · ')
+  const item = (r: CommandRow): QueueItem => ({ id: [r.section, r.sourceId, r.reference].join(), kind: kindTile(sectionText(language, r.section)), kindLabel: sectionText(language, r.section),
+    title: label(r), meta: <>{meta(r)}{r.dueDate && <> · {c.colDue}: <DateTimeText value={r.dueDate}/></>}</>, status: { label: rowStateText(language, r), tone: rowTone(r) },
+    onOpen: r.href ? () => onNavigate(r.href!) : undefined })
+  const lists = [...new Set(rest.map(r => r.section))]
+  return <div className="today-board today-board-single" data-testid="queue-board">
+    <HeroTaskCard aria-label={k.heroNext} eyebrow={k.heroNext} status={{ label: rowStateText(language, first), tone: rowTone(first) }} reference={sectionText(language, first.section)}
+      title={label(first)} dueLabel={c.colDue} due={first.dueDate ? <DateTimeText value={first.dueDate}/> : undefined}
+      note={first.reasons.length ? first.reasons.map(x => reasonText(language, x)).join(' · ') : undefined}
+      actions={first.href ? <a href={first.href} onClick={e => { e.preventDefault(); onNavigate(first.href!) }}>{k.openRecord}</a> : undefined}/>
+    <TaskQueue title={k.queueTitle} emptyNote={c.emptyList} tabs={[{ id: '', label: k.all, items: rest.map(item) },
+      ...lists.map(section => ({ id: section, label: sectionText(language, section), items: rest.filter(r => r.section === section).map(item) }))]}/>
+  </div>
 }
 
 // 17.01 §32-33 and 60.03: the limits of machine assistance.
