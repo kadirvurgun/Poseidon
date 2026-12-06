@@ -1003,9 +1003,10 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             ReportSchedule r => new(null, r.DefinitionId, "ReportSchedule", Before(), r.Revision, Fields(
                 Field("Revision", Before() is { } b ? Number(b) : null, Number(r.Revision)), Field("Cadence", null, Closed(r.Cadence, Poseidon.Domain.ReportDesignPolicy.Cadences)),
                 Field("Active", null, r.Active ? "True" : "False"))),
+            // A stored run is append-only and bound to its definition (the resource); a retention removal keeps that binding as its before side.
             ReportRun r => new(null, r.DefinitionId, "ReportRun", null, null, Fields(
                 Field("Trigger", null, Closed(r.Trigger, Poseidon.Domain.ReportDesignPolicy.Triggers)), Field("State", null, Closed(r.State, Poseidon.Domain.ReportDesignPolicy.RunStates)),
-                Field("Result", null, null, "ValuesWithheld"))),
+                Field("Result", null, null, "ValuesWithheld"), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
             TenantBranding t => new(null, t.TenantId, "TenantBranding", Before(), t.Revision, Fields(
                 Field("Revision", Before() is { } b ? Number(b) : null, Number(t.Revision)), Field("Palette", null, Closed(t.Palette, Poseidon.Domain.TenantBrandingPolicy.Palettes)),
                 Field("Mode", null, Closed(t.Mode, Poseidon.Domain.TenantBrandingPolicy.Modes)), Field("Names", null, null, "ValuesWithheld"))),
@@ -1017,6 +1018,15 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     {
         long? Before(string property) => entry.State == EntityState.Added ? null : (long?)entry.Property(property).OriginalValue;
         string? BeforeState(string property, string[] allowed) => entry.State == EntityState.Added ? null : Closed((string)entry.Property(property).OriginalValue!, allowed);
+        // The tracked permit head saved in the same unit of work; without a revision step there is no lineage to claim.
+        (long Before, long After)? PermitRevision(WorkPermitIsolation point)
+        {
+            var head = entry.Context.ChangeTracker.Entries<WorkPermit>().FirstOrDefault(p => p.State == EntityState.Modified &&
+                p.Entity.TenantId == point.TenantId && p.Entity.VesselId == point.VesselId && p.Entity.Id == point.PermitId);
+            if (head == null) return null;
+            var before = (long)head.Property(nameof(WorkPermit.Revision)).OriginalValue!;
+            return head.Entity.Revision > before && before >= 0 ? (before, head.Entity.Revision) : null;
+        }
         var states = Poseidon.Domain.RiskPolicy.AssessmentStates; var templates = Poseidon.Domain.RiskPolicy.TemplateStates;
         return entry.Entity switch
         {
@@ -1071,7 +1081,10 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             WorkPermitEvent x => new(x.VesselId, x.PermitId, "WorkPermitEvent", null, x.Revision, Fields(
                 Field("Revision", null, Number(x.Revision)), Field("Action", null, Closed(x.Action, Poseidon.Domain.PermitToWorkPolicy.EventActions)),
                 Field("State", null, Closed(x.State, Poseidon.Domain.PermitToWorkPolicy.States)), Field("Reason", null, null, "ValuesWithheld"), Field("ContentJson", null, null, "RevisionReference"))),
-            WorkPermitIsolation x => new(x.VesselId, x.PermitId, "WorkPermitIsolation", null, null, Fields(
+            // An isolation point changes only together with its permit head (one permit revision per command), so the row carries that
+            // revision lineage: an added point has no before side, a changed point moves the permit from its original to its new revision.
+            WorkPermitIsolation x => new(x.VesselId, x.PermitId, "WorkPermitIsolation",
+                entry.State == EntityState.Added ? null : PermitRevision(x)?.Before, PermitRevision(x)?.After, Fields(
                 Field("State", BeforeState("State", Poseidon.Domain.PermitToWorkPolicy.IsolationStates), Closed(x.State, Poseidon.Domain.PermitToWorkPolicy.IsolationStates)),
                 Field("Description", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
             WorkPermitGasReading x => new(x.VesselId, x.PermitId, "WorkPermitGasReading", null, null, Fields(
