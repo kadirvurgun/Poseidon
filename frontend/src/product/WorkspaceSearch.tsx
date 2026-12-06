@@ -117,7 +117,7 @@ export function WorkspaceSearch({ language, onNavigate, onClose, authorization, 
     return <dialog className="workspace-search command-palette" ref={dialog} aria-labelledby="workspace-search-title" onCancel={e => { e.preventDefault(); onClose(); }}>
     <div className="command-palette-head">
       <h2 id="workspace-search-title">{localizedText(en, "pairs.m_a959c1a640f4b9b6")}</h2>
-      <button type="button" className="command-palette-close" onClick={onClose}><X aria-hidden="true"/>{localizedText(en, "pairs.m_99627faa6a096fa8")}</button>
+      <button type="button" className="command-palette-close" aria-label={localizedText(en, "pairs.m_99627faa6a096fa8")} title={localizedText(en, "pairs.m_99627faa6a096fa8")} onClick={onClose}><X aria-hidden="true"/></button>
     </div>
     <form className="command-palette-form" onSubmit={e => { e.preventDefault(); if (!offline && allowed) {
         setSearch(query.trim());

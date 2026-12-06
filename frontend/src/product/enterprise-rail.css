@@ -40,6 +40,9 @@
   .product-shell.enterprise-shell .enterprise-sidebar:has(.enterprise-rail-nav[data-collapsed]),
   .product-shell.enterprise-shell .enterprise-sidebar:has(.enterprise-rail-nav[data-collapsed]) .enterprise-nav-scroll { overflow: visible; }
   .enterprise-sidebar:has(.enterprise-rail-nav[data-collapsed]) .enterprise-brand-row { justify-content: center; padding: 0; }
+  /* The folded brand mark sits centred over the rail (design-shell.css row padding has the same specificity and loads later). */
+  .product-shell.enterprise-shell .enterprise-sidebar:has(.enterprise-rail-nav[data-collapsed]) .enterprise-brand-row { justify-content: center; padding: 0; }
+  .product-shell.enterprise-shell .enterprise-sidebar:has(.enterprise-rail-nav[data-collapsed]) .enterprise-brand { flex: 0 0 auto; gap: 0; justify-content: center; }
   .enterprise-sidebar:has(.enterprise-rail-nav[data-collapsed]) .enterprise-brand > span:not(.enterprise-brand-mark),
   .enterprise-sidebar:has(.enterprise-rail-nav[data-collapsed]) .enterprise-sidebar-footer > div { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .enterprise-sidebar:has(.enterprise-rail-nav[data-collapsed]) .enterprise-sidebar-footer { justify-content: center; padding-inline: 0; }

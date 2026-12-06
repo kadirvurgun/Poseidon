@@ -169,3 +169,16 @@
   .workspace-search .command-palette-foot > :not(:last-child) { display: none; }
 }
 @media (pointer: coarse) { .workspace-search .command-palette-option { min-height: 48px; } }
+
+/* ---- PO visual review 06.12 ---- */
+/* Close is an icon-only X in the top-right corner everywhere (accessible name kept in aria-label). */
+.product-shell .workspace-search .command-palette-close, .workspace-search .command-palette-close { display: inline-grid; place-items: center; flex: none; inline-size: 36px; block-size: 36px; min-height: 36px; min-width: 36px; margin-inline-start: auto; padding: 0; border: 0; border-radius: var(--radius-field); background: transparent; color: var(--muted-foreground); box-shadow: none; cursor: pointer; }
+.workspace-search .command-palette-close:hover { background: var(--accent); color: var(--foreground); }
+.workspace-search .command-palette-close:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.workspace-search .command-palette-close svg { inline-size: 18px; block-size: 18px; }
+/* Checkboxes and radios stay native-sized controls on every screen; a text-field width/min-height/padding must never
+   inflate them. The 44px touch target on coarse pointers stays on the label (enterprise.css). */
+.product-shell input:is([type="checkbox"], [type="radio"]), .enterprise-shell input:is([type="checkbox"], [type="radio"]) {
+  flex: 0 0 auto !important; inline-size: 18px !important; block-size: 18px !important; min-inline-size: 18px !important; min-block-size: 0 !important; min-height: 0 !important; max-inline-size: 18px !important;
+  margin: 0; padding: 0 !important; border-radius: 4px; box-shadow: none !important; vertical-align: middle; accent-color: var(--primary); cursor: pointer; }
+@media (pointer: coarse) { .product-shell input:is([type="checkbox"], [type="radio"]), .enterprise-shell input:is([type="checkbox"], [type="radio"]) { inline-size: 22px !important; block-size: 22px !important; min-inline-size: 22px !important; max-inline-size: 22px !important; } }
