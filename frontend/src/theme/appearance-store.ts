@@ -10,7 +10,7 @@ export type AppearanceInput = Readonly<{ mode: AppearanceMode; palette: Palette;
 export const appearanceKey = 'poseidon.appearance.v2'
 export const legacyAppearanceKey = 'poseidon.appearance.v1'
 export const appearanceSchemaVersion = 2
-export const defaultAppearance: Appearance = { mode: 'system', palette: 'emerald', custom: defaultCustomTheme }
+export const defaultAppearance: Appearance = { mode: 'system', palette: 'harbor', custom: defaultCustomTheme }
 const defaults = defaultAppearance
 
 function record(value: string | null): Record<string, unknown> | null {

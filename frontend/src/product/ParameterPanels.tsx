@@ -8,6 +8,7 @@ import { localToIso, type AdminCommand } from './user-admin-api'
 import { EffectiveView, RevisionBadge, RiskBadge, ScopeView, StatusBadge, ValueView, When, localZone, word, type Copy } from './parameter-view'
 import { inheritAllowed, parameterApi, parseInteger, reasonValid, revisionRefValid, selectorValue, type Change, type ChangePage, type ChangeSummary, type Context, type Definition,
   type Effective, type Inventory, type InventoryItem, type ParameterValue, type Revision, type RevisionRef, type Scope, type ValueMode } from './parameter-api'
+import { SystemValue } from '../components/CodeLabel'
 
 const base = '/app/tenant-configuration'
 type Move = (href: string) => void
@@ -54,7 +55,7 @@ function ContextFields({ t, item, form, onChange, offered, prefix, disabled = fa
     {(form.scopeKind === 'COMPANY' || form.scopeKind === 'VESSEL') &&
       <ScopeTarget key={form.scopeKind} t={t} kind={form.scopeKind} value={form.scopeId} onChange={scopeId => onChange({ ...form, scopeId })} prefix={prefix} disabled={disabled}/>}
     {item.writable && item.requiredSelectors.map(name => { const value = form.selectors[name] ?? '', id = `${prefix}-s-${name}`
-      return <div key={name} className="parameter-field"><label htmlFor={id}>{t.selector}: <code>{name}</code></label>
+      return <div key={name} className="parameter-field"><label htmlFor={id}>{t.selector}: <SystemValue value={name}/></label>
         <input id={id} required maxLength={128} autoComplete="off" value={value} disabled={disabled} aria-invalid={value !== '' && !selectorValue(value)} aria-describedby={id + '-hint'}
           onChange={e => onChange({ ...form, selectors: { ...form.selectors, [name]: e.target.value } })}/>
         <small id={id + '-hint'}>{t.selectorHint}</small></div> })}
@@ -67,13 +68,13 @@ function Facts({ t, item }: { t: Copy; item: InventoryItem }) {
     [t.sourceDocument, <span className="parameter-wrap">{item.ownerDocument ?? t.notDeclared}</span>],
     [t.locator, <code>54.01 {item.sourceLocator}</code>],
     [t.kind, word(t, 'kind_' + item.classification)],
-    [t.valueType, <><code>{item.valueType ?? t.notDeclared}</code>{item.unit && <> · {word(t, 'unit_' + item.unit)}</>}</>],
+    [t.valueType, <><SystemValue value={item.valueType ?? t.notDeclared}/>{item.unit && <> · {word(t, 'unit_' + item.unit)}</>}</>],
     [t.range, item.minimum !== null || item.maximum !== null ? `${item.minimum ?? '…'} – ${item.maximum ?? '…'}` : t.notDeclared],
     [t.risk, <RiskBadge t={t} risk={item.risk}/>],
     [t.scope, item.allowedScopes.map(s => word(t, 'scope_' + s)).join(', ') || t.notDeclared],
-    [t.selector, item.requiredSelectors.length ? <code>{item.requiredSelectors.join(', ')}</code> : t.none],
+    [t.selector, item.requiredSelectors.length ? <SystemValue value={item.requiredSelectors.join(', ')}/> : t.none],
     [t.fallback, word(t, 'fallback_' + item.fallback)],
-    [t.sourceDefault, item.sourceDefault === null ? t.none : <><code>{item.sourceDefault}</code> <small>{t.defaultNotActive}</small></>]]
+    [t.sourceDefault, item.sourceDefault === null ? t.none : <><SystemValue value={item.sourceDefault}/> <small>{t.defaultNotActive}</small></>]]
   return <dl className="parameter-facts">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
 }
 
@@ -200,7 +201,7 @@ export function DraftForm({ t, lang, item, definitionVersion, canResolve, change
           <option value="false">{t.no}</option></select></>}
       {mode === 'VALUE' && item.valueType === 'REVISION_REF' && <fieldset><legend>{t.refLegend}</legend>
         <p><small>{t.refHint}</small></p>
-        <p>{t.ref_ownerDomain}: <code>{item.ownerDomain}</code></p>
+        <p>{t.ref_ownerDomain}: <SystemValue value={item.ownerDomain}/></p>
         {refFields.map(f => <div key={f} className="parameter-field"><label htmlFor={'pm-d-' + f}>{word(t, 'ref_' + f)}</label>
           <input id={'pm-d-' + f} required maxLength={64} autoComplete="off" spellCheck={false} value={ref[f]} disabled={busy}
             aria-invalid={ref[f] !== '' && !revisionRefValid({ ...validRef, [f]: ref[f] })} onChange={e => { setRef({ ...ref, [f]: e.target.value.trim() }); edited() }}/></div>)}</fieldset>}
@@ -246,7 +247,7 @@ export function ChangeDetail({ t, lang, change, summary, item, inventory, actorI
         <div><h4>{t.selectedValue}</h4>{current ? <ValueView t={t} value={current.value} unit={unit} inherit={current.valueMode === 'INHERIT'}/> : <p>{t.noValue}</p>}</div>
         <div><h4>{t.newValue}</h4><ValueView t={t} value={pending.value} unit={unit} inherit={pending.valueMode === 'INHERIT'}/></div></div>
       <p>{t.effectiveFrom}: <When lang={lang} value={pending.effectiveFrom}/>{pending.effectiveTo && <> · {t.effectiveTo}: <When lang={lang} value={pending.effectiveTo}/></>}</p>
-      <p>{t.author}: <code>{pending.authorId.slice(0, 8)}</code> · {t.reason}: <span className="parameter-wrap">{pending.reason}</span></p>
+      <p>{t.author}: <SystemValue value={pending.authorId.slice(0, 8)}/> · {t.reason}: <span className="parameter-wrap">{pending.reason}</span></p>
       <p role="note" data-state="not-configured">{t.impactMissing}</p>
       {own && <p role="note" data-state="own-proposal">{t.ownProposal}</p>}
       {synthetic && <p role="note" data-state="synthetic">{t.code_synthetic_not_approvable}</p>}
@@ -272,12 +273,12 @@ export function ChangeDetail({ t, lang, change, summary, item, inventory, actorI
           <div><dt>{t.recordedAt}</dt><dd><When lang={lang} value={r.authoredAt}/></dd></div>
           <div><dt>{t.effectiveFrom}</dt><dd><When lang={lang} value={r.decision?.selectedFrom ?? r.effectiveFrom}/></dd></div>
           {r.effectiveTo && <div><dt>{t.effectiveTo}</dt><dd><When lang={lang} value={r.effectiveTo}/></dd></div>}
-          <div><dt>{t.author}</dt><dd><code>{r.authorId.slice(0, 8)}</code></dd></div>
+          <div><dt>{t.author}</dt><dd><SystemValue value={r.authorId.slice(0, 8)}/></dd></div>
           <div><dt>{t.reason}</dt><dd className="parameter-wrap">{r.reason}</dd></div>
           {r.decision && <>
-            <div><dt>{t.approver}</dt><dd><code>{r.decision.deciderId.slice(0, 8)}</code> · <When lang={lang} value={r.decision.decidedAt}/></dd></div>
+            <div><dt>{t.approver}</dt><dd><SystemValue value={r.decision.deciderId.slice(0, 8)}/> · <When lang={lang} value={r.decision.decidedAt}/></dd></div>
             <div><dt>{t.decisionReason}</dt><dd className="parameter-wrap">{r.decision.reason}</dd></div></>}
-          <div><dt>SHA-256</dt><dd><code>{r.contentHash}</code></dd></div>
+          <div><dt>SHA-256</dt><dd><SystemValue value={r.contentHash}/></dd></div>
         </dl>
         {inventory.canDraft && item?.writable && r.state !== 'IN_REVIEW' && !pending &&
           <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => move(`${base}/new/${change.key}?change=${change.id}&revision=${r.id}`)}>{t.rollback}</Button>}

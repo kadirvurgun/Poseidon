@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
-This page shows what the cyber records of **one ship** prove, and what is missing. The result is **Not met** or **Unknown**. A positive result does not exist.
+This page shows what the cyber records of **one ship** prove, and what is missing. The result is **Met**, **Not met** or **Unknown**. It is calculated again each time the page is read.
 
 ## Who uses it
 - **Master and Technical Superintendent:** to see which records are missing.
@@ -25,16 +25,19 @@ This page shows what the cyber records of **one ship** prove, and what is missin
 4. Come back to the page and press **Refresh**.
 
 ## What the states mean
-- **Not met:** a reviewed control is not implemented, or a record states an effect on safety that has occurred.
-- **Unknown:** something is missing, not reviewed, not verified or not visible to you.
+- **Met:** the company list is approved; every required control and access review is approved, implemented, recent and has verified evidence; every system that needs one has a recent restore test inside the targets; all systems are classified and no case is open.
+- **Not met:** a reviewed control is not implemented, a record states an effect on safety that has occurred, or the newest restore test missed a target.
+- **Unknown:** something is missing, too old, not reviewed, not verified or not visible to you.
 
 ## What you cannot do / caution
-- The page only reads. It gives no score and no percentage, and it releases no ship.
-- Every ship stays at least **Unknown**, because the product has no list of required controls, no approved recovery objective, no restore test and no access review.
+- The page only reads. It gives no score and no percentage, and it releases no ship. **Met** belongs to the company list; it is not a class or flag approval.
+- Without an approved list of required controls every ship stays **Unknown**. The list is entered under **Company rules**.
 
 ## If something goes wrong
 - **The data could not be read:** check your connection and press **Try again**.
 - **You do not have permission for this information:** check your role; contact your tenant administrator if needed (13.03 §10).
 - **A reason names a source you may not read:** ask a person with that permission to look at it.
+- **A system was lowered after the list was approved:** the result stays **Unknown** until a newer list is approved, so a failed test cannot disappear by lowering the system.
+- **Linked evidence is not current, not verified or not open to you:** the control counts only with current, verified evidence you may open.
 
 ## Related pages

@@ -24,7 +24,7 @@ Bu sayfa, gönderilmiş bir römorkör işi için **römorkaj risk ve brifing ka
 1. Üst satırda **Durum**, **Revizyon**, **Teyit**, **Risk durumu** ve **Plan durumu** bilgilerini okuyun.
 2. **Hazırlık girdisi (eksik brifing READY durumunu engeller)** listesinde hazırlık kapısına giden sonuçları ve gerekçe kodlarını görün.
 3. **Brifingde teyit edilen koşullar** (hava durumu, akıntı, görüş mesafesi), **Tehlikeler**, **Önleyici bariyerler**, **Hafifletici bariyerler**, **İşi durdurma yetkisi** ve **Acil durum düzenlemeleri** bölümlerini doldurun.
-4. **Bağlı risk değerlendirmesi kimliği** alanına risk değerlendirmesini girin; **Katılımcılar** bölümünde **Ekle** ile her katılımcının **Kişi kimliği** ve **Rol** bilgisini ekleyin.
+4. **Risk değerlendirmesi** alanından kaydı numarası ve adıyla seçin; **Katılımcılar** bölümünde **Ekle** ile her **Kişi** ve **Rol** için listeden seçim yapın. Yalnız bu işi okuyabilen kişiler listelenir. İsim görme yetkiniz yoksa rol ve kısa kayıt numarası görünür.
 5. **Taslak oluştur** veya **Taslağı kaydet** ile kaydedin; **Gönderim öncesi eksikler** listesi boşalınca **Görevlendirme** seçip **Brifingi yayınla** düğmesine basın.
 6. Katılımcı olarak yayımlanan revizyonu okuyun ve **Teyit et** düğmesine basın. Katılmıyorsanız en az 10 karakterlik **Gerekçe** yazıp **İtiraz et** düğmesine basın.
 7. Brifingi değiştirmek gerekirse gerekçe yazıp **Değiştir** düğmesini kullanın. **Teyitler** ve **Revizyonlar** listeleri geçmişi gösterir.

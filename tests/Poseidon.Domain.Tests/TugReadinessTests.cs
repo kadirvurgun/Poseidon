@@ -191,7 +191,9 @@ public sealed class TugReadinessTests
 
     [Fact]
     public void Invalid_tow_declarations_are_refused() {
-        Assert.Contains("kind", TowEquipmentPolicy.Invalid(Winch() with { Kind = "Fender" }));
+        Assert.Contains("kind", TowEquipmentPolicy.Invalid(Winch() with { Kind = "Anchor" }));
+        // 60.02 paragraph 520: a fender can be recorded, but a tug without such a record has no new open point.
+        Assert.DoesNotContain("kind", TowEquipmentPolicy.Invalid(Winch() with { Kind = TowEquipmentPolicy.Fender })); Assert.DoesNotContain(TowEquipmentPolicy.Fender, TowEquipmentPolicy.Kinds);
         Assert.Contains("condition", TowEquipmentPolicy.Invalid(Winch("Fine")));
         Assert.Contains("next_test_due", TowEquipmentPolicy.Invalid(Winch() with { NextTestDue = new DateOnly(2025, 1, 1) }));
         Assert.Empty(TowEquipmentPolicy.Invalid(Winch()));

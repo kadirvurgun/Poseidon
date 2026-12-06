@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { TodayWorkspace } from './TodayWorkspace'
 import { TodayOverview } from './TodayOverview'
 import { decodeToday, today, TodayContractError, type Today } from './today-api'
+import { formatInstant } from '../lib/datetime'
 
 // DEV-023 / T-S2-004 (61.03 paragraph 401-428, §33). Mocked transport: UI behavior only.
 const vesselId = '40000000-0000-0000-0000-000000000001'
@@ -33,7 +34,7 @@ it('DEV023-AC-01/02/04 shows priority, owning module, record, revision and save 
   expect(pmsSource).toHaveTextContent('Planned maintenance')
   expect(pmsSource).toHaveTextContent(`Maintenance plan · ${planId}`)
   expect(within(pmsSource).getByText('Source revision', { selector: 'dt' }).nextElementSibling).toHaveTextContent('4')
-  expect(within(pmsSource).getByText(saved)).toHaveAttribute('dateTime', saved)
+  expect(within(pmsSource).getByText(formatInstant(saved))).toHaveAttribute('dateTime', saved)
   const tugSource = screen.getByRole('article', { name: `Tug job ${jobId}` }).querySelector<HTMLElement>('.today-card-source')!
   expect(tugSource).toHaveTextContent('Tug operations'); expect(tugSource).toHaveTextContent('2')
   // An absent draft names no invented revision or time.

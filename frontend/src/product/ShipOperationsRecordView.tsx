@@ -8,6 +8,8 @@ import { mutableShipOpsFields, shipOpsFields, shipOpsCodeOptions, type ShipOpsKi
 import { shipOpsBlockerLabel, shipOpsFactLabel, shipOpsOptionLabel } from './ship-operation-copy';
 import { factValue } from './RecordReferences';
 import type { ShipOpsHistory, ShipOpsPage, ShipOpsRecord } from './ship-operations-api';
+import { DateTimeText } from '../components/DateTimeText';
+import { SystemValue } from '../components/CodeLabel';
 // DEV-101: sof_state is server-owned per revision (DRAFT, or FINAL only from a recorded human finalization).
 // Show the recorded lifecycle state of this exact revision; anything else stays its fact state, never FINAL.
 export function sofStateLabel(fact: ShipOpsRecord['fields'][string] | undefined, en: boolean) {
@@ -25,12 +27,12 @@ export function ShipOpsRecordSummary({ value, language, compact = false, context
     const definitions = contextOnly ? [] : shipOpsFields(value.kind).filter(field => keys.includes(field.key));
     return <section aria-label={localizedText(en, "pairs.m_53dc66072a9f60ec")} className="ship-operations-record-summary">
     <div className="ship-operations-status-line"><Badge tone="neutral">{localizedText(en, "pairs.m_c01bd20fcdef047d")}</Badge><Badge tone="warning">{localizedText(en, "pairs.m_6edb7d9a4aca3fd7")}</Badge><Badge tone="neutral">{value.currentRevision ? (localizedText(en, "pairs.m_1a3d3c3350a777f0")) : (localizedText(en, "pairs.m_ff547086f1eac9a3"))}</Badge></div>
-    <p>r{value.revision} · <time dateTime={value.savedAt}>{value.savedAt}</time> · {value.provenance === 'SyntheticUnverified' ? (localizedText(en, "pairs.m_30fec0acc3d134b1")) : (localizedText(en, "pairs.m_f80308c1376523e6"))}</p>
+    <p>r{value.revision} · <DateTimeText value={value.savedAt}/> · {value.provenance === 'SyntheticUnverified' ? (localizedText(en, "pairs.m_30fec0acc3d134b1")) : (localizedText(en, "pairs.m_f80308c1376523e6"))}</p>
     <dl className="ship-operations-summary-grid">{definitions.map(field => { const fact = value.fields[field.key]; return <div key={field.key}><dt>{localizedLabel(field, en)}{field.key.endsWith('_mt') ? ' (mt)' : ''}</dt><dd>{fact.state === 'Known' ? field.type === 'Code' ? shipOpsOptionLabel(fact.value!, en) : field.type === 'Instant' ? <time dateTime={fact.value!}>{fact.value}</time> : factValue(field.key, fact.value) : shipOpsFactLabel(fact.state, en)}</dd></div>; })}</dl>
     {!compact && <>{!contextOnly && <p>{localizedText(en, "pairs.m_8164fd4adb2de542")}</p>}
       <dl className="ship-operations-summary-grid">{shipOpsFields(value.kind).filter(field => field.readOnly && field.key !== 'vessel_id').map(field => <div key={field.key}><dt>{localizedLabel(field, en)}</dt><dd>{field.key === 'compliance_state' ? (localizedText(en, "pairs.m_6edb7d9a4aca3fd7")) : field.key === 'verification_state' ? (localizedText(en, "pairs.m_c74b3cb63ce89b56")) : sofStateLabel(value.fields[field.key], en)}</dd></div>)}</dl>
     </>}
-    <details><summary>{localizedText(en, "pairs.m_1cf31dc53d715270")}</summary><p>{value.id} / {value.revision} / {value.version}</p><code>{value.hash}</code><p><code>{value.sourceVersion}</code></p><dl className="ship-operations-summary-grid">{mutableShipOpsFields(value.kind).map(field => <div key={field.key}><dt>{localizedLabel(field, en)}</dt><dd className="ship-operations-declared-text">{value.fields[field.key].state === 'Known' ? factValue(field.key, value.fields[field.key].value) : shipOpsFactLabel(value.fields[field.key].state, en)}</dd></div>)}</dl><ul>{value.blockers.map(code => <li key={code}>{shipOpsBlockerLabel(code, en)} · <code>{code}</code></li>)}</ul></details>
+    <details><summary>{localizedText(en, "pairs.m_1cf31dc53d715270")}</summary><p>{value.id} / {value.revision} / {value.version}</p><SystemValue value={value.hash}/><p><SystemValue value={value.sourceVersion}/></p><dl className="ship-operations-summary-grid">{mutableShipOpsFields(value.kind).map(field => <div key={field.key}><dt>{localizedLabel(field, en)}</dt><dd className="ship-operations-declared-text">{value.fields[field.key].state === 'Known' ? factValue(field.key, value.fields[field.key].value) : shipOpsFactLabel(value.fields[field.key].state, en)}</dd></div>)}</dl><ul>{value.blockers.map(code => <li key={code}>{shipOpsBlockerLabel(code, en)} · <SystemValue value={code}/></li>)}</ul></details>
   </section>;
 }
 export function ShipOpsRecordList({ kind, page, language, offset, onOffset, onOpen }: {
@@ -58,5 +60,5 @@ export function ShipOpsRecordHistory({ value, language, offset, disabled, onOffs
     onOffset: (value: number) => void;
 }) {
     const en = language === 'en';
-    return <section aria-label={localizedText(en, "pairs.m_bb67f5de7855a586")}><h2>{localizedText(en, "pairs.m_edf58271348a6c9d")}</h2>{!value.items.length && <p>{localizedText(en, "pairs.m_722c14de890f0967")}</p>}{value.items.map(row => <details key={row.revision}><summary>r{row.revision} · {row.savedAt}</summary><ShipOpsRecordSummary value={row} language={language}/></details>)}<EnterprisePagination label={localizedText(en, "pairs.m_4b778d3c26440476")} previous={localizedText(en, "pairs.m_79ebddaec7d89db0")} next={localizedText(en, "pairs.m_a41fcf745e74b43d")} previousDisabled={!offset || disabled} nextDisabled={!value.hasMore || disabled} onPrevious={() => onOffset(Math.max(0, offset - 25))} onNext={() => onOffset(offset + 25)}/></section>;
+    return <section aria-label={localizedText(en, "pairs.m_bb67f5de7855a586")}><h2>{localizedText(en, "pairs.m_edf58271348a6c9d")}</h2>{!value.items.length && <p>{localizedText(en, "pairs.m_722c14de890f0967")}</p>}{value.items.map(row => <details key={row.revision}><summary>r{row.revision} · <DateTimeText value={row.savedAt}/></summary><ShipOpsRecordSummary value={row} language={language}/></details>)}<EnterprisePagination label={localizedText(en, "pairs.m_4b778d3c26440476")} previous={localizedText(en, "pairs.m_79ebddaec7d89db0")} next={localizedText(en, "pairs.m_a41fcf745e74b43d")} previousDisabled={!offset || disabled} nextDisabled={!value.hasMore || disabled} onPrevious={() => onOffset(Math.max(0, offset - 25))} onNext={() => onOffset(offset + 25)}/></section>;
 }

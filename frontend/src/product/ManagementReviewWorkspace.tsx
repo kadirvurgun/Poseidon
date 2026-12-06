@@ -16,6 +16,8 @@ import { RiskBanner, RiskReason, reasonValid, type RiskIssue } from './RiskWorks
 import { utc } from './safety-screens-view'
 import { name, word } from './technical-screens-view'
 import './risk-workspace.css'
+import { SystemValue } from '../components/CodeLabel'
+import { problemText } from './request-problem'
 
 // 13.05 management-review and management-governance; 63.04 §4-14. Two views of one company record: the first shows plan, meeting and minutes,
 // the second decisions and commitments. The server decides every state and every allowed step.
@@ -100,7 +102,7 @@ function Surface({ route, language, onLanguage, go }: { route: ReviewRoute; lang
       {pending && issue.kind === 'offline' && <Button variant="outline" disabled={locked} onClick={() => void execute(pending)}>{t.retry}</Button>}
       <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload} missing={why}/>
       {invalid ? <p role="alert">{x.t.invalidRoute}</p>
-        : failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? t.offline : t.error}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
+        : failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? t.offline : problemText(failed, t.error)}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
         : form?.kind === 'create' && options ? <ReviewCreate options={options} x={x} busy={locked} onCancel={close} onSave={body => command('POST', '', body)}/>
         : form && form.kind !== 'create' && record ? <section className="risk-panel risk-editor" aria-label={name(record.reviewNo, record.title)}><h2>{name(record.reviewNo, record.title)}</h2>
@@ -131,7 +133,7 @@ function Detail({ screen, language, onCancel, ...props }: DetailProps & { screen
   const events: Readonly<Record<string, string>> = { CREATE: m.newReview, PLAN_SAVE: m.plan, MINUTES_SAVE: m.minutes, DECISION_SAVE: m.decisions, FACT: m.meetings, FACT_CORRECTION: m.corrected, CANCEL: m.cancelReview, STEP: x.o.stepsTitle }
   return <section className="risk-panel risk-detail" aria-labelledby="review-detail-title">
     <h2 id="review-detail-title">{name(record.reviewNo, record.title)}</h2>
-    <p><State state={record.state} x={x}/> {t.revision} {record.revision}{record.provenance === 'SyntheticUnverified' && <> · <code>{record.provenance}</code></>}</p>
+    <p><State state={record.state} x={x}/> {t.revision} {record.revision}{record.provenance === 'SyntheticUnverified' && <> · <SystemValue value={record.provenance}/></>}</p>
     <dl className="risk-facts"><dt>{m.company}</dt><dd>{name(record.company.code, record.company.name)}</dd><dt>{x.e.actionKind}</dt><dd>{word(m, 'k_', record.kind)}</dd>
       <dt>{x.s.periodFrom}</dt><dd>{record.periodFrom}</dd><dt>{x.s.periodTo}</dt><dd>{record.periodTo}</dd><dt>{m.cycle}</dt><dd>{record.cycleNo}</dd></dl>
     {reviewRuleKinds.map(kind => <RuleLine key={kind} kind={kind} rule={record.rules.find(r => r.kind === kind) ?? null} language={language} go={go}/>)}

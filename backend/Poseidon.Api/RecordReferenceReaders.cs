@@ -55,7 +55,7 @@ internal sealed class VoyageReferenceReader : IDailyReferenceReader
 {
     private const string Qualification = "MANUAL_VOYAGE_RECORD_NO_LIVE_POSITION";
     public string Source => "voyage";
-    public bool Supports(string kind, string field) => field == "voyage_id" && kind is "Noon" or "Fuel" or "Port" or "Downtime";
+    public bool Supports(string kind, string field) => field == "voyage_id" && (kind is "Noon" or "Fuel" or "Port" or "Downtime" or RecordReferences.SafetyRecord || ShipRecordPolicy.Kinds.Contains(kind));
     public bool Available(TrustedActor actor) => VoyageEndpoints.Reads(actor);
     private static string Text(Voyage v) => ReferenceText.Join(v.Code, v.FromPort == null && v.ToPort == null ? null : (v.FromPort ?? "?") + " - " + (v.ToPort ?? "?"), ReferenceText.Day(v.ActualDepartureAt ?? v.PlannedDepartureAt));
     public async Task<DailyReferenceCheck> Resolve(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct)
@@ -114,18 +114,20 @@ internal abstract class CompanyListReferenceReader(string list, string source) :
     public string Source => source;
     public string? CompanyList => list;
     public abstract bool Supports(string kind, string field);
+    // Some lists have entries for one kind of record only.
+    protected virtual bool Fits(string kind, RuleItem item) => true;
     public bool Available(TrustedActor actor) => actor.CanRead;
     private RuleItem? Item(CompanyRule? rule, Guid id) => rule == null ? null : CompanyRuleEndpoints.Content(rule).Items.SingleOrDefault(i => RecordReferences.ListItemId(list, i.Key) == id);
     private Task<CompanyRule?> Version(DailyReferenceContext c, long revision, CancellationToken ct) => c.Db.CompanyRules.AsNoTracking().SingleOrDefaultAsync(r => r.Kind == list && r.Revision == revision && r.ApprovedAt != null, ct);
     private static string Text(RuleItem i) => i.Text + " (" + i.Key + ")";
     public async Task<DailyReferenceCheck> Resolve(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct)
     {
-        if (Item(await Version(c, pin.Revision, ct), pin.Id) is not { } pinned) return new("NotFound", null, "OWNING_RECORD_NOT_FOUND");
+        if (Item(await Version(c, pin.Revision, ct), pin.Id) is not { } pinned || !Fits(c.Kind, pinned)) return new("NotFound", null, "OWNING_RECORD_NOT_FOUND");
         var valid = await CompanyRuleEndpoints.Current(c.Db, list, ct);
         return Item(valid, pin.Id)?.Text == pinned.Text ? new("Current", valid!.Revision, Qualification) : new("Superseded", valid?.Revision, "NOT_IN_THE_VALID_LIST");
     }
     public async Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) => await CompanyRuleEndpoints.Current(c.Db, list, ct) is not { } valid ? [] :
-        [.. CompanyRuleEndpoints.Content(valid).Items.OrderBy(i => i.Text, StringComparer.OrdinalIgnoreCase).Select(i => ReferenceText.Option(source, RecordReferences.ListItemId(list, i.Key), valid.Revision, Text(i), Qualification)).Where(o => ReferenceText.Matches(o.Label, c.Search)).Take(take)];
+        [.. CompanyRuleEndpoints.Content(valid).Items.Where(i => Fits(c.Kind, i)).OrderBy(i => i.Text, StringComparer.OrdinalIgnoreCase).Select(i => ReferenceText.Option(source, RecordReferences.ListItemId(list, i.Key), valid.Revision, Text(i), Qualification)).Where(o => ReferenceText.Matches(o.Label, c.Search)).Take(take)];
     public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => Item(await Version(c, pin.Revision, ct), pin.Id) is { } item ? Text(item) : null;
 }
 internal sealed class PortListReferenceReader() : CompanyListReferenceReader(CompanyRulePolicy.Ports, "port-list")
@@ -137,12 +139,26 @@ internal sealed class SupplierListReferenceReader() : CompanyListReferenceReader
     public override bool Supports(string kind, string field) => (kind, field) is ("Fuel", "supplier") or ("Spare", "preferred_supplier");
 }
 
+// 62.02 paragraph:286-306: the codes of a record book are written by the company, each for one book.
+internal sealed class RecordCodeReferenceReader() : CompanyListReferenceReader(CompanyRulePolicy.RecordCodes, "record-code")
+{
+    public override bool Supports(string kind, string field) => ShipRecordPolicy.IsBook(kind) && field == "record_code";
+    protected override bool Fits(string kind, RuleItem item) => item.Area == kind;
+}
+
+// 62.01 paragraph:340 and 2461-2467: the comparison method of a load line check is one the company approved; the product names none.
+internal sealed class LoadLineMethodReferenceReader() : CompanyListReferenceReader(CompanyRulePolicy.LoadLineMethods, ShipRecordEndpoints.MethodSource)
+{
+    public override bool Supports(string kind, string field) => kind == ShipRecordPolicy.LoadLine && field == ShipRecordPolicy.ComparisonMethod;
+}
+
 // 60.01 paragraph:1555: a tank is an asset of the equipment list of this vessel, not a list of its own.
 internal sealed class EquipmentReferenceReader : IDailyReferenceReader
 {
     private const string Qualification = "DECLARED_EQUIPMENT_UNVERIFIED";
     public string Source => "equipment";
-    public bool Supports(string kind, string field) => (kind, field) is ("Fuel", "tank_id") or ("WorkOrder", "equipment_id") or ("Job", "equipment_scope");
+    public bool Supports(string kind, string field) => (kind, field) is ("Fuel", "tank_id") or ("WorkOrder", "equipment_id") or ("Job", "equipment_scope") or (RecordReferences.SafetyRecord, "equipment") ||
+        ShipRecordPolicy.Kinds.Contains(kind) && field is ShipRecordPolicy.TankField or "bwms_equipment";
     public bool Available(TrustedActor actor) => actor.CanRead && actor.Permissions.Contains("equipment.read");
     private static string Text(Asset a) => ReferenceText.Join(a.Code, a.Name, a.Location);
     private static bool Retired(Asset a) => a.Details?.Status == AssetDetails.Retired;
@@ -161,7 +177,7 @@ internal sealed class WorkOrderReferenceReader : IDailyReferenceReader
 {
     private const string Qualification = "DECLARED_WORK_ORDER_NO_RELEASE";
     public string Source => "work-order";
-    public bool Supports(string kind, string field) => (kind, field) is ("Engine", "work_orders") or ("Downtime", "linked_work_order");
+    public bool Supports(string kind, string field) => (kind, field) is ("Engine", "work_orders") or ("Downtime", "linked_work_order") or (RecordReferences.Risk, "work_order");
     public bool Available(TrustedActor actor) => WorkOrderEndpoints.CanRead(actor);
     private static string Text(string json, DateTimeOffset saved)
     {
@@ -181,7 +197,7 @@ internal sealed class DefectReferenceReader : IDailyReferenceReader
 {
     private const string Qualification = "DECLARED_DEFECT_UNVERIFIED";
     public string Source => "defect";
-    public bool Supports(string kind, string field) => (kind, field) is ("Downtime", "linked_defect");
+    public bool Supports(string kind, string field) => (kind, field) is ("Downtime", "linked_defect") or (RecordReferences.Risk, "defect") or (ShipRecordPolicy.LoadLine, "defect_ref");
     public bool Available(TrustedActor actor) => DefectEndpoints.CanRead(actor);
     private static string Text(string json, DateTimeOffset saved)
     {
@@ -202,7 +218,7 @@ internal sealed class SafetyEventReferenceReader : IDailyReferenceReader
 {
     private const string Qualification = "DECLARED_EVENT_UNVERIFIED";
     public string Source => "safety-event";
-    public bool Supports(string kind, string field) => (kind, field) is ("Downtime", "linked_event");
+    public bool Supports(string kind, string field) => (kind, field) is ("Downtime", "linked_event") or (RecordReferences.SafetyRecord, "safety_event") or (ShipRecordPolicy.Security, "incident_ref");
     public bool Available(TrustedActor actor) => SafetyEventAccess.Reader(actor);
     private static IQueryable<SafetyEvent> Open(DailyReferenceContext c) => c.Db.SafetyEvents.AsNoTracking().Where(e => e.VesselId == c.VesselId && e.ReportingMode == SafetyEventPolicy.Named &&
         e.State != SafetyEventPolicy.Draft && e.State != SafetyEventPolicy.Withdrawn);
@@ -259,7 +275,7 @@ internal sealed class CrewPositionReferenceReader : IDailyReferenceReader
 {
     private const string Qualification = "DECLARED_POSITION_NO_QUALIFICATION_DECISION";
     public string Source => "crew-position";
-    public bool Supports(string kind, string field) => (kind, field) is ("Job", "required_rank");
+    public bool Supports(string kind, string field) => (kind, field) is ("Job", "required_rank") || ShipRecordPolicy.Kinds.Contains(kind) && field == "responsible_role";
     public bool Available(TrustedActor actor) => actor.CanRead && actor.Permissions.Contains("crew.read");
     private static string Text(CrewPosition p) => ReferenceText.Join(p.Rank, p.Code, p.Department);
     private static Task<CrewPosition?> Find(DailyReferenceContext c, Guid id, CancellationToken ct) => c.Db.CrewPositions.AsNoTracking().SingleOrDefaultAsync(p => p.VesselId == c.VesselId && p.Id == id, ct);
@@ -286,4 +302,47 @@ internal sealed class CompetenceReferenceReader : IDailyReferenceReader
         Rows(c).Where(r => r.Current).OrderBy(r => r.Code).ThenBy(r => r.Id), r => ReferenceText.Option(Source, r.Id, r.Revision, ReferenceText.Join(r.Code, r.Title), Qualification), c.Search, take, ct);
     public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) =>
         await Rows(c).SingleOrDefaultAsync(r => r.Id == pin.Id && r.Revision == pin.Revision, ct) is { } row ? ReferenceText.Join(row.Code, row.Title) : null;
+}
+
+// The controlled document a ship record rests on. Security documents can be named in security records only, and only there by the people who may read them.
+internal sealed class ControlledDocumentReferenceReader : IDailyReferenceReader
+{
+    private const string Qualification = "DOCUMENT_LINK_IS_NOT_AN_APPROVAL";
+    public string Source => "controlled-document";
+    public bool Supports(string kind, string field) => (kind, field) is (ShipRecordPolicy.BallastPlan, "bwm_plan" or "type_approval") or (ShipRecordPolicy.Acceptance, "acceptance_document") or (ShipRecordPolicy.Security, "ssp_document" or "dos_ref") or
+        (ShipRecordPolicy.LoadLine, "assignment_document") or (ShipRecordPolicy.Dmlc, "dmlc_ref");
+    public bool Available(TrustedActor actor) => ControlledDocumentEndpoints.CanReadDocuments(actor);
+    private static IQueryable<ControlledDocument> Documents(DailyReferenceContext c) { var security = c.Kind == ShipRecordPolicy.Security; return c.Db.ControlledDocuments.AsNoTracking().Where(d => d.VesselId == c.VesselId && (security || !d.IspsRestricted)); }
+    private static IQueryable<ControlledDocument> Visible(DailyReferenceContext c) { var isps = ControlledDocumentEndpoints.Isps(c.Actor); return Documents(c).Where(d => isps || !d.IspsRestricted); }
+    private static IQueryable<ControlledDocument> InForce(DailyReferenceContext c, IQueryable<ControlledDocument> rows) => rows.Where(d => d.DisposalState != "APPROVED" &&
+        c.Db.ControlledDocumentRevisions.Any(r => r.DocumentId == d.Id && r.Revision == d.CurrentRevision && r.PublicationState == "EFFECTIVE"));
+    private static async Task<DailyReferenceCheck> Check(DailyReferenceContext c, IQueryable<ControlledDocument> rows, DailyReferencePin pin, CancellationToken ct)
+    {
+        var latest = await rows.Where(d => d.Id == pin.Id).Select(d => (long?)d.LatestRevision).SingleOrDefaultAsync(ct); if (latest == null) return new("NotFound", null, "OWNING_RECORD_NOT_FOUND");
+        var current = await InForce(c, rows).Where(d => d.Id == pin.Id).Select(d => d.CurrentRevision).SingleOrDefaultAsync(ct);
+        return current == null ? ReferenceText.Check(latest, pin.Revision, Qualification, "DOCUMENT_NOT_IN_FORCE") : ReferenceText.Check(current, pin.Revision, Qualification);
+    }
+    public Task<DailyReferenceCheck> Resolve(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => Check(c, Visible(c), pin, ct);
+    public async Task<bool> Usable(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => (await Check(c, Documents(c), pin, ct)).State is "Current" or "Superseded";
+    public Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) => ReferenceText.Pick(InForce(c, Visible(c)).OrderBy(d => d.Code).ThenBy(d => d.Id),
+        d => ReferenceText.Option(Source, d.Id, d.CurrentRevision!.Value, ReferenceText.Join(d.Code, d.Title), Qualification), c.Search, take, ct);
+    public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) =>
+        await Visible(c).Where(d => d.Id == pin.Id).Select(d => new { d.Code, d.Title }).SingleOrDefaultAsync(ct) is { } row ? ReferenceText.Join(row.Code, row.Title) : null;
+}
+
+// A requirement of the company register: a declared reading of a source, no legal text of the product.
+internal sealed class RequirementReferenceReader : IDailyReferenceReader
+{
+    private const string Qualification = "DECLARED_REQUIREMENT_UNVERIFIED";
+    public string Source => "requirement";
+    public bool Supports(string kind, string field) => ShipRecordPolicy.Kinds.Contains(kind) && field is "requirement_ref" or "rule_ref";
+    public bool Available(TrustedActor actor) => actor.CanReadRegulatory;
+    private static string Text(string json) { var r = RegisterStorage.Deserialize(json); return ReferenceText.Join(ReferenceText.Short(r.Title.Value), ReferenceText.Short(r.Locator.Value)); }
+    private static IQueryable<RegisterDraft> Rows(DailyReferenceContext c) => c.Db.RegisterDrafts.AsNoTracking().Where(r => r.Kind == "Requirement");
+    public async Task<DailyReferenceCheck> Resolve(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) =>
+        ReferenceText.Check(await Rows(c).Where(r => r.Id == pin.Id).Select(r => (long?)r.Revision).SingleOrDefaultAsync(ct), pin.Revision, Qualification);
+    public Task<DailyReferenceOptionDto[]> Options(DailyReferenceContext c, string field, int take, CancellationToken ct) => ReferenceText.Pick(Rows(c).OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id),
+        r => ReferenceText.Option(Source, r.Id, r.Revision, Text(r.ContentJson), Qualification), c.Search, take, ct);
+    public async Task<string?> Label(DailyReferenceContext c, DailyReferencePin pin, CancellationToken ct) => await c.Db.RegisterRevisions.AsNoTracking().Where(r => r.Kind == "Requirement" && r.Id == pin.Id && r.Revision == pin.Revision)
+        .Select(r => r.ContentJson).SingleOrDefaultAsync(ct) is { } json ? Text(json) : null;
 }

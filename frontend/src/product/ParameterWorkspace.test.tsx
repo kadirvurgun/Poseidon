@@ -232,6 +232,10 @@ it('states the missing schedule and consumer backends instead of drawing healthy
   const usage = await screen.findByRole('region', { name: 'Usage health' })
   expect(usage.querySelector('[data-heartbeat="unknown"]')).toHaveTextContent('Unknown')
   expect(usage.querySelector('[data-adapter="OWNER_ADAPTER_NOT_REGISTERED"]')).toHaveTextContent('Not registered')
+  // U-20: a value kept on its owner record is listed with the screen where it is entered and applied.
+  const owned = within(usage).getByTestId('owner-applied'); expect(owned.querySelector('[data-owner-applied="account.invite_hours"]')).not.toBeNull()
+  expect(owned.querySelector('[data-owner-applied="rpt.not_built"]')).toBeNull()
+  expect(within(owned).getByRole('button', { name: 'Open the owner page' })).toBeVisible()
 })
 
 it('shows a closed page without permission', async () => {

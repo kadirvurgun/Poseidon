@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RiskAssessmentWorkspace, readRiskRoute } from './RiskAssessmentWorkspace'
@@ -60,5 +60,34 @@ describe('DEV-105 risk assessment workspace', () => {
     expect(await screen.findByText(/changed elsewhere/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy()
     expect(fetch.mock.calls.filter(([u, i]) => String(u).includes('/review') && i?.method === 'POST')).toHaveLength(1)
+  })
+  it('chooses people by role and records by name, and names the refused link without losing the form', async () => {
+    const crew = '00000000-0000-4000-8000-00000000c106', job = '00000000-0000-4000-8000-00000000c107', token = `tug-job:${job}@4`, sent: Record<string, unknown>[] = []
+    const base = transport(), draft = riskAssessmentFixture({ state: 'DRAFT', canEdit: true, canReview: false, links: [{ kind: 'TugJob', id: job, revision: 4, currency: 'STALE' }], blockers: ['link_tug_job'],
+      content: { ...riskAssessmentFixture().content, participants: [{ actorId: riskActor, role: 'PREPARER' }] } })
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const at = new URL(url, 'https://synthetic.invalid')
+      if (init?.method === 'PUT') { sent.push(JSON.parse(String(init.body)) as Record<string, unknown>); return json({ code: 'linked_resource_unavailable', missing: ['tug_job'], correlationId: 'x' }, 400) }
+      if (at.pathname.endsWith('/people')) return json([{ id: riskActor, roles: ['master'], canOwn: true }, { id: crew, roles: ['dpa-hseq'], canOwn: true }, { id: job, roles: ['finance'], canOwn: false }])
+      if (at.pathname.endsWith('record-references/labels')) return json({ vesselId: riskVessel, kind: 'Risk', items: [{ field: 'tug_job', token, state: 'CHANGED', label: 'FICTIONAL-JOB-1' }] })
+      if (at.pathname.endsWith('record-references/options')) return json({ vesselId: riskVessel, kind: 'Risk', field: at.searchParams.get('field'), state: 'AVAILABLE', companyList: null, items: [], hasMore: false })
+      return at.pathname.endsWith('/' + riskId) && !init?.method ? json(draft) : base(url, init)
+    }))
+    const user = await open(), main = screen.getByRole('main')
+    await waitFor(() => expect(main).toHaveTextContent('FICTIONAL-JOB-1')); expect(main).not.toHaveTextContent(job); expect(main).not.toHaveTextContent(riskActor)
+    expect(screen.getByTestId('risk-participants')).toHaveTextContent('Preparer: Master'); expect(main).toHaveTextContent('Tug job: This record can no longer be used')
+    await user.click(screen.getByRole('button', { name: 'Edit draft' })); await user.click(screen.getByRole('button', { name: 'Add: Participants' }))
+    const row = screen.getByRole('group', { name: 'Participants 2' }), person = within(row).getByLabelText('Person')
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled(); expect(within(person).getAllByRole('option')).toHaveLength(3) // nobody who cannot acknowledge
+    await user.selectOptions(person, crew); await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    expect(await screen.findByText(/^Tug job: /)).toBeInTheDocument(); expect(screen.getByRole('group', { name: 'Participants 2' })).toBeInTheDocument()
+    expect(sent[0]).toMatchObject({ expectedVersion: 7, links: [{ kind: 'TugJob', id: job }], content: { participants: [{ actorId: riskActor, role: 'PREPARER' }, { actorId: crew, role: 'PARTICIPANT' }] } })
+  })
+  it('shows the answer of every participant of an approved assessment', async () => {
+    const other = '00000000-0000-4000-8000-00000000c106'; const base = transport()
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => new URL(url, 'https://synthetic.invalid').pathname.endsWith('/' + riskId) ? json(riskAssessmentFixture({ state: 'APPROVED', canReview: false, approvedRevision: 2, acknowledgementState: 'PENDING', blockers: [],
+      content: { ...riskAssessmentFixture().content, participants: [{ actorId: riskActor, role: 'ASSESSOR' }, { actorId: other, role: 'PARTICIPANT' }] }, acknowledgements: [{ actorId: riskActor, revision: 2, choice: 'ACK', reason: null, recordedAt: '2026-11-20T00:00:00Z' }, { actorId: other, revision: 1, choice: 'ACK', reason: null, recordedAt: '2026-11-19T00:00:00Z' }] })) : base(url, init)))
+    await open(); const rows = within(screen.getByTestId('risk-participants')).getAllByRole('listitem')
+    expect(rows[0]).toHaveTextContent(/^Assessor: .* · Acknowledged$/); expect(rows[1]).toHaveTextContent(/Not yet acknowledged$/) // an answer on an older revision does not count
   })
 })

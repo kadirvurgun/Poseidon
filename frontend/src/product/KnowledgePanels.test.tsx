@@ -103,6 +103,16 @@ it('names the server setting that is missing and keeps the question closed', asy
   expect(await screen.findByText(/Copilot__ApiKeyReference is there, but/)).toBeInTheDocument()
 })
 
+it('says who opens closed answers and where, and never offers to approve a model itself', async () => {
+  replies = { copilot: status({ rule: null, provider: null, model: null, blocker: 'rule_not_approved' }) }; const first = render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
+  const closed = await screen.findByText(/Answers are closed: the company has no approved rule for the assistant/); expect(closed.closest('[data-blocker]')).toHaveAttribute('data-blocker', 'rule_not_approved')
+  expect(closed).toHaveTextContent(/another person with the approval right approves it/); expect(screen.queryByLabelText('Question')).toBeNull(); expect(screen.queryByRole('button', { name: /approve/i })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Open company rules' })); expect(go).toHaveBeenCalledWith('/app/tenant-configuration/rules'); first.unmount()
+  replies = { copilot: status({ provider: null, model: null, missingSetting: 'Copilot:Enabled', blocker: 'copilot_not_configured' }) }; render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
+  // The server setting name is a technical detail behind a summary, not the message.
+  expect(await screen.findByText(/is set up on this server. The system administrator/)).toBeInTheDocument(); expect(screen.getByText('Technical detail').tagName).toBe('SUMMARY')
+})
+
 it('labels an AI answer, shows it as text and opens the source by the link of the server', async () => {
   replies = { copilot: status() }; posts['copilot/answers'] = () => json(answer()); const shown = render(<CopilotPanel ask vessel={tenant} language="en" onNavigate={go}/>)
   expect(await screen.findByText(/go to an external AI service/)).toBeInTheDocument(); fireEvent.change(screen.getByLabelText('Question'), { target: { value: ' FICTIONAL question ' } }); const ask = screen.getByRole('button', { name: 'Ask' }); await waitFor(() => expect(ask).toBeEnabled()); fireEvent.click(ask)

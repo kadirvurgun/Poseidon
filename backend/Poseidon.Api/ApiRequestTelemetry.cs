@@ -56,7 +56,7 @@ public sealed class ApiRequestTelemetry(RequestDelegate next)
     private static string Area(string? route)
     {
         if (route is null) return "unmatched";
-        if (route is "/health/live" or "/api/v1/system/status" or "/api/v1/system-health") return "system";
+        if (route is "/health/live" or "/api/v1/system/status" or "/api/v1/system-health" or "/api/v1/system-health/services") return "system";
         if (!route.StartsWith("/api/v1/", StringComparison.Ordinal)) return "other";
         if (route.Contains("/auth/", StringComparison.Ordinal)) return "identity";
         if (route.Contains("/crew", StringComparison.Ordinal) || route.Contains("/certificates", StringComparison.Ordinal)) return "crew";

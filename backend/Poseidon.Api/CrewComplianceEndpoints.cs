@@ -19,29 +19,53 @@ public sealed record CrewCredentialVerificationView(Guid CredentialId, Guid Assi
     CrewCredentialAssertionDto? Latest, CrewCredentialAssertionDto[] History, CrewAuthorityDto[] Authorities, bool CanRecord, bool ActorIsDeclarer,
     bool DocumentAvailable, string[] States, string[] Blockers, string[] Qualifications);
 public sealed record CrewCertificateRegisterRow(Guid CredentialId, Guid AssignmentId, Guid? PositionId, string? CertificateTypeReference,
-    DateOnly? ExpiryDate, bool? EndorsementRequired, DateOnly? EndorsementExpiry, long Revision, string? AssertionState, bool AssertionCurrent, string Status);
+    DateOnly? ExpiryDate, bool? EndorsementRequired, DateOnly? EndorsementExpiry, long Revision, string? AssertionState, bool AssertionCurrent, string Status,
+    string? DisplayName, string NameState, string? PositionCode, string? Rank, DateOnly? IssueDate, string? VesselTypeScope, string SyncState, string? AssertionDuty, DateTimeOffset? AssertionAt);
 public sealed record CrewCertificateRegister(Guid VesselId, DateOnly ReferenceDate, CrewCertificateRegisterRow[] Items, bool Truncated, string[] Qualifications);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CrewCompetenceRequirementCommand([property: JsonRequired] Guid Id, uint? ExpectedVersion, [property: JsonRequired] Guid PositionId,
     [property: JsonRequired] string RequirementType, [property: JsonRequired] string Reference, [property: JsonRequired] bool Mandatory,
-    int? ValidityMonths, string? VesselTypeScope, string? CargoScope, Guid? CompetenceLinkId, Guid? FamiliarizationLinkId, [property: JsonRequired] string Status);
+    int? ValidityMonths, string? VesselTypeScope, string? CargoScope, Guid? CompetenceLinkId, Guid? FamiliarizationLinkId, [property: JsonRequired] string Status)
+{
+    // Optional matrix fields: left out of the request fingerprint when empty, so earlier commands keep theirs.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? RequiredLevel { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? RenewalRule { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? RegulatoryReference { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? CompanyStandardReference { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Owner { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public DateOnly? EffectiveFrom { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public DateOnly? EffectiveTo { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Notes { get; init; }
+}
 public sealed record CrewCompetenceRequirementDto(Guid Id, Guid PositionId, string? PositionCode, string RequirementType, string Reference, bool Mandatory,
     int? ValidityMonths, string? VesselTypeScope, string? CargoScope, Guid? CompetenceLinkId, Guid? FamiliarizationLinkId, string Status,
-    string Provenance, long Revision, uint Version, DateTimeOffset SavedAt);
+    string Provenance, long Revision, uint Version, DateTimeOffset SavedAt, string? RequiredLevel, string? RenewalRule, string? RegulatoryReference, string? CompanyStandardReference, string? Owner,
+    DateOnly? EffectiveFrom, DateOnly? EffectiveTo, string? Notes);
 public sealed record CrewCompetenceMatrix(Guid VesselId, CrewCompetenceRequirementDto[] Items, bool CanWrite, string[] RequirementTypes, string[] Qualifications);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CrewCompetenceRecordCommand([property: JsonRequired] Guid Id, uint? ExpectedVersion, [property: JsonRequired] Guid RequirementId,
-    [property: JsonRequired] string Kind, DateOnly? CompletedOn, DateOnly? ValidUntil, string? Reference);
+    [property: JsonRequired] string Kind, DateOnly? CompletedOn, DateOnly? ValidUntil, string? Reference)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? CurrentLevel { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? AssessmentMethod { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? ObjectiveEvidence { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? DevelopmentAction { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Notes { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public CompetenceEvidenceLink? Evidence { get; init; }
+}
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CompetenceEvidenceLink([property: JsonRequired] string Kind, [property: JsonRequired] Guid Id, [property: JsonRequired] long Revision);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CrewCompetenceSignOffCommand([property: JsonRequired] long RecordRevision, [property: JsonRequired] long ExpectedSequence,
     [property: JsonRequired] Guid AuthorityId, [property: JsonRequired] string Outcome, [property: JsonRequired] string Rationale);
 public sealed record CrewCompetenceSignOffDto(Guid Id, long RecordRevision, long Sequence, string Outcome, Guid ActorId, Guid RoleId, string Duty, DateTimeOffset SavedAt, bool Current);
 public sealed record CrewCompetenceRecordDto(Guid Id, Guid RequirementId, string Kind, DateOnly? CompletedOn, DateOnly? ValidUntil, string? Reference,
-    string Provenance, long Revision, uint Version, DateTimeOffset SavedAt, bool ActorIsRecorder, CrewCompetenceSignOffDto? SignOff);
+    string Provenance, long Revision, uint Version, DateTimeOffset SavedAt, bool ActorIsRecorder, CrewCompetenceSignOffDto? SignOff,
+    string? CurrentLevel, string? AssessmentMethod, string? ObjectiveEvidence, string? DevelopmentAction, string? Notes, CompetenceEvidenceLink? Evidence, string? EvidenceLabel, string? AssessorName);
 public sealed record CrewCompetenceView(Guid VesselId, Guid AssignmentId, Guid? PositionId, CrewEligibilityWindow Window, CrewCompetenceRecordDto[] Records,
-    CrewEligibilityResult Evaluation, CrewAuthorityDto[] Authorities, bool CanWrite, bool CanSignOff, string[] Kinds, string[] Qualifications);
+    CrewEligibilityResult Evaluation, CrewAuthorityDto[] Authorities, bool CanWrite, bool CanSignOff, string[] Kinds, string[] Qualifications, CrewRequirementOption[] Requirements, ManningEvidenceOption[] EvidenceOptions);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SafeManningDecisionCommand([property: JsonRequired] DateOnly From, [property: JsonRequired] DateOnly To,
@@ -54,7 +78,12 @@ public sealed record ManningDispensationMember(Guid AssignmentId, Guid? Position
 public sealed record ManningEvidenceOption(string Kind, Guid Id, long Revision, string Label);
 public sealed record SafeManningView(SafeManningEvaluation Evaluation, CrewAuthorityDto[] Authorities, bool CanDecide, long Sequence,
     SafeManningDecisionDto? LatestDecision, string[] Decisions, string[]? ReviewReasonCodes = null, ManningDispensationMember[]? DispensationMembers = null,
-    ManningEvidenceOption[]? EvidenceOptions = null, string[]? Posts = null, string[]? Rules = null);
+    ManningEvidenceOption[]? EvidenceOptions = null, string[]? Posts = null, string[]? Rules = null,
+    CrewManningMemberDto[]? Members = null, CrewPositionOption[]? Positions = null, MsmdDocumentDto? Msmd = null);
+// A crew member in the safe manning table: the assignment, never the person record. The name follows the crew identity policy.
+public sealed record CrewManningMemberDto(Guid AssignmentId, string? DisplayName, string NameState, string? PositionCode, string? Rank, string Presence);
+// What the minimum safe manning document itself says, for readers of the evidence library only.
+public sealed record MsmdDocumentDto(Guid Id, long Revision, string? DocumentReference, string? IssuerReference, string? WatchPattern, DateTimeOffset? ValidFrom, DateTimeOffset? ValidUntil);
 public sealed record SafeManningDecisionPage(SafeManningDecisionDto[] Items, int Offset, bool HasMore);
 public sealed record CrewCommandOutcome(Guid Id, long Revision, uint Version, bool Replayed);
 
@@ -108,6 +137,12 @@ public static class CrewComplianceEndpoints
     {
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, action, code);
         return Results.Json(new { code, correlationId = h.TraceIdentifier }, statusCode: status);
+    }
+    // The refused field, in the shape the crew forms already show.
+    internal static async Task<IResult> Fail(HttpContext h, string action, int status, string code, string field)
+    {
+        await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, action, code);
+        return Results.Json(new { code, errors = new Dictionary<string, string[]> { [field] = [code] }, correlationId = h.TraceIdentifier }, statusCode: status);
     }
     internal static Task Audit(HttpContext h, string action, string result, Guid? resource) =>
         h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, action, result, resourceId: resource);
@@ -222,7 +257,10 @@ public static class CrewComplianceEndpoints
         if (h.Request.Query.Count != 0) return await Fail(h, "CredentialRead", 400, "invalid_query");
         var rows = await db.Credentials.AsNoTracking().Where(c => c.VesselId == vessel).OrderBy(c => c.AssignmentId).ThenBy(c => c.Id).Take(201).ToArrayAsync(ct);
         var assignmentIds = rows.Select(r => r.AssignmentId).Distinct().ToArray();
-        var positions = await db.CrewAssignments.AsNoTracking().Where(a => a.VesselId == vessel && assignmentIds.Contains(a.Id)).ToDictionaryAsync(a => a.Id, a => a.PositionId, ct);
+        var assigned = await db.CrewAssignments.AsNoTracking().Where(a => a.VesselId == vessel && assignmentIds.Contains(a.Id)).ToDictionaryAsync(a => a.Id, a => a.PositionId, ct);
+        // Position texts and names belong to the crew list; a name also needs the identity right of the crew identity policy.
+        var posts = CrewRead(actor) ? await db.CrewPositions.AsNoTracking().Where(p => p.VesselId == vessel).ToDictionaryAsync(p => p.Id, ct) : [];
+        var names = CrewRead(actor) ? await CrewPlanningEndpoints.Names(h, db, actor, rows.Select(r => r.PersonId), ct) : [];
         var reference = DateOnly.FromDateTime(Now(h).UtcDateTime);
         var items = new List<CrewCertificateRegisterRow>();
         foreach (var c in rows.Take(200)) {
@@ -230,12 +268,14 @@ public static class CrewComplianceEndpoints
             if (c.DocumentReference is { } file && !await CrewFileEndpoints.AuthorizedDocument(vessel, c.AssignmentId, file, h, db)) continue;
             var (latest, current) = await LatestAssertion(h, db, c, ct);
             var fact = new CrewCredentialFact(c.Id, c.CertificateTypeReference, c.ExpiryDate, c.EndorsementRequired, c.EndorsementExpiry, latest?.State, current);
-            items.Add(new(c.Id, c.AssignmentId, positions.GetValueOrDefault(c.AssignmentId), c.CertificateTypeReference, c.ExpiryDate, c.EndorsementRequired,
-                c.EndorsementExpiry, c.Revision, latest?.State, current, CrewEligibilityPolicy.CredentialStatus(fact, reference)));
+            var position = assigned.GetValueOrDefault(c.AssignmentId); var post = position is { } p ? posts.GetValueOrDefault(p) : null; var name = names.GetValueOrDefault(c.PersonId);
+            items.Add(new(c.Id, c.AssignmentId, position, c.CertificateTypeReference, c.ExpiryDate, c.EndorsementRequired,
+                c.EndorsementExpiry, c.Revision, latest?.State, current, CrewEligibilityPolicy.CredentialStatus(fact, reference),
+                name?.DisplayName, name?.NameState ?? "Restricted", post?.Code, post?.Rank, c.IssueDate, c.VesselTypeScope, c.SyncState, latest?.Duty, latest?.SavedAt));
         }
         await Audit(h, "CredentialRead", "Success", vessel);
         return Results.Ok(new CrewCertificateRegister(vessel, reference, items.ToArray(), rows.Length > 200,
-            ["DECLARED_DATA_UNVERIFIED_UNTIL_HUMAN_ASSERTION", "EXPIRED_OR_UNVERIFIED_NEVER_POSITIVE", "NO_CERTIFICATE_NUMBER_OR_IDENTITY_PROJECTED"]));
+            ["DECLARED_DATA_UNVERIFIED_UNTIL_HUMAN_ASSERTION", "EXPIRED_OR_UNVERIFIED_NEVER_POSITIVE", "NO_CERTIFICATE_NUMBER_PROJECTED", "NAME_NEEDS_THE_IDENTITY_RIGHT"]));
     }
 
     private static async Task<IResult> Verification(Guid vessel, Guid assignment, Guid id, HttpContext h, PoseidonDbContext db)
@@ -293,7 +333,8 @@ public static class CrewComplianceEndpoints
 
     // ---- DEV-049: training-position/competence matrix and gap reasons ----
     private static CrewCompetenceRequirementDto RequirementDto(CrewCompetenceRequirement r, string? code) => new(r.Id, r.PositionId, code, r.RequirementType, r.Reference,
-        r.Mandatory, r.ValidityMonths, r.VesselTypeScope, r.CargoScope, r.CompetenceLinkId, r.FamiliarizationLinkId, r.Status, r.Provenance, r.Revision, r.Version, r.SavedAt);
+        r.Mandatory, r.ValidityMonths, r.VesselTypeScope, r.CargoScope, r.CompetenceLinkId, r.FamiliarizationLinkId, r.Status, r.Provenance, r.Revision, r.Version, r.SavedAt,
+        r.RequiredLevel, r.RenewalRule, r.RegulatoryReference, r.CompanyStandardReference, r.Owner, r.EffectiveFrom, r.EffectiveTo, r.Notes);
 
     private static async Task<IResult> Matrix(Guid vessel, HttpContext h, PoseidonDbContext db)
     {
@@ -314,14 +355,16 @@ public static class CrewComplianceEndpoints
         Command<CrewCompetenceRequirementCommand>(h, db, "CrewCompetenceCommand", "CrewCompetenceRequirementSave", vessel, a => CompetenceWrite(a, vessel), new { },
             c => c.Id != Guid.Empty && c.PositionId != Guid.Empty && CrewRequirementTypes.All.Contains(c.RequirementType) && Text(c.Reference, 200, true) && c.Reference.Trim() == c.Reference &&
                 c.ValidityMonths is null or (>= 1 and <= 240) && Code(c.VesselTypeScope, 100) && Code(c.CargoScope, 100) &&
+                Code(c.RequiredLevel, 100) && Code(c.RenewalRule, 200) && Code(c.RegulatoryReference, 200) && Code(c.CompanyStandardReference, 200) && Code(c.Owner, 100) && Text(c.Notes, 2000, false) &&
+                !(c.EffectiveFrom != null && c.EffectiveTo != null && c.EffectiveTo < c.EffectiveFrom) &&
                 CrewCompetenceStorage.RequirementStatuses.Contains(c.Status) && c.CompetenceLinkId != c.Id && c.FamiliarizationLinkId != c.Id &&
                 c.CompetenceLinkId != Guid.Empty && c.FamiliarizationLinkId != Guid.Empty,
             async (actor, command) => {
                 var ct = h.RequestAborted; const string audit = "CrewCompetenceCommand";
                 if (!await db.CrewPositions.AnyAsync(p => p.VesselId == vessel && p.Id == command.PositionId, ct)) return new(await Fail(h, audit, 404, "resource_not_found"));
-                foreach (var (link, type) in new[] { (command.CompetenceLinkId, CrewRequirementTypes.Competence), (command.FamiliarizationLinkId, CrewRequirementTypes.Familiarization) })
+                foreach (var (link, type, field) in new[] { (command.CompetenceLinkId, CrewRequirementTypes.Competence, "competenceLinkId"), (command.FamiliarizationLinkId, CrewRequirementTypes.Familiarization, "familiarizationLinkId") })
                     if (link is { } linked && !await db.CrewCompetenceRequirements.AnyAsync(r => r.VesselId == vessel && r.Id == linked && r.RequirementType == type, ct))
-                        return new(await Fail(h, audit, 400, "linked_resource_unavailable"));
+                        return new(await Fail(h, audit, 400, "linked_resource_unavailable", field));
                 var row = await db.CrewCompetenceRequirements.SingleOrDefaultAsync(r => r.Id == command.Id, ct);
                 if (row == null && command.ExpectedVersion != null || row != null && (row.VesselId != vessel || row.Version != command.ExpectedVersion))
                     return new(await Fail(h, audit, 409, "version_conflict"));
@@ -333,7 +376,9 @@ public static class CrewComplianceEndpoints
                 } else row.Revision = checked(row.Revision + 1);
                 row.Reference = command.Reference; row.Mandatory = command.Mandatory; row.ValidityMonths = command.ValidityMonths;
                 row.VesselTypeScope = command.VesselTypeScope; row.CargoScope = command.CargoScope; row.CompetenceLinkId = command.CompetenceLinkId;
-                row.FamiliarizationLinkId = command.FamiliarizationLinkId; row.Status = command.Status; row.Provenance = "UserDeclaredUnverified";
+                row.FamiliarizationLinkId = command.FamiliarizationLinkId; row.RequiredLevel = command.RequiredLevel; row.RenewalRule = command.RenewalRule;
+                row.RegulatoryReference = command.RegulatoryReference; row.CompanyStandardReference = command.CompanyStandardReference; row.Owner = command.Owner;
+                row.EffectiveFrom = command.EffectiveFrom; row.EffectiveTo = command.EffectiveTo; row.Notes = command.Notes; row.Status = command.Status; row.Provenance = "UserDeclaredUnverified";
                 row.ActorId = actor.Id; row.SavedAt = Now(h);
                 await db.SaveChangesAsync(ct);
                 return new(null, row.Id, row.Revision, row.Version);
@@ -356,21 +401,28 @@ public static class CrewComplianceEndpoints
             .GroupBy(s => s.RecordId).ToDictionary(g => g.Key, g => g.OrderByDescending(s => s.Sequence).First());
         var now = Now(h);
         var authorities = CompetenceAssess(actor) ? CrewAuthorityResolver.Resolve(Settings(h), actor, vessel, CrewAuthorityResolver.CompetenceAssessment, now) : [];
+        var recorders = await Recorders(db, ids, ct); var assessors = await AccountNames(h, db, actor!, signOffs.Values.Select(s => s.ActorId), ct); var evidence = await EvidenceLabels(db, actor!, vessel, records, ct);
         var dtos = records.Select(r => {
             var s = signOffs.GetValueOrDefault(r.Id);
             var current = s != null && s.RecordRevision == r.Revision && CrewAuthorityResolver.StillValid(Settings(h), r.TenantId, s.ActorId, s.AuthorityId, s.RoleId, CrewAuthorityResolver.CompetenceAssessment, vessel, now);
             return new CrewCompetenceRecordDto(r.Id, r.RequirementId, r.Kind, r.CompletedOn, r.ValidUntil, r.Reference, r.Provenance, r.Revision, r.Version, r.SavedAt,
-                r.ActorId == actor!.Id, s == null ? null : new(s.Id, s.RecordRevision, s.Sequence, s.Outcome, s.ActorId, s.RoleId, s.Duty, s.SavedAt, current));
+                r.ActorId == actor!.Id || recorders.Contains((r.Id, actor.Id)), s == null ? null : new(s.Id, s.RecordRevision, s.Sequence, s.Outcome, s.ActorId, s.RoleId, s.Duty, s.SavedAt, current),
+                r.CurrentLevel, r.AssessmentMethod, r.ObjectiveEvidence, r.DevelopmentAction, r.Notes, r.EvidenceId is { } document ? new(r.EvidenceKind!, document, r.EvidenceRevision!.Value) : null, evidence.GetValueOrDefault(r.Id),
+                s == null ? null : assessors.GetValueOrDefault(s.ActorId));
         }).ToArray();
+        var requirements = await db.CrewCompetenceRequirements.AsNoTracking().Where(r => r.VesselId == vessel && r.PositionId == owner.PositionId).OrderBy(r => r.Reference).ThenBy(r => r.Id).Take(500)
+            .Select(r => new CrewRequirementOption(r.Id, r.PositionId, r.RequirementType, r.Reference)).ToArrayAsync(ct);
         await Audit(h, "CrewCompetenceRead", "Success", assignment);
         return Results.Ok(new CrewCompetenceView(vessel, assignment, owner.PositionId, window, dtos, evaluation, CrewAuthorityResolver.Dto(authorities),
-            CompetenceWrite(actor, vessel), authorities.Length > 0, CrewCompetenceKinds.All,
-            ["TRAINING_COMPLETION_IS_NOT_COMPETENCE", "SIGN_OFF_IS_A_HUMAN_RECORD", "RECORDER_NEVER_SIGNS_OFF", "ADVISORY_ONLY"]));
+            CompetenceWrite(actor, vessel), authorities.Length > 0 && HumanMembership.Is(h, actor!) && !await IsPerson(db, actor!.Id, owner.PersonId, ct), CrewCompetenceKinds.All,
+            ["TRAINING_COMPLETION_IS_NOT_COMPETENCE", "SIGN_OFF_IS_A_HUMAN_RECORD", "RECORDER_NEVER_SIGNS_OFF", "ADVISORY_ONLY"], requirements, CompetenceWrite(actor, vessel) ? await EvidenceOptions(db, actor!, vessel, ct) : []));
     }
 
     private static Task<IResult> SaveRecord(Guid vessel, Guid assignment, HttpContext h, PoseidonDbContext db) =>
         Command<CrewCompetenceRecordCommand>(h, db, "CrewCompetenceCommand", "CrewCompetenceRecordSave", vessel, a => CompetenceWrite(a, vessel), new { assignment },
             c => c.Id != Guid.Empty && c.RequirementId != Guid.Empty && CrewCompetenceKinds.All.Contains(c.Kind) && Text(c.Reference, 200, false) &&
+                Code(c.CurrentLevel, 100) && (c.AssessmentMethod == null || CompetenceDefinitionPolicy.EvidenceTypes.Contains(c.AssessmentMethod)) && Text(c.ObjectiveEvidence, 4000, false) &&
+                Text(c.DevelopmentAction, 2000, false) && Text(c.Notes, 2000, false) && (c.Evidence == null || CrewCompetenceStorage.EvidenceKinds.Contains(c.Evidence.Kind) && c.Evidence.Id != Guid.Empty && c.Evidence.Revision > 0) &&
                 !(c.CompletedOn != null && c.ValidUntil != null && c.ValidUntil < c.CompletedOn) &&
                 !(c.CompletedOn > DateOnly.FromDateTime(Now(h).UtcDateTime)),
             async (actor, command) => {
@@ -388,12 +440,17 @@ public static class CrewComplianceEndpoints
                 if (row == null && command.ExpectedVersion != null || row != null && (row.VesselId != vessel || row.AssignmentId != assignment || row.Version != command.ExpectedVersion))
                     return new(await Fail(h, audit, 409, "version_conflict"));
                 if (row != null && (row.RequirementId != command.RequirementId || row.Kind != command.Kind)) return new(await Fail(h, audit, 400, "invalid_request"));
+                // A new or changed link must be readable for the person who sets it; an unchanged one stays as it was saved.
+                if (command.Evidence is { } link && (row == null || row.EvidenceKind != link.Kind || row.EvidenceId != link.Id || row.EvidenceRevision != link.Revision) &&
+                    !await EvidenceReadable(db, actor, vessel, link, ct)) return new(await Fail(h, audit, 422, "linked_resource_unavailable", "evidence"));
                 if (row == null) {
                     row = new() { TenantId = actor.TenantId, Id = command.Id, VesselId = vessel, AssignmentId = assignment, PersonId = owner.PersonId,
                         RequirementId = command.RequirementId, Kind = command.Kind };
                     db.CrewCompetenceRecords.Add(row);
                 } else row.Revision = checked(row.Revision + 1);
                 row.CompletedOn = command.CompletedOn; row.ValidUntil = command.ValidUntil; row.Reference = command.Reference;
+                row.CurrentLevel = command.CurrentLevel; row.AssessmentMethod = command.AssessmentMethod; row.ObjectiveEvidence = command.ObjectiveEvidence; row.DevelopmentAction = command.DevelopmentAction;
+                row.Notes = command.Notes; row.EvidenceKind = command.Evidence?.Kind; row.EvidenceId = command.Evidence?.Id; row.EvidenceRevision = command.Evidence?.Revision;
                 row.Provenance = "UserDeclaredUnverified"; row.ActorId = actor.Id; row.SavedAt = Now(h);
                 await db.SaveChangesAsync(ct);
                 return new(null, row.Id, row.Revision, row.Version);
@@ -409,7 +466,12 @@ public static class CrewComplianceEndpoints
                 if (row.Revision != command.RecordRevision) return new(await Fail(h, audit, 409, "version_conflict"));
                 var grant = CrewAuthorityResolver.Resolve(Settings(h), actor, vessel, CrewAuthorityResolver.CompetenceAssessment, now).SingleOrDefault(g => g.Id == command.AuthorityId);
                 if (grant == null) return new(await Fail(h, audit, 403, "human_authority_required"));
-                if (row.ActorId == actor.Id) return new(await Fail(h, audit, 403, "separation_of_duties"));
+                // Nobody who saved any version of this record signs it off, and nobody signs off a record about themselves.
+                if (!HumanMembership.Is(h, actor)) return new(await Fail(h, audit, 403, "permission_denied"));
+                if (row.ActorId == actor.Id || (await Recorders(db, [record], ct)).Contains((record, actor.Id)) || await IsPerson(db, actor.Id, row.PersonId, ct)) return new(await Fail(h, audit, 403, "separation_of_duties"));
+                // The document that the record relies on must still be there for a confirmation; "not confirmed" always stays possible.
+                if (command.Outcome == "CONFIRMED" && row.EvidenceId is { } document && !await EvidenceUsable(db, vessel, new(row.EvidenceKind!, document, row.EvidenceRevision!.Value), ct))
+                    return new(await Fail(h, audit, 422, "linked_resource_unavailable", "evidence"));
                 var sequence = await db.CrewCompetenceSignOffs.Where(s => s.VesselId == vessel && s.RecordId == record).MaxAsync(s => (long?)s.Sequence, ct) ?? 0;
                 if (sequence != command.ExpectedSequence) return new(await Fail(h, audit, 409, "version_conflict"));
                 var signOff = new CrewCompetenceSignOff { TenantId = actor.TenantId, Id = Guid.NewGuid(), VesselId = vessel, RecordId = record, RecordRevision = row.Revision,
@@ -434,24 +496,60 @@ public static class CrewComplianceEndpoints
         if (ControlEvidenceEndpoints.Read(actor))
             options.AddRange((await OperationEquipmentCommands.Visible(db, actor, db.ControlEvidenceRevisions.AsNoTracking()).Where(r => r.VesselId == vessel && r.Kind == "Evidence" &&
                     db.ControlEvidenceHeads.Any(x => x.VesselId == r.VesselId && x.Kind == r.Kind && x.Id == r.Id && x.Revision == r.Revision))
-                .OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Take(25).Select(r => new { r.Id, r.Revision, r.Lifecycle }).ToArrayAsync(ct))
-                .Select(r => new ManningEvidenceOption("EVIDENCE", r.Id, r.Revision, r.Lifecycle + " r" + r.Revision)));
+                .OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Take(50).Select(r => new { r.Id, r.Revision, r.Lifecycle, r.ContentJson }).ToArrayAsync(ct))
+                .Select(r => new ManningEvidenceOption("EVIDENCE", r.Id, r.Revision, EvidenceText(r.ContentJson, r.Lifecycle, r.Revision))));
         var isps = ControlledDocumentEndpoints.Isps(actor); // DEV-114: ISPS-sensitive documents stay hidden without document.isps.read.
         if (ControlledDocumentEndpoints.CanReadDocuments(actor))
             options.AddRange((await db.ControlledDocuments.AsNoTracking().Where(d => d.VesselId == vessel && d.CurrentRevision != null && d.DisposalState == "NONE" && (!d.IspsRestricted || isps))
-                .OrderBy(d => d.Code).Take(25).Select(d => new { d.Id, d.Code, Revision = d.CurrentRevision!.Value }).ToArrayAsync(ct))
-                .Select(d => new ManningEvidenceOption("CONTROLLED_DOCUMENT", d.Id, d.Revision, d.Code + " r" + d.Revision)));
+                .OrderBy(d => d.Code).Take(50).Select(d => new { d.Id, d.Code, d.Title, Revision = d.CurrentRevision!.Value }).ToArrayAsync(ct))
+                .Select(d => new ManningEvidenceOption("CONTROLLED_DOCUMENT", d.Id, d.Revision, DocumentText(d.Code, d.Title, d.Revision))));
         return options.ToArray();
     }
+    private static string EvidenceText(string content, string lifecycle, long revision) =>
+        ReferenceText.Join(ReferenceText.Short(JsonSerializer.Deserialize<ControlEvidenceContent>(content, JsonSerializerOptions.Web)?.Title), lifecycle + " r" + revision);
+    private static string DocumentText(string code, string title, long revision) => ReferenceText.Join(code, ReferenceText.Short(title), "r" + revision);
     // The pinned dispensation document must exist at the exact revision and be readable now.
-    private static async Task<bool> EvidenceReadable(PoseidonDbContext db, TrustedActor actor, Guid vessel, ManningDispensation d, CancellationToken ct) => d.EvidenceKind switch {
+    private static async Task<bool> EvidenceReadable(PoseidonDbContext db, TrustedActor actor, Guid vessel, CompetenceEvidenceLink d, CancellationToken ct) => d.Kind switch {
         "EVIDENCE" => ControlEvidenceEndpoints.Read(actor) && await OperationEquipmentCommands.Visible(db, actor, db.ControlEvidenceRevisions.AsNoTracking())
-            .AnyAsync(r => r.VesselId == vessel && r.Kind == "Evidence" && r.Id == d.EvidenceId && r.Revision == d.EvidenceRevision, ct),
+            .AnyAsync(r => r.VesselId == vessel && r.Kind == "Evidence" && r.Id == d.Id && r.Revision == d.Revision, ct),
         "CONTROLLED_DOCUMENT" => ControlledDocumentEndpoints.CanReadDocuments(actor) &&
-            await db.ControlledDocuments.AsNoTracking().AnyAsync(x => x.VesselId == vessel && x.Id == d.EvidenceId && x.DisposalState == "NONE" && (!x.IspsRestricted || ControlledDocumentEndpoints.Isps(actor)), ct) &&
-            await db.ControlledDocumentRevisions.AsNoTracking().AnyAsync(r => r.VesselId == vessel && r.DocumentId == d.EvidenceId && r.Revision == d.EvidenceRevision, ct),
+            await db.ControlledDocuments.AsNoTracking().AnyAsync(x => x.VesselId == vessel && x.Id == d.Id && x.DisposalState == "NONE" && (!x.IspsRestricted || ControlledDocumentEndpoints.Isps(actor)), ct) &&
+            await db.ControlledDocumentRevisions.AsNoTracking().AnyAsync(r => r.VesselId == vessel && r.DocumentId == d.Id && r.Revision == d.Revision, ct),
         _ => false
     };
+    // The same link at the final step: it needs the record, not the reading right of the person who decides. A newer revision is accepted.
+    private static async Task<bool> EvidenceUsable(PoseidonDbContext db, Guid vessel, CompetenceEvidenceLink d, CancellationToken ct) => d.Kind == "EVIDENCE"
+        ? await db.ControlEvidenceRevisions.AsNoTracking().AnyAsync(r => r.VesselId == vessel && r.Kind == "Evidence" && r.Id == d.Id && r.Revision == d.Revision, ct)
+        : await db.ControlledDocuments.AsNoTracking().AnyAsync(x => x.VesselId == vessel && x.Id == d.Id && x.DisposalState == "NONE" && x.CurrentRevision != null, ct) &&
+            await db.ControlledDocumentRevisions.AsNoTracking().AnyAsync(r => r.VesselId == vessel && r.DocumentId == d.Id && r.Revision == d.Revision, ct);
+    // Names of linked documents only for readers of the owning module; everyone else sees that a link exists.
+    internal static async Task<Dictionary<Guid, string>> EvidenceLabels(PoseidonDbContext db, TrustedActor actor, Guid vessel, IEnumerable<CrewCompetenceRecord> records, CancellationToken ct)
+    {
+        var linked = records.Where(r => r.EvidenceId != null).ToArray(); var labels = new Dictionary<Guid, string>(); if (linked.Length == 0) return labels;
+        var ids = linked.Select(r => r.EvidenceId!.Value).Distinct().ToArray();
+        var evidence = ControlEvidenceEndpoints.Read(actor) ? await OperationEquipmentCommands.Visible(db, actor, db.ControlEvidenceRevisions.AsNoTracking()).Where(r => r.VesselId == vessel && r.Kind == "Evidence" && ids.Contains(r.Id))
+            .Select(r => new { r.Id, r.Revision, r.Lifecycle, r.ContentJson }).ToArrayAsync(ct) : [];
+        var isps = ControlledDocumentEndpoints.Isps(actor);
+        var documents = ControlledDocumentEndpoints.CanReadDocuments(actor) ? await db.ControlledDocuments.AsNoTracking().Where(d => d.VesselId == vessel && ids.Contains(d.Id) && (!d.IspsRestricted || isps))
+            .Select(d => new { d.Id, d.Code, d.Title }).ToArrayAsync(ct) : [];
+        foreach (var r in linked)
+            if ((r.EvidenceKind == "EVIDENCE" ? evidence.Where(e => e.Id == r.EvidenceId && e.Revision == r.EvidenceRevision).Select(e => EvidenceText(e.ContentJson, e.Lifecycle, e.Revision)).FirstOrDefault() : documents.Where(d => d.Id == r.EvidenceId).Select(d => DocumentText(d.Code, d.Title, r.EvidenceRevision ?? 0)).FirstOrDefault()) is { } label)
+                labels[r.Id] = label;
+        return labels;
+    }
+    // Every account that saved a version of these records, from the command receipts.
+    private static async Task<HashSet<(Guid Record, Guid Actor)>> Recorders(PoseidonDbContext db, Guid[] records, CancellationToken ct) =>
+        [.. (await db.CommandReceipts.AsNoTracking().Where(r => r.Action == "CrewCompetenceRecordSave" && records.Contains(r.ResourceId)).Select(r => new { r.ResourceId, r.ActorId }).Distinct().ToArrayAsync(ct)).Select(r => (r.ResourceId, r.ActorId))];
+    private static Task<bool> IsPerson(PoseidonDbContext db, Guid account, Guid person, CancellationToken ct) => db.HrPersonAccounts.AsNoTracking().AnyAsync(l => l.State == "Active" && l.AccountId == account && l.PersonId == person, ct);
+    // Which person an account belongs to is personnel data, and the name of that person follows the crew identity policy.
+    internal static async Task<Dictionary<Guid, string>> AccountNames(HttpContext h, PoseidonDbContext db, TrustedActor actor, IEnumerable<Guid> accounts, CancellationToken ct)
+    {
+        var ids = accounts.Distinct().ToArray(); if (ids.Length == 0 || !actor.Permissions.Contains("hr.employment.read") || !CrewRead(actor)) return [];
+        var links = (await db.HrPersonAccounts.AsNoTracking().Where(l => l.State == "Active" && ids.Contains(l.AccountId)).Select(l => new { l.AccountId, l.PersonId }).ToArrayAsync(ct))
+            .GroupBy(l => l.AccountId).Where(g => g.Select(l => l.PersonId).Distinct().Count() == 1).ToDictionary(g => g.Key, g => g.First().PersonId);
+        var names = await CrewPlanningEndpoints.Names(h, db, actor, links.Values, ct);
+        return links.Where(l => names.GetValueOrDefault(l.Value)?.DisplayName != null).ToDictionary(l => l.Key, l => names[l.Value].DisplayName!);
+    }
 
     private static async Task<IResult> Evaluate(Guid vessel, HttpContext h, PoseidonDbContext db)
     {
@@ -465,10 +563,16 @@ public static class CrewComplianceEndpoints
         var authorities = ManningDecide(actor) ? CrewAuthorityResolver.Resolve(Settings(h), actor, vessel, CrewAuthorityResolver.SafeManningDecision, Now(h)) : [];
         await Audit(h, "SafeManningRead", "Success", vessel);
         var evidence = authorities.Length > 0 && evaluation.State == CrewEligibilityStates.NotEligible ? await EvidenceOptions(db, actor!, vessel, ct) : [];
+        // Names and position texts for the people and posts of this evaluation; they are no part of the evaluation and its hash.
+        var crew = await CrewPlanningEndpoints.Members(h, db, actor!, vessel, window, ct);
+        var positions = await db.CrewPositions.AsNoTracking().Where(p => p.VesselId == vessel).OrderBy(p => p.Code).Take(200).Select(p => new CrewPositionOption(p.Id, p.Code, p.Rank)).ToArrayAsync(ct);
+        var msmd = evaluation.MsmdId is { } document && evaluation.MsmdRevision is { } revision && OperationEquipmentCommands.Read(actor!)
+            ? await OperationEquipmentCommands.Visible(db, actor!, db.ControlEvidenceRevisions.AsNoTracking()).Where(r => r.VesselId == vessel && r.Kind == "Evidence" && r.Id == document && r.Revision == revision).Select(r => r.ContentJson).SingleOrDefaultAsync(ct) is { } text &&
+              JsonSerializer.Deserialize<ControlEvidenceContent>(text, RegulatoryQualificationEndpoints.Json) is { Msmd: { } m } content ? new MsmdDocumentDto(document, revision, m.DocumentReference, m.IssuerReference, m.WatchPattern, content.ValidFrom, content.ValidUntil) : null : null;
         return Results.Ok(new SafeManningView(evaluation, CrewAuthorityResolver.Dto(authorities), authorities.Length > 0, latest?.Sequence ?? 0,
             latest == null ? null : DecisionDto(latest), CrewCompetenceStorage.Decisions, SafeManningDecisionPolicy.ReviewReasonCodes(evaluation),
             SafeManningDecisionPolicy.NotEligibleMembers(evaluation).Select(m => new ManningDispensationMember(m.AssignmentId, m.PositionId)).ToArray(),
-            evidence, SafeManningDecisionPolicy.Posts, ManningRules));
+            evidence, SafeManningDecisionPolicy.Posts, ManningRules, [.. crew.Members.Select(m => new CrewManningMemberDto(m.AssignmentId, m.DisplayName, m.NameState, m.PositionCode, m.Rank, m.Presence))], positions, msmd));
     }
 
     private static async Task<IResult> Decisions(Guid vessel, HttpContext h, PoseidonDbContext db)
@@ -510,7 +614,7 @@ public static class CrewComplianceEndpoints
                 if (refusal == "validation_failed") return new(await Fail(h, audit, 400, "validation_failed"));
                 if (refusal != null) return new(await Fail(h, audit, 422, refusal));
                 foreach (var dispensation in dispensations)
-                    if (!await EvidenceReadable(db, actor, vessel, dispensation, ct)) return new(await Fail(h, audit, 422, SafeManningDecisionPolicy.DispensationRequired));
+                    if (!await EvidenceReadable(db, actor, vessel, new(dispensation.EvidenceKind, dispensation.EvidenceId, dispensation.EvidenceRevision), ct)) return new(await Fail(h, audit, 422, SafeManningDecisionPolicy.DispensationRequired));
                 var row = new CrewSafeManningDecision { TenantId = actor.TenantId, Id = Guid.NewGuid(), VesselId = vessel, Sequence = sequence + 1, Decision = command.Decision,
                     EvaluationState = evaluation.State, EvaluationHash = evaluation.Hash, WindowFrom = command.From, WindowTo = command.To, ActorId = actor.Id,
                     RoleId = grant.RoleId, AuthorityId = grant.Id, Duty = grant.Duty, AuthorityHash = CrewAuthorityResolver.Hash(grant, actor),

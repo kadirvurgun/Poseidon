@@ -39,6 +39,8 @@ public static partial class ParameterEndpoints
     {
         "account.invite_hours" when MembershipEndpoints.ShowsUserAdministration(actor) => "/app/user-admin",
         "governance.review.policy_ref" or "governance.mandate.policy_ref" or "governance.independence.policy_ref" or "ops.voyage.closure_policy_ref" => "/app/tenant-configuration/rules",
+        // U-20: 52.01 HR08 keeps the notice period on each contract type of a company; the contract list uses it for "ending soon".
+        "hr.contract.notice_days" when HrEndpoints.Allowed(actor, "hr.contract.read") => "/app/people-workspace/contracts/types",
         _ => null
     };
 

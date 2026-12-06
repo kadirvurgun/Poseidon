@@ -23,7 +23,7 @@ Kuruluşunuzun yetkinlik tanımlarını tutar: kişinin ne yapabilmesi gerektiğ
 ## Adım adım
 1. Listede kod, başlık veya grup arayın. Gerekirse duruma göre süzün.
 2. **Tanım ekle**'ye basın. Kodu ve başlığı yazın; bildiğiniz diğer alanları doldurun ve **Taslağı kaydet**'e basın.
-3. Tanımı açın. **Onaya göndermeden önce tamamlanacaklar** listesindeki alanları tamamlayın.
+3. Tanımı açın. **Onaya göndermeden önce tamamlanacaklar** listesindeki alanları tamamlayın. **Bilgi ve anlama** ile **Değerlendirme ölçütleri** alanlarını da yazabilirsiniz.
 4. **Onaya gönder**'e basın.
 5. Başka bir yetkili tanımı açar, okur, **Bu kaydı kontrol ettim** kutusunu işaretler ve **Yayımla**'ya basar. Düzeltme gerekiyorsa gerekçe yazıp **Geri gönder**'i kullanır.
 6. Yayımlanan bir tanımı değiştirmek için **Yeni taslak aç**'ı kullanın. Yeni sürüm yayımlanana kadar önceki yayımlanan sürüm geçerli kalır.

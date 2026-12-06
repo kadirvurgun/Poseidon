@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { EnterpriseField, EnterpriseFormGrid } from './EnterprisePatterns';
 import { defectCodeLabel, defectFactLabel, defectGroups, type DefectFact, type DefectFieldDefinition, type DefectFields } from './defect-fields';
 import './defect-workspace.css';
+import { DateTimeInput } from '../components/DateTimeInput';
 export function DefectFieldsForm({ fields, schema, language, disabled, errors = {}, onChange }: {
     fields: DefectFields;
     schema: DefectFieldDefinition[];
@@ -19,7 +20,8 @@ export function DefectFieldsForm({ fields, schema, language, disabled, errors = 
                     return <p role="alert" key={info.key}>{localizedText(en, "pairs.m_31bd810f3ae41f5a")}{label}</p>;
                 const invalid = !!(errors[info.key]?.length || errors['fields.' + info.key]?.length), update = (value: DefectFact) => { if (!disabled)
                     onChange({ ...fields, [info.key]: value }); };
-                const hint = field.type === 'Instant' ? (localizedText(en, "pairs.m_98306c26efd23750")) : info.key === 'lifecycle_stage' ? (localizedText(en, "pairs.m_b1865e282245fbce")) : null;
+                // U-04: an Instant is picked as local date and time (DateTimeInput writes its own zone hint and sends UTC).
+                const hint = field.type === 'Instant' ? null : info.key === 'lifecycle_stage' ? (localizedText(en, "pairs.m_b1865e282245fbce")) : null;
                 const input = { id: fieldId, value: fact.value ?? '', disabled: disabled || fact.state !== 'Known', 'aria-invalid': invalid, 'aria-describedby': [hint ? fieldId + '-help' : '', invalid ? fieldId + '-error' : ''].filter(Boolean).join(' ') || undefined, onChange: (event: {
                         target: {
                             value: string;
@@ -30,7 +32,8 @@ export function DefectFieldsForm({ fields, schema, language, disabled, errors = 
                     update({ state, value: null });
                 else if (state === 'Known')
                     update({ state, value: fact.value ?? '' }); }}><option value="Missing">{defectFactLabel('Missing', en)}</option><option value="Unknown">{defectFactLabel('Unknown', en)}</option><option value="Known">{defectFactLabel('Known', en)}</option></select></EnterpriseField>
-      <EnterpriseField htmlFor={fieldId} label={label}>{field.type === 'Narrative' ? <textarea {...input} maxLength={4000} rows={3}/> : field.type === 'Code' ? <select {...input}><option value="">{localizedText(en, "pairs.m_5937f0fbabdf68cc")}</option>{field.options.map(option => <option key={option} value={option}>{defectCodeLabel(option, en)}</option>)}</select> : <input {...input} type="text" maxLength={field.type === 'Instant' ? 40 : 256} placeholder={field.type === 'Instant' ? '2026-11-06T12:00:00Z' : undefined}/>}
+      <EnterpriseField htmlFor={fieldId} label={label}>{field.type === 'Narrative' ? <textarea {...input} maxLength={4000} rows={3}/> : field.type === 'Code' ? <select {...input}><option value="">{localizedText(en, "pairs.m_5937f0fbabdf68cc")}</option>{field.options.map(option => <option key={option} value={option}>{defectCodeLabel(option, en)}</option>)}</select> : field.type === 'Instant' ? <DateTimeInput id={fieldId} value={fact.value} disabled={input.disabled} aria-invalid={invalid} aria-describedby={invalid ? fieldId + '-error' : undefined} onChange={value => update({ state: 'Known', value })}/>
+            : <input {...input} type="text" maxLength={256}/>}
         {hint && <p id={fieldId + '-help'} className="defect-hint">{hint}</p>}
         {invalid && <p id={fieldId + '-error'} className="field-error">{localizedText(en, "pairs.m_11d432b5561ce971")}</p>}
       </EnterpriseField>

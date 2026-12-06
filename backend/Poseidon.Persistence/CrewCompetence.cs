@@ -43,6 +43,15 @@ public sealed class CrewCompetenceRequirement : ITenantEntity
     public string? CargoScope { get; set; }
     public Guid? CompetenceLinkId { get; set; }
     public Guid? FamiliarizationLinkId { get; set; }
+    // 13.05 training-position-matrix: all declared by the company; null stays "not recorded".
+    public string? RequiredLevel { get; set; }
+    public string? RenewalRule { get; set; }
+    public string? RegulatoryReference { get; set; }
+    public string? CompanyStandardReference { get; set; }
+    public string? Owner { get; set; }
+    public DateOnly? EffectiveFrom { get; set; }
+    public DateOnly? EffectiveTo { get; set; }
+    public string? Notes { get; set; }
     public string Status { get; set; } = "ACTIVE";
     public string Provenance { get; set; } = "UserDeclaredUnverified";
     public Guid ActorId { get; set; }
@@ -65,6 +74,15 @@ public sealed class CrewCompetenceRecord : ITenantEntity
     public DateOnly? CompletedOn { get; set; }
     public DateOnly? ValidUntil { get; set; }
     public string? Reference { get; set; }
+    // 13.05 competency-management: the observation behind the dates. Never a result made by the software.
+    public string? CurrentLevel { get; set; }
+    public string? AssessmentMethod { get; set; }
+    public string? ObjectiveEvidence { get; set; }
+    public string? DevelopmentAction { get; set; }
+    public string? Notes { get; set; }
+    public string? EvidenceKind { get; set; }
+    public Guid? EvidenceId { get; set; }
+    public long? EvidenceRevision { get; set; }
     public string Provenance { get; set; } = "UserDeclaredUnverified";
     public Guid ActorId { get; set; }
     public DateTimeOffset SavedAt { get; set; }
@@ -126,6 +144,7 @@ public static class CrewCompetenceStorage
     public static readonly string[] SignOffOutcomes = ["CONFIRMED", "NOT_CONFIRMED"];
     public static readonly string[] Decisions = ["MANNING_ACCEPTED", "MANNING_NOT_ACCEPTED", "MANNING_HOLD"];
     public static readonly string[] RequirementStatuses = ["ACTIVE", "RETIRED"];
+    public static readonly string[] EvidenceKinds = ["EVIDENCE", "CONTROLLED_DOCUMENT"];
     public static readonly string[] CredentialDuties = ["Crewing", "DPA", "Master"];
     public static readonly string[] AssessmentDuties = ["Assessor", "Master", "ChiefOfficer", "ChiefEngineer"];
     public static readonly string[] DecisionDuties = ["Master", "DPA"];
@@ -146,7 +165,7 @@ public static class CrewCompetenceStorage
         model.Entity<CrewCompetenceRequirement>(b => {
             b.ToTable("CompetenceRequirements", "crew", t => t.HasCheckConstraint("CK_CrewCompetenceRequirement_Values",
                 In("RequirementType", Poseidon.Domain.CrewRequirementTypes.All) + " AND " + In("Status", RequirementStatuses) +
-                " AND (\"ValidityMonths\" IS NULL OR \"ValidityMonths\" BETWEEN 1 AND 240) AND \"Revision\">0"));
+                " AND (\"ValidityMonths\" IS NULL OR \"ValidityMonths\" BETWEEN 1 AND 240) AND \"Revision\">0 AND (\"EffectiveFrom\" IS NULL OR \"EffectiveTo\" IS NULL OR \"EffectiveTo\">=\"EffectiveFrom\")"));
             b.HasKey(x => new { x.TenantId, x.Id });
             b.HasAlternateKey(x => new { x.TenantId, x.Id, x.VesselId });
             b.HasIndex(x => new { x.TenantId, x.VesselId, x.PositionId, x.RequirementType, x.Reference }).IsUnique();
@@ -154,12 +173,17 @@ public static class CrewCompetenceStorage
                 .HasPrincipalKey(x => new { x.TenantId, x.Id, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.RequirementType).HasMaxLength(32); b.Property(x => x.Reference).HasMaxLength(200);
             b.Property(x => x.VesselTypeScope).HasMaxLength(100); b.Property(x => x.CargoScope).HasMaxLength(100);
+            b.Property(x => x.RequiredLevel).HasMaxLength(100); b.Property(x => x.RenewalRule).HasMaxLength(200); b.Property(x => x.RegulatoryReference).HasMaxLength(200);
+            b.Property(x => x.CompanyStandardReference).HasMaxLength(200); b.Property(x => x.Owner).HasMaxLength(100); b.Property(x => x.Notes).HasMaxLength(2000);
             b.Property(x => x.Status).HasMaxLength(16); b.Property(x => x.Provenance).HasMaxLength(32);
             b.Property(x => x.Version).IsRowVersion();
         });
         model.Entity<CrewCompetenceRecord>(b => {
             b.ToTable("CompetenceRecords", "crew", t => t.HasCheckConstraint("CK_CrewCompetenceRecord_Values",
-                In("Kind", Poseidon.Domain.CrewCompetenceKinds.All) + " AND \"Revision\">0 AND (\"ValidUntil\" IS NULL OR \"CompletedOn\" IS NULL OR \"ValidUntil\">=\"CompletedOn\")"));
+                In("Kind", Poseidon.Domain.CrewCompetenceKinds.All) + " AND \"Revision\">0 AND (\"ValidUntil\" IS NULL OR \"CompletedOn\" IS NULL OR \"ValidUntil\">=\"CompletedOn\")" +
+                " AND (\"AssessmentMethod\" IS NULL OR " + In("AssessmentMethod", Poseidon.Domain.CompetenceDefinitionPolicy.EvidenceTypes) + ")" +
+                " AND (\"EvidenceKind\" IS NULL AND \"EvidenceId\" IS NULL AND \"EvidenceRevision\" IS NULL OR \"EvidenceKind\" IS NOT NULL AND " + In("EvidenceKind", EvidenceKinds) +
+                " AND \"EvidenceId\" IS NOT NULL AND \"EvidenceRevision\" IS NOT NULL AND \"EvidenceRevision\">0)"));
             b.HasKey(x => new { x.TenantId, x.Id });
             b.HasAlternateKey(x => new { x.TenantId, x.Id, x.VesselId });
             b.HasIndex(x => new { x.TenantId, x.VesselId, x.AssignmentId });
@@ -168,6 +192,8 @@ public static class CrewCompetenceStorage
             b.HasOne<CrewCompetenceRequirement>().WithMany().HasForeignKey(x => new { x.TenantId, x.RequirementId, x.VesselId })
                 .HasPrincipalKey(x => new { x.TenantId, x.Id, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.Kind).HasMaxLength(32); b.Property(x => x.Reference).HasMaxLength(200);
+            b.Property(x => x.CurrentLevel).HasMaxLength(100); b.Property(x => x.AssessmentMethod).HasMaxLength(32); b.Property(x => x.ObjectiveEvidence).HasMaxLength(4000);
+            b.Property(x => x.DevelopmentAction).HasMaxLength(2000); b.Property(x => x.Notes).HasMaxLength(2000); b.Property(x => x.EvidenceKind).HasMaxLength(32);
             b.Property(x => x.Provenance).HasMaxLength(32); b.Property(x => x.Version).IsRowVersion();
         });
         model.Entity<CrewCompetenceSignOff>(b => {

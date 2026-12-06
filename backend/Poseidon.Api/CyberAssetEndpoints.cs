@@ -43,13 +43,36 @@ internal static class CyberAccess
             .Where(r => heads[r.RecordId] == r.Revision).ToDictionary(r => r.RecordId);
     }
     // Separation of duties: every account that wrote any version of the content, over the whole history, not only the last editor.
-    internal static async Task<HashSet<Guid>> Prepared(PoseidonDbContext db, string kind, Guid[] ids, Guid actor, CancellationToken ct) =>
-        (await db.CyberRevisions.AsNoTracking().Where(r => r.Kind == kind && ids.Contains(r.RecordId) && r.ActorId == actor &&
-            (r.Action == CyberControlPolicy.Save || r.Action == CyberControlPolicy.Submit || r.Action == CyberControlPolicy.Revise || r.Action == CyberIncidentPolicy.Correct))
+    private static readonly string[] Preparing = [CyberControlPolicy.Submit, CyberControlPolicy.Revise, .. CyberIncidentPolicy.Prepares];
+    internal static async Task<HashSet<Guid>> Prepared(PoseidonDbContext db, string kind, Guid[] ids, Guid actor, CancellationToken ct)
+    {
+        var prepared = (await db.CyberRevisions.AsNoTracking().Where(r => r.Kind == kind && ids.Contains(r.RecordId) && r.ActorId == actor && Preparing.Contains(r.Action))
             .Select(r => r.RecordId).Distinct().ToArrayAsync(ct)).ToHashSet();
+        // Whoever carried out a containment does not judge the case either.
+        if (kind == CyberIncidentPolicy.Kind) prepared.UnionWith(await db.CyberContainments.AsNoTracking().Where(c => ids.Contains(c.IncidentId) && c.PerformedBy == actor).Select(c => c.IncidentId).Distinct().ToArrayAsync(ct));
+        return prepared;
+    }
+    // Who may approve is a list of the company rule; the permission alone is not enough.
+    internal static bool Mandated(HttpContext h, TrustedActor a, CompanyRule? rule, string approval) => rule != null &&
+        CompanyRulePolicy.Mandated(CompanyRuleEndpoints.Content(rule), approval, a.Id, ManagementReviewEndpoints.People(h, a.TenantId).SingleOrDefault(p => p.Id == a.Id)?.Roles ?? []);
+    internal static RuleItem[] Items(CompanyRule rule, params string[] areas) => [.. CompanyRuleEndpoints.Content(rule).Items.Where(i => i.Area != null && areas.Contains(i.Area))];
+    internal static string Answers(RuleAnswer[] answers) => JsonSerializer.Serialize(answers, Json);
+    internal static RuleAnswer[]? Answers(string? json) => json == null ? null : JsonSerializer.Deserialize<RuleAnswer[]>(json, Json);
+    // The answers of one step: all questions of its part of the rule, and no required question with "no" or "unknown".
+    internal static string? AnswersRefusal(RuleItem[] items, RuleAnswer[]? answers) => !CompanyRulePolicy.ValidAnswers(items, answers, CompanyRulePolicy.CheckAnswers) ? "validation_failed" :
+        CyberTextPolicy.Refusal(answers!.Select(a => a.Note)) ?? (CompanyRulePolicy.Open(items, answers!).Length > 0 ? "cyber_questions_open" : null);
+    internal static int Status(string refusal) => refusal switch { "separation_of_duties" or "cyber_mandate_required" or "permission_denied" => 403, "validation_failed" => 400,
+        CyberTextPolicy.Secret or CyberTextPolicy.Network or CyberTextPolicy.Exploit or "cyber_questions_open" => 422, _ => 409 };
 
     internal static Task<CyberAssetOption[]> Assets(PoseidonDbContext db, Guid vessel, CancellationToken ct) => db.CyberAssets.AsNoTracking().Where(a => a.VesselId == vessel)
         .OrderBy(a => a.Code).Take(500).Select(a => new CyberAssetOption(a.Id, a.Code, a.Name, a.ItOt, a.State)).ToArrayAsync(ct);
+    // Systems that are clearly IT now and were so since the start of the case. One person can change the class of a system, so a change during the case never lowers what it needs.
+    internal static async Task<HashSet<Guid>> AlwaysIt(PoseidonDbContext db, Guid vessel, Guid[] ids, DateTimeOffset since, CancellationToken ct)
+    {
+        var now = await db.CyberAssets.AsNoTracking().Where(a => a.VesselId == vessel && ids.Contains(a.Id) && a.ItOt == CyberAssetPolicy.It).Select(a => a.Id).ToArrayAsync(ct);
+        var history = now.Length == 0 ? [] : await db.CyberRevisions.AsNoTracking().Where(r => r.Kind == CyberAssetPolicy.Kind && now.Contains(r.RecordId)).ToArrayAsync(ct);
+        return [.. history.GroupBy(r => r.RecordId).Where(g => CyberAssetPolicy.AlwaysIt([.. g.OrderBy(r => r.Revision).Select(r => (Content<CyberAssetContent>(r).ItOt, r.SavedAt))], since)).Select(g => g.Key)];
+    }
     // A retired system may stay linked, it may not be linked anew.
     internal static async Task<bool> Linkable(PoseidonDbContext db, Guid vessel, Guid[] ids, Guid[] kept, CancellationToken ct) => ids.Length == 0 ||
         await db.CyberAssets.CountAsync(a => a.VesselId == vessel && ids.Contains(a.Id) && (a.State == CyberAssetPolicy.Declared || kept.Contains(a.Id)), ct) == ids.Length;
@@ -62,12 +85,20 @@ internal static class CyberAccess
     internal static CyberEvidenceDto[] Evidence(CyberEvidencePin[] pins, DataTrustItemDto[]? readable) =>
         (from p in pins join i in readable ?? [] on p.Id equals i.SubjectId!.Value select new CyberEvidenceDto(p.Id, p.Revision, i.Title, i.Verification, i.Revision == p.Revision)).ToArray();
     internal static CyberOption[] Options(DataTrustItemDto[]? readable) => (readable ?? []).Select(i => new CyberOption(i.SubjectId!.Value, $"{i.Title ?? i.SubjectId.Value.ToString("N")[..8]} r{i.Revision}")).ToArray();
-    // Links the current revision of the named evidence. Links the author cannot see stay untouched; a hidden or missing one cannot be added.
+    // Links the current revision of the named evidence. Links the author cannot see stay untouched, unless nobody can open them any more; a hidden or missing one cannot be added.
     internal static async Task<CyberEvidencePin[]?> Link(PoseidonDbContext db, TrustedActor actor, Guid vessel, Guid[] ids, CyberEvidencePin[] kept, CancellationToken ct)
     {
         var visible = await Visible(db, actor, vessel, [.. ids, .. kept.Select(k => k.Id)], ct);
-        return ids.Any(id => !visible.ContainsKey(id)) ? null : [.. kept.Where(k => !visible.ContainsKey(k.Id)), .. ids.Select(id => new CyberEvidencePin(id, visible[id]))];
+        if (ids.Any(id => !visible.ContainsKey(id))) return null;
+        var hidden = kept.Where(k => !visible.ContainsKey(k.Id)).ToArray(); var held = await Held(db, vessel, [.. hidden.Select(k => k.Id)], ct);
+        return [.. hidden.Where(k => held.ContainsKey(k.Id)), .. ids.Select(id => new CyberEvidencePin(id, visible[id]))];
     }
+    // Evidence that exists today with a clean file, whoever asks: its current revision. Only for checks, never for an answer about content.
+    internal static async Task<Dictionary<Guid, long>> Held(PoseidonDbContext db, Guid vessel, Guid[] ids, CancellationToken ct) => ids.Length == 0 ? [] :
+        await db.ControlEvidenceRevisions.AsNoTracking().Where(r => r.VesselId == vessel && r.Kind == "Evidence" && ids.Contains(r.Id) &&
+            db.ControlEvidenceHeads.Any(x => x.VesselId == vessel && x.Kind == r.Kind && x.Id == r.Id && x.Revision == r.Revision) &&
+            (r.FileId == null || db.StoredFiles.Any(f => f.Id == r.FileId && f.VesselId == vessel && f.Revision == r.FileRevision && f.Checksum == r.Checksum &&
+                db.FileStages.Any(s => s.Id == f.Id && s.VesselId == vessel && s.PersonId == null && s.DocumentId == null && s.State == "CleanTransport")))).ToDictionaryAsync(r => r.Id, r => r.Revision, ct);
     internal static async Task<Dictionary<Guid, long>> Visible(PoseidonDbContext db, TrustedActor actor, Guid vessel, Guid[] ids, CancellationToken ct) => ids.Length == 0 || !DataTrustSignalSource.CanRead(actor) ? [] :
         await HumanReviewEndpoints.Visible(db, vessel, actor).Where(r => r.Kind == "Evidence" && ids.Contains(r.Id) &&
             db.ControlEvidenceHeads.Any(x => x.VesselId == vessel && x.Kind == r.Kind && x.Id == r.Id && x.Revision == r.Revision)).ToDictionaryAsync(r => r.Id, r => r.Revision, ct);

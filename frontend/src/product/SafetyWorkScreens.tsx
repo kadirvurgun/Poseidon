@@ -3,8 +3,12 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { safetyScreensApi, workOwners, type SafetyWork, type WorkOwner, type WorkRow, type WorkSource, type WorkStep } from './safety-screens-api'
 import { Open, ownerHref, ownerName, SourceBadge, stepName, utc, workState, type SafetyCopy, type SafetyScreenProps } from './safety-screens-view'
+import { SafetyRecords, SafetySupport } from './SafetyRecords'
+import { roleNames } from './technical-details'
 import { technicalScreensApi } from './technical-screens-api'
 import { Grid, Missing, name, Panel, Read, Unavailable, word, type Column, type Go } from './technical-screens-view'
+import { DateTimeText } from '../components/DateTimeText'
+import { SystemValue } from '../components/CodeLabel'
 
 // 61.03 Rev3 §36-38: steps that need a person other than the one who did the work, or a decision ashore.
 export const shoreSteps: readonly WorkStep[] = ['TRIAGE', 'INVESTIGATE', 'REVIEW_INVESTIGATION', 'CLOSE_EVENT', 'ADD_FOLLOW_UP', 'VERIFY_ACTION', 'REVIEW_EFFECTIVENESS', 'REVIEW_RISK', 'REVIEW_CHANGE', 'APPROVE_CHANGE', 'VERIFY_CHANGE', 'CLOSE_CHANGE', 'DECIDE_ROLLBACK']
@@ -17,7 +21,8 @@ function Rows({ rows, x, go }: { rows: WorkRow[]; x: SafetyCopy; go: Go }) {
     [x.r.fieldTitle, r => r.title], [x.e.colState, r => workState(r.owner, r.state, x)],
     [x.o.nextStep, r => <>{stepName(r.nextAction, x)}{r.mine && <> <Badge tone="neutral">{x.o.yourStep}</Badge></>}</>],
     [x.e.colSeverity, r => r.severity === null ? x.t.unknown : r.owner === 'DEFECT' ? word(x.t, 'cr_', r.severity) : word(x.e, 'sev_', r.severity)],
-    [x.e.due, r => r.dueDate && <>{r.dueDate}{r.overdue && <> <Badge tone="danger">{x.e.overdue}</Badge></>}</>], [x.o.recorded, r => utc(r.recordedAt)]]
+    [x.e.due, r => r.dueDate && <><DateTimeText value={r.dueDate}/>{r.overdue && <> <Badge tone="danger">{x.e.overdue}</Badge></>}</>], [x.e.owner, r => r.ownerRoles.length ? roleNames(r.ownerRoles, x.language) : null], [x.s.f_VERIFIER, r => r.verifierRoles.length ? roleNames(r.verifierRoles, x.language) : null],
+    [x.ev.requirement, r => r.requirement], [x.ev.evidence, r => r.hasEvidence === null ? null : r.hasEvidence ? x.o.hasFile : x.ev.evidenceNone], [x.o.recorded, r => utc(r.recordedAt)]]
   return <><div className="technical-filters"><label className="pms-field"><span>{x.o.source}</span><select value={owner} onChange={e => setOwner(e.target.value as WorkOwner | '')}>
     <option value="">{x.o.all}</option>{workOwners.map(o => <option key={o} value={o}>{ownerName(o, x)}</option>)}</select></label></div>
     <Grid rows={shown} id={r => r.owner + r.key} columns={columns} search={r => name(r.reference, r.title)} caption={x.s.list} x={x} tally={false}/></>
@@ -28,7 +33,7 @@ const Gaps = ({ work, x }: { work: SafetyWork; x: SafetyCopy }) => { const gaps 
     <p className="technical-note">{x.o.confidentialNote}</p></> }
 const Decisions = ({ work, x, go }: { work: SafetyWork; x: SafetyCopy; go: Go }) => { const source = work.sources.find(s => s.owner === 'DEPARTURE_DECISION')!
   return <Panel title={x.d.decisions}>{source.state !== 'AVAILABLE' ? <p role="status" data-state={source.state}>{word(x.t, 'sst_', source.state)}</p> : !work.masterDecisions.length ? <p role="status">{x.s.empty}</p> :
-    <ul className="technical-records">{work.masterDecisions.map(d => <li key={d.id}>{word(x.d, 'decision_', d.decision)} · {d.windowFrom} – {d.windowTo} · {x.o.recorded} {utc(d.recordedAt)} · <code>{d.assessedState}</code></li>)}</ul>}
+    <ul className="technical-records">{work.masterDecisions.map(d => <li key={d.id}>{word(x.d, 'decision_', d.decision)} · {d.windowFrom} – {d.windowTo} · {x.o.recorded} {utc(d.recordedAt)} · <SystemValue value={d.assessedState}/></li>)}</ul>}
     <Button variant="outline" onClick={() => go(`/app/departure-signoff/${work.vesselId}`)}>{x.departure}</Button></Panel> }
 
 export type WorkScreen = 'safety-inbox' | 'safety-workspace' | 'safety-command' | 'dpa-bridge' | 'masters-command'
@@ -37,15 +42,15 @@ export function SafetyWorkScreen({ vessel, screen, x, go }: SafetyScreenProps & 
   const load = useCallback((signal: AbortSignal) => safetyScreensApi.work(vessel, signal), [vessel])
   return <Read load={load} x={x}>{work => {
     const table = (rows: WorkRow[]): ReactNode => <Panel title={x.s.list}><Gaps work={work} x={x}/><Rows rows={rows} x={x} go={go}/></Panel>
-    const missing = (fields: readonly string[]) => <Missing fields={fields} x={x}/>
+    const support = <SafetySupport vessel={vessel} go={go}/>
     if (screen === 'safety-workspace') return <Sources work={work} x={x} go={go}/>
     if (screen === 'safety-inbox') { const mine = work.items.filter(r => r.mine)
       return mine.length ? table(mine) : <Panel title={x.s.list}><Gaps work={work} x={x}/><p role="status" data-state="NO_OWN_STEP">{x.o.noOwnStep}</p></Panel> }
-    if (screen === 'dpa-bridge') return <>{table(work.items.filter(r => shoreSteps.includes(r.nextAction)))}<Decisions work={work} x={x} go={go}/>{missing(['DPA_ACK', 'SHORE_SUPPORT', 'RESPONSIBLE_ROLE', 'POSITION', 'VOYAGE'])}</>
+    if (screen === 'dpa-bridge') return <>{table(work.items.filter(r => shoreSteps.includes(r.nextAction)))}<Decisions work={work} x={x} go={go}/>{support}</>
     if (screen === 'masters-command') return <><p className={work.masterDuty === 'CONFIRMED' ? 'technical-note' : 'technical-banner'} role="status" data-state={work.masterDuty}>{work.masterDuty === 'CONFIRMED' ? x.o.dutyConfirmed : x.o.dutyUnconfirmed}</p>
       <Decisions work={work} x={x} go={go}/>{table(work.items.filter(r => onboardSteps.includes(r.nextAction)))}
-      <Panel title={x.highRisk}><Button variant="outline" onClick={() => go('/app/high-risk-work')}>{x.t.openSource}</Button></Panel>{missing(['OPERATIONAL_IMPACT', 'SHORE_SUPPORT', 'POSITION', 'VOYAGE'])}</>
-    return <>{table(work.items)}{missing(work.notRecorded)}</>
+      <Panel title={x.highRisk}><Button variant="outline" onClick={() => go('/app/high-risk-work')}>{x.t.openSource}</Button></Panel>{support}</>
+    return <>{table(work.items)}{support}{work.notRecorded.length > 0 && <Missing fields={work.notRecorded} x={x}/>}</>
   }}</Read>
 }
 
@@ -59,8 +64,8 @@ function Sources({ work, x, go }: { work: SafetyWork; x: SafetyCopy; go: Go }) {
     <section className="technical-panel" aria-label={x.highRisk}><h2>{x.highRisk}</h2><Button variant="outline" onClick={() => go('/app/high-risk-work')}>{x.t.openSource}</Button></section></div></>
 }
 
-// 13.05 emergency-readiness; 61.02 Rev3. Only the recorded critical equipment exists here: no scenario, muster, drill or communication
-// record does, so the screen never states that a ship is ready.
+// 13.05 emergency-readiness; 61.02 Rev3 §6-13 and §25: the critical equipment, the muster lists, the drills and the shore support.
+// The state is read from these records; the screen never states that a ship is ready.
 export function EmergencyReadinessScreen({ vessel, x, go }: SafetyScreenProps & { vessel: string }) {
   const load = useCallback((signal: AbortSignal) => technicalScreensApi.assets(vessel, signal), [vessel])
   return <><Read load={load} x={x}>{view => {
@@ -70,5 +75,5 @@ export function EmergencyReadinessScreen({ vessel, x, go }: SafetyScreenProps & 
       [x.s.openDefects, a => gated(view.defectState, a.openDefects?.length ? <ul>{a.openDefects.map(d => <li key={d.defectId}><Open href={`/app/defects/${vessel}?id=${d.defectId}`} text={d.defectNo ?? x.t.defectLink} go={go}/> {d.failureConsequence}</li>)}</ul> : x.s.empty)]]
     return <Panel title={x.o.criticalEquipment}>{view.state !== 'AVAILABLE' ? <Unavailable reason={view.reason} x={x}/> : <>{undecided && <p className="technical-banner" role="status">{x.o.criticalityGap}</p>}
       <Grid rows={critical} id={a => a.assetId} columns={columns} search={a => name(a.code, a.name)} caption={x.o.criticalEquipment} x={x}/></>}</Panel>
-  }}</Read><Missing fields={['SCENARIO', 'MUSTER', 'DRILL', 'COMMUNICATION', 'SHORE_SUPPORT']} x={x}/></>
+  }}</Read><SafetyRecords vessel={vessel} area="emergency"/></>
 }

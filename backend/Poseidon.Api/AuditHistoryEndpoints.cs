@@ -9,7 +9,10 @@ namespace Poseidon.Api;
 public sealed record AuditRecordDto(Guid Id, DateTimeOffset OccurredAt, string? ActorReference, string ActorType,
     string Action, string EntityType, Guid? ResourceId, Guid? VesselId, string? CapabilityContext, string? RoleContext,
     string? ChangeSummary, uint? BeforeVersion, uint? AfterVersion, long? BeforeRevision, long? AfterRevision, string? ReasonStatus,
-    string? CorrelationId, string MetadataStatus, string? RevisionHref);
+    string? CorrelationId, string MetadataStatus, string? RevisionHref,
+    // U-15 (PO UAT 05.12.2026): stable codes the screen maps to localized labels. No persisted person name exists for an
+    // account yet, so the actor is described by a closed kind instead of a raw id: System, CurrentUser, TenantUser, UnknownUser.
+    string EntityCode = "unknown", string ActorDisplay = "UnknownUser");
 public sealed record TugAuditRevisionDto(Guid JobId, long Revision, string JobNumber, string SourceVersion, DateTimeOffset SavedAt, string Provenance,
     DateTimeOffset? RequestedStart, DateTimeOffset? RequestedEnd, string? RequiredBollardPull, int? RequiredTugCount, string? JobType, string? Priority, Guid? OwnerRoleReference);
 public sealed record AuditEvidenceDto(string Kind, RegulatoryRevisionDto? Profile, RegisterRevisionDto? Register, TugAuditRevisionDto? Tug = null);
@@ -48,23 +51,40 @@ public static class AuditHistoryEndpoints
         return rows;
     }
 
-    private static AuditRecordDto Dto(AuditEvent e, uint? afterVersion = null) => new(e.Id, e.OccurredAt,
+    // Stable, closed entity codes (snake case) for localized labels; a CLR rename must not change what users see.
+    internal static readonly IReadOnlyDictionary<string, string> EntityCodes = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [nameof(Tenant)] = "tenant", [nameof(Company)] = "company", [nameof(Vessel)] = "vessel", [nameof(VesselProfile)] = "vessel_profile",
+        [nameof(TugJob)] = "tug_job", [nameof(TugJobRevision)] = "tug_job_revision", [nameof(TugAssignment)] = "tug_assignment",
+        [nameof(TugDraftPlan)] = "tug_draft_plan", [nameof(TugDraftPlanRevision)] = "tug_draft_plan_revision", [nameof(TugDraftPlanTug)] = "tug_draft_plan_tug",
+        [nameof(TugProfile)] = "tug_profile", [nameof(RegulatoryDraft)] = "regulatory_draft", [nameof(RegulatoryDraftRevision)] = "regulatory_draft_revision",
+        [nameof(RegisterDraft)] = "register_draft", [nameof(RegisterRevision)] = "register_revision", [nameof(FileStage)] = "file_stage", [nameof(StoredFile)] = "stored_file",
+    };
+    internal static string ActorDisplay(AuditEvent e, Guid requester, IReadOnlySet<Guid> tenantAccounts) =>
+        e.ActorType == "System" || e.ActorId.StartsWith("system:", StringComparison.Ordinal) ? "System" :
+        !Guid.TryParse(e.ActorId, out var id) ? "UnknownUser" : id == requester ? "CurrentUser" : tenantAccounts.Contains(id) ? "TenantUser" : "UnknownUser";
+
+    private static AuditRecordDto Dto(AuditEvent e, uint? afterVersion, string actorDisplay) => new(e.Id, e.OccurredAt,
         Guid.TryParse(e.ActorId, out var actor) ? actor.ToString() : e.ActorId == "system:seed-import" ? e.ActorId : null,
         e.ActorType is "User" or "System" ? e.ActorType : "Unavailable", e.Action, e.EntityType,
         e.ResourceId, e.VesselId, e.CapabilityContext, e.RoleContext, e.ChangeSummary, e.BeforeVersion, afterVersion, e.BeforeRevision, e.AfterRevision, e.ReasonStatus,
         (e.CorrelationId.Length == 32 && Guid.TryParseExact(e.CorrelationId, "N", out _) || e.CorrelationId.Length == 36 && Guid.TryParseExact(e.CorrelationId, "D", out _)) ? e.CorrelationId : null,
         e.Source == null ? "HistoricalMetadataUnavailable" : e.CapabilityContext == null ? "CapabilityContextUnavailable" : "Recorded",
         e.AfterRevision is > 0 && e.ResourceId != null && (e.EntityType is nameof(RegulatoryDraft) or nameof(RegulatoryDraftRevision) or nameof(RegisterDraft) or nameof(RegisterRevision) or nameof(TugJob) or nameof(TugJobRevision))
-            ? $"/api/v1/audit/{e.Id}/revision" : null);
+            ? $"/api/v1/audit/{e.Id}/revision" : null,
+        EntityCodes.GetValueOrDefault(e.EntityType, "unknown"), actorDisplay);
 
-    private static async Task<AuditRecordDto[]> Project(PoseidonDbContext db, AuditEvent[] authorized, CancellationToken ct)
+    private static async Task<AuditRecordDto[]> Project(PoseidonDbContext db, TrustedActor requester, AuditEvent[] authorized, CancellationToken ct)
     {
         // Only enrich already-authorized records; receipt keys, fingerprints and source IDs never leave storage.
         var resources = authorized.Where(x => x.ResourceId != null).Select(x => x.ResourceId!.Value).Distinct().ToArray();
         var correlations = authorized.Select(x => x.CorrelationId).Distinct().ToArray();
         var receipts = await db.AuditEvents.AsNoTracking().Where(x => x.TenantId == db.TenantId && x.EntityType == nameof(CommandReceipt) &&
             x.ResourceId != null && resources.Contains(x.ResourceId.Value) && correlations.Contains(x.CorrelationId) && x.AfterVersion != null).ToArrayAsync(ct);
-        return authorized.Select(e => Dto(e, receipts.FirstOrDefault(r => r.TenantId == e.TenantId && r.ResourceId == e.ResourceId && r.CorrelationId == e.CorrelationId)?.AfterVersion)).ToArray();
+        var actorIds = authorized.Select(x => Guid.TryParse(x.ActorId, out var id) ? id : Guid.Empty).Where(x => x != Guid.Empty).Distinct().ToArray();
+        var accounts = (await db.UserAccounts.AsNoTracking().Where(a => a.TenantId == requester.TenantId && actorIds.Contains(a.Id)).Select(a => a.Id).ToArrayAsync(ct)).ToHashSet();
+        return authorized.Select(e => Dto(e, receipts.FirstOrDefault(r => r.TenantId == e.TenantId && r.ResourceId == e.ResourceId && r.CorrelationId == e.CorrelationId)?.AfterVersion,
+            ActorDisplay(e, requester.Id, accounts))).ToArray();
     }
 
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db, SecurityAudit audit)
@@ -109,7 +129,7 @@ public static class AuditHistoryEndpoints
         var result = await rows.OrderByDescending(x => x.OccurredAt).ThenByDescending(x => x.Id).Take(take + 1).ToArrayAsync(h.RequestAborted);
         var page = result.Take(take).ToArray();
         var cursor = result.Length > take ? $"{cutoff.Ticks}~{page[^1].OccurredAt.Ticks}~{page[^1].Id:D}" : null;
-        var projection = await Project(db, page, h.RequestAborted);
+        var projection = await Project(db, Actor(h), page, h.RequestAborted);
         await audit.WriteAsync(h, "AuditQuery", "Success");
         return Results.Ok(new AuditPageDto(projection, total, take, cursor));
     }
@@ -121,7 +141,7 @@ public static class AuditHistoryEndpoints
             return Results.BadRequest(new { code = "invalid_audit_query" });
         }
         var row = await Scoped(db, Actor(h)).SingleOrDefaultAsync(x => x.Id == id, h.RequestAborted);
-        var projection = row == null ? null : (await Project(db, [row], h.RequestAborted))[0];
+        var projection = row == null ? null : (await Project(db, Actor(h), [row], h.RequestAborted))[0];
         await audit.WriteAsync(h, "AuditDetail", row == null ? "NotFound" : "Success");
         return projection == null ? Results.NotFound() : Results.Ok(projection);
     }

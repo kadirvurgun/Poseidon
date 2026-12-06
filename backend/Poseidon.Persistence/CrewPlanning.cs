@@ -33,6 +33,8 @@ public sealed class CompetenceDefinitionRevision : ITenantEntity
     public string? RegulatoryReference { get; set; }
     public int? ValidityMonths { get; set; }
     public string? Scale { get; set; }
+    public string? Knowledge { get; set; }
+    public string? EvaluationCriteria { get; set; }
     public string? Reason { get; set; }
     public string Provenance { get; set; } = "UserDeclaredUnverified";
     public Guid ActorId { get; set; }
@@ -93,7 +95,7 @@ public sealed class CrewEmergencyDuty : ITenantEntity
     public uint Version { get; set; }
 }
 
-// 52.01 paragraph:1908-1945: a rotation alternative. It never creates, ends or approves an assignment.
+// 52.01 paragraph:1908-1980: a rotation alternative. Only its one application creates an assignment, and it never ends one.
 public sealed class CrewRotationPlan : ITenantEntity
 {
     public Guid TenantId { get; set; }
@@ -116,8 +118,46 @@ public sealed class CrewRotationPlan : ITenantEntity
     public Guid ActorId { get; set; }
     public string Provenance { get; set; } = "UserDeclaredUnverified";
     public DateTimeOffset SavedAt { get; set; }
+    // The approval in force: the revision it is written in and its end. Empty again after a correction.
+    public long? ApprovedRevision { get; set; }
+    public DateTimeOffset? ApprovalValidUntil { get; set; }
+    // The assignment this plan was applied to, set once.
+    public Guid? AssignmentId { get; set; }
     public long Revision { get; set; } = 1;
     public uint Version { get; set; }
+    public CrewRotationPlanRevision Snapshot(string action) => new() {
+        TenantId = TenantId, PlanId = Id, VesselId = VesselId, Revision = Revision, Action = action, State = State, CurrentAssignmentId = CurrentAssignmentId, OutgoingAssignmentId = OutgoingAssignmentId, PositionId = PositionId,
+        PlanningReason = PlanningReason, PlannedReliefOn = PlannedReliefOn, ProposedFrom = ProposedFrom, ProposedTo = ProposedTo, TravelLeadDays = TravelLeadDays, Notes = Notes, Reason = StateReason,
+        PreparedBy = PreparedBy, ActorId = ActorId, SavedAt = SavedAt
+    };
+}
+// Every step of a plan, append-only. An approval carries the handover rule with its answers and the sources it was given for.
+public sealed class CrewRotationPlanRevision : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid PlanId { get; set; }
+    public long Revision { get; set; }
+    public Guid VesselId { get; set; }
+    public string Action { get; set; } = CrewRotationPolicy.Save;
+    public string State { get; set; } = CrewRotationPolicy.Draft;
+    public Guid? CurrentAssignmentId { get; set; }
+    public Guid? OutgoingAssignmentId { get; set; }
+    public Guid? PositionId { get; set; }
+    public string PlanningReason { get; set; } = "INITIAL_JOIN";
+    public DateOnly? PlannedReliefOn { get; set; }
+    public DateOnly? ProposedFrom { get; set; }
+    public DateOnly? ProposedTo { get; set; }
+    public int? TravelLeadDays { get; set; }
+    public string? Notes { get; set; }
+    public string? Reason { get; set; }
+    public Guid PreparedBy { get; set; }
+    public Guid ActorId { get; set; }
+    public DateTimeOffset SavedAt { get; set; }
+    public Guid? RuleId { get; set; }
+    public long? RuleRevision { get; set; }
+    public string? AnswersJson { get; set; }
+    public string? SourcesJson { get; set; }
+    public Guid? AssignmentId { get; set; }
 }
 
 internal static class CrewPlanningStorage
@@ -142,7 +182,7 @@ internal static class CrewPlanningStorage
             b.HasOne<CompetenceDefinition>().WithMany().HasForeignKey(x => new { x.TenantId, x.DefinitionId }).OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.Action).HasMaxLength(16); b.Property(x => x.Title).HasMaxLength(200); b.Property(x => x.Family).HasMaxLength(100);
             b.Property(x => x.Statement).HasMaxLength(4000); b.Property(x => x.VesselTypeScope).HasMaxLength(100); b.Property(x => x.EvidenceType).HasMaxLength(32);
-            b.Property(x => x.SourceReference).HasMaxLength(200); b.Property(x => x.RegulatoryReference).HasMaxLength(200); b.Property(x => x.Scale).HasMaxLength(100);
+            b.Property(x => x.SourceReference).HasMaxLength(200); b.Property(x => x.RegulatoryReference).HasMaxLength(200); b.Property(x => x.Scale).HasMaxLength(100); b.Property(x => x.Knowledge).HasMaxLength(4000); b.Property(x => x.EvaluationCriteria).HasMaxLength(4000);
             b.Property(x => x.Reason).HasMaxLength(1000); b.Property(x => x.Provenance).HasMaxLength(32);
         });
         model.Entity<CrewDutyLedger>(b => {
@@ -182,7 +222,8 @@ internal static class CrewPlanningStorage
         model.Entity<CrewRotationPlan>(b => {
             b.ToTable("RotationPlans", "crew", t => t.HasCheckConstraint("CK_CrewRotationPlan_Values", In("State", CrewRotationPolicy.States) + " AND " +
                 In("PlanningReason", CrewRotationPolicy.Reasons) + " AND \"Revision\">0 AND (\"ProposedTo\" IS NULL OR \"ProposedFrom\" IS NULL OR \"ProposedTo\">\"ProposedFrom\")" +
-                " AND (\"TravelLeadDays\" IS NULL OR \"TravelLeadDays\" BETWEEN 0 AND 365)"));
+                " AND (\"TravelLeadDays\" IS NULL OR \"TravelLeadDays\" BETWEEN 0 AND 365)" +
+                " AND num_nonnulls(\"ApprovedRevision\",\"ApprovalValidUntil\")=CASE WHEN \"State\" IN ('APPROVED','APPLIED') THEN 2 ELSE 0 END AND (\"AssignmentId\" IS NOT NULL)=(\"State\"='APPLIED')"));
             b.HasKey(x => new { x.TenantId, x.Id });
             b.HasIndex(x => new { x.TenantId, x.VesselId, x.ProposedFrom });
             b.HasOne<Vessel>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
@@ -191,8 +232,20 @@ internal static class CrewPlanningStorage
                 .HasPrincipalKey(x => new { x.TenantId, x.Id, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<CrewAssignment>().WithMany().HasForeignKey(x => new { x.TenantId, x.CurrentAssignmentId }).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<CrewAssignment>().WithMany().HasForeignKey(x => new { x.TenantId, x.OutgoingAssignmentId }).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<CrewAssignment>().WithMany().HasForeignKey(x => new { x.TenantId, x.AssignmentId, x.VesselId, x.PersonId }).HasPrincipalKey(x => new { x.TenantId, x.Id, x.VesselId, x.PersonId })
+                .HasConstraintName("FK_CrewRotationPlan_Applied").OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.PlanningReason).HasMaxLength(16); b.Property(x => x.Notes).HasMaxLength(2000); b.Property(x => x.State).HasMaxLength(16);
             b.Property(x => x.StateReason).HasMaxLength(1000); b.Property(x => x.Provenance).HasMaxLength(32); b.Property(x => x.Version).IsRowVersion();
+        });
+        model.Entity<CrewRotationPlanRevision>(b => {
+            b.ToTable("RotationPlanRevisions", "crew", t => t.HasCheckConstraint("CK_CrewRotationPlanRevision_Values", In("State", CrewRotationPolicy.States) + " AND " + In("Action", CrewRotationPolicy.HistoryActions) + " AND " +
+                In("PlanningReason", CrewRotationPolicy.Reasons) + " AND \"Revision\">0 AND num_nonnulls(\"RuleId\",\"RuleRevision\",\"AnswersJson\",\"SourcesJson\")=CASE WHEN \"Action\"='APPROVE' THEN 4 ELSE 0 END" +
+                " AND (\"AssignmentId\" IS NOT NULL)=(\"Action\"='APPLY')"));
+            b.HasKey(x => new { x.TenantId, x.PlanId, x.Revision });
+            b.HasOne<CrewRotationPlan>().WithMany().HasForeignKey(x => new { x.TenantId, x.PlanId }).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<CompanyRule>().WithMany().HasForeignKey(x => new { x.TenantId, x.RuleId }).OnDelete(DeleteBehavior.Restrict);
+            b.Property(x => x.PlanningReason).HasMaxLength(16); b.Property(x => x.Notes).HasMaxLength(2000); b.Property(x => x.State).HasMaxLength(16); b.Property(x => x.Action).HasMaxLength(16);
+            b.Property(x => x.Reason).HasMaxLength(1000); b.Property(x => x.AnswersJson).HasColumnType("text"); b.Property(x => x.SourcesJson).HasColumnType("text");
         });
     }
 }

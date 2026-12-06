@@ -53,7 +53,7 @@ describe('THEME-CHART-01 chart theme helper', () => {
     const dark = readChartTheme()!
     expect(dark.surface).not.toBe(light.surface)
     expect(dark.surface).toBe(toHex(declared(':root.dark', 'card')))
-    expect(dark.border).toBe('rgba(255, 255, 255, 0.1)')
+    expect(dark.border).toBe(toHex(declared(':root.dark', 'border')))
     expect(dark.status.danger).toBe(toHex(declared(':root.dark', 'danger-text')))
     expect(dark.status.danger).not.toBe(light.status.danger)
   })
@@ -77,7 +77,7 @@ describe('THEME-CHART-01 chart theme helper', () => {
       expect(new Set([danger, warning, info, unknown]).size).toBe(4)
       expect(reviewRequired).toBe(warning)
       expect(theme.series).not.toContain(unknown)
-      expect(unknown).toBe(theme.mutedText)
+      expect(unknown).toBe(toHex(declared(mode === 'dark' ? ':root.dark' : ':root, :root.light', 'unknown-text')))
       expect(Object.keys(theme.status)).not.toContain('success')
       expect(chartColor(theme, 0, 'unknown')).toBe(unknown)
       expect(chartColor(theme, 7)).toBe(theme.series[2])
@@ -92,7 +92,7 @@ describe('THEME-CHART-01 chart theme helper', () => {
     expect(series.data.map(row => row.itemStyle.color)).toEqual([theme.series[0], theme.status.unknown])
     expect(option.tooltip.backgroundColor).toBe(theme.tooltip)
     expect(chartSwatchVar(0)).toBe('var(--chart-2)')
-    expect(chartSwatchVar(2, 'unknown')).toBe('var(--muted-foreground)')
+    expect(chartSwatchVar(2, 'unknown')).toBe('var(--unknown-text)')
   })
 
   it('fails closed when a token is missing or not a colour', () => {

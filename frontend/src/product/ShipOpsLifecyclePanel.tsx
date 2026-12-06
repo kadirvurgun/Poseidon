@@ -9,6 +9,8 @@ import { downtimeCodeLabel, downtimeFieldInfo } from './downtime-fields';
 import { shipOpsFields } from './ship-operation-fields';
 import { linkRefusal } from './RecordReferences';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
+import { DateTimeText } from '../components/DateTimeText';
+import { SystemValue } from '../components/CodeLabel';
 const copy = localizedCopy('ShipOpsLifecyclePanel_tsx_copy');
 const fieldName = (fields: readonly { key: string; en: string; tr: string }[], key: string, language: AppLocale) => { const field = fields.find(f => f.key === key); return field ? localizedLabel(field, language) : key; };
 type Props = { vessel: string; id: string; revision: number; language: AppLocale; disabled?: boolean; onCommitted: () => void; onSaving?: (value: boolean) => void };
@@ -69,14 +71,14 @@ export function SofFinalizationPanel({ vessel, id, revision, language, disabled,
                 {view.sofState === 'DRAFT' && view.missingRequired.length > 0 && <p role="note">{t.missing.replace('{{fields}}', view.missingRequired.map(k => fieldName(shipOpsFields('Port'), k, language)).join(', '))}</p>}
                 {view.sofState === 'DRAFT' && view.missingRequired.length === 0 && (view.authorities.length === 0 ? <p>{t.noAuthority}</p> : <fieldset disabled={disabled || command.busy || !!command.frozen}>
                     <legend>{view.unresolvedReferences.length > 0 ? t.unresolved : t.finalize}</legend>
-                    {view.unresolvedReferences.map(key => <label key={key}><input type="checkbox" checked={acknowledged.includes(key)} onChange={event => setAcknowledged(previous => event.target.checked ? [...previous, key] : previous.filter(k => k !== key))}/> <code>{key}</code></label>)}
+                    {view.unresolvedReferences.map(key => <label key={key}><input type="checkbox" checked={acknowledged.includes(key)} onChange={event => setAcknowledged(previous => event.target.checked ? [...previous, key] : previous.filter(k => k !== key))}/> <SystemValue value={key}/></label>)}
                     <label htmlFor={uid}>{t.authority}</label>
                     <select id={uid} value={authority} onChange={event => setAuthority(event.target.value)}><option value="">—</option>{view.authorities.map(a => <option key={a.id} value={a.id}>{a.duty}</option>)}</select>
                     <Button disabled={!view.canFinalize || !authority || acknowledged.length !== view.unresolvedReferences.length} onClick={() => { try { void command.run(freezeSofFinalize(view, authority, acknowledged)); } catch { /* invalid input stays local */ } }}>{t.finalize}</Button>
                 </fieldset>)}
                 {command.frozen && !command.busy && <Button variant="outline" onClick={() => void command.run(command.frozen!)}>{t.retry}</Button>}
                 <Status t={t} command={command} fields={shipOpsFields('Port')} language={language}/>
-                {view.events.length > 0 && <details><summary>{t.history}</summary><ol>{view.events.map(e => <li key={e.id}>r{e.toRevision} · {e.duty} · <time dateTime={e.savedAt}>{e.savedAt}</time> · <code>{e.actorId}</code> · <code>{e.signatureState}</code></li>)}</ol></details>}
+                {view.events.length > 0 && <details><summary>{t.history}</summary><ol>{view.events.map(e => <li key={e.id}>r{e.toRevision} · {e.duty} · <DateTimeText value={e.savedAt}/> · <SystemValue value={e.actorId}/> · <SystemValue value={e.signatureState}/></li>)}</ol></details>}
             </>;
     return <section className="ship-ops-lifecycle" aria-label={t.sofTitle}><h2>{t.sofTitle}</h2><p className="ship-operations-hint">{t.sofIntro}</p>{body}</section>;
 }
@@ -101,7 +103,7 @@ export function DowntimeLifecyclePanel({ vessel, id, revision, language, disable
                 {view.missingRequired.length > 0 && <p role="note">{t.missing.replace('{{fields}}', view.missingRequired.map(k => fieldName(downtimeFieldInfo(), k, language)).join(', '))}</p>}
                 {view.actorIsRecorder && <p role="note">{t.recorderNote}</p>}
                 <h3>{t.evidence}</h3>
-                {view.claimEvidence.length === 0 ? <p>{t.noEvidence}</p> : <ul>{view.claimEvidence.map(pin => <li key={pin.id}><code>{pin.id}</code> · r{pin.revision}{view.allowedActions.includes('UNLINK_CLAIM_EVIDENCE') && <> <Button variant="outline" disabled={locked} onClick={() => act('UNLINK_CLAIM_EVIDENCE', pin)}>{t.unlink}</Button></>}</li>)}</ul>}
+                {view.claimEvidence.length === 0 ? <p>{t.noEvidence}</p> : <ul>{view.claimEvidence.map(pin => <li key={pin.id}><SystemValue value={pin.id}/> · r{pin.revision}{view.allowedActions.includes('UNLINK_CLAIM_EVIDENCE') && <> <Button variant="outline" disabled={locked} onClick={() => act('UNLINK_CLAIM_EVIDENCE', pin)}>{t.unlink}</Button></>}</li>)}</ul>}
                 {view.allowedActions.includes('LINK_CLAIM_EVIDENCE') && view.evidenceOptions.length > 0 && <p>
                     <label htmlFor={uid + 'e'}>{t.selectEvidence}</label>
                     <select id={uid + 'e'} value={evidence} disabled={locked} onChange={event => setEvidence(event.target.value)}><option value="">—</option>{view.evidenceOptions.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
@@ -113,7 +115,7 @@ export function DowntimeLifecyclePanel({ vessel, id, revision, language, disable
                     <Button key={a} variant={a === 'SUBMIT_FOR_REVIEW' ? 'default' : 'outline'} disabled={locked || reviewActions.includes(a) && !authority || a !== 'RETURN_FOR_CORRECTION' && view.missingRequired.length > 0} onClick={() => act(a)}>{t.actions[a]}</Button>)}</p>
                 {command.frozen && !command.busy && <Button variant="outline" onClick={() => void command.run(command.frozen!)}>{t.retry}</Button>}
                 <Status t={t} command={command} fields={downtimeFieldInfo()} language={language}/>
-                {view.events.length > 0 && <details><summary>{t.history}</summary><ol>{view.events.map(e => <li key={e.id}>r{e.toRevision} · {t.actions[e.action as keyof typeof t.actions] ?? e.action}{e.duty ? ' · ' + e.duty : ''} · <time dateTime={e.savedAt}>{e.savedAt}</time> · <code>{e.actorId}</code></li>)}</ol></details>}
+                {view.events.length > 0 && <details><summary>{t.history}</summary><ol>{view.events.map(e => <li key={e.id}>r{e.toRevision} · {t.actions[e.action as keyof typeof t.actions] ?? e.action}{e.duty ? ' · ' + e.duty : ''} · <DateTimeText value={e.savedAt}/> · <SystemValue value={e.actorId}/></li>)}</ol></details>}
             </>;
     return <section className="ship-ops-lifecycle" aria-label={t.dtTitle}><h2>{t.dtTitle}</h2><p className="ship-operations-hint">{t.dtIntro}</p>{body}</section>;
 }

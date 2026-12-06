@@ -5,6 +5,7 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { hrCopy, HrForm, PersonName, reasonField, type Run } from './hr-shared'
 import { planningCommand, type HistoryRow, type Member } from './crew-planning-api'
+import { SystemValue } from '../components/CodeLabel'
 
 // SCREENS-CREW: parts shared by the eight crew and competence screens. Words that already exist on the crew and HR screens are reused.
 const planning = localizedCopy('CrewPlanning_tsx_copy'), compliance = localizedCopy('CrewCompliance_tsx_copy')
@@ -13,7 +14,7 @@ export const planningCopy = (lang: AppLocale) => {
   return { ...c, ...h, ...p,
     // One word per meaning: the same states and fields keep the label of the screen that owns them.
     f_sourceReference: h.f_sourceRef, f_validityMonths: c.colValidity, f_assignmentId: p.crewMember, f_primaryAssignmentId: p.primary, f_substituteAssignmentId: p.substitute,
-    f_requirementId: p.requirement, f_personId: p.crewMember, st_DRAFT: h.v_Draft, st_VERIFIED: h.v_Verified, st_RETIRED: h.v_Retired, st_CANCELLED: h.v_Cancelled, st_ACTIVE: h.v_Active,
+    f_requirementId: p.requirement, f_personId: p.crewMember, st_DRAFT: h.v_Draft, st_VERIFIED: h.v_Verified, st_RETIRED: h.v_Retired, st_CANCELLED: h.v_Cancelled, st_ACTIVE: h.v_Active, st_APPROVED: h.v_Approved, a_APPROVE: h.approve,
     a_SAVE: h.save, a_RETIRE: h.retire, a_CANCEL: h.cancelRecord, code_invalid_request: h.code_validation_failed, code_evaluation_window_invalid: p.windowInvalid,
     g_REVIEW_REQUIRED: c.state_REVIEW_REQUIRED, g_ATTENTION: c.state_ATTENTION, presence_PlannedDeclaration: c.ps_PLANNED, presence_OnboardDeclaration: c.ps_ONBOARD, presence_Draft: c.ps_DRAFT,
     presence_Unknown: c.unknown, w_TRAINING: c.dim_TRAINING, w_DRILL: p.e_DRILL, w_OTHER: h.v_Other, k_UNKNOWN: c.unknown, check_UNKNOWN: c.unknown, check_PASS: p.g_SATISFIED, check_NOT_APPLICABLE: p.g_NOT_APPLICABLE,
@@ -41,7 +42,7 @@ const reasonText: Record<string, keyof PlanCopy> = {
   WORK_REST_SOURCE_UNAVAILABLE: 'rs_NO_VERIFIED_RECORD', WORK_REST_RECORD_INCOMPLETE: 'rs_INCOMPLETE_RECORD', WORK_REST_BELOW_STATED_MINIMUM: 'rs_BELOW_STATED_MINIMUM', WORK_REST_RULE_NOT_APPROVED: 'rs_STATED_MINIMUM_MET_RULE_NOT_APPROVED' }
 export function ReasonText({ t, code }: { t: PlanCopy; code: string }) {
   const key = reasonText[code] ?? (code.startsWith('ASSIGNMENT_PRESENCE_') ? 'r_presence' : null)
-  return <>{key && <span>{t[key]} </span>}<bdi dir="ltr"><code>{code}</code></bdi></>
+  return <>{key && <span>{t[key]} </span>}<bdi dir="ltr"><SystemValue value={code}/></bdi></>
 }
 
 export function MemberName({ t, m }: { t: PlanCopy; m: Pick<Member, 'personId' | 'displayName' | 'nameState'> }) {
@@ -56,7 +57,7 @@ export function MemberHead({ t, m, children }: { t: PlanCopy; m: Member; childre
 }
 
 export function RecordState({ t, state }: { t: PlanCopy; state: string }) {
-  return <Badge tone={['PUBLISHED', 'VERIFIED', 'ACTIVE', 'ACCEPTED', 'PLANNED'].includes(state) ? 'info' : ['REJECTED', 'CANCELLED', 'RETIRED', 'WITHDRAWN'].includes(state) ? 'neutral' : 'warning'} data-status={state}>{say(t, 'st_' + state)}</Badge>
+  return <Badge tone={['PUBLISHED', 'VERIFIED', 'ACTIVE', 'ACCEPTED', 'PLANNED', 'APPLIED'].includes(state) ? 'info' : ['REJECTED', 'CANCELLED', 'RETIRED', 'WITHDRAWN', 'CLOSED'].includes(state) ? 'neutral' : 'warning'} data-status={state}>{say(t, 'st_' + state)}</Badge>
 }
 export function GapBadge({ t, state }: { t: PlanCopy; state: string }) {
   return <Badge tone={state === 'SATISFIED' ? 'info' : state === 'GAP' ? 'danger' : state === 'NOT_APPLICABLE' ? 'neutral' : 'warning'} data-gap={state}>{say(t, 'g_' + state)}</Badge>

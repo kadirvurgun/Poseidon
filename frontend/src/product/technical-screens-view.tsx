@@ -8,6 +8,9 @@ import { technicalCopy } from './DefectLifecyclePanel'
 import { pmsCopy } from './PmsPanels'
 import './pms-panels.css'
 import './technical-records.css'
+import { presentValue } from '../lib/present-value'
+import { SystemValue } from '../components/CodeLabel'
+import { problemText } from './request-problem'
 
 export const screensCopy = localizedCopy('TechnicalScreens_tsx_copy')
 // Existing labels are reused from the owning modules; only new words live in this catalogue.
@@ -34,7 +37,7 @@ export function Read<T>({ load, x, children }: { load: (signal: AbortSignal) => 
   }, [load, tick])
   const current = state?.load === load && state.tick === tick ? state : null, reload = () => setTick(n => n + 1)
   if (!current) return <p role="status">{x.t.loading}</p>
-  if (current.issue) return <div role="alert" className="technical-banner"><p>{current.issue.status === 403 ? x.t.forbidden : current.issue.status === 0 ? x.t.offline : x.t.error}</p>
+  if (current.issue) return <div role="alert" className="technical-banner"><p>{current.issue.status === 403 ? x.t.forbidden : current.issue.status === 0 ? x.t.offline : problemText(current.issue, x.t.error)}</p>
     <Button variant="outline" onClick={reload}>{x.t.reload}</Button></div>
   return <>{children(current.value as T, reload)}</>
 }
@@ -49,16 +52,16 @@ export function Grid<T>({ rows, id, columns, search, caption, x, tally = true }:
     <div className="technical-filters"><label className="pms-field"><span>{x.s.search}</span><input type="search" maxLength={100} value={filter} onChange={e => setFilter(e.target.value)}/></label>
       {tally && <span role="status">{found.length} / {rows.length}</span>}</div>
     <div className="technical-table"><table className="pms-table" aria-label={caption}><thead><tr>{columns.map(([heading]) => <th key={heading} scope="col">{heading}</th>)}</tr></thead>
-      <tbody>{found.slice(0, shown).map(row => <tr key={id(row)}>{columns.map(([heading, cell]) => <td key={heading}>{cell(row) || x.t.notSet}</td>)}</tr>)}</tbody></table></div>
+      <tbody>{found.slice(0, shown).map(row => <tr key={id(row)}>{columns.map(([heading, cell]) => <td key={heading}>{presentValue(cell(row), x.language) || x.t.notSet}</td>)}</tr>)}</tbody></table></div>
     {found.length > shown && <Button variant="outline" onClick={() => setShown(n => n + 50)}>{x.s.more}</Button>}
   </>
 }
 
 export const Panel = ({ title, children }: { title: string; children: ReactNode }) => <section className="technical-panel" aria-label={title}><h2>{title}</h2>{children}</section>
-export const Facts = ({ rows, x }: { rows: readonly (readonly [string, ReactNode])[]; x: Copy }) => <dl className="technical-facts">{rows.map(([term, value]) => <div key={term} style={{ display: 'contents' }}><dt>{term}</dt><dd>{value || x.t.notSet}</dd></div>)}</dl>
+export const Facts = ({ rows, x }: { rows: readonly (readonly [string, ReactNode])[]; x: Copy }) => <dl className="technical-facts">{rows.map(([term, value]) => <div key={term} style={{ display: 'contents' }}><dt>{term}</dt><dd>{presentValue(value, x.language) || x.t.notSet}</dd></div>)}</dl>
 // 13.05 / 59.04 fields that no record or connected source holds: named and unknown, never blank or zero.
 export function Missing({ fields, x }: { fields: readonly string[]; x: Copy }) {
   return <section className="technical-panel technical-section" data-state="UNKNOWN" aria-label={x.s.missingTitle}><h2>{x.s.missingTitle}</h2><p>{x.s.missingText}</p>
     <ul>{fields.map(f => <li key={f}>{word(x.s, 'f_', f)}: <strong>{x.t.unknown}</strong></li>)}</ul></section>
 }
-export const Unavailable = ({ reason, x }: { reason: string | null; x: Copy }) => <p role="status" data-state="UNKNOWN">{x.t.sst_UNKNOWN}{reason && <> · <code>{reason}</code></>}</p>
+export const Unavailable = ({ reason, x }: { reason: string | null; x: Copy }) => <p role="status" data-state="UNKNOWN">{x.t.sst_UNKNOWN}{reason && <> · <SystemValue value={reason}/></>}</p>

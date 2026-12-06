@@ -21,6 +21,13 @@ public sealed class TugAssignmentProposal : ITenantEntity
     public string MasterAck { get; set; } = TugAssignmentWorkflow.Pending;
     public required string ScopeHash { get; set; }
     public Guid ProposedBy { get; set; }
+    // 60.02 paragraph 108-114 and 885-902: the role that answers for the assignment, why this tug was chosen and the estimated way to the job with its
+    // source. Nothing is calculated here; proposals from before these fields existed have none of them.
+    public Guid? OwnerRole { get; set; }
+    public string? DecisionReason { get; set; }
+    public decimal? DistanceNm { get; set; }
+    public int? EtaMinutes { get; set; }
+    public string? EtaSource { get; set; }
     public DateTimeOffset ProposedAt { get; set; }
     public DateTimeOffset? CancelledAt { get; set; }
     public Guid? CancelledBy { get; set; }
@@ -151,6 +158,7 @@ public static class TugReadinessStorage
                 t.HasCheckConstraint("CK_TugAssignmentProposal_Ack", "\"MasterAck\" IN ('Pending', 'Accepted', 'Rejected')");
                 t.HasCheckConstraint("CK_TugAssignmentProposal_Role", "\"Role\" IN ('Lead', 'Support', 'Escort')");
                 t.HasCheckConstraint("CK_TugAssignmentProposal_Window", "\"PlannedEnd\" > \"PlannedStart\"");
+                t.HasCheckConstraint("CK_TugAssignmentProposal_Transit", "(\"DistanceNm\" IS NULL OR \"DistanceNm\" >= 0) AND (\"EtaMinutes\" IS NULL OR \"EtaMinutes\" BETWEEN 0 AND 43200) AND (\"DistanceNm\" IS NULL AND \"EtaMinutes\" IS NULL) = (\"EtaSource\" IS NULL)");
             });
             b.HasKey(x => new { x.TenantId, x.Id }); b.HasAlternateKey(x => new { x.TenantId, x.VesselId, x.Id });
             // One active proposal per job and tug; a cancelled one remains as history.
@@ -158,6 +166,8 @@ public static class TugReadinessStorage
             b.HasIndex(x => new { x.TenantId, x.TugId, x.State, x.PlannedStart });
             b.Property(x => x.Role).HasMaxLength(20); b.Property(x => x.State).HasMaxLength(20); b.Property(x => x.MasterAck).HasMaxLength(20);
             b.Property(x => x.ScopeHash).HasMaxLength(64); b.Property(x => x.CancelReason).HasMaxLength(TugAssignmentWorkflow.ReasonMax);
+            b.Property(x => x.DecisionReason).HasMaxLength(TugAssignmentWorkflow.DecisionReasonMax); b.Property(x => x.EtaSource).HasMaxLength(200); b.Property(x => x.DistanceNm).HasPrecision(8, 2);
+            b.HasOne<TugOwner>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.OwnerRole }).OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.Version).IsRowVersion();
             b.HasOne<TugJob>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.JobId })
                 .HasPrincipalKey(x => new { x.TenantId, x.VesselId, x.Id }).OnDelete(DeleteBehavior.Restrict);

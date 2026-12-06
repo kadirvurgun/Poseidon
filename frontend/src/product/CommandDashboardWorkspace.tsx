@@ -11,7 +11,9 @@ import { planningCopy } from './crew-planning-shared'
 import { declarationLabels } from './certificate-metadata'
 import { CopilotPanel, CustomerValuePanel, SafetyCulturePanel } from './KnowledgePanels'
 import { cargoSection, CargoRecordsPanel, cargoWord } from './CargoRecordsPanel'
+import { ruleCopyOf, RuleLine, rulesHref } from './CompanyRuleParts'
 import { CyberRecordsPanel, cyberSections, cyberWord } from './CyberRecordsPanel'
+import { shipSections, ShipRecordsPanel, shipWord } from './ShipRecordsPanel'
 import { dailyFields, type DailyKind } from './daily-report-fields'
 import { dailyOptionLabel } from './DailyReportFields'
 import { downtimeCodeLabel, downtimeFieldInfo } from './downtime-fields'
@@ -26,6 +28,9 @@ import { lensLabels } from './workspace-lens-api'
 import { runErrorText } from './integration-definition-view'
 import { subjectName, workflowCopyOf } from './workflow-view'
 import { searchWorkspace, type SearchItem } from './workspace-search-api'
+import { DateTimeText } from '../components/DateTimeText'
+import { SystemValue } from '../components/CodeLabel'
+import { presentText } from '../lib/present-value'
 
 // SCREENS-COMMAND: 13.05 screens 5-14, 68 and 126, the record screens of SCREENS-VOYAGE and SCREENS-CYBER, and the read-only screens of SCREENS-READONLY-A, SCREENS-READONLY-B and SCREENS-COMPLIANCE-2, over one server read. The server chooses the sections of each role;
 // this file only lays them out. Colour marks a due date in the past or a declared critical severity, never "safe".
@@ -56,7 +61,10 @@ export function rowStateText(language: Locale, row: CommandRow): string {
     : row.kind === 'WorkflowTask' ? pick(workflow[language], 'ph_' + s)
     : row.kind === 'InvitationDelivery' ? pick(users[language], 'delivery_' + s)
     : row.kind === 'ControlledDocument' ? pick(documents[language], 'ps_' + s) ?? pick(documents[language], 'is_' + s)
-    : row.kind === 'ControlEvidence' ? pick(trust[language], 'ver_' + s)
+    : row.kind === 'RequiredControl' ? cyberWord(language, 'why_' + s)
+    : row.kind === 'RequiredCertificate' && s.startsWith('CERTIFICATE_') ? pick(analytics[language], 'val_' + s.slice(12))
+    : row.kind === 'RequiredEvidence' && s.startsWith('EVIDENCE_') ? pick(trust[language], 'fresh_' + s.slice(9))
+    : row.kind === 'ControlEvidence' || row.kind === 'RequiredEvidence' ? pick(trust[language], 'ver_' + s)
     : row.kind === 'ReconciliationReport' ? pick(reconciliation[language], 'state_' + s)
     : row.kind === 'AssuranceImport' ? pick(assurance[language], 'import_' + s)
     : row.kind === 'AssuranceInspection' ? pick(safety[language], 's_' + s)
@@ -74,6 +82,7 @@ export function rowStateText(language: Locale, row: CommandRow): string {
     : row.kind === 'WatchHandover' || row.kind === 'Voyage' || row.kind === 'ArrivalAssessment' ? voyageWord(language, 'st_' + s)
     : row.kind.startsWith('Cyber') ? cyberWord(language, 'st_' + s)
     : row.kind === 'CargoCase' ? cargoWord(language, 'st_' + s)
+    : row.kind === 'ShipRecord' ? shipWord(language, 'st_' + s)
     : row.kind === 'DutyLedger' || row.kind === 'LearningCard' ? pick(planningCopy(language), 'st_' + s)
     : row.kind === 'PortActivity' ? pick(safety[language], 's_' + s) : undefined
   return own ?? pick(commandCopy[language], 'row_' + s) ?? (s === 'UNKNOWN' ? analytics[language].unknown : s === 'WITHHELD' ? analytics[language].withheld : s === 'UNREADABLE' ? commandCopy[language].unreadable : undefined) ?? pick(analytics[language], 'val_' + s) ?? s
@@ -97,14 +106,16 @@ function certificateFact(language: Locale, { key, value }: { key: string; value:
 // Recorded values keep the field names and the code labels of the owning module; the value itself is never converted.
 export function factText(language: Locale, kind: string, fact: { key: string; value: string }): { label: string; value: string } {
   if (['Certificate', 'AuditPack', 'PreSurveyChecklist'].includes(kind)) return certificateFact(language, fact)
-  if (['ImportBatch', 'IntegrationRun', 'AssuranceImport', 'InvitationDelivery', 'OfflineReceipt'].includes(kind)) return { label: pick(commandCopy[language], 'fact_' + fact.key) ?? fact.key, value: fact.value }
-  if (kind === 'CrewAssignment' || kind === 'DutyLedger') return { label: pick(commandCopy[language], 'fact_' + fact.key) ?? fact.key, value: fact.value }
-  if (kind === 'Voyage' || kind === 'WatchHandover') return { label: voyageFact(language, fact.key), value: fact.value }
+  if (['ImportBatch', 'IntegrationRun', 'AssuranceImport', 'InvitationDelivery', 'OfflineReceipt'].includes(kind)) return { label: pick(commandCopy[language], 'fact_' + fact.key) ?? fact.key, value: presentText(fact.value, language) }
+  if (kind === 'CrewAssignment' || kind === 'DutyLedger') return { label: pick(commandCopy[language], 'fact_' + fact.key) ?? fact.key, value: presentText(fact.value, language) }
+  if (kind === 'Voyage' || kind === 'WatchHandover') return { label: voyageFact(language, fact.key), value: presentText(fact.value, language) }
+  // A ship record row names its kind, its code and its time; the code keeps the word of the record screen.
+  if (kind === 'ShipRecord') return { label: shipWord(language, 'fact_' + fact.key) ?? fact.key, value: fact.key === 'occurred_at' ? fact.value : shipWord(language, 'o_' + fact.value) ?? shipWord(language, 'k_' + fact.value) ?? shipWord(language, 'r_' + fact.value) ?? fact.value }
   const daily = kind.endsWith('DailyLog') ? kind.slice(0, -8) as DailyKind : null, ship = kind === 'PortActivity' ? 'Port' : kind === 'FuelRecord' ? 'Fuel' : null
   const fields: readonly { key: string; en: string; tr: string }[] = daily ? dailyFields(daily) : ship ? shipOpsFields(ship) : kind === 'Downtime' ? downtimeFieldInfo() : []
   const option = daily ? (dailyFields(daily).some(f => f.key === fact.key && f.kind === 'enum') ? dailyOptionLabel(fact.value, language) : fact.value) : ship && ['activity_type', 'record_type', 'fuel_type'].includes(fact.key) ? shipOpsOptionLabel(fact.value, language === 'en')
     : kind === 'Downtime' && fact.key === 'downtime_type' ? downtimeCodeLabel(fact.value, language === 'en') : fact.value
-  return { label: localizedLabel(fields.find(f => f.key === fact.key), language) ?? fact.key, value: option }
+  return { label: localizedLabel(fields.find(f => f.key === fact.key), language) ?? fact.key, value: presentText(option, language) }
 }
 const contextText = (language: Locale, key: string) => { const info = profileFields.find(f => f[0] === key); return key === 'company' ? commandCopy[language].company : info ? localizedLabel({ tr: info[2], en: info[3] }, language) : key }
 // What a list does not say. The same sentence stands next to every list of that source.
@@ -117,7 +128,8 @@ const titleText = (language: Locale, row: CommandRow) => row.kind === 'SafetyEve
   : (row.kind === 'ImportBatch' || row.kind === 'IntegrationRun') && row.title ? pick(integration[language], 'ts_' + row.title) ?? row.title
   // The title of an offline row is the source code of the conflict screen.
   : row.kind.startsWith('Offline') && row.title ? pick(conflicts[language].sources, row.title) ?? (row.title === 'safetyEvent' ? linkText(language, 'safety-events') : row.title)
-  : row.kind === 'WatchHandover' ? voyageWord(language, 'dep_' + row.title) ?? row.title : row.title
+  : row.kind === 'WatchHandover' ? voyageWord(language, 'dep_' + row.title) ?? row.title
+  : row.kind === 'ShipRecord' && row.title ? shipWord(language, 'k_' + row.title) ?? row.title : row.title
 const sectionText = (language: Locale, key: string) => pick(commandCopy[language], 'sec_' + key) ?? pick(technical[language], 'sec_' + key) ?? key
 const utilityLabels: Record<string, string> = { 'system-health': 'pairs.m_4e40e458d82d0a06', 'notification-escalation': 'pairs.m_11fcfe7e5ea66ca5', 'offline-conflict-center': 'pairs.m_494839deca172186' }
 const linkText = (language: Locale, key: string) => Object.hasOwn(lensLabels, key) ? localizedTuple(lensLabels[key], language, 1) : utilityLabels[key] ? localizedText(language, utilityLabels[key]) : key
@@ -161,6 +173,7 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
   const own = data.sections.some(s => s.key === ownSection(data.screenId)) ? data.screenId as RecordScreen : null
   const cyber = cyberSections(data.screenId, data.vesselId).filter(key => data.sections.some(s => s.key === key))
   const cargo = data.sections.some(s => s.key === cargoSection(data.screenId)) ? cargoSection(data.screenId) : undefined
+  const shipOwn = shipSections(data.screenId, data.vesselId, data.sections.map(s => s.key))
   if (scope === 'VESSEL_REQUIRED' && !data.vesselId) return <section className="technical-panel"><p>{c.chooseVessel}</p>
     {!data.vessels.length ? <p role="status">{t.noVessels}</p> : <ul className="technical-list">{data.vessels.map(v =>
       <li key={v.id}><Button variant="link" onClick={() => onNavigate(`${path}?vessel=${v.id}`)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
@@ -169,10 +182,10 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
         <Button variant="outline" size="sm" onClick={() => onNavigate(path)}>{scope === 'VESSEL_REQUIRED' ? c.changeVessel : t.allVessels}</Button></div>
       : scope === 'VESSEL_OPTIONAL' && <EnterpriseField label={t.vessel} htmlFor="command-vessel"><select id="command-vessel" value="" onChange={e => onNavigate(`${path}?vessel=${e.target.value}`)}>
           <option value="">{t.allVessels}</option>{data.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></EnterpriseField>}
-    <p className="technical-note">{t.asOf}: <time dateTime={data.asOf}>{data.asOf}</time> · {t.basis}</p>
-    <p className="technical-banner">{own || cyber.length > 0 || cargo ? voyageCopy[language].notice : c.notice}</p>
+    <p className="technical-note">{t.asOf}: <DateTimeText value={data.asOf}/> · {t.basis}</p>
+    <p className="technical-banner">{own || cyber.length > 0 || cargo || shipOwn.length > 0 ? voyageCopy[language].notice : c.notice}</p>
     {data.context.length > 0 && <dl className="command-facts">{data.context.map(f => <div key={f.key} data-state={f.state}><dt>{contextText(language, f.key)}</dt>
-      <dd>{f.value ?? (f.state === 'WITHHELD' ? t.withheld : f.state === 'UNREADABLE' ? c.unreadable : t.val_NOT_RECORDED)}</dd></div>)}</dl>}
+      <dd>{f.value !== null && f.value !== undefined ? presentText(f.value, language) : (f.state === 'WITHHELD' ? t.withheld : f.state === 'UNREADABLE' ? c.unreadable : t.val_NOT_RECORDED)}</dd></div>)}</dl>}
     {data.screenId === 'command-center' && data.canSearch && <CommandSearch language={language} onNavigate={onNavigate}/>}
     {(data.screenId === 'poseidon-copilot' || data.screenId === 'regulatory-ai-governance') && <><MachineBoundaries f={followUp[language]}/>
       <CopilotPanel key={data.screenId + data.vesselId} ask={data.screenId === 'poseidon-copilot'} vessel={data.vesselId} language={language} onNavigate={onNavigate}/></>}
@@ -184,9 +197,10 @@ function CommandScreen({ data, t, c, language, onNavigate }: ViewProps) {
     {queued && <section className="technical-panel" aria-labelledby="command-queue" data-testid="command-queue"><h2 id="command-queue">{c.queueTitle}</h2><p className="technical-note">{c.queueNote}</p>
       {data.queue.length ? <RowTable rows={data.queue} data={data} t={t} c={c} language={language} onNavigate={onNavigate} withSection/> : <p role="status">{c.emptyList}</p>}</section>}
     {own && data.vesselId && <VoyageRecordsPanel key={own + data.vesselId} screen={own} vessel={data.vesselId} language={language}/>}
-    {cyber.length > 0 && <CyberRecordsPanel key={data.screenId + data.vesselId} sections={cyber} vessel={data.vesselId} language={language}/>}
+    {cyber.length > 0 && <CyberRecordsPanel key={data.screenId + data.vesselId} sections={cyber} vessel={data.vesselId} language={language} onNavigate={onNavigate}/>}
     {cargo && data.vesselId && <CargoRecordsPanel key={data.screenId + data.vesselId} screen={data.screenId} vessel={data.vesselId} language={language} onNavigate={onNavigate}/>}
-    {sectionGroups.map(group => { const sections = data.sections.filter(s => s.group === group && s.key !== ownSection(data.screenId) && !cyber.includes(s.key) && s.key !== cargo); return sections.length > 0 &&
+    {shipOwn.length > 0 && data.vesselId && <ShipRecordsPanel key={data.screenId + data.vesselId} screen={data.screenId} sections={shipOwn} vessel={data.vesselId} language={language}/>}
+    {sectionGroups.map(group => { const sections = data.sections.filter(s => s.group === group && s.key !== ownSection(data.screenId) && !cyber.includes(s.key) && s.key !== cargo && !shipOwn.includes(s.key)); return sections.length > 0 &&
       <section key={group} aria-labelledby={'command-' + group} data-group={group}><h2 id={'command-' + group}>{pick(c, 'group_' + group)}</h2>
         {sections.map(s => <SectionPanel key={s.key} section={s} folded={queued} data={data} t={t} c={c} language={language} onNavigate={onNavigate}/>)}</section> })}
     {data.links.length > 0 && <nav className="technical-panel" aria-label={c.related}><h2>{c.related}</h2><ul className="command-links">{data.links.map(l =>
@@ -206,7 +220,8 @@ function SectionPanel({ section: s, folded, ...view }: ViewProps & { section: Co
   const table = s.rows.length > 0 && <RowTable rows={s.rows} {...view}/>
   return <section className="technical-panel command-section" data-section={s.key} data-state={s.state} aria-label={title}>
     <h3>{title}{s.total !== null && <span> ({s.partial ? fill(t.atLeast, { value: s.total }) : s.total})</span>} <Badge tone="neutral">{pick(c, 'kind_' + s.kind)}</Badge></h3>
-    {s.state !== 'AVAILABLE' ? <p role="status">{pick(c, 'state_' + s.state)}{s.state === 'UNAVAILABLE' && <> · <code>{s.reason}</code></>}</p> : <>
+    {s.state !== 'AVAILABLE' ? <p role="status">{s.reason === 'LIST_NOT_APPROVED' ? c.listMissing : pick(c, 'state_' + s.state)}{s.state === 'UNAVAILABLE' && <> · <SystemValue value={s.reason}/></>}{s.reason === 'LIST_NOT_APPROVED' && <> <Button type="button" variant="outline" size="sm" onClick={() => view.onNavigate(rulesHref)}>{ruleCopyOf(language).openRules}</Button></>}</p> : <>
+      {s.coverage && <><p data-testid="coverage"><strong>{fill(c.coverageLine, { covered: s.coverage.covered, required: s.coverage.required })}</strong></p><RuleLine rule={s.coverage.rule} kind={s.coverage.rule.kind} language={language} go={view.onNavigate}/></>}
       {missing > 0 && <p className="technical-note">{fill(t.covNotCollected, { count: missing, total: s.expectedVessels })}</p>}
       {s.partial && <p className="technical-note">{t.partial}</p>}
       {Object.hasOwn(sectionNotes, s.key) && <p className="technical-note">{c[sectionNotes[s.key]]}</p>}
@@ -224,7 +239,7 @@ function RowTable({ rows, data, t, c, language, onNavigate, withSection = false 
       {due && <th scope="col">{c.colDue}</th>}<th scope="col">{c.colAt}</th></tr></thead>
     <tbody>{rows.map(r => {
       const label = [r.reference, titleText(language, r)].filter(Boolean).join(' · ') || c.openRecord, vessel = r.vesselId ? vessels.get(r.vesselId) : undefined, target = r.href
-      return <tr key={r.section + r.sourceId} data-kind={r.kind}>
+      return <tr key={[r.section, r.sourceId, r.reference].join()} data-kind={r.kind}>
         <th scope="row">{target ? <Button variant="link" onClick={() => onNavigate(target)}>{label}</Button> : label}
           {!withSection && r.facts.length > 0 && <dl className="command-row-facts">{r.facts.map(f => { const x = factText(language, r.kind, f); return <div key={f.key}><dt>{x.label}</dt><dd>{x.value}</dd></div> })}</dl>}</th>
         {withSection && <td>{sectionText(language, r.section)}</td>}
@@ -233,8 +248,8 @@ function RowTable({ rows, data, t, c, language, onNavigate, withSection = false 
           {r.severity && <Badge tone={r.severity === 'CRITICAL' ? 'danger' : 'warning'}>{severityText(language, r)}</Badge>}
           {r.reasons.includes('OVERDUE') && <Badge tone="danger">{reasonText(language, 'OVERDUE')}</Badge>}</div>
           {r.reasons.some(x => x !== 'OVERDUE') && <ul className="technical-note">{r.reasons.filter(x => x !== 'OVERDUE').map(x => <li key={x}>{reasonText(language, x)}</li>)}</ul>}</td>
-        {due && <td>{r.dueDate ? <time dateTime={r.dueDate}>{r.dueDate}</time> : t.val_NOT_RECORDED}</td>}
-        <td>{r.at ? <time dateTime={r.at}>{r.at}</time> : t.val_NOT_RECORDED}</td>
+        {due && <td>{r.dueDate ? <DateTimeText value={r.dueDate}/> : t.val_NOT_RECORDED}</td>}
+        <td>{r.at ? <DateTimeText value={r.at}/> : t.val_NOT_RECORDED}</td>
       </tr> })}</tbody>
   </table></div>
 }

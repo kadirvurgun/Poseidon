@@ -187,7 +187,8 @@ it('links published shifts and unverified attendance to their plan', async () =>
 
 it('never reads a missing dependency list as "nothing depends on it"', async () => {
   plan = { ...exit(), impact: null } as unknown as typeof plan; open(`contracts/leaving/${id}`)
-  expect(await screen.findByText('The information could not be loaded.')).toBeTruthy()
+  // U-19: an answer the page cannot read says that retrying does not help, unlike a plain load failure.
+  expect(await screen.findByText(/^The answer of the server is not in the form this page expects/)).toBeTruthy()
   expect(screen.queryByText('No dependent record was found.')).toBeNull()
 })
 

@@ -25,10 +25,10 @@ The Risk assessment page records the hazards, potential consequences, control me
 2. Enter an **Assessment number**. Optionally enter a **Work type** and use **Start from a published template (copy only)** to pick a matching template; the template is only copied into the new draft.
 3. Fill in **Title**, **Operation / work context**, **Work type**, **Work scope** and **Risk method**. For **Stop-work required** choose **Yes**, **No** or **Unknown** and, if needed, write the **Stop-work conditions**.
 4. With **Add hazard**, enter for each hazard the **Job step**, **Potential consequences**, **Initial risk** and **Residual risk** (Likelihood, Severity, Rationale). With **Add control**, add **Control measures**, the **Control owner** and **Barrier references**.
-5. In **Participants** write one actor ID and role per line. Link related records with **Add link** if needed.
+5. In **Participants** choose the role and the person from the list. People are shown by their account role, and only people who can acknowledge are offered. With **Add link** choose a tug job, work order, defect, downtime or evidence by name. A cancelled or missing record blocks **Submit for review** until you remove it.
 6. Press **Save draft**, then **Submit for review**. **Blocking items** lists what is missing.
 7. A reviewer writes a **Reason** of at least 10 characters and presses **Approve (human review record)** or **Return**.
-8. After approval each participant presses **Acknowledge** or, with a reason, **Dispute** for themselves. If a change is needed use **Amend (opens a new draft)**.
+8. **Participants** shows who has answered. After approval each participant presses **Acknowledge** or, with a reason, **Dispute** for themselves. If a change is needed use **Amend (opens a new draft)**.
 
 ## What the states mean
 - **Draft / In review / Returned / Approved (human record):** the assessment lifecycle. Approved is a human review record, not a permit.

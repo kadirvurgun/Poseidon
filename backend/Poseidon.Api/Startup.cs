@@ -120,7 +120,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             var actor = sp.GetRequiredService<ActorResolver>().Resolve(http.User) ?? throw new UnauthorizedAccessException();
             var connection = OperatorSecretReferences.Database(configuration, hostEnvironment);
             if (string.IsNullOrWhiteSpace(connection)) throw new AuditUnavailableException();
-            return new PoseidonDbContext(new DbContextOptionsBuilder<PoseidonDbContext>().UseNpgsql(connection).Options,
+            var failures = new DatabaseFailureInterceptor(http, sp.GetRequiredService<ILoggerFactory>().CreateLogger(DatabaseFailureObservation.Category));
+            return new PoseidonDbContext(new DbContextOptionsBuilder<PoseidonDbContext>().UseNpgsql(connection).AddInterceptors(failures).Options,
                 actor.TenantId, new ActorContext(actor.Id.ToString(), "User", http.TraceIdentifier, actor.AuditCapabilities, "WebCommand", actor.RoleContext,
                     S1SecurityContract.Command(http)), qualifiedInputs: sp.GetRequiredService<IQualifiedInputRuntime>(), timeProvider: sp.GetRequiredService<TimeProvider>());
         });
@@ -277,10 +278,12 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapCrewWorkRest();
             endpoints.MapWatchHandovers(); // SCREENS-VOYAGE
             endpoints.MapVoyages();
+            endpoints.MapShipRecords();
             endpoints.MapArrivalAssessments();
             endpoints.MapCyberAssets(); // SCREENS-CYBER 63.06, 13.05 screens 20, 120-122
             endpoints.MapCyberControls();
             endpoints.MapCyberIncidents();
+            endpoints.MapCyberRestoreTests();
             endpoints.MapCargoCases(); // SCREENS-CARGO 62.03, 61.02 section 17
             endpoints.MapImports();
             endpoints.MapLegacyCrewImports();
@@ -298,6 +301,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapRiskTemplates();
             endpoints.MapSafetyEvents();
             endpoints.MapSafetyInvestigations();
+            endpoints.MapSafetyEventFiles();
+            endpoints.MapSafetyRecords();
             endpoints.MapSafetyEventOffline();
             // S10 WP-A DEV-064 / DEV-065 / DEV-113.
             endpoints.MapAuditPacks();

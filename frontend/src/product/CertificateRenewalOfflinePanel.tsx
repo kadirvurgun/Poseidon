@@ -7,6 +7,7 @@ import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid } from './Enterp
 import type { CertificateRenewalContent } from './certificate-content'
 import { projectRenewalQueue, RenewalOfflineApplication, type RenewalConflict, type RenewalPending } from './certificate-renewal-offline'
 import { syncPilotJourney, type PilotLedger } from './pilot-offline-journey'
+import { SystemValue } from '../components/CodeLabel'
 
 export const s10Copy = localizedCopy('S10Wpc_tsx_copy')
 type Copy = (typeof s10Copy)['en']['renewalOffline']
@@ -72,7 +73,7 @@ export function CertificateRenewalOfflinePanel({ vessel, renewal, language, onSy
         <EnterpriseActions><Button type="submit" disabled={busy}>{t.capture}</Button><Button variant="outline" type="button" disabled={busy || !online || queue.pending === 0} onClick={() => void sync()}>{t.sync}</Button></EnterpriseActions>
       </form>}
       {ledger && <p data-testid="renewal-offline-ledger">{t.ledger.replace('{committed}', String(ledger.committed)).replace('{conflicts}', String(ledger.conflicts)).replace('{pending}', String(ledger.pending)).replace('{lost}', String(ledger.lost))}</p>}
-      {queue.conflicts.length > 0 && <ul aria-label={t.conflicts}>{queue.conflicts.map(command => <li key={command}><code>{command.slice(0, 8)}</code> <Button variant="outline" disabled={busy || !online} onClick={() => void review(command)}>{t.review}</Button></li>)}</ul>}
+      {queue.conflicts.length > 0 && <ul aria-label={t.conflicts}>{queue.conflicts.map(command => <li key={command}><SystemValue value={command.slice(0, 8)}/> <Button variant="outline" disabled={busy || !online} onClick={() => void review(command)}>{t.review}</Button></li>)}</ul>}
       {conflict && <div role="region" aria-label={t.conflictHeading}>
         <h4>{t.conflictHeading}</h4><p>{t.conflictHelp}</p>
         <table><thead><tr><th scope="col">{t.field}</th><th scope="col">{t.captured}</th><th scope="col">{t.server}</th></tr></thead>

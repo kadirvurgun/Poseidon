@@ -10,6 +10,8 @@ import { isGuid } from './identifiers'
 import { send, type Command } from './tug-readiness-api'
 import { closeOutcomes, regulatoryReviewApi, reviewAuthorities, reviewOwnerRoles, reviewScopes, reviewVerdicts, type ReviewDetail, type ReviewItem,
   type ReviewList, type ReviewScope, type ReviewVerdict } from './regulatory-review-api'
+import { SystemValue } from '../components/CodeLabel'
+import { problemText } from './request-problem'
 
 // S11 WP-C DEV-073 (pilot regulatory SME review) and DEV-093 (tug source/applicability review). Ship/Tug tabs, the source
 // ownership matrix and the open-item count (red while any open item is untracked, amber while items stay open). A confirmed
@@ -107,12 +109,12 @@ export function RegulatoryReviewWorkspace() {
         disabled={busy} onClick={() => move(reviewHref(s))}>{word(t, 'tab_' + s)}</Button>)}</nav>
       {route.scope === 'TUG' && <p data-state="tug-boundary">{t.tugBoundary}</p>}
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
-      {message && <div role={notice === 'done' ? 'status' : 'alert'} data-notice={notice}><p>{message}{code && notice !== 'done' ? <> <code>{code}</code></> : null}</p>
+      {message && <div role={notice === 'done' ? 'status' : 'alert'} data-notice={notice}><p>{message}{code && notice !== 'done' ? <> <SystemValue value={code}/></> : null}</p>
         {notice === 'uncertain' && retained && <Button type="button" disabled={busy || offline} onClick={() => void run(retained)}>{t.retry}</Button>}
         {notice === 'conflict' && <Button type="button" variant="outline" onClick={() => { setNotice(''); setReload(n => n + 1) }}>{t.reload}</Button>}</div>}
       {loading && <p role="status">{t.loading}</p>}
       {!loading && error && <div role="alert" data-state={error.status === 403 ? 'forbidden' : 'error'}>
-        <p>{error.code === 'invalid_route' ? t.invalidRoute : error.status === 403 ? t.forbidden : error.status === 404 ? t.notFound : error.status === 0 ? t.offline : t.error}</p>
+        <p>{error.code === 'invalid_route' ? t.invalidRoute : error.status === 403 ? t.forbidden : error.status === 404 ? t.notFound : error.status === 0 ? t.offline : problemText(error, t.error)}</p>
         {error.code !== 'invalid_route' && <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button>}</div>}
       {!loading && !error && fleet && <section aria-label={t.chooseVessel}><h2>{t.chooseVessel}</h2>
         {fleet.length === 0 ? <p role="status" data-state="empty">{t.noVessels}</p> :
@@ -144,17 +146,17 @@ function CampaignPanel({ detail, t, disabled, run }: { detail: ReviewDetail; t: 
     <h3>{t.ownerMatrix}</h3>
     <table className="regulatory-owner-matrix"><thead><tr><th scope="col">{t.colAuthority}</th><th scope="col">{t.colCategory}</th><th scope="col">{t.openItems}</th>
       <th scope="col">{t.confirmedItems}</th><th scope="col">{t.colOwners}</th></tr></thead>
-      <tbody>{detail.ownerMatrix.map(r => <tr key={r.authority} data-authority={r.authority}><td><code>{r.authority}</code></td><td>{word(t, 'cat_' + r.category)}</td>
+      <tbody>{detail.ownerMatrix.map(r => <tr key={r.authority} data-authority={r.authority}><td><SystemValue value={r.authority}/></td><td>{word(t, 'cat_' + r.category)}</td>
         <td><Badge tone={r.open > 0 ? 'warning' : 'neutral'}>{r.open}</Badge></td><td>{r.confirmed}</td><td>{r.ownerRoles.map(o => <code key={o}>{o} </code>)}</td></tr>)}</tbody></table>
     <h3>{t.itemsTitle}</h3>
     <table className="regulatory-review-items"><thead><tr><th scope="col">{t.colSubject}</th><th scope="col">{t.colCategory}</th><th scope="col">{t.colVerdict}</th>
       <th scope="col">{t.colIssue}</th><th scope="col">{t.blockers}</th></tr></thead>
       <tbody>{detail.items.map(i => <tr key={i.id} data-item={i.subjectKey} data-kind={i.kind}>
         <td><label><input type="radio" name="review-item" value={i.id} checked={selected === i.id} disabled={!detail.canReview || terminal} onChange={() => setSelected(i.id)}/>
-          <code>{i.subjectKey}</code></label>{i.candidateUnverified && <> <Badge tone="warning">{t.candidate}</Badge></>}</td>
+          <SystemValue value={i.subjectKey}/></label>{i.candidateUnverified && <> <Badge tone="warning">{t.candidate}</Badge></>}</td>
         <td>{word(t, 'cat_' + i.authorityCategory)}</td>
         <td><VerdictBadge verdict={i.effectiveVerdict} t={t}/>{i.stale && <> <Badge tone="warning" data-state="stale">{t.stale}</Badge></>}</td>
-        <td>{i.trackedIssueId ? <code>{i.trackedIssueId}</code> : '—'}</td>
+        <td>{i.trackedIssueId ? <SystemValue value={i.trackedIssueId}/> : '—'}</td>
         <td>{i.blockers.map(b => <code key={b}>{b} </code>)}</td></tr>)}</tbody></table>
     {!terminal && (detail.canReview ? item ? <VerdictForm key={item.id + item.version} campaign={c.id} item={item} detail={detail} t={t} disabled={disabled} run={run}/>
       : <p data-state="select-item">{t.selectItem}</p> : <p data-state="not-reviewer">{t.notReviewer}</p>)}
@@ -176,7 +178,7 @@ function VerdictForm({ campaign, item, detail, t, disabled, run }: { campaign: s
   const blank = (v: string) => v.trim() === '' ? null : v.trim()
   return <form aria-label={t.review} onSubmit={e => { e.preventDefault(); if (ready && !disabled) void run(regulatoryReviewApi.verdict(campaign, item, authority,
     { verdict, sourceAuthority: blank(label), ownerRole: owner, sourceReference: blank(reference), sourceEdition: blank(edition), trackedIssueId: blank(issue), note: note.trim() })) }}>
-    <h3>{t.review}: <code>{item.subjectKey}</code></h3>
+    <h3>{t.review}: <SystemValue value={item.subjectKey}/></h3>
     {grant && !grant.qualificationVerified && <p role="note" data-state="unqualified">{t.unqualified}</p>}
     <label htmlFor="review-authority">{t.reviewer}</label>
     <select id="review-authority" required value={authority} onChange={e => setAuthority(e.target.value)}>

@@ -11,6 +11,8 @@ import {
   assuranceApi, base64, decodeInspection, readQueue, sendCommand, writeQueue, type AssurancePage, type Binding, type Import, type Inspection,
 } from './assurance-api';
 import './tug.css';
+import { DateTimeText } from '../components/DateTimeText';
+import { SystemValue } from '../components/CodeLabel';
 
 // S10 WP-A DEV-113 / T-ASS2-001 (route industry-assurance). SIRE 2.0 intake on a SYNTHETIC column schema (the licensed
 // OCIMF format is not present). Import is staged with a diff; a different human decides every changed item (no blind
@@ -110,8 +112,8 @@ export function IndustryAssuranceWorkspace() {
         <Button type="button" variant="outline" disabled={offline} onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>}
       {failure && <div role="alert" data-code={failure.code}>
         <p>{failure.code === 'not_applicable_vessel_type' ? t.notApplicableHelp : failure.status === 409 ? t.conflict : [401, 403].includes(failure.status) ? t.forbidden
-          : failure.status === 422 ? t.blocked : failure.status === 0 ? t.uncertain : t.failed} <code>{failure.code}</code></p>
-        {failure.missing.length > 0 && <ul aria-label={t.blocked}>{failure.missing.map(m => <li key={m}><code>{m}</code></li>)}</ul>}
+          : failure.status === 422 ? t.blocked : failure.status === 0 ? t.uncertain : t.failed} <SystemValue value={failure.code}/></p>
+        {failure.missing.length > 0 && <ul aria-label={t.blocked}>{failure.missing.map(m => <li key={m}><SystemValue value={m}/></li>)}</ul>}
         {failure.status === 409 && <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.reload}</Button>}
         {failure.status === 0 && pending && <Button type="button" variant="outline" disabled={busy || offline} onClick={() => void run(pending)}>{t.retryExact}</Button>}
       </div>}
@@ -145,12 +147,12 @@ function Overview({ page, t, busy, offline, onOpen, run }: { page: AssurancePage
     <section aria-labelledby="assurance-inspections"><h2 id="assurance-inspections">{t.inspections}</h2>
       {page.inspections.length === 0 ? <p role="status" data-state="empty">{t.noInspections}</p> :
         <ul>{page.inspections.map(i => <li key={i.id}><Button type="button" variant="outline" onClick={() => onOpen(i.id)}>
-          {i.referenceNo} · <time dateTime={i.inspectionDate}>{i.inspectionDate}</time> · {i.items} {t.items} · {i.openFindings} {t.openFindings}
+          {i.referenceNo} · <DateTimeText value={i.inspectionDate}/> · {i.items} {t.items} · {i.openFindings} {t.openFindings}
           {i.pendingImport && <> · <Badge tone="warning">{t.pendingImport}</Badge></>}</Button></li>)}</ul>}
     </section>
     <section aria-labelledby="assurance-mappings"><h2 id="assurance-mappings">{t.mappings}</h2>
       {page.mappings.length === 0 ? <p role="status" data-state="empty">{t.noMappings}</p> :
-        <ul>{page.mappings.map(m => <li key={m.id}><code>{m.key}</code> v{m.version} · {m.bindings.map(b => `${b.header}=${b.field}`).join(', ')}</li>)}</ul>}
+        <ul>{page.mappings.map(m => <li key={m.id}><SystemValue value={m.key}/> v{m.version} · {m.bindings.map(b => `${b.header}=${b.field}`).join(', ')}</li>)}</ul>}
       {can.canWriteMapping && <form onSubmit={e => { e.preventDefault(); void run(assuranceApi.mapping(key, parseBindings(bindings)), () => undefined); }}>
         <label htmlFor={ids.key}>{t.mappingKey}</label><input id={ids.key} value={key} onChange={e => setKey(e.target.value)}/>
         <label htmlFor={ids.bindings}>{t.mappingBindings}</label>
@@ -182,7 +184,7 @@ function ImportReview({ imp, vessel, canAccept, t, busy, offline, run }: { imp: 
     <h3>{t.diff} · <Badge tone={imp.state === 'PENDING_REVIEW' ? 'warning' : 'neutral'}>{label(t, 'import_' + imp.state)}</Badge></h3>
     <p>{label(t, 'change_NEW')}: {imp.new} · {label(t, 'change_CHANGED')}: {imp.changed} · {label(t, 'change_UNCHANGED')}: {imp.unchanged} · {label(t, 'change_ABSENT')}: {imp.absent}</p>
     <table><thead><tr><th scope="col">{t.question}</th><th scope="col">{t.change}</th><th scope="col">{t.fields}</th><th scope="col">{t.decision}</th></tr></thead>
-      <tbody>{imp.diff.map(d => <tr key={d.questionRef} data-change={d.change}><td><code>{d.questionRef}</code></td>
+      <tbody>{imp.diff.map(d => <tr key={d.questionRef} data-change={d.change}><td><SystemValue value={d.questionRef}/></td>
         <td><Badge tone={d.change === 'CHANGED' ? 'warning' : 'neutral'}>{label(t, 'change_' + d.change)}</Badge></td><td>{d.fields.join(', ')}</td>
         <td>{d.change === 'CHANGED' && imp.state === 'PENDING_REVIEW' && canAccept && !imp.importedByMe ? <span>
           <label><input type="radio" name={`d-${d.questionRef}`} checked={accepted[d.questionRef] === true} onChange={() => setAccepted(a => ({ ...a, [d.questionRef]: true }))}/>{t.acceptChange}</label>
@@ -207,20 +209,20 @@ function InspectionView({ inspection, page, t, busy, offline, vessel, run, enque
     if (offline) enqueue(command); else void run(command);
   };
   return <section aria-labelledby="assurance-inspection" data-testid="assurance-inspection">
-    <h2 id="assurance-inspection">{inspection.referenceNo} · <time dateTime={inspection.inspectionDate}>{inspection.inspectionDate}</time></h2>
-    <p><Badge tone="warning">{label(t, 'app_' + inspection.applicability)}</Badge> · {t.provenance}: <code>{inspection.provenance}</code> · r{inspection.revision}</p>
+    <h2 id="assurance-inspection">{inspection.referenceNo} · <DateTimeText value={inspection.inspectionDate}/></h2>
+    <p><Badge tone="warning">{label(t, 'app_' + inspection.applicability)}</Badge> · {t.provenance}: <SystemValue value={inspection.provenance}/> · r{inspection.revision}</p>
     <p role="note">{inspection.notice}</p>
     {inspection.imports.map(i => <ImportReview key={i.id} imp={i} vessel={vessel} canAccept={can.canAccept} t={t} busy={busy} offline={offline} run={run}/>)}
     <h3>{t.items}</h3>
     {inspection.items.length === 0 ? <p role="status" data-state="empty">{t.noItems}</p> :
       <table><thead><tr><th scope="col">{t.question}</th><th scope="col">{t.observation}</th><th scope="col">{t.evidence}</th></tr></thead>
-        <tbody>{inspection.items.map(i => <tr key={i.questionRef}><td><code>{i.questionRef}</code> r{i.revision}</td>
+        <tbody>{inspection.items.map(i => <tr key={i.questionRef}><td><SystemValue value={i.questionRef}/> r{i.revision}</td>
           <td><Badge tone={i.content.observationType === 'NEGATIVE' || i.content.observationType === 'UNKNOWN' ? 'warning' : 'neutral'}>{label(t, 'obs_' + i.content.observationType)}</Badge>
-            {i.content.observationCategory && <> <code>{i.content.observationCategory}</code></>} {i.content.observationText}</td><td>{i.evidence}</td></tr>)}</tbody></table>}
+            {i.content.observationCategory && <> <SystemValue value={i.content.observationCategory}/></>} {i.content.observationText}</td><td>{i.evidence}</td></tr>)}</tbody></table>}
     <h3>{t.findings}</h3>
     {inspection.findings.length === 0 ? <p role="status" data-state="empty">{t.noFindings}</p> :
       <ul>{inspection.findings.map(f => <li key={f.id} data-state={f.state}>
-        <code>{f.questionRef}</code> · <Badge tone="warning">{label(t, 'finding_' + f.state)}</Badge> <Badge tone="warning">{t.unverified}</Badge>
+        <SystemValue value={f.questionRef}/> · <Badge tone="warning">{label(t, 'finding_' + f.state)}</Badge> <Badge tone="warning">{t.unverified}</Badge>
         {!f.observationPresent && <> <Badge tone="warning">{t.observationRemoved}</Badge></>} · {label(t, 'link_' + f.actionLinkState)}
         {f.actionId && <> <bdi dir="ltr">{f.actionId}</bdi></>}
         {f.actionLinkState === 'UNLINKED' && can.canLinkAction && <span>
@@ -230,8 +232,8 @@ function InspectionView({ inspection, page, t, busy, offline, vessel, run, enque
         </span>}</li>)}</ul>}
     <h3>{t.evidence}</h3>
     {inspection.evidence.length === 0 ? <p role="status" data-state="empty">{t.noEvidence}</p> :
-      <ul>{inspection.evidence.map(e => <li key={e.id}><code>{e.questionRef}</code> · {label(t, 'media_' + e.mediaKind)} · {label(t, 'origin_' + e.origin)} ·
-        <time dateTime={e.capturedAt}> {e.capturedAt}</time> · <Badge tone="warning">{t.unverified}</Badge> <a href={e.fileHref}>{t.file}</a></li>)}</ul>}
+      <ul>{inspection.evidence.map(e => <li key={e.id}><SystemValue value={e.questionRef}/> · {label(t, 'media_' + e.mediaKind)} · {label(t, 'origin_' + e.origin)} ·
+        <time dateTime={e.capturedAt}> <DateTimeText value={e.capturedAt}/></time> · <Badge tone="warning">{t.unverified}</Badge> <a href={e.fileHref}>{t.file}</a></li>)}</ul>}
     {can.canCaptureEvidence && inspection.items.length > 0 && <form aria-label={t.captureEvidence} onSubmit={e => { e.preventDefault(); capture(); }}>
       <label htmlFor={ids.q}>{t.question}</label><select id={ids.q} value={question} onChange={e => setQuestion(e.target.value)}>
         {inspection.items.map(i => <option key={i.questionRef} value={i.questionRef}>{i.questionRef}</option>)}</select>

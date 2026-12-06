@@ -6,14 +6,15 @@ import { Button } from '../components/ui/button'
 import { riskCopy } from './RiskWorkspaceParts'
 import { copyOf, Panel, word, type Go } from './technical-screens-view'
 import type { SourceState, WorkOwner, WorkSource, WorkStep } from './safety-screens-api'
+import { formatInstant } from '../lib/datetime'
 
 export const safetyCopy = localizedCopy('SafetyScreens_tsx_copy')
-const eventCopy = localizedCopy('SafetyEvents_tsx_copy'), departureCopy = localizedCopy('DepartureReadiness_tsx_copy')
+const fieldsCopy = localizedCopy('SafetyFields_tsx_copy'), eventCopy = localizedCopy('SafetyEvents_tsx_copy'), departureCopy = localizedCopy('DepartureReadiness_tsx_copy')
 // Words of the owning modules are reused so that one state has one name on every screen; only new words live in SafetyScreens_tsx_copy.
 export const safetyCopyOf = (language: Locale) => {
   const base = copyOf(language), o = safetyCopy[language], e = eventCopy[language], r = riskCopy[language], d = departureCopy[language]
   return { ...base, s: { ...base.s, ...o, f_EFFECTIVENESS: e.effectiveness, f_RESPONSIBLE_ROLE: base.s.responsible, f_COMMUNICATION: o.communication,
-    f_REQUIREMENT_REF: localizedText(language, 'pairs.m_397eb5dca109db14') }, o, e, r, d,
+    f_REQUIREMENT_REF: localizedText(language, 'pairs.m_397eb5dca109db14') }, o, e, r, d, ev: fieldsCopy[language],
     events: localizedText(language, 'pairs.m_8a32195b2423b0ae'), risks: localizedText(language, 'pairs.m_2ba46e791f65fb5f'), changes: localizedText(language, 'pairs.m_1305000000000106'),
     defects: localizedText(language, 'pairs.m_e3d6ff22743649dc'), highRisk: localizedText(language, 'pairs.m_04076d4cdaa5ec7d'), departure: localizedText(language, 'pairs.m_9d2a4c6e8f0b1d35'),
     requirements: localizedText(language, 'pairs.m_397eb5dca109db14'), effectivenessTitle: localizedText(language, 'pairs.m_130500000000010f'), barriersTitle: localizedText(language, 'pairs.m_1305000000000108'),
@@ -35,8 +36,8 @@ export const effectName = (value: string, x: SafetyCopy) => value === 'UNKNOWN' 
 export const ownerHref = (owner: WorkOwner, vessel: string, id: string) => owner === 'SAFETY_EVENT' || owner === 'SAFETY_ACTION' ? `/app/safety-events?vessel=${vessel}&event=${id}` :
   owner === 'RISK_ASSESSMENT' ? `/app/risk-assessment/${vessel}?id=${id}` : owner === 'CHANGE' ? `/app/management-of-change/${vessel}?id=${id}` : `/app/defects/${vessel}?id=${id}`
 
-// Language-independent UTC text: the same instant reads the same on every ship.
-export const utc = (instant: string | null) => instant === null ? null : new Date(instant).toISOString().slice(0, 16).replace('T', ' ') + 'Z'
+// U-04: the reader's date and time with the zone written out (e.g. "05.12.2026 14:30 TSİ"), never a raw ISO string.
+export const utc = (instant: string | null) => instant === null ? null : formatInstant(instant)
 // Neutral by design: a readable source is not a good result.
 export const SourceBadge = ({ state, x }: { state: SourceState; x: SafetyCopy }) => state === 'AVAILABLE' ? <Badge tone="neutral" data-state={state}>{x.o.readable}</Badge> : <Badge tone="warning" data-state={state}>{word(x.t, 'sst_', state)}</Badge>
 export const Open = ({ href, text, go }: { href: string; text: string; go: Go }) => <Button variant="link" onClick={() => go(href)}>{text}</Button>

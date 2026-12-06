@@ -9,7 +9,15 @@ namespace Poseidon.Api;
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record TugAssignmentProposeCommand(Guid ClientId, Guid JobId, uint ExpectedJobVersion, Guid TugId,
-    string? PlannedStart, string? PlannedEnd, string? Role);
+    string? PlannedStart, string? PlannedEnd, string? Role)
+{
+    // Left out when empty, so the fingerprint of a command from before these fields stays the same.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Guid? OwnerRole { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? DecisionReason { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public decimal? DistanceNm { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? EtaMinutes { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? EtaSource { get; init; }
+}
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record TugAssignmentRespondCommand(uint ExpectedVersion, string ScopeHash, string Decision, Guid AuthorityId, string? Reason = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -18,7 +26,8 @@ public sealed record TugAssignmentWithdrawCommand(uint ExpectedVersion, string R
 public sealed record TugAssignmentResponseDto(Guid Id, string Decision, string? Reason, string Duty, DateTimeOffset RecordedAt);
 public sealed record TugAssignmentDto(Guid Id, Guid VesselId, Guid JobId, long JobRevision, Guid TugId, DateTimeOffset PlannedStart, DateTimeOffset PlannedEnd,
     string Role, string State, string MasterAck, string ScopeHash, long Revision, uint Version, DateTimeOffset ProposedAt, DateTimeOffset? CancelledAt,
-    string? CancelReason, bool Replayed = false, string SourceVersion = TugAssignmentWorkflow.SourceVersion);
+    string? CancelReason, bool Replayed = false, string SourceVersion = TugAssignmentWorkflow.SourceVersion,
+    Guid? OwnerRole = null, string? DecisionReason = null, decimal? DistanceNm = null, int? EtaMinutes = null, string? EtaSource = null, Guid? ProposedBy = null);
 public sealed record TugAssignmentItem(TugAssignmentDto Assignment, TugAssignmentResponseDto? Response, TugConflictReason[] Conflicts,
     string ConflictState, bool CanRespond, bool CanWithdraw, TugAuthorityDto[] Authorities, bool RequestChanged);
 public sealed record TugAssignmentList(Guid JobId, long JobRevision, uint JobVersion, string JobState, bool CanPropose,
@@ -40,7 +49,8 @@ public static class TugAssignmentEndpoints
     }
 
     internal static TugAssignmentDto Dto(TugAssignmentProposal p, bool replayed = false) => new(p.Id, p.VesselId, p.JobId, p.JobRevision, p.TugId, p.PlannedStart, p.PlannedEnd,
-        p.Role, p.State, p.MasterAck, p.ScopeHash, p.Revision, p.Version, p.ProposedAt, p.CancelledAt, p.CancelReason, replayed);
+        p.Role, p.State, p.MasterAck, p.ScopeHash, p.Revision, p.Version, p.ProposedAt, p.CancelledAt, p.CancelReason, replayed, OwnerRole: p.OwnerRole, DecisionReason: p.DecisionReason,
+        DistanceNm: p.DistanceNm, EtaMinutes: p.EtaMinutes, EtaSource: p.EtaSource, ProposedBy: p.ProposedBy);
 
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db) {
         var a = TugReadinessHttp.Actor(h);
@@ -93,7 +103,8 @@ public static class TugAssignmentEndpoints
         if (command!.ClientId == Guid.Empty || command.JobId == Guid.Empty || command.TugId == Guid.Empty || command.ExpectedJobVersion == 0 ||
             !TryInstant(command.PlannedStart, out var start) || !TryInstant(command.PlannedEnd, out var end))
             return await TugReadinessHttp.Fail(h, Command, 400, "validation_failed");
-        if (TugAssignmentWorkflow.InvalidProposal(start, end, command.Role) != null) return await TugReadinessHttp.Fail(h, Command, 400, "validation_failed");
+        if (TugAssignmentWorkflow.InvalidProposal(start, end, command.Role) != null || !TugAssignmentWorkflow.ValidDecisionReason(command.DecisionReason) ||
+            !TugAssignmentWorkflow.ValidTransit(command.DistanceNm, command.EtaMinutes, command.EtaSource) || command.OwnerRole == Guid.Empty) return await TugReadinessHttp.Fail(h, Command, 400, "validation_failed");
         if (!await TugReadinessHttp.Tugs(db, a).AnyAsync(v => v.Id == command.TugId, ct)) return await TugReadinessHttp.Fail(h, Command, 404, "resource_not_found");
         var fingerprint = TugReadinessHttp.Fingerprint(new { vessel, command });
         await TugReadinessHttp.Observe(h, Command, "Attempted", command.ClientId);
@@ -108,6 +119,8 @@ public static class TugAssignmentEndpoints
                 await TugReadinessHttp.Observe(h, Command, "Success", saved.Id);
                 return Results.Ok(Dto(saved, true) with { Revision = receipt.Revision, Version = receipt.Version });
             }
+            if (command.OwnerRole is not Guid role) return await TugReadinessHttp.Fail(h, Command, 422, "assignment_owner_required", command.ClientId);
+            if (!TugEndpoints.Owners(h, vessel).Contains(role)) return await TugReadinessHttp.Fail(h, Command, 422, "linked_resource_unavailable", command.ClientId);
             if (await db.TugAssignmentProposals.AnyAsync(p => p.Id == command.ClientId, ct)) return await TugReadinessHttp.Fail(h, Command, 409, "version_conflict", command.ClientId);
             var job = await db.TugJobs.SingleOrDefaultAsync(j => j.Id == command.JobId && j.VesselId == vessel, ct);
             if (job == null) return await TugReadinessHttp.Fail(h, Command, 404, "resource_not_found", command.JobId);
@@ -117,7 +130,9 @@ public static class TugAssignmentEndpoints
             if (await db.TugAssignmentProposals.AnyAsync(p => p.VesselId == vessel && p.JobId == job.Id && p.TugId == command.TugId && p.State == TugAssignmentWorkflow.Proposed, ct))
                 return await TugReadinessHttp.Fail(h, Command, 409, "tug_assignment_active_exists", job.Id);
             var now = TugReadinessHttp.Now(h);
-            var proposal = new TugAssignmentProposal { TenantId = a.TenantId, VesselId = vessel, Id = command.ClientId, JobId = job.Id, JobRevision = job.Revision,
+            if (!await db.TugOwners.AnyAsync(o => o.VesselId == vessel && o.Id == role, ct)) db.TugOwners.Add(new() { TenantId = a.TenantId, VesselId = vessel, Id = role });
+            var proposal = new TugAssignmentProposal { OwnerRole = role, DecisionReason = command.DecisionReason, DistanceNm = command.DistanceNm, EtaMinutes = command.EtaMinutes, EtaSource = command.EtaSource,
+                 TenantId = a.TenantId, VesselId = vessel, Id = command.ClientId, JobId = job.Id, JobRevision = job.Revision,
                 TugId = command.TugId, PlannedStart = start!.Value, PlannedEnd = end!.Value, Role = command.Role!, ProposedBy = a.Id, ProposedAt = now,
                 ScopeHash = TugAssignmentWorkflow.ScopeHash(new(job.Id, job.Revision, command.TugId, start.Value, end.Value, command.Role!)) };
             db.TugAssignmentProposals.Add(proposal); await db.SaveChangesAsync(ct);

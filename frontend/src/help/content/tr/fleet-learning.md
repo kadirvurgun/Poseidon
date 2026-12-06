@@ -21,7 +21,7 @@ Bağımsız onaylanmış soruşturmaların nedenlerini, belirsizliklerini, bariy
 1. Başlangıç ve bitiş tarihini seçin.
 2. **Göster** düğmesine basın.
 3. Nedenleri belirsizliklerle birlikte okuyun.
-4. Ayrıntı için olay numarasına basın.
+4. **Ayrıntılar** bölümünde acil önlemi, gerekliliği, filo için değişikliği ve doğrulama tarihlerini okuyun. Kaydın tamamı için olay numarasına basın.
 
 ## Durumlar ne anlama gelir
 - **Doğrulanmadı / Destekleniyor / Çelişiyor / Sonuçsuz:** soruşturmanın neden için kaydettiği doğrulama.

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="tr"><head>
+<meta charset="utf-8">
+<title>Parametreler ve tanımlar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+summary::-webkit-details-marker{display:none}
+a{color:#0B6E99}a:hover{color:#08506F}
+h1,h2,h3{font-family:Geist,sans-serif;font-weight:600;letter-spacing:-.02em}
+.pr tr.row{cursor:pointer}.pr tr.row:hover td{background:#F8F9FB}
+code{font-family:'Geist Mono',monospace;font-size:12px;color:#5A6B7D}
+select,input,textarea{font:inherit;font-size:14px;color:#0F1B2A;border:1px solid #CBD3DC;border-radius:9px;padding:8px 10px;background:#FFFFFF;box-sizing:border-box}
+</style>
+</helmet>
+<div style="font-family:Geist,system-ui,sans-serif;color:#0F1B2A;background:#F5F6F8;min-height:1000px;display:flex;flex-wrap:wrap">
+<nav aria-label="Ana menü" style="flex:0 0 88px;background:#0F1B2A;display:flex;flex-direction:column;gap:4px;padding:16px 10px;box-sizing:border-box">
+<a href="Bugun.dc.html" aria-label="POSEIDON" style="align-self:center;width:44px;height:44px;border-radius:14px;background:#FFFFFF;display:grid;place-items:center;margin-bottom:14px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F1B2A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9c2 0 2-2 4.5-2S10 9 12 9s2-2 4.5-2S19 9 21 9M3 15c2 0 2-2 4.5-2s2.5 2 4.5 2 2-2 4.5-2 2.5 2 4.5 2"></path></svg></a>
+<sc-for list="{{nav}}" as="item" hint-placeholder-count="7">
+<a href="{{item.href}}" title="{{item.title}}" aria-current="{{item.cur}}" style="{{item.style}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.d}}"></path></svg><span>{{item.label}}</span><sc-if value="{{item.badge}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:6px;right:12px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#E59A1A;color:#2A1600;font-size:11px;font-weight:700;display:grid;place-items:center">{{item.badge}}</span></sc-if></a>
+</sc-for>
+<div style="height:1px;background:#22364B;margin:8px 6px"></div>
+<sc-for list="{{nav2}}" as="item" hint-placeholder-count="2">
+<a href="{{item.href}}" title="{{item.title}}" aria-current="{{item.cur}}" style="{{item.style}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.d}}"></path></svg><span>{{item.label}}</span></a>
+</sc-for>
+<div style="flex:1"></div>
+<a href="Ayarlar.dc.html" title="Ayarlar" style="{{setStyle}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"></path></svg><span>Ayarlar</span></a>
+<div title="E. Demir · Kaptan" style="align-self:center;margin-top:8px;width:40px;height:40px;border-radius:50%;background:#0B6E99;color:#FFFFFF;display:grid;place-items:center;font-size:13px;font-weight:600">ED</div>
+</nav>
+
+<div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 28px;background:#FFFFFF;border-bottom:1px solid #E3E7EC">
+<label style="display:flex;align-items:center;gap:8px;height:42px;box-sizing:border-box;padding:0 6px 0 14px;border-radius:999px;border:1px solid #E3E7EC;background:#FFFFFF"><span aria-hidden="true" style="width:7px;height:7px;border-radius:50%;background:#E59A1A"></span><span style="font-size:12px;color:#5A6B7D">Gemi</span><select style="font:inherit;font-size:14px;font-weight:600;color:#0F1B2A;border:0;background:transparent;padding:4px 2px"><option>MV ATLAS</option><option>MV MERIDIAN</option><option>TUG KORFEZ-1</option><option>TUG POSEIDON-2</option><option>Tüm filo</option></select></label>
+<a href="Arama.dc.html" style="flex:1 1 260px;max-width:480px;height:42px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 8px 0 16px;border-radius:999px;background:#F5F6F8;color:#5A6B7D;text-decoration:none;font-size:14px;font-weight:500"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>Ekran, kayıt veya kişi ara<span style="margin-left:auto;font-family:'Geist Mono',monospace;font-size:11px;padding:3px 8px;border-radius:999px;background:#FFFFFF;color:#3A4A5A">⌘K</span></a>
+<div style="flex:1"></div>
+<a href="Asistan.dc.html" style="height:42px;display:flex;align-items:center;gap:8px;padding:0 16px;border-radius:999px;background:#EDE9FB;color:#4B2E9B;text-decoration:none;font-size:14px;font-weight:600"><span aria-hidden="true">✦</span>Asistan<span style="font-family:'Geist Mono',monospace;font-size:11px;color:#6B54B8">⌘J</span></a>
+<details style="position:relative">
+<summary aria-label="Görünüm ayarları" style="list-style:none;height:42px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 14px;border-radius:999px;border:1px solid #E3E7EC;background:#FFFFFF;color:#26384A;font-size:14px;font-weight:500;cursor:pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.6-.9 1.2-1.8l-.4-.9c-.5-1 .2-2.3 1.4-2.3H17a4 4 0 0 0 4-4c0-5-4-9-9-9z"></path><circle cx="7.5" cy="11" r="1.2"></circle><circle cx="10" cy="7.5" r="1.2"></circle><circle cx="14.5" cy="7.5" r="1.2"></circle></svg>Görünüm</summary>
+<div style="position:absolute;right:0;top:50px;z-index:30;width:280px;box-sizing:border-box;background:#FFFFFF;border:1px solid #E3E7EC;border-radius:16px;box-shadow:0 16px 40px rgba(15,27,42,.18);padding:16px;display:flex;flex-direction:column;gap:12px;text-align:left">
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#26384A">Görünüm modu<select style="font:inherit;font-size:14px;font-weight:500;height:42px;padding:0 12px;border:1px solid #CBD3DC;border-radius:12px;background:#FFFFFF;color:#0F1B2A"><option selected="">Sistem</option><option>Açık</option><option>Koyu</option></select></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#26384A">Renk teması<select style="font:inherit;font-size:14px;font-weight:500;height:42px;padding:0 12px;border:1px solid #CBD3DC;border-radius:12px;background:#FFFFFF;color:#0F1B2A"><option selected="">Deniz mavisi</option><option>Zümrüt</option></select></label>
+<button style="height:42px;border-radius:999px;border:1px solid #CBD3DC;background:#F8F9FB;color:#26384A;font:inherit;font-size:14px;font-weight:600;cursor:pointer">Özelleştir…</button>
+<a href="BugunGece.dc.html" style="font-size:13px;font-weight:600;text-decoration:none;color:#0B6E99">Koyu görünümü önizle →</a>
+</div>
+</details>
+<button aria-label="Bildirimler, 2 yeni" style="position:relative;width:42px;height:42px;border-radius:50%;border:1px solid #E3E7EC;background:#FFFFFF;color:#3A4A5A;display:grid;place-items:center;cursor:pointer"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"></path></svg><span aria-hidden="true" style="position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:#E5484D;border:2px solid #FFFFFF"></span></button>
+<a href="KayitForm.dc.html" style="height:42px;display:flex;align-items:center;gap:8px;padding:0 18px;border-radius:999px;background:#0B6E99;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Yeni</a>
+</header>
+
+
+
+
+<div style="display:flex;flex:1;min-height:0">
+<nav style="flex:0 0 230px;background:#FFFFFF;border-right:1px solid #E3E7EC;padding:18px 12px;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;font-size:14px" aria-label="Ayar kategorileri">
+<a href="Ayarlar.dc.html" style="padding:9px 12px;border-radius:12px;color:#26384A;text-decoration:none">Organizasyon</a>
+<a href="Kullanicilar.dc.html" style="padding:9px 12px;border-radius:12px;color:#26384A;text-decoration:none">Kullanıcılar ve erişim</a>
+<span style="padding:9px 12px;border-radius:12px;background:#E6F2F8;color:#08506F;font-weight:600">Parametreler ve tanımlar</span>
+<a href="Ayarlar.dc.html" style="padding:9px 12px;border-radius:12px;color:#26384A;text-decoration:none">Süreçler ve onaylar</a>
+<a href="Ayarlar.dc.html" style="padding:9px 12px;border-radius:12px;color:#26384A;text-decoration:none">Bildirimler</a>
+<a href="Ayarlar.dc.html" style="padding:9px 12px;border-radius:12px;color:#26384A;text-decoration:none">Mevzuat ve uyum</a>
+<a href="Asistan.dc.html" style="padding:9px 12px;border-radius:12px;color:#26384A;text-decoration:none">Yapay zekâ</a>
+<a href="Ayarlar.dc.html" style="padding:9px 12px;border-radius:12px;color:#26384A;text-decoration:none">Entegrasyonlar</a>
+<a href="Ayarlar.dc.html" style="padding:9px 12px;border-radius:12px;color:#26384A;text-decoration:none">Veri aktarımı</a>
+<a href="Ayarlar.dc.html" style="padding:9px 12px;border-radius:12px;color:#26384A;text-decoration:none">Sistem ve canlıya geçiş</a>
+<a href="Ayarlar.dc.html" style="padding:9px 12px;border-radius:12px;color:#26384A;text-decoration:none">Güvenlik ve kayıt</a>
+</nav>
+
+<main style="flex:1;min-width:0;padding:24px 28px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
+<div style="flex:1 1 420px"><h1 style="margin:0;font-size:26px">Parametreler ve tanımlar</h1>
+<div style="font-size:14px;color:#5A6B7D;margin-top:4px;line-height:1.5">Sistemin davranışını değiştiren değerler, formlara eklenen alanlar ve kod listeleri. Değişikliği bir kişi gerekçesiyle önerir, başka bir kişi onaylar.</div></div>
+<div style="display:flex;gap:8px"><span style="font-size:12px;font-weight:600;background:#FEF3E7;color:#8A4108;border-radius:999px;padding:4px 10px">◷ {{pendingN}} karar bekliyor</span><span style="font-size:12px;font-weight:600;background:#F1F3F5;color:#3A4A5A;border-radius:999px;padding:4px 10px">354 parametre</span></div>
+</div>
+
+<div role="tablist" style="display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid #E3E7EC">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="8"><button role="tab" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}<span style="{{t.badgeStyle}}">{{t.badge}}</span></button></sc-for>
+</div>
+
+<!-- 1 PARAMETRELER -->
+<sc-if value="{{is.params}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+<sc-for list="{{areas}}" as="a" hint-placeholder-count="8"><button onClick="{{a.pick}}" style="{{a.style}}">{{a.label}}</button></sc-for>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+<input placeholder="Parametre adı veya kodu" aria-label="Parametre ara" style="flex:1 1 240px">
+<select aria-label="Sahibi"><option>Sahibi: tümü</option><option>52.01 Personel</option><option>59.04 Bakım</option><option>60.03 Mevzuat</option><option>63.03 Mobil</option></select>
+<select aria-label="Tür"><option>Tür: tümü</option><option>Parametre</option><option>Teknik parametre</option><option>Politika başvurusu</option><option>Sabit ürün kuralı</option><option>Sahip alanı</option><option>Takma ad</option><option>Aile başvurusu</option></select>
+<select aria-label="Risk"><option>Risk: tümü</option><option>Emniyet</option><option>Yüksek</option></select>
+<select aria-label="Durum"><option>Durum: tümü</option><option>Uygulandı</option><option>Sahibinin sayfasında yönetilir</option><option>Henüz uygulanmadı</option></select>
+</div>
+<div style="display:flex;gap:16px;align-items:flex-start">
+<div class="pr" style="flex:1;min-width:0;background:#FFFFFF;border:1px solid #E3E7EC;border-radius:20px;overflow:hidden">
+<table style="width:100%;border-collapse:collapse;font-size:13px">
+<thead><tr style="text-align:left;font-size:11px;color:#5A6B7D;background:#F8F9FB"><th style="padding:10px 14px">Parametre</th><th style="padding:10px 8px">Tür</th><th style="padding:10px 8px">Kapsam</th><th style="padding:10px 8px">Risk</th><th style="padding:10px 8px">Durum</th><th style="padding:10px 14px;text-align:right">Etkin değer</th></tr></thead>
+<tbody>
+<sc-for list="{{params}}" as="p" hint-placeholder-count="8">
+<tr class="row" onClick="{{p.pick}}" style="border-top:1px solid #EEF1F4;{{p.rowStyle}}">
+<td style="padding:10px 14px"><div style="font-weight:600;font-size:14px">{{p.name}}</div><code>{{p.code}}</code> <span style="font-size:11px;color:#5A6B7D">· {{p.owner}}</span></td>
+<td style="padding:10px 8px;color:#26384A">{{p.kind}}<div style="font-size:11px;color:#5A6B7D">{{p.vt}}</div></td>
+<td style="padding:10px 8px;color:#26384A">{{p.scope}}</td>
+<td style="padding:10px 8px"><span style="{{p.riskStyle}}">{{p.risk}}</span></td>
+<td style="padding:10px 8px"><span style="{{p.stStyle}}">{{p.stIcon}} {{p.st}}</span></td>
+<td style="padding:10px 14px;text-align:right;font-weight:600">{{p.val}}</td>
+</tr>
+</sc-for>
+</tbody></table>
+<div style="display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid #EEF1F4;font-size:13px;color:#5A6B7D"><span style="flex:1">1–8 / 354</span><button style="font:inherit;font-size:13px;padding:6px 10px;border:1px solid #CBD3DC;border-radius:8px;background:#FFFFFF">‹</button><button style="font:inherit;font-size:13px;padding:6px 10px;border:1px solid #CBD3DC;border-radius:8px;background:#FFFFFF">›</button></div>
+</div>
+
+<aside style="flex:0 0 330px;background:#FFFFFF;border:1px solid #E3E7EC;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px" aria-label="Parametre ayrıntısı">
+<div style="font-size:12px;color:#5A6B7D">{{cur.owner}} · {{cur.kind}}</div>
+<h2 style="margin:-6px 0 0;font-size:18px">{{cur.name}}</h2>
+<code>{{cur.code}}</code>
+<div style="font-size:13px;line-height:1.55;color:#26384A">{{cur.desc}}</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+<div style="background:#F8F9FB;border-radius:12px;padding:10px"><div style="color:#5A6B7D">Etkin değer</div><div style="font-weight:600;font-size:15px">{{cur.val}}</div></div>
+<div style="background:#F8F9FB;border-radius:12px;padding:10px"><div style="color:#5A6B7D">İzin verilen</div><div style="font-weight:600;font-size:15px">{{cur.range}}</div></div>
+</div>
+<sc-if value="{{cur.editable}}" hint-placeholder-val="{{ true }}">
+<div style="font-weight:600;font-size:14px;margin-top:4px">Değişiklik öner</div>
+<label style="font-size:12px;color:#5A6B7D;display:flex;flex-direction:column;gap:4px">Yeni değer<input value="{{cur.newVal}}"></label>
+<label style="font-size:12px;color:#5A6B7D;display:flex;flex-direction:column;gap:4px">Gerekçe (zorunlu)<textarea rows="2" placeholder="Neden değişiyor? Hangi kayda dayanıyor?"></textarea></label>
+<label style="font-size:12px;color:#5A6B7D;display:flex;flex-direction:column;gap:4px">Geçerlilik<select><option>Onaylanınca hemen</option><option>Belirli bir tarihte</option></select></label>
+<label style="font-size:12px;color:#5A6B7D;display:flex;flex-direction:column;gap:4px">Onaylayacak kişi<select><option>Kaptan Demir (Gemi yönetimi)</option><option>DPA Yılmaz</option></select></label>
+<div style="font-size:12px;color:#4A5B6D;background:#F1F3F5;border-radius:8px;padding:8px 10px">Kendi önerinizi onaylayamazsınız. Onaydan sonra değer takvime düşer.</div>
+<button style="font:inherit;font-size:14px;font-weight:600;padding:10px;border:0;border-radius:999px;background:#0B6E99;color:#FFFFFF;cursor:pointer">Öneriyi gönder</button>
+</sc-if>
+<sc-if value="{{cur.locked}}" hint-placeholder-val="{{ false }}">
+<div style="font-size:13px;line-height:1.5;background:#F1F3F5;color:#3A4A5A;border-radius:12px;padding:10px 12px">{{cur.lockMsg}}</div>
+</sc-if>
+<div style="font-size:12px;color:#5A6B7D;border-top:1px solid #EEF1F4;padding-top:10px">Kullanan işlevler: {{cur.used}}</div>
+</aside>
+</div>
+</sc-if>
+
+<!-- 2 PARAMETRİK ALANLAR -->
+<sc-if value="{{is.fields}}" hint-placeholder-val="{{ false }}">
+<div style="font-size:13px;color:#4A5B6D;background:#E6F2F8;border-radius:12px;padding:10px 14px">Formlara kod yazmadan alan ekleyin. Standart alanlar (🔒) değiştirilemez; eklenen alanlar taslak olarak hazırlanır, onaylanınca yayınlanır ve raporlarda, filtrelerde kullanılabilir.</div>
+<div style="display:flex;gap:14px;align-items:flex-start">
+<div style="flex:0 0 220px;background:#FFFFFF;border:1px solid #E3E7EC;border-radius:20px;padding:8px">
+<div style="font-size:11px;font-weight:600;color:#5A6B7D;padding:6px 8px">FORMLAR</div>
+<sc-for list="{{forms}}" as="f" hint-placeholder-count="8"><button onClick="{{f.pick}}" style="{{f.style}}">{{f.name}}<span style="margin-left:auto;font-size:11px;color:#5A6B7D">+{{f.n}}</span></button></sc-for>
+</div>
+<div style="flex:1;min-width:0;background:#FFFFFF;border:1px solid #E3E7EC;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:10px"><h2 style="margin:0;font-size:17px;flex:1">{{form.name}} formu</h2><span style="font-size:12px;font-weight:600;background:#F1F3F5;color:#3A4A5A;border-radius:999px;padding:3px 9px">○ Taslak · sürüm {{form.ver}}</span><button style="font:inherit;font-size:13px;font-weight:600;padding:8px 12px;border:0;border-radius:999px;background:#0B6E99;color:#FFFFFF">Onaya gönder</button></div>
+<sc-for list="{{form.fields}}" as="x" hint-placeholder-count="6">
+<button onClick="{{x.pick}}" style="{{x.style}}"><span aria-hidden="true" style="color:#9AA8B6">⋮⋮</span><span style="flex:1;text-align:left"><b style="font-weight:600">{{x.label}}</b><span style="font-size:12px;color:#5A6B7D"> · {{x.type}}</span></span><span style="font-size:12px;color:#5A6B7D">{{x.flag}}</span></button>
+</sc-for>
+<div style="border:1.5px dashed #CBD3DC;border-radius:12px;padding:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span style="font-size:12px;color:#5A6B7D;margin-right:4px">Alan ekle:</span>
+<sc-for list="{{palette}}" as="t" hint-placeholder-count="9"><span style="font-size:12px;font-weight:600;border:1px solid #E3E7EC;background:#F8F9FB;border-radius:8px;padding:5px 9px">+ {{t}}</span></sc-for></div>
+</div>
+<div style="flex:0 0 280px;background:#FFFFFF;border:1px solid #E3E7EC;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px;font-size:12px;color:#5A6B7D">
+<div style="font-weight:600;font-size:14px;color:#0F1B2A">Alan özellikleri</div>
+<label style="display:flex;flex-direction:column;gap:4px">Etiket<input value="{{field.label}}"></label>
+<label style="display:flex;flex-direction:column;gap:4px">Tür<select><option>{{field.type}}</option></select></label>
+<label style="display:flex;flex-direction:column;gap:4px">Yardım metni<input value="{{field.help}}"></label>
+<label style="display:flex;align-items:center;gap:8px;color:#26384A"><input type="checkbox" checked="" style="width:auto"> Zorunlu</label>
+<label style="display:flex;flex-direction:column;gap:4px">Görünür olduğu durum<select><option>Her zaman</option><option>Olay türü = Çevre olayı ise</option></select></label>
+<label style="display:flex;flex-direction:column;gap:4px">Görebilen / düzenleyebilen roller<select><option>Gemi ekibi görür, Kaptan düzenler</option></select></label>
+<div style="background:#F1F3F5;border-radius:8px;padding:8px 10px;color:#3A4A5A">Alan kodu yayından sonra değişmez: <code>{{field.code}}</code></div>
+</div>
+</div>
+</sc-if>
+
+<!-- 3 KOD LİSTELERİ -->
+<sc-if value="{{is.lookups}}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+<sc-for list="{{lookups}}" as="l" hint-placeholder-count="9">
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">{{l.name}}</b><span style="font-size:11px;color:#5A6B7D">sürüm {{l.ver}}</span></div>
+<div style="font-size:12px;color:#4A5B6D;line-height:1.5">{{l.vals}}</div>
+<div style="font-size:12px;color:#5A6B7D">{{l.n}} değer · {{l.used}}</div>
+</div>
+</sc-for>
+</div>
+<div style="font-size:13px;color:#5A6B7D">Kayıtlarda kullanılan bir kod silinemez, yalnız pasif yapılır; eski kayıtlar eski adla görünmeye devam eder.</div>
+</sc-if>
+
+<!-- 4 ÖNERİLER VE KARARLAR -->
+<sc-if value="{{is.decisions}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;gap:6px"><span style="font-size:13px;font-weight:600;background:#0B6E99;color:#FFFFFF;border-radius:999px;padding:6px 12px">Karar bekleyenler · {{pendingN}}</span><span style="font-size:13px;font-weight:500;border:1px solid #CBD3DC;border-radius:999px;padding:6px 12px">Tüm kayıtlar</span></div>
+<sc-for list="{{decisions}}" as="d" hint-placeholder-count="3">
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:20px;padding:16px;display:flex;flex-wrap:wrap;gap:14px;align-items:center">
+<div style="flex:1 1 380px"><div style="font-weight:600;font-size:15px">{{d.name}} <code>{{d.code}}</code></div>
+<div style="font-size:13px;color:#26384A;margin-top:4px"><s style="color:#5A6B7D">{{d.from}}</s> → <b>{{d.to}}</b> · {{d.when}}</div>
+<div style="font-size:13px;color:#4A5B6D;margin-top:4px">“{{d.why}}” — {{d.by}}</div></div>
+<button style="font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border:1px solid #CBD3DC;border-radius:999px;background:#FFFFFF;color:#9B1C12">Reddet…</button>
+<button style="font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border:0;border-radius:999px;background:#0B6E99;color:#FFFFFF">Onayla</button>
+</div>
+</sc-for>
+<div style="font-size:13px;color:#5A6B7D">Reddederken gerekçe zorunludur. Öneriyi yapan kişi bu listede onay düğmesini görmez.</div>
+</sc-if>
+
+<!-- 5 TAKVİM -->
+<sc-if value="{{is.calendar}}" hint-placeholder-val="{{ false }}">
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:0">
+<sc-for list="{{calendar}}" as="c" hint-placeholder-count="3">
+<div style="display:flex;gap:16px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #EEF1F4">
+<div style="flex:0 0 92px;text-align:center;background:#E6F2F8;color:#08506F;border-radius:12px;padding:8px"><div style="font-size:20px;font-weight:600;font-family:Geist,sans-serif">{{c.d}}</div><div style="font-size:12px">{{c.m}}</div></div>
+<div style="flex:1"><div style="font-weight:600">{{c.name}}</div><div style="font-size:13px;color:#4A5B6D">{{c.chg}} · onaylayan {{c.by}}</div></div>
+<button style="font:inherit;font-size:13px;padding:7px 12px;border:1px solid #CBD3DC;border-radius:9px;background:#FFFFFF">Ertele</button><button style="font:inherit;font-size:13px;padding:7px 12px;border:1px solid #CBD3DC;border-radius:9px;background:#FFFFFF;color:#9B1C12">İptal et</button>
+</div>
+</sc-for>
+</div>
+<div style="font-size:13px;color:#5A6B7D">Başlangıç tarihi ileride olan onaylı değerler burada bekler; tarih gelince otomatik etkinleşir ve denetim izine yazılır.</div>
+</sc-if>
+
+<!-- 6 KULLANIM SAĞLIĞI -->
+<sc-if value="{{is.health}}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+<div style="background:#E7F6EE;border-radius:20px;padding:14px"><div style="font-size:24px;font-weight:600;color:#05603A">212</div><div style="font-size:13px;color:#05603A">✓ İşlev sürümü bildiriyor</div></div>
+<div style="background:#FEF3E7;border-radius:20px;padding:14px"><div style="font-size:24px;font-weight:600;color:#8A4108">31</div><div style="font-size:13px;color:#8A4108">◐ Son temas 24 saatten eski</div></div>
+<div style="background:#F1F3F5;border-radius:20px;padding:14px"><div style="font-size:24px;font-weight:600;color:#3A4A5A">111</div><div style="font-size:13px;color:#3A4A5A">– Henüz kullanan işlev yok</div></div>
+</div>
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:20px;overflow:hidden">
+<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;font-size:11px;color:#5A6B7D;background:#F8F9FB"><th style="padding:10px 14px">Parametre</th><th style="padding:10px">Sahibi</th><th style="padding:10px">Sahip denetimi</th><th style="padding:10px">Kullanılan sürüm</th><th style="padding:10px 14px">Son temas</th></tr></thead><tbody>
+<sc-for list="{{health}}" as="h" hint-placeholder-count="5"><tr style="border-top:1px solid #EEF1F4"><td style="padding:10px 14px"><b style="font-weight:600">{{h.name}}</b><div><code>{{h.code}}</code></div></td><td style="padding:10px">{{h.owner}}</td><td style="padding:10px">{{h.ctl}}</td><td style="padding:10px">{{h.ver}}</td><td style="padding:10px 14px"><span style="{{h.style}}">{{h.last}}</span></td></tr></sc-for>
+</tbody></table></div>
+</sc-if>
+
+<!-- 7 ŞİRKET KURALLARI -->
+<sc-if value="{{is.rules}}" hint-placeholder-val="{{ false }}">
+<div style="font-size:13px;line-height:1.55;color:#8A4108;background:#FEF3E7;border-radius:12px;padding:10px 14px">“Şirketçe tanımlı” kural, kaynak belgenin şirkete bıraktığı bir karardır. Uzman onayı, klas veya bayrak devleti kabulü ya da mevzuata uygunluk kanıtı yerine geçmez.</div>
+<div style="display:flex;justify-content:flex-end"><button style="font:inherit;font-size:14px;font-weight:600;padding:9px 14px;border:0;border-radius:999px;background:#0B6E99;color:#FFFFFF">+ Kural gir</button></div>
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:20px;overflow:hidden">
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="4">
+<div style="display:flex;gap:14px;align-items:center;padding:14px 16px;border-bottom:1px solid #EEF1F4">
+<div style="flex:1"><div style="font-weight:600">{{r.name}}</div><div style="font-size:13px;color:#4A5B6D">{{r.val}} · giren {{r.by}}</div></div>
+<span style="{{r.style}}">{{r.st}}</span></div>
+</sc-for>
+</div>
+</sc-if>
+
+<!-- 8 SİSTEM TANIMLARI -->
+<sc-if value="{{is.system}}" hint-placeholder-val="{{ false }}">
+<div style="font-size:13px;color:#4A5B6D;background:#F1F3F5;border-radius:12px;padding:10px 14px">Ürünle gelen tanımlar; kaynak analiz belgesine göre gruplanır. Kuruluşlar ekleyemez veya değiştiremez, yalnız görüntüler. Her grup kaynak belgenin parmak iziyle (SHA-256) doğrulanır.</div>
+<div style="background:#FFFFFF;border:1px solid #E3E7EC;border-radius:20px;overflow:hidden">
+<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;font-size:11px;color:#5A6B7D;background:#F8F9FB"><th style="padding:10px 14px">Sahibi</th><th style="padding:10px">Kaynak belge</th><th style="padding:10px;text-align:right">Toplam</th><th style="padding:10px;text-align:right">Kullanılabilir</th><th style="padding:10px 14px;width:200px">Uygulama</th></tr></thead><tbody>
+<sc-for list="{{system}}" as="s" hint-placeholder-count="6"><tr style="border-top:1px solid #EEF1F4"><td style="padding:10px 14px;font-weight:600">{{s.owner}}</td><td style="padding:10px;color:#26384A">{{s.doc}}</td><td style="padding:10px;text-align:right">{{s.total}}</td><td style="padding:10px;text-align:right">{{s.ok}}</td><td style="padding:10px 14px"><div style="height:8px;border-radius:99px;background:#EEF1F4;overflow:hidden"><div style="{{s.bar}}"></div></div></td></tr></sc-for>
+</tbody></table></div>
+</sc-if>
+
+</main>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1366,&quot;height&quot;:1000}}">
+class Component extends DCLogic {
+  renderVals() {
+    const _r=this._rv0();
+    const top=[];
+    const navBase='display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 2px;border-radius:14px;text-decoration:none;font-size:11px;font-weight:500;line-height:1.2;text-align:center;position:relative;';
+    const onS='background:#1B3147;color:#FFFFFF;font-weight:600;box-shadow:inset 3px 0 0 #5CC3E8', offS='color:#9FB3C6';
+    const mk=(a,active)=>a.map(i=>({...i,title:i.title||i.label,badge:i.badge||'',cur:i.label===active?'page':'false',style:navBase+(i.label===active?onS:offS)}));
+    const nav=mk([
+      {label:'Bugün',href:'Bugun.dc.html',d:'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',badge:'3'},
+      {label:'Filo',href:'GemiKarti.dc.html',d:'M3 17l2 4h14l2-4M5 17v-7h14v7M9 10V5h6v5'},
+      {label:'Operasyon',href:'GunlukKayit.dc.html',d:'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM15 9l-2 4-4 2 2-4z'},
+      {label:'Emniyet',href:'KayitListe.dc.html',d:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'},
+      {label:'Teknik',href:'EkipmanAgaci.dc.html',d:'M14 6a4 4 0 0 0 5 5l-8 8a2 2 0 0 1-3-3l8-8a4 4 0 0 0-2-2z'},
+      {label:'Personel',href:'PersonelKarti.dc.html',d:'M9 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 3a4 4 0 0 1 0 8M22 21c0-3-2-5-4-6'},
+      {label:'Uyum',title:'Uyum ve Denetim',href:'Matris.dc.html',d:'M6 3h9l4 4v14H6zM9 13l2 2 4-4'}],'Ayarlar');
+    const nav2=mk([
+      {label:'Panolar',href:'Panolar.dc.html',d:'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z'},
+      {label:'Raporlar',href:'Raporlar.dc.html',d:'M4 20V10M10 20V4M16 20v-7M2 20h20'}],'Ayarlar');
+    const setStyle=navBase+('Ayarlar'==='Ayarlar'?onS:offS);
+    return Object.assign({}, _r, { top, nav, nav2, setStyle });
+  }
+
+  constructor(p){ super(p); this.state={ tab:'params', area:0, sel:0, form:0, field:3 }; }
+  _rv0() {
+    const S=this.state;
+    const T=[['params','Parametreler','354'],['fields','Parametrik alanlar','9'],['lookups','Kod listeleri','24'],['decisions','Öneriler ve kararlar','2'],['calendar','Takvim','2'],['health','Kullanım sağlığı',''],['rules','Şirket kuralları','4'],['system','Sistem tanımları','']];
+    const tabs=T.map(([k,l,b])=>{const on=S.tab===k;return {label:l,badge:b,pick:()=>this.setState({tab:k}),
+      badgeStyle:b?'margin-left:6px;font-size:11px;font-weight:600;border-radius:999px;padding:1px 7px;'+(k==='decisions'?'background:#FEF3E7;color:#8A4108':'background:#F1F3F5;color:#3A4A5A'):'display:none',
+      style:'font:inherit;font-size:14px;padding:10px 12px;border:0;background:transparent;cursor:pointer;margin-bottom:-1px;border-bottom:2px solid '+(on?'#0B6E99;color:#08506F;font-weight:600':'transparent;color:#4A5B6D;font-weight:500')};});
+    const is={}; T.forEach(([k])=>is[k]=S.tab===k);
+    const A=['Tümü','Personel','Teknik ve bakım','Emniyet','Mevzuat','Mobil','Raporlar','Yapay zekâ'];
+    const areas=A.map((l,i)=>({label:l,pick:()=>this.setState({area:i}),style:'font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;cursor:pointer;'+(S.area===i?'border:1px solid #0B6E99;background:#E6F2F8;color:#08506F;font-weight:600':'border:1px solid #CBD3DC;background:#FFFFFF;color:#26384A')}));
+    const ST={ok:['✓','Uygulandı','#E7F6EE','#05603A'],own:['↗','Sahibinin sayfasında','#F1F3F5','#3A4A5A'],no:['○','Henüz uygulanmadı','#FEF3E7','#8A4108']};
+    const P=[
+      ['Gaz ölçümü geçerlilik süresi','ptw.gas_test.validity_minutes','63.01','Parametre','Sayı (dakika)','Gemi','Emniyet','ok','30 dk','15–60 dk','İş izni gaz ölçümü bu süreden eskiyse iş başlatılamaz.','İş izni › Gaz ölçümü, Tablet gaz ölçümü','45 dk'],
+      ['Ramak kala bildirim süresi','safety.near_miss.report_hours','62.02','Parametre','Sayı (saat)','Şirket','Yüksek','ok','24 saat','1–72 saat','Olaydan sonra kaydın açılması gereken en geç süre; geçerse kayıt “Gecikti” olur.','Emniyet › Kayıtlar, Bugün bildirimleri','12 saat'],
+      ['Organizasyon en fazla derinlik','hr.organization.max_depth','52.01','Parametre','Tam sayı','Kuruluş','Yüksek','no','Değer yok','1–12','Personel organizasyon ağacının izin verilen en fazla seviye sayısı.','Personel › Organizasyon','6'],
+      ['Şirketler arası ekip','hr.team.cross_company.enabled','52.01','Parametre','Evet / Hayır','Kuruluş','Yüksek','no','Değer yok','Evet / Hayır','Bir ekibe farklı şirketlerden personel atanabilsin mi?','Personel › Atama','Hayır'],
+      ['Sözleşme bildirim süresi','hr.contract.notice_days','52.01','Parametre','Tam sayı (gün)','Şirket','Yüksek','no','Değer yok','0–180 gün','Sözleşme bitişinden önce uyarı verilecek gün sayısı.','Personel › Kartlar','30'],
+      ['Mükerrer kişi incelemesi','hr.person.duplicate_review','52.01','Sabit ürün kuralı','Evet / Hayır','Kuruluş','—','no','Açık','—','Aynı kimlikle ikinci kişi kartı açılırsa inceleme zorunludur.','Personel › Kartlar','',1],
+      ['Ölçüm verisi tazeliği','pms.measurement.freshness_minutes','59.04','Teknik parametre','Sayı (dakika)','Ürün','Yüksek','own','—','—','Durum izleme ölçümlerinin “güncel” sayıldığı süre.','Teknik › Durum izleme','',2],
+      ['Çevrimdışı ekran kilidi','mobile.offline.idleLockSeconds','63.03','Parametre','Sayı (saniye)','Kuruluş','Emniyet','ok','300 sn','60–900 sn','Tablet çevrimdışıyken boşta kalınca uygulama kilitlenir.','Mobil / tablet','180 sn']];
+    const params=P.map((r,i)=>{const s=ST[r[7]];return {name:r[0],code:r[1],owner:r[2],kind:r[3],vt:r[4],scope:r[5],risk:r[6],st:s[1],stIcon:s[0],val:r[8],
+      stStyle:'font-size:12px;font-weight:600;border-radius:6px;padding:2px 7px;white-space:nowrap;background:'+s[2]+';color:'+s[3],
+      riskStyle:r[6]==='—'?'color:#5A6B7D':'font-size:12px;font-weight:600;border-radius:6px;padding:2px 7px;'+(r[6]==='Emniyet'?'background:#FDECEA;color:#9B1C12':'background:#FEF3E7;color:#8A4108'),
+      pick:()=>this.setState({sel:i}),rowStyle:S.sel===i?'background:#F0F7FB;box-shadow:inset 3px 0 0 #0B6E99':''};});
+    const c=P[S.sel];
+    const cur={name:c[0],code:c[1],owner:c[2],kind:c[3],val:c[8],range:c[9],desc:c[10],used:c[11],newVal:c[12],
+      editable:!c[13],locked:!!c[13],lockMsg:c[13]===1?'Sabit ürün kuralı: değeri ürünle gelir, kuruluş değiştiremez.':'Bu değer sahibi olan ekranda yönetilir: Teknik › Durum izleme › Ayarlar.'};
+    const F=[['Ramak kala',3],['Olay',2],['İş izni',1],['Risk değerlendirmesi',1],['Arıza',1],['İş emri',0],['Mürettebat kartı',1],['Gemi kartı',0]];
+    const forms=F.map(([n,k],i)=>({name:n,n:k,pick:()=>this.setState({form:i,field:3}),style:'width:100%;display:flex;font:inherit;font-size:14px;text-align:left;padding:8px 10px;border:0;border-radius:9px;cursor:pointer;'+(S.form===i?'background:#E6F2F8;color:#08506F;font-weight:600':'background:transparent;color:#26384A')}));
+    const FL=[['Olay tarihi ve saati','Tarih-saat','🔒 standart','event_time',''],['Gemi / konum','Gemi + konum','🔒 standart','vessel_location',''],['Ne oldu?','Uzun metin','🔒 standart','description',''],
+      ['Hava durumu','Liste','✦ eklenen alan','x_weather','Olay anındaki hava koşulu'],['Vardiya','Liste','✦ eklenen alan','x_watch','Olay hangi vardiyada oldu?'],['Fotoğraf','Dosya','✦ eklenen alan','x_photo','En fazla 5 fotoğraf']];
+    const fields=FL.map((x,i)=>({label:x[0],type:x[1],flag:x[2],pick:()=>this.setState({field:i}),style:'display:flex;align-items:center;gap:10px;font:inherit;font-size:14px;padding:10px 12px;border-radius:12px;cursor:pointer;'+(S.field===i?'border:1.5px solid #0B6E99;background:#F0F7FB':'border:1px solid #E3E7EC;background:'+(i<3?'#F8F9FB':'#FFFFFF'))}));
+    const fx=FL[S.field];
+    const field={label:fx[0],type:fx[1],code:fx[3],help:fx[4]};
+    const L=[['İzin türleri','Sıcak çalışma, kapalı alan, yüksekte çalışma, elektrik, kaldırma, deniz üstü',6,3,'12 formda kullanılıyor'],['Olay türleri','İş kazası, çevre olayı, deniz kazası, yangın, güvenlik, mal hasarı',6,4,'4 formda'],['Risk kategorileri','Operasyon, teknik, çevre, insan, güvenlik, ticari',6,2,'3 formda'],
+      ['Pozisyonlar','Kaptan, başmühendis, 1. zabit, 2. zabit, 2. mühendis, lostromo, usta gemici…',18,5,'Personel, vardiya'],['Gemi tipleri','Petrol tankeri, kimyasal tanker, gaz tankeri, dökme yük, konteyner, römorkör',9,2,'Filo, uygulanabilirlik'],['Limanlar ve rıhtımlar','Ambarlı, Mersin, İzmit Körfezi, Aliağa…',12,7,'Sefer, liman, SOF'],
+      ['Arıza sınıfları','Mekanik, elektrik, otomasyon, gövde, emniyet donanımı',5,1,'Teknik'],['Duruş nedenleri','Hava, bakım, liman bekleme, kargo, belge',8,2,'Operasyon'],['Bulgu türleri','Uygunsuzluk, gözlem, majör uygunsuzluk, PSC kusuru',4,1,'Denetim']];
+    const lookups=L.map(r=>({name:r[0],vals:r[1],n:r[2],ver:r[3],used:r[4]}));
+    const decisions=[{name:'Gaz ölçümü geçerlilik süresi',code:'ptw.gas_test.validity_minutes',from:'30 dk',to:'45 dk',when:'hemen',why:'Kapalı alan girişlerinde ölçüm cihazı sayısı arttı; 30 dk saha için çok kısa',by:'Başmühendis Kaya, 3 Ara'},
+      {name:'Ramak kala bildirim süresi',code:'safety.near_miss.report_hours',from:'24 saat',to:'12 saat',when:'1 Ocak 2027',why:'2027 emniyet hedefi; bildirim gecikmeleri azaltılacak',by:'DPA Yılmaz, 4 Ara'}];
+    const calendar=[{d:'1',m:'Oca 2027',name:'Sözleşme bildirim süresi',chg:'— → 30 gün',by:'İK Müdürü'},{d:'15',m:'Oca 2027',name:'Rapor dışa aktarma satır sınırı',chg:'5.000 → 20.000',by:'Sistem yöneticisi'}];
+    const health=[['Operasyon kaynak tazeliği','ops.source.freshness_policy_ref','60.01','Kayıtlı değil','—','Bilinmiyor','n'],['Ölçüm verisi tazeliği','pms.measurement.freshness_minutes','59.04','Kayıtlı','v2','2 dk önce','g'],['Rapor dışa aktarma satırı','rpt.export.rows','55.01','Kayıtlı','v1','3 gün önce','w'],['Mevzuat önbellek süresi','regulatory.cache.max_age_seconds','60.03','Kayıtlı','v3','12 dk önce','g'],['Çevrimdışı ekran kilidi','mobile.offline.idleLockSeconds','63.03','Gerekmiyor','v1','Bilinmiyor','n']]
+      .map(r=>({name:r[0],code:r[1],owner:r[2],ctl:r[3],ver:r[4],last:r[5],style:'font-size:12px;font-weight:600;border-radius:6px;padding:2px 7px;'+({g:'background:#E7F6EE;color:#05603A',w:'background:#FEF3E7;color:#8A4108',n:'background:#F1F3F5;color:#3A4A5A'})[r[6]]}));
+    const rules=[['Sıcak çalışma için yangın gözcüsü sayısı','En az 1 kişi, kapalı alanda 2','Emniyet Müdürü','✓ Onaylı','s'],['Vardiya devri imza zorunluluğu','Devreden ve devralan zabit','Kaptan Demir','✓ Onaylı','s'],['Yakıt ikmali öncesi kontrol listesi','Şirket formu FRM-BNK-04','Teknik Müdür','◷ Onay bekliyor','w'],['Ziyaretçi refakat kuralı','Liman ziyaretinde refakatçi zorunlu','Güvenlik Zabiti','○ Taslak','n']]
+      .map(r=>({name:r[0],val:r[1],by:r[2],st:r[3],style:'font-size:12px;font-weight:600;border-radius:6px;padding:3px 8px;white-space:nowrap;'+({s:'background:#E7F6EE;color:#05603A',w:'background:#FEF3E7;color:#8A4108',n:'background:#F1F3F5;color:#3A4A5A'})[r[4]]}));
+    const system=[['17.01','Yapay zekâ yönetişimi ve veri stratejisi',11,0],['52.01','Personel, organizasyon, vardiya ve mürettebat',11,0],['52.02','Hesap ayarları ve yetkilendirme',1,1],['54.01','İşlev parametreleri ve kontrollü politika sicili',64,38],['59.04','Bakım ölçüm ve durum izleme',9,6],['63.03','Mobil ve çevrimdışı çalışma',7,5]]
+      .map(r=>({owner:r[0],doc:r[1],total:r[2],ok:r[3],bar:'height:100%;background:#0B6E99;width:'+Math.round(100*r[3]/r[2])+'%'}));
+    return { tabs, is, areas, params, cur, forms, form:{name:F[S.form][0],ver:F[S.form][1]+1,fields}, field, palette:['Metin','Uzun metin','Sayı','Tarih','Liste','Evet / Hayır','Kişi','Gemi','Dosya'],
+      lookups, decisions, pendingN:decisions.length, calendar, health, rules, system };
+  }
+}
+</script>
+
+
+</body></html>

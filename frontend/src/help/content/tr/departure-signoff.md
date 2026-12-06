@@ -28,7 +28,7 @@ Bu sayfa, seçilen gemi ve planlanan kalkış aralığı için **tavsiye niteli�
 6. Değerlendirme güncel ve Hazır değilse **Serbest bırakma neden kullanılamıyor** bölümünü okuyun. Bölüm, aralık öngörüyse bunu belirtir, henüz geçmeyen kategorileri sonuçlarıyla listeler ve Acil durum (61.02 tatbikat kaynağı henüz bağlı değil), Yasal (gerekli sertifika seti tanımlı değil) ve Emniyet olayları (onaylı şiddet politikası yok) kaynak boşluklarını hangi kaydın karşılayacağını açıklar. Bu yalnız sunucunun kategorilerini açıklar; kapıyı değiştirmez.
 7. **Kaptan kararları** bölümünde daha önce kaydedilmiş kararları ve geçerliliklerini görün.
 8. Kaptan iseniz **Kaptan kararını kaydet** bölümünde Serbest bırak, Beklet veya Reddet seçin, "Atama" listesinden atamanızı seçin, "Gerekçe" yazın (10–2000 karakter) ve **Kaydet** düğmesine basın.
-9. Değerlendirmeyi tazelemek için **Yenile** düğmesini kullanın.
+9. **Kalkış için emniyet bilgileri** bölümünde operasyonu ve yerini, sorumlu kişiyi, gerekliliği, risk değerlendirmesini, izin numarasını, toolbox konuşmasını ve hava durumunu ekleyin. Kişiler ve kayıtlar adıyla seçilir. Taslak eksik olabilir. İncelemeye gönderin. `departure.context.verify` yetkisi olan başka bir kişi gerekçe yazarak onaylar veya iade eder. Tehlikeler ve kontroller, okuma yetkiniz varsa bağlı risk değerlendirmesinden gelir. Değerlendirmeyi tazelemek için **Yenile** düğmesini kullanın.
 
 ## Durumlar ne anlama gelir
 - **Hazır:** kayıtlı kaynaklarda geçmeyen gözlem yok. Bu yalnız bilgidir; kalkış kararı yine Kaptanındır.
@@ -40,6 +40,7 @@ Bu sayfa, seçilen gemi ve planlanan kalkış aralığı için **tavsiye niteli�
 - **Güncel / Bayat — girdiler değişti:** kayıtlı bir kararın geçerliliği. Girdiler değişince önceki karar bayat olur ve silinmez.
 
 ## Yapamazsınız / dikkat
+- Emniyet bilgileri hazırlık sonucunu, değerlendirmeyi veya kararı hiçbir zaman değiştirmez. İzin numarası yalnız metindir ve denetlenmez.
 - Sistem kalkışa izin vermez ve hiçbir durumu kalkış izni olarak göstermez. Kaydedilen karar, atanmış Kaptanın kendi insan kaydıdır.
 - Serbest bırakma yalnızca güncel bir "Hazır" değerlendirmede kaydedilebilir; her kategori geçmelidir. Acil durum kategorisi bu sürümde Bilinmiyor kaldığından değerlendirme Hazır olamaz ve Serbest bırak sunulmaz; nedeni **Serbest bırakma neden kullanılamıyor** bölümünde yazar. Hazır olsa bile serbest bırakma kararı Kaptanındır; sistem onay vermez. "Beklet ve Reddet her zaman bir gerekçeyle kaydedilebilir."
 - Her karar için gerekçe zorunludur. Kayıtlı kararlar değiştirilmez; yeni karar yeni bir kayıt olur.

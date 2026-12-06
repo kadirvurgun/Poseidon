@@ -7,6 +7,8 @@ import { ApiError, session as readSession, type Session } from './api'
 import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
 import { isoToZoned, sendHr, sourceKinds, validZone, zonedToIso, type FieldRevision, type HrCommand, type HrWorkspace, type PersonLabel, type StateChange } from './hr-api'
 import './hr.css'
+import { SystemValue } from '../components/CodeLabel'
+import { problemText } from './request-problem'
 
 // SCREENS-HR: parts shared by /app/people-workspace and /app/crew-assignments.
 export const hrCopy = localizedCopy('Hr_tsx_copy')
@@ -38,7 +40,7 @@ export function useHrData<T>(key: string, load: (signal: AbortSignal) => Promise
 }
 
 type NoticeKind = '' | 'done' | 'conflict' | 'refused' | 'denied' | 'failed' | 'uncertain'
-export function useHrCommand(user: Session | null, offline: boolean, onDone: (id: string, to?: (id: string) => string) => void) {
+export function useHrCommand(user: Session | null, offline: boolean, onDone: (id: string, to?: (id: string) => string) => void, post = sendHr) {
   const [busy, setBusy] = useState(false), [notice, setNotice] = useState<NoticeKind>(''), [code, setCode] = useState('')
   const [errors, setErrors] = useState<Record<string, string[]>>({})
   const [retained, setRetained] = useState<{ command: HrCommand; to?: (id: string) => string } | null>(null)
@@ -54,7 +56,7 @@ export function useHrCommand(user: Session | null, offline: boolean, onDone: (id
       const s = await readSession(c.signal)
       if (!s.authenticated || !s.csrfToken || user && `${s.tenantId}/${s.actorId}` !== `${user.tenantId}/${user.actorId}`) throw new ApiError(403, 'identity_boundary_changed')
       sent = true
-      const done = await sendHr(command, s.csrfToken, c.signal)
+      const done = await post(command, s.csrfToken, c.signal)
       if (!mounted.current) return
       uncertain.current = null; setRetained(null); setNotice('done'); onDone(done.id, to)
     } catch (e) {
@@ -68,7 +70,7 @@ export function useHrCommand(user: Session | null, offline: boolean, onDone: (id
       setNotice(!definite ? 'uncertain' : !(e instanceof ApiError) ? 'failed' : e.status === 409 && e.code === 'version_conflict' ? 'conflict'
         : [400, 409, 422, 429].includes(e.status) ? 'refused' : [401, 403, 404].includes(e.status) ? 'denied' : 'failed')
     } finally { clearTimeout(timeout); lock.current = false; if (mounted.current) setBusy(false) }
-  }, [offline, user, onDone])
+  }, [offline, user, onDone, post])
   return { run, busy, notice, code, errors, retained, clear: useCallback(() => { uncertain.current = null; setRetained(null); setNotice(''); setCode(''); setErrors({}) }, []) }
 }
 export type HrCmd = ReturnType<typeof useHrCommand>
@@ -90,7 +92,8 @@ export function HrState({ t, loading, error, retry }: { t: HrCopy; loading: bool
   if (loading) return <p role="status">{t.loading}</p>
   if (!error) return null
   return <div role="alert" data-state={error.status === 403 ? 'forbidden' : 'error'}>
-    <p>{error.status === 403 ? t.forbidden : error.status === 404 ? t.notFound : error.status === 0 ? t.offline : t.error}</p>
+    {/* A 502 is an answer the page cannot read: retrying gives the same answer, so it says so instead of a plain "could not load". */}
+    <p data-error-kind={error.status === 502 ? 'contract' : undefined}>{error.status === 403 ? t.forbidden : error.status === 404 ? t.notFound : error.status === 0 ? t.offline : error.status === 502 ? t.contractError : problemText(error, t.error)}</p>
     {error.status !== 403 && <Button type="button" variant="outline" onClick={retry}>{t.retry}</Button>}
   </div>
 }
@@ -165,7 +168,7 @@ export const wall = (iso: string | null, zone: string | null) => isoToZoned(iso,
 export function Changes({ t, language, changes }: { t: HrCopy; language: string; changes: StateChange[] | null }) {
   return <section aria-label={t.stateHistory}><h3>{t.stateHistory}</h3>
     {!changes || changes.length === 0 ? <p data-state="empty">{t.noHistory}</p> : <ol className="hr-list">{changes.map((c, i) => <li key={`${c.recordedAt}-${i}`}>
-      {value(t, c.fromState)} → {value(t, c.toState)} · {showTime(language, c.recordedAt, null, t)} · {t.by} <bdi dir="ltr"><code>{c.actorId.slice(0, 8)}</code></bdi><br/><bdi>{c.reason}</bdi></li>)}</ol>}
+      {value(t, c.fromState)} → {value(t, c.toState)} · {showTime(language, c.recordedAt, null, t)} · {t.by} <bdi dir="ltr"><SystemValue value={c.actorId.slice(0, 8)}/></bdi><br/><bdi>{c.reason}</bdi></li>)}</ol>}
   </section>
 }
 export function Revisions({ t, language, rows }: { t: HrCopy; language: string; rows: FieldRevision[] }) {
@@ -173,6 +176,6 @@ export function Revisions({ t, language, rows }: { t: HrCopy; language: string; 
   return <section aria-label={t.fieldHistory}><h3>{t.fieldHistory}</h3>
     {rows.length === 0 ? <p data-state="empty">{t.noHistory}</p> : <ol className="hr-list">{rows.map(r => <li key={`${r.revision}-${r.field}`}>
       {word(t, camel(r.field))}: <bdi>{r.value === null ? t.notRecorded : (t as Record<string, string>)['v_' + r.value] ?? r.value}</bdi> · {value(t, r.sourceKind)}{r.sourceRef && <> (<bdi>{r.sourceRef}</bdi>)</>}
-      {' · '}{showTime(language, r.recordedAt, null, t)} · {t.by} <bdi dir="ltr"><code>{r.actorId.slice(0, 8)}</code></bdi>{r.reason && <><br/><bdi>{r.reason}</bdi></>}</li>)}</ol>}
+      {' · '}{showTime(language, r.recordedAt, null, t)} · {t.by} <bdi dir="ltr"><SystemValue value={r.actorId.slice(0, 8)}/></bdi>{r.reason && <><br/><bdi>{r.reason}</bdi></>}</li>)}</ol>}
   </section>
 }

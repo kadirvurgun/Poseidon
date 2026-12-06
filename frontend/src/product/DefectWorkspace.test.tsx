@@ -132,7 +132,8 @@ describe('T-S8-004 defect workspace — authored, not executed', () => {
         await editNew(user);
         await user.click(screen.getByRole('button', { name: 'Save unassessed declaration' }));
         await screen.findByText(/Defect records or current access are unavailable/);
-        expect(screen.getByRole('button', { name: 'Back to declarations' })).toBeDisabled();
+        // U-07: an unknown or refused result no longer locks leaving; the frozen command stays in the page.
+        expect(screen.getByRole('button', { name: 'Back to declarations' })).toBeEnabled();
         state.sessionDenied = false;
         state.denyAfterReceipt = false;
         await user.click(screen.getByRole('button', { name: 'Retry source read' }));

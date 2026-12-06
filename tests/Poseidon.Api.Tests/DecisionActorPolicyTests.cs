@@ -101,7 +101,8 @@ public sealed class DecisionActorPolicyTests
     public void Every_field_of_a_competence_definition_counts_as_written_content()
     {
         Action<CompetenceDefinitionRevision>[] fields = [r => r.Title = "X", r => r.Statement = "X", r => r.Family = "X", r => r.Critical = false, r => r.VesselTypeScope = "X", r => r.EvidenceType = "ORAL",
-            r => r.SourceReference = "X", r => r.RegulatoryReference = "X", r => r.ValidityMonths = 1, r => r.Scale = "X"];
+            r => r.SourceReference = "X", r => r.RegulatoryReference = "X", r => r.ValidityMonths = 1, r => r.Scale = "X",
+            r => r.Knowledge = "X", r => r.EvaluationCriteria = "X"];
         Assert.Equal(typeof(CompetenceDefinitionContent).GetProperties().Length, fields.Length);
         foreach (var set in fields) {
             Guid writer = Guid.NewGuid(), other = Guid.NewGuid(); CompetenceDefinitionRevision Row(long revision, string action, Guid actor) { var r = new CompetenceDefinitionRevision { Revision = revision, Action = action, ActorId = actor }; if (revision > 1) set(r); return r; }

@@ -36,15 +36,22 @@ TENANT = '10000000-0000-0000-0000-000000000001'   # backend/seed/synthetic-demo.
 COMPANY = '20000000-0000-0000-0000-000000000001'
 ROLE_NAMESPACE = 'poseidon-uat/navigation-role/'
 # Human-authority capabilities: never granted by default (AGENTS.md: no manufactured sign-offs).
-AUTHORITY = re.compile(r'(\.(verify|approve|decide|attest|sign|verdict|assess|effectiveness|finalize|govern|qualify|activate|close|release|complete|publish|triage|investigate|review)$)'
+AUTHORITY = re.compile(r'(\.(verify|approve|decide|attest|sign|verdict|assess|effectiveness|finalize|govern|qualify|activate|close|release|complete|publish|triage|investigate|review|authorize|apply)$)'
                        r'|\.(accept|reject|revoke|eligible|owner)$|\.verify\.record$|\.override\.'
                        r'|^human\.|^membership\.security\.suspend$|^uat\.(attest|threshold\.record)$|^record\.purge\.approve$|^evidence\.verify$')
 # Real pilot/UAT release gates and expert verdicts: never opened, not even in the approval profiles.
 RELEASE_GATES = re.compile(r'^(uat\.|pilot\.)|^regulatory\.(review\.verdict|qualify|facts\.attest)$')
+# PO-UAT U-22 (05.12.2026): UAT records, pilot gate/program/overview and measured value are project screens. Product
+# profiles never see them; only the separate 'proje' profile does. Decision permissions keep their own rules above.
+PROJECT_SCREENS = re.compile(r'^(uat\.|pilot\.|value\.)')
 PROFILE_FORMAT = 1
 APPROVAL_PROFILES = ('admin-onay', 'onay')
 MANAGE_PROFILES = ('admin', 'po', *APPROVAL_PROFILES)
 SHIP, TUG = '30000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000002'
+# backend/seed/synthetic-fleet.json (U-13): more FICTIONAL ships and a second tug. Users read them through TenantWideRead;
+# the approval profiles get the same FICTIONAL duties on them. Ids are derived, so a re-render adds rows and changes none.
+SHIPS = (SHIP, '30000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000005', '30000000-0000-0000-0000-000000000006')
+TUGS = (TUG, '30000000-0000-0000-0000-000000000007')
 # Fixed window: recorded acts hash their appointment, so a re-render must not change it.
 APPOINTED_FROM, APPOINTED_UNTIL = '2026-12-01T00:00:00+00:00', '2027-06-01T00:00:00+00:00'
 APPOINTMENT_SOURCE = 'KURGUSAL UAT gorevlendirmesi'
@@ -98,7 +105,8 @@ def never_opened(permission: str) -> bool:
 
 def default_profiles(caps: dict) -> dict:
     perms = caps['permissions']
-    ordinary = [p for p in perms if not AUTHORITY.search(p)]
+    everyday = [p for p in perms if not AUTHORITY.search(p)]
+    ordinary = [p for p in everyday if not PROJECT_SCREENS.search(p)]
     approvals = [p for p in perms if AUTHORITY.search(p) and not never_opened(p)]
     return {
         '_note': 'Edit deliberately, then run "manage.py render": it keeps your additions and removals in '
@@ -112,6 +120,8 @@ def default_profiles(caps: dict) -> dict:
         # No membership.manage: the API refuses data-owner sign-off to identity administrators. No security suspension either.
         'onay': [p for p in ordinary + approvals if p not in ADMIN_ONLY],
         'viewer': [p for p in ordinary if p.endswith('.read') or p in ('workspace.search', 'mode.tug', 'mode.cross', 'notification.acknowledge')],
+        # Project team only: product screens plus the UAT/pilot/value project screens, without any decision permission.
+        'proje': everyday,
     }
 
 
@@ -135,14 +145,14 @@ def appointments(actor: str, role: str) -> dict:
         return {**row, 'Scope': scope} if scope else row
     catalog = [{'Id': str(uuid.uuid5(uuid.NAMESPACE_URL, f'poseidon-uat/appointment/{actor}/catalog/{v}')), 'VesselId': v, 'RoleId': role,
                 'SourceReference': APPOINTMENT_SOURCE, 'Actions': ['draft', 'review', 'adopt', 'withdraw'],
-                'From': APPOINTED_FROM, 'Until': APPOINTED_UNTIL} for v in (SHIP, TUG)]
+                'From': APPOINTED_FROM, 'Until': APPOINTED_UNTIL} for v in (*SHIPS, *TUGS)]
     return {
-        'DepartureAuthorities': [duty('departure', SHIP, 'Master')],
-        'ShipOperationsAuthorities': [duty('shipops', SHIP, 'Master', s) for s in ('SofFinalize', 'DowntimeReview')],
-        'TugOperationsAuthorities': [duty('tug', TUG, d) for d in ('TugMaster', 'ChiefEngineer')],
-        'CrewAuthorities': [duty('crew', v, 'Master', s) for v in (SHIP, TUG)
+        'DepartureAuthorities': [duty('departure', v, 'Master') for v in SHIPS],
+        'ShipOperationsAuthorities': [duty('shipops', v, 'Master', s) for v in SHIPS for s in ('SofFinalize', 'DowntimeReview')],
+        'TugOperationsAuthorities': [duty('tug', v, d) for v in TUGS for d in ('TugMaster', 'ChiefEngineer')],
+        'CrewAuthorities': [duty('crew', v, 'Master', s) for v in (*SHIPS, *TUGS)
                             for s in ('CredentialVerification', 'CompetenceAssessment', 'SafeManningDecision')],
-        'DataOwnerAuthorities': [duty('data', v, 'DataOwner') for v in (SHIP, TUG)],
+        'DataOwnerAuthorities': [duty('data', v, 'DataOwner') for v in (*SHIPS, *TUGS)],
         'CrewCatalogAuthorities': catalog,
     }
 
@@ -266,7 +276,10 @@ def realm(client_secret: str) -> dict:
         'displayName': 'POSEIDON', 'displayNameHtml': 'POSEIDON', 'loginTheme': 'poseidon',
         'registrationAllowed': False, 'resetPasswordAllowed': False, 'rememberMe': False,
         'bruteForceProtected': True, 'failureFactor': 10, 'passwordPolicy': 'length(12) and notUsername',
-        'accessTokenLifespan': 300, 'ssoSessionIdleTimeout': 1800,
+        # U-03: tokens stay short (5 min); they only prove the sign-in. The application session is the API cookie
+        # (30 min sliding idle, 10 h cap; FoundationIdentity). The IdP SSO session matches it, so a return to /login
+        # inside these windows does not ask for the password again and never outlives the application's cap.
+        'accessTokenLifespan': 300, 'ssoSessionIdleTimeout': 1800, 'ssoSessionMaxLifespan': 36000,
         'internationalizationEnabled': True, 'supportedLocales': ['tr', 'en'], 'defaultLocale': 'tr',
         'clients': [{'clientId': CLIENT_ID, 'enabled': True, 'protocol': 'openid-connect', 'publicClient': False,
                      'secret': client_secret, 'standardFlowEnabled': True, 'directAccessGrantsEnabled': False,
@@ -440,13 +453,13 @@ def main() -> None:
     p.set_defaults(fn=init)
     p = sub.add_parser('add-user')
     p.add_argument('username')
-    p.add_argument('--profile', choices=['admin', 'po', 'viewer', *APPROVAL_PROFILES], required=True)
+    p.add_argument('--profile', choices=['admin', 'po', 'viewer', 'proje', *APPROVAL_PROFILES], required=True)
     p.add_argument('--first-name')
     p.add_argument('--last-name')
     p.set_defaults(fn=add_user)
     p = sub.add_parser('set-profile')
     p.add_argument('username')
-    p.add_argument('--profile', choices=['admin', 'po', 'viewer', *APPROVAL_PROFILES], required=True)
+    p.add_argument('--profile', choices=['admin', 'po', 'viewer', 'proje', *APPROVAL_PROFILES], required=True)
     p.set_defaults(fn=set_profile)
     p = sub.add_parser('reset-password')
     p.add_argument('username')

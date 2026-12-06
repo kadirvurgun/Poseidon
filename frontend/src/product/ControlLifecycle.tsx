@@ -3,6 +3,8 @@ import { localizedText } from '../i18n/messages'
 import { type Locale as AppLocale } from '../i18n'
 import { Button } from '../components/ui/button'
 import * as service from './control-evidence-api'
+import { DateTimeText } from '../components/DateTimeText'
+import { presentTitle } from '../lib/synthetic-text'
 
 // DEV-028 lifecycle + DEV-029 inverse evidence view for one selected control. Loaded only on
 // demand; approval/publication are never shown as verification, completion or effectiveness.
@@ -71,12 +73,12 @@ export function ControlLifecycle({ vessel, control, language, csrf, offline, loc
         <div>{actions(data).map(reason => <Button key={reason} type="button" variant="outline" disabled={busy || locked || offline || !rationale.trim()} onClick={() => void run(reason)}>{localizedText(language, REASONS[reason])}</Button>)}</div>
       </>}
       <h4>{localizedText(language, K.history)}</h4>
-      <ol>{data.events.map(e => <li key={e.sequence}>{e.savedAt} · {localizedText(language, REASONS[e.reasonCode])} · {localizedText(language, STATES[e.fromState])} → {localizedText(language, STATES[e.toState])} · r{e.controlRevision}{e.supersedesRevision !== null ? ` · ${localizedText(language, K.supersedes)} r${e.supersedesRevision}` : ''}{e.rationale ? ` · ${e.rationale}` : ''}</li>)}</ol>
+      <ol>{data.events.map(e => <li key={e.sequence}><DateTimeText value={e.savedAt}/> · {localizedText(language, REASONS[e.reasonCode])} · {localizedText(language, STATES[e.fromState])} → {localizedText(language, STATES[e.toState])} · r{e.controlRevision}{e.supersedesRevision !== null ? ` · ${localizedText(language, K.supersedes)} r${e.supersedesRevision}` : ''}{e.rationale ? ` · ${e.rationale}` : ''}</li>)}</ol>
     </>}
     {support && <section aria-label={localizedText(language, K.supporting)}>
       <h4>{localizedText(language, K.supporting)}</h4>
       {support.items.length === 0 ? <p>{localizedText(language, K.none)}</p> : <ul>{support.items.map(item => <li key={item.evidence.id}>
-        {item.evidence.content.title ?? item.evidence.id} · r{item.evidence.revision} · <span data-time-state={item.evidence.timeState}>{timeLabel(item.evidence.timeState)}</span>
+        {presentTitle(item.evidence.content.title) ?? item.evidence.id} · r{item.evidence.revision} · <span data-time-state={item.evidence.timeState}>{timeLabel(item.evidence.timeState)}</span>
         {item.evidence.file ? ` · ${item.evidence.file.checksum}` : ''}{item.evidence.content.provenance ? ` · ${item.evidence.content.provenance}` : ''}
         {!item.pinCurrent && <> · {localizedText(language, K.pinned)}</>}
       </li>)}</ul>}

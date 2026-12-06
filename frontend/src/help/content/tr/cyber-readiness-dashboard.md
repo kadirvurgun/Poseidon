@@ -26,6 +26,7 @@ Bu sayfa, **görebildiğiniz her gemi** için siber kayıtların sonucunu, incel
 5. Bir sistem artık kullanılmıyorsa açın, gerekçe yazın ve kullanımdan kaldırın. Geçmiş kalır.
 
 ## Durumlar ne anlama gelir
+- **Karşılanıyor:** onaylı şirket listesinin her maddesi doğrulanmış ve güncel kayıtlarla karşılanmış.
 - **Karşılanmıyor:** en az bir bilinen sorun kayıtlıdır.
 - **Bilinmiyor:** kayıtlar eksik veya doğrulanmamıştır. Kaydı olmayan gemi her zaman bilinmiyor durumundadır.
 

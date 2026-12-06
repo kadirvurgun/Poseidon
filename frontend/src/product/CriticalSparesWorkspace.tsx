@@ -16,6 +16,9 @@ import { ChosenList, CodeSelect, linkFacts, ReferenceField } from './TechnicalDe
 import { linkRefusal, ReferenceNames } from './RecordReferences'
 import { copyOf, name } from './technical-screens-view'
 import './product.css'
+import { DateTimeText } from '../components/DateTimeText'
+import { SystemValue } from '../components/CodeLabel'
+import { presentTitle } from '../lib/synthetic-text'
 
 // DEV-110 / T-SUP2-001 critical-spares + technical-requisition screens. The server projects stock,
 // decides low stock and computes the proposal; approval is a different human and only creates an
@@ -110,7 +113,7 @@ function VesselPicker({ vessel, online, t, onSelect }: { vessel: string | null; 
   return <EnterpriseToolbar><label htmlFor={id}>{t.vessel}</label><select id={id} value={vessel ?? ''} disabled={!online} onChange={e => { if (e.target.value) onSelect(e.target.value) }}>
     <option value="">{t.chooseVessel}</option>
     {vessel && !rows?.some(r => r.id.toLowerCase() === vessel) && <option value={vessel}>{vessel}</option>}
-    {rows?.map(r => <option key={r.id} value={r.id.toLowerCase()}>{r.code} · {r.name}</option>)}
+    {rows?.map(r => <option key={r.id} value={r.id.toLowerCase()}>{r.code} · {presentTitle(r.name)}</option>)}
   </select></EnterpriseToolbar>
 }
 
@@ -138,7 +141,7 @@ export function SparesView({ vessel, online, t }: { vessel: string; online: bool
   return <section aria-label={t.sparesTab} className="critical-spares">
     <p><Badge tone={data.lowStock ? 'danger' : 'neutral'} data-alert="low-stock">{t.lowStock}: {data.lowStock}</Badge> <Badge tone="warning">{t.reviewRequired}: {data.reviewRequired}</Badge></p>
     <p className="work-order-hint">{t.qualification}</p>
-    {command.message && <p role="alert">{command.message}{command.failure?.code ? <> <code>{command.failure.code}</code></> : null}</p>}
+    {command.message && <p role="alert">{command.message}{command.failure?.code ? <> <SystemValue value={command.failure.code}/></> : null}</p>}
     {data.canWrite && !editing && <Button disabled={!online} onClick={() => setEditing('new')}>{t.newSpare}</Button>}
     {editing && <SpareForm key={editing === 'new' ? 'new' : editing.id} vessel={vessel} sources={sources} record={editing === 'new' ? null : editing} t={t} busy={command.busy || !online} retrying={!!command.pending} onCancel={() => { command.clear(); setEditing(null) }}
       onSave={(definition, count) => void command.run(() => freezeSpare(vessel, editing === 'new' ? null : editing, definition, count))}/>}
@@ -240,17 +243,17 @@ export function RequisitionsView({ vessel, online, t }: { vessel: string; online
   if (!page.data) return <div role="alert"><p>{page.error === 403 ? t.denied : t.loadError}</p><Button variant="outline" disabled={!online} onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>
   const input = (r: Requisition) => inputs[r.id] ?? { quantity: r.proposedQuantity ?? '', reason: '' }
   return <section aria-label={t.requisitionsTab} className="technical-requisitions">
-    {command.message && <p role="alert">{command.message}{command.failure?.code ? <> <code>{command.failure.code}</code></> : null}</p>}
+    {command.message && <p role="alert">{command.message}{command.failure?.code ? <> <SystemValue value={command.failure.code}/></> : null}</p>}
     {page.data.items.length === 0 ? <p role="status">{t.noRequisitions}</p> : <ul className="technical-requisitions__list">{page.data.items.map(r => <li key={r.id} data-state={r.state}>
-      <h3>{r.partNumber} · {r.name}</h3>
+      <h3>{r.partNumber} · {presentTitle(r.name)}</h3>
       <p><Badge tone={r.state === 'REJECTED' ? 'neutral' : r.state === 'PROPOSED' ? 'warning' : 'info'}>{t[`req${r.state}`]}</Badge> {t.proposedQuantity}: {r.proposedQuantity ?? t.quantityReview} {r.unit}
         {r.approvedQuantity && <> · {t.approvedQuantity}: {r.approvedQuantity} {r.unit}</>}</p>
       <p className="work-order-hint">{t.basis}: {t[`crit${r.spareCriticality}`]} · {t.equipmentCriticality}: {r.equipmentCriticality === 'UNKNOWN' ? t.unknown : r.equipmentCriticality} · {t.demand}: {r.openWorkOrderDemand}</p>
       <p className="work-order-hint">{t[`stock${r.basisState}`]} · {t.projected}: {r.basisProjected ?? t.unknown} {r.unit} · {t.minMax}: {r.basisMinimum ?? t.unconfigured} / {r.basisMaximum ?? t.unconfigured}</p>
-      <p className="work-order-hint">{t.reqPROPOSED}: <time dateTime={r.proposedAt}>{r.proposedAt}</time>{r.decidedAt && <> · {t.decide}: <time dateTime={r.decidedAt}>{r.decidedAt}</time></>}</p>
+      <p className="work-order-hint">{t.reqPROPOSED}: <DateTimeText value={r.proposedAt}/>{r.decidedAt && <> · {t.decide}: <DateTimeText value={r.decidedAt}/></>}</p>
       {r.proposedByCurrentActor && <p className="work-order-hint">{t.youProposed}</p>}
       {r.reasonCode && <p>{t.rejectReason}: {t[`reason${r.reasonCode}`]}</p>}
-      {r.erpReference && <details><summary>{t.erpReference}</summary><p><code>{r.erpReference.kind}</code> · <code>{r.erpReference.referenceId}</code> · {r.erpReference.quantity} {r.erpReference.unit}</p><p>{t.erpBoundary}</p></details>}
+      {r.erpReference && <details><summary>{t.erpReference}</summary><p><SystemValue value={r.erpReference.kind}/> · <SystemValue value={r.erpReference.referenceId}/> · {r.erpReference.quantity} {r.erpReference.unit}</p><p>{t.erpBoundary}</p></details>}
       {r.canDecide && !r.proposedByCurrentActor && <EnterpriseActions align="start" aria-label={t.decide}>
         <label>{t.approvedQuantity}<input value={input(r).quantity} inputMode="decimal" aria-invalid={!!input(r).quantity && !quantity(input(r).quantity)}
           onChange={e => setInputs(x => ({ ...x, [r.id]: { ...input(r), quantity: e.target.value } }))}/></label>

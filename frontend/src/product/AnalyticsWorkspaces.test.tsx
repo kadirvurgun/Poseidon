@@ -80,10 +80,10 @@ it('dashboard shows a partial count as a lower bound and missing data as unknown
   const breakdown = await screen.findByTestId('dashboard-breakdown')
   const tiles = document.querySelectorAll('.analytics-tile')
   expect(tiles[0]).toHaveTextContent('At least 3')
-  expect(tiles[1].querySelector('.analytics-value')).toHaveTextContent(/^Unknown$/)
+  expect(tiles[1].querySelector('.analytics-value')).toHaveTextContent('No data (no record in this module)') // U-18: no record in the module is not "unknown"
   const [known, unknown] = within(breakdown).getAllByRole('listitem')
   expect(known.querySelector('.analytics-track > span')).not.toBeNull()
-  expect(unknown).toHaveTextContent('Unknown'); expect(unknown.querySelector('.analytics-track > span')).toBeNull()
+  expect(unknown).toHaveTextContent('No data (no record in this module)'); expect(unknown.querySelector('.analytics-track > span')).toBeNull()
   await userEvent.click(within(tiles[1] as HTMLElement).getByRole('button', { name: 'Show by vessel' }))
   expect(within(screen.getByTestId('dashboard-breakdown')).getAllByRole('listitem')).toHaveLength(1)
   // Tug jobs do not apply to the ship: neither zero nor unknown.
@@ -133,4 +133,20 @@ it('metric catalog shows definition and live computability; one failed metric st
   expect(screen.getByText('Defects not closed')).toBeInTheDocument()
   expect(screen.getByText(/Calculated only for a pilot period/)).toBeInTheDocument()
   expect(fetcher.mock.calls.filter(([url]) => String(url).includes('metrics/scalar'))).toHaveLength(1)
+})
+
+// U-18: "no data" (no record in the module), "unknown" (a record that could not be read) and zero are three different answers,
+// and a cell that shows only a number still has a name for a screen reader.
+it('keeps no data, unknown and zero apart and names every matrix cell', async () => {
+  const { metricText, analyticsCopy } = await import('./AnalyticsShell'), { Matrix } = await import('./ExecutiveDashboardWorkspace')
+  const t = analyticsCopy.en
+  expect(metricText(t, { state: 'UNKNOWN', value: null, quality: 'UNKNOWN', reasons: ['SOURCE_NOT_COLLECTED'] })).toBe('No data (no record in this module)')
+  expect(metricText(t, { state: 'UNKNOWN', value: null, quality: 'UNKNOWN', reasons: ['SOURCE_NOT_COLLECTED', 'SOURCE_UNREADABLE'] })).toBe(t.unknown)
+  expect(metricText(t, { state: 'UNKNOWN', value: null, quality: 'UNKNOWN', reasons: [] })).toBe(t.unknown)
+  expect(metricText(t, { state: 'VALUE', value: '0', quality: 'COMPLETE', reasons: [] })).toBe('0')
+  const vessel = '30000000-0000-4000-8000-000000000001'
+  const metric = { metricId: 'technical.defects.open' } as never
+  render(<Matrix t={t} onNavigate={() => {}} data={{ vessels: [{ id: vessel, code: 'DEMO-SHIP', name: 'Synthetic Ship A', kind: 'Ship' }],
+    indicators: [{ metric, byVessel: [{ vesselId: vessel, state: 'VALUE', value: '0', quality: 'COMPLETE', unknownCount: 0, reasons: [] }] }] }}/>)
+  const cell = screen.getByRole('button', { name: /^DEMO-SHIP · .+: 0$/ }); expect(cell).toHaveTextContent('0')
 })

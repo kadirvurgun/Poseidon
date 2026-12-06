@@ -18,7 +18,7 @@ public sealed partial class DirectoryWorkspaceTests
         "crew.work_rest.verify", "crew.eligibility.read", "crew.emergency_role.read", "crew.emergency_role.write", "crew.rotation.read", "crew.rotation.write", "crew.rotation.review"];
     private void CrewPlanningActor(IServiceProvider services, Guid actor, params string[] permissions) {
         var settings = services.GetRequiredService<FederationSettings>(); var m = settings.Memberships[0];
-        settings.Memberships[0] = m with { ActorId = actor, ActorKind = "Human", Permissions = [.. m.Permissions.Except(CrewPlanningAll), .. permissions] };
+        settings.Memberships[0] = m with { ActorId = actor, ActorKind = "Human", Permissions = [.. m.Permissions.Except(CrewPlanningAll).Except([CrewRotationPolicy.ApplyPermission]), .. permissions] };
     }
     private async Task<T> Read<T>(HttpClient client, string path) => (await client.GetFromJsonAsync<T>("/api/v1/" + path, Ct))!;
     private async Task<string> Refused(HttpClient client, string path, object body, HttpStatusCode status) {
@@ -170,7 +170,7 @@ public sealed partial class DirectoryWorkspaceTests
     }
 
     [Fact]
-    public async Task Rotation_plan_never_changes_an_assignment_and_has_no_approval()
+    public async Task Rotation_plan_never_changes_an_assignment_and_has_no_approval_without_the_handover_rule()
     {
         await using var host = Host(crewRead: true, crewWrite: true); using var client = Client(host); CrewPlanningActor(host.Services, actorId, CrewPlanningAll); await Token(client);
         await using var before = Db(); var count = await before.CrewAssignments.CountAsync(Ct); var path = CrewBase + "/rotation-plans";
@@ -183,7 +183,7 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains("separation_of_duties", await Refused(client, $"{path}/{plan.Id}/state", new CrewPlanningStateCommand(saved.Version, "REJECT", "FICTIONAL"), HttpStatusCode.Forbidden));
         CrewPlanningActor(host.Services, Guid.NewGuid(), CrewPlanningAll); await Token(client);
         await Accepted(client, $"{path}/{plan.Id}/state", new CrewPlanningStateCommand(saved.Version, "RETURN", "FICTIONAL reason"));
-        var view = await Read<RotationPlanView>(client, path); Assert.Equal("RETURNED", Assert.Single(view.Plans, p => p.Id == plan.Id).State); Assert.NotEmpty(view.ApprovalBlockers);
+        var view = await Read<RotationPlanView>(client, path); Assert.Equal("RETURNED", Assert.Single(view.Plans, p => p.Id == plan.Id).State); Assert.Null(view.HandoverRule);
         await using var after = Db(); Assert.Equal(count, await after.CrewAssignments.CountAsync(Ct));
     }
 

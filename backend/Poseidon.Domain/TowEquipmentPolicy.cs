@@ -20,6 +20,10 @@ public static class TowEquipmentPolicy
     public const string SourceLocator = "18.01/sheet:Backlog/row:86;60.02/paragraph:190,196,520";
     public const string Winch = "Winch", TowHook = "TowHook", Towline = "Towline", EmergencyRelease = "EmergencyRelease", FiFi = "FiFi";
     public static readonly string[] Kinds = [Winch, TowHook, Towline, EmergencyRelease, FiFi];
+    // 60.02 paragraph 520 also names fender and navigation/communication equipment. They can be recorded; a missing one adds no check,
+    // so the assessments and hashes of tugs without such a record stay the same.
+    public const string Fender = "Fender", NavigationComms = "NavigationComms";
+    public static readonly string[] Recordable = [.. Kinds, Fender, NavigationComms];
     // Load-bearing kinds need a declared SWL and a linked test certificate.
     public static readonly string[] LoadBearing = [Winch, TowHook, Towline, EmergencyRelease];
     public const string Serviceable = "Serviceable", Degraded = "Degraded", Failed = "Failed", ConditionUnknown = "Unknown";
@@ -31,7 +35,7 @@ public static class TowEquipmentPolicy
     public static string[] Invalid(TowEquipmentInputs x)
     {
         var errors = new List<string>();
-        if (!Kinds.Contains(x.Kind, StringComparer.Ordinal)) errors.Add("kind");
+        if (!Recordable.Contains(x.Kind, StringComparer.Ordinal)) errors.Add("kind");
         if (!Conditions.Contains(x.Condition, StringComparer.Ordinal)) errors.Add("condition");
         if (x.Label != null && (x.Label.Length is 0 or > TextMax || x.Label.Trim() != x.Label || x.Label.Any(char.IsControl))) errors.Add("label");
         if (x.Notes != null && (x.Notes.Length is 0 or > NotesMax || x.Notes.Any(c => char.IsControl(c) && c is not ('\r' or '\n' or '\t')))) errors.Add("notes");

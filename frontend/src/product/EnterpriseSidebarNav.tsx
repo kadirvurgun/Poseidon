@@ -4,6 +4,7 @@ import { useId, useRef, useState } from 'react';
 import { ChevronDown, Search, X, type LucideIcon } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { enterpriseSections } from './enterprise-sections';
+import { menuSynonyms } from './route-aliases';
 export type SidebarDestination = {
     key: string;
     href: string;
@@ -35,7 +36,8 @@ export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate }
     const results = useRef<HTMLDivElement>(null);
     const input = useRef<HTMLInputElement>(null);
     const needle = foldMenuText(filter, language);
-    const visible = needle ? items.filter(item => foldMenuText(item.label, language).includes(needle)) : items;
+    // PO-UAT U-01: the analysis name of a screen delivered by another page also finds that page (search terms only).
+    const visible = needle ? items.filter(item => [item.label, ...(menuSynonyms[item.key] ?? [])].some(term => foldMenuText(term, language).includes(needle))) : items;
     // A heading is shown only when it has a visible authorized child (54.02 effectiveMenu).
     const groups = sections.map(section => ({ ...section, items: visible.filter(item => section.keys.includes(item.key)) })).filter(group => group.items.length);
     const activeGroup = groups.find(group => group.items.some(item => item.key === currentKey))?.key ?? groups[0]?.key;

@@ -23,7 +23,7 @@ Holds the competence definitions of your organization: what a person must be abl
 ## Step by step
 1. Search the list by code, title or family. Filter by status if needed.
 2. Press **Add definition**. Enter the code and the title, fill in what you know and press **Save draft**.
-3. Open the definition. Complete the fields listed under **Missing before submission**.
+3. Open the definition. Complete the fields listed under **Missing before submission**. You can also write the **Knowledge and understanding** and the **Criteria for the evaluation**.
 4. Press **Submit**.
 5. Another authorized person opens and reads it, ticks **I have checked this record** and presses **Publish**. If it needs a correction, they write a reason and use **Send back**.
 6. To change a published definition use **Open a new draft**. The published revision stays in force until the new one is published.

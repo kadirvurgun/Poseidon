@@ -9,6 +9,7 @@ import { coded, CompanySelect, LeaveBadge, type LeaveCtx } from './HrLeaveScreen
 import { minutes, showDay } from './hr-format'
 import { Changes, companyName, Facts, HrForm, HrState, options, useHrData, value, word, type Field } from './hr-shared'
 import type { Ctx } from './PeopleWorkspace'
+import { presentTitle } from '../lib/synthetic-text'
 
 // OPEN-HR: the settings page of people-workspace. A setting is the company's own rule: one person writes it, another one approves it.
 export const ruleCopy = localizedCopy('HrRule_tsx_copy')
@@ -57,7 +58,7 @@ const checklistFields = ({ t }: RuleCtx, _: Choices, x?: RuleSet): Field[] => [{
 const checklistBody = (v: Values) => ({ checklist: { process: v.process, items: Object.keys(v).filter(k => k.startsWith('title')).map(k => k.slice(5)).filter(s => v[`title${s}`] || v[`category${s}`] || v[`required${s}`])
   .map(s => ({ title: v[`title${s}`], category: v[`category${s}`], required: v[`required${s}`] === null ? null : v[`required${s}`] === 'true' })) } })
 const checklistFacts = ({ t }: RuleCtx, _: Choices, { checklist: x }: RuleSet): [string, ReactNode][] => x === null ? [] : [[t.f_process, word(t, 'process_' + x.process)],
-  ...x.items.map((item, i): [string, ReactNode] => [`${t.itemTitle} ${i + 1}`, <><bdi>{item.title}</bdi> · {word(t, 'cat_' + item.category)} · {word(t, 'required_' + item.required)}</>])]
+  ...x.items.map((item, i): [string, ReactNode] => [`${t.itemTitle} ${i + 1}`, <><bdi>{presentTitle(item.title)}</bdi> · {word(t, 'cat_' + item.category)} · {word(t, 'required_' + item.required)}</>])]
 const kinds: Record<RuleSet['kind'], { fields: typeof leaveFields; body: (v: Values) => object; facts: typeof leaveFacts; ready: (x: Choices) => boolean; needs: 'needsLeaveType' }> = {
   LeaveEntitlement: { fields: leaveFields, body: leaveBody, facts: leaveFacts, ready: x => x.leaveTypes.some(v => v.balanceMode === 'CompanyLedger' && v.state !== 'Cancelled'), needs: 'needsLeaveType' },
   WorkTime: { fields: workTimeFields, body: workTimeBody, facts: workTimeFacts, ready: () => true, needs: 'needsLeaveType' },

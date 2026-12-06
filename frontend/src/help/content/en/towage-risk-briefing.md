@@ -24,7 +24,7 @@ This page prepares and issues the **towage risk and briefing record** for a subm
 1. On the top line, read **State**, **Revision**, **Acknowledgement**, **Risk state** and **Plan state**.
 2. In **Readiness input (an incomplete briefing blocks READY)**, see the results and reason codes sent to the readiness gate.
 3. Fill in **Conditions confirmed at the briefing** (weather, current, visibility), **Hazards**, **Preventive barriers**, **Mitigating barriers**, **Stop-work authority** and **Emergency arrangements**.
-4. Enter the **Linked risk assessment id**; in **Participants**, use **Add** to enter each participant's **Person id** and **Role**.
+4. Choose the **Risk assessment** by its number and title; in **Participants**, use **Add** and choose each **Person** and **Role** from the list. Only people who can read this job are listed. Without the right to names you see the role and a short record number.
 5. Save with **Create draft** or **Save draft**; when **Missing before submission** is empty, choose an **Appointment** and press **Issue briefing**.
 6. As a participant, read the issued revision and press **Acknowledge**. If you disagree, write a **Reason** of at least 10 characters and press **Dispute**.
 7. If the briefing must change, write a reason and use **Amend**. The **Acknowledgements** and **Revisions** lists show the history.

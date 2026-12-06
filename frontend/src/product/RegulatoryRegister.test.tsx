@@ -191,7 +191,7 @@ describe('REG-SOURCE-DRAFT-01 authored component/transport tests; mocked transpo
     const fetch = vi.fn((url: string) => Promise.resolve(response(url.includes('/requirements/') ? projection : url.includes('source-drafts') ? page([]) : url.includes('history') ? page([requirement.current]) : requirement)))
     vi.stubGlobal('fetch', fetch); render(<RegulatoryRegister {...props()} kind="requirements" />)
     expect(await screen.findByText('Recorded lifecycle: Draft · Revision 2')).toBeVisible()
-    expect(await screen.findByText(new RegExp(`^In force · Revision 1 · ${rule} / 1 · `))).toBeVisible()
+    expect(await screen.findByText(new RegExp(`^In force · Revision 1 · ${rule} / 1 ·`))).toBeVisible()
     expect(fetch.mock.calls.some(([url]) => url === `/api/v1/requirements/${id}`)).toBe(true)
   })
   it('shows Unavailable rather than an assumed draft when the lifecycle projection fails', async () => {

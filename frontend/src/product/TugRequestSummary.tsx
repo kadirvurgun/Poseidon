@@ -7,7 +7,10 @@ import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import type { TugRequest } from './tug-api';
 import { tugLabel } from './tug-labels';
+import { useTugNames } from './tug-names';
 import './tug-request-summary.css';
+import { DateTimeText } from '../components/DateTimeText';
+import { parseInstant } from '../lib/datetime';
 function Field({ label, children, multiline = false }: {
     label: string;
     children: ReactNode;
@@ -21,11 +24,12 @@ export function TugRequestSummary({ record, language, editing, onEdit }: {
     editing: boolean;
     onEdit?: () => void;
 }) {
-    const en = language === 'en', i = record.inputs, label = (code: string) => tugLabel(code, language);
+    const en = language === 'en', names = useTugNames(), i = record.inputs, label = (code: string) => tugLabel(code, language);
     const unknown = localizedText(en, "pairs.m_a5a7675bd7000dbd");
     const value = (raw: string | number | null) => raw === null ? unknown : raw;
     const choice = (raw: string | null) => raw === null ? unknown : label(raw);
-    const date = (raw: string | null) => raw && Number.isFinite(Date.parse(raw)) ? <time dateTime={raw}>{new Intl.DateTimeFormat(language, { calendar: 'gregory', timeZone: 'UTC', year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(raw))}</time> : unknown;
+    // U-04: local time with the zone written out; an empty or placeholder (1970) time reads as unknown.
+    const date = (raw: string | null) => parseInstant(raw) ? <DateTimeText value={raw} language={language}/> : unknown;
     return <section className="tug-request-summary" aria-label={localizedText(en, "pairs.m_4edde3f86c681c86")}>
     <div className="tug-request-heading"><div><div><Badge>{localizedText(en, "pairs.m_6f7b0af9992cd6bf")} · r{record.revision}</Badge><Badge tone={['Critical', 'Emergency'].includes(i.priority ?? '') ? 'danger' : i.priority === 'High' ? 'warning' : 'neutral'}>{choice(i.priority)}</Badge></div><h2>{record.jobNumber}</h2><p>{choice(i.jobType)} · {label(record.provenance)}</p></div>
       {!editing && onEdit && <Button onClick={onEdit}><Pencil />{localizedText(en, "pairs.m_2a8233db25e97857")}</Button>}
@@ -37,7 +41,7 @@ export function TugRequestSummary({ record, language, editing, onEdit }: {
       <Card><CardHeader><CardTitle>{localizedText(en, "pairs.m_66fa63df38fb0834")}</CardTitle><Ship size={17} aria-hidden="true"/></CardHeader><CardContent><dl>
         <Field label={localizedText(en, "pairs.m_135f6f7818069194")}>{value(i.assistedVessel)}</Field><Field label={localizedText(en, "pairs.m_192d393830307582")}>{value(i.assistedVesselImo)}</Field>
         <Field label={localizedText(en, "pairs.m_aef3f92b82b79438")}>{value(i.customerRef)}</Field><Field label={localizedText(en, "pairs.m_b556ace00c560a04")}>{choice(i.requestSource)}</Field>
-        <Field label={localizedText(en, "pairs.m_b78923f06c7bfa5d")}>{value(i.requestOwner)}</Field>
+        <Field label={localizedText(en, "pairs.m_b78923f06c7bfa5d")}>{i.requestOwner === null ? unknown : names.role(i.requestOwner)}</Field>
       </dl></CardContent></Card>
       <Card><CardHeader><CardTitle>{localizedText(en, "pairs.m_a970c2229bb625d9")}</CardTitle><CalendarClock size={17} aria-hidden="true"/></CardHeader><CardContent><dl>
         <Field label={localizedText(en, "pairs.m_edf9d6a77e66393c")}>{date(i.requestedStart)}</Field><Field label={localizedText(en, "pairs.m_5fcfa29b787b558b")}>{date(i.requestedEnd)}</Field>

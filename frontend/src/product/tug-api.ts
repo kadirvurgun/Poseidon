@@ -12,7 +12,9 @@ export type TugInputs = {
   specialRequirements: string | null; priority: string | null; requestOwner: string | null; notes: string | null
 }
 // DEV-081 lifecycle (60.02 §5). Planning/assignment/readiness states are not reachable in this slice.
-export const tugJobStates = ['Draft', 'Submitted', 'Cancelled'] as const
+export const tugJobStates = ['Draft', 'Submitted', 'Cancelled', 'Closed'] as const
+// Nothing changes any more in these states.
+export const finalJobState = (state: string) => state === 'Cancelled' || state === 'Closed'
 export type TugJobState = typeof tugJobStates[number]
 export const tugBoardWindows = ['next4h', 'next24h', 'next72h'] as const
 export type TugBoardWindow = typeof tugBoardWindows[number]
@@ -109,7 +111,7 @@ export const tugApi = {
     const ids = new Set<string>()
     for (const row of result.items) {
       decodeTugRequest(row?.request, vessel)
-      if (state ? row.request.state !== state : row.request.state === 'Cancelled') throw new ApiError(502, 'invalid_tug_board_contract')
+      if (state ? row.request.state !== state : finalJobState(row.request.state)) throw new ApiError(502, 'invalid_tug_board_contract')
       if (!row || !isGuid(row.request?.id) || row.request.vesselId !== vessel || ids.has(row.request.id) ||
         row.detailHref !== `/app/tug-job-detail/${row.request.id}?vessel=${vessel}` ||
         !Array.isArray(row.assignedTugs) || !row.assignedTugs.every(isGuid) || new Set(row.assignedTugs).size !== row.assignedTugs.length ||

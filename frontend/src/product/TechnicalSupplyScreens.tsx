@@ -9,6 +9,8 @@ import { factValue, ReferenceNames } from './RecordReferences'
 import { cardHref, type ScreenProps } from './TechnicalMaintenanceScreens'
 import { technicalScreensApi, type Metric, type ReliabilityEntry } from './technical-screens-api'
 import { Grid, Missing, name, Panel, Read, Unavailable, word, type Column, type Copy } from './technical-screens-view'
+import { formatInstant } from '../lib/datetime'
+import { SystemValue } from '../components/CodeLabel'
 
 const Pages = ({ offset, hasMore, onOffset, x }: { offset: number; hasMore: boolean; onOffset: (value: number) => void; x: Copy }) => offset === 0 && !hasMore ? null :
   <nav className="technical-actions" aria-label={x.c.pages}><Button variant="outline" disabled={offset === 0} onClick={() => onOffset(Math.max(0, offset - 25))}>{x.c.previous}</Button>
@@ -21,10 +23,10 @@ export function SparesScreen({ vessel, x, go, stock }: ScreenProps & { stock: bo
   const [offset, setOffset] = useState(0)
   const d = detailsCopy[x.language], load = useCallback(async (signal: AbortSignal) => { const [page, sources] = await Promise.all([criticalSpareApi.list(vessel, offset, signal), loadSpareSources(vessel, signal)]); return { page, sources } }, [vessel, offset])
   const limit = (value: string | null, unit: string) => value === null ? x.c.unconfigured : `${value} ${unit}`
-  const part: Column<CriticalSpare>[] = [[d.partCode, s => s.definition.partCode], [x.c.partNumber, s => <code>{s.definition.partNumber}</code>], [x.c.name, s => s.definition.name]]
+  const part: Column<CriticalSpare>[] = [[d.partCode, s => s.definition.partCode], [x.c.partNumber, s => <SystemValue value={s.definition.partNumber}/>], [x.c.name, s => s.definition.name]]
   const card = (sources: SpareSources, id: string) => <Button key={id} variant="link" onClick={() => go(cardHref(vessel, id))}>{equipmentName(sources, id, x.language)}</Button>
   const columns = (sources: SpareSources): Column<CriticalSpare>[] => stock ? [...part, [x.location, s => s.definition.location],
-    [x.s.counted, s => s.count && <>{s.count.quantity} {s.definition.unit}<br/><time dateTime={s.count.countedAt}>{new Date(s.count.countedAt).toLocaleString(x.language)}</time></>],
+    [x.s.counted, s => s.count && <>{s.count.quantity} {s.definition.unit}<br/><time dateTime={s.count.countedAt}>{formatInstant(s.count.countedAt, { locale: x.language })}</time></>],
     [x.s.consumed, s => <Quantity value={s.stock.consumedSinceCount} unit={s.definition.unit} x={x}/>], [x.c.projected, s => <Quantity value={s.stock.projected} unit={s.definition.unit} x={x}/>],
     [x.c.minMax, s => `${limit(s.stock.minimum, s.definition.unit)} / ${limit(s.stock.maximum, s.definition.unit)}`], [x.s.f_REORDER, s => limit(s.definition.reorderPoint, s.definition.unit)],
     [d.shortage, s => <Quantity value={s.stock.shortage} unit={s.definition.unit} x={x}/>], [x.s.f_VARIANCE, s => <Quantity value={s.stock.variance} unit={s.definition.unit} x={x}/>],
@@ -36,7 +38,7 @@ export function SparesScreen({ vessel, x, go, stock }: ScreenProps & { stock: bo
       [d.shelfLifeDays, s => s.definition.shelfLifeDays !== null && String(s.definition.shelfLifeDays)], [d.supplier, s => s.definition.preferredSupplier && factValue('preferred_supplier', s.definition.preferredSupplier)],
       [x.status, s => codeName('st_', s.definition.status, x.language)],
       [x.c.equipmentCriticality, s => word(x.p, 'crit_', s.equipmentCriticality)], [x.c.minMax, s => `${limit(s.definition.minQuantity, s.definition.unit)} / ${limit(s.definition.maxQuantity, s.definition.unit)}`],
-      [x.location, s => s.definition.location], [x.s.provenance, s => <code>{s.provenance}</code>]]
+      [x.location, s => s.definition.location], [x.s.provenance, s => <SystemValue value={s.provenance}/>]]
   const title = x.s.list
   return <><Read load={load} x={x}>{({ page, sources }) => <ReferenceNames vessel={vessel} kind="Spare" records={linkFacts(page.items.map(s => ['preferred_supplier', s.definition.preferredSupplier] as const))}><Panel title={title}><p className="technical-note">{x.c.qualification}</p>
     <Grid rows={page.items} id={s => s.id} columns={columns(sources)} search={s => [s.definition.partCode, s.definition.partNumber, s.definition.name, s.definition.location, s.definition.manufacturer].join(' ')} caption={title} x={x}/>
@@ -50,9 +52,9 @@ export function SparesScreen({ vessel, x, go, stock }: ScreenProps & { stock: bo
 export function OrdersScreen({ vessel, x, go }: ScreenProps) {
   const [offset, setOffset] = useState(0)
   const load = useCallback((signal: AbortSignal) => criticalSpareApi.requisitions(vessel, offset, signal), [vessel, offset])
-  const columns: Column<Requisition>[] = [[x.c.partNumber, r => <code>{r.partNumber}</code>], [x.c.name, r => r.name], [x.status, r => <Badge tone="neutral" data-state={r.state}>{word(x.c, 'req', r.state)}</Badge>],
+  const columns: Column<Requisition>[] = [[x.c.partNumber, r => <SystemValue value={r.partNumber}/>], [x.c.name, r => r.name], [x.status, r => <Badge tone="neutral" data-state={r.state}>{word(x.c, 'req', r.state)}</Badge>],
     [x.c.proposedQuantity, r => <Quantity value={r.proposedQuantity} unit={r.unit} x={x}/>], [x.c.approvedQuantity, r => r.approvedQuantity && `${r.approvedQuantity} ${r.unit}`],
-    [x.s.decided, r => r.decidedAt && <time dateTime={r.decidedAt}>{new Date(r.decidedAt).toLocaleString(x.language)}</time>], [x.c.erpReference, r => r.erpReference && <code>{r.erpReference.referenceId}</code>],
+    [x.s.decided, r => r.decidedAt && <time dateTime={r.decidedAt}>{formatInstant(r.decidedAt, { locale: x.language })}</time>], [x.c.erpReference, r => r.erpReference && <SystemValue value={r.erpReference.referenceId}/>],
     [x.s.orderState, r => r.state === 'APPROVED_FOR_ERP_EXPORT' ? <Badge tone="warning" data-state="UNKNOWN">{x.t.unknown}</Badge> : x.s.notOrdered]]
   return <><p className="technical-banner" role="note">{x.c.erpBoundary}</p>
     <Read load={load} x={x}>{page => <Panel title={x.s.list}><Grid rows={page.items} id={r => r.id} columns={columns} search={r => r.partNumber + ' ' + r.name} caption={x.s.list} x={x}/>
@@ -78,7 +80,7 @@ export function ReliabilityScreen({ vessel, x, go }: ScreenProps) {
     <label className="pms-field"><span>{x.s.periodToExclusive}</span><input type="date" required min={draft.from} max={today} value={draft.to} onChange={e => setDraft({ ...draft, to: e.target.value })}/></label>
     <Button type="submit" disabled={!draft.from || !draft.to || draft.from >= draft.to}>{x.s.calculate}</Button></form></Panel>
     {period && <Read load={load} x={x}>{view => <Panel title={x.s.list}>{view.state === 'UNKNOWN' ? <Unavailable reason={view.reason} x={x}/> : <>
-      <p className="technical-note">{x.s.resultsNote} <code>{view.algorithm}</code></p>
+      <p className="technical-note">{x.s.resultsNote} <SystemValue value={view.algorithm}/></p>
       {view.downtimesWithoutDefect > 0 && <p role="status">{x.s.withoutDefect.replace('{{count}}', String(view.downtimesWithoutDefect))}</p>}
       {view.defectsWithoutEquipment > 0 && <p role="status">{x.s.withoutEquipment.replace('{{count}}', String(view.defectsWithoutEquipment))}</p>}
       <Grid rows={view.items} id={r => r.result.assetId} columns={columns} search={r => name(r.assetCode, r.assetName)} caption={x.s.list} x={x}/></>}</Panel>}</Read>}</>

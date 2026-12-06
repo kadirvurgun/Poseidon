@@ -12,7 +12,7 @@ public sealed record CompanyRuleCommand([property: JsonRequired] Guid Id, [prope
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CompanyRuleDecisionCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string ContentHash, [property: JsonRequired] string Decision, [property: JsonRequired] string Reason);
 
-public sealed record CompanyRuleDto(Guid Id, string Kind, long Revision, uint Version, string State, CompanyRuleContent Content, string Hash, string[] Missing, Guid ActorId, DateTimeOffset SavedAt, string Provenance,
+public sealed record CompanyRuleDto(Guid Id, string Kind, long Revision, uint Version, string State, CompanyRuleContent Content, string Hash, string[] Missing, Guid? ActorId, DateTimeOffset SavedAt, string Provenance,
     Guid? ApprovedBy, DateTimeOffset? ApprovedAt, string? ApprovalReason, DateTimeOffset? EndedAt, string? EndReason, bool CanEdit, bool CanApprove, bool CanWithdraw);
 public sealed record CompanyRuleListDto(CompanyRuleDto[] Items, ReviewPersonDto[] People, string[] Roles, bool CanDraft, bool CanApprove);
 // What an operational record shows of the rule it works with: always one approved version, with its number.
@@ -95,7 +95,8 @@ public static class CompanyRuleEndpoints
     private static CompanyRuleDto Dto(HttpContext h, TrustedActor a, CompanyRule r)
     {
         var c = Content(r); var missing = r.State == CompanyRulePolicy.Draft ? CompanyRulePolicy.Missing(r.Kind, c) : []; var reason = new string('x', 10); var approve = CanApprove(h, a); var authors = RiskCommands.AuthorIds(r.AuthorsJson);
-        return new(r.Id, r.Kind, r.Revision, r.Version, r.State, c, r.Hash, missing, r.ActorId, r.SavedAt, r.Provenance, r.ApprovedBy, r.ApprovedAt, r.ApprovalReason, r.EndedAt, r.EndReason,
+        // U-19: a FICTIONAL example written by the synthetic fixture has no writer; it is sent as null, never as the empty GUID.
+        return new(r.Id, r.Kind, r.Revision, r.Version, r.State, c, r.Hash, missing, r.ActorId == Guid.Empty ? null : r.ActorId, r.SavedAt, r.Provenance, r.ApprovedBy, r.ApprovedAt, r.ApprovalReason, r.EndedAt, r.EndReason,
             r.State == CompanyRulePolicy.Draft && CanDraft(h, a), approve && CompanyRulePolicy.Decide(r.State, "APPROVE", reason, a.Id, authors, missing) == null,
             approve && CompanyRulePolicy.Decide(r.State, "WITHDRAW", reason, a.Id, authors, missing) == null);
     }

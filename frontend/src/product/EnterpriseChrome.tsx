@@ -22,6 +22,7 @@ import { HelpPanel } from '../help/HelpPanel';
 import { preloadHelp } from '../help/help-content';
 import { localizedCopy } from '../i18n/messages';
 import './enterprise.css';
+import './design-shell.css';
 const labels: Record<string, {
     tr: string;
     en: string;
@@ -243,6 +244,13 @@ function isHelpShortcut(event: KeyboardEvent): boolean {
     return !document.querySelector('[aria-modal="true"], dialog[open]');
 }
 const signOutCopy = localizedCopy('SignIn_tsx_copy');
+// PO-UAT U-10/U-17: localized page name of a screen ID (picker title, document title). Pages delivered under a menu key
+// of another name (crew roster = 'crew', ...) use that key's label.
+const labelKeys: Record<string, string> = { 'crew-roster': 'crew', 'equipment-hierarchy': 'equipment', 'maintenance-plan': 'maintenance', 'excel-migration': 'import', 'crew-profile': 'crew', 'vessel-compliance-passport': 'fleet' };
+export function screenLabel(key: string, language: AppLocale): string | null {
+    const label = labels[labelKeys[key] ?? key];
+    return label ? localizedLabel(label, language) : null;
+}
 type Props = {
     session: Session | null;
     vessel?: string | null;
@@ -259,6 +267,9 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const [signOutFailed, setSignOutFailed] = useState(false);
     const en = language === 'en';
     const navigation = useEnterpriseNavigation(session);
+    // PO-UAT U-10: every page under the chrome has its own localized tab title (index.html only says "POSEIDON").
+    // A page that sets a more specific title in its own effect runs after this one and keeps it.
+    useEffect(() => { if (title) document.title = `POSEIDON · ${title}`; }, [title]);
     const [localDrawer, setLocalDrawer] = useState(false);
     const [searchOwner, setSearchOwner] = useState<{
         owner: Session;
@@ -410,6 +421,6 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
       <div className="enterprise-sidebar-footer"><span className="enterprise-workspace-avatar">{session?.tenantName?.slice(0, 2).toLocaleUpperCase(language) ?? 'PO'}</span><div><strong>{session?.tenantName ?? (localizedText(en, "pairs.m_bdd972f1b143ec8b"))}</strong><span>{session?.authenticated ? (localizedText(en, "pairs.m_a8beb04804867ae3")) : (localizedText(en, "pairs.m_3a6354178aac6256"))}</span></div><ArrowUpRight aria-hidden="true"/></div>
     </nav>
     {helpOpen && createPortal(<HelpPanel pageKey={currentKey} title={title} language={language} destinations={navigation.destinations.flatMap(item => { const label = labels[item.key]; return label ? [{ ...item, label: localizedLabel(label, en) }] : []; })} onNavigate={href => { setHelpOpen(false); move(href); }} onClose={() => setHelpOpen(false)}/>, document.querySelector('.product-shell') ?? document.body)}
-    {searchOpen && createPortal(<WorkspaceSearch language={language} authorization={navigation.loading ? 'pending' : navigation.failed ? 'unavailable' : navigation.canSearch ? 'allowed' : 'denied'} grant={navigation.searchGrant} onRetryAuthorization={navigation.retry} onClose={() => setSearchOwner(null)} onNavigate={href => move(href, () => setSearchOwner(null))}/>, document.querySelector('.product-shell') ?? document.body)}
+    {searchOpen && createPortal(<WorkspaceSearch language={language} screens={menuItems.flatMap(item => { const label = labels[item.key]; return label ? [{ key: item.key, href: item.href, label: localizedLabel(label, en) }] : []; })} authorization={navigation.loading ? 'pending' : navigation.failed ? 'unavailable' : navigation.canSearch ? 'allowed' : 'denied'} grant={navigation.searchGrant} onRetryAuthorization={navigation.retry} onClose={() => setSearchOwner(null)} onNavigate={href => move(href, () => setSearchOwner(null))}/>, document.querySelector('.product-shell') ?? document.body)}
   </>;
 }

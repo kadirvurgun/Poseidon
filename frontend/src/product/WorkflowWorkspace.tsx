@@ -18,6 +18,7 @@ import { Runs, RunDetail, SettingDetail, SettingEditor, Settings, Tasks, type Se
 import { decodeSetting, decodeWorkflowRun, settingPath, workflowRunApi, type MyTasks, type RunPage, type Setting, type SettingList, type StartOption, type WorkflowRun } from './workflow-run-api'
 import { blockerText, conditionText, missingText, nodeById, nodeName, refusalText, resultName, ruleText, stepName, subjectName, waitingState, wayName, workflowCopyOf, type WorkflowCopy } from './workflow-view'
 import './risk-workspace.css'
+import { SystemValue } from '../components/CodeLabel'
 
 // workflow-engine; 13.02 paragraph:111 and 54.03 Rev4. The decisions that the modules take today, the records that wait for them, and written
 // definitions with the life draft, review by another person, publication, new version, retirement. The settings, the runs and the tasks are in
@@ -155,7 +156,7 @@ function Detail({ record: d, user, x, busy, command, go, onEdit }: { record: Def
   const step = (suffix: 'revise' | 'retire' | 'publish' | 'unpublish') => command('POST', `/${d.id}/${suffix}`, { expectedVersion, reason: reason.trim() })
   return <section className="risk-panel risk-detail" aria-labelledby="workflow-title">
     <h2 id="workflow-title">{d.code}</h2>
-    <p><State state={d.state} x={x}/> {i.versionNo} {d.versionNo}{d.provenance === 'SyntheticUnverified' && <> · <code>{d.provenance}</code></>}</p>
+    <p><State state={d.state} x={x}/> {i.versionNo} {d.versionNo}{d.provenance === 'SyntheticUnverified' && <> · <SystemValue value={d.provenance}/></>}</p>
     <dl className="risk-facts"><dt>{w.recordType}</dt><dd>{subjectName(d.subjectType, x)}</dd><dt>{x.m.company}</dt><dd>{name(d.company.code, d.company.name)}</dd><dt>{i.approvedVersion}</dt><dd>{d.approvedVersionNo ?? x.t.notSet}</dd>
       <dt>{w.use}</dt><dd data-state={d.runtimeState}>{d.publishedVersionNo ? `${w.published}: ${i.versionNo} ${d.publishedVersionNo}` : w.notPublished}</dd><dt>{w.openRuns}</dt><dd>{d.openRuns}</dd></dl>
     {d.activationBlockers.length > 0 && <><h3>{w.blockersTitle}</h3><ul>{d.activationBlockers.map(code => <li key={code} data-blocker={code}>{blockerText(code, content.nodes, x)}</li>)}</ul><Button variant="link" onClick={() => go('/app/workflow-engine?tab=settings')}>{w.settingsTab}</Button></>}

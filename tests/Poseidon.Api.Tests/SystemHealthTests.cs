@@ -63,6 +63,23 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.DoesNotContain("committed", await hidden.Content.ReadAsStringAsync(Ct));
         using var spoof = await c.GetAsync(HealthPath + "&actorId=" + actorId, Ct); Assert.Equal(HttpStatusCode.BadRequest, spoof.StatusCode);
     }
+    // U-25: the tenant-wide service view needs no vessel and says honestly what is off or not set up.
+    [Fact]
+    public async Task Services_need_the_capability_and_no_vessel_and_report_unconfigured_services_as_such()
+    {
+        await using var host = Host(); using var c = Client(host);
+        using var missing = await c.GetAsync("/api/v1/system-health/services", Ct); Assert.Equal(HttpStatusCode.Forbidden, missing.StatusCode);
+        HealthPermissions(host.Services); await Token(c);
+        using var query = await c.GetAsync("/api/v1/system-health/services?vesselId=" + SeedVessel.Id, Ct); Assert.Equal(HttpStatusCode.BadRequest, query.StatusCode);
+        var services = (await c.GetFromJsonAsync<SystemServicesDto>("/api/v1/system-health/services", Ct))!;
+        Assert.Equal(SystemHealthEndpoints.ServiceKeys, services.Services.Select(s => s.Key).ToArray());
+        var by = services.Services.ToDictionary(s => s.Key);
+        Assert.Equal("UP", by["API"].State); Assert.Equal("UP", by["DATABASE"].State);
+        Assert.Contains(by["NOTIFICATION_SCHEDULER"].State, new[] { "DISABLED", "NOT_OBSERVED" });
+        Assert.Contains(by["INVITATION_EMAIL"].State, new[] { "NOT_CONFIGURED", "DISABLED" });
+        Assert.Equal("NOT_CONFIGURED", by["FILE_STORAGE"].State); Assert.Equal("NOT_CONFIGURED", by["MALWARE_SCAN"].State);
+        Assert.Equal(0, by["INTEGRATION_RUNS"].Count);
+    }
     [Fact]
     public async Task Health_counts_actual_server_conflicts_and_their_audited_resolution_but_never_infers_client_queue_backlog()
     {

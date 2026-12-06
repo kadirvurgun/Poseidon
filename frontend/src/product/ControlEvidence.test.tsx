@@ -99,7 +99,7 @@ describe('CE TR/EN accessible draft behavior authored / NOT RUN', () => {
     const p = props(); render(<ControlEvidence {...p} owner={`${reviewSession().tenantId}/${reviewSession().actorId}`} />); const user = userEvent.setup()
     await user.selectOptions(await loadedVesselContext(vessel), vessel)
     await user.selectOptions(screen.getByLabelText('Register'), 'Evidence')
-    await user.click(await screen.findByRole('button', { name: /FICTIONAL human recovery evidence · 1/ }))
+    await user.click(await screen.findByRole('button', { name: /(FICTIONAL|KURGUSAL) human recovery evidence · 1/ }))
     if (lateAcknowledgment) {
       await user.click(await screen.findByRole('button', { name: /Acknowledge exact source revision/ }));
       await waitFor(() => expect(acknowledgmentReads).toBe(1));

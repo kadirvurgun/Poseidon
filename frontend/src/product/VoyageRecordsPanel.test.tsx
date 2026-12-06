@@ -4,6 +4,7 @@ import { changeAppLanguage } from '../i18n'
 import { CommandDashboardWorkspace, factText, rowStateText } from './CommandDashboardWorkspace'
 import type { CommandRow } from './command-dashboard-api'
 import { VoyageRecordsPanel } from './VoyageRecordsPanel'
+import { formatInstant } from '../lib/datetime'
 
 // SCREENS-VOYAGE UI. Synthetic values only.
 const ship = '11111111-1111-4111-8111-111111111111', actor = '22222222-2222-4222-8222-222222222222', record = '33333333-3333-4333-8333-333333333333', role = '44444444-4444-4444-8444-444444444444'
@@ -165,13 +166,13 @@ it('replaces the own list of the screen by the panel and names the same records 
   const row: CommandRow = { section: 'voyage', kind: 'Voyage', sourceId: record, vesselId: ship, reference: 'FIC-V1', title: 'A - B', state: 'PLANNED', severity: null, dueDate: null, at: '2026-12-04T08:00:00Z', reasons: ['PHASE_UNDERWAY'],
     href: `/app/voyage-live?vessel=${ship}`, facts: [{ key: 'planned_departure', value: '2026-12-04 08:00Z' }] }
   const dashboard = { contractVersion: 'command-dashboard.v1', screenId: 'voyage-live', scope: 'VESSEL_REQUIRED', asOf: '2026-12-04T08:00:00Z', vesselId: ship, vessels: [{ id: ship, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship' }], context: [],
-    openTasks: { value: null, partial: false }, indicators: [], queue: [], links: [], canSearch: false, sections: [{ key: 'voyage', group: 'OPERATIONS', kind: 'RECORD', state: 'AVAILABLE', reason: null, readVessels: 1, expectedVessels: 1, total: 1, partial: false, rows: [row] }] }
+    openTasks: { value: null, partial: false }, indicators: [], queue: [], links: [], canSearch: false, sections: [{ key: 'voyage', group: 'OPERATIONS', kind: 'RECORD', state: 'AVAILABLE', reason: null, readVessels: 1, expectedVessels: 1, total: 1, partial: false, coverage: null, rows: [row] }] }
   replies[`command-dashboards/voyage-live?vesselId=${ship}`] = dashboard
   replies[voyages] = { vesselId: ship, items: [voyage()], truncated: false, canWrite: false, livePosition: 'NOT_CONFIGURED', closureRule: null }
   history.replaceState(null, '', `/app/voyage-live?vessel=${ship}`)
   const { container } = render(<CommandDashboardWorkspace/>)
   expect(await screen.findByTestId('voyage-records')).toBeInTheDocument(); expect(container.querySelector('[data-section="voyage"]')).toBeNull(); expect(screen.queryByText(/This page only reads/)).toBeNull()
-  expect(rowStateText('en', row)).toBe('Planned'); expect(factText('en', 'Voyage', row.facts[0])).toEqual({ label: 'Planned departure', value: '2026-12-04 08:00Z' })
+  expect(rowStateText('en', row)).toBe('Planned'); expect(factText('en', 'Voyage', row.facts[0])).toEqual({ label: 'Planned departure', value: formatInstant('2026-12-04T08:00:00Z') })
   expect(rowStateText('en', { ...row, kind: 'WatchHandover', state: 'OFFERED' })).toBe('Offered')
 })
 

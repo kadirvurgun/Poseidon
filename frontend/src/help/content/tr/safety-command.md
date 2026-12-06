@@ -25,6 +25,7 @@ Geminin **bütün açık** emniyet olaylarını, aksiyonlarını, risk değerlen
 
 ## Durumlar ne anlama gelir
 - **Sıralama:** önce gecikenler, sonra en yakın termin, sonra en eski kayıt. Önem derecesine göre puanlama yoktur.
+- **Sorumlu, Doğrulayan, Gereklilik ve Kanıt dosyaları:** emniyet aksiyonundan ve onaylı incelemeden gelir. Kişiler hesap rolleriyle gösterilir. Boş hücre kayıt olmadığı anlamına gelir.
 - **Bu üründe tutulmayanlar:** kaydı veya bağlı kaynağı olmayan alanlar. Değerleri bilinmiyor; boş veya sıfır değildir.
 
 ## Yapamazsınız / dikkat
