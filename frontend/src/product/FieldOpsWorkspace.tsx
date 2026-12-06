@@ -16,6 +16,7 @@ import { RefusedFields, TugChoiceList, TugChoicePicker, TugNamesProvider, tugRec
 import { TugFactsPanel } from './TugFactsPanel';
 import './tug.css';
 import { DateTimeText } from '../components/DateTimeText';
+import { ShiftHeader, Timeline } from '../components/cards/timeline';
 import { SystemValue } from '../components/CodeLabel';
 
 const base = localizedCopy('FieldOps_tsx_copy'), readiness = localizedCopy('TugReadiness_tsx_copy'), pack = localizedCopy('AuditPack_tsx_copy');
@@ -288,8 +289,10 @@ function LogListPanel({ data, vessel, t, disabled, offline, run, open }: PanelPr
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10)), [watch, setWatch] = useState<string>('OTHER');
   const [id] = useState(() => crypto.randomUUID());
   return <section aria-label={t.screenDailyLog}>
-    {data.items.length === 0 ? <p role="status">{t.noLogs}</p> : <ul>{data.items.map(i => <li key={i.id}>
-      <a href={fieldOpsHref('tug-daily-log', vessel, { id: i.id })} onClick={e => { e.preventDefault(); open(i.id); }}><DateTimeText value={i.logDate}/> · {i.watch}</a> <StateBadge state={i.state} t={t}/> <StateBadge state={i.masterReview} t={t}/></li>)}</ul>}
+    {/* DESIGN-WAVE3-20261206 (GunlukKayit.dc.html): the logs as a time line; each row keeps its link and its two states. */}
+    {data.items.length === 0 ? <p role="status">{t.noLogs}</p> : <Timeline label={t.screenDailyLog} items={data.items.map(i => ({ id: i.id, time: label(t, 'watch_' + i.watch),
+      title: <a href={fieldOpsHref('tug-daily-log', vessel, { id: i.id })} onClick={e => { e.preventDefault(); open(i.id); }}><DateTimeText value={i.logDate}/> · {i.watch}</a>,
+      badges: <><StateBadge state={i.state} t={t}/> <StateBadge state={i.masterReview} t={t}/></> }))}/>}
     {data.canWrite && <form aria-label={t.createLog} onSubmit={e => { e.preventDefault(); void run(fieldOpsApi.createLog(vessel, id, date, watch, emptyLog()), { screen: 'tug-daily-log', extra: { id } }, true); }}>
       <label htmlFor="log-date">{t.logDate}</label><input id="log-date" type="date" required value={date} disabled={disabled} onChange={e => setDate(e.target.value)}/>
       <label htmlFor="log-watch">{t.watch}</label><select id="log-watch" value={watch} disabled={disabled} onChange={e => setWatch(e.target.value)}>
@@ -306,7 +309,8 @@ function LogPanel({ data, vessel, t, disabled, offline, run }: PanelProps & { da
   const valid = form.meters.every(m => m.meter.trim() !== '' && numberOk(m.opening) && numberOk(m.closing)) && numberOk(form.fuel.quantity) &&
     new Set(form.meters.map(m => m.meter.trim())).size === form.meters.length;
   return <section aria-label={t.screenDailyLog}>
-    <p><strong>{names.tug(l.vesselId)}</strong> · {t.recordNo} <SystemValue value={l.id.slice(0, 8)}/></p>
+    <ShiftHeader title={names.tug(l.vesselId)} context={<>{t.recordNo} <SystemValue value={l.id.slice(0, 8)}/></>} shiftLabel={t.watch} shift={label(t, 'watch_' + l.watch)}
+      badges={<><StateBadge state={l.state} t={t}/> <StateBadge state={data.masterReview} t={t}/></>}/>
     <p><DateTimeText value={l.logDate}/> · {label(t, 'watch_' + l.watch)} · {t.state}: <StateBadge state={l.state} t={t}/> · {t.masterReview}: <StateBadge state={data.masterReview} t={t}/> · r{l.revision}</p>
     <p>{t.capturedAt}: {l.capturedAt ? <DateTimeText value={l.capturedAt}/> : t.notRecorded} · {t.syncedAt}: <DateTimeText value={l.syncedAt}/></p>
     <h2>{t.reconciliation}</h2>
