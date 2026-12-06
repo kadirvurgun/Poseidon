@@ -184,6 +184,8 @@
 /* UAT-DEPLOY-01 sign-in hero, DESIGN-SHELL-20261205 (Giris.dc.html): a deliberately dark navy maritime surface in
    every mode and palette (text on it is checked against --signin-hero-start). Used only by product/sign-in.css. */
 :root {
+  /* POSEIDON brand mark (same artwork as public/favicon.svg): fixed in every theme and mode. */
+  --poseidon-mark-tile: #0B2236; --poseidon-mark-ink: #FFFFFF; --poseidon-mark-hull: #F2A900;
   --signin-hero-start: #0f1b2a;
   --signin-hero-mid: #0f1b2a;
   --signin-hero-end: #102236;
