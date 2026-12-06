@@ -47,7 +47,8 @@ export function RecommendationInboxWorkspace() {
   const send = (suffix: string, body: unknown) => { if (vessel) command.send('POST', recommendationPath(vessel, suffix), body, vessel) }
   const inbox = loaded?.inbox?.vesselId === vessel ? loaded?.inbox : undefined, record = loaded?.record?.row.id === id ? loaded?.record : undefined, busy = command.busy || offline || command.pending !== null
 
-  return <>
+  // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={vessel} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="recommendation-main"/>
     <main id="recommendation-main" tabIndex={-1} className="risk-workspace" data-testid="recommendation-inbox">
       <EnterprisePageHeader eyebrow={x.assurance} title={title} description={<span className="risk-gate-notice">{f.noticeRec}</span>} actions={inbox?.canWrite && !writing && !offline ? <Button onClick={() => setWriting(true)}>{f.newRec}</Button> : undefined}/>
@@ -70,7 +71,7 @@ export function RecommendationInboxWorkspace() {
             {record && <Detail key={`${record.row.id}:${record.version}`} record={record} x={x} busy={busy} go={go} send={send}/>}
           </div>}
     </main>
-  </>
+  </div>
 }
 const originText = (origin: string, x: FollowUpCopy) => word(x.f, 'or_', origin)
 const rowName = (r: RecommendationRow, x: FollowUpCopy) => r.title ?? name(originText(r.origin, x), r.source?.reference)

@@ -48,7 +48,7 @@ const protectedScopes = designSystem.filter(rule => rule.declarations['--ring'] 
 // focus styling; only its shell-wide rules are in scope here.
 const shellStylesheets = ['../product/enterprise.css', '../product/design-shell.css', '../product/workspace-context-bar.css',
   '../product/workspace-role-navigation.css', '../product/workspace-vessel-switcher.css', './appearance-controls.css',
-  '../components/LanguageSelector.css', '../components/a11y/form-error-summary.css', '../components/patterns/patterns.css']
+  '../components/LanguageSelector.css', '../components/a11y/form-error-summary.css', '../components/patterns/patterns.css', '../product/enterprise-rail.css']
 const focusProperties = ['outline', 'outline-color', 'box-shadow', 'border-color']
 type Consumer = Readonly<{ where: string; token: string; protectedScope: boolean; literalSurface?: string }>
 
@@ -125,6 +125,17 @@ const shellPairs = [
   ['unknown-text', 'muted', 4.5, 'neutral record type tile'],
   ['primary', 'card', 3, 'selected row inline-start line, current step bar'],
   ['input', 'card', 1.2, 'to-do step ring (decorative, the state is text)'],
+  // DESIGN-D4-20261206 menu rail, area panel, area tabs and search scopes (product/enterprise-rail.css)
+  ['sidebar-muted-foreground', 'sidebar', 4.5, 'area tab group caption, rail area icon'],
+  ['sidebar-accent-foreground', 'sidebar-accent', 4.5, 'open area in the rail'],
+  ['sidebar-primary', 'sidebar-accent', 3, 'current area bar and icon on the open area'],
+  ['popover-foreground', 'popover', 4.5, 'folded rail tooltip'],
+  ['muted-foreground', 'card', 4.5, 'area tab'],
+  ['foreground', 'card', 4.5, 'current area tab'],
+  ['primary', 'card', 3, 'current area tab underline'],
+  ['primary-foreground', 'primary', 4.5, 'selected search scope chip'],
+  ['primary', 'card', 4.5, 'clear recently used list'],
+  ['muted-foreground', 'popover', 4.5, 'recently used note in the search dialog'],
 ] as const
 
 const shellRules = [...rules('../product/product.css').filter(rule => rule.selector.startsWith('.product-shell')), ...shellStylesheets.flatMap(file => rules(file))]

@@ -38,9 +38,11 @@ describe('help center', () => {
     const list = await screen.findByRole('region', { name: 'Page guides' }, guideLoad)
     expect(await within(list).findByRole('link', { name: 'Today' }, guideLoad)).toBeVisible()
     const headings = within(list).getAllByRole('heading', { level: 3 }).map(item => item.textContent)
-    expect(headings).toHaveLength(3) // overview, tug, assurance: sidebar section order
-    const overview = within(list).getAllByRole('region')[0]
-    expect(within(overview).getAllByRole('link').map(link => link.textContent)).toEqual(['Today', 'Fleet'])
+    // DESIGN-D4 menu areas in rail order: Today, Fleet, Operations (tug work), Compliance and audit (regulations).
+    expect(headings).toEqual(['Today', 'Fleet', 'Operations', 'Compliance and audit'])
+    const [today, fleet] = within(list).getAllByRole('region')
+    expect(within(today).getAllByRole('link').map(link => link.textContent)).toEqual(['Today'])
+    expect(within(fleet).getAllByRole('link').map(link => link.textContent)).toEqual(['Fleet'])
     expect(within(list).getByRole('link', { name: 'Job board' })).toBeVisible()
     expect(within(list).getByRole('link', { name: 'Source drafts' })).toBeVisible()
     // D3: a page outside the caller's navigation contributes nothing.

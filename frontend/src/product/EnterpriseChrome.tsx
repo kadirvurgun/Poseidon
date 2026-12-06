@@ -15,7 +15,8 @@ import type { RoleLensProjection } from './WorkspaceRoleNavigation';
 import { WorkspaceSearch } from './WorkspaceSearch';
 import { useEnterpriseNavigation } from './enterprise-navigation';
 import { enterpriseFocusTargets } from './enterprise-focus';
-import { EnterpriseSidebarNav } from './EnterpriseSidebarNav';
+import { EnterpriseAreaTabs, EnterpriseSidebarNav } from './EnterpriseSidebarNav';
+import { rememberRecentScreen } from './recent-screens';
 import { AppearanceControls } from '../theme/AppearanceControls';
 import { submitSignOut } from './sign-out';
 import './sign-in.css';
@@ -24,6 +25,7 @@ import { preloadHelp } from '../help/help-content';
 import { localizedCopy } from '../i18n/messages';
 import './enterprise.css';
 import './design-shell.css';
+import './enterprise-rail.css';
 const labels: Record<string, {
     tr: string;
     en: string;
@@ -405,6 +407,13 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const path = window.location.pathname;
     const currentKey = path === '/app' || path === '/app/' ? (session?.canReadCompanies ? 'companies' : 'fleet') : path.startsWith('/app/tug-job-detail') ? 'tug-job-board' : menuItems
         .find(item => { const target = item.href.split('?')[0]; return path === target || path.startsWith(target + '/'); })?.key;
+    // DESIGN-D4 (Arama "Son kullanılanlar"): remember only the menu screen key of an opened page, on this device.
+    useEffect(() => { if (currentKey && session?.authenticated) rememberRecentScreen(currentKey); }, [currentKey, session?.authenticated]);
+    // Authorized menu items with their localized label (rail panel, area tabs).
+    const sidebarItems = menuItems.flatMap(item => {
+        const label = labels[item.key];
+        return label ? [{ ...item, label: localizedLabel(label, en), icon: label.icon }] : [];
+    });
     return <>
     <a className="skip-link" href={`#${mainId}`}>{localizedText(en, "pairs.m_c5380d7bc08b74cb")}</a>
     <header ref={header} className="product-header enterprise-topbar" inert={drawer}>
@@ -419,21 +428,21 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
         {signOutFailed && <span role="alert" className="sr-only">{signOutCopy[language].signoutFailed}</span>}
       </div>
       <WorkspaceContextBar session={session} vessel={vessel} language={language} onNavigate={move}/>
+      <EnterpriseAreaTabs items={sidebarItems} currentKey={currentKey} language={language} onNavigate={href => move(href)}/>
     </header>
     {drawer && <button type="button" className="enterprise-nav-overlay" aria-label={localizedText(en, "pairs.m_7cf3ab76311a388d")} onClick={() => setDrawer(false)}/>}
     <nav id="workspace-navigation" className={`product-nav enterprise-sidebar ${drawer ? 'is-open' : ''}`} aria-label="POSEIDON" role={drawer ? 'dialog' : undefined} aria-modal={drawer ? true : undefined}>
       <div className="enterprise-brand-row"><a className="enterprise-brand" href="/app" onClick={event => { event.preventDefault(); move('/app'); }}><span className="enterprise-brand-mark"><Waves aria-hidden="true"/></span><span>POSEIDON{' '}<small>{presentationLabel(language, 'maritimeOperations')}</small></span>{branding?.configured && <span className="enterprise-tenant-mark" title={branding.displayName ?? undefined} data-palette={branding.palette}>{branding.shortName}</span>}</a>{drawer && <Button variant="ghost" size="icon" aria-label={localizedText(en, "pairs.m_99627faa6a096fa8")} onClick={() => setDrawer(false)}><X /></Button>}</div>
       <div className="enterprise-nav-scroll">
-        <details className="enterprise-role-settings"><summary>{localizedText(en, "pairs.m_10b48db6980a8159")}</summary><WorkspaceRoleNavigation session={session} vessel={vessel} language={language} onNavigate={move} embedded primary scopeEpoch={navigation.epoch} onProjection={projectLens}/></details>
-        <EnterpriseSidebarNav key={`${session?.tenantId}:${session?.actorId}:${vessel}`} items={menuItems.flatMap(item => {
-            const label = labels[item.key];
-            return label ? [{ ...item, label: localizedLabel(label, en), icon: label.icon }] : [];
-        })} currentKey={currentKey} language={language} onNavigate={href => move(href)}/>
+        <EnterpriseSidebarNav key={`${session?.tenantId}:${session?.actorId}:${vessel}`} items={sidebarItems} currentKey={currentKey} language={language} onNavigate={href => move(href)}
+          panelStart={<details className="enterprise-role-settings"><summary>{localizedText(en, "pairs.m_10b48db6980a8159")}</summary><WorkspaceRoleNavigation session={session} vessel={vessel} language={language} onNavigate={move} embedded primary scopeEpoch={navigation.epoch} onProjection={projectLens}/></details>}
+          panelEnd={<>
         {/* HELP-CENTER-01: the help center is not a server navigation destination; it grants nothing and lists only granted pages' guides; shown to a signed-in reader. */}
         {session?.authenticated && session.canRead && <a className="enterprise-help-center-link" href="/app/help" aria-current={/^\/app\/help\/?$/.test(path) ? 'page' : undefined} onClick={event => { event.preventDefault(); move('/app/help'); }}><BookOpen aria-hidden="true"/><span>{helpCenterCopy[language].title}</span></a>}
         {navigation.loading && <div className="enterprise-nav-loading" role="status">{localizedText(en, "pairs.m_e6da24e466eb33e9")}</div>}
         {navigation.failed && <div className="enterprise-nav-loading" role="status"><p>{localizedText(en, "pairs.m_5f4cc449dea3b70e")}</p><Button variant="ghost" onClick={navigation.retry}>{localizedText(en, "pairs.m_80a0813ed59604de")}</Button></div>}
         {currentLens && menuItems.length === 0 && <p className="enterprise-nav-loading" role="status">{localizedText(en, "pairs.m_aa0ed8645844937f")}</p>}
+        </>}/>
       </div>
       <div className="enterprise-sidebar-footer"><span className="enterprise-workspace-avatar">{session?.tenantName?.slice(0, 2).toLocaleUpperCase(language) ?? 'PO'}</span><div><strong>{session?.tenantName ?? (localizedText(en, "pairs.m_bdd972f1b143ec8b"))}</strong><span>{session?.authenticated ? (localizedText(en, "pairs.m_a8beb04804867ae3")) : (localizedText(en, "pairs.m_3a6354178aac6256"))}</span></div><ArrowUpRight aria-hidden="true"/></div>
     </nav>

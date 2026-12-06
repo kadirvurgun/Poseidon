@@ -40,7 +40,8 @@ export function RiskReviewWorkspace() {
   const command = useCommand(loaded?.user.csrfToken, answer => { if (route.id) decodeRiskReviewRow(answer, route.id); setAttempt(n => n + 1) })
   const reload = () => { command.clear(); setFailed(null); setAttempt(n => n + 1) }
   const data = loaded?.data, busy = command.busy || offline || command.pending !== null
-  return <>
+  // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={route.vessel} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="risk-review-main"/>
     <main id="risk-review-main" tabIndex={-1} className="ir-page" data-testid={`risk-${route.view}`}>
       <EnterprisePageHeader eyebrow={t.riskEyebrow} title={title} description={word(t, 'rviewText_', route.view)}/>
@@ -54,7 +55,7 @@ export function RiskReviewWorkspace() {
             send={(row, body) => command.send('POST', `hse/risk-reviews/${row.assessmentId}/decision?vesselId=${row.vesselId}`, body, row.vesselId)}/>
         : <ControlMatrix t={t} data={data} route={route} go={go}/>}
     </main>
-  </>
+  </div>
 }
 
 function ResultCell({ t, row }: { t: IdeasRiskCopy; row: RiskReviewRow }) {

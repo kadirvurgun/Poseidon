@@ -92,7 +92,8 @@ function Surface({ route, language, onLanguage, go }: { route: ReviewRoute; lang
   const why = issue.code && Object.hasOwn(reasons, issue.code) ? [reasons[issue.code]] : issue.missing.length ? issue.missing : undefined
   const close = () => setForm(null)
 
-  return <>
+  // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={onLanguage} onNavigate={go} title={title} mainId="review-main"/>
     <main id="review-main" tabIndex={-1} className="risk-workspace" data-testid={screen}>
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span className="risk-gate-notice">{screen === 'management-review' ? m.noticeReview : m.noticeGovernance}</span>} actions={options && !form && !offline ?
@@ -120,7 +121,7 @@ function Surface({ route, language, onLanguage, go }: { route: ReviewRoute; lang
             {record && <Detail key={`${record.id}:${record.version}`} screen={screen} record={record} language={language} x={x} busy={locked} go={go} open={setForm} onStep={body => command('POST', `/${record.id}/steps`, { expectedVersion: record.version, itemKey: null, commitmentKey: null, contentHash: null, ...body })} onCancel={reason => command('POST', `/${record.id}/cancel`, { expectedVersion: record.version, reason })}/>}
           </div>}
     </main>
-  </>
+  </div>
 }
 
 const State = ({ state, x }: { state: Review['state']; x: ReviewCopy }) => <span className={`risk-badge risk-badge-${state === 'CANCELLED' ? 'muted' : ['APPROVED', 'FOLLOW_UP', 'CLOSED'].includes(state) ? 'recorded' : 'open'}`} data-state={state}>{stateName(state, x)}</span>

@@ -75,7 +75,9 @@ it('reads closed routes and keeps filters in the address', () => {
 
 it('every screen is one menu destination, one title and one review lens entry', () => {
   expect(Object.keys(regulatoryScreens)).toEqual([...regulatoryScreenKeys])
-  const placed = enterpriseSections.filter(s => ['compliance', 'code-libraries', 'regulatory-change'].includes(s.key)).flatMap(s => s.keys)
+  // DESIGN-D4: the regulatory screens are the regulation, applicability, control library and change tab groups of "Compliance and audit".
+  const placed = enterpriseSections.find(s => s.key === 'compliance')!.groups.filter(g => ['comp-regulation', 'comp-applicability', 'comp-controls', 'comp-change'].includes(g.key)).flatMap(g => g.keys)
+    .filter(key => !['sources', 'requirements', 'regulatory-review'].includes(key))
   // SCREENS-REMAINING-B: the rule trial and the AI limits sit in the same menu groups and have their own pages.
   expect([...placed].sort()).toEqual([...regulatoryScreenKeys, 'future-regulation-sandbox', 'regulatory-ai-governance'].sort())
   for (const key of regulatoryScreenKeys) {

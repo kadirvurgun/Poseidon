@@ -95,7 +95,8 @@ function Surface({ route: { tab, id, invalid }, language, onLanguage, go }: { ro
   const command: Command = (method, suffix, body) => void execute(freezeRiskCommand(method, definitionPath + suffix, body, id ?? ''), null)
   const send: Send = (method, path, body, back) => void execute(freezeRiskCommand(method, path, body, id ?? ''), back)
   const locked = busy || offline, close = () => setForm(null), why = refusalText(issue.code, x), { page, options, record, steps, settings, setting, runs, run, tasks } = loaded ?? {}, shared = { x, busy: locked, send, go }
-  return <>
+  // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={onLanguage} onNavigate={go} title={x.title} mainId="workflow-main"/>
     <main id="workflow-main" tabIndex={-1} className="risk-workspace" data-testid="workflow-engine">
       <EnterprisePageHeader eyebrow={x.eyebrow} title={x.title} description={<span className="risk-gate-notice">{w.notice}</span>} actions={options && !form && !offline ? <Button onClick={() => setForm('create')}>{w.newDefinition}</Button> : undefined}/>
@@ -124,7 +125,7 @@ function Surface({ route: { tab, id, invalid }, language, onLanguage, go }: { ro
                   <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></EnterpriseActions>}</section>
               {record && <Detail key={`${record.id}:${record.version}`} record={record} user={loaded.user} x={x} busy={locked} command={command} go={go} onEdit={() => setForm('edit')}/>}</div>}</>}
     </main>
-  </>
+  </div>
 }
 
 function StepsView({ view, x, go }: { view: StepView; x: WorkflowCopy; go: (href: string) => void }) {

@@ -1,5 +1,6 @@
 import { localizedCopy, localizedText, localizedTuple } from "../i18n/messages";
-import { Search, X, CornerDownLeft, LayoutGrid } from 'lucide-react';
+import { Search, X, CornerDownLeft, LayoutGrid, History } from 'lucide-react';
+import { clearRecentScreens, readRecentScreens } from './recent-screens';
 import { foldMenuText } from './EnterpriseSidebarNav';
 import { lensLabels } from './workspace-lens-api';
 import { type Locale as AppLocale } from "../i18n";
@@ -10,6 +11,10 @@ import { searchWorkspace, searchMaxOffset } from './workspace-search-api';
 import type { SearchPage } from './workspace-search-api';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 const paletteCopy = localizedCopy('DesignShell_tsx_copy');
+const menuCopy = localizedCopy('DesignMenu_tsx_copy');
+/** DESIGN-D4 (Arama): scope chips limited to the kinds the workspace search API returns (screens; ships and tugs). */
+export type SearchScope = 'all' | 'screens' | 'vessels';
+const scopes: readonly SearchScope[] = ['all', 'screens', 'vessels'];
 /** An authorized menu destination the palette may offer (already projected by the server; never widened here). */
 export type PaletteScreen = { key: string; label: string; href: string };
 const maxScreenMatches = 8;
@@ -25,7 +30,10 @@ type Props = {
 };
 export function WorkspaceSearch({ language, onNavigate, onClose, authorization, grant, onRetryAuthorization, screens = [] }: Props) {
     const en = language === 'en';
-    const p = paletteCopy[language];
+    const p = paletteCopy[language], m = menuCopy[language];
+    const [scope, setScope] = useState<SearchScope>('all');
+    // Recently used screens of this device, shown only while they are still among the caller's authorized screens.
+    const [recentKeys, setRecentKeys] = useState(readRecentScreens);
     const listId = useId();
     const [active, setActive] = useState(-1);
     const epoch = useWorkspaceRevalidation();
@@ -87,7 +95,10 @@ export function WorkspaceSearch({ language, onNavigate, onClose, authorization, 
     const reload = (next: number) => { setState(null); setFailure(null); setOffset(next); setAttempt(v => v + 1); };
     // Local, presentation-only screen filter over the authorized menu (same folding as the sidebar filter).
     const needle = allowed ? foldMenuText(query, language) : '';
-    const matches = needle ? screens.filter(screen => foldMenuText(screen.label, language).includes(needle)).slice(0, maxScreenMatches) : [];
+    const recent = allowed && !needle && scope !== 'vessels' ? recentKeys.flatMap(key => screens.filter(screen => screen.key === key)) : [];
+    const matches = needle && scope !== 'vessels' ? screens.filter(screen => foldMenuText(screen.label, language).includes(needle)).slice(0, maxScreenMatches)
+        : recent;
+    const listedRecords = state ? state.items.filter(item => scope === 'all' || (scope === 'screens' ? item.kind === 'Destination' : item.kind !== 'Destination')) : [];
     const current = active < matches.length ? active : -1;
     const optionId = (index: number) => `${listId}-option-${index}`;
     const onQueryKey = (event: ReactKeyboardEvent<HTMLInputElement>) => {
@@ -119,8 +130,19 @@ export function WorkspaceSearch({ language, onNavigate, onClose, authorization, 
         onChange={e => { setQuery(e.target.value); setActive(-1); }} onKeyDown={onQueryKey}/>
       <button disabled={offline || !allowed}>{localizedText(en, "pairs.m_f9903f43e53b0bd3")}</button>
     </form>
+    {allowed && <div className="command-palette-scopes" role="group" aria-label={m.scopeLabel}>{scopes.map(value => <button key={value} type="button" aria-pressed={scope === value} onClick={() => { setScope(value); setActive(-1); }}>
+      {value === 'all' ? m.scopeAll : value === 'screens' ? m.scopeScreens : m.scopeVessels}</button>)}</div>}
     <div className="command-palette-body">
-    {needle && <>
+    {!needle && recent.length > 0 && <>
+      <div className="command-palette-group-row"><p className="command-palette-group" id={`${listId}-label`}>{m.recent}</p>
+        <button type="button" className="command-palette-clear" onClick={() => { clearRecentScreens(); setRecentKeys([]); setActive(-1); }}>{m.clearRecent}</button></div>
+      <ul id={listId} role="listbox" aria-labelledby={`${listId}-label`} aria-describedby={`${listId}-recent-note`} className="command-palette-options">{recent.map((screen, index) => <li key={screen.key} id={optionId(index)} role="option" aria-selected={index === current} className="command-palette-option" data-navigation-key={screen.key}
+        onMouseDown={event => event.preventDefault()} onMouseEnter={() => setActive(index)} onClick={() => onNavigate(screen.href)}>
+        <span className="command-palette-tile" aria-hidden="true"><History/></span><span>{screen.label}</span>{index === current && <kbd aria-hidden="true"><CornerDownLeft size={12}/></kbd>}
+      </li>)}</ul>
+      <p className="command-palette-note" id={`${listId}-recent-note`}>{m.recentNote}</p>
+    </>}
+    {needle && scope !== 'vessels' && <>
       <p className="command-palette-group" id={`${listId}-label`}>{p.screensGroup}</p>
       {matches.length ? <ul id={listId} role="listbox" aria-labelledby={`${listId}-label`} className="command-palette-options">{matches.map((screen, index) => <li key={screen.key} id={optionId(index)} role="option" aria-selected={index === current} className="command-palette-option" data-navigation-key={screen.key}
         onMouseDown={event => event.preventDefault()} onMouseEnter={() => setActive(index)} onClick={() => onNavigate(screen.href)}>
@@ -129,8 +151,8 @@ export function WorkspaceSearch({ language, onNavigate, onClose, authorization, 
       <p className="command-palette-group">{p.recordsGroup}</p>
     </>}
     {offline ? <p role="status">{localizedText(en, "pairs.m_9c4236e357f97005")}</p> : !allowed ? authorization === 'pending' ? <p role="status">{localizedText(en, "pairs.m_58fafca251ddf05f")}</p> : <div role="alert"><p>{authorization === 'denied' ? (localizedText(en, "pairs.m_2fb4156a283ad6a0")) : (localizedText(en, "pairs.m_98e89734d7334824"))}</p><button onClick={onRetryAuthorization}>{localizedText(en, "pairs.m_6f48ae08910cd3c3")}</button></div> : failure !== null && loadedGrant === grant ? <div role="alert" tabIndex={-1} ref={errorNode}><p>{failure === 401 ? (localizedText(en, "pairs.m_a5811cfb5b422a85")) : failure === 403 ? (localizedText(en, "pairs.m_2fb4156a283ad6a0")) : (localizedText(en, "pairs.m_a8810a379bbd1ff4"))}</p><button onClick={() => reload(offset)}>{localizedText(en, "pairs.m_044bf27da41fda96")}</button></div> : !state || loadedEpoch !== epoch || loadedGrant !== grant ? <p role="status">{localizedText(en, "pairs.m_c9914bd9caad7a7f")}</p> : <div aria-live="polite">
-      {!state.items.length && <p>{localizedText(en, "pairs.m_e42e02602849cfa4")}</p>}
-      <ul>{state.items.map(item => <li key={item.key}><a href={item.href} onClick={e => { e.preventDefault(); onNavigate(item.href); }}>{item.kind === 'Destination' ? destinationLabels[item.key] ?? item.label : item.label} {item.kind === 'Ship' ? (localizedText(en, "pairs.m_649d7be11586d454")) : item.kind === 'Tug' ? (localizedText(en, "pairs.m_1f474f50f330d506")) : ''}</a></li>)}</ul>
+      {!listedRecords.length && <p>{localizedText(en, "pairs.m_e42e02602849cfa4")}</p>}
+      <ul>{listedRecords.map(item => <li key={item.key}><a href={item.href} onClick={e => { e.preventDefault(); onNavigate(item.href); }}>{item.kind === 'Destination' ? destinationLabels[item.key] ?? item.label : item.label} {item.kind === 'Ship' ? (localizedText(en, "pairs.m_649d7be11586d454")) : item.kind === 'Tug' ? (localizedText(en, "pairs.m_1f474f50f330d506")) : ''}</a></li>)}</ul>
       <div className="form-actions"><button disabled={!offset} onClick={() => reload(Math.max(0, offset - 25))}>{localizedText(en, "pairs.m_2f7d24c724255a10")}</button><button disabled={!state.hasMore || offset >= searchMaxOffset} onClick={() => reload(offset + 25)}>{localizedText(en, "pairs.m_93a493ffda9a1959")}</button></div>
     </div>}
     </div>

@@ -101,7 +101,8 @@ export function DataReconciliationWorkspace() {
   }, [user, route.vessel]);
   const disabled = busy || offline || !!retained && notice !== 'uncertain';
 
-  return <>
+  // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy) window.location.assign(href); }}
       title={t.title} mainId="data-reconciliation-main"/>
     <main id="data-reconciliation-main" tabIndex={-1} aria-busy={loading || busy}>
@@ -143,7 +144,7 @@ export function DataReconciliationWorkspace() {
         back={() => move(`/app/data-reconciliation/${route.vessel}`)}
         submit={() => { if (decision && authority) void run(reconciliationApi.signOff(route.vessel, view.report, decision, reason.trim(), exceptions, verified, authority), view.report.id); }}/>}
     </main>
-  </>;
+  </div>;
 }
 
 type PanelProps = { view: ReportView; t: Copy; lang: string; disabled: boolean; decision: typeof decisions[number] | ''; setDecision: (d: typeof decisions[number] | '') => void
