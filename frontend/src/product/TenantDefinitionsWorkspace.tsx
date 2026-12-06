@@ -33,7 +33,7 @@ export function TenantDefinitionsWorkspace() {
     // The field editor offers the published lists; the list screen needs no field sets.
     return route.kind === 'FIELD_SET' ? { lists, fields: await configApi.definitions('FIELD_SET', signal) } : { lists }
   }, [route.kind])
-  return <ConfigShell settings={route.kind === 'LOOKUP_LIST' ? 'system-lookups' : 'dynamic-fields'} titleKey="pairs.m_c0f1a2b3c4d5e601" description={t => route.kind === 'LOOKUP_LIST' ? t.lookupsDescription : t.fieldsDescription} load={load} onNavigate={navigate}
+  return <ConfigShell titleKey="pairs.m_c0f1a2b3c4d5e601" description={t => route.kind === 'LOOKUP_LIST' ? t.lookupsDescription : t.fieldsDescription} load={load} onNavigate={navigate}
     tabs={t => [{ href: '/app/system-lookups', label: t.tabLookups, current: route.kind === 'LOOKUP_LIST' }, { href: '/app/dynamic-fields', label: t.tabFields, current: route.kind === 'FIELD_SET' }]}>
     {(data, view) => <>
       <Definitions key={route.kind} kind={route.kind} list={route.kind === 'LOOKUP_LIST' ? data.lists : data.fields!} lookups={data.lists} view={view}/>

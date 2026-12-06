@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Anchor, BookOpen, FileCheck2, LogIn, ShieldCheck, Ship, Waves } from 'lucide-react';
+import { Anchor, BookOpen, FileCheck2, LogIn, ShieldCheck, Ship } from 'lucide-react';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { Button } from '../components/ui/button';
 import { useAppLanguage } from '../i18n';
@@ -7,6 +7,7 @@ import { localizedCopy } from '../i18n/messages';
 import { AppearanceControls } from '../theme/AppearanceControls';
 import { session as readSession } from './api';
 import './sign-in.css';
+import { PoseidonMark } from './PoseidonMark';
 
 const copy = localizedCopy('SignIn_tsx_copy');
 // Pages that must stay reachable without a session (invitation acceptance, help).
@@ -104,7 +105,7 @@ export function SignInScreen() {
     return <div className="signin-page" data-state="signed-out">
       <section className="signin-hero">
         <div className="signin-brand">
-          <span className="signin-mark" aria-hidden="true"><Waves/></span>
+          <span className="signin-mark" aria-hidden="true"><PoseidonMark/></span>
           <span><strong>POSEIDON</strong><small>{t.eyebrow}</small></span>
         </div>
         <div className="signin-hero-body">

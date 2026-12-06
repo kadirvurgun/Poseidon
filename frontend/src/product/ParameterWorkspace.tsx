@@ -15,7 +15,6 @@ import { EffectiveView, RevisionBadge, RiskBadge, ScopeView, StatusBadge, ValueV
 import { classifications, inventoryStatuses, parameterApi, parameterKey, risks, sendParameter, type Change, type ChangePage, type ChangeSummary, type Definition, type Inventory,
   type InventoryItem } from './parameter-api'
 import './parameter.css'
-import { SettingsLayout } from './SettingsNav'
 import { DetailDrawer, DrawerLayout } from '../components/manage'
 import { DataTable } from '../components/patterns/DataTable'
 import { SystemValue } from '../components/CodeLabel'
@@ -134,7 +133,7 @@ export function ParameterWorkspace() {
   return <div className="product-shell enterprise-shell parameter-workspace">
     <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="parameter-main"/>
     <main id="parameter-main" tabIndex={-1} aria-busy={loading || cmd.busy} data-testid="parameters" data-view={route.view}>
-      <SettingsLayout session={user} current={currentTab === 'changes' || currentTab === 'schedule' ? 'parameter-changes' : currentTab === 'rules' ? 'company-rules' : 'tenant-configuration'} language={lang} onNavigate={move}>
+      <>
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={t.boundary}
         actions={<Button variant="outline" disabled={offline || cmd.busy} onClick={refresh}>{t.refresh}</Button>}/>
       <nav aria-label={title} className="parameter-tabs">{tabs.map(tab =>
@@ -174,7 +173,7 @@ export function ParameterWorkspace() {
         {route.view === 'rules' && <CompanyRulesPanel language={lang} user={user} offline={offline}/>}
         {route.view === 'consumers' && <Consumers t={t} inventory={data.inventory} definitions={data.definitions} move={move}/>}
       </>}
-      </SettingsLayout>
+      </>
     </main>
   </div>
 }

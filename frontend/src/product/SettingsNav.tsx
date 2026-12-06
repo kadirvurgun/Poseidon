@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { Bell, GitBranch, Plug, Server, ShieldCheck, SlidersHorizontal, Sparkles, Upload, Users, type LucideIcon } from 'lucide-react'
 import { localizedText } from '../i18n/messages'
 import type { Locale } from '../i18n'
@@ -62,40 +62,6 @@ function useSettingsAccess(given: Session | null | undefined) {
 const go = (onNavigate: (href: string) => void) => (event: MouseEvent<HTMLAnchorElement>) => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   event.preventDefault(); onNavigate(event.currentTarget.getAttribute('href')!)
-}
-
-/** The settings sub-menu on the left of each administration screen. Below 900 px it folds behind one button. */
-export function SettingsNav({ session, current, language, onNavigate }: { session?: Session | null; current: string; language: Locale; onNavigate: (href: string) => void }) {
-  const c = useManageCopy(language), access = useSettingsAccess(session), [query, setQuery] = useState(''), [open, setOpen] = useState(false)
-  const needle = query.trim().toLocaleLowerCase(language)
-  const categories = visibleSettings(access.granted).map(cat => ({ ...cat, items: cat.items.filter(i => !needle
-    || itemTitle(c, language, i).toLocaleLowerCase(language).includes(needle) || String(catName(c, cat.id)).toLocaleLowerCase(language).includes(needle)) })).filter(cat => cat.items.length > 0)
-  const onClick = go(onNavigate)
-  return <nav className="settings-nav" aria-label={c.settingsNavLabel} data-open={open || undefined}>
-    <button type="button" className="settings-nav__toggle" aria-expanded={open} onClick={() => setOpen(o => !o)}>{c.settingsNavLabel}</button>
-    <div className="settings-nav__panel">
-      <p className="settings-nav__eyebrow">{c.settingsEyebrow}</p>
-      {access.granted.has('admin-dashboard') && <a className="settings-nav__home" href="/app/admin-dashboard" aria-current={current === 'admin-dashboard' ? 'page' : undefined} onClick={onClick}>{c.settingsOverview}</a>}
-      <label className="settings-nav__search"><span className="sr-only">{c.settingsSearch}</span>
-        <input type="search" placeholder={c.settingsSearch} value={query} maxLength={80} onChange={e => setQuery(e.target.value)}/></label>
-      {access.loading ? <p className="settings-nav__note">{c.settingsLoading}</p>
-        : access.failed ? <p className="settings-nav__note">{c.settingsFailed}</p>
-        : categories.length === 0 ? <p className="settings-nav__note">{needle ? c.settingsNoMatch : c.settingsEmpty}</p>
-        : categories.map(cat => { const Icon = cat.icon
-          return <div key={cat.id} className="settings-nav__group" role="group" aria-labelledby={`settings-cat-${cat.id}`}>
-            <p id={`settings-cat-${cat.id}`} className="settings-nav__group-title"><Icon aria-hidden="true" size={16}/>{catName(c, cat.id)}</p>
-            <ul>{cat.items.map(i => <li key={i.id}><a href={i.href} aria-current={i.id === current ? 'page' : undefined} onClick={onClick} data-settings-item={i.id}>{itemTitle(c, language, i)}</a></li>)}</ul>
-          </div> })}
-    </div>
-  </nav>
-}
-
-/** Settings sub-menu + the screen content. */
-export function SettingsLayout({ session, current, language, onNavigate, children }: { session?: Session | null; current: string; language: Locale; onNavigate: (href: string) => void; children: ReactNode }) {
-  return <div className="settings-layout">
-    <SettingsNav session={session} current={current} language={language} onNavigate={onNavigate}/>
-    <div className="settings-layout__content">{children}</div>
-  </div>
 }
 
 /** The settings centre card grid (admin-dashboard). */

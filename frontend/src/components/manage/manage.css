@@ -2,35 +2,6 @@
    Asistan, IsAkisi). Tokens only: light, night and palette aware. Colour never carries meaning alone; UNKNOWN keeps the dashed
    neutral look and is never green. Buttons use :is(.x, #d6) so the shell-wide button rules do not override them. */
 
-/* ---- Settings layout: sub-menu + content ---- */
-.settings-layout { display: grid; grid-template-columns: minmax(220px, 260px) minmax(0, 1fr); gap: 24px; align-items: start; min-width: 0; }
-.settings-layout__content { min-width: 0; }
-.settings-nav { position: sticky; top: 16px; min-width: 0; font-size: 14px; }
-.settings-nav__panel { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--card); color: var(--card-foreground);
-  border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); max-block-size: calc(100vh - 120px); overflow: auto; }
-.settings-nav__eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted-foreground); }
-:is(.settings-nav, #d6) .settings-nav__search input { inline-size: 100%; min-block-size: 36px; padding: 6px 10px; border: 1px solid var(--input); border-radius: var(--radius-field); background: var(--background); color: var(--foreground); font: inherit; }
-.settings-nav__group { display: flex; flex-direction: column; gap: 2px; }
-.settings-nav__group-title { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
-.settings-nav ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
-:is(.settings-nav, #d6) a { display: block; min-block-size: 0; padding: 7px 10px; border: 0; border-radius: var(--radius-tile); background: transparent; box-shadow: none; color: var(--card-foreground);
-  font-size: 14px; font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
-:is(.settings-nav, #d6) a:hover { background: var(--accent); color: var(--accent-foreground); }
-:is(.settings-nav, #d6) a[aria-current="page"] { background: var(--accent); color: var(--accent-foreground); font-weight: 600; box-shadow: inset 3px 0 0 var(--primary); }
-.settings-nav a:focus-visible, .settings-nav__search input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.settings-nav__home { font-weight: 600; }
-.settings-nav__note { margin: 0; color: var(--muted-foreground); font-size: 13px; }
-:is(.settings-nav, #d6) .settings-nav__toggle { display: none; }
-@media (max-width: 900px) {
-  .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .settings-nav { position: static; }
-  :is(.settings-nav, #d6) .settings-nav__toggle { display: inline-flex; align-items: center; min-block-size: 44px; padding: 8px 14px; border: 1px solid var(--border);
-    border-radius: var(--radius-field); background: var(--card); color: var(--card-foreground); font: inherit; font-weight: 600; cursor: pointer; }
-  :is(.settings-nav, #d6) .settings-nav__toggle:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-  .settings-nav:not([data-open]) .settings-nav__panel { display: none; }
-  .settings-nav[data-open] .settings-nav__panel { margin-block-start: 8px; max-block-size: none; }
-}
-
 /* ---- Settings hub card grid ---- */
 .settings-hub { margin-block: 16px; }
 .settings-hub .settings-hub__title { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
@@ -51,7 +22,7 @@
 .drawer-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; min-width: 0; }
 .drawer-layout[data-open] { grid-template-columns: minmax(240px, 1fr) minmax(340px, 440px); }
 .drawer-layout__list { min-width: 0; }
-.settings-layout__content { container-type: inline-size; }
+:has(> .drawer-layout) { container-type: inline-size; }
 @container (max-width: 680px) { .drawer-layout[data-open] { grid-template-columns: minmax(0, 1fr); } .detail-drawer { position: static; max-block-size: none; } }
 @media (max-width: 900px) { .drawer-layout[data-open] { grid-template-columns: minmax(0, 1fr); } }
 table[data-compact] th[scope="row"] :is(button, a) { white-space: normal; overflow-wrap: normal; word-break: normal; text-align: start; }

@@ -3,7 +3,6 @@ import { localizedCopy, localizedText } from '../i18n/messages'
 import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { SettingsLayout } from './SettingsNav'
 import { fillText, useManageCopy } from '../components/manage'
 import { DataTable } from '../components/patterns/DataTable'
 import { StepProgress, type StepState } from '../components/patterns/StepProgress'
@@ -172,7 +171,7 @@ export function UserAdminWorkspace() {
   return <div className="product-shell enterprise-shell user-admin-workspace">
     <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="user-admin-main"/>
     <main id="user-admin-main" tabIndex={-1} aria-busy={loading || cmd.busy} data-testid="user-admin">
-      <SettingsLayout session={user} current="user-admin" language={lang} onNavigate={move}>
+      <>
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span>{t.boundary}</span>}
         actions={<EnterpriseActions>
           {route.view !== 'list' && <Button variant="outline" disabled={cmd.busy} onClick={() => move(base)}>{t.back}</Button>}
@@ -194,7 +193,7 @@ export function UserAdminWorkspace() {
       {!loading && !error && catalog && route.view === 'detail' && access &&
         <MemberDetail t={t} catalog={catalog} access={access} delegations={delegations} active={active} disabled={disabled} run={cmd.run} open={id => move(`${base}/${id}`)}
           issued={issued?.membershipId === access.membership.id ? issued : null} deliveryConfigured={settings?.deliveryConfigured ?? false}/>}
-      </SettingsLayout>
+      </>
     </main>
   </div>
 }
