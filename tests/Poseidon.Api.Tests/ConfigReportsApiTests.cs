@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Poseidon.Api;
@@ -162,6 +163,58 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal((0, manual.Run.Id), (inbox.DueRuns, inbox.Items[0].Id));
         await As(other);
         Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync($"/api/v1/reporting/inbox/{manual.Run.Id}", Ct)).StatusCode);
+    }
+
+    [Fact]
+    [Trait("Requirement", "CONFIG-REPORTS")]
+    public async Task A_due_schedule_is_produced_once_into_the_owners_box_and_archiving_the_report_stops_it()
+    {
+        // Server time is the only clock: the schedule becomes due when the server day passes, not when a client says so.
+        var clock = new MembershipClock(DateTimeOffset.UtcNow);
+        await using var host = Host().WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(clock))); using var c = Client(host);
+        Guid owner = Guid.NewGuid(), other = Guid.NewGuid();
+        string[] rights = ["certificate.read", StandardReports.ExportPermission, TenantDefinitionPolicy.ReadPermission, TenantDefinitionPolicy.DraftPermission];
+        async Task As(Guid actor, params string[] permissions)
+        {
+            var settings = host.Services.GetRequiredService<FederationSettings>();
+            settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions.Where(p => !rights.Contains(p))] };
+            HseActor(host.Services, actor, permissions); await Token(c);
+        }
+        await As(owner, rights);
+        var saved = await RiskOk<ReportDefinitionDto>(await Send(c, "reporting/definitions", new ReportDefinitionCommand(Guid.NewGuid(), null, "FICTIONAL expiry list",
+            StandardReports.CertificateDates, new(["vesselCode", "expiryDate"], null, null, null), [])));
+        var scheduled = await RiskOk<ReportDefinitionDto>(await Send(c, "reporting/definitions/schedules", new ReportScheduleCommand(Guid.NewGuid(), saved.Id, null, "DAILY", 0, null, null, true)));
+        var due = scheduled.Schedule!.NextRunAt;
+        Assert.True(due > clock.Now);
+
+        // Nothing is due yet: the request produces nothing.
+        var early = await RiskOk<ReportInboxDto>(await Send(c, "reporting/inbox/due", new ReportRunCommand(Guid.NewGuid())));
+        Assert.Equal(0, early.DueRuns); Assert.Empty(early.Items);
+
+        // Two server days later one occurrence is due; missed ones are not back-filled.
+        clock.Now = clock.Now.AddDays(2); await Token(c);
+        Assert.Equal(1, (await c.GetFromJsonAsync<ReportInboxDto>("/api/v1/reporting/inbox", Ct))!.DueRuns);
+        var produced = await RiskOk<ReportInboxDto>(await Send(c, "reporting/inbox/due", new ReportRunCommand(Guid.NewGuid())));
+        var run = Assert.Single(produced.Items);
+        Assert.Equal((ReportDesignPolicy.Scheduled, ReportDesignPolicy.Ready, due, saved.Id), (run.Trigger, run.State, run.DueAt!.Value, run.DefinitionId));
+        Assert.Equal(0, produced.DueRuns);
+        var center = (await c.GetFromJsonAsync<ReportCenterDto>("/api/v1/reporting/definitions", Ct))!.Definitions.Single(d => d.Id == saved.Id);
+        Assert.True(center.Schedule!.NextRunAt > clock.Now); Assert.NotNull(center.Schedule.LastRunAt);
+        // Asking again produces nothing new.
+        Assert.Single((await RiskOk<ReportInboxDto>(await Send(c, "reporting/inbox/due", new ReportRunCommand(Guid.NewGuid())))).Items);
+
+        // Only the owner archives; an archived report is no longer produced on schedule and keeps its stored run.
+        await As(other, rights);
+        await AssertCode(await Send(c, $"reporting/definitions/{saved.Id}/archive", new ReportArchiveCommand(center.Version)), HttpStatusCode.NotFound, "resource_not_found");
+        await As(owner, rights);
+        await AssertCode(await Send(c, $"reporting/definitions/{saved.Id}/archive", new ReportArchiveCommand(center.Version + 1u)), HttpStatusCode.Conflict, "version_conflict");
+        var archived = await RiskOk<ReportDefinitionDto>(await Send(c, $"reporting/definitions/{saved.Id}/archive", new ReportArchiveCommand(center.Version)));
+        Assert.Equal((ReportDesignPolicy.Archived, false), (archived.State, archived.Schedule!.Active));
+        Assert.True(archived.Revision > center.Revision);
+        await AssertCode(await Send(c, $"reporting/definitions/{saved.Id}/archive", new ReportArchiveCommand(archived.Version)), HttpStatusCode.Conflict, "invalid_state");
+        clock.Now = clock.Now.AddDays(2); await Token(c);
+        var after = await RiskOk<ReportInboxDto>(await Send(c, "reporting/inbox/due", new ReportRunCommand(Guid.NewGuid())));
+        Assert.Equal((0, run.Id), (after.DueRuns, Assert.Single(after.Items).Id));
     }
 
     [Fact]
