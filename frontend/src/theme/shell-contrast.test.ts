@@ -48,7 +48,7 @@ const protectedScopes = designSystem.filter(rule => rule.declarations['--ring'] 
 // focus styling; only its shell-wide rules are in scope here.
 const shellStylesheets = ['../product/enterprise.css', '../product/design-shell.css', '../product/workspace-context-bar.css',
   '../product/workspace-role-navigation.css', '../product/workspace-vessel-switcher.css', './appearance-controls.css',
-  '../components/LanguageSelector.css', '../components/a11y/form-error-summary.css']
+  '../components/LanguageSelector.css', '../components/a11y/form-error-summary.css', '../components/patterns/patterns.css']
 const focusProperties = ['outline', 'outline-color', 'box-shadow', 'border-color']
 type Consumer = Readonly<{ where: string; token: string; protectedScope: boolean; literalSurface?: string }>
 
@@ -113,6 +113,18 @@ const shellPairs = [
   ['success-text', 'success-surface', 4.5, 'success badge'],
   ['unknown-text', 'unknown-surface', 4.5, 'UNKNOWN badge (dashed, never green)'],
   ['unknown-border', 'card', 3, 'UNKNOWN dashed outline'],
+  // DESIGN-D2-20261206 record patterns (components/patterns/patterns.css)
+  ['accent-foreground', 'accent', 4.5, 'filter chip, current step, selected table row'],
+  ['primary-foreground', 'primary', 4.5, 'current step number'],
+  ['secondary-foreground', 'muted', 4.5, 'segmented control option'],
+  ['card-foreground', 'card', 4.5, 'selected segmented option, saved-view button'],
+  ['success-text', 'success-surface', 4.5, 'done step mark, saved status chip'],
+  ['success-text', 'card', 3, 'done step bar segment'],
+  ['danger-text', 'card', 4.5, 'field error text, invalid field outline'],
+  ['danger-text', 'danger-surface', 4.5, 'blocked step mark, danger tile'],
+  ['unknown-text', 'muted', 4.5, 'neutral record type tile'],
+  ['primary', 'card', 3, 'selected row inline-start line, current step bar'],
+  ['input', 'card', 1.2, 'to-do step ring (decorative, the state is text)'],
 ] as const
 
 const shellRules = [...rules('../product/product.css').filter(rule => rule.selector.startsWith('.product-shell')), ...shellStylesheets.flatMap(file => rules(file))]

@@ -143,3 +143,15 @@ describe('registers of safety events and actions', () => {
     expect(line).toHaveAttribute('data-overdue', 'true'); expect(within(line).getByText('Unsafe condition')).toBeVisible(); expect(within(line).getByRole('button', { name: 'EV-FIC-1' })).toBeVisible()
   })
 })
+
+// DESIGN-D2-20261206: inbox in the shared DataTable; the idea form shows the field error summary on top after a send attempt.
+describe('design patterns (D2)', () => {
+  it('lists ideas in the record table with the state filter as a removable chip and the lifecycle as step progress', async () => {
+    serve(`/app/idea-inbox?id=${id(10)}&state=SUBMITTED`, route => route === 'ideas' ? ideas({ items: [idea({ state: 'SUBMITTED' })] }) : undefined); render(<IdeasWorkspace/>)
+    const region = await screen.findByRole('region', { name: /\(scrollable table\)$/ })
+    expect(region.querySelector('.record-type-tile[data-kind="idea"]')).toHaveAttribute('aria-hidden', 'true')
+    expect(within(screen.getByRole('list', { name: 'Active filters' })).getByRole('button', { name: /^Remove filter/ })).toBeInTheDocument()
+    const steps = document.querySelector<HTMLElement>('[data-slot="step-progress"]')!
+    expect(within(steps).getAllByRole('listitem').map(i => i.getAttribute('data-state'))).toEqual(['done', 'current', 'todo', 'todo'])
+  })
+})

@@ -1,7 +1,6 @@
 /* PTW screens (KayitListe, KayitForm, KararKapisi, TabletGaz patterns) on the design-system tokens. */
 .ptw-workspace .ptw-steps { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-block:12px; }
 .ptw-workspace .ptw-steps ol { display:flex; flex-wrap:wrap; gap:6px; list-style:none; margin:0; padding:0; }
-.ptw-workspace .ptw-steps li[data-stage="current"] button { box-shadow:0 0 0 2px var(--primary); }
 .ptw-workspace .ptw-badges { display:inline-flex; flex-wrap:wrap; gap:6px; align-items:center; }
 .ptw-workspace .ptw-filters { display:flex; flex-wrap:wrap; gap:12px; margin-block:12px; }
 .ptw-workspace .ptw-filters label { display:grid; gap:4px; font-size:13px; color:var(--muted-foreground); }

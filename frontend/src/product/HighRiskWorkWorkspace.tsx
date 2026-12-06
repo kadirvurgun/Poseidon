@@ -10,6 +10,7 @@ import { highRiskTypes, towageApi, type HighRiskPage, type HighRiskRow } from '.
 import './tug.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
+import { DataTable, RecordTypeTile, patternText, type FilterChip } from '../components/patterns';
 
 const copy = localizedCopy('HighRiskWork_tsx_copy');
 type Copy = (typeof copy)[AppLocale];
@@ -64,6 +65,14 @@ export function HighRiskWorkWorkspace() {
     const target = href({ ...route, offset: 0, ...next }); history.pushState(null, '', target); setRoute(highRiskRoute(window.location.href)); setOpen('');
   };
   const vessels = page?.vessels.filter(v => !route.companyId || v.companyId === route.companyId) ?? [];
+  // Active filters as removable chips; removing one is a local route change, so "Undo" restores the previous filter.
+  const chips: FilterChip[] = [
+    ...(route.companyId ? [{ key: 'fleet', label: `${t.fleet}: ${page?.fleets.find(f => f.id === route.companyId)?.name ?? t.all}`, onRemove: () => go({ companyId: '', vesselId: '' }), onRestore: () => go({ companyId: route.companyId, vesselId: route.vesselId }) }] : []),
+    ...(route.vesselId ? [{ key: 'vessel', label: `${t.vessel}: ${page?.vessels.find(v => v.id === route.vesselId)?.code ?? t.all}`, onRemove: () => go({ vesselId: '' }), onRestore: () => go({ vesselId: route.vesselId }) }] : []),
+    ...(route.workType ? [{ key: 'type', label: `${t.workType}: ${label(t, 'type_' + route.workType)}`, onRemove: () => go({ workType: '' }), onRestore: () => go({ workType: route.workType }) }] : []),
+  ];
+  const view = new URLSearchParams(Object.entries({ companyId: route.companyId, vesselId: route.vesselId, workType: route.workType }).filter(([, v]) => v)).toString();
+  const applyView = (value: string) => { const v = highRiskRoute('/app/high-risk-work?' + value); if (!v.invalid) go({ companyId: v.companyId, vesselId: v.vesselId, workType: v.workType }); };
   return <div className="product-shell enterprise-shell tug-workspace">
     <EnterpriseChrome session={user} vessel={route.vesselId || null} language={lang} onLanguageChange={language} onNavigate={h => window.location.assign(h)} title={t.title} mainId="high-risk-main"/>
     <main id="high-risk-main" tabIndex={-1} aria-busy={loading}>
@@ -83,9 +92,11 @@ export function HighRiskWorkWorkspace() {
       {!loading && !error && page && <>
         <p><small>{t.evaluatedAt}: <DateTimeText value={page.evaluatedAt}/> · {t.coverage}: {page.coverage.map(c => <code key={c}>{c} </code>)}</small></p>
         {page.items.length === 0 ? <p role="status">{t.empty}</p> :
+          <DataTable id="high-risk-work" label={t.title} chips={chips} savedView={{ current: view, apply: applyView }} footer={patternText('rowCount', { count: page.items.length })}>
           <table className="high-risk-table"><thead><tr>{[t.colWork, t.colVessel, t.colType, t.colStart, t.colRisk, t.colPermit, t.colBarrier, t.colCrew, t.colEquipment, t.colNext, t.colOwner, t.why]
             .map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
-            <tbody>{page.items.map(r => <Row key={`${r.workKind}:${r.workId}`} row={r} t={t} open={open === r.workId} toggle={() => setOpen(open === r.workId ? '' : r.workId)}/>)}</tbody></table>}
+            <tbody>{page.items.map(r => <Row key={`${r.workKind}:${r.workId}`} row={r} t={t} open={open === r.workId} toggle={() => setOpen(open === r.workId ? '' : r.workId)}/>)}</tbody></table>
+          </DataTable>}
         <nav aria-label={t.title}>
           <Button type="button" variant="outline" disabled={route.offset === 0} onClick={() => go({ offset: Math.max(0, route.offset - page.limit) })}>{t.previous}</Button>
           <Button type="button" variant="outline" disabled={!page.hasMore} onClick={() => go({ offset: route.offset + page.limit })}>{t.next}</Button>
@@ -95,9 +106,9 @@ export function HighRiskWorkWorkspace() {
 
 function Row({ row, t, open, toggle }: { row: HighRiskRow; t: Copy; open: boolean; toggle: () => void }) {
   return <>
-    <tr data-critical={row.criticalBlockers > 0} data-work-kind={row.workKind}>
-      <td><a href={row.link}>{row.workRef}</a>{row.criticalBlockers > 0 && <> <Badge tone="danger">{t.critical}: {row.criticalBlockers}</Badge></>}
-        {row.reviewItems > 0 && <> <Badge tone="warning">{t.review}: {row.reviewItems}</Badge></>}</td>
+    <tr data-critical={row.criticalBlockers > 0} data-work-kind={row.workKind} data-selected={open || undefined}>
+      <td><span className="record-cell"><RecordTypeTile kind="highRisk"/><span><a href={row.link}>{row.workRef}</a>{row.criticalBlockers > 0 && <> <Badge tone="danger">{t.critical}: {row.criticalBlockers}</Badge></>}
+        {row.reviewItems > 0 && <> <Badge tone="warning">{t.review}: {row.reviewItems}</Badge></>}</span></span></td>
       <td>{row.vesselCode}</td><td>{label(t, 'type_' + row.workType)}</td>
       <td>{row.plannedStart ? <DateTimeText value={row.plannedStart}/> : t.notPlanned}</td>
       <td><StateCell state={row.riskState} t={t}/></td><td><StateCell state={row.permitState} t={t}/></td><td><StateCell state={row.criticalBarrierState} t={t}/></td>

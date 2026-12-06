@@ -121,3 +121,24 @@ describe('screens', () => {
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled()
   })
 })
+
+// DESIGN-D2-20261206: register in the shared DataTable; step progress keeps the open screen and the server stage apart.
+describe('design patterns (D2)', () => {
+  it('shows the register in the record table with filter chips and the permit tile', async () => {
+    open(`/app/ptw-center?vessel=${techVessel}&stage=APPROVAL`, permit())
+    const region = await screen.findByRole('region', { name: 'Permit register (scrollable table)' })
+    expect(region.firstElementChild?.tagName).toBe('TABLE')
+    expect(within(region).getByRole('button', { name: 'FICTIONAL-PTW-1' }).closest('td')?.querySelector('.record-type-tile')).toHaveAttribute('aria-hidden', 'true')
+    const chips = screen.getByRole('list', { name: 'Active filters' })
+    expect(within(chips).getByRole('button', { name: /Remove filter Stage/ })).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'Row density' })).toBeInTheDocument()
+  })
+  it('marks the record stage as the current step and the open screen as the page, never a later step as done', async () => {
+    open(`/app/ptw-gas-check?vessel=${techVessel}&permit=${permitId}`, permit())
+    const nav = await screen.findByRole('navigation', { name: /steps/i })
+    const items = within(nav).getAllByRole('listitem')
+    expect(items.map(i => i.getAttribute('data-state'))).toEqual(['done', 'done', 'done', 'done', 'current', 'todo'])
+    expect(items[4]).toHaveAttribute('aria-current', 'step')
+    expect(within(items[3]).getByRole('button')).toHaveAttribute('aria-current', 'page')
+  })
+})

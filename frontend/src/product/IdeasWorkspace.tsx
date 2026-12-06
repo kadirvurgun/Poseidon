@@ -8,6 +8,7 @@ import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { useCommand, useOffline, usePageRoute } from './follow-up-view'
 import { benefitUnits, decodeIdea, emptyBenefit, emptyIdea, ideaAreas, ideaDecisions, ideaStates, maxScore, minScore, readIdeas, type Idea, type IdeaBenefit, type IdeaContent, type Ideas } from './ideas-risk-api'
+import { DataTable, RecordForm, RecordFormActions, RecordSummaryPanel, RecordTypeTile, patternText, type FilterChip } from '../components/patterns'
 import { CommandState, Facts, ReadState, showDay, showInstant, showNumber, StatusBadge, Steps, ideasRiskCopy, word, type IdeasRiskCopy } from './ideas-risk-view'
 
 // idea-inbox (KayitListe), idea-new (KayitForm; tablet: TabletRamak), idea-evaluation (KararKapisi), idea-benefit (Olcum) and idea-history
@@ -52,7 +53,8 @@ export function IdeasWorkspace() {
   const data = loaded?.data, idea = data?.items.find(i => i.id === id) ?? null, busy = command.busy || offline || command.pending !== null
   const me = loaded?.user.actorId ?? null
 
-  return <>
+  // DESIGN-D2: the shared shell wrapper (layout + U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="ideas-main"/>
     <main id="ideas-main" tabIndex={-1} className="ir-page" data-testid={`idea-${view}`}>
       <EnterprisePageHeader eyebrow={t.ideasEyebrow} title={title} description={word(t, 'viewText_', view)} actions={data && <EnterpriseActions>
@@ -70,7 +72,7 @@ export function IdeasWorkspace() {
         : view === 'benefit' ? <Benefit key={`${idea.id}:${idea.version}`} t={t} language={language} idea={idea} busy={busy} send={send}/>
         : <History t={t} language={language} idea={idea} me={me} go={go}/>}
     </main>
-  </>
+  </div>
 }
 
 const who = (t: IdeasRiskCopy, id: string | null, me: string | null) => id === null ? t.hiddenName : id === me ? t.you : t.anotherPerson
@@ -78,6 +80,11 @@ const who = (t: IdeasRiskCopy, id: string | null, me: string | null) => id === n
 function Inbox({ t, language, data, route, me, go, busy, send }: { t: IdeasRiskCopy; language: string; data: Ideas; route: Route; me: string | null; go: (href: string) => void; busy: boolean; send: Send }) {
   const rows = data.items.filter(i => (route.state === null || i.state === route.state) && (route.area === null || i.content.area === route.area)), chosen = data.items.find(i => i.id === route.id)
   const filter = (key: 'state' | 'area', value: string) => go(ideaHref('inbox', route.id, { ...(route.state && key !== 'state' ? { state: route.state } : {}), ...(route.area && key !== 'area' ? { area: route.area } : {}), ...(value ? { [key]: value } : {}) }))
+  const keep = (key: 'state' | 'area') => route[key] ?? ''
+  const chips: FilterChip[] = [
+    ...(route.state ? [{ key: 'state', label: `${t.state}: ${word(t, 'st_', route.state)}`, onRemove: () => filter('state', ''), onRestore: () => filter('state', keep('state')) }] : []),
+    ...(route.area ? [{ key: 'area', label: `${t.area}: ${word(t, 'ar_', route.area)}`, onRemove: () => filter('area', ''), onRestore: () => filter('area', keep('area')) }] : []),
+  ]
   return <div className="ir-layout">
     <section className="ir-panel" aria-label={t.ideaList}>
       <EnterpriseToolbar className="ir-filters" aria-label={t.filters}>
@@ -85,11 +92,11 @@ function Inbox({ t, language, data, route, me, go, busy, send }: { t: IdeasRiskC
         <label>{t.area} <select value={route.area ?? ''} onChange={e => filter('area', e.target.value)}><option value="">{t.all}</option>{ideaAreas.map(a => <option key={a} value={a}>{word(t, 'ar_', a)}</option>)}</select></label>
       </EnterpriseToolbar>
       {rows.length === 0 ? <StateMessage kind="empty" title={data.items.length ? t.noMatch : t.noIdeas}>{data.canSubmit ? t.noIdeasText : null}</StateMessage>
-        : <table className="ir-table"><thead><tr><th scope="col">{t.code}</th><th scope="col">{t.titleField}</th><th scope="col">{t.area}</th><th scope="col">{t.submitter}</th><th scope="col">{t.state}</th><th scope="col">{t.updated}</th></tr></thead>
+        : <DataTable id="idea-inbox" label={t.ideaList} chips={chips} footer={patternText('rowCount', { count: rows.length })}><table className="ir-table"><thead><tr><th scope="col">{t.code}</th><th scope="col">{t.titleField}</th><th scope="col">{t.area}</th><th scope="col">{t.submitter}</th><th scope="col">{t.state}</th><th scope="col">{t.updated}</th></tr></thead>
           <tbody>{rows.map(i => <tr key={i.id} aria-selected={i.id === route.id}>
-            <td><Button variant="link" onClick={() => go(ideaHref('inbox', i.id, { ...(route.state ? { state: route.state } : {}), ...(route.area ? { area: route.area } : {}) }))}>{i.code}</Button></td>
+            <td><span className="record-cell"><RecordTypeTile kind="idea"/><Button variant="link" onClick={() => go(ideaHref('inbox', i.id, { ...(route.state ? { state: route.state } : {}), ...(route.area ? { area: route.area } : {}) }))}>{i.code}</Button></span></td>
             <td>{i.content.title ?? t.untitled}</td><td>{word(t, 'ar_', i.content.area)}</td><td>{who(t, i.submitterId, me)}</td><td><StatusBadge t={t} prefix="st_" code={i.state}/></td>
-            <td>{showInstant(language, i.history[0]?.savedAt ?? '')}</td></tr>)}</tbody></table>}
+            <td>{showInstant(language, i.history[0]?.savedAt ?? '')}</td></tr>)}</tbody></table></DataTable>}
       {data.more && <p className="ir-note">{t.newestOnly}</p>}
     </section>
     {chosen && <aside className="ir-panel ir-side" aria-labelledby="idea-side-title">
@@ -132,7 +139,7 @@ const tidy = (v: string | null) => v?.trim() ? v.trim() : null
 
 function IdeaForm({ t, language, data, record, busy, send }: { t: IdeasRiskCopy; language: string; data: Ideas; record: Idea | null; busy: boolean; send: Send }) {
   const [id] = useState(() => record?.id ?? crypto.randomUUID()), [content, setContent] = useState<IdeaContent>(record?.content ?? emptyIdea()), [estimate, setEstimate] = useState<IdeaBenefit>(record?.benefit ?? emptyBenefit())
-  const [company, setCompany] = useState(record?.company.id ?? (data.companies.length === 1 ? data.companies[0].id : '')), [vessel, setVessel] = useState(record?.vesselId ?? ''), [tried, setTried] = useState(false)
+  const [company, setCompany] = useState(record?.company.id ?? (data.companies.length === 1 ? data.companies[0].id : '')), [vessel, setVessel] = useState(record?.vesselId ?? ''), [tried, setTried] = useState(false), [attempt, setAttempt] = useState(0)
   const set = (part: Partial<IdeaContent>) => setContent(c => ({ ...c, ...part })), errors = useMemo(() => ideaErrors(content, data.anonymityAllowed), [content, data.anonymityAllowed])
   const shown = (field: string) => tried && errors[field] ? errors[field] : null, vessels = data.vessels.filter(v => v.companyId === company)
   const body = (version: number) => ({ expectedVersion: version, companyId: company, vesselId: vessel || null, content: { ...content, title: tidy(content.title), problem: tidy(content.problem), proposal: tidy(content.proposal), expectedBenefit: tidy(content.expectedBenefit) },
@@ -140,7 +147,15 @@ function IdeaForm({ t, language, data, record, busy, send }: { t: IdeasRiskCopy;
   if (!data.canSubmit) return <StateMessage kind="denied" title={t.denied}>{t.noSubmitRight}</StateMessage>
   const error = (field: string) => shown(field) && <span className="ir-field-error" id={`idea-${field}-error`} role="alert">{word(t, 'err_', shown(field)![0])}</span>
   const aria = (field: string) => ({ 'aria-invalid': shown(field) ? true : undefined, 'aria-describedby': shown(field) ? `idea-${field}-error` : undefined })
-  return <form className="ir-panel ir-form ir-form-tablet" aria-label={t.ideaForm} onSubmit={e => e.preventDefault()} noValidate>
+  // Field error summary on top (errors: {fieldPath: [code]}), each entry linked to its field.
+  const fieldLabels: Record<string, string> = { title: t.titleField, area: t.area, problem: t.problem, proposal: t.proposal, anonymous: t.anonymous }
+  const summary = tried ? Object.entries(errors).map(([field, codes]) => ({ fieldId: `idea-${field}`, label: fieldLabels[field] ?? field, message: word(t, 'err_', codes[0]) })) : []
+  return <RecordForm label={t.ideaForm} errors={summary} errorAttempt={attempt}
+    status={record ? { text: <>{patternText('savedAt')} · {showInstant(language, record.history[0]?.savedAt ?? '')}</>, tone: 'success' } : { text: patternText('notSaved'), tone: 'unknown' }}
+    aside={<RecordSummaryPanel title={patternText('checks')} items={[
+      Object.keys(errors).length ? { key: 'missing', text: patternText('missingCount', { count: Object.keys(errors).length }), tone: 'warning' } : { key: 'ready', text: patternText('readyToSubmit'), tone: 'info' },
+      { key: 'anonymous', text: data.anonymityAllowed ? t.anonymousAllowed : t.anonymousNotAllowed, tone: 'neutral' }]}/>}>
+  <form className="ir-panel ir-form ir-form-tablet" aria-label={t.ideaForm} onSubmit={e => e.preventDefault()} noValidate>
     <Steps t={t} steps={lifecycle} current={0} label={t.lifecycle}/>
     <p className="ir-note" role="note">{t.ideaFormNote}</p>
     <EnterpriseFormGrid disabled={busy}>
@@ -164,13 +179,11 @@ function IdeaForm({ t, language, data, record, busy, send }: { t: IdeasRiskCopy;
       </div>
     </EnterpriseFormGrid>
     {record && record.missing.length > 0 && <StateMessage kind="info" title={t.stillMissing}>{record.missing.map(m => word(t, 'miss_', m)).join(', ')}</StateMessage>}
-    <EnterpriseActions>
-      <Button variant="outline" disabled={busy || !company} onClick={() => send('PUT', id, body(record?.version ?? 0))}>{t.saveDraft}</Button>
-      {record && <Button disabled={busy} onClick={() => { setTried(true); if (Object.keys(errors).length === 0 && record.canSubmit) send('POST', `${id}/submit`, { expectedVersion: record.version }) }}>{t.send}</Button>}
-    </EnterpriseActions>
+    <RecordFormActions draft={<Button variant="outline" disabled={busy || !company} onClick={() => send('PUT', id, body(record?.version ?? 0))}>{t.saveDraft}</Button>}
+      submit={record && <Button disabled={busy} onClick={() => { setTried(true); setAttempt(n => n + 1); if (Object.keys(errors).length === 0 && record.canSubmit) send('POST', `${id}/submit`, { expectedVersion: record.version }) }}>{t.send}</Button>}/>
     {!record && <p className="ir-note">{t.saveFirst}</p>}
     {record && <p className="ir-note">{t.savedAt}: {showInstant(language, record.history[0]?.savedAt ?? '')}</p>}
-  </form>
+  </form></RecordForm>
 }
 
 function Evaluation({ t, language, data, idea, busy, send }: { t: IdeasRiskCopy; language: string; data: Ideas; idea: Idea; busy: boolean; send: Send }) {

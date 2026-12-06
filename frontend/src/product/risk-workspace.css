@@ -12,7 +12,7 @@
 .risk-workspace .risk-banner { margin-block:12px; padding:12px 16px; border:1px solid var(--warning-border); border-radius:max(0px, calc(8px + var(--radius-delta))); background:var(--warning-surface); }
 .risk-workspace .risk-gate-notice, .risk-workspace .risk-note { color:var(--muted-foreground); font-size:13px; }
 .risk-workspace .risk-field { display:grid; gap:6px; margin-block:10px; min-width:0; }
-.risk-workspace .risk-field input, .risk-workspace .risk-field select, .risk-workspace .risk-field textarea { width:100%; min-width:0; }
+.risk-workspace .risk-field input:not([type="checkbox"]):not([type="radio"]), .risk-workspace .risk-field select, .risk-workspace .risk-field textarea { width:100%; min-width:0; }
 .risk-workspace .risk-field small { color:var(--muted-foreground); }
 .risk-workspace .risk-check { display:inline-flex; gap:6px; align-items:center; margin-inline-end:12px; }
 .risk-workspace .risk-facts { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:6px 16px; }
@@ -24,3 +24,6 @@
 .risk-workspace code { white-space:normal; overflow-wrap:anywhere; }
 @media(max-width:800px) { .risk-workspace .risk-layout { grid-template-columns:minmax(0,1fr); } .risk-workspace .risk-panel { padding:14px; } }
 .risk-workspace .risk-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* DESIGN-D2: radios and checkboxes in a choice label keep their own size next to the text (no stretched controls on phones). */
+.risk-workspace .risk-check { justify-content: flex-start; min-width: 0; }
+.risk-workspace .risk-check > input:is([type="radio"], [type="checkbox"]) { flex: 0 0 auto; inline-size: 20px; block-size: 20px; min-height: 20px; min-width: 20px; margin: 0; }

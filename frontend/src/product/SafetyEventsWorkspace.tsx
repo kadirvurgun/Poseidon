@@ -20,6 +20,7 @@ import './tug.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { presentTitle } from '../lib/synthetic-text';
+import { DataTable, RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, RecordTypeTile, StepProgress, linearSteps, patternText, type RecordKind } from '../components/patterns';
 
 export const safetyCopy = localizedCopy('SafetyEvents_tsx_copy');
 export type Copy = (typeof safetyCopy)[AppLocale];
@@ -172,6 +173,16 @@ function BlockerSummary({ page, t }: { page: Page; t: Copy }) {
   </section>;
 }
 
+// The record type tile repeats the category the row already names (decorative).
+const eventKind = (category: string | null): RecordKind => category === 'NEAR_MISS' ? 'nearMiss' : category === 'INCIDENT' || category === 'ACCIDENT' ? 'incident'
+  : category === 'OBSERVATION' ? 'observation' : category === 'UNSAFE_ACT' || category === 'UNSAFE_CONDITION' ? 'unsafe' : category === 'DEFECT' ? 'defect' : 'event';
+// Record flow: the server state places the event; a returned report is back with the reporter (draft step), a withdrawn one has no flow.
+const eventFlow = ['DRAFT', 'SUBMITTED', 'TRIAGED', 'INVESTIGATING', 'ACTION_TRACKING', 'CLOSED'] as const;
+export function eventSteps(event: Pick<SafetyEvent, 'state' | 'investigationRequired'>, t: Copy) {
+  const flow = eventFlow.filter(s => s !== 'INVESTIGATING' || event.investigationRequired !== 'NO');
+  const at = event.state === 'RETURNED' ? 'DRAFT' : event.state;
+  return linearSteps(flow, (flow as readonly string[]).includes(at) ? at as typeof flow[number] : null, s => label(t, 's_' + s), { finished: event.state === 'CLOSED' });
+}
 const groupTabs: (CategoryGroup | null)[] = [null, ...Object.keys(categoryGroups) as CategoryGroup[]];
 function EventList({ t, page, mine, setMine, open, create, group = null, setGroup = () => {} }: { t: Copy; page: Page; mine: boolean; setMine: (v: boolean) => void; open: (id: string) => void; create: () => void
   group?: CategoryGroup | null; setGroup?: (g: CategoryGroup | null) => void }) {
@@ -180,18 +191,25 @@ function EventList({ t, page, mine, setMine, open, create, group = null, setGrou
     <nav className="safety-tabs" aria-label={t.registerTabs}>{groupTabs.map(g => <Button key={g ?? 'ALL'} type="button" variant={g === group ? 'default' : 'outline'} aria-pressed={g === group}
       data-group={g ?? 'ALL'} onClick={() => setGroup(g)}>{label(t, 'grp_' + (g ?? 'ALL'))}</Button>)}</nav>
     {group === 'UNSAFE' && <p role="note" className="safety-note">{t.blameFree}</p>}
-    <div className="safety-toolbar">
+    {page.items.length === 0 ? <><div className="safety-toolbar">
       {page.capabilities.canReport && <Button type="button" onClick={create}>{t.report}</Button>}
       {page.capabilities.canRead && <label><input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)}/> {t.mineOnly}</label>}
-    </div>
-    {page.items.length === 0 ? <p role="status">{t.empty}</p> :
+    </div><p role="status">{t.empty}</p></> :
+      <DataTable id="safety-events" label={t.listHeading} footer={patternText('rowCount', { count: page.items.length })}
+        filters={<div className="safety-toolbar">
+          {page.capabilities.canReport && <Button type="button" onClick={create}>{t.report}</Button>}
+          {page.capabilities.canRead && <label><input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)}/> {t.mineOnly}</label>}
+        </div>}
+        chips={group ? [{ key: 'group', label: label(t, 'grp_' + group), onRemove: () => setGroup(null), onRestore: () => setGroup(group) }] : undefined}
+        savedView={{ current: group ?? '', apply: value => setGroup(isCategoryGroup(value) ? value : null) }}>
       <table><thead><tr>{[t.colNo, t.colCategory, t.colSummary, t.colOccurred, t.colSeverity, t.colState].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
         <tbody>{page.items.map(i => <tr key={i.id} data-mine={i.mine}>
-          <td><a href={`?event=${i.id}`} onClick={e => { e.preventDefault(); open(i.id); }}>{i.eventNo}</a>{i.reportingMode === 'CONFIDENTIAL' && <> <Badge tone="neutral">{t.m_CONFIDENTIAL}</Badge></>}
-            {i.origin === 'OFFLINE' && <> <Badge tone="neutral">{t.originOffline}</Badge></>}</td>
+          <td><span className="record-cell"><RecordTypeTile kind={eventKind(i.category)}/><span className="record-cell__text"><span><a href={`?event=${i.id}`} onClick={e => { e.preventDefault(); open(i.id); }}>{i.eventNo}</a>{i.reportingMode === 'CONFIDENTIAL' && <> <Badge tone="neutral">{t.m_CONFIDENTIAL}</Badge></>}
+            {i.origin === 'OFFLINE' && <> <Badge tone="neutral">{t.originOffline}</Badge></>}</span></span></span></td>
           <td>{i.category ? label(t, 'cat_' + i.category) : '—'}</td><td>{i.summary ?? '—'}</td>
           <td>{i.occurredAt ? <DateTimeText value={i.occurredAt}/> : i.occurrenceDate ?? (i.occurrencePrecision ? label(t, 'p_' + i.occurrencePrecision) : '—')}</td>
-          <td>{i.severity ? <Tone value={i.severity} t={t} prefix="sev_"/> : t.severityHidden}</td><td><Tone value={i.state} t={t} prefix="s_"/></td></tr>)}</tbody></table>}
+          <td>{i.severity ? <Tone value={i.severity} t={t} prefix="sev_"/> : t.severityHidden}</td><td><Tone value={i.state} t={t} prefix="s_"/></td></tr>)}</tbody></table>
+      </DataTable>}
   </section>;
 }
 
@@ -226,19 +244,22 @@ function DraftEditor({ t, value, onChange, disabled }: { t: Copy; value: DraftFi
 export function CaptureForm({ t, busy, onCreate, confidential, category = null }: { t: Copy; busy: boolean; confidential?: true; category?: string | null; onCreate: (mode: string, fields: DraftFields, contact: string | null) => void }) {
   const [fields, setFields] = useState(() => ({ ...emptyDraft(), category })), [mode, setMode] = useState<'NAMED' | 'CONFIDENTIAL'>(confidential ? 'CONFIDENTIAL' : 'NAMED'), [contact, setContact] = useState('IN_APP_FOLLOW_UP');
   const missing = missingFields(fields);
-  return <form aria-label={t.captureHeading} onSubmit={e => { e.preventDefault(); onCreate(mode, fields, mode === 'CONFIDENTIAL' ? contact : null); }}>
+  return <RecordForm label={t.captureHeading} status={{ text: patternText('notSaved'), tone: 'unknown' }} policyNote
+    aside={<RecordSummaryPanel title={patternText('checks')} items={[missing.length > 0 ? { key: 'missing', text: patternText('missingCount', { count: missing.length }), tone: 'warning' }
+      : { key: 'complete', text: patternText('readyToSubmit'), tone: 'info' }, { key: 'mode', text: mode === 'CONFIDENTIAL' ? t.m_CONFIDENTIAL : t.m_NAMED, tone: 'neutral' }]}/>}>
+  <form aria-label={t.captureHeading} onSubmit={e => { e.preventDefault(); onCreate(mode, fields, mode === 'CONFIDENTIAL' ? contact : null); }}>
     <h2>{t.captureHeading}</h2>
-    <fieldset disabled={busy}><legend>{t.modeLegend}</legend>
+    <fieldset disabled={busy} className="record-form-section"><legend className="record-form-section__title">{t.modeLegend}</legend>
       {!confidential && <label><input type="radio" name="se-mode" checked={mode === 'NAMED'} onChange={() => setMode('NAMED')}/> {t.m_NAMED}</label>}
       <label><input type="radio" name="se-mode" checked={mode === 'CONFIDENTIAL'} onChange={() => setMode('CONFIDENTIAL')}/> {t.m_CONFIDENTIAL}</label>
       <p><small>{mode === 'CONFIDENTIAL' ? t.confidentialHint : t.namedHint} {t.anonymousUnavailable}</small></p>
       {mode === 'CONFIDENTIAL' && <><label htmlFor="se-contact">{t.contactLegend}</label>
         <select id="se-contact" value={contact} onChange={e => setContact(e.target.value)}><option value="IN_APP_FOLLOW_UP">{t.contact_IN_APP_FOLLOW_UP}</option><option value="NONE">{t.contact_NONE}</option></select></>}
     </fieldset>
-    <DraftEditor t={t} value={fields} onChange={setFields} disabled={busy}/>
+    <RecordFormSection title={patternText('details')}><DraftEditor t={t} value={fields} onChange={setFields} disabled={busy}/></RecordFormSection>
     {missing.length > 0 && <p role="note">{t.draftIncomplete}: {missing.map(m => label(t, 'f_' + m)).join(', ')}</p>}
-    <Button type="submit" disabled={busy}>{t.saveDraft}</Button>
-  </form>;
+    <RecordFormActions draft={<Button type="submit" disabled={busy}>{t.saveDraft}</Button>}/>
+  </form></RecordForm>;
 }
 
 type Run = (command: Command, after?: (value: unknown) => void) => Promise<void>;
@@ -250,10 +271,11 @@ export function EventDetail({ t, vessel, event, busy, run, back }: { t: Copy; ve
   const [fields, setFields] = useState(event.fields), [reason, setReason] = useState(''), [lang] = useAppLanguage();
   // Only a reader of events may see the accounts; a reporter without that right still sees their own report.
   const people = useHrData(`safety-people:${vessel}`, signal => event.effectiveness === 'WITHHELD' ? Promise.resolve([]) : evidenceApi.people(vessel, signal)).data ?? null;
-  const ok = (r: string) => r.trim().length >= 10;
+  const ok = (r: string) => r.trim().length >= 10, dirty = JSON.stringify(fields) !== JSON.stringify(event.fields);
   return <article aria-label={event.eventNo} data-state={event.state}>
     <p><Button type="button" variant="ghost" onClick={back}>{t.back}</Button></p>
     <h2>{event.eventNo} <Tone value={event.state} t={t} prefix="s_"/></h2>
+    {event.state !== 'WITHDRAWN' && <StepProgress label={patternText('lifecycle')} steps={eventSteps(event, t)}/>}
     <dl className="safety-facts">
       <dt>{t.reporter}</dt><dd data-testid="reporter">{event.reportingMode === 'CONFIDENTIAL' ? (event.reporter.isCurrentActor ? t.reporterYouProtected : t.reporterProtected)
         : event.reporter.isCurrentActor ? t.reporterYou : personText(event.reporter.actorId, people, lang)}</dd>
@@ -264,14 +286,18 @@ export function EventDetail({ t, vessel, event, busy, run, back }: { t: Copy; ve
       <dt>{t.closure}</dt><dd>{event.state === 'CLOSED' ? <><Tone value="CLOSED" t={t} prefix="s_"/> {event.closedAt && <DateTimeText value={event.closedAt}/>}{event.closureReason && <> · {event.closureReason}</>}{event.closedBy && <> · {personText(event.closedBy, people, lang)}</>}</> : t.notClosed}</dd>
     </dl>
     <p><small>{t.closedNotEffective}</small></p>
-    {event.can.edit ? <form aria-label={t.editHeading} onSubmit={e => { e.preventDefault(); void run(safetyApi.update(vessel, event, fields)); }}>
+    {event.can.edit ? <RecordForm label={t.editHeading} policyNote
+      status={dirty ? { text: patternText('unsaved'), tone: 'warning' } : { text: <>{patternText('savedAt')} · <DateTimeText value={event.savedAt}/></>, tone: 'success' }}
+      aside={<RecordSummaryPanel title={patternText('checks')} items={[event.missing.length > 0 ? { key: 'missing', text: patternText('missingCount', { count: event.missing.length }), tone: 'warning' }
+        : { key: 'complete', text: patternText('readyToSubmit'), tone: 'info' }]}/>}>
+    <form aria-label={t.editHeading} onSubmit={e => { e.preventDefault(); void run(safetyApi.update(vessel, event, fields)); }}>
       <DraftEditor t={t} value={fields} onChange={setFields} disabled={busy}/>
       {event.missing.length > 0 && <p role="note">{t.draftIncomplete}: {event.missing.map(m => label(t, 'f_' + m)).join(', ')}</p>}
-      <Button type="submit" disabled={busy}>{t.saveDraft}</Button>{' '}
-      <Button type="button" disabled={busy || !event.can.submit || JSON.stringify(fields) !== JSON.stringify(event.fields)} onClick={() => void run(safetyApi.submit(vessel, event))}>{t.submit}</Button>
+      <RecordFormActions draft={<Button type="submit" disabled={busy}>{t.saveDraft}</Button>}
+        submit={<Button type="button" disabled={busy || !event.can.submit || dirty} onClick={() => void run(safetyApi.submit(vessel, event))}>{t.submit}</Button>}/>
       {event.can.withdraw && <><Reason id="se-withdraw" labelText={t.withdrawReason} value={reason} onChange={setReason}/>
         <Button type="button" variant="destructive" disabled={busy || !ok(reason)} onClick={() => void run(safetyApi.withdraw(vessel, event, reason))}>{t.withdraw}</Button></>}
-    </form> : <dl className="safety-facts">
+    </form></RecordForm> : <dl className="safety-facts">
       <dt>{t.f_category}</dt><dd>{event.fields.category ? label(t, 'cat_' + event.fields.category) : '—'}</dd>
       <dt>{t.f_occurrence_precision}</dt><dd>{event.fields.occurrencePrecision ? label(t, 'p_' + event.fields.occurrencePrecision) : '—'} {event.fields.occurredAt ?? event.fields.occurrenceDate ?? event.fields.occurrenceUnknownReason ?? ''}</dd>
       <dt>{t.f_operation_context}</dt><dd>{event.fields.operationContext ? label(t, 'ctx_' + event.fields.operationContext) : '—'}</dd>
