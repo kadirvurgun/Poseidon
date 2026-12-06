@@ -21,7 +21,7 @@ it('U-22 keeps UAT and pilot screens out of the product sections, in a separate 
 it('U-01 finds the page that delivers an analysis screen by its analysis name', async () => {
   const user = userEvent.setup()
   render(<EnterpriseSidebarNav items={items} currentKey="people-workspace" language="en" onNavigate={vi.fn()} />)
-  await user.type(screen.getByRole('searchbox'), 'Position definitions')
+  await user.type(screen.getByRole('searchbox'), 'Employment history')
   expect(screen.getByRole('button', { name: 'People and organisation' })).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Events and near misses' })).not.toBeInTheDocument()
   await user.clear(screen.getByRole('searchbox'))

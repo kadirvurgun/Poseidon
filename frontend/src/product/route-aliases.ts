@@ -50,14 +50,12 @@ export const aliasRoutes: Record<string, Alias> = {
   'audit-log': (rest, params) => { const vessel = vesselOf(rest, params); return vessel ? `/app/audit?vesselId=${vessel}` : '/app/audit' },
   // İK → Personel ve organizasyon, atama, yetkinlik ve vardiya ekranları.
   'personnel-register': fixedPage('/app/people-workspace'),
-  'position-definitions': fixedPage('/app/people-workspace/positions'),
-  'employment-history': fixedPage('/app/people-workspace'),
+  // Employment history = the person card (every employment with its period and state) and the employment card (placements,
+  // contracts, transfers, exit plans and the state history). With a person the card of that person opens.
+  'employment-history': (rest, params) => { const value = rest[0] ?? params.get('person') ?? ''; return isGuid(value) ? `/app/people-workspace/${value.toLowerCase()}` : '/app/people-workspace' },
   'onboard-offboard': (rest, params) => { const vessel = vesselOf(rest, params); return vessel ? `/app/crew-assignments?vesselId=${vessel}` : '/app/crew-assignments' },
-  'training-plan': pathVessel('/app/training-position-matrix'),
-  'crew-qualification-review': pathVessel('/app/crew-eligibility'),
   'watch-rest-register': pathVessel('/app/watchkeeping'),
   'reward-and-incentive': fixedPage('/app/recognition-review'),
-  'crew-hr-dashboard': fixedPage('/app/crew-dashboard'),
   // Öneri → Takdir önerileri: an accepted idea opens the nomination form there with the idea as its evidence reference.
   'idea-recognition': (_rest, params) => { const idea = params.get('idea'); return idea && /^IDEA-[0-9A-F]{8}$/.test(idea) ? `/app/recognition-review?idea=${idea}` : '/app/recognition-review' },
 }
@@ -67,9 +65,9 @@ export const aliasCoverage: Record<string, AliasCoverage> = {
   'near-miss-register': 'FULL', 'incident-register': 'FULL', 'near-miss-detail': 'FULL', 'incident-investigation': 'FULL',
   'safety-observation': 'FULL', 'unsafe-act': 'FULL',
   'parameter-registry': 'FULL', 'workflow-designer': 'FULL', 'workflow-versions': 'FULL',
-  'audit-log': 'FULL', 'personnel-register': 'FULL', 'position-definitions': 'PARTIAL',
-  'employment-history': 'PARTIAL', 'onboard-offboard': 'FULL', 'training-plan': 'PARTIAL', 'crew-qualification-review': 'PARTIAL',
-  'watch-rest-register': 'FULL', 'reward-and-incentive': 'PARTIAL', 'crew-hr-dashboard': 'PARTIAL', 'idea-recognition': 'FULL',
+  'audit-log': 'FULL', 'personnel-register': 'FULL',
+  'employment-history': 'FULL', 'onboard-offboard': 'FULL',
+  'watch-rest-register': 'FULL', 'reward-and-incentive': 'PARTIAL', 'idea-recognition': 'FULL',
 }
 
 /** Route IDs with no page that delivers their function: "Sayfa bulunamadı" until their screens are built. */
@@ -83,6 +81,8 @@ export const builtRoutes: Record<string, string> = {
   'risk-periodic-review': 'Risk', 'risk-register': 'Risk', 'risk-control-matrix': 'Risk', 'action-plan': 'Olay ve ramak kala',
   'dynamic-fields': 'Yapılandırma', 'system-lookups': 'Yapılandırma', 'report-builder': 'Yapılandırma', 'saved-reports': 'Yapılandırma',
   'scheduled-reports': 'Yapılandırma', 'system-branding': 'Yapılandırma', 'permission-matrix': 'Yapılandırma', 'user-groups': 'Yapılandırma', 'users-mfa': 'Yapılandırma',
+  // HR-PARTIAL-SCREENS-20261207: the four HR IDs that only opened a page delivering part of their function.
+  'position-definitions': 'İK', 'training-plan': 'İK', 'crew-qualification-review': 'İK', 'crew-hr-dashboard': 'İK',
 }
 
 /**
@@ -101,11 +101,10 @@ export const menuSynonyms: Readonly<Record<string, readonly string[]>> = Object.
   'permission-matrix': ['Kullanıcı grupları', 'Kullanıcılar ve MFA', 'User groups', 'Users and MFA'],
   'system-branding': ['Logo', 'Tema varsayılanı', 'Branding'],
   audit: ['Denetim kaydı', 'Audit log'],
-  'people-workspace': ['Personel sicili', 'Pozisyon tanımları', 'İstihdam geçmişi', 'Personnel register', 'Position definitions', 'Employment history'],
+  'people-workspace': ['Personel sicili', 'İstihdam geçmişi', 'Personnel register', 'Employment history'],
   'crew-assignments': ['Gemiye katılış ve ayrılış', 'Onboard and offboard'],
-  'training-position-matrix': ['Eğitim planı', 'Training plan'],
-  'crew-eligibility': ['Mürettebat yeterlilik incelemesi', 'Crew qualification review'],
+  'crew-qualification-review': ['Mürettebat yeterlilik incelemesi', 'Crew qualification review'],
   watchkeeping: ['Vardiya ve dinlenme kaydı', 'Watch and rest register'],
   'recognition-review': ['Ödül ve teşvik', 'Öneri takdiri', 'Reward and incentive', 'Idea recognition'],
-  'crew-dashboard': ['Mürettebat İK panosu', 'Crew HR dashboard'],
+  'crew-hr-dashboard': ['Mürettebat İK panosu', 'Crew HR dashboard'],
 })

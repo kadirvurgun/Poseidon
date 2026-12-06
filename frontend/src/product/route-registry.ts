@@ -67,6 +67,9 @@ const screens: Record<string, RouteEntry> = {
   // v6 configuration screens (wave 10): tenant code lists and added fields, saved reports, branding, the read-only access matrix.
   'system-lookups': none, 'dynamic-fields': none, 'report-builder': none, 'saved-reports': none, 'scheduled-reports': none, 'system-branding': none,
   'permission-matrix': none, 'user-groups': none, 'users-mfa': none,
+  // HR-PARTIAL-SCREENS-20261207: the tenant position catalog and HR dashboard read the tenant; the training plan reads an optional
+  // ?vessel= (the matrix gaps of that vessel); qualification reviews own their address.
+  'position-definitions': fixed, 'crew-hr-dashboard': fixed, 'training-plan': q(), 'crew-qualification-review': none,
 }
 // Command and role screens (one server read): vessel-scoped ones read `?vessel=`, the rest their own scope.
 for (const [key, scope] of Object.entries(commandScopes)) screens[key] = scope.startsWith('VESSEL') ? q() : fixed

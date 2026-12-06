@@ -1,0 +1,126 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { changeAppLanguage } from '../i18n'
+import { talentApi } from './hr-talent-api'
+import { HrTalentWorkspace, readTalentRoute } from './HrTalentWorkspace'
+import { techActor, techTenant } from './technical-records-test-fixtures'
+
+// HR-PARTIAL-SCREENS-20261207 (PO UAT U-01). Synthetic FICTIONAL data only.
+const id = (n: number) => `77777777-7777-4777-8777-${String(n).padStart(12, '0')}`, at = '2026-12-07T08:00:00Z', other = id(1)
+const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
+type Sent = { method: string; path: string; body: Record<string, unknown> }
+function serve(path: string, read: (route: string) => unknown, write: (sent: Sent) => Response = () => json({ id: id(99) })) {
+  window.history.replaceState(null, '', path); const sent: Sent[] = []
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    const target = new URL(url, 'https://synthetic.invalid'), route = target.pathname.replace('/api/v1/', '')
+    if (route === 'auth/session') return json({ authenticated: true, canRead: true, actorId: techActor, tenantId: techTenant, csrfToken: 'synthetic-csrf' })
+    if (init?.method === 'POST' || init?.method === 'PUT') { const one = { method: init.method, path: route + target.search, body: JSON.parse(String(init.body)) }; sent.push(one); return write(one) }
+    const value = read(route + target.search); return value === undefined ? json({ code: 'permission_denied' }, 403) : json(value)
+  })); return sent
+}
+beforeEach(async () => { vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true); await changeAppLanguage('en', false) })
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
+
+const caps = (over = {}) => ({ positionRead: true, positionWrite: true, trainingRead: true, trainingPlan: true, trainingRecord: true, trainingVerify: true,
+  qualificationRead: true, qualificationWrite: true, qualificationDecide: true, dashboardRead: true, ...over })
+const person = { id: other, displayName: 'FICTIONAL Deniz Yilmaz', nameState: 'Visible' }
+const item = (over: Record<string, unknown> = {}) => ({ id: id(10), personId: other, person, vesselId: null, requirementId: null, requirementCode: 'FIC-BST', title: 'FICTIONAL basic safety refresher',
+  source: 'Manual', dueDate: '2026-12-01', plannedDate: null, provider: null, state: 'Completed', completedOn: '2026-12-02', verificationState: 'NotVerified', verifiedAt: null,
+  fitnessForDuty: 'NotDecidedHere', timeliness: 'Closed', revision: 2, version: 7, allowedActions: ['Verify'],
+  history: [{ revision: 2, action: 'Complete', state: 'Completed', verificationState: 'NotVerified', reason: null, actorId: other, recordedAt: at }], ...over })
+const plan = (over: Record<string, unknown> = {}) => ({ items: [item()], truncated: false, gapState: 'NotPermitted', gaps: [], gapsTruncated: false, today: '2026-12-07', capabilities: caps(), ...over })
+const review = (over: Record<string, unknown> = {}) => ({ id: id(20), personId: other, person, vesselId: null, positionDefinitionId: null, positionCode: null, subject: 'FICTIONAL second officer suitability',
+  state: 'Open', openedBy: other, openedAt: at, revision: 1, version: 3, allowedActions: ['Decide'], decisions: [], authority: 'HumanDecisionOnly', ...over })
+const metric = (key: string, state: string, value: number | null) => ({ key, state, value, href: '/app/training-plan' })
+const dashboard = (over: Record<string, unknown> = {}) => ({ asOf: '2026-12-07', windowDays: 60,
+  metrics: [metric('trainingOverdue', 'Value', 3), metric('contractsExpiring', 'NotPermitted', null)], companyHeadcountState: 'NotPermitted', companies: [],
+  vesselHeadcountState: 'Value', vessels: [{ id: id(30), code: 'FV1', name: 'FICTIONAL Vessel', count: 12 }], capabilities: caps(), ...over })
+
+describe('HR talent screens', () => {
+  it('reads only its own addresses', () => {
+    expect(readTalentRoute({ pathname: '/app/training-plan', search: `?vessel=${id(30)}&state=Planned` })).toMatchObject({ view: 'training-plan', vessel: id(30), state: 'Planned', invalid: false })
+    for (const [pathname, search] of [['/app/training-plan', '?state=Verified'], ['/app/crew-hr-dashboard', '?vessel=' + id(30)], ['/app/position-definitions', '?id=x'],
+      ['/app/crew-qualification-review', '?state=Open&state=Accepted'], [`/app/position-definitions/${id(1)}`, '']]) expect(readTalentRoute({ pathname, search }).invalid).toBe(true)
+  })
+
+  it('refuses an answer that claims more than the server may say', async () => {
+    const answer = (value: unknown) => { serve('/app/training-plan', () => value); return value }
+    answer(plan({ items: [item({ state: 'Scheduled', completedOn: null, verificationState: 'Verified', verifiedAt: at, allowedActions: [] })] }))
+    await expect(talentApi.plan({ personId: null, vesselId: null, state: null }, new AbortController().signal)).rejects.toMatchObject({ code: 'invalid_hr_contract' })
+    answer(plan({ items: [item({ fitnessForDuty: 'Fit' })] }))
+    await expect(talentApi.plan({ personId: null, vesselId: null, state: null }, new AbortController().signal)).rejects.toMatchObject({ code: 'invalid_hr_contract' })
+    answer(plan({ gapState: 'NotPermitted', gaps: [{ personId: other, person, assignmentId: id(5), requirementId: id(6), requirementType: 'Course', reference: 'FIC', positionCode: null, reason: 'NoRecord' }] }))
+    await expect(talentApi.plan({ personId: null, vesselId: null, state: null }, new AbortController().signal)).rejects.toMatchObject({ code: 'invalid_hr_contract' })
+    answer({ items: [review({ state: 'Accepted', allowedActions: [], decisions: [{ sequence: 1, decision: 'Accepted', reason: 'FICTIONAL', evidenceRefs: [], reviewerId: techActor, decidedAt: at }] })], truncated: false, capabilities: caps() })
+    await expect(talentApi.reviews(null, new AbortController().signal)).rejects.toMatchObject({ code: 'invalid_hr_contract' })
+    answer(dashboard({ metrics: [metric('leavePending', 'NotPermitted', 0)] }))
+    await expect(talentApi.dashboard(new AbortController().signal)).rejects.toMatchObject({ code: 'invalid_hr_contract' })
+  })
+
+  it('keeps completed, verified and fit for duty apart and lets another person verify', async () => {
+    const sent = serve('/app/training-plan', route => route === 'hr/training-plan' ? plan() : undefined), user = userEvent.setup()
+    render(<HrTalentWorkspace/>)
+    const row = (await screen.findByText('FICTIONAL basic safety refresher')).closest('tr')!
+    expect(within(row).getByText('Not verified')).toBeVisible()
+    expect(within(row).getByText('Not decided here')).toBeVisible()
+    expect(screen.getByText('Completed ≠ verified ≠ fit for duty')).toBeVisible()
+    // Gaps the reader may not see are named, never shown as "no gap".
+    expect(screen.getByText('Not permitted')).toBeVisible(); expect(screen.queryByText('No open gap')).toBeNull()
+    await user.click(within(row).getByRole('button', { name: 'Verify' }))
+    expect(sent[0]).toEqual({ method: 'POST', path: `hr/training-plan/${id(10)}/verification`, body: { expectedVersion: 7, action: 'Verify' } })
+  })
+
+  it('schedules only after a planned date and provider are on the item', async () => {
+    const planned = item({ state: 'Planned', completedOn: null, timeliness: 'Overdue', allowedActions: ['Edit', 'Schedule', 'Cancel', 'Complete'] })
+    const sent = serve('/app/training-plan', route => route === 'hr/training-plan' ? plan({ items: [planned] }) : undefined), user = userEvent.setup()
+    render(<HrTalentWorkspace/>)
+    const row = (await screen.findByText('FICTIONAL basic safety refresher')).closest('tr')!
+    expect(within(row).getByText('Overdue')).toBeVisible()
+    await user.click(within(row).getByRole('button', { name: 'Schedule' }))
+    const save = screen.getByRole('button', { name: 'Save' }); expect(save).toBeDisabled()
+    await user.type(screen.getByLabelText('Planned date'), '2026-12-20'); await user.type(screen.getByLabelText('Provider'), 'FICTIONAL academy')
+    await user.click(save)
+    expect(sent[0]).toMatchObject({ method: 'PUT', path: `hr/training-plan/${id(10)}`, body: { expectedVersion: 7, plannedDate: '2026-12-20', provider: 'FICTIONAL academy' } })
+  })
+
+  it('records a qualification decision only with a reason and, to accept, evidence', async () => {
+    const mine = review({ openedBy: techActor, allowedActions: [] })
+    const sent = serve(`/app/crew-qualification-review?id=${id(20)}`, route => route === 'hr/qualification-reviews' ? { items: [review()], truncated: false, capabilities: caps() } : undefined), user = userEvent.setup()
+    render(<HrTalentWorkspace/>)
+    expect(await screen.findByText('Only a person decides')).toBeVisible()
+    const record = screen.getByRole('button', { name: 'Record decision' }); expect(record).toBeDisabled()
+    await user.selectOptions(screen.getByLabelText('Decision'), 'Accepted'); await user.type(screen.getByLabelText('Reason'), 'FICTIONAL records checked')
+    expect(record).toBeDisabled()
+    await user.type(screen.getByLabelText('Evidence references'), 'FIC-DOC-1')
+    await user.click(record)
+    expect(sent[0]).toEqual({ method: 'POST', path: `hr/qualification-reviews/${id(20)}/decision`, body: { expectedVersion: 3, decision: 'Accepted', reason: 'FICTIONAL records checked', evidenceRefs: ['FIC-DOC-1'] } })
+    vi.unstubAllGlobals()
+    serve(`/app/crew-qualification-review?id=${id(20)}`, route => route === 'hr/qualification-reviews' ? { items: [mine], truncated: false, capabilities: caps() } : undefined)
+    render(<HrTalentWorkspace/>)
+    expect(await screen.findByText('You opened this review; another person decides it.')).toBeVisible()
+  })
+
+  it('shows a source the reader may not read as not permitted, never as zero', async () => {
+    serve('/app/crew-hr-dashboard', route => route === 'hr/dashboard' ? dashboard() : undefined)
+    render(<HrTalentWorkspace/>)
+    const overdue = (await screen.findByText('Training overdue')).closest('li')!
+    expect(within(overdue).getByText('3')).toBeVisible()
+    const contracts = screen.getByText('Contracts expiring').closest('li')!
+    expect(within(contracts).getByText('Not permitted')).toBeVisible(); expect(within(contracts).queryByText('0')).toBeNull()
+    expect(within(screen.getByRole('region', { name: 'Headcount by vessel' })).getByText('12')).toBeVisible()
+    expect(within(screen.getByRole('region', { name: 'Headcount by company' })).getByText('Not permitted')).toBeVisible()
+  })
+
+  it('creates a catalog position with its code and keeps the code on later edits', async () => {
+    const catalog = { items: [], truncated: false, vesselPositions: [], vesselPositionsTruncated: false, capabilities: caps() }
+    const sent = serve('/app/position-definitions', route => route === 'hr/position-definitions' ? catalog : undefined), user = userEvent.setup()
+    render(<HrTalentWorkspace/>)
+    await user.click(await screen.findByRole('button', { name: 'New position' }))
+    await user.type(screen.getByLabelText('Code'), 'FIC-2O'); await user.type(screen.getByLabelText('Title'), 'FICTIONAL second officer')
+    await user.type(screen.getByLabelText('Required certificates'), 'FIC-CERT-1{Enter}FIC-CERT-2')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(sent[0]).toEqual({ method: 'POST', path: 'hr/position-definitions', body: { expectedVersion: null, code: 'FIC-2O', title: 'FICTIONAL second officer', department: null, rankLevel: null,
+      requiredCertificates: ['FIC-CERT-1', 'FIC-CERT-2'], requiredCompetences: [], reason: null } })
+  })
+})
