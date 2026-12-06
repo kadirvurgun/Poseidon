@@ -189,7 +189,8 @@ function TodayBoard({ data, language, t, onNavigate }: {
     }));
     return <div className="today-board today-board-single" data-testid="today-board">
       <HeroTaskCard aria-label={c.heroTop} eyebrow={c.heroTop} status={{ label: word(first.priority), tone: todayPriorityTone(first.priority) }}
-        reference={word(first.sourceRef.owner)} title={`${word(first.source)}${tugRef(first.key)}`} note={`${c.reason}: ${word(first.reason)}`}
+        reference={word(first.sourceRef.owner)} title={`${word(first.source)}${tugRef(first.key)}`}
+        // The reason stays on the detailed card below (with its Why), not repeated here: one statement, one place.
         actions={<a href={first.href} onClick={open(first.href)}>{word(first.nextAction)}<ArrowUpRight aria-hidden="true"/></a>}/>
       <TaskQueue title={c.queueTitle} emptyNote={c.queuePageNote} tabs={['Attention', 'Review', 'Advisory'].map(priority => ({ id: priority, label: word(priority), items: queue(priority) }))}/>
     </div>;
