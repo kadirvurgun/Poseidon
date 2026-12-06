@@ -76,6 +76,58 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(32m, measured.Benefit.Realised);
         // Another person never sees the name of an anonymous submitter in the history either.
         Assert.DoesNotContain(measured.History, e => e.ActorId == writer);
+
+        // Only an evaluator who did not write the idea marks it implemented, with a recorded reason.
+        await IdeaActor(services, c, writer, IdeaPolicy.SubmitPermission, IdeaPolicy.DecidePermission);
+        await AssertCode(await Send(c, $"ideas/{id}/implement", new IdeaReasonCommand(measured.Version, IdeaWhy)), HttpStatusCode.Forbidden, "separation_of_duties");
+        await IdeaActor(services, c, evaluator, IdeaPolicy.DecidePermission);
+        await AssertCode(await Send(c, $"ideas/{id}/implement", new IdeaReasonCommand(measured.Version, "short")), HttpStatusCode.BadRequest, "invalid_request");
+        var implemented = await RiskOk<IdeaDto>(await Send(c, $"ideas/{id}/implement", new IdeaReasonCommand(measured.Version, IdeaWhy)));
+        Assert.Equal((IdeaPolicy.Implemented, true, false), (implemented.State, implemented.Recognisable, implemented.CanImplement));
+        Assert.True(implemented.Revision > measured.Revision);
+    }
+
+    [Fact]
+    [Trait("Requirement", "PO-UAT-U01-IDEAS")]
+    public async Task Only_the_writer_withdraws_an_idea_that_is_not_decided_yet()
+    {
+        await using var host = Host(); using var c = Client(host); var services = host.Services; Guid writer = Guid.NewGuid(), stranger = Guid.NewGuid();
+        await OpenRule(c, services, CompanyRulePolicy.IdeaMethod);
+        await IdeaActor(services, c, writer, IdeaPolicy.SubmitPermission);
+        var company = (await Ideas(c)).Companies[0].Id; var id = Guid.NewGuid();
+        var draft = await RiskOk<IdeaDto>(await Send(c, $"ideas/{id}", new IdeaSaveCommand(0, company, null, new("FICTIONAL title", "SAFETY", "FICTIONAL problem", "FICTIONAL proposal", null, false), null), update: true));
+        var sent = await RiskOk<IdeaDto>(await Send(c, $"ideas/{id}/submit", new IdeaSubmitCommand(draft.Version)));
+        Assert.True(sent.CanWithdraw);
+        // Another person with the same right does not withdraw it.
+        await IdeaActor(services, c, stranger, IdeaPolicy.SubmitPermission);
+        Assert.NotEqual(HttpStatusCode.OK, (await Send(c, $"ideas/{id}/withdraw", new IdeaReasonCommand(sent.Version, IdeaWhy))).StatusCode);
+        await IdeaActor(services, c, writer, IdeaPolicy.SubmitPermission);
+        await AssertCode(await Send(c, $"ideas/{id}/withdraw", new IdeaReasonCommand(sent.Version, "short")), HttpStatusCode.BadRequest, "invalid_request");
+        var withdrawn = await RiskOk<IdeaDto>(await Send(c, $"ideas/{id}/withdraw", new IdeaReasonCommand(sent.Version, IdeaWhy)));
+        Assert.Equal((IdeaPolicy.Withdrawn, false, false), (withdrawn.State, withdrawn.CanWithdraw, withdrawn.Recognisable));
+        // A withdrawn idea is closed.
+        await AssertCode(await Send(c, $"ideas/{id}/withdraw", new IdeaReasonCommand(withdrawn.Version, IdeaWhy)), HttpStatusCode.Conflict, "invalid_state");
+    }
+
+    [Fact]
+    [Trait("Requirement", "PO-UAT-U01-RISK-REVIEW")]
+    public async Task A_periodic_review_of_an_approved_assessment_is_decided_by_someone_other_than_its_author()
+    {
+        await using var host = Host(); using var c = Client(host); Guid author = Guid.NewGuid(), approver = Guid.NewGuid();
+        var (risk, _) = await ApprovedRisk(c, host.Services, author, approver);
+        var path = $"hse/risk-reviews/{risk.Id}/decision?vesselId={SeedVessel.Id}";
+        // The author never reviews the own assessment.
+        RiskActor(host.Services, author, RiskPermissions); await Token(c);
+        await AssertCode(await Send(c, path, new RiskReviewDecisionCommand(risk.ApprovedRevision!.Value, null, RiskReviewPolicy.Revise, IdeaWhy)), HttpStatusCode.Forbidden, "separation_of_duties");
+        RiskActor(host.Services, approver, RiskPermissions); await Token(c);
+        // Confirming without the company interval would invent a due date.
+        await AssertCode(await Send(c, path, new RiskReviewDecisionCommand(risk.ApprovedRevision.Value, null, RiskReviewPolicy.Confirm, IdeaWhy)), HttpStatusCode.UnprocessableEntity, "review_interval_unset");
+        var row = await RiskOk<RiskReviewRowDto>(await Send(c, path, new RiskReviewDecisionCommand(risk.ApprovedRevision.Value, null, RiskReviewPolicy.Revise, IdeaWhy)));
+        var review = Assert.Single(row.Reviews);
+        Assert.Equal((RiskReviewPolicy.Revise, approver, risk.ApprovedRevision.Value), (review.Decision, review.ActorId, review.AssessmentRevision));
+        Assert.Null(review.NextDueOn);
+        // A second decision on top of an unseen one is refused.
+        await AssertCode(await Send(c, path, new RiskReviewDecisionCommand(risk.ApprovedRevision.Value, null, RiskReviewPolicy.Revise, IdeaWhy)), HttpStatusCode.Conflict, "version_conflict");
     }
 
     [Fact]
