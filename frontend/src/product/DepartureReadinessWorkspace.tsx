@@ -13,6 +13,7 @@ import { send, type Command } from './tug-readiness-api'
 import { departureApi, type DepartureDecisionCode, type DepartureReadiness, type DepartureResult, type DepartureState } from './departure-readiness-api'
 import { DateTimeText } from '../components/DateTimeText'
 import { problemText } from './request-problem'
+import { DecisionGate, GateList, HumanDecisionNote, KpiStrip, insightsCopy, type GateKind, type KpiItem } from '../components/insights'
 
 // S9 WP-A DEV-058 departure readiness (crew/technical/statutory/emergency/safety + "Why" list) and DEV-059 Master sign-off.
 // UNKNOWN/REVIEW_REQUIRED is never shown as ready; READY is informational (no green "go" tone). A sign-off is the
@@ -166,18 +167,30 @@ export function ReleaseExplanation({ data, t }: { data: DepartureReadiness; t: C
   </section>
 }
 
+// DESIGN-D5-20261206 (KararKapisi.dc.html): check items on the left, the Master's decision panel on the right. The server's
+// reading is advice: UNKNOWN / REVIEW_REQUIRED items count as "review", never as passed, and nothing is green.
 function ReadinessPanel({ data, vessel, t, stale, disabled, run }: { data: DepartureReadiness; vessel: string; t: Copy; stale: boolean; disabled: boolean; run: (c: Command) => Promise<void> }) {
+  const [lang] = useAppLanguage(), k = insightsCopy[lang]
   const [decision, setDecision] = useState<DepartureDecisionCode | ''>(''), [reason, setReason] = useState('')
   const [authority, setAuthority] = useState(data.authorities.length === 1 ? data.authorities[0].id : '')
   const releaseAllowed = data.allowedDecisions.includes('RELEASE')
   const reasonOk = reason.trim().length >= 10 && reason.trim().length <= 2000
-  return <section aria-label={t.assessment}>
+  const kind = (result: DepartureResult): GateKind => result === 'FAIL' ? 'block' : result === 'PASS' ? 'ok' : 'review'
+  const count = (g: GateKind) => data.categories.filter(c => kind(c.result) === g).length
+  const figures: KpiItem[] = [
+    { id: 'state', label: t.assessment, state: 'value', value: word(t, data.state), compact: true, tone: data.state === 'NOT_READY' ? 'danger' : data.state === 'READY' ? 'neutral' : 'warning' },
+    { id: 'block', label: k.filterBlocking, state: 'value', value: count('block'), tone: count('block') > 0 ? 'danger' : 'neutral' },
+    { id: 'review', label: k.filterReview, state: 'value', value: count('review'), tone: count('review') > 0 ? 'warning' : 'neutral' },
+    { id: 'ok', label: k.filterOk, state: 'value', value: count('ok') }]
+  const main = <section aria-label={t.assessment}>
     <p>{t.assessment}: <DepartureStateBadge state={data.state} t={t}/> <Badge tone="neutral" data-mode={data.mode}>{word(t, 'mode_' + data.mode)}</Badge> <small>{t.advisory}</small></p>
+    <KpiStrip label={k.gateSummary} items={figures}/>
     {data.mode === 'FORECAST' && <p data-state="forecast">{t.forecastNote}</p>}
     <p>{t.assessedAt}: <DateTimeText value={data.assessedAt}/> · {t.validUntil}: <DateTimeText value={data.validUntil}/></p>
     {stale && <p role="alert" data-state="stale">{t.staleAssessment}</p>}
-    <table className="departure-categories"><thead><tr><th scope="col">{t.category}</th><th scope="col">{t.result}</th></tr></thead>
-      <tbody>{data.categories.map(c => <tr key={c.category} data-category={c.category}><td>{word(t, 'cat_' + c.category)}</td><td><ResultBadge result={c.result} t={t}/></td></tr>)}</tbody></table>
+    <h2>{k.gateChecks}</h2>
+    <GateList label={t.category} className="departure-categories" items={data.categories.map(c => ({ id: c.category, kind: kind(c.result), attrs: { 'data-category': c.category },
+      content: <><strong>{word(t, 'cat_' + c.category)}</strong> <ResultBadge result={c.result} t={t}/></> }))}/>
     <h2>{t.why}</h2>
     {data.why.length === 0 ? <p>{t.whyEmpty}</p> :
       <ol className="departure-why" aria-label={t.why}>{data.why.map((w, i) => <li key={`${w.category}-${w.reason}-${w.sourceId ?? ''}-${i}`} data-result={w.result}>
@@ -189,10 +202,13 @@ function ReadinessPanel({ data, vessel, t, stale, disabled, run }: { data: Depar
       <ul aria-label={t.decisions}>{data.decisions.map(d => <li key={d.id} data-decision={d.decision} data-validity={d.validity}>
         #{d.sequence} · {word(t, 'decision_' + d.decision)} · {word(t, d.assessedState)} · {d.windowFrom}–{d.windowTo} · <Badge tone={d.validity === 'STALE' ? 'warning' : 'neutral'}>{word(t, 'validity_' + d.validity)}</Badge>
         {' '}· {d.reason} · <DateTimeText value={d.recordedAt}/></li>)}</ul>}
+  </section>
+  const aside = <>
+    <h2>{t.decide}</h2>
+    <HumanDecisionNote/>
     {!data.canDecide ? <p data-state="not-appointed">{t.notAppointed}</p> :
       <form aria-label={t.decide} onSubmit={e => { e.preventDefault(); if (decision && authority && reasonOk && !disabled) void run(departureApi.signoff(vessel, data, decision, authority, reason.trim())) }}>
-        <h2>{t.decide}</h2>
-        <fieldset><legend>{t.decide}</legend>
+        <fieldset><legend className="sr-only">{t.decide}</legend>
           {(['HOLD', 'DENY', 'RELEASE'] as const).map(d => <label key={d}><input type="radio" name="departure-decision" value={d} checked={decision === d}
             disabled={d === 'RELEASE' && !releaseAllowed} aria-describedby={d === 'RELEASE' ? 'departure-release-hint' : undefined} onChange={() => setDecision(d)}/>{word(t, 'decision_' + d)}</label>)}
         </fieldset>
@@ -206,5 +222,6 @@ function ReadinessPanel({ data, vessel, t, stale, disabled, run }: { data: Depar
         <EnterpriseActions layout="form" aria-label={t.decide}>
           <Button type="submit" disabled={disabled || !decision || !authority || !reasonOk || decision === 'RELEASE' && !releaseAllowed}>{t.record}</Button></EnterpriseActions>
       </form>}
-  </section>
+  </>
+  return <DecisionGate data-testid="departure-gate" main={main} aside={aside} asideLabel={t.decide}/>
 }

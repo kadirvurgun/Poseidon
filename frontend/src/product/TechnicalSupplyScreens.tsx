@@ -11,6 +11,7 @@ import { technicalScreensApi, type Metric, type ReliabilityEntry } from './techn
 import { Grid, Missing, name, Panel, Read, Unavailable, word, type Column, type Copy } from './technical-screens-view'
 import { formatInstant } from '../lib/datetime'
 import { SystemValue } from '../components/CodeLabel'
+import { BarList, ChartCard, PeriodPicker, insightsCopy } from '../components/insights'
 
 const Pages = ({ offset, hasMore, onOffset, x }: { offset: number; hasMore: boolean; onOffset: (value: number) => void; x: Copy }) => offset === 0 && !hasMore ? null :
   <nav className="technical-actions" aria-label={x.c.pages}><Button variant="outline" disabled={offset === 0} onClick={() => onOffset(Math.max(0, offset - 25))}>{x.c.previous}</Button>
@@ -75,13 +76,23 @@ export function ReliabilityScreen({ vessel, x, go }: ScreenProps) {
     [x.s.unconfirmed, r => String(r.result.unconfirmedFailures)], [x.s.downtimeHours, r => <MetricCell metric={r.result.downtimeHours} x={x}/>], [x.s.mtbf, r => <MetricCell metric={r.result.mtbfHours} x={x}/>],
     [x.s.mttr, r => <MetricCell metric={r.result.mttrHours} x={x}/>], [x.s.repeatRate, r => <MetricCell metric={r.result.repeatDefectRate} x={x}/>],
     [x.s.missingReasons, r => <ul>{r.result.missingReasons.map(code => <li key={code}>{word(x.s, 'mr_', code)}</li>)}</ul>]]
-  return <><Panel title={x.s.period}><form className="technical-filters" onSubmit={e => { e.preventDefault(); setPeriod({ ...draft }) }}>
-    <label className="pms-field"><span>{x.s.periodFrom}</span><input type="date" required max={draft.to} value={draft.from} onChange={e => setDraft({ ...draft, from: e.target.value })}/></label>
-    <label className="pms-field"><span>{x.s.periodToExclusive}</span><input type="date" required min={draft.from} max={today} value={draft.to} onChange={e => setDraft({ ...draft, to: e.target.value })}/></label>
-    <Button type="submit" disabled={!draft.from || !draft.to || draft.from >= draft.to}>{x.s.calculate}</Button></form></Panel>
+  // DESIGN-D5-20261206 (Analiz.dc.html): period picker + one chart card of the server's failure counts, with a table view.
+  return <><PeriodPicker legend={x.s.period} fromLabel={x.s.periodFrom} toLabel={x.s.periodToExclusive} submitLabel={x.s.calculate} value={draft} onChange={setDraft}
+      onSubmit={value => setPeriod({ ...value })} max={today} valid={!!draft.from && !!draft.to && draft.from < draft.to}/>
     {period && <Read load={load} x={x}>{view => <Panel title={x.s.list}>{view.state === 'UNKNOWN' ? <Unavailable reason={view.reason} x={x}/> : <>
       <p className="technical-note">{x.s.resultsNote} <SystemValue value={view.algorithm}/></p>
+      {view.items.length > 0 && <FailureChart items={view.items} x={x}/>}
       {view.downtimesWithoutDefect > 0 && <p role="status">{x.s.withoutDefect.replace('{{count}}', String(view.downtimesWithoutDefect))}</p>}
       {view.defectsWithoutEquipment > 0 && <p role="status">{x.s.withoutEquipment.replace('{{count}}', String(view.defectsWithoutEquipment))}</p>}
       <Grid rows={view.items} id={r => r.result.assetId} columns={columns} search={r => name(r.assetCode, r.assetName)} caption={x.s.list} x={x}/></>}</Panel>}</Read>}</>
+}
+
+// One measure (recorded failures per equipment) in the server's order. An unknown count has no bar and says unknown.
+function FailureChart({ items, x }: { items: readonly ReliabilityEntry[]; x: Copy }) {
+  const k = insightsCopy[x.language], label = (r: ReliabilityEntry) => name(r.assetCode, r.assetName) || x.s.openCard
+  return <ChartCard title={k.failuresByEquipment} note={k.serverOrderNote}
+    chart={<BarList label={k.failuresByEquipment} items={items.map(r => ({ id: r.result.assetId, label: label(r), name: label(r), value: r.result.failureCount,
+      text: r.result.failureCount === null ? x.t.unknown : String(r.result.failureCount) }))}/>}
+    table={<div className="analytics-table" tabIndex={0} role="region" aria-label={k.failuresByEquipment}><table><thead><tr><th scope="col">{x.equipment}</th><th scope="col">{x.s.failures}</th></tr></thead>
+      <tbody>{items.map(r => <tr key={r.result.assetId}><th scope="row">{label(r)}</th><td data-state={r.result.failureCount === null ? 'UNKNOWN' : undefined}>{r.result.failureCount ?? x.t.unknown}</td></tr>)}</tbody></table></div>}/>
 }

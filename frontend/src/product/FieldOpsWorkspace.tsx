@@ -18,6 +18,7 @@ import './tug.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { ShiftHeader, Timeline } from '../components/cards/timeline';
 import { SystemValue } from '../components/CodeLabel';
+import { TimeLane, insightsCopy, type LaneTone } from '../components/insights';
 
 const base = localizedCopy('FieldOps_tsx_copy'), readiness = localizedCopy('TugReadiness_tsx_copy'), pack = localizedCopy('AuditPack_tsx_copy');
 const copyOf = (language: AppLocale) => ({ ...base[language], recordNo: tugRecordCopy(language).recordNo, equipment: readiness[language].cat_equipment, defectIds: base[language].link_DEFECT, targetId: pack[language].resource });
@@ -356,12 +357,26 @@ function LogPanel({ data, vessel, t, disabled, offline, run }: PanelProps & { da
 function DrydockListPanel({ data, vessel, t, disabled, offline, run, open }: PanelProps & { data: DrydockList; open: (id: string) => void }) {
   const [id] = useState(() => crypto.randomUUID());
   return <section aria-label={t.screenDrydock}>
+    {data.items.length > 0 && <DrydockLane data={data} t={t} open={open}/>}
     {data.items.length === 0 ? <p role="status">{t.noPackages}</p> : <ul>{data.items.map(i => <li key={i.id}>
       <a href={fieldOpsHref('drydock-planning', vessel, { id: i.id })} onClick={e => { e.preventDefault(); open(i.id); }}>{i.projectReference ?? t.unnamed}</a>
       {' '}<StateBadge state={i.state} t={t}/> · {i.yard ?? t.unknownValue} · {i.plannedStart ?? '—'} → {i.plannedFinish ?? '—'} · {i.items}</li>)}</ul>}
     {data.canWrite && <EnterpriseActions layout="form" aria-label={t.createPackage}><Button type="button" disabled={disabled || offline}
       onClick={() => void run(fieldOpsApi.saveDrydock(vessel, id, null, emptyDrydock()), { screen: 'drydock-planning', extra: { id } })}>{t.createPackage}</Button></EnterpriseActions>}
   </section>;
+}
+// DESIGN-D5-20261206 (Takvim.dc.html "Havuzlama"): the packages on one time axis from their planned dates. A package without a
+// planned start is "date unknown"; one without a planned finish is open-ended. The range spans the recorded dates only.
+const laneTone = (state: string): LaneTone => state === 'CANCELLED' ? 'neutral' : ['COMPLETED', 'VERIFIED'].includes(state) ? 'info' : state === 'DRAFT' ? 'neutral' : 'accent';
+function DrydockLane({ data, t, open }: { data: DrydockList; t: Copy; open: (id: string) => void }) {
+  const [lang] = useAppLanguage(), k = insightsCopy[lang], [today] = useState(() => new Date().toISOString().slice(0, 10));
+  const days = data.items.flatMap(i => [i.plannedStart, i.plannedFinish]).filter((d): d is string => !!d).sort();
+  const shift = (day: string, n: number) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+  const from = shift(days[0] ?? today, -14), to = shift(days.at(-1) ?? shift(today, 180), 14);
+  const format = (day: string) => new Intl.DateTimeFormat(lang, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(new Date(day + 'T00:00:00Z'));
+  return <TimeLane data-testid="drydock-lane" label={k.laneDrydock} rowHeader={k.rowPackage} from={from} to={to} formatDay={format}
+    rows={data.items.map(i => ({ id: i.id, label: i.projectReference ?? t.unnamed, sub: i.yard ?? t.unknownValue,
+      bars: [{ id: 'plan', start: i.plannedStart, end: i.plannedFinish, label: label(t, 'state_' + i.state), tone: laneTone(i.state), onOpen: () => open(i.id) }] }))}/>;
 }
 function DrydockPanel({ data, vessel, t, disabled, offline, run }: PanelProps & { data: DrydockView }) {
   const p = data.package, r = data.readiness, off = disabled || offline;

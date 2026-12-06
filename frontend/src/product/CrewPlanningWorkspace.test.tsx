@@ -220,3 +220,31 @@ it('shows each competence source on its own, and a source without permission as 
   expect(detail.getByText('DEMO level 3')).toBeTruthy(); expect(detail.getByText('DEMO level 2')).toBeTruthy(); expect(detail.getByText('DEMO knowledge')).toBeTruthy()
   expect(detail.getByText('No sign-off')).toBeTruthy(); expect(detail.getAllByText('Not recorded').length).toBeGreaterThan(2)
 })
+
+// DESIGN-D5-20261206 (Matris.dc.html): the OCIMF matrix keeps withheld and unknown cells as words with their own state.
+it('puts the declared experience in a person × field matrix with withheld and unknown cells, never zero', async () => {
+  routes = { '/crew/ocimf-matrix?date=2026-11-26': { vesselId: vessel, vesselName: 'FICTIONAL ship', matrixDate: '2026-11-26', truncated: false, ruleState: 'NOT_CONFIGURED', unavailableFields: ['RULE_RESULT'], qualifications: [],
+    rows: [{ member, declaredDaysOnVessel: null, declaredDaysInScope: 26, experienceState: 'WITHHELD', declaredSeaServiceMonths: null, declaredTankerMonths: null, declaredCompanyMonths: null, certificateState: 'WITHHELD', certificates: [] }] } }
+  open('ocimf-crew-matrix', `/${vessel}?date=2026-11-26`)
+  const matrix = await screen.findByTestId('ocimf-matrix')
+  const cells = [...matrix.querySelectorAll('tbody td')].map(td => td.getAttribute('data-cell'))
+  expect(cells).toEqual(['unknown', 'value', 'withheld', 'withheld', 'withheld'])
+  expect(within(matrix).getByRole('table')).not.toHaveTextContent(/\b0\b/)
+  expect(matrix.querySelector('thead th')).toHaveClass('matrix-corner')
+})
+
+// DESIGN-D5-20261206 (Takvim.dc.html): the rotation lane draws only recorded dates.
+it('shows assignments and plans on one time axis: an open assignment is open-ended and an undated plan is date unknown', async () => {
+  const today = new Date().toISOString().slice(0, 10)
+  routes = { '/crew/rotation-plans': { vesselId: vessel, assignments: [{ assignmentId: id, personId: ref, vesselId: vessel, vesselName: 'FICTIONAL ship', displayName: 'FICTIONAL Person', nameState: 'Visible', positionCode: 'DEMO-2O', from: today, to: null, contractEndDate: null }],
+    positions: [], truncated: false, canWrite: false, canReview: false, planningReasons: ['RELIEF'], qualifications: [], handoverRule: null,
+    plans: [{ id, personId: ref, displayName: 'FICTIONAL Person', nameState: 'Visible', currentAssignmentId: null, outgoingAssignmentId: null, positionId: null, planningReason: 'RELIEF', plannedReliefOn: null, proposedFrom: null, proposedTo: null,
+      travelLeadDays: null, notes: null, state: 'DRAFT', stateReason: null, missingFields: [], preparedByYou: true, revision: 1, version: 1, savedAt: '2026-12-01T08:00:00Z' }] } }
+  open('crew-rotation-planner')
+  const lane = await screen.findByTestId('rotation-lane')
+  expect(lane.querySelector('.time-lane-open')).not.toBeNull()
+  expect(lane).toHaveTextContent('Open-ended')
+  expect(lane.querySelector('.time-lane-chip[data-tone="unknown"]')).toHaveTextContent('Date unknown')
+  fireEvent.click(screen.getByRole('radio', { name: '6 months' }))
+  expect(screen.getByRole('radio', { name: '6 months' })).toHaveAttribute('aria-checked', 'true')
+})

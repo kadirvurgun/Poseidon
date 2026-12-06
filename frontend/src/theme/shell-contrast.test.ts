@@ -48,7 +48,7 @@ const protectedScopes = designSystem.filter(rule => rule.declarations['--ring'] 
 // focus styling; only its shell-wide rules are in scope here.
 const shellStylesheets = ['../product/enterprise.css', '../product/design-shell.css', '../product/workspace-context-bar.css',
   '../product/workspace-role-navigation.css', '../product/workspace-vessel-switcher.css', './appearance-controls.css',
-  '../components/LanguageSelector.css', '../components/a11y/form-error-summary.css', '../components/patterns/patterns.css']
+  '../components/LanguageSelector.css', '../components/a11y/form-error-summary.css', '../components/patterns/patterns.css', '../components/insights/insights.css']
 const focusProperties = ['outline', 'outline-color', 'box-shadow', 'border-color']
 type Consumer = Readonly<{ where: string; token: string; protectedScope: boolean; literalSurface?: string }>
 
@@ -125,7 +125,22 @@ const shellPairs = [
   ['unknown-text', 'muted', 4.5, 'neutral record type tile'],
   ['primary', 'card', 3, 'selected row inline-start line, current step bar'],
   ['input', 'card', 1.2, 'to-do step ring (decorative, the state is text)'],
+  // DESIGN-D5-20261206 dashboard / analysis / matrix / calendar / decision / compare patterns (components/insights/insights.css)
+  ['warning', 'card', 4.5, 'KPI warning label, warning dot'],
+  ['danger-text', 'card', 3, 'KPI danger dot, blocking check item line'],
+  ['unknown-text', 'unknown-surface', 4.5, 'unknown KPI / matrix cell / date-unknown chip'],
+  ['unknown-border', 'unknown-surface', 3, 'dashed outline of an unknown KPI or matrix cell'],
+  ['popover-foreground', 'popover', 4.5, 'bar list tooltip'],
+  ['foreground', 'muted', 4.5, 'sticky matrix / diff header, neutral time-lane bar'],
+  ['muted-foreground', 'card', 3, 'bar list axis line'],
+  ['info-text', 'info-surface', 4.5, 'human decision note, info time-lane bar'],
+  ['danger-text', 'danger-surface', 4.5, 'missing matrix cell, removed diff value'],
+  ['success-text', 'success-surface', 4.5, 'added diff value (a change word, never a readiness verdict)'],
+  ['accent-foreground', 'accent', 4.5, 'time-lane bar, hovered bar row'],
+  ['primary', 'accent', 3, 'time-lane bar outline'],
 ] as const
+// Single-series chart marks (bars): --chart-3 in light mode, --chart-2 in dark mode (insights.css --insight-mark).
+const chartPairs = [['light', 'chart-3', 'card', 3, 'bar mark (light)'], ['dark', 'chart-2', 'card', 3, 'bar mark (dark)']] as const
 
 const shellRules = [...rules('../product/product.css').filter(rule => rule.selector.startsWith('.product-shell')), ...shellStylesheets.flatMap(file => rules(file))]
 const consumers = focusConsumers(shellRules)
@@ -135,7 +150,10 @@ function failures(selection: ThemeSelection) {
     return shellPairs.flatMap(([fg, bg, floor, where]) => {
       const ratio = contrastRatio(tokens[fg] ?? '', tokens[bg] ?? '')
       return ratio !== null && ratio >= floor ? [] : [`${mode} ${fg}/${bg} ${ratio?.toFixed(2) ?? '?'} < ${floor} (${where})`]
-    })
+    }).concat(chartPairs.filter(([pairMode]) => pairMode === mode).flatMap(([, fg, bg, floor, where]) => {
+      const ratio = contrastRatio(tokens[fg] ?? '', tokens[bg] ?? '')
+      return ratio !== null && ratio >= floor ? [] : [`${mode} ${fg}/${bg} ${ratio?.toFixed(2) ?? '?'} < ${floor} (${where})`]
+    }))
   })
   return [...pairs, ...consumerFailures(consumers, selection)]
 }
