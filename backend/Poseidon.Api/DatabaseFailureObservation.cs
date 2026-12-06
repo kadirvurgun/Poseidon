@@ -24,6 +24,14 @@ internal static class DatabaseFailureObservation
             Identifier(provider?.ConstraintName), PostgresFailure.IsConflict(error));
     }
 
+    // Exception type names only (outermost first, at most 6): never messages, which can repeat values or connection details.
+    internal static string TypeChain(Exception error)
+    {
+        var names = new List<string>();
+        for (Exception? e = error; e != null && names.Count < 6; e = e.InnerException) names.Add(e.GetType().Name);
+        return string.Join(">", names);
+    }
+
     internal static string Identifier(string? value) =>
         value is { Length: > 0 and <= 128 } && value.All(c => char.IsAsciiLetterOrDigit(c) || c == '_') ? value : "unavailable";
 
