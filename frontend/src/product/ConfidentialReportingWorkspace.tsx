@@ -7,7 +7,8 @@ import { reportingAreas } from './company-rule-api'
 import { RuleLine } from './CompanyRuleParts'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { isGuid } from './identifiers'
-import { CaptureForm, EventDetail, FollowUpPanel, label, safetyCopy, sendCommand, type Failure } from './SafetyEventsWorkspace'
+import { CaptureChooser } from './SafetyQuickCapture'
+import { EventDetail, FollowUpPanel, label, safetyCopy, sendCommand, type Failure } from './SafetyEventsWorkspace'
 import { decodeEvent, readChannel, safetyApi, type ConfidentialChannel, type SafetyEvent } from './safety-events-api'
 import type { Command } from './tug-readiness-api'
 import './tug.css'
@@ -83,7 +84,7 @@ export function ConfidentialReportingWorkspace() {
           <Button type="button" variant="outline" onClick={() => setSecret(null)}>{t.secretSaved}</Button></section>}
         {open && (report
           ? <EventDetail key={`${report.id}:${report.version}`} t={t} vessel={route.vessel} event={report} busy={blocked} run={run} back={clear}/>
-          : <CaptureForm t={t} confidential busy={blocked} onCreate={(mode, fields, contact) => void run(safetyApi.create(route.vessel, crypto.randomUUID(), mode, fields, contact))}/>)}
+          : <CaptureChooser t={t} confidential busy={blocked} onCreate={(mode, fields, contact) => void run(safetyApi.create(route.vessel, crypto.randomUUID(), mode, fields, contact))}/>)}
         <p>{c.drafts} <a href={`/app/safety-events?vessel=${route.vessel}`}>{t.title}</a></p>
         {!report && <FollowUpPanel t={t} csrf={loaded?.user.csrfToken ?? null} busy={busy || offline}/>}
       </>}

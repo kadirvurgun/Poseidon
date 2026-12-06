@@ -14,6 +14,9 @@ import { parseSpans, runPath, settingPath, spansText, type Approvers, type Calen
 import { blockerText, missingText, nodeById, nodeName, resultName, stepName, subjectName, wayName, type WorkflowCopy } from './workflow-view'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
+import { StepProgress, type ProgressStep } from '../components/patterns/StepProgress'
+import { FlowDiagram, useManageCopy } from '../components/manage'
+import type { Content, Node } from './workflow-api'
 
 // 54.03 §7-9 and §12: the settings a company enters, the runs of a published text and the tasks of the reader. The decision on a record has no
 // control here; it is given on the page of its module.
@@ -144,6 +147,7 @@ export function RunDetail({ record: d, x, busy, send, go }: Props & { record: Wo
     <dl className="risk-facts"><dt>{x.m.company}</dt><dd>{name(d.company.code, d.company.name)}</dd><dt>{w.record}</dt><dd data-source={d.sourceState}>{word(w, 'src_', d.sourceState)}{d.href && <> · <Button variant="link" onClick={() => go(d.href!)}>{w.openRecord}</Button></>}</dd>
       <dt>{w.pinned}</dt><dd>{d.definitionCode} {i.versionNo} {d.versionNo} · {w.calendar} {i.versionNo} {d.calendarVersionNo} · {w.approvers} {i.versionNo} {d.approversVersionNo}</dd><dt>{w.ev_STARTED}</dt><dd>{personName(d.startedBy, d.people, x)} · {utc(d.startedAt)}</dd>{d.endedAt && <><dt>{w.ev_FINISHED}</dt><dd>{utc(d.endedAt)}</dd></>}</dl>
     {d.canAdvance && <EnterpriseActions><Button variant="outline" disabled={busy} onClick={() => post('/advance', {})}>{w.advance}</Button></EnterpriseActions>}
+    <RunProgress run={d} x={x}/>
     <h3>{w.steps}</h3><ol>{d.trace.map((s, at) => <li key={at} data-node={s.nodeId}>{node(s.nodeId)}: {resultName(s.result, x)}</li>)}</ol>
     {acts && <RiskReason value={reason} onChange={setReason} t={t}/>}
     <h3>{w.tasks}</h3>{!d.tasks.length ? <p role="status">{x.r.empty}</p> : <ul className="risk-list">{d.tasks.map(v => <li key={v.id} data-task={v.state}><strong>{node(v.nodeId)}</strong> · {personName(v.assigneeId, d.people, x)} · {taskState(v, x)}<br/><small>{w.dueAt}: {inZone(v.dueAt, d.timeZone, x)}
@@ -167,4 +171,26 @@ export function Tasks({ view, x, go }: Pick<Props, 'x' | 'go'> & { view: MyTasks
       <strong>{name(subjectName(v.subjectType, x), v.reference)}</strong> · {v.label ?? (v.step !== null ? stepName(v.step, x) : w.k_APPROVAL)} · {word(w, 'ph_', v.phase)}{v.role === 'ESCALATION' && <> · {w.escalatedToYou}</>}<br/><small>{w.dueAt}: {utc(v.dueAt)}</small>
       {v.readable ? <EnterpriseActions><Button variant="outline" size="sm" onClick={() => go(runHref(v.instanceId))}>{w.openRun}</Button>{v.href && <Button variant="outline" size="sm" onClick={() => go(v.href!)}>{w.openRecord}</Button>}</EnterpriseActions> : <p className="risk-note">{w.hiddenRecord}</p>}</li>)}</ul>}
     {view.total > view.items.length && <p className="risk-note">{w.firstRows}</p>}</section>
+}
+
+// DESIGN-D6-20261206 (IsAkisi.dc.html): the plain step title (without its technical id) for the diagram and the progress.
+const plainNode = (n: Node, x: WorkflowCopy) => n.label ?? (n.step !== null ? stepName(n.step, x) : word(x.w, 'k_', n.kind))
+const nodeTone = (n: Node) => n.kind === 'START' ? 'start' as const : n.kind === 'END' ? 'end' as const : n.kind === 'APPROVAL' ? 'approval' as const : 'step' as const
+
+/** Read-only diagram of a definition: boxes in declared order, the ways out written as words. */
+export function WorkflowFlowDiagram({ content, x }: { content: Content; x: WorkflowCopy }) {
+  const c = useManageCopy()
+  return <FlowDiagram label={c.flowDiagram} data-testid="workflow-diagram" nodes={content.nodes.map(n => ({ id: n.id, title: plainNode(n, x), tone: nodeTone(n),
+    kind: n.kind === 'APPROVAL' && n.step !== null ? word(x.w, 'k_', n.kind) : undefined }))}
+    edges={content.edges.map(e => ({ from: e.from, to: e.to, label: wayName(e.outcome, x) }))}/>
+}
+
+/** Where one run is: passed steps from the server trace, open tasks as the current step (blocked when the run is held). */
+function RunProgress({ run: d, x }: { run: WorkflowRun; x: WorkflowCopy }) {
+  const c = useManageCopy(), title = (id: string) => { const n = d.content.nodes.find(v => v.id === id); return n ? plainNode(n, x) : c.flowUnknownStep }
+  const open = d.state === 'RUNNING' || d.state === 'BLOCKED' ? d.tasks.filter(v => v.state === 'OPEN') : []
+  const steps: ProgressStep[] = [...d.trace.map((s, at): ProgressStep => ({ key: `t${at}`, label: title(s.nodeId), hint: resultName(s.result, x), state: 'done' })),
+    ...open.map((v): ProgressStep => ({ key: `o${v.id}`, label: title(v.nodeId), state: d.state === 'BLOCKED' ? 'blocked' : 'current' }))]
+  if (!steps.length) return null
+  return <StepProgress label={c.runProgress} steps={steps} orientation="vertical" showBar={false}/>
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAppLanguage } from '../i18n'
 import { Button } from '../components/ui/button'
+import { SuggestionCard } from '../components/manage'
 import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, vessels as readVessels, type Session, type Vessel } from './api'
@@ -60,9 +61,10 @@ export function RecommendationInboxWorkspace() {
         : <div className="risk-layout">
             <section className="risk-panel" aria-label={x.s.list}>
               {!inbox.reportsReadable && <p className="risk-note" data-state="ACCESS_REQUIRED">{f.reportsHidden}</p>}
-              {!inbox.items.length ? <p role="status">{t.empty}</p> : <ul className="risk-list">{inbox.items.map(i => <li key={i.id} aria-current={i.id === id ? 'true' : undefined}>
-                <Button variant="link" onClick={() => go(href(vessel, i.id))}>{rowName(i, x)}</Button> <StateBadge state={i.state} x={x}/>{i.overdue && <> <strong data-overdue>{x.e.overdue}</strong></>}<br/>
-                <small>{word(x.domain, '', i.domain)} · {x.priority}: {word(x.prio, 'prio_', i.priority)} · {i.ownerId ? personName(i.ownerId, inbox.people, x) : f.noOwner} · {x.e.due}: {i.dueDate ?? x.t.notSet}</small></li>)}</ul>}
+              {!inbox.items.length ? <p role="status">{t.empty}</p> : <ul className="suggestion-list">{inbox.items.map(i => <li key={i.id} aria-current={i.id === id ? 'true' : undefined}>
+                <SuggestionCard current={i.id === id} area={word(x.domain, '', i.domain)} reference={originText(i.origin, x)} title={<Button variant="link" onClick={() => go(href(vessel, i.id))}>{rowName(i, x)}</Button>}
+                  state={<><StateBadge state={i.state} x={x}/>{i.overdue && <> <strong data-overdue>{x.e.overdue}</strong></>}</>}
+                  why={<small>{x.priority}: {word(x.prio, 'prio_', i.priority)} · {i.ownerId ? personName(i.ownerId, inbox.people, x) : f.noOwner} · {x.e.due}: {i.dueDate ?? x.t.notSet}</small>}/></li>)}</ul>}
               {(offset > 0 || inbox.hasMore) && <EnterpriseActions><Button variant="outline" disabled={offset === 0} onClick={() => setPage({ vessel, offset: Math.max(0, offset - inbox.limit) })}>{x.c.previous}</Button>
                 <Button variant="outline" disabled={!inbox.hasMore} onClick={() => setPage({ vessel, offset: offset + inbox.limit })}>{x.c.next}</Button></EnterpriseActions>}
               {inbox.reports.length > 0 && <><h2>{f.waiting}</h2><ul className="risk-list">{inbox.reports.map(r => <Report key={r.id} report={r} x={x} busy={busy} canWrite={inbox.canWrite} onFollow={(domain, priority) =>

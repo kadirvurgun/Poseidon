@@ -13,6 +13,7 @@ import { answers, emptyControl, emptyHazard, emptyPermit, hazardsFromRisk, parse
 import { failureKind, freezeRiskCommand, sendAssessmentCommand } from './risk-api'
 import './risk-workspace.css'
 import './permit-to-work.css'
+import { RangeMeter, ReadingState, readingState } from '../components/manage'
 import { DataTable, RecordForm, RecordFormActions, RecordSummaryPanel, RecordTypeTile, StepProgress, fieldErrorItems, patternText, type FilterChip } from '../components/patterns'
 
 // PTW (50.01 Rev3 paragraphs 20, 152, 468-668, 856, 888, N19-N39, PF01-PF05). Seven screens over one permit record: register (KayitListe),
@@ -398,6 +399,8 @@ function IsolationView({ t, language, record, disabled, send }: ViewProps) {
 
 // ---- ptw-gas-check (TabletGaz) --------------------------------------------------------------------
 const gases = [{ key: 'o2', unit: '%' }, { key: 'lel', unit: '% LEL' }, { key: 'h2s', unit: 'ppm' }, { key: 'co', unit: 'ppm' }] as const
+// Scale of the decorative band only (oxygen in volume %, others to twice the declared maximum); it shows no verdict.
+const gasScale = (key: string, max: number) => key === 'o2' ? 25 : Math.max(max * 2, 1)
 function GasView({ t, language, record, disabled, send }: ViewProps) {
   const [values, setValues] = useState<Record<string, string>>({ o2: '', lel: '', h2s: '', co: '' })
   const [measuredAt, setMeasuredAt] = useState(() => localInput(new Date().toISOString())), [location, setLocation] = useState(''), [device, setDevice] = useState(''), [calibration, setCalibration] = useState('')
@@ -405,20 +408,23 @@ function GasView({ t, language, record, disabled, send }: ViewProps) {
   const parsed = Object.fromEntries(gases.map(g => [g.key, parseReading(values[g.key])])) as Record<string, number | null | 'invalid'>
   const invalid = Object.values(parsed).some(v => v === 'invalid'), none = Object.values(parsed).every(v => v === null)
   const range = (key: string) => !limits ? t.limitUnknown : key === 'o2' ? `${limits.o2Min} – ${limits.o2Max}` : `≤ ${key === 'lel' ? limits.lelMax : key === 'h2s' ? limits.h2sMax : limits.coMax}`
-  const outside = (key: string) => { const v = parsed[key]; if (!limits || typeof v !== 'number') return false; return key === 'o2' ? v < limits.o2Min || v > limits.o2Max : v > (key === 'lel' ? limits.lelMax : key === 'h2s' ? limits.h2sMax : limits.coMax) }
+  // DESIGN-D6-20261206 (TabletGaz): the declared limits only; inside them is information, never a green pass (the server evaluates the reading).
+  const bounds = (key: string) => !limits ? null : key === 'o2' ? { min: limits.o2Min, max: limits.o2Max } : { min: null, max: key === 'lel' ? limits.lelMax : key === 'h2s' ? limits.h2sMax : limits.coMax }
+  const outside = (key: string) => readingState(parsed[key], bounds(key)) === 'outside'
   const step = (key: string, delta: number) => setValues(v => { const n = parseReading(v[key]); const base = typeof n === 'number' ? n : 0; return { ...v, [key]: String(Math.max(0, Math.round((base + delta) * 10) / 10)) } })
   const save = () => void send('POST', `/${record.id}/gas-readings`, { expectedVersion: record.version, id: crypto.randomUUID(), measuredAt: fromLocal(measuredAt), location: location.trim(), device: device.trim(),
     calibrationDueOn: calibration || null, o2: parsed.o2, lel: parsed.lel, h2s: parsed.h2s, co: parsed.co })
-  return <section className="risk-panel ptw-gas" aria-label={t.tab_ptw_gas_check}>
+  return <section className="risk-panel ptw-gas tablet-surface" aria-label={t.tab_ptw_gas_check} data-layout="tablet">
     {check && <GateRow t={t} check={check}/>}
     {!limits && <StateMessage kind="unknown" title={t.gasRuleMissing}>{t.ruleHint}</StateMessage>}
     {limits && <p className="risk-note">{t.retestEvery.replace('{{minutes}}', String(limits.retestMinutes))}</p>}
     {record.canRecordGas ? <form onSubmit={e => { e.preventDefault(); save() }}>
       <div className="ptw-gas-grid">{gases.map(g => <div key={g.key} className="ptw-gas-tile" data-gas={g.key} data-outside={outside(g.key) || undefined}>
-        <label htmlFor={`ptw-gas-${g.key}`}>{say(t, 'gas_' + g.key)}</label>
+        <div className="ptw-gas-head"><label htmlFor={`ptw-gas-${g.key}`}>{say(t, 'gas_' + g.key)}</label><ReadingState state={readingState(parsed[g.key], bounds(g.key))}/></div>
         <div className="ptw-gas-input"><Button type="button" variant="outline" aria-label={`${say(t, 'gas_' + g.key)} −`} onClick={() => step(g.key, -0.1)} disabled={disabled}>−</Button>
           <input id={`ptw-gas-${g.key}`} inputMode="decimal" value={values[g.key]} disabled={disabled} aria-invalid={parsed[g.key] === 'invalid' || outside(g.key)} onChange={e => setValues(v => ({ ...v, [g.key]: e.target.value }))}/>
           <span>{g.unit}</span><Button type="button" variant="outline" aria-label={`${say(t, 'gas_' + g.key)} +`} onClick={() => step(g.key, 0.1)} disabled={disabled}>+</Button></div>
+        {(() => { const b = bounds(g.key), v = parsed[g.key]; return b && <RangeMeter min={b.min} max={b.max} scaleMax={gasScale(g.key, b.max)} value={typeof v === 'number' ? v : null}/> })()}
         <small>{t.allowedRange} {range(g.key)}</small>
         {parsed[g.key] === null && <small className="risk-note">{t.notMeasured}</small>}
         {outside(g.key) && <small role="alert" className="ptw-error">{t.outsideLimit}</small>}

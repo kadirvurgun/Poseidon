@@ -31,7 +31,8 @@ const rootBlock = (selector: string) => designSystem.find(rule => rule.selector 
 /** Protected semantic tokens (never produced by the builder) as declared in design-system.css. */
 function protectedTokens(mode: TokenMode): Record<string, string> {
   const declared = { ...rootBlock(':root, :root.light'), ...(mode === 'dark' ? rootBlock(':root.dark') : {}) }
-  const names = [...protectedSemanticTokens, 'focus-ring-on-dark']
+  // DESIGN-D6-20261206: the assistant tokens are fixed in design-system.css (not palette tokens), read the same way.
+  const names = [...protectedSemanticTokens, 'focus-ring-on-dark', 'assistant-text', 'assistant-surface']
   const resolve = (value: string, depth = 0): string => {
     const reference = /^var\(--([\w-]+)\)$/.exec(value)
     return reference && depth < 5 ? resolve(declared[`--${reference[1]}`] ?? '', depth + 1) : value
@@ -48,7 +49,7 @@ const protectedScopes = designSystem.filter(rule => rule.declarations['--ring'] 
 // focus styling; only its shell-wide rules are in scope here.
 const shellStylesheets = ['../product/enterprise.css', '../product/design-shell.css', '../product/workspace-context-bar.css',
   '../product/workspace-role-navigation.css', '../product/workspace-vessel-switcher.css', './appearance-controls.css',
-  '../components/LanguageSelector.css', '../components/a11y/form-error-summary.css', '../components/patterns/patterns.css', '../components/insights/insights.css']
+  '../components/LanguageSelector.css', '../components/a11y/form-error-summary.css', '../components/patterns/patterns.css', '../components/insights/insights.css', '../components/manage/manage.css']
 const focusProperties = ['outline', 'outline-color', 'box-shadow', 'border-color']
 type Consumer = Readonly<{ where: string; token: string; protectedScope: boolean; literalSurface?: string }>
 
@@ -138,6 +139,16 @@ const shellPairs = [
   ['success-text', 'success-surface', 4.5, 'added diff value (a change word, never a readiness verdict)'],
   ['accent-foreground', 'accent', 4.5, 'time-lane bar, hovered bar row'],
   ['primary', 'accent', 3, 'time-lane bar outline'],
+  // DESIGN-D6-20261206 management and tablet patterns (components/manage/manage.css)
+  ['assistant-text', 'assistant-surface', 4.5, 'assistant note, assistant mark, source number'],
+  ['assistant-text', 'card', 3, 'assistant panel inline-start line, suggestion mark'],
+  ['accent-foreground', 'accent', 4.5, 'current settings item, chosen tablet tile, settings card icon'],
+  ['primary', 'card', 4.5, 'settings card links, suggestion source link'],
+  ['primary', 'accent', 3, 'chosen tablet tile border'],
+  ['card', 'primary', 3, 'switch knob on the switched-on track'],
+  ['info-text', 'info-surface', 3, 'allowed band of the gas range meter'],
+  ['foreground', 'muted', 3, 'gas range meter value mark'],
+  ['danger-text', 'card', 3, 'outside-limit gas tile border, problem row line'],
 ] as const
 // Single-series chart marks (bars): --chart-3 in light mode, --chart-2 in dark mode (insights.css --insight-mark).
 const chartPairs = [['light', 'chart-3', 'card', 3, 'bar mark (light)'], ['dark', 'chart-2', 'card', 3, 'bar mark (dark)']] as const

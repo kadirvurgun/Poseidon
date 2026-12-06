@@ -1,0 +1,14 @@
+/* DESIGN-D6-20261206 (TabletRamak): quick report on a field tablet; 56–64 px targets, one column, sticky save. Tokens only. */
+.capture-chooser { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.quick-capture { display: flex; flex-direction: column; gap: 22px; max-inline-size: 860px; padding: 20px; background: var(--card); color: var(--card-foreground);
+  border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-card); min-width: 0; }
+.quick-capture__head h2 { margin: 0 0 4px; font-size: 24px; font-weight: 600; }
+.quick-capture__head p { margin: 0 0 8px; color: var(--muted-foreground); }
+.quick-capture__field { display: flex; flex-direction: column; gap: 6px; }
+.quick-capture__field label { font-size: 16px; font-weight: 600; }
+.quick-capture__field :is(input, textarea) { min-block-size: 56px; padding: 12px 14px; font: inherit; font-size: 17px; border: 1px solid var(--input); border-radius: var(--radius-field);
+  background: var(--background); color: var(--foreground); }
+.quick-capture__field :is(input, textarea):focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.quick-capture__missing { margin: 0; color: var(--muted-foreground); font-size: 14px; }
+.quick-capture__actions { position: sticky; bottom: 0; padding-block: 12px; background: var(--card); }
+.quick-capture__actions button { inline-size: 100%; min-block-size: 64px; font-size: 18px; border-radius: 16px; }

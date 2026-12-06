@@ -21,6 +21,7 @@ import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { presentTitle } from '../lib/synthetic-text';
 import { DataTable, RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, RecordTypeTile, StepProgress, linearSteps, patternText, type RecordKind } from '../components/patterns';
+import { CaptureChooser } from './SafetyQuickCapture';
 
 export const safetyCopy = localizedCopy('SafetyEvents_tsx_copy');
 export type Copy = (typeof safetyCopy)[AppLocale];
@@ -143,7 +144,7 @@ export function SafetyEventsWorkspace() {
         <BlockerSummary page={page} t={t}/>
         {secret && <section role="alert" aria-label={t.secretHeading} className="safety-secret"><h2>{t.secretHeading}</h2><p>{t.secretBody}</p><code data-testid="follow-up-secret">{secret}</code>
           <Button type="button" variant="outline" onClick={() => setSecret(null)}>{t.secretSaved}</Button></section>}
-        {route.creating ? <CaptureForm t={t} busy={busy || offline} category={route.category} onCreate={(mode, fields, contact) => void run(safetyApi.create(route.vessel, crypto.randomUUID(), mode, fields, contact))}/>
+        {route.creating ? <CaptureChooser t={t} busy={busy || offline} category={route.category} onCreate={(mode, fields, contact) => void run(safetyApi.create(route.vessel, crypto.randomUUID(), mode, fields, contact))}/>
           : event ? <EventDetail key={`${event.id}:${event.version}:${event.investigation?.version ?? 0}:${event.actions.map(a => a.revision).join('.')}`} t={t} vessel={route.vessel} event={event} busy={busy || offline} run={run} back={() => go({ vessel: route.vessel })}/>
             : <EventList t={t} page={page} mine={mine} setMine={setMine} open={id => go({ vessel: route.vessel, event: id })} group={route.group} setGroup={group => go({ vessel: route.vessel, group })}
               create={() => go({ vessel: route.vessel, creating: true })}/>}

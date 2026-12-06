@@ -16,7 +16,7 @@ const paths = ['/app/system-branding'] as const
 export function BrandingWorkspace() {
   const [, navigate] = useConfigLocation(paths)
   const load = useCallback((signal: AbortSignal) => configApi.branding(signal), [])
-  return <ConfigShell titleKey="pairs.m_c0f1a2b3c4d5e602" description={t => t.brandingDescription} load={load} onNavigate={navigate} tabs={() => []}>
+  return <ConfigShell settings="system-branding" titleKey="pairs.m_c0f1a2b3c4d5e602" description={t => t.brandingDescription} load={load} onNavigate={navigate} tabs={() => []}>
     {(data, view) => <BrandingForm key={`${data.revision}`} data={data} view={view}/>}
   </ConfigShell>
 }

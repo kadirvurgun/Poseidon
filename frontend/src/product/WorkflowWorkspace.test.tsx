@@ -114,6 +114,12 @@ describe('workflow definitions', () => {
     expect(screen.getByText(/^A workflow assigns people/)).toBeInTheDocument(); expect(detail.getByText('Text approved')).toHaveClass('risk-badge-open'); expect(detail.getByText('Use').nextSibling).toHaveTextContent('Not published')
     expect([...document.querySelectorAll('[data-blocker]')].map(e => e.getAttribute('data-blocker'))).toEqual(blockers); expect(screen.queryByRole('button', { name: /^publish/i })).toBeNull(); expect(document.querySelector('[data-blocker="business_calendar"]')).toHaveTextContent('No approved working calendar')
   })
+  it('DESIGN-D6 draws the definition as a read-only diagram in its declared order', async () => {
+    open({ record: definition({ state: 'APPROVED', canEdit: false, canRevise: true, canRetire: true, canSimulate: false }) }); await screen.findByRole('region', { name: 'FICTIONAL_RISK' })
+    const diagram = screen.getAllByTestId('workflow-diagram')[0]
+    expect([...diagram.querySelectorAll('[data-flow-node]')].map(e => e.getAttribute('data-flow-node'))).toEqual(content.nodes.map(n => n.id))
+    expect(within(diagram).queryByRole('button')).toBeNull(); expect(within(diagram).queryByRole('textbox')).toBeNull()
+  })
   it('publishes an approved version only with a reason and shows the version in use', async () => {
     const { writes } = open({ record: definition({ state: 'APPROVED', canEdit: false, canSimulate: false, activationBlockers: [], canPublish: true, canUnpublish: true, publishedVersionNo: 1, runtimeState: 'PUBLISHED', openRuns: 3 }) }), user = userEvent.setup(), publish = await screen.findByRole('button', { name: 'Publish the approved version' })
     expect(publish).toBeDisabled(); expect(screen.getByText('Use').nextSibling).toHaveTextContent('Published: Version 1'); expect(screen.getByText('Open runs').nextSibling).toHaveTextContent('3'); await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL put into use'); await user.click(publish)

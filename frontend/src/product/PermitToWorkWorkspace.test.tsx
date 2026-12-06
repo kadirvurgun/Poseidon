@@ -106,6 +106,18 @@ describe('screens', () => {
     expect(writes()[0].url).toContain(`hse/permits/${permitId}/gas-readings?vesselId=${techVessel}`)
     expect(body).toMatchObject({ expectedVersion: 9, o2: 18, lel: 0, h2s: null, co: null, location: 'FICTIONAL tank top', device: 'FICTIONAL meter', calibrationDueOn: null })
   })
+  it('DESIGN-D6 tablet gas layout: inside the limit is information, never green; unmeasured and unknown limits stay unknown', async () => {
+    open(`/app/ptw-gas-check?vessel=${techVessel}&permit=${permitId}`, permit({ actions: [] })); const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('O₂'), '20.9'); await user.type(screen.getByLabelText('CO'), '40')
+    const tile = (key: string) => document.querySelector(`[data-gas="${key}"]`)!
+    expect(document.querySelector('.ptw-gas')).toHaveAttribute('data-layout', 'tablet')
+    expect(tile('o2').querySelector('[data-reading]')).toHaveAttribute('data-reading', 'inside')
+    expect(tile('o2').querySelector('[data-reading]')).toHaveAttribute('data-tone', 'info')
+    expect(tile('co').querySelector('[data-reading]')).toHaveAttribute('data-reading', 'outside')
+    expect(tile('h2s').querySelector('[data-reading]')).toHaveAttribute('data-reading', 'missing')
+    expect(document.querySelector('.ptw-gas-grid [data-tone="success"]')).toBeNull()
+    expect(tile('o2').querySelector('.range-meter')).not.toBeNull()
+  })
   it('isolation offers only the server actions and says another person verifies', async () => {
     const writes = open(`/app/ptw-isolation?vessel=${techVessel}&permit=${permitId}`, permit({ actions: [],
       isolations: [{ id: id(90), description: 'FICTIONAL breaker 3', method: 'FICTIONAL lock 12', state: 'APPLIED', appliedByYou: true, appliedAt: at, verifiedByYou: false, verifiedAt: null, removedAt: null, actions: [] },

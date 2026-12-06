@@ -36,7 +36,9 @@ function StateBadge({ state, t }: { state: string; t: Copy }) {
 function CountsTable({ counts, t }: { counts: ReportView['report']['counts']; t: Copy }) {
   const rows: [string, number][] = [['source', counts.source], ['accepted', counts.accepted], ['rejected', counts.rejected], ['duplicate', counts.duplicate],
     ['notCommitted', counts.notCommitted], ['missingCritical', counts.missingCritical]];
-  return <table aria-label={t.counts}><tbody>{rows.map(([k, v]) => <tr key={k}><th scope="row">{label(t, 'count_' + k)}</th><td data-count={k}>{v}</td></tr>)}</tbody></table>;
+  // DESIGN-D6-20261206 (IceAktarma "satır hata tablosu"): a non-zero problem count gets a danger line next to its row word; zero stays plain.
+  const problem = (k: string, v: number) => v > 0 && (k === 'rejected' || k === 'missingCritical' || k === 'notCommitted')
+  return <table aria-label={t.counts} className="reconcile-counts"><tbody>{rows.map(([k, v]) => <tr key={k} data-problem={problem(k, v) || undefined}><th scope="row">{label(t, 'count_' + k)}</th><td data-count={k}>{v}</td></tr>)}</tbody></table>;
 }
 
 export function DataReconciliationWorkspace() {
@@ -164,7 +166,7 @@ function ReportPanel({ view, t, lang, disabled, decision, setDecision, reason, s
     <CountsTable counts={r.counts} t={t}/>
     <h3>{t.batches}</h3>
     <table aria-label={t.batches}><thead><tr><th>{t.category}</th><th>{t.batchState}</th><th>{t.count_source}</th><th>{t.count_accepted}</th><th>{t.count_rejected}</th><th>{t.count_duplicate}</th></tr></thead>
-      <tbody>{r.batches.map(b => <tr key={b.batchId}><td>{label(t, 'category_' + b.category)}</td><td>{label(t, 'batch_' + b.state)}</td><td>{b.sourceRows}</td><td>{b.acceptedRows}</td>
+      <tbody>{r.batches.map(b => <tr key={b.batchId} data-problem={b.rejectedRows > 0 || undefined}><td>{label(t, 'category_' + b.category)}</td><td>{label(t, 'batch_' + b.state)}</td><td>{b.sourceRows}</td><td>{b.acceptedRows}</td>
         <td>{b.rejectedRows}</td><td>{b.duplicateRows}</td></tr>)}</tbody></table>
     <h3>{t.missingCritical}</h3>
     {r.missingCritical.length === 0 ? <p>{t.noMissing}</p> : <ul>{r.missingCritical.map(m => <li key={`${m.targetId}/${m.field}`} data-reason={m.reason}>
