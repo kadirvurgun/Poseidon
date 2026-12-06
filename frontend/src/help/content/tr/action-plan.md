@@ -1,0 +1,36 @@
+---
+key: action-plan
+title: Aksiyon (DÖF) sicili
+roles: [Crew, Master, DPA / HSEQ]
+permissions: [hse.safety_event.read]
+related: [safety-events, confidential-reporting, risk-register]
+screenshots: []
+reviewed: false
+---
+## Bu sayfa ne işe yarar
+Bir geminin olaylarındaki düzeltici ve önleyici faaliyetleri (DÖF) son tarih ve durumla tek listede gösterir.
+
+## Kim kullanır
+- **DPA / HSEQ, Master:** aksiyonları okur (`hse.safety_event.read`).
+
+## Başlamadan önce
+- Olay okuma yetkisi (`hse.safety_event.read`) gerekir.
+- Bir gemi seçilmelidir.
+
+## Adım adım
+1. Gemiyi seçin.
+2. Durum süzgecini kullanın.
+3. Olay numarasıyla aksiyonun olayını açın.
+
+## Durumlar ne anlama gelir
+- **Açık / Tamamlandı / Doğrulandı:** aksiyonun adımı.
+- **Gecikmiş:** son tarihi geçmiş açık aksiyon.
+- **Bekliyor:** etkinlik henüz değerlendirilmedi; etkili sayılmaz.
+
+## Yapamazsınız / dikkat
+- Bu liste yalnız gösterir; tamamlama, doğrulama ve etkinlik kararı olayın içinde bir kişi tarafından verilir.
+
+## Sorun olursa
+- **Aksiyon yok:** aksiyonlar olay soruşturmasından sonra olayın içinde açılır.
+
+## İlgili sayfalar

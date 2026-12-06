@@ -1,0 +1,287 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using Poseidon.Domain;
+using Poseidon.Persistence;
+
+namespace Poseidon.Api;
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record TenantDefinitionCommand([property: JsonRequired] Guid Id, [property: JsonRequired] string Kind, [property: JsonRequired] string Code, uint? ExpectedVersion,
+    [property: JsonRequired] TenantDefinitionContent Content)
+{ public override string ToString() => nameof(TenantDefinitionCommand); }
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record TenantDefinitionDecisionCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string ContentHash, [property: JsonRequired] string Decision,
+    [property: JsonRequired] string Reason, DateTimeOffset? EffectiveFrom);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record DynamicFieldValuesCommand(uint? ExpectedVersion, [property: JsonRequired] Dictionary<string, string?> Values)
+{ public override string ToString() => nameof(DynamicFieldValuesCommand); }
+
+public sealed record TenantDefinitionDto(Guid Id, string Kind, string Code, long Revision, uint Version, string State, TenantDefinitionContent Content, string Hash, string[] Missing,
+    DateTimeOffset SavedAt, string Provenance, DateTimeOffset? ApprovedAt, DateTimeOffset? EffectiveFrom, DateTimeOffset? EffectiveTo, bool InForce, string[] InUse,
+    bool CanEdit, bool CanPublish, bool CanWithdraw);
+public sealed record SystemListDto(string Code, string[] Codes);
+public sealed record TenantDefinitionListDto(string Kind, TenantDefinitionDto[] Items, SystemListDto[] SystemLists, string[] RecordTypes, string[] FieldTypes, bool CanDraft, bool CanApprove);
+public sealed record DynamicFieldOptionDto(string Code, string? Label, bool Active);
+public sealed record DynamicFieldDto(string Key, string Label, string Type, bool Required, bool Active, string? Help, int Order, string? ListCode, bool SystemList, DynamicFieldOptionDto[] Options);
+public sealed record DynamicFieldValuesDto(string RecordType, Guid RecordId, Guid VesselId, long? FieldSetRevision, DynamicFieldDto[] Fields, Dictionary<string, string?> Values,
+    string[] Missing, uint? Version, long Revision, bool Editable);
+
+// A form that shows added fields. The host decides who reads and writes the record and in which states its draft is still open;
+// the added fields never widen that. Extension pattern: add the record type to TenantDefinitionPolicy.RecordTypes, register its host here,
+// render <DynamicFieldsSection recordType=...> in its form and add DynamicFieldGate.Missing to its submit missing list.
+internal sealed record DynamicFieldHost(Func<TrustedActor, Guid, bool> CanRead, Func<TrustedActor, Guid, bool> CanWrite,
+    Func<PoseidonDbContext, Guid, Guid, CancellationToken, Task<string?>> State, Func<string, bool> Editable);
+
+internal static class DynamicFieldGate
+{
+    internal static readonly IReadOnlyDictionary<string, DynamicFieldHost> Hosts = new Dictionary<string, DynamicFieldHost>
+    {
+        [TenantDefinitionPolicy.Moc] = new((a, _) => MocEndpoints.CanRead(a), MocEndpoints.CanWrite,
+            (db, vessel, id, ct) => db.MocRecords.AsNoTracking().Where(r => r.VesselId == vessel && r.Id == id).Select(r => r.State).SingleOrDefaultAsync(ct), MocPolicy.Editable),
+    };
+
+    internal static Task<TenantDefinition?> InForce(PoseidonDbContext db, string kind, string code, DateTimeOffset at, CancellationToken ct) =>
+        db.TenantDefinitions.AsNoTracking().Where(d => d.Kind == kind && d.Code == code && (d.State == TenantDefinitionPolicy.Published || d.State == TenantDefinitionPolicy.Superseded) &&
+            d.EffectiveFrom <= at && (d.EffectiveTo == null || d.EffectiveTo > at)).OrderByDescending(d => d.Revision).FirstOrDefaultAsync(ct);
+    internal static TenantDefinitionContent Content(TenantDefinition d) => JsonSerializer.Deserialize<TenantDefinitionContent>(d.ContentJson, RiskCommands.Json) ?? throw new InvalidDataException("definition_unavailable");
+    internal static Dictionary<string, string?> Values(string json) => JsonSerializer.Deserialize<Dictionary<string, string?>>(json, RiskCommands.Json) ?? [];
+
+    // The added required fields a host submission still lacks ("extra_field:<key>"). No field set in force: nothing is required.
+    internal static async Task<string[]> Missing(PoseidonDbContext db, string recordType, Guid recordId, DateTimeOffset at, CancellationToken ct)
+    {
+        if (await InForce(db, TenantDefinitionPolicy.FieldSet, recordType, at, ct) is not { } set) return [];
+        var stored = await db.DynamicFieldValues.AsNoTracking().Where(v => v.RecordType == recordType && v.RecordId == recordId).Select(v => v.ValuesJson).SingleOrDefaultAsync(ct);
+        return TenantDefinitionPolicy.MissingValues(Content(set).Fields, stored == null ? new Dictionary<string, string?>() : Values(stored));
+    }
+
+    // Options of one lookup field: the tenant list in force, or a read-only product list (labels are product text, localized by the client).
+    internal static async Task<DynamicFieldOptionDto[]> Options(PoseidonDbContext db, DynamicFieldDefinition f, DateTimeOffset at, CancellationToken ct)
+    {
+        if (f.Type != TenantDefinitionPolicy.Lookup || f.ListCode == null) return [];
+        if (TenantDefinitionPolicy.SystemLists.TryGetValue(f.ListCode, out var system)) return [.. system.Select(c => new DynamicFieldOptionDto(c, null, true))];
+        return await InForce(db, TenantDefinitionPolicy.LookupList, f.ListCode, at, ct) is { } list
+            ? [.. Content(list).Items.OrderBy(i => i.Order).ThenBy(i => i.Code, StringComparer.Ordinal).Select(i => new DynamicFieldOptionDto(i.Code, i.Label, i.Active))] : [];
+    }
+}
+
+// v6 system-lookups and dynamic-fields (Parametreler design: "Formlara kod yazmadan alan ekleyin" and "Kayıtlarda kullanılan bir kod silinemez,
+// yalnız pasif yapılır"). Tenant configuration with the rights of the parameter register: config.draft prepares, config.approve of another person publishes.
+public static class TenantDefinitionEndpoints
+{
+    private const string Read = "TenantDefinitionRead", Command = "TenantDefinitionCommand", ValuesRead = "DynamicFieldValuesRead", ValuesCommand = "DynamicFieldValuesCommand";
+    private const int Limit = 300;
+    private static bool CanDraft(HttpContext h, TrustedActor? a) => ParameterEndpoints.CanWrite(a, TenantDefinitionPolicy.DraftPermission) && CertificateRenewalEndpoints.Human(h, a!);
+    private static bool CanApprove(HttpContext h, TrustedActor? a) => ParameterEndpoints.CanWrite(a, TenantDefinitionPolicy.ApprovePermission) && CertificateRenewalEndpoints.Human(h, a!);
+    internal static bool CanRead(TrustedActor? a) => ParameterEndpoints.Can(a, TenantDefinitionPolicy.ReadPermission);
+
+    public static void MapTenantDefinitions(this IEndpointRouteBuilder app)
+    {
+        var g = app.MapGroup("/api/v1/tenant-definitions").RequireAuthorization("DirectoryRead");
+        g.MapGet("", (HttpContext h, PoseidonDbContext db) => List(h, db)).WithName("TenantDefinitionList").Produces<TenantDefinitionListDto>();
+        g.MapPost("", (HttpContext h, PoseidonDbContext db) => RiskCommands.Run<TenantDefinitionCommand>(h, db, "TenantDefinitionSave", Command, false, null, null, (a, _) => CanDraft(h, a), c => c.Id, Save, Fresh(h)))
+            .WithName("TenantDefinitionSave").Accepts<TenantDefinitionCommand>("application/json").Produces<TenantDefinitionDto>();
+        g.MapPost("/{id:guid}/decision", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<TenantDefinitionDecisionCommand>(h, db, "TenantDefinitionDecide", Command, false, id, null,
+                (a, _) => CanApprove(h, a), _ => id, Decide, Fresh(h)))
+            .WithName("TenantDefinitionDecide").Accepts<TenantDefinitionDecisionCommand>("application/json").Produces<TenantDefinitionDto>().Produces<RiskFailure>(422);
+        var v = app.MapGroup("/api/v1/dynamic-field-values").RequireAuthorization("DirectoryRead");
+        v.MapGet("/{recordType}/{id:guid}", (string recordType, Guid id, HttpContext h, PoseidonDbContext db) => ReadValues(recordType, id, h, db))
+            .WithName("DynamicFieldValuesRead").Produces<DynamicFieldValuesDto>();
+        v.MapPut("/{recordType}/{id:guid}", (string recordType, Guid id, HttpContext h, PoseidonDbContext db) => !DynamicFieldGate.Hosts.TryGetValue(recordType, out var host)
+                ? RiskCommands.Fail(h, ValuesCommand, 404, "resource_not_found", id)
+                : RiskCommands.Run<DynamicFieldValuesCommand>(h, db, "DynamicFieldValuesSave", ValuesCommand, true, id, null, (a, vessel) => host.CanWrite(a, vessel!.Value), _ => id,
+                    c => SaveValues(c, recordType, host), FreshValues(h, recordType, host)))
+            .WithName("DynamicFieldValuesSave").Accepts<DynamicFieldValuesCommand>("application/json").Produces<DynamicFieldValuesDto>();
+    }
+
+    private static string Hash(TenantDefinition r) => RegisterStorage.Hash(JsonSerializer.Serialize(new { r.Id, r.Kind, r.Code, r.Revision, content = r.ContentJson }, RiskCommands.Json));
+
+    // Codes of a list (LOOKUP_LIST) or keys of a record type (FIELD_SET) that stored records use.
+    private static async Task<string[]> Used(PoseidonDbContext db, string kind, string code, CancellationToken ct) => kind == TenantDefinitionPolicy.LookupList
+        ? await db.DynamicFieldUses.AsNoTracking().Where(u => u.ListCode == code && u.ItemCode != null).Select(u => u.ItemCode!).Distinct().ToArrayAsync(ct)
+        : await db.DynamicFieldUses.AsNoTracking().Where(u => u.RecordType == code).Select(u => u.FieldKey).Distinct().ToArrayAsync(ct);
+    private static Task<TenantDefinition?> Published(PoseidonDbContext db, string kind, string code, CancellationToken ct) =>
+        db.TenantDefinitions.AsNoTracking().SingleOrDefaultAsync(r => r.Kind == kind && r.Code == code && r.State == TenantDefinitionPolicy.Published, ct);
+
+    // A field set may only point to a list that is published (or is a product list) when it is published itself.
+    private static async Task<string[]> Missing(PoseidonDbContext db, TenantDefinition r, TenantDefinitionContent c, CancellationToken ct)
+    {
+        var missing = TenantDefinitionPolicy.Missing(r.Kind, c).ToList();
+        if (r.Kind == TenantDefinitionPolicy.FieldSet)
+            foreach (var list in c.Fields.Where(f => f.Active && f.ListCode != null && !TenantDefinitionPolicy.SystemLists.ContainsKey(f.ListCode)).Select(f => f.ListCode!).Distinct())
+                if (!await db.TenantDefinitions.AsNoTracking().AnyAsync(d => d.Kind == TenantDefinitionPolicy.LookupList && d.Code == list && d.State == TenantDefinitionPolicy.Published, ct))
+                    missing.Add("list:" + list);
+        return [.. missing];
+    }
+
+    private static async Task<RiskOutcome> Save(RiskContext<TenantDefinitionCommand> c)
+    {
+        var cmd = c.Command;
+        if (cmd.Id == Guid.Empty || !TenantDefinitionPolicy.Kinds.Contains(cmd.Kind)) return RiskOutcome.Fail(400, "invalid_request");
+        if (!TenantDefinitionPolicy.ValidCode(cmd.Kind, cmd.Code)) return RiskOutcome.Invalid(new() { ["code"] = ["invalid_code"] });
+        if (TenantDefinitionPolicy.DraftErrors(cmd.Kind, cmd.Content) is { Count: > 0 } errors) return RiskOutcome.Invalid(errors);
+        var published = await Published(c.Db, cmd.Kind, cmd.Code, c.Ct);
+        var used = await Used(c.Db, cmd.Kind, cmd.Code, c.Ct);
+        if (TenantDefinitionPolicy.ChangeErrors(cmd.Kind, cmd.Content, published == null ? null : DynamicFieldGate.Content(published), used.Contains) is { Count: > 0 } changes)
+            return RiskOutcome.Invalid(changes, 409, changes.Values.SelectMany(x => x).First());
+        var row = await c.Db.TenantDefinitions.SingleOrDefaultAsync(r => r.Id == cmd.Id, c.Ct);
+        if (row == null ? cmd.ExpectedVersion != null : row.Kind != cmd.Kind || row.Code != cmd.Code || row.Version != cmd.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
+        if (row != null && row.State != TenantDefinitionPolicy.Draft) return RiskOutcome.Fail(409, "invalid_state");
+        if (row == null)
+        {
+            if (await c.Db.TenantDefinitions.AnyAsync(r => r.Kind == cmd.Kind && r.Code == cmd.Code && r.State == TenantDefinitionPolicy.Draft, c.Ct)) return RiskOutcome.Fail(409, "version_conflict");
+            row = new() { TenantId = c.Actor.TenantId, Id = cmd.Id, Kind = cmd.Kind, Code = cmd.Code,
+                Revision = (await c.Db.TenantDefinitions.Where(r => r.Kind == cmd.Kind && r.Code == cmd.Code).MaxAsync(r => (long?)r.Revision, c.Ct) ?? 0) + 1 };
+            // Whoever wrote an earlier revision does not publish a later one that may repeat the same content.
+            var earlier = await c.Db.TenantDefinitions.AsNoTracking().Where(r => r.Kind == cmd.Kind && r.Code == cmd.Code).Select(r => r.AuthorsJson).ToArrayAsync(c.Ct);
+            row.AuthorsJson = JsonSerializer.Serialize(earlier.SelectMany(RiskCommands.AuthorIds).Distinct().Order().ToArray(), RiskCommands.Json);
+            c.Db.TenantDefinitions.Add(row);
+        }
+        row.ContentJson = JsonSerializer.Serialize(cmd.Content, RiskCommands.Json); row.AuthorsJson = RiskCommands.WithAuthor(row.AuthorsJson, c.Actor.Id);
+        row.Hash = Hash(row); row.ActorId = c.Actor.Id; row.SavedAt = c.Now; row.Provenance = "UserDeclaredUnverified";
+        await c.Db.SaveChangesAsync(c.Ct);
+        return RiskOutcome.Ok(row.Id, row.Revision);
+    }
+
+    private static async Task<RiskOutcome> Decide(RiskContext<TenantDefinitionDecisionCommand> c)
+    {
+        var cmd = c.Command; var row = await c.Db.TenantDefinitions.SingleOrDefaultAsync(r => r.Id == c.RouteId, c.Ct);
+        if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
+        if (row.Version != cmd.ExpectedVersion || row.Hash != cmd.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
+        var content = DynamicFieldGate.Content(row); var missing = await Missing(c.Db, row, content, c.Ct);
+        var from = cmd.EffectiveFrom?.ToUniversalTime() ?? c.Now;
+        if (TenantDefinitionPolicy.Decide(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, RiskCommands.AuthorIds(row.AuthorsJson), missing, cmd.EffectiveFrom, c.Now) is { } failure)
+            return RiskOutcome.Fail(failure switch { "invalid_request" => 400, "separation_of_duties" => 403, "definition_incomplete" => 422, _ => 409 }, failure, failure == "definition_incomplete" ? missing : null);
+        if (cmd.Decision == "WITHDRAW") { row.State = TenantDefinitionPolicy.Withdrawn; row.EndedBy = c.Actor.Id; row.EndedAt = c.Now; row.EndReason = cmd.Reason; }
+        else
+        {
+            var before = await c.Db.TenantDefinitions.SingleOrDefaultAsync(r => r.Kind == row.Kind && r.Code == row.Code && r.State == TenantDefinitionPolicy.Published, c.Ct);
+            // A record may have started to use a code since the draft was saved: the same rule is checked again at publication.
+            var used = await Used(c.Db, row.Kind, row.Code, c.Ct);
+            if (TenantDefinitionPolicy.ChangeErrors(row.Kind, content, before == null ? null : DynamicFieldGate.Content(before), used.Contains) is { Count: > 0 } changes)
+                return RiskOutcome.Invalid(changes, 409, changes.Values.SelectMany(x => x).First());
+            if (before != null)
+            {
+                if (before.EffectiveFrom > from) return RiskOutcome.Fail(400, "invalid_request");
+                before.State = TenantDefinitionPolicy.Superseded; before.EndedBy = c.Actor.Id; before.EndedAt = c.Now; before.EndReason = cmd.Reason; before.EffectiveTo = from;
+                await c.Db.SaveChangesAsync(c.Ct);
+            }
+            row.State = TenantDefinitionPolicy.Published; row.ApprovedBy = c.Actor.Id; row.ApprovedAt = c.Now; row.ApprovalReason = cmd.Reason; row.EffectiveFrom = from;
+        }
+        await c.Db.SaveChangesAsync(c.Ct);
+        return RiskOutcome.Ok(row.Id, row.Revision);
+    }
+
+    private static TenantDefinitionDto Dto(HttpContext h, TrustedActor a, TenantDefinition r, string[] missing, string[] used, DateTimeOffset now)
+    {
+        var content = DynamicFieldGate.Content(r); var authors = RiskCommands.AuthorIds(r.AuthorsJson); var reason = new string('x', 10); var approve = CanApprove(h, a);
+        return new(r.Id, r.Kind, r.Code, r.Revision, r.Version, r.State, content, r.Hash, r.State == TenantDefinitionPolicy.Draft ? missing : [], r.SavedAt, r.Provenance, r.ApprovedAt,
+            r.EffectiveFrom, r.EffectiveTo, TenantDefinitionPolicy.InForce(r.State, r.EffectiveFrom, r.EffectiveTo, now), used,
+            r.State == TenantDefinitionPolicy.Draft && CanDraft(h, a),
+            approve && TenantDefinitionPolicy.Decide(r.State, "PUBLISH", reason, a.Id, authors, missing, null, now) == null,
+            approve && TenantDefinitionPolicy.Decide(r.State, "WITHDRAW", reason, a.Id, authors, missing, null, now) == null);
+    }
+    private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> Fresh(HttpContext h) => async (db, a, _, id, ct) =>
+    {
+        if (await db.TenantDefinitions.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, ct) is not { } row) return null;
+        return Dto(h, a, row, await Missing(db, row, DynamicFieldGate.Content(row), ct), await Used(db, row.Kind, row.Code, ct), RiskCommands.Now(h));
+    };
+
+    private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
+    {
+        h.Response.Headers.CacheControl = "no-store";
+        var kind = h.Request.Query["kind"].ToString();
+        if (!RiskCommands.Query(h, false, out _, ["kind"]) || !TenantDefinitionPolicy.Kinds.Contains(kind)) return await RiskCommands.Fail(h, Read, 400, "invalid_query");
+        var a = RiskCommands.Actor(h);
+        if (!CanRead(a) || db.TenantId != a!.TenantId) return await RiskCommands.Fail(h, Read, 403, "permission_denied");
+        var ct = h.RequestAborted; var now = RiskCommands.Now(h);
+        var rows = await db.TenantDefinitions.AsNoTracking().Where(r => r.Kind == kind && r.State != TenantDefinitionPolicy.Withdrawn)
+            .OrderBy(r => r.Code).ThenByDescending(r => r.Revision).Take(Limit).ToArrayAsync(ct);
+        var uses = kind == TenantDefinitionPolicy.LookupList
+            ? (await db.DynamicFieldUses.AsNoTracking().Where(u => u.ListCode != null && u.ItemCode != null).Select(u => new { Code = u.ListCode!, Item = u.ItemCode! }).Distinct().ToArrayAsync(ct))
+                .GroupBy(x => x.Code).ToDictionary(x => x.Key, x => x.Select(y => y.Item).Order(StringComparer.Ordinal).ToArray())
+            : (await db.DynamicFieldUses.AsNoTracking().Select(u => new { Code = u.RecordType, Item = u.FieldKey }).Distinct().ToArrayAsync(ct))
+                .GroupBy(x => x.Code).ToDictionary(x => x.Key, x => x.Select(y => y.Item).Order(StringComparer.Ordinal).ToArray());
+        var items = new List<TenantDefinitionDto>();
+        foreach (var r in rows) items.Add(Dto(h, a, r, r.State == TenantDefinitionPolicy.Draft ? await Missing(db, r, DynamicFieldGate.Content(r), ct) : [], uses.GetValueOrDefault(r.Code) ?? [], now));
+        await RiskCommands.Audit(h, Read, "Success");
+        return Results.Json(new TenantDefinitionListDto(kind, [.. items], [.. TenantDefinitionPolicy.SystemLists.Select(x => new SystemListDto(x.Key, x.Value))],
+            TenantDefinitionPolicy.RecordTypes, TenantDefinitionPolicy.FieldTypes, CanDraft(h, a), CanApprove(h, a)), RiskCommands.Json);
+    }
+
+    // ---- Values of one host record ----------------------------------------------------------------------------------------
+    private static async Task<DynamicFieldValuesDto?> Describe(PoseidonDbContext db, TrustedActor a, string recordType, DynamicFieldHost host, Guid vessel, Guid id, DateTimeOffset now, CancellationToken ct)
+    {
+        if (await host.State(db, vessel, id, ct) is not { } state) return null;
+        var set = await DynamicFieldGate.InForce(db, TenantDefinitionPolicy.FieldSet, recordType, now, ct);
+        var row = await db.DynamicFieldValues.AsNoTracking().SingleOrDefaultAsync(v => v.RecordType == recordType && v.RecordId == id && v.VesselId == vessel, ct);
+        var values = row == null ? new Dictionary<string, string?>() : DynamicFieldGate.Values(row.ValuesJson);
+        var definitions = set == null ? [] : DynamicFieldGate.Content(set).Fields.OrderBy(f => f.Order).ThenBy(f => f.Key, StringComparer.Ordinal).ToArray();
+        var fields = new List<DynamicFieldDto>();
+        // An inactive field stays visible only on a record that already holds a value for it.
+        foreach (var f in definitions.Where(f => f.Active || values.GetValueOrDefault(f.Key) != null))
+            fields.Add(new(f.Key, f.Label, f.Type, f.Required, f.Active, f.Help, f.Order, f.ListCode, f.ListCode != null && TenantDefinitionPolicy.SystemLists.ContainsKey(f.ListCode),
+                await DynamicFieldGate.Options(db, f, now, ct)));
+        return new(recordType, id, vessel, set?.Revision, [.. fields], values.Where(v => fields.Any(f => f.Key == v.Key)).ToDictionary(v => v.Key, v => v.Value),
+            TenantDefinitionPolicy.MissingValues(definitions, values), row?.Version, row?.Revision ?? 0, host.Editable(state) && host.CanWrite(a, vessel) && set != null);
+    }
+
+    private static async Task<IResult> ReadValues(string recordType, Guid id, HttpContext h, PoseidonDbContext db)
+    {
+        h.Response.Headers.CacheControl = "no-store";
+        if (!DynamicFieldGate.Hosts.TryGetValue(recordType, out var host)) return await RiskCommands.Fail(h, ValuesRead, 404, "resource_not_found", id);
+        if (!RiskCommands.Query(h, true, out var vessel)) return await RiskCommands.Fail(h, ValuesRead, 400, "invalid_query");
+        var a = RiskCommands.Actor(h);
+        if (a == null || db.TenantId != a.TenantId || !host.CanRead(a, vessel)) return await RiskCommands.Fail(h, ValuesRead, 403, "permission_denied", id);
+        if (!await RiskCommands.Vessels(db, a, vessel).AnyAsync(h.RequestAborted)) return await RiskCommands.Fail(h, ValuesRead, 404, "resource_not_found", id);
+        var dto = await Describe(db, a, recordType, host, vessel, id, RiskCommands.Now(h), h.RequestAborted);
+        if (dto == null) return await RiskCommands.Fail(h, ValuesRead, 404, "resource_not_found", id);
+        await RiskCommands.Audit(h, ValuesRead, "Success", id);
+        return Results.Json(dto, RiskCommands.Json);
+    }
+    private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> FreshValues(HttpContext h, string recordType, DynamicFieldHost host) =>
+        async (db, a, vessel, id, ct) => await Describe(db, a, recordType, host, vessel!.Value, id, RiskCommands.Now(h), ct);
+
+    private static async Task<RiskOutcome> SaveValues(RiskContext<DynamicFieldValuesCommand> c, string recordType, DynamicFieldHost host)
+    {
+        var vessel = c.Vessel!.Value; var id = c.RouteId!.Value;
+        if (await host.State(c.Db, vessel, id, c.Ct) is not { } state) return RiskOutcome.Fail(404, "resource_not_found");
+        if (!host.Editable(state)) return RiskOutcome.Fail(409, "invalid_state");
+        if (await DynamicFieldGate.InForce(c.Db, TenantDefinitionPolicy.FieldSet, recordType, c.Now, c.Ct) is not { } set) return RiskOutcome.Fail(409, "invalid_state");
+        var row = await c.Db.DynamicFieldValues.SingleOrDefaultAsync(v => v.RecordType == recordType && v.RecordId == id, c.Ct);
+        if (row == null ? c.Command.ExpectedVersion != null : row.VesselId != vessel || row.Version != c.Command.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
+        var stored = row == null ? new Dictionary<string, string?>() : DynamicFieldGate.Values(row.ValuesJson);
+        var fields = DynamicFieldGate.Content(set).Fields.ToDictionary(f => f.Key, StringComparer.Ordinal);
+        var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        var next = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (var (key, raw) in c.Command.Values)
+        {
+            var value = raw?.Trim() is { Length: > 0 } trimmed ? trimmed : null;
+            if (!fields.TryGetValue(key, out var field)) { errors[$"values.{key}"] = ["unknown_field"]; continue; }
+            // An inactive field keeps the value it already had; nobody enters a new one.
+            if (!field.Active && value != stored.GetValueOrDefault(key)) { errors[$"values.{key}"] = ["field_inactive"]; continue; }
+            var options = await DynamicFieldGate.Options(c.Db, field, c.Now, c.Ct);
+            var keep = stored.GetValueOrDefault(key) == value ? new[] { value! } : null;
+            if (TenantDefinitionPolicy.ValueError(field, value, [.. options.Where(o => o.Active).Select(o => o.Code)], keep) is { } error) { errors[$"values.{key}"] = [error]; continue; }
+            if (value != null) next[key] = value;
+        }
+        // A field that the command leaves out keeps its stored value.
+        foreach (var (key, value) in stored) if (!c.Command.Values.ContainsKey(key) && value != null && fields.ContainsKey(key)) next[key] = value;
+        if (errors.Count > 0) return RiskOutcome.Invalid(errors);
+        if (row == null)
+        {
+            row = new() { TenantId = c.Actor.TenantId, RecordType = recordType, RecordId = id, VesselId = vessel, Revision = 1 };
+            c.Db.DynamicFieldValues.Add(row);
+        }
+        else row.Revision++;
+        row.ValuesJson = JsonSerializer.Serialize(next, RiskCommands.Json); row.FieldSetRevision = set.Revision; row.SavedBy = c.Actor.Id; row.SavedAt = c.Now;
+        await c.Db.SaveChangesAsync(c.Ct);
+        var uses = await c.Db.DynamicFieldUses.Where(u => u.RecordType == recordType && u.RecordId == id).ToArrayAsync(c.Ct);
+        c.Db.DynamicFieldUses.RemoveRange(uses);
+        await c.Db.SaveChangesAsync(c.Ct);
+        c.Db.DynamicFieldUses.AddRange(next.Select(v => new DynamicFieldUse { TenantId = row.TenantId, RecordType = recordType, RecordId = id, FieldKey = v.Key, VesselId = vessel,
+            ListCode = fields[v.Key].Type == TenantDefinitionPolicy.Lookup ? fields[v.Key].ListCode : null, ItemCode = fields[v.Key].Type == TenantDefinitionPolicy.Lookup ? v.Value : null }));
+        await c.Db.SaveChangesAsync(c.Ct);
+        return RiskOutcome.Ok(id, row.Revision);
+    }
+}

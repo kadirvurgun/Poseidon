@@ -6166,6 +6166,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hse/permits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PermitList"];
+        put?: never;
+        post: operations["PermitCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/permits/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PermitOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/permits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PermitRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/permits/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["PermitUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/permits/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PermitStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/permits/{id}/isolations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PermitIsolationRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/permits/{id}/gas-readings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PermitGasRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vessels/{vessel}/arrival-assessments": {
         parameters: {
             query?: never;
@@ -7718,6 +7830,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/safety-events/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyActionRegisterRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/safety-events/follow-up": {
         parameters: {
             query?: never;
@@ -9176,6 +9304,216 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenant-definitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TenantDefinitionList"];
+        put?: never;
+        post: operations["TenantDefinitionSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenant-definitions/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TenantDefinitionDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dynamic-field-values/{recordType}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DynamicFieldValuesRead"];
+        put: operations["DynamicFieldValuesSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/definitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportDefinitionList"];
+        put?: never;
+        post: operations["ReportDefinitionSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/definitions/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportDefinitionArchive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/definitions/schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportScheduleSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/definitions/{id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportDefinitionResult"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/definitions/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** CSV or XLSX copy of the saved report evaluated with the reader's rights. Requires reporting.run.export. */
+        get: operations["ReportDefinitionExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/definitions/{id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportRunCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportInboxRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/inbox/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReportRunRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reporting/inbox/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Produces the owner's due scheduled runs (at most 5 per request) with the owner's current rights; e-mail delivery is not configured. */
+        post: operations["ReportDueRunsProduce"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenant-branding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TenantBrandingRead"];
+        put?: never;
+        post: operations["TenantBrandingSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/governance/reviews": {
         parameters: {
             query?: never;
@@ -9954,6 +10292,150 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["RecognitionNominationWithdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ideas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["IdeaRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ideas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["IdeaSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ideas/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["IdeaSubmit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ideas/{id}/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["IdeaEvaluate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ideas/{id}/benefit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["IdeaBenefitRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ideas/{id}/implement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["IdeaImplement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ideas/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["IdeaWithdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/risk-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RiskReviewList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/risk-reviews/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RiskReviewDecide"];
         delete?: never;
         options?: never;
         head?: never;
@@ -19106,6 +19588,61 @@ export interface components {
             classification: string;
             workCategory?: null | string;
         };
+        DynamicFieldDefinition: {
+            key: string;
+            label: string;
+            type: string;
+            required: boolean;
+            listCode: null | string;
+            /** Format: int32 */
+            order: number;
+            active: boolean;
+            help: null | string;
+        };
+        DynamicFieldDto: {
+            key: string;
+            label: string;
+            type: string;
+            required: boolean;
+            active: boolean;
+            help: null | string;
+            /** Format: int32 */
+            order: number;
+            listCode: null | string;
+            systemList: boolean;
+            options: components["schemas"]["DynamicFieldOptionDto"][];
+        };
+        DynamicFieldOptionDto: {
+            code: string;
+            label: null | string;
+            active: boolean;
+        };
+        DynamicFieldValuesCommand: {
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            values: {
+                [key: string]: string;
+            };
+        };
+        DynamicFieldValuesDto: {
+            recordType: string;
+            /** Format: uuid */
+            recordId: string;
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: int64 */
+            fieldSetRevision: null | number;
+            fields: components["schemas"]["DynamicFieldDto"][];
+            values: {
+                [key: string]: string;
+            };
+            missing: string[];
+            /** Format: uint32 */
+            version: null | number;
+            /** Format: int64 */
+            revision: number;
+            editable: boolean;
+        };
         EffectiveDelegation: {
             /** Format: uuid */
             delegationId: string;
@@ -21568,6 +22105,138 @@ export interface components {
             asOf: string;
             recording?: null | components["schemas"]["RecordedDecision"];
         };
+        IdeaBenefit: {
+            unit: null | string;
+            /** Format: double */
+            estimated: null | number;
+            /** Format: double */
+            realised: null | number;
+            /** Format: date */
+            measuredOn: null | string;
+            note: null | string;
+        };
+        IdeaBenefitCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            benefit: components["schemas"]["IdeaBenefit"];
+        };
+        IdeaContent: {
+            title: null | string;
+            area: null | string;
+            problem: null | string;
+            proposal: null | string;
+            expectedBenefit: null | string;
+            anonymous: boolean;
+        };
+        IdeaDto: {
+            /** Format: uuid */
+            id: string;
+            company: components["schemas"]["ReviewCompanyDto"];
+            /** Format: uuid */
+            vesselId: null | string;
+            code: string;
+            content: components["schemas"]["IdeaContent"];
+            benefit: components["schemas"]["IdeaBenefit"];
+            state: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            submitterId: null | string;
+            mine: boolean;
+            missing: string[];
+            benefitMissing: string[];
+            history: components["schemas"]["IdeaEventDto"][];
+            evaluations: components["schemas"]["IdeaEvaluationDto"][];
+            canEdit: boolean;
+            canSubmit: boolean;
+            canEvaluate: boolean;
+            canRecordBenefit: boolean;
+            canImplement: boolean;
+            canWithdraw: boolean;
+            recognisable: boolean;
+        };
+        IdeaEvaluateCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: string;
+            scores: components["schemas"]["IdeaScore"][];
+        };
+        IdeaEvaluationDto: {
+            /** Format: int64 */
+            revision: number;
+            decision: string;
+            reason: string;
+            scores: components["schemas"]["IdeaScore"][];
+            /** Format: int64 */
+            ruleRevision: number;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            decidedAt: string;
+        };
+        IdeaEventDto: {
+            /** Format: int64 */
+            revision: number;
+            state: string;
+            reasonCode: string;
+            reason: null | string;
+            /** Format: uuid */
+            actorId: null | string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        IdeaReasonCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+        };
+        IdeaSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            vesselId: null | string;
+            content: components["schemas"]["IdeaContent"];
+            benefit: null | components["schemas"]["IdeaBenefit"];
+        };
+        IdeaScore: {
+            key: string;
+            /** Format: int32 */
+            score: number;
+        };
+        IdeasDto: {
+            schemaVersion: string;
+            items: components["schemas"]["IdeaDto"][];
+            more: boolean;
+            companies: components["schemas"]["ReviewCompanyDto"][];
+            vessels: components["schemas"]["IdeaVesselDto"][];
+            method: null | components["schemas"]["CompanyRuleRefDto"];
+            anonymityAllowed: boolean;
+            areas: string[];
+            units: string[];
+            states: string[];
+            people: components["schemas"]["ReviewPersonDto"][];
+            canSubmit: boolean;
+            canEvaluate: boolean;
+            canRecordBenefit: boolean;
+            sourceVersion: string;
+        };
+        IdeaSubmitCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+        };
+        IdeaVesselDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            code: string;
+            name: string;
+        };
         ImportBatchDto: {
             /** Format: uuid */
             id: string;
@@ -22091,6 +22760,13 @@ export interface components {
             /** Format: uint32 */
             baseVersion: number;
             reason: string;
+        };
+        LookupItem: {
+            code: string;
+            label: string;
+            active: boolean;
+            /** Format: int32 */
+            order: number;
         };
         MaintenanceCommand: {
             /** Format: uuid */
@@ -24099,6 +24775,309 @@ export interface components {
             decisionAuthority: boolean;
             delegable: boolean;
             grantable: boolean;
+        };
+        PermitCheck: {
+            key: string;
+            state: string;
+            reasons: string[];
+        };
+        PermitContent: {
+            workType: null | string;
+            title: null | string;
+            location: null | string;
+            equipment: null | string;
+            workScope: null | string;
+            /** Format: date-time */
+            plannedFrom: null | string;
+            /** Format: date-time */
+            plannedTo: null | string;
+            /** Format: uuid */
+            riskAssessmentId: null | string;
+            team: components["schemas"]["PermitTeamMember"][];
+            isolationRequired: null | string;
+            gasTestRequired: null | string;
+            hazards: components["schemas"]["PermitHazard"][];
+        };
+        PermitControl: {
+            /** Format: uuid */
+            id: string;
+            description: string;
+            required: boolean;
+            confirmation: null | string;
+        };
+        PermitCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            permitNo: string;
+            content: components["schemas"]["PermitContent"];
+        };
+        PermitDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            permitNo: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            state: string;
+            stage: string;
+            authorization: string;
+            authorizationReasons: string[];
+            expired: boolean;
+            content: components["schemas"]["PermitContent"];
+            hash: string;
+            team: components["schemas"]["PermitPersonDto"][];
+            risk: null | components["schemas"]["PermitRiskDto"];
+            isolations: components["schemas"]["PermitIsolationDto"][];
+            gasReadings: components["schemas"]["PermitGasReadingDto"][];
+            gasLimits: null | components["schemas"]["PermitGasLimitsDto"];
+            gate: components["schemas"]["PermitCheck"][];
+            missing: string[];
+            handback: null | components["schemas"]["PermitHandback"];
+            submittedByYou: boolean;
+            approvedByYou: boolean;
+            handbackByYou: boolean;
+            events: components["schemas"]["PermitEventDto"][];
+            canEdit: boolean;
+            canIsolate: boolean;
+            canVerifyIsolation: boolean;
+            canRecordGas: boolean;
+            actions: string[];
+            provenance: string;
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: date-time */
+            evaluatedAt: string;
+            sourceVersion: string;
+        };
+        PermitEventDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            reason: null | string;
+            actorIsYou: boolean;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        PermitGasCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            measuredAt: string;
+            location: string;
+            /** Format: double */
+            o2: null | number;
+            /** Format: double */
+            lel: null | number;
+            /** Format: double */
+            h2s: null | number;
+            /** Format: double */
+            co: null | number;
+            device: string;
+            /** Format: date */
+            calibrationDueOn: null | string;
+        };
+        PermitGasLimitsDto: {
+            /** Format: double */
+            o2Min: number;
+            /** Format: double */
+            o2Max: number;
+            /** Format: double */
+            lelMax: number;
+            /** Format: double */
+            h2sMax: number;
+            /** Format: double */
+            coMax: number;
+            /** Format: int32 */
+            retestMinutes: number;
+            /** Format: int64 */
+            ruleRevision: number;
+        };
+        PermitGasReadingDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            measuredAt: string;
+            location: string;
+            /** Format: double */
+            o2: null | number;
+            /** Format: double */
+            lel: null | number;
+            /** Format: double */
+            h2s: null | number;
+            /** Format: double */
+            co: null | number;
+            device: string;
+            /** Format: date */
+            calibrationDueOn: null | string;
+            result: string;
+            resultWhenRecorded: string;
+            measuredByYou: boolean;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        PermitHandback: {
+            personnelAccounted: string;
+            toolsRemoved: string;
+            siteRestored: string;
+            remarks: null | string;
+        };
+        PermitHazard: {
+            /** Format: uuid */
+            id: string;
+            description: string;
+            /** Format: uuid */
+            sourceHazardId: null | string;
+            controls: components["schemas"]["PermitControl"][];
+        };
+        PermitIsolationCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            pointId: string;
+            action: string;
+            description: null | string;
+            method: null | string;
+        };
+        PermitIsolationDto: {
+            /** Format: uuid */
+            id: string;
+            description: string;
+            method: string;
+            state: string;
+            appliedByYou: boolean;
+            /** Format: date-time */
+            appliedAt: null | string;
+            verifiedByYou: boolean;
+            /** Format: date-time */
+            verifiedAt: null | string;
+            /** Format: date-time */
+            removedAt: null | string;
+            actions: string[];
+        };
+        PermitListItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            permitNo: string;
+            title: null | string;
+            workType: null | string;
+            location: null | string;
+            /** Format: date-time */
+            plannedFrom: null | string;
+            /** Format: date-time */
+            plannedTo: null | string;
+            state: string;
+            stage: string;
+            authorization: string;
+            expired: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        PermitOptionsDto: {
+            /** Format: uuid */
+            vesselId: string;
+            canWrite: boolean;
+            canApprove: boolean;
+            canVerifyIsolation: boolean;
+            canRecordGas: boolean;
+            canClose: boolean;
+            workTypeRule: string;
+            workTypes: components["schemas"]["PermitWorkTypeDto"][];
+            riskAssessments: components["schemas"]["PermitRiskOptionDto"][];
+            people: components["schemas"]["SafetyPersonDto"][];
+            gasLimits: null | components["schemas"]["PermitGasLimitsDto"];
+            sourceVersion: string;
+        };
+        PermitPageDto: {
+            items: components["schemas"]["PermitListItemDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+            stages: string[];
+            workTypes: components["schemas"]["PermitWorkTypeDto"][];
+            vessels: components["schemas"]["PermitVesselDto"][];
+            coverage: string[];
+            /** Format: date-time */
+            evaluatedAt: string;
+        };
+        PermitPersonDto: {
+            /** Format: uuid */
+            actorId: string;
+            role: string;
+            accountRoles: string[];
+            isYou: boolean;
+        };
+        PermitRiskControlDto: {
+            /** Format: uuid */
+            id: string;
+            description: string;
+            required: boolean;
+        };
+        PermitRiskDto: {
+            /** Format: uuid */
+            id: string;
+            assessmentNo: string;
+            title: null | string;
+            state: string;
+            /** Format: int64 */
+            pinnedRevision: null | number;
+            currency: string;
+        };
+        PermitRiskHazardDto: {
+            /** Format: uuid */
+            id: string;
+            description: string;
+            controls: components["schemas"]["PermitRiskControlDto"][];
+        };
+        PermitRiskOptionDto: {
+            /** Format: uuid */
+            id: string;
+            assessmentNo: string;
+            title: null | string;
+            state: string;
+            hazards: components["schemas"]["PermitRiskHazardDto"][];
+        };
+        PermitStepCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            contentHash: string;
+            action: string;
+            reason: null | string;
+            handback: null | components["schemas"]["PermitHandback"];
+        };
+        PermitTeamMember: {
+            /** Format: uuid */
+            actorId: string;
+            role: string;
+        };
+        PermitUpdateCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["PermitContent"];
+        };
+        PermitVesselDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            canWrite: boolean;
+        };
+        PermitWorkTypeDto: {
+            code: string;
+            label: string;
         };
         PilotChecklistItem: {
             code: string;
@@ -26220,6 +27199,154 @@ export interface components {
             limit: number;
             hasMore: boolean;
         };
+        ReportArchiveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+        };
+        ReportCenterDto: {
+            sources: components["schemas"]["ReportSourceDto"][];
+            definitions: components["schemas"]["ReportDefinitionDto"][];
+            vessels: components["schemas"]["DashboardVesselDto"][];
+            roles: string[];
+            canShare: boolean;
+            canExport: boolean;
+            /** Format: int32 */
+            dueRuns: number;
+            delivery: string;
+        };
+        ReportDefinitionCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            name: string;
+            sourceReportId: string;
+            design: components["schemas"]["ReportDesign"];
+            sharedRoles: string[];
+        };
+        ReportDefinitionDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            sourceReportId: string;
+            design: components["schemas"]["ReportDesign"];
+            sharedRoles: string[];
+            mine: boolean;
+            state: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            /** Format: date-time */
+            savedAt: string;
+            sourceAvailable: boolean;
+            schedule: null | components["schemas"]["ReportScheduleDto"];
+        };
+        ReportDesign: {
+            columns: string[];
+            /** Format: uuid */
+            vesselId: null | string;
+            /** Format: int32 */
+            periodDays: null | number;
+            groupBy: null | string;
+        };
+        ReportDesignResultDto: {
+            /** Format: uuid */
+            definitionId: string;
+            /** Format: date-time */
+            asOf: string;
+            /** Format: date */
+            from: null | string;
+            /** Format: date */
+            to: null | string;
+            columns: string[];
+            grouped: boolean;
+            rows: components["schemas"]["ReportDesignRowDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+            coverage: components["schemas"]["StandardReportCoverageDto"];
+            basis: string;
+        };
+        ReportDesignRowDto: {
+            cells: string[];
+            withheld: string[];
+        };
+        ReportInboxDto: {
+            items: components["schemas"]["ReportRunDto"][];
+            /** Format: int32 */
+            dueRuns: number;
+            delivery: string;
+        };
+        ReportRunCommand: {
+            /** Format: uuid */
+            id: string;
+        };
+        ReportRunDetailDto: {
+            run: components["schemas"]["ReportRunDto"];
+            result: null | components["schemas"]["ReportDesignResultDto"];
+        };
+        ReportRunDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            definitionId: string;
+            definitionName: null | string;
+            trigger: string;
+            /** Format: date-time */
+            dueAt: null | string;
+            /** Format: date-time */
+            producedAt: string;
+            state: string;
+            failureCode: null | string;
+            /** Format: int32 */
+            rowCount: number;
+        };
+        ReportScheduleCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            definitionId: string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            cadence: string;
+            /** Format: int32 */
+            minuteOfDay: number;
+            /** Format: int32 */
+            weekday: null | number;
+            /** Format: int32 */
+            monthDay: null | number;
+            active: boolean;
+        };
+        ReportScheduleDto: {
+            /** Format: uuid */
+            id: string;
+            cadence: string;
+            /** Format: int32 */
+            minuteOfDay: number;
+            /** Format: int32 */
+            weekday: null | number;
+            /** Format: int32 */
+            monthDay: null | number;
+            active: boolean;
+            /** Format: date-time */
+            nextRunAt: string;
+            /** Format: date-time */
+            lastRunAt: null | string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+        };
+        ReportSourceDto: {
+            id: string;
+            columns: string[];
+            periodField: null | string;
+        };
         RequirementDto: {
             /** Format: uuid */
             id: string;
@@ -26783,6 +27910,24 @@ export interface components {
             actorId: string;
             role: string;
         };
+        RiskPeriodicReviewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            assessmentRevision: number;
+            decision: string;
+            reason: string;
+            /** Format: int32 */
+            intervalDays: null | number;
+            /** Format: int64 */
+            ruleRevision: null | number;
+            /** Format: date */
+            nextDueOn: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            decidedAt: string;
+        };
         RiskRating: {
             likelihood: null | string;
             severity: null | string;
@@ -26793,6 +27938,58 @@ export interface components {
             result: null | string;
             /** Format: int32 */
             rank: null | number;
+        };
+        RiskReviewDecisionCommand: {
+            /** Format: int64 */
+            revision: number;
+            /** Format: uuid */
+            expectedLastReviewId: null | string;
+            decision: string;
+            reason: string;
+        };
+        RiskReviewListDto: {
+            schemaVersion: string;
+            /** Format: date */
+            asOf: string;
+            /** Format: uuid */
+            vesselId: null | string;
+            items: components["schemas"]["RiskReviewRowDto"][];
+            more: boolean;
+            rule: null | components["schemas"]["CompanyRuleRefDto"];
+            /** Format: int32 */
+            dueSoonDays: number;
+            reviewStates: string[];
+            sourceVersion: string;
+        };
+        RiskReviewRowDto: {
+            /** Format: uuid */
+            assessmentId: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            assessmentNo: string;
+            title: null | string;
+            workType: null | string;
+            state: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            approvedRevision: null | number;
+            /** Format: int32 */
+            hazardCount: number;
+            /** Format: int32 */
+            controlCount: number;
+            highestResidual: components["schemas"]["RiskResult"];
+            reviewState: string;
+            /** Format: date */
+            basis: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            /** Format: int32 */
+            intervalDays: null | number;
+            reviews: components["schemas"]["RiskPeriodicReviewDto"][];
+            canReview: boolean;
         };
         RiskRevisionSummaryDto: {
             /** Format: int64 */
@@ -27361,6 +28558,34 @@ export interface components {
             effectiveness: string;
             steps: components["schemas"]["SafetyActionStepDto"][];
             allowedSteps: string[];
+        };
+        SafetyActionRegisterDto: {
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: date */
+            asOf: string;
+            items: components["schemas"]["SafetyActionRegisterItemDto"][];
+            hasMore: boolean;
+            sourceVersion: string;
+        };
+        SafetyActionRegisterItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            eventId: string;
+            eventNo: string;
+            eventCategory: null | string;
+            kind: string;
+            title: string;
+            /** Format: uuid */
+            ownerId: string;
+            /** Format: date */
+            dueDate: string;
+            overdue: boolean;
+            state: string;
+            effectiveness: string;
+            /** Format: date-time */
+            createdAt: string;
         };
         SafetyActionStepCommand: {
             /** Format: int64 */
@@ -28822,6 +30047,10 @@ export interface components {
             service: components["schemas"]["HealthServiceDto"];
             notifications: components["schemas"]["HealthNotificationsDto"];
         };
+        SystemListDto: {
+            code: string;
+            codes: string[];
+        };
         SystemServicesDto: {
             /** Format: date-time */
             readAt: string;
@@ -28931,6 +30160,91 @@ export interface components {
             /** Format: uint32 */
             version: number;
             replayed: boolean;
+        };
+        TenantBrandingCommand: {
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            displayName: string;
+            shortName: string;
+            palette: string;
+            mode: string;
+        };
+        TenantBrandingDto: {
+            configured: boolean;
+            displayName: null | string;
+            shortName: null | string;
+            palette: string;
+            mode: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: null | number;
+            /** Format: date-time */
+            savedAt: null | string;
+            palettes: string[];
+            modes: string[];
+            canEdit: boolean;
+            logoState: string;
+        };
+        TenantDefinitionCommand: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            code: string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            content: components["schemas"]["TenantDefinitionContent"];
+        };
+        TenantDefinitionContent: {
+            name: null | string;
+            items: components["schemas"]["LookupItem"][];
+            fields: components["schemas"]["DynamicFieldDefinition"][];
+        };
+        TenantDefinitionDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            contentHash: string;
+            decision: string;
+            reason: string;
+            /** Format: date-time */
+            effectiveFrom: null | string;
+        };
+        TenantDefinitionDto: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            code: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            state: string;
+            content: components["schemas"]["TenantDefinitionContent"];
+            hash: string;
+            missing: string[];
+            /** Format: date-time */
+            savedAt: string;
+            provenance: string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            effectiveFrom: null | string;
+            /** Format: date-time */
+            effectiveTo: null | string;
+            inForce: boolean;
+            inUse: string[];
+            canEdit: boolean;
+            canPublish: boolean;
+            canWithdraw: boolean;
+        };
+        TenantDefinitionListDto: {
+            kind: string;
+            items: components["schemas"]["TenantDefinitionDto"][];
+            systemLists: components["schemas"]["SystemListDto"][];
+            recordTypes: string[];
+            fieldTypes: string[];
+            canDraft: boolean;
+            canApprove: boolean;
         };
         TextInput: {
             /** @default Missing */
@@ -42625,6 +43939,241 @@ export interface operations {
             };
         };
     };
+    PermitList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitPageDto"];
+                };
+            };
+        };
+    };
+    PermitCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermitCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PermitOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitOptionsDto"];
+                };
+            };
+        };
+    };
+    PermitRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitDto"];
+                };
+            };
+        };
+    };
+    PermitUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermitUpdateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PermitStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermitStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PermitIsolationRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermitIsolationCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PermitGasRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermitGasCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
     ArrivalAssessmentOverview: {
         parameters: {
             query?: never;
@@ -45630,6 +47179,26 @@ export interface operations {
             };
         };
     };
+    SafetyActionRegisterRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyActionRegisterDto"];
+                };
+            };
+        };
+    };
     SafetyEventFollowUpRead: {
         parameters: {
             query?: never;
@@ -48546,6 +50115,425 @@ export interface operations {
             };
         };
     };
+    TenantDefinitionList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantDefinitionListDto"];
+                };
+            };
+        };
+    };
+    TenantDefinitionSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantDefinitionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantDefinitionDto"];
+                };
+            };
+        };
+    };
+    TenantDefinitionDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantDefinitionDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantDefinitionDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    DynamicFieldValuesRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recordType: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DynamicFieldValuesDto"];
+                };
+            };
+        };
+    };
+    DynamicFieldValuesSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recordType: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DynamicFieldValuesCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DynamicFieldValuesDto"];
+                };
+            };
+        };
+    };
+    ReportDefinitionList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportCenterDto"];
+                };
+            };
+        };
+    };
+    ReportDefinitionSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportDefinitionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDefinitionDto"];
+                };
+            };
+        };
+    };
+    ReportDefinitionArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportArchiveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDefinitionDto"];
+                };
+            };
+        };
+    };
+    ReportScheduleSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportScheduleCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDefinitionDto"];
+                };
+            };
+        };
+    };
+    ReportDefinitionResult: {
+        parameters: {
+            query?: {
+                offset?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDesignResultDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportDefinitionExport: {
+        parameters: {
+            query?: {
+                format?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ReportRunCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRunCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportRunDetailDto"];
+                };
+            };
+        };
+    };
+    ReportInboxRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportInboxDto"];
+                };
+            };
+        };
+    };
+    ReportRunRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportRunDetailDto"];
+                };
+            };
+        };
+    };
+    ReportDueRunsProduce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRunCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportInboxDto"];
+                };
+            };
+        };
+    };
+    TenantBrandingRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantBrandingDto"];
+                };
+            };
+        };
+    };
+    TenantBrandingSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantBrandingCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantBrandingDto"];
+                };
+            };
+        };
+    };
     ManagementReviewList: {
         parameters: {
             query?: never;
@@ -49991,6 +51979,291 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecognitionNominationDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    IdeaRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdeasDto"];
+                };
+            };
+        };
+    };
+    IdeaSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdeaSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdeaDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    IdeaSubmit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdeaSubmitCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdeaDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    IdeaEvaluate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdeaEvaluateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdeaDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    IdeaBenefitRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdeaBenefitCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdeaDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    IdeaImplement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdeaReasonCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdeaDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    IdeaWithdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdeaReasonCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdeaDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RiskReviewList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskReviewListDto"];
+                };
+            };
+        };
+    };
+    RiskReviewDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskReviewDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskReviewRowDto"];
                 };
             };
             /** @description Unprocessable Entity */

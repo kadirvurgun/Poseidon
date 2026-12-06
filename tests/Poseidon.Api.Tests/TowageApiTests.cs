@@ -161,15 +161,15 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains(acknowledged.Checks, x => x.Category == "briefing" && x.Result == TugReadinessEngine.Pass);
         Assert.NotEqual(TugReadinessEngine.Ready, acknowledged.State); // weather stays UNKNOWN; the engine never issues GO
 
-        // DEV-107 fleet projection: the job row carries every dimension, permit UNKNOWN, and the linked RA is not duplicated.
+        // DEV-107 fleet projection: the job row carries every dimension, permit UNKNOWN (this reader has no PTW read right), and the linked RA is not duplicated.
         RiskActor(host.Services, planner, [.. RiskPermissions, "hse.high_risk_work.read"]); await Token(c);
         var page = (await c.GetFromJsonAsync<HighRiskWorkPage>($"/api/v1/hse/high-risk-work?vesselId={Tug.Id}&workType=TOWAGE", Ct))!;
         var row = Assert.Single(page.Items, i => i.WorkId == job.Id);
         Assert.Equal(("TugJob", "UNKNOWN", "TOWAGE"), (row.WorkKind, row.PermitState, row.WorkType));
         Assert.NotEqual("NONE", row.NextAction.Kind);
-        Assert.Contains(row.Why, d => d.Dimension == "permit" && d.Reason == "PermitToWorkSourceUnavailable");
+        Assert.Contains(row.Why, d => d.Dimension == "permit" && d.State == "UNKNOWN" && d.Reason == "PermitRequiresPtwRead");
         Assert.DoesNotContain(page.Items, i => i.WorkId == ra.Id);
-        Assert.Contains("PermitToWorkSourceUnavailable", page.Coverage);
+        Assert.Contains("PermitsRequirePtwRead", page.Coverage);
         Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync("/api/v1/hse/high-risk-work?score=1", Ct)).StatusCode);
         // Fleet (company) filter: only the company's vessels; ranking is worst-first over the complete dimension set
         // (live crew/equipment readiness included); an unknown company is indistinguishable from an empty one.

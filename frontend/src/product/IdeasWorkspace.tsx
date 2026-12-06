@@ -1,0 +1,262 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useAppLanguage } from '../i18n'
+import { Button } from '../components/ui/button'
+import { StateMessage } from '../components/ui/state-message'
+import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid, EnterprisePageHeader, EnterpriseToolbar } from './EnterprisePatterns'
+import { EnterpriseChrome } from './EnterpriseChrome'
+import { ApiError, session as readSession, type Session } from './api'
+import { isGuid } from './identifiers'
+import { useCommand, useOffline, usePageRoute } from './follow-up-view'
+import { benefitUnits, decodeIdea, emptyBenefit, emptyIdea, ideaAreas, ideaDecisions, ideaStates, maxScore, minScore, readIdeas, type Idea, type IdeaBenefit, type IdeaContent, type Ideas } from './ideas-risk-api'
+import { CommandState, Facts, ReadState, showDay, showInstant, showNumber, StatusBadge, Steps, ideasRiskCopy, word, type IdeasRiskCopy } from './ideas-risk-view'
+
+// idea-inbox (KayitListe), idea-new (KayitForm; tablet: TabletRamak), idea-evaluation (KararKapisi), idea-benefit (Olcum) and idea-history
+// (zaman çizelgesi). v6 IDEA-01..07; 05.01 paragraph:318; 57.01 paragraph:94 (IMPROVEMENT recognition). The server decides who sees what,
+// who may decide and whether a name is hidden; this page only shows its answer. Nothing is accepted, scored or measured by the page itself.
+export const ideaViews = ['inbox', 'new', 'evaluation', 'benefit', 'history'] as const
+export type IdeaView = typeof ideaViews[number]
+type Route = { view: IdeaView; id: string | null; state: string | null; area: string | null; invalid: boolean }
+export function readIdeaRoute(location: { pathname: string; search: string }): Route {
+  const match = /^\/app\/idea-(inbox|new|evaluation|benefit|history)\/?$/.exec(location.pathname), params = new URLSearchParams(location.search)
+  const id = params.get('id')?.toLowerCase() ?? null, state = params.get('state'), area = params.get('area'), allowed = match?.[1] === 'inbox' ? ['id', 'state', 'area'] : ['id']
+  const invalid = !match || [...params.keys()].some(k => !allowed.includes(k) || params.getAll(k).length > 1) || id !== null && !isGuid(id) ||
+    state !== null && !(ideaStates as readonly string[]).includes(state) || area !== null && !(ideaAreas as readonly string[]).includes(area)
+  return { view: (match?.[1] ?? 'inbox') as IdeaView, id: invalid ? null : id, state: invalid ? null : state, area: invalid ? null : area, invalid }
+}
+const inside = /^\/app\/idea-(inbox|new|evaluation|benefit|history)(?:\/|$|\?)/
+export const ideaHref = (view: IdeaView, id?: string | null, extra: Record<string, string> = {}) => {
+  const q = new URLSearchParams({ ...(id ? { id } : {}), ...extra }); return `/app/idea-${view}${q.size ? `?${q}` : ''}`
+}
+const lifecycle = ['DRAFT', 'SUBMITTED', 'DECIDED', 'IMPLEMENTED'] as const
+const stepOf = (state: string) => state === 'DRAFT' ? 0 : state === 'SUBMITTED' || state === 'DEFERRED' ? 1 : state === 'IMPLEMENTED' ? 3 : 2
+type Send = (method: 'POST' | 'PUT', path: string, body: unknown) => void
+
+export function IdeasWorkspace() {
+  const [language, setLanguage] = useAppLanguage(), t = ideasRiskCopy[language], offline = useOffline()
+  const [route, go] = usePageRoute(inside, readIdeaRoute), { view, id } = route, title = word(t, 'view_', view)
+  const [loaded, setLoaded] = useState<{ user: Session; data: Ideas } | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
+  useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
+  useEffect(() => {
+    if (route.invalid) return
+    const controller = new AbortController(), signal = controller.signal
+    Promise.all([readSession(signal), readIdeas(signal)]).then(([user, data]) => { if (!signal.aborted) { setFailed(null); setLoaded({ user, data }) } })
+      .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
+    return () => controller.abort()
+  }, [route.invalid, attempt])
+  const command = useCommand(loaded?.user.csrfToken, answer => {
+    const saved = decodeIdea(answer); setAttempt(n => n + 1)
+    if (saved.id !== id || view === 'new' && saved.state !== 'DRAFT') go(ideaHref(view === 'new' && saved.state !== 'DRAFT' ? 'inbox' : view, saved.id))
+  })
+  const reload = () => { command.clear(); setFailed(null); setAttempt(n => n + 1) }
+  const send: Send = (method, path, body) => command.send(method, 'ideas/' + path, body, '')
+  const data = loaded?.data, idea = data?.items.find(i => i.id === id) ?? null, busy = command.busy || offline || command.pending !== null
+  const me = loaded?.user.actorId ?? null
+
+  return <>
+    <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="ideas-main"/>
+    <main id="ideas-main" tabIndex={-1} className="ir-page" data-testid={`idea-${view}`}>
+      <EnterprisePageHeader eyebrow={t.ideasEyebrow} title={title} description={word(t, 'viewText_', view)} actions={data && <EnterpriseActions>
+        {view !== 'new' && data.canSubmit && <Button onClick={() => go(ideaHref('new'))}>{t.newIdea}</Button>}
+        {view !== 'inbox' && <Button variant="outline" onClick={() => go(ideaHref('inbox', id))}>{t.toInbox}</Button>}</EnterpriseActions>}/>
+      <nav className="ir-tabs" aria-label={t.ideaViews}>{ideaViews.map(v => <Button key={v} variant={v === view ? 'default' : 'outline'} size="sm" aria-current={v === view ? 'page' : undefined}
+        onClick={() => go(ideaHref(v, v === 'new' ? null : id))}>{word(t, 'view_', v)}</Button>)}</nav>
+      <CommandState t={t} command={command} offline={offline} onReload={reload}/>
+      {route.invalid ? <StateMessage kind="not-found" title={t.invalidAddress}>{t.invalidAddressText}</StateMessage>
+        : !data ? <ReadState t={t} failed={failed} onRetry={reload}/>
+        : view === 'new' ? <IdeaForm key={idea ? `${idea.id}:${idea.version}` : 'new'} t={t} language={language} data={data} record={idea?.canEdit ? idea : null} busy={busy} send={send}/>
+        : view === 'inbox' ? <Inbox t={t} language={language} data={data} route={route} me={me} go={go} busy={busy} send={send}/>
+        : !idea ? <Chooser t={t} language={language} data={data} view={view} go={go} missing={id !== null}/>
+        : view === 'evaluation' ? <Evaluation key={`${idea.id}:${idea.version}`} t={t} language={language} data={data} idea={idea} busy={busy} send={send}/>
+        : view === 'benefit' ? <Benefit key={`${idea.id}:${idea.version}`} t={t} language={language} idea={idea} busy={busy} send={send}/>
+        : <History t={t} language={language} idea={idea} me={me} go={go}/>}
+    </main>
+  </>
+}
+
+const who = (t: IdeasRiskCopy, id: string | null, me: string | null) => id === null ? t.hiddenName : id === me ? t.you : t.anotherPerson
+
+function Inbox({ t, language, data, route, me, go, busy, send }: { t: IdeasRiskCopy; language: string; data: Ideas; route: Route; me: string | null; go: (href: string) => void; busy: boolean; send: Send }) {
+  const rows = data.items.filter(i => (route.state === null || i.state === route.state) && (route.area === null || i.content.area === route.area)), chosen = data.items.find(i => i.id === route.id)
+  const filter = (key: 'state' | 'area', value: string) => go(ideaHref('inbox', route.id, { ...(route.state && key !== 'state' ? { state: route.state } : {}), ...(route.area && key !== 'area' ? { area: route.area } : {}), ...(value ? { [key]: value } : {}) }))
+  return <div className="ir-layout">
+    <section className="ir-panel" aria-label={t.ideaList}>
+      <EnterpriseToolbar className="ir-filters" aria-label={t.filters}>
+        <label>{t.state} <select value={route.state ?? ''} onChange={e => filter('state', e.target.value)}><option value="">{t.all}</option>{ideaStates.map(s => <option key={s} value={s}>{word(t, 'st_', s)}</option>)}</select></label>
+        <label>{t.area} <select value={route.area ?? ''} onChange={e => filter('area', e.target.value)}><option value="">{t.all}</option>{ideaAreas.map(a => <option key={a} value={a}>{word(t, 'ar_', a)}</option>)}</select></label>
+      </EnterpriseToolbar>
+      {rows.length === 0 ? <StateMessage kind="empty" title={data.items.length ? t.noMatch : t.noIdeas}>{data.canSubmit ? t.noIdeasText : null}</StateMessage>
+        : <table className="ir-table"><thead><tr><th scope="col">{t.code}</th><th scope="col">{t.titleField}</th><th scope="col">{t.area}</th><th scope="col">{t.submitter}</th><th scope="col">{t.state}</th><th scope="col">{t.updated}</th></tr></thead>
+          <tbody>{rows.map(i => <tr key={i.id} aria-selected={i.id === route.id}>
+            <td><Button variant="link" onClick={() => go(ideaHref('inbox', i.id, { ...(route.state ? { state: route.state } : {}), ...(route.area ? { area: route.area } : {}) }))}>{i.code}</Button></td>
+            <td>{i.content.title ?? t.untitled}</td><td>{word(t, 'ar_', i.content.area)}</td><td>{who(t, i.submitterId, me)}</td><td><StatusBadge t={t} prefix="st_" code={i.state}/></td>
+            <td>{showInstant(language, i.history[0]?.savedAt ?? '')}</td></tr>)}</tbody></table>}
+      {data.more && <p className="ir-note">{t.newestOnly}</p>}
+    </section>
+    {chosen && <aside className="ir-panel ir-side" aria-labelledby="idea-side-title">
+      <h2 id="idea-side-title">{chosen.code} · {chosen.content.title ?? t.untitled}</h2>
+      <Steps t={t} steps={lifecycle} current={stepOf(chosen.state)} label={t.lifecycle}/><p><StatusBadge t={t} prefix="st_" code={chosen.state}/></p>
+      <Facts rows={[[t.company, chosen.company.name], [t.vessel, data.vessels.find(v => v.id === chosen.vesselId)?.name ?? t.wholeCompany], [t.area, word(t, 'ar_', chosen.content.area)],
+        [t.submitter, chosen.content.anonymous && chosen.submitterId !== null ? `${who(t, chosen.submitterId, me)} (${t.anonymousToOthers})` : who(t, chosen.submitterId, me)],
+        [t.problem, chosen.content.problem], [t.proposal, chosen.content.proposal]]}/>
+      <EnterpriseActions align="start">
+        {chosen.canEdit && <Button variant="outline" onClick={() => go(ideaHref('new', chosen.id))}>{t.editDraft}</Button>}
+        {chosen.canEvaluate && <Button onClick={() => go(ideaHref('evaluation', chosen.id))}>{t.evaluate}</Button>}
+        <Button variant="outline" onClick={() => go(ideaHref('benefit', chosen.id))}>{word(t, 'view_', 'benefit')}</Button>
+        <Button variant="outline" onClick={() => go(ideaHref('history', chosen.id))}>{word(t, 'view_', 'history')}</Button>
+        {chosen.recognisable && <Button variant="outline" onClick={() => go(`/app/idea-recognition?idea=${chosen.code}`)}>{t.toRecognition}</Button>}
+      </EnterpriseActions>
+      {chosen.canWithdraw && <WithdrawBox key={`${chosen.id}:${chosen.version}`} t={t} idea={chosen} busy={busy} send={send}/>}
+    </aside>}
+  </div>
+}
+
+function Chooser({ t, language, data, view, go, missing }: { t: IdeasRiskCopy; language: string; data: Ideas; view: IdeaView; go: (href: string) => void; missing: boolean }) {
+  const rows = data.items.filter(i => view === 'evaluation' ? i.canEvaluate : view === 'benefit' ? i.state !== 'WITHDRAWN' && i.state !== 'REJECTED' : true)
+  return <section className="ir-panel" aria-label={t.chooseIdea}>
+    {missing && <StateMessage kind="not-found" title={t.notFound}>{t.notFoundIdea}</StateMessage>}
+    <h2>{t.chooseIdea}</h2>
+    {rows.length === 0 ? <StateMessage kind="empty" title={view === 'evaluation' ? t.nothingToEvaluate : t.noIdeas}/>
+      : <ul className="ir-list">{rows.map(i => <li key={i.id}><Button variant="link" onClick={() => go(ideaHref(view, i.id))}>{i.code} · {i.content.title ?? t.untitled}</Button> <StatusBadge t={t} prefix="st_" code={i.state}/>
+        <small> {showInstant(language, i.history[0]?.savedAt ?? '')}</small></li>)}</ul>}
+  </section>
+}
+
+// Field errors in the errors: {fieldPath: [code]} shape; a draft is saved with gaps, sending needs every field (POL-DEFAULT-01).
+export function ideaErrors(content: IdeaContent, anonymityAllowed: boolean): Record<string, string[]> {
+  const errors: Record<string, string[]> = {}
+  for (const [field, value] of [['title', content.title], ['area', content.area], ['problem', content.problem], ['proposal', content.proposal]] as const) if (!value?.trim()) errors[field] = ['required']
+  if (content.anonymous && !anonymityAllowed) errors.anonymous = ['not_allowed']
+  return errors
+}
+const tidy = (v: string | null) => v?.trim() ? v.trim() : null
+
+function IdeaForm({ t, language, data, record, busy, send }: { t: IdeasRiskCopy; language: string; data: Ideas; record: Idea | null; busy: boolean; send: Send }) {
+  const [id] = useState(() => record?.id ?? crypto.randomUUID()), [content, setContent] = useState<IdeaContent>(record?.content ?? emptyIdea()), [estimate, setEstimate] = useState<IdeaBenefit>(record?.benefit ?? emptyBenefit())
+  const [company, setCompany] = useState(record?.company.id ?? (data.companies.length === 1 ? data.companies[0].id : '')), [vessel, setVessel] = useState(record?.vesselId ?? ''), [tried, setTried] = useState(false)
+  const set = (part: Partial<IdeaContent>) => setContent(c => ({ ...c, ...part })), errors = useMemo(() => ideaErrors(content, data.anonymityAllowed), [content, data.anonymityAllowed])
+  const shown = (field: string) => tried && errors[field] ? errors[field] : null, vessels = data.vessels.filter(v => v.companyId === company)
+  const body = (version: number) => ({ expectedVersion: version, companyId: company, vesselId: vessel || null, content: { ...content, title: tidy(content.title), problem: tidy(content.problem), proposal: tidy(content.proposal), expectedBenefit: tidy(content.expectedBenefit) },
+    benefit: { ...estimate, realised: null, measuredOn: null } })
+  if (!data.canSubmit) return <StateMessage kind="denied" title={t.denied}>{t.noSubmitRight}</StateMessage>
+  const error = (field: string) => shown(field) && <span className="ir-field-error" id={`idea-${field}-error`} role="alert">{word(t, 'err_', shown(field)![0])}</span>
+  const aria = (field: string) => ({ 'aria-invalid': shown(field) ? true : undefined, 'aria-describedby': shown(field) ? `idea-${field}-error` : undefined })
+  return <form className="ir-panel ir-form ir-form-tablet" aria-label={t.ideaForm} onSubmit={e => e.preventDefault()} noValidate>
+    <Steps t={t} steps={lifecycle} current={0} label={t.lifecycle}/>
+    <p className="ir-note" role="note">{t.ideaFormNote}</p>
+    <EnterpriseFormGrid disabled={busy}>
+      {!record && <EnterpriseField label={t.company} htmlFor="idea-company"><select id="idea-company" value={company} onChange={e => { setCompany(e.target.value); setVessel('') }}>
+        <option value="">{t.choose}</option>{data.companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></EnterpriseField>}
+      {!record && <EnterpriseField label={t.vesselOptional} htmlFor="idea-vessel"><select id="idea-vessel" value={vessel} onChange={e => setVessel(e.target.value)} disabled={!company}>
+        <option value="">{t.wholeCompany}</option>{vessels.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}</select></EnterpriseField>}
+      <EnterpriseField label={t.titleField} htmlFor="idea-title"><input id="idea-title" maxLength={200} value={content.title ?? ''} onChange={e => set({ title: e.target.value })} {...aria('title')}/>{error('title')}</EnterpriseField>
+      <EnterpriseField label={t.area} htmlFor="idea-area"><select id="idea-area" value={content.area ?? ''} onChange={e => set({ area: e.target.value || null })} {...aria('area')}>
+        <option value="">{t.choose}</option>{ideaAreas.map(a => <option key={a} value={a}>{word(t, 'ar_', a)}</option>)}</select>{error('area')}</EnterpriseField>
+      <EnterpriseField label={t.problem} htmlFor="idea-problem"><textarea id="idea-problem" rows={4} maxLength={4000} value={content.problem ?? ''} onChange={e => set({ problem: e.target.value })} {...aria('problem')}/>{error('problem')}</EnterpriseField>
+      <EnterpriseField label={t.proposal} htmlFor="idea-proposal"><textarea id="idea-proposal" rows={4} maxLength={4000} value={content.proposal ?? ''} onChange={e => set({ proposal: e.target.value })} {...aria('proposal')}/>{error('proposal')}</EnterpriseField>
+      <EnterpriseField label={t.expectedBenefit} htmlFor="idea-expected"><textarea id="idea-expected" rows={2} maxLength={1000} value={content.expectedBenefit ?? ''} onChange={e => set({ expectedBenefit: e.target.value })}/></EnterpriseField>
+      <EnterpriseField label={t.unit} htmlFor="idea-unit"><select id="idea-unit" value={estimate.unit ?? ''} onChange={e => setEstimate(b => ({ ...b, unit: e.target.value || null }))}>
+        <option value="">{t.notRecorded}</option>{benefitUnits.map(u => <option key={u} value={u}>{word(t, 'unit_', u)}</option>)}</select></EnterpriseField>
+      <EnterpriseField label={t.estimated} htmlFor="idea-estimated"><input id="idea-estimated" type="number" inputMode="decimal" min={0} step="any" value={estimate.estimated ?? ''}
+        onChange={e => setEstimate(b => ({ ...b, estimated: e.target.value === '' ? null : Math.max(0, Number(e.target.value)) }))}/></EnterpriseField>
+      <div className="ir-check">
+        <label><input type="checkbox" checked={content.anonymous} disabled={!data.anonymityAllowed && !content.anonymous} onChange={e => set({ anonymous: e.target.checked })} {...aria('anonymous')}/> {t.anonymous}</label>
+        <small>{data.anonymityAllowed ? t.anonymousAllowed : t.anonymousNotAllowed}</small>{error('anonymous')}
+      </div>
+    </EnterpriseFormGrid>
+    {record && record.missing.length > 0 && <StateMessage kind="info" title={t.stillMissing}>{record.missing.map(m => word(t, 'miss_', m)).join(', ')}</StateMessage>}
+    <EnterpriseActions>
+      <Button variant="outline" disabled={busy || !company} onClick={() => send('PUT', id, body(record?.version ?? 0))}>{t.saveDraft}</Button>
+      {record && <Button disabled={busy} onClick={() => { setTried(true); if (Object.keys(errors).length === 0 && record.canSubmit) send('POST', `${id}/submit`, { expectedVersion: record.version }) }}>{t.send}</Button>}
+    </EnterpriseActions>
+    {!record && <p className="ir-note">{t.saveFirst}</p>}
+    {record && <p className="ir-note">{t.savedAt}: {showInstant(language, record.history[0]?.savedAt ?? '')}</p>}
+  </form>
+}
+
+function Evaluation({ t, language, data, idea, busy, send }: { t: IdeasRiskCopy; language: string; data: Ideas; idea: Idea; busy: boolean; send: Send }) {
+  const criteria = data.method?.items ?? [], [scores, setScores] = useState<Record<string, number | null>>(() => Object.fromEntries(criteria.map(c => [c.key, null])))
+  const [reason, setReason] = useState(''), scored = criteria.length > 0 && criteria.every(c => scores[c.key] !== null), ready = !busy && reason.trim().length >= 10 && scored
+  const decide = (decision: string) => send('POST', `${idea.id}/evaluate`, { expectedVersion: idea.version, decision, reason: reason.trim(), scores: criteria.map(c => ({ key: c.key, score: scores[c.key] })) })
+  return <div className="ir-layout">
+    <section className="ir-panel" aria-labelledby="idea-eval-title">
+      <h2 id="idea-eval-title">{idea.code} · {idea.content.title ?? t.untitled}</h2>
+      <Steps t={t} steps={lifecycle} current={stepOf(idea.state)} label={t.lifecycle}/>
+      <Facts rows={[[t.area, word(t, 'ar_', idea.content.area)], [t.problem, idea.content.problem], [t.proposal, idea.content.proposal], [t.expectedBenefit, idea.content.expectedBenefit],
+        [t.estimated, idea.benefit.estimated === null ? null : `${showNumber(language, idea.benefit.estimated)} ${word(t, 'unit_', idea.benefit.unit)}`]]}/>
+    </section>
+    <section className="ir-panel ir-side ir-gate" aria-labelledby="idea-gate-title">
+      <h2 id="idea-gate-title">{t.decisionGate}</h2>
+      <p className="ir-note" role="note">{t.humanDecision}</p>
+      {data.method === null ? <StateMessage kind="unknown" title={t.methodMissing}>{t.methodMissingText}</StateMessage>
+        : !idea.canEvaluate ? <StateMessage kind="info" title={t.cannotEvaluate}>{idea.mine ? t.ownIdea : t.notOpenForDecision}</StateMessage>
+        : <fieldset disabled={busy} className="ir-scores"><legend>{t.scoresLegend} ({t.methodRevision} {data.method.revision})</legend>
+          {criteria.map(c => <div key={c.key} className="ir-score" role="radiogroup" aria-label={c.text ?? c.key}><span>{c.text ?? c.key}</span>
+            {Array.from({ length: maxScore - minScore + 1 }, (_, n) => n + minScore).map(n => <label key={n}><input type="radio" name={`score-${c.key}`} checked={scores[c.key] === n} onChange={() => setScores(s => ({ ...s, [c.key]: n }))}/> {n}</label>)}</div>)}
+          <p className="ir-note">{t.scaleNote}</p>
+          <EnterpriseField label={t.reason} htmlFor="idea-reason"><textarea id="idea-reason" rows={3} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} aria-describedby="idea-reason-hint"/>
+            <small id="idea-reason-hint">{t.reasonHint}</small></EnterpriseField>
+          <EnterpriseActions>{ideaDecisions.map(d => <Button key={d} variant={d === 'ACCEPT' ? 'default' : 'outline'} disabled={!ready} onClick={() => decide(d)}>{word(t, 'dec_', d)}</Button>)}</EnterpriseActions>
+        </fieldset>}
+      {idea.evaluations.length > 0 && <><h3>{t.earlierDecisions}</h3><ul className="ir-list">{idea.evaluations.map(e => <li key={e.revision}><StatusBadge t={t} prefix="dec_" code={e.decision}/> {showInstant(language, e.decidedAt)} · {e.reason}
+        <small> · {e.scores.map(s => `${criteria.find(c => c.key === s.key)?.text ?? s.key}: ${s.score}`).join(', ')}</small></li>)}</ul></>}
+    </section>
+  </div>
+}
+
+function Benefit({ t, language, idea, busy, send }: { t: IdeasRiskCopy; language: string; idea: Idea; busy: boolean; send: Send }) {
+  const [value, setValue] = useState<IdeaBenefit>(idea.benefit), b = idea.benefit, measurable = idea.state === 'ACCEPTED' || idea.state === 'IMPLEMENTED'
+  const ready = !busy && value.unit !== null && (value.realised === null) === (value.measuredOn === null), today = new Date().toISOString().slice(0, 10)
+  const difference = b.realised !== null && b.estimated !== null ? b.realised - b.estimated : null
+  return <div className="ir-layout">
+    <section className="ir-panel" aria-labelledby="idea-benefit-title">
+      <h2 id="idea-benefit-title">{idea.code} · {idea.content.title ?? t.untitled}</h2><p><StatusBadge t={t} prefix="st_" code={idea.state}/></p>
+      <div className="ir-measures">
+        <div className="ir-measure"><span>{t.estimated}</span><strong>{b.estimated === null ? t.notRecorded : showNumber(language, b.estimated)}</strong><small>{word(t, 'unit_', b.unit)}</small></div>
+        <div className="ir-measure" data-state={b.realised === null ? 'UNKNOWN' : 'MEASURED'}><span>{t.realised}</span><strong>{b.realised === null ? t.notMeasured : showNumber(language, b.realised)}</strong>
+          <small>{b.measuredOn ? `${t.measuredOn} ${showDay(language, b.measuredOn)}` : t.notMeasuredText}</small></div>
+        <div className="ir-measure"><span>{t.difference}</span><strong>{difference === null ? '—' : showNumber(language, difference)}</strong><small>{t.differenceNote}</small></div>
+      </div>
+      {idea.benefitMissing.length > 0 && <StateMessage kind="unknown" title={t.benefitIncomplete}>{idea.benefitMissing.map(m => word(t, 'miss_', m)).join(', ')}</StateMessage>}
+    </section>
+    <section className="ir-panel ir-side" aria-labelledby="idea-measure-title">
+      <h2 id="idea-measure-title">{t.recordBenefit}</h2>
+      {!idea.canRecordBenefit ? <StateMessage kind="info" title={t.cannotRecordBenefit}>{measurable ? t.benefitRight : t.benefitAfterAcceptance}</StateMessage>
+        : <form onSubmit={e => e.preventDefault()}><EnterpriseFormGrid disabled={busy}>
+          <EnterpriseField label={t.unit} htmlFor="benefit-unit"><select id="benefit-unit" value={value.unit ?? ''} onChange={e => setValue(v => ({ ...v, unit: e.target.value || null }))}>
+            <option value="">{t.choose}</option>{benefitUnits.map(u => <option key={u} value={u}>{word(t, 'unit_', u)}</option>)}</select></EnterpriseField>
+          <EnterpriseField label={t.estimated} htmlFor="benefit-estimated"><input id="benefit-estimated" type="number" min={0} step="any" value={value.estimated ?? ''} onChange={e => setValue(v => ({ ...v, estimated: e.target.value === '' ? null : Number(e.target.value) }))}/></EnterpriseField>
+          {measurable && <><EnterpriseField label={t.realised} htmlFor="benefit-realised"><input id="benefit-realised" type="number" min={0} step="any" value={value.realised ?? ''} onChange={e => setValue(v => ({ ...v, realised: e.target.value === '' ? null : Number(e.target.value) }))}/></EnterpriseField>
+            <EnterpriseField label={t.measuredOn} htmlFor="benefit-date"><input id="benefit-date" type="date" max={today} value={value.measuredOn ?? ''} onChange={e => setValue(v => ({ ...v, measuredOn: e.target.value || null }))}/></EnterpriseField></>}
+          <EnterpriseField label={t.note} htmlFor="benefit-note"><textarea id="benefit-note" rows={2} maxLength={1000} value={value.note ?? ''} onChange={e => setValue(v => ({ ...v, note: e.target.value || null }))}/></EnterpriseField>
+        </EnterpriseFormGrid>
+        {(value.realised === null) !== (value.measuredOn === null) && <p className="ir-field-error" role="alert">{t.measuredNeedsDate}</p>}
+        <EnterpriseActions><Button disabled={!ready} onClick={() => send('POST', `${idea.id}/benefit`, { expectedVersion: idea.version, benefit: { ...value, note: tidy(value.note) } })}>{t.saveBenefit}</Button></EnterpriseActions></form>}
+      {idea.canImplement && <ImplementBox t={t} idea={idea} busy={busy} send={send}/>}
+    </section>
+  </div>
+}
+
+function WithdrawBox({ t, idea, busy, send }: { t: IdeasRiskCopy; idea: Idea; busy: boolean; send: Send }) {
+  const [reason, setReason] = useState('')
+  return <details className="ir-gate"><summary>{t.withdraw}</summary>
+    <EnterpriseField label={t.reason} htmlFor="idea-withdraw-reason"><textarea id="idea-withdraw-reason" rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)}/></EnterpriseField>
+    <EnterpriseActions><Button variant="outline" disabled={busy || reason.trim().length < 10} onClick={() => send('POST', `${idea.id}/withdraw`, { expectedVersion: idea.version, reason: reason.trim() })}>{t.withdraw}</Button></EnterpriseActions></details>
+}
+
+function ImplementBox({ t, idea, busy, send }: { t: IdeasRiskCopy; idea: Idea; busy: boolean; send: Send }) {
+  const [reason, setReason] = useState('')
+  return <div className="ir-gate"><h3>{t.implementTitle}</h3><p className="ir-note">{t.implementNote}</p>
+    <EnterpriseField label={t.reason} htmlFor="idea-implement-reason"><textarea id="idea-implement-reason" rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)}/></EnterpriseField>
+    <EnterpriseActions><Button disabled={busy || reason.trim().length < 10} onClick={() => send('POST', `${idea.id}/implement`, { expectedVersion: idea.version, reason: reason.trim() })}>{t.markImplemented}</Button></EnterpriseActions></div>
+}
+
+function History({ t, language, idea, me, go }: { t: IdeasRiskCopy; language: string; idea: Idea; me: string | null; go: (href: string) => void }) {
+  return <section className="ir-panel" aria-labelledby="idea-history-title">
+    <h2 id="idea-history-title">{idea.code} · {idea.content.title ?? t.untitled}</h2>
+    <Steps t={t} steps={lifecycle} current={stepOf(idea.state)} label={t.lifecycle}/>
+    <ol className="ir-timeline">{idea.history.map(e => <li key={e.revision} data-code={e.reasonCode}>
+      <time dateTime={e.savedAt}>{showInstant(language, e.savedAt)}</time>
+      <div><strong>{word(t, 'ev_', e.reasonCode)}</strong> · <StatusBadge t={t} prefix="st_" code={e.state}/> · {who(t, e.actorId, me)}{e.reason && <p>{e.reason}</p>}</div></li>)}</ol>
+    {idea.recognisable && <EnterpriseActions align="start"><Button variant="outline" onClick={() => go(`/app/idea-recognition?idea=${idea.code}`)}>{t.toRecognition}</Button></EnterpriseActions>}
+  </section>
+}

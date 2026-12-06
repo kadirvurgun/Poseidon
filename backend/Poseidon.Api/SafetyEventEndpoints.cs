@@ -64,6 +64,7 @@ public static class SafetyEventEndpoints
         var g = app.MapGroup("/api/v1/safety-events").RequireAuthorization("DirectoryRead");
         g.MapGet("", List).WithName("SafetyEventList").Produces<SafetyEventPageDto>();
         g.MapGet("/{id:guid}", Detail).WithName("SafetyEventRead").Produces<SafetyEventDto>();
+        g.MapGet("/actions", SafetyActionRegisterEndpoints.List).WithName("SafetyActionRegisterRead").Produces<SafetyActionRegisterDto>();
         g.MapGet("/follow-up", FollowUp).WithName("SafetyEventFollowUpRead").Produces<SafetyEventFollowUpDto>();
         g.MapPost("/follow-up/messages", FollowUpMessage).WithName("SafetyEventFollowUpMessage").Accepts<SafetyEventFollowUpMessageCommand>("application/json")
             .Produces<SafetyEventFollowUpDto>();
@@ -247,6 +248,13 @@ public static class SafetyEventEndpoints
         return SafetyOutcome.Ok(e.Id, e.Revision);
     }
 
+    private static bool Group(HttpContext h, out string[]? group)
+    {
+        group = null; if (!h.Request.Query.TryGetValue("group", out var g)) return true;
+        if (!SafetyEventPolicy.CategoryGroups.TryGetValue(g.ToString(), out var categories)) return false;
+        group = categories; return true;
+    }
+
     private static bool Paging(HttpContext h, out string? state, out bool mine, out int offset, out int limit)
     {
         state = null; mine = false; offset = 0; limit = 25;
@@ -282,7 +290,7 @@ public static class SafetyEventEndpoints
         h.Response.Headers.CacheControl = "no-store"; var ct = h.RequestAborted;
         var a = SafetyEventCommands.Actor(h);
         if (!SafetyEventAccess.Any(a)) return await SafetyEventCommands.Fail(h, SafetyEventCommands.ReadAction, 403, "permission_denied");
-        if (!SafetyEventCommands.Query(h, out var vessel, "state", "mine", "offset", "limit") || !Paging(h, out var state, out var mineOnly, out var offset, out var limit))
+        if (!SafetyEventCommands.Query(h, out var vessel, "state", "mine", "offset", "limit", "group") || !Paging(h, out var state, out var mineOnly, out var offset, out var limit) || !Group(h, out var group))
             return await SafetyEventCommands.Fail(h, SafetyEventCommands.ReadAction, 400, "invalid_query");
         if (!await SafetyEventCommands.Vessels(db, a!, vessel).AnyAsync(ct)) return await SafetyEventCommands.Fail(h, SafetyEventCommands.ReadAction, 404, "resource_not_found");
         var actor = a!.Id; var reader = SafetyEventAccess.Reader(a);
@@ -292,6 +300,8 @@ public static class SafetyEventEndpoints
         query = !reader || mineOnly ? query.Where(e => e.ReportedBy == actor || vaulted.Contains(e.Id))
             : query.Where(e => e.ReportedBy == actor || vaulted.Contains(e.Id) || e.State != SafetyEventPolicy.Draft && e.State != SafetyEventPolicy.Withdrawn);
         if (state != null) query = query.Where(e => e.State == state);
+        // A register tab: only the categories of the group. A report without a category yet is never put into a register.
+        if (group != null) query = query.Where(e => e.Category != null && group.Contains(e.Category));
         var rows = await query.OrderByDescending(e => e.SavedAt).ThenBy(e => e.Id).Skip(offset).Take(limit + 1)
             .Select(e => new { e.Id, e.EventNo, e.State, e.ReportingMode, e.Category, e.ContentJson, e.Severity, e.Origin, e.SavedAt, Mine = e.ReportedBy == actor || vaulted.Contains(e.Id) })
             .ToArrayAsync(ct);

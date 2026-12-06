@@ -1,0 +1,172 @@
+import { useEffect, useState } from 'react'
+import { useAppLanguage } from '../i18n'
+import { Button } from '../components/ui/button'
+import { StateMessage } from '../components/ui/state-message'
+import { EnterpriseActions, EnterpriseField, EnterprisePageHeader, EnterpriseToolbar } from './EnterprisePatterns'
+import { EnterpriseChrome } from './EnterpriseChrome'
+import { ApiError, session as readSession, type Session } from './api'
+import { isGuid } from './identifiers'
+import { useCommand, useOffline, usePageRoute } from './follow-up-view'
+import { decodeRiskReviewRow, readRiskReviews, reviewDecisions, reviewStates, type RiskReviewList, type RiskReviewRow } from './ideas-risk-api'
+import { riskApi, type RiskAssessment } from './risk-api'
+import { CommandState, Facts, ReadState, showDay, showInstant, StatusBadge, ideasRiskCopy, word, type IdeasRiskCopy } from './ideas-risk-view'
+
+// risk-register (fleet list), risk-periodic-review (Takvim + KararKapisi) and risk-control-matrix (Matris) — v6 RISK-01..07, PO UAT 05.12.2026 U-01;
+// 50.01 Rev3 §5-6. Results come only from the published method; a missing method, rating or company interval stays shown as unknown.
+export const riskViews = ['register', 'periodic-review', 'control-matrix'] as const
+export type RiskView = typeof riskViews[number]
+type Route = { view: RiskView; vessel: string | null; id: string | null; review: string | null; invalid: boolean }
+export function readRiskRoute(location: { pathname: string; search: string }): Route {
+  const match = /^\/app\/risk-(register|periodic-review|control-matrix)(?:\/([0-9a-fA-F-]{36}))?\/?$/.exec(location.pathname), params = new URLSearchParams(location.search)
+  const view = (match?.[1] ?? 'register') as RiskView, vessel = match?.[2]?.toLowerCase() ?? null, id = params.get('id')?.toLowerCase() ?? null, review = params.get('review')
+  const invalid = !match || [...params.keys()].some(k => !['id', 'review'].includes(k) || params.getAll(k).length > 1) || id !== null && !isGuid(id) || vessel !== null && (!isGuid(vessel) || view !== 'control-matrix') ||
+    review !== null && (view !== 'periodic-review' || !(reviewStates as readonly string[]).includes(review))
+  return { view, vessel, id: invalid ? null : id, review: invalid ? null : review, invalid }
+}
+const inside = /^\/app\/risk-(register|periodic-review|control-matrix)(?:\/|$|\?)/
+const href = (view: RiskView, vessel: string | null, extra: Record<string, string> = {}) => { const q = new URLSearchParams(extra); return `/app/risk-${view}${vessel ? `/${vessel}` : ''}${q.size ? `?${q}` : ''}` }
+
+export function RiskReviewWorkspace() {
+  const [language, setLanguage] = useAppLanguage(), t = ideasRiskCopy[language], offline = useOffline(), [route, go] = usePageRoute(inside, readRiskRoute), title = word(t, 'rview_', route.view)
+  const [loaded, setLoaded] = useState<{ user: Session; data: RiskReviewList } | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
+  useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
+  useEffect(() => {
+    if (route.invalid) return
+    const controller = new AbortController(), signal = controller.signal
+    Promise.all([readSession(signal), readRiskReviews(route.view === 'control-matrix' ? route.vessel : null, signal)]).then(([user, data]) => { if (!signal.aborted) { setFailed(null); setLoaded({ user, data }) } })
+      .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
+    return () => controller.abort()
+  }, [route.invalid, route.view, route.vessel, attempt])
+  const command = useCommand(loaded?.user.csrfToken, answer => { if (route.id) decodeRiskReviewRow(answer, route.id); setAttempt(n => n + 1) })
+  const reload = () => { command.clear(); setFailed(null); setAttempt(n => n + 1) }
+  const data = loaded?.data, busy = command.busy || offline || command.pending !== null
+  return <>
+    <EnterpriseChrome session={loaded?.user ?? null} vessel={route.vessel} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="risk-review-main"/>
+    <main id="risk-review-main" tabIndex={-1} className="ir-page" data-testid={`risk-${route.view}`}>
+      <EnterprisePageHeader eyebrow={t.riskEyebrow} title={title} description={word(t, 'rviewText_', route.view)}/>
+      <nav className="ir-tabs" aria-label={t.riskViews}>{riskViews.map(v => <Button key={v} size="sm" variant={v === route.view ? 'default' : 'outline'} aria-current={v === route.view ? 'page' : undefined}
+        onClick={() => go(href(v, v === 'control-matrix' ? route.vessel ?? data?.items[0]?.vesselId ?? null : null))}>{word(t, 'rview_', v)}</Button>)}</nav>
+      <CommandState t={t} command={command} offline={offline} onReload={reload}/>
+      {route.invalid ? <StateMessage kind="not-found" title={t.invalidAddress}>{t.invalidAddressText}</StateMessage>
+        : !data ? <ReadState t={t} failed={failed} onRetry={reload}/>
+        : route.view === 'register' ? <Register t={t} language={language} data={data} go={go}/>
+        : route.view === 'periodic-review' ? <Periodic t={t} language={language} data={data} route={route} go={go} busy={busy}
+            send={(row, body) => command.send('POST', `hse/risk-reviews/${row.assessmentId}/decision?vesselId=${row.vesselId}`, body, row.vesselId)}/>
+        : <ControlMatrix t={t} data={data} route={route} go={go}/>}
+    </main>
+  </>
+}
+
+function ResultCell({ t, row }: { t: IdeasRiskCopy; row: RiskReviewRow }) {
+  return row.highestResidual.state === 'ASSESSED' ? <strong data-rank={row.highestResidual.rank}>{row.highestResidual.result}</strong> : <StatusBadge t={t} prefix="res_" code={row.highestResidual.state}/>
+}
+
+function Register({ t, language, data, go }: { t: IdeasRiskCopy; language: string; data: RiskReviewList; go: (h: string) => void }) {
+  const [vessel, setVessel] = useState(''), [state, setState] = useState(''), vessels = [...new Map(data.items.map(r => [r.vesselId, r.vesselName])).entries()]
+  const rows = data.items.filter(r => (!vessel || r.vesselId === vessel) && (!state || r.state === state))
+  return <section className="ir-panel" aria-label={t.riskRegister}>
+    <EnterpriseToolbar className="ir-filters" aria-label={t.filters}>
+      <label>{t.vessel} <select value={vessel} onChange={e => setVessel(e.target.value)}><option value="">{t.allVessels}</option>{vessels.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+      <label>{t.state} <select value={state} onChange={e => setState(e.target.value)}><option value="">{t.all}</option>{['DRAFT', 'IN_REVIEW', 'RETURNED', 'APPROVED'].map(s => <option key={s} value={s}>{word(t, 'ra_', s)}</option>)}</select></label>
+    </EnterpriseToolbar>
+    {rows.length === 0 ? <StateMessage kind="empty" title={t.noAssessments}/> : <table className="ir-table"><thead><tr>
+      <th scope="col">{t.vessel}</th><th scope="col">{t.assessmentNo}</th><th scope="col">{t.titleField}</th><th scope="col">{t.workType}</th><th scope="col">{t.state}</th>
+      <th scope="col">{t.highestResidual}</th><th scope="col">{t.hazardsControls}</th><th scope="col">{t.reviewDue}</th></tr></thead>
+      <tbody>{rows.map(r => <tr key={r.assessmentId}><td>{r.vesselName}</td>
+        <td><Button variant="link" onClick={() => go(`/app/risk-assessment/${r.vesselId}`)}>{r.assessmentNo}</Button></td><td>{r.title ?? t.untitled}</td><td>{word(t, 'wt_', r.workType)}</td>
+        <td><StatusBadge t={t} prefix="ra_" code={r.state}/></td><td><ResultCell t={t} row={r}/></td><td>{r.hazardCount} / {r.controlCount}</td>
+        <td><StatusBadge t={t} prefix="rs_" code={r.reviewState}/>{r.dueOn && <small> {showDay(language, r.dueOn)}</small>}</td></tr>)}</tbody></table>}
+    {data.more && <p className="ir-note">{t.newestOnly}</p>}
+    <p className="ir-note">{t.resultNote}</p>
+  </section>
+}
+
+// Takvim: overdue and "revision required" first, then the coming reviews by month; reviews without a company interval are listed apart as unknown.
+function Periodic({ t, language, data, route, go, busy, send }: { t: IdeasRiskCopy; language: string; data: RiskReviewList; route: Route; go: (h: string) => void; busy: boolean
+  send: (row: RiskReviewRow, body: unknown) => void }) {
+  const approved = data.items.filter(r => r.reviewState !== 'NOT_APPROVED' && (route.review === null || r.reviewState === route.review)), chosen = data.items.find(r => r.assessmentId === route.id) ?? null
+  const months = new Map<string, RiskReviewRow[]>()
+  for (const r of approved.filter(r => r.dueOn !== null && r.reviewState !== 'OVERDUE').sort((a, b) => a.dueOn!.localeCompare(b.dueOn!))) months.set(r.dueOn!.slice(0, 7), [...months.get(r.dueOn!.slice(0, 7)) ?? [], r])
+  const monthName = (key: string) => new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(key + '-01T00:00:00Z'))
+  const open = (r: RiskReviewRow) => go(href('periodic-review', null, { id: r.assessmentId, ...(route.review ? { review: route.review } : {}) }))
+  const g = { t, language, current: route.id, open }
+  return <div className="ir-layout">
+    <section className="ir-panel" aria-label={t.calendar}>
+      <EnterpriseToolbar className="ir-filters" aria-label={t.filters}>
+        <label>{t.reviewState} <select value={route.review ?? ''} onChange={e => go(href('periodic-review', null, { ...(route.id ? { id: route.id } : {}), ...(e.target.value ? { review: e.target.value } : {}) }))}>
+          <option value="">{t.all}</option>{reviewStates.filter(s => s !== 'NOT_APPROVED').map(s => <option key={s} value={s}>{word(t, 'rs_', s)}</option>)}</select></label>
+      </EnterpriseToolbar>
+      {data.rule === null && <StateMessage kind="unknown" title={t.intervalRuleMissing}>{t.intervalRuleMissingText}</StateMessage>}
+      {approved.length === 0 ? <StateMessage kind="empty" title={t.noApproved}/> : <>
+        <Group {...g} heading={word(t, 'rs_', 'OVERDUE')} rows={approved.filter(r => r.reviewState === 'OVERDUE')} kind="OVERDUE"/>
+        <Group {...g} heading={word(t, 'rs_', 'REVISION_REQUIRED')} rows={approved.filter(r => r.reviewState === 'REVISION_REQUIRED')} kind="REVISION_REQUIRED"/>
+        {[...months.entries()].map(([key, rows]) => <Group key={key} {...g} heading={monthName(key)} rows={rows} kind="MONTH"/>)}
+        <Group {...g} heading={word(t, 'rs_', 'INTERVAL_UNSET')} rows={approved.filter(r => r.reviewState === 'INTERVAL_UNSET')} kind="INTERVAL_UNSET"/></>}
+      <p className="ir-note">{t.dueSoonNote.replace('{{days}}', String(data.dueSoonDays))}</p>
+    </section>
+    {chosen && <ReviewGate key={`${chosen.assessmentId}:${chosen.reviews.length}`} t={t} language={language} row={chosen} busy={busy} send={send}/>}
+  </div>
+}
+
+function Group({ t, language, current, open, heading, rows, kind }: { t: IdeasRiskCopy; language: string; current: string | null; open: (r: RiskReviewRow) => void; heading: string; rows: RiskReviewRow[]; kind: string }) {
+  return rows.length === 0 ? null : <section className="ir-calendar-group" data-kind={kind} aria-label={heading}>
+    <h3>{heading}</h3><ul className="ir-list">{rows.map(r => <li key={r.assessmentId} aria-current={r.assessmentId === current ? 'true' : undefined}>
+      <Button variant="link" onClick={() => open(r)}>{r.vesselName} · {r.assessmentNo} · {r.title ?? t.untitled}</Button> <StatusBadge t={t} prefix="rs_" code={r.reviewState}/>
+      {r.dueOn && <small> {showDay(language, r.dueOn)}</small>}</li>)}</ul></section>
+}
+
+function ReviewGate({ t, language, row, busy, send }: { t: IdeasRiskCopy; language: string; row: RiskReviewRow; busy: boolean; send: (row: RiskReviewRow, body: unknown) => void }) {
+  const [reason, setReason] = useState(''), ready = !busy && reason.trim().length >= 10, own = row.reviews.filter(r => r.assessmentRevision === row.approvedRevision)
+  return <aside className="ir-panel ir-side ir-gate" aria-labelledby="risk-gate-title">
+    <h2 id="risk-gate-title">{row.assessmentNo} · {row.title ?? t.untitled}</h2><p><StatusBadge t={t} prefix="rs_" code={row.reviewState}/></p>
+    <Facts rows={[[t.vessel, row.vesselName], [t.workType, word(t, 'wt_', row.workType)], [t.approvedRevision, row.approvedRevision === null ? null : String(row.approvedRevision)],
+      [t.basis, showDay(language, row.basis)], [t.interval, row.intervalDays === null ? t.intervalUnknown : `${row.intervalDays} ${t.days}`], [t.reviewDue, row.dueOn ? showDay(language, row.dueOn) : t.intervalUnknown],
+      [t.highestResidual, <ResultCell key="r" t={t} row={row}/>]]}/>
+    <p className="ir-note" role="note">{t.reviewHuman}</p>
+    {row.canReview ? <div><EnterpriseField label={t.reason} htmlFor="risk-review-reason"><textarea id="risk-review-reason" rows={3} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)}/>
+      <small>{t.reasonHint}</small></EnterpriseField>
+      {row.intervalDays === null && <StateMessage kind="unknown" title={t.confirmNeedsInterval}/>}
+      <EnterpriseActions>{reviewDecisions.map(d => <Button key={d} variant={d === 'CONFIRM' ? 'default' : 'outline'} disabled={!ready || d === 'CONFIRM' && row.intervalDays === null}
+        onClick={() => send(row, { revision: row.approvedRevision, expectedLastReviewId: own[0]?.id ?? null, decision: d, reason: reason.trim() })}>{word(t, 'rdec_', d)}</Button>)}</EnterpriseActions></div>
+      : <StateMessage kind="info" title={t.cannotReview}>{t.cannotReviewText}</StateMessage>}
+    {row.reviews.length > 0 && <><h3>{t.earlierReviews}</h3><ol className="ir-timeline">{row.reviews.map(r => <li key={r.id}><time dateTime={r.decidedAt}>{showInstant(language, r.decidedAt)}</time>
+      <div><StatusBadge t={t} prefix="rdec_" code={r.decision}/> · {t.revision} {r.assessmentRevision}{r.nextDueOn && <> · {t.nextDue} {showDay(language, r.nextDueOn)}</>}<p>{r.reason}</p></div></li>)}</ol></>}
+  </aside>
+}
+
+// Matris: hazards of one assessment against existing and proposed controls, with the initial and residual result of the published method.
+function ControlMatrix({ t, data, route, go }: { t: IdeasRiskCopy; data: RiskReviewList; route: Route; go: (h: string) => void }) {
+  const chosen = data.items.find(r => r.assessmentId === route.id) ?? data.items[0] ?? null, vesselId = chosen?.vesselId ?? null, assessmentId = chosen?.assessmentId ?? null
+  // The answer is kept with the assessment it belongs to, so another assessment's answer is never shown under this one.
+  const [read, setRead] = useState<{ id: string; assessment: RiskAssessment | null; failed: ApiError | null } | null>(null)
+  useEffect(() => {
+    if (!vesselId || !assessmentId) return
+    const controller = new AbortController()
+    riskApi.read(vesselId, assessmentId, controller.signal).then(a => { if (!controller.signal.aborted) setRead({ id: assessmentId, assessment: a, failed: null }) })
+      .catch(error => { if (!controller.signal.aborted) setRead({ id: assessmentId, assessment: null, failed: error instanceof ApiError ? error : new ApiError(0, 'network') }) })
+    return () => controller.abort()
+  }, [vesselId, assessmentId])
+  const current = read?.id === assessmentId ? read : null, assessment = current?.assessment ?? null, failed = current?.failed ?? null
+  if (!route.vessel) return <StateMessage kind="info" title={t.chooseVessel}/>
+  if (!chosen) return <StateMessage kind="empty" title={t.noAssessments}/>
+  const barriers = assessment ? [...new Set(assessment.content.hazards.flatMap(h => [...h.barrierRefs, ...h.controls.flatMap(c => c.barrierRefs)]))] : []
+  const result = (hazard: string, which: 'initial' | 'residual') => { const r = assessment?.results.find(x => x.hazardId === hazard)?.[which]; return r?.state === 'ASSESSED' ? <strong>{r.result}</strong> : <StatusBadge t={t} prefix="res_" code={r?.state ?? 'NOT_ASSESSED'}/> }
+  return <section className="ir-panel" aria-label={t.controlMatrix}>
+    <EnterpriseToolbar className="ir-filters" aria-label={t.filters}>
+      <label>{t.assessment} <select value={chosen.assessmentId} onChange={e => go(href('control-matrix', route.vessel, { id: e.target.value }))}>
+        {data.items.map(r => <option key={r.assessmentId} value={r.assessmentId}>{r.assessmentNo} · {r.title ?? t.untitled}</option>)}</select></label>
+      <StatusBadge t={t} prefix="ra_" code={chosen.state}/>
+    </EnterpriseToolbar>
+    {failed ? <StateMessage kind="error" title={t.readFailed} supportCode={failed.code}/> : !assessment ? <StateMessage kind="loading" title={t.loading}/>
+      : assessment.content.hazards.length === 0 ? <StateMessage kind="empty" title={t.noHazards}/>
+      : <div className="ir-matrix-scroll"><table className="ir-table ir-matrix"><thead><tr><th scope="col">{t.hazard}</th><th scope="col">{t.initial}</th><th scope="col">{t.existingControls}</th>
+          <th scope="col">{t.proposedControls}</th>{barriers.map(b => <th key={b} scope="col">{b}</th>)}<th scope="col">{t.residual}</th></tr></thead>
+        <tbody>{assessment.content.hazards.map(h => { const existing = h.controls.filter(c => c.kind === 'EXISTING'), proposed = h.controls.filter(c => c.kind === 'PROPOSED')
+          return <tr key={h.id} data-gap={existing.length === 0 ? 'NO_EXISTING_CONTROL' : undefined}><th scope="row">{h.description}</th><td>{result(h.id, 'initial')}</td>
+            <td>{existing.length === 0 ? <span className="ir-gap">{t.noExistingControl}</span> : <ul>{existing.map(c => <li key={c.id}>{c.description}{c.required && <small> · {t.required}</small>}</li>)}</ul>}</td>
+            <td>{proposed.length === 0 ? '—' : <ul>{proposed.map(c => <li key={c.id}>{c.description}{c.required && <small> · {t.required}</small>}</li>)}</ul>}</td>
+            {barriers.map(b => <td key={b} data-covered={h.barrierRefs.includes(b) || h.controls.some(c => c.barrierRefs.includes(b))}>{h.barrierRefs.includes(b) || h.controls.some(c => c.barrierRefs.includes(b)) ? '●' : ''}</td>)}
+            <td>{result(h.id, 'residual')}</td></tr> })}</tbody></table></div>}
+    <p className="ir-note">{t.matrixNote}</p>
+  </section>
+}

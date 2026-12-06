@@ -122,5 +122,8 @@ it('decoders refuse contradictory towage and fleet projections', () => {
   expect(() => decodeBriefingView(briefingView({ readinessChecks: [{ category: 'briefing', result: 'PASS', reason: 'x', critical: true, sourceId: null, sourceRevision: null }] }), vessel, job)).toThrow()
   expect(() => decodeHighRiskPage(page({ items: [row({ nextAction: { kind: 'NONE', dimension: null, reason: null } })] }))).toThrow()
   expect(() => decodeHighRiskPage(page({ items: [row({ permitState: 'APPROVED' })] }))).toThrow()
+  // PTW: the effective authorization of a linked permit is a closed list; a stored workflow state is refused.
+  expect(() => decodeHighRiskPage(page({ items: [row({ permitState: 'ACTIVE' })] }))).toThrow()
+  expect(decodeHighRiskPage(page({ items: [row({ permitState: 'SUSPENDED' })] })).items[0].permitState).toBe('SUSPENDED')
   expect(decodeHighRiskPage(page()).items).toHaveLength(1)
 })

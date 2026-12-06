@@ -47,8 +47,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             CyberAsset { VesselId: null } or CyberRevision { VesselId: null } => "Tenant",
             CommandReceipt r when r.Action is "CyberCompanyAssetSave" or "CyberCompanyAssetState" => "Tenant",
             CommandReceipt r when r.Action is "CompetenceDefinitionSave" or "CompetenceDefinitionState" => "Tenant",
+            TenantDefinition or ReportDefinition or ReportSchedule or ReportRun or TenantBranding => "Tenant",
             RiskTemplate or RiskTemplateRevision or RiskTemplateDecision or RiskTemplateSuggestion or RiskMethod or CompanyRule or LearningCard or LearningCardStep or SafetyCultureSnapshot or ValueMeasurement or ManagementReviewStep => "Tenant",
-            ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent or IntegrationDefinition or IntegrationDefinitionRevision or IntegrationDefinitionDecision or WorkflowDefinition or WorkflowDefinitionRevision or WorkflowDefinitionDecision or WorkflowSetting or WorkflowSettingRevision or WorkflowSettingDecision or WorkflowPublication or WorkflowInstance or WorkflowTask or WorkflowInstanceEvent or IntegrationActivation or IntegrationRun or IntegrationRunEvent or RecognitionRecord or RecognitionEvent or RecognitionDecision => "Tenant",
+            ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent or IntegrationDefinition or IntegrationDefinitionRevision or IntegrationDefinitionDecision or WorkflowDefinition or WorkflowDefinitionRevision or WorkflowDefinitionDecision or WorkflowSetting or WorkflowSettingRevision or WorkflowSettingDecision or WorkflowPublication or WorkflowInstance or WorkflowTask or WorkflowInstanceEvent or IntegrationActivation or IntegrationRun or IntegrationRunEvent or RecognitionRecord or RecognitionEvent or RecognitionDecision or IdeaRecord or IdeaEvent or IdeaEvaluation => "Tenant",
             RiskCommandReceipt { VesselId: null } => "Tenant",
             // S10 WP-A DEV-113: an import mapping is tenant configuration (no vessel); its receipt carries no vessel either.
             AssuranceImportMapping or AssuranceReceipt { VesselId: null } => "Tenant",
@@ -83,6 +84,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
 
     private static AuditMetadata Project(EntityEntry entry, Guid? parentVessel)
     {
+        if (TenantConfigurationProjection(entry) is { } tenantConfiguration) return tenantConfiguration;
         if (RiskProjection(entry) is { } risk) return risk;
         if (PmsProjection(entry) is { } pms) return pms;
         if (TechnicalRecordProjection(entry) is { } technical) return technical;
@@ -979,10 +981,52 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
 
     // DEV-105/DEV-106: closed state/decision codes and revisions only. Hazard, control,
     // reason, suggestion and matrix text is never copied (ValuesWithheld/RevisionReference).
+    // v6 tenant configuration and saved reports: closed kinds, codes, states and revisions only. List and field texts, values, report
+    // names, designs, shared roles and stored results are never copied.
+    private static AuditMetadata? TenantConfigurationProjection(EntityEntry entry)
+    {
+        long? Before() => entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue;
+        string? BeforeState(params string[] allowed) => entry.State == EntityState.Added ? null : Closed((string)entry.Property("State").OriginalValue!, allowed);
+        return entry.Entity switch
+        {
+            TenantDefinition d => new(null, d.Id, "TenantDefinition", entry.State == EntityState.Added ? null : d.Revision, d.Revision, Fields(
+                Field("Kind", null, Closed(d.Kind, Poseidon.Domain.TenantDefinitionPolicy.Kinds)), Field("Revision", null, Number(d.Revision)),
+                Field("State", BeforeState(Poseidon.Domain.TenantDefinitionPolicy.States), Closed(d.State, Poseidon.Domain.TenantDefinitionPolicy.States)), Field("ContentJson", null, null, "RevisionReference"))),
+            DynamicFieldValueSet v => new(v.VesselId, v.RecordId, "DynamicFieldValues", Before(), v.Revision, Fields(
+                Field("RecordType", null, Closed(v.RecordType, Poseidon.Domain.TenantDefinitionPolicy.RecordTypes)), Field("Revision", Before() is { } b ? Number(b) : null, Number(v.Revision)),
+                Field("FieldSetRevision", null, Number(v.FieldSetRevision)), Field("Values", null, null, "ValuesWithheld"))),
+            DynamicFieldUse u => new(u.VesselId, u.RecordId, "DynamicFieldUse", null, null, Fields(
+                Field("RecordType", null, Closed(u.RecordType, Poseidon.Domain.TenantDefinitionPolicy.RecordTypes)), Field("Binding", null, "OwnerReference"))),
+            ReportDefinition r => new(null, r.Id, "ReportDefinition", Before(), r.Revision, Fields(
+                Field("Revision", Before() is { } b ? Number(b) : null, Number(r.Revision)), Field("State", BeforeState(Poseidon.Domain.ReportDesignPolicy.States), Closed(r.State, Poseidon.Domain.ReportDesignPolicy.States)),
+                Field("Design", null, null, "ValuesWithheld"))),
+            ReportSchedule r => new(null, r.DefinitionId, "ReportSchedule", Before(), r.Revision, Fields(
+                Field("Revision", Before() is { } b ? Number(b) : null, Number(r.Revision)), Field("Cadence", null, Closed(r.Cadence, Poseidon.Domain.ReportDesignPolicy.Cadences)),
+                Field("Active", null, r.Active ? "True" : "False"))),
+            // A stored run is append-only and bound to its definition (the resource); a retention removal keeps that binding as its before side.
+            ReportRun r => new(null, r.DefinitionId, "ReportRun", null, null, Fields(
+                Field("Trigger", null, Closed(r.Trigger, Poseidon.Domain.ReportDesignPolicy.Triggers)), Field("State", null, Closed(r.State, Poseidon.Domain.ReportDesignPolicy.RunStates)),
+                Field("Result", null, null, "ValuesWithheld"), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
+            TenantBranding t => new(null, t.TenantId, "TenantBranding", Before(), t.Revision, Fields(
+                Field("Revision", Before() is { } b ? Number(b) : null, Number(t.Revision)), Field("Palette", null, Closed(t.Palette, Poseidon.Domain.TenantBrandingPolicy.Palettes)),
+                Field("Mode", null, Closed(t.Mode, Poseidon.Domain.TenantBrandingPolicy.Modes)), Field("Names", null, null, "ValuesWithheld"))),
+            _ => null
+        };
+    }
+
     private static AuditMetadata? RiskProjection(EntityEntry entry)
     {
         long? Before(string property) => entry.State == EntityState.Added ? null : (long?)entry.Property(property).OriginalValue;
         string? BeforeState(string property, string[] allowed) => entry.State == EntityState.Added ? null : Closed((string)entry.Property(property).OriginalValue!, allowed);
+        // The tracked permit head saved in the same unit of work; without a revision step there is no lineage to claim.
+        (long Before, long After)? PermitRevision(WorkPermitIsolation point)
+        {
+            var head = entry.Context.ChangeTracker.Entries<WorkPermit>().FirstOrDefault(p => p.State == EntityState.Modified &&
+                p.Entity.TenantId == point.TenantId && p.Entity.VesselId == point.VesselId && p.Entity.Id == point.PermitId);
+            if (head == null) return null;
+            var before = (long)head.Property(nameof(WorkPermit.Revision)).OriginalValue!;
+            return head.Entity.Revision > before && before >= 0 ? (before, head.Entity.Revision) : null;
+        }
         var states = Poseidon.Domain.RiskPolicy.AssessmentStates; var templates = Poseidon.Domain.RiskPolicy.TemplateStates;
         return entry.Entity switch
         {
@@ -1030,6 +1074,21 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Purpose", null, Closed(i.Purpose, "CHANGE", "ROLLBACK")), Field("State", null, Closed(i.State, "COMPLETE", "INCOMPLETE")), Field("RuleRevision", null, Number(i.RuleRevision)), Field("AnswersJson", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
             MocStep p => new(p.VesselId, p.MocId, "MocStep", null, p.Revision, Fields(
                 Field("Revision", null, Number(p.Revision)), Field("Action", null, Closed(p.Action, Poseidon.Domain.MocPolicy.Actions)), Field("DetailJson", null, null, "ValuesWithheld"))),
+            // PTW (50.01 Rev3 N19-N39): closed codes and revisions only. Job text, places, people, values and reasons are never copied.
+            WorkPermit x => new(x.VesselId, x.Id, "WorkPermit", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } r ? Number(r) : null, Number(x.Revision)),
+                Field("State", BeforeState("State", Poseidon.Domain.PermitToWorkPolicy.States), Closed(x.State, Poseidon.Domain.PermitToWorkPolicy.States)), Field("ContentJson", null, null, "RevisionReference"))),
+            WorkPermitEvent x => new(x.VesselId, x.PermitId, "WorkPermitEvent", null, x.Revision, Fields(
+                Field("Revision", null, Number(x.Revision)), Field("Action", null, Closed(x.Action, Poseidon.Domain.PermitToWorkPolicy.EventActions)),
+                Field("State", null, Closed(x.State, Poseidon.Domain.PermitToWorkPolicy.States)), Field("Reason", null, null, "ValuesWithheld"), Field("ContentJson", null, null, "RevisionReference"))),
+            // An isolation point changes only together with its permit head (one permit revision per command), so the row carries that
+            // revision lineage: an added point has no before side, a changed point moves the permit from its original to its new revision.
+            WorkPermitIsolation x => new(x.VesselId, x.PermitId, "WorkPermitIsolation",
+                entry.State == EntityState.Added ? null : PermitRevision(x)?.Before, PermitRevision(x)?.After, Fields(
+                Field("State", BeforeState("State", Poseidon.Domain.PermitToWorkPolicy.IsolationStates), Closed(x.State, Poseidon.Domain.PermitToWorkPolicy.IsolationStates)),
+                Field("Description", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            WorkPermitGasReading x => new(x.VesselId, x.PermitId, "WorkPermitGasReading", null, null, Fields(
+                Field("Result", null, Closed(x.Result, Poseidon.Domain.PermitToWorkPolicy.GasResults)), Field("Values", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
             // Company rules: kind, revision and state only; the text stays in the revision itself.
             CompanyRule x => new(null, x.Id, "CompanyRule", entry.State == EntityState.Added ? null : x.Revision, x.Revision, Fields(
                 Field("Kind", null, Closed(x.Kind, Poseidon.Domain.CompanyRulePolicy.Kinds)), Field("Revision", null, Number(x.Revision)),
@@ -1068,6 +1127,16 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             RecommendationEvent x => new(x.VesselId, x.ReviewId, "RecommendationEvent", null, x.Revision, Fields(
                 Field("Revision", null, Number(x.Revision)), Field("State", null, Closed(x.State, Poseidon.Domain.RecommendationPolicy.States)), Field("ReasonCode", null, Closed(x.ReasonCode, Poseidon.Domain.RecommendationPolicy.ReasonCodes)), Field("Reason", null, null, "ValuesWithheld"))),
             // 57.01: neither the nominee nor any text of a nomination is copied into the audit list.
+            // Ideas: the text, the reason and the scores are withheld; an anonymous submitter is never named in an audit summary either.
+            IdeaRecord x => new(null, x.Id, "IdeaRecord", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } wasIdea ? Number(wasIdea) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.IdeaPolicy.States), Closed(x.State, Poseidon.Domain.IdeaPolicy.States)),
+                Field("ContentJson", null, null, "ValuesWithheld"), Field("BenefitJson", null, null, "ValuesWithheld"))),
+            IdeaEvent x => new(null, x.IdeaId, "IdeaEvent", null, x.Revision, Fields(
+                Field("Revision", null, Number(x.Revision)), Field("State", null, Closed(x.State, Poseidon.Domain.IdeaPolicy.States)), Field("ReasonCode", null, Closed(x.ReasonCode, Poseidon.Domain.IdeaPolicy.ReasonCodes)), Field("ContentJson", null, null, "ValuesWithheld"))),
+            IdeaEvaluation x => new(null, x.IdeaId, "IdeaEvaluation", null, x.Revision, Fields(
+                Field("Decision", null, Closed(x.Decision, Poseidon.Domain.IdeaPolicy.Decisions)), Field("Revision", null, Number(x.Revision)), Field("Reason", null, null, "ValuesWithheld"), Field("ScoresJson", null, null, "ValuesWithheld"))),
+            RiskPeriodicReview x => new(x.VesselId, x.AssessmentId, "RiskPeriodicReview", null, x.AssessmentRevision, Fields(
+                Field("Decision", null, Closed(x.Decision, Poseidon.Domain.RiskReviewPolicy.Decisions)), Field("Revision", null, Number(x.AssessmentRevision)), Field("Reason", null, null, "ValuesWithheld"))),
             RecognitionRecord x => new(null, x.Id, "RecognitionRecord", Before("Revision"), x.Revision, Fields(
                 Field("Revision", Before("Revision") is { } was ? Number(was) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.RecognitionPolicy.States), Closed(x.State, Poseidon.Domain.RecognitionPolicy.States)),
                 Field("Kind", null, Closed(x.Kind, Poseidon.Domain.RecognitionPolicy.Kinds)), Field("ContentJson", null, null, "ValuesWithheld"))),
@@ -1565,10 +1634,10 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     internal static readonly string[] RiskOperations = ["RiskAssessmentCreate", "RiskAssessmentUpdate", "RiskAssessmentSubmit", "RiskAssessmentReview",
         "RiskAssessmentAmend", "RiskAssessmentAcknowledge", "RiskTemplateCreate", "RiskTemplateUpdate", "RiskTemplateSubmit", "RiskTemplateReview",
         "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodPublish",
-        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "ShipRecordSave", "ShipRecordStep", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
+        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "TenantDefinitionSave", "TenantDefinitionDecide", "DynamicFieldValuesSave", "ReportDefinitionSave", "ReportDefinitionArchive", "ReportScheduleSave", "ReportRunCreate", "ReportDueRunsProduce", "TenantBrandingSave", "PermitCreate", "PermitUpdate", "PermitStep", "PermitIsolationRecord", "PermitGasRecord", "ShipRecordSave", "ShipRecordStep", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
         "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord", "ManagementReviewCancel", "ManagementReviewStepRecord",
         "ConnectorCreate", "ConnectorDraftSave", "ConnectorSubmit", "ConnectorDecide", "ConnectorRevise", "ConnectorRetire", "IntegrationMappingCreate", "IntegrationMappingDraftSave", "IntegrationMappingSubmit", "IntegrationMappingDecide", "IntegrationMappingRevise", "IntegrationMappingRetire",
-        "RecommendationCreate", "RecommendationPlan", "RecommendationStep", "RecognitionProgramSave", "RecognitionProgramSubmit", "RecognitionProgramDecide", "RecognitionProgramClose", "RecognitionNominationSave", "RecognitionNominationSubmit", "RecognitionNominationDecide", "RecognitionNominationWithdraw",
+        "RecommendationCreate", "RecommendationPlan", "RecommendationStep", "RecognitionProgramSave", "RecognitionProgramSubmit", "RecognitionProgramDecide", "RecognitionProgramClose", "RecognitionNominationSave", "RecognitionNominationSubmit", "RecognitionNominationDecide", "RecognitionNominationWithdraw", "IdeaSave", "IdeaSubmit", "IdeaEvaluate", "IdeaBenefitRecord", "IdeaImplement", "IdeaWithdraw", "RiskReviewDecide",
         "WorkflowDefinitionCreate", "WorkflowDefinitionDraftSave", "WorkflowDefinitionSubmit", "WorkflowDefinitionDecide", "WorkflowDefinitionRevise", "WorkflowDefinitionRetire",
         "WorkflowDefinitionPublish", "WorkflowDefinitionUnpublish", "WorkflowSettingCreate", "WorkflowSettingDraftSave", "WorkflowSettingSubmit", "WorkflowSettingDecide", "WorkflowSettingRevise", "WorkflowSettingRetire",
         "WorkflowInstanceStart", "WorkflowInstanceAdvance", "WorkflowInstanceCancel", "WorkflowInstanceAssign", "WorkflowTaskVote", "IntegrationActivationCreate", "IntegrationActivationState", "IntegrationRunStart", "IntegrationRunFile", "IntegrationRunReview", "IntegrationRunCancel", "IntegrationRunReplay", "WorkflowTaskReassign", "SafetyRecordCreate", "SafetyRecordSave", "SafetyRecordStep"];

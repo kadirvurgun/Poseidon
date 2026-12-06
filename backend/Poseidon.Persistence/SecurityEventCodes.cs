@@ -26,11 +26,11 @@ public static class SecurityEventCodes
         "ProfileRead", "ProfileSave", "RegisterHistory", "RegisterList", "RequirementList", "RequirementRead",
         "RegisterRead", "RegisterSave", "RegulatoryQualification", "RegulatoryQualificationRead",
         "RegulatorySourceBytesRead", "RuleCapabilities", "RulesRead", "Session",
-        "TodayRead", "TodayWhyRead", "MetricCatalogRead", "MetricScalarRead", "ExecutiveDashboardRead", "CommandDashboardRead", "RegulatoryScreenRead", "StandardReportRead", "StandardReportExport", "TugRead", "TugSave",
+        "TodayRead", "TodayWhyRead", "MetricCatalogRead", "MetricScalarRead", "ExecutiveDashboardRead", "CommandDashboardRead", "RegulatoryScreenRead", "StandardReportRead", "StandardReportExport", "TenantDefinitionRead", "TenantDefinitionCommand", "DynamicFieldValuesRead", "DynamicFieldValuesCommand", "ReportDefinitionRead", "ReportDefinitionCommand", "ReportDefinitionExport", "TenantBrandingRead", "TenantBrandingCommand", "TugRead", "TugSave",
         "VesselCreate", "VesselUpdate", "VesselsRead", "WorkspaceRead",
         "WorkspaceSearch", "SystemHealthRead", "NotificationRead", "NotificationCommand", "ComplianceWorkspaceRead", "CriticalStateRead", "DailyOfflineRead", "DailyOfflineRequest", "DailyOperationsRead", "DailyOperationsCommand", "DailyReviewRead", "DailyReviewCommand", "ShipOperationsRead", "ShipRecordRead", "ShipRecordCommand", "ShipRecordExport", "ShipOperationsCommand",
         "TugAssignmentRead", "TugAssignmentCommand", "TugReadinessRead", "TugReadinessDecision", "TugEquipmentRead", "TugEquipmentCommand", "TugCrewReadinessRead",
-        "TowagePlanRead", "TowagePlanCommand", "TowageBriefingRead", "TowageBriefingCommand", "HighRiskWorkRead",
+        "TowagePlanRead", "TowagePlanCommand", "TowageBriefingRead", "TowageBriefingCommand", "HighRiskWorkRead", "PermitRead", "PermitCommand",
         "SafetyEventRead", "SafetyEventCommand", "SafetyEventOfflineRead", "SafetyEventOfflineRequest",
         "TowageExecutionRead", "TowageExecutionCommand", "TugDailyLogRead", "TugDailyLogCommand", "DrydockRead", "DrydockCommand",
         "TugOperationHistoryRead", "TugDirectoryRead", "TugJobRecordRead", "TugClosureCommand", "TugOperationsOfflineRead", "TugOperationsOfflineCommand",
@@ -41,7 +41,7 @@ public static class SecurityEventCodes
         "ControlLifecycleRead", "ControlLifecycleCommand", "ControlLifecycleReplay", "ControlSupportingEvidenceRead", "HumanReviewRead",
         "DailyEngineReferenceRead", "DailyEngineReferenceCommand",
         "TugLifecycle",
-        "RiskAssessmentRead", "RiskAssessmentCommand", "RiskTemplateRead", "RiskTemplateCommand", "SafetyWorkRead", "SafetyRecordRead", "SafetyRecordCommand", "CompanyRuleRead", "CompanyRuleCommand", "CopilotRead", "CopilotAnswer", "CopilotSend", "CustomerValueRead", "CustomerValueCommand", "SafetyCultureRead", "SafetyCultureCommand", "LearningCardRead", "LearningCardCommand", "SafetyControlsRead", "FleetSafetyRead", "ControlStatusRead", "SafetyImpactRead", "MocRead", "MocCommand", "ManagementReviewRead", "ManagementReviewCommand", "IntegrationDefinitionRead", "IntegrationDefinitionCommand", "RecommendationRead", "RecommendationCommand", "RecognitionRead", "RecognitionCommand",
+        "RiskAssessmentRead", "RiskAssessmentCommand", "RiskTemplateRead", "RiskTemplateCommand", "SafetyWorkRead", "SafetyRecordRead", "SafetyRecordCommand", "CompanyRuleRead", "CompanyRuleCommand", "CopilotRead", "CopilotAnswer", "CopilotSend", "CustomerValueRead", "CustomerValueCommand", "SafetyCultureRead", "SafetyCultureCommand", "LearningCardRead", "LearningCardCommand", "SafetyControlsRead", "FleetSafetyRead", "ControlStatusRead", "SafetyImpactRead", "MocRead", "MocCommand", "ManagementReviewRead", "ManagementReviewCommand", "IntegrationDefinitionRead", "IntegrationDefinitionCommand", "RecommendationRead", "RecommendationCommand", "RecognitionRead", "RecognitionCommand", "IdeaRead", "IdeaCommand", "RiskReviewRead", "RiskReviewCommand",
         "WorkflowDefinitionRead", "WorkflowDefinitionCommand", "WorkflowRunRead", "WorkflowRunCommand", "IntegrationRunRead", "IntegrationRunCommand",
         "DefectLifecycleRead", "DefectLifecycleCommand", "ServiceReportRead", "ServiceReportCommand", "PmsCommandCenterRead", "MaintenanceHistoryRead", "AssetReliabilityRead", "ReliabilityAnalyticsRead",
         "PreSurveyRead", "PreSurveyCommand", "SurveyPlannerRead",
@@ -171,7 +171,7 @@ public static class SecurityEventCodes
         // 63.04 management review.
         "management_review_incomplete", "fact_clock_invalid", "person_unavailable", "company_unavailable", "record_limit_reached",
         // 17.01 s34 recommendation follow-up and 57.01 recognition.
-        "invalid_due_date", "source_changed", "recommendation_exists", "recommendation_owner_only", "recognition_incomplete", "recognition_conflict_declared",
+        "invalid_due_date", "source_changed", "recommendation_exists", "recommendation_owner_only", "recognition_incomplete", "recognition_conflict_declared", "idea_incomplete", "idea_method_unconfigured", "idea_unit_changed", "review_interval_unset",
         // 63.02 integration definitions.
         "protocol_unsupported", "endpoint_not_allowed", "secret_material_not_allowed", "target_schema_unsupported", "protected_target_field", "default_not_allowed",
         "source_path_invalid", "identity_source_invalid", "integration_definition_incomplete", "definition_in_use",
@@ -186,7 +186,9 @@ public static class SecurityEventCodes
         "reason_required", "same_person_handover", "watch_not_started", "standing_orders_not_acknowledged", "occurrence_time_invalid", "voyage_already_started",
         "port_not_in_list", "sequence_already_used", "voyage_already_arrived", "voyage_not_planned", "arrival_release_closed", "arrival_authority_required",
         // Company rules and the steps they open.
-        "rule_not_approved", "record_facts_unknown", "rule_changed", "tug_closure_open_points", "tug_closure_execution_changed", "tug_closure_deviation_unanswered", "tug_not_visible", "assignment_owner_required", "copilot_not_configured", "provider_not_allowed", "copilot_unavailable", "copilot_key_refused", "copilot_request_refused", "copilot_cancelled", "copilot_company_limit", "copilot_busy", "value_already_confirmed", "vessel_required", "measure_not_defined", "period_not_finished", "no_value_to_confirm", "period_already_published", "suspected_personal_data", "rule_incomplete", "change_window_closed", "voyage_not_arrived", "voyage_closure_open_points", "arrival_blocked", "arrival_not_current", "arrival_conditions_open", "arrival_sources_unreadable",
+        "rule_not_approved", "record_facts_unknown", "definition_incomplete", "value_in_use", "field_in_use", "field_type_immutable", "list_not_published", "report_source_unavailable", "definition_limit_reached", "schedule_limit_reached", "rule_changed", "tug_closure_open_points", "tug_closure_execution_changed", "tug_closure_deviation_unanswered", "tug_not_visible", "assignment_owner_required", "copilot_not_configured", "provider_not_allowed", "copilot_unavailable", "copilot_key_refused", "copilot_request_refused", "copilot_cancelled", "copilot_company_limit", "copilot_busy", "value_already_confirmed", "vessel_required", "measure_not_defined", "period_not_finished", "no_value_to_confirm", "period_already_published", "suspected_personal_data", "rule_incomplete", "change_window_closed", "voyage_not_arrived", "voyage_closure_open_points", "arrival_blocked", "arrival_not_current", "arrival_conditions_open", "arrival_sources_unreadable",
+        // PTW (50.01 Rev3 N19-N39).
+        "permit_prerequisites_open", "permit_window_closed", "permit_window_not_started", "permit_handback_open", "isolation_in_place", "isolation_needed_by_permit", "gas_reading_time_invalid",
         // SCREENS-CYBER.
         "secret_material_not_allowed", "network_detail_not_allowed", "exploit_detail_not_allowed", "cyber_case_exists", "safety_event_link_immutable", "severity_policy_missing",
         "containment_runbook_missing", "closure_sources_missing", "operational_authorization_missing", "containment_open", "containment_missing", "safety_impact_unknown", "severity_not_assessed", "severity_rule_changed",

@@ -7,7 +7,11 @@ import type { Command } from './tug-readiness-api'
 // contract failure, never coerced to CLOSED/EFFECTIVE. Triage, investigation review, verification, effectiveness
 // and closure are human records decided by the server; the browser only displays them.
 export const eventStates = ['DRAFT', 'SUBMITTED', 'RETURNED', 'TRIAGED', 'INVESTIGATING', 'ACTION_TRACKING', 'CLOSED', 'WITHDRAWN'] as const
-export const categories = ['NEAR_MISS', 'INCIDENT', 'ACCIDENT', 'AUDIT_FINDING', 'DEFECT', 'FATIGUE', 'ENVIRONMENTAL', 'CYBER', 'OBSERVATION'] as const
+export const categories = ['NEAR_MISS', 'INCIDENT', 'ACCIDENT', 'AUDIT_FINDING', 'DEFECT', 'FATIGUE', 'ENVIRONMENTAL', 'CYBER', 'OBSERVATION', 'UNSAFE_ACT', 'UNSAFE_CONDITION'] as const
+// Register tabs (near-miss-register, incident-register, unsafe-act): the server filters by the same closed groups (SafetyEventPolicy.CategoryGroups).
+export const categoryGroups = { NEAR_MISS: ['NEAR_MISS'], INCIDENT: ['INCIDENT', 'ACCIDENT'], UNSAFE: ['UNSAFE_ACT', 'UNSAFE_CONDITION'], OBSERVATION: ['OBSERVATION'] } as const
+export type CategoryGroup = keyof typeof categoryGroups
+export const isCategoryGroup = (v: string): v is CategoryGroup => Object.hasOwn(categoryGroups, v)
 export const reportingModes = ['NAMED', 'CONFIDENTIAL'] as const
 export const precisions = ['EXACT', 'DATE_ONLY', 'UNKNOWN'] as const
 export const contexts = ['AT_SEA', 'IN_PORT', 'AT_ANCHOR', 'MOORING', 'TOWAGE', 'CARGO', 'BUNKERING', 'MAINTENANCE', 'DRYDOCK', 'OTHER', 'UNKNOWN'] as const
@@ -89,9 +93,12 @@ const path = (vessel: string, suffix = '') => { if (!isGuid(vessel)) fail(); ret
 const cmd = (method: 'POST' | 'PUT', p: string, body: Record<string, unknown>): Command => ({ key: crypto.randomUUID(), method, path: p, body })
 
 export const safetyApi = {
-  list: async (vessel: string, q: { mine?: boolean; state?: string; offset?: number }, signal: AbortSignal) => {
-    const extra = `${q.mine ? '&mine=true' : ''}${q.state ? `&state=${q.state}` : ''}${q.offset ? `&offset=${q.offset}` : ''}`
-    return decodePage(await request<unknown>(path(vessel) + extra, signal), vessel)
+  list: async (vessel: string, q: { mine?: boolean; state?: string; offset?: number; group?: CategoryGroup | null }, signal: AbortSignal) => {
+    const extra = `${q.mine ? '&mine=true' : ''}${q.state ? `&state=${q.state}` : ''}${q.offset ? `&offset=${q.offset}` : ''}${q.group ? `&group=${q.group}` : ''}`
+    const page = decodePage(await request<unknown>(path(vessel) + extra, signal), vessel)
+    // A row outside the asked register is a contract failure, never shown under the wrong tab.
+    if (q.group && page.items.some(i => !i.category || !(categoryGroups[q.group!] as readonly string[]).includes(i.category))) fail()
+    return page
   },
   detail: async (vessel: string, id: string, signal: AbortSignal) => { if (!isGuid(id)) fail(); return decodeEvent(await request<unknown>(path(vessel, `/${id}`), signal), vessel) },
   // Pseudonymous follow-up: the token travels in a header, never in the URL or browser history.

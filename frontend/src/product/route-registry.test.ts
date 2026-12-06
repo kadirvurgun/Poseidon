@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { matchAppRoute } from '../App'
 import { analysisScreens } from './route-catalog'
-import { aliasCoverage, aliasRoutes, missingRoutes } from './route-aliases'
+import { aliasCoverage, aliasRoutes, builtRoutes, missingRoutes } from './route-aliases'
 import { resolveAppRoute, routeEntries, settleAppRoute, vesselHref } from './route-registry'
 import { tugReadinessRoute } from './TugReadinessWorkspace'
 import { towageRoute } from './TowageWorkspace'
@@ -28,7 +28,10 @@ describe('PO-UAT 241 screen IDs (U-01, U-16, U-17)', () => {
     const ids = analysisScreens.map(([id]) => id)
     expect(ids).toHaveLength(241)
     expect(new Set(ids).size).toBe(241)
-    expect(Object.keys(missingRoutes).length + Object.keys(aliasRoutes).length).toBe(45)
+    // The 45 v6 IDs: still missing, opened by another page (alias), or given a page of their own in wave 10 (PTW 7, IDEAS-RISK 9, CONFIG-REPORTS 9).
+    for (const id of Object.keys(builtRoutes)) { expect(routeEntries[id], id).toBeDefined(); expect(Object.hasOwn(missingRoutes, id) || Object.hasOwn(aliasRoutes, id), id).toBe(false) }
+    expect(Object.keys(builtRoutes)).toHaveLength(25)
+    expect(Object.keys(missingRoutes).length + Object.keys(aliasRoutes).length + Object.keys(builtRoutes).length).toBe(45)
     expect(Object.keys(aliasCoverage).sort()).toEqual(Object.keys(aliasRoutes).sort())
   })
 
@@ -145,8 +148,16 @@ describe('U-17 / U-09 / U-11 / U-26', () => {
   it('says "not found" for an address without a screen and never sends it to the access page', () => {
     expect(resolveAppRoute('/app/nonexistent-xyz')).toEqual({ kind: 'not-found', id: 'nonexistent-xyz' })
     expect(opens('/app/nonexistent-xyz').page).toBe('RouteNotFound')
-    expect(opens('/app/ptw-center').page).toBe('RouteNotFound')
+    // Wave 10 built every v6 ID; system-branding (the last missing example) now opens its own page.
+    expect(Object.keys(missingRoutes)).toHaveLength(0)
+    expect(opens('/app/system-branding').page).toBe('BrandingWorkspace')
     expect(pageOf('/app/nonexistent-xyz')).toBeNull()
+  })
+
+  it('opens the seven PTW screens on one workspace, with the vessel in the query', () => {
+    for (const id of ['ptw-center', 'ptw-application', 'ptw-hazard-controls', 'ptw-isolation', 'ptw-gas-check', 'ptw-approval', 'ptw-closeout'])
+      expect(opens(`/app/${id}`).page).toBe('PermitToWorkWorkspace')
+    expect(opens(`/app/ptw-isolation/${v}`)).toEqual({ final: `/app/ptw-isolation?vessel=${v}`, page: 'PermitToWorkWorkspace' })
   })
 
   it('opens the detail screen of the seven redirected IDs or a documented equivalent', () => {

@@ -30,7 +30,8 @@ The High-risk work page shows exceptions for fleet work such as hot work, enclos
 ## What the states mean
 - **Ready / Conditional / Attention / Not ready / Blocked:** the dimension's state in its source. A Ready dimension does not mean the job may start; the decision stays with the authorised person.
 - **Review required:** a person needs to review it.
-- **Unknown:** the source is unavailable; it is never ready. POSEIDON has no permit-to-work source yet, so the **Permit** column always shows **Unknown**.
+- **Unknown:** the source is unavailable; it is never ready. The **Permit** column is **Unknown** when no permit is linked to the work's risk assessment or you have no permit read right.
+- **Valid now / Not in force / Review required / Suspended / Expired / Closed:** the current authorization of the permit linked to the work's risk assessment. Only an active permit whose every current prerequisite holds is **Valid now**.
 - **Healthy / Degraded / Failed:** the state of the critical barrier.
 - **Unclassified:** the work type is not known or its criticality is not determined; it is not left out of the list.
 - **Waiting for source / Resolve stop or dispute / Renew expired item / Complete required item / Reassess / Open owner record:** the next action, shown in a fixed priority order.

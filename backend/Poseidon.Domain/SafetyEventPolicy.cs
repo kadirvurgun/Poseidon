@@ -64,7 +64,15 @@ public static partial class SafetyEventPolicy
     public const string Draft = "DRAFT", Submitted = "SUBMITTED", Returned = "RETURNED", Triaged = "TRIAGED", Investigating = "INVESTIGATING",
         ActionTracking = "ACTION_TRACKING", Closed = "CLOSED", Withdrawn = "WITHDRAWN";
     public static readonly string[] States = [Draft, Submitted, Returned, Triaged, Investigating, ActionTracking, Closed, Withdrawn];
-    public static readonly string[] Categories = ["NEAR_MISS", "INCIDENT", "ACCIDENT", "AUDIT_FINDING", "DEFECT", "FATIGUE", "ENVIRONMENTAL", "CYBER", "OBSERVATION"];
+    // UNSAFE_ACT / UNSAFE_CONDITION (v6 INC unsafe-act, PO UAT 05.12.2026 U-01): an unsafe behaviour or an unsafe state reported on the same
+    // blame-free channel as every other report, so the confidential mode, the identity vault and the triage by a person apply unchanged.
+    // The category classifies what was seen; it never names a person as culpable and opens no disciplinary record.
+    public static readonly string[] Categories = ["NEAR_MISS", "INCIDENT", "ACCIDENT", "AUDIT_FINDING", "DEFECT", "FATIGUE", "ENVIRONMENTAL", "CYBER", "OBSERVATION", "UNSAFE_ACT", "UNSAFE_CONDITION"];
+    // Register tabs of the safety-event list (near-miss-register, incident-register, unsafe-act): a closed name for a closed set of categories.
+    public static readonly IReadOnlyDictionary<string, string[]> CategoryGroups = new Dictionary<string, string[]>(StringComparer.Ordinal)
+    {
+        ["NEAR_MISS"] = ["NEAR_MISS"], ["INCIDENT"] = ["INCIDENT", "ACCIDENT"], ["UNSAFE"] = ["UNSAFE_ACT", "UNSAFE_CONDITION"], ["OBSERVATION"] = ["OBSERVATION"],
+    };
     // NAMED: the reporter is visible to authorised readers. CONFIDENTIAL: the reporter identity lives only in the
     // identity vault (restricted permission + recorded purpose). ANONYMOUS needs the unauthenticated public intake
     // gateway (61.01 §11), which is not configured: an authenticated request can never be anonymous (422).

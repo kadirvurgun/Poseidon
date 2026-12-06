@@ -46,6 +46,12 @@ public static class WorkspaceEndpoints
         if (MembershipEndpoints.ShowsUserAdministration(actor)) destinations = [.. destinations, new("user-admin", "/app/user-admin")];
         // 54.01 CFG-S01..S07 (module 24): the same server predicate as the parameter reads (config.read, tenant-wide).
         if (ParameterEndpoints.Can(actor, "config.read")) destinations = [.. destinations, new("tenant-configuration", "/app/tenant-configuration")];
+        // v6 system-lookups/dynamic-fields and system-branding: the same predicate as GET /api/v1/tenant-definitions (config.read, tenant-wide).
+        if (TenantDefinitionEndpoints.CanRead(actor)) destinations = [.. destinations, new("system-lookups", "/app/system-lookups"), new("system-branding", "/app/system-branding")];
+        // v6 report-builder/saved/scheduled reports: the same predicate as GET /api/v1/reporting/definitions; every result keeps the reader's own rights.
+        if (ReportDesignEndpoints.CanUse(actor)) destinations = [.. destinations, new("report-builder", "/app/report-builder")];
+        // Read-only role x permission matrix, groups and sign-in security: the same predicate as the user administration page.
+        if (MembershipEndpoints.ShowsUserAdministration(actor)) destinations = [.. destinations, new("permission-matrix", "/app/permission-matrix")];
         // 52.01 HR01/HR04/HR05 and 13.05 crew-assignments: the same tenant-wide predicates as GET /api/v1/hr/*.
         if (HrEndpoints.ShowsPeople(actor)) destinations = [.. destinations, new("people-workspace", "/app/people-workspace")];
         if (HrEndpoints.Allowed(actor, "hr.assignment.read")) destinations = [.. destinations, new("crew-assignments", "/app/crew-assignments")];
@@ -64,6 +70,8 @@ public static class WorkspaceEndpoints
         if (CriticalSpareEndpoints.CanRead(actor)) destinations = [.. destinations, new("critical-spares", "/app/critical-spares")];
         // S8 WP-D DEV-107: same server predicate as GET /api/v1/hse/high-risk-work.
         if (HighRiskWorkEndpoints.CanRead(actor)) destinations = [.. destinations, new("high-risk-work", "/app/high-risk-work")];
+        // PTW: same server predicate as GET /api/v1/hse/permits (hse.ptw.read).
+        if (PermitToWorkEndpoints.CanRead(actor)) destinations = [.. destinations, new("ptw-center", "/app/ptw-center")];
         // S9 WP-B DEV-060/061: same server predicate as GET /api/v1/safety-events (read or report permission).
         if (SafetyEventAccess.Any(actor)) destinations = [.. destinations, new("safety-events", "/app/safety-events")];
         // SCREENS-REMAINING-A: the channel page needs the report permission, the code page the equipment read of the register it searches.
@@ -83,6 +91,12 @@ public static class WorkspaceEndpoints
         // SCREENS-REMAINING-B: the same predicates as the reads of the follow-up list, the recognition page and the rule simulation.
         if (RecommendationEndpoints.CanRead(actor)) destinations = [.. destinations, new("recommendation-inbox", "/app/recommendation-inbox")];
         if (RecognitionEndpoints.CanRead(actor)) destinations = [.. destinations, new("recognition-review", "/app/recognition-review")];
+        // PO UAT 05.12.2026 U-01: the same predicates as GET /api/v1/ideas, /api/v1/hse/risk-reviews and /api/v1/safety-events/actions.
+        if (IdeaEndpoints.CanRead(actor)) destinations = [.. destinations, new("idea-inbox", "/app/idea-inbox"), new("idea-new", "/app/idea-new"), new("idea-evaluation", "/app/idea-evaluation"),
+            new("idea-benefit", "/app/idea-benefit"), new("idea-history", "/app/idea-history")];
+        if (RiskAssessmentEndpoints.CanRead(actor)) destinations = [.. destinations, new("risk-register", "/app/risk-register"), new("risk-periodic-review", "/app/risk-periodic-review"),
+            new("risk-control-matrix", "/app/risk-control-matrix")];
+        if (SafetyEventAccess.Reader(actor)) destinations = [.. destinations, new("action-plan", "/app/action-plan")];
         if (RegulatoryScreenEndpoints.CanOpen(actor) && LifecycleApplicabilityEndpoints.Evaluate(actor)) destinations = [.. destinations, new("future-regulation-sandbox", "/app/future-regulation-sandbox")];
         // 54.03: the step view has no company scope of its own; every list in it keeps the rule of its module.
         if (WorkflowEndpoints.CanRead(actor)) destinations = [.. destinations, new("workflow-engine", "/app/workflow-engine")];

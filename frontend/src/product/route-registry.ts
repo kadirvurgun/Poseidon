@@ -37,6 +37,8 @@ const screens: Record<string, RouteEntry> = {
   'system-health': q(), 'notification-escalation': q(), 'offline-conflict-center': q(),
   'safety-events': q(), 'confidential-reporting': q(), 'data-trust-center': q(), 'industry-assurance': q(), 'executive-dashboard': q(),
   'high-risk-work': q('vesselId'),
+  // PTW: the register reads an optional ?vessel=; the record screens read ?vessel= and ?permit=.
+  'ptw-center': q(), 'ptw-application': q(), 'ptw-hazard-controls': q(), 'ptw-isolation': q(), 'ptw-gas-check': q(), 'ptw-approval': q(), 'ptw-closeout': q(),
   // Vessel in the path: the record lists.
   'risk-assessment': p, 'operational-downtime': p, 'audit-ready': p, 'departure-signoff': p, 'regulatory-review': p, 'pms-command-center': p,
   'safety-inbox': p, 'safety-workspace': p, 'safety-command': p, 'dpa-bridge': p, 'masters-command': p, 'management-of-change': p,
@@ -58,6 +60,13 @@ const screens: Record<string, RouteEntry> = {
   'management-review': none, 'management-governance': none, 'connector-catalog': none, 'integration-mapping': none, 'workflow-engine': none,
   'recognition-review': none, 'competency-pool': none, 'people-workspace': none, 'crew-assignments': none, 'user-admin': none,
   'tenant-configuration': none, 'role-uat': none, 'pilot-gate': none, 'pilot-program': none,
+  // IDEAS-RISK (05.12.2026, U-01): employee ideas (company scope, record in ?id=), the fleet risk register and periodic review,
+  // the hazard x control matrix of one vessel and the action register of one vessel.
+  'idea-inbox': none, 'idea-new': none, 'idea-evaluation': none, 'idea-benefit': none, 'idea-history': none,
+  'risk-register': fixed, 'risk-periodic-review': fixed, 'risk-control-matrix': req, 'action-plan': q(),
+  // v6 configuration screens (wave 10): tenant code lists and added fields, saved reports, branding, the read-only access matrix.
+  'system-lookups': none, 'dynamic-fields': none, 'report-builder': none, 'saved-reports': none, 'scheduled-reports': none, 'system-branding': none,
+  'permission-matrix': none, 'user-groups': none, 'users-mfa': none,
 }
 // Command and role screens (one server read): vessel-scoped ones read `?vessel=`, the rest their own scope.
 for (const [key, scope] of Object.entries(commandScopes)) screens[key] = scope.startsWith('VESSEL') ? q() : fixed
