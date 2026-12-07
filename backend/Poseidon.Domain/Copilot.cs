@@ -10,6 +10,20 @@ public static class CopilotPolicy
     public static readonly string[] Groups = [Documents, Certificates, Maintenance, Voyages, Cargo, Learning];
     public const string Anthropic = "ANTHROPIC", TestExtract = "TEST_EXTRACT";
     public static readonly string[] Providers = [Anthropic, TestExtract];
+    // The current Claude 5 family: the catalogue of ANTHROPIC when the operator names none. TEST_EXTRACT is built in and has no model.
+    public static readonly string[] AnthropicModels = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"];
+    public const int MaxModel = 128, MaxModels = 20;
+    // Why a model answers: the approved rule chose it, the rule chose none, or the rule chose one that is no longer in the catalogue.
+    public const string FromRule = "RULE", ServerDefault = "SERVER_DEFAULT", RuleModelUnavailable = "RULE_MODEL_UNAVAILABLE";
+    public static readonly string[] ModelSources = [FromRule, ServerDefault, RuleModelUnavailable];
+    public static bool ValidModel(string? model) => model is { Length: > 0 and <= MaxModel } && model.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.' or '_');
+    public static bool ValidCatalogue(IReadOnlyCollection<string?> models) => models.Count is > 0 and <= MaxModels && models.All(ValidModel) && models.Distinct(StringComparer.Ordinal).Count() == models.Count;
+    // Never another service: a service without models gets none, and a model outside the catalogue is replaced by the server default of the same service.
+    public static (string? Model, string? Source) Effective(string? provider, IReadOnlyCollection<string> catalogue, string serverDefault, string? ruleModel) =>
+        provider != Anthropic ? (null, null) : ruleModel == null ? (serverDefault, ServerDefault) : catalogue.Contains(ruleModel) ? (ruleModel, FromRule) : (serverDefault, RuleModelUnavailable);
+    // The audit names the model with a closed code; a model the operator added outside the family is OPERATOR_DEFINED, a service without models BUILT_IN.
+    public static string ModelCode(string? model) => model == null ? "MODEL_BUILT_IN" : AnthropicModels.Contains(model) ? "MODEL_" + model.ToUpperInvariant().Replace('-', '_').Replace('.', '_') : "MODEL_OPERATOR_DEFINED";
+    public static readonly string[] ModelCodes = [ModelCode(null), .. AnthropicModels.Select(ModelCode), ModelCode("operator-defined")];
     public const string Answer = "ANSWER", Abstain = "ABSTAIN", Blocked = "BLOCKED";
     public static readonly string[] Statuses = [Answer, Abstain, Blocked];
     public const int MaxQuestion = 2000, MaxRecords = 40, MaxRecordText = 1500, MaxClaims = 40, MaxClaim = 4000;

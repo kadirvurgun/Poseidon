@@ -159,12 +159,14 @@ public sealed partial class DirectoryWorkspaceTests
     }
 
     // Records what it was asked; it never leaves the process. During runs while the question is being answered, like a service that takes its time.
-    private sealed class RecordingCopilot(Func<IReadOnlyList<CopilotPolicy.Record>, CopilotReply>? reply = null) : ICopilotProvider
+    // Models: the model each question was sent with (UAT5-COPILOT-MODEL).
+    private sealed class RecordingCopilot(Func<IReadOnlyList<CopilotPolicy.Record>, CopilotReply>? reply = null, string name = CopilotPolicy.TestExtract) : ICopilotProvider
     {
         public List<(string Question, CopilotPolicy.Record[] Records)> Asked { get; } = [];
+        public List<string?> Models { get; } = [];
         public Func<CancellationToken, Task>? During { get; set; }
-        public string Name => CopilotPolicy.TestExtract;
-        public async Task<CopilotReply> Answer(string question, IReadOnlyList<CopilotPolicy.Record> records, CancellationToken ct) { Asked.Add((question, [.. records])); if (During is { } during) await during(ct); return (reply ?? Repeat)(records); }
+        public string Name => name;
+        public async Task<CopilotReply> Answer(string question, IReadOnlyList<CopilotPolicy.Record> records, string? model, CancellationToken ct) { Asked.Add((question, [.. records])); Models.Add(model); if (During is { } during) await during(ct); return (reply ?? Repeat)(records); }
         // One line for each record, with its whole text as the quotation.
         private static CopilotReply Repeat(IReadOnlyList<CopilotPolicy.Record> records) => new(false, [.. records.Select((r, i) => new CopilotPolicy.Part(r.Title + "\n", [new(i, r.Text)]))]);
     }
@@ -214,6 +216,58 @@ public sealed partial class DirectoryWorkspaceTests
         await As("Human", CopilotPolicy.ReadPermission); var none = await RiskOk<CopilotAnswerDto>(await Send(c, path, ask(rule.Id))); Assert.Equal((CopilotPolicy.Abstain, 0, false), (none.Status, none.RecordsUsed, none.Omitted)); Assert.Empty(service.Asked);
         await As("AI", CopilotPolicy.ReadPermission); Assert.Equal(HttpStatusCode.Forbidden, (await Send(c, path, ask(rule.Id))).StatusCode);
         await using var check = Db(); var events = JsonSerializer.Serialize(await check.Set<SecurityEvent>().Where(e => e.Action == "CopilotAnswer").ToArrayAsync(Ct)); Assert.Contains("Success", events); Assert.DoesNotContain("FICTIONAL", events);
+    }
+
+    // UAT5-COPILOT-MODEL: the approved company rule chooses the model from the catalogue of the server. A model outside the catalogue is refused when a draft is
+    // saved or approved; one that left the catalogue later gives the server default of the same service, and the page and the audit say which model answered.
+    [Fact]
+    [Trait("Requirement", "OPEN-KNOWLEDGE")]
+    [Trait("Requirement", "UAT5-COPILOT-MODEL")]
+    public async Task The_model_of_the_approved_rule_is_the_one_sent_while_it_is_in_the_catalogue()
+    {
+        var key = "POSEIDON_TEST_" + Guid.NewGuid().ToString("N").ToUpperInvariant(); Environment.SetEnvironmentVariable(key, "fictional-" + "value");
+        try
+        {
+            var service = new RecordingCopilot(name: CopilotPolicy.Anthropic); await using var host = CopilotHost(Host(), service); using var c = Client(host);
+            var copilot = host.Services.GetRequiredService<CopilotSettings>(); copilot.Provider = CopilotPolicy.Anthropic; copilot.ApiKeyReference = key;
+            await using (var db = Db()) { db.LearningCards.Add(PublishedCard("FICTIONAL lesson", "FICTIONAL text", DateTimeOffset.UtcNow)); await db.SaveChangesAsync(Ct); }
+            var federation = host.Services.GetRequiredService<FederationSettings>(); var before = federation.Memberships[0];
+            async Task As(Guid actor) { federation.Memberships[0] = before with { ActorId = actor, ActorKind = "Human", Permissions = [.. before.Permissions.Except(RulePermissions), .. RulePermissions] }; await Token(c); }
+            var content = CompanyRuleFixtures.Example(CompanyRulePolicy.Copilot) with { AcceptableAreas = [CopilotPolicy.Learning], RequiredInputs = [CopilotPolicy.Anthropic] };
+
+            // The editor gets the service and its catalogue; a model outside it is refused on save, also as a draft.
+            await As(Guid.NewGuid()); var list = await Read<CompanyRuleListDto>(c, "company-rules");
+            Assert.Equal((CopilotPolicy.Anthropic, (string?)CopilotSettings.DefaultModel), (list.Copilot.Provider, list.Copilot.DefaultModel)); Assert.Equal(CopilotPolicy.AnthropicModels, list.Copilot.Models);
+            await AssertCode(await Send(c, "company-rules", new CompanyRuleCommand(Guid.NewGuid(), CompanyRulePolicy.Copilot, null, content with { Model = "fictional-unlisted-model" })), HttpStatusCode.Conflict, "copilot_model_unavailable");
+            Assert.Equal(HttpStatusCode.BadRequest, (await Send(c, "company-rules", new CompanyRuleCommand(Guid.NewGuid(), CompanyRulePolicy.Copilot, null, content with { Model = "not a model" }))).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await Send(c, "company-rules", new CompanyRuleCommand(Guid.NewGuid(), CompanyRulePolicy.Arrival, null, CompanyRuleFixtures.Example(CompanyRulePolicy.Arrival) with { Model = "claude-opus-5-5" }))).StatusCode);
+
+            // The catalogue changed between the draft and its approval: the approval is refused and the draft stays a draft.
+            var draft = await RiskOk<CompanyRuleDto>(await Send(c, "company-rules", new CompanyRuleCommand(Guid.NewGuid(), CompanyRulePolicy.Copilot, null, content with { Model = "claude-haiku-5-5" }))); Assert.Equal("claude-haiku-5-5", draft.Content.Model);
+            copilot.Models = ["claude-sonnet-5-5", "claude-opus-5-5"]; await As(Guid.NewGuid());
+            await AssertCode(await Send(c, $"company-rules/{draft.Id}/decision", new CompanyRuleDecisionCommand(draft.Version, draft.Hash, "APPROVE", OpenWhy)), HttpStatusCode.Conflict, "copilot_model_unavailable");
+            await RiskOk<CompanyRuleDto>(await Send(c, $"company-rules/{draft.Id}/decision", new CompanyRuleDecisionCommand(draft.Version, draft.Hash, "WITHDRAW", OpenWhy)));
+            federation.Memberships[0] = before;
+
+            var rule = await OpenRule(c, host.Services, CompanyRulePolicy.Copilot, content with { Model = "claude-sonnet-5-5" });
+            await KnowledgeActor(c, host.Services, Guid.NewGuid(), "Human", CopilotPolicy.ReadPermission, LearningCardPolicy.ReadPermission); var ask = new CopilotQuestionCommand("FICTIONAL lesson", rule.Id, null);
+            var status = await Read<CopilotStatusDto>(c, "copilot");
+            Assert.Equal((CopilotPolicy.Anthropic, "claude-sonnet-5-5", CopilotPolicy.FromRule, "claude-sonnet-5-5", (string?)null), (status.Provider, status.Model, status.ModelSource, status.RuleModel, status.Blocker)); Assert.Equal(["claude-sonnet-5-5", "claude-opus-5-5"], status.Models);
+            var answer = await RiskOk<CopilotAnswerDto>(await Send(c, "copilot/answers", ask));
+            Assert.Equal((CopilotPolicy.Anthropic, "claude-sonnet-5-5", CopilotPolicy.FromRule), (answer.Provider, answer.Model, answer.ModelSource)); Assert.Equal(["claude-sonnet-5-5"], service.Models);
+
+            // The operator took the model away: the server default of the same service answers, and the page says why.
+            copilot.Models = ["claude-opus-5-5"]; status = await Read<CopilotStatusDto>(c, "copilot");
+            Assert.Equal((CopilotPolicy.Anthropic, "claude-opus-5-5", CopilotPolicy.RuleModelUnavailable, "claude-sonnet-5-5"), (status.Provider, status.Model, status.ModelSource, status.RuleModel));
+            answer = await RiskOk<CopilotAnswerDto>(await Send(c, "copilot/answers", ask));
+            Assert.Equal((CopilotPolicy.Anthropic, "claude-opus-5-5", CopilotPolicy.RuleModelUnavailable), (answer.Provider, answer.Model, answer.ModelSource)); Assert.Equal(["claude-sonnet-5-5", "claude-opus-5-5"], service.Models);
+
+            // The audit names the model with a closed code and the rule, never the question or the answer.
+            Assert.Equal(["MODEL_CLAUDE_SONNET_5_5", "MODEL_CLAUDE_OPUS_5_5"], await CopilotEvents("CopilotModel"));
+            await using var check = Db(); Assert.All(await check.Set<SecurityEvent>().Where(e => e.Action == "CopilotModel").ToArrayAsync(Ct), e => Assert.Equal(rule.Id, e.ResourceId));
+            Assert.DoesNotContain("FICTIONAL", JsonSerializer.Serialize(await check.Set<SecurityEvent>().Where(e => e.Action.StartsWith("Copilot")).ToArrayAsync(Ct)));
+        }
+        finally { Environment.SetEnvironmentVariable(key, null); }
     }
 
     // Creates a document that is in force through the real chain: upload, scan, registration, release, verification and publication by another person.

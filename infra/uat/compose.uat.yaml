@@ -53,6 +53,7 @@ services:
       Import__TrialCommitEnabled: "true"
       # The provider comes from secrets/copilot.env (TEST_EXTRACT until an operator stores a key). Answers still need an
       # approved assistant company rule; they are suggestions, never decisions.
+      # The approved rule may choose a model of Copilot__Models (default: the Claude 5 family); Copilot__Model is the server default and must be in it.
       Copilot__Enabled: "true"
     volumes:
       - ./config/appsettings.Staging.json:/app/appsettings.Staging.json:ro

@@ -150,6 +150,11 @@ export function CopilotClosed({ p, blocker }: { p: Panel; blocker: string | null
   return <div className="technical-banner risk-banner" role="status" data-state="NOT_CONFIGURED" data-blocker={blocker}><p>{text}</p>
     {/* A missing rule already has the button of its rule line. */}{blocker === 'provider_not_allowed' && <Button type="button" variant="outline" size="sm" onClick={() => p.go(rulesHref)}>{ruleCopyOf(p.language).openRules}</Button>}</div>
 }
+// UAT5-COPILOT-MODEL: which model answers and why: the choice of the approved company rule, or the server default (the rule chose none, or the server no longer offers its model).
+// The service itself never changes because of the model.
+function ModelInEffect({ v, model, source, ruleModel }: { v: Copy; model: string; source: string | null; ruleModel: string | null }) {
+  return <span data-model={model} data-model-source={source ?? undefined}><bdi dir="ltr">{model}</bdi> · {source === 'RULE_MODEL_UNAVAILABLE' ? <Badge tone="warning">{fill(v.ms_RULE_MODEL_UNAVAILABLE, { model: ruleModel ?? '' })}</Badge> : say(v, 'ms_' + (source ?? ''), '')}</span>
+}
 function Copilot({ p, vessel, ask }: { p: Panel; vessel: string | null; ask: boolean }) {
   const { v, language } = p, data = useHrData(`copilot:${p.reload}`, knowledgeApi.copilot), x = data.data, [question, setQuestion] = useState(''), [reply, setReply] = useState<CopilotAnswer | null>(null), [failed, setFailed] = useState<string | null>(null), [busy, setBusy] = useState(false)
   const running = useRef<AbortController | null>(null); useEffect(() => () => running.current?.abort(), [])
@@ -163,7 +168,8 @@ function Copilot({ p, vessel, ask }: { p: Panel; vessel: string | null; ask: boo
     finally { if (running.current === c) setBusy(false) }
   }
   return <><p className="technical-note">{v.copilotNote}</p><Method p={p} kind="COPILOT_USE_RULE" rule={x.rule}/>
-    <Facts items={[[v.service, x.provider ? <>{ruleWord(v.rules, 'sv_' + x.provider)}{x.model && <> · <bdi dir="ltr">{x.model}</bdi></>}</> : v.notRecorded], ...(x.rule ? [[v.rules.coveredRecords, x.groups.map(g => ruleWord(v.rules, 'ar_' + g)).join(', ')] as [string, ReactNode]] : [])]}/>
+    <Facts items={[[v.service, x.provider ? ruleWord(v.rules, 'sv_' + x.provider) : v.notRecorded], ...(x.model ? [[v.modelInEffect, <ModelInEffect v={v} model={x.model} source={x.modelSource} ruleModel={x.ruleModel}/>] as [string, ReactNode]] : []),
+      ...(x.rule ? [[v.rules.coveredRecords, x.groups.map(g => ruleWord(v.rules, 'ar_' + g)).join(', ')] as [string, ReactNode]] : [])]}/>
     <CopilotClosed p={p} blocker={x.blocker}/>
     {missing && <details data-state="NOT_CONFIGURED" data-setting={missing}><summary>{v.technicalDetail}</summary><p>{fill(missing.endsWith(':VALUE') ? v.emptySecret : v.missingSetting, { name: setting! })}</p></details>}
     {(ask && x.blocker === null || reply) && <AssistantPanel data-testid="assistant-panel">

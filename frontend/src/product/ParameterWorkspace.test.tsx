@@ -37,7 +37,7 @@ const content = { title: 'Synthetic closing rule', basis: 'Synthetic company doc
   requiredInputs: [], mandates: [], chairMayApproveMinutes: null, participantMayDecide: null, verifierMayEvaluate: null, periodMonths: null }
 const companyRule = (patch: Record<string, unknown> = {}) => ({ id: changeId, kind: 'VOYAGE_CLOSURE_RULE', revision: 1, version: 5, state: 'DRAFT', content, hash: 'E'.repeat(64), missing: [], actorId: otherId, savedAt: at, provenance: 'SyntheticUnverified',
   approvedBy: null, approvedAt: null, approvalReason: null, endedAt: null, endReason: null, canEdit: true, canApprove: true, canWithdraw: true, ...patch })
-const ruleList = (item: unknown) => ({ items: [item], people: [], roles: ['master'], canDraft: true, canApprove: true })
+const ruleList = (item: unknown) => ({ items: [item], people: [], roles: ['master'], canDraft: true, canApprove: true , copilot: { provider: 'TEST_EXTRACT', models: [], defaultModel: null } })
 let rules: unknown = null
 const fetcher = vi.fn()
 let posts: { url: string; init: RequestInit }[] = [], inventoryReply: () => Response, detail: unknown, list: unknown[], postReply: () => Response
@@ -279,7 +279,7 @@ it('refuses a company rule that calls itself approved by its own author', async 
 })
 
 it('asks a measuring method for its own fields only and sends the chosen period', async () => {
-  rules = { items: [], people: [], roles: [], canDraft: true, canApprove: false }; open('/rules'); const user = userEvent.setup()
+  rules = { items: [], people: [], roles: [], canDraft: true, canApprove: false, copilot: { provider: 'TEST_EXTRACT', models: [], defaultModel: null } }; open('/rules'); const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name: 'Method for the safety culture measures' }))
   const card = within(await screen.findByRole('region', { name: 'Method for the safety culture measures' })); await user.click(card.getByText('Enter a new version')); const form = card.getByRole('form')
   expect(within(form).queryByLabelText(/Required/)).toBeNull(); expect(within(form).getByText(/At least 10/)).toBeInTheDocument(); expect(within(form).queryByLabelText('External')).toBeNull()

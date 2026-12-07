@@ -205,7 +205,8 @@
    "workflow_running": "The workflow is running; its definition cannot be changed.",
    "workflow_source_not_waiting": "The source record is not waiting for this step.",
    "workflow_task_closed": "The workflow task is closed.",
-   "self_authorization": "You cannot approve a text that names you and so gives you authority. Another authorised person must approve it."
+   "self_authorization": "You cannot approve a text that names you and so gives you authority. Another authorised person must approve it.",
+   "copilot_model_unavailable": "The chosen model is not offered by the answer service of this server. Choose one of the listed models or the server default."
   }
  },
  "code": {

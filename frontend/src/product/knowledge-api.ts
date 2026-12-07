@@ -1,5 +1,5 @@
 import { ApiError, request, session as readSession } from './api'
-import { ruleRef, type RuleRef } from './company-rule-api'
+import { modelName, ruleRef, type RuleRef } from './company-rule-api'
 import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check, type HrCommand } from './hr-api'
 
 // OPEN-KNOWLEDGE client contract (61.01 §14, §43-44; 63.05; 17.01 §32). Closed server shapes only. Values that the server must give together, a comparison
@@ -49,15 +49,20 @@ const measurement = all(rec<Measurement>({ id: guid, version: int, measure: one(
 const value = rec<CustomerValue>({ method: nul(rec({ rule: ruleRef, minimumSample: int, periodMonths: int })), results: arr(result, 32), measurements: arr(measurement, 200), truncated: bool, modes: arr(one(modes), 2), canMeasure: bool, canReview: bool })
 
 const providers = ['ANTHROPIC', 'TEST_EXTRACT'] as const
-export type CopilotStatus = { rule: RuleRef | null; groups: string[]; provider: typeof providers[number] | null; model: string | null; missingSetting: string | null; blocker: string | null; questionsPerHour: number; maxQuestion: number }
+export const modelSources = ['RULE', 'SERVER_DEFAULT', 'RULE_MODEL_UNAVAILABLE'] as const
+export type CopilotStatus = { rule: RuleRef | null; groups: string[]; provider: typeof providers[number] | null; model: string | null; missingSetting: string | null; blocker: string | null; questionsPerHour: number; maxQuestion: number
+  // UAT5-COPILOT-MODEL: model is the one in effect, modelSource says why; ruleModel is the choice of the approved rule; models the catalogue of the service.
+  modelSource: typeof modelSources[number] | null; ruleModel: string | null; models: string[] }
 export type CopilotSource = { group: string; kind: string; title: string; vesselId: string | null; recordedAt: string | null; href: string }
 export type CopilotAnswer = { status: 'ANSWER' | 'ABSTAIN' | 'BLOCKED'; provider: typeof providers[number]; model: string | null; claims: { text: string; quotes: { source: number; text: string }[] }[]; sources: CopilotSource[]; recordsUsed: number; recordsLimited: boolean; omitted: boolean
-  ruleRevision: number; answeredAt: string }
-const status = rec<CopilotStatus>({ rule: nul(ruleRef), groups: codes, provider: nul(one(providers)), model: nul(text), missingSetting: nul(text), blocker: nul(text), questionsPerHour: int, maxQuestion: int })
+  ruleRevision: number; answeredAt: string; modelSource: typeof modelSources[number] | null }
+// A model is in effect exactly when its reason is given, and never for the built-in test service.
+const status = all(rec<CopilotStatus>({ rule: nul(ruleRef), groups: codes, provider: nul(one(providers)), model: nul(modelName), missingSetting: nul(text), blocker: nul(text), questionsPerHour: int, maxQuestion: int,
+  modelSource: nul(one(modelSources)), ruleModel: nul(modelName), models: arr(modelName, 20) }), s => (s.model === null) === (s.modelSource === null) && (s.model === null || s.provider === 'ANTHROPIC'))
 const inside: Check<string> = (v): v is string => typeof v === 'string' && /^\/app\/[\w\-/?=&%.]{1,300}$/.test(v)
-const answer = all(rec<CopilotAnswer>({ status: one(['ANSWER', 'ABSTAIN', 'BLOCKED']), provider: one(providers), model: nul(text), claims: arr(rec({ text: long, quotes: arr(rec({ source: int, text: long }), 200) }), 40), recordsUsed: int, recordsLimited: bool, omitted: bool, ruleRevision: int, answeredAt: time,
+const answer = all(rec<CopilotAnswer>({ status: one(['ANSWER', 'ABSTAIN', 'BLOCKED']), provider: one(providers), model: nul(text), claims: arr(rec({ text: long, quotes: arr(rec({ source: int, text: long }), 200) }), 40), recordsUsed: int, recordsLimited: bool, omitted: bool, ruleRevision: int, answeredAt: time, modelSource: nul(one(modelSources)),
   sources: arr(rec<CopilotSource>({ group: text, kind: text, title: text, vesselId: nul(guid), recordedAt: nul(time), href: inside }), 40) }),
-  a => (a.claims.length > 0) === (a.status === 'ANSWER') && (!a.omitted || a.status === 'ABSTAIN') && a.claims.every(c => c.quotes.length > 0 && c.quotes.every(q => q.source < a.sources.length)))
+  a => (a.model === null) === (a.modelSource === null) && (a.claims.length > 0) === (a.status === 'ANSWER') && (!a.omitted || a.status === 'ABSTAIN') && a.claims.every(c => c.quotes.length > 0 && c.quotes.every(q => q.source < a.sources.length)))
 
 export const knowledgeApi = {
   pulse: async (signal: AbortSignal) => decodeHr(pulse, await request<unknown>('safety-culture-pulse', signal)),

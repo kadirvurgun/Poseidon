@@ -38,6 +38,21 @@ public sealed class CompanyRulePolicyTests
         Assert.False(CompanyRulePolicy.ValidDraft(CompanyRulePolicy.Mandate, Mandate with { Mandates = [new("NoSuchBundle", null, ["PLAN"])] })); Assert.False(CompanyRulePolicy.ValidDraft(CompanyRulePolicy.Mandate, Mandate with { Mandates = [new(null, Guid.Empty, ["PLAN"])] }));
     }
 
+    // UAT5-COPILOT-MODEL: only the assistant rule names a model; null is the server default and nothing is missing without it. The catalogue is checked by the API.
+    [Fact]
+    [Trait("Requirement", "UAT5-COPILOT-MODEL")]
+    public void Only_the_assistant_rule_may_name_a_model_and_it_stays_optional()
+    {
+        var copilot = Basic with { AcceptableAreas = [CopilotPolicy.Learning], RequiredInputs = [CopilotPolicy.Anthropic] };
+        Assert.True(CompanyRulePolicy.ValidDraft(CompanyRulePolicy.Copilot, copilot)); Assert.Empty(CompanyRulePolicy.Missing(CompanyRulePolicy.Copilot, copilot));
+        Assert.True(CompanyRulePolicy.ValidDraft(CompanyRulePolicy.Copilot, copilot with { Model = "claude-sonnet-5-5" })); Assert.Empty(CompanyRulePolicy.Missing(CompanyRulePolicy.Copilot, copilot with { Model = "claude-sonnet-5-5" }));
+        foreach (var bad in new[] { "", "a b", new string('m', 129) }) Assert.False(CompanyRulePolicy.ValidDraft(CompanyRulePolicy.Copilot, copilot with { Model = bad }), bad);
+        Assert.False(CompanyRulePolicy.ValidDraft(CompanyRulePolicy.Arrival, Arrival with { Model = "claude-opus-5-5" }));
+        // Without a model the stored text is the one of before, so the hash of an approved rule does not change.
+        var json = System.Text.Json.JsonSerializer.Serialize(copilot, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        Assert.DoesNotContain("\"model\"", json); Assert.Contains("\"model\":\"claude-sonnet-5-5\"", System.Text.Json.JsonSerializer.Serialize(copilot with { Model = "claude-sonnet-5-5" }, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)));
+    }
+
     [Fact]
     public void A_company_list_has_only_codes_and_names_and_every_entry_keeps_its_id()
     {

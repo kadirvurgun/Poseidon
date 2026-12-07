@@ -13,7 +13,10 @@ public sealed class CopilotSettings
     public const string DefaultModel = "claude-opus-5-5";
     public bool Enabled { get; set; }
     public string? Provider { get; set; }
+    // The server default. It must stand in the catalogue; a company rule may choose another model of the catalogue.
     public string Model { get; set; } = DefaultModel;
+    // The models a company rule may choose for ANTHROPIC. Null: the Claude 5 family (CopilotPolicy.AnthropicModels). TEST_EXTRACT has no model.
+    public string[]? Models { get; set; }
     public string? ApiKeyReference { get; set; }
     public int TimeoutSeconds { get; set; } = 90;
     public int MaxOutputTokens { get; set; } = 16000;
@@ -24,9 +27,14 @@ public sealed class CopilotSettings
 
     internal void Validate()
     {
-        if (Provider != null && !CopilotPolicy.Providers.Contains(Provider) || Model is not { Length: > 0 and <= 128 } || Model.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('-' or '.' or '_')) ||
+        if (Provider != null && !CopilotPolicy.Providers.Contains(Provider) || !CopilotPolicy.ValidModel(Model) ||
+            Models != null && !CopilotPolicy.ValidCatalogue(Models) || !(Models ?? CopilotPolicy.AnthropicModels).Contains(Model) ||
             TimeoutSeconds is < 5 or > 300 || MaxOutputTokens is < 1024 or > 64000 || QuestionsPerHour is < 1 or > 1000 || CompanyQuestionsPerHour is < 1 or > 100000 || ParallelQuestions is < 1 or > 100) throw new InvalidOperationException("Invalid Copilot configuration.");
     }
+    // What a company rule may choose from: only the models of the configured service.
+    public string[] Catalogue => Provider == CopilotPolicy.Anthropic ? Models ?? CopilotPolicy.AnthropicModels : [];
+    // The model a question is sent to and why: the one of the approved rule while it is in the catalogue, otherwise the server default. The service never changes.
+    internal (string? Model, string? Source) Effective(string? ruleModel) => CopilotPolicy.Effective(Provider, Catalogue, Model, ruleModel);
     // The server setting that is missing, by name; null when the configured service can be used. A value is never returned.
     internal string? Missing(Func<string, string?> read)
     {
@@ -47,7 +55,8 @@ internal sealed record CopilotReply(bool Blocked, CopilotPolicy.Part[] Parts);
 internal interface ICopilotProvider
 {
     string Name { get; }
-    Task<CopilotReply> Answer(string question, IReadOnlyList<CopilotPolicy.Record> records, CancellationToken ct);
+    // Model: the one of CopilotSettings.Effective; null for a service without models.
+    Task<CopilotReply> Answer(string question, IReadOnlyList<CopilotPolicy.Record> records, string? model, CancellationToken ct);
 }
 
 // Opt-in for a server without a key. No AI: it returns the recorded text of the records that share a word with the question.
@@ -55,7 +64,7 @@ internal sealed class TestExtractCopilotProvider : ICopilotProvider
 {
     private const int Shown = 5;
     public string Name => CopilotPolicy.TestExtract;
-    public Task<CopilotReply> Answer(string question, IReadOnlyList<CopilotPolicy.Record> records, CancellationToken ct)
+    public Task<CopilotReply> Answer(string question, IReadOnlyList<CopilotPolicy.Record> records, string? model, CancellationToken ct)
     {
         var words = CopilotPolicy.Words(question);
         return Task.FromResult(new CopilotReply(false, [.. records.Select((r, i) => (Record: r, Index: i)).Where(x => CopilotPolicy.Score(x.Record, words) > 0).Take(Shown)
@@ -80,8 +89,10 @@ internal sealed class AnthropicCopilotProvider(IHttpClientFactory clients, Copil
         """;
     public string Name => CopilotPolicy.Anthropic;
 
-    public async Task<CopilotReply> Answer(string question, IReadOnlyList<CopilotPolicy.Record> records, CancellationToken ct)
+    public async Task<CopilotReply> Answer(string question, IReadOnlyList<CopilotPolicy.Record> records, string? model, CancellationToken ct)
     {
+        // Only a model of the catalogue leaves the server; anything else is the server default.
+        model = model != null && settings.Catalogue.Contains(model) ? model : settings.Model;
         var key = settings.Key(Environment.GetEnvironmentVariable) ?? throw new CopilotUnavailableException();
         // Key, address and telemetry are set here, so that the SDK does not take them from the environment; its telemetry could hold the question.
         // Headers it reads from there are removed by CopilotHeaders.
@@ -92,9 +103,9 @@ internal sealed class AnthropicCopilotProvider(IHttpClientFactory clients, Copil
             new TextBlockParam { Text = question }];
         try
         {
-            var request = new MessageCreateParams { Model = settings.Model, MaxTokens = settings.MaxOutputTokens, System = Instructions, Messages = [new UserMessageParam { Content = content }] };
+            var request = new MessageCreateParams { Model = model, MaxTokens = settings.MaxOutputTokens, System = Instructions, Messages = [new UserMessageParam { Content = content }] };
             // Other models can refuse the effort setting, so it is sent only to the one it was chosen for.
-            if (settings.Model == CopilotSettings.DefaultModel) request = request with { OutputConfig = new OutputConfig { Effort = Effort.Medium } };
+            if (model == CopilotSettings.DefaultModel) request = request with { OutputConfig = new OutputConfig { Effort = Effort.Medium } };
             var message = await client.Messages.Create(request, deadline.Token);
             // A declined or cut answer is not shown in part.
             if (message.StopReason != StopReason.EndTurn) return new(true, []);

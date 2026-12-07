@@ -7513,7 +7513,13 @@
       "gridAll": "All",
       "gridMissing": "Not configured",
       "gridWaiting": "Draft waiting",
-      "gridNone": "None"
+      "gridNone": "None",
+      "model": "Model of the answer service",
+      "serverDefault": "Server default",
+      "serverDefaultNamed": "Server default ({{model}})",
+      "modelUnavailable": "no longer offered by the server",
+      "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
+      "noModels": "The answer service of this server has no models to choose from. The server default is used."
     },
     "HrRule_tsx_copy": {
       "settings": "设置",
@@ -7761,7 +7767,11 @@
       "closedRule": "回答已关闭：公司没有已批准的助手使用规则。具有草稿权限的管理员在“租户配置 › 公司规则”中录入规则（助手可读取哪些记录范围、可使用哪个回答服务）；另一位具有批准权限的人员批准。此批准是人的决定；POSEIDON 从不自行给出。",
       "closedService": "回答已关闭：此服务器未设置回答服务（提供方和模型）。由运行服务器的系统管理员在服务器设置中配置；公司规则也必须允许该服务。",
       "closedProvider": "回答已关闭：已批准的公司规则不允许此服务器的回答服务。具有草稿权限的管理员在“公司规则”中录入允许该服务的新版本；另一位具有批准权限的人员批准。",
-      "technicalDetail": "技术细节"
+      "technicalDetail": "技术细节",
+      "modelInEffect": "Model in use",
+      "ms_RULE": "chosen by the company rule",
+      "ms_SERVER_DEFAULT": "server default: the company rule chooses no model",
+      "ms_RULE_MODEL_UNAVAILABLE": "server default: the server no longer offers the model {{model}} of the company rule"
     },
     "RecordReferences_tsx_copy": {
       "search": "搜索：{{field}}",

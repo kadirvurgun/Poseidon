@@ -7513,7 +7513,13 @@
       "gridAll": "Tümü",
       "gridMissing": "Tanımlanmamış",
       "gridWaiting": "Bekleyen taslak",
-      "gridNone": "Yok"
+      "gridNone": "Yok",
+      "model": "Yanıt servisinin modeli",
+      "serverDefault": "Sunucu varsayılanı",
+      "serverDefaultNamed": "Sunucu varsayılanı ({{model}})",
+      "modelUnavailable": "sunucu artık sunmuyor",
+      "modelHint": "Yalnızca bu sunucuda yapılandırılmış yanıt servisinin modelleri seçilebilir. Seçim yapılmazsa sunucu varsayılanı yanıt verir.",
+      "noModels": "Bu sunucunun yanıt servisinde seçilebilecek model yok. Sunucu varsayılanı kullanılır."
     },
     "HrRule_tsx_copy": {
       "settings": "Ayarlar",
@@ -7761,7 +7767,11 @@
       "closedRule": "Yanıtlar kapalı: şirketin onaylı bir \"Yardımcının kullanım kuralı\" yok. Taslak yetkisi olan bir yönetici Kiracı yapılandırması › Şirket kuralları ekranında kuralı girer (yardımcının hangi kayıt alanlarını okuyabileceği ve hangi yanıt servisini kullanabileceği); onay yetkisi olan başka bir kişi onu onaylar. Bu onay bir insan kararıdır; POSEIDON onu kendisi vermez.",
       "closedService": "Yanıtlar kapalı: bu sunucuda bir yanıt servisi (sağlayıcı ve model) kurulmamış. Sunucuyu işleten sistem yöneticisi servisi sunucu ayarlarında tanımlamalı; ayrıca şirket kuralı bu servise izin vermelidir.",
       "closedProvider": "Yanıtlar kapalı: onaylı şirket kuralı bu sunucunun yanıt servisine izin vermiyor. Taslak yetkisi olan bir yönetici, Şirket kuralları ekranında bu servise izin veren yeni bir sürüm girer; onay yetkisi olan başka bir kişi onaylar.",
-      "technicalDetail": "Teknik ayrıntı"
+      "technicalDetail": "Teknik ayrıntı",
+      "modelInEffect": "Kullanılan model",
+      "ms_RULE": "şirket kuralı seçti",
+      "ms_SERVER_DEFAULT": "sunucu varsayılanı: şirket kuralı model seçmiyor",
+      "ms_RULE_MODEL_UNAVAILABLE": "sunucu varsayılanı: şirket kuralının seçtiği {{model}} modelini sunucu artık sunmuyor"
     },
     "RecordReferences_tsx_copy": {
       "search": "Ara: {{field}}",

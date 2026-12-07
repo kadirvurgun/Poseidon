@@ -7513,7 +7513,13 @@
       "gridAll": "All",
       "gridMissing": "Not configured",
       "gridWaiting": "Draft waiting",
-      "gridNone": "None"
+      "gridNone": "None",
+      "model": "Model of the answer service",
+      "serverDefault": "Server default",
+      "serverDefaultNamed": "Server default ({{model}})",
+      "modelUnavailable": "no longer offered by the server",
+      "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
+      "noModels": "The answer service of this server has no models to choose from. The server default is used."
     },
     "HrRule_tsx_copy": {
       "settings": "Configurações",
@@ -7761,7 +7767,11 @@
       "closedRule": "As respostas estão fechadas: a empresa não tem uma regra aprovada para o assistente. Um administrador com direito de rascunho registra a regra em Configuração do locatário › Regras da empresa (quais áreas de registros o assistente pode ler e qual serviço de resposta pode usar); outra pessoa com direito de aprovação a aprova. Essa aprovação é uma decisão de pessoas; o POSEIDON nunca a dá sozinho.",
       "closedService": "As respostas estão fechadas: nenhum serviço de resposta (provedor e modelo) está configurado neste servidor. O administrador do sistema o configura nas configurações do servidor; a regra da empresa também precisa permitir esse serviço.",
       "closedProvider": "As respostas estão fechadas: a regra aprovada da empresa não permite o serviço de resposta deste servidor. Um administrador com direito de rascunho registra em Regras da empresa uma nova versão que o permita; outra pessoa com direito de aprovação a aprova.",
-      "technicalDetail": "Detalhe técnico"
+      "technicalDetail": "Detalhe técnico",
+      "modelInEffect": "Model in use",
+      "ms_RULE": "chosen by the company rule",
+      "ms_SERVER_DEFAULT": "server default: the company rule chooses no model",
+      "ms_RULE_MODEL_UNAVAILABLE": "server default: the server no longer offers the model {{model}} of the company rule"
     },
     "RecordReferences_tsx_copy": {
       "search": "Buscar: {{field}}",

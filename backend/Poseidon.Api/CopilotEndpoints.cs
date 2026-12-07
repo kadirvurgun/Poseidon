@@ -11,13 +11,17 @@ namespace Poseidon.Api;
 public sealed record CopilotQuestionCommand([property: JsonRequired] string Question, [property: JsonRequired] Guid RuleId, Guid? VesselId)
 { public override string ToString() => nameof(CopilotQuestionCommand); }
 // MissingSetting: the name of the server setting, never its value. Blocker: the first thing that keeps the field closed, or null.
-public sealed record CopilotStatusDto(CompanyRuleRefDto? Rule, string[] Groups, string? Provider, string? Model, string? MissingSetting, string? Blocker, int QuestionsPerHour, int MaxQuestion);
+// Model: the model in effect; ModelSource says why (CopilotPolicy.ModelSources); RuleModel: the one the approved rule chose, also when it is no longer in Models.
+// Models: the catalogue of the configured service, from which a company rule may choose.
+public sealed record CopilotStatusDto(CompanyRuleRefDto? Rule, string[] Groups, string? Provider, string? Model, string? MissingSetting, string? Blocker, int QuestionsPerHour, int MaxQuestion,
+    string? ModelSource, string? RuleModel, string[] Models);
 // Source: the position in Sources. Text: the words of the record that the paragraph rests on, so that the reader can compare them.
 public sealed record CopilotQuoteDto(int Source, string Text);
 public sealed record CopilotClaimDto(string Text, CopilotQuoteDto[] Quotes);
 public sealed record CopilotSourceDto(string Group, string Kind, string Title, Guid? VesselId, DateTimeOffset? RecordedAt, string Href);
 // Nothing of this is stored. Omitted: there was an answer, but it is not shown, because a part had no source or a record changed meanwhile. RecordsLimited: not every readable record was looked at.
-public sealed record CopilotAnswerDto(string Status, string Provider, string? Model, CopilotClaimDto[] Claims, CopilotSourceDto[] Sources, int RecordsUsed, bool RecordsLimited, bool Omitted, long RuleRevision, DateTimeOffset AnsweredAt);
+public sealed record CopilotAnswerDto(string Status, string Provider, string? Model, CopilotClaimDto[] Claims, CopilotSourceDto[] Sources, int RecordsUsed, bool RecordsLimited, bool Omitted, long RuleRevision, DateTimeOffset AnsweredAt,
+    string? ModelSource);
 
 // 17.01 §32, 60.03: questions about the records the asking person may read. The server reads the records with the same readers and rights as the lists,
 // sends only their short text, checks every quotation and builds every link. There is no tool, no write and no memory.
@@ -49,9 +53,10 @@ public static class CopilotEndpoints
         if (!RiskCommands.Query(h, false, out _)) return await RiskCommands.Fail(h, Read, 400, "invalid_query");
         var a = RiskCommands.Actor(h); if (!May(h, a) || db.TenantId != a!.TenantId) return await RiskCommands.Fail(h, Read, 403, "permission_denied");
         var s = h.RequestServices.GetRequiredService<CopilotSettings>(); var rule = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Copilot, ct); var missing = s.Missing(Environment.GetEnvironmentVariable);
+        var content = rule == null ? null : CompanyRuleEndpoints.Content(rule); var (model, source) = s.Enabled ? s.Effective(content?.Model) : (null, null);
         await RiskCommands.Audit(h, Read, "Success");
-        return Results.Json(new CopilotStatusDto(CompanyRuleEndpoints.Ref(rule), rule == null ? [] : CompanyRuleEndpoints.Content(rule).AcceptableAreas, s.Enabled ? s.Provider : null,
-            s.Enabled && s.Provider == CopilotPolicy.Anthropic ? s.Model : null, missing, Blocker(rule, s, missing), s.QuestionsPerHour, CopilotPolicy.MaxQuestion), RiskCommands.Json);
+        return Results.Json(new CopilotStatusDto(CompanyRuleEndpoints.Ref(rule), content?.AcceptableAreas ?? [], s.Enabled ? s.Provider : null,
+            model, missing, Blocker(rule, s, missing), s.QuestionsPerHour, CopilotPolicy.MaxQuestion, source, content?.Model, s.Enabled ? s.Catalogue : []), RiskCommands.Json);
     }
 
     private static async Task<IResult> Ask(HttpContext h, PoseidonDbContext db)
@@ -80,6 +85,8 @@ public static class CopilotEndpoints
         if (records.Length == 0) return await Told(h, s, rule, (CopilotPolicy.Abstain, [], false), records, limited);
         // Written before anything leaves the server: the rule, the service, the ship and the groups of the records. Without this entry nothing is sent.
         await RiskCommands.Audit(h, Answer, "Attempted", rule.Id);
+        // The model the question goes to, with a closed code: never the question or the answer.
+        await RiskCommands.Audit(h, "CopilotModel", CopilotPolicy.ModelCode(s.Effective(CompanyRuleEndpoints.Content(rule).Model).Model), rule.Id);
         foreach (var group in records.Select(r => r.Group).Distinct()) await RiskCommands.Audit(h, "CopilotSend", CopilotPolicy.Sent(s.Provider!, group), vesselId);
         try { return await Answered(h, db, a, s, rule, question, vesselId, records, limited || records.Length < found.Count); }
         // SecurityAudit does not use the token of the request, so the end is also written when the person went away.
@@ -88,7 +95,7 @@ public static class CopilotEndpoints
     private static async Task<IResult> Answered(HttpContext h, PoseidonDbContext db, TrustedActor a, CopilotSettings s, CompanyRule rule, string question, Guid? vesselId, CopilotPolicy.Record[] records, bool limited)
     {
         var ct = h.RequestAborted; CopilotReply reply;
-        try { reply = await h.RequestServices.GetServices<ICopilotProvider>().Last(p => p.Name == s.Provider).Answer(question, records, ct); }
+        try { reply = await h.RequestServices.GetServices<ICopilotProvider>().Last(p => p.Name == s.Provider).Answer(question, records, s.Effective(CompanyRuleEndpoints.Content(rule).Model).Model, ct); }
         catch (CopilotUnavailableException ex)
         {
             h.RequestServices.GetRequiredService<ILogger<CopilotSettings>>().LogWarning("The answer service failed with {Code}. Correlation {CorrelationId}", ex.Message, h.TraceIdentifier);
@@ -108,11 +115,11 @@ public static class CopilotEndpoints
     }
     private static async Task<IResult> Told(HttpContext h, CopilotSettings s, CompanyRule rule, (string Status, CopilotPolicy.Claim[] Claims, bool Omitted) answer, CopilotPolicy.Record[] records, bool limited)
     {
-        int[] used = [.. answer.Claims.SelectMany(c => c.Quotes).Select(q => q.Record).Distinct().Order()];
+        int[] used = [.. answer.Claims.SelectMany(c => c.Quotes).Select(q => q.Record).Distinct().Order()]; var (model, source) = s.Effective(CompanyRuleEndpoints.Content(rule).Model);
         await RiskCommands.Audit(h, Answer, "Success", rule.Id);
-        return Results.Json(new CopilotAnswerDto(answer.Status, s.Provider!, s.Provider == CopilotPolicy.Anthropic ? s.Model : null,
+        return Results.Json(new CopilotAnswerDto(answer.Status, s.Provider!, model,
             [.. answer.Claims.Select(c => new CopilotClaimDto(c.Text, [.. c.Quotes.Select(q => new CopilotQuoteDto(Array.IndexOf(used, q.Record), q.Text))]))],
-            [.. used.Select(i => records[i]).Select(r => new CopilotSourceDto(r.Group, r.Kind, r.Title, r.VesselId, r.RecordedAt, r.Href))], records.Length, limited, answer.Omitted, rule.Revision, RiskCommands.Now(h)), RiskCommands.Json);
+            [.. used.Select(i => records[i]).Select(r => new CopilotSourceDto(r.Group, r.Kind, r.Title, r.VesselId, r.RecordedAt, r.Href))], records.Length, limited, answer.Omitted, rule.Revision, RiskCommands.Now(h), source), RiskCommands.Json);
     }
     private static Task<MetricVessel[]> Vessels(PoseidonDbContext db, TrustedActor a, Guid? vessel, CancellationToken ct)
     { var scope = a.Scope(db.Vessels.AsNoTracking()); return MetricEndpoints.Vessels(vessel is { } one ? scope.Where(v => v.Id == one) : scope, ct); }

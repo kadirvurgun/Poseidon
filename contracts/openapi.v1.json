@@ -54569,6 +54569,12 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -54716,7 +54722,8 @@
           "people",
           "roles",
           "canDraft",
-          "canApprove"
+          "canApprove",
+          "copilot"
         ],
         "type": "object",
         "properties": {
@@ -54743,6 +54750,9 @@
           },
           "canApprove": {
             "type": "boolean"
+          },
+          "copilot": {
+            "$ref": "#/components/schemas/CopilotCatalogueDto"
           }
         }
       },
@@ -58086,7 +58096,8 @@
           "recordsLimited",
           "omitted",
           "ruleRevision",
-          "answeredAt"
+          "answeredAt",
+          "modelSource"
         ],
         "type": "object",
         "properties": {
@@ -58131,6 +58142,40 @@
           "answeredAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "modelSource": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CopilotCatalogueDto": {
+        "required": [
+          "provider",
+          "models",
+          "defaultModel"
+        ],
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "defaultModel": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -58241,7 +58286,10 @@
           "missingSetting",
           "blocker",
           "questionsPerHour",
-          "maxQuestion"
+          "maxQuestion",
+          "modelSource",
+          "ruleModel",
+          "models"
         ],
         "type": "object",
         "properties": {
@@ -58292,6 +58340,24 @@
           "maxQuestion": {
             "type": "integer",
             "format": "int32"
+          },
+          "modelSource": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ruleModel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

@@ -7513,7 +7513,13 @@
       "gridAll": "All",
       "gridMissing": "Not configured",
       "gridWaiting": "Draft waiting",
-      "gridNone": "None"
+      "gridNone": "None",
+      "model": "Model of the answer service",
+      "serverDefault": "Server default",
+      "serverDefaultNamed": "Server default ({{model}})",
+      "modelUnavailable": "no longer offered by the server",
+      "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
+      "noModels": "The answer service of this server has no models to choose from. The server default is used."
     },
     "HrRule_tsx_copy": {
       "settings": "सेटिंग",
@@ -7761,7 +7767,11 @@
       "closedRule": "उत्तर बंद हैं: कंपनी के पास सहायक के लिए कोई स्वीकृत नियम नहीं है। मसौदा अधिकार वाला व्यवस्थापक किरायेदार कॉन्फ़िगरेशन › कंपनी नियम में नियम दर्ज करता है (सहायक कौन से रिकॉर्ड क्षेत्र पढ़ सकता है और कौन सी उत्तर सेवा उपयोग कर सकता है); स्वीकृति अधिकार वाला दूसरा व्यक्ति उसे स्वीकृत करता है। यह स्वीकृति लोगों का निर्णय है; POSEIDON इसे स्वयं कभी नहीं देता।",
       "closedService": "उत्तर बंद हैं: इस सर्वर पर कोई उत्तर सेवा (प्रदाता और मॉडल) स्थापित नहीं है। सर्वर चलाने वाला सिस्टम व्यवस्थापक इसे सर्वर सेटिंग्स में स्थापित करता है; कंपनी नियम को भी उस सेवा की अनुमति देनी होगी।",
       "closedProvider": "उत्तर बंद हैं: स्वीकृत कंपनी नियम इस सर्वर की उत्तर सेवा की अनुमति नहीं देता। मसौदा अधिकार वाला व्यवस्थापक कंपनी नियम में एक नया संस्करण दर्ज करता है जो इसकी अनुमति दे; स्वीकृति अधिकार वाला दूसरा व्यक्ति उसे स्वीकृत करता है।",
-      "technicalDetail": "तकनीकी विवरण"
+      "technicalDetail": "तकनीकी विवरण",
+      "modelInEffect": "Model in use",
+      "ms_RULE": "chosen by the company rule",
+      "ms_SERVER_DEFAULT": "server default: the company rule chooses no model",
+      "ms_RULE_MODEL_UNAVAILABLE": "server default: the server no longer offers the model {{model}} of the company rule"
     },
     "RecordReferences_tsx_copy": {
       "search": "खोजें: {{field}}",

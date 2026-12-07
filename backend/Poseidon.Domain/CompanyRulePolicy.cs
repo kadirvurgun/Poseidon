@@ -17,7 +17,9 @@ public sealed record RuleMandate(string? Role, Guid? PersonId, [property: JsonRe
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CompanyRuleContent(string? Title, string? Basis, [property: JsonRequired] RuleItem[] Items, [property: JsonRequired] string[] AcceptableAreas, int? ValidityMinutes, bool? RequireDeparture,
     int? MinimumPresent, [property: JsonRequired] string[] RequiredInputs, [property: JsonRequired] RuleMandate[] Mandates, bool? ChairMayApproveMinutes, bool? ParticipantMayDecide, bool? VerifierMayEvaluate, int? PeriodMonths = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? RecoveryMinutes = null, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? DataLossMinutes = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? RecoveryMinutes = null, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? DataLossMinutes = null,
+    // COPILOT_USE_RULE only: the model of the answer service; null is the server default. Whether it is in the catalogue of the server is checked by the API.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Model = null)
 {
     public static readonly CompanyRuleContent Empty = new(null, null, [], [], null, null, null, [], [], null, null, null);
     public override string ToString() => nameof(CompanyRuleContent);
@@ -122,6 +124,7 @@ public static class CompanyRulePolicy
         c.AcceptableAreas.Length <= Covered(kind).Length && c.AcceptableAreas.All(Covered(kind).Contains) && Unique(c.AcceptableAreas) &&
         (c.ValidityMinutes == null || Validity(kind, c.ValidityMinutes.Value)) && (c.RequireDeparture == null || kind == VoyageClosure) &&
         (c.MinimumPresent == null || Minimum(kind, c.MinimumPresent.Value)) && (c.PeriodMonths == null || Aged(kind) && Periods.Contains(c.PeriodMonths.Value)) && Objective(kind, c.RecoveryMinutes) && Objective(kind, c.DataLossMinutes) &&
+        (c.Model == null || kind == Copilot && CopilotPolicy.ValidModel(c.Model)) &&
         c.RequiredInputs.Length <= Inputs(kind).Length && c.RequiredInputs.All(Inputs(kind).Contains) && Unique(c.RequiredInputs) &&
         c.Mandates.Length <= (ApprovalsOf(kind).Length > 0 ? MaxMandates : 0) && c.Mandates.All(m => m is { Approvals: not null } && m.PersonId != Guid.Empty && (m.Role == null || m.PersonId == null) &&
             (m.Role == null || m.Role == PermissionHolder || MembershipRoleBundles.Codes.Contains(m.Role)) && m.Approvals.Length <= ApprovalsOf(kind).Length && m.Approvals.All(ApprovalsOf(kind).Contains) && Unique(m.Approvals)) &&
