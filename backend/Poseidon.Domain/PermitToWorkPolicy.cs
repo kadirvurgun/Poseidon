@@ -26,9 +26,12 @@ public sealed record PermitTeamMember([property: JsonRequired] Guid ActorId, [pr
 
 // PermitDraft (50.01 paragraph 468, N21-N27). Drafts may be incomplete (POL-DEFAULT-01); IsolationRequired/GasTestRequired null = not answered,
 // "UNKNOWN" = answered as unknown. Both block approval; neither is ever read as "not needed".
+// EquipmentIds (N21 paragraph 455 "equipment_ids[] 0..n, scoped FK"): optional references to equipment register assets (technical.Assets) of the same
+// vessel. Null = none referenced (older drafts have no such field). The place stays free text: no structured vessel-space register exists yet (N21 location_id gap).
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PermitContent(string? WorkType, string? Title, string? Location, string? Equipment, string? WorkScope, DateTimeOffset? PlannedFrom, DateTimeOffset? PlannedTo,
-    Guid? RiskAssessmentId, [property: JsonRequired] PermitTeamMember[] Team, string? IsolationRequired, string? GasTestRequired, [property: JsonRequired] PermitHazard[] Hazards)
+    Guid? RiskAssessmentId, [property: JsonRequired] PermitTeamMember[] Team, string? IsolationRequired, string? GasTestRequired, [property: JsonRequired] PermitHazard[] Hazards,
+    Guid[]? EquipmentIds = null)
 {
     public static readonly PermitContent Empty = new(null, null, null, null, null, null, null, null, [], null, null, []);
     public override string ToString() => nameof(PermitContent);
@@ -47,10 +50,13 @@ public sealed record PermitCheck(string Key, string State, string[] Reasons);
 public sealed record PermitIsolationState(Guid Id, string State, Guid? AppliedBy);
 // SIMOPS (50.01 Rev3 paragraphs 175-177, N21 paragraph 455, N29 paragraph 463, SIM-01 paragraph 639): another permit of the same vessel
 // that is not ended. Its window, place, equipment and isolation points are read on the server, never taken from the request.
+// EquipmentIds and IsolationAssets are exact equipment register references (N21); an exact shared reference is a stronger reason than equal text.
 public sealed record PermitSimopsCandidate(Guid Id, string PermitNo, string? WorkType, string State, DateTimeOffset? PlannedFrom, DateTimeOffset? PlannedTo, string? Location,
-    string? Equipment, string[] IsolationPoints);
-// A permit whose window overlaps this one. Matches: SAME_LOCATION | SAME_EQUIPMENT | SAME_ISOLATION_POINT | LOCATION_UNKNOWN | SAME_VESSEL_WINDOW.
-// A free-text place that does not match is no proof of separation: every overlap on the vessel is listed and needs a human SIMOPS review.
+    string? Equipment, string[] IsolationPoints, Guid[]? EquipmentIds = null, Guid[]? IsolationAssets = null);
+// A permit whose window overlaps this one. Matches: SAME_EQUIPMENT_REF | SAME_ISOLATION_ASSET (exact register references) | SAME_LOCATION | SAME_EQUIPMENT |
+// SAME_ISOLATION_POINT (equal text) | LOCATION_UNKNOWN | SAME_VESSEL_WINDOW.
+// A free-text place that does not match is no proof of separation: every overlap on the vessel is listed and needs a human SIMOPS review. Neither is an exact
+// reference match a product decision: it only names the stronger reason a person reviews.
 public sealed record PermitSimopsConflict(Guid PermitId, string PermitNo, string? WorkType, string State, DateTimeOffset PlannedFrom, DateTimeOffset PlannedTo, string? Location, string[] Matches);
 // The overlap set of one permit, its hash and the hash a person reviewed (null = never reviewed). Incomplete = the server could not read every candidate.
 public sealed record PermitSimops(PermitSimopsConflict[] Conflicts, string Hash, string? ReviewedHash, bool Incomplete = false)
@@ -84,7 +90,7 @@ public static class PermitToWorkPolicy
     public static readonly string[] EventActions = ["CREATE", "EDIT", .. Steps, IsolationAdd, IsolationApply, IsolationVerify, IsolationRemove, GasRecord, SimopsReview];
     // Event actions that carry the reason of a person (the steps above and the SIMOPS review).
     public static readonly string[] ReasonActions = [.. ReasonSteps, SimopsReview];
-    public static readonly string[] SimopsMatches = ["SAME_LOCATION", "SAME_EQUIPMENT", "SAME_ISOLATION_POINT", "LOCATION_UNKNOWN", "SAME_VESSEL_WINDOW"];
+    public static readonly string[] SimopsMatches = ["SAME_EQUIPMENT_REF", "SAME_ISOLATION_ASSET", "SAME_LOCATION", "SAME_EQUIPMENT", "SAME_ISOLATION_POINT", "LOCATION_UNKNOWN", "SAME_VESSEL_WINDOW"];
     public const string Planned = "PLANNED", Applied = "APPLIED", Verified = "VERIFIED", Removed = "REMOVED";
     public static readonly string[] IsolationStates = [Planned, Applied, Verified, Removed];
     public static readonly string[] Answers = ["YES", "NO", "UNKNOWN"];
@@ -98,7 +104,7 @@ public static class PermitToWorkPolicy
     // Company rule areas of PTW_GAS_LIMITS; each one exactly once with a decimal value.
     public const string O2Min = "O2_MIN", O2Max = "O2_MAX", LelMax = "LEL_MAX", H2sMax = "H2S_MAX", CoMax = "CO_MAX", RetestMinutes = "RETEST_MINUTES";
     public static readonly string[] GasLimitAreas = [O2Min, O2Max, LelMax, H2sMax, CoMax, RetestMinutes];
-    public const int MaxHazards = 30, MaxControls = 30, MaxTeam = 50, MaxIsolations = 100, MaxReadings = 500, MaxRetestMinutes = 24 * 60;
+    public const int MaxHazards = 30, MaxControls = 30, MaxTeam = 50, MaxIsolations = 100, MaxReadings = 500, MaxRetestMinutes = 24 * 60, MaxEquipmentRefs = 20;
 
     public static bool Editable(string state) => state is Draft or Returned;
     // Only a permit that was never in force may be withdrawn; afterwards it is handed back and closed.
@@ -117,6 +123,7 @@ public static class PermitToWorkPolicy
         if (!Short(c.WorkType, 40) || c.WorkType != null && !c.WorkType.All(x => char.IsAsciiLetterOrDigit(x) || x is '_' or '-' or '.') || !Short(c.Title) || !Short(c.Location) || !Short(c.Equipment) ||
             c.WorkScope != null && !RiskPolicy.TextLong(c.WorkScope) || c.RiskAssessmentId == Guid.Empty || !Answer(c.IsolationRequired) || !Answer(c.GasTestRequired)) return false;
         if (c.PlannedFrom is { } from && c.PlannedTo is { } to && to <= from) return false;
+        if (c.EquipmentIds is { } refs && (refs.Length > MaxEquipmentRefs || refs.Any(x => x == Guid.Empty) || refs.Distinct().Count() != refs.Length)) return false;
         if (c.Team.Length > MaxTeam || c.Team.Any(t => t == null || t.ActorId == Guid.Empty || !TeamRoles.Contains(t.Role)) || c.Team.Select(t => (t.ActorId, t.Role)).Distinct().Count() != c.Team.Length) return false;
         if (c.Hazards.Length > MaxHazards) return false;
         var ids = new HashSet<Guid>();
@@ -256,16 +263,22 @@ public static class PermitToWorkPolicy
 
     // Every not-ended permit of the same vessel whose window overlaps this one. A candidate without a window (only a draft can lack one; submission
     // requires it) is left out until it has one; giving it a window changes this permit's overlap hash, so an earlier review goes stale.
-    public static PermitSimopsConflict[] SimopsConflicts(Guid self, PermitContent c, IEnumerable<string> ownPoints, IEnumerable<PermitSimopsCandidate> others)
+    public static PermitSimopsConflict[] SimopsConflicts(Guid self, PermitContent c, IEnumerable<string> ownPoints, IEnumerable<PermitSimopsCandidate> others,
+        IEnumerable<Guid>? ownIsolationAssets = null)
     {
         if (c.PlannedFrom is not { } from || c.PlannedTo is not { } to) return [];
         var location = Normal(c.Location); var equipment = Normal(c.Equipment);
         var points = ownPoints.Select(Normal).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var ownRefs = (c.EquipmentIds ?? []).ToHashSet(); var ownAssets = (ownIsolationAssets ?? []).ToHashSet();
         var result = new List<PermitSimopsConflict>();
         foreach (var o in others)
         {
             if (o.Id == self || Ended(o.State) || o.PlannedFrom is not { } of || o.PlannedTo is not { } ot || !Overlaps(from, to, of, ot)) continue;
             var matches = new List<string>();
+            var otherRefs = o.EquipmentIds ?? []; var otherAssets = o.IsolationAssets ?? [];
+            // Exact register references (N21): the same asset named as work equipment, or an isolation point on an asset the other job works on or isolates.
+            if (otherRefs.Any(ownRefs.Contains)) matches.Add("SAME_EQUIPMENT_REF");
+            if (otherAssets.Any(x => ownRefs.Contains(x) || ownAssets.Contains(x)) || otherRefs.Any(ownAssets.Contains)) matches.Add("SAME_ISOLATION_ASSET");
             var otherLocation = Normal(o.Location);
             if (otherLocation == null) matches.Add("LOCATION_UNKNOWN"); else if (location != null && otherLocation == location) matches.Add("SAME_LOCATION");
             if (equipment != null && Normal(o.Equipment) == equipment) matches.Add("SAME_EQUIPMENT");
@@ -281,14 +294,17 @@ public static class PermitToWorkPolicy
     public static string SimopsHash(PermitContent c, IEnumerable<PermitSimopsConflict> conflicts)
     {
         static string T(DateTimeOffset? v) => v?.UtcDateTime.ToString("O", CultureInfo.InvariantCulture) ?? "-";
-        var text = new StringBuilder("simops.v1|").Append(T(c.PlannedFrom)).Append('|').Append(T(c.PlannedTo)).Append('|').Append(Normal(c.Location)).Append('|').Append(Normal(c.Equipment));
+        // v2: the exact equipment references of this permit are part of the reviewed scope (a changed reference is a changed scope).
+        var text = new StringBuilder("simops.v2|").Append(T(c.PlannedFrom)).Append('|').Append(T(c.PlannedTo)).Append('|').Append(Normal(c.Location)).Append('|').Append(Normal(c.Equipment))
+            .Append('|').Append(string.Join(',', (c.EquipmentIds ?? []).Order().Select(x => x.ToString("D"))));
         foreach (var x in conflicts.OrderBy(x => x.PermitId))
             text.Append('\n').Append(x.PermitId.ToString("D")).Append('|').Append(T(x.PlannedFrom)).Append('|').Append(T(x.PlannedTo)).Append('|').Append(Normal(x.Location)).Append('|').Append(string.Join(',', x.Matches));
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
     }
 
-    // The SIMOPS row. The product never decides that two jobs may run together: an overlap needs the reviewed decision of an authorised person,
-    // bound to the exact overlap set. A missing window or place, or an incomplete read, is UNKNOWN and never OK.
+    // The SIMOPS row. The product never decides that two jobs may run together: an overlap needs an APPROVED SIMOPS review record of an independent
+    // coordinator (SimopsReviewPolicy, 50.01 paragraphs 176-177, 831-838) bound to the exact overlap set. ReviewedHash is the membership hash of that
+    // approved review, null without one. A missing window or place, or an incomplete read, is UNKNOWN and never OK.
     public static PermitCheck SimopsCheck(PermitContent c, PermitSimops s)
     {
         if (c.PlannedFrom == null || c.PlannedTo == null) return new("simops", "UNKNOWN", ["simops_window_unknown"]);
@@ -298,7 +314,8 @@ public static class PermitToWorkPolicy
         if (s.ReviewedHash != null && s.ReviewedHash == s.Hash) return new("simops", "OK", ["simops_reviewed"]);
         return new("simops", "UNKNOWN", [s.ReviewedHash == null ? "simops_review_required" : "simops_review_stale"]);
     }
-    // A review may be recorded while the permit can still be worked on or decided, and only when there is an overlap to review.
+    // A SIMOPS review may be submitted or approved while the permit can still be worked on or decided, and only when there is an overlap to review
+    // whose set equals the expected one (the frozen membership hash at approval, the set the submitter saw at submission).
     public static string? SimopsReviewFailure(string state, PermitContent c, PermitSimops s, string expectedHash)
     {
         if (Ended(state) || state == HandbackPending) return "invalid_state";

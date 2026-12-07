@@ -27,7 +27,8 @@ public sealed class WorkPermit : ITenantEntity
     public bool EverActive { get; set; }
     public string? HandbackJson { get; set; }
     public Guid? HandbackBy { get; set; }
-    // SIMOPS review (B-03): the overlap set a person with the approval right reviewed, by its hash; a changed set makes it stale (never deleted).
+    // UAT3 legacy SIMOPS review (B-03) by a person with the permit approval right. Kept as history only, no longer written and no longer counted by the
+    // gate: since UAT4 the gate reads an APPROVED SimopsReview record of an independent coordinator (50.01 paragraphs 176-177, 831-838).
     public string? SimopsReviewHash { get; set; }
     public Guid? SimopsReviewedBy { get; set; }
     public DateTimeOffset? SimopsReviewedAt { get; set; }
@@ -58,6 +59,8 @@ public sealed class WorkPermitIsolation : ITenantEntity
     public Guid Id { get; set; }
     public string Description { get; set; } = "";
     public string Method { get; set; } = "";
+    // Optional exact equipment register reference (technical.Assets of the same vessel, N21/N28); the description stays the human text.
+    public Guid? AssetId { get; set; }
     public string State { get; set; } = PermitToWorkPolicy.Planned;
     public Guid AddedBy { get; set; }
     public Guid? AppliedBy { get; set; }
@@ -86,6 +89,52 @@ public sealed class WorkPermitGasReading : ITenantEntity
     public Guid? RuleId { get; set; }
     public long? RuleRevision { get; set; }
     public string Result { get; set; } = "NO_LIMITS";
+    public Guid ActorId { get; set; }
+    public DateTimeOffset RecordedAt { get; set; }
+}
+
+// SIMOPS review record (50.01 Rev3 paragraphs 175-177, 831-838). One mutable head per review (xmin) whose Revision moves with every command and one
+// append-only event per command. The membership (overlap set) and its hash are frozen by the server at submission; the decision belongs to an
+// independent coordinator and is never copied into a revision (REVISE clears it; the approved snapshot stays in the events).
+public sealed class SimopsReview : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid VesselId { get; set; }
+    public Guid Id { get; set; }
+    // The permit whose overlap set this review covers.
+    public Guid PermitId { get; set; }
+    public long Revision { get; set; } = 1;
+    public string State { get; set; } = SimopsReviewPolicy.Draft;
+    public string ContentJson { get; set; } = "{}";
+    public string ContentHash { get; set; } = "";
+    public string? MembershipJson { get; set; }
+    public string? MembershipHash { get; set; }
+    // Everybody who wrote, submitted or revised it (sorted GUID JSON); none of them decides it.
+    public string AuthorsJson { get; set; } = "[]";
+    public Guid? SubmittedBy { get; set; }
+    public DateTimeOffset? SubmittedAt { get; set; }
+    public string? Decision { get; set; }
+    public Guid? DecidedBy { get; set; }
+    public DateTimeOffset? DecidedAt { get; set; }
+    public string? DecisionReason { get; set; }
+    public Guid ActorId { get; set; }
+    public DateTimeOffset SavedAt { get; set; }
+    public string Provenance { get; set; } = "UserDeclaredUnverified";
+    public uint Version { get; set; }
+}
+public sealed class SimopsReviewEvent : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid VesselId { get; set; }
+    public Guid ReviewId { get; set; }
+    public long Revision { get; set; }
+    public string Action { get; set; } = "";
+    public string State { get; set; } = SimopsReviewPolicy.Draft;
+    public string? Reason { get; set; }
+    public string ContentJson { get; set; } = "{}";
+    public string ContentHash { get; set; } = "";
+    public string? MembershipJson { get; set; }
+    public string? MembershipHash { get; set; }
     public Guid ActorId { get; set; }
     public DateTimeOffset RecordedAt { get; set; }
 }
@@ -134,6 +183,38 @@ internal static class PermitToWorkStorage
             b.HasOne<WorkPermit>().WithMany().HasForeignKey(r => new { r.TenantId, r.VesselId, r.PermitId }).HasPrincipalKey(r => new { r.TenantId, r.VesselId, r.Id })
                 .HasConstraintName("FK_WorkPermitIsolation_Head").OnDelete(DeleteBehavior.Restrict);
             b.Property(r => r.Description).HasMaxLength(200); b.Property(r => r.Method).HasMaxLength(200); b.Property(r => r.State).HasMaxLength(16);
+            b.HasIndex(r => new { r.TenantId, r.VesselId, r.AssetId });
+        });
+        model.Entity<SimopsReview>(b =>
+        {
+            b.ToTable("SimopsReviews", "hse", t => t.HasCheckConstraint("CK_SimopsReview_State",
+                "\"Revision\">0 AND length(\"ContentHash\")=64 AND \"State\" IN " + In(SimopsReviewPolicy.States) + " AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND " +
+                "(\"MembershipHash\" IS NULL OR length(\"MembershipHash\")=64) AND ((\"MembershipHash\" IS NULL)=(\"MembershipJson\" IS NULL)) AND " +
+                "(\"State\" NOT IN ('IN_REVIEW','APPROVED','REJECTED') OR \"MembershipHash\" IS NOT NULL AND \"SubmittedBy\" IS NOT NULL AND \"SubmittedAt\" IS NOT NULL) AND " +
+                "(\"Decision\" IS NULL AND \"DecidedBy\" IS NULL AND \"DecidedAt\" IS NULL AND \"DecisionReason\" IS NULL OR \"Decision\" IN " + In(SimopsReviewPolicy.Decisions) +
+                " AND \"DecidedBy\" IS NOT NULL AND \"DecidedAt\" IS NOT NULL AND \"DecisionReason\" IS NOT NULL AND \"DecidedBy\"<>\"SubmittedBy\") AND " +
+                "(\"State\"<>'APPROVED' OR \"Decision\"='APPROVE') AND (\"State\"<>'REJECTED' OR \"Decision\"='REJECT') AND (\"State\" NOT IN ('DRAFT','IN_REVIEW') OR \"Decision\" IS NULL) AND " +
+                "(\"Provenance\"<>'SyntheticUnverified' OR \"State\" IN ('DRAFT','WITHDRAWN') AND \"SubmittedBy\" IS NULL AND \"Decision\" IS NULL)"));
+            b.HasKey(r => new { r.TenantId, r.Id }); b.HasAlternateKey(r => new { r.TenantId, r.VesselId, r.Id }); b.Property(r => r.Version).IsRowVersion();
+            // At most one live review per permit; a withdrawn one stays as history and a new one may be opened.
+            b.HasIndex(r => new { r.TenantId, r.PermitId }).IsUnique().HasFilter("\"State\"<>'WITHDRAWN'").HasDatabaseName("IX_SimopsReviews_LivePermit");
+            b.HasIndex(r => new { r.TenantId, r.VesselId, r.PermitId, r.SavedAt });
+            b.HasOne<WorkPermit>().WithMany().HasForeignKey(r => new { r.TenantId, r.VesselId, r.PermitId }).HasPrincipalKey(r => new { r.TenantId, r.VesselId, r.Id })
+                .HasConstraintName("FK_SimopsReview_Permit").OnDelete(DeleteBehavior.Restrict);
+            b.Property(r => r.State).HasMaxLength(16); b.Property(r => r.ContentJson).HasColumnType("text"); b.Property(r => r.ContentHash).HasMaxLength(64);
+            b.Property(r => r.MembershipJson).HasColumnType("text"); b.Property(r => r.MembershipHash).HasMaxLength(64); b.Property(r => r.AuthorsJson).HasColumnType("text");
+            b.Property(r => r.Decision).HasMaxLength(16); b.Property(r => r.DecisionReason).HasMaxLength(1000); b.Property(r => r.Provenance).HasMaxLength(32);
+        });
+        model.Entity<SimopsReviewEvent>(b =>
+        {
+            b.ToTable("SimopsReviewEvents", "hse", t => t.HasCheckConstraint("CK_SimopsReviewEvent_Values",
+                "\"Revision\">0 AND length(\"ContentHash\")=64 AND \"State\" IN " + In(SimopsReviewPolicy.States) + " AND \"Action\" IN " + In(SimopsReviewPolicy.Actions) +
+                " AND (\"Action\" NOT IN " + In(SimopsReviewPolicy.ReasonActions) + " OR \"Reason\" IS NOT NULL) AND (\"MembershipHash\" IS NULL OR length(\"MembershipHash\")=64)"));
+            b.HasKey(r => new { r.TenantId, r.ReviewId, r.Revision });
+            b.HasOne<SimopsReview>().WithMany().HasForeignKey(r => new { r.TenantId, r.VesselId, r.ReviewId }).HasPrincipalKey(r => new { r.TenantId, r.VesselId, r.Id })
+                .HasConstraintName("FK_SimopsReviewEvent_Head").OnDelete(DeleteBehavior.Restrict);
+            b.Property(r => r.Action).HasMaxLength(16); b.Property(r => r.State).HasMaxLength(16); b.Property(r => r.Reason).HasMaxLength(1000); b.Property(r => r.ContentJson).HasColumnType("text");
+            b.Property(r => r.ContentHash).HasMaxLength(64); b.Property(r => r.MembershipJson).HasColumnType("text"); b.Property(r => r.MembershipHash).HasMaxLength(64);
         });
         model.Entity<WorkPermitGasReading>(b =>
         {
@@ -158,7 +239,13 @@ internal static class PermitToWorkStorage
             (e.Property("VesselId").IsModified || e.Property("PermitNo").IsModified || (long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue! + 1))))
             throw new InvalidOperationException("A permit stays with its vessel and number; add one revision instead of changing or deleting.");
         if (changes.Any(e => e.Entity is WorkPermitIsolation && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
-            e.Properties.Any(p => p.IsModified && p.OriginalValue != null && p.Metadata.Name is "PermitId" or "VesselId" or "Description" or "Method" or "AddedBy" or "AppliedBy" or "AppliedAt" or "VerifiedBy" or "VerifiedAt" or "RemovedBy" or "RemovedAt"))))
+            e.Properties.Any(p => p.IsModified && p.OriginalValue != null && p.Metadata.Name is "PermitId" or "VesselId" or "Description" or "Method" or "AssetId" or "AddedBy" or "AppliedBy" or "AppliedAt" or "VerifiedBy" or "VerifiedAt" or "RemovedBy" or "RemovedAt"))))
             throw new InvalidOperationException("An isolation point records who applied, verified and removed it once; it is never rewritten or deleted.");
+        if (changes.Any(e => e.Entity is SimopsReviewEvent && e.State != EntityState.Added))
+            throw new InvalidOperationException("SIMOPS review events are append-only.");
+        if (changes.Any(e => e.Entity is SimopsReview && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
+            (e.Property("VesselId").IsModified || e.Property("PermitId").IsModified || e.Property("Provenance").IsModified && (string?)e.Property("Provenance").OriginalValue != "SyntheticUnverified" ||
+             (long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue! + 1))))
+            throw new InvalidOperationException("A SIMOPS review stays with its vessel and permit; add one revision instead of changing or deleting.");
     }
 }

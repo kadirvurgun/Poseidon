@@ -290,4 +290,40 @@ public sealed class PermitToWorkPolicyTests
         Assert.True(PermitToWorkPolicy.Overlaps(Now, Now.AddHours(1), Now.AddMinutes(59), Now.AddHours(2)));
         Assert.False(PermitToWorkPolicy.Overlaps(Now, Now.AddHours(1), Now.AddHours(1), Now.AddHours(2)));
     }
+    // ---- UAT4: exact equipment register references (N21 paragraph 455) ------------------------------------------------------------
+    [Fact]
+    [Trait("Requirement", "UAT4-SIMOPS-02")]
+    public void An_exact_equipment_or_isolation_asset_reference_is_a_stronger_reason_and_still_needs_a_review()
+    {
+        var pump = Guid.NewGuid(); var breaker = Guid.NewGuid(); var valve = Guid.NewGuid();
+        var c = Complete() with { Location = "FICTIONAL engine room", EquipmentIds = [pump] };
+        var sameRef = Other(location: "FICTIONAL bridge") with { EquipmentIds = [pump] };
+        var isolates = Other(location: "FICTIONAL deck") with { IsolationAssets = [pump] };
+        var sharedPoint = Other(location: "FICTIONAL galley") with { IsolationAssets = [breaker] };
+        var unrelated = Other(location: "FICTIONAL mess") with { EquipmentIds = [valve] };
+        var conflicts = PermitToWorkPolicy.SimopsConflicts(Self, c, [], [sameRef, isolates, sharedPoint, unrelated], [breaker]);
+        Assert.Equal(["SAME_EQUIPMENT_REF"], conflicts.Single(x => x.PermitId == sameRef.Id).Matches);
+        Assert.Equal(["SAME_ISOLATION_ASSET"], conflicts.Single(x => x.PermitId == isolates.Id).Matches);
+        Assert.Equal(["SAME_ISOLATION_ASSET"], conflicts.Single(x => x.PermitId == sharedPoint.Id).Matches);
+        // A different reference is no proof of separation either: the overlap stays listed.
+        Assert.Equal(["SAME_VESSEL_WINDOW"], conflicts.Single(x => x.PermitId == unrelated.Id).Matches);
+        var s = new PermitSimops(conflicts, PermitToWorkPolicy.SimopsHash(c, conflicts), null);
+        Assert.Equal(["simops_review_required"], PermitToWorkPolicy.SimopsCheck(c, s).Reasons);
+        Assert.All(conflicts.SelectMany(x => x.Matches), m => Assert.Contains(m, PermitToWorkPolicy.SimopsMatches));
+        // The references of this permit are part of the reviewed scope.
+        Assert.NotEqual(s.Hash, PermitToWorkPolicy.SimopsHash(c with { EquipmentIds = [pump, valve] }, conflicts));
+        Assert.Equal(PermitToWorkPolicy.SimopsHash(c with { EquipmentIds = [valve, pump] }, conflicts), PermitToWorkPolicy.SimopsHash(c with { EquipmentIds = [pump, valve] }, conflicts));
+    }
+
+    [Fact]
+    [Trait("Requirement", "UAT4-SIMOPS-02")]
+    public void Equipment_references_are_bounded_distinct_and_never_empty()
+    {
+        Assert.True(PermitToWorkPolicy.ValidDraft(PermitContent.Empty with { EquipmentIds = [Guid.NewGuid()] }));
+        Assert.True(PermitToWorkPolicy.ValidDraft(PermitContent.Empty with { EquipmentIds = null }));
+        var one = Guid.NewGuid();
+        Assert.False(PermitToWorkPolicy.ValidDraft(PermitContent.Empty with { EquipmentIds = [one, one] }));
+        Assert.False(PermitToWorkPolicy.ValidDraft(PermitContent.Empty with { EquipmentIds = [Guid.Empty] }));
+        Assert.False(PermitToWorkPolicy.ValidDraft(PermitContent.Empty with { EquipmentIds = [.. Enumerable.Range(0, PermitToWorkPolicy.MaxEquipmentRefs + 1).Select(_ => Guid.NewGuid())] }));
+    }
 }

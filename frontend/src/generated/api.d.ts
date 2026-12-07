@@ -6326,7 +6326,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/hse/permits/{id}/simops-reviews": {
+    "/api/v1/hse/simops-reviews": {
         parameters: {
             query?: never;
             header?: never;
@@ -6335,7 +6335,87 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["PermitSimopsReview"];
+        post: operations["SimopsReviewCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/simops-reviews/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SimopsReviewUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/simops-reviews/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SimopsReviewSubmit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/simops-reviews/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SimopsReviewDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/simops-reviews/{id}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SimopsReviewRevise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hse/simops-reviews/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SimopsReviewWithdraw"];
         delete?: never;
         options?: never;
         head?: never;
@@ -25659,6 +25739,7 @@ export interface components {
             isolationRequired: null | string;
             gasTestRequired: null | string;
             hazards: components["schemas"]["PermitHazard"][];
+            equipmentIds?: null | string[];
         };
         PermitControl: {
             /** Format: uuid */
@@ -25716,6 +25797,15 @@ export interface components {
             /** Format: date-time */
             evaluatedAt: string;
             sourceVersion: string;
+            equipment: components["schemas"]["PermitEquipmentDto"][];
+        };
+        PermitEquipmentDto: {
+            /** Format: uuid */
+            id: string;
+            code: null | string;
+            name: null | string;
+            level: null | string;
+            available: boolean;
         };
         PermitEventDto: {
             /** Format: int64 */
@@ -25808,6 +25898,8 @@ export interface components {
             action: string;
             description: null | string;
             method: null | string;
+            /** Format: uuid */
+            assetId?: null | string;
         };
         PermitIsolationDto: {
             /** Format: uuid */
@@ -25824,6 +25916,7 @@ export interface components {
             /** Format: date-time */
             removedAt: null | string;
             actions: string[];
+            asset: null | components["schemas"]["PermitEquipmentDto"];
         };
         PermitListItemDto: {
             /** Format: uuid */
@@ -25864,6 +25957,9 @@ export interface components {
             people: components["schemas"]["SafetyPersonDto"][];
             gasLimits: null | components["schemas"]["PermitGasLimitsDto"];
             sourceVersion: string;
+            equipment: components["schemas"]["PermitEquipmentDto"][];
+            equipmentReadable: boolean;
+            simopsRights: string[];
         };
         PermitPageDto: {
             items: components["schemas"]["PermitListItemDto"][];
@@ -25934,16 +26030,9 @@ export interface components {
             hash: string;
             reviewed: boolean;
             stale: boolean;
-            reviewedByYou: boolean;
-            /** Format: date-time */
-            reviewedAt: null | string;
-            canReview: boolean;
-        };
-        PermitSimopsReviewCommand: {
-            /** Format: uint32 */
-            expectedVersion: number;
-            simopsHash: string;
-            reason: string;
+            review: null | components["schemas"]["SimopsReviewDto"];
+            history: components["schemas"]["SimopsReviewDto"][];
+            canCreate: boolean;
         };
         PermitStepCommand: {
             /** Format: uint32 */
@@ -31027,6 +31116,104 @@ export interface components {
         ShipRecordTotalDto: {
             quantity: string;
             unit: string;
+        };
+        SimopsMeasure: {
+            /** Format: uuid */
+            permitId: string;
+            controls: string;
+        };
+        SimopsParticipantDto: {
+            /** Format: uuid */
+            permitId: string;
+            permitNo: string;
+            workType: null | string;
+            state: string;
+            /** Format: date-time */
+            plannedFrom: string;
+            /** Format: date-time */
+            plannedTo: string;
+            location: null | string;
+            matches: string[];
+        };
+        SimopsReviewContent: {
+            coordinator: null | string;
+            communication: null | string;
+            controls: null | string;
+            measures: components["schemas"]["SimopsMeasure"][];
+        };
+        SimopsReviewCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            permitId: string;
+            content: components["schemas"]["SimopsReviewContent"];
+        };
+        SimopsReviewDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            contentHash: string;
+            reason: string;
+        };
+        SimopsReviewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            permitId: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            state: string;
+            use: string;
+            content: components["schemas"]["SimopsReviewContent"];
+            contentHash: string;
+            membershipFrozen: boolean;
+            participants: components["schemas"]["SimopsParticipantDto"][];
+            membershipHash: null | string;
+            submittedByYou: boolean;
+            /** Format: date-time */
+            submittedAt: null | string;
+            decision: null | string;
+            decisionReason: null | string;
+            decidedByYou: boolean;
+            deciderRoles: string[];
+            /** Format: date-time */
+            decidedAt: null | string;
+            missing: string[];
+            actions: string[];
+            independence: null | string;
+            events: components["schemas"]["SimopsReviewEventDto"][];
+            provenance: string;
+            /** Format: date-time */
+            savedAt: string;
+            sourceVersion: string;
+        };
+        SimopsReviewEventDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            reason: null | string;
+            actorIsYou: boolean;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        SimopsReviewReasonCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+        };
+        SimopsReviewSubmitCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            contentHash: string;
+            reason: string;
+        };
+        SimopsReviewUpdateCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["SimopsReviewContent"];
         };
         Source: {
             code: string;
@@ -45570,7 +45757,40 @@ export interface operations {
             };
         };
     };
-    PermitSimopsReview: {
+    SimopsReviewCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimopsReviewCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SimopsReviewUpdate: {
         parameters: {
             query?: never;
             header?: never;
@@ -45581,7 +45801,147 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PermitSimopsReviewCommand"];
+                "application/json": components["schemas"]["SimopsReviewUpdateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SimopsReviewSubmit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimopsReviewSubmitCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SimopsReviewDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimopsReviewDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SimopsReviewRevise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimopsReviewReasonCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SimopsReviewWithdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimopsReviewReasonCommand"];
             };
         };
         responses: {

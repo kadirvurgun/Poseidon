@@ -11,7 +11,7 @@ const id = (n: number) => `66666666-6666-4666-8666-${String(n).padStart(12, '0')
 const permitId = id(1), at = '2026-12-05T08:00:00Z', hash = 'B'.repeat(64)
 const ok = (key: string) => ({ key, state: 'OK', reasons: [] })
 const gateOpen = ['application', 'work_type', 'risk_assessment', 'hazards', 'isolation', 'gas', 'window', 'simops', 'independence'].map(ok)
-const noSimops = { conflicts: [], hash: 'C'.repeat(64), reviewed: false, stale: false, reviewedByYou: false, reviewedAt: null, canReview: false }
+const noSimops = { conflicts: [], hash: 'C'.repeat(64), reviewed: false, stale: false, review: null, history: [], canCreate: false }
 const content = { ...emptyPermit(), workType: 'HOT_WORK', title: 'FICTIONAL welding', location: 'FICTIONAL engine room', workScope: 'FICTIONAL bracket', plannedFrom: '2026-12-05T07:00:00Z',
   plannedTo: '2026-12-05T18:00:00Z', riskAssessmentId: id(50), team: [{ actorId: id(60), role: 'PERFORMER' }, { actorId: id(61), role: 'SUPERVISOR' }], isolationRequired: 'YES', gasTestRequired: 'YES',
   hazards: [{ id: id(70), description: 'FICTIONAL fire', sourceHazardId: null, controls: [{ id: id(71), description: 'FICTIONAL fire watch', required: true, confirmation: 'YES' }] }] }
@@ -19,10 +19,11 @@ const permit = (over: Record<string, unknown> = {}) => ({ id: permitId, vesselId
   state: 'SUBMITTED', stage: 'APPROVAL', authorization: 'UNCONFIRMED', authorizationReasons: ['permit_not_issued'], expired: false, content, hash, team: [], risk: null, isolations: [], gasReadings: [],
   gasLimits: { o2Min: 19.5, o2Max: 23.5, lelMax: 1, h2sMax: 1, coMax: 25, retestMinutes: 120, ruleRevision: 2 }, gate: gateOpen, simops: noSimops, missing: [], handback: null, submittedByYou: false, approvedByYou: false,
   handbackByYou: false, events: [{ revision: 4, action: 'SUBMIT', state: 'SUBMITTED', reason: null, actorIsYou: false, recordedAt: at }], canEdit: false, canIsolate: false, canVerifyIsolation: false,
-  canRecordGas: true, actions: ['APPROVE', 'RETURN', 'REJECT'], provenance: 'UserDeclaredUnverified', savedAt: at, evaluatedAt: at, sourceVersion: '50.01-Rev3', ...over })
+  canRecordGas: true, actions: ['APPROVE', 'RETURN', 'REJECT'], provenance: 'UserDeclaredUnverified', savedAt: at, evaluatedAt: at, sourceVersion: '50.01-Rev3', equipment: [], ...over })
 const options = { vesselId: techVessel, canWrite: true, canApprove: true, canVerifyIsolation: true, canRecordGas: true, canClose: true, workTypeRule: 'APPROVED',
   workTypes: [{ code: 'HOT_WORK', label: 'FICTIONAL hot work' }], riskAssessments: [{ id: id(50), assessmentNo: 'FICTIONAL-RA-1', title: 'FICTIONAL RA', state: 'APPROVED',
-    hazards: [{ id: id(80), description: 'FICTIONAL sparks', controls: [{ id: id(81), description: 'FICTIONAL screen', required: true }] }] }], people: [], gasLimits: null, sourceVersion: '50.01-Rev3' }
+    hazards: [{ id: id(80), description: 'FICTIONAL sparks', controls: [{ id: id(81), description: 'FICTIONAL screen', required: true }] }] }], people: [], gasLimits: null, sourceVersion: '50.01-Rev3',
+  equipment: [{ id: id(90), code: 'FICTIONAL-PUMP-2', name: 'FICTIONAL pump 2', level: 'Equipment', available: true }], equipmentReadable: true, simopsRights: [] }
 const page = { items: [{ id: permitId, vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Ship', permitNo: 'FICTIONAL-PTW-1', title: 'FICTIONAL welding', workType: 'HOT_WORK',
   location: 'FICTIONAL engine room', plannedFrom: at, plannedTo: at, state: 'SUBMITTED', stage: 'APPROVAL', authorization: 'UNCONFIRMED', expired: false, savedAt: at,
   simopsConflicts: 0, simopsState: 'OK' }],
@@ -171,41 +172,95 @@ describe('design patterns (D2)', () => {
 describe('overlapping permits and the work type lookup (UAT3)', () => {
   const conflict = { permitId: id(2), permitNo: 'FICTIONAL-PTW-2', workType: 'HOT_WORK', state: 'ACTIVE', plannedFrom: '2026-12-05T09:00:00Z', plannedTo: '2026-12-05T12:00:00Z',
     location: 'FICTIONAL engine room', matches: ['SAME_LOCATION'] }
-  const pending = { ...noSimops, conflicts: [conflict], canReview: true }
+  const pending = { ...noSimops, conflicts: [conflict], canCreate: true }
   const unknownSimops = gateOpen.map(g => g.key === 'simops' ? { key: 'simops', state: 'UNKNOWN', reasons: ['simops_review_required'] } : g)
-  it('decodes the SIMOPS block closed and never accepts a review next to an empty set', () => {
+  const reviewId = id(30)
+  const review = (over: Record<string, unknown> = {}) => ({ id: reviewId, permitId, revision: 3, version: 5, state: 'IN_REVIEW', use: 'NOT_APPROVED',
+    content: { coordinator: 'FICTIONAL chief officer', communication: 'FICTIONAL UHF 3', controls: 'FICTIONAL stop on alarm', measures: [{ permitId: id(2), controls: 'FICTIONAL barrier' }] },
+    contentHash: 'D'.repeat(64), membershipFrozen: true, participants: [conflict], membershipHash: 'C'.repeat(64), submittedByYou: false, submittedAt: at, decision: null, decisionReason: null,
+    decidedByYou: false, deciderRoles: [], decidedAt: null, missing: [], actions: ['APPROVE', 'RETURN', 'REJECT'], independence: 'OK',
+    events: [{ revision: 3, action: 'SUBMIT', state: 'IN_REVIEW', reason: 'FICTIONAL submitted for review', actorIsYou: false, recordedAt: at },
+      { revision: 1, action: 'CREATE', state: 'DRAFT', reason: null, actorIsYou: false, recordedAt: at }], provenance: 'UserDeclaredUnverified', savedAt: at, sourceVersion: '50.01-Rev3', ...over })
+  const withReview = (over: Record<string, unknown> = {}, simops: Record<string, unknown> = {}) => permit({ simops: { ...pending, canCreate: false, review: review(over), ...simops }, gate: unknownSimops })
+  it('decodes the SIMOPS block closed and never accepts a review credit without a current approved review', () => {
     expect(decodePermit(permit({ simops: pending, gate: unknownSimops }), techVessel).simops.conflicts).toHaveLength(1)
+    expect(decodePermit(withReview(), techVessel).simops.review?.state).toBe('IN_REVIEW')
     expect(() => decodePermit(permit({ simops: undefined }), techVessel)).toThrow()
     expect(() => decodePermit(permit({ simops: { ...pending, conflicts: [{ ...conflict, matches: ['SAFE'] }] } }), techVessel)).toThrow()
     expect(() => decodePermit(permit({ simops: { ...noSimops, reviewed: true } }), techVessel)).toThrow()
+    expect(() => decodePermit(withReview({}, { reviewed: true }), techVessel)).toThrow()
+    expect(() => decodePermit(withReview({ use: 'CURRENT' }), techVessel)).toThrow()
+    expect(() => decodePermit(withReview({ state: 'APPROVED', use: 'CURRENT' }), techVessel)).toThrow()
+    expect(() => decodePermit(withReview({}, { canCreate: true }), techVessel)).toThrow()
+    expect(() => decodePermit(withReview({ state: 'WITHDRAWN', use: 'WITHDRAWN', actions: [] }), techVessel)).toThrow()
+    expect(decodePermit(withReview({ state: 'APPROVED', use: 'CURRENT', actions: [], decision: 'APPROVE' }, { reviewed: true }), techVessel).simops.reviewed).toBe(true)
     expect(() => decodePermitPage({ ...page, items: [{ ...page.items[0], simopsState: 'READY' }] })).toThrow()
   })
-  it('lists the overlapping permits, keeps the approval closed and sends the human SIMOPS review with its reason', async () => {
+  it('lists the overlapping permits, keeps the approval closed and opens a SIMOPS review record', async () => {
     const writes = open(`/app/ptw-approval?vessel=${techVessel}&permit=${permitId}`, permit({ simops: pending, gate: unknownSimops })), user = userEvent.setup()
     const table = await screen.findByTestId('simops-conflicts')
     expect(within(table).getByRole('button', { name: 'FICTIONAL-PTW-2' })).toBeInTheDocument()
     expect(within(table).getByText('Same location')).toBeInTheDocument()
     expect(screen.getByText('1 overlapping permit(s) on this vessel')).toBeInTheDocument()
-    expect(document.querySelector('[data-check="simops"][data-state="UNKNOWN"]')).toHaveTextContent('Overlapping permits need a SIMOPS review by an authorised person')
+    expect(document.querySelector('[data-check="simops"][data-state="UNKNOWN"]')).toHaveTextContent('Overlapping permits need an approved SIMOPS review by an independent coordinator')
     await user.type(screen.getByLabelText('Reason and measures *', { selector: '#ptw-reason' }), 'FICTIONAL all checks seen on site')
     expect(screen.getByRole('button', { name: 'Approve the permit' })).toBeDisabled()
-    const review = screen.getByRole('button', { name: 'Record SIMOPS review' })
-    expect(review).toBeDisabled()
-    await user.type(document.querySelector('#ptw-simops-reason')!, 'FICTIONAL hot work stopped while the tank is entered')
-    await user.click(review)
-    expect(writes()[0].url).toContain(`hse/permits/${permitId}/simops-reviews?vesselId=${techVessel}`)
-    expect(writes()[0].body).toEqual({ expectedVersion: 9, simopsHash: 'C'.repeat(64), reason: 'FICTIONAL hot work stopped while the tank is entered' })
+    await user.click(screen.getByRole('button', { name: 'Open a SIMOPS review' }))
+    expect(writes()[0].url).toContain(`hse/simops-reviews?vesselId=${techVessel}`)
+    expect(writes()[0].body).toMatchObject({ permitId, content: { coordinator: null, communication: null, controls: null, measures: [] } })
   })
-  it('shows a stale review as a warning and offers no review without the right', async () => {
-    open(`/app/ptw-approval?vessel=${techVessel}&permit=${permitId}`, permit({ simops: { ...pending, canReview: false, stale: true },
-      gate: gateOpen.map(g => g.key === 'simops' ? { key: 'simops', state: 'UNKNOWN', reasons: ['simops_review_stale'] } : g) }))
-    expect(await screen.findByText('The overlapping permits changed after the last SIMOPS review. Review them again.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Record SIMOPS review' })).toBeNull()
-    expect(document.querySelector('[data-state="simops-no-right"]')).not.toBeNull()
+  it('lets the preparer fill the draft with a measure per overlapping permit', async () => {
+    const writes = open(`/app/ptw-approval?vessel=${techVessel}&permit=${permitId}`, withReview({ state: 'DRAFT', membershipFrozen: false, membershipHash: null, submittedAt: null,
+      content: { coordinator: null, communication: null, controls: null, measures: [] }, missing: ['simops_coordinator', 'simops_communication', 'simops_controls', 'simops_measures'], actions: ['EDIT', 'WITHDRAW'], independence: null })), user = userEvent.setup()
+    expect(await screen.findByText(/Before submitting, complete/)).toBeInTheDocument()
+    await user.type(document.querySelector('#ptw-simops_coordinator')!, 'FICTIONAL chief officer')
+    await user.type(document.querySelector('#ptw-simops_communication')!, 'FICTIONAL UHF 3')
+    await user.type(document.querySelector('#ptw-simops_controls')!, 'FICTIONAL stop on alarm')
+    await user.type(document.querySelector(`[id="ptw-simops_measure_${id(2)}"]`)!, 'FICTIONAL barrier')
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    expect(writes()[0].url).toContain(`hse/simops-reviews/${reviewId}/draft?vesselId=${techVessel}`)
+    expect(writes()[0].body).toEqual({ expectedVersion: 5, content: { coordinator: 'FICTIONAL chief officer', communication: 'FICTIONAL UHF 3', controls: 'FICTIONAL stop on alarm',
+      measures: [{ permitId: id(2), controls: 'FICTIONAL barrier' }] } })
+    expect(screen.getByRole('button', { name: 'Withdraw' })).toBeDisabled()
   })
-  it('warns on the other record screens and in the register', async () => {
-    open(`/app/ptw-gas-check?vessel=${techVessel}&permit=${permitId}`, permit({ simops: pending, gate: unknownSimops, actions: [] }))
+  it('sends the independent coordinator decision with the content hash and reason, and shows the record history', async () => {
+    const writes = open(`/app/ptw-approval?vessel=${techVessel}&permit=${permitId}`, withReview()), user = userEvent.setup()
+    const record = await screen.findByTestId('simops-review')
+    expect(within(record).getByText('FICTIONAL barrier')).toBeInTheDocument()
+    expect(within(record).getByText('Submitted for review · In review', { exact: false })).toBeInTheDocument()
+    const approve = within(record).getByRole('button', { name: 'Approve' })
+    expect(approve).toBeDisabled()
+    await user.type(document.querySelector('#ptw-simops-reason')!, 'FICTIONAL both jobs separated by barrier and radio')
+    await user.click(approve)
+    expect(writes()[0].url).toContain(`hse/simops-reviews/${reviewId}/review?vesselId=${techVessel}`)
+    expect(writes()[0].body).toEqual({ expectedVersion: 5, decision: 'APPROVE', contentHash: 'D'.repeat(64), reason: 'FICTIONAL both jobs separated by barrier and radio' })
+  })
+  it('offers no decision without the right or to a person who is not independent', async () => {
+    open(`/app/ptw-approval?vessel=${techVessel}&permit=${permitId}`, withReview({ actions: [], independence: 'decider_in_work' }))
+    expect(await screen.findByText('You wrote or work under one of the reviewed permits, so you cannot decide this review.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+    expect(document.querySelector('[data-state="simops-no-decision"]')).not.toBeNull()
+  })
+  it('shows an approval for another set as review required and offers the revision', async () => {
+    open(`/app/ptw-approval?vessel=${techVessel}&permit=${permitId}`, withReview({ state: 'APPROVED', use: 'REVIEW_REQUIRED', decision: 'APPROVE', decisionReason: 'FICTIONAL approved earlier',
+      decidedAt: at, actions: ['REVISE', 'WITHDRAW'] }, { stale: true }))
+    expect(await screen.findByText('The overlapping permits changed after this approval. It no longer counts.')).toBeInTheDocument()
+    expect(screen.getByText('The overlapping permits changed after the last SIMOPS review. Review them again.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Revise' })).toBeInTheDocument()
+    expect(screen.getByText('FICTIONAL approved earlier')).toBeInTheDocument()
+  })
+  it('warns on the other record screens and shows the review record there', async () => {
+    open(`/app/ptw-gas-check?vessel=${techVessel}&permit=${permitId}`, { ...withReview(), actions: [] })
     expect(await screen.findByTestId('simops-head')).toHaveTextContent('1 overlapping permit(s) on this vessel')
+    expect(document.querySelector(`[data-review="${reviewId}"][data-review-state="IN_REVIEW"]`)).not.toBeNull()
+  })
+  it('lets the applicant reference equipment from the register and names an exact match as stronger', async () => {
+    open(`/app/ptw-application?vessel=${techVessel}&permit=${permitId}`, permit({ state: 'DRAFT', stage: 'APPLICATION', canEdit: true, actions: ['CANCEL'], equipment: [], content: { ...content, equipmentIds: null } }))
+    const select = await screen.findByLabelText('Equipment from the register')
+    expect(within(select as HTMLElement).getByRole('option', { name: 'FICTIONAL-PUMP-2 · FICTIONAL pump 2' })).toBeInTheDocument()
+    const user = userEvent.setup()
+    await user.selectOptions(select, id(90))
+    expect(within(screen.getByTestId('equipment-refs')).getByText('FICTIONAL-PUMP-2 · FICTIONAL pump 2')).toBeInTheDocument()
   })
   it('marks overlaps in the register row and the side panel', async () => {
     const register = { ...page, items: [{ ...page.items[0], simopsConflicts: 2, simopsState: 'UNKNOWN' }] }
