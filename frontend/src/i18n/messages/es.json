@@ -13368,6 +13368,7 @@
     "m_7a1e000000000005": "Reward and incentive",
     "m_74b07100cc802c67": "What is missing: an approved notification rule for this vessel. Notification rules are set per vessel in the installation settings by the system administrator and raise notices for maintenance observations that are due or need review. Returns and approvals of records do not appear in this list; records returned to you or waiting for your approval are shown in My inbox and the approval queue.",
     "m_89c5b80bce8a8205": "This record was returned for correction.",
-    "m_3263fac4f3178ee0": "Reason for return"
+    "m_3263fac4f3178ee0": "Reason for return",
+    "m_f15859b65bdb4cde": "This defect is closed. The closure is a recorded human decision; the declaration can no longer be changed."
   }
 }

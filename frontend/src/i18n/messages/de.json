@@ -13368,6 +13368,7 @@
     "m_7a1e000000000005": "Reward and incentive",
     "m_74b07100cc802c67": "Es fehlt: eine freigegebene Benachrichtigungsregel für dieses Schiff. Benachrichtigungsregeln werden je Schiff in den Installationseinstellungen vom Systemadministrator festgelegt und melden fällige oder prüfpflichtige Wartungsbeobachtungen. Rückgaben und Freigaben von Datensätzen erscheinen nicht in dieser Liste; an Sie zurückgegebene oder auf Ihre Freigabe wartende Datensätze stehen in Meinem Eingang und in der Freigabewarteschlange.",
     "m_89c5b80bce8a8205": "Dieser Datensatz wurde zur Korrektur zurückgegeben.",
-    "m_3263fac4f3178ee0": "Rückgabegrund"
+    "m_3263fac4f3178ee0": "Rückgabegrund",
+    "m_f15859b65bdb4cde": "Dieser Mangel ist geschlossen. Die Schließung ist eine erfasste menschliche Entscheidung; die Meldung kann nicht mehr geändert werden."
   }
 }

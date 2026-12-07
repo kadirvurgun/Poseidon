@@ -34,7 +34,10 @@ export function command(form: Form, revision: number): DefectLifecycleCommand {
   return base
 }
 
-export function DefectLifecyclePanel({ vessel, defect, defectRevision, csrf, language }: { vessel: string; defect: string; defectRevision: number; csrf: string; language: AppLocale }) {
+// onStage reports the stage the server returned for a defect, so the declaration form can stop offering edits after a
+// recorded closure (UAT2 T34). The server refuses such edits on its own (defect_closed).
+export function DefectLifecyclePanel({ vessel, defect, defectRevision, csrf, language, onStage }: { vessel: string; defect: string; defectRevision: number; csrf: string; language: AppLocale;
+  onStage?: (defect: string, stage: string | null) => void }) {
   const t = technicalCopy[language]
   const [data, setData] = useState<DefectLifecycle | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [reload, setReload] = useState(0)
   const [form, setForm] = useState<Form | null>(null), [issue, setIssue] = useState<TechnicalIssue>(null), [busy, setBusy] = useState(false)
@@ -45,6 +48,7 @@ export function DefectLifecyclePanel({ vessel, defect, defectRevision, csrf, lan
       .catch(error => { if (!controller.signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
   }, [vessel, defect, defectRevision, reload])
+  useEffect(() => { if (data) onStage?.(data.defectId, data.started ? data.stage : null) }, [data, onStage])
 
   async function run(attempt: TechnicalAttempt) {
     setBusy(true); setIssue(null); setPending(attempt)
@@ -93,7 +97,7 @@ export function DefectLifecyclePanel({ vessel, defect, defectRevision, csrf, lan
       {m.temporary && m.expiresAt && <> · {t.expiresAt}: <DateTimeText value={m.expiresAt}/></>}
       {can.lift && (m.state === 'ACTIVE' || m.state === 'EXPIRED') && <Button variant="outline" size="sm" disabled={busy || !!pending} onClick={() => open('LIFT', m.id)}>{t.lift}</Button>}
     </li>)}</ul>}
-    {data.stage !== 'CLOSED' && data.closeBlockers.length > 0 && <><h3>{t.blockers}</h3><ul>{data.closeBlockers.map(code => <li key={code}>{label(t, 'bl_', code)} · <SystemValue value={code}/></li>)}</ul></>}
+    {data.stage !== 'CLOSED' && data.closeBlockers.length > 0 && <><h3>{t.blockers}</h3><ul>{data.closeBlockers.map(code => <li key={code}>{label(t, 'bl_', code) === code ? <SystemValue value={code}/> : label(t, 'bl_', code)}</li>)}</ul></>}
     <div className="technical-actions" aria-label={t.actions}>
       {can.start && <Button disabled={busy || !!pending} onClick={start}>{t.start}</Button>}
       {can.assess && <Button variant="outline" disabled={busy || !!pending} onClick={() => open('ASSESS')}>{t.assess}</Button>}

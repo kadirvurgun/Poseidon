@@ -99,6 +99,10 @@ public sealed partial class DirectoryWorkspaceTests
         var closed = await TechOk<DefectLifecycleDto>(await Send(c, Lifecycle(defect.Id, "/close"), new DefectLifecycleCommand(effective.Revision, Text: "FICTIONAL returned to service")));
         Assert.Equal(("CLOSED", chief), (closed.Stage, closed.ClosedBy!.Value));
         Assert.Equal(["START", "ASSESS", "SAFEGUARD", "SAFEGUARD", "LIFT", "ACTION", "VERIFY", "EFFECTIVENESS", "CLOSE"], closed.Records.Select(r => r.Kind));
+        // UAT2 T34: after the human closure the declaration is no longer a draft; an edit by its author is refused.
+        TechActor(host.Services, engineer, TechnicalRecordPermissions);
+        await AssertCode(await DefectSend(c, DefectDraft(defect.Id) with { ExpectedVersion = defect.Version,
+            Fields = new() { ["criticality"] = new("Known", "Critical"), ["notes"] = new("Known", "FICTIONAL edit after closure") } }, update: true), HttpStatusCode.Conflict, "defect_closed");
 
         await using var db = Db();
         var actor = new TrustedActor(chief, SeedVessel.TenantId, ["directory.read", "equipment.read", "defect.read"], true, false, []);

@@ -13368,6 +13368,7 @@
     "m_7a1e000000000005": "Ödül, takdir ve teşvik",
     "m_74b07100cc802c67": "Eksik olan: bu gemi için onaylı bir bildirim kuralı. Bildirim kuralları kurulum ayarlarında gemi bazında, sistem yöneticisi tarafından tanımlanır ve bakım gözlemlerinin \"süresi geldi\" ve \"inceleme gerekli\" durumları için uyarı üretir. Kayıt iadeleri ve onaylar bu listeye düşmez; size iade edilen veya onayınızı bekleyen kayıtlar Gelen kutum ve onay kuyruğunda görünür.",
     "m_89c5b80bce8a8205": "Bu kayıt düzeltilmek üzere iade edildi.",
-    "m_3263fac4f3178ee0": "İade gerekçesi"
+    "m_3263fac4f3178ee0": "İade gerekçesi",
+    "m_f15859b65bdb4cde": "Bu arıza kapatıldı. Kapanış kayıtlı bir insan kararıdır; beyan artık değiştirilemez."
   }
 }
