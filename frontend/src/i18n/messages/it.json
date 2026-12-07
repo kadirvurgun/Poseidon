@@ -1753,7 +1753,15 @@
       "cu_STALE": "modificato dal collegamento",
       "cu_UNAVAILABLE": "non disponibile",
       "dc_VERIFY": "Verificato",
-      "dc_RETURN": "Restituito"
+      "dc_RETURN": "Restituito",
+      "equipmentPick": "Choose equipment (optional)",
+      "equipmentNone": "No equipment is registered for this vessel. The link can stay empty; equipment can be chosen once it is added in the equipment hierarchy.",
+      "equipmentUnavailable": "The equipment list could not be read; the link can stay empty for now.",
+      "cannotSave": "To save, correct the following:",
+      "needReportNo": "Enter a report number.",
+      "badReference": "A link field holds a value that is not a valid record ID.",
+      "needPartDescription": "Describe every part line or remove it.",
+      "needMeasurementName": "Name every measurement line or remove it."
     },
     "WorkOrderExecution_tsx_copy": {
       "title": "Esecuzione ed evidenze",

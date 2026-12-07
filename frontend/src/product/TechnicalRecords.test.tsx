@@ -111,4 +111,27 @@ describe('DEV-103 service and engineer report', () => {
     expect(JSON.parse(String(call[1]!.body))).toMatchObject({ decision: 'VERIFY', expectedVersion: 7 })
     expect(window.location.search).toBe(`?id=${techReport}`)
   })
+  // UAT2 T14: equipment is chosen from the vessel's list, and a disabled Save says what is missing.
+  it('offers the vessel equipment by name and names what blocks saving a new report', async () => {
+    const asset = '77777777-7777-4777-8777-777777777777'
+    const fetch = transport((path, init) => {
+      if (path === '/api/v1/service-reports/capabilities') return json({ vesselId: techVessel, canRead: true, canWrite: true, canVerify: false, canLinkWorkOrder: false,
+        canLinkDefect: false, canAttachEvidence: false, measurementResults: [] })
+      if (path === '/api/v1/service-reports' && !init?.method) return json({ items: [], offset: 0, limit: 25, hasMore: false, canWrite: true })
+      if (path === `/api/v1/equipment-hierarchy/${techVessel}`) return json({ complete: true, canWrite: false, canReadHistory: false, items: [{ id: asset, vesselId: techVessel, parentId: null,
+        code: 'SYN-ME', name: 'FICTIONAL main engine', level: 'Equipment', systemFamily: null, equipmentType: null, criticality: null, maker: null, model: null, serialNumber: null,
+        location: null, commissionDate: null, responsibleRoleId: null, notes: null, version: 1, revision: 1, status: 'Active', provenance: 'SyntheticUnverified' }] })
+      return undefined
+    })
+    history.replaceState(null, '', `/app/service-engineer-report/${techVessel}`)
+    render(<ServiceReportWorkspace/>)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'New report' }))
+    expect(await screen.findByRole('option', { name: 'FICTIONAL main engine · SYN-ME' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled()
+    expect(screen.getByText('Enter a report number.')).toBeVisible()
+    await user.type(screen.getByRole('textbox', { name: /Report no/ }), 'FICTIONAL-SR-2')
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled()
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('equipment-hierarchy'))).toBe(true)
+  })
 })

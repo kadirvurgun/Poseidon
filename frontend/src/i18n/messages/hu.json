@@ -1753,7 +1753,15 @@
       "cu_STALE": "a kapcsolás óta módosult",
       "cu_UNAVAILABLE": "nem elérhető",
       "dc_VERIFY": "Ellenőrizve",
-      "dc_RETURN": "Visszaküldve"
+      "dc_RETURN": "Visszaküldve",
+      "equipmentPick": "Choose equipment (optional)",
+      "equipmentNone": "No equipment is registered for this vessel. The link can stay empty; equipment can be chosen once it is added in the equipment hierarchy.",
+      "equipmentUnavailable": "The equipment list could not be read; the link can stay empty for now.",
+      "cannotSave": "To save, correct the following:",
+      "needReportNo": "Enter a report number.",
+      "badReference": "A link field holds a value that is not a valid record ID.",
+      "needPartDescription": "Describe every part line or remove it.",
+      "needMeasurementName": "Name every measurement line or remove it."
     },
     "WorkOrderExecution_tsx_copy": {
       "title": "Végrehajtás és bizonyítékok",

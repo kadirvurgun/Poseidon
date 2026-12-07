@@ -17,6 +17,7 @@ import { SystemValue } from '../components/CodeLabel'
 import { problemText } from './request-problem'
 import { presentTitle } from '../lib/synthetic-text'
 import { navigateTo } from './app-navigation';
+import { snapshot as technicalSnapshot } from './technical-api'
 
 // DEV-103 / T-PMS2-001 Service & Engineer Report (18.01 row 104; 59.04 service-engineer-report).
 // Verification is a human record by a non-author; server state is authoritative and history is immutable.
@@ -98,7 +99,7 @@ function ServiceSurface({ route, language, onLanguage, onNavigate }: { route: Se
         : !loaded ? <p role="status">{t.loading}</p>
         : !route.vessel ? <section className="technical-panel"><p>{t.chooseVessel}</p>{!loaded.vessels?.length ? <p role="status">{t.noVessels}</p> :
             <ul className="technical-list">{loaded.vessels.map(v => <li key={v.id}><Button variant="link" onClick={() => onNavigate('/app/service-engineer-report/' + v.id)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
-        : editor ? <ServiceEditor editor={editor} t={t} busy={busy || offline} caps={caps!} onChange={setEditor} onCancel={() => setEditor(null)} onSave={next => {
+        : editor ? <ServiceEditor vessel={route.vessel} editor={editor} t={t} busy={busy || offline} caps={caps!} onChange={setEditor} onCancel={() => setEditor(null)} onSave={next => {
             const links = { assetId: textOrNull(next.assetId), workOrderId: textOrNull(next.workOrderId), defectIds: guidLines(next.defects), evidenceFileIds: guidLines(next.evidence) }
             if (next.record) command('PUT', '/' + next.record.id, { expectedVersion: next.record.version, content: next.content, links })
             else command('POST', '', { id: next.id, reportNo: next.reportNo, content: next.content, links })
@@ -155,15 +156,30 @@ function ServiceDetail({ record, t, busy, onEdit, onCommand }: { record: Service
   </section>
 }
 
-function ServiceEditor({ editor, t, busy, caps, onChange, onCancel, onSave }: { editor: Editor; t: TechnicalCopy; busy: boolean; caps: ServiceReportCapabilities;
+// UAT2 T14: equipment was linked by typing a raw UUID and Save stayed silently disabled. The equipment of the vessel is
+// offered as a list (name and code), and a disabled Save names what is still wrong.
+type EquipmentChoice = { state: 'loading' } | { state: 'ok'; items: { id: string; text: string }[] } | { state: 'failed' }
+function useEquipmentChoices(vessel: string): EquipmentChoice {
+  const [choice, setChoice] = useState<EquipmentChoice>({ state: 'loading' })
+  useEffect(() => {
+    const c = new AbortController()
+    technicalSnapshot(vessel, c.signal).then(s => setChoice({ state: 'ok', items: s.items.map(a => ({ id: a.id, text: [a.name, a.code].filter(Boolean).join(' · ') || a.level }))
+      .sort((a, b) => a.text.localeCompare(b.text)) }), () => { if (!c.signal.aborted) setChoice({ state: 'failed' }) })
+    return () => c.abort()
+  }, [vessel])
+  return choice
+}
+function ServiceEditor({ vessel, editor, t, busy, caps, onChange, onCancel, onSave }: { vessel: string; editor: Editor; t: TechnicalCopy; busy: boolean; caps: ServiceReportCapabilities;
   onChange: (value: Editor) => void; onCancel: () => void; onSave: (value: Editor) => void }) {
-  const c = editor.content
+  const c = editor.content, equipment = useEquipmentChoices(vessel)
   const set = (patch: Partial<ServiceReportContent>) => onChange({ ...editor, content: { ...c, ...patch } })
   const text = (key: 'serviceProvider' | 'engineerName' | 'reasonScope' | 'workPerformed' | 'defectsFound' | 'recommendations', multiline = false) =>
     multiline ? <textarea rows={3} maxLength={4000} value={c[key] ?? ''} onChange={e => set({ [key]: textOrNull(e.target.value) })}/>
       : <input maxLength={200} value={c[key] ?? ''} onChange={e => set({ [key]: textOrNull(e.target.value) })}/>
   const ids = [editor.assetId, editor.workOrderId].filter(Boolean).concat(guidLines(editor.defects), guidLines(editor.evidence))
-  const valid = (editor.record || editor.reportNo.trim().length > 0) && ids.every(isGuid) && c.parts.every(p => p.description.trim()) && c.measurements.every(m => m.name.trim())
+  const problems = [...!editor.record && !editor.reportNo.trim() ? [t.needReportNo] : [], ...ids.every(isGuid) ? [] : [t.badReference],
+    ...c.parts.every(p => p.description.trim()) ? [] : [t.needPartDescription], ...c.measurements.every(m => m.name.trim()) ? [] : [t.needMeasurementName]]
+  const valid = problems.length === 0
   return <form className="technical-panel" aria-label={editor.record ? t.edit : t.srNew} onSubmit={e => { e.preventDefault(); if (valid) onSave(editor) }}>
     {!editor.record && <TechnicalField label={t.reportNo}><input maxLength={50} value={editor.reportNo} onChange={e => onChange({ ...editor, reportNo: e.target.value })}/></TechnicalField>}
     <TechnicalField label={t.provider}>{text('serviceProvider')}</TechnicalField>
@@ -190,10 +206,16 @@ function ServiceEditor({ editor, t, busy, caps, onChange, onCancel, onSave }: { 
     <TechnicalField label={t.recommendations}>{text('recommendations', true)}</TechnicalField>
     <TechnicalField label={t.nextActionDue}><input type="date" value={c.nextActionDue ?? ''} onChange={e => set({ nextActionDue: e.target.value || null })}/></TechnicalField>
     <h3>{t.links}</h3>
-    <TechnicalField label={t.equipmentId}><input value={editor.assetId} onChange={e => onChange({ ...editor, assetId: e.target.value.trim().toLowerCase() })}/></TechnicalField>
+    <TechnicalField label={t.equipmentId}><select value={editor.assetId} aria-busy={equipment.state === 'loading'} onChange={e => onChange({ ...editor, assetId: e.target.value })}>
+      <option value="">{t.equipmentPick}</option>
+      {equipment.state === 'ok' && equipment.items.map(a => <option key={a.id} value={a.id}>{a.text}</option>)}
+      {editor.assetId && !(equipment.state === 'ok' && equipment.items.some(a => a.id === editor.assetId)) && <option value={editor.assetId}>{editor.assetId}</option>}</select>
+      {equipment.state === 'ok' && equipment.items.length === 0 && <small role="note">{t.equipmentNone}</small>}
+      {equipment.state === 'failed' && <small role="note">{t.equipmentUnavailable}</small>}</TechnicalField>
     {caps.canLinkWorkOrder && <TechnicalField label={t.workOrderId}><input value={editor.workOrderId} onChange={e => onChange({ ...editor, workOrderId: e.target.value.trim().toLowerCase() })}/></TechnicalField>}
     {caps.canLinkDefect && <TechnicalField label={t.defectIds}><textarea rows={2} value={editor.defects} onChange={e => onChange({ ...editor, defects: e.target.value })}/></TechnicalField>}
     {caps.canAttachEvidence && <TechnicalField label={t.evidenceIds} hint={t.evidenceUnverified}><textarea rows={2} value={editor.evidence} onChange={e => onChange({ ...editor, evidence: e.target.value })}/></TechnicalField>}
+    {!valid && <div role="status" data-state="cannot-save"><p>{t.cannotSave}</p><ul>{problems.map(p => <li key={p}>{p}</li>)}</ul></div>}
     <div className="technical-actions"><Button type="submit" disabled={busy || !valid}>{t.save}</Button><Button variant="outline" disabled={busy} onClick={onCancel}>{t.cancel}</Button></div>
   </form>
 }

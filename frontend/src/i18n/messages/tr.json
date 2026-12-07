@@ -1753,7 +1753,15 @@
       "cu_STALE": "bağlandıktan sonra değişti",
       "cu_UNAVAILABLE": "kullanılamıyor",
       "dc_VERIFY": "Doğrulandı",
-      "dc_RETURN": "İade edildi"
+      "dc_RETURN": "İade edildi",
+      "equipmentPick": "Ekipman seçin (isteğe bağlı)",
+      "equipmentNone": "Bu gemide kayıtlı ekipman yok. Bağlantı boş bırakılabilir; ekipman, Ekipman ağacında eklendikten sonra seçilebilir.",
+      "equipmentUnavailable": "Ekipman listesi okunamadı; bağlantı şimdilik boş bırakılabilir.",
+      "cannotSave": "Kaydetmek için şunları düzeltin:",
+      "needReportNo": "Rapor numarası girin.",
+      "badReference": "Bağlantı alanlarındaki kimlik geçerli bir kayıt kimliği değil.",
+      "needPartDescription": "Her parça satırına açıklama yazın veya satırı kaldırın.",
+      "needMeasurementName": "Her ölçüm satırına ad yazın veya satırı kaldırın."
     },
     "WorkOrderExecution_tsx_copy": {
       "title": "Uygulama ve kanıt",

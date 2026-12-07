@@ -1753,7 +1753,15 @@
       "cu_STALE": "seit der Verknüpfung geändert",
       "cu_UNAVAILABLE": "nicht verfügbar",
       "dc_VERIFY": "Verifiziert",
-      "dc_RETURN": "Zurückgegeben"
+      "dc_RETURN": "Zurückgegeben",
+      "equipmentPick": "Ausrüstung wählen (optional)",
+      "equipmentNone": "Für dieses Schiff ist keine Ausrüstung erfasst. Die Verknüpfung kann leer bleiben; Ausrüstung kann gewählt werden, sobald sie in der Ausrüstungshierarchie angelegt ist.",
+      "equipmentUnavailable": "Die Ausrüstungsliste konnte nicht gelesen werden; die Verknüpfung kann vorerst leer bleiben.",
+      "cannotSave": "Zum Speichern bitte Folgendes korrigieren:",
+      "needReportNo": "Berichtsnummer eingeben.",
+      "badReference": "Ein Verknüpfungsfeld enthält keine gültige Datensatz-ID.",
+      "needPartDescription": "Jede Teilezeile beschreiben oder entfernen.",
+      "needMeasurementName": "Jede Messzeile benennen oder entfernen."
     },
     "WorkOrderExecution_tsx_copy": {
       "title": "Ausführung und Nachweise",
