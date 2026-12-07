@@ -107,9 +107,10 @@ public sealed partial class DirectoryWorkspaceTests
         // qualification review open and decision.
         // REWARD-INCENTIVE-20261207 adds 14: rubric and catalog create/draft/command (6), program reward settings, rubric review open/command,
         // ledger reversal, award create/command and appeal create/command.
-        Assert.Equal(546, observed.Count);
-        Assert.Equal(531, observed.Count(x => x.IsCritical));
-        Assert.Equal(556, S1SecurityContract.CriticalOperationIds.Count);
+        // UAT2-DEFS-T02 adds 1 (risk method draft correction); UAT3-PTW adds 1 (SIMOPS overlap review).
+        Assert.Equal(548, observed.Count);
+        Assert.Equal(533, observed.Count(x => x.IsCritical));
+        Assert.Equal(558, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(15, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");
