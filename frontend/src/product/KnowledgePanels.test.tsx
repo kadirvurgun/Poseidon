@@ -17,8 +17,9 @@ const measured = (patch: object = {}) => ({ id: record, version: 3, measure: 'TA
   ruleRevision: 2, currentRule: true, state: 'RECORDED', actorId: actor, actorIsYou: false, savedAt: at, reviewedBy: null, reviewedAt: null, reviewReason: null, canReview: true, replaces: null, replaceReason: null, ...patch })
 const compared = (patch: object = {}) => ({ measure: 'TASK_SUCCESS', definition: 'FICTIONAL definition', mode: 'SHIP', unit: 'PERCENT', baselineId: null, baseline: null, baselineSample: null, currentId: record, current: 90, currentSample: 10, state: 'NOT_MEASURED', delta: null, baselineReplaced: null, currentReplaced: null, ...patch })
 const value = (patch: object = {}) => ({ method: { rule: rule('CUSTOMER_VALUE_METHOD', { items: [defined('TASK_SUCCESS'), defined('EVIDENCE_SEARCH_TIME')] }), minimumSample: 5, periodMonths: 1 }, results: [compared()], measurements: [measured()], truncated: false, modes: ['SHIP'], canMeasure: true, canReview: true, ...patch })
-const status = (patch: object = {}) => ({ rule: rule('COPILOT_USE_RULE', { acceptableAreas: ['DOCUMENTS'] }), groups: ['DOCUMENTS'], provider: 'ANTHROPIC', model: 'claude-opus-5-5', missingSetting: null, blocker: null, questionsPerHour: 30, maxQuestion: 2000, ...patch })
-const answer = (patch: object = {}) => ({ status: 'ANSWER', provider: 'ANTHROPIC', model: 'claude-opus-5-5', claims: [{ text: '<b>FICTIONAL</b> answer', quotes: [{ source: 0, text: 'FICTIONAL recorded words' }] }], sources: [{ group: 'DOCUMENTS', kind: 'ControlledDocument', title: 'FICTIONAL procedure', vesselId: null, recordedAt: at, href: '/app/document-compare/x?document=y' }],
+const status = (patch: object = {}) => ({ rule: rule('COPILOT_USE_RULE', { acceptableAreas: ['DOCUMENTS'] }), groups: ['DOCUMENTS'], provider: 'ANTHROPIC', model: 'claude-opus-5-5', missingSetting: null, blocker: null, questionsPerHour: 30, maxQuestion: 2000,
+  modelSource: 'SERVER_DEFAULT', ruleModel: null, models: ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'], ...patch })
+const answer = (patch: object = {}) => ({ status: 'ANSWER', provider: 'ANTHROPIC', model: 'claude-opus-5-5', modelSource: 'SERVER_DEFAULT', claims: [{ text: '<b>FICTIONAL</b> answer', quotes: [{ source: 0, text: 'FICTIONAL recorded words' }] }], sources: [{ group: 'DOCUMENTS', kind: 'ControlledDocument', title: 'FICTIONAL procedure', vesselId: null, recordedAt: at, href: '/app/document-compare/x?document=y' }],
   recordsUsed: 3, recordsLimited: true, omitted: false, ruleRevision: 2, answeredAt: at, ...patch })
 
 let replies: Record<string, unknown>, posts: Record<string, () => Response>, sent: { path: string; body: Record<string, unknown> }[]
@@ -97,18 +98,18 @@ it('lets only another person review a measurement and cannot confirm one without
 })
 
 it('names the server setting that is missing and keeps the question closed', async () => {
-  replies = { copilot: status({ provider: null, model: null, missingSetting: 'Copilot:Enabled', blocker: 'copilot_not_configured' }) }; const first = render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
+  replies = { copilot: status({ provider: null, model: null, modelSource: null, missingSetting: 'Copilot:Enabled', blocker: 'copilot_not_configured' }) }; const first = render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
   expect(await screen.findByText(/This server setting is missing: Copilot__Enabled/)).toBeInTheDocument(); expect(screen.queryByLabelText('Question')).toBeNull(); first.unmount()
   replies = { copilot: status({ missingSetting: 'Copilot:ApiKeyReference:VALUE', blocker: 'copilot_not_configured' }) }; render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
   expect(await screen.findByText(/Copilot__ApiKeyReference is there, but/)).toBeInTheDocument()
 })
 
 it('says who opens closed answers and where, and never offers to approve a model itself', async () => {
-  replies = { copilot: status({ rule: null, provider: null, model: null, blocker: 'rule_not_approved' }) }; const first = render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
+  replies = { copilot: status({ rule: null, provider: null, model: null, modelSource: null, blocker: 'rule_not_approved' }) }; const first = render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
   const closed = await screen.findByText(/Answers are closed: the company has no approved rule for the assistant/); expect(closed.closest('[data-blocker]')).toHaveAttribute('data-blocker', 'rule_not_approved')
   expect(closed).toHaveTextContent(/another person with the approval right approves it/); expect(screen.queryByLabelText('Question')).toBeNull(); expect(screen.queryByRole('button', { name: /approve/i })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Open company rules' })); expect(go).toHaveBeenCalledWith('/app/tenant-configuration/rules'); first.unmount()
-  replies = { copilot: status({ provider: null, model: null, missingSetting: 'Copilot:Enabled', blocker: 'copilot_not_configured' }) }; render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
+  replies = { copilot: status({ provider: null, model: null, modelSource: null, missingSetting: 'Copilot:Enabled', blocker: 'copilot_not_configured' }) }; render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
   // The server setting name is a technical detail behind a summary, not the message.
   expect(await screen.findByText(/is set up on this server. The system administrator/)).toBeInTheDocument(); expect(screen.getByText('Technical detail').tagName).toBe('SUMMARY')
 })
@@ -123,11 +124,11 @@ it('labels an AI answer, shows it as text and opens the source by the link of th
 })
 
 it('says that there is no answer, labels the test service and refuses an answer without a source', async () => {
-  replies = { copilot: status({ provider: 'TEST_EXTRACT', model: null }) }; posts['copilot/answers'] = () => json(answer({ status: 'ABSTAIN', provider: 'TEST_EXTRACT', model: null, claims: [], sources: [] })); render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
+  replies = { copilot: status({ provider: 'TEST_EXTRACT', model: null, modelSource: null }) }; posts['copilot/answers'] = () => json(answer({ status: 'ABSTAIN', provider: 'TEST_EXTRACT', model: null, modelSource: null, claims: [], sources: [] })); render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
   fireEvent.change(await screen.findByLabelText('Question'), { target: { value: 'FICTIONAL question' } }); const ask = screen.getByRole('button', { name: 'Ask' }); await waitFor(() => expect(ask).toBeEnabled()); fireEvent.click(ask)
   expect(await screen.findByText('No answer with a source was found in your records.')).toBeInTheDocument(); expect(screen.getByText(/Test service, no AI/)).toBeInTheDocument(); expect(screen.queryByText(/external AI service/)).toBeNull()
   // An answer that was taken away has its own reason, and a page never shows a part of it.
-  const gone = answer({ status: 'ABSTAIN', provider: 'TEST_EXTRACT', model: null, claims: [], sources: [], omitted: true }); posts['copilot/answers'] = () => json(gone); fireEvent.click(ask)
+  const gone = answer({ status: 'ABSTAIN', provider: 'TEST_EXTRACT', model: null, modelSource: null, claims: [], sources: [], omitted: true }); posts['copilot/answers'] = () => json(gone); fireEvent.click(ask)
   expect(await screen.findByText(/^The answer is not shown, because a part of it had no source/)).toBeInTheDocument(); expect(screen.queryByText('No answer with a source was found in your records.')).toBeNull()
   posts['copilot/answers'] = () => json(answer({ omitted: true })); fireEvent.click(ask); expect(await screen.findByRole('alert')).toBeInTheDocument(); expect(screen.queryByText('<b>FICTIONAL</b> answer')).toBeNull()
   posts['copilot/answers'] = () => json(gone); fireEvent.click(ask); expect(await screen.findByText(/^The answer is not shown/)).toBeInTheDocument(); expect(screen.queryByRole('alert')).toBeNull()
@@ -135,4 +136,22 @@ it('says that there is no answer, labels the test service and refuses an answer 
   posts['copilot/answers'] = () => json({ code: 'request_limit' }, 429); fireEvent.click(ask); expect(await screen.findByText(/The limit is 30 per hour/)).toBeInTheDocument()
   posts['copilot/answers'] = () => json({ code: 'copilot_busy' }, 429); fireEvent.click(ask); expect(await screen.findByText(/already answering other questions/)).toBeInTheDocument()
   posts['copilot/answers'] = () => json({ code: 'copilot_company_limit' }, 429); fireEvent.click(ask); expect(await screen.findByText(/Your company has reached its limit/)).toBeInTheDocument()
+})
+
+// UAT5-COPILOT-MODEL: the page names the service, the model in effect and why; a model the server no longer offers is named with the server default that answers instead.
+it('shows the model in use and whether the company rule or the server default chose it', async () => {
+  replies = { copilot: status({ model: 'claude-sonnet-5-5', modelSource: 'RULE', ruleModel: 'claude-sonnet-5-5' }) }; const first = render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
+  const chosen = await screen.findByText('claude-sonnet-5-5'); expect(chosen.closest('[data-model-source]')).toHaveAttribute('data-model-source', 'RULE'); expect(screen.getByText(/chosen by the company rule/)).toBeInTheDocument()
+  expect(screen.getByText('Model in use')).toBeInTheDocument(); expect(screen.getByText('Claude from Anthropic (external AI service)')).toBeInTheDocument(); first.unmount()
+  replies = { copilot: status({ model: 'claude-opus-5-5', modelSource: 'RULE_MODEL_UNAVAILABLE', ruleModel: 'claude-haiku-5-5', models: ['claude-opus-5-5'] }) }; const second = render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
+  expect(await screen.findByText('server default: the server no longer offers the model claude-haiku-5-5 of the company rule')).toBeInTheDocument(); expect(screen.getByText('claude-opus-5-5')).toBeInTheDocument(); second.unmount()
+  replies = { copilot: status() }; const third = render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
+  expect(await screen.findByText(/server default: the company rule chooses no model/)).toBeInTheDocument(); third.unmount()
+  // The built-in test service has no model: no model line at all.
+  replies = { copilot: status({ provider: 'TEST_EXTRACT', model: null, modelSource: null, models: [] }) }; render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
+  expect(await screen.findByText(/Answer service/)).toBeInTheDocument(); expect(screen.queryByText('Model in use')).toBeNull()
+})
+it('refuses a status that names a model without its reason', async () => {
+  replies = { copilot: status({ modelSource: null }) }; render(<CopilotPanel ask vessel={null} language="en" onNavigate={go}/>)
+  expect(await screen.findByRole('alert')).toBeInTheDocument(); expect(screen.queryByText('Model in use')).toBeNull()
 })

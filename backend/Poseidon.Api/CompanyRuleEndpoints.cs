@@ -14,7 +14,9 @@ public sealed record CompanyRuleDecisionCommand([property: JsonRequired] uint Ex
 
 public sealed record CompanyRuleDto(Guid Id, string Kind, long Revision, uint Version, string State, CompanyRuleContent Content, string Hash, string[] Missing, Guid? ActorId, DateTimeOffset SavedAt, string Provenance,
     Guid? ApprovedBy, DateTimeOffset? ApprovedAt, string? ApprovalReason, DateTimeOffset? EndedAt, string? EndReason, bool CanEdit, bool CanApprove, bool CanWithdraw);
-public sealed record CompanyRuleListDto(CompanyRuleDto[] Items, ReviewPersonDto[] People, string[] Roles, bool CanDraft, bool CanApprove);
+// The answer service the server is configured for and the models a COPILOT_USE_RULE may choose; DefaultModel is used when the rule chooses none.
+public sealed record CopilotCatalogueDto(string? Provider, string[] Models, string? DefaultModel);
+public sealed record CompanyRuleListDto(CompanyRuleDto[] Items, ReviewPersonDto[] People, string[] Roles, bool CanDraft, bool CanApprove, CopilotCatalogueDto Copilot);
 // What an operational record shows of the rule it works with: always one approved version, with its number.
 public sealed record CompanyRuleRefDto(Guid Id, string Kind, long Revision, string State, string Title, string Basis, RuleItem[] Items, string[] AcceptableAreas, int? ValidityMinutes, bool? RequireDeparture, DateTimeOffset ApprovedAt);
 
@@ -33,7 +35,7 @@ public static class CompanyRuleEndpoints
         g.MapGet("", (HttpContext h, PoseidonDbContext db) => List(h, db)).WithName("CompanyRuleList").Produces<CompanyRuleListDto>();
         g.MapPost("", (HttpContext h, PoseidonDbContext db) => RiskCommands.Run<CompanyRuleCommand>(h, db, "CompanyRuleSave", Command, false, null, null, (a, _) => CanDraft(h, a), c => c.Id, c => Save(c, h), Fresh(h)))
             .WithName("CompanyRuleSave").Accepts<CompanyRuleCommand>("application/json").Produces<CompanyRuleDto>();
-        g.MapPost("/{id:guid}/decision", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<CompanyRuleDecisionCommand>(h, db, "CompanyRuleDecide", Command, false, id, null, (a, _) => CanApprove(h, a), _ => id, Decide, Fresh(h)))
+        g.MapPost("/{id:guid}/decision", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<CompanyRuleDecisionCommand>(h, db, "CompanyRuleDecide", Command, false, id, null, (a, _) => CanApprove(h, a), _ => id, c => Decide(c, h), Fresh(h)))
             .WithName("CompanyRuleDecide").Accepts<CompanyRuleDecisionCommand>("application/json").Produces<CompanyRuleDto>().Produces<RiskFailure>(422);
     }
 
@@ -53,6 +55,7 @@ public static class CompanyRuleEndpoints
         var cmd = c.Command; if (cmd.Id == Guid.Empty || !CompanyRulePolicy.ValidDraft(cmd.Kind, cmd.Content)) return RiskOutcome.Fail(400, "invalid_request");
         var members = ManagementReviewEndpoints.People(h, c.Actor.TenantId).Select(p => p.Id).ToHashSet();
         if (cmd.Content.Mandates.Any(m => m.PersonId is { } p && !members.Contains(p))) return RiskOutcome.Fail(422, "person_unavailable");
+        if (!ModelAvailable(h, cmd.Content)) return RiskOutcome.Fail(409, "copilot_model_unavailable");
         var row = await c.Db.CompanyRules.SingleOrDefaultAsync(r => r.Id == cmd.Id, c.Ct);
         if (row == null ? cmd.ExpectedVersion != null : row.Kind != cmd.Kind || row.Version != cmd.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
         if (row != null && row.State != CompanyRulePolicy.Draft) return RiskOutcome.Fail(409, "invalid_state");
@@ -73,7 +76,7 @@ public static class CompanyRuleEndpoints
         return RiskOutcome.Ok(row.Id, row.Revision);
     }
 
-    private static async Task<RiskOutcome> Decide(RiskContext<CompanyRuleDecisionCommand> c)
+    private static async Task<RiskOutcome> Decide(RiskContext<CompanyRuleDecisionCommand> c, HttpContext h)
     {
         var cmd = c.Command; var row = await c.Db.CompanyRules.SingleOrDefaultAsync(r => r.Id == c.RouteId, c.Ct); if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
         if (row.Version != cmd.ExpectedVersion || row.Hash != cmd.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
@@ -83,6 +86,8 @@ public static class CompanyRuleEndpoints
         if (cmd.Decision == "WITHDRAW") End(row, CompanyRulePolicy.Withdrawn);
         else
         {
+            // The catalogue of the server can have changed since the draft was saved.
+            if (!ModelAvailable(h, Content(row))) return RiskOutcome.Fail(409, "copilot_model_unavailable");
             // The earlier version ends first, so that a kind never has two approved versions.
             if (await c.Db.CompanyRules.SingleOrDefaultAsync(r => r.Kind == row.Kind && r.State == CompanyRulePolicy.Approved, c.Ct) is { } before) { End(before, CompanyRulePolicy.Superseded); await c.Db.SaveChangesAsync(c.Ct); }
             row.State = CompanyRulePolicy.Approved; row.ApprovedBy = c.Actor.Id; row.ApprovedAt = c.Now; row.ApprovalReason = cmd.Reason;
@@ -91,6 +96,11 @@ public static class CompanyRuleEndpoints
         return RiskOutcome.Ok(row.Id, row.Revision);
         void End(CompanyRule r, string state) { r.State = state; r.EndedBy = c.Actor.Id; r.EndedAt = c.Now; r.EndReason = cmd.Reason; }
     }
+
+    // A model chosen by the rule must be one of the configured service; otherwise the answers would silently use another one.
+    private static bool ModelAvailable(HttpContext h, CompanyRuleContent content) => content.Model == null || h.RequestServices.GetRequiredService<CopilotSettings>().Catalogue.Contains(content.Model);
+    private static CopilotCatalogueDto Catalogue(HttpContext h)
+    { var s = h.RequestServices.GetRequiredService<CopilotSettings>(); return new(s.Provider, s.Catalogue, s.Provider == CopilotPolicy.Anthropic ? s.Model : null); }
 
     private static CompanyRuleDto Dto(HttpContext h, TrustedActor a, CompanyRule r)
     {
@@ -111,6 +121,6 @@ public static class CompanyRuleEndpoints
         if (!ParameterEndpoints.Can(a, CompanyRulePolicy.ReadPermission) || db.TenantId != a!.TenantId) return await RiskCommands.Fail(h, Read, 403, "permission_denied");
         var rows = await db.CompanyRules.AsNoTracking().OrderByDescending(r => r.State == CompanyRulePolicy.Approved || r.State == CompanyRulePolicy.Draft).ThenBy(r => r.Kind).ThenByDescending(r => r.Revision).Take(Limit).ToArrayAsync(h.RequestAborted);
         await RiskCommands.Audit(h, Read, "Success");
-        return Results.Json(new CompanyRuleListDto([.. rows.Select(r => Dto(h, a, r))], ManagementReviewEndpoints.People(h, a.TenantId), MembershipRoleBundles.Codes, CanDraft(h, a), CanApprove(h, a)), RiskCommands.Json);
+        return Results.Json(new CompanyRuleListDto([.. rows.Select(r => Dto(h, a, r))], ManagementReviewEndpoints.People(h, a.TenantId), MembershipRoleBundles.Codes, CanDraft(h, a), CanApprove(h, a), Catalogue(h)), RiskCommands.Json);
     }
 }

@@ -13,7 +13,7 @@ const start = async () => {
     const path = String(input).replace(/^.*\/api\/v1\//, ''), json = (v: unknown) => new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json' } })
     if (path === 'auth/session') return json(session)
     if (init?.method === 'POST') { sent.push({ path, body: JSON.parse(String(init.body)) }); return json({ id: person, revision: 1, version: 1, replayed: false }) }
-    return json({ items: [], people: [], roles: [], canDraft: true, canApprove: false })
+    return json({ items: [], people: [], roles: [], canDraft: true, canApprove: false , copilot: { provider: 'TEST_EXTRACT', models: [], defaultModel: null } })
   }))
   render(<CompanyRulesPanel language="en" user={session as unknown as Session} offline={false}/>); return sent
 }
@@ -35,7 +35,7 @@ it('enters a port list with codes and names only and refuses a repeated or malfo
     const path = String(input).replace(/^.*\/api\/v1\//, ''), json = (v: unknown) => new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json' } })
     if (path === 'auth/session') return json(session)
     if (init?.method === 'POST') { sent.push({ path, body: JSON.parse(String(init.body)) }); return json({ id: person, revision: 1, version: 1, replayed: false }) }
-    return json({ items: [], people: [], roles: [], canDraft: true, canApprove: false })
+    return json({ items: [], people: [], roles: [], canDraft: true, canApprove: false , copilot: { provider: 'TEST_EXTRACT', models: [], defaultModel: null } })
   }))
   render(<CompanyRulesPanel language="en" user={session as unknown as Session} offline={false}/>)
   await openKind('Port list'); expect(screen.getByTestId('company-rule-detail')).toBeInTheDocument()
@@ -59,7 +59,7 @@ const list = async (items: unknown[]) => {
   await changeAppLanguage('en', false); const person = '22222222-2222-4222-8222-222222222222', session = { authenticated: true, canRead: true, actorId: person, tenantId: person, csrfToken: 'synthetic-only' }
   vi.stubGlobal('fetch', vi.fn(async (input: string) => {
     const path = String(input).replace(/^.*\/api\/v1\//, ''), json = (v: unknown) => new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json' } })
-    return path === 'auth/session' ? json(session) : json({ items, people: [], roles: [], canDraft: true, canApprove: true })
+    return path === 'auth/session' ? json(session) : json({ items, people: [], roles: [], canDraft: true, canApprove: true , copilot: { provider: 'TEST_EXTRACT', models: [], defaultModel: null } })
   }))
   return render(<CompanyRulesPanel language="en" user={session as unknown as Session} offline={false}/>)
 }
@@ -81,3 +81,44 @@ it('loads the idea criteria with the anonymous-submission choice together with t
   expect(await screen.findByText('FICTIONAL port list', { exact: false })).toBeInTheDocument()
   expect(screen.queryByRole('alert')).toBeNull()
 })
+
+// UAT5-COPILOT-MODEL: the assistant rule offers exactly the models of the configured service and "server default"; a chosen model is sent with the draft.
+const copilotList = async (catalogue: object, items: unknown[] = []) => {
+  await changeAppLanguage('en', false); const sent: { path: string; body: Record<string, unknown> }[] = [], person = '22222222-2222-4222-8222-222222222222', session = { authenticated: true, canRead: true, actorId: person, tenantId: person, csrfToken: 'synthetic-only' }
+  vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
+    const path = String(input).replace(/^.*\/api\/v1\//, ''), json = (v: unknown) => new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json' } })
+    if (path === 'auth/session') return json(session)
+    if (init?.method === 'POST') { sent.push({ path, body: JSON.parse(String(init.body)) }); return json({ id: person, revision: 1, version: 1, replayed: false }) }
+    return json({ items, people: [], roles: [], canDraft: true, canApprove: true, copilot: catalogue })
+  }))
+  render(<CompanyRulesPanel language="en" user={session as unknown as Session} offline={false}/>); return sent
+}
+const anthropic = { provider: 'ANTHROPIC', models: ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'], defaultModel: 'claude-opus-5-5' }
+it('offers the models of the configured answer service and sends the chosen one', async () => {
+  const sent = await copilotList(anthropic); await openKind('Rule for using the assistant')
+  const form = await screen.findByRole('form', { name: 'Enter a new version: Rule for using the assistant', hidden: true }), select = within(form).getByLabelText('Model of the answer service') as HTMLSelectElement
+  expect([...select.options].map(o => o.textContent)).toEqual(['Server default (claude-opus-5-5)', 'claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5']); expect(select.value).toBe('')
+  fireEvent.change(select, { target: { value: 'claude-sonnet-5-5' } }); fireEvent.submit(form)
+  await waitFor(() => expect(sent[0]?.body).toMatchObject({ kind: 'COPILOT_USE_RULE', content: { model: 'claude-sonnet-5-5' } }))
+})
+it('keeps the server default as null and names a missing catalogue', async () => {
+  const sent = await copilotList({ provider: 'TEST_EXTRACT', models: [], defaultModel: null }); await openKind('Rule for using the assistant')
+  const form = await screen.findByRole('form', { name: 'Enter a new version: Rule for using the assistant', hidden: true }), select = within(form).getByLabelText('Model of the answer service') as HTMLSelectElement
+  expect([...select.options].map(o => o.textContent)).toEqual(['Server default']); expect(within(form).getByText(/has no models to choose from/)).toBeInTheDocument(); fireEvent.submit(form)
+  await waitFor(() => expect(sent).toHaveLength(1)); expect((sent[0].body.content as Record<string, unknown>).model ?? null).toBeNull()
+})
+it('marks a model of an approved rule that the server no longer offers and does not save it again', async () => {
+  const approved = example({ kind: 'COPILOT_USE_RULE', state: 'APPROVED', provenance: 'UserDeclaredUnverified', actorId: '77777777-7777-4777-8777-777777777777', approvedBy: '88888888-8888-4888-8888-888888888888', approvedAt: '2026-12-05T11:00:00Z',
+    approvalReason: 'FICTIONAL reason', canEdit: false, content: { ...content, items: [], title: 'FICTIONAL assistant rule', acceptableAreas: ['LEARNING'], requiredInputs: ['ANTHROPIC'], model: 'claude-haiku-5-5' } })
+  const sent = await copilotList({ ...anthropic, models: ['claude-opus-5-5'] }, [approved]); await openKind('Rule for using the assistant')
+  const detail = await screen.findByTestId('company-rule-detail'); expect(within(detail).getAllByText('no longer offered by the server')[0].closest('[data-state]')).toHaveAttribute('data-state', 'model-unavailable')
+  const form = within(detail).getByRole('form', { name: 'Enter a new version: Rule for using the assistant', hidden: true }), select = within(form).getByLabelText('Model of the answer service') as HTMLSelectElement
+  expect(select.value).toBe('claude-haiku-5-5'); expect(select).toHaveAttribute('aria-invalid', 'true'); expect(within(form).getByRole('button', { name: 'Save draft', hidden: true })).toBeDisabled()
+  fireEvent.change(select, { target: { value: '' } }); fireEvent.submit(form); await waitFor(() => expect(sent).toHaveLength(1)); expect((sent[0].body.content as Record<string, unknown>).model).toBeNull()
+})
+it('refuses a list without the catalogue of the answer service', async () => {
+  await changeAppLanguage('en', false); const person = '22222222-2222-4222-8222-222222222222', session = { authenticated: true, canRead: true, actorId: person, tenantId: person, csrfToken: 'synthetic-only' }
+  vi.stubGlobal('fetch', vi.fn(async (input: string) => { const path = String(input).replace(/^.*\/api\/v1\//, ''); return new Response(JSON.stringify(path === 'auth/session' ? session : { items: [], people: [], roles: [], canDraft: true, canApprove: true }), { headers: { 'Content-Type': 'application/json' } }) }))
+  render(<CompanyRulesPanel language="en" user={session as unknown as Session} offline={false}/>); expect(await screen.findByRole('alert')).toBeInTheDocument()
+})
+

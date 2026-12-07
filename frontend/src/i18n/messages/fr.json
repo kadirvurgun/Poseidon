@@ -7513,7 +7513,13 @@
       "gridAll": "All",
       "gridMissing": "Not configured",
       "gridWaiting": "Draft waiting",
-      "gridNone": "None"
+      "gridNone": "None",
+      "model": "Model of the answer service",
+      "serverDefault": "Server default",
+      "serverDefaultNamed": "Server default ({{model}})",
+      "modelUnavailable": "no longer offered by the server",
+      "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
+      "noModels": "The answer service of this server has no models to choose from. The server default is used."
     },
     "HrRule_tsx_copy": {
       "settings": "Paramètres",
@@ -7761,7 +7767,11 @@
       "closedRule": "Les réponses sont fermées : l'entreprise n'a pas de règle approuvée pour l'assistant. Un administrateur ayant le droit de brouillon saisit la règle dans Configuration du locataire › Règles de l'entreprise (domaines d'enregistrements lisibles et service de réponse autorisé) ; une autre personne ayant le droit d'approbation l'approuve. Cette approbation est une décision humaine ; POSEIDON ne la donne jamais lui-même.",
       "closedService": "Les réponses sont fermées : aucun service de réponse (fournisseur et modèle) n'est configuré sur ce serveur. L'administrateur système le configure dans les paramètres du serveur ; la règle de l'entreprise doit aussi autoriser ce service.",
       "closedProvider": "Les réponses sont fermées : la règle approuvée de l'entreprise n'autorise pas le service de réponse de ce serveur. Un administrateur ayant le droit de brouillon saisit une nouvelle version qui l'autorise dans Règles de l'entreprise ; une autre personne ayant le droit d'approbation l'approuve.",
-      "technicalDetail": "Détail technique"
+      "technicalDetail": "Détail technique",
+      "modelInEffect": "Model in use",
+      "ms_RULE": "chosen by the company rule",
+      "ms_SERVER_DEFAULT": "server default: the company rule chooses no model",
+      "ms_RULE_MODEL_UNAVAILABLE": "server default: the server no longer offers the model {{model}} of the company rule"
     },
     "RecordReferences_tsx_copy": {
       "search": "Rechercher : {{field}}",

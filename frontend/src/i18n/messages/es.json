@@ -7513,7 +7513,13 @@
       "gridAll": "All",
       "gridMissing": "Not configured",
       "gridWaiting": "Draft waiting",
-      "gridNone": "None"
+      "gridNone": "None",
+      "model": "Model of the answer service",
+      "serverDefault": "Server default",
+      "serverDefaultNamed": "Server default ({{model}})",
+      "modelUnavailable": "no longer offered by the server",
+      "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
+      "noModels": "The answer service of this server has no models to choose from. The server default is used."
     },
     "HrRule_tsx_copy": {
       "settings": "Configuración",
@@ -7761,7 +7767,11 @@
       "closedRule": "Las respuestas están cerradas: la empresa no tiene una regla aprobada para el asistente. Un administrador con derecho de borrador introduce la regla en Configuración del inquilino › Reglas de la empresa (qué áreas de registros puede leer el asistente y qué servicio de respuesta puede usar); otra persona con derecho de aprobación la aprueba. Esta aprobación es una decisión de personas; POSEIDON nunca la da por sí mismo.",
       "closedService": "Las respuestas están cerradas: no hay un servicio de respuesta (proveedor y modelo) configurado en este servidor. El administrador del sistema lo configura en los ajustes del servidor; la regla de la empresa también debe permitir ese servicio.",
       "closedProvider": "Las respuestas están cerradas: la regla aprobada de la empresa no permite el servicio de respuesta de este servidor. Un administrador con derecho de borrador introduce en Reglas de la empresa una nueva versión que lo permita; otra persona con derecho de aprobación la aprueba.",
-      "technicalDetail": "Detalle técnico"
+      "technicalDetail": "Detalle técnico",
+      "modelInEffect": "Model in use",
+      "ms_RULE": "chosen by the company rule",
+      "ms_SERVER_DEFAULT": "server default: the company rule chooses no model",
+      "ms_RULE_MODEL_UNAVAILABLE": "server default: the server no longer offers the model {{model}} of the company rule"
     },
     "RecordReferences_tsx_copy": {
       "search": "Buscar: {{field}}",

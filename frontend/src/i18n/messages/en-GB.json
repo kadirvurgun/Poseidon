@@ -7513,7 +7513,13 @@
       "gridAll": "All",
       "gridMissing": "Not configured",
       "gridWaiting": "Draft waiting",
-      "gridNone": "None"
+      "gridNone": "None",
+      "model": "Model of the answer service",
+      "serverDefault": "Server default",
+      "serverDefaultNamed": "Server default ({{model}})",
+      "modelUnavailable": "no longer offered by the server",
+      "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
+      "noModels": "The answer service of this server has no models to choose from. The server default is used."
     },
     "HrRule_tsx_copy": {
       "settings": "Settings",
@@ -7761,7 +7767,11 @@
       "closedRule": "Answers are closed: the company has no approved rule for the assistant. An administrator with the draft right enters the rule on Tenant configuration › Company rules (which record areas the assistant may read and which answer service it may use); another person with the approval right approves it. This approval is a decision of people; POSEIDON never gives it itself.",
       "closedService": "Answers are closed: no answer service (provider and model) is set up on this server. The system administrator who runs the server sets it up in the server settings; the company rule must also allow that service.",
       "closedProvider": "Answers are closed: the approved company rule does not allow the answer service of this server. An administrator with the draft right enters a new version that allows it on Company rules; another person with the approval right approves it.",
-      "technicalDetail": "Technical detail"
+      "technicalDetail": "Technical detail",
+      "modelInEffect": "Model in use",
+      "ms_RULE": "chosen by the company rule",
+      "ms_SERVER_DEFAULT": "server default: the company rule chooses no model",
+      "ms_RULE_MODEL_UNAVAILABLE": "server default: the server no longer offers the model {{model}} of the company rule"
     },
     "RecordReferences_tsx_copy": {
       "search": "Search: {{field}}",

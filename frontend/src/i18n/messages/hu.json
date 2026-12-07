@@ -7513,7 +7513,13 @@
       "gridAll": "All",
       "gridMissing": "Not configured",
       "gridWaiting": "Draft waiting",
-      "gridNone": "None"
+      "gridNone": "None",
+      "model": "Model of the answer service",
+      "serverDefault": "Server default",
+      "serverDefaultNamed": "Server default ({{model}})",
+      "modelUnavailable": "no longer offered by the server",
+      "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
+      "noModels": "The answer service of this server has no models to choose from. The server default is used."
     },
     "HrRule_tsx_copy": {
       "settings": "Beállítások",
@@ -7761,7 +7767,11 @@
       "closedRule": "A válaszok le vannak zárva: a vállalatnak nincs jóváhagyott szabálya az asszisztenshez. Egy vázlatjoggal rendelkező adminisztrátor rögzíti a szabályt a Bérlő beállításai › Vállalati szabályok képernyőn (mely rekordterületeket olvashat az asszisztens és mely válaszszolgáltatást használhat); egy másik, jóváhagyási joggal rendelkező személy jóváhagyja. Ez a jóváhagyás emberi döntés; a POSEIDON soha nem adja meg magától.",
       "closedService": "A válaszok le vannak zárva: ezen a szerveren nincs beállítva válaszszolgáltatás (szolgáltató és modell). A rendszergazda állítja be a szerver beállításaiban; a vállalati szabálynak is engedélyeznie kell ezt a szolgáltatást.",
       "closedProvider": "A válaszok le vannak zárva: a jóváhagyott vállalati szabály nem engedi ennek a szervernek a válaszszolgáltatását. Egy vázlatjoggal rendelkező adminisztrátor új, ezt engedő változatot rögzít a Vállalati szabályok képernyőn; egy másik, jóváhagyási joggal rendelkező személy jóváhagyja.",
-      "technicalDetail": "Technikai részlet"
+      "technicalDetail": "Technikai részlet",
+      "modelInEffect": "Model in use",
+      "ms_RULE": "chosen by the company rule",
+      "ms_SERVER_DEFAULT": "server default: the company rule chooses no model",
+      "ms_RULE_MODEL_UNAVAILABLE": "server default: the server no longer offers the model {{model}} of the company rule"
     },
     "RecordReferences_tsx_copy": {
       "search": "Keresés: {{field}}",

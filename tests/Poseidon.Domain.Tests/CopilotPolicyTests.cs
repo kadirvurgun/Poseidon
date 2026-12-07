@@ -85,4 +85,31 @@ public sealed class CopilotPolicyTests
 
     [Fact]
     public void No_group_holds_health_crew_safety_report_or_security_records() => Assert.Equal(["DOCUMENTS", "CERTIFICATES", "MAINTENANCE", "VOYAGES", "CARGO", "LEARNING"], CopilotPolicy.Groups);
+
+    // UAT5-COPILOT-MODEL: the model of the answer service.
+    [Fact]
+    [Trait("Requirement", "UAT5-COPILOT-MODEL")]
+    public void A_model_name_is_short_ascii_and_a_catalogue_is_small_and_distinct()
+    {
+        Assert.Equal(["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"], CopilotPolicy.AnthropicModels);
+        foreach (var good in new[] { "claude-opus-5-5", "a", "model_1.2-x", new string('m', 128) }) Assert.True(CopilotPolicy.ValidModel(good), good);
+        foreach (var bad in new[] { null, "", "a b", "model/1", "modèl", new string('m', 129), "model\n" }) Assert.False(CopilotPolicy.ValidModel(bad), bad);
+        Assert.True(CopilotPolicy.ValidCatalogue(CopilotPolicy.AnthropicModels)); Assert.True(CopilotPolicy.ValidCatalogue([.. Enumerable.Range(0, 20).Select(i => "m" + i)]));
+        Assert.False(CopilotPolicy.ValidCatalogue([])); Assert.False(CopilotPolicy.ValidCatalogue([.. Enumerable.Range(0, 21).Select(i => "m" + i)])); Assert.False(CopilotPolicy.ValidCatalogue(["a", "a"])); Assert.False(CopilotPolicy.ValidCatalogue(["a", null]));
+    }
+
+    [Fact]
+    [Trait("Requirement", "UAT5-COPILOT-MODEL")]
+    public void The_rule_model_answers_only_from_the_catalogue_and_never_moves_the_service()
+    {
+        string[] catalogue = ["claude-sonnet-5-5", "claude-opus-5-5"];
+        Assert.Equal(("claude-sonnet-5-5", CopilotPolicy.FromRule), CopilotPolicy.Effective(CopilotPolicy.Anthropic, catalogue, "claude-opus-5-5", "claude-sonnet-5-5"));
+        Assert.Equal(("claude-opus-5-5", CopilotPolicy.ServerDefault), CopilotPolicy.Effective(CopilotPolicy.Anthropic, catalogue, "claude-opus-5-5", null));
+        Assert.Equal(("claude-opus-5-5", CopilotPolicy.RuleModelUnavailable), CopilotPolicy.Effective(CopilotPolicy.Anthropic, catalogue, "claude-opus-5-5", "claude-haiku-5-5"));
+        // The built-in test service has no model, whatever the rule says; a missing service has none either.
+        Assert.Equal(((string?)null, (string?)null), CopilotPolicy.Effective(CopilotPolicy.TestExtract, [], "claude-opus-5-5", "claude-sonnet-5-5"));
+        Assert.Equal(((string?)null, (string?)null), CopilotPolicy.Effective(null, catalogue, "claude-opus-5-5", null));
+        Assert.Equal(["MODEL_BUILT_IN", "MODEL_CLAUDE_HAIKU_5_5", "MODEL_CLAUDE_SONNET_5_5", "MODEL_CLAUDE_OPUS_5_5", "MODEL_OPERATOR_DEFINED"], CopilotPolicy.ModelCodes);
+        Assert.Equal("MODEL_OPERATOR_DEFINED", CopilotPolicy.ModelCode("fictional-model")); Assert.All(CopilotPolicy.ModelCodes, code => Assert.True(code.Length <= 64));
+    }
 }

@@ -6,6 +6,7 @@ import { Button } from '../components/ui/button'
 import type { Session } from './api'
 import { companyRuleApi, companyRuleCommand, emptyRule, everyHolder, listKinds, maxIntervalDays, periods, ruleKey, ruleKinds, ruleShape, type CompanyRule, type CompanyRules, type RuleContent, type RuleItem, type RuleKind, type RuleMandate } from './company-rule-api'
 import { ruleCopyOf, ruleWord, type RuleCopy } from './CompanyRuleParts'
+import { fill } from './AnalyticsShell'
 import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
 import { HrNotice, HrState, useHrCommand, useHrData } from './hr-shared'
 import { nextKey } from './management-review-api'
@@ -103,10 +104,25 @@ function Content({ kind, content: v, ctx }: { kind: RuleKind; content: RuleConte
   if (shape.measured || shape.aged) facts.push([l.period, v.periodMonths ?? none])
   if (shape.objectives) facts.push([c.recoveryMinutes, v.recoveryMinutes ?? none], [c.dataLossMinutes, v.dataLossMinutes ?? none])
   if (shape.inputs) facts.push([l.inputs, v.requiredInputs.map(i => inputName(kind, i, language)).join(', ') || c.p.none])
+  if (kind === 'COPILOT_USE_RULE') facts.push([c.model, <ModelValue model={v.model ?? null} ctx={ctx}/>])
   if (kind === 'GOVERNANCE_INDEPENDENCE_POLICY') facts.push(...independence.map(([key, label]): [string, ReactNode] => [c[label], yes(v[key])]))
   return <><dl className="hr-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     {v.items.length > 0 && <><h5>{listKinds.includes(kind) ? c.entries : l.items}</h5><ol>{v.items.map(i => <li key={i.key}><SystemValue value={i.key}/> {shape.control && <>{i.control ?? none} · </>}{i.text ?? none}<small>{i.area && <> · {ruleWord(c, 'ar_' + i.area)}</>}{i.required !== null && <> · {i.required ? c.r.required : c.optional}</>}{i.allowNotApplicable && <> · {c.allowNa}</>}{i.intervalDays != null && <> · {c.intervalDays}: {i.intervalDays}</>}</small></li>)}</ol></>}
     {v.mandates.length > 0 && <><h5>{c.mandates}</h5><ul>{v.mandates.map((m, n) => <li key={n}>{mandateName(m, ctx)}: {m.approvals.map(a => approvalName(a, c)).join(', ') || none}</li>)}</ul></>}</>
+}
+
+// UAT5-COPILOT-MODEL: the model a rule chose, the server default when it chose none, and a warning when the server no longer offers it.
+function ModelValue({ model, ctx: { c, list } }: { model: string | null; ctx: Ctx }) {
+  if (model === null) return <span data-model="server-default">{list.copilot.defaultModel ? fill(c.serverDefaultNamed, { model: list.copilot.defaultModel }) : c.serverDefault}</span>
+  return <><bdi dir="ltr" data-model={model}>{model}</bdi>{!list.copilot.models.includes(model) && <> <Badge tone="warning" data-state="model-unavailable">{c.modelUnavailable}</Badge></>}</>
+}
+// Only the models of the configured service, plus "server default". A model that left the catalogue stays visible so that it can be replaced.
+function ModelSelect({ id, model, ctx: { c, list }, change }: { id: string; model: string | null; ctx: Ctx; change: (model: string | null) => void }) {
+  const { models, defaultModel } = list.copilot, gone = model !== null && !models.includes(model)
+  return <EnterpriseField label={c.model} htmlFor={id + '-model'}><select id={id + '-model'} value={model ?? ''} aria-invalid={gone} aria-describedby={id + '-model-hint'} onChange={e => change(e.target.value === '' ? null : e.target.value)}>
+      <option value="">{defaultModel ? fill(c.serverDefaultNamed, { model: defaultModel }) : c.serverDefault}</option>{models.map(m => <option key={m} value={m}>{m}</option>)}
+      {gone && <option value={model}>{model} · {c.modelUnavailable}</option>}</select>
+    <small id={id + '-model-hint'}>{models.length === 0 ? c.noModels : c.modelHint}</small></EnterpriseField>
 }
 
 const codesValid = (items: readonly RuleItem[]) => items.every(i => ruleKey.test(i.key)) && new Set(items.map(i => i.key)).size === items.length
@@ -135,7 +151,8 @@ function Editor({ kind, content, rule, ctx }: { kind: RuleKind; content: RuleCon
     onChange={e => change(e.target.checked ? [...chosen, a] : chosen.filter(x => x !== a))}/>{label(a)}</label>)}</fieldset>
   const item = (key: string, patch: Partial<RuleItem>) => set({ items: v.items.map(i => i.key === key ? { ...i, ...patch } : i) }), mandate = (n: number, patch: Partial<RuleMandate>) => set({ mandates: v.mandates.map((m, i) => i === n ? { ...m, ...patch } : m) })
   const ranged = (value: number | null, min: number, max: number) => value === null || Number.isInteger(value) && value >= min && value <= max, x = reviewCopyOf(language)
-  const holders = v.mandates.map(m => m.personId ?? m.role).filter(Boolean), valid = ranged(v.validityMinutes, 5, shape.validity ?? 0) && ranged(v.minimumPresent, shape.minimum ?? 1, 200) && ranged(v.recoveryMinutes ?? null, 1, 525600) && ranged(v.dataLossMinutes ?? null, 1, 525600) && new Set(holders).size === holders.length && (!listKinds.includes(kind) || codesValid(v.items)) && v.items.every(i => ranged(i.intervalDays ?? null, 1, maxIntervalDays))
+  const holders = v.mandates.map(m => m.personId ?? m.role).filter(Boolean), valid = ranged(v.validityMinutes, 5, shape.validity ?? 0) && ranged(v.minimumPresent, shape.minimum ?? 1, 200) && ranged(v.recoveryMinutes ?? null, 1, 525600) && ranged(v.dataLossMinutes ?? null, 1, 525600) && new Set(holders).size === holders.length && (!listKinds.includes(kind) || codesValid(v.items)) && v.items.every(i => ranged(i.intervalDays ?? null, 1, maxIntervalDays)) &&
+    (v.model == null || list.copilot.models.includes(v.model))
   const save = () => void run(companyRuleCommand('', { id, kind, expectedVersion: rule?.version ?? null, content: { ...v, title: v.title?.trim() || null, basis: v.basis?.trim() || null, items: v.items.map(i => ({ ...i, text: i.text?.trim() || null, ...(i.control === undefined ? {} : { control: i.control?.trim() || null }) })) } }))
   return <form className="parameter-form" aria-label={`${rule ? c.r.edit : c.newDraft}: ${ruleWord(c, 'kind_' + kind)}`} noValidate onSubmit={e => { e.preventDefault(); if (valid && !disabled) save() }}>
     <EnterpriseField label={c.r.fieldTitle} htmlFor={id + '-title'}><input id={id + '-title'} maxLength={200} value={v.title ?? ''} onChange={e => set({ title: tidy(e.target.value) })}/></EnterpriseField>
@@ -149,6 +166,7 @@ function Editor({ kind, content, rule, ctx }: { kind: RuleKind; content: RuleCon
     {shape.objectives && <>{number('recoveryMinutes', c.recoveryMinutes, 1, 525600)}{number('dataLossMinutes', c.dataLossMinutes, 1, 525600)}<p><small>{c.controlsHint}</small></p></>}
     {kind === 'REQUIRED_CERTIFICATES' && <p><small>{c.certificatesHint}</small></p>}{kind === 'REQUIRED_EVIDENCE' && <p><small>{c.evidenceHint}</small></p>}{kind === 'CREW_HANDOVER_RULE' && <><p><small>{c.unknownHint}</small></p><p role="note"><small>{c.travelHint}</small></p></>}
     {shape.inputs && boxes(l.inputs, shape.inputs, v.requiredInputs, i => inputName(kind, i, language), requiredInputs => set({ requiredInputs }))}
+    {kind === 'COPILOT_USE_RULE' && <ModelSelect id={id} model={v.model ?? null} ctx={ctx} change={model => set({ model })}/>}
     {kind === 'GOVERNANCE_INDEPENDENCE_POLICY' && independence.map(([key, label]) => <div key={key}>{tri(key, c[label], v[key], value => set({ [key]: value }))}</div>)}
     {items && <><h5>{l.items}</h5>{v.items.map(i => <fieldset key={i.key}><legend>{i.key}</legend>
       <EnterpriseField label={l.item} htmlFor={`${id}-${i.key}`}><input id={`${id}-${i.key}`} maxLength={200} value={i.text ?? ''} onChange={e => item(i.key, { text: tidy(e.target.value) })}/></EnterpriseField>

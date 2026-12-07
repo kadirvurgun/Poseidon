@@ -82,12 +82,22 @@ const item: Check<RuleItem> = (v): v is RuleItem => {
 export type RuleMandate = { role: string | null; personId: string | null; approvals: string[] }
 const mandate = rec<RuleMandate>({ role: nul(text), personId: nul(guid), approvals: arr(one([...ruleApprovals, ...cargoApprovals, ...cyberApprovals, ...closureApprovals]), 20) })
 export type RuleContent = { title: string | null; basis: string | null; items: RuleItem[]; acceptableAreas: string[]; validityMinutes: number | null; requireDeparture: boolean | null; minimumPresent: number | null
-  requiredInputs: string[]; mandates: RuleMandate[]; chairMayApproveMinutes: boolean | null; participantMayDecide: boolean | null; verifierMayEvaluate: boolean | null; periodMonths: number | null; recoveryMinutes?: number | null; dataLossMinutes?: number | null }
+  requiredInputs: string[]; mandates: RuleMandate[]; chairMayApproveMinutes: boolean | null; participantMayDecide: boolean | null; verifierMayEvaluate: boolean | null; periodMonths: number | null; recoveryMinutes?: number | null; dataLossMinutes?: number | null
+  // COPILOT_USE_RULE only (UAT5-COPILOT-MODEL): the model of the answer service; null or absent is the server default.
+  model?: string | null }
 const period: Check<number> = (v): v is number => typeof v === 'number' && (periods as readonly number[]).includes(v)
 // Every kind's own choices (ruleShape covered); the idea criteria's ANONYMOUS_SUBMISSION was missing and broke the whole list.
 const covered = arr(one([...arrivalAreas, ...cargoForms, ...cultureReports, ...copilotGroups, ...severityLevels, ...crewSources, ...ideaCovered]), 10)
-const content = extra<RuleContent>(['recoveryMinutes', 'dataLossMinutes'], nul(int), { title: nul(text), basis: nul(long), items: arr(item, 500), acceptableAreas: covered, validityMinutes: nul(int), requireDeparture: nul(bool), minimumPresent: nul(int),
+const content0 = extra<Omit<RuleContent, 'model'>>(['recoveryMinutes', 'dataLossMinutes'], nul(int), { title: nul(text), basis: nul(long), items: arr(item, 500), acceptableAreas: covered, validityMinutes: nul(int), requireDeparture: nul(bool), minimumPresent: nul(int),
   requiredInputs: arr(one([...ruleInputs, ...cargoPapers, ...answerServices]), 20), mandates: arr(mandate, 200), chairMayApproveMinutes: nul(bool), participantMayDecide: nul(bool), verifierMayEvaluate: nul(bool), periodMonths: nul(period) } as never)
+// The same characters the server allows (CopilotPolicy.ValidModel); whether the model is offered is said by the catalogue.
+export const modelName: Check<string> = (v): v is string => typeof v === 'string' && /^[A-Za-z0-9._-]{1,128}$/.test(v)
+// Only the assistant rule has a model; the server leaves the field out when it is empty.
+const content: Check<RuleContent> = (v): v is RuleContent => {
+  if (typeof v !== 'object' || v === null || !('model' in v)) return content0(v)
+  const { model, ...rest } = v
+  return content0(rest) && (model === null || modelName(model))
+}
 // Nothing is preset: an unanswered field stays unanswered until a person answers it.
 export const emptyRule = (): RuleContent => ({ title: null, basis: null, items: [], acceptableAreas: [], validityMinutes: null, requireDeparture: null, minimumPresent: null, requiredInputs: [], mandates: [],
   chairMayApproveMinutes: null, participantMayDecide: null, verifierMayEvaluate: null, periodMonths: null })
@@ -99,8 +109,11 @@ const rule0 = rec<CompanyRule>({ id: guid, kind: one(ruleKinds), revision: int, 
 const rule: Check<CompanyRule> = (v): v is CompanyRule => rule0(v) && (v.actorId !== null || v.provenance === 'SyntheticUnverified') && (v.approvedBy === null) === (v.approvedAt === null) && (v.state !== 'APPROVED' || v.approvedAt !== null && v.missing.length === 0 && v.approvedBy !== v.actorId) &&
   (v.state !== 'DRAFT' || v.approvedAt === null) && (!v.canEdit || v.state === 'DRAFT') && (!v.canApprove || v.state === 'DRAFT' && v.missing.length === 0)
 export type RulePerson = { id: string; roles: string[] }
-export type CompanyRules = { items: CompanyRule[]; people: RulePerson[]; roles: string[]; canDraft: boolean; canApprove: boolean }
-const rules0 = rec<CompanyRules>({ items: arr(rule, 200), people: arr(rec<RulePerson>({ id: guid, roles: arr(text, 50) })), roles: arr(text, 50), canDraft: bool, canApprove: bool })
+// The answer service of the server and the models an assistant rule may choose (UAT5-COPILOT-MODEL). defaultModel answers when the rule chooses none.
+export type CopilotCatalogue = { provider: typeof answerServices[number] | null; models: string[]; defaultModel: string | null }
+export type CompanyRules = { items: CompanyRule[]; people: RulePerson[]; roles: string[]; canDraft: boolean; canApprove: boolean; copilot: CopilotCatalogue }
+const catalogue = rec<CopilotCatalogue>({ provider: nul(one(answerServices)), models: arr(modelName, 20), defaultModel: nul(modelName) })
+const rules0 = rec<CompanyRules>({ items: arr(rule, 200), people: arr(rec<RulePerson>({ id: guid, roles: arr(text, 50) })), roles: arr(text, 50), canDraft: bool, canApprove: bool, copilot: catalogue })
 // A kind never has two approved versions.
 const oneApproved = (v: CompanyRules) => ruleKinds.every(k => v.items.filter(r => r.kind === k && r.state === 'APPROVED').length <= 1)
 

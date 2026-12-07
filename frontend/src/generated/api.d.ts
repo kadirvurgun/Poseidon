@@ -16718,6 +16718,7 @@ export interface components {
             recoveryMinutes?: null | number;
             /** Format: int32 */
             dataLossMinutes?: null | number;
+            model?: null | string;
         };
         CompanyRuleDecisionCommand: {
             /** Format: uint32 */
@@ -16761,6 +16762,7 @@ export interface components {
             roles: string[];
             canDraft: boolean;
             canApprove: boolean;
+            copilot: components["schemas"]["CopilotCatalogueDto"];
         };
         CompanyRuleRefDto: {
             /** Format: uuid */
@@ -17581,6 +17583,12 @@ export interface components {
             ruleRevision: number;
             /** Format: date-time */
             answeredAt: string;
+            modelSource: null | string;
+        };
+        CopilotCatalogueDto: {
+            provider: null | string;
+            models: string[];
+            defaultModel: null | string;
         };
         CopilotClaimDto: {
             text: string;
@@ -17619,6 +17627,9 @@ export interface components {
             questionsPerHour: number;
             /** Format: int32 */
             maxQuestion: number;
+            modelSource: null | string;
+            ruleModel: null | string;
+            models: string[];
         };
         CredentialDeclaration: {
             certificateTypeReference?: null | string;
