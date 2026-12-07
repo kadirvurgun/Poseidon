@@ -1,0 +1,5 @@
+/* REWARD-INCENTIVE-20261207: the few layouts the reward page adds to the shared ir-* page pattern. Tokens only, no colours. */
+.rw-number { font-variant-numeric: tabular-nums; }
+.rw-criteria { border: 1px solid var(--border); border-radius: max(0px, calc(10px + var(--radius-delta))); padding: 1rem; display: grid; gap: 1rem; margin: 0; }
+.rw-criteria > legend { padding: 0 .25rem; font-weight: 600; }
+.rw-score { display: contents; }
