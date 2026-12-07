@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import shared from '../../../contracts/dynamic-field-conditions.cases.v1.json'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { canonicalNumber, evaluateFields, missingValues, referableFields, type ConditionalField, type FieldState } from './dynamic-field-conditions'
 
 // UAT3-DYNFIELD-CONDITIONS-20261207: the same cases as tests/Poseidon.Domain.Tests/DynamicFieldConditionTests.cs, so the live form and the
 // server's submission gate agree on every state.
 type SharedCase = { id: string; description: string; fields: ConditionalField[]; values: Record<string, string | null>; expected: Record<string, FieldState>; missing: string[] }
-const cases = (shared as unknown as { version: number; cases: SharedCase[] }).cases
+// Read at run time: the web image copies only frontend/, so a static import of a repository contract would break its tsc -b.
+const shared = JSON.parse(readFileSync(resolve(__dirname, '../../../contracts/dynamic-field-conditions.cases.v1.json'), 'utf8')) as { version: number; cases: SharedCase[] }
+const cases = shared.cases
 
 describe('dynamic field conditions (shared cases)', () => {
   it('loads the shared case file', () => { expect(cases.length).toBeGreaterThanOrEqual(20) })
