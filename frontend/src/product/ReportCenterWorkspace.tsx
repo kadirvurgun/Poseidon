@@ -11,6 +11,7 @@ import { configApi, cadences, minuteToTime, timeToMinute, type Cadence, type Rep
 import { ConfigShell, configCopy, day, failureText, fieldError, fill, when, word, useConfigLocation, type ConfigCopy, type ConfigView } from './ConfigShell'
 import { isGuid } from './identifiers'
 import { ReportCard, ReportCardGrid } from '../components/insights'
+import { localizeCsvHeader } from '../lib/csv-header'
 
 // v6 report-builder / saved-reports / scheduled-reports (Raporlar design). Sources are the active standard reports the reader may read; every result
 // is computed with the reader's own rights, also for a report someone shared. E-mail delivery is not configured: schedules fill the in-app box.
@@ -152,6 +153,21 @@ function Saved({ center, id, view, onNavigate }: { center: ReportCenter; id: str
     setBusy(true); setMessage(null)
     try { await action(); setMessage(done); if (reload) view.reload() } catch (error) { setMessage(failureText(t, error)) } finally { setBusy(false) }
   }
+  // UAT3 B-12: the CSV is read here so that its header row carries the column names shown on screen, not the technical keys.
+  const exportCsv = async (reportId: string) => {
+    setBusy(true); setMessage(null)
+    try {
+      const response = await fetch(configApi.exportHref(reportId, 'csv'), { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'text/csv' } })
+      if (!response.ok) {
+        let code: string | undefined
+        try { code = ((await response.json()) as { code?: string }).code } catch { /* Proxy errors need not be JSON. */ }
+        throw new ApiError(response.status, code)
+      }
+      const blob = await localizeCsvHeader(await response.blob(), column => col(language, column))
+      const url = URL.createObjectURL(blob), link = document.createElement('a')
+      link.href = url; link.download = 'poseidon-report.csv'; link.click(); URL.revokeObjectURL(url)
+    } catch (error) { setMessage(failureText(t, error)) } finally { setBusy(false) }
+  }
   const active = center.definitions.filter(d => d.state === 'ACTIVE')
   return <div className="config-layout">
     <section className="config-panel" aria-label={t.tabSaved}>
@@ -169,7 +185,7 @@ function Saved({ center, id, view, onNavigate }: { center: ReportCenter; id: str
       {/* UAT2 T20: a stored report lands in the ready reports list of another tab; say where and open it. */}
       {message === t.storedToBox && <p data-state="stored-where">{t.storedWhere} <Button variant="link" onClick={() => onNavigate('/app/scheduled-reports')}>{t.openReady}</Button></p>}
       <EnterpriseActions>
-        {center.canExport && <><a className="config-link-button" href={configApi.exportHref(selected.id, 'csv')} download>{t.exportCsv}</a>
+        {center.canExport && <><Button variant="outline" disabled={busy || view.offline} onClick={() => void exportCsv(selected.id)}>{t.exportCsv}</Button>
           <a className="config-link-button" href={configApi.exportHref(selected.id, 'xlsx')} download>{t.exportXlsx}</a></>}
         <Button variant="outline" disabled={busy || view.offline} onClick={() => void act(() => configApi.produce(selected.id, user.csrfToken!, crypto.randomUUID()), t.storedToBox, false)}>{t.storeToBox}</Button>
         {selected.mine && <Button variant="outline" onClick={() => onNavigate(`/app/report-builder?id=${selected.id}`)}>{t.edit}</Button>}

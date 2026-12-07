@@ -97,3 +97,27 @@ it('keeps GO disabled on a CONDITIONAL assessment and explains the server rule (
   expect(hint.textContent).toMatch(/GO needs a READY assessment/)
   expect(commands).toHaveLength(0)
 })
+
+// UAT3 B-08 (PO UAT 07.12.2026): a business 409 (tug_assignment_active_exists) showed "the record changed, reload". Only a version conflict does.
+it.each([
+  ['tug_assignment_active_exists', /already has an active tug assignment proposal/, false],
+  ['version_conflict', null, true],
+] as const)('words a 409 %s by its meaning', async (code, text, reload) => {
+  history.replaceState(null, '', `/app/tug-readiness?vessel=${vessel}&assignment=${assignmentId}`)
+  fetcher.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
+    if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+    if (init?.method === 'POST') return json({ code, correlationId: 'synthetic' }, 409)
+    if (url.includes('tug-readiness?')) return json(readinessBody)
+    return json({}, 404)
+  })
+  const user = userEvent.setup()
+  render(<TugReadinessWorkspace/>)
+  await user.click(await screen.findByRole('radio', { name: 'NO-GO' }))
+  await user.type(screen.getByLabelText('Reason'), 'FICTIONAL comms unconfirmed')
+  await user.click(screen.getByRole('button', { name: 'Record' }))
+  await waitFor(() => expect(screen.getAllByRole('alert').length).toBeGreaterThan(0))
+  if (text) expect(await screen.findByText(text)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Reload' }) !== null).toBe(reload)
+  expect(document.body.textContent).not.toContain(code)
+})

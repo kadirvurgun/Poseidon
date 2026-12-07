@@ -9455,7 +9455,9 @@
       "err_condition_cycle": "Koşullar birbirine döngüsel olarak bakıyor",
       "err_conflicting_rule": "Her zaman zorunlu alana ayrıca zorunluluk koşulu verilemez",
       "err_invalid_count": "Bu karşılaştırma için değer sayısı yanlış",
-      "err_field_hidden": "Bu alan koşulu gereği gizli; yeni değer alamaz"
+      "err_field_hidden": "Bu alan koşulu gereği gizli; yeni değer alamaz",
+      "sysv_UNSAFE_ACT": "Emniyetsiz davranış",
+      "sysv_UNSAFE_CONDITION": "Emniyetsiz durum"
     },
     "DesignCards_tsx_copy": {
       "unknown": "Bilinmiyor",

@@ -9455,7 +9455,9 @@
       "err_condition_cycle": "Conditions refer to each other in a circle",
       "err_conflicting_rule": "An always required field cannot also have a requirement condition",
       "err_invalid_count": "Wrong number of values for this comparison",
-      "err_field_hidden": "This field is hidden by its condition and takes no new value"
+      "err_field_hidden": "This field is hidden by its condition and takes no new value",
+      "sysv_UNSAFE_ACT": "Unsafe act",
+      "sysv_UNSAFE_CONDITION": "Unsafe condition"
     },
     "DesignCards_tsx_copy": {
       "unknown": "अज्ञात",

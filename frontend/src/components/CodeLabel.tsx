@@ -27,7 +27,8 @@ export function SystemValue({ value, language, className }: { value: ReactNode; 
   const [current] = useAppLanguage(), locale = language ?? current
   if (typeof value === 'string') {
     const trimmed = value.trim()
-    if (looksLikeCode(trimmed)) return <CodeLabel code={trimmed} language={locale}/>
+    // UAT3 B-09: a one-word code the dictionary knows ("Attention", "Credential") is a business word too.
+    if (looksLikeCode(trimmed) || codeText(trimmed, locale).known) return <CodeLabel code={trimmed} language={locale}/>
     if (isIsoInstant(trimmed) || isIsoDay(trimmed)) return <DateTimeText value={trimmed} language={locale}/>
   }
   return <code className={className}>{value}</code>

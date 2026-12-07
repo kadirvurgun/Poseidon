@@ -9,6 +9,7 @@ import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { ReportCard, ReportCardGrid, RunPanel, insightsCopy } from '../components/insights'
 import { useAppLanguage } from '../i18n'
+import { localizeCsvHeader } from '../lib/csv-header'
 
 // SCREENS-REPORTS, 55.01 RPT 01 (library) and RPT 04 (parameters and table view) for the fixed standard reports.
 type Loaded = { library: ReportLibrary; report?: StandardReport; result?: ReportResult }
@@ -59,7 +60,8 @@ function ReportTable({ library, report, result, filter, t, onNavigate }: Common 
     const controller = new AbortController()
     exporting.current = controller; setBusy(true); setFailure('')
     try {
-      const blob = await analyticsApi.download(report.id, filter, controller.signal)
+      // UAT3 B-12: the file's column names are the ones on screen.
+      const blob = await localizeCsvHeader(await analyticsApi.download(report.id, filter, controller.signal), column => word(t, 'col_', column))
       if (controller.signal.aborted) return
       const url = URL.createObjectURL(blob), link = document.createElement('a')
       link.href = url; link.download = `poseidon-${report.id.toLowerCase()}.csv`; link.click(); URL.revokeObjectURL(url)

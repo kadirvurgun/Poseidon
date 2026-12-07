@@ -142,7 +142,7 @@ describe('T-TUG-001/002/003 UI behavior; mocked API, all execution DEFERRED', ()
         await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
         const input = await screen.findByLabelText('Assisted vessel', { exact: true });
         await waitFor(() => expect(input).toHaveAttribute('aria-invalid', 'true'));
-        expect(input).toHaveAccessibleDescription('Check this value.');
+        expect(input).toHaveAccessibleDescription('Invalid value.');
         expect(input).not.toBeDisabled();
     });
     it.each(['actor', 'tenant'] as const)('never sends retained inputs after the %s changes before saving', async (change) => {
@@ -238,5 +238,41 @@ describe('T-TUG-001/002/003 UI behavior; mocked API, all execution DEFERRED', ()
         await userEvent.click(screen.getByRole('button', { name: 'Recheck access' }));
         expect(await screen.findByLabelText('Assisted vessel', { exact: true })).toHaveValue('FICTIONAL retained on focus');
         expect(fetcher.mock.calls.filter(c => ['POST', 'PUT'].includes(c[1]?.method))).toHaveLength(0);
+    });
+    // UAT3 B-11 (PO UAT 07.12.2026): the refusal names the fields in words and never shows the server code.
+    it('words a validation refusal per field without the raw validation_failed code', async () => {
+        mutate = async () => json({ code: 'validation_failed', errors: { 'inputs.requestedEnd': ['end_before_start'] }, correlationId: 'synthetic' }, 400);
+        render(<TugWorkspace />);
+        await english();
+        await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+        const alert = await screen.findByText('Some fields are invalid. Correct the marked fields and save again.');
+        const box = alert.closest('[role="alert"]') as HTMLElement;
+        expect(within(box).getByText('Requested end (conditional): The end cannot be before the start.')).toBeInTheDocument();
+        expect(document.body.textContent).not.toContain('validation_failed');
+    });
+    // UAT3 B-08: a business 409 is not "the record changed"; the draft stays editable.
+    it('words a business refusal on save by its code and keeps the draft editable', async () => {
+        mutate = async () => json({ code: 'idempotency_key_reused', correlationId: 'synthetic' }, 409);
+        render(<TugWorkspace />);
+        await english();
+        await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+        expect(await screen.findByText('This request was already sent with different content. Reload the page and try again.')).toBeInTheDocument();
+        expect(screen.getByLabelText('Assisted vessel', { exact: true })).not.toBeDisabled();
+    });
+    // UAT3 B-10: the lifecycle and planning panels shared one React key; each refused submit added another lifecycle section.
+    it('keeps exactly one request lifecycle section after repeated refused submissions', async () => {
+        const errors = vi.spyOn(console, 'error');
+        history.replaceState(null, '', `/app/tug-job-detail/${id}?vessel=${vessel}`);
+        mutate = async () => json({ code: 'tug_request_incomplete', missing: ['requested_start'], correlationId: 'synthetic' }, 422);
+        render(<TugWorkspace />);
+        await userEvent.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
+        for (let i = 0; i < 3; i++) {
+            await userEvent.click(await screen.findByRole('button', { name: 'Submit request' }));
+            await waitFor(() => expect(screen.getAllByText('Submission blocked: required data is missing', { exact: false }).length).toBeGreaterThan(1));
+            await waitFor(() => expect(screen.getByRole('button', { name: 'Submit request' })).toBeEnabled());
+        }
+        expect(screen.getAllByRole('region', { name: 'Request lifecycle' })).toHaveLength(1);
+        expect(errors.mock.calls.some(call => String(call[0]).includes('same key'))).toBe(false);
+        errors.mockRestore();
     });
 });

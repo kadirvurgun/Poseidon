@@ -6,6 +6,7 @@ import { tugLabel } from './tug-labels';
 import { useTugNames } from './tug-names';
 import type { TugContext, TugInputs } from './tug-api';
 import { DateTimeInput } from '../components/DateTimeInput';
+import { fieldCodeMessage } from './request-problem';
 type Props = {
     inputs: TugInputs;
     context: TugContext;
@@ -22,6 +23,11 @@ const labels = {
     string
 ]>;
 const wireKey = (key: string) => key.replace(/[A-Z]/g, x => `_${x.toLowerCase()}`);
+/** UAT3 B-11: the screen label of a refused field path ("inputs.requestedEnd", "requested_end", "requestedEnd"); null for a path that is not a form field. */
+export function tugRequestFieldLabel(path: string, language: AppLocale): string | null {
+    const last = path.replace(/^inputs\./, '').replace(/_([a-z])/g, (_, x: string) => x.toUpperCase());
+    return Object.hasOwn(labels, last) ? localizedTuple(labels[last as keyof typeof labels], language, 1) : null;
+}
 export function TugRequestFields({ inputs, context, language, disabled, errors, onChange }: Props) {
     const en = language === 'en', names = useTugNames();
     const field = (key: keyof TugInputs, options?: string[]) => {
@@ -34,7 +40,7 @@ export function TugRequestFields({ inputs, context, language, disabled, errors, 
                     : key === 'requestedStart' || key === 'requestedEnd' ? <DateTimeInput {...common} value={inputs[key] as string | null} onChange={value => onChange(key, value || null)}/>
                         : key === 'requiredTugCount' ? <input {...common} type="number" min="1" max="1000" step="1" value={inputs[key] ?? ''} onChange={event => onChange(key, event.target.value ? Number(event.target.value) : null)}/>
                             : <input {...common} inputMode={key === 'requiredBollardPull' ? 'decimal' : undefined} maxLength={key === 'requiredBollardPull' ? 11 : 200} value={String(inputs[key] ?? '')} onChange={event => onChange(key, event.target.value || null)}/>}
-      {error?.length ? <p id={`${id}-error`} role="alert">{localizedText(en, "pairs.m_f6815c0301b68ca7")}</p> : null}
+      {error?.length ? <p id={`${id}-error`} role="alert">{Array.from(new Set(error.map(code => fieldCodeMessage(code, language)))).join(' ')}</p> : null}
     </EnterpriseField>;
     };
     return <>
