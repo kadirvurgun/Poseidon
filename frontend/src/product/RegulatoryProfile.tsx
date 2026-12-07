@@ -17,6 +17,7 @@ import { EnterpriseActions, EnterprisePagination } from './EnterprisePatterns';
 import { OnboardingSteps, onboardingSteps, OnboardingAssessmentView } from './VesselOnboarding';
 import { DateTimeText } from '../components/DateTimeText';
 import { presentTitle } from '../lib/synthetic-text';
+import { businessProblemMessage } from './request-problem';
 const copy = localizedCopy("RegulatoryProfile_tsx_copy");
 export type ProfileDiscardHandle = { context: string; discard: (canRelease: () => boolean) => Promise<boolean>; canLeave: () => boolean };
 type Props = {
@@ -61,7 +62,7 @@ export function RegulatoryProfile(props: Props) {
     }
     const stepLocked = saving || uncertain || !!recovery.confirmed || !recovery.canShow;
     const status = failure?.status;
-    const errorText = uncertain ? t.uncertain : failure?.code === 'version_conflict' ? t.conflict : status === 401 ? t.expired : status === 403 ? t.denied : status === 404 ? t.missing : t.failed;
+    const errorText = uncertain ? t.uncertain : failure?.code === 'version_conflict' ? t.conflict : status === 409 && failure ? businessProblemMessage(failure.code, language) : status === 401 ? t.expired : status === 403 ? t.denied : status === 404 ? t.missing : t.failed;
     const provenance = (value: string) => ({ Synthetic: localizedText(language, "pairs.m_195b868f709e8de4"), Missing: localizedText(language, "pairs.m_a5bd35d90de7c160"), Unknown: t.unknown, DeclaredUnverified: localizedText(language, "pairs.m_e043dea57f9e1669") })[value] ?? t.unknown;
     const savedObservation = profile?.content.sourceObservedAt;
     const observedAt = savedObservation?.state === 'Known' && typeof savedObservation.value === 'string' ? savedObservation.value : null;

@@ -2,6 +2,7 @@ import { sourceText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, request } from './api';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 // Authored consumer contract; generated parity is deferred with the larger gate.
 const fields = [
     ['nationality', sourceText("en", "pairs.m_772cc086671705f3"), sourceText("tr", "pairs.m_772cc086671705f3")], ['dateOfBirth', sourceText("en", "pairs.m_95f7dac1f70de34f"), sourceText("tr", "pairs.m_95f7dac1f70de34f")],
@@ -48,7 +49,8 @@ export function CrewPersonalProfile({ vessel, assignment, csrf, language, onDirt
     const tr = language === 'tr';
     const [profile, setProfile] = useState<PersonalProfile | null>(null);
     const [changes, setChanges] = useState<PersonalData>({});
-    const [state, setState] = useState<'loading' | 'ready' | 'denied' | 'unavailable' | 'saving' | 'uncertain' | 'conflict'>('loading');
+    const [state, setState] = useState<'loading' | 'ready' | 'denied' | 'unavailable' | 'saving' | 'uncertain' | 'conflict' | 'business'>('loading');
+    const [refusal, setRefusal] = useState<string | null>(null);
     const [generation, setGeneration] = useState(0);
     const attempt = useRef<Attempt | null>(null);
     const inFlight = useRef(false);
@@ -114,7 +116,12 @@ export function CrewPersonalProfile({ vessel, assignment, csrf, language, onDirt
                 setState('denied');
             }
             else
-                setState(error instanceof ApiError && error.status === 409 ? 'conflict' : 'uncertain');
+            {
+                // UAT4: a 409 that is not a version conflict is a business refusal with its own sentence.
+                const business = error instanceof ApiError && error.status === 409 && !isVersionConflict(error.status, error.code);
+                setRefusal(business ? error.code : null);
+                setState(business ? 'business' : error instanceof ApiError && error.status === 409 ? 'conflict' : 'uncertain');
+            }
         }
         finally {
             clearTimeout(timer);
@@ -135,6 +142,7 @@ export function CrewPersonalProfile({ vessel, assignment, csrf, language, onDirt
       </label>)}
     </fieldset>
     {state === 'uncertain' && <p role="alert">{tr ? 'Sonuç belirsiz. Aynı denemeyi tekrar sorgulayın.' : 'Outcome uncertain. Retry the same attempt.'}</p>}
+    {state === 'business' && <p role="alert">{businessProblemMessage(refusal, language)}</p>}
     {state === 'conflict' && <p role="alert">{tr ? 'Sürüm çakışması. Girdiyi inceleyip güncel profili yükleyin.' : 'Version conflict. Review the input and reload the current profile.'}</p>}
     <button disabled={state === 'saving' || state === 'conflict' || !profile.writable.length || !Object.keys(changes).length} type="submit">{state === 'uncertain' ? (tr ? 'Aynı denemeyi tekrarla' : 'Retry same attempt') : (tr ? 'Beyanı kaydet' : 'Save declaration')}</button>
     <button disabled={state === 'saving' || state === 'uncertain'} type="button" onClick={() => { onDirty(false); setGeneration(v => v + 1); }}>{tr ? 'Vazgeç ve yeniden yükle' : 'Discard and reload'}</button>

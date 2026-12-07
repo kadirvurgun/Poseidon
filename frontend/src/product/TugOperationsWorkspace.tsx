@@ -14,6 +14,8 @@ import './tug.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { navigateTo } from './app-navigation';
+import { hasPresentationText } from '../i18n/presentation';
+import { businessProblemMessage } from './request-problem';
 
 // S10 WP-B screens: DEV-091 tug-operation-history (13.02 screen 185), DEV-092 tug-operations-offline (Tug Ops offline
 // queue) and DEV-119 tug-demo-journey. Server authority only: nothing here starts, releases, verifies or resolves on
@@ -235,7 +237,8 @@ function SnapshotView({ snapshot, t, disabled, onCapture }: { snapshot: TugSnaps
 function QueueRow({ capture, t, disabled, onResolve }: { capture: QueuedCapture; t: Copy; disabled: boolean; onResolve: (choice: 'keepServer' | 'useCaptured', reason: string) => void }) {
   const [choice, setChoice] = useState(''), state = queuedState(capture);
   return <li data-state={state}><SystemValue value={label(t, 'op_' + capture.operation)}/> · <Tone state={state} t={t}/>
-    {capture.failure && <> · <SystemValue value={capture.failure}/></>}
+    {/* UAT4 item 1: a refused replay with a known business code reads its sentence; other codes keep their label. */}
+    {capture.failure && <> · {hasPresentationText('problem.codes.' + capture.failure) ? businessProblemMessage(capture.failure) : <SystemValue value={capture.failure}/>}</>}
     {capture.outcome?.result === 'MaterialConflict' && <form aria-label={t.resolve} onSubmit={e => { e.preventDefault();
       if (choice === 'keepServer' || choice === 'useCaptured') onResolve(choice, choice === 'keepServer' ? 'CURRENT_SERVER_RETAINED' : 'INPUT_CORRECTED'); }}>
       <p>{t.conflictFields}: {capture.outcome.conflictFields.map(f => <code key={f}>{label(t, 'field_' + f)} </code>)}</p>

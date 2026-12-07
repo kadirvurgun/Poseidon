@@ -61,6 +61,9 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
                 return reply(signedIn);
             if (url.endsWith('workspace'))
                 return reply(navigationTestWorkspace());
+            // UAT4 shell badges are their own read; they are not the page's failed service request.
+            if (url.endsWith('workspace/badges'))
+                return reply({ asOf: '2026-12-07T08:00:00Z', badges: [] });
             if (++attempts === 1)
                 throw new TypeError('offline');
             return reply({ items: [], offset: 0, limit: 25, hasMore: false });

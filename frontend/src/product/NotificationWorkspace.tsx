@@ -17,6 +17,7 @@ import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 // PO navigation test 06.12 finding 1: leaving this page was a full browser load; other pages open in place.
 import { navigateTo } from './app-navigation';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 export function NotificationWorkspace() {
     const [language, setLanguage] = useAppLanguage(), en = language === 'en', epoch = useWorkspaceRevalidation();
     const [selected, setSelected] = useState(() => {
@@ -113,7 +114,7 @@ export function NotificationInbox({ vessel, session, authorized, epoch, language
         preference?: notifications.NoticePreference;
         error?: number;
     } | null>(null);
-    const [attempt, setAttempt] = useState<notifications.NoticeCommand | null>(null), [busy, setBusy] = useState(false), [commandError, setCommandError] = useState<number | null>(null);
+    const [attempt, setAttempt] = useState<notifications.NoticeCommand | null>(null), [busy, setBusy] = useState(false), [commandError, setCommandError] = useState<number | null>(null), [commandCode, setCommandCode] = useState('');
     const scope = `${epoch}:${offset}:${reload}`, current = result?.scope === scope ? result : null;
     const commandController = useRef<AbortController | null>(null), alive = useRef(true), busyRef = useRef(false);
     useEffect(() => { alive.current = true; return () => { alive.current = false; commandController.current?.abort(); onDirty(false); onSaving(false); }; }, [onDirty, onSaving]);
@@ -155,6 +156,7 @@ export function NotificationInbox({ vessel, session, authorized, epoch, language
             if (alive.current) {
                 const code = error instanceof api.ApiError ? error.status : 0;
                 setCommandError(code);
+                setCommandCode(error instanceof api.ApiError ? error.code : '');
                 if ([400, 401, 403, 404, 409].includes(code))
                     setAttempt(null);
                 if ([401, 403, 404].includes(code))
@@ -168,7 +170,9 @@ export function NotificationInbox({ vessel, session, authorized, epoch, language
                 setBusy(false);
         }
     }
-    const locked = !authorized || busy || !!attempt || commandError === 409 || !session.csrfToken;
+    // UAT4 item 1: only a version conflict locks the form and says "reload"; a business 409 gets its own sentence.
+    const versionConflict = commandError === 409 && isVersionConflict(409, commandCode);
+    const locked = !authorized || busy || !!attempt || versionConflict || !session.csrfToken;
     const inbox = current?.inbox, preference = current?.preference;
     const draft = change ?? (preference ? draftOf(preference) : null), quiet = draft ? quietBody(draft) : null;
     const quietValid = !!quiet && notifications.validQuietHours(quiet.quietStart, quiet.quietEnd, quiet.zoneId);
@@ -179,7 +183,7 @@ export function NotificationInbox({ vessel, session, authorized, epoch, language
         return <p role="status">{localizedText(en, "pairs.m_8cbc6494f5a30e95")}</p>;
     return <section aria-label={localizedText(en, "pairs.m_0507fdf952f3ad0b")}>
     {attempt && !busy && <p role="status">{localizedText(en, "pairs.m_a0c5afbf151a6900")}</p>}
-    {commandError !== null && <p role="alert">{commandError === 409 ? (localizedText(en, "pairs.m_3774c4baa7604fb5")) : attempt ? (localizedText(en, "pairs.m_8e04231a9489fea2")) : (localizedText(en, "pairs.m_f3914a58822e9271"))}</p>}
+    {commandError !== null && <p role="alert">{versionConflict ? (localizedText(en, "pairs.m_3774c4baa7604fb5")) : commandError === 409 ? businessProblemMessage(commandCode, language) : attempt ? (localizedText(en, "pairs.m_8e04231a9489fea2")) : (localizedText(en, "pairs.m_f3914a58822e9271"))}</p>}
     <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_75bfea2052ec1c4a")}><Button variant="outline" disabled={busy} onClick={() => { setCommandError(null); setReload(n => n + 1); }}>{localizedText(en, "pairs.m_d2a88d5061272927")}</Button>{attempt && <Button disabled={busy || (attempt.kind === 'preference' ? !current?.inbox?.canWritePreference : !current?.inbox?.canAcknowledge)} onClick={() => void send(attempt)}>{localizedText(en, "pairs.m_2571ef545daf1799")}</Button>}</EnterpriseActions>
     {!current ? <p role="status">{localizedText(en, "pairs.m_fb172e5c5b4e8988")}</p> : current.error !== undefined ? <p role="alert">{localizedText(en, "pairs.m_2fd2a1f745b26e66")}</p> : inbox && <>
       <p role="status">{inbox.policyState === 'Unavailable' ? (localizedText(en, "pairs.m_48822cdb104871ee")) : (localizedText(en, "pairs.m_adb97419abaedda3"))}</p>

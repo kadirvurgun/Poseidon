@@ -23,6 +23,7 @@ import { ControlLifecycle, FINDINGS, ORPHAN_REASONS, STATES as CONTROL_STATES } 
 import { timestamp } from './date-validation';
 import { DateTimeText } from '../components/DateTimeText';
 import { presentTitle } from '../lib/synthetic-text';
+import { businessProblemMessage } from './request-problem';
 type Props = {
     owner?: string | null;
     language: AppLocale;
@@ -126,7 +127,7 @@ function Editor({ vessel, kind, language, csrf, offline, onDirty, onSaving, isTu
         setRequirements(row?.requirements ?? []); setLinks(row?.links ?? []); setDirty(false);
     }, []);
     const recovery = useControlEvidenceRecovery({ vessel, kind, owner, id: selected?.id ?? null, offset, offline, blocked: humanBlocked, onSaved: hydrate });
-    const { rows, busy, error, setError, conflict, attempt: frozen, read } = recovery;
+    const { rows, busy, error, setError, conflict, refusal, attempt: frozen, read } = recovery;
     const [uploadDirty, setUploadDirty] = useState(false), [uploadBusy, setUploadBusy] = useState(false), [discard, setDiscard] = useState(false);
     const [source, setSource] = useState<registers.RegisterPage<registers.Revision> | null>(null), [pickerError, setPickerError] = useState(false);
     const [sourceId, setSourceId] = useState(''), [sourceOffset, setSourceOffset] = useState(0);
@@ -250,7 +251,7 @@ function Editor({ vessel, kind, language, csrf, offline, onDirty, onSaving, isTu
     const timeLabel = (state: service.Row['timeState']) => ({ UNKNOWN: localizedText(language, "pairs.m_659bf073a81a53fb"), SUPERSEDED: localizedText(language, "pairs.m_5f273650148d18d2"), DECLARED_EXPIRED: localizedText(language, "pairs.m_49c1d92f2ba3c44a"), DECLARED_STALE: localizedText(language, "pairs.m_008377b0056af9bf"), DECLARED_NOT_YET_VALID: localizedText(language, "pairs.m_628d87f32567175f") })[state];
     return <div className="regulatory-editor">
     {offline && <p role="status">{localizedText(language, "pairs.m_5602ad4a9ac376da")}</p>}
-    {(error !== null || conflict) && <p role="alert">{error === 409 || conflict ? localizedText(language, "pairs.m_1eca35ee027d5420") : [401, 403, 404].includes(error ?? -1) ? localizedText(language, "pairs.m_61c59566341f7466") : localizedText(language, "pairs.m_25d71925eacbba19")}</p>}
+    {(error !== null || conflict) && <p role="alert">{error === 409 && refusal && !conflict ? businessProblemMessage(refusal, language) : error === 409 || conflict ? localizedText(language, "pairs.m_1eca35ee027d5420") : [401, 403, 404].includes(error ?? -1) ? localizedText(language, "pairs.m_61c59566341f7466") : localizedText(language, "pairs.m_25d71925eacbba19")}</p>}
     {recovery.notice && <p role="status">{localizedText(language, recovery.confirmed?.row.lifecycle === 'DRAFT' ? 'pairs.m_f8d39f40bcb914e3' : 'pairs.m_79054af08f971230')}</p>}
     {recovery.canShow && notice && <p role="status">{notice}</p>}
     {frozen?.unknown && <p role="status">{localizedText(language, 'pairs.m_62930366e47b200e')}</p>}

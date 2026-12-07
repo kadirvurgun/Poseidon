@@ -8,6 +8,7 @@ import { ApiError } from './api';
 import { useTugNames } from './tug-names';
 import { planningApi, type Plan, type PlanAttempt, type PlanChange, type PlanHistory, type PlanningEvidence, type PlanningOptions } from './tug-planning-api';
 import { DateTimeText } from '../components/DateTimeText';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 const words = localizedCopy("TugPlanningPanel_tsx_words");
 const statuses: Record<string, [
     string,
@@ -33,7 +34,7 @@ export function TugPlanningPanel({ id, vessel, requestVersion, csrf, language, o
     const [plan, setPlan] = useState<Plan | null>(null), [options, setOptions] = useState<PlanningOptions | null>(null);
     const [evidence, setEvidence] = useState<PlanningEvidence | null>(null), [history, setHistory] = useState<PlanHistory | null>(null), [selected, setSelected] = useState<Plan | null>(null);
     const [start, setStart] = useState(''), [end, setEnd] = useState(''), [tug, setTug] = useState(''), [replacement, setReplacement] = useState('');
-    const [attempt, setAttempt] = useState<PlanAttempt | null>(null), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false), [dirty, setDirty] = useState(false), [generation, reload] = useState(0);
+    const [attempt, setAttempt] = useState<PlanAttempt | null>(null), [notice, setNotice] = useState(''), [refusal, setRefusal] = useState(''), [busy, setBusy] = useState(false), [dirty, setDirty] = useState(false), [generation, reload] = useState(0);
     const [offlineDirty, setOfflineDirty] = useState(false);
     const active = useRef<AbortController | null>(null), review = useRef<AbortController | null>(null), changed = useRef(onDirty);
     useLayoutEffect(() => { changed.current = onDirty; }, [onDirty]);
@@ -149,8 +150,11 @@ export function TugPlanningPanel({ id, vessel, requestVersion, csrf, language, o
                 setDirty(false);
                 setNotice('denial');
             }
-            else
-                setNotice(e instanceof ApiError && [400, 409].includes(e.status) ? 'conflict' : 'uncertain');
+            else {
+                // UAT4 item 1: a business 409 reads its own sentence; only a version conflict (or 400) keeps the reload text.
+                setRefusal(e instanceof ApiError ? e.code : '');
+                setNotice(e instanceof ApiError && e.status === 409 && !isVersionConflict(e.status, e.code) ? 'business' : e instanceof ApiError && [400, 409].includes(e.status) ? 'conflict' : 'uncertain');
+            }
         }
         finally {
             if (!c.signal.aborted)
@@ -189,7 +193,7 @@ export function TugPlanningPanel({ id, vessel, requestVersion, csrf, language, o
     if (loading)
         return <section aria-label={t.title}><h3>{t.title}</h3><p role="status">{localizedText(language, "pairs.m_e504ac8d13b9bc0c")}</p></section>;
     return <section aria-label={t.title}><h3>{t.title}</h3><p>{t.boundary}</p>
-    {notice && <p role="alert">{t[notice as keyof typeof t] ?? t.unavailable}</p>}{dirty && <p role="status">{t.dirty}</p>}
+    {notice && <p role="alert">{notice === 'business' ? businessProblemMessage(refusal, language) : t[notice as keyof typeof t] ?? t.unavailable}</p>}{dirty && <p role="status">{t.dirty}</p>}
     {plan ? <p>r{plan.revision} · {plan.sourceVersion} · {plan.policyVersion} · <DateTimeText value={plan.savedAt}/></p> : !['denial', 'unavailable'].includes(notice) && <p>{t.noPlan}</p>}
     <ul aria-label={localizedText(language, "pairs.m_e58e0c09570a1012")}>{plan?.inputs.assignedTugs.map(id => <li key={id}>{names.tug(id)}</li>)}</ul>
     {requestState && <p role={requestState === 'RequestChangedSincePlan' ? 'alert' : undefined}>{label(requestState)}</p>}

@@ -25,6 +25,7 @@ import { EntityCard } from '../components/cards/entity-card';
 import { monogram } from '../components/cards/cards-copy';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { navigateTo } from './app-navigation';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 const words = localizedCopy("CrewWorkspace_tsx_words");
 type Editor = {
     command: crew.CrewCommand;
@@ -66,7 +67,8 @@ export function CrewWorkspace({ vessel, assignment }: {
     const [positionVersion, setPositionVersion] = useState<string | null>(null);
     const [editor, setEditor] = useState<Editor | null>(null);
     const [saving, setSaving] = useState(false);
-    const [result, setResult] = useState<'idle' | 'saved' | 'uncertain' | 'conflict' | 'invalid' | 'denied' | 'expired'>('idle');
+    const [result, setResult] = useState<'idle' | 'saved' | 'uncertain' | 'conflict' | 'business' | 'invalid' | 'denied' | 'expired'>('idle');
+    const [refusal, setRefusal] = useState<string | null>(null);
     const [online, setOnline] = useState(navigator.onLine);
     const [destination, setDestination] = useState<string | null>(null);
     const inFlight = useRef(false);
@@ -188,7 +190,12 @@ export function CrewWorkspace({ vessel, assignment }: {
                 setResult(e.status === 401 ? 'expired' : 'denied');
             }
             else
-                setResult(e instanceof ApiError && e.status === 409 ? 'conflict' : e instanceof ApiError && e.status === 400 ? 'invalid' : 'uncertain');
+            {
+                // UAT4: only a changed record is a conflict; another 409 is a business rule with its own sentence.
+                const business = e instanceof ApiError && e.status === 409 && !isVersionConflict(e.status, e.code);
+                setRefusal(business ? e.code : null);
+                setResult(business ? 'business' : e instanceof ApiError && e.status === 409 ? 'conflict' : e instanceof ApiError && e.status === 400 ? 'invalid' : 'uncertain');
+            }
         }
         finally {
             clearTimeout(timer);
@@ -222,7 +229,7 @@ export function CrewWorkspace({ vessel, assignment }: {
       {!online && <p role="alert">{t.offline}</p>}
       {loading && <p role="status">{t.loading}</p>}
       {error > 0 && <div role="alert"><p>{error === 401 ? t.expired : error === 403 || error === 404 ? t.denied : t.error}</p><button onClick={() => setGeneration(v => v + 1)}>{t.retry}</button>{error === 401 && <a href={`/api/v1/auth/login?returnUrl=${encodeURIComponent(window.location.pathname)}`}>{t.expired}</a>}</div>}
-      {result !== 'idle' && <p role={result === 'saved' ? 'status' : 'alert'}>{t[result]}</p>}
+      {result !== 'idle' && <p role={result === 'saved' ? 'status' : 'alert'}>{result === 'business' ? businessProblemMessage(refusal, language) : t[result]}</p>}
       {page && online && !paused && !assignment && <CrewEnterpriseRoster key={`${vessel}:${user?.tenantId}:${user?.actorId}:${generation}:${offset}`} page={page} language={language} locked={!!editor || childDirty} rosterHref={rosterHref} onNavigate={navigate} onPage={setOffset} filter={rosterFilter} onFilter={value => { setOffset(0); setRosterFilter(value); setGeneration(v => v + 1); }}/>}
       {current && !paused && <section aria-label={localizedText(language, "pairs.m_0f4369dd1009441f")}><h2>{localizedText(language, "pairs.m_0f4369dd1009441f")}</h2><p>{current.state === 'ConfiguredEffectiveDeclaration' ? (localizedText(language, "pairs.m_66f7d6ac21cc4bba")) : current.state === 'PolicyUnavailable' ? (localizedText(language, "pairs.m_f2ecfae2aa6ca3d3")) : current.state === 'PolicyStale' ? (localizedText(language, "pairs.m_dd561645c38feea1")) : current.state === 'Ambiguous' ? (localizedText(language, "pairs.m_ae6748989fdd2ee8")) : (localizedText(language, "pairs.m_f16b2cd47e0621fc"))}</p>{current.assignmentId && <><p>{current.position?.rank ?? t.unknown} · {current.position?.department ?? t.unknown}</p><a href={`/app/crew-roster/${current.vesselId}/crew-profile/${current.assignmentId}`} onClick={e => { e.preventDefault(); navigate(`/app/crew-roster/${current.vesselId}/crew-profile/${current.assignmentId}`); }}>{localizedText(language, "pairs.m_0134cdcac5756c3c")}</a></>}</section>}
       {page && online && !paused && row && <EntityCard className="crew-enterprise-profile" monogram={monogram(row.fullName)} title={row.fullName ?? t.withheld} meta={[row.rank, row.department].filter(Boolean).join(' · ') || undefined}

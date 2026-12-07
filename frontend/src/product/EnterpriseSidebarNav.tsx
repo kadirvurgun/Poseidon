@@ -5,6 +5,7 @@ import { Anchor, ChartColumn, ChevronDown, ChevronRight, Compass, Ellipsis, File
 import { Button } from '../components/ui/button';
 import { footerSectionKeys, menuGroup, menuPage, menuPlace, visibleMenu, type MenuPlacement, type VesselKind, type VisiblePage, type VisibleSection } from './menu-v2';
 import { readPanelPinned, readRecentPages, writePanelPinned } from './menu-prefs';
+import { badgeText, hideWhenEmpty, pageBadge, sectionBadge, type BadgeMap, type BadgeState } from './workspace-badges';
 export type SidebarDestination = {
     key: string;
     href: string;
@@ -65,18 +66,20 @@ type RailProps = {
     panelEnd?: ReactNode;
     /** Rendered as the last entry at the foot of the rail (the help center link). */
     railEnd?: ReactNode;
+    /** UAT4: pending-work counts of the caller (workspace-badges.ts); null = not read, nothing is badged or hidden. */
+    badges?: BadgeMap | null;
 };
 // Presentation only. Choosing a section creates neither a link nor a permission. The panel of a section opens over the
 // content and closes after a page is chosen (Escape and an outside click close it too); pinned, it stays beside the rail
 // and the content gives it the room. Sections and pages appear only with an authorized view.
-export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, vesselKind = null, favorites = [], owner = null, onSearch, panelStart, panelEnd, railEnd }: RailProps) {
+export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, vesselKind = null, favorites = [], owner = null, onSearch, panelStart, panelEnd, railEnd, badges = null }: RailProps) {
     const id = useId(), copy = menuCopy[language], v2 = v2Copy[language];
     const root = useRef<HTMLDivElement>(null);
     const narrow = useNarrowScreen();
     const [pinned, setPinned] = useState(readPanelPinned);
     const [panel, setPanel] = useState<string | null>(null);
-    const sections = visibleMenu(items, vesselKind);
     const place = menuPlace(currentKey);
+    const sections = hideWhenEmpty(visibleMenu(items, vesselKind), badges, place?.page.id ?? null);
     const currentSection = place && sections.some(entry => entry.section.key === place.section.key) ? place.section.key : null;
     const persistent = pinned || narrow;
     const shown = panel ?? (persistent ? currentSection ?? sections[0]?.section.key ?? null : null);
@@ -92,19 +95,22 @@ export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, 
     const choose = (key: string) => setPanel(shown === key && panelOpen && !persistent ? null : key);
     const pin = (value: boolean) => { setPinned(value); writePanelPinned(value); };
     const go = (href: string) => { if (!persistent) setPanel(null); onNavigate(href); };
+    // A count badge: the number (or "?" when a source could not be read) with its words for assistive technology.
+    const badgeWords = (badge: BadgeState | null) => !badge || !badgeText(badge) ? '' : badge.state === 'UNKNOWN' ? v2.badgeUnknown : v2.badgeCount.replace('{{count}}', badgeText(badge)!);
+    const badgeMark = (badge: BadgeState | null) => { const text = badgeText(badge); return text ? <span className="enterprise-count-badge" data-state={badge!.state} aria-hidden="true">{text}</span> : null; };
     const railButton = (entry: VisibleSection) => {
-        const Icon = sectionIcons[entry.section.key] ?? LayoutDashboard, label = localizedText(language, entry.section.label);
+        const Icon = sectionIcons[entry.section.key] ?? LayoutDashboard, label = localizedText(language, entry.section.label), badge = sectionBadge(entry, badges), words = badgeWords(badge);
         return <li key={entry.section.key}>
-      <Button variant="ghost" className="enterprise-nav-group-trigger enterprise-rail-item" aria-label={copy.areaName.replace('{{area}}', label)} aria-expanded={panelOpen && shown === entry.section.key} aria-controls={`${id}-panel`}
+      <Button variant="ghost" className="enterprise-nav-group-trigger enterprise-rail-item" aria-label={copy.areaName.replace('{{area}}', label) + (words ? `, ${words}` : '')} aria-expanded={panelOpen && shown === entry.section.key} aria-controls={`${id}-panel`}
         data-current={entry.section.key === currentSection || undefined} onClick={() => choose(entry.section.key)}>
-        <Icon aria-hidden="true"/><span className="enterprise-rail-label">{label}</span>
+        <Icon aria-hidden="true"/><span className="enterprise-rail-label">{label}</span>{badgeMark(badge)}
       </Button>
     </li>;
     };
-    const pageButton = (page: VisiblePage) => <li key={page.page.id}><Button variant="ghost" className="enterprise-nav-item" title={localizedText(language, page.page.label)} data-navigation-key={page.landing.view.key} data-page={page.page.id}
-      aria-current={place?.page.id === page.page.id ? 'page' : undefined} onClick={() => go(page.href)}>
-      <span>{localizedText(language, page.page.label)}</span>{place?.page.id === page.page.id && <span className="enterprise-nav-indicator" aria-hidden="true"/>}
-    </Button></li>;
+    const pageButton = (page: VisiblePage) => { const badge = pageBadge(page, badges), words = badgeWords(badge); return <li key={page.page.id}><Button variant="ghost" className="enterprise-nav-item" title={localizedText(language, page.page.label)} data-navigation-key={page.landing.view.key} data-page={page.page.id}
+      aria-current={place?.page.id === page.page.id ? 'page' : undefined} aria-description={words || undefined} onClick={() => go(page.href)}>
+      <span>{localizedText(language, page.page.label)}</span>{badgeMark(badge)}{place?.page.id === page.page.id && <span className="enterprise-nav-indicator" aria-hidden="true"/>}
+    </Button></li>; };
     const pageList = (pages: VisiblePage[], labelledBy: string) => <ul className="enterprise-nav-group-content" aria-labelledby={labelledBy}>{pages.map(pageButton)}</ul>;
     const rail = sections.filter(entry => !footerSectionKeys.includes(entry.section.key)), foot = sections.filter(entry => footerSectionKeys.includes(entry.section.key));
     const favoritePages = favorites.flatMap(page => visiblePages.get(page) ?? []);

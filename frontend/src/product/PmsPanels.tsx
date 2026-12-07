@@ -9,6 +9,8 @@ import * as pms from './pms-api'
 import './pms-panels.css'
 import { formatInstant } from '../lib/datetime'
 import { SystemValue } from '../components/CodeLabel'
+import { hasPresentationText } from '../i18n/presentation'
+import { businessProblemMessage, isVersionConflict } from './request-problem'
 
 // DEV-108 measurement points and DEV-109 postponement panels for the technical workspace.
 // Every unknown/unconfigured/unvalidated state uses the neutral or open tone; nothing here is
@@ -22,7 +24,8 @@ const label = (t: Copy, prefix: string, value: string | null | undefined) => {
 }
 const refusal = (t: Copy, code: string | undefined) => {
   const key = ('e_' + (code ?? '')) as keyof Copy
-  return typeof t[key] === 'string' ? t[key] as string : t.e_generic
+  // UAT4 item 1: a business refusal the screen has no word for reads the shared sentence for its code before the generic text.
+  return typeof t[key] === 'string' ? t[key] as string : code && hasPresentationText('problem.codes.' + code) ? businessProblemMessage(code) : t.e_generic
 }
 export function PmsBadge({ state, text, tone }: { state: string; text: string; tone: 'open' | 'muted' | 'alert' | 'recorded' }) {
   return <span className={`pms-badge pms-badge-${tone}`} data-state={state}>{text}</span>
@@ -63,7 +66,7 @@ function useAttempt(onDone: () => void) {
       attempt.current = null
       setCode(problem instanceof ApiError ? problem.code : undefined)
       const refusedCode = problem instanceof ApiError ? problem.code : undefined
-      setIssue(status === 409 && refusedCode === 'version_conflict' ? 'conflict' : status === 401 || status === 403 && refusedCode !== 'separation_of_duties' ? 'forbidden' : 'error')
+      setIssue(status === 409 && isVersionConflict(status, refusedCode) ? 'conflict' : status === 401 || status === 403 && refusedCode !== 'separation_of_duties' ? 'forbidden' : 'error')
     } finally { clearTimeout(timer); setBusy(false) }
   }
   return { run, busy, issue, code, notice, pending: () => attempt.current != null, clear: () => { attempt.current = null; setIssue(null); setCode(undefined) } }

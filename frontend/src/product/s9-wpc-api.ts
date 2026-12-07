@@ -1,4 +1,5 @@
 import { ApiError, request } from './api'
+import { isVersionConflict } from './request-problem'
 import type { components } from '../generated/api'
 import { isGuid } from './identifiers'
 
@@ -129,6 +130,6 @@ export function compareRevisions(left: ControlledDocumentRevision, right: Contro
 export type S9Issue = 'offline' | 'conflict' | 'incomplete' | 'forbidden' | 'stale' | 'unavailable' | 'error' | null
 export const s9Failure = (error: unknown): Exclude<S9Issue, null> =>
   typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : error instanceof ApiError ?
-    error.status === 409 || error.status === 412 ? (error.code === 'version_conflict' || error.code === 'idempotency_key_reused' ? 'conflict' : 'stale') :
+    error.status === 409 || error.status === 412 ? (isVersionConflict(error.status, error.code) || error.code === 'idempotency_key_reused' ? 'conflict' : 'stale') :
     error.status === 422 ? 'incomplete' : error.status === 403 ? 'forbidden' : error.status === 503 ? 'unavailable' : 'error' : error instanceof TypeError ? 'offline' : 'error'
 export const textOrNull = (value: string) => value.trim() === '' ? null : value

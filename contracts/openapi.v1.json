@@ -847,6 +847,39 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/workspace/badges": {
+      "get": {
+        "tags": [
+          "WorkspaceBadgeEndpoints"
+        ],
+        "operationId": "WorkspaceBadges",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceBadgesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/workspace": {
       "get": {
         "tags": [
@@ -127117,6 +127150,48 @@
           }
         }
       },
+      "WorkspaceBadgeDto": {
+        "required": [
+          "key",
+          "state",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "count": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "WorkspaceBadgesDto": {
+        "required": [
+          "asOf",
+          "badges"
+        ],
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "badges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceBadgeDto"
+            }
+          }
+        }
+      },
       "WorkspaceCompanyDto": {
         "required": [
           "id",
@@ -127349,6 +127424,9 @@
   "tags": [
     {
       "name": "Poseidon.Api"
+    },
+    {
+      "name": "WorkspaceBadgeEndpoints"
     },
     {
       "name": "ComplianceWorkspaceEndpoints"

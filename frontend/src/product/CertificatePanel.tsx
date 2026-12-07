@@ -2,6 +2,7 @@ import { localizedText } from "../i18n/messages";
 import { presentationLabel } from '../i18n/labels'
 import { type Locale as AppLocale } from "../i18n";
 import { useEffect, useRef, useState } from 'react';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 import { ApiError, request } from './api';
 import { crewFileVersions, type CrewFileVersion } from './crew-files-api';
 import { label } from './import-api';
@@ -73,7 +74,7 @@ export function CertificatePanel({ vessel, assignment, language, csrf, onDirty, 
     onDirty: (value: boolean) => void;
 }) {
     const en = language === 'en', path = `vessels/${vessel}/crew/${assignment}/certificates`;
-    const [rows, setRows] = useState<Credential[] | null>(null), [error, setError] = useState(0), [version, reload] = useState(0);
+    const [rows, setRows] = useState<Credential[] | null>(null), [error, setError] = useState(0), [errorCode, setErrorCode] = useState(''), [version, reload] = useState(0);
     const [editor, setEditor] = useState<{
         id: string;
         version: number | null;
@@ -112,7 +113,7 @@ export function CertificatePanel({ vessel, assignment, language, csrf, onDirty, 
         request<Credential[]>(path, c.signal).then(data => { if (!Array.isArray(data) || data.some(r => !r || typeof r.id !== 'string' || !r.metadata?.declaration || !r.dates))
             throw new ApiError(502); if (!c.signal.aborted)
             setRows(data); }).catch(e => { if (!c.signal.aborted)
-            setError(e instanceof ApiError ? e.status : 503); });
+            { setError(e instanceof ApiError ? e.status : 503); setErrorCode(e instanceof ApiError ? e.code : ''); } });
         return () => { c.abort(); requestController.current?.abort(); };
     }, [path, version, csrf]);
     useEffect(() => () => onDirty(false), [onDirty]);
@@ -139,6 +140,7 @@ export function CertificatePanel({ vessel, assignment, language, csrf, onDirty, 
             if (!c.signal.aborted) {
                 const status = e instanceof ApiError ? e.status : 0;
                 setError(status || 503);
+                setErrorCode(e instanceof ApiError ? e.code : '');
                 if ([401, 403, 404].includes(status)) {
                     setRows(null);
                     setEditor(null);
@@ -158,7 +160,7 @@ export function CertificatePanel({ vessel, assignment, language, csrf, onDirty, 
     return <section aria-label={localizedText(en, "pairs.m_73d8d18ebec862e8")}>
     <h2>{localizedText(en, "pairs.m_d78cf63f6c42010f")}</h2>
     <p>{localizedText(en, "pairs.m_c03a31869ada6ab7")}</p>
-    {error > 0 && <p role="alert">{error === 403 || error === 404 ? (localizedText(en, "pairs.m_12e2942182aa7ea7")) : error === 409 ? (localizedText(en, "pairs.m_b792c495240516f7")) : (localizedText(en, "pairs.m_7520500908b8d3eb"))}</p>}
+    {error > 0 && <p role="alert">{error === 403 || error === 404 ? (localizedText(en, "pairs.m_12e2942182aa7ea7")) : error === 409 ? (isVersionConflict(error, errorCode) ? localizedText(en, "pairs.m_b792c495240516f7") : businessProblemMessage(errorCode, language)) : (localizedText(en, "pairs.m_7520500908b8d3eb"))}</p>}
     {!rows && !error && <p role="status">{localizedText(en, "pairs.m_36ecada1f3696f83")}</p>}
     {rows && <>
       {rows.length === 0 && <p>{localizedText(en, "pairs.m_58d30a297b01e84e")}</p>}

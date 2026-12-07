@@ -121,6 +121,12 @@ describe('Reward and incentive', () => {
     expect(screen.getByText(/a return keeps the committed budget/)).toBeTruthy()
   })
 
+  // UAT4 (B-13 follow-up): the session is read apart from the workspace, so a failed read keeps the top context bar.
+  it('keeps the signed-in context bar when the workspace read fails', async () => {
+    serve('/app/reward-and-incentive', () => undefined); render(<RewardWorkspace/>)
+    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  })
+
   it('shows an empty list, a denial and a read failure as different states', async () => {
     serve('/app/reward-and-incentive?tab=appeals', () => workspace())
     const { unmount } = render(<RewardWorkspace/>)

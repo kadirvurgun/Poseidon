@@ -14,6 +14,7 @@ import './tug.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { navigateTo } from './app-navigation';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 
 // S10 WP-A DEV-113 / T-ASS2-001 (route industry-assurance). SIRE 2.0 intake on a SYNTHETIC column schema (the licensed
 // OCIMF format is not present). Import is staged with a diff; a different human decides every changed item (no blind
@@ -112,10 +113,10 @@ export function IndustryAssuranceWorkspace() {
       {!loading && error > 0 && <div role="alert"><p>{[401, 403].includes(error) ? t.denied : error === 404 ? t.notFound : error === 400 ? t.invalidRoute : t.unavailable}</p>
         <Button type="button" variant="outline" disabled={offline} onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>}
       {failure && <div role="alert" data-code={failure.code}>
-        <p>{failure.code === 'not_applicable_vessel_type' ? t.notApplicableHelp : failure.status === 409 ? t.conflict : [401, 403].includes(failure.status) ? t.forbidden
-          : failure.status === 422 ? t.blocked : failure.status === 0 ? t.uncertain : t.failed} <SystemValue value={failure.code}/></p>
+        <p>{failure.code === 'not_applicable_vessel_type' ? t.notApplicableHelp : failure.status === 409 ? (isVersionConflict(failure.status, failure.code) ? t.conflict : businessProblemMessage(failure.code, lang)) : [401, 403].includes(failure.status) ? t.forbidden
+          : failure.status === 422 ? t.blocked : failure.status === 0 ? t.uncertain : t.failed}{failure.status !== 409 && <> <SystemValue value={failure.code}/></>}</p>
         {failure.missing.length > 0 && <ul aria-label={t.blocked}>{failure.missing.map(m => <li key={m}><SystemValue value={m}/></li>)}</ul>}
-        {failure.status === 409 && <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.reload}</Button>}
+        {failure.status === 409 && isVersionConflict(failure.status, failure.code) && <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.reload}</Button>}
         {failure.status === 0 && pending && <Button type="button" variant="outline" disabled={busy || offline} onClick={() => void run(pending)}>{t.retryExact}</Button>}
       </div>}
       {queue.length > 0 && <p role="status" data-state="queued">{t.queued.replace('{{count}}', String(queue.length))}

@@ -20,6 +20,7 @@ import { ShipOpsRecordHistory, ShipOpsRecordList, ShipOpsRecordSummary } from '.
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { navigateTo } from './app-navigation';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 type Editor = {
     owner: string;
     id: string;
@@ -90,7 +91,8 @@ function ShipOpsSurface({ route, language, onLanguage, onNavigate, onCanonical, 
     const current = source?.scope === scope && online && visible ? source : null, user = current?.user, owner = identity(user);
     const title = shipOpsTitle(route.kind, language), sameOwner = !editor || editor.owner === owner, sameAttempt = !frozen || frozen.owner === owner;
     const sourceChanged = !!editor?.record && !!current?.record && (editor.record.version !== current.record.version || editor.record.revision !== current.record.revision);
-    const conflict = !frozen && (failure?.status === 409 || sourceChanged), denied = !!failure && [401, 403, 404].includes(failure.status);
+    // UAT4 item 1: only a version conflict locks the form behind "reload"; a business 409 reads its own sentence.
+    const conflict = !frozen && (failure?.status === 409 && isVersionConflict(failure.status, failure.code) || sourceChanged), denied = !!failure && [401, 403, 404].includes(failure.status);
     const originBlocked = !!editor && !editor.record && !!route.origin && (!current?.origin || !current.origin.current || current.origin.pin.version !== editor.origin?.version || current.origin.pin.hash !== editor.origin?.hash);
     const headEditable = !editor?.record || editor.record.currentRevision && editor.record.canEdit;
     const editable = !!owner && sameOwner && sameAttempt && !!current?.caps?.canWrite && headEditable && !busy && !frozen && !conflict && !denied;
@@ -255,7 +257,7 @@ function ShipOpsSurface({ route, language, onLanguage, onNavigate, onCanonical, 
           {(editor.origin || route.origin) && <ShipOperationOriginView value={current.origin} unavailable={!current.origin} language={language} onNavigate={onNavigate}/>}
           {originBlocked && !frozen && <p role="alert">{localizedText(en, "pairs.m_4a421d82377c8fa8")}</p>}
           {originBlocked && !frozen && <Button variant="outline" onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_7b4bced7fecd20ad")}</Button>}
-          {(failure || conflict) && <p role="alert">{frozen ? (localizedText(en, "pairs.m_f331d9a7efce29ac")) : conflict ? (localizedText(en, "pairs.m_673804b47f3c71bb")) : linkRefusal(failure, key => { const info = shipOpsFields(route.kind).find(f => f.key === key); return info && localizedLabel(info, en); }, language) ?? (localizedText(en, "pairs.m_95c2226079e983bd"))}</p>}
+          {(failure || conflict) && <p role="alert">{frozen ? (localizedText(en, "pairs.m_f331d9a7efce29ac")) : conflict ? (localizedText(en, "pairs.m_673804b47f3c71bb")) : linkRefusal(failure, key => { const info = shipOpsFields(route.kind).find(f => f.key === key); return info && localizedLabel(info, en); }, language) ?? (failure?.status === 409 ? businessProblemMessage(failure.code, language) : localizedText(en, "pairs.m_95c2226079e983bd"))}</p>}
           {!editable && !frozen && <p>{localizedText(en, "pairs.m_4fe3ab054e101b0d")}</p>}
           <form noValidate aria-label={route.kind === 'Fuel' ? (localizedText(en, "pairs.m_630e765614476f41")) : (localizedText(en, "pairs.m_405093a8a4f26293"))} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
             <ShipOperationsFields kind={route.kind} vessel={route.vessel!} fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={{ ...failure?.errors, ...fieldErrors }} onChange={change}/>

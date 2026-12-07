@@ -8,7 +8,7 @@ import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
 import { isoToZoned, sendHr, sourceKinds, validZone, zonedToIso, type FieldRevision, type HrCommand, type HrWorkspace, type PersonLabel, type StateChange } from './hr-api'
 import './hr.css'
 import { SystemValue } from '../components/CodeLabel'
-import { problemText } from './request-problem'
+import { problemText, businessProblemMessage, isVersionConflict } from './request-problem'
 
 // SCREENS-HR: parts shared by /app/people-workspace and /app/crew-assignments.
 export const hrCopy = localizedCopy('Hr_tsx_copy')
@@ -39,7 +39,7 @@ export function useHrData<T>(key: string, load: (signal: AbortSignal) => Promise
   return state.key === key ? { data: state.data, error: state.error, loading: false } : { data: null, error: null, loading: true }
 }
 
-type NoticeKind = '' | 'done' | 'conflict' | 'refused' | 'denied' | 'failed' | 'uncertain'
+type NoticeKind = '' | 'done' | 'conflict' | 'business' | 'refused' | 'denied' | 'failed' | 'uncertain'
 export function useHrCommand(user: Session | null, offline: boolean, onDone: (id: string, to?: (id: string) => string) => void, post = sendHr) {
   const [busy, setBusy] = useState(false), [notice, setNotice] = useState<NoticeKind>(''), [code, setCode] = useState('')
   const [errors, setErrors] = useState<Record<string, string[]>>({})
@@ -67,8 +67,8 @@ export function useHrCommand(user: Session | null, offline: boolean, onDone: (id
       uncertain.current = definite ? null : command
       if (definite) setRetained(null)
       setCode(e instanceof ApiError ? e.code : ''); setErrors(e instanceof ApiError ? e.errors : {})
-      setNotice(!definite ? 'uncertain' : !(e instanceof ApiError) ? 'failed' : e.status === 409 && e.code === 'version_conflict' ? 'conflict'
-        : [400, 409, 422, 429].includes(e.status) ? 'refused' : [401, 403, 404].includes(e.status) ? 'denied' : 'failed')
+      setNotice(!definite ? 'uncertain' : !(e instanceof ApiError) ? 'failed' : e.status === 409 && isVersionConflict(e.status, e.code) ? 'conflict' : e.status === 409 ? 'business'
+        : [400, 422, 429].includes(e.status) ? 'refused' : [401, 403, 404].includes(e.status) ? 'denied' : 'failed')
     } finally { clearTimeout(timeout); lock.current = false; if (mounted.current) setBusy(false) }
   }, [offline, user, onDone, post])
   return { run, busy, notice, code, errors, retained, clear: useCallback(() => { uncertain.current = null; setRetained(null); setNotice(''); setCode(''); setErrors({}) }, []) }
@@ -80,7 +80,8 @@ export function HrNotice({ t, cmd, offline, reload }: { t: HrCopy; cmd: HrCmd; o
   if (!cmd.notice) return null
   const reason = (t as Record<string, string>)['code_' + cmd.code], fields = Object.keys(cmd.errors)
   return <div role={cmd.notice === 'done' ? 'status' : 'alert'} data-notice={cmd.notice} data-code={cmd.code || undefined}>
-    <p>{word(t, 'notice_' + cmd.notice)}{reason && cmd.notice !== 'done' && <> {reason}</>}</p>
+    {/* UAT4: a business 409 is its own sentence (the screen's reason, else the shared one), never "refresh". */}
+    <p>{cmd.notice === 'business' ? reason ?? businessProblemMessage(cmd.code) : <>{word(t, 'notice_' + cmd.notice)}{reason && cmd.notice !== 'done' && <> {reason}</>}</>}</p>
     {fields.length > 0 && <ul aria-label={t.checkFields}>{fields.map(f => <li key={f} data-field={f}>{word(t, 'f_' + f)}</li>)}</ul>}
     {cmd.errors.lines?.length > 0 && <ul aria-label={t.wrongLines} data-state="wrong-lines">{cmd.errors.lines.map(x => <li key={x}>{t.line} {x.slice(0, x.indexOf(':'))}: {word(t, 'line_' + x.slice(x.indexOf(':') + 1))}</li>)}</ul>}
     {cmd.notice === 'uncertain' && cmd.retained && <Button type="button" disabled={cmd.busy || offline} onClick={() => void cmd.run(cmd.retained!.command, cmd.retained!.to)}>{t.retry}</Button>}

@@ -11,7 +11,7 @@ Bütün kayıtlar KURGUSAL (gerçek olmayan) test verisidir.
 | DEMO-OP şirketi | **Etkin.** Ticaret unvanı `KURGUSAL Synthetic Operator A Denizcilik A.S.`, ülke TR, İK saat dilimi Europe/Istanbul, temel dil tr-TR, geçerlilik 01.01.2020. Önceden sizin girdiğiniz bir değer varsa o korunur. |
 | Ekipman | DEMO-SHIP: ana makine (+ turboşarj), 2 dizel jeneratör, acil jeneratör, dümen makinesi, filika (+ maça), acil yangın pompası, yakıt tankı. DEMO-TUG: iki ana makine, iki azimut iticisi, çekme vinci, çekme kancası (+ acil bırakma), jeneratör, FiFi pompası, can salı. Kritiklik **boş** (değerlendirilmemiş): kritik ekipman tanımı şirket kararıdır. |
 | Çekme donanımı (römorkör) | DEMO-TUG için vinç, çekme kancası, çekme halatı, acil bırakma, FiFi kayıtları; durumları "Bilinmiyor". Römorkaj planındaki halat listesi bunları gösterir. |
-| Kişiler ve mürettebat | DEMO-SHIP: Kaptan, Birinci Zabit, Başmühendis, İkinci Mühendis, Usta Gemici. DEMO-TUG: Römorkör Kaptanı, Römorkör Makinisti, Gemici. Hepsi **taslak**: kişi doğrulanmamış, istihdam taslak (DEMO-OP), gemi görevi planlı, mürettebat ataması taslak (01.12.2026'dan). Kişi adları yüklenmedi (adlar şifreli saklanır, yalnız ekrandan girilebilir). |
+| Kişiler ve mürettebat | DEMO-SHIP: Kaptan, Birinci Zabit, Başmühendis, İkinci Mühendis, Usta Gemici. DEMO-TUG: Römorkör Kaptanı, Römorkör Makinisti, Gemici. Hepsi **taslak**: kişi doğrulanmamış, istihdam taslak (DEMO-OP), gemi görevi planlı, mürettebat ataması taslak (01.12.2026'dan). Kişi adları yüklenmedi (adlar şifreli saklanır, yalnız ekrandan girilebilir; UAT4 sonrası KURGUSAL kimlik politikası ve anahtarla açıktır). |
 | Sefer | DEMO-SHIP için taslak sefer `KURGUSAL-SFR-001` (Mersin → İstanbul, 15.12.2026 planlı). |
 | Liman listesi | Türkiye limanları **taslağı**: TRIST İstanbul, TRMER Mersin, TRIZM İzmir, TRIZT İzmit, TRALI Aliağa. Onay sizde (adım 2.7). |
 | Dosya ve virüs tarayıcısı | Kurulu. Kanıt dosyası (PNG, JPEG, PDF; en çok 5 MB) eklenebilir. Sunucu yeni açıldıysa tarayıcı imzaları birkaç dakikada yüklenir; bu sürede yükleme reddedilirse biraz sonra tekrar deneyin. |
@@ -132,8 +132,10 @@ Ekranlar önceki turda kullandığınız İK ekranlarıdır. Hazırlayan kişi o
    - Önceki turdaki `TEST-CLAUDE-SCL-01` kaydını da bu adımda yeniden deneyin.
 4. **Gemi görevi:** İstihdam etkinleşince planlı gemi görevlerini (01.12.2026–01.04.2027) onaylayın.
 5. **Mürettebat ataması:** DEMO-SHIP ve DEMO-TUG mürettebat listelerinde atamalar taslaktır.
-   - "Gemide" gibi bir duruma geçirmek için ürünün mürettebat atama politikası ayarı gerekir. Bu ayar UAT'de **henüz yok**: güverte/makine günlüğündeki vardiya zabiti/mühendisi listesi boş kalabilir.
-   - Bu açık madde ayrıca ele alınacak.
+   - UAT4 (07.12.2026) sonrası deploy'dan itibaren mürettebat politikaları UAT'de **KURGUSAL ayar** olarak tanımlıdır (sürümler `UAT-FICTIONAL-…`). Atama durumu listesinde `Taslak`, `Onboard` (gemide) ve `Planned` (planlı) görünür; `Onboard` seçilen atama, tarih aralığı içindeyse güverte/makine günlüğündeki vardiya zabiti/mühendisi seçicisinde görünür.
+   - Pozisyonlar sistemin yüklediği KURGUSAL rütbelerdir (Kaptan, Birinci Zabit, Başmühendis, İkinci Mühendis, Usta Gemici; römorkörde Kaptan, Başmühendis, Usta Gemici).
+   - Kişi adı ve sicil no artık kişi formundan girilebilir; şifreli saklanır. Uyruk, dil ve gemi tipi deneyimi KURGUSAL kısa listelerden seçilir.
+   - Bu değerler şirket kararı değildir: durum adları, pozisyon kataloğu, kişisel veri işleme amacı ve anahtar saklama gerçek ortamda şirket/hukuk/BT güvenliği kararıdır. Ayrıntı: `docs/operations/uat-deployment.md`, "Mürettebat politikaları (KURGUSAL)".
 
 ## 4. Bildirimler (T38) — ne yüklü, ne yok
 

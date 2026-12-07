@@ -10,7 +10,7 @@ import { isGuid } from './identifiers'
 import { send, type Command } from './tug-readiness-api'
 import { uatApi, uatOutcomes, uatScopes, uatSeverities, type GateState, type UatCatalog, type UatFinding, type UatRunDetail, type UatScope, type UatSummary } from './pilot-gate-api'
 import { SystemValue } from '../components/CodeLabel'
-import { problemText } from './request-problem'
+import { businessProblemMessage, isVersionConflict, problemText } from './request-problem'
 import { navigateTo } from './app-navigation';
 
 // S11 WP-D DEV-074 (ship) / DEV-094 (tug) role UAT records. Facilitators record participant outcomes and findings;
@@ -18,7 +18,7 @@ import { navigateTo } from './app-navigation';
 // acceptance or a pilot GO, and no state is shown in a green "passed" tone.
 export const pilotCopy = localizedCopy('UatPilotGate_tsx_copy')
 export type PilotCopy = (typeof pilotCopy)[AppLocale]
-export type PilotNotice = '' | 'done' | 'uncertain' | 'conflict' | 'denied' | 'refused' | 'failed'
+export type PilotNotice = '' | 'done' | 'uncertain' | 'conflict' | 'business' | 'denied' | 'refused' | 'failed'
 export const pilotWord = (t: PilotCopy, key: string) => (t as Record<string, string>)[key] ?? key
 
 export function GateBadge({ state, t }: { state: GateState; t: PilotCopy }) {
@@ -48,7 +48,7 @@ export function usePilotCommand(user: Session | null, offline: boolean, onDone: 
       const definite = e instanceof ApiError && [400, 401, 403, 404, 409, 422].includes(e.status)
       if (!sent || definite) setRetained(null)
       setCode(e instanceof ApiError ? e.code : '')
-      setNotice(sent && !definite ? 'uncertain' : e instanceof ApiError && e.status === 409 ? 'conflict' : e instanceof ApiError && e.status === 422 ? 'refused'
+      setNotice(sent && !definite ? 'uncertain' : e instanceof ApiError && e.status === 409 ? (isVersionConflict(e.status, e.code) ? 'conflict' : 'business') : e instanceof ApiError && e.status === 422 ? 'refused'
         : e instanceof ApiError && [401, 403, 404].includes(e.status) ? 'denied' : 'failed')
     } finally { clearTimeout(timeout); lock.current = false; if (mounted.current) setBusy(false) }
   }, [offline, user, onDone])
@@ -69,7 +69,8 @@ export function CommandNotice({ t, notice, code, retained, busy, offline, run, r
   busy: boolean; offline: boolean; run: (c: Command) => Promise<void>; reload: () => void }) {
   if (!notice) return null
   return <div role={notice === 'done' ? 'status' : 'alert'} data-notice={notice}>
-    <p>{pilotWord(t, 'notice_' + notice)}{code && notice !== 'done' ? <> · <SystemValue value={code}/></> : null}</p>
+    {/* UAT4 item 1: a business 409 reads its own sentence (never the raw code); only a version conflict offers "reload". */}
+    <p>{notice === 'business' ? businessProblemMessage(code) : <>{pilotWord(t, 'notice_' + notice)}{code && notice !== 'done' ? <> · <SystemValue value={code}/></> : null}</>}</p>
     {notice === 'uncertain' && retained && <Button type="button" disabled={busy || offline} onClick={() => void run(retained)}>{t.retry}</Button>}
     {notice === 'conflict' && <Button type="button" variant="outline" onClick={reload}>{t.reload}</Button>}
   </div>

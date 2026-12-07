@@ -15,6 +15,7 @@ import { copyOf, word } from './technical-screens-view'
 import { riskCopy } from './RiskWorkspaceParts'
 import { WorkOrderOfflinePanel } from './WorkOrderOfflinePanel'
 import { SystemValue } from '../components/CodeLabel'
+import { businessProblemMessage, isVersionConflict } from './request-problem'
 
 // DEV-054 / T-S8-003 work-order-detail execution and evidence. The server decides every gate (state,
 // required evidence, verifier/closer != executor, Human-only, version and evidence-hash fences).
@@ -104,7 +105,9 @@ export function WorkOrderExecutionPanel({ vessel, workOrder, language }: { vesse
 
   const d = detailsCopy[language], x = copyOf(language), current = view?.current ?? null, caps = view?.capabilities
   const dirty = !!current && JSON.stringify(evidence) !== JSON.stringify(current.evidence)
-  const conflict = failure?.status === 409 && !pending
+  // UAT4 item 1: only a version conflict locks the panel behind "reload"; a business 409 reads its own sentence.
+  const conflict = failure?.status === 409 && isVersionConflict(409, failure.code) && !pending
+  const business = failure?.status === 409 && !conflict && !pending
   const may = online && !!owner && !busy && !conflict
   const run = useCallback(async (make: () => ExecutionCommand) => {
     if (!owner || busy || !online) return
@@ -153,8 +156,8 @@ export function WorkOrderExecutionPanel({ vessel, workOrder, language }: { vesse
     <p className="work-order-hint">{t.qualification}</p>
     {!online && <p role="status">{t.offlineReadOnly}</p>}
     {stale && <p role="alert">{t.stale}</p>}
-    {failure && <p role="alert" data-code={failure.code}>{failure.status === 409 ? t.conflict : [401, 403].includes(failure.status) ? t.denied : failure.status === 422 ? t.gateRejected : failure.status >= 500 || failure.status === 0 ? t.uncertain : t.invalid}
-      {failure.code ? <> <SystemValue value={failure.code}/></> : null}</p>}
+    {failure && <p role="alert" data-code={failure.code}>{business ? businessProblemMessage(failure.code, language) : failure.status === 409 ? t.conflict : [401, 403].includes(failure.status) ? t.denied : failure.status === 422 ? t.gateRejected : failure.status >= 500 || failure.status === 0 ? t.uncertain : t.invalid}
+      {failure.code && !business ? <> <SystemValue value={failure.code}/></> : null}</p>}
     {receipt && !failure && <p role="status">{t.recorded} r{receipt.revision}</p>}
     <dl className="work-order-summary-grid" aria-label={d.context}>
       <div><dt>{d.executedBy}</dt><dd>{view.context.executedBy.map(r => roleNames(r, language)).join(' · ') || x.t.notSet}</dd></div>

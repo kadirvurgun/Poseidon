@@ -12,7 +12,7 @@ import { SafetyRecords } from './SafetyRecords'
 import { send, type Command } from './tug-readiness-api'
 import { departureApi, type DepartureDecisionCode, type DepartureReadiness, type DepartureResult, type DepartureState } from './departure-readiness-api'
 import { DateTimeText } from '../components/DateTimeText'
-import { problemText } from './request-problem'
+import { problemText, businessProblemMessage, isVersionConflict } from './request-problem'
 import { DecisionGate, GateList, HumanDecisionNote, KpiStrip, insightsCopy, type GateKind, type KpiItem } from '../components/insights'
 import { navigateTo } from './app-navigation';
 
@@ -21,7 +21,7 @@ import { navigateTo } from './app-navigation';
 // appointed Master's human record bound to the exact assessment; it is not a departure clearance.
 const copy = localizedCopy('DepartureReadiness_tsx_copy')
 type Copy = (typeof copy)[AppLocale]
-type Notice = '' | 'done' | 'uncertain' | 'conflict' | 'stale' | 'blocked' | 'denied' | 'failed'
+type Notice = '' | 'done' | 'uncertain' | 'conflict' | 'business' | 'stale' | 'blocked' | 'denied' | 'failed'
 const word = (t: Copy, key: string) => (t as Record<string, string>)[key] ?? key
 
 export type DepartureRoute = { vessel: string | null; from: string; to: string; invalid: boolean }
@@ -51,7 +51,7 @@ export function DepartureReadinessWorkspace() {
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0)
   const [loading, setLoading] = useState(true), [error, setError] = useState<ApiError | null>(null), [offline, setOffline] = useState(!navigator.onLine)
   const [fleet, setFleet] = useState<Vessel[] | null>(null), [data, setData] = useState<DepartureReadiness | null>(null)
-  const [notice, setNotice] = useState<Notice>(''), [busy, setBusy] = useState(false), [retained, setRetained] = useState<Command | null>(null)
+  const [notice, setNotice] = useState<Notice>(''), [refusal, setRefusal] = useState<string | null>(null), [busy, setBusy] = useState(false), [retained, setRetained] = useState<Command | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const lock = useRef(false), mounted = useRef(true)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
@@ -101,14 +101,15 @@ export function DepartureReadinessWorkspace() {
       const definite = e instanceof ApiError && [400, 401, 403, 404, 409, 422].includes(e.status)
       if (!sent || definite) setRetained(null)
       const code = e instanceof ApiError ? e.code : ''
+      setRefusal(e instanceof ApiError && e.status === 409 && !isVersionConflict(e.status, e.code) ? e.code : null)
       setNotice(sent && !definite ? 'uncertain' : code === 'assessment_stale' ? 'stale' : code.startsWith('departure_release_') ? 'blocked'
-        : e instanceof ApiError && e.status === 409 ? 'conflict' : e instanceof ApiError && [401, 403, 404].includes(e.status) ? 'denied' : 'failed')
+        : e instanceof ApiError && e.status === 409 ? (isVersionConflict(e.status, e.code) ? 'conflict' : 'business') : e instanceof ApiError && [401, 403, 404].includes(e.status) ? 'denied' : 'failed')
     } finally { clearTimeout(timeout); lock.current = false; if (mounted.current) setBusy(false) }
   }, [offline, user])
 
   const stale = !!data && Date.parse(data.validUntil) <= now
   const disabled = busy || offline || stale || !!retained && notice !== 'uncertain'
-  const message = notice ? word(t, 'notice_' + notice) : ''
+  const message = notice === 'business' ? businessProblemMessage(refusal, lang) : notice ? word(t, 'notice_' + notice) : ''
   return <div className="product-shell enterprise-shell departure-workspace">
     <EnterpriseChrome session={user} vessel={route.vessel} language={lang} onLanguageChange={setLanguage} onNavigate={href => move(href)} title={title} mainId="departure-main"/>
     <main id="departure-main" tabIndex={-1} aria-busy={loading || busy} data-testid="departure-signoff">

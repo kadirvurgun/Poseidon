@@ -29,6 +29,7 @@ import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { presentTitle } from '../lib/synthetic-text';
 import { navigateTo } from './app-navigation';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 type Route = {
     vessel: string;
     plan: boolean;
@@ -310,6 +311,8 @@ export function TechnicalWorkspace() {
         catch (problem) {
             if (!mounted.current) return;
             const status = problem instanceof ApiError ? problem.status : 0;
+            // UAT4 item 1: only a version conflict locks the editor behind "reload"; a business 409 reads its own sentence.
+            const code = problem instanceof ApiError ? problem.code : '', versionConflict = status === 409 && isVersionConflict(status, code);
             // A denial of THIS request cannot establish that an EARLIER unknown
             // attempt had no effect. Keep its original key/body/base and owner.
             const unknown = !accepted && (priorUnknown || received || sent && (status === 0 || status >= 500));
@@ -317,9 +320,9 @@ export function TechnicalWorkspace() {
             setUncertain(unknown);
             if (unknown) setNotice(localizedText(en, 'pairs.m_9ff9e5844dc2e66a'));
             if (active()) {
-                setConflict(!unknown && status === 409);
+                setConflict(!unknown && versionConflict);
                 setNotice(unknown ? localizedText(en, 'pairs.m_9ff9e5844dc2e66a') : problem instanceof ApiError && linkRefusal(problem, assetLinkLabel(language), language) ? linkRefusal(problem, assetLinkLabel(language), language)!
-                    : status === 409 ? localizedText(en, 'pairs.m_a240687aa75a4858')
+                    : status === 409 ? (versionConflict ? localizedText(en, 'pairs.m_a240687aa75a4858') : businessProblemMessage(code, language))
                         : status === 401 || status === 403 ? localizedText(en, 'pairs.m_09990dfbb814a254') : localizedText(en, 'pairs.m_fb43667d523613b2'));
                 if ([401, 403, 404].includes(status)) {
                     setLoadedScope(null); setAssets(null); setPlans(null); setRefs(null); setHistory(null); setOwners([]); setError(status);

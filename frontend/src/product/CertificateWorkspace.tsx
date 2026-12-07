@@ -23,6 +23,7 @@ import './certificates-enterprise.css';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { DateTimeText } from '../components/DateTimeText';
 import { navigateTo } from './app-navigation';
+import { isVersionConflict } from './request-problem';
 const ownerOf = (user?: Session | null) => user?.authenticated && user.canRead && isGuid(user.tenantId) && isGuid(user.actorId) ? user.tenantId + '/' + user.actorId : null;
 export function CertificateWorkspace() {
     const [language, setLanguage] = useAppLanguage(), [pending, setPending] = useState<(() => void) | null>(null), [instance, setInstance] = useState(0);
@@ -87,7 +88,7 @@ function CertificateSurface({ route, language, onLanguage, onNavigate, onDirty, 
         : editor?.kind === 'renewal' && current?.certificate
             ? (editor.record?.certificateVersion ?? editor.certificate.version) !== current.certificate.version || (editor.record?.certificateRevision ?? editor.certificate.revision) !== current.certificate.revision || !!editor.record && !!current.renewal && editor.record.version !== current.renewal.version
             : false;
-    const conflict = (failure?.status === 409 || sourceChanged) && !frozen?.uncertain, denied = !!failure && [401, 403, 404].includes(failure.status);
+    const conflict = (failure?.status === 409 && isVersionConflict(failure.status, failure.code) || sourceChanged) && !frozen?.uncertain, denied = !!failure && [401, 403, 404].includes(failure.status);
     const title = route.page === 'center' ? (localizedText(en, "pairs.m_5ff973ce17c13943")) : (localizedText(en, "pairs.m_0e4b1a01b223bd75"));
     const base = certificateLocationPath({ ...route, id: null, certificateId: undefined, offset: 0 });
     useLayoutEffect(() => { liveOwner.current = owner; }, [owner]);

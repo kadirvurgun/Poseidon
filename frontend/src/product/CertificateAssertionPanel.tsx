@@ -12,6 +12,7 @@ import { CertificateAssertionSummary } from './CertificateAssertionSummary';
 import { assertionStateLabel } from './certificate-copy';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { DateTimeText } from '../components/DateTimeText';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 type Props = {
     vessel: string;
     record: CertificateDto;
@@ -171,9 +172,9 @@ export function CertificateAssertionPanel({ vessel, record, enabled, language, o
     {current?.failed && <p role="alert">{localizedText(en, "pairs.m_159cd18edf09f095")}</p>}
     {!show ? <><p role="status">{localizedText(en, "pairs.m_54b3dd15d3148d94")}</p><Button variant="outline" disabled={!available || busy} onClick={() => retry(n => n + 1)}>{localizedText(en, "pairs.m_42245bd48b823cfa")}</Button></> : <>
       {saved && saved.owner === owner && <CertificateAssertionSummary value={saved.value} language={language}/>}
-      {failure && <p role="alert">{pending ? (localizedText(en, "pairs.m_27ea1b9e92a5e72f")) : failure.status === 409 ? (localizedText(en, "pairs.m_dae99283735e5d14")) : (localizedText(en, "pairs.m_af09a82569c58fda"))}</p>}
+      {failure && <p role="alert">{pending ? (localizedText(en, "pairs.m_27ea1b9e92a5e72f")) : failure.status === 409 ? (isVersionConflict(failure.status, failure.code) ? localizedText(en, "pairs.m_dae99283735e5d14") : businessProblemMessage(failure.code, language)) : (localizedText(en, "pairs.m_af09a82569c58fda"))}</p>}
       {!samePin && <p role="alert">{localizedText(en, "pairs.m_00c8d2fbf478b69e")}</p>}
-      {(failure?.status === 409 || !samePin) && <Button variant="outline" disabled={busy || !!pending} onClick={() => { setFailure(null); retry(n => n + 1); }}>{localizedText(en, "pairs.m_e7646bd46fc2d833")}</Button>}
+      {(failure?.status === 409 && isVersionConflict(failure.status, failure.code) || !samePin) && <Button variant="outline" disabled={busy || !!pending} onClick={() => { setFailure(null); retry(n => n + 1); }}>{localizedText(en, "pairs.m_e7646bd46fc2d833")}</Button>}
       {!caps?.canRecord && <p>{localizedText(en, "pairs.m_6115778ce02c6bc3")}</p>}
       <form noValidate aria-label={localizedText(en, "pairs.m_59fc932362759b0e")} onSubmit={event => { event.preventDefault(); void save(); }}>
         <EnterpriseFormGrid disabled={!mayRecord}><legend>{localizedText(en, "pairs.m_edf01e94aec371f2")}</legend>

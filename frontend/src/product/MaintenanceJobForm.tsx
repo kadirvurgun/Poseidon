@@ -5,6 +5,7 @@ import { detailsCopy, emptyJobDetails, hours, jobApi, minutes, type Job, type Jo
 import { linkRefusal } from './RecordReferences'
 import { JobDetailsFields, jobLinkLabel, type JobDraft } from './TechnicalDetailFields'
 import type { Copy } from './technical-screens-view'
+import { businessProblemMessage, isVersionConflict } from './request-problem'
 
 // One job command at a time. A failed connection keeps the exact command and its key, so a retry cannot save twice.
 function useJobCommand(x: Copy, onDone: () => void) {
@@ -17,7 +18,7 @@ function useJobCommand(x: Copy, onDone: () => void) {
     catch (error) {
       const problem = error instanceof ApiError ? error : new ApiError(0), refused = problem.status >= 400 && problem.status < 500
       if (refused) setPending(null)
-      setIssue(linkRefusal(problem, jobLinkLabel(x.language), x.language) ?? (problem.code === 'code_already_used' ? d.codeUsed : problem.code === 'separation_of_duties' ? d.ownContent : problem.status === 403 ? x.t.forbidden : problem.status === 409 ? x.p.conflict
+      setIssue(linkRefusal(problem, jobLinkLabel(x.language), x.language) ?? (problem.code === 'code_already_used' ? d.codeUsed : problem.code === 'separation_of_duties' ? d.ownContent : problem.status === 403 ? x.t.forbidden : problem.status === 409 ? (isVersionConflict(problem.status, problem.code) ? x.p.conflict : businessProblemMessage(problem.code, x.language))
         : problem.status === 422 ? x.t.incomplete : refused ? x.p.e_generic : x.p.unknownOutcome))
     } finally { clearTimeout(timer); setBusy(false) }
   }

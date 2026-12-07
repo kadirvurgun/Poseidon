@@ -1,4 +1,5 @@
 import { ApiError, request } from './api'
+import { isVersionConflict } from './request-problem'
 import type { components } from '../generated/api'
 import { isGuid } from './identifiers'
 
@@ -106,5 +107,5 @@ export const textOrNull = (value: string) => value.trim() === '' ? null : value
 export type TechnicalIssue = 'offline' | 'conflict' | 'incomplete' | 'forbidden' | 'stale' | 'error' | null
 export const technicalFailure = (error: unknown): Exclude<TechnicalIssue, null> =>
   typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : error instanceof ApiError ?
-    error.status === 409 ? (error.code === 'version_conflict' || error.code === 'idempotency_key_reused' ? 'conflict' : 'stale') :
+    error.status === 409 ? (isVersionConflict(error.status, error.code) || error.code === 'idempotency_key_reused' ? 'conflict' : 'stale') :
     error.status === 422 ? 'incomplete' : error.status === 403 ? 'forbidden' : 'error' : error instanceof TypeError ? 'offline' : 'error'

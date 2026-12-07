@@ -5,7 +5,7 @@ import { changeAppLanguage } from '../i18n'
 import { ActionRegisterWorkspace, readActionRoute } from './ActionRegisterWorkspace'
 import { decodeActionRegister, decodeIdeas, decodeRiskReviews } from './ideas-risk-api'
 import { ideaErrors, IdeasWorkspace, readIdeaRoute } from './IdeasWorkspace'
-import { readRecognitionRoute } from './RecognitionWorkspace'
+import { readRecognitionRoute, RecognitionWorkspace } from './RecognitionWorkspace'
 import { readRiskRoute, RiskReviewWorkspace } from './RiskReviewWorkspace'
 import { settleAppRoute } from './route-registry'
 import { safetyRoute } from './SafetyEventsWorkspace'
@@ -145,6 +145,19 @@ describe('registers of safety events and actions', () => {
 })
 
 // DESIGN-D2-20261206: inbox in the shared DataTable; the idea form shows the field error summary on top after a send attempt.
+// UAT4 (B-13 follow-up): the session is read apart from the page data, so a failed data read keeps the top context bar.
+describe('context bar with a failed data read', () => {
+  it.each([
+    ['ideas', '/app/idea-inbox', () => <IdeasWorkspace/>],
+    ['recognition', '/app/recognition-review', () => <RecognitionWorkspace/>],
+    ['risk register', '/app/risk-register', () => <RiskReviewWorkspace/>],
+    ['action plan', `/app/action-plan?vessel=${vessel}`, () => <ActionRegisterWorkspace/>],
+  ])('keeps the signed-in context bar on %s', async (_name, path, page) => {
+    serve(path, () => undefined); render(page())
+    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  })
+})
+
 describe('design patterns (D2)', () => {
   it('lists ideas in the record table with the state filter as a removable chip and the lifecycle as step progress', async () => {
     serve(`/app/idea-inbox?id=${id(10)}&state=SUBMITTED`, route => route === 'ideas' ? ideas({ items: [idea({ state: 'SUBMITTED' })] }) : undefined); render(<IdeasWorkspace/>)

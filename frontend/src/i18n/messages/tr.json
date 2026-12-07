@@ -9607,7 +9607,9 @@
       "kindAction": "İşlem",
       "kindRole": "Rol görünümü",
       "mainMenu": "Ana menü",
-      "pageMenu": "{{section}} sayfaları"
+      "pageMenu": "{{section}} sayfaları",
+      "badgeCount": "{{count}} bekleyen iş",
+      "badgeUnknown": "Bekleyen iş sayısı okunamadı"
     },
     "DesignManage_tsx_copy": {
       "drawerClose": "Paneli kapat",

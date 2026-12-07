@@ -14,6 +14,7 @@ import * as service from './register-api';
 import { readRequirement, type Requirement, type RequirementLifecycle } from './requirement-api';
 import type { Draft, FieldKey, RegisterKind, RegisterPage, Revision } from './register-api';
 import { DateTimeText } from '../components/DateTimeText';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 const labels: Record<FieldKey, [
     string,
     string
@@ -84,7 +85,7 @@ function RegisterContext({ kind, id, language, csrf, canWrite, offline, onDirty,
     } | null>(null);
     const [saving, setSaving] = useState(false);
     const [dirty, setDirty] = useState(false);
-    const [error, setError] = useState<number | null>(null);
+    const [error, setError] = useState<number | null>(null), [errorCode, setErrorCode] = useState('');
     const [historyError, setHistoryError] = useState(false);
     const [sourceError, setSourceError] = useState(false);
     const [sourceAttempt, setSourceAttempt] = useState(0);
@@ -122,8 +123,10 @@ function RegisterContext({ kind, id, language, csrf, canWrite, offline, onDirty,
                 setRows(d);
         });
         work.catch(e => {
-            if (active)
+            if (active) {
                 setError(e instanceof ApiError ? e.status : 0);
+                setErrorCode(e instanceof ApiError ? e.code : '');
+            }
         });
         return () => { active = false; c.abort(); clearTimeout(timer); };
     }, [id, kind, search, offset, attempt, offline]);
@@ -220,9 +223,11 @@ function RegisterContext({ kind, id, language, csrf, canWrite, offline, onDirty,
         catch (e) {
             const status = e instanceof ApiError ? e.status : 0;
             setError(status);
+            setErrorCode(e instanceof ApiError ? e.code : '');
             if ([400, 401, 403, 404, 409].includes(status))
                 setFrozen(null);
-            if (status === 409)
+            // UAT4 item 1: only a version conflict locks the editor behind "reload"; a business 409 reads its own sentence.
+            if (status === 409 && isVersionConflict(status, e instanceof ApiError ? e.code : ''))
                 setConflict(true);
         }
         finally {
@@ -236,7 +241,7 @@ function RegisterContext({ kind, id, language, csrf, canWrite, offline, onDirty,
     } | null, value: number, next: (n: number) => void) => <EnterprisePagination label={localizedText(language, "pairs.m_8b6433d45192da49")} previous={localizedText(language, "pairs.m_2f7d24c724255a10")} next={localizedText(language, "pairs.m_93a493ffda9a1959")} previousDisabled={!value || saving} nextDisabled={!page?.hasMore || saving} onPrevious={() => next(Math.max(0, value - 25))} onNext={() => next(value + 25)}/>;
     return <section className="regulatory-workspace" aria-label={presentationLabel(language, 'registerTitle')}>
     <p>{presentationLabel(language, 'registerDisclaimer')}</p>
-    {error !== null && <div role="alert"><p>{error === 401 ? presentationLabel(language, 'registerSignInRetain') : error === 403 ? presentationLabel(language, 'registerDenied') : error === 409 ? presentationLabel(language, 'registerConflict') : error === 400 ? presentationLabel(language, 'registerCheckFields') : presentationLabel(language, 'registerServiceRetain')}</p>{error === 401 && <a href={loginHref()}>{localizedText(language, "pairs.m_16505c0ee5e527ad")}</a>}{!editor && <Button onClick={() => { setError(null); setAttempt(v => v + 1); }}>{localizedText(language, "pairs.m_044bf27da41fda96")}</Button>}</div>}
+    {error !== null && <div role="alert"><p>{error === 401 ? presentationLabel(language, 'registerSignInRetain') : error === 403 ? presentationLabel(language, 'registerDenied') : error === 409 ? (isVersionConflict(409, errorCode) ? presentationLabel(language, 'registerConflict') : businessProblemMessage(errorCode, language)) : error === 400 ? presentationLabel(language, 'registerCheckFields') : presentationLabel(language, 'registerServiceRetain')}</p>{error === 401 && <a href={loginHref()}>{localizedText(language, "pairs.m_16505c0ee5e527ad")}</a>}{!editor && <Button onClick={() => { setError(null); setAttempt(v => v + 1); }}>{localizedText(language, "pairs.m_044bf27da41fda96")}</Button>}</div>}
     {notice && <p role="status">{presentationLabel(language, 'registerSaved')}</p>}
     {error !== null && id && !draft && <Button onClick={() => { setError(null); setAttempt(v => v + 1); }}>{presentationLabel(language, 'registerRetryDraft')}</Button>}
     {draft && !id && <Button onClick={() => onNavigate(`/app/${kind}/${draft.current.id}`)}>{presentationLabel(language, 'registerOpenSaved')}</Button>}

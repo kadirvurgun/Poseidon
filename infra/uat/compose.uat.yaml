@@ -1,7 +1,8 @@
 # POSEIDON UAT stack (single VPS). SYNTHETIC DATA ONLY: never load real vessel/crew/person data here.
 # Lives at /opt/poseidon-uat/compose.uat.yaml on the VPS; deploy.sh supplies POSEIDON_TAG.
 # Generated on the VPS, never committed: .env, secrets/*.env, secrets/postgres-password, config/*.json, keycloak/realm/*.json
-# (python3 manage.py init creates them; secrets/s3.env and secrets/files.env come from 'manage.py files-secrets', which deploy.sh runs).
+# (python3 manage.py init creates them; secrets/s3.env and secrets/files.env come from 'manage.py files-secrets', secrets/crew.env
+# (crew identity/profile key) from 'manage.py crew-secrets'; deploy.sh runs both).
 name: poseidon-uat
 
 services:
@@ -39,6 +40,7 @@ services:
       - secrets/db.env
       - secrets/api.env
       - secrets/files.env
+      - secrets/crew.env
     environment:
       ASPNETCORE_ENVIRONMENT: Staging
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"

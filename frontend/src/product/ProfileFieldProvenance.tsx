@@ -9,6 +9,7 @@ import { declareFieldSource, loadFieldHistory, loadProfileFields, sourceKinds } 
 import type { DeclareFieldSource, FieldFreshness, FieldHistory, FieldSource, ProfileField, ProfileFields } from './profile-field-api'
 import './profile-field-provenance.css'
 import { DateTimeText } from '../components/DateTimeText'
+import { businessProblemMessage, isVersionConflict } from './request-problem'
 
 // DEV-020 / T-S2-001. Saved field value versions, declared sources and server-computed
 // freshness. Declared sources are never verification; FRESH is never shown as a green
@@ -110,7 +111,9 @@ export function ProfileFieldProvenance({ vessel, language, revision, dirty = fal
   const [draft, setDraft] = useState<Draft>({ kind: 'DOCUMENT', refState: 'Known', ref: '', obsState: 'Known', obs: '' })
   const [pending, setPending] = useState<Pending | null>(null)
   const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState<number | null>(null)
+  const [failure, setFailure] = useState<number | null>(null), [failureCode, setFailureCode] = useState('')
+  // UAT4 item 1: only a version conflict asks for a reload; a business 409 reads its own sentence.
+  const versionConflict = failure === 409 && isVersionConflict(409, failureCode)
   const [notice, setNotice] = useState(false)
   // Each history request owns an AbortController; only the request that is still current may update the panel.
   const [historyState, setHistory] = useState<{ vessel: string; path: string; offset: number; abort: AbortController; data: FieldHistory | null; status?: number } | null>(null)
@@ -178,7 +181,7 @@ export function ProfileFieldProvenance({ vessel, language, revision, dirty = fal
       const status = error instanceof ApiError ? error.status : 0
       const unknownOutcome = status === 0 || status >= 500
       setPending(unknownOutcome ? { ...attempt, uncertain: true } : null)
-      setFailure(unknownOutcome ? -1 : status)
+      setFailure(unknownOutcome ? -1 : status); setFailureCode(error instanceof ApiError ? error.code : '')
       if (status === 403 && error instanceof ApiError) onDenied?.(error)
     } finally { setBusy(false) }
   }
@@ -239,9 +242,9 @@ export function ProfileFieldProvenance({ vessel, language, revision, dirty = fal
                   <input id={`${formId}-obs`} placeholder="2026-01-01T00:00:00Z" value={draft.obs} disabled={busy || draft.obsState !== 'Known' || !!pending?.uncertain}
                     aria-invalid={failure === 400} onChange={e => setDraft(d => ({ ...d, obs: e.target.value }))}/>
                 </div>
-                {failure !== null && <div role="alert"><p>{errorText(failure)}</p>{failure === 409 && <Button variant="outline" onClick={() => { setOpen(null); reload() }}>{t.reload}</Button>}</div>}
+                {failure !== null && <div role="alert"><p>{failure === 409 && !versionConflict ? businessProblemMessage(failureCode, language) : errorText(failure)}</p>{versionConflict && <Button variant="outline" onClick={() => { setOpen(null); reload() }}>{t.reload}</Button>}</div>}
                 <div className="field-source-buttons">
-                  <Button type="submit" disabled={busy || failure === 409}>{busy ? t.saving : pending?.uncertain ? t.retry : t.submit}</Button>
+                  <Button type="submit" disabled={busy || versionConflict}>{busy ? t.saving : pending?.uncertain ? t.retry : t.submit}</Button>
                   {!pending?.uncertain && <Button variant="outline" type="button" disabled={busy} onClick={() => { setOpen(null); setFailure(null) }}>{t.cancel}</Button>}
                 </div>
               </form></td></tr>,

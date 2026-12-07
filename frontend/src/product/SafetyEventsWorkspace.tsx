@@ -23,6 +23,7 @@ import { presentTitle } from '../lib/synthetic-text';
 import { DataTable, RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, RecordTypeTile, StepProgress, linearSteps, patternText, type RecordKind } from '../components/patterns';
 import { CaptureChooser } from './SafetyQuickCapture';
 import { navigateTo } from './app-navigation';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 
 export const safetyCopy = localizedCopy('SafetyEvents_tsx_copy');
 export type Copy = (typeof safetyCopy)[AppLocale];
@@ -130,10 +131,12 @@ export function SafetyEventsWorkspace() {
       {!loading && error > 0 && <div role="alert"><p>{[401, 403].includes(error) ? t.denied : error === 404 ? t.notFound : error === 400 ? t.invalidRoute : t.unavailable}</p>
         <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>}
       {failure && <div role="alert" data-code={failure.code}>
-        <p>{failure.status === 409 ? t.conflict : [401, 403].includes(failure.status) ? t.forbidden : failure.status === 422 ? t.blocked : failure.status === 0 ? t.uncertain : t.failed}
-          {' '}<SystemValue value={failure.code}/></p>
+        {/* UAT4 item 1: only a version conflict says "reload"; a business 409 reads its own sentence, never the raw code. */}
+        {failure.status === 409 && !isVersionConflict(409, failure.code) ? <p>{businessProblemMessage(failure.code, lang)}</p>
+        : <p>{failure.status === 409 ? t.conflict : [401, 403].includes(failure.status) ? t.forbidden : failure.status === 422 ? t.blocked : failure.status === 0 ? t.uncertain : t.failed}
+          {' '}<SystemValue value={failure.code}/></p>}
         {failure.missing.length > 0 && <ul aria-label={t.missingHeading}>{failure.missing.map(m => <li key={m}>{label(t, 'f_' + m.split(':')[0])}{m.includes(':') ? ` (${m.split(':')[1].slice(0, 8)})` : ''}</li>)}</ul>}
-        {failure.status === 409 && <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.reload}</Button>}
+        {failure.status === 409 && isVersionConflict(409, failure.code) && <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.reload}</Button>}
         {failure.status === 0 && pending && <Button type="button" variant="outline" disabled={busy || offline} onClick={() => void run(pending)}>{t.retryExact}</Button>}
       </div>}
       {!loading && !error && !route.vessel && <section aria-label={t.chooseVessel}>

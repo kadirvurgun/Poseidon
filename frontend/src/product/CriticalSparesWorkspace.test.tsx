@@ -88,6 +88,17 @@ describe('DEV-110 critical spares and requisitions', () => {
     expect(await screen.findByText(/^Fits this equipment: The linked record is not available to you/)).toBeVisible(); expect(screen.queryByText(t.denied)).toBeNull()
   })
 
+  it('UAT4: says the business rule for a business 409 and the reload text only for a version conflict', async () => {
+    vi.spyOn(technicalApi, 'snapshot').mockResolvedValue({ items: [], roles: [], canWrite: true } as unknown as technicalApi.Snapshot)
+    vi.spyOn(technicalApi, 'owners').mockResolvedValue([]); vi.spyOn(recordReferenceApi, 'options').mockRejectedValue(new ApiError(403)); vi.spyOn(criticalSpareApi, 'list').mockResolvedValue(sparePageFixture([spareFixture()]))
+    const send = vi.spyOn(criticalSpareApi, 'send').mockRejectedValueOnce(new ApiError(409, 'duplicate_code')).mockRejectedValueOnce(new ApiError(409, 'version_conflict'))
+    render(<SparesView vessel={executionVessel} online t={t}/>); const user = userEvent.setup(); await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    await user.click(screen.getByRole('button', { name: t.save }))
+    expect(await screen.findByText('This code is already in use. Choose another code.')).toBeVisible(); expect(screen.queryByText(t.conflict)).toBeNull(); expect(screen.queryByText(/duplicate_code/)).toBeNull()
+    await user.click(screen.getByRole('button', { name: t.save }))
+    expect(await screen.findByText(t.conflict)).toBeVisible(); expect(send).toHaveBeenCalledTimes(2)
+  })
+
   it('lets only a different human decide and requires a reason for rejection', async () => {
     vi.spyOn(criticalSpareApi, 'requisitions').mockResolvedValue({ items: [requisitionFixture(), requisitionFixture({ id: '55555555-5555-4555-8555-555555555556', proposedByCurrentActor: true })], offset: 0, limit: 25, hasMore: false })
     const send = vi.spyOn(criticalSpareApi, 'send').mockResolvedValue({})

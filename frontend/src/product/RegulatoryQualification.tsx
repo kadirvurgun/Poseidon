@@ -7,6 +7,7 @@ import { Button } from '../components/ui/button';
 import { EnterpriseActions } from './EnterprisePatterns';
 import { useQualificationRecovery } from './use-qualification-recovery';
 import { loginHref } from './workspace-location';
+import { businessProblemMessage } from './request-problem';
 import { TugCalculationEditor } from './TugCalculationEditor';
 import * as api from './qualification-api';
 import { DateTimeText } from '../components/DateTimeText';
@@ -21,7 +22,7 @@ type Props = {
     onSaving: (v: boolean) => void;
 };
 export function RegulatoryQualification({ rule, ruleRevision, vessel, language, offline, onDirty, onSaving }: Props) {
-    const { data, content, profile, historyRows, historyMore, dirty, busy, error, attempt, notice, locked, current, canShow, available, canRetry, withheld, sourceMismatch, expired, resupply, state, until, chooseState, chooseUntil, edit, send, capture, transition, source, discard, recheck, more } =
+    const { data, content, profile, historyRows, historyMore, dirty, busy, error, refusal, attempt, notice, locked, current, canShow, available, canRetry, withheld, sourceMismatch, expired, resupply, state, until, chooseState, chooseUntil, edit, send, capture, transition, source, discard, recheck, more } =
         useQualificationRecovery({ rule, ruleRevision, vessel, offline, onDirty, onSaving });
     const control = content.control;
     const controlEdit = (patch: Partial<api.ControlPolicy>) => edit({ control: { ownerRole: content.ownerRole, frequency: null, evidencePolicy: null, verificationPolicy: null, maxAgeHours: null, requireFile: null, requireAcknowledgment: null, acknowledgmentRole: null, requiredVerificationMechanism: null, verificationMechanismSourceLocator: null, sourceLocator: null, ...control, ...patch } });
@@ -30,7 +31,7 @@ export function RegulatoryQualification({ rule, ruleRevision, vessel, language, 
     <p>{localizedText(language, "pairs.m_33934b7c51852222")}</p>
     {offline && <p role="status">{localizedText(language, "pairs.m_6ce71a12ae4fcd9b")}</p>}
     {!canShow && error === null && <p role="status">{localizedText(language, "pairs.m_f9810a73f6e5c421")}</p>}
-    {error !== null && <p role="alert">{error === 403 ? localizedText(language, "pairs.m_c96b3e85ec9464f6") : error === 409 ? localizedText(language, "pairs.m_75ed663c7b057ed4") : error === 0 ? localizedText(language, attempt?.unknown ? "pairs.m_0236b48b05ed5a34" : "pairs.m_eb3627298fe00267") : `${localizedText(language, "pairs.m_eb3627298fe00267")} (${error})`}</p>}
+    {error !== null && <p role="alert">{error === 403 ? localizedText(language, "pairs.m_c96b3e85ec9464f6") : error === 409 ? (refusal ? businessProblemMessage(refusal, language) : localizedText(language, "pairs.m_75ed663c7b057ed4")) : error === 0 ? localizedText(language, attempt?.unknown ? "pairs.m_0236b48b05ed5a34" : "pairs.m_eb3627298fe00267") : `${localizedText(language, "pairs.m_eb3627298fe00267")} (${error})`}</p>}
     {error === 401 && <a href={loginHref()} target="_blank" rel="noopener noreferrer">{localizedText(language, 'pairs.m_e3f876bc9c438b22')}</a>}
     {notice && <p role="status">{localizedText(language, 'pairs.m_d11768bdd33352e6')}</p>}
     {attempt?.unknown && <p role="status">{localizedText(language, 'pairs.m_62930366e47b200e')}</p>}

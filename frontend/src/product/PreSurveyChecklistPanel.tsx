@@ -9,6 +9,7 @@ import { isGuid } from './identifiers'
 import { CertificateDocumentPicker } from './CertificateDocumentPicker'
 import { answers, rejectReasons, surveyApi, VerificationRejected, toInput, type Answer, type ItemInput, type PortCallOption, type PreSurveyCapabilities, type PreSurveyChecklist, type PreSurveyPlan, type RejectReason } from './survey-api'
 import { SystemValue } from '../components/CodeLabel'
+import { businessProblemMessage, isVersionConflict } from './request-problem'
 
 // DEV-104 pre-survey checklist editor and human verification. The server decides every gate
 // (owner eligibility, NOT_APPLICABLE authority, evidence, verifier != answerer, Human-only,
@@ -69,7 +70,9 @@ export function PreSurveyChecklistPanel({ vessel, record, capabilities, language
   const dirty = JSON.stringify({ plan, items }) !== original
   const chosen = Object.values(decisions).some(d => d.decision)
   useEffect(() => { onDirty(dirty || chosen || !!pending) }, [dirty, chosen, pending, onDirty])
-  const stale = !record.currentRevision, conflict = failure?.status === 409 && !pending
+  // UAT4 item 1: only a version conflict locks the form behind "reload"; a business 409 reads its own sentence.
+  const stale = !record.currentRevision, conflict = failure?.status === 409 && isVersionConflict(409, failure.code) && !pending
+  const business = failure?.status === 409 && !conflict && !pending
   const may = online && !!owner && !stale && !busy && !pending && !conflict
   const canEdit = record.canEdit && capabilities.canWrite, canVerify = record.canVerify && capabilities.canVerify
   const patch = (itemId: string, value: Partial<ItemInput>) => { if (may && canEdit) setItems(previous => previous.map(i => i.itemId === itemId ? { ...i, ...value } : i)) }
@@ -119,7 +122,7 @@ export function PreSurveyChecklistPanel({ vessel, record, capabilities, language
     {stale && <p role="alert">{t.stale}</p>}
     {!canEdit && !canVerify && <p role="note">{t.readOnly}</p>}
     {recorded && !failure && <p role="status">{t.saved}</p>}
-    {failure && <p role="alert">{pending ? t.unknownOutcome : conflict ? t.conflict : t.failed}{failure.code && <> · <SystemValue value={failure.code}/></>}</p>}
+    {failure && <p role="alert">{pending ? t.unknownOutcome : conflict ? t.conflict : business ? businessProblemMessage(failure.code, language) : t.failed}{failure.code && !business && <> · <SystemValue value={failure.code}/></>}</p>}
     {itemErrors.length > 0 && <div role="alert"><p>{t.itemErrors}</p><ul>{itemErrors.map(e => <li key={e.itemId}><code>{record.items.find(i => i.itemId === e.itemId)?.itemCode}</code> · <SystemValue value={e.code}/></li>)}</ul></div>}
     <form noValidate aria-label={t.plan} onSubmit={event => { event.preventDefault(); void send('update') }}>
       <EnterpriseFormGrid disabled={!may || !canEdit}><legend>{t.plan}</legend>

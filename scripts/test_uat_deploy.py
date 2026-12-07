@@ -266,6 +266,121 @@ class EvidenceFileConfigTests(unittest.TestCase):
         self.assertGreaterEqual(len(s3['MINIO_ROOT_PASSWORD']), 40)
 
 
+class CrewPolicyConfigTests(unittest.TestCase):
+    """UAT4 item 5: crew policies are rendered as FICTIONAL UAT settings; the crew key is created once, 0600, never printed."""
+
+    def render(self) -> dict:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            (home / '.env').write_text('UAT_DOMAIN=uat.example.com\n')
+            (home / 'capabilities.json').write_text(json.dumps(capabilities()))
+            (home / 'state').mkdir()
+            (home / 'state/users.json').write_text('[]')
+            with mock.patch.multiple(manage, HOME=home, STATE=home / 'state', CONFIG=home / 'config'):
+                manage.render()
+            return json.loads((home / 'config/appsettings.Staging.json').read_text())
+
+    def test_render_configures_every_crew_policy_as_uat_fictional(self):
+        config = self.render()
+        assignment, position = config['CrewAssignmentPolicy'], config['CrewPositionPolicy']
+        identity, profile = config['CrewIdentityPolicy'], config['CrewProfilePolicy']
+        for policy in (assignment, position, identity, profile):
+            self.assertTrue(policy['Version'].startswith('UAT-FICTIONAL-'), policy['Version'])
+            self.assertLessEqual(len(policy['Version']), 80)
+        for text in (position['SourceReference'], identity['SourceReference']):
+            self.assertIn('KURGUSAL', text)
+            self.assertLessEqual(len(text), 512)
+        # CrewAssignmentPolicy.Configured: statuses disjoint, never Draft, <= 32 characters; provenances only unverified kinds.
+        self.assertFalse(set(assignment['EffectiveStatuses']) & set(assignment['PlannedStatuses']))
+        for status in assignment['EffectiveStatuses'] + assignment['PlannedStatuses']:
+            self.assertTrue(0 < len(status) <= 32 and status != 'Draft')
+        self.assertTrue(all(p.endswith('Unverified') for p in assignment['Provenances']))
+        self.assertEqual(position['PeriodSemantics'], 'StartInclusiveEndExclusive')
+        # CrewIdentityPolicy.Configured: the UAT tenant, both fields with the same purpose and the named capabilities.
+        self.assertEqual(identity['TenantIds'], [manage.TENANT])
+        self.assertIn(identity['EmployeeNumberMode'], ('MutableDeclaration', 'ImmutableAfterCapture'))
+        self.assertEqual(sorted(f['Field'] for f in identity['Fields']), ['EmployeeNo', 'FullName'])
+        for field in identity['Fields']:
+            self.assertEqual((field['Purpose'], field['ReadCapability'], field['WriteCapability']),
+                             (identity['Purpose'], 'crew.profile.identity.read', 'crew.profile.identity.write'))
+        # CrewProfilePolicy.Valid: the active key is enrolled by reference only; every field once; medical has its own capability.
+        self.assertRegex(profile['ActiveKeyId'], r'^[A-Za-z0-9_-]{1,40}$')
+        self.assertRegex(profile['KeyReferences'][profile['ActiveKeyId']], r'^[A-Z][A-Z0-9_]{0,79}$')
+        fields = {f['Field']: f for f in profile['Fields']}
+        self.assertEqual(len(fields), len(profile['Fields']))
+        self.assertEqual(len(fields), 16)
+        self.assertEqual(fields['MedicalExpiry']['ReadCapability'], 'crew.profile.medical.read')
+        self.assertTrue(all(f['Purpose'] == profile['ImportPurpose'] for f in profile['Fields']))
+        for controlled in ('Nationality', 'PreferredLanguage', 'VesselTypeExperience'):
+            self.assertTrue(fields[controlled]['ControlledValues'])
+        known = set(capabilities()['permissions'])
+        for f in profile['Fields'] + identity['Fields']:
+            self.assertIn(f['ReadCapability'], known)
+            self.assertIn(f['WriteCapability'], known)
+        self.assertNotIn('=', json.dumps(profile['KeyReferences']))  # a reference, never key material
+
+    def test_position_tuples_are_the_seeded_kurgusal_slots(self):
+        source = (ROOT / 'backend/Poseidon.Persistence/Seeding/UatMasterDataFixtures.cs').read_text(encoding='utf-8')
+        self.assertIn('"poseidon.synthetic.po-uat2.v1:" + scope.ToString("D") + ":" + slot', source)
+        self.assertIn('Id(vessel.Id, "position/" + slot.Slot)', source)
+        def slots(name: str) -> tuple:
+            block = source[source.index(f'CrewSlot[] {name} = ['):]
+            block = block[:block.index('];')]
+            return tuple((s, c, r, d) for s, c, r, d, _ in re.findall(r'new\("([^"]+)", "([^"]+)", "([^"]+)", "([^"]+)", "([^"]+)"\)', block))
+        self.assertEqual(slots('ShipCrew'), manage.CREW_SHIP_SLOTS)
+        self.assertEqual(slots('TugCrew'), manage.CREW_TUG_SLOTS)
+        positions = self.render()['CrewPositionPolicy']['Positions']
+        self.assertEqual(len(positions), len(manage.SHIPS) * len(manage.CREW_SHIP_SLOTS) + len(manage.TUGS) * len(manage.CREW_TUG_SLOTS))
+        self.assertEqual(len({(p['VesselId'], p['PositionId']) for p in positions}), len(positions))
+        self.assertTrue(all(p['Provenance'] == 'SyntheticUnverified' and 'Capacity' not in p for p in positions))
+        # .NET new Guid(span) reads the first three fields little-endian.
+        import hashlib
+        digest = hashlib.sha256(f'poseidon.synthetic.po-uat2.v1:{manage.SHIP}:position/master'.encode()).digest()
+        d = digest[:16]
+        expected = '-'.join((d[3::-1].hex(), d[5:3:-1].hex(), d[7:5:-1].hex(), d[8:10].hex(), d[10:16].hex()))
+        self.assertEqual(manage.seed_id(manage.SHIP, 'position/master'), expected)
+
+    def test_crew_key_is_created_once_private_never_printed_and_never_replaced(self):
+        import base64, contextlib, io
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            modes = []
+            real_open = manage.os.open
+            def spy(path, flags, mode=0o777, *a, **k):
+                modes.append(mode)
+                return real_open(path, flags, mode, *a, **k)
+            out = io.StringIO()
+            with mock.patch.multiple(manage, HOME=home, STATE=home / 'state', CONFIG=home / 'config', SECRETS=home / 'secrets'), \
+                    mock.patch.object(manage.os, 'open', side_effect=spy), contextlib.redirect_stdout(out):
+                manage.crew_secrets()
+                first = (home / 'secrets/crew.env').read_text()
+                manage.crew_secrets()
+                second = (home / 'secrets/crew.env').read_text()
+                (home / 'secrets/crew.env').write_text(f'{manage.CREW_KEY_REF}=not-a-key\n')
+                with self.assertRaises(SystemExit):
+                    manage.crew_secrets()
+                damaged = (home / 'secrets/crew.env').read_text()
+        name, key = first.strip().split('=', 1)
+        self.assertEqual(name, manage.CREW_KEY_REF)
+        self.assertEqual(first, second)
+        self.assertEqual(len(base64.b64decode(key, validate=True)), 32)
+        self.assertEqual(modes, [0o600])
+        self.assertNotIn(key, out.getvalue())
+        self.assertEqual(out.getvalue().split(), ['crew', 'key', 'created', 'crew', 'key', 'present'])
+        self.assertIn('not-a-key', damaged)  # a damaged file is reported, never overwritten
+
+    def test_deploy_creates_the_key_before_compose_and_the_api_reads_it(self):
+        deploy = (UAT / 'deploy.sh').read_text(encoding='utf-8')
+        step = deploy.index('quiet python3 manage.py crew-secrets < /dev/null || failed "crew key"')
+        self.assertLess(step, deploy.index(' pull web api'))
+        self.assertLess(step, deploy.index('python3 manage.py render'))
+        compose = (UAT / 'compose.uat.yaml').read_text(encoding='utf-8')
+        api = compose[compose.index('\n  api:'):compose.index('\n  keycloak:')] if '\n  keycloak:' in compose else compose
+        self.assertIn('- secrets/crew.env', api)
+        runbook = (ROOT / 'docs/operations/uat-deployment.md').read_text(encoding='utf-8')
+        self.assertIn('secrets/crew.env', runbook)
+
+
 class HomeTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

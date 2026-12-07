@@ -225,3 +225,21 @@ it('shows a submitted investigation read only to its reporter and says who revie
   expect((document.getElementById('si-scope') as HTMLTextAreaElement).closest('fieldset')!.disabled).toBe(true)
   expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
 })
+
+// UAT4 item 1: only a version conflict says "the record changed, reload"; a business 409 reads its own sentence and never the raw code.
+it('tells a business 409 apart from a version conflict', async () => {
+  history.replaceState(null, '', `/app/safety-events?vessel=${vessel}&event=${eventId}`)
+  detailBody = event({ missing: [], can: can({ edit: true, submit: true }) })
+  commandResponse = () => json({ code: 'invalid_state' }, 409)
+  render(<SafetyEventsWorkspace/>)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Submit report' }))
+  const business = await screen.findByText("This action is not possible in the record's current state. Check the record state.")
+  expect(business.closest('[role=alert]')?.textContent).not.toContain('invalid_state')
+  expect(screen.queryByText('The record changed meanwhile. Reload and review before trying again.')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull()
+  commandResponse = () => json({ code: 'version_conflict' }, 409)
+  await user.click(screen.getByRole('button', { name: 'Submit report' }))
+  expect(await screen.findByText(/The record changed meanwhile\. Reload and review before trying again\./)).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy()
+})

@@ -10,6 +10,7 @@ import { certificatesApi, emptyRenewalDecision, type RenewalDecision, type Renew
 import { CertificateReplacementPicker, type CertificateReplacementPin } from './CertificateReplacementPicker'
 import { CertificateDocumentPicker } from './CertificateDocumentPicker'
 import { SystemValue } from '../components/CodeLabel'
+import { businessProblemMessage, isVersionConflict } from './request-problem'
 
 // DEV-044 renewal workflow v1 (60.04 VC-012). The server decides every gate (state, owner,
 // UNKNOWN requirements, effective boundary, Human-only verify/complete and separation of
@@ -71,7 +72,9 @@ export function CertificateRenewalWorkflowPanel({ vessel, record, enabled, langu
   useEffect(() => { onDirty(!!action || !!pending) }, [action, pending, onDirty])
   // separation_of_duties is a 409 from the server, but it is a refusal for this person, not a changed record.
   const sodRefused = failure?.code === 'separation_of_duties' && !pending
-  const stale = !record.currentRevision, conflict = failure?.status === 409 && !pending && !sodRefused
+  const stale = !record.currentRevision, conflict = failure?.status === 409 && !pending && !sodRefused && isVersionConflict(failure.status, failure.code)
+  // UAT4: any other 409 is a business rule with its own sentence, not "reload".
+  const business = failure?.status === 409 && !pending && !sodRefused && !conflict
   const allowed = record.allowedTransitions, may = enabled && online && !!owner && !stale && !busy && !pending && !conflict
   const choose = (next: RenewalTransition | '') => { if (!may) return; setAction(next); setDecision(emptyRenewalDecision()); setReplacement(null); setFailure(null); setRecorded(false) }
   const patch = (value: Partial<RenewalDecision>) => { if (may) setDecision(previous => ({ ...previous, ...value })) }
@@ -128,7 +131,7 @@ export function CertificateRenewalWorkflowPanel({ vessel, record, enabled, langu
     {!owner && online && <p role="status">{t(RENEWAL_TEXT.loading)}</p>}
     {stale && <p role="alert">{t(RENEWAL_TEXT.stale)}</p>}
     {recorded && !failure && <p role="status">{t(RENEWAL_TEXT.recorded)}</p>}
-    {failure && <p role="alert">{pending ? t(RENEWAL_TEXT.unknown) : sodRefused ? t(RENEWAL_TEXT.sodRefused) : conflict ? t(RENEWAL_TEXT.conflict) : t(RENEWAL_TEXT.failed)}{failure.code && <> · <SystemValue value={failure.code}/></>}</p>}
+    {failure && <p role="alert">{pending ? t(RENEWAL_TEXT.unknown) : sodRefused ? t(RENEWAL_TEXT.sodRefused) : conflict ? t(RENEWAL_TEXT.conflict) : business ? businessProblemMessage(failure.code, language) : t(RENEWAL_TEXT.failed)}{failure.code && !business && <> · <SystemValue value={failure.code}/></>}</p>}
     {!allowed.length ? <p>{t(RENEWAL_TEXT.noSteps)}</p> : <form noValidate aria-label={t(RENEWAL_TEXT.next)} onSubmit={event => { event.preventDefault(); void submit() }}>
       <EnterpriseFormGrid disabled={!may}><legend>{t(RENEWAL_TEXT.next)}</legend>
         {select('action', RENEWAL_TEXT.step, action || null, Object.fromEntries(allowed.map(a => [a, RENEWAL_ACTIONS[a]])), value => choose((value ?? '') as RenewalTransition | ''))}

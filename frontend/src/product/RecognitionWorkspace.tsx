@@ -32,16 +32,22 @@ type Form = { kind: 'program'; record: Program | null } | { kind: 'nomination'; 
 
 export function RecognitionWorkspace() {
   const [language, setLanguage] = useAppLanguage(), [{ id, idea, invalid }, go] = usePageRoute(inside, readRecognitionRoute), x = followUpCopyOf(language), { f, r: t } = x, title = x.titles.recognition, offline = useOffline()
-  const [loaded, setLoaded] = useState<{ user: Session; data: Recognition } | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0), [form, setForm] = useState<Form | null>(null)
+  const [user, setUser] = useState<Session | null>(null), [loaded, setLoaded] = useState<{ data: Recognition } | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0), [form, setForm] = useState<Form | null>(null)
   useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
+  // UAT4 (B-13 follow-up): the session is read on its own, so the top context bar (fleet, company, role, sign out) stays when the data read fails.
+  useEffect(() => {
+    const controller = new AbortController()
+    readSession(controller.signal).then(who => { if (!controller.signal.aborted) setUser(who) }).catch(() => { /* The chrome stays signed-out; the page shows its own read failure. */ })
+    return () => controller.abort()
+  }, [attempt])
   useEffect(() => {
     if (invalid) return
     const controller = new AbortController(), signal = controller.signal
-    Promise.all([readSession(signal), readRecognition(signal)]).then(([user, data]) => { if (!signal.aborted) { setFailed(null); setLoaded({ user, data }) } })
+    readRecognition(signal).then(data => { if (!signal.aborted) { setFailed(null); setLoaded({ data }) } })
       .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
   }, [invalid, attempt])
-  const command = useCommand(loaded?.user.csrfToken, answer => {
+  const command = useCommand(user?.csrfToken, answer => {
     const saved = answer && typeof answer === 'object' && 'nomineeId' in answer ? decodeNomination(answer) : decodeProgram(answer)
     setForm(null); setAttempt(n => n + 1); if (saved.id !== id) go(href(saved.id))
   })
@@ -54,7 +60,7 @@ export function RecognitionWorkspace() {
 
   // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
   return <div className="product-shell enterprise-shell">
-    <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="recognition-main"/>
+    <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="recognition-main"/>
     <main id="recognition-main" tabIndex={-1} className="risk-workspace" data-testid="recognition-review">
       <EnterprisePageHeader eyebrow={x.assurance} title={title} description={<span className="risk-gate-notice">{f.noticeRecog}</span>} actions={data && !form && !offline ? <EnterpriseActions>
         {data.canNominate && open.length > 0 && <Button onClick={() => setForm({ kind: 'nomination', record: null })}>{f.newNomination}</Button>}
@@ -63,7 +69,7 @@ export function RecognitionWorkspace() {
       <CommandStatus command={command} offline={offline} x={x} reload={reload}/>
       {invalid ? <p role="alert">{x.t.invalidRoute}</p> : failed ? <Failed status={failed.status} x={x} reload={reload}/> : !data ? <p role="status">{t.loading}</p>
         : form?.kind === 'program' ? <ProgramForm record={form.record} data={data} x={x} busy={busy} onCancel={() => setForm(null)} send={send}/>
-        : form?.kind === 'nomination' || ideaForm ? <NominationForm record={form?.kind === 'nomination' ? form.record : null} data={data} me={loaded.user.actorId} x={x} busy={busy} onCancel={() => { setIdeaClosed(true); setForm(null) }} send={send} idea={form?.record ? null : idea}/>
+        : form?.kind === 'nomination' || ideaForm ? <NominationForm record={form?.kind === 'nomination' ? form.record : null} data={data} me={user?.actorId ?? null} x={x} busy={busy} onCancel={() => { setIdeaClosed(true); setForm(null) }} send={send} idea={form?.record ? null : idea}/>
         : <div className="risk-layout">
             <section className="risk-panel" aria-label={x.s.list}>
               <h2>{f.nominations}</h2>{!data.nominations.length ? <p role="status">{f.noNomination}</p> : <ul className="risk-list">{data.nominations.map(n => <li key={n.id} aria-current={n.id === id ? 'true' : undefined}>

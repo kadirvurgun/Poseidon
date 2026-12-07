@@ -9,6 +9,7 @@ import type { DailyRecord } from './daily-operations-api';
 import { engineReferenceApi, engineReferenceAttempt, engineReferenceKinds, type EngineReferenceAttempt, type EngineReferenceCandidatePage, type EngineReferenceKind, type EngineReferences } from './daily-engine-reference-api';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import './daily-operations.css';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 const copy = localizedCopy('DailyEngineReferencePanel_tsx_copy');
 const boundary = (user: Session | null | undefined) => user?.authenticated && user.canRead && isGuid(user.tenantId) && isGuid(user.actorId) ? `${user.tenantId}/${user.actorId}` : null;
 export type DailyEngineReferencePanelProps = { owner: string; session: Session | null; record: DailyRecord; language: AppLocale; enabled: boolean; onSaving?: (value: boolean) => void };
@@ -72,7 +73,7 @@ export function DailyEngineReferencePanel({ owner, session, record, language, en
       {!online ? <p role="status">{t.offline}</p> : !mayRead || current?.other ? <p role="status">{t.hidden}</p> : !current ? <p role="status">{t.loading}</p> : current.failed || !data ? <p role="alert">{t.loadError}</p> : <>
         {notice && <p role="status">{t.saved}</p>}
         {stale && <p role="alert">{t.stale}</p>}
-        {failure && <p role="alert">{frozen?.uncertain ? t.unknownOutcome : failure.status === 409 ? t.conflict : failure.code === 'linked_resource_unavailable' ? t.unavailableTarget : t.failed}</p>}
+        {failure && <p role="alert">{frozen?.uncertain ? t.unknownOutcome : failure.code === 'linked_resource_unavailable' ? t.unavailableTarget : failure.status === 409 ? (isVersionConflict(failure.status, failure.code) ? t.conflict : businessProblemMessage(failure.code, language)) : t.failed}</p>}
         <ul>{data.sources.map(s => <li key={s.kind}>{kindLabel(s.kind)}: {s.state === 'AVAILABLE' ? t.lookupAvailable : t.lookupUnavailable}</li>)}</ul>
         {data.items.length === 0 ? <p>{t.empty}</p> : <ul aria-label={t.linked}>{data.items.map(item => <li key={`${item.kind}/${item.sequence}`}>
           <Badge tone="warning">{stateLabel(item.state)}</Badge> {kindLabel(item.kind)} · {item.pin ? <a href={item.href ?? undefined}>{item.label ?? t.noNumber}</a> : t.unknown} {item.pin && <small>r{item.pin.revision}</small>} · {t.reviewRequired}

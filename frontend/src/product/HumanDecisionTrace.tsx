@@ -10,6 +10,7 @@ import { useHumanReviewRecovery } from './use-human-review-recovery';
 import { timestamp } from './date-validation';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
+import { businessProblemMessage } from './request-problem';
 type Props = {
     anchor: service.Anchor;
     owner?: string | null;
@@ -21,7 +22,7 @@ type Props = {
 };
 export function HumanDecisionTrace({ anchor, owner, language, offline, onDirty, onSaving }: Props) {
     const recovery = useHumanReviewRecovery({ anchor, owner, offline, onDirty, onSaving });
-    const { data, error, offset, history, busy, conflict, attempt, locked, dirty, confirmed } = recovery;
+    const { data, error, offset, history, busy, conflict, refusal, attempt, locked, dirty, confirmed } = recovery;
     const [asOf, setAsOf] = useState('');
     const [rationale, setRationale] = useState(''), [authority, setAuthority] = useState(''), [selected, setSelected] = useState<service.Review | null>(null);
     const [decision, setDecision] = useState(false), [recordingMode, setRecordingMode] = useState(false);
@@ -74,7 +75,7 @@ export function HumanDecisionTrace({ anchor, owner, language, offline, onDirty, 
     <h3>{localizedText(language, "pairs.m_da9a1c5cb435aac2")}</h3>
     <p>{localizedText(language, "pairs.m_265f8c46e1aaeed6")}</p>
     {offline && <p role="status">{localizedText(language, "pairs.m_3530ac370ce33448")}</p>}
-    {(error !== null || conflict) && <p role="alert">{error === 403 ? localizedText(language, "pairs.m_d53aca8daf96ef99") : error === 404 ? localizedText(language, "pairs.m_90ce5807f288abce") : conflict ? localizedText(language, "pairs.m_ec7585f3e5ceb065") : localizedText(language, "pairs.m_6ed3cc5d1dafcbac")}</p>}
+    {(error !== null || conflict) && <p role="alert">{error === 403 ? localizedText(language, "pairs.m_d53aca8daf96ef99") : error === 404 ? localizedText(language, "pairs.m_90ce5807f288abce") : conflict ? localizedText(language, "pairs.m_ec7585f3e5ceb065") : error === 409 && refusal ? businessProblemMessage(refusal, language) : localizedText(language, "pairs.m_6ed3cc5d1dafcbac")}</p>}
     {!data && !offline && error === null && <p role="status">{localizedText(language, "pairs.m_fbcd4bf6b590b4a8")}</p>}
     <p role="status">{recovery.notice ? localizedText(language, "pairs.m_79054af08f971230") : ""}</p>
     {attempt?.unknown && <p role="status">{localizedText(language, "pairs.m_62930366e47b200e")}</p>}
