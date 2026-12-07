@@ -1,7 +1,7 @@
 ---
 key: safety-register
 title: Emniyet kayıtları
-roles: [DPA / HSEQ, Master, Shore operations]
+roles: [DPA / HSEQ, Master, Shore Operations]
 permissions: [hse.ptw.read, hse.risk.read, hse.safety_event.read, hse.moc.read]
 related: [safety-events, risk-assessment, high-risk-work]
 screenshots: []
