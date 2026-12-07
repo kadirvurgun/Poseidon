@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Serialization;
 
 namespace Poseidon.Domain;
@@ -43,6 +45,18 @@ public sealed record PermitGasValues(decimal? O2, decimal? Lel, decimal? H2s, de
 // One prerequisite of the decision gate. State: OK | MISSING | UNKNOWN | BLOCKED. Reasons are codes, never content.
 public sealed record PermitCheck(string Key, string State, string[] Reasons);
 public sealed record PermitIsolationState(Guid Id, string State, Guid? AppliedBy);
+// SIMOPS (50.01 Rev3 paragraphs 175-177, N21 paragraph 455, N29 paragraph 463, SIM-01 paragraph 639): another permit of the same vessel
+// that is not ended. Its window, place, equipment and isolation points are read on the server, never taken from the request.
+public sealed record PermitSimopsCandidate(Guid Id, string PermitNo, string? WorkType, string State, DateTimeOffset? PlannedFrom, DateTimeOffset? PlannedTo, string? Location,
+    string? Equipment, string[] IsolationPoints);
+// A permit whose window overlaps this one. Matches: SAME_LOCATION | SAME_EQUIPMENT | SAME_ISOLATION_POINT | LOCATION_UNKNOWN | SAME_VESSEL_WINDOW.
+// A free-text place that does not match is no proof of separation: every overlap on the vessel is listed and needs a human SIMOPS review.
+public sealed record PermitSimopsConflict(Guid PermitId, string PermitNo, string? WorkType, string State, DateTimeOffset PlannedFrom, DateTimeOffset PlannedTo, string? Location, string[] Matches);
+// The overlap set of one permit, its hash and the hash a person reviewed (null = never reviewed). Incomplete = the server could not read every candidate.
+public sealed record PermitSimops(PermitSimopsConflict[] Conflicts, string Hash, string? ReviewedHash, bool Incomplete = false)
+{
+    public static readonly PermitSimops None = new([], "", null);
+}
 public sealed record PermitTransition(string? ToState, string? Failure, string[] Missing)
 {
     public static PermitTransition To(string state) => new(state, null, []);
@@ -66,7 +80,11 @@ public static class PermitToWorkPolicy
     public static readonly string[] ReasonSteps = [Return, Reject, Approve, Suspend, Resume, Close, Cancel];
     public const string IsolationAdd = "ISOLATION_ADD", IsolationApply = "ISOLATION_APPLY", IsolationVerify = "ISOLATION_VERIFY", IsolationRemove = "ISOLATION_REMOVE", GasRecord = "GAS_RECORD";
     public static readonly string[] IsolationActions = ["ADD", "APPLY", "VERIFY", "REMOVE"];
-    public static readonly string[] EventActions = ["CREATE", "EDIT", .. Steps, IsolationAdd, IsolationApply, IsolationVerify, IsolationRemove, GasRecord];
+    public const string SimopsReview = "SIMOPS_REVIEW";
+    public static readonly string[] EventActions = ["CREATE", "EDIT", .. Steps, IsolationAdd, IsolationApply, IsolationVerify, IsolationRemove, GasRecord, SimopsReview];
+    // Event actions that carry the reason of a person (the steps above and the SIMOPS review).
+    public static readonly string[] ReasonActions = [.. ReasonSteps, SimopsReview];
+    public static readonly string[] SimopsMatches = ["SAME_LOCATION", "SAME_EQUIPMENT", "SAME_ISOLATION_POINT", "LOCATION_UNKNOWN", "SAME_VESSEL_WINDOW"];
     public const string Planned = "PLANNED", Applied = "APPLIED", Verified = "VERIFIED", Removed = "REMOVED";
     public static readonly string[] IsolationStates = [Planned, Applied, Verified, Removed];
     public static readonly string[] Answers = ["YES", "NO", "UNKNOWN"];
@@ -129,6 +147,9 @@ public static class PermitToWorkPolicy
         if (c.GasTestRequired == null) missing.Add("gas_test_required");
         return [.. missing];
     }
+
+    // B-04 (GAP-DATA-03): a work type outside the approved company list, or any code while no list is approved, is not a filled field.
+    public static string[] SubmitMissing(PermitContent c, bool? workTypeListed) => c.WorkType != null && workTypeListed != true ? [.. SubmitMissing(c), "work_type_invalid"] : SubmitMissing(c);
 
     // Company thresholds from the approved PTW_GAS_LIMITS rule; null when an area is missing, repeated or not a number (the rule is then incomplete).
     public static PermitGasLimits? Limits(IEnumerable<(string? Area, string? Text)> items)
@@ -215,8 +236,9 @@ public static class PermitToWorkPolicy
     };
 
     // Work type: true = in the approved company list; false = not in it; null = the company approved no list yet.
-    public static PermitCheck WorkTypeCheck(PermitContent c, bool? listed) => c.WorkType == null ? new("work_type", "MISSING", ["work_type"]) :
-        listed == null ? new("work_type", "UNKNOWN", ["work_type_rule_missing"]) : listed == true ? new("work_type", "OK", []) : new("work_type", "BLOCKED", ["work_type_not_listed"]);
+    // Without an approved list the row stays UNKNOWN whatever the draft holds; a code is accepted only from the list.
+    public static PermitCheck WorkTypeCheck(PermitContent c, bool? listed) => listed == null ? new("work_type", "UNKNOWN", ["work_type_rule_missing"]) :
+        c.WorkType == null ? new("work_type", "MISSING", ["work_type"]) : listed == true ? new("work_type", "OK", []) : new("work_type", "BLOCKED", ["work_type_not_listed"]);
 
     public static PermitCheck WindowCheck(PermitContent c, DateTimeOffset now) => c.PlannedFrom == null || c.PlannedTo == null ? new("window", "MISSING", ["planned_window"]) :
         now >= c.PlannedTo ? new("window", "BLOCKED", ["window_passed"]) : new("window", "OK", []);
@@ -225,15 +247,75 @@ public static class PermitToWorkPolicy
     public static PermitCheck IndependenceCheck(Guid decider, IReadOnlyCollection<Guid> authors, PermitContent c) =>
         authors.Contains(decider) ? new("independence", "BLOCKED", ["decider_is_author"]) : c.Team.Any(t => t.ActorId == decider) ? new("independence", "BLOCKED", ["decider_in_team"]) : new("independence", "OK", []);
 
+    // ---- SIMOPS / overlapping permits (B-03, GAP-V6-PTW-01) -------------------------------------------------------------
+    // Free text compared without case and repeated blanks; "Engine room" and "E/R" stay different, which is why a place that does not match
+    // never clears an overlap by itself.
+    public static string? Normal(string? value) => string.IsNullOrWhiteSpace(value) ? null : string.Join(' ', value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
+    // Half-open windows [from, to): a permit ending exactly when the other starts does not overlap.
+    public static bool Overlaps(DateTimeOffset fromA, DateTimeOffset toA, DateTimeOffset fromB, DateTimeOffset toB) => fromA < toB && fromB < toA;
+
+    // Every not-ended permit of the same vessel whose window overlaps this one. A candidate without a window (only a draft can lack one; submission
+    // requires it) is left out until it has one; giving it a window changes this permit's overlap hash, so an earlier review goes stale.
+    public static PermitSimopsConflict[] SimopsConflicts(Guid self, PermitContent c, IEnumerable<string> ownPoints, IEnumerable<PermitSimopsCandidate> others)
+    {
+        if (c.PlannedFrom is not { } from || c.PlannedTo is not { } to) return [];
+        var location = Normal(c.Location); var equipment = Normal(c.Equipment);
+        var points = ownPoints.Select(Normal).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var result = new List<PermitSimopsConflict>();
+        foreach (var o in others)
+        {
+            if (o.Id == self || Ended(o.State) || o.PlannedFrom is not { } of || o.PlannedTo is not { } ot || !Overlaps(from, to, of, ot)) continue;
+            var matches = new List<string>();
+            var otherLocation = Normal(o.Location);
+            if (otherLocation == null) matches.Add("LOCATION_UNKNOWN"); else if (location != null && otherLocation == location) matches.Add("SAME_LOCATION");
+            if (equipment != null && Normal(o.Equipment) == equipment) matches.Add("SAME_EQUIPMENT");
+            if (o.IsolationPoints.Select(Normal).Any(p => p != null && points.Contains(p))) matches.Add("SAME_ISOLATION_POINT");
+            if (matches.Count == 0) matches.Add("SAME_VESSEL_WINDOW");
+            result.Add(new(o.Id, o.PermitNo, o.WorkType, o.State, of, ot, o.Location, [.. matches]));
+        }
+        return [.. result.OrderBy(x => x.PlannedFrom).ThenBy(x => x.PermitNo, StringComparer.Ordinal).ThenBy(x => x.PermitId)];
+    }
+
+    // The reviewed scope: this permit's window, place and equipment and, per overlapping permit, its id, window, place and matches. Any change of
+    // one of them (a new overlapping permit, a moved window, another place) gives another hash and the earlier review no longer counts (SIM-01).
+    public static string SimopsHash(PermitContent c, IEnumerable<PermitSimopsConflict> conflicts)
+    {
+        static string T(DateTimeOffset? v) => v?.UtcDateTime.ToString("O", CultureInfo.InvariantCulture) ?? "-";
+        var text = new StringBuilder("simops.v1|").Append(T(c.PlannedFrom)).Append('|').Append(T(c.PlannedTo)).Append('|').Append(Normal(c.Location)).Append('|').Append(Normal(c.Equipment));
+        foreach (var x in conflicts.OrderBy(x => x.PermitId))
+            text.Append('\n').Append(x.PermitId.ToString("D")).Append('|').Append(T(x.PlannedFrom)).Append('|').Append(T(x.PlannedTo)).Append('|').Append(Normal(x.Location)).Append('|').Append(string.Join(',', x.Matches));
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
+    }
+
+    // The SIMOPS row. The product never decides that two jobs may run together: an overlap needs the reviewed decision of an authorised person,
+    // bound to the exact overlap set. A missing window or place, or an incomplete read, is UNKNOWN and never OK.
+    public static PermitCheck SimopsCheck(PermitContent c, PermitSimops s)
+    {
+        if (c.PlannedFrom == null || c.PlannedTo == null) return new("simops", "UNKNOWN", ["simops_window_unknown"]);
+        if (Normal(c.Location) == null) return new("simops", "UNKNOWN", ["simops_location_unknown"]);
+        if (s.Incomplete) return new("simops", "UNKNOWN", ["simops_source_incomplete"]);
+        if (s.Conflicts.Length == 0) return new("simops", "OK", []);
+        if (s.ReviewedHash != null && s.ReviewedHash == s.Hash) return new("simops", "OK", ["simops_reviewed"]);
+        return new("simops", "UNKNOWN", [s.ReviewedHash == null ? "simops_review_required" : "simops_review_stale"]);
+    }
+    // A review may be recorded while the permit can still be worked on or decided, and only when there is an overlap to review.
+    public static string? SimopsReviewFailure(string state, PermitContent c, PermitSimops s, string expectedHash)
+    {
+        if (Ended(state) || state == HandbackPending) return "invalid_state";
+        if (c.PlannedFrom == null || c.PlannedTo == null || Normal(c.Location) == null || s.Incomplete) return "simops_scope_unknown";
+        if (s.Conflicts.Length == 0) return "simops_no_overlap";
+        return s.Hash == expectedHash ? null : "simops_changed";
+    }
+
     // The decision gate of the approval (and of a resumption). Every row is shown; the button opens only when all are OK.
     public static PermitCheck[] Gate(PermitContent c, bool? workTypeListed, string? risk, IReadOnlyCollection<PermitIsolationState> points, PermitGasLimits? limits, PermitGasValues? latest,
-        DateTimeOffset now, Guid? decider, IReadOnlyCollection<Guid> authors)
+        DateTimeOffset now, Guid? decider, IReadOnlyCollection<Guid> authors, PermitSimops simops)
     {
-        var missing = SubmitMissing(c);
+        var missing = SubmitMissing(c, workTypeListed);
         var checks = new List<PermitCheck>
         {
             new("application", missing.Length == 0 ? "OK" : "MISSING", missing),
-            WorkTypeCheck(c, workTypeListed), RiskCheck(risk), HazardCheck(c), IsolationCheck(c, points), GasCheck(c, limits, latest, now), WindowCheck(c, now)
+            WorkTypeCheck(c, workTypeListed), RiskCheck(risk), HazardCheck(c), IsolationCheck(c, points), GasCheck(c, limits, latest, now), WindowCheck(c, now), SimopsCheck(c, simops)
         };
         if (decider is { } d) checks.Add(IndependenceCheck(d, authors, c));
         return [.. checks];

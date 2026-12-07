@@ -27,6 +27,10 @@ public sealed class WorkPermit : ITenantEntity
     public bool EverActive { get; set; }
     public string? HandbackJson { get; set; }
     public Guid? HandbackBy { get; set; }
+    // SIMOPS review (B-03): the overlap set a person with the approval right reviewed, by its hash; a changed set makes it stale (never deleted).
+    public string? SimopsReviewHash { get; set; }
+    public Guid? SimopsReviewedBy { get; set; }
+    public DateTimeOffset? SimopsReviewedAt { get; set; }
     public Guid ActorId { get; set; }
     public DateTimeOffset SavedAt { get; set; }
     public string Provenance { get; set; } = "UserDeclaredUnverified";
@@ -98,7 +102,8 @@ internal static class PermitToWorkStorage
                 "(\"State\" IN ('DRAFT','CANCELLED') OR \"SubmittedBy\" IS NOT NULL) AND " +
                 "(\"State\" NOT IN ('ISSUED','ACTIVE','SUSPENDED','HANDBACK_PENDING','CLOSED') OR \"ApprovedBy\" IS NOT NULL AND \"RiskRevision\" IS NOT NULL AND \"ApprovedBy\"<>\"SubmittedBy\") AND " +
                 "(\"State\" NOT IN ('HANDBACK_PENDING','CLOSED') OR \"HandbackJson\" IS NOT NULL AND \"HandbackBy\" IS NOT NULL) AND " +
-                "(\"Provenance\"<>'SyntheticUnverified' OR \"State\" IN ('DRAFT','CANCELLED') AND \"ApprovedBy\" IS NULL AND \"SubmittedBy\" IS NULL)"));
+                "(\"Provenance\"<>'SyntheticUnverified' OR \"State\" IN ('DRAFT','CANCELLED') AND \"ApprovedBy\" IS NULL AND \"SubmittedBy\" IS NULL AND \"SimopsReviewHash\" IS NULL) AND " +
+                "(\"SimopsReviewHash\" IS NULL AND \"SimopsReviewedBy\" IS NULL AND \"SimopsReviewedAt\" IS NULL OR length(\"SimopsReviewHash\")=64 AND \"SimopsReviewedBy\" IS NOT NULL AND \"SimopsReviewedAt\" IS NOT NULL)"));
             b.HasKey(r => new { r.TenantId, r.Id }); b.HasAlternateKey(r => new { r.TenantId, r.VesselId, r.Id }); b.Property(r => r.Version).IsRowVersion();
             b.HasIndex(r => new { r.TenantId, r.PermitNo }).IsUnique();
             b.HasIndex(r => new { r.TenantId, r.VesselId, r.State, r.SavedAt });
@@ -106,12 +111,13 @@ internal static class PermitToWorkStorage
             b.HasOne<Vessel>().WithMany().HasForeignKey(r => new { r.TenantId, r.VesselId }).OnDelete(DeleteBehavior.Restrict);
             b.Property(r => r.PermitNo).HasMaxLength(50); b.Property(r => r.State).HasMaxLength(24); b.Property(r => r.ContentJson).HasColumnType("text"); b.Property(r => r.Hash).HasMaxLength(64);
             b.Property(r => r.AuthorsJson).HasColumnType("text"); b.Property(r => r.HandbackJson).HasColumnType("text"); b.Property(r => r.Provenance).HasMaxLength(32);
+            b.Property(r => r.SimopsReviewHash).HasMaxLength(64);
         });
         model.Entity<WorkPermitEvent>(b =>
         {
             b.ToTable("WorkPermitEvents", "hse", t => t.HasCheckConstraint("CK_WorkPermitEvent_Values",
                 "\"Revision\">0 AND length(\"Hash\")=64 AND \"State\" IN " + In(PermitToWorkPolicy.States) + " AND \"Action\" IN " + In(PermitToWorkPolicy.EventActions) +
-                " AND (\"Action\" NOT IN " + In(PermitToWorkPolicy.ReasonSteps) + " OR \"Reason\" IS NOT NULL)"));
+                " AND (\"Action\" NOT IN " + In(PermitToWorkPolicy.ReasonActions) + " OR \"Reason\" IS NOT NULL)"));
             b.HasKey(r => new { r.TenantId, r.PermitId, r.Revision });
             b.HasOne<WorkPermit>().WithMany().HasForeignKey(r => new { r.TenantId, r.VesselId, r.PermitId }).HasPrincipalKey(r => new { r.TenantId, r.VesselId, r.Id })
                 .HasConstraintName("FK_WorkPermitEvent_Head").OnDelete(DeleteBehavior.Restrict);

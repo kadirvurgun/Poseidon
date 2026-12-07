@@ -168,6 +168,7 @@
     "PermitStep": "HUMAN_REVIEW_WORKFLOW",
     "PermitIsolationRecord": "HUMAN_REVIEW_WORKFLOW",
     "PermitGasRecord": "PREPARATION_COMMAND",
+    "PermitSimopsReview": "HUMAN_REVIEW_WORKFLOW",
     "MocCreate": "PREPARATION_COMMAND",
     "MocUpdate": "PREPARATION_COMMAND",
     "MocSubmit": "HUMAN_REVIEW_WORKFLOW",
