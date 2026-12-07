@@ -10,6 +10,7 @@ import { useCommand, useOffline, usePageRoute } from './follow-up-view'
 import { decodeRiskReviewRow, readRiskReviews, reviewDecisions, reviewStates, type RiskReviewList, type RiskReviewRow } from './ideas-risk-api'
 import { riskApi, type RiskAssessment } from './risk-api'
 import { CommandState, Facts, ReadState, showDay, showInstant, StatusBadge, ideasRiskCopy, word, type IdeasRiskCopy } from './ideas-risk-view'
+import { TimeLane, insightsCopy } from '../components/insights'
 
 // risk-register (fleet list), risk-periodic-review (Takvim + KararKapisi) and risk-control-matrix (Matris) — v6 RISK-01..07, PO UAT 05.12.2026 U-01;
 // 50.01 Rev3 §5-6. Results come only from the published method; a missing method, rating or company interval stays shown as unknown.
@@ -40,7 +41,8 @@ export function RiskReviewWorkspace() {
   const command = useCommand(loaded?.user.csrfToken, answer => { if (route.id) decodeRiskReviewRow(answer, route.id); setAttempt(n => n + 1) })
   const reload = () => { command.clear(); setFailed(null); setAttempt(n => n + 1) }
   const data = loaded?.data, busy = command.busy || offline || command.pending !== null
-  return <>
+  // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={route.vessel} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="risk-review-main"/>
     <main id="risk-review-main" tabIndex={-1} className="ir-page" data-testid={`risk-${route.view}`}>
       <EnterprisePageHeader eyebrow={t.riskEyebrow} title={title} description={word(t, 'rviewText_', route.view)}/>
@@ -54,7 +56,7 @@ export function RiskReviewWorkspace() {
             send={(row, body) => command.send('POST', `hse/risk-reviews/${row.assessmentId}/decision?vesselId=${row.vesselId}`, body, row.vesselId)}/>
         : <ControlMatrix t={t} data={data} route={route} go={go}/>}
     </main>
-  </>
+  </div>
 }
 
 function ResultCell({ t, row }: { t: IdeasRiskCopy; row: RiskReviewRow }) {
@@ -97,6 +99,7 @@ function Periodic({ t, language, data, route, go, busy, send }: { t: IdeasRiskCo
           <option value="">{t.all}</option>{reviewStates.filter(s => s !== 'NOT_APPROVED').map(s => <option key={s} value={s}>{word(t, 'rs_', s)}</option>)}</select></label>
       </EnterpriseToolbar>
       {data.rule === null && <StateMessage kind="unknown" title={t.intervalRuleMissing}>{t.intervalRuleMissingText}</StateMessage>}
+      {approved.length > 0 && <ReviewLane language={language} rows={approved} open={open} untitled={t.untitled}/>}
       {approved.length === 0 ? <StateMessage kind="empty" title={t.noApproved}/> : <>
         <Group {...g} heading={word(t, 'rs_', 'OVERDUE')} rows={approved.filter(r => r.reviewState === 'OVERDUE')} kind="OVERDUE"/>
         <Group {...g} heading={word(t, 'rs_', 'REVISION_REQUIRED')} rows={approved.filter(r => r.reviewState === 'REVISION_REQUIRED')} kind="REVISION_REQUIRED"/>
@@ -117,7 +120,7 @@ function Group({ t, language, current, open, heading, rows, kind }: { t: IdeasRi
 
 function ReviewGate({ t, language, row, busy, send }: { t: IdeasRiskCopy; language: string; row: RiskReviewRow; busy: boolean; send: (row: RiskReviewRow, body: unknown) => void }) {
   const [reason, setReason] = useState(''), ready = !busy && reason.trim().length >= 10, own = row.reviews.filter(r => r.assessmentRevision === row.approvedRevision)
-  return <aside className="ir-panel ir-side ir-gate" aria-labelledby="risk-gate-title">
+  return <aside className="ir-panel ir-side ir-gate decision-gate-aside" aria-labelledby="risk-gate-title">
     <h2 id="risk-gate-title">{row.assessmentNo} · {row.title ?? t.untitled}</h2><p><StatusBadge t={t} prefix="rs_" code={row.reviewState}/></p>
     <Facts rows={[[t.vessel, row.vesselName], [t.workType, word(t, 'wt_', row.workType)], [t.approvedRevision, row.approvedRevision === null ? null : String(row.approvedRevision)],
       [t.basis, showDay(language, row.basis)], [t.interval, row.intervalDays === null ? t.intervalUnknown : `${row.intervalDays} ${t.days}`], [t.reviewDue, row.dueOn ? showDay(language, row.dueOn) : t.intervalUnknown],
@@ -151,6 +154,8 @@ function ControlMatrix({ t, data, route, go }: { t: IdeasRiskCopy; data: RiskRev
   if (!chosen) return <StateMessage kind="empty" title={t.noAssessments}/>
   const barriers = assessment ? [...new Set(assessment.content.hazards.flatMap(h => [...h.barrierRefs, ...h.controls.flatMap(c => c.barrierRefs)]))] : []
   const result = (hazard: string, which: 'initial' | 'residual') => { const r = assessment?.results.find(x => x.hazardId === hazard)?.[which]; return r?.state === 'ASSESSED' ? <strong>{r.result}</strong> : <StatusBadge t={t} prefix="res_" code={r?.state ?? 'NOT_ASSESSED'}/> }
+  // DESIGN-D5-20261206 (Matris.dc.html): a result the published method did not give is a dashed unknown cell, never a blank or a pass.
+  const cellOf = (hazard: string, which: 'initial' | 'residual') => assessment?.results.find(x => x.hazardId === hazard)?.[which]?.state === 'ASSESSED' ? 'value' : 'unknown'
   return <section className="ir-panel" aria-label={t.controlMatrix}>
     <EnterpriseToolbar className="ir-filters" aria-label={t.filters}>
       <label>{t.assessment} <select value={chosen.assessmentId} onChange={e => go(href('control-matrix', route.vessel, { id: e.target.value }))}>
@@ -159,14 +164,27 @@ function ControlMatrix({ t, data, route, go }: { t: IdeasRiskCopy; data: RiskRev
     </EnterpriseToolbar>
     {failed ? <StateMessage kind="error" title={t.readFailed} supportCode={failed.code}/> : !assessment ? <StateMessage kind="loading" title={t.loading}/>
       : assessment.content.hazards.length === 0 ? <StateMessage kind="empty" title={t.noHazards}/>
-      : <div className="ir-matrix-scroll"><table className="ir-table ir-matrix"><thead><tr><th scope="col">{t.hazard}</th><th scope="col">{t.initial}</th><th scope="col">{t.existingControls}</th>
+      : <div className="ir-matrix-scroll matrix-sticky" tabIndex={0} role="region" aria-label={t.controlMatrix}><table className="ir-table ir-matrix"><thead><tr><th scope="col">{t.hazard}</th><th scope="col">{t.initial}</th><th scope="col">{t.existingControls}</th>
           <th scope="col">{t.proposedControls}</th>{barriers.map(b => <th key={b} scope="col">{b}</th>)}<th scope="col">{t.residual}</th></tr></thead>
         <tbody>{assessment.content.hazards.map(h => { const existing = h.controls.filter(c => c.kind === 'EXISTING'), proposed = h.controls.filter(c => c.kind === 'PROPOSED')
-          return <tr key={h.id} data-gap={existing.length === 0 ? 'NO_EXISTING_CONTROL' : undefined}><th scope="row">{h.description}</th><td>{result(h.id, 'initial')}</td>
+          return <tr key={h.id} data-gap={existing.length === 0 ? 'NO_EXISTING_CONTROL' : undefined}><th scope="row">{h.description}</th><td data-cell={cellOf(h.id, 'initial')}>{result(h.id, 'initial')}</td>
             <td>{existing.length === 0 ? <span className="ir-gap">{t.noExistingControl}</span> : <ul>{existing.map(c => <li key={c.id}>{c.description}{c.required && <small> · {t.required}</small>}</li>)}</ul>}</td>
             <td>{proposed.length === 0 ? '—' : <ul>{proposed.map(c => <li key={c.id}>{c.description}{c.required && <small> · {t.required}</small>}</li>)}</ul>}</td>
             {barriers.map(b => <td key={b} data-covered={h.barrierRefs.includes(b) || h.controls.some(c => c.barrierRefs.includes(b))}>{h.barrierRefs.includes(b) || h.controls.some(c => c.barrierRefs.includes(b)) ? '●' : ''}</td>)}
-            <td>{result(h.id, 'residual')}</td></tr> })}</tbody></table></div>}
+            <td data-cell={cellOf(h.id, 'residual')}>{result(h.id, 'residual')}</td></tr> })}</tbody></table></div>}
     <p className="ir-note">{t.matrixNote}</p>
   </section>
+}
+
+// DESIGN-D5-20261206 (Takvim.dc.html): review due dates as markers on one axis. A review without a company interval has no date
+// and is listed as "date unknown"; overdue markers keep the danger tone with their word in the label.
+function ReviewLane({ language, rows, open, untitled }: { language: string; rows: RiskReviewRow[]; open: (r: RiskReviewRow) => void; untitled: string }) {
+  const k = insightsCopy[language as keyof typeof insightsCopy] ?? insightsCopy.en, t = ideasRiskCopy[language as keyof typeof ideasRiskCopy] ?? ideasRiskCopy.en
+  const [today] = useState(() => new Date().toISOString().slice(0, 10))
+  const dates = [today, ...rows.flatMap(r => r.dueOn ? [r.dueOn] : [])].sort()
+  const shift = (day: string, n: number) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10)
+  const format = (day: string) => showDay(language, day) ?? day
+  return <TimeLane data-testid="review-lane" label={k.laneReview} rowHeader={k.rowAssessment} from={shift(dates[0], -14)} to={shift(dates.at(-1)!, 14)} formatDay={format}
+    rows={rows.map(r => ({ id: r.assessmentId, label: `${r.assessmentNo} · ${r.title ?? untitled}`, sub: r.vesselName,
+      bars: [{ id: 'due', point: true, start: r.dueOn, end: null, label: word(t, 'rs_', r.reviewState), tone: r.reviewState === 'OVERDUE' ? 'danger' as const : r.reviewState === 'REVISION_REQUIRED' ? 'warning' as const : r.dueOn ? 'accent' as const : 'unknown' as const, onOpen: () => open(r) }] }))}/>
 }

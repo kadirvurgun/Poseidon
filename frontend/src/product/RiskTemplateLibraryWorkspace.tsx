@@ -14,6 +14,7 @@ import { SystemValue } from '../components/CodeLabel'
 import { codeLabel } from '../lib/code-label'
 import { RequestProblemNotice } from './RequestProblemNotice'
 import { presentTitle } from '../lib/synthetic-text'
+import { navigateTo } from './app-navigation';
 
 // DEV-106 / T-RISK2-002 risk-template-library screen (18.01 row 107; 50.01 Rev3 §3-4).
 // Publication is a separate HSEQ human record; superseded revisions stay listed.
@@ -33,7 +34,7 @@ export function RiskTemplateLibraryWorkspace() {
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (/^\/app\/risk-template-library(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readTemplateRoute(window.location)) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <TemplateSurface route={route} language={language} onLanguage={setLanguage} onNavigate={navigate}/>
 }
@@ -69,7 +70,8 @@ function TemplateSurface({ route, language, onLanguage, onNavigate }: { route: {
   }
   const command = (method: 'POST' | 'PUT', path: string, body: unknown, isMethod = false) => execute(freezeRiskCommand(method, path, body, 'tenant'), isMethod)
   const detail = loaded?.detail
-  return <>
+  // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="risk-template-main"/>
     <main id="risk-template-main" tabIndex={-1} className="risk-workspace">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span className="risk-gate-notice">{t.gateNotice}</span>}
@@ -97,7 +99,7 @@ function TemplateSurface({ route, language, onLanguage, onNavigate }: { route: {
         onCreate={content => command('POST', 'hse/risk-methods', { id: crypto.randomUUID(), content }, true)}
         onPublish={(m, reason) => command('POST', 'hse/risk-methods/' + m.id + '/publish', { expectedVersion: m.version, contentHash: m.hash, reason }, true)}/>}
     </main>
-  </>
+  </div>
 }
 
 function TemplateDetail({ detail, t, busy, onEdit, onCommand }: { detail: RiskTemplateDetail; t: RiskCopy; busy: boolean; onEdit: (revision: RiskTemplateDetail['revisions'][number]) => void;

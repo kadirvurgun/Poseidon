@@ -11,6 +11,7 @@ import { lensLabels } from './workspace-lens-api'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
+import { DiffColumns, MatrixLegend } from '../components/insights'
 
 // SCREENS-COMPLIANCE-1: the 13.05 compliance, code library and change screens over one server read. A code library is the
 // same view filtered by its instrument. No state here is green: a verification is shown in words, never as "compliant".
@@ -143,7 +144,8 @@ function SummaryPanel({ summary: s, ...view }: View & { summary: Summary }) {
 function CoverageTable({ rows, ...view }: View & { rows: Coverage[] }) {
   const { c, language } = view
   return <section className="technical-panel" aria-labelledby="regulatory-coverage"><h2 id="regulatory-coverage">{c.planned}</h2><p className="technical-note">{c.planNote}</p>
-    {!rows.length ? <p role="status">{c.empty}</p> : <div className="analytics-table" tabIndex={0} role="region" aria-labelledby="regulatory-coverage"><table>
+    {/* DESIGN-D5-20261206 (Matris.dc.html): sticky header row and first column; a clause without a record is a dashed unknown cell. */}
+    {!rows.length ? <p role="status">{c.empty}</p> : <><MatrixLegend states={['unknown']}/><div className="analytics-table matrix-sticky" tabIndex={0} role="region" aria-labelledby="regulatory-coverage"><table>
       <thead><tr><th scope="col">{c.clause}</th><th scope="col">{c.planned}</th><th scope="col">{c.recorded}</th><th scope="col">{say(language, 'APPLICABILITY')}</th></tr></thead>
       <tbody>{rows.map(r => <tr key={r.family + (r.clause ?? '')} data-family={r.family}>
         <th scope="row">{familyText(c, r.family)} {r.clause ?? (r.family === 'OTHER' || r.family === 'UNDECLARED' ? '' : `· ${c.clauseUnknown}`)}</th>
@@ -152,7 +154,7 @@ function CoverageTable({ rows, ...view }: View & { rows: Coverage[] }) {
         <td data-state={r.recorded ? 'VALUE' : 'UNKNOWN'}>{!r.recorded ? c.noneRecorded : <><strong>{r.recorded}</strong><ul className="technical-note">{r.lifecycle.map(x => <li key={x.key}>{lifecycleText(language, x.key)}: {x.count}</li>)}</ul></>}</td>
         <td data-state={r.applicability?.length ? 'VALUE' : 'UNKNOWN'}>{r.applicability === null ? stateText(view, view.data.assessment.state) : !r.applicability.length ? '—' :
           <ul className="technical-note">{[...r.applicability, ...r.binding ?? []].map(x => <li key={x.key}>{stateText(view, x.key)}: {x.count}</li>)}</ul>}</td>
-      </tr>)}</tbody></table></div>}</section>
+      </tr>)}</tbody></table></div></>}</section>
 }
 
 // `empty` replaces the generic empty text when the owning register can receive the first record.
@@ -246,9 +248,12 @@ function ChangeItem({ row: x, ...view }: View & { row: Change }) {
     {href ? <Button variant="link" onClick={() => onNavigate(href)}>{label}</Button> : <strong>{label}</strong>}
     {x.state && <div className="technical-status"><Badge tone="neutral">{lifecycleText(language, x.state)}</Badge></div>}
     <Saved row={x} c={c}/>
-    {register && x.revision > 1 && (!x.changes.length ? <p className="technical-note">{c.noFieldChange}</p> : <div className="analytics-table"><table>
-      <thead><tr><th scope="col">{say(language, 'field')}</th><th scope="col">{say(language, 'before')}</th><th scope="col">{c.after}</th></tr></thead>
-      <tbody>{x.changes.map(f => <tr key={f.field}><th scope="row">{sharedOr(language, f.field) ?? f.field}</th><td>{declaredText(view, f.before)}</td><td>{declaredText(view, f.after)}</td></tr>)}</tbody></table></div>)}
+    {/* DESIGN-D5-20261206 (Karsilastirma.dc.html): the saved field changes of this revision side by side. Only recorded fields are
+        listed; an unknown value on either side is "not comparable", never "same". */}
+    {register && x.revision > 1 && (!x.changes.length ? <p className="technical-note">{c.noFieldChange}</p> : <DiffColumns label={label} toggle={false} fieldHeader={say(language, 'field')}
+      leftHeader={`${say(language, 'before')} · ${fill(c.revision, { number: x.revision - 1 })}`} rightHeader={`${c.after} · ${fill(c.revision, { number: x.revision })}`}
+      rows={x.changes.map(f => ({ id: f.field, label: sharedOr(language, f.field) ?? f.field, left: declaredText(view, f.before), right: declaredText(view, f.after),
+        status: f.before.state !== 'Known' && f.after.state !== 'Known' || f.before.state === 'Unknown' || f.after.state === 'Unknown' ? 'unknown' : f.before.state !== 'Known' ? 'added' : f.after.state !== 'Known' ? 'removed' : f.before.value === f.after.value ? 'same' : 'changed' }))}/>)}
   </li>
 }
 

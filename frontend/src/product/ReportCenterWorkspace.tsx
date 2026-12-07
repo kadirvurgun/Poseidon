@@ -10,6 +10,7 @@ import { EnterpriseActions, EnterprisePagination } from './EnterprisePatterns'
 import { configApi, cadences, minuteToTime, timeToMinute, type Cadence, type ReportCenter, type ReportDefinition, type ReportDesign, type ReportInbox, type ReportResult } from './config-reports-api'
 import { ConfigShell, configCopy, day, failureText, fieldError, fill, when, word, useConfigLocation, type ConfigCopy, type ConfigView } from './ConfigShell'
 import { isGuid } from './identifiers'
+import { ReportCard, ReportCardGrid } from '../components/insights'
 
 // v6 report-builder / saved-reports / scheduled-reports (Raporlar design). Sources are the active standard reports the reader may read; every result
 // is computed with the reader's own rights, also for a report someone shared. E-mail delivery is not configured: schedules fill the in-app box.
@@ -154,12 +155,12 @@ function Saved({ center, id, view, onNavigate }: { center: ReportCenter; id: str
   return <div className="config-layout">
     <section className="config-panel" aria-label={t.tabSaved}>
       {!active.length ? <StateMessage kind="empty" title={t.noSaved} actions={<Button onClick={() => onNavigate('/app/report-builder')}>{t.newReport}</Button>}/> :
-        <table className="config-table"><thead><tr><th scope="col">{t.reportName}</th><th scope="col">{t.source}</th><th scope="col">{t.owner}</th><th scope="col">{t.schedule}</th></tr></thead>
-          <tbody>{active.map(d => <tr key={d.id} aria-selected={d.id === id}>
-            <th scope="row"><Button variant="link" onClick={() => { setOffset(0); onNavigate(`/app/saved-reports?id=${d.id}`) }}>{d.name}</Button></th>
-            <td>{source(language, d.sourceReportId)}{!d.sourceAvailable && <> <Badge tone="warning">{t.sourceUnavailable}</Badge></>}</td>
-            <td>{d.mine ? t.mine : t.sharedWithMe}{d.mine && d.sharedRoles.length > 0 && <> · <Badge tone="info">{fill(t.sharedCount, { count: d.sharedRoles.length })}</Badge></>}</td>
-            <td>{d.schedule?.active ? word(t, 'cadence_', d.schedule.cadence) : t.notScheduled}</td></tr>)}</tbody></table>}
+        <ReportCardGrid label={t.tabSaved}>{active.map(d => <ReportCard key={d.id} data-report={d.id} state={d.id === id ? 'current' : d.sourceAvailable ? undefined : 'unknown'}
+          title={<Button variant="link" aria-current={d.id === id ? 'true' : undefined} onClick={() => { setOffset(0); onNavigate(`/app/saved-reports?id=${d.id}`) }}>{d.name}</Button>}
+          status={d.sourceAvailable ? undefined : <Badge tone="warning">{t.sourceUnavailable}</Badge>}
+          meta={<dl><dt>{t.source}</dt><dd>{source(language, d.sourceReportId)}</dd>
+            <dt>{t.owner}</dt><dd>{d.mine ? t.mine : t.sharedWithMe}{d.mine && d.sharedRoles.length > 0 && <> · <Badge tone="info">{fill(t.sharedCount, { count: d.sharedRoles.length })}</Badge></>}</dd>
+            <dt>{t.schedule}</dt><dd>{d.schedule?.active ? word(t, 'cadence_', d.schedule.cadence) : t.notScheduled}</dd></dl>}/>)}</ReportCardGrid>}
     </section>
     {selected && <section className="config-panel" aria-labelledby="saved-title">
       <h2 id="saved-title">{selected.name}</h2>

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { blockerDisplayState, SafetyEventsWorkspace, safetyRoute } from './SafetyEventsWorkspace'
+import { blockerDisplayState, eventSteps, SafetyEventsWorkspace, safetyRoute } from './SafetyEventsWorkspace'
 import { decodeEvent, emptyDraft, missingFields } from './safety-events-api'
 import { changeAppLanguage } from '../i18n'
 
@@ -177,4 +177,37 @@ it('shows closure and effectiveness as separate records with closure blockers', 
   expect(screen.getByText('Closure and effectiveness are separate records.')).toBeTruthy()
   expect(screen.getAllByText('Pending').length).toBeGreaterThan(0)
   expect(screen.queryByRole('button', { name: 'Close event' })).toBeNull()
+})
+
+// DESIGN-D2-20261206: list in the shared DataTable, new report in the RecordForm frame, record flow as StepProgress.
+it('lists events in the record table with a removable register filter and a decorative type tile', async () => {
+  history.replaceState(null, '', `/app/safety-events?vessel=${vessel}&group=NEAR_MISS`)
+  render(<SafetyEventsWorkspace/>)
+  const region = await screen.findByRole('region', { name: 'Events (scrollable table)' })
+  expect(region.firstElementChild?.tagName).toBe('TABLE')
+  expect(within(region).getByRole('link', { name: 'SE-20261120-22222222' }).closest('td')?.querySelector('.record-type-tile[data-kind="nearMiss"]')).toHaveAttribute('aria-hidden', 'true')
+  const user = userEvent.setup()
+  await user.click(within(screen.getByRole('list', { name: 'Active filters' })).getByRole('button', { name: /^Remove filter/ }))
+  await waitFor(() => expect(window.location.search).not.toContain('group='))
+  await user.click(screen.getByRole('button', { name: 'Undo' }))
+  await waitFor(() => expect(window.location.search).toContain('group=NEAR_MISS'))
+})
+
+it('frames the new report as a draft form: the draft is savable with gaps and the missing count is named', async () => {
+  history.replaceState(null, '', `/app/safety-events?vessel=${vessel}&new=1`)
+  render(<SafetyEventsWorkspace/>)
+  await screen.findByRole('button', { name: 'Save draft' })
+  expect(screen.getByText(/A draft can be saved with missing fields/)).toBeInTheDocument()
+  expect(within(screen.getByRole('complementary', { name: 'Summary and checks' })).getByText('6 required fields missing')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled()
+})
+
+it('shows the record flow with the server state as the current step and never a later step as done', async () => {
+  history.replaceState(null, '', `/app/safety-events?vessel=${vessel}&event=${eventId}`)
+  detailBody = event({ state: 'TRIAGED', investigationRequired: 'UNKNOWN', can: can() })
+  render(<SafetyEventsWorkspace/>)
+  const flow = await screen.findByRole('group', { name: 'Record flow' })
+  expect(within(flow).getAllByRole('listitem').map(i => i.getAttribute('data-state'))).toEqual(['done', 'done', 'current', 'todo', 'todo', 'todo'])
+  expect(eventSteps({ state: 'ACTION_TRACKING', investigationRequired: 'NO' }, {} as never).map(s => s.key)).not.toContain('INVESTIGATING')
+  expect(eventSteps({ state: 'RETURNED', investigationRequired: null }, {} as never).find(s => s.state === 'current')?.key).toBe('DRAFT')
 })

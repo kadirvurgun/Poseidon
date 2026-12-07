@@ -16,8 +16,9 @@ export async function openNavigationTestWorkView(user: { click: (target: Element
   const summary = screen.getByText(/^(Work view|Çalışma görünümü)$/, { selector: 'summary' })
   if (!summary.closest('details')?.open) await user.click(summary)
 }
+// DESIGN-D4: the fleet list sits in the "Fleet" work area of the menu rail.
 export async function openNavigationTestOverview(user: { click: (target: Element) => Promise<void> }) {
-  const trigger = await screen.findByRole('button', { name: /^(Overview|Genel bakış)$/ })
+  const trigger = await screen.findByRole('button', { name: /^(Fleet area|Filo alanı)$/ })
   if (trigger.getAttribute('aria-expanded') !== 'true') await user.click(trigger)
 }
 export function navigationTestLenses(tenantId: string, actorId: string, vesselId: string | null, canSearch = false, companies = true): Lenses {

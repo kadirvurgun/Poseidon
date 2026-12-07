@@ -421,6 +421,13 @@ public sealed class PoseidonDbContext(
     public DbSet<HrPlacement> HrPlacements => Set<HrPlacement>();
     public DbSet<HrChecklist> HrChecklists => Set<HrChecklist>();
     public DbSet<HrRuleSet> HrRuleSets => Set<HrRuleSet>();
+    public DbSet<HrPositionDefinition> HrPositionDefinitions => Set<HrPositionDefinition>();
+    public DbSet<HrPositionDefinitionRevision> HrPositionDefinitionRevisions => Set<HrPositionDefinitionRevision>();
+    public DbSet<HrPositionLink> HrPositionLinks => Set<HrPositionLink>();
+    public DbSet<HrTrainingPlanItem> HrTrainingPlanItems => Set<HrTrainingPlanItem>();
+    public DbSet<HrTrainingPlanEvent> HrTrainingPlanEvents => Set<HrTrainingPlanEvent>();
+    public DbSet<HrQualificationReview> HrQualificationReviews => Set<HrQualificationReview>();
+    public DbSet<HrQualificationDecision> HrQualificationDecisions => Set<HrQualificationDecision>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -458,6 +465,7 @@ public sealed class PoseidonDbContext(
         HrShiftCaseStorage.Configure(model);
         HrPlacementStorage.Configure(model);
         HrRuleStorage.Configure(model);
+        HrTalentStorage.Configure(model);
         model.Entity<LegalEntityFieldRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<PersonFieldRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<LegalEntityIdentifier>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -486,6 +494,13 @@ public sealed class PoseidonDbContext(
         model.Entity<HrPlacement>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<HrChecklist>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<HrRuleSet>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrPositionDefinition>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrPositionDefinitionRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrPositionLink>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrTrainingPlanItem>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrTrainingPlanEvent>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrQualificationReview>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<HrQualificationDecision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         VesselCertificateStorage.Configure(model);
         ShipOperationsStorage.Configure(model);
         model.Entity<ShipOperation>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
@@ -1072,6 +1087,10 @@ public sealed class PoseidonDbContext(
             HrPlacement pl => receipt.Action.StartsWith("HrPlacement", StringComparison.Ordinal) && pl.Id == receipt.ResourceId && pl.TenantId == receipt.TenantId,
             HrChecklist cl => receipt.Action.StartsWith("HrChecklist", StringComparison.Ordinal) && cl.Id == receipt.ResourceId && cl.TenantId == receipt.TenantId,
             HrRuleSet rs => receipt.Action.StartsWith("HrRuleSet", StringComparison.Ordinal) && rs.Id == receipt.ResourceId && rs.TenantId == receipt.TenantId,
+            HrPositionDefinition pd => receipt.Action.StartsWith("HrPositionDefinition", StringComparison.Ordinal) && pd.Id == receipt.ResourceId && pd.TenantId == receipt.TenantId,
+            HrPositionLink pk => receipt.Action == "HrPositionLinkSave" && pk.CrewPositionId == receipt.ResourceId && pk.TenantId == receipt.TenantId,
+            HrTrainingPlanItem ti => receipt.Action.StartsWith("HrTrainingPlan", StringComparison.Ordinal) && ti.Id == receipt.ResourceId && ti.TenantId == receipt.TenantId,
+            HrQualificationReview qr => receipt.Action.StartsWith("HrQualificationReview", StringComparison.Ordinal) && qr.Id == receipt.ResourceId && qr.TenantId == receipt.TenantId,
             HrAssignment a => receipt.Action.StartsWith("HrAssignment", StringComparison.Ordinal) && a.Id == receipt.ResourceId && a.TenantId == receipt.TenantId,
             Vessel v => receipt.Action.StartsWith("Vessel", StringComparison.Ordinal) && v.Id == receipt.ResourceId && v.TenantId == receipt.TenantId,
             RegulatoryDraft d => receipt.Action == "ProfileSave" && d.VesselId == receipt.ResourceId && d.TenantId == receipt.TenantId,
@@ -1128,6 +1147,10 @@ public sealed class PoseidonDbContext(
         "HrPlacementCreate" or "HrPlacementUpdate" or "HrPlacementStatus" or "HrPlacementDecision" => TenantResource(HrPlacements, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrChecklistStart" or "HrChecklistStep" => TenantResource(HrChecklists, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrRuleSetCreate" or "HrRuleSetUpdate" or "HrRuleSetStatus" or "HrRuleSetDecision" => TenantResource(HrRuleSets, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "HrPositionDefinitionCreate" or "HrPositionDefinitionUpdate" or "HrPositionDefinitionStatus" => TenantResource(HrPositionDefinitions, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "HrPositionLinkSave" => TenantResource(HrPositionLinks, x => x.TenantId == r.TenantId && x.CrewPositionId == r.ResourceId, asynchronous, ct),
+        "HrTrainingPlanCreate" or "HrTrainingPlanUpdate" or "HrTrainingPlanStatus" or "HrTrainingPlanCompletion" or "HrTrainingPlanVerification" => TenantResource(HrTrainingPlanItems, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "HrQualificationReviewOpen" or "HrQualificationReviewDecision" => TenantResource(HrQualificationReviews, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrPersonCreate" or "HrPersonUpdate" or "HrPersonVerify" => TenantResource(Persons, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrEmploymentCreate" or "HrEmploymentStatus" => TenantResource(Employments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "HrAssignmentCreate" or "HrAssignmentStatus" => TenantResource(HrAssignments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
@@ -1268,6 +1291,7 @@ public sealed class PoseidonDbContext(
         HrShiftCaseStorage.Guard(changes);
         HrPlacementStorage.Guard(changes);
         HrRuleStorage.Guard(changes);
+        HrTalentStorage.Guard(changes);
         HrContractFileStorage.Guard(changes);
         IntegrationStorage.Guard(changes);
         RecommendationStorage.Guard(changes);

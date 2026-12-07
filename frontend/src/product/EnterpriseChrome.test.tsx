@@ -22,7 +22,7 @@ it('translates the brand caption without replacing the tenant, navigation grant 
   const fetcher = vi.fn(async () => response(menu))
   vi.stubGlobal('fetch', fetcher)
   const { rerender } = render(view())
-  await screen.findByRole('button', { name: 'Fleet' })
+  await screen.findByRole('button', { name: 'Fleet area' })
   const brand = screen.getByRole('link', { name: /^POSEIDON\b/ })
   await act(async () => { await changeAppLanguage('it', false) })
   rerender(<div className="product-shell enterprise-shell"><EnterpriseChrome {...props} language="it" /><main id="test-main"><button>Work action</button></main></div>)
@@ -60,7 +60,7 @@ it('withdraws the previous menu during an actor/tenant change and ignores a late
   rendered.rerender(view({ ...props, session: { ...session, actorId: '20000000-0000-0000-0000-000000000002' } }))
   expect(oldSignal?.aborted).toBe(true)
   await act(async () => old(response(menu)))
-  expect(screen.queryByRole('button', { name: 'Fleet' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Fleet area' })).not.toBeInTheDocument()
 })
 
 it('keeps the search dialog until the owning dirty-navigation guard actually commits the destination', async () => {
@@ -77,7 +77,7 @@ it('keeps the search dialog until the owning dirty-navigation guard actually com
 it('supports mobile menu focus containment, Escape dismissal and focus restoration', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => response(menu)))
   const user = userEvent.setup(); render(view())
-  await screen.findByRole('button', { name: 'Fleet' })
+  await screen.findByRole('button', { name: 'Fleet area' })
   const trigger = screen.getByRole('button', { name: 'Menu' }); await user.click(trigger)
   const dialog = await screen.findByRole('dialog', { name: 'POSEIDON' })
   expect(dialog).toHaveAttribute('aria-modal', 'true')
@@ -133,7 +133,7 @@ it.each([
 it('keeps icon-only search and its keyboard shortcut unavailable when the server denies search', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => response({ ...menu, canSearch: false })))
   const user = userEvent.setup(); render(view())
-  await screen.findByRole('button', { name: 'Fleet' })
+  await screen.findByRole('button', { name: 'Fleet area' })
   expect(screen.queryByRole('button', { name: 'Search workspace' })).not.toBeInTheDocument()
   await user.keyboard('{Control>}k{/Control}')
   expect(screen.queryByRole('dialog', { name: 'Workspace search' })).not.toBeInTheDocument()
@@ -147,5 +147,5 @@ it('PO-UAT U-10 gives every page under the chrome its own tab title, never the t
   rerender(view({ ...props, title: 'Tug operation readiness' }))
   expect(document.title).toBe('POSEIDON · Tug operation readiness')
   expect(document.title).not.toContain('Sistem bağlantısı')
-  await screen.findByRole('button', { name: 'Fleet' })
+  await screen.findByRole('button', { name: 'Fleet area' })
 })

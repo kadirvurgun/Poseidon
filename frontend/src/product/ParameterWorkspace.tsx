@@ -15,10 +15,13 @@ import { EffectiveView, RevisionBadge, RiskBadge, ScopeView, StatusBadge, ValueV
 import { classifications, inventoryStatuses, parameterApi, parameterKey, risks, sendParameter, type Change, type ChangePage, type ChangeSummary, type Definition, type Inventory,
   type InventoryItem } from './parameter-api'
 import './parameter.css'
+import { DetailDrawer, DrawerLayout } from '../components/manage'
+import { DataTable } from '../components/patterns/DataTable'
 import { SystemValue } from '../components/CodeLabel'
 import { documentTitle, parameterTitle, selectorLabel } from './parameter-presentation'
 import { codeLabel } from '../lib/code-label'
 import { TechnicalDetails } from '../components/TechnicalDetails'
+import { navigateTo } from './app-navigation';
 
 // 54.01 section 6, CFG-S01..S07 "Parametreler ve sistem tanımları" (13.05 module 24 tenant-configuration). The server owns
 // every rule: visibility, typed validation, separation of duties and activation. A definition that is not implemented is
@@ -95,7 +98,7 @@ export function ParameterWorkspace() {
   }, [refresh])
   const move = useCallback((href: string) => {
     if (cmd.busy) return
-    if (!/^\/app\/tenant-configuration(?:\/|\?|$)/.test(href)) { window.location.assign(href); return }
+    if (!/^\/app\/tenant-configuration(?:\/|\?|$)/.test(href)) { navigateTo(href); return }
     clear(); go(href)
   }, [cmd.busy, clear, go])
   useEffect(() => {
@@ -130,6 +133,7 @@ export function ParameterWorkspace() {
   return <div className="product-shell enterprise-shell parameter-workspace">
     <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="parameter-main"/>
     <main id="parameter-main" tabIndex={-1} aria-busy={loading || cmd.busy} data-testid="parameters" data-view={route.view}>
+      <>
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={t.boundary}
         actions={<Button variant="outline" disabled={offline || cmd.busy} onClick={refresh}>{t.refresh}</Button>}/>
       <nav aria-label={title} className="parameter-tabs">{tabs.map(tab =>
@@ -148,11 +152,15 @@ export function ParameterWorkspace() {
         {error.code !== 'invalid_route' && error.status !== 403 && <Button type="button" variant="outline" onClick={refresh}>{t.retry}</Button>}</div>}
       {!loading && !error && data && <>
         {route.view === 'inventory' && <InventoryList key={window.location.search} t={t} lang={lang} inventory={data.inventory} query={route.query} move={move}/>}
-        {item && route.view === 'definition' && <DefinitionDetail t={t} lang={lang} item={item} inventory={data.inventory} definition={definition ?? null} page={data.page} disabled={offline || cmd.busy} move={move}/>}
-        {item && route.view === 'new' && (item.writable && definition && data.inventory.canDraft
+        {item && (route.view === 'definition' || route.view === 'new') && <DrawerLayout
+          list={<InventoryList t={t} lang={lang} inventory={data.inventory} query={{ ...emptyQuery, offset: pageOf(data.inventory, item.key) }} move={move} selected={item.key} compact/>}
+          drawer={<DetailDrawer eyebrow={t.tab_inventory} title={parameterTitle(item.key)} onClose={() => move(base)} data-testid="parameter-drawer">
+        {route.view === 'definition' && <DefinitionDetail t={t} lang={lang} item={item} inventory={data.inventory} definition={definition ?? null} page={data.page} disabled={offline || cmd.busy} move={move}/>}
+        {route.view === 'new' && (item.writable && definition && data.inventory.canDraft
           ? <DraftForm t={t} lang={lang} item={item} definitionVersion={definition.definitionVersion} canResolve={data.inventory.canResolve} change={data.change}
               revision={data.change?.revisions.find(r => r.id === route.revision) ?? null} disabled={disabled} run={cmd.run} move={move}/>
           : <p role="alert" data-state="not-editable">{item.writable ? t.cannotDraft : t.notEditable}</p>)}
+          </DetailDrawer>}/>}
         {route.view === 'changes' && data.page && <ChangeList t={t} lang={lang} page={data.page} inventory={data.inventory} heading={route.all ? t.allChanges : t.pendingChanges}
           empty={route.all ? t.noChanges : t.noPending} move={move} href={offset => `${base}/changes?${route.all ? 'all=1&' : ''}offset=${offset}`}
           action={<Button type="button" variant="outline" size="sm" onClick={() => move(route.all ? `${base}/changes` : `${base}/changes?all=1`)}>{route.all ? t.pendingChanges : t.allChanges}</Button>}/>}
@@ -165,12 +173,17 @@ export function ParameterWorkspace() {
         {route.view === 'rules' && <CompanyRulesPanel language={lang} user={user} offline={offline}/>}
         {route.view === 'consumers' && <Consumers t={t} inventory={data.inventory} definitions={data.definitions} move={move}/>}
       </>}
+      </>
     </main>
   </div>
 }
 
 type Move = (href: string) => void
-function InventoryList({ t, lang, inventory, query, move }: { t: Copy; lang: AppLocale; inventory: Inventory; query: InventoryQuery; move: Move }) {
+// The page of the inventory that holds one key (the list next to the drawer opens there).
+const pageOf = (inventory: Inventory, key: string) => Math.max(0, Math.floor(inventory.items.findIndex(i => i.key === key) / pageSize) * pageSize)
+// DESIGN-D6-20261206 (Parametreler): the definition list; `compact` is the narrow list next to the editing drawer (name, risk, state).
+function InventoryList({ t, lang, inventory, query, move, selected, compact = false }: { t: Copy; lang: AppLocale; inventory: Inventory; query: InventoryQuery; move: Move
+  selected?: string; compact?: boolean }) {
   const [form, setForm] = useState(query)
   const owners = [...new Set(inventory.items.map(i => i.ownerDomain))].sort()
   const matches = filterInventory(inventory.items, query), shown = matches.slice(query.offset, query.offset + pageSize)
@@ -178,31 +191,31 @@ function InventoryList({ t, lang, inventory, query, move }: { t: Copy; lang: App
     <label htmlFor={`pm-${id}`}>{label}<select id={`pm-${id}`} value={form[id]} onChange={e => setForm(f => ({ ...f, [id]: e.target.value }))}><option value="">{t.all}</option>
       {options.map(o => <option key={o} value={o}>{prefix ? word(t, prefix + o) : o}</option>)}</select></label>
   return <>
-    <form role="search" aria-label={t.search} onSubmit={e => { e.preventDefault(); move(inventoryHref({ ...form, offset: 0 })) }}>
+    {!compact && <form role="search" aria-label={t.search} onSubmit={e => { e.preventDefault(); move(inventoryHref({ ...form, offset: 0 })) }}>
       <EnterpriseToolbar>
         <label className="enterprise-search-field" htmlFor="pm-q">{t.search}<input id="pm-q" type="search" maxLength={128} value={form.q} onChange={e => setForm(f => ({ ...f, q: e.target.value }))}/></label>
         {select('owner', t.owner, owners, '')}{select('risk', t.risk, risks, 'risk_')}{select('kind', t.kind, classifications, 'kind_')}{select('status', t.status, inventoryStatuses, 'status_')}
         <Button type="submit">{t.apply}</Button>
       </EnterpriseToolbar>
-    </form>
+    </form>}
     <section aria-label={t.tab_inventory}>
       <h2>{t.tab_inventory} <small>· {t.total}: <span data-count="matches">{matches.length}</span> / {inventory.items.length}</small></h2>
       {!inventory.canResolve && <p data-state="cannot-resolve">{t.cannotResolve}</p>}
-      {shown.length === 0 ? <p data-state="empty">{t.empty}</p> : <div className="parameter-table"><table>
-        <thead><tr><th scope="col">{t.parameter}</th><th scope="col">{t.owner}</th><th scope="col">{t.kind}</th><th scope="col">{t.risk}</th><th scope="col">{t.scope}</th>
-          <th scope="col">{t.status}</th><th scope="col">{t.effective}</th></tr></thead>
-        <tbody>{shown.map(i => <tr key={i.key} data-parameter={i.key}>
-          <th scope="row"><Button type="button" variant="link" title={i.key} onClick={() => move(`${base}/definitions/${i.key}`)}>{parameterTitle(i.key)}</Button>
-            <TechnicalDetails language={lang}><bdi dir="ltr">{i.key}</bdi></TechnicalDetails></th>
+      {shown.length === 0 ? <p data-state="empty">{t.empty}</p> : <DataTable id="parameter-inventory" label={t.tab_inventory} language={lang}><div className="parameter-table"><table data-compact={compact || undefined}>
+        <thead><tr><th scope="col">{t.parameter}</th>{!compact && <><th scope="col">{t.owner}</th><th scope="col">{t.kind}</th><th scope="col">{t.risk}</th><th scope="col">{t.scope}</th></>}
+          <th scope="col">{t.status}</th>{!compact && <th scope="col">{t.effective}</th>}</tr></thead>
+        <tbody>{shown.map(i => <tr key={i.key} data-parameter={i.key} aria-selected={selected !== undefined ? i.key === selected : undefined}>
+          <th scope="row"><Button type="button" variant="link" title={i.key} aria-current={i.key === selected ? 'true' : undefined} onClick={() => move(`${base}/definitions/${i.key}`)}>{parameterTitle(i.key)}</Button>
+            {!compact && <TechnicalDetails language={lang}><bdi dir="ltr">{i.key}</bdi></TechnicalDetails>}</th>{!compact && <>
           <td data-label={t.owner}>{documentTitle(i.ownerDocument) ?? t.notDeclared}
             <TechnicalDetails language={lang}><bdi dir="ltr">{i.ownerDomain} · {i.ownerDocument ?? t.notDeclared} · {i.sourceLocator}</bdi></TechnicalDetails></td>
-          <td data-label={t.kind}>{word(t, 'kind_' + i.classification)}<br/><small>{i.valueType ? codeLabel(i.valueType, lang) : t.notDeclared}</small></td>
-          <td data-label={t.risk}><RiskBadge t={t} risk={i.risk}/></td>
-          <td data-label={t.scope}>{i.allowedScopes.map(s => word(t, 'scope_' + s)).join(', ') || t.notDeclared}{i.requiredSelectors.length > 0 && <><br/><small title={i.requiredSelectors.join(', ')}>{i.requiredSelectors.map(name => selectorLabel(name, lang)).join(', ')}</small></>}</td>
+          <td data-label={t.kind}>{word(t, 'kind_' + i.classification)}<br/><small>{i.valueType ? codeLabel(i.valueType, lang) : t.notDeclared}</small></td></>}
+          {!compact && <td data-label={t.risk}><RiskBadge t={t} risk={i.risk}/></td>}
+          {!compact && <td data-label={t.scope}>{i.allowedScopes.map(s => word(t, 'scope_' + s)).join(', ') || t.notDeclared}{i.requiredSelectors.length > 0 && <><br/><small title={i.requiredSelectors.join(', ')}>{i.requiredSelectors.map(name => selectorLabel(name, lang)).join(', ')}</small></>}</td>}
           <td data-label={t.status}><StatusBadge t={t} item={i}/></td>
-          <td data-label={t.effective}>{i.effective ? <EffectiveView t={t} lang={lang} effective={i.effective} unit={i.unit}/>
-            : i.managedAt ? <Button type="button" variant="link" onClick={() => move(i.managedAt!)}>{t.openOwner}</Button> : <span data-effective-state={i.effectiveState}>{word(t, 'state_' + i.effectiveState)}</span>}</td>
-        </tr>)}</tbody></table></div>}
+          {!compact && <td data-label={t.effective}>{i.effective ? <EffectiveView t={t} lang={lang} effective={i.effective} unit={i.unit}/>
+            : i.managedAt ? <Button type="button" variant="link" onClick={() => move(i.managedAt!)}>{t.openOwner}</Button> : <span data-effective-state={i.effectiveState}>{word(t, 'state_' + i.effectiveState)}</span>}</td>}
+        </tr>)}</tbody></table></div></DataTable>}
       <EnterprisePagination label={t.tab_inventory} previous={t.previous} next={t.next} previousDisabled={query.offset === 0} nextDisabled={query.offset + pageSize >= matches.length}
         onPrevious={() => move(inventoryHref({ ...query, offset: Math.max(0, query.offset - pageSize) }))} onNext={() => move(inventoryHref({ ...query, offset: query.offset + pageSize }))}/>
     </section>

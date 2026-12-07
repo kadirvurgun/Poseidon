@@ -11,6 +11,7 @@ import { decodeVoiceDraft, freezeS9Command, s9Api, s9Failure, sendS9Command, tex
   type S9Attempt, type S9Issue, type VoiceDraft, type VoiceDraftCapabilities, type VoiceDraftFields, type VoiceDraftMetrics, type VoiceDraftPage, type VoiceFieldKey } from './s9-wpc-api'
 import './technical-records.css'
 import { pilotAiOutcome, pilotForVessel } from './pilot-telemetry'
+import { navigateTo } from './app-navigation';
 
 // S11 gate B1 (DEV-072, 19.01 p157-158): a confirmed draft whose fields the user edited or entered is
 // a CORRECTED suggestion, an unchanged confirmation ACCEPTED, a rejection REJECTED. Codes only.
@@ -47,7 +48,7 @@ export function VoiceEventDraftWorkspace() {
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (/^\/app\/voice-event-draft(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readVoiceRoute(window.location)) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <VoiceSurface key={route.vessel ?? 'fleet'} route={route} language={language} onLanguage={setLanguage} onNavigate={navigate}/>
 }

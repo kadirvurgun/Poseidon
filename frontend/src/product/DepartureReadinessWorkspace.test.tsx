@@ -174,3 +174,22 @@ it('explains a forecast window and stays silent only for a current READY assessm
   expect(await screen.findAllByText('Ready')).not.toHaveLength(0)
   expect(screen.queryByRole('region', { name: 'Why Release is unavailable' })).not.toBeInTheDocument()
 })
+
+// DESIGN-D5-20261206 (KararKapisi.dc.html): the check items and the Master's decision panel sit apart; an UNKNOWN category counts as
+// "review", never as passed, and the panel states that the decision is a person's recorded act.
+it('shows the decision gate: unknown categories as review, blocking count, and the decision with the Master', async () => {
+  open()
+  const user = userEvent.setup()
+  render(<DepartureReadinessWorkspace/>)
+  const gate = await screen.findByTestId('departure-gate')
+  expect(gate.querySelector('.departure-categories [data-category="emergency"]')).toHaveAttribute('data-kind', 'review')
+  expect(gate.querySelector('.departure-categories [data-category="statutory"]')).toHaveAttribute('data-kind', 'review')
+  expect(gate.querySelector('.departure-categories [data-kind="ok"][data-category="emergency"]')).toBeNull()
+  expect(gate.querySelector('[data-kpi="block"]')).toHaveTextContent('0'); expect(gate.querySelector('[data-kpi="review"]')).toHaveTextContent('2')
+  expect(gate.querySelector('[data-tone="success"]')).toBeNull()
+  const panel = screen.getByRole('complementary', { name: 'Record Master decision' })
+  expect(panel).toHaveTextContent('An authorised person decides')
+  expect(panel.querySelector('input[type="radio"][value="RELEASE"]')).toBeDisabled()
+  await user.click(screen.getByRole('radio', { name: 'Review required · 2' }))
+  expect([...gate.querySelectorAll('.departure-categories [data-category]')].map(li => li.getAttribute('data-category'))).toEqual(['statutory', 'emergency'])
+})

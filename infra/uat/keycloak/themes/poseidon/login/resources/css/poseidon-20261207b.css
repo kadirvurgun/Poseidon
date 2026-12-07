@@ -1,0 +1,239 @@
+/* POSEIDON skin for the Keycloak v2 (PatternFly 5) login pages. DESIGN-SHELL-20261205: colours, type and shapes follow
+   the app's "Köprüüstü" design system (docs/design/claude-design-20261205/Giris.dc.html): navy chart surface,
+   deep-sea blue primary, 12px fields, 16px primary button, 24px card. */
+:root {
+  --poseidon-navy: #0f1b2a;
+  --poseidon-navy-2: #102236;
+  --poseidon-line: #22364b;
+  --poseidon-route: #5cc3e8;
+  --poseidon-muted: #9fb3c6;
+  --poseidon-primary: #0b6e99;
+  --poseidon-primary-hover: #08506f;
+  --pf-v5-global--primary-color--100: var(--poseidon-primary);
+  --pf-v5-global--primary-color--200: var(--poseidon-primary-hover);
+  --pf-v5-global--link--Color: var(--poseidon-primary);
+  --pf-v5-global--link--Color--hover: var(--poseidon-primary-hover);
+  --pf-v5-global--FontFamily--text: Geist, Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --pf-v5-global--FontFamily--heading: var(--pf-v5-global--FontFamily--text);
+  /* keycloak.v2 styles.css draws the card's top bar with this variable. */
+  --keycloak-card-top-color: var(--poseidon-primary);
+}
+
+html.login-pf, body#keycloak-bg {
+  min-height: 100%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 880' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke='%2322364b' stroke-width='1.2'%3E%3Cpath d='M-40 520 C 80 470, 200 600, 330 560 S 560 450, 700 500'/%3E%3Cpath d='M-40 575 C 90 525, 210 650, 340 615 S 560 510, 700 560'/%3E%3Cpath d='M-40 630 C 100 585, 220 700, 350 670 S 570 570, 700 620'/%3E%3Cpath d='M-40 690 C 110 650, 230 755, 360 725 S 580 635, 700 685'/%3E%3Cpath d='M-40 755 C 120 720, 240 810, 370 785 S 590 705, 700 750'/%3E%3Cpath d='M420 130 C 480 100, 560 120, 590 170 S 560 270, 480 260 S 380 180, 420 130 Z'/%3E%3C/g%3E%3Cpath d='M90 820 C 180 700, 260 640, 360 600 S 520 470, 600 300' fill='none' stroke='%235cc3e8' stroke-width='1.6' stroke-dasharray='5 7'/%3E%3Ccircle cx='600' cy='300' r='6' fill='%235cc3e8'/%3E%3C/svg%3E") center / cover no-repeat,
+    linear-gradient(180deg, var(--poseidon-navy) 0%, var(--poseidon-navy) 60%, var(--poseidon-navy-2) 100%) fixed;
+}
+
+.pf-v5-c-login { background: transparent; min-height: 100vh; }
+.pf-v5-c-login__container { max-width: 30rem; padding-inline: 1rem; }
+
+/* Brand header */
+#kc-header { color: #ffffff; padding-block: 2.5rem 1.5rem; text-align: center; }
+#kc-header-wrapper {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: #ffffff;
+  text-transform: uppercase;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+#kc-header-wrapper::before {
+  content: "";
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 1rem;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B2236'/%3E%3Crect x='.5' y='.5' width='63' height='63' rx='13.5' fill='none' stroke='%23FFFFFF' stroke-opacity='.14'/%3E%3Cpath fill='%23FFFFFF' fill-rule='evenodd' d='M18 11h16a14 14 0 0 1 0 28h-7v9.5l-9-5.5zM27 19v12h6.5a6 6 0 0 0 0-12z'/%3E%3Cpath fill='%23F2A900' d='M14 51.5h36l-3.2 4.5H17.2z'/%3E%3C/svg%3E") center / 100% no-repeat;
+
+  box-shadow: none;
+}
+#kc-header-wrapper::after {
+  content: "Denizcilik operasyonları · Maritime operations";
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  color: var(--poseidon-muted);
+}
+
+/* Card */
+.pf-v5-c-login__main {
+  border-radius: 1.5rem;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+.pf-v5-c-login__main-header { padding-top: 2rem; border-top-color: var(--poseidon-primary); }
+#kc-page-title { font-size: 1.875rem; font-weight: 600; letter-spacing: -0.025em; color: #0f1b2a; }
+.pf-v5-c-login__main-body { padding-bottom: 2rem; }
+
+.pf-v5-c-form-control { border-radius: 0.75rem; --pf-v5-c-form-control--BorderColor: #cbd3dc; min-height: 3rem; }
+.pf-v5-c-form__label-text { font-weight: 600; color: #26384a; }
+.pf-v5-c-form-control:focus-within { --pf-v5-c-form-control--after--BorderBottomColor: var(--poseidon-primary); }
+
+.pf-v5-c-button.pf-m-primary {
+  --pf-v5-c-button--m-primary--BackgroundColor: var(--poseidon-primary);
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--poseidon-primary-hover);
+  --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--poseidon-primary-hover);
+  --pf-v5-c-button--m-primary--active--BackgroundColor: var(--poseidon-primary-hover);
+  border-radius: 1rem;
+  min-height: 3.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.pf-v5-c-login__main-footer-band { background: #f5f6f8; color: #5a6b7d; }
+/* Keyboard focus stays visible on the white card (>= 3:1). */
+.pf-v5-c-login__main :is(a, button, input, select):focus-visible { outline: 3px solid var(--poseidon-primary); outline-offset: 2px; }
+
+/* Language picker in the card header */
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control { min-width: 8rem; }
+
+/* Never let the brand line or the card force a horizontal scroll on phones. */
+html.login-pf, body#keycloak-bg { overflow-x: hidden; }
+#kc-header-wrapper::after { max-width: 100%; white-space: normal; text-align: center; line-height: 1.6; }
+.pf-v5-c-login__container { width: 100%; box-sizing: border-box; }
+.pf-v5-c-login__main { width: 100%; box-sizing: border-box; }
+
+@media (max-width: 480px) {
+  #kc-header { padding-block: 1.5rem 1rem; }
+  #kc-header-wrapper { font-size: 1.4rem; }
+  #kc-header-wrapper::after { content: "Denizcilik operasyonları"; letter-spacing: 0.16em; }
+  .pf-v5-c-login__container { padding-inline: 0.75rem; }
+}
+
+/* ======================================================================================================
+   PO 06.12 - "Giriş" design (docs/design/claude-design-20261205/Giris.dc.html), applied to the provider's
+   own sign-in page so there is ONE sign-in screen: navy chart hero on the left (brand, headline, three
+   points, passage line), the form directly on the light surface on the right, language picker top-right.
+   CSS only (keycloak.v2 templates are not overridden); hero copy is Turkish for lang=tr, English otherwise.
+   ====================================================================================================== */
+@media (min-width: 901px) {
+  html.login-pf, body#keycloak-bg {
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 880' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke='%2322364b' stroke-width='1.2'%3E%3Cpath d='M-40 520 C 80 470, 200 600, 330 560 S 560 450, 700 500'/%3E%3Cpath d='M-40 575 C 90 525, 210 650, 340 615 S 560 510, 700 560'/%3E%3Cpath d='M-40 630 C 100 585, 220 700, 350 670 S 570 570, 700 620'/%3E%3Cpath d='M-40 690 C 110 650, 230 755, 360 725 S 580 635, 700 685'/%3E%3Cpath d='M-40 755 C 120 720, 240 810, 370 785 S 590 705, 700 750'/%3E%3Cpath d='M420 130 C 480 100, 560 120, 590 170 S 560 270, 480 260 S 380 180, 420 130 Z'/%3E%3Cpath d='M440 150 C 485 128, 545 142, 565 178 S 545 240, 485 234 S 410 185, 440 150 Z'/%3E%3C/g%3E%3Cpath d='M90 820 C 180 700, 260 640, 360 600 S 520 470, 600 300' fill='none' stroke='%235cc3e8' stroke-width='1.6' stroke-dasharray='5 7'/%3E%3Ccircle cx='600' cy='300' r='6' fill='%235cc3e8'/%3E%3Ccircle cx='600' cy='300' r='14' fill='none' stroke='%235cc3e8' stroke-opacity='.45'/%3E%3C/svg%3E") left top / 48vw 100vh no-repeat fixed,
+      linear-gradient(to right, #0f1b2a 0, #0f1b2a 48vw, #f5f6f8 48vw, #f5f6f8 100%) fixed !important;
+  }
+  .pf-v5-c-login { position: relative; display: block !important; min-height: 100vh; padding: 0 !important; background: transparent !important; }
+  .pf-v5-c-login__container {
+    display: flex !important; flex-direction: column; align-items: center; justify-content: center;
+    width: 52vw !important; max-width: none !important; min-height: 100vh; margin: 0 0 0 48vw !important;
+    padding: 96px 48px 48px !important; box-sizing: border-box;
+  }
+
+  /* Brand, top-left of the hero: mark + POSEIDON + subtitle. */
+  #kc-header { position: absolute; top: 44px; left: 52px; padding: 0 !important; margin: 0; text-align: left; z-index: 1; }
+  #kc-header-wrapper { display: grid; grid-template-columns: 42px auto; grid-template-rows: auto auto; column-gap: 12px; row-gap: 0; align-items: center; justify-items: start; font-size: 17px; letter-spacing: 2.5px; line-height: 1.25; }
+  #kc-header-wrapper::before { grid-row: 1 / span 2; width: 42px; height: 42px; border-radius: 16px; }
+  #kc-header-wrapper::after { content: "DENIZCILIK OPERASYONLARI"; font-size: 12px; letter-spacing: 2px; text-align: left; line-height: 1.4; }
+  :lang(tr) #kc-header-wrapper::after { content: "DENİZCİLİK OPERASYONLARI"; }
+  html:not(:lang(tr)) #kc-header-wrapper::after { content: "MARITIME OPERATIONS"; }
+
+  /* Hero headline and the three points, bottom-left of the hero. */
+  .pf-v5-c-login::before {
+    content: "Fleet, tug and compliance work in one workspace.";
+    position: absolute; left: 52px; bottom: 262px; width: min(460px, calc(48vw - 104px));
+    color: #ffffff; font-size: clamp(28px, 2.9vw, 40px); line-height: 1.12; font-weight: 600; letter-spacing: -.8px;
+  }
+  :lang(tr) .pf-v5-c-login::before { content: "Filo, römorkör ve uyum işleri tek çalışma alanında."; }
+  .pf-v5-c-login::after {
+    content: "Ship and tug operations\A Certificates, maintenance and compliance\A Role- and tenant-scoped secure access";
+    position: absolute; left: 52px; bottom: 76px; width: calc(48vw - 104px);
+    white-space: pre; overflow: hidden; text-overflow: ellipsis;
+    padding-left: 54px; box-sizing: border-box; font-size: 16px; line-height: 54px; color: #d5dee7;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect x='.5' y='.5' width='39' height='39' rx='11.5' fill='%231b3147' stroke='%2322364b'/%3E%3Cg transform='translate(10 10)' fill='none' stroke='%23d5dee7' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17l2 4h14l2-4M5 17v-7h14v7M9 10V5h6v5' transform='scale(.83)'/%3E%3C/g%3E%3C/svg%3E") 0 7px / 40px 40px no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect x='.5' y='.5' width='39' height='39' rx='11.5' fill='%231b3147' stroke='%2322364b'/%3E%3Cg transform='translate(10 10)' fill='none' stroke='%23d5dee7' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h9l4 4v14H6zM9 14l2 2 4-4' transform='scale(.83)'/%3E%3C/g%3E%3C/svg%3E") 0 61px / 40px 40px no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect x='.5' y='.5' width='39' height='39' rx='11.5' fill='%231b3147' stroke='%2322364b'/%3E%3Cg transform='translate(10 10)' fill='none' stroke='%23d5dee7' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4' transform='scale(.83)'/%3E%3C/g%3E%3C/svg%3E") 0 115px / 40px 40px no-repeat;
+  }
+  :lang(tr) .pf-v5-c-login::after { content: "Gemi ve römorkör operasyonları\A Sertifika, bakım ve uyum takibi\A Rol ve kiracı bazlı güvenli erişim"; }
+  body#keycloak-bg::after {
+    content: "SYNTHETIC FLEET A · UAT"; position: fixed; left: 52px; bottom: 32px;
+    font-family: "Geist Mono", ui-monospace, monospace; font-size: 11px; letter-spacing: .6px; color: #9fb3c6;
+  }
+
+  /* Language picker, top-right pill. */
+  .pf-v5-c-login__main-header-utilities { position: fixed; top: 28px; right: 48px; z-index: 2; }
+}
+
+/* The form sits directly on the light surface (no floating card). */
+.pf-v5-c-login__main {
+  --keycloak-card-top-color: transparent;
+  width: 100%; max-width: 400px !important; margin: 0 auto;
+  background: transparent !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important;
+}
+.pf-v5-c-login__main-header { padding: 0 0 22px !important; border-top: 0 !important; display: block !important; }
+.pf-v5-c-login__main-body { padding: 0 !important; }
+.pf-v5-c-login__main-footer, .pf-v5-c-login__main-footer-band { background: transparent !important; padding-inline: 0 !important; }
+#kc-page-title { font-size: 30px !important; font-weight: 600; letter-spacing: -.4px; color: #0f1b2a; line-height: 1.2; }
+body[data-page-id="login-login"] #kc-page-title::after {
+  content: "Continue with your company account (POSEIDON identity provider).";
+  display: block; margin-top: 8px; font-size: 15px; font-weight: 400; letter-spacing: 0; line-height: 1.5; color: #5a6b7d;
+}
+:lang(tr) body[data-page-id="login-login"] #kc-page-title::after { content: "Şirket hesabınızla (POSEIDON kimlik sağlayıcısı) devam edin."; }
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control {
+  min-width: 9rem; min-height: 42px; border-radius: 999px; background: #ffffff;
+  --pf-v5-c-form-control--BorderColor: #e3e7ec; --pf-v5-c-form-control--after--BorderBottomColor: transparent;
+}
+.pf-v5-c-login__main-header-utilities select { padding-inline-start: 14px; font-size: 14px; font-weight: 500; color: #0f1b2a; }
+
+/* Fields: 48px, 12px radius, white; labels 13px semibold. */
+.pf-v5-c-form__group { margin-bottom: 14px; }
+.pf-v5-c-form__label-text { font-size: 13px; color: #26384a; }
+.pf-v5-c-login__main-body .pf-v5-c-form-control {
+  min-height: 48px; border-radius: 12px; background: #ffffff;
+  --pf-v5-c-form-control--BorderColor: #cbd3dc; --pf-v5-c-form-control--after--BorderBottomColor: transparent;
+}
+.pf-v5-c-login__main-body .pf-v5-c-form-control input { font-size: 15px; font-weight: 500; color: #0f1b2a; padding-inline: 14px; }
+.pf-v5-c-login__main-body .pf-v5-c-input-group { gap: 8px; }
+.pf-v5-c-login__main-body .pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  min-width: 48px; border-radius: 12px; border: 1px solid #cbd3dc; background: #ffffff; color: #26384a;
+  --pf-v5-c-button--after--BorderColor: transparent;
+}
+.pf-v5-c-login__main-body .pf-v5-c-form-control:focus-within { border-color: #0b6e99; box-shadow: 0 0 0 3px rgba(11, 110, 153, .18); }
+.pf-v5-c-login__main-body .pf-v5-c-button.pf-m-primary { width: 100%; height: 52px; margin-top: 6px; border-radius: 16px; }
+
+/* Trust note and footer line under the form. */
+.pf-v5-c-login__main-body::after {
+  content: "Your password is checked only by the POSEIDON identity provider and is never sent to the application. For authorized users only.";
+  display: block; margin-top: 22px; padding-top: 14px; border-top: 1px solid #e3e7ec;
+  font-size: 12px; line-height: 1.6; color: #5a6b7d;
+}
+:lang(tr) .pf-v5-c-login__main-body::after { content: "Parolanız yalnız POSEIDON kimlik sağlayıcısında doğrulanır; uygulamaya iletilmez. Yalnızca yetkili kullanıcılar içindir."; }
+
+/* Narrow screens: one column, navy brand band on top, form below. */
+@media (max-width: 900px) {
+  html.login-pf, body#keycloak-bg { background: #f5f6f8 !important; }
+  .pf-v5-c-login { padding: 0 !important; background: transparent !important; }
+  .pf-v5-c-login__container { max-width: none !important; padding: 0 0 32px !important; }
+  #kc-header { background: #0f1b2a; padding: 28px 20px 24px !important; margin-bottom: 28px; }
+  .pf-v5-c-login__main { padding-inline: 20px; box-sizing: border-box; }
+  .pf-v5-c-login__main-header-utilities { margin-top: 14px; }
+}
+/* PatternFly draws control borders with ::before/::after; a single real border reads clearly on the light surface. */
+:is(.pf-v5-c-login__main-body, .pf-v5-c-login__main-header-utilities) .pf-v5-c-form-control { border: 1px solid #cbd3dc; }
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control { border-color: #e3e7ec; }
+:is(.pf-v5-c-login__main-body, .pf-v5-c-login__main-header-utilities) .pf-v5-c-form-control::before,
+:is(.pf-v5-c-login__main-body, .pf-v5-c-login__main-header-utilities) .pf-v5-c-form-control::after { display: none; }
+.pf-v5-c-login__main-body .pf-v5-c-form-control input:focus { outline: none; }
+.pf-v5-c-login__main-body [id^="input-error-container"]:empty { display: none; }
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control { overflow: hidden; box-sizing: border-box; display: inline-flex; align-items: center; }
+.pf-v5-c-login__main-header-utilities select { background: transparent; border: 0; }
+.pf-v5-c-login__main-body #kc-form-login { display: flex; flex-direction: column; gap: 14px; }
+.pf-v5-c-login__main-body #kc-form-login .pf-v5-c-form__group { margin: 0; }
+@media (max-width: 900px) { .pf-v5-c-login__main-header-utilities { display: flex; justify-content: flex-end; } }
+
+/* PO review 07.12: a remembered (autofilled) username/password filled only part of the field in the browser's blue.
+   The input now fills its bordered box, and autofill keeps the field's own white surface. */
+.pf-v5-c-login__main-body .pf-v5-c-form-control { overflow: hidden; background: #ffffff; }
+.pf-v5-c-login__main-body .pf-v5-c-form-control input { align-self: stretch; block-size: auto; min-block-size: calc(3rem - 2px); margin: 0; border: 0; border-radius: 0; background: transparent; }
+.pf-v5-c-login__main-body .pf-v5-c-form-control input:-webkit-autofill,
+.pf-v5-c-login__main-body .pf-v5-c-form-control input:-webkit-autofill:hover,
+.pf-v5-c-login__main-body .pf-v5-c-form-control input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 100px #ffffff inset !important; box-shadow: 0 0 0 100px #ffffff inset !important;
+  -webkit-text-fill-color: #0f1b2a; caret-color: #0f1b2a; transition: background-color 9999s ease-out 0s;
+}
+.pf-v5-c-login__main-body .pf-v5-c-form-control input:autofill { box-shadow: 0 0 0 100px #ffffff inset !important; }

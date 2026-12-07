@@ -20,6 +20,9 @@ import { readShiftRoute, shiftHome, ShiftScreens, type ShiftRoute } from './HrSh
 import { Changes, companyName, companyZone, Facts, HrForm, HrNotice, HrState, hrCopy, options, PersonName, positionName, reasonField, Revisions, showTime, sourceFields, StateBadge,
   useHrCommand, useHrData, value, vesselName, wall, word, type HrCopy, type Run } from './hr-shared'
 import { SystemValue } from '../components/CodeLabel'
+import { EntityCard } from '../components/cards/entity-card'
+import { cardsCopy, monogram } from '../components/cards/cards-copy'
+import { navigateTo } from './app-navigation';
 
 // SCREENS-HR "Personel ve organizasyon" (13.05 people-workspace; 52.01 HR01, HR03, HR04, HR05, paragraph:952-971).
 // The person is the one crew person master; names, employments and plans appear only as far as the server sends them.
@@ -66,7 +69,7 @@ export function PeopleWorkspace() {
   }, [refresh])
   const move = useCallback((href: string) => {
     if (busy) return
-    if (!/^\/app\/people-workspace(?:\/|$)/.test(href)) { window.location.assign(href); return }
+    if (!/^\/app\/people-workspace(?:\/|$)/.test(href)) { navigateTo(href); return }
     clear(); go(href)
   }, [busy, clear, go])
   const head = useHrData(`ws:${reload}`, async signal => { setUser(await readSession(signal)); return hrApi.workspace(signal) })
@@ -133,7 +136,7 @@ function PeopleList({ ctx, query, setQuery }: { ctx: Ctx; query: PeopleQuery; se
     {page && <section aria-label={t.people}><h2>{t.people}</h2>
       {page.windowTruncated && <p role="status" data-state="truncated">{t.truncated}</p>}
       {page.items.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{page.items.map(p => <li key={p.id} data-person={p.id}>
-        <Button type="button" variant="link" onClick={() => go(`${base}/${p.id}`)}><PersonName t={t} person={p}/> <bdi dir="ltr"><SystemValue value={p.id.slice(0, 8)}/></bdi></Button>{' '}
+        <span className="entity-avatar" aria-hidden="true">{monogram(p.displayName)}</span><Button type="button" variant="link" onClick={() => go(`${base}/${p.id}`)}><PersonName t={t} person={p}/> <bdi dir="ltr"><SystemValue value={p.id.slice(0, 8)}/></bdi></Button>{' '}
         {value(t, p.personType)} · <StateBadge t={t} state={p.masterState}/>
         <p>{p.employments === null ? t.hidden : p.employments.length === 0 ? t.noEmployment
           : p.employments.map(e => <span key={e.id}>{companyName(ws, e.legalEntityId)} · <bdi>{e.employeeNo}</bdi> <StateBadge t={t} state={e.state}/> </span>)}</p>
@@ -176,17 +179,25 @@ function PersonCard({ ctx, id }: { ctx: Ctx; id: string }) {
   })
   if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
   const { person, history, employments, assignments } = data
-  return <article aria-label={t.personCard}>
-    <EnterpriseActions align="start"><Button variant="outline" onClick={() => go(base)}>{t.back}</Button></EnterpriseActions>
-    <h2><PersonName t={t} person={{ id: person.id, displayName: person.displayName, nameState: person.nameState ?? 'Unavailable' }}/></h2>
+  // DESIGN-WAVE3-20261206 (PersonelKarti.dc.html): the person as a card; every section stays on the page and the tabs jump to it.
+  // A list the caller may not read is counted as unknown, never as zero.
+  const k = cardsCopy[language]
+  return <EntityCard aria-label={t.personCard} monogram={monogram(person.displayName)} title={<PersonName t={t} person={{ id: person.id, displayName: person.displayName, nameState: person.nameState ?? 'Unavailable' }}/>}
+    meta={value(t, person.personType)} badges={<StateBadge t={t} state={person.masterState}/>}
+    actions={<Button variant="outline" onClick={() => go(base)}>{t.back}</Button>} factsLabel={k.keyFigures}
+    facts={[{ id: 'employments', label: t.employments, value: employments ? employments.items.length : null }, { id: 'assignments', label: t.assignments, value: assignments ? assignments.items.length : null },
+      { id: 'crew', label: t.crewRecords, value: person.crewRecords ? person.crewRecords.length : null }]}
+    tabMode="sections" tabs={[{ id: 'person-general', label: k.overview }, { id: 'person-employments', label: t.employments }, { id: 'person-assignments', label: t.assignments },
+      { id: 'person-crew', label: t.crewRecords }, { id: 'person-history', label: t.fieldHistory }]}>
+    <div id="person-general" className="entity-card-section">
     <Facts items={[[t.f_personType, value(t, person.personType)], [t.f_masterState, <StateBadge key="s" t={t} state={person.masterState}/>]]}/>
     {person.canEdit && <HrForm t={t} id="hr-type" label={t.editType} submit={t.save} disabled={disabled} fields={[
       { name: 'personType', kind: 'select', required: true, options: options(t, personTypes), initial: person.personType }, ...sourceFields(t), { ...reasonField(t), required: false }]}
       onSubmit={v => void run(hrCommand('PUT', `people/${id}`, { expectedVersion: person.version, personType: v.personType, sourceKind: v.sourceKind, sourceRef: v.sourceRef, reason: v.reason }))}/>}
     {person.canVerify && person.masterState === 'Draft' && <HrForm t={t} id="hr-verify" label={t.verify} submit={t.verify} disabled={disabled} fields={[reasonField(t)]}
       onSubmit={v => void run(hrCommand('POST', `people/${id}/verify`, { expectedVersion: person.version, targetState: 'Verified', reason: v.reason }))}><p>{t.independent}</p></HrForm>}
-
-    <section aria-label={t.employments}><h3>{t.employments}</h3>
+    </div>
+    <section id="person-employments" className="entity-card-section" aria-label={t.employments}><h3>{t.employments}</h3>
       {!employments ? <p data-state="hidden">{t.hidden}</p> : employments.items.length === 0 ? <p data-state="empty">{t.noEmployment}</p>
         : <ul className="hr-list">{employments.items.map(e => { const zone = companyZone(ws, e.legalEntityId); return <li key={e.id} data-employment={e.id}>
           <Button type="button" variant="link" onClick={() => go(`${base}/employment/${e.id}`)}>{companyName(ws, e.legalEntityId)} · <bdi>{e.employeeNo}</bdi></Button> <StateBadge t={t} state={e.state}/>
@@ -199,15 +210,15 @@ function PersonCard({ ctx, id }: { ctx: Ctx; id: string }) {
         onSubmit={v => void run(hrCommand('POST', 'employments', { personId: id, legalEntityId: v.legalEntityId, employeeNo: v.employeeNo, employmentType: v.employmentType,
           startAt: v.startAt, endAt: v.endAt }), e => `${base}/employment/${e}`)}/>}
     </section>
-    <section aria-label={t.assignments}><h3>{t.assignments}</h3>
+    <section id="person-assignments" className="entity-card-section" aria-label={t.assignments}><h3>{t.assignments}</h3>
       {assignments ? <AssignmentRows ctx={ctx} rows={assignments.items} truncated={assignments.truncated}/> : <p data-state="hidden">{t.hidden}</p>}</section>
-    <section aria-label={t.crewRecords}><h3>{t.crewRecords}</h3><p>{t.crewRecordsHint}</p>
+    <section id="person-crew" className="entity-card-section" aria-label={t.crewRecords}><h3>{t.crewRecords}</h3><p>{t.crewRecordsHint}</p>
       {person.crewRecords === null ? <p data-state="hidden">{t.hidden}</p> : person.crewRecords.length === 0 ? <p data-state="empty">{t.empty}</p>
         : <ul className="hr-list">{person.crewRecords.map(c => <li key={c.assignmentId}>
           <a href={`/app/crew-roster/${c.vesselId}/crew-profile/${c.assignmentId}`}>{vesselName(ws, t, c.vesselId)}</a></li>)}</ul>}
     </section>
-    <Revisions t={t} language={language} rows={history}/>
-  </article>
+    <div id="person-history" className="entity-card-section"><Revisions t={t} language={language} rows={history}/></div>
+  </EntityCard>
 }
 
 function EmploymentCard({ ctx, id }: { ctx: Ctx; id: string }) {

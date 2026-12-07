@@ -18,6 +18,7 @@ import { name, word } from './technical-screens-view'
 import './risk-workspace.css'
 import { SystemValue } from '../components/CodeLabel'
 import { problemText } from './request-problem'
+import { navigateTo } from './app-navigation';
 
 // 13.05 management-review and management-governance; 63.04 §4-14. Two views of one company record: the first shows plan, meeting and minutes,
 // the second decisions and commitments. The server decides every state and every allowed step.
@@ -43,7 +44,7 @@ export function ManagementReviewWorkspace() {
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (/^\/app\/management-(review|governance)(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readReviewRoute(window.location)) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <Surface key={`${route.screen}:${route.id ?? ''}`} route={route} language={language} onLanguage={setLanguage} go={navigate}/>
 }
@@ -92,7 +93,8 @@ function Surface({ route, language, onLanguage, go }: { route: ReviewRoute; lang
   const why = issue.code && Object.hasOwn(reasons, issue.code) ? [reasons[issue.code]] : issue.missing.length ? issue.missing : undefined
   const close = () => setForm(null)
 
-  return <>
+  // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={onLanguage} onNavigate={go} title={title} mainId="review-main"/>
     <main id="review-main" tabIndex={-1} className="risk-workspace" data-testid={screen}>
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span className="risk-gate-notice">{screen === 'management-review' ? m.noticeReview : m.noticeGovernance}</span>} actions={options && !form && !offline ?
@@ -120,7 +122,7 @@ function Surface({ route, language, onLanguage, go }: { route: ReviewRoute; lang
             {record && <Detail key={`${record.id}:${record.version}`} screen={screen} record={record} language={language} x={x} busy={locked} go={go} open={setForm} onStep={body => command('POST', `/${record.id}/steps`, { expectedVersion: record.version, itemKey: null, commitmentKey: null, contentHash: null, ...body })} onCancel={reason => command('POST', `/${record.id}/cancel`, { expectedVersion: record.version, reason })}/>}
           </div>}
     </main>
-  </>
+  </div>
 }
 
 const State = ({ state, x }: { state: Review['state']; x: ReviewCopy }) => <span className={`risk-badge risk-badge-${state === 'CANCELLED' ? 'muted' : ['APPROVED', 'FOLLOW_UP', 'CLOSED'].includes(state) ? 'recorded' : 'open'}`} data-state={state}>{stateName(state, x)}</span>

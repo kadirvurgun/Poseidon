@@ -7,24 +7,24 @@ import { enterpriseFocusTargets } from './enterprise-focus'
 
 afterEach(cleanup)
 const items: SidebarDestination[] = [
-  ['fleet', 'Fleet'], ['noon-report', 'Noon report'], ['fuel-bunker-log', 'Fuel and ROB'],
+  ['fleet', 'Fleet list'], ['noon-report', 'Noon report'], ['fuel-bunker-log', 'Fuel and ROB'],
   ['defects', 'Defects'], ['crew', 'Crew'], ['certificate-command-center', 'Certificates'], ['companies', 'Companies'],
 ].map(([key, label]) => ({ key, label, href: '/app/' + key, icon: Wrench }))
 const props = { items, currentKey: 'defects', language: 'en' as const, onNavigate: vi.fn() }
 
 it('opens the current module and keeps the other authorized destinations in collapsed, keyboard-safe groups', () => {
   const view = render(<nav aria-label="Test sidebar"><EnterpriseSidebarNav {...props} /></nav>)
-  expect(screen.getByRole('button', { name: 'Technical and maintenance' })).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByRole('button', { name: 'Technical area' })).toHaveAttribute('aria-expanded', 'true')
   expect(screen.getByRole('button', { name: 'Defects' })).toHaveAttribute('aria-current', 'page')
-  expect(screen.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-expanded', 'false')
-  expect(screen.getByText('Fleet')).not.toBeVisible()
-  expect(enterpriseFocusTargets(view.container).some(node => node.textContent === 'Fleet')).toBe(false)
+  expect(screen.getByRole('button', { name: 'Fleet area' })).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.getByText('Fleet list')).not.toBeVisible()
+  expect(enterpriseFocusTargets(view.container).some(node => node.textContent === 'Fleet list')).toBe(false)
 })
 
 it('uses one expanded module at a time without changing the owning page or its permissions', async () => {
   const onNavigate = vi.fn(), user = userEvent.setup(); render(<EnterpriseSidebarNav {...props} onNavigate={onNavigate} />)
-  await user.click(screen.getByRole('button', { name: 'Crew management' }))
-  expect(screen.getByRole('button', { name: 'Technical and maintenance' })).toHaveAttribute('aria-expanded', 'false')
+  await user.click(screen.getByRole('button', { name: 'People area' }))
+  expect(screen.getByRole('button', { name: 'Technical area' })).toHaveAttribute('aria-expanded', 'false')
   expect(screen.getByText('Defects')).not.toBeVisible()
   expect(onNavigate).not.toHaveBeenCalled()
   await user.click(screen.getByRole('button', { name: 'Crew' }))
@@ -33,22 +33,22 @@ it('uses one expanded module at a time without changing the owning page or its p
 
 it('reveals the committed route after navigation while withdrawing removed capabilities', async () => {
   const user = userEvent.setup(), view = render(<EnterpriseSidebarNav {...props} />)
-  await user.click(screen.getByRole('button', { name: 'Overview' }))
+  await user.click(screen.getByRole('button', { name: 'Fleet area' }))
   view.rerender(<EnterpriseSidebarNav {...props} currentKey="noon-report" />)
-  expect(screen.getByRole('button', { name: 'Ship operations' })).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByRole('button', { name: 'Operations area' })).toHaveAttribute('aria-expanded', 'true')
   expect(screen.getByRole('button', { name: 'Noon report' })).toHaveAttribute('aria-current', 'page')
   view.rerender(<EnterpriseSidebarNav {...props} currentKey="defects" items={items.filter(item => item.key !== 'defects')} />)
   expect(screen.queryByText('Defects')).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Technical and maintenance' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Technical area' })).not.toBeInTheDocument()
 })
 
 it('supports an empty or initially loading menu and native keyboard activation in either language', async () => {
   const user = userEvent.setup(), view = render(<EnterpriseSidebarNav {...props} items={[]} currentKey={undefined} />)
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
   view.rerender(<EnterpriseSidebarNav {...props} language="tr" />)
-  const group = screen.getByRole('button', { name: 'Genel bakış' }); group.focus(); await user.keyboard('{Enter}')
+  const group = screen.getByRole('button', { name: 'Filo alanı' }); group.focus(); await user.keyboard('{Enter}')
   expect(group).toHaveAttribute('aria-expanded', 'true')
-  expect(within(document.getElementById(group.getAttribute('aria-controls')!)!).getByRole('button', { name: 'Fleet' })).toBeVisible()
+  expect(within(document.getElementById(group.getAttribute('aria-controls')!)!).getByRole('button', { name: 'Fleet list' })).toBeVisible()
 })
 
 // DEV-022 / 65.03 paragraph 51: the menu filter keeps only authorized items client-side and
@@ -60,9 +60,9 @@ it('DEV022-AC-10 filters only the authorized menu items by localized label and o
   expect(filter).toHaveAccessibleDescription('Only screens you are authorized to open are searched.')
   await user.type(filter, 'REP')
   expect(screen.getByRole('button', { name: 'Noon report' })).toBeVisible()
-  expect(screen.queryByRole('button', { name: 'Fleet' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Fleet list' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Crew' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Overview' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Fleet area' })).not.toBeInTheDocument()
   await user.keyboard('{ArrowDown}')
   expect(screen.getByRole('button', { name: 'Noon report' })).toHaveFocus()
   await user.keyboard('{Enter}')
@@ -86,7 +86,7 @@ it('DEV022-AC-10 folds Turkish I/İ/ı/i and diacritics, and Escape clears befor
   const user = userEvent.setup(), drawerEscape = vi.fn()
   const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') drawerEscape() }
   document.addEventListener('keydown', onKey)
-  const turkish: SidebarDestination[] = [['work-order-center', 'İş emirleri'], ['crew', 'Mürettebat listesi'], ['fleet', 'Filo']]
+  const turkish: SidebarDestination[] = [['work-order-center', 'İş emirleri'], ['crew', 'Mürettebat listesi'], ['fleet', 'Filo listesi']]
     .map(([key, label]) => ({ key, label, href: '/app/' + key, icon: Wrench }))
   render(<EnterpriseSidebarNav {...props} language="tr" items={turkish} currentKey="fleet" />)
   const filter = screen.getByRole('searchbox', { name: 'Menüde ara' })
@@ -94,11 +94,11 @@ it('DEV022-AC-10 folds Turkish I/İ/ı/i and diacritics, and Escape clears befor
   expect(screen.getByRole('button', { name: 'İş emirleri' })).toBeVisible()
   await user.clear(filter); await user.type(filter, 'murettebat')
   expect(screen.getByRole('button', { name: 'Mürettebat listesi' })).toBeVisible()
-  expect(screen.queryByRole('button', { name: 'Filo' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Filo listesi' })).not.toBeInTheDocument()
   await user.keyboard('{Escape}')
   expect(filter).toHaveValue('')
   expect(drawerEscape).not.toHaveBeenCalled()
-  expect(screen.getByRole('button', { name: 'Genel bakış' })).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByRole('button', { name: 'Filo alanı' })).toHaveAttribute('aria-expanded', 'true')
   await user.keyboard('{Escape}')
   expect(drawerEscape).toHaveBeenCalledTimes(1)
   document.removeEventListener('keydown', onKey)
@@ -111,8 +111,8 @@ it('DEV022-AC-10 clear button restores the grouped menu and returns focus to the
   await user.click(screen.getByRole('button', { name: 'Clear menu filter' }))
   expect(filter).toHaveValue('')
   expect(filter).toHaveFocus()
-  expect(screen.getByRole('button', { name: 'Technical and maintenance' })).toHaveAttribute('aria-expanded', 'true')
-  expect(screen.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.getByRole('button', { name: 'Technical area' })).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByRole('button', { name: 'Fleet area' })).toHaveAttribute('aria-expanded', 'false')
 })
 
 it('DEV022-AC-10 ArrowUp/ArrowDown move between filtered results, ArrowUp on the first returns to the filter and Tab is unchanged', async () => {

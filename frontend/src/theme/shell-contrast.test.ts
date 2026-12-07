@@ -31,7 +31,8 @@ const rootBlock = (selector: string) => designSystem.find(rule => rule.selector 
 /** Protected semantic tokens (never produced by the builder) as declared in design-system.css. */
 function protectedTokens(mode: TokenMode): Record<string, string> {
   const declared = { ...rootBlock(':root, :root.light'), ...(mode === 'dark' ? rootBlock(':root.dark') : {}) }
-  const names = [...protectedSemanticTokens, 'focus-ring-on-dark']
+  // DESIGN-D6-20261206: the assistant tokens are fixed in design-system.css (not palette tokens), read the same way.
+  const names = [...protectedSemanticTokens, 'focus-ring-on-dark', 'assistant-text', 'assistant-surface']
   const resolve = (value: string, depth = 0): string => {
     const reference = /^var\(--([\w-]+)\)$/.exec(value)
     return reference && depth < 5 ? resolve(declared[`--${reference[1]}`] ?? '', depth + 1) : value
@@ -48,7 +49,7 @@ const protectedScopes = designSystem.filter(rule => rule.declarations['--ring'] 
 // focus styling; only its shell-wide rules are in scope here.
 const shellStylesheets = ['../product/enterprise.css', '../product/design-shell.css', '../product/workspace-context-bar.css',
   '../product/workspace-role-navigation.css', '../product/workspace-vessel-switcher.css', './appearance-controls.css',
-  '../components/LanguageSelector.css', '../components/a11y/form-error-summary.css']
+  '../components/LanguageSelector.css', '../components/a11y/form-error-summary.css', '../components/patterns/patterns.css', '../components/insights/insights.css', '../product/enterprise-rail.css', '../components/manage/manage.css']
 const focusProperties = ['outline', 'outline-color', 'box-shadow', 'border-color']
 type Consumer = Readonly<{ where: string; token: string; protectedScope: boolean; literalSurface?: string }>
 
@@ -113,7 +114,55 @@ const shellPairs = [
   ['success-text', 'success-surface', 4.5, 'success badge'],
   ['unknown-text', 'unknown-surface', 4.5, 'UNKNOWN badge (dashed, never green)'],
   ['unknown-border', 'card', 3, 'UNKNOWN dashed outline'],
+  // DESIGN-D2-20261206 record patterns (components/patterns/patterns.css)
+  ['accent-foreground', 'accent', 4.5, 'filter chip, current step, selected table row'],
+  ['primary-foreground', 'primary', 4.5, 'current step number'],
+  ['secondary-foreground', 'muted', 4.5, 'segmented control option'],
+  ['card-foreground', 'card', 4.5, 'selected segmented option, saved-view button'],
+  ['success-text', 'success-surface', 4.5, 'done step mark, saved status chip'],
+  ['success-text', 'card', 3, 'done step bar segment'],
+  ['danger-text', 'card', 4.5, 'field error text, invalid field outline'],
+  ['danger-text', 'danger-surface', 4.5, 'blocked step mark, danger tile'],
+  ['unknown-text', 'muted', 4.5, 'neutral record type tile'],
+  ['primary', 'card', 3, 'selected row inline-start line, current step bar'],
+  ['input', 'card', 1.2, 'to-do step ring (decorative, the state is text)'],
+  // DESIGN-D5-20261206 dashboard / analysis / matrix / calendar / decision / compare patterns (components/insights/insights.css)
+  ['warning', 'card', 4.5, 'KPI warning label, warning dot'],
+  ['danger-text', 'card', 3, 'KPI danger dot, blocking check item line'],
+  ['unknown-text', 'unknown-surface', 4.5, 'unknown KPI / matrix cell / date-unknown chip'],
+  ['unknown-border', 'unknown-surface', 3, 'dashed outline of an unknown KPI or matrix cell'],
+  ['popover-foreground', 'popover', 4.5, 'bar list tooltip'],
+  ['foreground', 'muted', 4.5, 'sticky matrix / diff header, neutral time-lane bar'],
+  ['muted-foreground', 'card', 3, 'bar list axis line'],
+  ['info-text', 'info-surface', 4.5, 'human decision note, info time-lane bar'],
+  ['danger-text', 'danger-surface', 4.5, 'missing matrix cell, removed diff value'],
+  ['success-text', 'success-surface', 4.5, 'added diff value (a change word, never a readiness verdict)'],
+  ['accent-foreground', 'accent', 4.5, 'time-lane bar, hovered bar row'],
+  ['primary', 'accent', 3, 'time-lane bar outline'],
+  // DESIGN-D4-20261206 menu rail, area panel, area tabs and search scopes (product/enterprise-rail.css)
+  ['sidebar-muted-foreground', 'sidebar', 4.5, 'area tab group caption, rail area icon'],
+  ['sidebar-accent-foreground', 'sidebar-accent', 4.5, 'open area in the rail'],
+  ['sidebar-primary', 'sidebar-accent', 3, 'current area bar and icon on the open area'],
+  ['popover-foreground', 'popover', 4.5, 'folded rail tooltip'],
+  ['muted-foreground', 'card', 4.5, 'area tab'],
+  ['foreground', 'card', 4.5, 'current area tab'],
+  ['primary', 'card', 3, 'current area tab underline'],
+  ['primary-foreground', 'primary', 4.5, 'selected search scope chip'],
+  ['primary', 'card', 4.5, 'clear recently used list'],
+  ['muted-foreground', 'popover', 4.5, 'recently used note in the search dialog'],
+  // DESIGN-D6-20261206 management and tablet patterns (components/manage/manage.css)
+  ['assistant-text', 'assistant-surface', 4.5, 'assistant note, assistant mark, source number'],
+  ['assistant-text', 'card', 3, 'assistant panel inline-start line, suggestion mark'],
+  ['accent-foreground', 'accent', 4.5, 'current settings item, chosen tablet tile, settings card icon'],
+  ['primary', 'card', 4.5, 'settings card links, suggestion source link'],
+  ['primary', 'accent', 3, 'chosen tablet tile border'],
+  ['card', 'primary', 3, 'switch knob on the switched-on track'],
+  ['info-text', 'info-surface', 3, 'allowed band of the gas range meter'],
+  ['foreground', 'muted', 3, 'gas range meter value mark'],
+  ['danger-text', 'card', 3, 'outside-limit gas tile border, problem row line'],
 ] as const
+// Single-series chart marks (bars): --chart-3 in light mode, --chart-2 in dark mode (insights.css --insight-mark).
+const chartPairs = [['light', 'chart-3', 'card', 3, 'bar mark (light)'], ['dark', 'chart-2', 'card', 3, 'bar mark (dark)']] as const
 
 const shellRules = [...rules('../product/product.css').filter(rule => rule.selector.startsWith('.product-shell')), ...shellStylesheets.flatMap(file => rules(file))]
 const consumers = focusConsumers(shellRules)
@@ -123,7 +172,10 @@ function failures(selection: ThemeSelection) {
     return shellPairs.flatMap(([fg, bg, floor, where]) => {
       const ratio = contrastRatio(tokens[fg] ?? '', tokens[bg] ?? '')
       return ratio !== null && ratio >= floor ? [] : [`${mode} ${fg}/${bg} ${ratio?.toFixed(2) ?? '?'} < ${floor} (${where})`]
-    })
+    }).concat(chartPairs.filter(([pairMode]) => pairMode === mode).flatMap(([, fg, bg, floor, where]) => {
+      const ratio = contrastRatio(tokens[fg] ?? '', tokens[bg] ?? '')
+      return ratio !== null && ratio >= floor ? [] : [`${mode} ${fg}/${bg} ${ratio?.toFixed(2) ?? '?'} < ${floor} (${where})`]
+    }))
   })
   return [...pairs, ...consumerFailures(consumers, selection)]
 }

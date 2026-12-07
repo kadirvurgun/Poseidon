@@ -19,6 +19,7 @@ import './product.css'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
+import { navigateTo } from './app-navigation';
 
 // DEV-110 / T-SUP2-001 critical-spares + technical-requisition screens. The server projects stock,
 // decides low stock and computes the proposal; approval is a different human and only creates an
@@ -82,7 +83,7 @@ export function CriticalSparesWorkspace() {
   useEffect(() => { const pop = () => setRoute(readSparesLocation(window.location.pathname, window.location.search)); window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop) }, [])
   const go = (target: string) => { history.pushState(null, '', target); const [p, q = ''] = target.split('?'); setRoute(readSparesLocation(p, q ? '?' + q : '')) }
   return <div className="product-shell enterprise-shell"><EnterpriseChrome session={user ?? null} vessel={route.vessel} language={language} onLanguageChange={setLanguage}
-      onNavigate={(target, committed) => { committed?.(); window.location.assign(target) }} title={t.title} mainId="critical-spares-main"/>
+      onNavigate={(target, committed) => { committed?.(); navigateTo(target) }} title={t.title} mainId="critical-spares-main"/>
     <main id="critical-spares-main" tabIndex={-1} data-testid="critical-spares">
       <EnterprisePageHeader title={t.title} description={t.description} actions={<Button variant="outline" disabled={!online} onClick={() => retry(n => n + 1)}>{t.retry}</Button>}/>
       {!online && <p role="status" data-state="offline">{t.offline}</p>}

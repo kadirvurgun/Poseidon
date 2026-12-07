@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAppLanguage } from '../i18n'
 import { Button } from '../components/ui/button'
+import { SuggestionCard } from '../components/manage'
 import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, vessels as readVessels, type Session, type Vessel } from './api'
@@ -47,7 +48,8 @@ export function RecommendationInboxWorkspace() {
   const send = (suffix: string, body: unknown) => { if (vessel) command.send('POST', recommendationPath(vessel, suffix), body, vessel) }
   const inbox = loaded?.inbox?.vesselId === vessel ? loaded?.inbox : undefined, record = loaded?.record?.row.id === id ? loaded?.record : undefined, busy = command.busy || offline || command.pending !== null
 
-  return <>
+  // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={vessel} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="recommendation-main"/>
     <main id="recommendation-main" tabIndex={-1} className="risk-workspace" data-testid="recommendation-inbox">
       <EnterprisePageHeader eyebrow={x.assurance} title={title} description={<span className="risk-gate-notice">{f.noticeRec}</span>} actions={inbox?.canWrite && !writing && !offline ? <Button onClick={() => setWriting(true)}>{f.newRec}</Button> : undefined}/>
@@ -60,9 +62,10 @@ export function RecommendationInboxWorkspace() {
         : <div className="risk-layout">
             <section className="risk-panel" aria-label={x.s.list}>
               {!inbox.reportsReadable && <p className="risk-note" data-state="ACCESS_REQUIRED">{f.reportsHidden}</p>}
-              {!inbox.items.length ? <p role="status">{t.empty}</p> : <ul className="risk-list">{inbox.items.map(i => <li key={i.id} aria-current={i.id === id ? 'true' : undefined}>
-                <Button variant="link" onClick={() => go(href(vessel, i.id))}>{rowName(i, x)}</Button> <StateBadge state={i.state} x={x}/>{i.overdue && <> <strong data-overdue>{x.e.overdue}</strong></>}<br/>
-                <small>{word(x.domain, '', i.domain)} · {x.priority}: {word(x.prio, 'prio_', i.priority)} · {i.ownerId ? personName(i.ownerId, inbox.people, x) : f.noOwner} · {x.e.due}: {i.dueDate ?? x.t.notSet}</small></li>)}</ul>}
+              {!inbox.items.length ? <p role="status">{t.empty}</p> : <ul className="suggestion-list">{inbox.items.map(i => <li key={i.id} aria-current={i.id === id ? 'true' : undefined}>
+                <SuggestionCard current={i.id === id} area={word(x.domain, '', i.domain)} reference={originText(i.origin, x)} title={<Button variant="link" onClick={() => go(href(vessel, i.id))}>{rowName(i, x)}</Button>}
+                  state={<><StateBadge state={i.state} x={x}/>{i.overdue && <> <strong data-overdue>{x.e.overdue}</strong></>}</>}
+                  why={<small>{x.priority}: {word(x.prio, 'prio_', i.priority)} · {i.ownerId ? personName(i.ownerId, inbox.people, x) : f.noOwner} · {x.e.due}: {i.dueDate ?? x.t.notSet}</small>}/></li>)}</ul>}
               {(offset > 0 || inbox.hasMore) && <EnterpriseActions><Button variant="outline" disabled={offset === 0} onClick={() => setPage({ vessel, offset: Math.max(0, offset - inbox.limit) })}>{x.c.previous}</Button>
                 <Button variant="outline" disabled={!inbox.hasMore} onClick={() => setPage({ vessel, offset: offset + inbox.limit })}>{x.c.next}</Button></EnterpriseActions>}
               {inbox.reports.length > 0 && <><h2>{f.waiting}</h2><ul className="risk-list">{inbox.reports.map(r => <Report key={r.id} report={r} x={x} busy={busy} canWrite={inbox.canWrite} onFollow={(domain, priority) =>
@@ -70,7 +73,7 @@ export function RecommendationInboxWorkspace() {
             {record && <Detail key={`${record.row.id}:${record.version}`} record={record} x={x} busy={busy} go={go} send={send}/>}
           </div>}
     </main>
-  </>
+  </div>
 }
 const originText = (origin: string, x: FollowUpCopy) => word(x.f, 'or_', origin)
 const rowName = (r: RecommendationRow, x: FollowUpCopy) => r.title ?? name(originText(r.origin, x), r.source?.reference)

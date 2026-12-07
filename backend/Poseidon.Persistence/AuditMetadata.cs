@@ -20,6 +20,12 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             HrStateChange s when s.SubjectKind is "Employment" or "PlannedAssignment" or "LeaveRequest" or "LeaveBalanceEntry" or "Absence" or "Contract" or "ContractEvidence" or "ExitPlan" or "Transfer" => "TenantPerson",
             HrShiftAssignment or HrShiftAttendance or HrShiftCase or HrPersonAccount or HrPlacement or HrChecklist or HrStateChange { SubjectKind: "ShiftAttendance" or "ShiftCase" or "AccountLink" or "Placement" } => "TenantPerson",
             HrShiftTemplate or HrShiftRoster or HrShift or HrRuleSet => "Tenant",
+            // HR-PARTIAL-SCREENS-20261207: the position catalog is tenant data; plans and reviews are about one person.
+            HrPositionDefinition or HrPositionDefinitionRevision or HrPositionLink => "Tenant",
+            HrTrainingPlanItem or HrTrainingPlanEvent or HrQualificationReview or HrQualificationDecision => "TenantPerson",
+            CommandReceipt { Action: "HrPositionDefinitionCreate" or "HrPositionDefinitionUpdate" or "HrPositionDefinitionStatus" or "HrPositionLinkSave" } => "Tenant",
+            CommandReceipt { Action: "HrTrainingPlanCreate" or "HrTrainingPlanUpdate" or "HrTrainingPlanStatus" or "HrTrainingPlanCompletion" or "HrTrainingPlanVerification" or
+                "HrQualificationReviewOpen" or "HrQualificationReviewDecision" } => "TenantPerson",
             CommandReceipt { Action: "HrRuleSetCreate" or "HrRuleSetUpdate" or "HrRuleSetStatus" or "HrRuleSetDecision" } => "Tenant",
             HrStateChange => "Tenant",
             CommandReceipt { Action: "HrShiftAttendanceCreate" or "HrShiftAttendanceUpdate" or "HrShiftAttendanceDecision" or "HrShiftAttendanceStatement" or "HrShiftAssignmentAcknowledge" or
@@ -1718,6 +1724,25 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             HrRuleSet r => new(null, r.Id, "HrRuleSet", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, r.Revision, Fields(
                 State(entry, "State", Poseidon.Domain.HrRulePolicy.States), Field("Kind", null, Closed(r.Kind, Poseidon.Domain.HrRulePolicy.Kinds)), Field("LegalEntityId", null, r.LegalEntityId.ToString("D")),
                 Field("Content", null, null, "ValuesWithheld"))),
+            // HR-PARTIAL-SCREENS-20261207: titles, departments, references, providers, reasons and evidence references are withheld.
+            HrPositionDefinition d => new(null, d.Id, "HrPositionDefinition", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, d.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrPositionCatalogPolicy.States), Field("Title", null, null, "ValuesWithheld"), Field("References", null, null, "ValuesWithheld"))),
+            HrPositionDefinitionRevision r => new(null, r.DefinitionId, "HrPositionDefinitionRevision", null, r.Revision, Fields(
+                Field("Revision", null, Number(r.Revision)), Field("State", null, Closed(r.State, Poseidon.Domain.HrPositionCatalogPolicy.States)),
+                Field("Change", null, Closed(r.Change, "Create", "Edit", "Retire", "Reactivate")), Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            HrPositionLink l => new(null, l.CrewPositionId, "HrPositionLink", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, l.Revision, Fields(
+                Field("DefinitionId", null, l.DefinitionId?.ToString("D")), Field("Binding", null, "OwnerReference"))),
+            HrTrainingPlanItem t => new(null, t.Id, "HrTrainingPlanItem", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, t.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrTrainingPlanPolicy.States), State(entry, "VerificationState", Poseidon.Domain.HrTrainingPlanPolicy.VerificationStates),
+                Field("Source", null, Closed(t.Source, Poseidon.Domain.HrTrainingPlanPolicy.Sources)), Field("Title", null, null, "ValuesWithheld"), Field("Dates", null, null, "ValuesWithheld"))),
+            HrTrainingPlanEvent e => new(null, e.ItemId, "HrTrainingPlanEvent", null, e.Revision, Fields(
+                Field("Revision", null, Number(e.Revision)), Field("Action", null, Closed(e.Action, "Create", "Edit", "Schedule", "Complete", "Cancel", "Verify")),
+                Field("State", null, Closed(e.State, Poseidon.Domain.HrTrainingPlanPolicy.States)), Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            HrQualificationReview q => new(null, q.Id, "HrQualificationReview", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, q.Revision, Fields(
+                State(entry, "State", Poseidon.Domain.HrQualificationReviewPolicy.States), Field("Subject", null, null, "ValuesWithheld"))),
+            HrQualificationDecision q => new(null, q.ReviewId, "HrQualificationDecision", null, q.Sequence, Fields(
+                Field("Sequence", null, Number(q.Sequence)), Field("Decision", null, Closed(q.Decision, Poseidon.Domain.HrQualificationReviewPolicy.Decisions)),
+                Field("Reason", null, null, "ValuesWithheld"), Field("EvidenceRefs", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
             HrShiftTemplate s => new(null, s.Id, "HrShiftTemplate", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, s.Revision, Fields(
                 State(entry, "State", Poseidon.Domain.HrShiftPolicy.TemplateStates), Field("LegalEntityId", null, s.LegalEntityId.ToString("D")), Field("Name", null, null, "ValuesWithheld"),
                 Field("Times", null, null, "ValuesWithheld"))),

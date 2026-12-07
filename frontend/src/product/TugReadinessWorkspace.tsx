@@ -15,6 +15,7 @@ import { TugFactsPanel } from './TugFactsPanel';
 import './tug.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
+import { navigateTo } from './app-navigation';
 
 const base = localizedCopy('TugReadiness_tsx_copy'), parameter = localizedCopy('Parameter_tsx_copy'), fieldOps = localizedCopy('FieldOps_tsx_copy');
 const copyOf = (language: AppLocale) => ({ ...base[language], ...tugRecordCopy(language), proposedBy: parameter[language].author, certificate: fieldOps[language].link_CERTIFICATE });
@@ -120,7 +121,7 @@ export function TugReadinessWorkspace() {
   const titles: Record<Screen, string> = { 'tug-assignment': t.screenAssignment, 'tug-readiness': t.screenReadiness, 'tug-equipment-readiness': t.screenEquipment, 'tug-crew-readiness': t.screenCrew };
   const message = notice ? (t as Record<string, string>)['notice_' + notice] : '';
   return <TugNamesProvider vessel={user ? route.vessel : ''} language={lang}><div className="product-shell enterprise-shell tug-workspace">
-    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy) window.location.assign(href); }} title={titles[route.screen]} mainId="tug-readiness-main"/>
+    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy) navigateTo(href); }} title={titles[route.screen]} mainId="tug-readiness-main"/>
     <main id="tug-readiness-main" tabIndex={-1} aria-busy={loading || busy}>
       <div className="enterprise-page-heading"><div><p className="enterprise-page-eyebrow">{t.title}</p><h1>{titles[route.screen]}</h1></div></div>
       <p className="tug-planning-boundary">{t.boundary}</p>

@@ -7,11 +7,13 @@ import { reportingAreas } from './company-rule-api'
 import { RuleLine } from './CompanyRuleParts'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { isGuid } from './identifiers'
-import { CaptureForm, EventDetail, FollowUpPanel, label, safetyCopy, sendCommand, type Failure } from './SafetyEventsWorkspace'
+import { CaptureChooser } from './SafetyQuickCapture'
+import { EventDetail, FollowUpPanel, label, safetyCopy, sendCommand, type Failure } from './SafetyEventsWorkspace'
 import { decodeEvent, readChannel, safetyApi, type ConfidentialChannel, type SafetyEvent } from './safety-events-api'
 import type { Command } from './tug-readiness-api'
 import './tug.css'
 import { SystemValue } from '../components/CodeLabel'
+import { navigateTo } from './app-navigation';
 
 // 13.05 confidential-reporting, 61.01 paragraph:755-758, 969-970. The report is a safety event in confidential mode: same store, same
 // identity vault, same commands. This page reads no event list, number or blocker, and the address never holds a report or a code.
@@ -62,7 +64,7 @@ export function ConfidentialReportingWorkspace() {
   }
   const channel = loaded?.channel ?? null, open = channel?.state === 'AVAILABLE', blocked = busy || offline || failure?.status === 0
   return <div className="product-shell enterprise-shell tug-workspace safety-events">
-    <EnterpriseChrome session={loaded?.user ?? null} vessel={route.invalid ? null : route.vessel || null} language={lang} onLanguageChange={setLanguage} onNavigate={h => window.location.assign(h)} title={title} mainId="confidential-main"/>
+    <EnterpriseChrome session={loaded?.user ?? null} vessel={route.invalid ? null : route.vessel || null} language={lang} onLanguageChange={setLanguage} onNavigate={h => navigateTo(h)} title={title} mainId="confidential-main"/>
     <main id="confidential-main" tabIndex={-1} aria-busy={busy || !loaded && error === null} data-testid="confidential-reporting">
       <div className="enterprise-page-heading"><div><h1>{title}</h1></div></div>
       <p className="tug-planning-boundary">{c.intro}</p>
@@ -74,7 +76,7 @@ export function ConfidentialReportingWorkspace() {
       {channel && <>
         <section aria-label={c.channel} data-state={channel.state}><h2>{c.channel}</h2><p>{open ? c.open : c.closed}</p>
           <ul>{(['anonymousChannel', 'privacyNotice', 'procedure'] as const).map(k => <li key={k} data-field={k}>{c[k]}: <strong>{channel[k] === 'UNAVAILABLE' ? t.b_UNAVAILABLE : channel[k] === 'AVAILABLE' ? c.shownBelow : c.notConfigured}</strong></li>)}</ul>
-          <RuleLine rule={channel.rule} kind="CONFIDENTIAL_REPORTING_RULE" language={lang} go={h => window.location.assign(h)}/>
+          <RuleLine rule={channel.rule} kind="CONFIDENTIAL_REPORTING_RULE" language={lang} go={h => navigateTo(h)}/>
           {channel.rule && reportingAreas.map(a => <section key={a} data-text={a}><h3>{a === 'PRIVACY_NOTICE' ? c.privacyNotice : c.procedure}</h3><ul>{channel.rule!.items.filter(i => i.area === a).map(i => <li key={i.key}><bdi>{i.text}</bdi></li>)}</ul></section>)}</section>
         {failure && <div role="alert" data-code={failure.code}><p>{failure.status === 409 ? t.conflict : [401, 403].includes(failure.status) ? t.forbidden : failure.status === 422 ? t.blocked : failure.status === 0 ? t.uncertain : t.failed} <SystemValue value={failure.code}/></p>
           {failure.missing.length > 0 && <ul aria-label={t.missingHeading}>{failure.missing.map(m => <li key={m}>{label(t, 'f_' + m)}</li>)}</ul>}
@@ -83,7 +85,7 @@ export function ConfidentialReportingWorkspace() {
           <Button type="button" variant="outline" onClick={() => setSecret(null)}>{t.secretSaved}</Button></section>}
         {open && (report
           ? <EventDetail key={`${report.id}:${report.version}`} t={t} vessel={route.vessel} event={report} busy={blocked} run={run} back={clear}/>
-          : <CaptureForm t={t} confidential busy={blocked} onCreate={(mode, fields, contact) => void run(safetyApi.create(route.vessel, crypto.randomUUID(), mode, fields, contact))}/>)}
+          : <CaptureChooser t={t} confidential busy={blocked} onCreate={(mode, fields, contact) => void run(safetyApi.create(route.vessel, crypto.randomUUID(), mode, fields, contact))}/>)}
         <p>{c.drafts} <a href={`/app/safety-events?vessel=${route.vessel}`}>{t.title}</a></p>
         {!report && <FollowUpPanel t={t} csrf={loaded?.user.csrfToken ?? null} busy={busy || offline}/>}
       </>}

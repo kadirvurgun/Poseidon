@@ -13,6 +13,9 @@ import { answers, emptyControl, emptyHazard, emptyPermit, hazardsFromRisk, parse
 import { failureKind, freezeRiskCommand, sendAssessmentCommand } from './risk-api'
 import './risk-workspace.css'
 import './permit-to-work.css'
+import { RangeMeter, ReadingState, readingState } from '../components/manage'
+import { DataTable, RecordForm, RecordFormActions, RecordSummaryPanel, RecordTypeTile, StepProgress, fieldErrorItems, patternText, type FilterChip } from '../components/patterns'
+import { navigateTo } from './app-navigation';
 
 // PTW (50.01 Rev3 paragraphs 20, 152, 468-668, 856, 888, N19-N39, PF01-PF05). Seven screens over one permit record: register (KayitListe),
 // application (KayitForm), hazards and controls, isolation points, gas test (TabletGaz), approval (KararKapisi) and close-out.
@@ -58,7 +61,7 @@ export function PermitToWorkWorkspace() {
   const go = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (/^\/app\/ptw-[a-z-]+(?:\?|$)/.test(target)) { window.history.pushState(null, '', target); setRoute(readPermitRoute(window.location)) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <Surface route={route} language={language} onLanguage={setLanguage} go={go}/>
 }
@@ -102,7 +105,8 @@ function Surface({ route, language, onLanguage, go }: { route: PermitRoute; lang
   const record = loaded?.permit?.id === permit ? loaded?.permit : undefined
   const disabled = busy || offline
 
-  return <>
+  // DESIGN-D2: the shared shell wrapper (layout + U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={vessel} language={language} onLanguageChange={onLanguage} onNavigate={go} title={title} mainId="ptw-main"/>
     <main id="ptw-main" tabIndex={-1} className="risk-workspace ptw-workspace" data-testid="permit-to-work" data-screen={screen}>
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span className="risk-gate-notice">{t.notice}</span>}
@@ -123,7 +127,7 @@ function Surface({ route, language, onLanguage, go }: { route: PermitRoute; lang
         : !record || !loaded.options ? <StateMessage kind="loading" title={t.loading}/>
         : <PermitScreenView t={t} language={language} screen={screen} record={record} options={loaded.options} disabled={disabled} issue={issue} send={send} go={go}/>}
     </main>
-  </>
+  </div>
 }
 
 function IssueMessage({ t, issue, onReload }: { t: Copy; issue: Issue; onReload: () => void }) {
@@ -138,12 +142,17 @@ function IssueMessage({ t, issue, onReload }: { t: Copy; issue: Issue; onReload:
 const flow: PermitScreen[] = ['ptw-application', 'ptw-hazard-controls', 'ptw-isolation', 'ptw-gas-check', 'ptw-approval', 'ptw-closeout']
 const stageScreen: Record<string, PermitScreen> = { APPLICATION: 'ptw-application', HAZARDS: 'ptw-hazard-controls', ISOLATION: 'ptw-isolation', GAS: 'ptw-gas-check', APPROVAL: 'ptw-approval',
   ISSUED: 'ptw-approval', ACTIVE: 'ptw-closeout', SUSPENDED: 'ptw-closeout', HANDBACK: 'ptw-closeout', CLOSED: 'ptw-closeout', ENDED: 'ptw-closeout' }
+// The step state comes from the record's server stage (a new application is at its first step); the open screen is marked
+// separately. A suspended permit shows its close-out step as blocked; an unknown stage leaves every step unknown, never done.
 function StepNav({ t, screen, vessel, permit, record, go }: { t: Copy; screen: PermitScreen; vessel: string | null; permit: string | null; record?: Permit; go: (h: string) => void }) {
-  return <nav className="ptw-steps" aria-label={t.steps}>
+  const at = record ? flow.indexOf(stageScreen[record.stage]) : permit ? -1 : 0
+  const finished = record ? ['CLOSED', 'ENDED'].includes(record.stage) : false
+  const steps = flow.map((s, i) => ({ key: s, label: say(t, 'tab_' + sid(s)), selected: s === screen, disabled: !vessel,
+    state: at < 0 ? 'unknown' as const : record?.stage === 'SUSPENDED' && i === at ? 'blocked' as const : i < at || finished && i === at ? 'done' as const : i === at ? 'current' as const : 'todo' as const }))
+  return <div className="ptw-steps">
     <Button variant="link" onClick={() => go(permitHref('ptw-center', vessel, null))}>{t.screen_ptw_center_short}</Button>
-    <ol>{flow.map((s, i) => <li key={s} aria-current={s === screen ? 'step' : undefined} data-stage={record && stageScreen[record.stage] === s ? 'current' : undefined}>
-      <Button variant={s === screen ? 'default' : 'outline'} size="sm" disabled={!vessel} onClick={() => go(permitHref(s, vessel, permit))}>{i + 1}. {say(t, 'tab_' + sid(s))}</Button></li>)}</ol>
-  </nav>
+    <StepProgress label={t.steps} steps={steps} onSelect={s => go(permitHref(s as PermitScreen, vessel, permit))}/>
+  </div>
 }
 
 function StateBadges({ t, state, stage, authorization, expired }: { t: Copy; state: string; stage: string; authorization: string; expired: boolean }) {
@@ -162,6 +171,12 @@ function Register({ t, language, route, page, selected, go, offset, setOffset }:
     { workType: patch.workType !== undefined ? patch.workType : route.workType, stage: patch.stage !== undefined ? patch.stage : route.stage })) }
   const current = page.items.find(i => i.id === selected)
   const workTypeName = (code: string | null) => code === null ? t.notSet : page.workTypes.find(w => w.code === code)?.label ?? code
+  // Active register filters as chips; removing one is a local route change and can be undone for 6 seconds.
+  const chips: FilterChip[] = [
+    ...(route.vessel ? [{ key: 'vessel', label: `${t.vessel}: ${page.vessels.find(v => v.id === route.vessel)?.code ?? t.notSet}`, onRemove: () => filter({ vessel: null }), onRestore: () => filter({ vessel: route.vessel }) }] : []),
+    ...(route.workType ? [{ key: 'workType', label: `${t.workType}: ${workTypeName(route.workType)}`, onRemove: () => filter({ workType: null }), onRestore: () => filter({ workType: route.workType }) }] : []),
+    ...(route.stage ? [{ key: 'stage', label: `${t.stage}: ${say(t, 'sg_' + route.stage)}`, onRemove: () => filter({ stage: null }), onRestore: () => filter({ stage: route.stage }) }] : []),
+  ]
   return <>
     {page.coverage.includes('WorkTypeRuleNotApproved') && <StateMessage kind="unknown" title={t.workTypeRuleMissing}>{t.ruleHint}</StateMessage>}
     {page.coverage.includes('GasLimitsRuleNotApproved') && <StateMessage kind="unknown" title={t.gasRuleMissing}>{t.ruleHint}</StateMessage>}
@@ -177,11 +192,13 @@ function Register({ t, language, route, page, selected, go, offset, setOffset }:
     <div className="ptw-register">
       <section className="risk-panel" aria-label={t.register}>
         {page.items.length === 0 ? <StateMessage kind="empty" title={t.empty}>{route.vessel ? t.emptyHint : t.chooseVesselHint}</StateMessage> :
+          <DataTable id="ptw-center" label={t.register} chips={chips} footer={patternText('rowCount', { count: page.items.length })}>
           <table className="ptw-table"><thead><tr><th>{t.colPermit}</th><th>{t.vessel}</th><th>{t.workType}</th><th>{t.window}</th><th>{t.colStatus}</th></tr></thead>
             <tbody>{page.items.map(i => <tr key={i.id} aria-selected={i.id === selected} data-permit={i.id}>
-              <td><Button variant="link" onClick={() => go(permitHref('ptw-center', i.vesselId, i.id, { workType: route.workType, stage: route.stage }))}>{i.permitNo}</Button><div className="risk-note">{i.title ?? t.notSet}</div></td>
+              <td><span className="record-cell"><RecordTypeTile kind="permit"/><span className="record-cell__text"><Button variant="link" onClick={() => go(permitHref('ptw-center', i.vesselId, i.id, { workType: route.workType, stage: route.stage }))}>{i.permitNo}</Button><span className="risk-note">{i.title ?? t.notSet}</span></span></span></td>
               <td>{i.vesselCode}</td><td>{workTypeName(i.workType)}</td><td>{when(language, i.plannedFrom, t)} – {when(language, i.plannedTo, t)}</td>
-              <td><StateBadges t={t} state={i.state} stage={i.stage} authorization={i.authorization} expired={i.expired}/></td></tr>)}</tbody></table>}
+              <td><StateBadges t={t} state={i.state} stage={i.stage} authorization={i.authorization} expired={i.expired}/></td></tr>)}</tbody></table>
+          </DataTable>}
         {(offset > 0 || page.hasMore) && <EnterpriseActions><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - page.limit))}>{t.previous}</Button>
           <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(offset + page.limit)}>{t.next}</Button></EnterpriseActions>}
       </section>
@@ -246,6 +263,7 @@ function Field({ id, label, errors, t, children, hint }: { id: string; label: st
     {errors?.length ? <small role="alert" className="ptw-error" id={`ptw-${id}-error`}>{errors.map(e => say(t, 'fe_' + e, say(t, 'r_' + e))).join(' · ')}</small> : null}</div>
 }
 
+const applicationFields = ['permit_no', 'work_type', 'title', 'location', 'equipment', 'work_scope', 'planned_from', 'planned_to', 'risk_assessment']
 function ApplicationForm({ t, options, record, disabled, issue, send }: { t: Copy; options: PermitOptions; record: Permit | null; disabled: boolean; issue: Issue; send: Send }) {
   const [content, setContent] = useState<PermitContent>(() => record ? structuredClone(record.content) : emptyPermit())
   const [permitNo, setPermitNo] = useState(''), [reason, setReason] = useState('')
@@ -262,7 +280,19 @@ function ApplicationForm({ t, options, record, disabled, issue, send }: { t: Cop
     : void send('POST', '', { id: crypto.randomUUID(), permitNo: permitNo.trim(), content })
   const ro = disabled || !editable
   const risk = options.riskAssessments.find(r => r.id === content.riskAssessmentId)
-  return <section className="risk-panel" aria-label={t.tab_ptw_application}>
+  // Field errors from the server refusal, summarised on top with links to the fields (U-14 errors:{path:[code]}).
+  const summary = fieldErrorItems(Object.fromEntries(issue.missing.filter(m => applicationFields.includes(m)).map(m => [m, [issue.code === 'linked_resource_unavailable' ? 'invalid' : 'required']])),
+    m => say(t, 'f_' + m, say(t, 'r_' + m)), m => `ptw-${m}`)
+  const checks = [
+    { key: 'rule', text: options.workTypeRule === 'APPROVED' ? t.workType : t.workTypeRuleMissing, tone: options.workTypeRule === 'APPROVED' ? 'info' as const : 'unknown' as const },
+    ...(record ? [missing.length > 0 ? { key: 'missing', text: patternText('missingCount', { count: missing.length }), tone: 'warning' as const } : { key: 'ready', text: t.submitReady, tone: 'info' as const }] : []),
+    { key: 'isolation', text: `${t.isolationRequired}: ${content.isolationRequired ? say(t, 'a_' + content.isolationRequired) : t.notAnswered}`, tone: content.isolationRequired ? 'neutral' as const : 'unknown' as const },
+    { key: 'gas', text: `${t.gasRequired}: ${content.gasTestRequired ? say(t, 'a_' + content.gasTestRequired) : t.notAnswered}`, tone: content.gasTestRequired ? 'neutral' as const : 'unknown' as const },
+  ]
+  return <RecordForm label={t.tab_ptw_application} errors={summary} errorAttempt={issue.missing.length} policyNote={editable}
+    status={record ? { text: <>{patternText('savedAt')} · r{record.revision}</>, tone: 'success' } : { text: patternText('notSaved'), tone: 'unknown' }}
+    aside={<RecordSummaryPanel title={patternText('checks')} items={checks}/>}>
+  <section className="risk-panel" aria-label={t.tab_ptw_application}>
     {!editable && record && <StateMessage kind="info" title={t.readOnly}>{say(t, 'st_' + record.state)}</StateMessage>}
     {options.workTypeRule !== 'APPROVED' && <StateMessage kind="unknown" title={t.workTypeRuleMissing}>{t.ruleHint}</StateMessage>}
     <form className="ptw-form" onSubmit={e => { e.preventDefault(); save() }} noValidate>
@@ -294,16 +324,14 @@ function ApplicationForm({ t, options, record, disabled, issue, send }: { t: Cop
         <Answer id="isolation_required" label={t.isolationRequired} value={content.isolationRequired} t={t} disabled={ro} errors={errors('isolation_required')} onChange={v => set('isolationRequired', v)}/>
         <Answer id="gas_test_required" label={t.gasRequired} value={content.gasTestRequired} t={t} disabled={ro} errors={errors('gas_test_required')} onChange={v => set('gasTestRequired', v)}/>
       </div>
-      {editable && <EnterpriseActions align="start">
-        <Button type="submit" disabled={disabled || Object.keys(local).length > 0 || !record && permitNo.trim() === ''}>{t.saveDraft}</Button>
-      </EnterpriseActions>}
+      {editable && <RecordFormActions draft={<Button type="submit" disabled={disabled || Object.keys(local).length > 0 || !record && permitNo.trim() === ''}>{t.saveDraft}</Button>}/>}
     </form>
     {record && editable && <div className="risk-decision">
       <h3>{t.submitTitle}</h3>
       {missing.length > 0 ? <><p>{t.submitBlocked}</p><ul className="ptw-reasons">{missing.map(m => <li key={m}>{say(t, 'r_' + m)}</li>)}</ul></> : <p className="risk-note">{t.submitReady}</p>}
       <StepButton t={t} record={record} step="SUBMIT" reason={reason} setReason={setReason} disabled={disabled || missing.length > 0} send={send} next="ptw-hazard-controls"/>
     </div>}
-  </section>
+  </section></RecordForm>
 }
 
 function Answer({ id, label, value, onChange, t, disabled, errors }: { id: string; label: string; value: string | null; onChange: (v: string | null) => void; t: Copy; disabled: boolean; errors: string[] }) {
@@ -372,6 +400,8 @@ function IsolationView({ t, language, record, disabled, send }: ViewProps) {
 
 // ---- ptw-gas-check (TabletGaz) --------------------------------------------------------------------
 const gases = [{ key: 'o2', unit: '%' }, { key: 'lel', unit: '% LEL' }, { key: 'h2s', unit: 'ppm' }, { key: 'co', unit: 'ppm' }] as const
+// Scale of the decorative band only (oxygen in volume %, others to twice the declared maximum); it shows no verdict.
+const gasScale = (key: string, max: number) => key === 'o2' ? 25 : Math.max(max * 2, 1)
 function GasView({ t, language, record, disabled, send }: ViewProps) {
   const [values, setValues] = useState<Record<string, string>>({ o2: '', lel: '', h2s: '', co: '' })
   const [measuredAt, setMeasuredAt] = useState(() => localInput(new Date().toISOString())), [location, setLocation] = useState(''), [device, setDevice] = useState(''), [calibration, setCalibration] = useState('')
@@ -379,20 +409,23 @@ function GasView({ t, language, record, disabled, send }: ViewProps) {
   const parsed = Object.fromEntries(gases.map(g => [g.key, parseReading(values[g.key])])) as Record<string, number | null | 'invalid'>
   const invalid = Object.values(parsed).some(v => v === 'invalid'), none = Object.values(parsed).every(v => v === null)
   const range = (key: string) => !limits ? t.limitUnknown : key === 'o2' ? `${limits.o2Min} – ${limits.o2Max}` : `≤ ${key === 'lel' ? limits.lelMax : key === 'h2s' ? limits.h2sMax : limits.coMax}`
-  const outside = (key: string) => { const v = parsed[key]; if (!limits || typeof v !== 'number') return false; return key === 'o2' ? v < limits.o2Min || v > limits.o2Max : v > (key === 'lel' ? limits.lelMax : key === 'h2s' ? limits.h2sMax : limits.coMax) }
+  // DESIGN-D6-20261206 (TabletGaz): the declared limits only; inside them is information, never a green pass (the server evaluates the reading).
+  const bounds = (key: string) => !limits ? null : key === 'o2' ? { min: limits.o2Min, max: limits.o2Max } : { min: null, max: key === 'lel' ? limits.lelMax : key === 'h2s' ? limits.h2sMax : limits.coMax }
+  const outside = (key: string) => readingState(parsed[key], bounds(key)) === 'outside'
   const step = (key: string, delta: number) => setValues(v => { const n = parseReading(v[key]); const base = typeof n === 'number' ? n : 0; return { ...v, [key]: String(Math.max(0, Math.round((base + delta) * 10) / 10)) } })
   const save = () => void send('POST', `/${record.id}/gas-readings`, { expectedVersion: record.version, id: crypto.randomUUID(), measuredAt: fromLocal(measuredAt), location: location.trim(), device: device.trim(),
     calibrationDueOn: calibration || null, o2: parsed.o2, lel: parsed.lel, h2s: parsed.h2s, co: parsed.co })
-  return <section className="risk-panel ptw-gas" aria-label={t.tab_ptw_gas_check}>
+  return <section className="risk-panel ptw-gas tablet-surface" aria-label={t.tab_ptw_gas_check} data-layout="tablet">
     {check && <GateRow t={t} check={check}/>}
     {!limits && <StateMessage kind="unknown" title={t.gasRuleMissing}>{t.ruleHint}</StateMessage>}
     {limits && <p className="risk-note">{t.retestEvery.replace('{{minutes}}', String(limits.retestMinutes))}</p>}
     {record.canRecordGas ? <form onSubmit={e => { e.preventDefault(); save() }}>
       <div className="ptw-gas-grid">{gases.map(g => <div key={g.key} className="ptw-gas-tile" data-gas={g.key} data-outside={outside(g.key) || undefined}>
-        <label htmlFor={`ptw-gas-${g.key}`}>{say(t, 'gas_' + g.key)}</label>
+        <div className="ptw-gas-head"><label htmlFor={`ptw-gas-${g.key}`}>{say(t, 'gas_' + g.key)}</label><ReadingState state={readingState(parsed[g.key], bounds(g.key))}/></div>
         <div className="ptw-gas-input"><Button type="button" variant="outline" aria-label={`${say(t, 'gas_' + g.key)} −`} onClick={() => step(g.key, -0.1)} disabled={disabled}>−</Button>
           <input id={`ptw-gas-${g.key}`} inputMode="decimal" value={values[g.key]} disabled={disabled} aria-invalid={parsed[g.key] === 'invalid' || outside(g.key)} onChange={e => setValues(v => ({ ...v, [g.key]: e.target.value }))}/>
           <span>{g.unit}</span><Button type="button" variant="outline" aria-label={`${say(t, 'gas_' + g.key)} +`} onClick={() => step(g.key, 0.1)} disabled={disabled}>+</Button></div>
+        {(() => { const b = bounds(g.key), v = parsed[g.key]; return b && <RangeMeter min={b.min} max={b.max} scaleMax={gasScale(g.key, b.max)} value={typeof v === 'number' ? v : null}/> })()}
         <small>{t.allowedRange} {range(g.key)}</small>
         {parsed[g.key] === null && <small className="risk-note">{t.notMeasured}</small>}
         {outside(g.key) && <small role="alert" className="ptw-error">{t.outsideLimit}</small>}

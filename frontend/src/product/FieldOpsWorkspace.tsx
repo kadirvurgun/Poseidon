@@ -16,7 +16,10 @@ import { RefusedFields, TugChoiceList, TugChoicePicker, TugNamesProvider, tugRec
 import { TugFactsPanel } from './TugFactsPanel';
 import './tug.css';
 import { DateTimeText } from '../components/DateTimeText';
+import { ShiftHeader, Timeline } from '../components/cards/timeline';
 import { SystemValue } from '../components/CodeLabel';
+import { TimeLane, insightsCopy, type LaneTone } from '../components/insights';
+import { navigateTo } from './app-navigation';
 
 const base = localizedCopy('FieldOps_tsx_copy'), readiness = localizedCopy('TugReadiness_tsx_copy'), pack = localizedCopy('AuditPack_tsx_copy');
 const copyOf = (language: AppLocale) => ({ ...base[language], recordNo: tugRecordCopy(language).recordNo, equipment: readiness[language].cat_equipment, defectIds: base[language].link_DEFECT, targetId: pack[language].resource });
@@ -153,7 +156,7 @@ export function FieldOpsWorkspace() {
   const message = notice ? label(t, 'notice_' + notice) : '';
   const props = { vessel: route.vessel, t, disabled, offline, run };
   return <TugNamesProvider vessel={user && route.screen !== 'drydock-planning' ? route.vessel : ''} language={lang}><div className="product-shell enterprise-shell tug-workspace">
-    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy && !outbox) window.location.assign(href); }}
+    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy && !outbox) navigateTo(href); }}
       title={titles[route.screen]} mainId="field-ops-main"/>
     <main id="field-ops-main" tabIndex={-1} aria-busy={loading || busy}>
       <div className="enterprise-page-heading"><div><p className="enterprise-page-eyebrow">{t.title}</p><h1>{titles[route.screen]}</h1></div></div>
@@ -288,8 +291,10 @@ function LogListPanel({ data, vessel, t, disabled, offline, run, open }: PanelPr
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10)), [watch, setWatch] = useState<string>('OTHER');
   const [id] = useState(() => crypto.randomUUID());
   return <section aria-label={t.screenDailyLog}>
-    {data.items.length === 0 ? <p role="status">{t.noLogs}</p> : <ul>{data.items.map(i => <li key={i.id}>
-      <a href={fieldOpsHref('tug-daily-log', vessel, { id: i.id })} onClick={e => { e.preventDefault(); open(i.id); }}><DateTimeText value={i.logDate}/> · {i.watch}</a> <StateBadge state={i.state} t={t}/> <StateBadge state={i.masterReview} t={t}/></li>)}</ul>}
+    {/* DESIGN-WAVE3-20261206 (GunlukKayit.dc.html): the logs as a time line; each row keeps its link and its two states. */}
+    {data.items.length === 0 ? <p role="status">{t.noLogs}</p> : <Timeline label={t.screenDailyLog} items={data.items.map(i => ({ id: i.id, time: label(t, 'watch_' + i.watch),
+      title: <a href={fieldOpsHref('tug-daily-log', vessel, { id: i.id })} onClick={e => { e.preventDefault(); open(i.id); }}><DateTimeText value={i.logDate}/> · {i.watch}</a>,
+      badges: <><StateBadge state={i.state} t={t}/> <StateBadge state={i.masterReview} t={t}/></> }))}/>}
     {data.canWrite && <form aria-label={t.createLog} onSubmit={e => { e.preventDefault(); void run(fieldOpsApi.createLog(vessel, id, date, watch, emptyLog()), { screen: 'tug-daily-log', extra: { id } }, true); }}>
       <label htmlFor="log-date">{t.logDate}</label><input id="log-date" type="date" required value={date} disabled={disabled} onChange={e => setDate(e.target.value)}/>
       <label htmlFor="log-watch">{t.watch}</label><select id="log-watch" value={watch} disabled={disabled} onChange={e => setWatch(e.target.value)}>
@@ -306,7 +311,8 @@ function LogPanel({ data, vessel, t, disabled, offline, run }: PanelProps & { da
   const valid = form.meters.every(m => m.meter.trim() !== '' && numberOk(m.opening) && numberOk(m.closing)) && numberOk(form.fuel.quantity) &&
     new Set(form.meters.map(m => m.meter.trim())).size === form.meters.length;
   return <section aria-label={t.screenDailyLog}>
-    <p><strong>{names.tug(l.vesselId)}</strong> · {t.recordNo} <SystemValue value={l.id.slice(0, 8)}/></p>
+    <ShiftHeader title={names.tug(l.vesselId)} context={<>{t.recordNo} <SystemValue value={l.id.slice(0, 8)}/></>} shiftLabel={t.watch} shift={label(t, 'watch_' + l.watch)}
+      badges={<><StateBadge state={l.state} t={t}/> <StateBadge state={data.masterReview} t={t}/></>}/>
     <p><DateTimeText value={l.logDate}/> · {label(t, 'watch_' + l.watch)} · {t.state}: <StateBadge state={l.state} t={t}/> · {t.masterReview}: <StateBadge state={data.masterReview} t={t}/> · r{l.revision}</p>
     <p>{t.capturedAt}: {l.capturedAt ? <DateTimeText value={l.capturedAt}/> : t.notRecorded} · {t.syncedAt}: <DateTimeText value={l.syncedAt}/></p>
     <h2>{t.reconciliation}</h2>
@@ -352,12 +358,26 @@ function LogPanel({ data, vessel, t, disabled, offline, run }: PanelProps & { da
 function DrydockListPanel({ data, vessel, t, disabled, offline, run, open }: PanelProps & { data: DrydockList; open: (id: string) => void }) {
   const [id] = useState(() => crypto.randomUUID());
   return <section aria-label={t.screenDrydock}>
+    {data.items.length > 0 && <DrydockLane data={data} t={t} open={open}/>}
     {data.items.length === 0 ? <p role="status">{t.noPackages}</p> : <ul>{data.items.map(i => <li key={i.id}>
       <a href={fieldOpsHref('drydock-planning', vessel, { id: i.id })} onClick={e => { e.preventDefault(); open(i.id); }}>{i.projectReference ?? t.unnamed}</a>
       {' '}<StateBadge state={i.state} t={t}/> · {i.yard ?? t.unknownValue} · {i.plannedStart ?? '—'} → {i.plannedFinish ?? '—'} · {i.items}</li>)}</ul>}
     {data.canWrite && <EnterpriseActions layout="form" aria-label={t.createPackage}><Button type="button" disabled={disabled || offline}
       onClick={() => void run(fieldOpsApi.saveDrydock(vessel, id, null, emptyDrydock()), { screen: 'drydock-planning', extra: { id } })}>{t.createPackage}</Button></EnterpriseActions>}
   </section>;
+}
+// DESIGN-D5-20261206 (Takvim.dc.html "Havuzlama"): the packages on one time axis from their planned dates. A package without a
+// planned start is "date unknown"; one without a planned finish is open-ended. The range spans the recorded dates only.
+const laneTone = (state: string): LaneTone => state === 'CANCELLED' ? 'neutral' : ['COMPLETED', 'VERIFIED'].includes(state) ? 'info' : state === 'DRAFT' ? 'neutral' : 'accent';
+function DrydockLane({ data, t, open }: { data: DrydockList; t: Copy; open: (id: string) => void }) {
+  const [lang] = useAppLanguage(), k = insightsCopy[lang], [today] = useState(() => new Date().toISOString().slice(0, 10));
+  const days = data.items.flatMap(i => [i.plannedStart, i.plannedFinish]).filter((d): d is string => !!d).sort();
+  const shift = (day: string, n: number) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+  const from = shift(days[0] ?? today, -14), to = shift(days.at(-1) ?? shift(today, 180), 14);
+  const format = (day: string) => new Intl.DateTimeFormat(lang, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(new Date(day + 'T00:00:00Z'));
+  return <TimeLane data-testid="drydock-lane" label={k.laneDrydock} rowHeader={k.rowPackage} from={from} to={to} formatDay={format}
+    rows={data.items.map(i => ({ id: i.id, label: i.projectReference ?? t.unnamed, sub: i.yard ?? t.unknownValue,
+      bars: [{ id: 'plan', start: i.plannedStart, end: i.plannedFinish, label: label(t, 'state_' + i.state), tone: laneTone(i.state), onOpen: () => open(i.id) }] }))}/>;
 }
 function DrydockPanel({ data, vessel, t, disabled, offline, run }: PanelProps & { data: DrydockView }) {
   const p = data.package, r = data.readiness, off = disabled || offline;

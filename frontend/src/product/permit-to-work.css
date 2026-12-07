@@ -1,7 +1,6 @@
 /* PTW screens (KayitListe, KayitForm, KararKapisi, TabletGaz patterns) on the design-system tokens. */
 .ptw-workspace .ptw-steps { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-block:12px; }
 .ptw-workspace .ptw-steps ol { display:flex; flex-wrap:wrap; gap:6px; list-style:none; margin:0; padding:0; }
-.ptw-workspace .ptw-steps li[data-stage="current"] button { box-shadow:0 0 0 2px var(--primary); }
 .ptw-workspace .ptw-badges { display:inline-flex; flex-wrap:wrap; gap:6px; align-items:center; }
 .ptw-workspace .ptw-filters { display:flex; flex-wrap:wrap; gap:12px; margin-block:12px; }
 .ptw-workspace .ptw-filters label { display:grid; gap:4px; font-size:13px; color:var(--muted-foreground); }
@@ -26,3 +25,17 @@
 .ptw-workspace .ptw-gas-input button { min-width:44px; min-height:44px; font-size:20px; }
 .ptw-workspace .ptw-fact { display:contents; }
 @media(max-width:800px) { .ptw-workspace .ptw-register { grid-template-columns:minmax(0,1fr); } .ptw-workspace .ptw-table { font-size:13px; } }
+/* DESIGN-D6-20261206 (TabletGaz): field tablet layout, 56–64 px touch targets, large numeric entry, sticky save bar. */
+.ptw-workspace .ptw-gas[data-layout="tablet"] .ptw-gas-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.ptw-workspace .ptw-gas[data-layout="tablet"] .ptw-gas-tile { min-width: 0; gap: 10px; padding: 18px; border-radius: var(--radius-card); }
+.ptw-workspace .ptw-gas[data-layout="tablet"] .ptw-gas-tile[data-outside] { border-width: 2px; border-color: var(--danger-text); }
+.ptw-workspace .ptw-gas-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ptw-workspace .ptw-gas-head label { font-size: 17px; }
+.ptw-workspace .ptw-gas[data-layout="tablet"] .ptw-gas-input { gap: 10px; min-width: 0; }
+.ptw-workspace .ptw-gas[data-layout="tablet"] .ptw-gas-input > span { flex: none; }
+.ptw-workspace .ptw-gas[data-layout="tablet"] .ptw-gas-input button { flex: none; }
+.ptw-workspace .ptw-gas[data-layout="tablet"] .ptw-gas-input input { flex: 1; min-width: 0; width: auto; font-size: 40px; font-weight: 600; min-height: 64px; font-variant-numeric: tabular-nums; }
+.ptw-workspace .ptw-gas[data-layout="tablet"] .ptw-gas-input button { min-width: 64px; min-height: 64px; font-size: 28px; border-radius: 16px; }
+.ptw-workspace .ptw-gas[data-layout="tablet"] .ptw-pair input { min-height: 56px; font-size: 17px; }
+.ptw-workspace .ptw-gas[data-layout="tablet"] form > .enterprise-actions { position: sticky; bottom: 0; z-index: 1; padding-block: 12px; background: var(--background); }
+.ptw-workspace .ptw-gas[data-layout="tablet"] form > .enterprise-actions button { min-height: 60px; min-width: min(100%, 320px); font-size: 18px; border-radius: 16px; }

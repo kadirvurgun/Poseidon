@@ -19,9 +19,8 @@ export async function login(page: Page, account: string, destination: string) {
   const target = signedDestination(destination);
   // The signed entry owns the sign-in/out controls. Authenticate there first,
   // then open the exact requested workspace through a normal browser navigation.
+  // A signed-out visitor goes straight to the provider's sign-in form (no intermediate welcome page).
   await page.goto('/app/today');
-  await english(page);
-  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
   await page.waitForURL(url => url.origin === runtime.providerOrigin);
   // Check origin without emitting the full OIDC login URL in assertion errors.
   expect(new URL(page.url()).origin === runtime.providerOrigin).toBe(true);
@@ -30,7 +29,9 @@ export async function login(page: Page, account: string, destination: string) {
   await page.locator('#kc-login').click();
   await page.waitForURL(runtime.appOrigin + '/app/today');
   await english(page);
-  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
+  // The shell header (banner) owns the sign-out control; a page may repeat it in its own session panel
+  // (for example Today's workspace summary), so the check is scoped to the header to stay unambiguous.
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
   if (target !== '/app/today') { await page.goto(target); await english(page); }
   expect(new URL(page.url()).origin === runtime.appOrigin && new URL(page.url()).pathname + new URL(page.url()).search === target).toBe(true);
   const session = await (await page.request.get('/api/v1/auth/session')).json();
@@ -103,19 +104,17 @@ export async function managerJourney(page: Page) {
   await page.goto(profile); await english(page);
   // Existing antiforgery pipeline also applies to real signed-provider sessions.
   expect((await page.request.post('/api/v1/auth/logout')).status()).toBe(403);
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Sign out', exact: true }).click();
   await page.waitForURL(url => url.origin === runtime.providerOrigin ||
     (url.origin === runtime.appOrigin && url.pathname === '/app'));
   // No ID-token hint is stored. Keycloak requires user confirmation for this flow.
   if (new URL(page.url()).origin === runtime.providerOrigin)
     await page.locator('#kc-logout').click();
-  await page.waitForURL(runtime.appOrigin + '/app');
-  expect((await (await page.request.get('/api/v1/auth/session')).json()).authenticated).toBe(false);
-  expect((await page.request.get('/api/v1/vessels')).status()).toBe(401);
-  // Provider session ended too: login returns to a credential prompt.
-  await english(page);
-  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
+  // Provider session ended too: back on /app the signed-out visitor lands on the provider's credential prompt.
   await expect(page.locator('#password')).toBeVisible();
+  expect(new URL(page.url()).origin === runtime.providerOrigin).toBe(true);
+  expect((await (await page.request.get(runtime.appOrigin + '/api/v1/auth/session')).json()).authenticated).toBe(false);
+  expect((await page.request.get(runtime.appOrigin + '/api/v1/vessels')).status()).toBe(401);
 }
 
 export async function restrictedJourney(page: Page) {

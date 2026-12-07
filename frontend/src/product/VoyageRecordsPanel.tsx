@@ -13,6 +13,7 @@ import { useOnline } from './UatWorkspace'
 import { departments, navigationStates, voyageApi, voyageCommand, type Arrival, type ArrivalRow, type Handover, type HandoverList, type PortCall, type Voyage } from './voyage-records-api'
 import './hr.css'
 import { SystemValue } from '../components/CodeLabel'
+import { navigateTo } from './app-navigation';
 
 // SCREENS-VOYAGE (60.01 section 8, 9 and 11): the records behind watch-handover, voyage-live and arrival-readiness. Every value is a
 // declaration of a named account. Nothing here is a live position or a fitness result, and no state has a "safe" colour.
@@ -48,7 +49,7 @@ export function VoyageRecordsPanel({ screen, vessel, language }: { screen: Recor
   // The signature belongs to the account the records were read with; another account on the same browser is refused.
   const head = useHrData(`session:${reload}`, readSession), user = head.data
   const cmd = useHrCommand(user, offline, refresh)
-  const ctx: View = { t: v, v, language, vessel, window: null, reload, refresh, disabled: cmd.busy || offline || user === null || cmd.notice === 'uncertain', run: cmd.run, go: href => window.location.assign(href) }
+  const ctx: View = { t: v, v, language, vessel, window: null, reload, refresh, disabled: cmd.busy || offline || user === null || cmd.notice === 'uncertain', run: cmd.run, go: href => navigateTo(href) }
   const title = dashboard[language][`sec_${ownSections[screen]}`]
   const Body = { 'watch-handover': Handovers, 'voyage-live': Voyages, 'arrival-readiness': Arrivals }[screen]
   return <section className="technical-panel hr-workspace" aria-label={title} data-testid="voyage-records">

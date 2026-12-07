@@ -64,7 +64,8 @@ function Surface({ vessel, invalid, x, title, go, chrome }: { vessel: string | n
     catch (error) { setIssue({ kind: failureKind(error), code: error instanceof ApiError ? error.code : null }) } finally { setBusy(false) }
   }
   const why = refusal(issue.code, x), rules = loaded?.rules
-  return <>{chrome(loaded?.user ?? null)}
+  // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">{chrome(loaded?.user ?? null)}
     <main id="trial-main" tabIndex={-1} className="risk-workspace" data-testid="future-regulation-sandbox">
       <EnterprisePageHeader eyebrow={x.assurance} title={title} description={<span className="risk-gate-notice">{f.noticeTrial}</span>} actions={vessel ? <Button variant="outline" onClick={() => go('/app/future-regulation-sandbox')}>{x.changeVessel}</Button> : undefined}/>
       <p className="risk-banner" role="note" data-state="TRIAL">{f.trialBasis}</p>
@@ -86,7 +87,7 @@ function Surface({ vessel, invalid, x, title, go, chrome }: { vessel: string | n
               <tbody>{answer.now.results.map(now => { const later = answer.later.results.find(r => r.ruleId === now.ruleId)!, differs = now.prediction.result !== later.prediction.result
                 return <tr key={now.ruleId} data-differs={differs}><th scope="row">{chosen.get(now.ruleId)}</th><td><Outcome result={now} x={x}/></td><td><Outcome result={later} x={x}/></td><td>{differs ? f.trialDiffers : f.trialSame}</td></tr> })}</tbody></table></div></section>}
         </>}
-    </main></>
+    </main></div>
 }
 
 // Truth 0 is UNKNOWN in the rule engine: a fact that nobody recorded, or a recorded one that cannot be used.

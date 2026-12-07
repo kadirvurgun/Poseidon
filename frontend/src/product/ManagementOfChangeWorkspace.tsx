@@ -18,6 +18,8 @@ import { name, word } from './technical-screens-view'
 import './risk-workspace.css'
 import { SystemValue } from '../components/CodeLabel'
 import { problemText } from './request-problem'
+import { DataTable, RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, RecordTypeTile, StepProgress, linearSteps, patternText } from '../components/patterns'
+import { navigateTo } from './app-navigation';
 
 // 13.05 management-of-change; 50.01 Rev3 §14-15. The server decides every state and every allowed step. Every step is a record of a person:
 // the product changes nothing on board, and an approval is no work permit.
@@ -41,7 +43,7 @@ export function ManagementOfChangeWorkspace() {
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (/^\/app\/management-of-change(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readMocRoute(window.location)) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <Surface key={route.vessel ?? 'fleet'} route={route} language={language} onLanguage={setLanguage} go={navigate}/>
 }
@@ -88,7 +90,8 @@ function Surface({ route, language, onLanguage, go }: { route: MocRoute; languag
     change_window_closed: x.o.windowClosed, temporary_change_expired: x.o.temporaryExpired, rule_changed: ruleCopyOf(language).ruleChanged, rule_not_approved: ruleCopyOf(language).noneApproved }
   const why = issue.code && Object.hasOwn(reasons, issue.code) ? [reasons[issue.code], ...(issue.code === 'temporary_change_expired' || issue.code === 'risk_assessment_changed' && (record?.state === 'VERIFYING' || record?.state === 'VERIFIED') ? [x.o.rollbackNeeded] : [])] : undefined
 
-  return <>
+  // DESIGN-D2: the shared shell wrapper (layout + U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={vessel} language={language} onLanguageChange={onLanguage} onNavigate={go} title={title} mainId="moc-main"/>
     <main id="moc-main" tabIndex={-1} className="risk-workspace" data-testid="management-of-change">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span className="risk-gate-notice">{x.o['notice_management-of-change']}</span>} actions={vessel && page?.canWrite && !editor && !offline ?
@@ -104,8 +107,10 @@ function Surface({ route, language, onLanguage, go }: { route: MocRoute; languag
         : editor && page ? <MocEditor key={editor.id} editor={editor} page={page} x={x} busy={busy || offline} lead={vessel} onCancel={() => setEditor(null)} onSave={next => next.record
             ? command('PUT', `/${next.record.id}/draft`, { expectedVersion: next.record.version, content: next.content }) : command('POST', '', { id: next.id, mocNo: next.mocNo, content: next.content })}/>
         : <div className="risk-layout">
-            <section className="risk-panel" aria-label={x.s.list}>{!page?.items.length ? <p role="status">{t.empty}</p> : <ul className="risk-list">{page.items.map(i => <li key={i.id} aria-current={i.id === id ? 'true' : undefined}>
-              <Button variant="link" onClick={() => go(href(i.vesselId, i.id))}>{name(i.mocNo, i.title)}</Button> <State state={i.state} x={x}/> <Use use={i.currentUse} x={x}/></li>)}</ul>}
+            <section className="risk-panel" aria-label={x.s.list}>{!page?.items.length ? <p role="status">{t.empty}</p> :
+              <DataTable id="management-of-change" label={x.s.list} footer={patternText('rowCount', { count: page.items.length })}><table><thead><tr><th scope="col">{x.o.changeNo}</th><th scope="col">{patternText('status')}</th></tr></thead>
+              <tbody>{page.items.map(i => <tr key={i.id} aria-current={i.id === id ? 'true' : undefined}>
+              <td><span className="record-cell"><RecordTypeTile kind="change"/><Button variant="link" onClick={() => go(href(i.vesselId, i.id))}>{name(i.mocNo, i.title)}</Button></span></td><td><State state={i.state} x={x}/> <Use use={i.currentUse} x={x}/></td></tr>)}</tbody></table></DataTable>}
               {page && (offset > 0 || page.hasMore) && <EnterpriseActions><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - page.limit))}>{x.c.previous}</Button>
                 <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></EnterpriseActions>}</section>
             {record && <MocDetail key={`${record.id}:${record.version}`} record={record} x={x} language={language} busy={busy || offline} go={go} onCommand={command}
@@ -113,7 +118,7 @@ function Surface({ route, language, onLanguage, go }: { route: MocRoute; languag
               onEdit={() => setEditor({ id: record.id, mocNo: record.mocNo, content: structuredClone(record.content), record })}/>}
           </div>}
     </main>
-  </>
+  </div>
 }
 
 // Every state is a recorded human decision, never a success colour.
@@ -125,6 +130,13 @@ const missingName = (code: string, x: SafetyCopy) => { const names: Readonly<Rec
   change_sources: x.o.changeSources, proposed_window: x.o.window, temporary: x.o.temporary, expiry_at: x.t.expiresAt, baseline_refs: x.o.baseline, target_refs: x.o.target, risk_assessment: x.risks, risk_assessment_not_approved: x.o.riskNotApproved,
   rollback_plan: x.o.rollback, verification_criteria: x.o.criteria, communication_plan: x.o.communication, impact_snapshot: x.o.impactMissing }; return Object.hasOwn(names, code) ? names[code] : code }
 
+// Record flow of a change: every step is a recorded human decision or record; a returned change is back with its author.
+const mocFlow = ['DRAFT', 'IN_REVIEW', 'APPROVED', 'IMPLEMENTING', 'VERIFYING', 'VERIFIED', 'CLOSED'] as const
+function mocSteps(state: Moc['state'], x: SafetyCopy) {
+  const at = state === 'RETURNED' ? 'DRAFT' : state
+  return linearSteps(mocFlow, (mocFlow as readonly string[]).includes(at) ? at as typeof mocFlow[number] : null, s => changeState(s, x), { finished: state === 'CLOSED' })
+}
+
 function MocDetail({ record, x, language, busy, go, onEdit, onCommand, csrf, offline, onReload }: { record: Moc; x: SafetyCopy; language: Locale; busy: boolean; go: (href: string) => void; onEdit: () => void; onCommand: (method: 'POST' | 'PUT', suffix: string, body: unknown) => void
   csrf: string | null; offline: boolean; onReload: () => void }) {
   const [reason, setReason] = useState(''), c = record.content, risk = record.risk, t = x.r, ready = !busy && reasonValid(reason), bound = { contentHash: record.hash }
@@ -133,6 +145,7 @@ function MocDetail({ record, x, language, busy, go, onEdit, onCommand, csrf, off
   const lines = (items: string[]) => items.length ? <ul>{items.map(i => <li key={i}>{i}</li>)}</ul> : x.t.notSet
   return <section className="risk-panel risk-detail" aria-labelledby="moc-detail-title">
     <h2 id="moc-detail-title">{name(record.mocNo, c.title)}</h2>
+    {!['REJECTED', 'CANCELLED'].includes(record.state) && !record.state.startsWith('ROLL') && <StepProgress label={patternText('lifecycle')} steps={mocSteps(record.state, x)}/>}
     <p><State state={record.state} x={x}/> <Use use={record.currentUse} x={x}/> {t.revision} {record.revision}{record.provenance === 'SyntheticUnverified' && <> · <SystemValue value={record.provenance}/></>}</p>
     {record.scopeState === 'SCOPE_INCOMPLETE' && <p className="risk-banner" role="status" data-state="SCOPE_INCOMPLETE">{x.o.scopeIncomplete}</p>}
     {risk?.currency === 'STALE' && <p className="risk-banner" role="status" data-state="STALE">{x.o.riskChanged}</p>}
@@ -179,20 +192,32 @@ function MocEditor({ editor, page, x, busy, lead, onCancel, onSave }: { editor: 
   const ordered = !c.windowFrom || !c.windowTo || Date.parse(c.windowFrom) < Date.parse(c.windowTo), expiry = !c.expiryAt || !c.windowFrom || Date.parse(c.expiryAt) > Date.parse(c.windowFrom)
   const risks = page.approvedRisks, stored = c.riskAssessmentId !== null && !risks.some(r => r.id === c.riskAssessmentId) ? c.riskAssessmentId : null
   const save = () => onSave({ ...editor, mocNo: mocNo.trim(), content: { ...c, title: tidy(c.title), ownerRole: tidy(c.ownerRole), description: tidy(c.description), justification: tidy(c.justification), rollbackPlan: tidy(c.rollbackPlan), communicationPlan: tidy(c.communicationPlan) } })
-  return <section className="risk-panel risk-editor" aria-label={editor.record ? t.edit : x.o.newChange}>
+  return <RecordForm label={editor.record ? t.edit : x.o.newChange} policyNote
+    status={editor.record ? { text: <>{patternText('savedAt')} · {t.revision} {editor.record.revision}</>, tone: 'success' } : { text: patternText('notSaved'), tone: 'unknown' }}
+    aside={<RecordSummaryPanel title={patternText('checks')} items={[
+      { key: 'risk', text: risks.length ? x.risks : x.o.riskNotApproved, tone: c.riskAssessmentId ? 'neutral' : 'unknown' },
+      { key: 'temporary', text: `${x.o.temporary}: ${c.temporary === null ? t.unknown : c.temporary ? t.yes : t.no}`, tone: c.temporary === null ? 'unknown' : 'neutral' },
+    ]}/>}>
+  <section className="risk-panel risk-editor" aria-label={editor.record ? t.edit : x.o.newChange}>
+    <RecordFormSection title={patternText('details')}>
     {!editor.record && <RiskField label={x.o.changeNo}><input value={mocNo} maxLength={50} required onChange={e => setMocNo(e.target.value)}/></RiskField>}
     <RiskField label={x.e.actionKind}><select value={c.type ?? ''} onChange={e => set({ type: textOrNull(e.target.value) })}><option value="">{x.t.notSet}</option>{mocTypes.map(v => <option key={v} value={v}>{typeName(v, x)}</option>)}</select></RiskField>
     {short(t.fieldTitle, 'title')}{long(x.e.actionDescription, 'description')}{long(x.o.justification, 'justification')}{short(x.s.responsible, 'ownerRole')}
     <fieldset className="risk-rating"><legend>{x.o.affectedVessels}</legend>{page.vessels.map(v => <label key={v.id} className="risk-check"><input type="checkbox" checked={c.vesselIds.includes(v.id)} disabled={v.id === lead}
       onChange={e => set({ vesselIds: e.target.checked ? [...c.vesselIds, v.id] : c.vesselIds.filter(other => other !== v.id) })}/>{name(v.code, v.name)}</label>)}</fieldset>
+    </RecordFormSection>
+    <RecordFormSection title={x.o.window}>
     {many(x.o.affectedResources, 'affectedResources')}{many(x.o.changeSources, 'changeSources')}{when(`${x.o.window} · ${x.s.periodFrom}`, 'windowFrom')}{when(`${x.o.window} · ${x.s.periodTo}`, 'windowTo')}
     <RiskTriState label={x.o.temporary} value={c.temporary} t={t} onChange={temporary => set(temporary === true ? { temporary } : { temporary, expiryAt: null })}/>
     {c.temporary === true && when(x.t.expiresAt, 'expiryAt')}
     {many(x.o.baseline, 'baselineRefs')}{many(x.o.target, 'targetRefs')}
+    </RecordFormSection>
+    <RecordFormSection title={x.risks}>
     <RiskField label={x.risks} hint={risks.length ? undefined : x.o.riskNotApproved}><select value={c.riskAssessmentId ?? ''} onChange={e => set({ riskAssessmentId: textOrNull(e.target.value) })}><option value="">{x.t.notSet}</option>
       {stored && <option value={stored}>{editor.record?.risk?.id === stored ? name(editor.record.risk.assessmentNo, editor.record.risk.title) : stored}</option>}{risks.map(r => <option key={r.id} value={r.id}>{name(r.assessmentNo, r.title)}</option>)}</select></RiskField>
     {long(x.o.rollback, 'rollbackPlan')}{many(x.o.criteria, 'verificationCriteria')}{long(x.o.communication, 'communicationPlan')}{many(x.o.training, 'trainingRequirements')}
+    </RecordFormSection>
     {(!ordered || !expiry) && <p role="alert">{x.o.windowInvalid}</p>}
-    <EnterpriseActions><Button variant="outline" disabled={busy} onClick={onCancel}>{t.cancel}</Button><Button disabled={busy || !mocNo.trim() || !ordered || !expiry} onClick={save}>{t.save}</Button></EnterpriseActions>
-  </section>
+    <RecordFormActions start={<Button variant="outline" disabled={busy} onClick={onCancel}>{t.cancel}</Button>} draft={<Button disabled={busy || !mocNo.trim() || !ordered || !expiry} onClick={save}>{t.save}</Button>}/>
+  </section></RecordForm>
 }

@@ -11,6 +11,7 @@ import { workOrderBlockerLabel, workOrderOption } from './work-order-copy';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { presentTitle } from '../lib/synthetic-text';
+import { DataTable, RecordTypeTile, patternText } from '../components/patterns';
 export function WorkOrderSourceSummary({ value, language }: {
     value: WorkOrderRecord;
     language: AppLocale;
@@ -42,7 +43,18 @@ export function WorkOrderRecordList({ page, offset, language, onOffset, onOpen }
     onOpen: (id: string) => void;
 }) {
     const en = language === 'en', [filter, setFilter] = useState(''), items = page.items.filter(record => !filter || record.fields.work_order_no.value?.toLocaleLowerCase(language).includes(filter.toLocaleLowerCase(language)));
-    return <section aria-label={localizedText(en, "pairs.m_b0b03468e035db5d")}><h2>{localizedText(en, "pairs.m_bb525dcfc8253236")}</h2><EnterpriseToolbar><label>{localizedText(en, "pairs.m_4eca1c0036ea51ca")}<input type="search" value={filter} onChange={event => setFilter(event.target.value)}/></label><p className="work-order-hint">{localizedText(en, "pairs.m_e5987a5875676715")}</p></EnterpriseToolbar>{!page.items.length ? <p>{localizedText(en, "pairs.m_cb3e179286d4cfa0")}</p> : !items.length ? <p>{localizedText(en, "pairs.m_1c5341334d9aa4fa")}</p> : <ul className="work-order-records">{items.map(record => <li key={record.id}><Button variant="outline" onClick={() => onOpen(record.id)}>{record.fields.work_order_no.state === 'Known' ? record.fields.work_order_no.value : (localizedText(en, "pairs.m_c8461a515bcceaa5"))} · r{record.revision}</Button><WorkOrderSourceSummary value={record} language={language}/></li>)}</ul>}<EnterprisePagination label={localizedText(en, "pairs.m_df336cb28639d011")} previous={localizedText(en, "pairs.m_5506b07ad0d5f6b1")} next={localizedText(en, "pairs.m_c0dcda183dc2085b")} previousDisabled={!offset} nextDisabled={!page.hasMore || offset >= 100000} onPrevious={() => { setFilter(''); onOffset(Math.max(0, offset - 25)); }} onNext={() => { setFilter(''); onOffset(offset + 25); }}/></section>;
+    const columns = workOrderFieldInfo().filter(field => ['work_order_type', 'priority', 'assigned_to', 'due_date'].includes(field.key));
+    const cell = (record: WorkOrderRecord, key: keyof WorkOrderRecord['fields']) => record.fields[key].state === 'Known' ? factValue(key, workOrderOption(key, record.fields[key].value!, language)) : workOrderFactLabel(record.fields[key].state, en);
+    // DESIGN-D2-20261206 (KayitListe): one row per returned draft; the full summary and technical details open with the record.
+    return <section aria-label={localizedText(en, "pairs.m_b0b03468e035db5d")}><h2>{localizedText(en, "pairs.m_bb525dcfc8253236")}</h2>{!page.items.length ? <><EnterpriseToolbar><p className="work-order-hint">{localizedText(en, "pairs.m_e5987a5875676715")}</p></EnterpriseToolbar><p>{localizedText(en, "pairs.m_cb3e179286d4cfa0")}</p></> :
+      <DataTable id="work-orders" label={localizedText(en, "pairs.m_b0b03468e035db5d")} language={language} footer={patternText('rowCount', { count: items.length }, language)}
+        filters={<EnterpriseToolbar><label>{localizedText(en, "pairs.m_4eca1c0036ea51ca")}<input type="search" value={filter} onChange={event => setFilter(event.target.value)}/></label><p className="work-order-hint">{localizedText(en, "pairs.m_e5987a5875676715")}</p></EnterpriseToolbar>}>
+      {!items.length ? <p>{localizedText(en, "pairs.m_1c5341334d9aa4fa")}</p> : <table><thead><tr><th scope="col">{localizedText(en, "pairs.m_c8461a515bcceaa5")}</th>{columns.map(field => <th key={field.key} scope="col">{localizedLabel(field, en)}</th>)}<th scope="col">{patternText('status', undefined, language)}</th></tr></thead>
+        <tbody>{items.map(record => <tr key={record.id}>
+          <td><span className="record-cell"><RecordTypeTile kind="workOrder"/><Button variant="outline" onClick={() => onOpen(record.id)}>{record.fields.work_order_no.state === 'Known' ? record.fields.work_order_no.value : (localizedText(en, "pairs.m_c8461a515bcceaa5"))} · r{record.revision}</Button></span></td>
+          {columns.map(field => <td key={field.key}>{cell(record, field.key)}</td>)}
+          <td><span className="work-order-status"><Badge tone="neutral">{localizedText(en, "pairs.m_6f7b0af9992cd6bf")}</Badge><Badge tone="warning">{localizedText(en, "pairs.m_6edb7d9a4aca3fd7")}</Badge>{record.fields.execution_stage.state === 'Known' && <Badge tone="info">{workOrderCodeLabel(record.fields.execution_stage.value!, en)}</Badge>}</span></td></tr>)}</tbody></table>}
+      </DataTable>}<EnterprisePagination label={localizedText(en, "pairs.m_df336cb28639d011")} previous={localizedText(en, "pairs.m_5506b07ad0d5f6b1")} next={localizedText(en, "pairs.m_c0dcda183dc2085b")} previousDisabled={!offset} nextDisabled={!page.hasMore || offset >= 100000} onPrevious={() => { setFilter(''); onOffset(Math.max(0, offset - 25)); }} onNext={() => { setFilter(''); onOffset(offset + 25); }}/></section>;
 }
 export function WorkOrderRecordHistory({ value, offset, disabled, language, onOffset }: {
     value: WorkOrderHistory;

@@ -11,6 +11,7 @@ import { AssetScanScreen } from './AssetScanScreen'
 import { OrdersScreen, ReliabilityScreen, SparesScreen } from './TechnicalSupplyScreens'
 import { copyOf, word, type Go } from './technical-screens-view'
 import { problemText } from './request-problem'
+import { navigateTo } from './app-navigation';
 
 // 13.05 "Teknik ve PMS" screens. Each screen opens at its 13.05 Screen ID: /app/<screen-id>[/<vessel>]. The equipment card is a
 // detail screen (13.05 "Menüde: Hayır") and is opened from equipment rows with ?id=<equipment>.
@@ -37,7 +38,7 @@ export function TechnicalScreensWorkspace() {
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (pattern.test(target.split('?')[0])) { window.history.pushState(null, '', target); setRoute(here()) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <Surface key={`${route.screen}/${route.vessel ?? ''}/${route.id ?? ''}`} route={route} language={language} onLanguage={setLanguage} go={navigate}/>
 }

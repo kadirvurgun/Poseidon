@@ -3,6 +3,7 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
 import { EnterpriseActions } from './EnterprisePatterns'
+import { PublishFlow } from '../components/manage'
 import { configApi, type Definition, type DefinitionContent, type DefinitionKind, type DefinitionList, type FieldDefinition, type LookupItem } from './config-reports-api'
 import { ConfigShell, failureText, fieldError, fill, when, word, useConfigLocation, type ConfigCopy, type ConfigView } from './ConfigShell'
 
@@ -116,6 +117,8 @@ function DefinitionEditor({ kind, group, list, lookups, view }: { kind: Definiti
   const title = kind === 'LOOKUP_LIST' ? content.name ?? group.code : word(t, 'record_', group.code)
   return <section className="config-panel config-editor" aria-labelledby="definition-title">
     <h2 id="definition-title">{title}</h2>
+    <PublishFlow language={language} stage={group.draft ? (group.draft.missing.length === 0 ? 'review' : 'draft')
+      : group.published && group.inForce?.id !== group.published.id ? 'scheduled' : group.inForce ? 'published' : 'none'}/>
     <p className="config-meta">{group.inForce ? fill(t.inForceSince, { revision: group.inForce.revision, date: when(group.inForce.effectiveFrom, language)! }) : t.noneInForce}
       {group.published && group.inForce?.id !== group.published.id && <> · {fill(t.scheduledFrom, { revision: group.published.revision, date: when(group.published.effectiveFrom, language)! })}</>}</p>
     {group.draft && <p className="config-meta">{fill(t.draftRevision, { revision: group.draft.revision, date: when(group.draft.savedAt, language)! })}

@@ -16,6 +16,7 @@ import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { problemText } from './request-problem'
 import { presentTitle } from '../lib/synthetic-text'
+import { navigateTo } from './app-navigation';
 
 // DEV-103 / T-PMS2-001 Service & Engineer Report (18.01 row 104; 59.04 service-engineer-report).
 // Verification is a human record by a non-author; server state is authoritative and history is immutable.
@@ -36,7 +37,7 @@ export function ServiceReportWorkspace() {
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (/^\/app\/service-engineer-report(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readServiceRoute(window.location)) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <ServiceSurface key={route.vessel ?? 'fleet'} route={route} language={language} onLanguage={setLanguage} onNavigate={navigate}/>
 }

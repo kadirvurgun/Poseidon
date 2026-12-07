@@ -15,6 +15,8 @@ import { Facts, PersonName } from './hr-shared';
 import { label as importLabel } from './import-api';
 import './crew-enterprise.css';
 import { SystemValue } from '../components/CodeLabel';
+import { MatrixGrid, insightsCopy, type MatrixAxis, type MatrixCell } from '../components/insights';
+import { navigateTo } from './app-navigation';
 
 const own = localizedCopy('CrewCompliance_tsx_copy');
 // The words of this screen win; everything else comes from the shared crew words.
@@ -149,7 +151,8 @@ function Matrix({ t, vessel }: { t: Copy; vessel: string }) {
             {v.items.filter(r => r.requirementType === type && r.id !== draft.id && (r.status === 'ACTIVE' && r.positionId === draft.positionId || r.id === draft[field])).map(r => <option key={r.id} value={r.id}>{r.reference}</option>)}</select></label>;
         return <>
         <p>{t.trainingNote}</p>
-        {v.items.length === 0 ? <p>{t.empty}</p> : <table className="crew-compliance-table"><thead><tr><th>{t.colPosition}</th><th>{t.colRequirement}</th><th>{t.reference}</th>
+        {v.items.length > 0 && <PositionMatrix t={t} items={v.items}/>}
+        {v.items.length === 0 ? <p>{t.empty}</p> : <div className="matrix-sticky" tabIndex={0} role="region" aria-label={t.titleMatrix}><table className="crew-compliance-table"><thead><tr><th>{t.colPosition}</th><th>{t.colRequirement}</th><th>{t.reference}</th>
             <th>{t.colMandatory}</th><th>{t.f_requiredLevel}</th><th>{t.colValidity}</th><th>{t.f_renewalRule}</th><th>{t.colScope}</th><th>{t.f_owner}</th><th>{t.f_effectiveFrom} – {t.f_effectiveTo}</th><th>{t.status}</th><th/></tr></thead>
         <tbody>{v.items.map(r => <tr key={r.id} data-requirement={r.id}><td>{r.positionCode ?? t.unknown}</td><td>{label(t, 'type_', r.requirementType)}</td><td><bdi>{r.reference}</bdi>
                 {[r.competenceLinkId, r.familiarizationLinkId].some(Boolean) && <p>{t.f_competenceLinkId}: <bdi>{named(r.competenceLinkId)}</bdi> · {t.f_familiarizationLinkId}: <bdi>{named(r.familiarizationLinkId)}</bdi></p>}
@@ -157,7 +160,7 @@ function Matrix({ t, vessel }: { t: Copy; vessel: string }) {
                 {r.notes && <p>{t.f_notes}: <bdi>{r.notes}</bdi></p>}
                 {r.effectiveTo && r.effectiveTo < new Date().toISOString().slice(0, 10) && <p role="note" data-state="expired">{t.expiredRequirement.replace('{date}', r.effectiveTo)}</p>}</td>
             <td>{r.mandatory ? t.yes : t.no}</td><td>{r.requiredLevel ?? '—'}</td><td>{r.validityMonths ?? '—'}</td><td>{r.renewalRule ?? '—'}</td><td>{[r.vesselTypeScope, r.cargoScope].filter(Boolean).join(' / ') || '—'}</td><td>{r.owner ?? '—'}</td><td>{r.effectiveFrom ?? '—'} – {r.effectiveTo ?? '—'}</td><td>{label(t, 'st_', r.status)}</td>
-            <td>{v.canWrite && <Button variant="outline" disabled={!!draft} onClick={() => setDraft(start(r))}>{t.edit}</Button>}</td></tr>)}</tbody></table>}
+            <td>{v.canWrite && <Button variant="outline" disabled={!!draft} onClick={() => setDraft(start(r))}>{t.edit}</Button>}</td></tr>)}</tbody></table></div>}
         {v.canWrite && !draft && options.length > 0 && <Button onClick={() => setDraft(start(null))}>{t.add}</Button>}
         {draft && <form onSubmit={e => { e.preventDefault(); save(); }}>
             <label>{t.colPosition}<select value={draft.positionId} disabled={draft.expectedVersion !== null} onChange={e => set({ positionId: e.target.value, competenceLinkId: '', familiarizationLinkId: '' })}>
@@ -318,7 +321,7 @@ export function CrewComplianceWorkspace({ view, vessel }: { view: CrewCompliance
     const intro = view === 'certificates' ? t.introCertificates : view === 'matrix' ? t.introMatrix : t.introManning;
     useEffect(() => { document.title = `POSEIDON · ${title}`; }, [title]);
     return <div className="product-shell enterprise-shell crew-shell">
-        <EnterpriseChrome session={user} vessel={vessel} language={language} onLanguageChange={setLanguage} onNavigate={href => window.location.assign(href)} title={title} mainId="crew-compliance-main"/>
+        <EnterpriseChrome session={user} vessel={vessel} language={language} onLanguageChange={setLanguage} onNavigate={href => navigateTo(href)} title={title} mainId="crew-compliance-main"/>
         <main id="crew-compliance-main" tabIndex={-1}>
             <nav className="crew-enterprise-breadcrumbs" aria-label={t.breadcrumbs}><a href={`/app/crew-roster/${vessel}`}>{t.roster}</a></nav>
             <EnterprisePageHeader title={title} description={<>{intro}<span className="enterprise-heading-badge"><Badge tone="warning">{t.advisory}</Badge></span></>}/>
@@ -327,4 +330,19 @@ export function CrewComplianceWorkspace({ view, vessel }: { view: CrewCompliance
             {view === 'safe-manning' && <SafeManning t={t} vessel={vessel}/>}
         </main>
     </div>;
+}
+
+// DESIGN-D5-20261206 (Matris.dc.html "Pozisyon × eğitim"): position × requirement type, with sticky headers. A cell counts the
+// requirements in force that the company defined for the position; it is a definition count, never a compliance result.
+function PositionMatrix({ t, items }: { t: Copy; items: readonly Requirement[] }) {
+    const [language] = useAppLanguage(), k = insightsCopy[language];
+    const active = items.filter(r => r.status === 'ACTIVE');
+    const rows: MatrixAxis[] = [...new Map(items.map(r => [r.positionId, r.positionCode ?? t.unknown] as const)).entries()].map(([id, code]) => ({ id, label: <bdi>{code}</bdi>, name: code }));
+    const columns: MatrixAxis[] = requirementTypes.map(x => ({ id: x, label: label(t, 'type_', x), name: label(t, 'type_', x) }));
+    const cell = (row: MatrixAxis, column: MatrixAxis): MatrixCell => {
+        const n = active.filter(r => r.positionId === row.id && r.requirementType === column.id).length;
+        return n === 0 ? { state: 'none' } : { state: 'value', text: String(n) };
+    };
+    return <section aria-label={k.positionMatrix}><h3>{k.positionMatrix}</h3><p className="matrix-note">{k.positionMatrixNote}</p>
+        <MatrixGrid data-testid="position-matrix" caption={k.positionMatrix} corner={t.colPosition} rows={rows} columns={columns} cell={cell} legend={['none']}/></section>;
 }

@@ -1,3 +1,4 @@
+import { AssistantPanel } from '../components/manage'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -165,6 +166,7 @@ function Copilot({ p, vessel, ask }: { p: Panel; vessel: string | null; ask: boo
     <Facts items={[[v.service, x.provider ? <>{ruleWord(v.rules, 'sv_' + x.provider)}{x.model && <> · <bdi dir="ltr">{x.model}</bdi></>}</> : v.notRecorded], ...(x.rule ? [[v.rules.coveredRecords, x.groups.map(g => ruleWord(v.rules, 'ar_' + g)).join(', ')] as [string, ReactNode]] : [])]}/>
     <CopilotClosed p={p} blocker={x.blocker}/>
     {missing && <details data-state="NOT_CONFIGURED" data-setting={missing}><summary>{v.technicalDetail}</summary><p>{fill(missing.endsWith(':VALUE') ? v.emptySecret : v.missingSetting, { name: setting! })}</p></details>}
+    {(ask && x.blocker === null || reply) && <AssistantPanel data-testid="assistant-panel">
     {ask && x.blocker === null && <form onSubmit={e => void send(e)}>{x.provider === 'ANTHROPIC' && <p className="technical-banner">{v.external}</p>}
       <EnterpriseField label={v.question} htmlFor="copilot-question"><textarea id="copilot-question" rows={3} maxLength={x.maxQuestion} value={question} onChange={e => setQuestion(e.target.value)}/></EnterpriseField>
       <p><Button type="submit" disabled={busy || p.disabled || !question.trim()}>{v.ask}</Button>{busy && <> <span role="status">{v.waiting}</span> <Button type="button" variant="outline" onClick={() => { running.current?.abort(); setBusy(false) }}>{v.stop}</Button></>}</p></form>}
@@ -174,5 +176,5 @@ function Copilot({ p, vessel, ask }: { p: Panel; vessel: string | null; ask: boo
       {reply.claims.map((c, i) => <div key={i} data-claim><p className="voyage-text"><bdi>{c.text}</bdi></p>
         <ul className="hr-list" aria-label={v.quoted}>{c.quotes.map((q, n) => <li key={n}><small>{v.quoted} [{q.source + 1}]: <q className="voyage-text"><bdi>{q.text}</bdi></q></small></li>)}</ul></div>)}
       {reply.sources.length > 0 && <><h3>{v.sources}</h3><ol>{reply.sources.map((s, i) => <li key={i}><Button type="button" variant="link" onClick={() => p.go(s.href)}><bdi>{s.title}</bdi></Button> · {ruleWord(v.rules, 'ar_' + s.group)}{s.recordedAt && ` · ${showInstant(language, s.recordedAt, v)}`}</li>)}</ol></>}
-      <p className="technical-note">{fill(v.recordsUsed, { n: reply.recordsUsed })}{reply.recordsLimited && ` ${v.limited}`}</p></section>}</>
+      <p className="technical-note">{fill(v.recordsUsed, { n: reply.recordsUsed })}{reply.recordsLimited && ` ${v.limited}`}</p></section>}</AssistantPanel>}</>
 }

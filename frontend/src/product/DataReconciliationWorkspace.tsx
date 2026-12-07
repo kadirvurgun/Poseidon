@@ -11,6 +11,7 @@ import { send, type Command } from './tug-readiness-api';
 import { decisions, exceptionKinds, reconciliationApi, type ListView, type ReconException, type ReportView } from './data-reconciliation-api';
 import { formatInstant } from '../lib/datetime';
 import { SystemValue } from '../components/CodeLabel';
+import { navigateTo } from './app-navigation';
 
 const copy = localizedCopy('DataReconciliation_tsx_copy');
 type Copy = (typeof copy)[AppLocale];
@@ -36,7 +37,9 @@ function StateBadge({ state, t }: { state: string; t: Copy }) {
 function CountsTable({ counts, t }: { counts: ReportView['report']['counts']; t: Copy }) {
   const rows: [string, number][] = [['source', counts.source], ['accepted', counts.accepted], ['rejected', counts.rejected], ['duplicate', counts.duplicate],
     ['notCommitted', counts.notCommitted], ['missingCritical', counts.missingCritical]];
-  return <table aria-label={t.counts}><tbody>{rows.map(([k, v]) => <tr key={k}><th scope="row">{label(t, 'count_' + k)}</th><td data-count={k}>{v}</td></tr>)}</tbody></table>;
+  // DESIGN-D6-20261206 (IceAktarma "satır hata tablosu"): a non-zero problem count gets a danger line next to its row word; zero stays plain.
+  const problem = (k: string, v: number) => v > 0 && (k === 'rejected' || k === 'missingCritical' || k === 'notCommitted')
+  return <table aria-label={t.counts} className="reconcile-counts"><tbody>{rows.map(([k, v]) => <tr key={k} data-problem={problem(k, v) || undefined}><th scope="row">{label(t, 'count_' + k)}</th><td data-count={k}>{v}</td></tr>)}</tbody></table>;
 }
 
 export function DataReconciliationWorkspace() {
@@ -101,8 +104,9 @@ export function DataReconciliationWorkspace() {
   }, [user, route.vessel]);
   const disabled = busy || offline || !!retained && notice !== 'uncertain';
 
-  return <>
-    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy) window.location.assign(href); }}
+  // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">
+    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy) navigateTo(href); }}
       title={t.title} mainId="data-reconciliation-main"/>
     <main id="data-reconciliation-main" tabIndex={-1} aria-busy={loading || busy}>
       <div className="enterprise-page-heading"><div><p className="enterprise-page-eyebrow">{t.eyebrow}</p><h1>{t.title}</h1></div></div>
@@ -143,7 +147,7 @@ export function DataReconciliationWorkspace() {
         back={() => move(`/app/data-reconciliation/${route.vessel}`)}
         submit={() => { if (decision && authority) void run(reconciliationApi.signOff(route.vessel, view.report, decision, reason.trim(), exceptions, verified, authority), view.report.id); }}/>}
     </main>
-  </>;
+  </div>;
 }
 
 type PanelProps = { view: ReportView; t: Copy; lang: string; disabled: boolean; decision: typeof decisions[number] | ''; setDecision: (d: typeof decisions[number] | '') => void
@@ -164,7 +168,7 @@ function ReportPanel({ view, t, lang, disabled, decision, setDecision, reason, s
     <CountsTable counts={r.counts} t={t}/>
     <h3>{t.batches}</h3>
     <table aria-label={t.batches}><thead><tr><th>{t.category}</th><th>{t.batchState}</th><th>{t.count_source}</th><th>{t.count_accepted}</th><th>{t.count_rejected}</th><th>{t.count_duplicate}</th></tr></thead>
-      <tbody>{r.batches.map(b => <tr key={b.batchId}><td>{label(t, 'category_' + b.category)}</td><td>{label(t, 'batch_' + b.state)}</td><td>{b.sourceRows}</td><td>{b.acceptedRows}</td>
+      <tbody>{r.batches.map(b => <tr key={b.batchId} data-problem={b.rejectedRows > 0 || undefined}><td>{label(t, 'category_' + b.category)}</td><td>{label(t, 'batch_' + b.state)}</td><td>{b.sourceRows}</td><td>{b.acceptedRows}</td>
         <td>{b.rejectedRows}</td><td>{b.duplicateRows}</td></tr>)}</tbody></table>
     <h3>{t.missingCritical}</h3>
     {r.missingCritical.length === 0 ? <p>{t.noMissing}</p> : <ul>{r.missingCritical.map(m => <li key={`${m.targetId}/${m.field}`} data-reason={m.reason}>

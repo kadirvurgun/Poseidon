@@ -12,6 +12,7 @@ import { closeOutcomes, regulatoryReviewApi, reviewAuthorities, reviewOwnerRoles
   type ReviewList, type ReviewScope, type ReviewVerdict } from './regulatory-review-api'
 import { SystemValue } from '../components/CodeLabel'
 import { problemText } from './request-problem'
+import { navigateTo } from './app-navigation';
 
 // S11 WP-C DEV-073 (pilot regulatory SME review) and DEV-093 (tug source/applicability review). Ship/Tug tabs, the source
 // ownership matrix and the open-item count (red while any open item is untracked, amber while items stay open). A confirmed
@@ -54,7 +55,7 @@ export function RegulatoryReviewWorkspace() {
   }, [])
   const move = useCallback((href: string) => {
     if (retained || busy) return
-    if (!/^\/app\/regulatory-review(?:\/|\?|$)/.test(href)) { window.location.assign(href); return }
+    if (!/^\/app\/regulatory-review(?:\/|\?|$)/.test(href)) { navigateTo(href); return }
     history.pushState(null, '', href); setRoute(readReviewRoute(window.location.href)); setNotice(''); setReload(n => n + 1)
   }, [retained, busy])
   useEffect(() => {

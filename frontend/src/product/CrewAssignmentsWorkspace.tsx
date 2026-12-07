@@ -8,8 +8,12 @@ import { session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
 import { assignmentKinds, eventKinds, hrApi, hrCommand, type Assignment, type Employment, type HrWorkspace } from './hr-api'
+import { monogram } from '../components/cards/cards-copy'
+import { EntityCard } from '../components/cards/entity-card'
+import '../components/cards/cards.css'
 import { Changes, companyName, Facts, HrForm, HrNotice, HrState, hrCopy, options, PersonName, positionName, reasonField, showTime, StateBadge, useHrCommand, useHrData, value,
   vesselName, type HrCopy, type Run } from './hr-shared'
+import { navigateTo } from './app-navigation';
 
 // SCREENS-HR "Atama ve giriş/çıkış" (13.05 crew-assignments; 52.01 paragraph:404-418, P5201-D17). Plan and actual facts are
 // separate: an accepted check-in is a time fact only, never eligibility, safe manning or proof of being on board.
@@ -41,7 +45,7 @@ export function CrewAssignmentsWorkspace() {
   }, [refresh])
   const move = useCallback((href: string) => {
     if (busy) return
-    if (!/^\/app\/crew-assignments(?:\/|\?|$)/.test(href)) { window.location.assign(href); return }
+    if (!/^\/app\/crew-assignments(?:\/|\?|$)/.test(href)) { navigateTo(href); return }
     clear(); go(href)
   }, [busy, clear, go])
   const head = useHrData(`ws:${reload}`, async signal => { setUser(await readSession(signal)); return hrApi.workspace(signal) })
@@ -85,7 +89,7 @@ function AssignmentList({ ctx, vesselId }: { ctx: Ctx; vesselId: string }) {
   return <section aria-label={t.assignments}><h2>{t.assignments}</h2>
     {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
     {data.items.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{data.items.map(a => <li key={a.id} data-assignment={a.id}>
-      <Button type="button" variant="link" onClick={() => go(`${base}/${a.id}`)}><PersonName t={t} person={a.person}/> · {positionName(ws, t, a.positionId)}</Button>{' '}
+      <span className="entity-avatar" aria-hidden="true">{monogram(a.person?.displayName)}</span><Button type="button" variant="link" onClick={() => go(`${base}/${a.id}`)}><PersonName t={t} person={a.person}/> · {positionName(ws, t, a.positionId)}</Button>{' '}
       <StateBadge t={t} state={a.plan.state}/> <StateBadge t={t} state={a.actual.status}/>
       <p>{t.plan}: {showTime(language, a.plan.plannedFrom, a.plan.plannedZoneId, t)} – {showTime(language, a.plan.plannedTo, a.plan.plannedZoneId, t)}</p>
       <p>{t.actual}: {showTime(language, a.actual.actualFrom, a.plan.plannedZoneId, t)} – {showTime(language, a.actual.actualTo, a.plan.plannedZoneId, t)}
@@ -128,11 +132,12 @@ function AssignmentCard({ ctx, id }: { ctx: Ctx; id: string }) {
   if (!a) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
   const zone = a.plan.plannedZoneId
   const status = (targetState: string, reason: string | null) => void run(hrCommand('POST', `assignments/${id}/status`, { expectedVersion: a.version, targetState, reason }))
-  return <article aria-label={t.assignment}>
-    <h2><PersonName t={t} person={a.person}/> · {a.kind === 'Shore' ? t.v_Shore : vesselName(ws, t, a.vesselId)}</h2>
-    <EnterpriseActions align="start">
+  // DESIGN-WAVE3-20261206 (PersonelKarti.dc.html): the assignment as a person card; plan and actual stay below in the same order.
+  return <EntityCard aria-label={t.assignment} monogram={monogram(a.person?.displayName)} title={<><PersonName t={t} person={a.person}/> · {a.kind === 'Shore' ? t.v_Shore : vesselName(ws, t, a.vesselId)}</>}
+    meta={positionName(ws, t, a.positionId)} badges={<><StateBadge t={t} state={a.plan.state}/> <StateBadge t={t} state={a.actual.status}/></>}
+    actions={<>
       {can.personRead && <Button variant="outline" onClick={() => go(`/app/people-workspace/${a.personId}`)}>{t.personCard}</Button>}
-      {can.employmentRead && can.personRead && <Button variant="outline" onClick={() => go(`/app/people-workspace/employment/${a.employmentId}`)}>{t.employment}</Button>}</EnterpriseActions>
+      {can.employmentRead && can.personRead && <Button variant="outline" onClick={() => go(`/app/people-workspace/employment/${a.employmentId}`)}>{t.employment}</Button>}</>}>
     <Facts items={[[t.f_kind, value(t, a.kind)], [t.f_positionId, positionName(ws, t, a.positionId)], [t.f_legalEntityId, companyName(ws, a.legalEntityId)]]}/>
     <section aria-label={t.plan}><h3>{t.plan} <StateBadge t={t} state={a.plan.state}/></h3>
       <Facts items={[[t.f_plannedFrom, showTime(language, a.plan.plannedFrom, zone, t)], [t.f_plannedTo, showTime(language, a.plan.plannedTo, zone, t)], [t.approvedAt, showTime(language, a.plan.approvedAt, zone, t)]]}/>
@@ -146,7 +151,7 @@ function AssignmentCard({ ctx, id }: { ctx: Ctx; id: string }) {
     <section aria-label={t.notConnected}><h3>{t.notConnected}</h3><p data-state="unknown">{t.notConnectedHint}</p>
       {a.vesselId && <a href={`/app/training-position-matrix/${a.vesselId}`}>{t.openCompetence}</a>}</section>
     <Changes t={t} language={language} changes={a.stateChanges}/>
-  </article>
+  </EntityCard>
 }
 
 function Actual({ ctx, a }: { ctx: Ctx; a: Assignment }) {

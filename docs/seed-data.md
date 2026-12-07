@@ -442,3 +442,12 @@ proposal, so it cannot be sent as it is). No submission, evaluation, score, bene
 seeded: each of them is a record of a person. `CompanyRuleFixtures` adds one unapproved FICTIONAL draft each of `IDEA_EVALUATION_METHOD` (three
 criteria, anonymous sending allowed) and `RISK_REVIEW_INTERVAL` (hot work and enclosed space 180 days, maintenance 365 days); nothing can be
 evaluated and no review date exists until a second account approves them. Add-missing only.
+
+## HR-PARTIAL-SCREENS — position catalog, training plan item, qualification review (`hr.PositionDefinitions`, `hr.TrainingPlanItems`, `hr.QualificationReviews`), opt-in
+
+`HrTalentFixtures` is loaded only with `--demo-fixtures`. Per seeded tenant it adds one FICTIONAL catalog position `FIC-DECK-RATING` (Active,
+revision 1 `Create`, no certificate or competence reference: the company enters its own). When the tenant already has a person, it adds one
+FICTIONAL training plan item in **Planned** (no due date, no planned date, no provider, `Manual`, one `Create` event) and one FICTIONAL
+qualification review in **Open** (no decision). No completion, verification, fitness-for-duty statement, review decision, evidence reference or
+vessel position link is seeded: each of them is a record of a person. Deterministic ids; add-missing only, operator edits are kept. Real-PostgreSQL
+execution of the fixture is DEFERRED to the bundle gate (CI).

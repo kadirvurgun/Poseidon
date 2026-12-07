@@ -11,6 +11,7 @@ import { send, type Command } from './tug-readiness-api'
 import { uatApi, uatOutcomes, uatScopes, uatSeverities, type GateState, type UatCatalog, type UatFinding, type UatRunDetail, type UatScope, type UatSummary } from './pilot-gate-api'
 import { SystemValue } from '../components/CodeLabel'
 import { problemText } from './request-problem'
+import { navigateTo } from './app-navigation';
 
 // S11 WP-D DEV-074 (ship) / DEV-094 (tug) role UAT records. Facilitators record participant outcomes and findings;
 // another human attests a run. The summary compares human evidence to the human-agreed threshold; it is never a UAT
@@ -100,7 +101,7 @@ export function UatWorkspace() {
   }, [refresh])
   const move = useCallback((href: string) => {
     if (cmd.retained || cmd.busy) return
-    if (!/^\/app\/role-uat(?:\/|\?|$)/.test(href)) { window.location.assign(href); return }
+    if (!/^\/app\/role-uat(?:\/|\?|$)/.test(href)) { navigateTo(href); return }
     history.pushState(null, '', href); setRoute(readUatRoute(window.location.href)); cmd.clear(); refresh()
   }, [cmd, refresh])
   useEffect(() => {

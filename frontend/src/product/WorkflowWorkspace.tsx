@@ -14,11 +14,12 @@ import { utc } from './safety-screens-view'
 import { name, word } from './technical-screens-view'
 import { decodeDefinition, decodeRun, definitionPath, subjectGroups, workflowApi, type Content, type Definition, type ModuleStep, type Options, type Page, type Run, type Sample, type StepView, type Subject } from './workflow-api'
 import { SimulationForm, WorkflowCreate, WorkflowEditor } from './WorkflowForms'
-import { Runs, RunDetail, SettingDetail, SettingEditor, Settings, Tasks, type Send } from './WorkflowRuns'
+import { Runs, RunDetail, SettingDetail, SettingEditor, Settings, Tasks, WorkflowFlowDiagram, type Send } from './WorkflowRuns'
 import { decodeSetting, decodeWorkflowRun, settingPath, workflowRunApi, type MyTasks, type RunPage, type Setting, type SettingList, type StartOption, type WorkflowRun } from './workflow-run-api'
 import { blockerText, conditionText, missingText, nodeById, nodeName, refusalText, resultName, ruleText, stepName, subjectName, waitingState, wayName, workflowCopyOf, type WorkflowCopy } from './workflow-view'
 import './risk-workspace.css'
 import { SystemValue } from '../components/CodeLabel'
+import { navigateTo } from './app-navigation';
 
 // workflow-engine; 13.02 paragraph:111 and 54.03 Rev4. The decisions that the modules take today, the records that wait for them, and written
 // definitions with the life draft, review by another person, publication, new version, retirement. The settings, the runs and the tasks are in
@@ -41,7 +42,7 @@ export function WorkflowWorkspace() {
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (/^\/app\/workflow-engine(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readWorkflowRoute(window.location)) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <Surface key={`${route.tab} ${route.id}`} route={route} language={language} onLanguage={setLanguage} go={navigate}/>
 }
@@ -95,7 +96,8 @@ function Surface({ route: { tab, id, invalid }, language, onLanguage, go }: { ro
   const command: Command = (method, suffix, body) => void execute(freezeRiskCommand(method, definitionPath + suffix, body, id ?? ''), null)
   const send: Send = (method, path, body, back) => void execute(freezeRiskCommand(method, path, body, id ?? ''), back)
   const locked = busy || offline, close = () => setForm(null), why = refusalText(issue.code, x), { page, options, record, steps, settings, setting, runs, run, tasks } = loaded ?? {}, shared = { x, busy: locked, send, go }
-  return <>
+  // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={onLanguage} onNavigate={go} title={x.title} mainId="workflow-main"/>
     <main id="workflow-main" tabIndex={-1} className="risk-workspace" data-testid="workflow-engine">
       <EnterprisePageHeader eyebrow={x.eyebrow} title={x.title} description={<span className="risk-gate-notice">{w.notice}</span>} actions={options && !form && !offline ? <Button onClick={() => setForm('create')}>{w.newDefinition}</Button> : undefined}/>
@@ -124,7 +126,7 @@ function Surface({ route: { tab, id, invalid }, language, onLanguage, go }: { ro
                   <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></EnterpriseActions>}</section>
               {record && <Detail key={`${record.id}:${record.version}`} record={record} user={loaded.user} x={x} busy={locked} command={command} go={go} onEdit={() => setForm('edit')}/>}</div>}</>}
     </main>
-  </>
+  </div>
 }
 
 function StepsView({ view, x, go }: { view: StepView; x: WorkflowCopy; go: (href: string) => void }) {
@@ -185,6 +187,7 @@ function Detail({ record: d, user, x, busy, command, go, onEdit }: { record: Def
 function ContentView({ content: c, record, x }: { content: Content; record: Definition; x: WorkflowCopy }) {
   const { w } = x, none = x.t.notSet
   return <><dl className="risk-facts"><dt>{x.i.name}</dt><dd>{c.name ?? none}</dd><dt>{w.risk}</dt><dd>{c.risk ? x.riskLevels[c.risk] : none}</dd><dt>{x.e.owner}</dt><dd>{c.ownerId ? personName(c.ownerId, record.people, x) : none}</dd><dt>{x.notes}</dt><dd>{c.notes ?? none}</dd></dl>
+    <WorkflowFlowDiagram content={c} x={x}/>
     <h4>{w.steps}</h4>{!c.nodes.length ? <p>{x.r.empty}</p> : <ol>{c.nodes.map(n => <li key={n.id} data-node={n.id}><strong>{nodeName(n, x)}</strong> · {n.kind !== 'APPROVAL' ? word(w, 'k_', n.kind) : n.step !== null ? `${w.moduleStep}: ${stepName(n.step, x)}` : w.k_APPROVAL}
       {n.kind === 'END' && <> · {n.result ? x.ends[n.result] : none}</>}
       {n.kind === 'APPROVAL' && n.step === null && <><br/><small>{w.people}: {n.people ?? none} · {w.voteMode}: {n.voteMode ? word(w, 'v_', n.voteMode) : none}{n.quorum !== null && ` (${n.quorum})`} · {w.named}: {n.named.map(p => personName(p, record.people, x)).join('; ') || none}</small></>}

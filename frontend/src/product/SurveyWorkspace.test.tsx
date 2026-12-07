@@ -58,3 +58,16 @@ describe('DEV-112 planner view', () => {
     expect(screen.queryByText('Fictional One')).not.toBeInTheDocument()
   })
 })
+
+// DESIGN-D5-20261206 (Takvim.dc.html): the declared windows on one axis; an undeclared window has no bar and is never green.
+describe('DESIGN-D5 survey window lane', () => {
+  afterEach(() => vi.restoreAllMocks())
+  it('draws declared windows with their server state and lists an undeclared window as date unknown', async () => {
+    vi.spyOn(surveyApi, 'planner').mockResolvedValue(planner())
+    render(<PlannerView online t={surveyCopy.en} onOpen={() => undefined}/>)
+    const lane = await screen.findByTestId('survey-lane')
+    expect(lane.querySelector('.time-lane-bar[data-tone="info"]')).not.toBeNull()
+    expect(lane.querySelector('.time-lane-chip[data-tone="unknown"]')).not.toBeNull()
+    expect(lane.querySelector('[data-tone="success"]')).toBeNull()
+  })
+})

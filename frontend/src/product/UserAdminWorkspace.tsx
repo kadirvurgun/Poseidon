@@ -3,6 +3,9 @@ import { localizedCopy, localizedText } from '../i18n/messages'
 import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
+import { fillText, useManageCopy } from '../components/manage'
+import { DataTable } from '../components/patterns/DataTable'
+import { StepProgress, type StepState } from '../components/patterns/StepProgress'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
 import { ApiError, session as readSession, type Session } from './api'
@@ -14,6 +17,7 @@ import { bundleCodes, decodeInvitationIssue, invitationLink, localToIso, plausib
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { problemText } from './request-problem'
+import { navigateTo } from './app-navigation';
 
 // USER-ADMIN-01 "Kullanıcılar ve yetkiler" (13.03 §9 paragraph:102-106). Server authority only: the page renders
 // nothing about permissions until the membership catalog read succeeds, never grants in the browser, and keeps the
@@ -134,7 +138,7 @@ export function UserAdminWorkspace() {
   }, [refresh])
   const move = useCallback((href: string) => {
     if (cmd.busy) return
-    if (!/^\/app\/user-admin(?:\/|\?|$)/.test(href)) { window.location.assign(href); return }
+    if (!/^\/app\/user-admin(?:\/|\?|$)/.test(href)) { navigateTo(href); return }
     clear(); go(href)
   }, [cmd.busy, clear, go])
   useEffect(() => {
@@ -167,6 +171,7 @@ export function UserAdminWorkspace() {
   return <div className="product-shell enterprise-shell user-admin-workspace">
     <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="user-admin-main"/>
     <main id="user-admin-main" tabIndex={-1} aria-busy={loading || cmd.busy} data-testid="user-admin">
+      <>
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span>{t.boundary}</span>}
         actions={<EnterpriseActions>
           {route.view !== 'list' && <Button variant="outline" disabled={cmd.busy} onClick={() => move(base)}>{t.back}</Button>}
@@ -188,6 +193,7 @@ export function UserAdminWorkspace() {
       {!loading && !error && catalog && route.view === 'detail' && access &&
         <MemberDetail t={t} catalog={catalog} access={access} delegations={delegations} active={active} disabled={disabled} run={cmd.run} open={id => move(`${base}/${id}`)}
           issued={issued?.membershipId === access.membership.id ? issued : null} deliveryConfigured={settings?.deliveryConfigured ?? false}/>}
+      </>
     </main>
   </div>
 }
@@ -248,7 +254,7 @@ function MemberBadges({ t, m }: { t: Copy; m: MemberSummary }) {
 
 function MemberList({ t, catalog, page, query, open, filter }: { t: Copy; catalog: Catalog; page: MemberPage; query: ListQuery; open: (id: string) => void
   filter: (q: ListQuery) => void }) {
-  const [q, setQ] = useState(query.q), [status, setStatus] = useState(query.status), [bundle, setBundle] = useState(query.bundle)
+  const [q, setQ] = useState(query.q), [status, setStatus] = useState(query.status), [bundle, setBundle] = useState(query.bundle), mc = useManageCopy()
   return <>
     <form role="search" aria-label={t.search} className="user-admin-filters" onSubmit={e => { e.preventDefault(); filter({ q, status, bundle, offset: 0 }) }}>
       <label htmlFor="ua-q">{t.search}</label>
@@ -265,12 +271,17 @@ function MemberList({ t, catalog, page, query, open, filter }: { t: Copy; catalo
     <section aria-label={t.members}>
       <h2>{t.members} <small>· {t.total}: <span data-count="total">{page.total}</span></small></h2>
       {page.items.length === 0 ? <p data-state="empty">{t.empty}</p> :
-        <ul className="user-admin-members">{page.items.map(m => <li key={m.id} data-member={m.id}>
-          <Button type="button" variant="link" onClick={() => open(m.id)}>{t.account} <bdi dir="ltr"><SystemValue value={shortId(m.accountId)}/></bdi></Button>{' '}
-          <MemberBadges t={t} m={m}/>
-          <p>{m.bundles.length > 0 ? m.bundles.map(b => bundleLabel(t, b)).join(', ') : t.none} · {t.permissionCount}: {m.permissionCount} · {t.vesselCount}: {m.vesselGrantCount}
-            {m.tenantWideRead && <> · {t.tenantWideRead}</>}{m.tenantWideManage && <> · {t.tenantWideManage}</>}</p>
-        </li>)}</ul>}
+        // DESIGN-D6-20261206 (Kullanicilar): the member table. Only server facts: no name, e-mail, last sign-in or MFA state is held here.
+        <DataTable id="user-admin-members" label={t.members}><table className="user-admin-table">
+          <thead><tr><th scope="col">{t.account}</th><th scope="col">{t.bundle}</th><th scope="col">{mc.colScope}</th><th scope="col">{t.status}</th><th scope="col">{t.permissionCount}</th></tr></thead>
+          <tbody>{page.items.map(m => <tr key={m.id} data-member={m.id}>
+            <th scope="row"><Button type="button" variant="link" onClick={() => open(m.id)}>{t.account} <bdi dir="ltr"><SystemValue value={shortId(m.accountId)}/></bdi></Button></th>
+            <td data-label={t.bundle}>{m.bundles.length > 0 ? m.bundles.map(b => bundleLabel(t, b)).join(', ') : t.none}</td>
+            <td data-label={mc.colScope}>{m.tenantWideManage ? t.tenantWideManage : m.tenantWideRead ? t.tenantWideRead : m.vesselGrantCount > 0 ? fillText(mc.scopeVessels, { count: m.vesselGrantCount }) : mc.scopeNone}
+              {(m.tenantWideRead || m.tenantWideManage) && m.vesselGrantCount > 0 && <><br/><small>{t.vesselCount}: {m.vesselGrantCount}</small></>}</td>
+            <td data-label={t.status}><MemberBadges t={t} m={m}/></td>
+            <td data-label={t.permissionCount}>{m.permissionCount}</td>
+          </tr>)}</tbody></table></DataTable>}
       <EnterpriseActions align="start" aria-label={t.members}>
         <Button type="button" variant="outline" disabled={page.offset === 0} onClick={() => filter({ ...query, offset: Math.max(0, page.offset - page.limit) })}>{t.previous}</Button>
         <Button type="button" variant="outline" disabled={!page.hasMore} onClick={() => filter({ ...query, offset: page.offset + page.limit })}>{t.next}</Button>
@@ -355,6 +366,7 @@ function CreateForm({ t, catalog, disabled, run, deliveryConfigured }: { t: Copy
   return <form aria-label={t.create} className="user-admin-form" onSubmit={e => { e.preventDefault()
     if (ok && !disabled) void run(userAdminApi.create(issuer.trim(), subject.trim() || null, { ...grant, vesselGrants: sortedGrants(grant.vesselGrants) }, email.trim() || null)) }}>
     <h2>{t.create}</h2>
+    <InviteFlow stage="details"/>
     <p role="note">{t.idpNote}</p>
     <p role="note">{t.invitationNote}</p>
     <label htmlFor="ua-issuer">{t.issuer}</label>
@@ -366,6 +378,16 @@ function CreateForm({ t, catalog, disabled, run, deliveryConfigured }: { t: Copy
     <GrantFields t={t} catalog={catalog} value={grant} onChange={setGrant} prefix="ua-new"/>
     <EnterpriseActions layout="form" aria-label={t.create}><Button type="submit" disabled={disabled || !ok}>{t.create}</Button></EnterpriseActions>
   </form>
+}
+
+// DESIGN-D6-20261206 (Kullanicilar "davet akışı"): account and roles → one-time link → the person accepts with their own identity provider.
+// Expired, revoked or superseded invitations stop at the link step (blocked); acceptance is never assumed.
+function InviteFlow({ stage }: { stage: 'details' | 'link' | 'accepted' | 'stopped' }) {
+  const mc = useManageCopy()
+  const state = (step: number): StepState => stage === 'accepted' ? 'done' : stage === 'details' ? (step === 0 ? 'current' : 'todo')
+    : step === 0 ? 'done' : step === 1 ? (stage === 'stopped' ? 'blocked' : 'current') : 'todo'
+  return <StepProgress label={mc.inviteFlow} showBar={false} steps={[{ key: 'details', label: mc.inviteDetails, state: state(0) }, { key: 'link', label: mc.inviteLink, state: state(1) },
+    { key: 'accept', label: mc.inviteAccept, state: state(2) }]}/>
 }
 
 function Section({ label, children }: { label: string; children: ReactNode }) { return <section aria-label={label}><h3>{label}</h3>{children}</section> }
@@ -382,6 +404,7 @@ function InvitationPanel({ t, m, issued, canManage, disabled, run, deliveryConfi
     try { await navigator.clipboard.writeText(issued.link); setCopied('copied') } catch { setCopied('failed') }
   }
   return <Section label={t.invitation}>
+    <InviteFlow stage={m.invitationState === 'Accepted' ? 'accepted' : m.invitationState === 'Pending' ? 'link' : 'stopped'}/>
     <p data-invitation-state={m.invitationState}>{word(t, 'invitation_' + m.invitationState)}
       {m.invitationExpiresAt && m.status === 'Invited' && <> · {t.invitationExpires} <DateTimeText value={m.invitationExpiresAt}/></>}
       {m.invitationSubjectExpected && <> · {t.invitationSubjectBound}</>}</p>

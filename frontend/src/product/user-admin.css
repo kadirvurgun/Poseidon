@@ -16,3 +16,6 @@
 @media (max-width: 30rem) {
   .user-admin-facts { grid-template-columns: minmax(0, 1fr); }
 }
+/* DESIGN-D6-20261206 (Kullanicilar): member table; the account cell stays on one line. */
+.user-admin-table th[scope="row"] button { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+.user-admin-table td[data-label] { overflow-wrap: break-word; }

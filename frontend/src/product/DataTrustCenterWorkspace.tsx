@@ -10,6 +10,7 @@ import { assuranceApi, signalKinds, type TrustItem, type TrustPage } from './ass
 import './tug.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
+import { navigateTo } from './app-navigation';
 
 // S10 WP-A DEV-065 / T-S10-002 (route data-trust-center). Shows missing / stale / conflicting / unverified / orphan
 // signals with source, provenance and freshness. Presentation only: there is no green or "ready" state on this screen;
@@ -56,7 +57,7 @@ export function DataTrustCenterWorkspace() {
   const go = (vessel: string, offset = 0) => { history.pushState(null, '', routeHref(vessel, offset)); setRoute(dataTrustRoute(window.location.href)); };
   const stale = now - loadedAt > 15 * 60000;
   return <div className="product-shell enterprise-shell tug-workspace data-trust">
-    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={h => window.location.assign(h)} title={t.title} mainId="data-trust-main"/>
+    <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={h => navigateTo(h)} title={t.title} mainId="data-trust-main"/>
     <main id="data-trust-main" tabIndex={-1} aria-busy={loading} data-testid="data-trust">
       <div className="enterprise-page-heading"><div><h1>{t.title}</h1></div></div>
       <p className="tug-planning-boundary">{t.boundary}</p>

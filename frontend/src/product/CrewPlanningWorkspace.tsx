@@ -16,6 +16,7 @@ import { Fatigue, Watchkeeping } from './CrewDutyViews'
 import { CrewEligibilityView, EmergencyRolesView, OcimfView, RotationView } from './CrewReadinessViews'
 import { CrewCompetenceOverview } from './CrewCompetenceOverview'
 import './hr.css'
+import { navigateTo } from './app-navigation';
 
 // SCREENS-CREW: shell of the 13.05 crew and competence screens. The address holds only the screen, the vessel or record id and dates.
 // The server evaluates every reason; no screen here approves a person, gives a fitness result or ranks people.
@@ -48,7 +49,7 @@ export function CrewPlanningWorkspace({ screen }: { screen: CrewPlanningKey }) {
   const move = useCallback((href: string) => {
     if (busy) return
     const path = href.split('?')[0]
-    if (path !== base && !path.startsWith(base + '/')) { window.location.assign(href); return }
+    if (path !== base && !path.startsWith(base + '/')) { navigateTo(href); return }
     clear(); go(href)
   }, [base, busy, clear, go])
   const head = useHrData(`session:${attempt}`, async signal => { const s = await readSession(signal); setUser(s); return s })

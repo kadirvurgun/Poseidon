@@ -245,6 +245,7 @@ public sealed partial class DirectoryWorkspaceTests
         "hr.leave.read", "hr.leave.write", "hr.leave.approve", "hr.leave.cancel.approve", "hr.leave.type.write", "hr.leave.type.approve", "hr.leave.balance.write", "hr.leave.balance.approve", "hr.leave.calendar.read",
         "hr.contract.document.read", "hr.shift.self", "hr.person.account.write", "hr.person.account.approve", "hr.rule.read", "hr.rule.write", "hr.rule.approve", "hr.shift.template.read", "hr.shift.template.write", "hr.shift.template.approve", "hr.shift.roster.read", "hr.shift.roster.write", "hr.shift.roster.approve", "hr.shift.attendance.read", "hr.shift.attendance.capture", "hr.shift.attendance.verify",
         "hr.absence.read", "hr.absence.capture", "hr.absence.verify", 
+        "hr.position.read", "hr.position.write", "training.read", "training.plan", "training.record", "training.verify", "hr.qualification.read", "hr.qualification.write", "hr.qualification.decide", "hr.dashboard.read",
         "hr.contract.read", "hr.contract.write", "hr.contract.verify", "hr.contract.activate", "hr.contract.type.write", "hr.contract.type.approve", "hr.transfer.read", "hr.transfer.write", "hr.transfer.approve",
         "hr.actual.record", "hr.assignment.approve", "hr.assignment.read", "hr.assignment.write", "hr.employment.approve",
         "hr.employment.read", "hr.employment.write", "hr.legal_entity.identifier.read", "hr.legal_entity.read",

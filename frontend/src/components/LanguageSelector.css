@@ -1,6 +1,6 @@
 .language-selector { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; min-inline-size: 0; max-inline-size: 100%; }
 .language-selector-control { position: relative; display: flex; align-items: center; gap: .5rem; min-inline-size: 0; max-inline-size: 100%; }
-.language-selector-control > svg { position: absolute; inset-inline-start: .625rem; inline-size: 1rem; block-size: 1rem; pointer-events: none; color: var(--muted-foreground); }
+.language-selector-control > svg { position: absolute; z-index: 1; inset-inline-start: .625rem; inset-block-start: 50%; transform: translateY(-50%); margin: 0; inline-size: 1rem; block-size: 1rem; pointer-events: none; color: var(--muted-foreground); }
 /* N6: shell rules such as `.enterprise-shell select` / `.tug-workspace select` (same 0,1,1 specificity, loaded later) reset the
    inline-start padding, so the globe icon overlapped the language name. The `.language-selector > .language-selector-control > select`
    chain (0,2,1) keeps room for the icon in every shell. */

@@ -106,6 +106,18 @@ describe('screens', () => {
     expect(writes()[0].url).toContain(`hse/permits/${permitId}/gas-readings?vesselId=${techVessel}`)
     expect(body).toMatchObject({ expectedVersion: 9, o2: 18, lel: 0, h2s: null, co: null, location: 'FICTIONAL tank top', device: 'FICTIONAL meter', calibrationDueOn: null })
   })
+  it('DESIGN-D6 tablet gas layout: inside the limit is information, never green; unmeasured and unknown limits stay unknown', async () => {
+    open(`/app/ptw-gas-check?vessel=${techVessel}&permit=${permitId}`, permit({ actions: [] })); const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('O₂'), '20.9'); await user.type(screen.getByLabelText('CO'), '40')
+    const tile = (key: string) => document.querySelector(`[data-gas="${key}"]`)!
+    expect(document.querySelector('.ptw-gas')).toHaveAttribute('data-layout', 'tablet')
+    expect(tile('o2').querySelector('[data-reading]')).toHaveAttribute('data-reading', 'inside')
+    expect(tile('o2').querySelector('[data-reading]')).toHaveAttribute('data-tone', 'info')
+    expect(tile('co').querySelector('[data-reading]')).toHaveAttribute('data-reading', 'outside')
+    expect(tile('h2s').querySelector('[data-reading]')).toHaveAttribute('data-reading', 'missing')
+    expect(document.querySelector('.ptw-gas-grid [data-tone="success"]')).toBeNull()
+    expect(tile('o2').querySelector('.range-meter')).not.toBeNull()
+  })
   it('isolation offers only the server actions and says another person verifies', async () => {
     const writes = open(`/app/ptw-isolation?vessel=${techVessel}&permit=${permitId}`, permit({ actions: [],
       isolations: [{ id: id(90), description: 'FICTIONAL breaker 3', method: 'FICTIONAL lock 12', state: 'APPLIED', appliedByYou: true, appliedAt: at, verifiedByYou: false, verifiedAt: null, removedAt: null, actions: [] },
@@ -119,5 +131,26 @@ describe('screens', () => {
     expect(await screen.findByText('Submission is blocked until these are entered:')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled()
+  })
+})
+
+// DESIGN-D2-20261206: register in the shared DataTable; step progress keeps the open screen and the server stage apart.
+describe('design patterns (D2)', () => {
+  it('shows the register in the record table with filter chips and the permit tile', async () => {
+    open(`/app/ptw-center?vessel=${techVessel}&stage=APPROVAL`, permit())
+    const region = await screen.findByRole('region', { name: 'Permit register (scrollable table)' })
+    expect(region.firstElementChild?.tagName).toBe('TABLE')
+    expect(within(region).getByRole('button', { name: 'FICTIONAL-PTW-1' }).closest('td')?.querySelector('.record-type-tile')).toHaveAttribute('aria-hidden', 'true')
+    const chips = screen.getByRole('list', { name: 'Active filters' })
+    expect(within(chips).getByRole('button', { name: /Remove filter Stage/ })).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'Row density' })).toBeInTheDocument()
+  })
+  it('marks the record stage as the current step and the open screen as the page, never a later step as done', async () => {
+    open(`/app/ptw-gas-check?vessel=${techVessel}&permit=${permitId}`, permit())
+    const nav = await screen.findByRole('navigation', { name: /steps/i })
+    const items = within(nav).getAllByRole('listitem')
+    expect(items.map(i => i.getAttribute('data-state'))).toEqual(['done', 'done', 'done', 'done', 'current', 'todo'])
+    expect(items[4]).toHaveAttribute('aria-current', 'step')
+    expect(within(items[3]).getByRole('button')).toHaveAttribute('aria-current', 'page')
   })
 })

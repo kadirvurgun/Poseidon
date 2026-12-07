@@ -7,6 +7,7 @@ import { EnterpriseChrome } from './EnterpriseChrome'
 import { EnterprisePageHeader } from './EnterprisePatterns'
 import { ApiError, session as readSession, type Session } from './api'
 import './config-reports.css'
+import { navigateTo } from './app-navigation';
 
 // v6 configuration screens (Parametreler, Ayarlar, Raporlar, Kullanicilar designs): one frame with a header block, the tab row of the
 // screen family and the shared loading / error / offline / denied states.
@@ -31,7 +32,7 @@ export function useConfigLocation(prefixes: readonly string[]): [string, (href: 
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (prefixes.some(p => target === p || target.startsWith(p + '/') || target.startsWith(p + '?'))) { window.history.pushState(null, '', target); setHref(target) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [prefixes])
   return [href, navigate]
 }
@@ -40,6 +41,7 @@ export type ConfigTab = { href: string; label: string; current: boolean; badge?:
 export type ConfigView = { user: Session; t: ConfigCopy; language: Locale; offline: boolean; reload: () => void }
 
 // `load` must be stable for the same request (useCallback); a changed loader discards the previous result.
+// `settings` (DESIGN-D6-20261206, Ayarlar): the settings item of this screen; the settings sub-menu is then shown on the left.
 export function ConfigShell<T>({ titleKey, description, tabs, load, onNavigate, actions, children }: {
   titleKey: string; description: (t: ConfigCopy) => ReactNode; tabs: (t: ConfigCopy) => ConfigTab[]; load: (signal: AbortSignal) => Promise<T>; onNavigate: (href: string) => void
   actions?: (data: T, view: ConfigView) => ReactNode; children: (data: T, view: ConfigView) => ReactNode
@@ -73,7 +75,7 @@ export function ConfigShell<T>({ titleKey, description, tabs, load, onNavigate, 
   const tabList = tabs(t)
   return <div className="product-shell enterprise-shell config-workspace">
     <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={onNavigate} title={title} mainId="config-main"/>
-    <main id="config-main" tabIndex={-1}>
+    <main id="config-main" tabIndex={-1}><>
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={description(t)}
         actions={current?.data !== undefined && view && actions ? actions(current.data as T, view) : undefined}/>
       {tabList.length > 1 && <nav className="config-tabs" aria-label={t.sections}>{tabList.map(tab => <a key={tab.href} href={tab.href} aria-current={tab.current ? 'page' : undefined}
@@ -84,7 +86,7 @@ export function ConfigShell<T>({ titleKey, description, tabs, load, onNavigate, 
             title={current.error.status === 403 ? t.denied : current.error.status === 404 ? t.notFound : t.error} supportCode={current.error.correlationId}
             actions={<Button variant="outline" onClick={reload}>{t.retry}</Button>}/>
         : view && children(current.data as T, view)}
-    </main>
+    </></main>
   </div>
 }
 

@@ -17,7 +17,8 @@ import { IndustryAssuranceWorkspace } from './product/IndustryAssuranceWorkspace
 import { TechnicalWorkspace } from './product/TechnicalWorkspace';
 import { CrewWorkspace } from './product/CrewWorkspace';
 import { CrewComplianceWorkspace } from './product/CrewComplianceWorkspace';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { useAppLocation } from './product/app-navigation';
 import { getSystemStatus } from './api';
 import { AgentsDashboard } from './agents/AgentsDashboard';
 import { ProductApp } from './product/ProductApp';
@@ -41,6 +42,7 @@ import { ManagementReviewWorkspace } from './product/ManagementReviewWorkspace';
 import { RecommendationInboxWorkspace } from './product/RecommendationInboxWorkspace';
 import { RecognitionWorkspace } from './product/RecognitionWorkspace';
 import { IdeasWorkspace } from './product/IdeasWorkspace';
+import { HrTalentWorkspace } from './product/HrTalentWorkspace';
 import { RiskReviewWorkspace } from './product/RiskReviewWorkspace';
 import { ActionRegisterWorkspace } from './product/ActionRegisterWorkspace';
 import { RuleTrialWorkspace } from './product/RuleTrialWorkspace';
@@ -154,6 +156,7 @@ const appRoutes: readonly AppRouteRule[] = [
     ['RecognitionWorkspace', path => /^\/app\/recognition-review(?:\/|$)/.test(path), () => <RecognitionWorkspace />],
     // IDEAS-RISK (PO UAT 05.12.2026 U-01)
     ['IdeasWorkspace', path => /^\/app\/idea-(inbox|new|evaluation|benefit|history)(?:\/|$)/.test(path), () => <IdeasWorkspace />],
+    ['HrTalentWorkspace', path => /^\/app\/(position-definitions|training-plan|crew-qualification-review|crew-hr-dashboard)(?:\/|$)/.test(path), () => <HrTalentWorkspace />],
     ['RiskReviewWorkspace', path => /^\/app\/risk-(register|periodic-review|control-matrix)(?:\/|$)/.test(path), () => <RiskReviewWorkspace />],
     ['ActionRegisterWorkspace', path => /^\/app\/action-plan(?:\/|$)/.test(path), () => <ActionRegisterWorkspace />],
     ['WorkflowWorkspace', path => /^\/app\/workflow-engine(?:\/|$)/.test(path), () => <WorkflowWorkspace />],
@@ -195,16 +198,26 @@ const appRoutes: readonly AppRouteRule[] = [
 export function matchAppRoute(path: string): string | null {
     return appRoutes.find(([, matches]) => matches(path))?.[0] ?? null;
 }
+/** The page element an /app address renders, or null when no page matches (exported for the shell coverage test). */
+export function appRouteElement(path: string): JSX.Element | null {
+    const rule = appRoutes.find(([, matches]) => matches(path));
+    return rule ? rule[2](path) : null;
+}
 function AppRoutes() {
     const path = window.location.pathname;
     if (path !== '/app' && !path.startsWith('/app/'))
         return path.replace(/\/$/, '') === '/agents' ? <AgentsDashboard /> : <ExistingApp />;
+    return <InPlaceAppRoutes />;
+}
+// PO 06.12: /app pages open in place (app-navigation.ts); each in-place navigation mounts the page fresh.
+function InPlaceAppRoutes() {
+    const { generation } = useAppLocation(matchAppRoute);
     const resolution = canonicalizeLocation();
     if (resolution.kind === 'pick-vessel')
-        return <RouteVesselPicker key={window.location.pathname} screen={resolution.id} target={resolution.target} />;
+        return <RouteVesselPicker key={`${generation}:${window.location.pathname}`} screen={resolution.id} target={resolution.target} />;
     const current = window.location.pathname;
     const rule = resolution.kind === 'screen' ? appRoutes.find(([, matches]) => matches(current)) : undefined;
-    return rule ? rule[2](current) : <RouteNotFound />;
+    return <Fragment key={`${generation}:${rule?.[0] ?? 'none'}`}>{rule ? rule[2](current) : <RouteNotFound />}</Fragment>;
 }
 export function ExistingApp() {
     const [language, setLanguage] = useAppLanguage();

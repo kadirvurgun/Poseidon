@@ -16,6 +16,7 @@ import './product.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { presentTitle } from '../lib/synthetic-text';
+import { navigateTo } from './app-navigation';
 
 // DEV-032 / T-S3-007 (18.01 Backlog row:33): requirement -> control -> evidence -> verification ->
 // decision states and timestamps with a source-grounded drill-down. Presentation only: the server
@@ -71,7 +72,7 @@ export function AuditReadyWorkspace() {
     }, []);
     const user = identity?.user ?? null;
     const allowed = !!user?.authenticated && !!user.canRead;
-    return <div className="product-shell enterprise-shell"><EnterpriseChrome session={user} vessel={route.vessel || null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => { committed?.(); window.location.assign(href); }} title={t.title} mainId="audit-ready-main"/>
+    return <div className="product-shell enterprise-shell"><EnterpriseChrome session={user} vessel={route.vessel || null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => { committed?.(); navigateTo(href); }} title={t.title} mainId="audit-ready-main"/>
     <main id="audit-ready-main" tabIndex={-1} data-testid="audit-ready"><EnterprisePageHeader title={t.title} description={t.description} actions={<Button variant="outline" disabled={!online} onClick={() => retry(n => n + 1)}>{t.retry}</Button>}/>
       {!online && <p role="status" data-state="offline">{t.offline}</p>}
       {route.invalid ? <p role="alert">{t.invalidRoute}</p> : !identity ? (online ? <p role="status">{t.loading}</p> : null) : identity.error ? <p role="alert">{t.sessionError}</p> : !allowed ? <p role="alert">{t.denied}</p> : <>

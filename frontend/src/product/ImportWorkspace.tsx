@@ -1,3 +1,5 @@
+import { linearSteps, StepProgress } from '../components/patterns/StepProgress';
+import { useManageCopy } from '../components/manage';
 import { localizedText } from "../i18n/messages";
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { EnterpriseChrome } from './EnterpriseChrome';
@@ -10,6 +12,7 @@ import { ImportMappingEditor, type ImportMappingBinding } from './ImportMappingE
 import { ImportValidationResults } from './ImportValidationResults';
 import './import-workspace.css';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
+import { navigateTo } from './app-navigation';
 export function ImportWorkspace({ vessel }: {
     vessel: string;
 }) {
@@ -71,7 +74,7 @@ export function ImportWorkspace({ vessel }: {
     useEffect(() => { document.title = `POSEIDON · ${localizedText(en, "pairs.m_f1779f35acec39d7")}`; }, [language, en]);
     function commitNavigation(next: string) {
         if (!next.startsWith(`/app/excel-migration/${vessel}`)) {
-            window.location.assign(next);
+            navigateTo(next);
             return;
         }
         history.pushState(null, '', next);
@@ -103,6 +106,9 @@ export function ImportWorkspace({ vessel }: {
     </div>}
   </div>;
 }
+const importStages = ['template', 'upload', 'map', 'validate', 'commit'] as const;
+type ImportStage = typeof importStages[number];
+const stageWords = { template: 'stepTemplate', upload: 'stepUpload', map: 'stepMap', validate: 'stepValidate', commit: 'stepCommit' } as const;
 function Importer({ vessel, language, user, href, navigate, savedNavigate, onDirty }: {
     vessel: string;
     language: AppLocale;
@@ -124,6 +130,7 @@ function Importer({ vessel, language, user, href, navigate, savedNavigate, onDir
         key: string;
         preview: api.Preview;
     } | null>(null), operation = useRef<AbortController | null>(null), mounted = useRef(true);
+    const mc = useManageCopy(language);
     const requestedAssignment = query.get('assignment');
     const selectedTemplate = batch?.template ?? templates.find(t => t.category === category);
     const contextKey = `${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${batch?.id ?? 'new'}:${selectedTemplate?.version}:${selectedTemplate?.fingerprint}`;
@@ -338,7 +345,12 @@ function Importer({ vessel, language, user, href, navigate, savedNavigate, onDir
     const categories: Record<string, string> = { vessel: localizedText(en, "pairs.m_e50c79dfa3d76f1e"), crew: localizedText(en, "pairs.m_9c7ff80bf1b60400"), certificate: localizedText(en, "pairs.m_02399e1be0969887"), equipment: localizedText(en, "pairs.m_77e9d3d4c2e4b44f") };
     const states: Record<string, string> = { Uploaded: localizedText(en, "pairs.m_6133f2807eb3bb7a"), MappingDraft: localizedText(en, "pairs.m_f85304d8cbfd1637"), Previewed: localizedText(en, "pairs.m_610b9a387569e88f"), Committed: localizedText(en, "pairs.m_7eec2adba8b1cdfb") };
     const unknown = localizedText(en, "pairs.m_49138f2831bf4262");
+    // DESIGN-D6-20261206 (IceAktarma): wizard position from the batch state the server returned; an unknown state leaves every step unknown.
+    const knownState = !batch || Object.hasOwn(states, batch.state);
+    const stage: ImportStage | null = !knownState ? null : !batch ? (file ? 'upload' : 'template') : batch.state === 'Committed' || outcome ? 'commit' : preview ? (preview.rejectedRows > 0 ? 'validate' : 'commit') : 'map';
+    const wizard = linearSteps(importStages, stage, key => mc[stageWords[key]], { blocked: preview && preview.rejectedRows > 0 && !outcome && batch?.state !== 'Committed' ? ['validate'] : [], finished: !!outcome || batch?.state === 'Committed' });
     return <>
+    <div className="import-wizard"><StepProgress label={mc.importFlow} steps={wizard} language={language}/></div>
     {error > 0 && <p role="alert">{error === 409 ? (localizedText(en, "pairs.m_0006f134ef1319bb")) : state === 'denied' ? (localizedText(en, "pairs.m_99402e4a002adc93")) : (localizedText(en, "pairs.m_6cf513cc79d26986"))}</p>}
     <button disabled={busy || uncertain} onClick={() => navigate(`/app/excel-migration/${vessel}`)}>{localizedText(en, "pairs.m_2a1f3f0b91db2b75")}</button>
     {!batch && <section aria-label={localizedText(en, "pairs.m_c68ef97480ced953")}>

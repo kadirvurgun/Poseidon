@@ -1,0 +1,435 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useAppLanguage, type Locale } from '../i18n'
+import { localizedCopy } from '../i18n/messages'
+import { Badge, type BadgeTone } from '../components/ui/badge'
+import { Button } from '../components/ui/button'
+import { StateMessage } from '../components/ui/state-message'
+import { DataTable, patternText } from '../components/patterns'
+import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid, EnterprisePageHeader, EnterpriseToolbar } from './EnterprisePatterns'
+import { EnterpriseChrome } from './EnterpriseChrome'
+import { ApiError, request, session as readSession, type Session } from './api'
+import { isGuid } from './identifiers'
+import { usePageRoute, useOffline } from './follow-up-view'
+import { Facts, showDay, showInstant } from './ideas-risk-view'
+import { hrApi, type PersonItem, type PersonLabel } from './hr-api'
+import { positionStates, reviewDecisions, reviewStates, splitRefs, talentApi, trainingStates, type Dashboard, type PositionCatalog, type PositionDefinition, type PositionRevision,
+  type QualificationList, type QualificationReview, type TrainingGap, type TrainingItem, type TrainingPlan } from './hr-talent-api'
+import './ideas-risk.css'
+import './hr-talent.css'
+
+// HR-PARTIAL-SCREENS-20261207 (PO UAT U-01): position-definitions, training-plan, crew-qualification-review and crew-hr-dashboard.
+// 53.01 paragraph:102 (training.plan / training.record / training.verify) and paragraph:849. The server decides who sees and who may act;
+// this page shows its answer. It never verifies a completion, never decides a qualification, never shows fitness for duty and never
+// turns a source it may not read into zero.
+export const hrTalentCopy = localizedCopy('HrTalent_tsx_copy')
+export type HrTalentCopy = (typeof hrTalentCopy)[Locale]
+const word = (t: HrTalentCopy, prefix: string, code: string | null | undefined) => code == null ? t.notRecorded : (t as Record<string, string>)[prefix + code] ?? t.unknownValue
+
+export const talentViews = ['position-definitions', 'training-plan', 'crew-qualification-review', 'crew-hr-dashboard'] as const
+export type TalentView = typeof talentViews[number]
+type Route = { view: TalentView; id: string | null; state: string | null; vessel: string | null; person: string | null; invalid: boolean }
+const allowed: Record<TalentView, readonly string[]> = { 'position-definitions': ['id', 'state'], 'training-plan': ['vessel', 'person', 'state'], 'crew-qualification-review': ['id', 'state'], 'crew-hr-dashboard': [] }
+const states: Record<TalentView, readonly string[]> = { 'position-definitions': positionStates, 'training-plan': trainingStates, 'crew-qualification-review': reviewStates, 'crew-hr-dashboard': [] }
+export function readTalentRoute(location: { pathname: string; search: string }): Route {
+  const match = /^\/app\/(position-definitions|training-plan|crew-qualification-review|crew-hr-dashboard)\/?$/.exec(location.pathname), params = new URLSearchParams(location.search)
+  const view = (match?.[1] ?? 'crew-hr-dashboard') as TalentView
+  const get = (k: string) => params.get(k), id = get('id')?.toLowerCase() ?? null, vessel = get('vessel')?.toLowerCase() ?? null, person = get('person')?.toLowerCase() ?? null, state = get('state')
+  const invalid = !match || [...params.keys()].some(k => !allowed[view].includes(k) || params.getAll(k).length > 1) || [id, vessel, person].some(x => x !== null && !isGuid(x)) ||
+    state !== null && !states[view].includes(state)
+  return invalid ? { view, id: null, state: null, vessel: null, person: null, invalid } : { view, id, state, vessel, person, invalid }
+}
+const inside = /^\/app\/(position-definitions|training-plan|crew-qualification-review|crew-hr-dashboard)(?:\/|$|\?)/
+export const talentHref = (view: TalentView, query: Record<string, string | null | undefined> = {}) => {
+  const q = new URLSearchParams(Object.entries(query).filter((e): e is [string, string] => !!e[1])); return `/app/${view}${q.size ? `?${q}` : ''}`
+}
+
+const tones: Readonly<Record<string, BadgeTone>> = {
+  Active: 'success', Retired: 'neutral', Planned: 'info', Scheduled: 'info', Completed: 'warning', Cancelled: 'neutral', NotVerified: 'unknown', Verified: 'success',
+  NoDueDate: 'unknown', OnTrack: 'success', DueSoon: 'warning', Overdue: 'danger', Closed: 'neutral', Open: 'info', NeedsInfo: 'warning', Accepted: 'success', Rejected: 'danger',
+  NotDecidedHere: 'unknown',
+}
+function Status({ t, prefix, code }: { t: HrTalentCopy; prefix: string; code: string }) {
+  return <Badge tone={tones[code] ?? 'unknown'} data-state={code}>{word(t, prefix, code)}</Badge>
+}
+const personName = (t: HrTalentCopy, p: PersonLabel | null) => p === null ? t.ns_Hidden : p.displayName ?? word(t, 'ns_', p.nameState)
+const who = (t: HrTalentCopy, id: string, me: string | null) => id === me ? t.you : t.anotherPerson
+
+// One command keeps one Idempotency-Key and body until its outcome is known; an unknown outcome is retried as the same command.
+type Frozen = { method: 'POST' | 'PUT'; path: string; key: string; body: string }
+type Issue = { kind: 'offline' | 'conflict' | 'refused' | null; code: string | null }
+function useTalentCommand(csrf: string | null | undefined, onSaved: () => void) {
+  const [busy, setBusy] = useState(false), [issue, setIssue] = useState<Issue>({ kind: null, code: null }), [pending, setPending] = useState<Frozen | null>(null)
+  const execute = async (frozen: Frozen) => {
+    if (!csrf) return
+    setBusy(true); setPending(frozen); setIssue({ kind: null, code: null })
+    try {
+      await request<unknown>(frozen.path, new AbortController().signal, { method: frozen.method, headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': frozen.key }, body: frozen.body })
+      setPending(null); onSaved()
+    } catch (error) {
+      const status = error instanceof ApiError ? error.status : 0, code = error instanceof ApiError ? error.code ?? null : null
+      const kind = status === 0 || status >= 500 && status !== 502 ? 'offline' : status === 409 && code === 'version_conflict' ? 'conflict' : 'refused'
+      setIssue({ kind, code }); if (kind !== 'offline') setPending(null)
+    } finally { setBusy(false) }
+  }
+  return { busy, issue, pending: issue.kind === 'offline' ? pending : null, retry: () => { if (pending) void execute(pending) }, clear: () => { setPending(null); setIssue({ kind: null, code: null }) },
+    send: (method: 'POST' | 'PUT', path: string, body: Record<string, unknown>) => void execute({ method, path: `hr/${path}`, key: crypto.randomUUID(), body: JSON.stringify(body) }) }
+}
+type Commander = ReturnType<typeof useTalentCommand>
+type Send = Commander['send']
+
+const refusals: readonly string[] = ['version_conflict', 'separation_of_duties', 'human_actor_required', 'invalid_transition', 'hr_position_code_duplicate', 'hr_position_definition_inactive',
+  'hr_training_item_open', 'training_schedule_incomplete', 'validation_failed', 'permission_denied', 'resource_not_found']
+function CommandState({ t, command, offline, onReload }: { t: HrTalentCopy; command: Commander; offline: boolean; onReload: () => void }) {
+  if (offline) return <StateMessage kind="offline" title={t.offline}>{t.offlineText}</StateMessage>
+  if (command.busy) return <StateMessage kind="loading" title={t.saving}/>
+  const { kind, code } = command.issue
+  if (kind === null) return null
+  if (kind === 'offline') return <StateMessage kind="warning" title={t.sendUnknown} actions={<Button onClick={command.retry}>{t.retry}</Button>}>{t.sendUnknownText}</StateMessage>
+  return <StateMessage kind={kind === 'conflict' ? 'warning' : 'error'} title={t.refused} supportCode={code ?? undefined}
+    actions={kind === 'conflict' ? <Button variant="outline" onClick={onReload}>{t.reload}</Button> : undefined}>
+    {code !== null && refusals.includes(code) ? (t as Record<string, string>)['refused_' + code] : t.refusedText}</StateMessage>
+}
+function ReadState({ t, failed, onRetry }: { t: HrTalentCopy; failed: ApiError | null; onRetry: () => void }) {
+  if (!failed) return <StateMessage kind="loading" title={t.loading}/>
+  if (failed.status === 403) return <StateMessage kind="denied" title={t.denied}>{t.deniedText}</StateMessage>
+  if (failed.status === 404) return <StateMessage kind="not-found" title={t.notFound}/>
+  if (failed.status === 0) return <StateMessage kind="offline" title={t.offline} actions={<Button variant="outline" onClick={onRetry}>{t.retry}</Button>}>{t.offlineText}</StateMessage>
+  return <StateMessage kind="error" title={t.readFailed} supportCode={failed.code} actions={<Button variant="outline" onClick={onRetry}>{t.retry}</Button>}>{t.readFailedText}</StateMessage>
+}
+
+type Data = { kind: 'positions'; value: PositionCatalog } | { kind: 'training'; value: TrainingPlan } | { kind: 'reviews'; value: QualificationList } | { kind: 'dashboard'; value: Dashboard }
+const load = (route: Route, signal: AbortSignal): Promise<Data> =>
+  route.view === 'position-definitions' ? talentApi.catalog(route.state, signal).then(value => ({ kind: 'positions', value }))
+  : route.view === 'training-plan' ? talentApi.plan({ personId: route.person, vesselId: route.vessel, state: route.state }, signal).then(value => ({ kind: 'training', value }))
+  : route.view === 'crew-qualification-review' ? talentApi.reviews(route.state, signal).then(value => ({ kind: 'reviews', value }))
+  : talentApi.dashboard(signal).then(value => ({ kind: 'dashboard', value }))
+
+export function HrTalentWorkspace() {
+  const [language, setLanguage] = useAppLanguage(), t = hrTalentCopy[language], offline = useOffline()
+  const [route, go] = usePageRoute(inside, readTalentRoute), title = word(t, 'view_', route.view)
+  const [user, setUser] = useState<Session | null>(null), [loaded, setLoaded] = useState<{ route: Route; attempt: number; value: Data } | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
+  // Data loaded for an earlier route or attempt is never shown: it is dropped here instead of being reset inside the effect.
+  const data = loaded && loaded.route === route && loaded.attempt === attempt ? loaded.value : null
+  useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
+  useEffect(() => {
+    if (route.invalid) return
+    const controller = new AbortController(), signal = controller.signal
+    Promise.all([readSession(signal), load(route, signal)]).then(([who, value]) => { if (!signal.aborted) { setFailed(null); setUser(who); setLoaded({ route, attempt, value }) } })
+      .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
+    return () => controller.abort()
+  }, [route, attempt])
+  const command = useTalentCommand(user?.csrfToken, () => setAttempt(n => n + 1))
+  const reload = () => { command.clear(); setFailed(null); setAttempt(n => n + 1) }
+  const busy = command.busy || offline || command.pending !== null, me = user?.actorId ?? null
+  return <div className="product-shell enterprise-shell">
+    <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="hr-talent-main"/>
+    <main id="hr-talent-main" tabIndex={-1} className="ir-page" data-testid={`hr-talent-${route.view}`}>
+      <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={word(t, 'viewText_', route.view)}/>
+      <nav className="ir-tabs" aria-label={t.views}>{talentViews.map(v => <Button key={v} variant={v === route.view ? 'default' : 'outline'} size="sm" aria-current={v === route.view ? 'page' : undefined}
+        onClick={() => go(talentHref(v))}>{word(t, 'view_', v)}</Button>)}</nav>
+      <CommandState t={t} command={command} offline={offline} onReload={reload}/>
+      {route.invalid ? <StateMessage kind="not-found" title={t.invalidAddress}>{t.invalidAddressText}</StateMessage>
+        : !data ? <ReadState t={t} failed={failed} onRetry={reload}/>
+        : data.kind === 'positions' ? <Positions t={t} language={language} data={data.value} route={route} me={me} go={go} busy={busy} send={command.send}/>
+        : data.kind === 'training' ? <Training t={t} language={language} data={data.value} route={route} me={me} go={go} busy={busy} send={command.send}/>
+        : data.kind === 'reviews' ? <Reviews t={t} language={language} data={data.value} route={route} me={me} go={go} busy={busy} send={command.send}/>
+        : <HrDashboard t={t} language={language} data={data.value} go={go}/>}
+    </main>
+  </div>
+}
+
+type ViewProps<T> = { t: HrTalentCopy; language: string; data: T; route: Route; me: string | null; go: (href: string) => void; busy: boolean; send: Send }
+
+function StateFilter({ t, route, values, prefix, go }: { t: HrTalentCopy; route: Route; values: readonly string[]; prefix: string; go: (href: string) => void }) {
+  return <label>{t.state} <select value={route.state ?? ''} onChange={e => go(talentHref(route.view, { vessel: route.vessel, person: route.person, state: e.target.value }))}>
+    <option value="">{t.all}</option>{values.map(s => <option key={s} value={s}>{word(t, prefix, s)}</option>)}</select></label>
+}
+const lines = (value: readonly string[]) => value.length ? value.join(', ') : null
+function TextArea({ id, label, value, onChange, hint }: { id: string; label: string; value: string; onChange: (v: string) => void; hint?: string }) {
+  return <EnterpriseField label={label} htmlFor={id}><textarea id={id} rows={3} value={value} onChange={e => onChange(e.target.value)} aria-describedby={hint ? id + '-hint' : undefined}/>
+    {hint && <small id={id + '-hint'}>{hint}</small>}</EnterpriseField>
+}
+function Input({ id, label, value, onChange, type = 'text', required = false }: { id: string; label: string; value: string; onChange: (v: string) => void; type?: string; required?: boolean }) {
+  return <EnterpriseField label={label} htmlFor={id}><input id={id} type={type} value={value} required={required} onChange={e => onChange(e.target.value)}/></EnterpriseField>
+}
+const orNull = (v: string) => v.trim() === '' ? null : v.trim()
+
+// ---- Position catalog ----------------------------------------------------------------------------------------------------------
+function Positions({ t, language, data, route, me, go, busy, send }: ViewProps<PositionCatalog>) {
+  const chosen = data.items.find(x => x.id === route.id) ?? null, [creating, setCreating] = useState(false)
+  return <div className="ir-layout">
+    <section className="ir-panel" aria-label={t.view_positionList}>
+      <EnterpriseToolbar className="ir-filters" aria-label={t.filters}>
+        <StateFilter t={t} route={route} values={positionStates} prefix="st_" go={go}/>
+        {data.capabilities.positionWrite && <Button size="sm" onClick={() => setCreating(true)} disabled={busy}>{t.newPosition}</Button>}
+      </EnterpriseToolbar>
+      {creating && <PositionForm t={t} record={null} busy={busy} onCancel={() => setCreating(false)} send={(m, p, b) => { setCreating(false); send(m, p, b) }}/>}
+      {data.items.length === 0 ? <StateMessage kind="empty" title={t.noPositions}>{t.noPositionsText}</StateMessage>
+        : <DataTable id="hr-position-catalog" label={t.view_positionList} footer={patternText('rowCount', { count: data.items.length })}><table className="ir-table"><thead><tr>
+            <th scope="col">{t.code}</th><th scope="col">{t.titleField}</th><th scope="col">{t.department}</th><th scope="col">{t.rankLevel}</th><th scope="col">{t.linkedPositions}</th><th scope="col">{t.state}</th></tr></thead>
+          <tbody>{data.items.map(x => <tr key={x.id} aria-selected={x.id === route.id}>
+            <td><Button variant="link" onClick={() => go(talentHref('position-definitions', { id: x.id, state: route.state }))}>{x.code}</Button></td>
+            <td>{x.title}</td><td>{x.department ?? t.notRecorded}</td><td>{x.rankLevel ?? t.notRecorded}</td><td>{x.linkedPositionIds.length}</td><td><Status t={t} prefix="st_" code={x.state}/></td></tr>)}</tbody></table></DataTable>}
+      {data.truncated && <p className="ir-note">{t.listTruncated}</p>}
+    </section>
+    {chosen && <PositionSide key={`${chosen.id}:${chosen.version}`} t={t} language={language} data={data} position={chosen} me={me} busy={busy} send={send}/>}
+  </div>
+}
+
+function PositionForm({ t, record, busy, onCancel, send }: { t: HrTalentCopy; record: PositionDefinition | null; busy: boolean; onCancel: () => void; send: Send }) {
+  const [code, setCode] = useState(''), [title, setTitle] = useState(record?.title ?? ''), [department, setDepartment] = useState(record?.department ?? ''), [rank, setRank] = useState(record?.rankLevel ?? '')
+  const [certs, setCerts] = useState(record?.requiredCertificates.join('\n') ?? ''), [comps, setComps] = useState(record?.requiredCompetences.join('\n') ?? ''), [reason, setReason] = useState('')
+  const submit = () => {
+    const body = { expectedVersion: record?.version ?? null, code: record ? null : orNull(code), title: orNull(title), department: orNull(department), rankLevel: orNull(rank),
+      requiredCertificates: splitRefs(certs), requiredCompetences: splitRefs(comps), reason: record ? orNull(reason) : null }
+    if (record) send('PUT', `position-definitions/${record.id}`, body); else send('POST', 'position-definitions', body)
+  }
+  const ready = title.trim() !== '' && (record ? reason.trim() !== '' : code.trim() !== '')
+  return <form className="ir-panel" aria-label={record ? t.editPosition : t.newPosition} onSubmit={e => { e.preventDefault(); if (ready) submit() }}>
+    <EnterpriseFormGrid>
+      {!record && <Input id="hr-position-code" label={t.code} value={code} onChange={setCode} required/>}
+      <Input id="hr-position-title" label={t.titleField} value={title} onChange={setTitle} required/>
+      <Input id="hr-position-department" label={t.department} value={department} onChange={setDepartment}/>
+      <Input id="hr-position-rank" label={t.rankLevel} value={rank} onChange={setRank}/>
+      <TextArea id="hr-position-certs" label={t.requiredCertificates} value={certs} onChange={setCerts} hint={t.refsHint}/>
+      <TextArea id="hr-position-comps" label={t.requiredCompetences} value={comps} onChange={setComps} hint={t.refsHint}/>
+      {record && <Input id="hr-position-reason" label={t.reason} value={reason} onChange={setReason} required/>}
+    </EnterpriseFormGrid>
+    <EnterpriseActions><Button type="button" variant="outline" onClick={onCancel}>{t.cancel}</Button><Button type="submit" disabled={busy || !ready}>{t.save}</Button></EnterpriseActions>
+  </form>
+}
+
+function PositionSide({ t, language, data, position, me, busy, send }: { t: HrTalentCopy; language: string; data: PositionCatalog; position: PositionDefinition; me: string | null; busy: boolean; send: Send }) {
+  const [editing, setEditing] = useState(false), [reason, setReason] = useState(''), [revisions, setRevisions] = useState<PositionRevision[] | null>(null), [revisionsFailed, setRevisionsFailed] = useState(false)
+  useEffect(() => {
+    const controller = new AbortController()
+    talentApi.revisions(position.id, controller.signal).then(setRevisions).catch(() => { if (!controller.signal.aborted) setRevisionsFailed(true) })
+    return () => controller.abort()
+  }, [position.id])
+  const step = (action: 'Retire' | 'Reactivate') => send('POST', `position-definitions/${position.id}/status`, { expectedVersion: position.version, action, reason: orNull(reason) })
+  const writable = data.capabilities.positionWrite
+  return <aside className="ir-panel ir-side" aria-labelledby="hr-position-side-title">
+    <h2 id="hr-position-side-title">{position.code} · {position.title}</h2>
+    <p><Status t={t} prefix="st_" code={position.state}/></p>
+    <Facts rows={[[t.department, position.department], [t.rankLevel, position.rankLevel], [t.requiredCertificates, lines(position.requiredCertificates)],
+      [t.requiredCompetences, lines(position.requiredCompetences)], [t.revision, String(position.revision)], [t.updatedAt, showInstant(language, position.updatedAt)]]}/>
+    {editing ? <PositionForm t={t} record={position} busy={busy} onCancel={() => setEditing(false)} send={send}/>
+      : position.allowedActions.length > 0 && <>
+        <Input id="hr-position-step-reason" label={t.reason} value={reason} onChange={setReason}/>
+        <EnterpriseActions align="start">
+          {position.allowedActions.includes('Edit') && <Button variant="outline" onClick={() => setEditing(true)} disabled={busy}>{t.editPosition}</Button>}
+          {position.allowedActions.includes('Retire') && <Button variant="outline" onClick={() => step('Retire')} disabled={busy || reason.trim() === ''}>{t.retire}</Button>}
+          {position.allowedActions.includes('Reactivate') && <Button onClick={() => step('Reactivate')} disabled={busy || reason.trim() === ''}>{t.reactivate}</Button>}
+        </EnterpriseActions></>}
+    <h3>{t.vesselPositions}</h3>
+    {data.vesselPositions.length === 0 ? <p className="ir-note">{t.noVesselPositions}</p>
+      : <table className="ir-table"><thead><tr><th scope="col">{t.vessel}</th><th scope="col">{t.crewPosition}</th><th scope="col">{t.linkedTo}</th><th scope="col"><span className="sr-only">{t.actions}</span></th></tr></thead>
+        <tbody>{data.vesselPositions.map(p => {
+          const linkedHere = p.definitionId === position.id, other = p.definitionId && !linkedHere ? data.items.find(x => x.id === p.definitionId)?.code ?? t.otherPosition : null
+          const expectedVersion = p.revision > 0 ? p.version : null
+          return <tr key={p.crewPositionId}><td>{p.vesselName}</td><td>{p.code}{p.rank ? ` · ${p.rank}` : ''}</td><td>{linkedHere ? position.code : other ?? t.notLinked}</td>
+            <td>{writable && (linkedHere ? <Button size="sm" variant="outline" disabled={busy} onClick={() => send('POST', `position-links/${p.crewPositionId}`, { expectedVersion, definitionId: null })}>{t.unlink}</Button>
+              : position.state === 'Active' && <Button size="sm" variant="outline" disabled={busy} onClick={() => send('POST', `position-links/${p.crewPositionId}`, { expectedVersion, definitionId: position.id })}>{t.link}</Button>)}</td></tr>
+        })}</tbody></table>}
+    {data.vesselPositionsTruncated && <p className="ir-note">{t.listTruncated}</p>}
+    <h3>{t.history}</h3>
+    {revisionsFailed ? <p className="ir-note">{t.readFailed}</p> : revisions === null ? <p className="ir-note">{t.loading}</p>
+      : <ol className="ir-history">{revisions.map(r => <li key={r.revision}><strong>{word(t, 'change_', r.change)}</strong> · {t.revision} {r.revision} · {who(t, r.actorId, me)} · {showInstant(language, r.recordedAt)}
+        {r.reason && <> · {r.reason}</>}</li>)}</ol>}
+  </aside>
+}
+
+// ---- Training plan -------------------------------------------------------------------------------------------------------------
+function PersonPicker({ t, value, onChange }: { t: HrTalentCopy; value: string | null; onChange: (id: string | null) => void }) {
+  const [query, setQuery] = useState(''), [people, setPeople] = useState<PersonItem[] | null>(null), [denied, setDenied] = useState(false)
+  const search = useCallback(() => {
+    const controller = new AbortController()
+    hrApi.people({ q: query, personType: '', masterState: '', legalEntityId: '', offset: 0 }, controller.signal).then(page => { setPeople(page.items); setDenied(false) })
+      .catch(error => { setPeople([]); setDenied(error instanceof ApiError && error.status === 403) })
+  }, [query])
+  return <div className="ir-person-picker">
+    <EnterpriseField label={t.personSearch} htmlFor="hr-talent-person-q"><input id="hr-talent-person-q" value={query} onChange={e => setQuery(e.target.value)}/></EnterpriseField>
+    <Button type="button" size="sm" variant="outline" onClick={search}>{t.search}</Button>
+    {denied ? <p className="ir-note">{t.personDenied}</p> : people !== null && (people.length === 0 ? <p className="ir-note">{t.noPeople}</p>
+      : <EnterpriseField label={t.person} htmlFor="hr-talent-person"><select id="hr-talent-person" value={value ?? ''} onChange={e => onChange(e.target.value || null)}>
+        <option value="">{t.choose}</option>{people.map(p => <option key={p.id} value={p.id}>{personName(t, p)}</option>)}</select></EnterpriseField>)}
+  </div>
+}
+
+function Training({ t, language, data, route, me, go, busy, send }: ViewProps<TrainingPlan>) {
+  const [creating, setCreating] = useState<TrainingGap | 'manual' | null>(null)
+  return <div className="ir-layout ir-layout--single">
+    <section className="ir-panel" aria-label={t.view_trainingList}>
+      <StateMessage kind="info" title={t.threeStatements}>{t.threeStatementsText}</StateMessage>
+      <EnterpriseToolbar className="ir-filters" aria-label={t.filters}>
+        <StateFilter t={t} route={route} values={trainingStates} prefix="tst_" go={go}/>
+        {route.person && <Button size="sm" variant="outline" onClick={() => go(talentHref('training-plan', { vessel: route.vessel, state: route.state }))}>{t.allPeople}</Button>}
+        {data.capabilities.trainingPlan && <Button size="sm" onClick={() => setCreating('manual')} disabled={busy}>{t.newItem}</Button>}
+      </EnterpriseToolbar>
+      {creating && <TrainingForm key={creating === 'manual' ? 'manual' : creating.assignmentId + creating.requirementId} t={t} gap={creating === 'manual' ? null : creating} vessel={route.vessel} busy={busy}
+        onCancel={() => setCreating(null)} send={(m, p, b) => { setCreating(null); send(m, p, b) }}/>}
+      {data.items.length === 0 ? <StateMessage kind="empty" title={t.noItems}>{t.noItemsText}</StateMessage>
+        : <DataTable id="hr-training-plan" label={t.view_trainingList} footer={patternText('rowCount', { count: data.items.length })}><table className="ir-table"><thead><tr>
+            <th scope="col">{t.person}</th><th scope="col">{t.titleField}</th><th scope="col">{t.dueDate}</th><th scope="col">{t.plannedDate}</th><th scope="col">{t.provider}</th>
+            <th scope="col">{t.completedLabel}</th><th scope="col">{t.verifiedLabel}</th><th scope="col">{t.fitnessLabel}</th><th scope="col"><span className="sr-only">{t.actions}</span></th></tr></thead>
+          <tbody>{data.items.map(x => <TrainingRow key={`${x.id}:${x.version}`} t={t} language={language} item={x} me={me} busy={busy} send={send}
+            onPerson={() => go(talentHref('training-plan', { person: x.personId, vessel: route.vessel }))}/>)}</tbody></table></DataTable>}
+      {data.truncated && <p className="ir-note">{t.listTruncated}</p>}
+    </section>
+    <section className="ir-panel" aria-labelledby="hr-training-gaps">
+      <h2 id="hr-training-gaps">{t.gaps}</h2>
+      {data.gapState === 'Value' ? (data.gaps.length === 0 ? <StateMessage kind="success" title={t.noGaps}>{t.noGapsText}</StateMessage>
+        : <table className="ir-table"><thead><tr><th scope="col">{t.person}</th><th scope="col">{t.requirement}</th><th scope="col">{t.crewPosition}</th><th scope="col">{t.gapReason}</th><th scope="col"><span className="sr-only">{t.actions}</span></th></tr></thead>
+          <tbody>{data.gaps.map(g => <tr key={g.assignmentId + g.requirementId}><td>{personName(t, g.person)}</td><td>{g.reference}</td><td>{g.positionCode ?? t.notRecorded}</td>
+            <td><Status t={t} prefix="gr_" code={g.reason}/></td>
+            <td>{data.capabilities.trainingPlan && <Button size="sm" variant="outline" disabled={busy} onClick={() => setCreating(g)}>{t.planGap}</Button>}</td></tr>)}</tbody></table>)
+        : <StateMessage kind={data.gapState === 'NotRequested' ? 'info' : 'unknown'} title={word(t, 'gap_', data.gapState)}>{word(t, 'gapText_', data.gapState)}</StateMessage>}
+      {data.gapState === 'NotRequested' && <p><Button variant="outline" onClick={() => go('/app/training-position-matrix')}>{t.toMatrix}</Button></p>}
+      {data.gapsTruncated && <p className="ir-note">{t.listTruncated}</p>}
+    </section>
+  </div>
+}
+
+function TrainingRow({ t, language, item, me, busy, send, onPerson }: { t: HrTalentCopy; language: string; item: TrainingItem; me: string | null; busy: boolean; send: Send; onPerson: () => void }) {
+  const [open, setOpen] = useState<'Schedule' | 'Cancel' | 'Complete' | 'Edit' | 'history' | null>(null)
+  const [planned, setPlanned] = useState(item.plannedDate ?? ''), [provider, setProvider] = useState(item.provider ?? ''), [completedOn, setCompletedOn] = useState(''), [reason, setReason] = useState('')
+  const [due, setDue] = useState(item.dueDate ?? ''), [title, setTitle] = useState(item.title)
+  const step = (path: 'status' | 'completion' | 'verification', action: string, extra: Record<string, unknown> = {}) =>
+    send('POST', `training-plan/${item.id}/${path}`, { expectedVersion: item.version, action, ...extra })
+  const save = () => send('PUT', `training-plan/${item.id}`, { expectedVersion: item.version, requirementCode: item.requirementCode, title: orNull(title), dueDate: orNull(due), plannedDate: orNull(planned), provider: orNull(provider) })
+  const cells: ReactNode = <>
+    <td><Button variant="link" onClick={onPerson}>{personName(t, item.person)}</Button></td>
+    <td>{item.title}{item.requirementCode && <small> · {item.requirementCode}</small>}<br/><Status t={t} prefix="tst_" code={item.state}/> <Status t={t} prefix="tl_" code={item.timeliness}/></td>
+    <td>{showDay(language, item.dueDate) ?? t.notRecorded}</td><td>{showDay(language, item.plannedDate) ?? t.notRecorded}</td><td>{item.provider ?? t.notRecorded}</td>
+    <td>{item.completedOn ? showDay(language, item.completedOn) : t.notCompleted}</td><td><Status t={t} prefix="ver_" code={item.verificationState}/></td>
+    <td><Status t={t} prefix="fit_" code={item.fitnessForDuty}/></td></>
+  return <>
+    <tr>{cells}<td><EnterpriseActions align="start">
+      {item.allowedActions.includes('Edit') && <Button size="sm" variant="outline" disabled={busy} onClick={() => setOpen('Edit')}>{t.act_Edit}</Button>}
+      {item.allowedActions.includes('Schedule') && <Button size="sm" variant="outline" disabled={busy}
+        onClick={() => item.plannedDate && item.provider ? step('status', 'Schedule') : setOpen('Schedule')}>{t.act_Schedule}</Button>}
+      {item.allowedActions.includes('Complete') && <Button size="sm" variant="outline" disabled={busy} onClick={() => setOpen('Complete')}>{t.act_Complete}</Button>}
+      {item.allowedActions.includes('Verify') && <Button size="sm" disabled={busy} onClick={() => step('verification', 'Verify')}>{t.act_Verify}</Button>}
+      {item.allowedActions.includes('Cancel') && <Button size="sm" variant="outline" disabled={busy} onClick={() => setOpen('Cancel')}>{t.act_Cancel}</Button>}
+      <Button size="sm" variant="ghost" aria-expanded={open === 'history'} onClick={() => setOpen(open === 'history' ? null : 'history')}>{t.history}</Button>
+    </EnterpriseActions></td></tr>
+    {open && <tr><td colSpan={9}>
+      {open === 'history' ? <ol className="ir-history">{item.history.map(e => <li key={e.revision}><strong>{word(t, 'act_', e.action)}</strong> · {word(t, 'tst_', e.state)} · {word(t, 'ver_', e.verificationState)} · {who(t, e.actorId, me)} · {showInstant(language, e.recordedAt)}{e.reason && <> · {e.reason}</>}</li>)}</ol>
+        : <form aria-label={word(t, 'act_', open)} onSubmit={e => { e.preventDefault()
+            if (open === 'Edit') save()
+            else if (open === 'Schedule') save()
+            else if (open === 'Complete') step('completion', 'Complete', { completedOn: orNull(completedOn) })
+            else step('status', 'Cancel', { reason: orNull(reason) })
+            setOpen(null) }}>
+          <EnterpriseFormGrid>
+            {open === 'Edit' && <><Input id={`tp-title-${item.id}`} label={t.titleField} value={title} onChange={setTitle} required/><Input id={`tp-due-${item.id}`} label={t.dueDate} type="date" value={due} onChange={setDue}/></>}
+            {(open === 'Edit' || open === 'Schedule') && <><Input id={`tp-planned-${item.id}`} label={t.plannedDate} type="date" value={planned} onChange={setPlanned}/><Input id={`tp-provider-${item.id}`} label={t.provider} value={provider} onChange={setProvider}/></>}
+            {open === 'Complete' && <Input id={`tp-done-${item.id}`} label={t.completedOn} type="date" value={completedOn} onChange={setCompletedOn} required/>}
+            {open === 'Cancel' && <Input id={`tp-reason-${item.id}`} label={t.reason} value={reason} onChange={setReason} required/>}
+          </EnterpriseFormGrid>
+          {open === 'Schedule' && <p className="ir-note">{t.scheduleHint}</p>}
+          {open === 'Complete' && <p className="ir-note">{t.completeHint}</p>}
+          <EnterpriseActions><Button type="button" variant="outline" onClick={() => setOpen(null)}>{t.cancel}</Button>
+            <Button type="submit" disabled={busy || open === 'Complete' && completedOn === '' || open === 'Cancel' && reason.trim() === '' || open === 'Schedule' && (planned === '' || provider.trim() === '')}>{t.save}</Button></EnterpriseActions>
+        </form>}
+    </td></tr>}
+  </>
+}
+// Scheduling needs a planned date and a provider on the item (server rule): without them the Schedule button first opens the form that
+// saves both on the item; the Schedule step itself is sent only when both are already recorded.
+
+function TrainingForm({ t, gap, vessel, busy, onCancel, send }: { t: HrTalentCopy; gap: TrainingGap | null; vessel: string | null; busy: boolean; onCancel: () => void; send: Send }) {
+  const [person, setPerson] = useState<string | null>(gap?.personId ?? null), [title, setTitle] = useState(gap ? gap.reference : ''), [code, setCode] = useState(gap?.reference ?? '')
+  const [due, setDue] = useState(''), [planned, setPlanned] = useState(''), [provider, setProvider] = useState('')
+  const ready = person !== null && title.trim() !== ''
+  return <form className="ir-panel" aria-label={t.newItem} onSubmit={e => { e.preventDefault(); if (ready) send('POST', 'training-plan', { personId: person, vesselId: gap ? vessel : null,
+    requirementId: gap?.requirementId ?? null, requirementCode: orNull(code), title: orNull(title), dueDate: orNull(due), plannedDate: orNull(planned), provider: orNull(provider) }) }}>
+    {gap ? <p>{t.person}: <strong>{personName(t, gap.person)}</strong> · {t.source}: {t.src_MatrixGap}</p> : <PersonPicker t={t} value={person} onChange={setPerson}/>}
+    <EnterpriseFormGrid>
+      <Input id="tp-new-title" label={t.titleField} value={title} onChange={setTitle} required/>
+      <Input id="tp-new-code" label={t.requirementCode} value={code} onChange={setCode}/>
+      <Input id="tp-new-due" label={t.dueDate} type="date" value={due} onChange={setDue}/>
+      <Input id="tp-new-planned" label={t.plannedDate} type="date" value={planned} onChange={setPlanned}/>
+      <Input id="tp-new-provider" label={t.provider} value={provider} onChange={setProvider}/>
+    </EnterpriseFormGrid>
+    <EnterpriseActions><Button type="button" variant="outline" onClick={onCancel}>{t.cancel}</Button><Button type="submit" disabled={busy || !ready}>{t.save}</Button></EnterpriseActions>
+  </form>
+}
+
+// ---- Qualification review ------------------------------------------------------------------------------------------------------
+function Reviews({ t, language, data, route, me, go, busy, send }: ViewProps<QualificationList>) {
+  const chosen = data.items.find(x => x.id === route.id) ?? null, [opening, setOpening] = useState(false)
+  return <div className="ir-layout">
+    <section className="ir-panel" aria-label={t.view_reviewList}>
+      <StateMessage kind="info" title={t.humanOnly}>{t.humanOnlyText}</StateMessage>
+      <EnterpriseToolbar className="ir-filters" aria-label={t.filters}>
+        <StateFilter t={t} route={route} values={reviewStates} prefix="rst_" go={go}/>
+        {data.capabilities.qualificationWrite && <Button size="sm" onClick={() => setOpening(true)} disabled={busy}>{t.openReview}</Button>}
+      </EnterpriseToolbar>
+      {opening && <OpenReviewForm t={t} busy={busy} onCancel={() => setOpening(false)} send={(m, p, b) => { setOpening(false); send(m, p, b) }}/>}
+      {data.items.length === 0 ? <StateMessage kind="empty" title={t.noReviews}>{t.noReviewsText}</StateMessage>
+        : <DataTable id="hr-qualification-reviews" label={t.view_reviewList} footer={patternText('rowCount', { count: data.items.length })}><table className="ir-table"><thead><tr>
+            <th scope="col">{t.person}</th><th scope="col">{t.subject}</th><th scope="col">{t.positionDefinition}</th><th scope="col">{t.state}</th><th scope="col">{t.openedAt}</th></tr></thead>
+          <tbody>{data.items.map(x => <tr key={x.id} aria-selected={x.id === route.id}>
+            <td><Button variant="link" onClick={() => go(talentHref('crew-qualification-review', { id: x.id, state: route.state }))}>{personName(t, x.person)}</Button></td>
+            <td>{x.subject}</td><td>{x.positionCode ?? t.notRecorded}</td><td><Status t={t} prefix="rst_" code={x.state}/></td><td>{showInstant(language, x.openedAt)}</td></tr>)}</tbody></table></DataTable>}
+      {data.truncated && <p className="ir-note">{t.listTruncated}</p>}
+    </section>
+    {chosen && <ReviewSide key={`${chosen.id}:${chosen.version}`} t={t} language={language} review={chosen} me={me} busy={busy} send={send}/>}
+  </div>
+}
+
+function OpenReviewForm({ t, busy, onCancel, send }: { t: HrTalentCopy; busy: boolean; onCancel: () => void; send: Send }) {
+  const [person, setPerson] = useState<string | null>(null), [subject, setSubject] = useState('')
+  const ready = person !== null && subject.trim() !== ''
+  return <form className="ir-panel" aria-label={t.openReview} onSubmit={e => { e.preventDefault(); if (ready) send('POST', 'qualification-reviews', { personId: person, vesselId: null, positionDefinitionId: null, subject: orNull(subject) }) }}>
+    <PersonPicker t={t} value={person} onChange={setPerson}/>
+    <EnterpriseFormGrid><Input id="qr-subject" label={t.subject} value={subject} onChange={setSubject} required/></EnterpriseFormGrid>
+    <EnterpriseActions><Button type="button" variant="outline" onClick={onCancel}>{t.cancel}</Button><Button type="submit" disabled={busy || !ready}>{t.save}</Button></EnterpriseActions>
+  </form>
+}
+
+function ReviewSide({ t, language, review, me, busy, send }: { t: HrTalentCopy; language: string; review: QualificationReview; me: string | null; busy: boolean; send: Send }) {
+  const [decision, setDecision] = useState(''), [reason, setReason] = useState(''), [evidence, setEvidence] = useState('')
+  const refs = splitRefs(evidence), ready = decision !== '' && reason.trim() !== '' && (decision !== 'Accepted' || refs.length > 0)
+  return <aside className="ir-panel ir-side" aria-labelledby="qr-side-title">
+    <h2 id="qr-side-title">{personName(t, review.person)} · {review.subject}</h2>
+    <p><Status t={t} prefix="rst_" code={review.state}/></p>
+    <Facts rows={[[t.positionDefinition, review.positionCode], [t.openedBy, who(t, review.openedBy, me)], [t.openedAt, showInstant(language, review.openedAt)]]}/>
+    {review.allowedActions.includes('Decide') ? <form aria-label={t.decide} onSubmit={e => { e.preventDefault(); if (ready) send('POST', `qualification-reviews/${review.id}/decision`,
+        { expectedVersion: review.version, decision, reason: orNull(reason), evidenceRefs: refs.length ? refs : null }) }}>
+      <EnterpriseFormGrid>
+        <EnterpriseField label={t.decision} htmlFor="qr-decision"><select id="qr-decision" value={decision} onChange={e => setDecision(e.target.value)}>
+          <option value="">{t.choose}</option>{reviewDecisions.map(d => <option key={d} value={d}>{word(t, 'dec_', d)}</option>)}</select></EnterpriseField>
+        <Input id="qr-reason" label={t.reason} value={reason} onChange={setReason} required/>
+        <TextArea id="qr-evidence" label={t.evidenceRefs} value={evidence} onChange={setEvidence} hint={t.evidenceHint}/>
+      </EnterpriseFormGrid>
+      <EnterpriseActions><Button type="submit" disabled={busy || !ready}>{t.decide}</Button></EnterpriseActions>
+    </form> : (review.state === 'Open' || review.state === 'NeedsInfo') && <p className="ir-note">{review.openedBy === me ? t.notYourDecision : t.noDecideRight}</p>}
+    <h3>{t.decisions}</h3>
+    {review.decisions.length === 0 ? <p className="ir-note">{t.noDecisions}</p>
+      : <ol className="ir-history">{review.decisions.map(d => <li key={d.sequence}><strong>{word(t, 'dec_', d.decision)}</strong> · {who(t, d.reviewerId, me)} · {showInstant(language, d.decidedAt)}
+        <br/>{d.reason}{d.evidenceRefs.length > 0 && <> · {t.evidenceRefs}: {d.evidenceRefs.join(', ')}</>}</li>)}</ol>}
+  </aside>
+}
+
+// ---- HR manager dashboard ------------------------------------------------------------------------------------------------------
+function HrDashboard({ t, language, data, go }: { t: HrTalentCopy; language: string; data: Dashboard; go: (href: string) => void }) {
+  const headcount = (state: string, rows: Dashboard['companies'], label: string, id: string) => <section className="ir-panel" aria-labelledby={id}>
+    <h2 id={id}>{label}</h2>
+    {state !== 'Value' ? <StateMessage kind="unknown" title={word(t, 'ms_', state)}>{t.noData}</StateMessage>
+      : rows.length === 0 ? <StateMessage kind="empty" title={t.noData}/>
+      : <table className="ir-table"><thead><tr><th scope="col">{t.code}</th><th scope="col">{t.name}</th><th scope="col">{t.headcount}</th></tr></thead>
+        <tbody>{rows.map(r => <tr key={r.id}><td>{r.code}</td><td>{r.name}</td><td>{r.count}</td></tr>)}</tbody></table>}
+  </section>
+  return <div className="ir-layout ir-layout--single">
+    <p className="ir-note">{t.asOf}: {showDay(language, data.asOf)} · {t.windowDays}: {data.windowDays}</p>
+    <ul className="ir-metrics" aria-label={t.view_dashboardMetrics}>{data.metrics.map(m => <li key={m.key} className="ir-panel" data-state={m.state}>
+      <h2>{word(t, 'metric_', m.key)}</h2>
+      {m.state === 'Value' ? <p className="ir-metric-value">{m.value}</p> : <p><Badge tone="unknown">{word(t, 'ms_', m.state)}</Badge> <span className="ir-note">{t.noData}</span></p>}
+      <Button size="sm" variant="outline" onClick={() => go(m.href)}>{t.openSource}</Button>
+    </li>)}</ul>
+    {headcount(data.companyHeadcountState, data.companies, t.companyHeadcount, 'hr-dash-companies')}
+    {headcount(data.vesselHeadcountState, data.vessels, t.vesselHeadcount, 'hr-dash-vessels')}
+  </div>
+}

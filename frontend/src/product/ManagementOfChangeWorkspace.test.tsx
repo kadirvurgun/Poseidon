@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
@@ -136,5 +136,18 @@ describe('workspace', () => {
     await user.type(screen.getByLabelText('Change number'), 'FICTIONAL-MOC-2'); await user.click(save)
     const [sent] = writes()
     expect(sent.url).toContain(`hse/mocs?vesselId=${techVessel}`); expect(sent.body).toMatchObject({ mocNo: 'FICTIONAL-MOC-2', content: { type: null, temporary: null, vesselIds: [techVessel] } })
+  })
+})
+
+// DESIGN-D2-20261206: change list in the shared DataTable and the record flow as StepProgress (a draft is the current step).
+describe('design patterns (D2)', () => {
+  it('lists changes in the record table and shows the draft as the current step of the record flow', async () => {
+    open(moc())
+    await screen.findByRole('heading', { name: 'Blocking items' })
+    const region = screen.getByRole('region', { name: /\(scrollable table\)$/ })
+    expect(region.querySelector('.record-type-tile[data-kind="change"]')).toHaveAttribute('aria-hidden', 'true')
+    const items = within(screen.getByRole('group', { name: 'Record flow' })).getAllByRole('listitem')
+    expect(items[0]).toHaveAttribute('aria-current', 'step')
+    expect(items.slice(1).every(i => i.getAttribute('data-state') === 'todo')).toBe(true)
   })
 })

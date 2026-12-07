@@ -19,6 +19,7 @@ import { name, word } from './technical-screens-view'
 import './risk-workspace.css'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
+import { navigateTo } from './app-navigation';
 
 // connector-catalog and integration-mapping; 63.02 §3-7. Two lists of definitions with the same life: draft, review by another person, new
 // version, retirement. Approval covers the text. The
@@ -44,7 +45,7 @@ export function IntegrationDefinitionWorkspace() {
   const navigate = useCallback((target: string) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
     if (/^\/app\/(connector-catalog|integration-mapping)(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readDefinitionRoute(window.location)) }
-    else window.location.assign(target)
+    else navigateTo(target)
   }, [])
   return <Surface key={`${route.screen}:${route.id ?? ''}:${route.run ?? ''}:${route.runs}`} route={route} language={language} onLanguage={setLanguage} go={navigate}/>
 }
@@ -101,7 +102,8 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
   const save = (content: ConnectorContent | MappingContent) => { if (head) command('PUT', `/${head.id}/draft`, { expectedVersion: head.version, content }) }
   const create = { x, busy: locked, onCancel: close, onSave: (body: Record<string, unknown>) => command('POST', '', body) }, edit = { x, busy: locked, onCancel: close, onSave: save }
 
-  return <>
+  // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
+  return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={onLanguage} onNavigate={go} title={title} mainId="definition-main"/>
     <main id="definition-main" tabIndex={-1} className="risk-workspace" data-testid={screen}>
       <EnterprisePageHeader eyebrow={x.eyebrow} title={title} description={<span className="risk-gate-notice">{catalog ? i.noticeConnector : i.noticeMapping}</span>} actions={options && !form && !offline ?
@@ -132,7 +134,7 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
               {connectors?.record ? <><ConnectorDetail record={connectors.record} x={x}/>{connectors.uses && <ConnectorUses key={connectors.uses.page.items.map(a => a.id).join()} {...connectors.uses} x={x} busy={locked} send={send} go={go} setOffset={setUseOffset}/>}</> : mappings?.record && <MappingDetail record={mappings.record} user={loaded.user} x={x} busy={locked} go={go}/>}</Detail>}
           </div>}
     </main>
-  </>
+  </div>
 }
 
 // Neutral by design: an approved text is not a working connection, and an approved workflow text runs nothing.

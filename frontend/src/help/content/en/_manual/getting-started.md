@@ -30,10 +30,14 @@ Every record belongs to a company (tenant) and usually to a vessel: a ship or a 
 If the context is wrong, change it first. A record saved in the wrong context is a wrong record, even if every field is correct.
 
 ## Find a page
-1. Open the menu on the left. On a narrow screen, open it with the menu button at the top.
-2. Pages are grouped: Overview, Ship operations, Technical, Crew, Tug operations, Compliance and assurance, Workspace.
-3. Type in **Filter menu** to filter the menu. Only pages you are authorized to open are searched; a page you cannot open is never shown, named or counted.
-4. Use **Search workspace** (or `Ctrl K`) to search records you may read.
+1. Use the menu rail on the left edge. On a narrow screen, open the menu with the menu button at the top.
+2. The rail shows the work areas: Today, Fleet, Operations, Safety, Technical, People, Compliance and audit, Dashboards, Reports, and Settings at the foot of the rail. Only areas with a page you are authorized to open are shown.
+3. Choose an area. The panel next to the rail lists the pages of that area in tab groups (for example Safety › Permits and risk). The area of the open page is marked with a bar in the rail.
+4. The other pages of the open page's tab group appear under the top bar as **area tabs**; pressing a tab opens that page.
+5. For more working space, use **Collapse menu** at the foot of the rail. In the collapsed rail the full area name appears when you point at an area or focus it with the keyboard; choosing an area opens the panel as a flyout, and `Escape` closes it. This choice is kept on this device only. **Expand menu** brings the panel back.
+6. Move between areas in the rail with the up/down arrow keys, `Home` and `End`.
+7. Type in **Filter menu** to filter the menu. All areas are searched; only pages you are authorized to open are searched; a page you cannot open is never shown, named or counted.
+8. Use **Search workspace** (or `Ctrl K`) to search records you may read. The **All**, **Screens** and **Ships and tugs** buttons narrow the results by kind. While the search box is empty, **Recently used** shows the screens you opened last on this device; only the screen is stored, never a record or a person. **Clear list** removes the list.
 
 ## Open the help of a page
 1. On any page, press the **?** button next to the page title, or press `Shift` + `?` when you are not typing in a field.

@@ -25,6 +25,10 @@ import { EnterprisePageHeader, EnterprisePagination, EnterpriseSectionHeader, En
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { purgeQualificationRecovery } from './use-qualification-recovery';
 import { presentTitle } from '../lib/synthetic-text';
+import { EntityCard } from '../components/cards/entity-card';
+import { cardsCopy, monogram } from '../components/cards/cards-copy';
+import { Badge } from '../components/ui/badge';
+import { navigateTo } from './app-navigation';
 const copy = localizedCopy("ProductApp_tsx_copy");
 const routeCopy = localizedCopy("RouteStates_copy");
 type State<T> = {
@@ -234,7 +238,7 @@ export function ProductApp() {
     } ; guard(() => { closeEditor(); setDrawer(false); setNotice(''); setTab(value); setSearch(''); setSearchInput(''); setOffset(0); setRecords({ state: 'loading' }); setAttempt(v => v + 1); document.getElementById('product-main')?.focus(); }); };
     const follow = (href: string, committed?: () => void) => {
         if (/^\/app\/tug-job-detail\/[0-9a-f-]{36}\?vessel=[0-9a-f-]{36}$/.test(href) || /^\/app\/maintenance-plan\/[0-9a-f-]{36}\?id=[0-9a-f-]{36}$/.test(href) || isSeparateWorkspaceDestination(href.split('?')[0]) || /^\/app\/(crew-roster|crew-certificates|training-position-matrix|safe-manning|equipment-hierarchy|maintenance-plan|excel-migration)\/[0-9a-f-]{36}$/.test(href)) {
-            guard(() => { committed?.(); closeEditor(); window.location.assign(href); });
+            guard(() => { committed?.(); closeEditor(); navigateTo(href); });
             return;
         }
         const next = href === '/app' && !user?.canReadCompanies ? { tab: 'fleet' as const, selected: null, profile: false } : readLocation(href);
@@ -260,7 +264,7 @@ export function ProductApp() {
                 if (url.origin === window.location.origin && !readLocation(url.pathname).invalid)
                     follow(url.pathname + url.search);
                 else
-                    guard(() => { window.location.assign(anchor.href); });
+                    guard(() => { navigateTo(anchor.href); });
             }
         }}>
     <EnterpriseChrome session={route.invalid ? null : user} vessel={tab === 'fleet' || tab === 'today' ? selected : null} language={language} onLanguageChange={setLanguage} onNavigate={follow} title={heading} mainId="product-main" drawer={drawer} onDrawerChange={setDrawer} parentManagesFocus/>
@@ -303,6 +307,14 @@ export function ProductApp() {
                 guard(() => { closeEditor(); setSelected(row.id); setDetail({ state: 'loading' }); }); }}>{presentTitle(row.name)}</Button></td>{'kind' in row && <td>{row.kind === 'Tug' ? t.tug : t.ship}</td>}</tr>)}</tbody></table></div>)}
           {records.state === 'ok' && <EnterprisePagination label={localizedText(language, "pairs.m_93e6768be40ac541")} previous={t.previous} next={t.next} previousDisabled={offset === 0} nextDisabled={!records.data.hasMore} onPrevious={() => guard(() => { closeEditor(); setOffset(v => Math.max(0, v - 25)); setRecords({ state: 'loading' }); setSelected(null); })} onNext={() => guard(() => { closeEditor(); setOffset(v => v + 25); setRecords({ state: 'loading' }); setSelected(null); })}>{t.page} {offset / 25 + 1}</EnterprisePagination>}
         </section>}
+        {/* DESIGN-WAVE3-20261206 (GemiKarti.dc.html): the selected vessel as a card; its tabs are the existing vessel addresses. */}
+        {selected && tab === 'fleet' && !editor && detail.state === 'ok' && 'kind' in detail.data && <EntityCard data-testid="fleet-vessel-card" className="fleet-vessel-card" headingLevel={2}
+          monogram={monogram(presentTitle(detail.data.name) ?? detail.data.code, 3)} title={presentTitle(detail.data.name)} meta={`${detail.data.code} · ${detail.data.kind === 'Tug' ? t.tug : t.ship}`}
+          tabMode="route" tabsLabel={localizedText(language, "pairs.m_bd26c39cdffd99c5")} activeTab={passportOpen ? 'passport' : onboardingOpen ? 'onboarding' : profileOpen ? 'profile' : 'overview'}
+          tabs={[{ id: 'overview', label: cardsCopy[language].overview, href: `/app/fleet/${selected}` }, { id: 'profile', label: localizedText(language, "pairs.m_e2ecd6fd41f42570"), href: `/app/fleet/${selected}/profile` },
+            { id: 'onboarding', label: localizedText(language, "pairs.m_372d69a18a20b71d"), href: `/app/fleet/${selected}/onboarding` }, { id: 'passport', label: localizedText(language, "pairs.m_79a9c76a3213e157"), href: `/app/fleet/${selected}/passport` }]}
+          onTabChange={id => guard(() => { closeEditor(); move({ tab, selected, profile: id === 'profile', onboarding: id === 'onboarding' || undefined, passport: id === 'passport' || undefined }); })}
+          badges={<Badge tone="unknown">{cardsCopy[language].profileUnverified}</Badge>}/>}
         {selected && (!formMode || (profileOpen || passportOpen) && detail.state !== 'ok') && <section className="product-detail" aria-label={t.details}><EnterpriseSectionHeader title={t.details} actions={<Button variant="ghost" onClick={() => guard(() => { closeEditor(); setSelected(null); })}>{t.close}</Button>}/>{detail.state === 'loading' ? <p role="status">{t.loading}</p> : detail.state === 'error' ? <div role="alert"><p>{message(detail.status)}</p><Button variant="outline" onClick={() => guard(() => { closeEditor(); retry(); })}>{t.retry}</Button></div> : <><div className="enterprise-record-actions">{'kind' in detail.data && <Button variant="outline" disabled={saving} onClick={() => guard(() => { closeEditor(); move({ tab, selected, profile: true }); })}>{localizedText(language, "pairs.m_e2ecd6fd41f42570")}</Button>}{'kind' in detail.data && <><Button variant="outline" disabled={saving} onClick={() => guard(() => { closeEditor(); move({ tab, selected, profile: false, onboarding: true }); })}>{localizedText(language, "pairs.m_372d69a18a20b71d")}</Button><Button variant="outline" disabled={saving} onClick={() => guard(() => { closeEditor(); move({ tab, selected, profile: false, passport: true }); })}>{localizedText(language, "pairs.m_79a9c76a3213e157")}</Button></>}{detail.data.canEdit && <Button variant="outline" disabled={saving} onClick={() => guard(() => { closeEditor(); move({ tab, selected, profile: false }); setEditor({ instanceKey: crypto.randomUUID(), resource: tab === 'companies' ? 'companies' : 'vessels', record: detail.data }); })}>{et.edit}</Button>}</div><dl className="enterprise-record-summary"><div><dt>{t.code}</dt><dd>{detail.data.code}</dd></div><div><dt>{t.name}</dt><dd>{presentTitle(detail.data.name)}</dd></div>{'kind' in detail.data && <div><dt>{t.kind}</dt><dd>{detail.data.kind === 'Tug' ? t.tug : t.ship}</dd></div>}</dl></>}</section>}
         {!formMode && selected && tab === 'fleet' && user && detail.state === 'ok' && <nav className="enterprise-record-links" aria-label={localizedText(language, "pairs.m_bd26c39cdffd99c5")}><Button variant="outline" asChild><a href={`/app/excel-migration/${selected}`}>{localizedText(language, "pairs.m_f1779f35acec39d7")}</a></Button><Button variant="outline" asChild><a href={`/app/equipment-hierarchy/${selected}`}>{localizedText(language, "pairs.m_6c4fb9c1511200f9")}</a></Button><Button variant="outline" asChild><a href={`/app/crew-roster/${selected}`}>{localizedText(language, "pairs.m_055ca5840cae3a74")}</a></Button></nav>}
         {selected && tab === 'fleet' && user && detail.state === 'ok' && !profileOpen && !passportOpen && !editor && <VesselAttachments key={`${user.tenantId}:${user.actorId}:${selected}`} vessel={selected} language={language} csrf={user.csrfToken} onDirty={setDirty} onSaving={setSaving}/>}

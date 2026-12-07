@@ -6,9 +6,11 @@ import { fill } from './AnalyticsShell'
 import { answerBody, answered, RuleAnswerList, RuleAnswers, RuleLine, ruleCopyOf, ruleWord, type AnswerDraft } from './CompanyRuleParts'
 import { checkAnswers } from './company-rule-api'
 import { Facts, HrForm, HrState, reasonField, useHrData, type Field } from './hr-shared'
-import { crewPath, crewPlanningApi, planningCommand, planningReasons, type Duty, type EmergencyRoles, type Plan, type RequirementOption, type Rotation, type RotationDetail, type RotationSource } from './crew-planning-api'
+import { crewPath, crewPlanningApi, planningCommand, planningReasons, type Duty, type EmergencyRoles, type OcimfRow, type Plan, type RequirementOption, type Rotation, type RotationDetail, type RotationSource } from './crew-planning-api'
 import { checkText, choices, Confirm, GapBadge, History, MemberHead, MemberName, memberText, Missing, ReasonText, RecordState, say, showInstant, Steps, type Ctx, type PlanCopy } from './crew-planning-shared'
 import { DateTimeText } from '../components/DateTimeText'
+import { MatrixGrid, TimeLane, insightsCopy, type LaneBar, type LaneRow, type MatrixAxis, type MatrixCell } from '../components/insights'
+import { SegmentedControl } from '../components/patterns'
 
 type Option = readonly [string, string]
 const requirementText = (t: PlanCopy, r: RequirementOption) => `${say(t, 'type_' + r.requirementType)}: ${r.reference}`
@@ -93,6 +95,7 @@ export function RotationView({ ctx }: { ctx: Ctx }) {
   return <>
     <RuleLine rule={data.handoverRule} kind="CREW_HANDOVER_RULE" language={language} go={ctx.go}/><p>{t.b_TRAVEL_AND_VISA_SOURCE_UNAVAILABLE}</p>
     {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+    <RotationLane t={t} language={language} here={here} plans={data.plans}/>
     <section aria-label={t.currentCrew}><h2>{t.currentCrew}</h2>{here.length === 0 ? <p data-state="empty">{t.noMembers}</p> : <ul className="hr-list">{here.map(a => <li key={a.assignmentId}><MemberName t={t} m={a}/> · {a.positionCode ?? t.notRecorded}
       <p><bdi>{a.from ?? t.notRecorded} – {a.to ?? t.openEnded}</bdi> · {t.contractEnd}: {a.contractEndDate ?? t.notRecorded}</p></li>)}</ul>}</section>
     <section aria-label={t.plans}><h2>{t.plans}</h2>
@@ -181,14 +184,47 @@ export function OcimfView({ ctx }: { ctx: Ctx }) {
     <section aria-label={t.matrixDate}><h2><bdi>{data.vesselName}</bdi> · <bdi><DateTimeText value={data.matrixDate}/></bdi></h2><p data-state="not-configured">{t.ocimfRule}</p>
       <p>{t.fieldsUnavailable}</p><ul>{data.unavailableFields.map(f => <li key={f} data-unavailable={f}>{say(t, 'o_' + f)}</li>)}</ul></section>
     {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+    {data.rows.length > 0 && <OcimfMatrix t={t} rows={data.rows}/>}
     <section aria-label={t.members}><h2>{t.members}</h2>{data.rows.length === 0 ? <p data-state="empty">{t.noMembers}</p> : <ul className="hr-list">{data.rows.map(r => {
-      const months = (v: string | null) => r.experienceState === 'WITHHELD' ? t.hidden : r.experienceState === 'UNAVAILABLE' ? t.unreadable : v ?? t.notRecorded
       return <li key={r.member.assignmentId} data-assignment={r.member.assignmentId}><MemberHead t={t} m={r.member}/>
-        <Facts items={[[t.daysOnVessel, r.declaredDaysOnVessel ?? t.unknown], [t.daysInScope, r.declaredDaysInScope ?? t.unknown], [t.seaMonths, months(r.declaredSeaServiceMonths)],
-          [t.tankerMonths, months(r.declaredTankerMonths)], [t.companyMonths, months(r.declaredCompanyMonths)]]}/>
         {r.experienceState === 'DECLARED_UNVERIFIED' && <p>{t.declaredNotVerified}</p>}
         <h4>{t.titleCertificates}</h4>{r.certificateState === 'WITHHELD' ? <p data-state="withheld">{t.hidden}</p> : r.certificates.length === 0 ? <p data-state="empty">{t.r_missing}</p> : <ul className="hr-list">{r.certificates.map((c, i) => <li key={i}>
           <bdi>{[c.typeReference, c.stcwReference, c.tankerRelevance].filter(Boolean).join(' · ') || t.notRecorded}</bdi> · {t.colExpiry}: {c.expiryDate ?? t.notRecorded}{' '}
           <Badge tone={credentialTone(c.status)}>{say(t, 'cert_' + c.status)}</Badge></li>)}</ul>}</li> })}</ul>}</section>
   </>
+}
+
+// DESIGN-D5-20261206 (Matris.dc.html, "Pozisyon × eğitim (OCIMF)"): person × declared experience in assignment order, with a sticky
+// header and first column. A figure is a declared value, not a verified one; an empty value is unknown (dashed), never 0.
+function OcimfMatrix({ t, rows }: { t: PlanCopy; rows: readonly OcimfRow[] }) {
+  const columns = [{ id: 'vessel', label: t.daysOnVessel, name: t.daysOnVessel }, { id: 'scope', label: t.daysInScope, name: t.daysInScope }, { id: 'sea', label: t.seaMonths, name: t.seaMonths },
+    { id: 'tanker', label: t.tankerMonths, name: t.tankerMonths }, { id: 'company', label: t.companyMonths, name: t.companyMonths }]
+  const byId = new Map(rows.map(r => [r.member.assignmentId, r]))
+  const cell = (row: MatrixAxis, column: MatrixAxis): MatrixCell => {
+    const r = byId.get(row.id)!
+    const days = (v: number | null): MatrixCell => v === null ? { state: 'unknown', text: t.unknown } : { state: 'value', text: String(v) }
+    const months = (v: string | null): MatrixCell => r.experienceState === 'WITHHELD' ? { state: 'withheld', text: t.hidden } : r.experienceState === 'UNAVAILABLE' ? { state: 'unknown', text: t.unreadable }
+      : v === null ? { state: 'unknown', text: t.notRecorded } : { state: 'value', text: v }
+    return column.id === 'vessel' ? days(r.declaredDaysOnVessel) : column.id === 'scope' ? days(r.declaredDaysInScope)
+      : months(column.id === 'sea' ? r.declaredSeaServiceMonths : column.id === 'tanker' ? r.declaredTankerMonths : r.declaredCompanyMonths)
+  }
+  return <section aria-label={t.matrixDate}><MatrixGrid data-testid="ocimf-matrix" caption={t.members} corner={t.members} columns={columns}
+    rows={rows.map(r => ({ id: r.member.assignmentId, label: <MemberName t={t} m={r.member}/>, name: memberText(t, r.member) }))} cell={cell} legend={['unknown', 'withheld']}/></section>
+}
+
+// DESIGN-D5-20261206 (Takvim.dc.html): the vessel's assignments and the rotation plans on one time axis. Bars use only recorded
+// dates: an assignment without an end is open-ended, a plan without proposed dates is "date unknown". Nothing is computed here.
+const shiftDay = (day: string, days: number) => new Date(Date.parse(day + 'T00:00:00Z') + days * 86400000).toISOString().slice(0, 10)
+function RotationLane({ t, language, here, plans }: { t: PlanCopy; language: string; here: Rotation['assignments']; plans: Plan[] }) {
+  const k = insightsCopy[language as keyof typeof insightsCopy] ?? insightsCopy.en, [span, setSpan] = useState<'30' | '90' | '180'>('90'), [today] = useState(() => new Date().toISOString().slice(0, 10))
+  const from = shiftDay(today, -Math.round(Number(span) / 6)), to = shiftDay(today, Number(span))
+  const people = new Map<string, LaneRow & { bars: LaneBar[] }>()
+  const row = (personId: string, label: string, sub?: string) => { const found = people.get(personId); if (found) return found
+    const created = { id: personId, label, sub, bars: [] as LaneBar[] }; people.set(personId, created); return created }
+  for (const a of here) row(a.personId, memberText(t, { ...a, positionCode: null, assignmentId: a.personId }), a.positionCode ?? undefined).bars.push({ id: a.assignmentId, start: a.from, end: a.to, label: a.positionCode ?? k.laneOnboard, tone: 'accent' })
+  for (const p of plans.filter(p => !['CANCELLED', 'REJECTED'].includes(p.state))) row(p.personId, memberText(t, { displayName: p.displayName, nameState: p.nameState, positionCode: null, assignmentId: p.personId }))
+    .bars.push({ id: p.id, start: p.proposedFrom, end: p.proposedTo, label: `${say(t, 'pr_' + p.planningReason)} · ${say(t, 'st_' + p.state)}`, tone: ['DRAFT', 'RETURNED'].includes(p.state) ? 'neutral' : 'info' })
+  const format = (day: string) => new Intl.DateTimeFormat(language, { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(new Date(day + 'T00:00:00Z'))
+  return <div className="rotation-lane"><SegmentedControl label={k.rangeLabel} value={span} onChange={setSpan} options={[{ value: '30', label: k.span1m }, { value: '90', label: k.span3m }, { value: '180', label: k.span6m }]}/>
+    <TimeLane data-testid="rotation-lane" label={k.laneRotation} rowHeader={k.rowCrew} from={from} to={to} rows={[...people.values()]} formatDay={format}/></div>
 }

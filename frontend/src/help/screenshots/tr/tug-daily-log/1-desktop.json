@@ -1,11 +1,11 @@
 {
  "schemaVersion": "poseidon.help.screenshot-provenance.v2",
  "generator": "tests/Poseidon.Browser.Tests/screenshots/capture.ts",
- "commit": "d0aac6f6e6815fca0ab7c849c8fb5b0719fe11cf",
+ "commit": "92e09323b2b2b8801da4df8775697be0f3b8be84",
  "generatorBlobs": {
-  "tests/Poseidon.Browser.Tests/screenshots/capture.ts": "13161f5d298c7f210607aa34ae5a5b3d79d73e21",
+  "tests/Poseidon.Browser.Tests/screenshots/capture.ts": "e978fe5fb59800544a83247c797f7f412247c7b1",
   "tests/Poseidon.Browser.Tests/screenshots/png-palette.ts": "3a0f780074c6da126fc96cee0869800475e2709d",
-  "frontend/src/help/screenshots/steps.json": "5239b1cd352b1a5882e079f96e408f981587e66f"
+  "frontend/src/help/screenshots/steps.json": "b54095f099ddb118920a2ed40db7568acb9a901f"
  },
  "dirty": false,
  "key": "tug-daily-log",
@@ -17,11 +17,11 @@
   "DemoFixtureCommand"
  ],
  "tenant": "Synthetic Fleet A",
- "fixedClock": "2026-11-23T00:00:00.000Z",
+ "fixedClock": "2026-12-06T00:00:00.000Z",
  "png": {
-  "sha256": "96dd25722eaa56f366108e56b317670067217db029525b0c51a2ad2ed5e19695",
+  "sha256": "225d3e03831f58ed8f3fd8a7178a65ea92e13555f3ef1be18e78558db637247a",
   "width": 1440,
   "height": 900
  },
- "domText": "Ana içeriğe geç\nPOSEIDON\nRömorkör günlük defteri\nGörünüm\nÇalışma alanında ara\nDil seçin\nSynthetic Fleet A\nŞirket bağlamı:\nKullanılamıyor\nDEMO-TUG · Synthetic Tug A\nGemi modu: Römorkör\nRol bağlamı: Atanmamış\nAraç bağlamını değiştir\nÇevrimiçi\nPOSEIDON\nDENİZCİLİK OPERASYONLARI\nÇalışma görünümü\nMenüde ara\n\nYalnızca açmaya yetkili olduğunuz ekranlarda arar.\n\nGenel bakış\nGemi operasyonları\nTeknik ve bakım\nRömorkör operasyonları\nRömorkör merkezi\nİş panosu\nİş talebi\nRömorkör atama\nRömorkör hazırlık kapısı\nÇekme ekipmanı hazırlığı\nRömorkör mürettebat yetkinliği\nRömorkaj operasyon planı\nRömorkaj risk ve brifing\nRömorkaj operasyon yürütme\nRömorkör günlük defteri\nRömorkör operasyon geçmişi\nRömorkör çevrimdışı operasyonlar\nRömorkör demo yolculuğu\nUyum ve güvence\nÇalışma alanı\nYardım merkezi\nSY\nSynthetic Fleet A\nYetkili çalışma alanı\n\nRÖMORKÖR VE TEKNİK OPERASYONLAR\n\nRömorkör günlük defteri\n\nGünlük kayıt; işleri, makine çalışma saati sayaçlarını, yakıtı ve arızaları kaydeder. Mutabakat yalnızca tavsiye niteliğindedir; Kaptan incelemesi ayrı bir insan kaydıdır.\n\nEşitleme durumu: Eşitlendi\n\n2026-01-01 · OTHER Taslak Beklemede"
+ "domText": "Ana içeriğe geç\nPOSEIDON\nRömorkör günlük defteri\nGörünüm\nÇalışma alanında ara\nDil seçin\nÇıkış yap\nSynthetic Fleet A\nŞirket bağlamı:\nKullanılamıyor\nDEMO-TUG · Synthetic Tug A\nGemi modu: Römorkör\nRol bağlamı: Atanmamış\nAraç bağlamını değiştir\nÇevrimiçi\nRömorkör çalışma alanı\nRömorkör merkezi\nİş panosu\nİş talebi\nRömorkör atama\nRömorkör hazırlık kapısı\nÇekme ekipmanı hazırlığı\nRömorkör mürettebat yetkinliği\nRömorkaj operasyon planı\nRömorkaj risk ve brifing\nRömorkaj operasyon yürütme\nRömorkör günlük defteri\nRömorkör operasyon geçmişi\nRömorkör çevrimdışı operasyonlar\nPOSEIDON\nDENİZCİLİK OPERASYONLARI\nBugün\nFilo\nOperasyon\nEmniyet\nTeknik\nPersonel\nUyum ve Denetim\nPanolar\nRaporlar\nAyarlar\nProje\nMenüyü daralt\nÇalışma görünümü\nMenüde ara\n\nYalnızca açmaya yetkili olduğunuz ekranlarda arar.\n\nOperasyon\n\nSEFER VE KALKIŞ\n\nOperasyon çalışma alanı\nSefer merkezi\nVarışa hazırlık\nKalkış hazırlığı ve Kaptan kararı\n\nGÜNLÜK KAYITLAR\n\nÖğle raporu\n\nRÖMORKÖR İŞLERİ\n\nRömorkör çalışma alanı\nRömorkör merkezi\nİş panosu\nİş talebi\nRömorkör atama\nRömorkör hazırlık kapısı\nÇekme ekipmanı hazırlığı\nRömorkör mürettebat yetkinliği\nRömorkaj operasyon planı\nRömorkaj risk ve brifing\nRömorkaj operasyon yürütme\nRömorkör günlük defteri\nRömorkör operasyon geçmişi\nRömorkör çevrimdışı operasyonlar\nYardım merkezi\nSY\nSynthetic Fleet A\nYetkili çalışma alanı\n\nRÖMORKÖR VE TEKNİK OPERASYONLAR\n\nRömorkör günlük defteri\n\nGünlük kayıt; işleri, makine çalışma saati sayaçlarını, yakıtı ve arızaları kaydeder. Mutabakat yalnızca tavsiye niteliğindedir; Kaptan incelemesi ayrı bir insan kaydıdır.\n\nEşitleme durumu: Eşitlendi\n\nDiğer / tüm gün\n01.01.2026 · OTHER\nTaslak\nBeklemede"
 }

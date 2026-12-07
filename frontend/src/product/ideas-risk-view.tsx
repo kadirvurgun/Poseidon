@@ -6,6 +6,7 @@ import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
 import type { ApiError } from './api'
 import type { Commander } from './follow-up-view'
+import { StepProgress } from '../components/patterns'
 import './ideas-risk.css'
 
 // IDEAS-RISK (05.12.2026): shared wording, formatting and states of the idea, risk review and action register screens.
@@ -53,9 +54,9 @@ export function CommandState({ t, command, offline, onReload }: { t: IdeasRiskCo
 }
 
 // Lifecycle indicator of the design (adım göstergesi): done, current and coming steps; a closed end state is named, never shown as done.
+// DESIGN-D2-20261206: the shared StepProgress (bar + list, state in text); same props as before.
 export function Steps({ t, steps, current, label }: { t: IdeasRiskCopy; steps: readonly string[]; current: number; label: string }) {
-  return <ol className="ir-steps" aria-label={label}>{steps.map((s, at) =>
-    <li key={s} data-step={at < current ? 'done' : at === current ? 'current' : 'next'} aria-current={at === current ? 'step' : undefined}>{word(t, 'step_', s)}</li>)}</ol>
+  return <StepProgress label={label} steps={steps.map((s, at) => ({ key: s, label: word(t, 'step_', s), state: at < current ? 'done' : at === current ? 'current' : 'todo' }))}/>
 }
 
 export function Facts({ rows }: { rows: [ReactNode, ReactNode | null | undefined][] }) {

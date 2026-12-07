@@ -13,6 +13,8 @@ import { tugLabel } from './tug-labels';
 import './tug-board.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { parseInstant } from '../lib/datetime';
+import { ColumnBoard } from '../components/cards/column-board';
+import { cardsCopy } from '../components/cards/cards-copy';
 export type TugBoardFilter = {
     q: string;
     priority: string;
@@ -52,6 +54,10 @@ export function TugBoardView({ board, priorities, filter, language, offline, onF
     // U-04: local time with the zone written out; an empty or placeholder (1970) time reads as unknown.
     const time = (value: string | null) => parseInstant(value) ? <DateTimeText value={value} language={language}/> : unknown;
     const apply = (patch: Partial<TugBoardFilter>) => onFilter({ ...filter, q: query, offset: 0, ...patch });
+    // DESIGN-WAVE3-20261206 (IsPanosu.dc.html): the same page of jobs as columns by job state. No drag and drop: a job's state
+    // changes only through its own submit/cancel commands on the job page, which each card opens.
+    const [view, setView] = useState<'list' | 'board'>('list'), k = cardsCopy[language];
+    const open = (href: string) => (event: { preventDefault: () => void }) => { event.preventDefault(); onNavigate(href); };
     return <section className="tug-board-view" aria-label={localizedText(en, "pairs.m_882498b813c3ee10")}>
     {board && <div className="enterprise-metrics enterprise-page-summary" aria-label={localizedText(en, "pairs.m_38ca145408f79bbd")}>
       <ScopeMetric title={localizedText(en, "pairs.m_8572c4b07b1cb1d4")} value={board.items.length} note={localizedText(en, "pairs.m_0551e6e1e16705b6")} icon={ClipboardList}/>
@@ -71,10 +77,24 @@ export function TugBoardView({ board, priorities, filter, language, offline, onF
       <Button variant="outline" disabled={offline} onClick={onRefresh}><RefreshCw />{localizedText(en, "pairs.m_fba5714b17917643")}</Button>
     </div>
     {filter.window && <p id="tug-board-window-note" className="tug-board-window-note">{lt.windowNote}</p>}
-    <div className="tug-board-list-heading"><h2>{localizedText(en, "pairs.m_bc718e50fdbddd6f")}</h2><span>{localizedText(en, "pairs.m_1c2b67981c7d2e04")}</span></div>
+    <div className="tug-board-list-heading"><h2>{localizedText(en, "pairs.m_bc718e50fdbddd6f")}</h2><span>{localizedText(en, "pairs.m_1c2b67981c7d2e04")}</span>
+      <div className="tug-board-view-toggle" role="group" aria-label={k.viewLabel}>{(['list', 'board'] as const).map(v =>
+        <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{v === 'list' ? k.viewList : k.viewBoard}</button>)}</div></div>
+    {view === 'board' && board && board.items.length > 0 && <ColumnBoard label={k.viewBoard} hint={k.boardHint} itemKey={row => row.request.id}
+      columns={tugJobStates.map(state => ({ id: state, label: lt[state], tone: state === 'Submitted' ? 'info' as const : state === 'Cancelled' ? 'warning' as const : 'neutral' as const,
+        items: board.items.filter(row => row.request.state === state) }))}
+      renderCard={row => <div className="tug-board-card" data-readiness={row.readiness}>
+        <a className="tug-board-card-title" href={row.detailHref} onClick={open(row.detailHref)} aria-describedby={`tug-card-${row.request.id}`}>{row.request.jobNumber}</a>
+        <div id={`tug-card-${row.request.id}`} className="tug-board-card-body">
+          <strong dir="auto">{row.request.inputs.assistedVessel ?? unknown}</strong>
+          <span>{row.request.inputs.jobType ? label(row.request.inputs.jobType) : unknown} · {time(row.request.inputs.requestedStart)}</span>
+          <span>{row.assignmentCoverage === 'CurrentDraftAssignmentsOnly' ? row.assignedTugs.map(names.tug).join(', ') || unknown : unknown}</span>
+          <span className="tug-board-card-badges"><Badge tone={row.readiness === 'Blocked' ? 'danger' : row.readiness === 'ReviewRequired' ? 'warning' : 'neutral'}>{label(row.readiness)}</Badge></span>
+          <span>{localizedText(en, "pairs.m_c18649e05ab6fbd2")}: {tugLifecycleCodeLabel(row.nextAction, language)}</span>
+        </div></div>}/>}
     {!board && <p role="status">{localizedText(en, "pairs.m_3fd6b01ccf073275")}</p>}
     {board?.items.length === 0 && <div className="tug-board-empty"><Anchor aria-hidden="true"/><h3>{localizedText(en, "pairs.m_7d58bc173a49f8f6")}</h3><p>{filtered ? (localizedText(en, "pairs.m_6e31e81818a62d3b")) : (localizedText(en, "pairs.m_f8778ae41fa1d7f6"))}</p></div>}
-    <div className="tug-board-jobs">
+    <div className="tug-board-jobs" hidden={view === 'board' && !!board && board.items.length > 0}>
       {board?.items.map(row => <article key={row.request.id} className="tug-board-job" aria-label={row.request.jobNumber} data-readiness={row.readiness} data-job-state={row.request.state}>
         <div className="tug-board-row-grid">
           <div className="tug-board-identity"><div><TugJobStateBadge state={row.request.state} language={language}/><Badge>r{row.request.revision}</Badge><Badge tone={['Critical', 'Emergency'].includes(row.request.inputs.priority ?? '') ? 'danger' : row.request.inputs.priority === 'High' ? 'warning' : 'neutral'}>{row.request.inputs.priority ? label(row.request.inputs.priority) : unknown}</Badge></div>

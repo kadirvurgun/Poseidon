@@ -179,6 +179,8 @@ export const lensLabels: Record<string, readonly [
     'role-uat': [sourceText("tr", "pairs.m_5b1e7c9d3a2f4e60"), sourceText("en", "pairs.m_5b1e7c9d3a2f4e60")],
     'pilot-gate': [sourceText("tr", "pairs.m_5b1e7c9d3a2f4e61"), sourceText("en", "pairs.m_5b1e7c9d3a2f4e61")],
     'pilot-program': [sourceText("tr", "pairs.m_5b1e7c9d3a2f4e62"), sourceText("en", "pairs.m_5b1e7c9d3a2f4e62")],
+    'position-definitions': [sourceText("tr", "pairs.m_7a1e000000000001"), sourceText("en", "pairs.m_7a1e000000000001")], 'training-plan': [sourceText("tr", "pairs.m_7a1e000000000002"), sourceText("en", "pairs.m_7a1e000000000002")],
+    'crew-qualification-review': [sourceText("tr", "pairs.m_7a1e000000000003"), sourceText("en", "pairs.m_7a1e000000000003")], 'crew-hr-dashboard': [sourceText("tr", "pairs.m_7a1e000000000004"), sourceText("en", "pairs.m_7a1e000000000004")],
     'people-workspace': [sourceText("tr", "pairs.m_5201a0b000000001"), sourceText("en", "pairs.m_5201a0b000000001")], 'crew-assignments': [sourceText("tr", "pairs.m_5201a0b000000002"), sourceText("en", "pairs.m_5201a0b000000002")],
     'user-admin': [sourceText("tr", "pairs.m_7c3d9a1e5b2f4a68"), sourceText("en", "pairs.m_7c3d9a1e5b2f4a68")],
     'tenant-configuration': [sourceText("tr", "pairs.m_54010c24e7a1b301"), sourceText("en", "pairs.m_54010c24e7a1b301")],

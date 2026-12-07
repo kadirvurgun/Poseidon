@@ -150,3 +150,26 @@ it('keeps no data, unknown and zero apart and names every matrix cell', async ()
     indicators: [{ metric, byVessel: [{ vesselId: vessel, state: 'VALUE', value: '0', quality: 'COMPLETE', unknownCount: 0, reasons: [] }] }] }}/>)
   const cell = screen.getByRole('button', { name: /^DEMO-SHIP · .+: 0$/ }); expect(cell).toHaveTextContent('0')
 })
+
+// DESIGN-D5-20261206 (Panolar.dc.html / Analiz.dc.html): the KPI tone says how complete a figure is, never whether it is good, and
+// the by-vessel chart has a table view with the same values.
+it('marks a partial figure with the warning tone, keeps no data apart from unknown and offers the chart as a table', async () => {
+  history.replaceState(null, '', '/app/executive-dashboard')
+  render(<ExecutiveDashboardWorkspace/>)
+  const breakdown = await screen.findByTestId('dashboard-breakdown')
+  const tiles = document.querySelectorAll('.analytics-tile')
+  expect(tiles[0]).toHaveAttribute('data-tone', 'warning')
+  expect(tiles[1]).toHaveAttribute('data-tone', 'none')
+  expect(document.querySelector('.analytics-tile[data-tone="success"]')).toBeNull()
+  await userEvent.click(within(breakdown).getByRole('radio', { name: 'Table' }))
+  const table = within(breakdown).getByRole('table')
+  expect(within(table).getByRole('row', { name: /FIC-1/ })).toHaveTextContent('3'); expect(within(table).getByRole('row', { name: /FIC-2/ })).toHaveTextContent('No data (no record in this module)')
+})
+
+it('shows the report library as cards and leaves an inactive report without an open button', async () => {
+  history.replaceState(null, '', '/app/analytics-reports')
+  render(<AnalyticsReportsWorkspace/>)
+  const library = await screen.findByTestId('report-library')
+  const cards = within(library).getAllByRole('listitem')
+  expect(cards.some(card => card.getAttribute('data-state') === 'DATASET_NOT_ACTIVE' && !within(card).queryByRole('button'))).toBe(true)
+})
