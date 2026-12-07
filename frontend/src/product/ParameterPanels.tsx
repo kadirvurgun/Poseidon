@@ -1,4 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { ConfirmAction, FourEyesNote } from '../components/patterns'
+import { personLabel } from '../lib/person-label'
 import type { Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -247,18 +249,19 @@ export function ChangeDetail({ t, lang, change, summary, item, inventory, actorI
         <div><h4>{t.selectedValue}</h4>{current ? <ValueView t={t} value={current.value} unit={unit} inherit={current.valueMode === 'INHERIT'}/> : <p>{t.noValue}</p>}</div>
         <div><h4>{t.newValue}</h4><ValueView t={t} value={pending.value} unit={unit} inherit={pending.valueMode === 'INHERIT'}/></div></div>
       <p>{t.effectiveFrom}: <When lang={lang} value={pending.effectiveFrom}/>{pending.effectiveTo && <> · {t.effectiveTo}: <When lang={lang} value={pending.effectiveTo}/></>}</p>
-      <p>{t.author}: <SystemValue value={pending.authorId.slice(0, 8)}/> · {t.reason}: <span className="parameter-wrap">{pending.reason}</span></p>
+      <p>{t.author}: {personLabel(pending.authorId, { self: actorId, locale: lang })} · {t.reason}: <span className="parameter-wrap">{pending.reason}</span></p>
       <p role="note" data-state="not-configured">{t.impactMissing}</p>
-      {own && <p role="note" data-state="own-proposal">{t.ownProposal}</p>}
+      {/* UAT2-DEFS-20261207: the proposer gets no decision controls at all (never shown and then refused); the server still enforces it. */}
+      {own && <FourEyesNote language={lang}><span data-state="own-proposal">{t.ownProposal}</span></FourEyesNote>}
       {synthetic && <p role="note" data-state="synthetic">{t.code_synthetic_not_approvable}</p>}
-      {!inventory.canApprove && !inventory.canReject ? <p data-state="cannot-decide">{t.cannotDecide}</p>
+      {own ? null : !inventory.canApprove && !inventory.canReject ? <p data-state="cannot-decide">{t.cannotDecide}</p>
         : <form className="parameter-form" aria-label={t.decision} onSubmit={e => e.preventDefault()}>
           <label htmlFor="pm-decision">{t.decisionReason}</label>
-          <textarea id="pm-decision" required minLength={10} maxLength={2000} rows={3} value={reason} disabled={own} aria-describedby="pm-decision-hint" onChange={e => setReason(e.target.value)}/>
+          <textarea id="pm-decision" required minLength={10} maxLength={2000} rows={3} value={reason} aria-describedby="pm-decision-hint" onChange={e => setReason(e.target.value)}/>
           <small id="pm-decision-hint">{t.reasonHint}</small>
           <EnterpriseActions layout="form" aria-label={t.decision}>
-            {inventory.canApprove && <Button type="button" disabled={closed || synthetic} onClick={() => void run(parameterApi.decide(change, pending.id, 'approve', reason))}>{t.approve}</Button>}
-            {inventory.canReject && <Button type="button" variant="destructive" disabled={closed} onClick={() => void run(parameterApi.decide(change, pending.id, 'reject', reason))}>{t.reject}</Button>}
+            {inventory.canApprove && !synthetic && <ConfirmAction label={t.approve} language={lang} disabled={closed} onConfirm={() => void run(parameterApi.decide(change, pending.id, 'approve', reason))}/>}
+            {inventory.canReject && <ConfirmAction variant="destructive" label={t.reject} language={lang} disabled={closed} onConfirm={() => void run(parameterApi.decide(change, pending.id, 'reject', reason))}/>}
           </EnterpriseActions>
           <p><small>{t.approveNote}</small></p></form>}
     </section>}
@@ -273,10 +276,10 @@ export function ChangeDetail({ t, lang, change, summary, item, inventory, actorI
           <div><dt>{t.recordedAt}</dt><dd><When lang={lang} value={r.authoredAt}/></dd></div>
           <div><dt>{t.effectiveFrom}</dt><dd><When lang={lang} value={r.decision?.selectedFrom ?? r.effectiveFrom}/></dd></div>
           {r.effectiveTo && <div><dt>{t.effectiveTo}</dt><dd><When lang={lang} value={r.effectiveTo}/></dd></div>}
-          <div><dt>{t.author}</dt><dd><SystemValue value={r.authorId.slice(0, 8)}/></dd></div>
+          <div><dt>{t.author}</dt><dd>{personLabel(r.authorId, { self: actorId, locale: lang })}</dd></div>
           <div><dt>{t.reason}</dt><dd className="parameter-wrap">{r.reason}</dd></div>
           {r.decision && <>
-            <div><dt>{t.approver}</dt><dd><SystemValue value={r.decision.deciderId.slice(0, 8)}/> · <When lang={lang} value={r.decision.decidedAt}/></dd></div>
+            <div><dt>{t.approver}</dt><dd>{personLabel(r.decision.deciderId, { self: actorId, locale: lang })} · <When lang={lang} value={r.decision.decidedAt}/></dd></div>
             <div><dt>{t.decisionReason}</dt><dd className="parameter-wrap">{r.decision.reason}</dd></div></>}
           <div><dt>SHA-256</dt><dd><SystemValue value={r.contentHash}/></dd></div>
         </dl>
