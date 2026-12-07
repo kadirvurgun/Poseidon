@@ -36,8 +36,18 @@ internal sealed record WorkflowRunState(WorkflowInstance Instance, WorkflowSubje
     internal bool Eligible(FederationSettings settings, WorkflowNode node, Guid person)
     {
         var step = Step(node); if (node.Step != null && step == null || Authors.Contains(person) || !WorkflowPeople.Holds(settings, Instance.TenantId, person, step, Instance.VesselId)) return false;
-        if (step == null) return !Tasks.Any(t => t is { Step: null, State: WorkflowRuntime.Done } && t.DecidedBy == person) && Source?.Results.Any(r => r.PersonId == person) != true;
-        return !Tasks.Any(t => t is { Step: null, State: WorkflowRuntime.Done } && t.DecidedBy == person) && (!step.Excluded.Contains(WorkflowCatalog.EarlierDecider) || Source?.Results.Any(r => r.PersonId == person) != true);
+        if (step == null) return !Voted(person) && Source?.Results.Any(r => r.PersonId == person) != true;
+        return !Voted(person) && (!step.Excluded.Contains(WorkflowCatalog.EarlierDecider) || Source?.Results.Any(r => r.PersonId == person) != true);
+    }
+    // One additional decision per person and run: the own vote, a vote given as deputy, and a slot whose decision a deputy gave for this person.
+    internal bool Voted(Guid person) => Tasks.Any(t => t is { Step: null, State: WorkflowRuntime.Done } && (t.DecidedBy == person || t.DecidedAsDeputy && t.AssigneeId == person));
+    // 54.03 paragraph 311: the deputy acts in the principal's slot, needs an own current membership with the task right in the vessel, and is
+    // refused on a record that the deputy or the principal wrote. null: the person may decide this task now as the assignee's deputy.
+    internal string? DeputyRefusal(FederationSettings settings, WorkflowTask task, Guid person, DateTimeOffset now)
+    {
+        if (task.Step != null) return "workflow_module_decision";
+        if (WorkflowSettingPolicy.DeputyFailure(Approvers, task.AssigneeId, person, [.. Authors, .. Source?.Authors ?? []], Voted(person), now) is { } failure) return failure;
+        return Eligible(settings, Node(task.NodeId), person) ? null : "separation_of_duties";
     }
     // The people who wrote or sent the record, at the start of the run and now. They do not steer who decides about it either.
     internal bool Wrote(Guid person) => Authors.Contains(person) || Source?.Authors.Contains(person) == true;

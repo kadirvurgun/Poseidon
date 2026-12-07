@@ -21,7 +21,8 @@ public sealed record WorkflowStepDto(string Code, string? Permission, bool Appoi
 public sealed record WorkflowWaitingRowDto(Guid Id, string? Reference, string? Title, string State, DateTimeOffset? At, string Href);
 // State: AVAILABLE, NOT_COLLECTED, OWNER_SCREEN or UNAVAILABLE. Total is null unless the list was read; Partial: some records could not be counted.
 public sealed record WorkflowWaitingDto(string State, int? Total, bool Partial, WorkflowWaitingRowDto[] Rows);
-public sealed record WorkflowSubjectDto(string Code, string Group, string? Href, string[] WaitingStates, WorkflowStepDto[] Steps, WorkflowWaitingDto Waiting);
+// Processes: AUD-11 links to the source process catalogue P-01 ... P-24; always REVIEW_REQUIRED proposals (WorkflowProcessMap).
+public sealed record WorkflowSubjectDto(string Code, string Group, string? Href, string[] WaitingStates, WorkflowStepDto[] Steps, WorkflowWaitingDto Waiting, WorkflowProcessLink[] Processes);
 // State: OTHER_SCREEN, NOT_IMPLEMENTED or NOT_CONFIGURED. Nothing here can be changed.
 public sealed record WorkflowSettingDto(string Key, string State, string? Href);
 public sealed record WorkflowStepsDto(DateTimeOffset AsOf, WorkflowSubjectDto[] Subjects, WorkflowSettingDto[] Settings, bool CanReadDefinitions, string SourceVersion);
@@ -32,7 +33,7 @@ public sealed record WorkflowOptionsDto(ReviewCompanyDto[] Companies, ReviewPers
 public sealed record WorkflowVersionDto(int VersionNo, string State, DateTimeOffset SavedAt, WorkflowContent Content);
 // RuntimeState: NOT_PUBLISHED or PUBLISHED. ActivationBlockers: what is still missing before a person can publish the approved version. OpenRuns: runs of any version.
 public sealed record WorkflowDefinitionDto(Guid Id, ReviewCompanyDto Company, string SubjectType, string Code, int VersionNo, long Revision, uint Version, string State, string ContentHash, int? ApprovedVersionNo, int? PublishedVersionNo, string RuntimeState, int OpenRuns,
-    string[] Missing, string[] ActivationBlockers, WorkflowContent Content, WorkflowStepDto[] ModuleSteps, WorkflowField[] Fields, DefinitionEventDto[] History, ReviewPersonDto[] People, WorkflowVersionDto[] OtherVersions,
+    string[] Missing, string[] ActivationBlockers, WorkflowContent Content, WorkflowStepDto[] ModuleSteps, WorkflowField[] Fields, WorkflowProcessLink[] Processes, DefinitionEventDto[] History, ReviewPersonDto[] People, WorkflowVersionDto[] OtherVersions,
     bool CanEdit, bool CanSubmit, bool CanDecide, bool CanRevise, bool CanRetire, bool CanSimulate, bool CanPublish, bool CanUnpublish, string Provenance, DateTimeOffset SavedAt, string SourceVersion);
 
 // 13.02 paragraph:111 "Workflow & Approval Engine"; 54.03 Rev4. Part 1 reads the approval steps the modules really have. Part 2 keeps versioned
@@ -132,7 +133,7 @@ public static partial class WorkflowEndpoints
         {
             var vessels = await MetricEndpoints.Vessels(a.Scope(db.Vessels.AsNoTracking()), ct); var reader = new CommandDashboardReader(h, db, a, vessels, null, now, ct);
             foreach (var s in WorkflowCatalog.Subjects.Where(s => CanReadSubject(a, s)))
-                rows.Add(new(s.Code, s.Group, links.GetValueOrDefault(s.Screen), s.Waiting, StepRows(a, s), await Waiting(db, a, s, reader, vessels, ct)));
+                rows.Add(new(s.Code, s.Group, links.GetValueOrDefault(s.Screen), s.Waiting, StepRows(a, s), await Waiting(db, a, s, reader, vessels, ct), WorkflowProcessMap.For(s.Code)));
             await tx.RollbackAsync(ct);
         }
         // A permission or grant withdrawn while the lists were read denies the answer.
@@ -392,7 +393,7 @@ public static partial class WorkflowEndpoints
         var content = Content(d.ContentJson); var subject = Subject(d.SubjectType); var missing = Missing(h, d, content); var write = Writer(h, a); var why = new string('x', 10);
         var publication = await db.WorkflowPublications.AsNoTracking().SingleOrDefaultAsync(p => p.DefinitionId == id && p.EndedAt == null, ct); var blockers = await PublishBlockers(h, db, d, ct); var runs = await db.WorkflowInstances.CountAsync(i => i.DefinitionId == id && i.EndedAt == null, ct);
         var named = history.Select(e => e.ActorId).Concat(PeopleIn(content)).Concat(versions.SelectMany(v => PeopleIn(v.Content))).ToHashSet();
-        return new(d.Id, company, d.SubjectType, d.Code, d.VersionNo, d.Revision, d.Version, d.State, d.Hash, d.ApprovedVersionNo, publication?.VersionNo, publication == null ? NotPublished : Published, runs, missing, blockers, content, StepRows(a, subject), subject.Fields, history,
+        return new(d.Id, company, d.SubjectType, d.Code, d.VersionNo, d.Revision, d.Version, d.State, d.Hash, d.ApprovedVersionNo, publication?.VersionNo, publication == null ? NotPublished : Published, runs, missing, blockers, content, StepRows(a, subject), subject.Fields, WorkflowProcessMap.For(d.SubjectType), history,
             [.. ManagementReviewEndpoints.People(h, a.TenantId).Where(p => named.Contains(p.Id))], versions, write && IntegrationPolicy.Edit(d.State).ToState != null, write && IntegrationPolicy.Submit(d.State, missing).ToState != null,
             Approver(h, a) && IntegrationPolicy.Decide(d.State, "RETURN", why, a.Id, RiskCommands.AuthorIds(d.AuthorsJson), d.SubmittedBy).ToState != null, write && IntegrationPolicy.Revise(d.State, why).ToState != null,
             write && IntegrationPolicy.Retire(d.State, why, false).ToState != null, (CanWrite(a) || CanApprove(a)) && WorkflowPolicy.Issues(content, subject).Length == 0,

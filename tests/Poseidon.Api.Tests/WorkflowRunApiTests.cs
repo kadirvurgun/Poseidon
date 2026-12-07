@@ -58,6 +58,8 @@ public sealed partial class DirectoryWorkspaceTests
     private Task<HttpResponseMessage> HandOver(HttpClient c, WorkflowRunDto r, WorkflowTaskDto t, Guid person) => Send(c, $"{RunRoute}/{r.Id}/tasks/{t.Id}/reassign", new WorkflowReassignCommand(r.Version, person, "FICTIONAL person is absent"));
     private static WorkflowTaskDto OpenTask(WorkflowRunDto r) => Assert.Single(r.Tasks, t => t.State == "OPEN");
 
+    // UAT-WF-02: deputy rules of the approved mapping, given the stage's extra approver and deputy. null: the mapping has none.
+    private Func<Guid, Guid, WorkflowDeputy[]>? runDeputies;
     private sealed record RunStage(RunCast Cast, Guid Method, Guid Writer, Guid Approver, Guid Author, Guid Extra, Guid Deputy, Guid Decider, Guid Operator, WorkflowCompanySettingDto Calendar, WorkflowCompanySettingDto Approvers, WorkflowDefinitionDto Published, Guid Escalation);
     // Two approved settings, one approved definition with an additional decision before the module's decision, published by a person who wrote none of it.
     private async Task<RunStage> PublishedRunStage(WebApplicationFactory<Program> host, HttpClient c, params string[] escalation)
@@ -75,7 +77,7 @@ public sealed partial class DirectoryWorkspaceTests
 
         // Every hour of every day is working time, so the due times of the test do not depend on the day it runs.
         var calendar = await ApprovedRunSetting(c, cast, writer, approver, "CALENDAR", null, new("FICTIONAL round the clock", "Europe/Istanbul", [.. Enumerable.Range(1, 7).Select(d => new WorkflowWorkday(d, [new("00:00", "24:00")]))], [], null), null);
-        var approvers = await ApprovedRunSetting(c, cast, writer, approver, "APPROVERS", "RISK_ASSESSMENT", null, new("FICTIONAL approvers", [new("DECISION", [decider], 480)], 240, 60, 60, escalated, null));
+        var approvers = await ApprovedRunSetting(c, cast, writer, approver, "APPROVERS", "RISK_ASSESSMENT", null, new("FICTIONAL approvers", [new("DECISION", [decider], 480)], 240, 60, 60, escalated, null, runDeputies?.Invoke(extra, deputy)));
         var ready = (await c.GetFromJsonAsync<WorkflowDefinitionDto>($"/api/v1/{WorkflowRoute}/{draft.Id}", Ct))!; Assert.Empty(ready.ActivationBlockers); Assert.True(ready.CanPublish);
         var published = await RiskOk<WorkflowDefinitionDto>(await StepWorkflow(c, ready, "publish")); Assert.Equal(("PUBLISHED", (int?)1), (published.RuntimeState, published.PublishedVersionNo));
         await AssertCode(await StepWorkflow(c, published, "publish"), HttpStatusCode.Conflict, "invalid_state");

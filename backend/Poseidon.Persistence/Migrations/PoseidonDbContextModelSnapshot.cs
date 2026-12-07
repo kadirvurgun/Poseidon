@@ -25937,6 +25937,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<Guid>("AssigneeId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("DecidedAsDeputy")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset?>("DecidedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -26007,7 +26010,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("Tasks", "workflow", t =>
                         {
-                            t.HasCheckConstraint("CK_WorkflowTask_State", "\"State\" IN ('OPEN','DONE','REASSIGNED','CLOSED') AND (\"State\"='DONE')=(\"Outcome\" IS NOT NULL) AND (\"Outcome\" IS NULL)=(\"DecidedBy\" IS NULL) AND (\"Outcome\" IS NULL)=(\"DecidedAt\" IS NULL) AND (\"Outcome\" IS NULL OR \"Outcome\" IN ('APPROVE','REJECT','RETURN')) AND (\"Step\" IS NOT NULL OR \"DecidedBy\" IS NULL OR \"DecidedBy\"=\"AssigneeId\") AND (\"EscalateAt\" IS NULL)=(\"EscalationId\" IS NULL) AND \"DueAt\">\"OpenedAt\"");
+                            t.HasCheckConstraint("CK_WorkflowTask_State", "\"State\" IN ('OPEN','DONE','REASSIGNED','CLOSED') AND (\"State\"='DONE')=(\"Outcome\" IS NOT NULL) AND (\"Outcome\" IS NULL)=(\"DecidedBy\" IS NULL) AND (\"Outcome\" IS NULL)=(\"DecidedAt\" IS NULL) AND (\"Outcome\" IS NULL OR \"Outcome\" IN ('APPROVE','REJECT','RETURN')) AND (\"Step\" IS NOT NULL OR \"DecidedBy\" IS NULL OR \"DecidedBy\"=\"AssigneeId\" AND NOT \"DecidedAsDeputy\" OR \"DecidedBy\"<>\"AssigneeId\" AND \"DecidedAsDeputy\") AND (NOT \"DecidedAsDeputy\" OR \"Step\" IS NULL AND \"DecidedBy\" IS NOT NULL) AND (\"EscalateAt\" IS NULL)=(\"EscalationId\" IS NULL) AND \"DueAt\">\"OpenedAt\"");
                         });
                 });
 

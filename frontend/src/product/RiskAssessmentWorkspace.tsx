@@ -12,6 +12,7 @@ import { assessmentPath, decodeRiskAssessment, emptyAssessment, emptyControl, em
 import { RiskBanner, RiskField, RiskRatingResult, RiskReason, RiskState, RiskTriState, reasonValid, riskCopy, type RiskCopy, type RiskIssue } from './RiskWorkspaceParts'
 import { RecordReferenceSelect, ReferenceNames, ReferenceText, linkRefusal } from './RecordReferences'
 import { personText } from './SafetyEventEvidence'
+import { ControlBarrierFields, ControlMatrix, ResidualPreview, pruneEvidence, type EvidenceOption } from './RiskControlMatrix'
 import { recordCopy } from './SafetyRecords'
 import type { SafetyPerson } from './safety-event-files-api'
 import './risk-workspace.css'
@@ -35,6 +36,8 @@ export function readRiskRoute(location: { pathname: string; search: string }): R
 const linkToken = (l: { kind: string; id: string; revision: number }) => `${riskLinkField[l.kind]?.source ?? 'unknown'}:${l.id}@${l.revision}`
 const linkRequest = (l: LinkDraft): RiskLinkRequest => ({ kind: l.kind, id: l.token.slice(l.token.indexOf(':') + 1, l.token.indexOf('@')) })
 const linkFacts = (links: readonly LinkDraft[]) => links.filter(l => l.token && riskLinkField[l.kind]).map(l => ({ [riskLinkField[l.kind].field]: { state: 'Known', value: l.token } }))
+// The Evidence links a control may name as its evidence (UAT-RISK-02).
+const evidenceOptions = (links: readonly LinkDraft[]): EvidenceOption[] => links.filter(l => l.kind === 'Evidence' && l.token).map(l => ({ id: linkRequest(l).id, token: l.token }))
 const word = (t: RiskCopy, prefix: string, code: string) => (t as Readonly<Record<string, string>>)[prefix + code] ?? code
 const fieldWord = (t: RiskCopy, field: string) => field === 'participants' ? t.participants : word(t, 'lk_', Object.keys(riskLinkField).find(k => riskLinkField[k].field === field) ?? field)
 const blockerText = (t: RiskCopy, code: string) => code.startsWith('link_') ? `${fieldWord(t, code.slice(5))}: ${t.linkBroken}` : code
@@ -179,8 +182,8 @@ function AssessmentDetail({ record, caps, people, language, t, busy, onEdit, onC
       const result = record.results.find(r => r.hazardId === h.id)
       return <li key={h.id}><strong>{h.description}</strong>{h.step && <span> · {h.step}</span>}
         <p>{t.consequences}: {h.consequences.join('; ') || t.unknown}</p>
-        <p>{t.initialRisk}: {result ? <RiskRatingResult result={result.initial} t={t}/> : t.notAssessed} · {t.residualRisk}: {result ? <RiskRatingResult result={result.residual} t={t}/> : t.notAssessed}</p>
-        <ul>{h.controls.map(x => <li key={x.id}>{x.description} · {t.controlOwner}: {x.owner ?? t.unknown}{x.required ? ` · ${t.required}` : ''}</li>)}</ul>
+        <p>{t.initialRisk}: {result ? <RiskRatingResult result={result.initial} t={t}/> : t.notAssessed}</p>
+        <ControlMatrix hazard={h} residual={result?.residual ?? null} basis={result?.residualBasis ?? null} review={result?.residualReviewRequired ?? true} evidence={evidenceOptions(links)} vessel={record.vesselId} t={t}/>
         {h.barrierRefs.length > 0 && <p>{t.barriers}: {h.barrierRefs.join(', ')}</p>}
       </li>
     })}</ol>}
@@ -221,6 +224,7 @@ function AssessmentEditor({ editor, caps, methods, people, me, language, t, busy
   const choices = (id: string) => [...(people ?? []).filter(p => p.canOwn || p.id === me || p.id === id).map(p => p.id), ...(id && !people?.some(p => p.id === id) ? [id] : [])]
   const valid = (state.record !== null || state.assessmentNo.trim().length > 0) && (state.template !== null || c.hazards.every(h => h.description.trim() && h.controls.every(x => x.description.trim()))) &&
     c.participants.every(p => isGuid(p.actorId)) && once(c.participants.map(p => p.actorId + p.role)) && state.links.every(l => l.token) && once(state.links.map(l => l.kind + linkRequest(l).id)) && !(c.stopWorkRequired === false && c.stopWorkConditions.length > 0)
+  const evidence = evidenceOptions(state.links)
   const codes = (kind: 'likelihoods' | 'severities') => method ? method.content[kind] : []
   const rating = (index: number, which: 'initial' | 'residual') => {
     const h = c.hazards[index], r = h[which]
@@ -278,11 +282,13 @@ function AssessmentEditor({ editor, caps, methods, people, me, language, t, busy
         <RiskField label={t.controlKind}><select value={x.kind} onChange={e => setHazard(index, { controls: h.controls.map((y, j) => j === ci ? { ...y, kind: e.target.value } : y) })}><option>EXISTING</option><option>PROPOSED</option></select></RiskField>
         <RiskField label={t.controlOwner}><input value={x.owner ?? ''} maxLength={200} onChange={e => setHazard(index, { controls: h.controls.map((y, j) => j === ci ? { ...y, owner: textOrNull(e.target.value) } : y) })}/></RiskField>
         <label className="risk-check"><input type="checkbox" checked={x.required} onChange={e => setHazard(index, { controls: h.controls.map((y, j) => j === ci ? { ...y, required: e.target.checked } : y) })}/>{t.required}</label>
+        <ControlBarrierFields control={x} evidence={evidence} vessel={vessel} t={t} onChange={patch => setHazard(index, { controls: h.controls.map((y, j) => j === ci ? { ...y, ...patch } : y) })}/>
         <Button variant="ghost" size="sm" onClick={() => setHazard(index, { controls: h.controls.filter((_, j) => j !== ci) })}>{t.remove}</Button>
       </div>)}
       <Button variant="outline" size="sm" onClick={() => setHazard(index, { controls: [...h.controls, emptyControl()] })}>{t.addControl}</Button>
       <RiskField label={t.barriers}><textarea rows={2} value={h.barrierRefs.join('\n')} onChange={e => setHazard(index, { barrierRefs: splitList(e.target.value) })}/></RiskField>
       {rating(index, 'residual')}
+      <ResidualPreview hazard={h} method={method} t={t}/>
       <Button variant="ghost" size="sm" onClick={() => set({ hazards: c.hazards.filter((_, i) => i !== index) })}>{t.remove}</Button>
     </fieldset>)}
     <Button variant="outline" onClick={() => set({ hazards: [...c.hazards, emptyHazard()] })}>{t.addHazard}</Button>
@@ -297,6 +303,6 @@ function AssessmentEditor({ editor, caps, methods, people, me, language, t, busy
     <Button variant="outline" size="sm" disabled={state.links.length >= 20} onClick={() => setState(s => ({ ...s, links: [...s.links, { kind: 'WorkOrder', token: '' }] }))}>{t.addLink}</Button>
     </RecordFormSection>
     <RecordFormActions start={<Button variant="outline" disabled={busy} onClick={onCancel}>{t.cancel}</Button>}
-      draft={<Button disabled={busy || !valid || !isGuid(vessel)} onClick={() => onSave(state)}>{t.save}</Button>}/>
+      draft={<Button disabled={busy || !valid || !isGuid(vessel)} onClick={() => onSave({ ...state, content: pruneEvidence(state.content, evidence.map(e => e.id)) })}>{t.save}</Button>}/>
   </section></RecordForm>
 }

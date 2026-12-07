@@ -89,5 +89,7 @@ public sealed class WorkflowStorageGuardTests
         var over = Run(now); Refused(over, () => { over.Revision = 3; over.State = "APPROVED"; }); var silent = Run(); Refused(silent, () => silent.State = "BLOCKED");
         WorkflowTask Task(string state = "OPEN") => new() { TenantId = Tenant, Id = Guid.NewGuid(), State = state, AssigneeId = person, DueAt = now };
         var handed = Task(); Refused(handed, () => handed.AssigneeId = other); var late = Task(); Refused(late, () => late.DueAt = now.AddDays(1)); var done = Task("DONE"); Refused(done, () => done.Outcome = "APPROVE");
+        // UAT-WF-02: whether a decision was given as deputy is fixed with the decision.
+        var flagged = Task("DONE"); Refused(flagged, () => flagged.DecidedAsDeputy = true);
     }
 }

@@ -15,7 +15,7 @@ export function riskAssessmentFixture(patch: Partial<RiskAssessment> = {}): Risk
         barrierRefs: [], residual: { likelihood: null, severity: null, reason: null } }],
       stopWorkRequired: null, stopWorkConditions: [], participants: [] },
     links: [], template: null, method: null,
-    results: [{ hazardId: '00000000-0000-4000-8000-00000000e105', initial: unrated, residual: unrated }],
+    results: [{ hazardId: '00000000-0000-4000-8000-00000000e105', initial: unrated, residual: unrated, residualBasis: 'METHOD_UNCONFIGURED', residualReviewRequired: true }],
     blockers: ['risk_method_unconfigured', 'stop_work_unknown'], hash: riskHash, approvedRevision: null, acknowledgementState: 'NOT_APPLICABLE',
     acknowledgements: [], decisions: [], revisions: [{ revision: 2, state: 'IN_REVIEW', reasonCode: 'SUBMIT', hash: riskHash, actorId: riskActor, savedAt: '2026-11-20T00:00:00Z' }],
     canEdit: false, canSubmit: false, canReview: true, canAmend: false, canAcknowledge: false, provenance: 'UserDeclaredUnverified', savedAt: '2026-11-20T00:00:00Z',

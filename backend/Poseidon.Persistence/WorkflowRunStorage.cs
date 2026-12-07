@@ -131,6 +131,8 @@ public sealed class WorkflowTask : ITenantEntity
     // The person who decided. For a module step this is the person the module recorded.
     public Guid? DecidedBy { get; set; }
     public DateTimeOffset? DecidedAt { get; set; }
+    // UAT-WF-02 (54.03 paragraph 311): true when DecidedBy is the approved deputy of AssigneeId, who stays the owner of the task.
+    public bool DecidedAsDeputy { get; set; }
     public uint Version { get; set; }
 }
 public sealed class WorkflowInstanceEvent : ITenantEntity
@@ -211,10 +213,10 @@ public static class WorkflowRunStorage
         });
         model.Entity<WorkflowTask>(b =>
         {
-            // An additional decision is always given by the person it was assigned to. A module step is decided in its module.
+            // An additional decision is given by the person it was assigned to, or by that person's approved deputy (flagged). A module step is decided in its module.
             b.ToTable("Tasks", "workflow", t => t.HasCheckConstraint("CK_WorkflowTask_State",
                 "\"State\" IN (" + In(WorkflowRuntime.TaskStates) + ") AND (\"State\"='DONE')=(\"Outcome\" IS NOT NULL) AND (\"Outcome\" IS NULL)=(\"DecidedBy\" IS NULL) AND (\"Outcome\" IS NULL)=(\"DecidedAt\" IS NULL) AND " +
-                "(\"Outcome\" IS NULL OR \"Outcome\" IN (" + In(WorkflowRuntime.Votes) + ")) AND (\"Step\" IS NOT NULL OR \"DecidedBy\" IS NULL OR \"DecidedBy\"=\"AssigneeId\") AND (\"EscalateAt\" IS NULL)=(\"EscalationId\" IS NULL) AND \"DueAt\">\"OpenedAt\""));
+                "(\"Outcome\" IS NULL OR \"Outcome\" IN (" + In(WorkflowRuntime.Votes) + ")) AND (\"Step\" IS NOT NULL OR \"DecidedBy\" IS NULL OR \"DecidedBy\"=\"AssigneeId\" AND NOT \"DecidedAsDeputy\" OR \"DecidedBy\"<>\"AssigneeId\" AND \"DecidedAsDeputy\") AND (NOT \"DecidedAsDeputy\" OR \"Step\" IS NULL AND \"DecidedBy\" IS NOT NULL) AND (\"EscalateAt\" IS NULL)=(\"EscalationId\" IS NULL) AND \"DueAt\">\"OpenedAt\""));
             b.HasKey(x => new { x.TenantId, x.Id }); b.Property(x => x.Version).IsRowVersion();
             b.HasOne<WorkflowInstance>().WithMany().HasForeignKey(x => new { x.TenantId, x.InstanceId }).OnDelete(DeleteBehavior.Restrict);
             b.HasIndex(x => new { x.TenantId, x.InstanceId, x.NodeId, x.AssigneeId }).IsUnique().HasFilter("\"State\" = 'OPEN'");
@@ -250,6 +252,6 @@ public static class WorkflowRunStorage
             if (e.State == EntityState.Deleted || Was<DateTimeOffset?>(e, "EndedAt") != null || Is<long>(e, "Revision") != Was<long>(e, "Revision") + 1 || Changed(e, "TraceJson", "State", "BlockCode", "Revision", "EndedAt", "SavedAt", "Version"))
                 throw new InvalidOperationException("A workflow run keeps its pinned versions and does not change after its end.");
         foreach (var e in changes.Where(e => e.Entity is WorkflowTask && e.State is EntityState.Deleted or EntityState.Modified))
-            if (e.State == EntityState.Deleted || Was<string>(e, "State") != WorkflowRuntime.Open || Changed(e, "State", "Outcome", "Reason", "DecidedBy", "DecidedAt", "Version")) throw new InvalidOperationException("A workflow task keeps its person and times and is decided once.");
+            if (e.State == EntityState.Deleted || Was<string>(e, "State") != WorkflowRuntime.Open || Changed(e, "State", "Outcome", "Reason", "DecidedBy", "DecidedAt", "DecidedAsDeputy", "Version")) throw new InvalidOperationException("A workflow task keeps its person and times and is decided once.");
     }
 }

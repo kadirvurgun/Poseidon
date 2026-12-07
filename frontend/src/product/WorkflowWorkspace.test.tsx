@@ -18,12 +18,13 @@ const content: Content = { name: 'FICTIONAL risk steps', risk: 'HIGH', ownerId: 
 const fields = [{ key: 'work_type', type: 'ENUM', values: ['HOT_WORK', 'OTHER'] }, { key: 'stop_work_required', type: 'BOOLEAN', values: [] }]
 const blockers = ['business_calendar', 'approver_mapping']
 const definition = (over = {}) => ({ id: definitionId, company, subjectType: 'RISK_ASSESSMENT', code: 'FICTIONAL_RISK', versionNo: 2, revision: 5, version: 9, state: 'DRAFT', contentHash: hash, approvedVersionNo: 1, publishedVersionNo: null, runtimeState: 'NOT_PUBLISHED', openRuns: 0, missing: [],
-  activationBlockers: blockers, content, moduleSteps: [decision], fields, history: [{ revision: 1, versionNo: 1, state: 'DRAFT', reasonCode: 'CREATE', reason: null, savedAt: at, actorId: owner }], people: [{ id: owner, roles: ['master'] }],
+  activationBlockers: blockers, content, moduleSteps: [decision], fields, processes, history: [{ revision: 1, versionNo: 1, state: 'DRAFT', reasonCode: 'CREATE', reason: null, savedAt: at, actorId: owner }], people: [{ id: owner, roles: ['master'] }],
   otherVersions: [{ versionNo: 1, state: 'APPROVED', savedAt: at, content }], canEdit: true, canSubmit: false, canDecide: false, canRevise: false, canRetire: false, canSimulate: true, canPublish: false, canUnpublish: false, provenance: 'UserDeclaredUnverified', savedAt: at, sourceVersion: '54.03-rev4:s2-s11', ...over })
 const row = { id: definitionId, company, subjectType: 'RISK_ASSESSMENT', code: 'FICTIONAL_RISK', name: 'FICTIONAL risk steps', risk: 'HIGH', versionNo: 2, approvedVersionNo: 1, publishedVersionNo: null, state: 'APPROVED', runtimeState: 'NOT_PUBLISHED', savedAt: at }
 const page = (over = {}) => ({ items: [row], offset: 0, limit: 25, hasMore: false, canWrite: true, ...over })
 const none = (state: string) => ({ state, total: null, partial: false, rows: [] as unknown[] })
-const subject = (code: string, waiting: unknown, over = {}) => ({ code, group: 'SAFETY', href: '/app/risk-assessment', waitingStates: ['IN_REVIEW'], steps: [decision], waiting, ...over })
+const processes = [{ processId: 'P-14', title: 'Risk / değişiklik / MOC', sourceStatus: 'SOURCE', state: 'REVIEW_REQUIRED', sourceRef: '13.06 Modül - Ekran - Veri row 106' }]
+const subject = (code: string, waiting: unknown, over = {}) => ({ code, group: 'SAFETY', href: '/app/risk-assessment', waitingStates: ['IN_REVIEW'], steps: [decision], waiting, processes, ...over })
 const steps = (over = {}) => ({ asOf: at, subjects: [subject('RISK_ASSESSMENT', { state: 'AVAILABLE', total: 12, partial: true, rows: [{ id: id(7), reference: 'FICTIONAL-RA-1', title: null, state: 'IN_REVIEW', at, href: `/app/risk-assessment/${techVessel}?id=${id(7)}` }] }, { steps: [{ ...decision, held: true }] }),
   subject('RISK_TEMPLATE', none('UNAVAILABLE')), subject('MANAGEMENT_OF_CHANGE', none('NOT_COLLECTED')), subject('TUG_DAILY_LOG', none('OWNER_SCREEN'), { group: 'OPERATIONS', steps: [{ ...decision, permission: null, appointment: true }] }),
   subject('PARAMETER_CHANGE', { state: 'AVAILABLE', total: 0, partial: false, rows: [] }, { group: 'ADMINISTRATION', steps: [{ ...decision, humanOnly: false }] })],

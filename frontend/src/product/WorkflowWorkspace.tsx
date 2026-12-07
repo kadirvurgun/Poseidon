@@ -14,6 +14,7 @@ import { utc } from './safety-screens-view'
 import { name, word } from './technical-screens-view'
 import { decodeDefinition, decodeRun, definitionPath, subjectGroups, workflowApi, type Content, type Definition, type ModuleStep, type Options, type Page, type Run, type Sample, type StepView, type Subject } from './workflow-api'
 import { SimulationForm, WorkflowCreate, WorkflowEditor } from './WorkflowForms'
+import { ProcessLinks, VersionCompare } from './WorkflowVersionCompare'
 import { Runs, RunDetail, SettingDetail, SettingEditor, Settings, Tasks, WorkflowFlowDiagram, definitionStage, type Send } from './WorkflowRuns'
 import { ConfirmAction, DefinitionGrid, DefinitionPanel, FourEyesNote, matchesSearch, patternText } from '../components/patterns'
 import { decodeSetting, decodeWorkflowRun, settingPath, workflowRunApi, type MyTasks, type RunPage, type Setting, type SettingList, type StartOption, type WorkflowRun } from './workflow-run-api'
@@ -146,12 +147,13 @@ function StepsView({ view, x, go }: { view: StepView; x: WorkflowCopy; go: (href
 const StepList = ({ steps, x, held }: { steps: ModuleStep[]; x: WorkflowCopy; held: boolean }) =>
   <ol>{steps.map(s => <li key={s.code} data-step={s.code}><strong>{stepName(s.code, x)}</strong>{held && s.held && <> · {x.w.held}</>}<ul>{ruleText(s, x).map(line => <li key={line}><small>{line}</small></li>)}</ul></li>)}</ol>
 
-function SubjectView({ subject: { code, href, steps, waiting }, x, go }: { subject: Subject; x: WorkflowCopy; go: (href: string) => void }) {
+function SubjectView({ subject: { code, href, steps, waiting, processes }, x, go }: { subject: Subject; x: WorkflowCopy; go: (href: string) => void }) {
   const { w } = x, { total, rows } = waiting
   // A list that was not read has no number. It never reads as "nothing waits".
   const summary = total !== null ? `${w.waitingCount}: ${waiting.partial ? `${x.atLeast} ` : ''}${total}` : waiting.state === 'OWNER_SCREEN' ? w.ownerScreen : waiting.state === 'NOT_COLLECTED' ? w.notCollected : x.unavailable
   return <details data-subject={code}><summary>{subjectName(code, x)} · <span data-state={waiting.state}>{summary}</span></summary>
     <StepList steps={steps} x={x} held/>
+    <h4>{w.processes}</h4><ProcessLinks processes={processes} x={x}/>
     {rows.length > 0 && <><h4>{w.waitingTitle}</h4><ul className="risk-list">{rows.map(r => <li key={r.id}><Button variant="link" onClick={() => go(r.href)}>{name(r.reference, r.title) || r.id.slice(0, 8)}</Button> · {waitingState(r.state, x)} · {utc(r.at) ?? x.t.notSet}</li>)}</ul>
       {total !== null && total > rows.length && <p className="risk-note">{w.firstRows}</p>}</>}
     {href && <Button variant="outline" size="sm" onClick={() => go(href)}>{w.openScreen}: {subjectName(code, x)}</Button>}</details>
@@ -168,6 +170,8 @@ function Detail({ record: d, user, x, busy, command, go, onEdit, problem }: { re
       <dt>{w.use}</dt><dd data-state={d.runtimeState}>{d.publishedVersionNo ? `${w.published}: ${i.versionNo} ${d.publishedVersionNo}` : w.notPublished}</dd><dt>{w.openRuns}</dt><dd>{d.openRuns}</dd></dl>
     {d.activationBlockers.length > 0 && <><h3>{w.blockersTitle}</h3><ul>{d.activationBlockers.map(code => <li key={code} data-blocker={code}>{blockerText(code, content.nodes, x)}</li>)}</ul><Button variant="link" onClick={() => go('/app/workflow-engine?tab=settings')}>{w.settingsTab}</Button></>}
     <h3>{i.definition}</h3><ContentView content={content} record={d} x={x}/>
+    <h3>{w.processes}</h3><ProcessLinks processes={d.processes} x={x}/>
+    {d.otherVersions.length > 0 && <details data-testid="workflow-compare"><summary>{w.compare}</summary><VersionCompare record={d} x={x}/></details>}
     <details><summary>{w.moduleSteps}</summary><p className="risk-note">{w.moduleStepNote}</p><StepList steps={d.moduleSteps} x={x} held={false}/></details>
     {d.missing.length > 0 && <><h3>{t.blockers}</h3><ul>{d.missing.map(code => <li key={code} data-missing={code}>{missingText(code, content.nodes, x)}</li>)}</ul></>}
     <EnterpriseActions>{d.canEdit && <Button variant="outline" disabled={busy} onClick={onEdit}>{t.edit}</Button>}

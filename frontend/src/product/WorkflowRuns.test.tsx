@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage, locales } from '../i18n'
@@ -7,6 +7,7 @@ import { emptyNode } from './workflow-api'
 import { blockCodes, decodeMyTasks, decodeRunPage, decodeSetting, decodeWorkflowRun, eventKinds, parseSpans, phases, spansText } from './workflow-run-api'
 import { blockerText, missingText, refusalText, subjectName, workflowCopyOf } from './workflow-view'
 import { WorkflowWorkspace } from './WorkflowWorkspace'
+import { deputyProblem } from './WorkflowRuns'
 
 // OPEN-AUTOMATION; 54.03 Rev4 §7-9 and §12. Synthetic FICTIONAL data only.
 const id = (n: number) => `99999999-9999-4999-8999-${String(n).padStart(12, '0')}`
@@ -15,10 +16,10 @@ const decision = { code: 'DECISION', permission: 'hse.risk.approve', appointment
 const head = { id: settingId, company, versionNo: 1, revision: 1, version: 4, state: 'DRAFT', contentHash: 'a'.repeat(64), approvedVersionNo: null, missing: [], asOf: at, history: [], people, canEdit: true, canSubmit: true, canDecide: false, canRevise: false, canRetire: false, provenance: 'UserDeclaredUnverified', savedAt: at }
 const calendar = { name: 'FICTIONAL week', timeZone: 'Europe/Istanbul', days: [{ day: 1, spans: [{ from: '09:00', to: '18:00' }] }], holidays: [], notes: null }
 const calendarSetting = (over = {}) => ({ ...head, kind: 'CALENDAR', subjectType: null, calendar, approvers: null, moduleSteps: [], examples: [{ minutes: 60, dueAt: due }, { minutes: 2400, dueAt: null }], ...over })
-const approverSetting = { ...head, kind: 'APPROVERS', subjectType: 'RISK_ASSESSMENT', calendar: null, approvers: { name: 'FICTIONAL people', steps: [{ step: 'DECISION', people: [], durationMinutes: null }], additionalMinutes: null, reminderMinutes: null, escalationMinutes: null, escalationId: null, notes: null }, moduleSteps: [decision], examples: [], missing: ['step_people:DECISION'] }
+const approverSetting = { ...head, kind: 'APPROVERS', subjectType: 'RISK_ASSESSMENT', calendar: null, approvers: { name: 'FICTIONAL people', steps: [{ step: 'DECISION', people: [], durationMinutes: null }], additionalMinutes: null, reminderMinutes: null, escalationMinutes: null, escalationId: null, notes: null, deputies: null }, moduleSteps: [decision], examples: [], missing: ['step_people:DECISION'] }
 const content = { name: 'FICTIONAL risk steps', risk: 'HIGH', ownerId: first, notes: null, nodes: [emptyNode('start', 'START'), { ...emptyNode('approval_1', 'APPROVAL'), named: [first] }, emptyNode('step_decision', 'APPROVAL', 'DECISION'), { ...emptyNode('approved', 'END'), result: 'APPROVED' }],
   edges: [['start', 'approval_1', 'NEXT'], ['approval_1', 'step_decision', 'APPROVE'], ['step_decision', 'approved', 'APPROVE']].map(([from, to, outcome]) => ({ from, to, outcome, priority: null, condition: null })) }
-const task = { id: taskId, nodeId: 'approval_1', label: null, step: null, assigneeId: techActor, state: 'OPEN', phase: 'OVERDUE', openedAt: at, dueAt: due, escalateAt: null, escalationId: null, outcome: null, reason: null, decidedBy: null, decidedAt: null, votes: ['APPROVE'], canReassign: true }
+const task = { id: taskId, nodeId: 'approval_1', label: null, step: null, assigneeId: techActor, state: 'OPEN', phase: 'OVERDUE', openedAt: at, dueAt: due, escalateAt: null, escalationId: null, outcome: null, reason: null, decidedBy: null, decidedAt: null, decidedAsDeputy: false, votes: ['APPROVE'], asDeputy: false, canReassign: true }
 const run = (over = {}) => ({ id: runId, company, subjectType: 'RISK_ASSESSMENT', subjectId: recordId, reference: 'FICTIONAL-RA-1', href: `/app/risk-assessment/${id(8)}?id=${recordId}`, sourceState: 'WAITING', definitionId: id(9), definitionCode: 'FICTIONAL_RISK', versionNo: 2, calendarVersionNo: 3, approversVersionNo: 4, timeZone: 'Europe/Istanbul',
   state: 'RUNNING', blockCode: null, revision: 2, version: 7, content, trace: [{ nodeId: 'approval_1', kind: 'APPROVAL', result: 'WAITING' }], tasks: [task], events: [{ revision: 2, ordinal: 0, kind: 'STARTED', nodeId: null, code: null, reason: null, personId: null, actorId: first, at }, { revision: 2, ordinal: 1, kind: 'TASK_ASSIGNED', nodeId: 'approval_1', code: null, reason: null, personId: first, actorId: null, at }],
   assignable: [{ nodeId: 'approval_1', people: [second], additional: [second] }], people, startedBy: first, startedAt: at, endedAt: null, asOf: at, canAdvance: false, canAssign: false, canCancel: false, ...over })
@@ -118,5 +119,49 @@ describe('runs and tasks', () => {
   it('shows a task without the reading right as existing, without number and link', async () => {
     open('?tab=tasks', { 'workflows/tasks': { asOf: at, items: [mine(), mine({ id: id(20), reference: null, href: null, readable: false, role: 'ESCALATION', phase: 'ESCALATED' })], total: 2 } }, () => json({}, 500)); await screen.findByText('You may not read this record. Ask an operator to assign another person.')
     expect(document.querySelector('[data-phase="REMINDER"]')).toHaveTextContent(`${subjectName('RISK_ASSESSMENT', workflowCopyOf('en'))} · FICTIONAL-RA-1 · Decision · Due soon`); const hidden = document.querySelector<HTMLElement>('[data-phase="ESCALATED"]')!; expect(hidden).toHaveTextContent('Escalated to you'); expect(within(hidden).queryByRole('button')).toBeNull()
+  })
+})
+
+// UAT-WF-02 (54.03 paragraph 311): an approved, time-bounded deputy decides in the approver's slot and says so; the task keeps its owner.
+describe('UAT-WF-02 deputies', () => {
+  const window = { principalId: first, deputyId: second, from: '2026-12-01T00:00:00.000Z', until: '2026-12-10T00:00:00.000Z' }
+  it('checks a deputy rule before it can be saved', () => {
+    expect(deputyProblem([window])).toBeNull(); expect(deputyProblem([])).toBeNull()
+    expect(deputyProblem([{ ...window, deputyId: first }])).toBe('deputy_self')
+    expect(deputyProblem([window, { ...window, principalId: second, deputyId: techActor }])).toBe('deputy_chain')
+    expect(deputyProblem([{ ...window, until: window.from }])).toBe('deputy_window')
+    expect(deputyProblem([{ ...window, until: '2027-03-15T00:00:00.000Z' }])).toBe('deputy_window')
+    expect(deputyProblem([{ ...window, from: '' }])).toBe('deputy_incomplete')
+    expect(deputyProblem([window, window])).toBe('deputy_duplicate')
+  })
+  it('reads deputy rules, deputy votes and deputy tasks on the wire', () => {
+    expect(decodeSetting({ ...approverSetting, approvers: { ...approverSetting.approvers, deputies: [window] } }).approvers?.deputies).toEqual([window])
+    expect(() => decodeSetting({ ...approverSetting, approvers: { ...approverSetting.approvers, deputies: [{ ...window, principalId: 'x' }] } })).toThrow()
+    expect(() => decodeWorkflowRun(run({ tasks: [{ ...task, asDeputy: undefined }] }))).toThrow()
+    expect(decodeMyTasks({ asOf: at, items: [mine({ role: 'DEPUTY' })], total: 1 }).items[0].role).toBe('DEPUTY')
+  })
+  it('votes as deputy with the flag and shows who decided for whom', async () => {
+    const offered = { ...task, assigneeId: first, asDeputy: true, canReassign: false }
+    const writes = open(`?run=${runId}`, { 'workflows/instances': { ...runs, canStart: false }, [`workflows/instances/${runId}`]: run({ tasks: [offered] }) }, () => json(run({ version: 8 }))), user = userEvent.setup()
+    const approve = await screen.findByRole('button', { name: 'Approve' }); expect(screen.getByTestId('workflow-as-deputy')).toHaveTextContent('You decide as deputy of')
+    await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL second look'); await user.click(approve)
+    expect(writes()[0]).toEqual({ url: `workflows/instances/${runId}/tasks/${taskId}/vote`, method: 'POST', body: { expectedVersion: 7, vote: 'APPROVE', reason: 'FICTIONAL second look', asDeputy: true } })
+  })
+  it('names the deputy decision in the run and the deputy task in the list', async () => {
+    const done = { ...task, assigneeId: first, state: 'DONE', phase: null, outcome: 'APPROVE', reason: 'FICTIONAL second look', decidedBy: second, decidedAt: at, decidedAsDeputy: true, votes: [], canReassign: false }
+    open(`?run=${runId}`, { 'workflows/instances': runs, [`workflows/instances/${runId}`]: run({ tasks: [done] }) }, () => json({}, 500))
+    expect(await screen.findByText(/as deputy of/)).toBeInTheDocument()
+  })
+  it('edits deputy windows next to the approvers and refuses a self deputy', async () => {
+    const writes = open(`?setting=${settingId}`, { 'workflows/settings': settings, [`workflows/settings/${settingId}`]: approverSetting }, () => json(approverSetting)), user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Edit draft' })); await user.click(screen.getByRole('button', { name: 'Add deputy' }))
+    const row = within(screen.getByRole('group', { name: 'Deputies 1' }))
+    await user.selectOptions(row.getByLabelText('Approver'), first); expect([...(row.getByLabelText('Deputy') as HTMLSelectElement).options].map(o => o.value)).not.toContain(first)
+    await user.selectOptions(row.getByLabelText('Deputy'), second); expect(screen.getByText(/^Every deputy row needs/)).toHaveAttribute('role', 'alert')
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled()
+    fireEvent.change(row.getByLabelText('From'), { target: { value: '2026-12-01T08:00' } }); fireEvent.change(row.getByLabelText('Until'), { target: { value: '2026-12-08T08:00' } })
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    expect(writes()[0].body).toMatchObject({ approvers: { deputies: [{ principalId: first, deputyId: second }] } })
+    const saved = (writes()[0].body.approvers as { deputies: { from: string; until: string }[] }).deputies[0]; expect(Date.parse(saved.until) - Date.parse(saved.from)).toBe(7 * 86400000)
   })
 })

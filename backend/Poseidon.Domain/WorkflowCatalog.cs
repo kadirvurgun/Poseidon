@@ -16,6 +16,9 @@ public static class WorkflowCatalog
     public const string Author = "AUTHOR", Submitter = "SUBMITTER", EarlierDecider = "EARLIER_DECIDER", ActionOwner = "ACTION_OWNER";
     public const string Approve = "APPROVE", Return = "RETURN", Reject = "REJECT", Enum = "ENUM", Boolean = "BOOLEAN", Integer = "INTEGER";
     public const string Definition = "WORKFLOW_DEFINITION";
+    // UAT-WF-02 risk-based routing (54.03 §4 paragraphs 134-148; 50.01 paragraph 38): the highest residual rank of the published risk method
+    // lookup. Ranks are method-defined; there is no universal LOW/HIGH. A missing method or rating is UNKNOWN and stops a condition on it.
+    public const string ResidualRiskRank = "residual_risk_rank";
     private static readonly string[] Writers = [Author, Submitter], Two = [Approve, Return], Three = [Approve, Return, Reject], YesNo = [Approve, Reject], Only = [Approve];
     private static WorkflowStep Step(string code, string permission, string[] excluded, string[] outcomes, params string[] after) => new(code, permission, false, true, excluded, after, outcomes);
     private static string[] Known(string[] values) => [.. values.Where(v => v != "UNKNOWN")];
@@ -23,11 +26,11 @@ public static class WorkflowCatalog
     public static readonly WorkflowSubject[] Subjects =
     [
         new("RISK_ASSESSMENT", "SAFETY", "risk-assessment", [RiskPolicy.InReview], "risk_reviews", false, true, [Step("DECISION", "hse.risk.approve", Writers, Two)],
-            [new("work_type", Enum, RiskPolicy.WorkTypes), new("stop_work_required", Boolean, [])]),
+            [new("work_type", Enum, RiskPolicy.WorkTypes), new("stop_work_required", Boolean, []), new(ResidualRiskRank, Integer, [])]),
         new("RISK_TEMPLATE", "SAFETY", "risk-template-library", [RiskPolicy.InReview], null, true, true, [Step("DECISION", "hse.risk_template.publish", Writers, Two)], [new("work_type", Enum, RiskPolicy.WorkTypes)]),
         new("MANAGEMENT_OF_CHANGE", "SAFETY", "management-of-change", [MocPolicy.InReview], null, true, true,
             [.. MocPolicy.ReviewTypes.Select(t => Step(t, MocPolicy.ReviewPermission, [Author, Submitter, EarlierDecider], Three)), Step("DECISION", MocPolicy.ApprovePermission, [Author, Submitter, EarlierDecider], Three, MocPolicy.ReviewTypes)],
-            [new("change_type", Enum, MocPolicy.Types), new("temporary", Boolean, [])]),
+            [new("change_type", Enum, MocPolicy.Types), new("temporary", Boolean, []), new(ResidualRiskRank, Integer, [])]),
         new("TOWAGE_PLAN", "OPERATIONS", "towage-plan", ["IN_REVIEW"], "towage_plans_in_review", false, true, [new("DECISION", null, true, true, Writers, [], Two)], []),
         new("TUG_DAILY_LOG", "OPERATIONS", "tug-daily-log", ["SUBMITTED"], null, false, true, [new("DECISION", null, true, true, Writers, [], Two)], []),
         new("DECK_LOG", "OPERATIONS", "deck-daily-log", ["PENDING"], "deck_log_reviews", false, true, [new("DECISION", "daily.deck.review", true, true, [Author], [], Two)], []),
