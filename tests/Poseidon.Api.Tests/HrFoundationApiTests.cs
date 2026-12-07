@@ -56,7 +56,9 @@ public sealed partial class DirectoryWorkspaceTests
     private async Task<JsonElement> HrJson(HttpResponseMessage response, HttpStatusCode expected = HttpStatusCode.OK)
     {
         var text = await response.Content.ReadAsStringAsync(Ct);
-        Assert.True(response.StatusCode == expected, $"Expected {(int)expected}, actual {(int)response.StatusCode}: {text}");
+        // Assert.Equal on the status enum: the CI gate keeps "Expected: <status> / Actual: <status>" (api_test_gate.assertion_values),
+        // which a free-text Assert.True message never reaches. The body stays out of CI evidence.
+        if (response.StatusCode != expected) Assert.Equal(expected, response.StatusCode);
         return JsonDocument.Parse(text).RootElement.Clone();
     }
     private static string HrCode(JsonElement problem) => problem.GetProperty("code").GetString()!;
