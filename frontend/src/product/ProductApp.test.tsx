@@ -64,6 +64,9 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
             // UAT4 shell badges are their own read; they are not the page's failed service request.
             if (url.endsWith('workspace/badges'))
                 return reply({ asOf: '2026-12-07T08:00:00Z', badges: [] });
+            // The UAT4 notice bell reads the caller's own inbox; it is not the page's failed service request either.
+            if (url.includes('/me/notices'))
+                return reply({ items: [], offset: 0, limit: 25, hasMore: false, unreadCount: 0, delivery: 'InAppOnly' });
             if (++attempts === 1)
                 throw new TypeError('offline');
             return reply({ items: [], offset: 0, limit: 25, hasMore: false });
