@@ -7,8 +7,8 @@ import { ApiError, session as readSession, type Session } from './api'
 import { EnterpriseActions, EnterpriseField } from './EnterprisePatterns'
 import { isoToZoned, sendHr, sourceKinds, validZone, zonedToIso, type FieldRevision, type HrCommand, type HrWorkspace, type PersonLabel, type StateChange } from './hr-api'
 import './hr.css'
-import { SystemValue } from '../components/CodeLabel'
 import { problemText, businessProblemMessage, isVersionConflict } from './request-problem'
+import { PersonRef } from './person-directory'
 
 // SCREENS-HR: parts shared by /app/people-workspace and /app/crew-assignments.
 export const hrCopy = localizedCopy('Hr_tsx_copy')
@@ -169,7 +169,7 @@ export const wall = (iso: string | null, zone: string | null) => isoToZoned(iso,
 export function Changes({ t, language, changes }: { t: HrCopy; language: string; changes: StateChange[] | null }) {
   return <section aria-label={t.stateHistory}><h3>{t.stateHistory}</h3>
     {!changes || changes.length === 0 ? <p data-state="empty">{t.noHistory}</p> : <ol className="hr-list">{changes.map((c, i) => <li key={`${c.recordedAt}-${i}`}>
-      {value(t, c.fromState)} → {value(t, c.toState)} · {showTime(language, c.recordedAt, null, t)} · {t.by} <bdi dir="ltr"><SystemValue value={c.actorId.slice(0, 8)}/></bdi><br/><bdi>{c.reason}</bdi></li>)}</ol>}
+      {value(t, c.fromState)} → {value(t, c.toState)} · {showTime(language, c.recordedAt, null, t)} · {t.by} <PersonRef id={c.actorId}/><br/><bdi>{c.reason}</bdi></li>)}</ol>}
   </section>
 }
 export function Revisions({ t, language, rows }: { t: HrCopy; language: string; rows: FieldRevision[] }) {
@@ -177,6 +177,6 @@ export function Revisions({ t, language, rows }: { t: HrCopy; language: string; 
   return <section aria-label={t.fieldHistory}><h3>{t.fieldHistory}</h3>
     {rows.length === 0 ? <p data-state="empty">{t.noHistory}</p> : <ol className="hr-list">{rows.map(r => <li key={`${r.revision}-${r.field}`}>
       {word(t, camel(r.field))}: <bdi>{r.value === null ? t.notRecorded : (t as Record<string, string>)['v_' + r.value] ?? r.value}</bdi> · {value(t, r.sourceKind)}{r.sourceRef && <> (<bdi>{r.sourceRef}</bdi>)</>}
-      {' · '}{showTime(language, r.recordedAt, null, t)} · {t.by} <bdi dir="ltr"><SystemValue value={r.actorId.slice(0, 8)}/></bdi>{r.reason && <><br/><bdi>{r.reason}</bdi></>}</li>)}</ol>}
+      {' · '}{showTime(language, r.recordedAt, null, t)} · {t.by} <PersonRef id={r.actorId}/>{r.reason && <><br/><bdi>{r.reason}</bdi></>}</li>)}</ol>}
   </section>
 }

@@ -5,6 +5,7 @@ import { Badge } from '../components/ui/badge';
 import type { CertificateVerification } from './certificate-assertion-contract';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
+import { PersonRef } from './person-directory';
 export function CertificateAssertionSummary({ value, language }: {
     value: CertificateVerification;
     language: AppLocale;
@@ -20,7 +21,7 @@ export function CertificateAssertionSummary({ value, language }: {
     </dl>
     <details><summary>{localizedText(en, "pairs.m_7ff281411be6672a")}</summary><dl className="certificate-summary-grid">
       <div><dt>{localizedText(en, "pairs.m_184b9ac56d192ec0")}</dt><dd>{value.id} / {value.certificateId} / {value.certificateVersion}</dd></div>
-      <div><dt>{localizedText(en, "pairs.m_e4016d907a548939")}</dt><dd>{value.actorId} / {value.roleId} / {value.authorityId}</dd></div>
+      <div><dt>{localizedText(en, "pairs.m_e4016d907a548939")}</dt><dd><PersonRef id={value.actorId}/> / {value.roleId} / {value.authorityId}</dd></div>
       <div><dt>{localizedText(en, "pairs.m_326e578f33005a24")}</dt><dd>{value.fileId} / {value.fileRevision}<br /><SystemValue value={value.checksum}/></dd></div>
       <div><dt>{localizedText(en, "pairs.m_ce7a5897cc8e15e8")}</dt><dd><SystemValue value={value.authorityHash}/><br /><SystemValue value={value.authorityBindingHash}/></dd></div>
       <div><dt>{localizedText(en, "pairs.m_7bb902c2524638fe")}</dt><dd><SystemValue value={value.sourceVersion}/></dd></div>

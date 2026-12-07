@@ -4335,6 +4335,40 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/people/accounts": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Person labels for up to 50 account ids (repeat ?id=). Names only for readers of personnel links (hr.employment.read and crew.read) under the crew identity policy; otherwise Restricted.",
+        "operationId": "ListAccountPersonLabels",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountPersonLabelListDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/health/live": {
       "get": {
         "tags": [
@@ -47691,6 +47725,43 @@
   },
   "components": {
     "schemas": {
+      "AccountPersonLabelDto": {
+        "required": [
+          "accountId",
+          "displayName",
+          "nameState"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameState": {
+            "type": "string"
+          }
+        }
+      },
+      "AccountPersonLabelListDto": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountPersonLabelDto"
+            }
+          }
+        }
+      },
       "ApplicabilityOverrideCommand": {
         "required": [
           "evaluationId",
@@ -85769,6 +85840,15 @@
             "items": {
               "$ref": "#/components/schemas/GrantRevisionDto"
             }
+          },
+          "people": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AccountPersonLabelDto"
+            }
           }
         }
       },
@@ -85914,6 +85994,16 @@
               "null",
               "string"
             ]
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameState": {
+            "type": "string",
+            "default": "Unavailable"
           }
         }
       },

@@ -120,7 +120,8 @@ describe('Control/Evidence original-owner recovery, authored execution DEFERRED'
     const state = fixture(async () => response({}, 403)), previous = { actorId: state.user.actorId, roleId: crypto.randomUUID() }
     state.owners = [previous]
     const p = props(), view = render(<ControlEvidence {...p} />); await open()
-    const oldLabel = `${previous.actorId} / ${previous.roleId}`
+    // UAT5: the owner reads by person label (never the account id); the role id keeps the option unique.
+    const oldLabel = `.+ / ${previous.roleId}`
     await screen.findByRole('option', { name: new RegExp(`^${oldLabel}$`) })
     const next = { actorId: controlId, roleId: crypto.randomUUID() }
     let finishOwners!: (value: Response) => void
@@ -131,7 +132,7 @@ describe('Control/Evidence original-owner recovery, authored execution DEFERRED'
     await screen.findByLabelText('Title')
     expect(screen.queryByRole('option', { name: new RegExp(`^${oldLabel}$`) })).not.toBeInTheDocument()
     await act(async () => { finishOwners(response({ items: [next] })) })
-    await screen.findByRole('option', { name: new RegExp(`^${next.actorId} / ${next.roleId}$`) })
+    await screen.findByRole('option', { name: new RegExp(`^.+ / ${next.roleId}$`) })
     expect(screen.queryByRole('option', { name: new RegExp(`^${oldLabel}$`) })).not.toBeInTheDocument()
     expect(state.attempts).toHaveLength(0)
   })

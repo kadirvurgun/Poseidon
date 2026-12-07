@@ -4,7 +4,9 @@ import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { fillText, useManageCopy } from '../components/manage'
-import { DataTable } from '../components/patterns/DataTable'
+import { ConfirmAction, DefinitionGrid, DefinitionPanel, type DefinitionColumn } from '../components/patterns/DefinitionGrid'
+import { presentationText } from '../i18n/presentation'
+import { personLabel } from '../lib/person-label'
 import { StepProgress, type StepState } from '../components/patterns/StepProgress'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
@@ -13,7 +15,7 @@ import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
 import './user-admin.css'
 import { bundleCodes, decodeInvitationIssue, invitationLink, localToIso, plausibleEmail, sendAdmin, shortId, statuses, userAdminApi, type AdminCommand, type Catalog,
-  type Delegation, type GrantInput, type InvitationSettings, type ListQuery, type MemberAccess, type MemberPage, type MemberSummary, type VesselGrant } from './user-admin-api'
+  type Delegation, type GrantInput, type InvitationSettings, type ListQuery, type MemberAccess, type MemberPage, type MemberSummary, type NameState, type VesselGrant } from './user-admin-api'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { businessProblemMessage, isVersionConflict, problemText } from './request-problem'
@@ -26,6 +28,14 @@ export const userAdminCopy = localizedCopy('UserAdmin_tsx_copy')
 type Copy = (typeof userAdminCopy)[AppLocale]
 const word = (t: Copy, key: string) => (t as Record<string, string>)[key] ?? key
 const base = '/app/user-admin'
+const emptyQuery: ListQuery = { status: '', bundle: '', q: '', offset: 0 }
+// UAT5-SCREENS-20261207 (PO 021): a member is shown by the person's name from the server. Without a visible name the text says
+// why (hidden, no linked person, no recorded name); the account id is only a support reference next to it, never the name.
+export function memberName(t: Copy, m: { displayName: string | null; nameState: NameState }, language: AppLocale): string {
+  if (m.nameState === 'Visible' && m.displayName) return m.displayName
+  if (m.nameState === 'NotLinked') return t.nameNotLinked
+  return presentationText(m.nameState === 'NotRecorded' ? 'person.unnamed' : 'person.hidden', undefined, language)
+}
 // USER-ADMIN-02: a freshly issued invitation link, kept only in this page's memory (never stored or logged).
 type IssuedLink = { membershipId: string; link: string; expiresAt: string }
 
@@ -109,6 +119,12 @@ export function UserAdminWorkspace() {
   const [lang, setLanguage] = useAppLanguage(), t = userAdminCopy[lang]
   const title = localizedText(lang, 'pairs.m_7c3d9a1e5b2f4a68')
   const [route, setRoute] = useState(() => readUserAdminRoute(window.location.href))
+  // The grid beside an open member keeps the filters of the list it was opened from.
+  const [lastQuery, setLastQuery] = useState<ListQuery>(() => route.view === 'list' ? route.query : emptyQuery)
+  const follow = useCallback(() => {
+    const next = readUserAdminRoute(window.location.href)
+    setRoute(next); if (next.view === 'list' && !next.invalid) setLastQuery(next.query)
+  }, [])
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0)
   const [loading, setLoading] = useState(true), [error, setError] = useState<ApiError | null>(null)
   const [catalog, setCatalog] = useState<Catalog | null>(null), [page, setPage] = useState<MemberPage | null>(null)
@@ -118,7 +134,7 @@ export function UserAdminWorkspace() {
   const [settings, setSettings] = useState<InvitationSettings | null>(null)
   const offline = useOnline()
   const refresh = useCallback(() => setReload(x => x + 1), [])
-  const go = useCallback((href: string) => { history.pushState(null, '', href); setRoute(readUserAdminRoute(window.location.href)); refresh() }, [refresh])
+  const go = useCallback((href: string) => { history.pushState(null, '', href); follow(); refresh() }, [follow, refresh])
   const onDone = useCallback((body: unknown) => {
     // USER-ADMIN-02: create and reissue return the membership plus a one-time invitation token.
     let id: unknown = null
@@ -136,9 +152,9 @@ export function UserAdminWorkspace() {
   const cmd = useAdminCommand(user, offline, onDone)
   const { clear } = cmd
   useEffect(() => {
-    const pop = () => { setRoute(readUserAdminRoute(window.location.href)); refresh() }
+    const pop = () => { follow(); refresh() }
     addEventListener('popstate', pop); return () => removeEventListener('popstate', pop)
-  }, [refresh])
+  }, [follow, refresh])
   const move = useCallback((href: string) => {
     if (cmd.busy) return
     if (!/^\/app\/user-admin(?:\/|\?|$)/.test(href)) { navigateTo(href); return }
@@ -160,7 +176,11 @@ export function UserAdminWorkspace() {
         setPage(p); setSettings(s)
       }
       // USER-ADMIN-03: whether e-mail delivery exists decides the create/reissue hint (never a delivered claim).
-      if (route.view !== 'list') setSettings(await userAdminApi.invitationSettings(c.signal))
+      // UAT5: the member grid stays beside the side panel, with the filters it was opened from.
+      if (route.view !== 'list') {
+        const [p, s] = await Promise.all([userAdminApi.list(lastQuery, c.signal), userAdminApi.invitationSettings(c.signal)])
+        setPage(p); setSettings(s)
+      }
       if (route.view === 'detail') {
         const [a, d, members] = await Promise.all([userAdminApi.access(route.id, c.signal), userAdminApi.delegations(route.id, c.signal),
           userAdminApi.list({ status: 'Active', bundle: '', q: '', offset: 0 }, c.signal)])
@@ -169,7 +189,7 @@ export function UserAdminWorkspace() {
     })().then(() => { if (!c.signal.aborted) setLoading(false) })
       .catch(e => { if (c.signal.aborted) return; setCatalog(null); setError(e instanceof ApiError ? e : new ApiError(0, 'network')); setLoading(false) })
     return () => c.abort()
-  }, [route, reload])
+  }, [route, reload, lastQuery])
   const disabled = cmd.busy || offline || !!cmd.retained && cmd.notice !== 'uncertain'
   return <div className="product-shell enterprise-shell user-admin-workspace">
     <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="user-admin-main"/>
@@ -188,14 +208,17 @@ export function UserAdminWorkspace() {
         {error.code !== 'invalid_route' && error.status !== 403 && <Button type="button" variant="outline" onClick={refresh}>{t.retry}</Button>}</div>}
       {!loading && !error && catalog && route.view === 'list' && settings &&
         <InvitationSettingsPanel key={`${settings.version}-${settings.lifetimeHours}`} t={t} settings={settings} disabled={disabled} run={cmd.run}/>}
-      {!loading && !error && catalog && route.view === 'list' && page &&
-        <MemberList t={t} catalog={catalog} page={page} query={route.query} open={id => move(`${base}/${id}`)} filter={q => move(listHref(q))}/>}
-      {!loading && !error && catalog && route.view === 'new' && (catalog.canManage
-        ? <CreateForm t={t} catalog={catalog} disabled={disabled} run={cmd.run} deliveryConfigured={settings?.deliveryConfigured ?? false}/>
-        : <p role="alert" data-state="forbidden">{t.blocked_not_manager}</p>)}
-      {!loading && !error && catalog && route.view === 'detail' && access &&
-        <MemberDetail t={t} catalog={catalog} access={access} delegations={delegations} active={active} disabled={disabled} run={cmd.run} open={id => move(`${base}/${id}`)}
-          issued={issued?.membershipId === access.membership.id ? issued : null} deliveryConfigured={settings?.deliveryConfigured ?? false}/>}
+      {!loading && !error && catalog && page &&
+        <MemberList t={t} language={lang} catalog={catalog} page={page} query={route.view === 'list' ? route.query : lastQuery}
+          selected={route.view === 'detail' ? route.id : null} open={id => move(`${base}/${id}`)} filter={q => move(listHref(q))}
+          panel={route.view === 'new' ? <DefinitionPanel title={t.create} eyebrow={t.members} onClose={() => move(listHref(lastQuery))} language={lang} testId="user-admin-panel">
+              {catalog.canManage ? <CreateForm t={t} catalog={catalog} disabled={disabled} run={cmd.run} deliveryConfigured={settings?.deliveryConfigured ?? false}/>
+                : <p role="alert" data-state="forbidden">{t.blocked_not_manager}</p>}</DefinitionPanel>
+            : route.view === 'detail' && access ? <DefinitionPanel title={memberName(t, access.membership, lang)} eyebrow={t.summary} onClose={() => move(listHref(lastQuery))}
+              language={lang} testId="user-admin-panel">
+              <MemberDetail t={t} language={lang} catalog={catalog} access={access} delegations={delegations} active={active} known={page.items} disabled={disabled} run={cmd.run}
+                open={id => move(`${base}/${id}`)} issued={issued?.membershipId === access.membership.id ? issued : null}
+                deliveryConfigured={settings?.deliveryConfigured ?? false}/></DefinitionPanel> : null}/>}
       </>
     </main>
   </div>
@@ -255,42 +278,40 @@ function MemberBadges({ t, m }: { t: Copy; m: MemberSummary }) {
     {m.administrator && <> <Badge tone="info" data-admin="true">{t.admin}</Badge></>}{m.self && <> <Badge tone="neutral" data-self="true">{t.you}</Badge></>}</>
 }
 
-function MemberList({ t, catalog, page, query, open, filter }: { t: Copy; catalog: Catalog; page: MemberPage; query: ListQuery; open: (id: string) => void
-  filter: (q: ListQuery) => void }) {
+function MemberList({ t, language, catalog, page, query, selected, open, filter, panel }: { t: Copy; language: AppLocale; catalog: Catalog; page: MemberPage
+  query: ListQuery; selected: string | null; open: (id: string) => void; filter: (q: ListQuery) => void; panel: ReactNode }) {
   const [q, setQ] = useState(query.q), [status, setStatus] = useState(query.status), [bundle, setBundle] = useState(query.bundle), mc = useManageCopy()
-  return <>
-    <form role="search" aria-label={t.search} className="user-admin-filters" onSubmit={e => { e.preventDefault(); filter({ q, status, bundle, offset: 0 }) }}>
-      <label htmlFor="ua-q">{t.search}</label>
-      <input id="ua-q" type="search" maxLength={255} value={q} aria-describedby="ua-q-hint" onChange={e => setQ(e.target.value)}/>
-      <small id="ua-q-hint">{t.searchHint}</small>
-      <label htmlFor="ua-status">{t.status}</label>
-      <select id="ua-status" value={status} onChange={e => setStatus(e.target.value)}><option value="">{t.all}</option>
-        {statuses.map(s => <option key={s} value={s}>{word(t, 'status_' + s)}</option>)}</select>
-      <label htmlFor="ua-bundle">{t.bundle}</label>
-      <select id="ua-bundle" value={bundle} onChange={e => setBundle(e.target.value)}><option value="">{t.all}</option>
-        {catalog.bundles.map(b => <option key={b.code} value={b.code}>{bundleLabel(t, b.code)}</option>)}</select>
-      <EnterpriseActions layout="form" aria-label={t.apply}><Button type="submit">{t.apply}</Button></EnterpriseActions>
-    </form>
-    <section aria-label={t.members}>
-      <h2>{t.members} <small>· {t.total}: <span data-count="total">{page.total}</span></small></h2>
-      {page.items.length === 0 ? <p data-state="empty">{t.empty}</p> :
-        // DESIGN-D6-20261206 (Kullanicilar): the member table. Only server facts: no name, e-mail, last sign-in or MFA state is held here.
-        <DataTable id="user-admin-members" label={t.members}><table className="user-admin-table">
-          <thead><tr><th scope="col">{t.account}</th><th scope="col">{t.bundle}</th><th scope="col">{mc.colScope}</th><th scope="col">{t.status}</th><th scope="col">{t.permissionCount}</th></tr></thead>
-          <tbody>{page.items.map(m => <tr key={m.id} data-member={m.id}>
-            <th scope="row"><Button type="button" variant="link" onClick={() => open(m.id)}>{t.account} <bdi dir="ltr"><SystemValue value={shortId(m.accountId)}/></bdi></Button></th>
-            <td data-label={t.bundle}>{m.bundles.length > 0 ? m.bundles.map(b => bundleLabel(t, b)).join(', ') : t.none}</td>
-            <td data-label={mc.colScope}>{m.tenantWideManage ? t.tenantWideManage : m.tenantWideRead ? t.tenantWideRead : m.vesselGrantCount > 0 ? fillText(mc.scopeVessels, { count: m.vesselGrantCount }) : mc.scopeNone}
-              {(m.tenantWideRead || m.tenantWideManage) && m.vesselGrantCount > 0 && <><br/><small>{t.vesselCount}: {m.vesselGrantCount}</small></>}</td>
-            <td data-label={t.status}><MemberBadges t={t} m={m}/></td>
-            <td data-label={t.permissionCount}>{m.permissionCount}</td>
-          </tr>)}</tbody></table></DataTable>}
-      <EnterpriseActions align="start" aria-label={t.members}>
-        <Button type="button" variant="outline" disabled={page.offset === 0} onClick={() => filter({ ...query, offset: Math.max(0, page.offset - page.limit) })}>{t.previous}</Button>
-        <Button type="button" variant="outline" disabled={!page.hasMore} onClick={() => filter({ ...query, offset: page.offset + page.limit })}>{t.next}</Button>
-      </EnterpriseActions>
-    </section>
-  </>
+  // DESIGN-D6-20261206 / UAT5 (PO 021 Kullanıcılar): the member grid with the side panel. Only server facts: the person's name as
+  // the server allows it, never an e-mail, last sign-in or MFA state.
+  const columns: DefinitionColumn<MemberSummary>[] = [
+    { key: 'bundle', header: t.bundle, cell: m => m.bundles.length > 0 ? m.bundles.map(b => bundleLabel(t, b)).join(', ') : t.none },
+    { key: 'scope', header: mc.colScope, cell: m => <>{m.tenantWideManage ? t.tenantWideManage : m.tenantWideRead ? t.tenantWideRead : m.vesselGrantCount > 0 ? fillText(mc.scopeVessels, { count: m.vesselGrantCount }) : mc.scopeNone}
+      {(m.tenantWideRead || m.tenantWideManage) && m.vesselGrantCount > 0 && <><br/><small>{t.vesselCount}: {m.vesselGrantCount}</small></>}</> },
+    { key: 'status', header: t.status, cell: m => <MemberBadges t={t} m={m}/> },
+    { key: 'count', header: t.permissionCount, cell: m => m.permissionCount }]
+  return <section aria-label={t.members} className="user-admin-members">
+    <h2>{t.members} <small>· {t.total}: <span data-count="total">{page.total}</span></small></h2>
+    <DefinitionGrid id="user-admin-members" label={t.members} language={language} rows={page.items} rowKey={m => m.id} titleHeader={t.person}
+      rowTitle={m => <span data-member={m.id} data-name-state={m.nameState}>{memberName(t, m, language)}</span>}
+      rowMeta={m => <>{t.account} <bdi dir="ltr"><SystemValue value={shortId(m.accountId)}/></bdi></>}
+      columns={columns} selected={selected} onSelect={open} total={page.total} empty={<span data-state="empty">{t.empty}</span>} panel={panel}
+      filters={<form role="search" aria-label={t.search} className="user-admin-filters" onSubmit={e => { e.preventDefault(); filter({ q, status, bundle, offset: 0 }) }}>
+        <label htmlFor="ua-q">{t.search}</label>
+        <input id="ua-q" type="search" maxLength={255} value={q} aria-describedby="ua-q-hint" onChange={e => setQ(e.target.value)}/>
+        <small id="ua-q-hint">{t.searchHint}</small>
+        <label htmlFor="ua-status">{t.status}</label>
+        <select id="ua-status" value={status} onChange={e => setStatus(e.target.value)}><option value="">{t.all}</option>
+          {statuses.map(s => <option key={s} value={s}>{word(t, 'status_' + s)}</option>)}</select>
+        <label htmlFor="ua-bundle">{t.bundle}</label>
+        <select id="ua-bundle" value={bundle} onChange={e => setBundle(e.target.value)}><option value="">{t.all}</option>
+          {catalog.bundles.map(b => <option key={b.code} value={b.code}>{bundleLabel(t, b.code)}</option>)}</select>
+        <EnterpriseActions layout="form" aria-label={t.apply}><Button type="submit">{t.apply}</Button></EnterpriseActions>
+      </form>}/>
+    <EnterpriseActions align="start" aria-label={t.members}>
+      <Button type="button" variant="outline" disabled={page.offset === 0} onClick={() => filter({ ...query, offset: Math.max(0, page.offset - page.limit) })}>{t.previous}</Button>
+      <Button type="button" variant="outline" disabled={!page.hasMore} onClick={() => filter({ ...query, offset: page.offset + page.limit })}>{t.next}</Button>
+    </EnterpriseActions>
+  </section>
 }
 
 function groupByModule(catalog: Catalog, codes: string[]) {
@@ -368,7 +389,6 @@ function CreateForm({ t, catalog, disabled, run, deliveryConfigured }: { t: Copy
   const ok = issuer.trim().length > 0 && grant.bundles.length > 0 && (email.trim() === '' || plausibleEmail(email.trim()))
   return <form aria-label={t.create} className="user-admin-form" onSubmit={e => { e.preventDefault()
     if (ok && !disabled) void run(userAdminApi.create(issuer.trim(), subject.trim() || null, { ...grant, vesselGrants: sortedGrants(grant.vesselGrants) }, email.trim() || null)) }}>
-    <h2>{t.create}</h2>
     <InviteFlow stage="details"/>
     <p role="note">{t.idpNote}</p>
     <p role="note">{t.invitationNote}</p>
@@ -433,10 +453,16 @@ function InvitationPanel({ t, m, issued, canManage, disabled, run, deliveryConfi
   </Section>
 }
 
-function MemberDetail({ t, catalog, access, delegations, active, disabled, run, open, issued, deliveryConfigured }: { t: Copy; catalog: Catalog; access: MemberAccess; delegations: Delegation[]
-  active: MemberSummary[]; disabled: boolean; run: (c: AdminCommand) => Promise<void>; open: (id: string) => void; issued: IssuedLink | null
-  deliveryConfigured: boolean }) {
+function MemberDetail({ t, language, catalog, access, delegations, active, known, disabled, run, open, issued, deliveryConfigured }: { t: Copy; language: AppLocale
+  catalog: Catalog; access: MemberAccess; delegations: Delegation[]; active: MemberSummary[]; known: MemberSummary[]; disabled: boolean
+  run: (c: AdminCommand) => Promise<void>; open: (id: string) => void; issued: IssuedLink | null; deliveryConfigured: boolean }) {
   const m = access.membership
+  // Grantors and delegation parties by name; an account the server did not label reads "no name" with a short reference.
+  const grantor = (account: string) => { if (account.toLowerCase() === catalog.actorId.toLowerCase()) return t.you
+    const p = access.people?.find(x => x.accountId === account)
+    return p ? memberName(t, p, language) : personLabel(account, { locale: language }) }
+  const member = (membership: string) => { const x = [m, ...active, ...known].find(y => y.id === membership)
+    return x ? memberName(t, x, language) : personLabel(membership, { locale: language }) }
   const vessel = (id: string) => catalog.vessels.find(v => v.id === id)
   const company = access.activeCompanyId ? catalog.companies.find(c => c.id === access.activeCompanyId) : null
   const [editing, setEditing] = useState(false)
@@ -445,9 +471,9 @@ function MemberDetail({ t, catalog, access, delegations, active, disabled, run, 
   const transition = (action: 'suspend' | 'resume' | 'revoke' | 'security-suspend') => void run(userAdminApi.transition(m.id, action, m.version))
   return <>
     <section aria-label={t.summary} data-member={m.id}>
-      <h2>{t.account} <bdi dir="ltr"><SystemValue value={m.accountId}/></bdi></h2>
       <p><MemberBadges t={t} m={m}/></p>
       <dl className="user-admin-facts">
+        <dt>{t.account}</dt><dd><bdi dir="ltr"><SystemValue value={m.accountId}/></bdi></dd>
         <dt>{t.managedBy}</dt><dd>{word(t, 'managed_' + m.managedBy)}</dd>
         <dt>{t.source}</dt><dd><SystemValue value={m.source}/></dd>
         <dt>{t.statusReason}</dt><dd><SystemValue value={m.statusReason}/> · <DateTimeText value={m.statusChangedAt}/></dd>
@@ -472,8 +498,8 @@ function MemberDetail({ t, catalog, access, delegations, active, disabled, run, 
       <EnterpriseActions align="start" aria-label={t.lifecycle}>
         {m.status === 'Active' && !m.self && <Button type="button" variant="outline" disabled={disabled} onClick={() => transition('suspend')}>{t.suspend}</Button>}
         {m.status === 'Suspended' && <Button type="button" variant="outline" disabled={disabled} onClick={() => transition('resume')}>{t.resume}</Button>}
-        {m.status !== 'Revoked' && !m.self && <Button type="button" variant="destructive" disabled={disabled} onClick={() => transition('revoke')}>
-          {m.status === 'Invited' ? t.revokeInvitation : t.revokeMembership}</Button>}
+        {m.status !== 'Revoked' && !m.self && <ConfirmAction variant="destructive" disabled={disabled} language={language} onConfirm={() => transition('revoke')}
+          label={m.status === 'Invited' ? t.revokeInvitation : t.revokeMembership} description={t.revokeConfirm}/>}
         {m.status === 'Active' && catalog.canSecuritySuspend && <Button type="button" variant="destructive" disabled={disabled} onClick={() => transition('security-suspend')}>{t.securitySuspend}</Button>}
       </EnterpriseActions>
     </Section>}
@@ -488,26 +514,26 @@ function MemberDetail({ t, catalog, access, delegations, active, disabled, run, 
     </Section>
     <Section label={t.history}>
       {access.history.length === 0 ? <p data-state="empty">{t.noHistory}</p> : <ol reversed>{access.history.map(h => <li key={h.revision} data-revision={h.revision}>
-        {t.revision} {h.revision} · <DateTimeText value={h.createdAt}/> · {t.grantedBy} <bdi dir="ltr"><SystemValue value={shortId(h.grantedBy)}/></bdi> ·{' '}
+        {t.revision} {h.revision} · <DateTimeText value={h.createdAt}/> · {t.grantedBy} <span data-granted-by={h.grantedBy}>{grantor(h.grantedBy)}</span> ·{' '}
         {h.bundles.map(b => bundleLabel(t, b)).join(', ')} · {t.permissionCount}: {h.permissionCount} · {t.vesselCount}: {h.vesselGrantCount}
         {h.tenantWideRead && <> · {t.tenantWideRead}</>}{h.tenantWideManage && <> · {t.tenantWideManage}</>}</li>)}</ol>}
     </Section>
     <Section label={t.delegations}>
       <p><small>{t.delegationNote}</small></p>
       {delegations.length === 0 ? <p data-state="empty">{t.noDelegations}</p> : <ul>{delegations.map(d => <li key={d.id} data-delegation={d.id} data-state={d.state}>
-        {t.delegator} <Button type="button" variant="link" onClick={() => open(d.delegatorMembershipId)}><SystemValue value={shortId(d.delegatorMembershipId)}/></Button> →{' '}
-        {t.delegate} <Button type="button" variant="link" onClick={() => open(d.delegateMembershipId)}><SystemValue value={shortId(d.delegateMembershipId)}/></Button>{' '}
+        {t.delegator} <Button type="button" variant="link" onClick={() => open(d.delegatorMembershipId)}>{member(d.delegatorMembershipId)}</Button> →{' '}
+        {t.delegate} <Button type="button" variant="link" onClick={() => open(d.delegateMembershipId)}>{member(d.delegateMembershipId)}</Button>{' '}
         <Badge tone={d.state === 'Effective' ? 'info' : d.state === 'Pending' ? 'neutral' : 'warning'}>{d.state}</Badge>
         <p>{word(t, 'reason_' + d.reasonCode)} · <DateTimeText value={d.validFrom}/> – <DateTimeText value={d.validUntil}/> · {d.permissions.map(p => <code key={p}>{p} </code>)}</p>
         {catalog.canManage && d.status === 'Active' && <Button type="button" variant="outline" disabled={disabled} onClick={() => void run(userAdminApi.revokeDelegation(d.id, d.version))}>{t.revoke}</Button>}
       </li>)}</ul>}
-      {catalog.canManage && m.status === 'Active' && !m.self && <DelegationForm t={t} catalog={catalog} access={access} active={active} disabled={disabled} run={run}/>}
+      {catalog.canManage && m.status === 'Active' && !m.self && <DelegationForm t={t} language={language} catalog={catalog} access={access} active={active} disabled={disabled} run={run}/>}
     </Section>
   </>
 }
 
-function DelegationForm({ t, catalog, access, active, disabled, run }: { t: Copy; catalog: Catalog; access: MemberAccess; active: MemberSummary[]; disabled: boolean
-  run: (c: AdminCommand) => Promise<void> }) {
+function DelegationForm({ t, language, catalog, access, active, disabled, run }: { t: Copy; language: AppLocale; catalog: Catalog; access: MemberAccess; active: MemberSummary[]
+  disabled: boolean; run: (c: AdminCommand) => Promise<void> }) {
   const source = access.membership
   const delegable = new Set(catalog.permissions.filter(p => p.delegable).map(p => p.code))
   const offered = access.permissions.filter(p => delegable.has(p))
@@ -522,7 +548,7 @@ function DelegationForm({ t, catalog, access, active, disabled, run }: { t: Copy
     <h4>{t.createDelegation}</h4>
     <label htmlFor="ua-d-delegate">{t.delegate}</label>
     <select id="ua-d-delegate" required value={delegate} onChange={e => setDelegate(e.target.value)}><option value="">—</option>
-      {candidates.map(c => <option key={c.id} value={c.id}>{shortId(c.accountId)} · {c.bundles.map(b => bundleLabel(t, b)).join(', ') || word(t, 'managed_' + c.managedBy)}</option>)}</select>
+      {candidates.map(c => <option key={c.id} value={c.id}>{memberName(t, c, language)} ({shortId(c.accountId)}) · {c.bundles.map(b => bundleLabel(t, b)).join(', ') || word(t, 'managed_' + c.managedBy)}</option>)}</select>
     <fieldset><legend>{t.delegationPermissions}</legend>
       {offered.length === 0 ? <p data-state="empty">{t.noPermissions}</p> : offered.map(p => <div key={p}>
         <input id={`ua-d-p-${p}`} type="checkbox" checked={permissions.includes(p)}

@@ -9,6 +9,7 @@ import { splitList, textOrNull } from './risk-api'
 import { RiskField, RiskReason, reasonValid } from './RiskWorkspaceParts'
 import { utc, type SafetyCopy } from './safety-screens-view'
 import { word } from './technical-screens-view'
+import { PersonRef } from './person-directory'
 
 // 50.01 Rev3 §14-15. The impact is assessed by a person with the approved method of the company; the steps after the approval are records of what was done
 // and checked on board. The server offers a step only when the state, the right and the independence of the person are given.
@@ -47,7 +48,7 @@ export function MocStepsSection({ record, x, language, busy, send }: Props) {
   const long = (label: string, key: 'deviations' | 'communication' | 'temporaryResolution') => <RiskField label={label}><textarea rows={2} maxLength={4000} value={d[key] ?? ''} onChange={e => set({ [key]: textOrNull(e.target.value) })}/></RiskField>
   const submit = () => send('steps', { expectedVersion: record.version, contentHash: record.hash, action, reason: reason.trim(), detail: { ...d, criteria: action === 'SUBMIT_VERIFICATION' ? answerBody(items, criteria) : [] } })
   return <section aria-labelledby="moc-steps"><h3 id="moc-steps">{o.stepsTitle}</h3>
-    {record.steps.length > 0 && <ol>{record.steps.map(s => <li key={s.revision} data-step={s.action}><strong>{word(o, 'a_', s.action)}</strong> · {s.actorId.slice(0, 8)} · {utc(s.recordedAt)}<br/><bdi>{s.reason}</bdi><StepFacts detail={s.detail} items={items} x={x} language={language} action={s.action}/></li>)}</ol>}
+    {record.steps.length > 0 && <ol>{record.steps.map(s => <li key={s.revision} data-step={s.action}><strong>{word(o, 'a_', s.action)}</strong> · <PersonRef id={s.actorId}/> · {utc(s.recordedAt)}<br/><bdi>{s.reason}</bdi><StepFacts detail={s.detail} items={items} x={x} language={language} action={s.action}/></li>)}</ol>}
     {record.stepActions.length > 0 && <div className="risk-decision"><RiskField label={o.nextStep}><select value={action} onChange={e => choose(e.target.value)}><option value="">{x.t.notSet}</option>{record.stepActions.map(a => <option key={a} value={a}>{word(o, 'a_', a)}</option>)}</select></RiskField>
       {action === 'APPLY' && <RiskField label={o.planRef}><input maxLength={200} value={d.planRef ?? ''} onChange={e => set({ planRef: textOrNull(e.target.value) })}/></RiskField>}
       {fact && <RiskField label={`${o.observedAt} (UTC)`}><input type="datetime-local" value={local(d.observedAt)} onChange={e => set({ observedAt: e.target.value ? `${e.target.value.slice(0, 16)}:00Z` : null })}/></RiskField>}

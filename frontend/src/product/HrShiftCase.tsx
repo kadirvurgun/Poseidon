@@ -7,8 +7,8 @@ import { absenceKinds, attendanceCsv, caseReasons, importColumns, shiftApi, type
 import { dayText, reasonCodeField, ShiftBadge, shiftCopy, type ShiftCtx } from './hr-shift-parts'
 import { HrForm, HrState, PersonName, showTime, useHrData, word } from './hr-shared'
 import type { Ctx } from './PeopleWorkspace'
-import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
+import { PersonRef, usePersonLabels } from './person-directory'
 
 // OPEN-HR: what happens to a published shift (52.01, paragraph:525-568, 607, 619). Which step is possible is decided only by the server.
 const who = (t: ShiftCtx['t'], x: { employeeNo: string; person: PersonLabel | null }) => <><bdi>{x.employeeNo}</bdi>{x.person?.displayName && <> · <PersonName t={t} person={x.person}/></>}</>
@@ -108,16 +108,18 @@ export function AccountLinks({ ctx: shared, employment: e }: { ctx: Ctx; employm
   const t = { ...shiftCopy[shared.language], ...shared.t } as ShiftCtx['t'], { ws, reload, refresh, disabled, run, language } = shared
   const { data, error, loading } = useHrData(`person-accounts:${e.id}:${reload}`, signal => shiftApi.accounts(e.id, signal))
   const roles = (x: { roles: string[] }) => x.roles.length === 0 ? t.noRole : x.roles.join(', ')
+  // UAT5 (PO T20): the account by its person's name where the caller may see it, never by its id.
+  const accountName = usePersonLabels(data?.accounts.map(x => x.id) ?? [])
   return <section aria-label={t.accounts}><h3>{t.accounts}</h3><p>{t.accountsHint}</p>
     {!data ? <HrState t={t} loading={loading} error={error} retry={refresh}/> : <>
-      {data.items.length === 0 ? <p data-state="empty">{t.noAccount}</p> : <ul className="hr-list">{data.items.map(x => <li key={x.id} data-account-link={x.id}><bdi dir="ltr"><SystemValue value={x.accountId.slice(0, 8)}/></bdi> · <bdi>{roles(x)}</bdi> <ShiftBadge t={t} state={x.state}/>
+      {data.items.length === 0 ? <p data-state="empty">{t.noAccount}</p> : <ul className="hr-list">{data.items.map(x => <li key={x.id} data-account-link={x.id}><PersonRef id={x.accountId}/> · <bdi>{roles(x)}</bdi> <ShiftBadge t={t} state={x.state}/>
         <p>{showTime(language, x.createdAt, null, t)}</p>
         {x.state === 'Proposed' && ws.shifts.accountApprove && !x.allowedActions.includes('Approve') && <p data-state="separation">{t.otherPerson}</p>}
         {x.allowedActions.map(action => <HrForm key={action} t={t} id={`account-${action}-${x.id}`} label={word(t, 'account_' + action)} submit={word(t, 'account_' + action)} disabled={disabled} fields={action === 'Approve' ? [] : [reasonCodeField(t)]}
           onSubmit={v => void run(hrCommand('POST', `person-accounts/${x.id}/${action === 'Approve' || action === 'Refuse' ? 'decision' : 'status'}`, { expectedVersion: x.version, action, reasonCode: v.reasonCode ?? null }))}>
           {action === 'Approve' && <p>{t.accountApproveHint}</p>}</HrForm>)}</li>)}</ul>}
       {data.canLink && <HrForm t={t} id="account-new" label={t.linkAccount} submit={t.linkAccount} disabled={disabled} fields={[{ name: 'accountId', kind: 'select', required: true, hint: t.linkAccountHint,
-        options: data.accounts.map(x => [x.id, `${x.id.slice(0, 8)} · ${roles(x)}`] as const) }]}
+        options: data.accounts.map(x => [x.id, `${accountName(x.id)} · ${roles(x)}`] as const) }]}
         onSubmit={v => void run(hrCommand('POST', 'person-accounts', { employmentId: e.id, accountId: v.accountId }))}/>}</>}
   </section>
 }

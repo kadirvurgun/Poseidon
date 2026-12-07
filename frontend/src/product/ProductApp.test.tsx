@@ -94,7 +94,8 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
         const user = userEvent.setup();
         render(<ProductApp />);
         await user.click(await screen.findByRole('button', { name: 'Synthetic Company' }));
-        expect(await screen.findByRole('region', { name: 'Ayrıntılar' })).toHaveTextContent('Synthetic Company');
+        // UAT5-SCREENS-20261207: a company opens in the side panel beside the grid.
+        expect(await screen.findByTestId('company-panel')).toHaveTextContent('Synthetic Company');
         await openNavigationTestWorkView(user);
         await user.selectOptions(await screen.findByLabelText('Menü merceği'), navigationTestRole);
         await openNavigationTestOverview(user);
@@ -130,7 +131,7 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
         }
         const row = await screen.findByRole('button', { name: rowName });
         await user.click(row);
-        const detail = await screen.findByRole('region', { name: 'Ayrıntılar' });
+        const detail = tab === 'Şirketler' ? await screen.findByTestId('company-panel') : await screen.findByRole('region', { name: 'Ayrıntılar' });
         expect(detail).toHaveTextContent(rowName);
         await user.click(row);
         expect(detail).toHaveTextContent(rowName);

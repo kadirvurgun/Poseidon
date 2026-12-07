@@ -25,6 +25,10 @@ export type EditBlockedReason = typeof editBlockedReasons[number]
 export const delegationStates = ['Pending', 'Effective', 'Ineffective', 'Expired', 'Revoked'] as const
 export const delegationRevocations = ['AdministrativeRevocation', 'MembershipSuspended', 'MembershipRevoked'] as const
 export const vesselKinds = ['Ship', 'Tug'] as const
+// UAT5-SCREENS-20261207: who the account belongs to (server AccountPersonLabels). Only Visible carries a name; the account id is never a name.
+export const nameStates = ['Visible', 'NotRecorded', 'Restricted', 'Unavailable', 'NotLinked'] as const
+export type NameState = typeof nameStates[number]
+export type AccountPerson = { accountId: string; displayName: string | null; nameState: NameState }
 
 export type RoleBundle = { code: BundleCode; roleId: string; locator: string; permissions: string[]; grantable: boolean }
 export type PermissionOption = { code: string; module: string; decisionAuthority: boolean; delegable: boolean; grantable: boolean }
@@ -36,13 +40,13 @@ export type MemberSummary = { id: string; accountId: string; status: MembershipS
   managedBy: ManagedBy; bundles: BundleCode[]; permissionCount: number; tenantWideRead: boolean; tenantWideManage: boolean; vesselGrantCount: number
   administrator: boolean; self: boolean; statusChangedAt: string; version: number; accessRevision: number; grantRevision: number | null
   invitationState: InvitationState | null; invitationExpiresAt: string | null; invitationSubjectExpected: boolean
-  invitationDeliveryState: DeliveryState | null }
+  invitationDeliveryState: DeliveryState | null; displayName: string | null; nameState: NameState }
 export type MemberPage = { items: MemberSummary[]; offset: number; limit: number; hasMore: boolean; total: number }
 export type VesselGrant = { vesselId: string; canEdit: boolean }
 export type GrantRevision = { revision: number; bundles: BundleCode[]; individualPermissions: string[]; permissionCount: number; tenantWideRead: boolean
   tenantWideManage: boolean; activeCompanyId: string | null; vesselGrantCount: number; grantedBy: string; createdAt: string }
 export type MemberAccess = { membership: MemberSummary; individualPermissions: string[]; permissions: string[]; activeCompanyId: string | null
-  vesselGrants: VesselGrant[]; editable: boolean; editBlockedReason: EditBlockedReason | null; history: GrantRevision[] }
+  vesselGrants: VesselGrant[]; editable: boolean; editBlockedReason: EditBlockedReason | null; history: GrantRevision[]; people: AccountPerson[] | null }
 export type Delegation = { id: string; delegatorMembershipId: string; delegateMembershipId: string; permissions: string[]; validFrom: string; validUntil: string
   status: 'Active' | 'Revoked'; state: typeof delegationStates[number]; revocationReason: typeof delegationRevocations[number] | null; version: number
   reasonCode: string; companyId: string | null; vesselScope: VesselGrant[] }
@@ -103,14 +107,16 @@ export function decodeCatalog(v: unknown): Catalog {
 
 const summaryKeys = ['id', 'accountId', 'status', 'statusReason', 'source', 'managedBy', 'bundles', 'permissionCount', 'tenantWideRead', 'tenantWideManage',
   'vesselGrantCount', 'administrator', 'self', 'statusChangedAt', 'version', 'accessRevision', 'grantRevision', 'invitationState', 'invitationExpiresAt',
-  'invitationSubjectExpected', 'invitationDeliveryState'] as const
+  'invitationSubjectExpected', 'invitationDeliveryState', 'displayName', 'nameState'] as const
+// A name is present exactly when the state says it is visible.
+const named = (displayName: unknown, nameState: unknown) => oneOf(nameState, nameStates) && (nameState === 'Visible' ? text(displayName, 300) : displayName === null)
 export function decodeSummary(v: unknown): MemberSummary {
   if (!exact(v, summaryKeys) || !guid(v.id) || !guid(v.accountId) || !oneOf(v.status, statuses) || !oneOf(v.statusReason, statusReasons) ||
     !oneOf(v.source, sources) || !oneOf(v.managedBy, managedBy) || !int(v.permissionCount) || !bool(v.tenantWideRead) || !bool(v.tenantWideManage) ||
     !int(v.vesselGrantCount) || !bool(v.administrator) || !bool(v.self) || !time(v.statusChangedAt) || !int(v.version) || !int(v.accessRevision) ||
     !(v.grantRevision === null || int(v.grantRevision, 1)) || !(v.invitationState === null || oneOf(v.invitationState, invitationStates)) ||
     !(v.invitationExpiresAt === null || time(v.invitationExpiresAt)) || !bool(v.invitationSubjectExpected) ||
-    !(v.invitationDeliveryState === null || oneOf(v.invitationDeliveryState, deliveryStates))) fail()
+    !(v.invitationDeliveryState === null || oneOf(v.invitationDeliveryState, deliveryStates)) || !named(v.displayName, v.nameState)) fail()
   // An invitation belongs to an admin-provisioned membership only; an Invited membership always has its latest invitation.
   if ((v.invitationState === null) !== (v.invitationExpiresAt === null) || v.invitationState !== null && v.source !== 'AdminProvisioned' ||
     v.status === 'Invited' && (v.invitationState === null || v.administrator || v.source !== 'AdminProvisioned') ||
@@ -124,7 +130,7 @@ export function decodeSummary(v: unknown): MemberSummary {
     administrator: v.administrator, self: v.self, statusChangedAt: v.statusChangedAt, version: v.version, accessRevision: v.accessRevision,
     grantRevision: v.grantRevision as number | null, invitationState: v.invitationState as InvitationState | null,
     invitationExpiresAt: v.invitationExpiresAt as string | null, invitationSubjectExpected: v.invitationSubjectExpected,
-    invitationDeliveryState: v.invitationDeliveryState as DeliveryState | null }
+    invitationDeliveryState: v.invitationDeliveryState as DeliveryState | null, displayName: v.displayName as string | null, nameState: v.nameState as NameState }
 }
 
 export function decodePage(v: unknown): MemberPage {
@@ -135,7 +141,7 @@ export function decodePage(v: unknown): MemberPage {
 }
 
 export function decodeAccess(v: unknown, id?: string): MemberAccess {
-  if (!exact(v, ['membership', 'individualPermissions', 'permissions', 'activeCompanyId', 'vesselGrants', 'editable', 'editBlockedReason', 'history']) ||
+  if (!exact(v, ['membership', 'individualPermissions', 'permissions', 'activeCompanyId', 'vesselGrants', 'editable', 'editBlockedReason', 'history', 'people']) ||
     !(v.activeCompanyId === null || guid(v.activeCompanyId)) || !bool(v.editable) || !(v.editBlockedReason === null || oneOf(v.editBlockedReason, editBlockedReasons))) fail()
   const membership = decodeSummary(v.membership)
   if (id && membership.id.toLowerCase() !== id.toLowerCase()) fail()
@@ -151,7 +157,11 @@ export function decodeAccess(v: unknown, id?: string): MemberAccess {
   }, 100)
   return { membership, individualPermissions: strings(v.individualPermissions, permission), permissions: strings(v.permissions, permission),
     activeCompanyId: v.activeCompanyId as string | null, vesselGrants: list(v.vesselGrants, vesselGrant, 64), editable: v.editable,
-    editBlockedReason: v.editBlockedReason as EditBlockedReason | null, history }
+    editBlockedReason: v.editBlockedReason as EditBlockedReason | null, history,
+    people: v.people === null ? null : list(v.people, p => {
+      if (!exact(p, ['accountId', 'displayName', 'nameState']) || !guid(p.accountId) || !named(p.displayName, p.nameState)) fail()
+      return { accountId: p.accountId, displayName: p.displayName as string | null, nameState: p.nameState as NameState }
+    }, 100) }
 }
 
 // USER-ADMIN-02: the token is returned only by create/reissue (null on an idempotent replay); it is never stored client-side

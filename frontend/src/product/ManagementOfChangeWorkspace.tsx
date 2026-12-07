@@ -20,6 +20,7 @@ import { SystemValue } from '../components/CodeLabel'
 import { problemText } from './request-problem'
 import { DataTable, RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, RecordTypeTile, StepProgress, linearSteps, patternText } from '../components/patterns'
 import { navigateTo } from './app-navigation';
+import { PersonRef } from './person-directory';
 
 // 13.05 management-of-change; 50.01 Rev3 §14-15. The server decides every state and every allowed step. Every step is a record of a person:
 // the product changes nothing on board, and an approval is no work permit.
@@ -176,7 +177,7 @@ function MocDetail({ record, x, language, busy, go, onEdit, onCommand, csrf, off
         {record.canRevise && <Button variant="outline" disabled={!ready} onClick={() => step('revise')}>{t.revise}</Button>}
         {record.canCancel && <Button variant="outline" disabled={!ready} onClick={() => step('cancel')}>{x.o.cancelChange}</Button>}</EnterpriseActions></div>}
     <MocStepsSection record={record} x={x} language={language} busy={busy} go={go} send={send}/>
-    {record.decisions.length > 0 && <><h3>{t.decisions}</h3><ul>{record.decisions.map(d => <li key={d.id} data-current={d.current}>{reviewName(d.reviewType, x)} · {word(x.e, 'rd_', d.decision)} · {t.revision} {d.submittedRevision}{!d.current && <> · {x.o.earlierCycle}</>} · {d.actorId} · {utc(d.decidedAt)}<br/>{d.reason}</li>)}</ul></>}
+    {record.decisions.length > 0 && <><h3>{t.decisions}</h3><ul>{record.decisions.map(d => <li key={d.id} data-current={d.current}>{reviewName(d.reviewType, x)} · {word(x.e, 'rd_', d.decision)} · {t.revision} {d.submittedRevision}{!d.current && <> · {x.o.earlierCycle}</>} · <PersonRef id={d.actorId}/> · {utc(d.decidedAt)}<br/>{d.reason}</li>)}</ul></>}
     <details><summary>{t.revisions}</summary><ul>{record.revisions.map(r => <li key={r.revision}>{r.revision} · {changeState(r.state, x)} · {utc(r.savedAt)}{r.reason && <> · {r.reason}</>}</li>)}</ul></details>
   </section>
 }

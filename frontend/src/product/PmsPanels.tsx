@@ -11,6 +11,7 @@ import { formatInstant } from '../lib/datetime'
 import { SystemValue } from '../components/CodeLabel'
 import { hasPresentationText } from '../i18n/presentation'
 import { businessProblemMessage, isVersionConflict } from './request-problem'
+import { PersonRef } from './person-directory'
 
 // DEV-108 measurement points and DEV-109 postponement panels for the technical workspace.
 // Every unknown/unconfigured/unvalidated state uses the neutral or open tone; nothing here is
@@ -192,7 +193,7 @@ export function PostponementPanel({ vessel, plan, language }: { vessel: string; 
       <span> {t.deadline}: {item.requestedDeadline} · {t.extension}: {item.extensionDays} · {t.impact}: </span>
       <PmsBadge state={item.readinessImpact} text={label(t, 'imp_', item.readinessImpact)} tone={item.readinessImpact === 'REVIEW_REQUIRED' ? 'alert' : 'open'}/>
       <p>{t.reason}: {item.reason}</p>
-      <small>{t.requestedBy}: <SystemValue value={item.requestedBy}/>{item.decidedBy && <> · {t.decidedBy}: <SystemValue value={item.decidedBy}/> · {t.decisionReason}: {item.decisionReason}</>}</small>
+      <small>{t.requestedBy}: <PersonRef id={item.requestedBy}/>{item.decidedBy && <> · {t.decidedBy}: <PersonRef id={item.decidedBy}/> · {t.decisionReason}: {item.decisionReason}</>}</small>
       {item.decisionBlockers.length > 0 && <div role="note"><strong>{t.blockers}</strong><ul>{item.decisionBlockers.map(b => <li key={b}>{refusal(t, b)}</li>)}</ul></div>}
       {item.canDecide && item.state === 'REQUESTED' && <div className="pms-decision">
         <Field name={t.decisionReason}><textarea rows={2} minLength={10} maxLength={2000} value={decision[item.id] ?? ''} onChange={e => setDecision({ ...decision, [item.id]: e.target.value })}/></Field>

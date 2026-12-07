@@ -25,13 +25,17 @@ public sealed record MembershipAccessSummaryDto(Guid Id, Guid AccountId, string 
     // USER-ADMIN-02: latest invitation of an admin-provisioned membership (Pending | Expired | Accepted | Revoked | Superseded).
     string? InvitationState = null, DateTimeOffset? InvitationExpiresAt = null, bool InvitationSubjectExpected = false,
     // USER-ADMIN-03: e-mail delivery of the latest invitation (QUEUED | SENT | FAILED | NOT_CONFIGURED | CANCELLED); null = no e-mail requested.
-    string? InvitationDeliveryState = null);
+    string? InvitationDeliveryState = null,
+    // UAT5-SCREENS-20261207: the person behind the account (AccountPersonLabels). Command results carry Unavailable; the reads resolve it.
+    string? DisplayName = null, string NameState = AccountPersonLabels.Unavailable);
 public sealed record MembershipAccessPageDto(MembershipAccessSummaryDto[] Items, int Offset, int Limit, bool HasMore, int Total);
 public sealed record GrantRevisionDto(int Revision, string[] Bundles, string[] IndividualPermissions, int PermissionCount, bool TenantWideRead,
     bool TenantWideManage, Guid? ActiveCompanyId, int VesselGrantCount, Guid GrantedBy, DateTimeOffset CreatedAt);
 // EditBlockedReason: self_modification | configuration_managed | revoked | not_manager | null.
 public sealed record MembershipAccessDto(MembershipAccessSummaryDto Membership, string[] IndividualPermissions, string[] Permissions,
-    Guid? ActiveCompanyId, VesselGrant[] VesselGrants, bool Editable, string? EditBlockedReason, GrantRevisionDto[] History);
+    Guid? ActiveCompanyId, VesselGrant[] VesselGrants, bool Editable, string? EditBlockedReason, GrantRevisionDto[] History,
+    // UAT5-SCREENS-20261207: labels of the accounts named in History (GrantedBy); null in command results.
+    AccountPersonLabelDto[]? People = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record MembershipVesselGrantCommand(Guid VesselId, bool CanEdit = false);
@@ -123,7 +127,9 @@ public static partial class MembershipEndpoints
             m.StatusChangedAt, m.Version, m.AccessRevision, null);
     }
 
-    private static async Task<MembershipAccessDto?> AccessView(PoseidonDbContext db, FederationSettings settings, TrustedActor actor, Guid id, CancellationToken ct)
+    // names: the request of a read; null in command results (no personnel read inside a command transaction).
+    private static async Task<MembershipAccessDto?> AccessView(PoseidonDbContext db, FederationSettings settings, TrustedActor actor, Guid id, CancellationToken ct,
+        HttpContext? names = null)
     {
         var row = (await AccessRows(db, settings, actor.TenantId, db.AccountMemberships.AsNoTracking().Where(m => m.Id == id), ct)).SingleOrDefault();
         if (row == null) return null;
@@ -151,7 +157,11 @@ public static partial class MembershipEndpoints
             individual = g.IndividualPermissions; permissions = [.. ActorResolver.TrustedPermissions(g.Permissions)];
             company = g.ActiveCompanyId; vessels = g.VesselGrants;
         }
-        return new(summary, individual, permissions, company, vessels, blocked == null, blocked, revisions);
+        if (names == null) return new(summary, individual, permissions, company, vessels, blocked == null, blocked, revisions);
+        var labels = await AccountPersonLabels.ResolveAsync(names, db, actor, [summary.AccountId, .. revisions.Select(r => r.GrantedBy)], ct);
+        var own = labels.GetValueOrDefault(summary.AccountId);
+        return new(summary with { DisplayName = own?.DisplayName, NameState = own?.NameState ?? AccountPersonLabels.Unavailable }, individual, permissions, company,
+            vessels, blocked == null, blocked, revisions, [.. revisions.Select(r => r.GrantedBy).Where(x => x != Guid.Empty).Distinct().Order().Select(x => labels[x])]);
     }
 
     private static async Task<IResult> Catalog(HttpContext h, PoseidonDbContext db, FederationSettings settings, SecurityAudit audit)
@@ -205,7 +215,9 @@ public static partial class MembershipEndpoints
             .ToDictionary(r => r.Membership.Id);
         var admins = await ActiveAdministrators(db, settings, actor.TenantId, h.RequestAborted);
         var now = db.Clock.GetUtcNow();
-        var page = ids.Where(rows.ContainsKey).Select(id => Summary(rows[id], admins, actor.Id, now)).ToArray();
+        var summaries = ids.Where(rows.ContainsKey).Select(id => Summary(rows[id], admins, actor.Id, now)).ToArray();
+        var labels = await AccountPersonLabels.ResolveAsync(h, db, actor, summaries.Select(x => x.AccountId), h.RequestAborted);
+        var page = summaries.Select(x => labels.GetValueOrDefault(x.AccountId) is { } l ? x with { DisplayName = l.DisplayName, NameState = l.NameState } : x).ToArray();
         await audit.WriteAsync(h, "MembershipRead", "Success");
         return Results.Ok(new MembershipAccessPageDto(page, skip, take, total > skip + take, total));
     }
@@ -214,7 +226,7 @@ public static partial class MembershipEndpoints
     {
         var actor = Actor(h);
         if (!CanReadMemberships(actor)) { await audit.WriteAsync(h, "MembershipRead", "permission_denied", resourceId: id); return Problem(h, 403, "permission_denied"); }
-        var view = await AccessView(db, settings, actor, id, h.RequestAborted);
+        var view = await AccessView(db, settings, actor, id, h.RequestAborted, h);
         if (view == null) { await audit.WriteAsync(h, "MembershipRead", "resource_not_found", resourceId: id); return Problem(h, 404, "resource_not_found"); }
         await audit.WriteAsync(h, "MembershipRead", "Success", resourceId: id);
         return Results.Ok(view);

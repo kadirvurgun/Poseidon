@@ -18,6 +18,7 @@ import { problemText } from './request-problem'
 import { presentTitle } from '../lib/synthetic-text'
 import { navigateTo } from './app-navigation';
 import { snapshot as technicalSnapshot } from './technical-api'
+import { PersonRef } from './person-directory'
 
 // DEV-103 / T-PMS2-001 Service & Engineer Report (18.01 row 104; 59.04 service-engineer-report).
 // Verification is a human record by a non-author; server state is authoritative and history is immutable.
@@ -151,7 +152,7 @@ function ServiceDetail({ record, t, busy, onEdit, onCommand }: { record: Service
         {record.canVerify && <Button variant="outline" disabled={busy || !reasonOk} onClick={() => onCommand('POST', `/${record.id}/verify`, { expectedVersion: record.version, contentHash: record.hash, decision: 'RETURN', reason })}>{t.returnReport}</Button>}
         {record.canAmend && <Button variant="outline" disabled={busy || !reasonOk} onClick={() => onCommand('POST', `/${record.id}/amend`, { expectedVersion: record.version, reason })}>{t.amend}</Button>}
       </div></div>}
-    {record.verifications.length > 0 && <><h3>{t.verification}</h3><ul>{record.verifications.map(v => <li key={v.id}>{label(t, 'dc_', v.decision)} · r{v.revision} · <SystemValue value={v.actorId}/> · <DateTimeText value={v.decidedAt}/><p className="technical-text">{v.reason}</p></li>)}</ul></>}
+    {record.verifications.length > 0 && <><h3>{t.verification}</h3><ul>{record.verifications.map(v => <li key={v.id}>{label(t, 'dc_', v.decision)} · r{v.revision} · <PersonRef id={v.actorId}/> · <DateTimeText value={v.decidedAt}/><p className="technical-text">{v.reason}</p></li>)}</ul></>}
     <h3>{t.revisions}</h3><ol className="technical-records">{record.revisions.map(r => <li key={r.revision}>r{r.revision} · {label(t, 'ss_', r.state)} · <SystemValue value={r.reasonCode}/> · <DateTimeText value={r.savedAt}/></li>)}</ol>
   </section>
 }

@@ -22,7 +22,8 @@ export function personText(person: PersonInput | string | null | undefined, opti
   const name = value.displayName?.trim() || value.label?.trim() || null
   if (id && options.self && id.toLowerCase() === options.self.toLowerCase()) return { label: name ? `${name} (${presentationText('person.self', undefined, locale)})` : presentationText('person.self', undefined, locale), reference: null, named: true }
   if (name && (value.nameState == null || value.nameState === 'Visible')) return { label: name, reference: null, named: true }
-  if (value.nameState && value.nameState !== 'Visible' && value.nameState !== 'Missing' && value.nameState !== 'Unknown')
+  // UAT5: NotRecorded / NotLinked mean that no name exists (the plain sentence below), not that one is hidden.
+  if (value.nameState && !['Visible', 'Missing', 'Unknown', 'NotRecorded', 'NotLinked'].includes(value.nameState))
     return { label: presentationText('person.hidden', undefined, locale), reference: null, named: false }
   const fallback = options.fallbackLabel?.trim() || null
   if (!id) return { label: fallback ?? presentationText('person.unnamed', undefined, locale), reference: null, named: !!fallback }

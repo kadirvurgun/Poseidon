@@ -27,6 +27,7 @@ import { DataTable, RecordForm, RecordFormActions, RecordFormSection, RecordSumm
 import { CaptureChooser } from './SafetyQuickCapture';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
+import { PersonRef } from './person-directory';
 
 export const safetyCopy = localizedCopy('SafetyEvents_tsx_copy');
 export type Copy = (typeof safetyCopy)[AppLocale];
@@ -349,7 +350,7 @@ function IdentityPanel({ t, vessel, event, busy, run }: { t: Copy; vessel: strin
     <label htmlFor="se-purpose">{t.purpose}</label><Select id="se-purpose" value={purpose} options={identityPurposes} onChange={setPurpose} t={t} prefix="pu_" disabled={busy}/>
     <Reason id="se-identity-reason" labelText={t.reason} value={reason} onChange={setReason}/>
     <Button type="button" disabled={busy || !purpose || reason.trim().length < 10} onClick={() => void run(safetyApi.identity(vessel, event, purpose!, reason), v => setIdentity(v as Identity))}>{t.revealIdentity}</Button>
-    {identity && <p role="status" data-testid="identity">{t.reporter}: <SystemValue value={identity.reporterActorId}/> · {label(t, 'contact_' + identity.contactPreference)}</p>}
+    {identity && <p role="status" data-testid="identity">{t.reporter}: <PersonRef id={identity.reporterActorId}/> · {label(t, 'contact_' + identity.contactPreference)}</p>}
   </section>;
 }
 

@@ -11,6 +11,7 @@ import './technical-records.css'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { ConfirmAction, useSuccessToast } from '../components/patterns'
+import { PersonRef } from './person-directory'
 
 export const technicalCopy = localizedCopy('TechnicalRecords_tsx_copy')
 export type TechnicalCopy = (typeof technicalCopy)[AppLocale]
@@ -139,7 +140,7 @@ export function DefectLifecyclePanel({ vessel, defect, defectRevision, csrf, lan
     <h3>{t.records}</h3>
     {data.records.length === 0 ? <p>{t.noRecords}</p> : <ol className="technical-records">{data.records.map(r => <li key={r.id}>
       <strong>{label(t, 'k_', r.kind)}</strong> → {label(t, 'st_', r.stageAfter)}{r.outcome && <> · {label(t, 'oc_', r.outcome)}</>}{r.criticality && <> · {label(t, 'cr_', r.criticality)}</>}
-      <p className="technical-text">{r.text}</p><small><DateTimeText value={r.recordedAt}/> · <SystemValue value={r.actorId}/> · r{r.defectRevision}</small>
+      <p className="technical-text">{r.text}</p><small><DateTimeText value={r.recordedAt}/> · <PersonRef id={r.actorId}/> · r{r.defectRevision}</small>
     </li>)}</ol>}
   </section>
 }
