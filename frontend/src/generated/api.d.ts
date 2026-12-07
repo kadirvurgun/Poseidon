@@ -10298,6 +10298,246 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reward-incentive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RewardWorkspaceRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reward-rubrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RewardRubricCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reward-rubrics/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["RewardRubricDraftSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reward-rubrics/{id}/commands/{command}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RewardRubricCommand"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reward-catalog-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RewardCatalogCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reward-catalog-items/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["RewardCatalogDraftSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reward-catalog-items/{id}/commands/{command}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RewardCatalogCommand"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reward-programs/{id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["RewardProgramSettingsSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reward-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RewardReviewOpen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reward-reviews/{id}/commands/{command}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RewardReviewCommand"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/points-ledger/{id}/commands/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RewardLedgerReverse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reward-awards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RewardAwardCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reward-awards/{id}/commands/{command}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RewardAwardCommand"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reward-appeals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RewardAppealCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reward-appeals/{id}/commands/{command}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RewardAppealCommand"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ideas": {
         parameters: {
             query?: never;
@@ -28089,6 +28329,375 @@ export interface components {
             actorId: string;
             /** Format: date-time */
             recordedAt: string;
+        };
+        RewardAppealCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            reviewerAccountId: null | string;
+            outcome: null | string;
+            reason: null | string;
+        };
+        RewardAppealCreateCommand: {
+            /** Format: uuid */
+            reviewId: string;
+            reason: string;
+            lateReason: null | string;
+        };
+        RewardAppealDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            reviewId: string;
+            /** Format: uuid */
+            nominationId: string;
+            /** Format: uuid */
+            filedBy: string;
+            reason: string;
+            late: boolean;
+            lateReason: null | string;
+            /** Format: date-time */
+            filedAt: string;
+            /** Format: uuid */
+            reviewerId: null | string;
+            state: string;
+            outcome: null | string;
+            decisionReason: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            /** Format: uint32 */
+            version: number;
+            allowedActions: string[];
+        };
+        RewardAwardCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: null | string;
+            proofRef: null | string;
+            /** Format: date-time */
+            receivedAt: null | string;
+        };
+        RewardAwardCreateCommand: {
+            /** Format: uuid */
+            reviewId: string;
+            /** Format: uuid */
+            catalogItemRevisionId: string;
+            /** Format: int32 */
+            quantity: number;
+        };
+        RewardAwardDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            reviewId: string;
+            /** Format: uuid */
+            programId: string;
+            /** Format: uuid */
+            recipientId: string;
+            /** Format: uuid */
+            catalogRevisionId: string;
+            catalogCode: string;
+            kind: string;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: double */
+            unitValue: number;
+            /** Format: double */
+            totalValue: number;
+            currency: string;
+            state: string;
+            deliveryState: string;
+            proofRef: null | string;
+            /** Format: date-time */
+            receivedAt: null | string;
+            financialRefund: string;
+            /** Format: uint32 */
+            version: number;
+            allowedActions: string[];
+            history: components["schemas"]["RewardEventDto"][];
+        };
+        RewardBudgetDto: {
+            currency: string;
+            /** Format: double */
+            amount: number;
+            /** Format: double */
+            reserved: number;
+            /** Format: double */
+            committed: number;
+            /** Format: double */
+            available: number;
+        };
+        RewardCapabilitiesDto: {
+            nominate: boolean;
+            manage: boolean;
+            publish: boolean;
+            reviewAssign: boolean;
+            reviewDecide: boolean;
+            evidenceVerify: boolean;
+            awardReserve: boolean;
+            awardApprove: boolean;
+            fulfillmentRecord: boolean;
+            appealAssign: boolean;
+            appealDecide: boolean;
+        };
+        RewardCatalogContent: {
+            name: string;
+            kind: string;
+            /** Format: double */
+            unitValue: number;
+            currency: string;
+            stockMode: string;
+            /** Format: int32 */
+            stockQuantity: null | number;
+            policyRef: null | string;
+        };
+        RewardCriterion: {
+            criterionId: string;
+            label: string;
+            description: string;
+            /** Format: double */
+            minScore: number;
+            /** Format: double */
+            maxScore: number;
+            /** Format: double */
+            weight: number;
+            requiredEvidenceType: string;
+        };
+        RewardDefinitionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: null | string;
+        };
+        RewardDefinitionCreateCommand: {
+            code: string;
+            rubric: null | components["schemas"]["RewardRubricContent"];
+            catalog: null | components["schemas"]["RewardCatalogContent"];
+        };
+        RewardDefinitionDraftCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            rubric: null | components["schemas"]["RewardRubricContent"];
+            catalog: null | components["schemas"]["RewardCatalogContent"];
+        };
+        RewardDefinitionDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            rootId: string;
+            kind: string;
+            code: string;
+            /** Format: int64 */
+            revisionNo: number;
+            state: string;
+            rubric: null | components["schemas"]["RewardRubricContent"];
+            catalog: null | components["schemas"]["RewardCatalogContent"];
+            stock: null | components["schemas"]["RewardStockDto"];
+            problems: string[];
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: uint32 */
+            version: number;
+            allowedActions: string[];
+            history: components["schemas"]["RewardEventDto"][];
+        };
+        RewardEventDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            reason: null | string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: date-time */
+            at: string;
+        };
+        RewardLedgerEntryDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            programId: string;
+            /** Format: uuid */
+            reviewId: string;
+            /** Format: uuid */
+            recipientId: string;
+            entryType: string;
+            /** Format: double */
+            signedPoints: number;
+            /** Format: uuid */
+            originalEntryId: null | string;
+            /** Format: double */
+            reversible: null | number;
+            /** Format: date-time */
+            recordedAt: string;
+            allowedActions: string[];
+        };
+        RewardLedgerReverseCommand: {
+            /** Format: double */
+            points: number;
+            reason: string;
+        };
+        RewardNominationDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            programId: string;
+            programCode: string;
+            mode: string;
+            title: null | string;
+            contributionType: null | string;
+            impactCategory: null | string;
+            /** Format: date */
+            occurredOn: null | string;
+            evidenceReference: null | string;
+            /** Format: uuid */
+            nomineeId: string;
+            /** Format: uuid */
+            nominatorId: string;
+            state: string;
+            aiAssist: string;
+            review: null | components["schemas"]["RewardReviewDto"];
+            allowedActions: string[];
+        };
+        RewardProgramDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: null | string;
+            state: string;
+            /** Format: date */
+            periodStart: null | string;
+            /** Format: date */
+            periodEnd: null | string;
+            mode: string;
+            privacyMode: string;
+            settings: null | components["schemas"]["RewardSettingsDto"];
+            budget: null | components["schemas"]["RewardBudgetDto"];
+            missing: string[];
+            allowedActions: string[];
+        };
+        RewardResultDto: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+        };
+        RewardReviewCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            reviewerAccountId: null | string;
+            decision: null | string;
+            criterionScores: null | components["schemas"]["RewardScore"][];
+            conflictDeclaration: null | string;
+            reason: null | string;
+        };
+        RewardReviewDto: {
+            /** Format: uuid */
+            id: string;
+            state: string;
+            assignmentState: string;
+            /** Format: uuid */
+            reviewerId: null | string;
+            evidenceState: string;
+            duplicateState: string;
+            decision: null | string;
+            scores: components["schemas"]["RewardScore"][];
+            /** Format: double */
+            computedPoints: null | number;
+            /** Format: double */
+            maxPoints: number;
+            criteria: components["schemas"]["RewardCriterion"][];
+            reason: null | string;
+            /** Format: uuid */
+            decidedBy: null | string;
+            /** Format: date-time */
+            decidedAt: null | string;
+            /** Format: uint32 */
+            version: number;
+            allowedActions: string[];
+            history: components["schemas"]["RewardEventDto"][];
+        };
+        RewardReviewOpenCommand: {
+            /** Format: uuid */
+            nominationId: string;
+        };
+        RewardRubricContent: {
+            name: string;
+            criteria: components["schemas"]["RewardCriterion"][];
+        };
+        RewardScore: {
+            criterionId: string;
+            /** Format: double */
+            value: null | number;
+            evidenceRef: null | string;
+        };
+        RewardSettingsCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            mode: string;
+            privacyMode: null | string;
+            /** Format: uuid */
+            rubricRevisionId: null | string;
+            /** Format: uuid */
+            budgetRef: null | string;
+            /** Format: double */
+            budgetAmount: null | number;
+            currency: null | string;
+            /** Format: double */
+            maxPointsPerDecision: null | number;
+            /** Format: int32 */
+            appealDays: null | number;
+        };
+        RewardSettingsDto: {
+            mode: string;
+            privacyMode: string;
+            /** Format: uuid */
+            rubricRevisionId: null | string;
+            rubricCode: null | string;
+            /** Format: uuid */
+            budgetRef: null | string;
+            /** Format: double */
+            budgetAmount: null | number;
+            currency: null | string;
+            /** Format: double */
+            maxPointsPerDecision: number;
+            /** Format: int32 */
+            appealDays: number;
+            /** Format: uint32 */
+            version: number;
+        };
+        RewardStockDto: {
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int32 */
+            reserved: number;
+            /** Format: int32 */
+            committed: number;
+            /** Format: int32 */
+            available: number;
+        };
+        RewardWorkspaceDto: {
+            schemaVersion: string;
+            /** Format: date-time */
+            asOf: string;
+            capabilities: components["schemas"]["RewardCapabilitiesDto"];
+            programs: components["schemas"]["RewardProgramDto"][];
+            rubrics: components["schemas"]["RewardDefinitionDto"][];
+            catalog: components["schemas"]["RewardDefinitionDto"][];
+            nominations: components["schemas"]["RewardNominationDto"][];
+            ledger: components["schemas"]["RewardLedgerEntryDto"][];
+            /** Format: double */
+            ownBalance: null | number;
+            awards: components["schemas"]["RewardAwardDto"][];
+            appeals: components["schemas"]["RewardAppealDto"][];
+            people: components["schemas"]["ReviewPersonDto"][];
+            disabled: string[];
+            usePolicy: string;
+            truncated: boolean;
         };
         RiskAcknowledgementDto: {
             /** Format: uuid */
@@ -52470,6 +53079,511 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecognitionNominationDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RewardWorkspaceRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardWorkspaceDto"];
+                };
+            };
+        };
+    };
+    RewardRubricCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardDefinitionCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardResultDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RewardRubricDraftSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardDefinitionDraftCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardResultDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RewardRubricCommand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                command: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardDefinitionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardResultDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RewardCatalogCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardDefinitionCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardResultDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RewardCatalogDraftSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardDefinitionDraftCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardResultDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RewardCatalogCommand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                command: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardDefinitionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardResultDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RewardProgramSettingsSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardSettingsCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardResultDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RewardReviewOpen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardReviewOpenCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardResultDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RewardReviewCommand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                command: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardReviewCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardResultDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RewardLedgerReverse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardLedgerReverseCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardResultDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RewardAwardCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardAwardCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardResultDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RewardAwardCommand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                command: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardAwardCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardResultDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RewardAppealCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardAppealCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardResultDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    RewardAppealCommand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                command: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewardAppealCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewardResultDto"];
                 };
             };
             /** @description Unprocessable Entity */

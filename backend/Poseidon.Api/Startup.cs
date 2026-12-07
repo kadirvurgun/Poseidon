@@ -330,6 +330,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapIntegrationRuns(); // 63.02 s9-14
             endpoints.MapRecommendations(); // 17.01 s34
             endpoints.MapRecognition(); // 57.01
+            endpoints.MapReward(); // 57.01 Rev3 reward and incentive
             endpoints.MapIdeas(); // v6 IDEA-01..07
             endpoints.MapRiskReviews(); // v6 RISK-01..07
             endpoints.MapWorkflows(); // 54.03: steps, texts, company settings and runs

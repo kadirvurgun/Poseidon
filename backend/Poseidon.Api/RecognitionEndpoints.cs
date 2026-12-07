@@ -40,7 +40,7 @@ public static class RecognitionEndpoints
     private const int Max = 100;
     private static bool Has(TrustedActor? a, string permission) => a?.CanRead == true && a.Permissions.Contains(permission);
     // Reviewing and program work covers a whole company, so a vessel-only grant is not enough for it.
-    private static bool Wide(TrustedActor a) => a.TenantWideRead || a.TenantWideManage;
+    internal static bool Wide(TrustedActor a) => a.TenantWideRead || a.TenantWideManage;
     internal static bool CanReview(TrustedActor? a) => Has(a, RecognitionPolicy.ReviewPermission) && Wide(a!);
     private static bool CanManage(TrustedActor? a) => Has(a, RecognitionPolicy.ManagePermission) && Wide(a!);
     private static bool CanPublish(TrustedActor? a) => Has(a, RecognitionPolicy.PublishPermission) && Wide(a!);
@@ -69,17 +69,17 @@ public static class RecognitionEndpoints
         Map<RecognitionReasonCommand, RecognitionNominationDto>("POST", "/nominations/{id:guid}/withdraw", "RecognitionNominationWithdraw", Nominator, (c, _) => End(c, Nomination));
     }
 
-    private static T Content<T>(string json) => JsonSerializer.Deserialize<T>(json, RiskCommands.Json) ?? throw new InvalidDataException("recognition_content_unavailable");
+    internal static T Content<T>(string json) => JsonSerializer.Deserialize<T>(json, RiskCommands.Json) ?? throw new InvalidDataException("recognition_content_unavailable");
     private static string Json<T>(T content) => JsonSerializer.Serialize(content, RiskCommands.Json);
     private static DateOnly Day(DateTimeOffset now) => DateOnly.FromDateTime(now.UtcDateTime);
     // Never AsNoTracking here: inside Visible it would apply to the whole query, and an edit of the record would be lost without an error.
-    private static IQueryable<Company> Companies(PoseidonDbContext db, TrustedActor a)
+    internal static IQueryable<Company> Companies(PoseidonDbContext db, TrustedActor a)
     {
         IQueryable<Company> rows = db.Companies; if (a.ActiveCompanyId is { } active) return rows.Where(c => c.Id == active);
         if (Wide(a)) return rows;
         var owned = a.Scope(db.Vessels).Select(v => v.CompanyId); return rows.Where(c => owned.Contains(c.Id));
     }
-    private static IQueryable<RecognitionRecord> Visible(PoseidonDbContext db, TrustedActor a, string kind)
+    internal static IQueryable<RecognitionRecord> Visible(PoseidonDbContext db, TrustedActor a, string kind)
     {
         var companies = Companies(db, a).Select(c => c.Id); var rows = db.RecognitionRecords.Where(r => r.Kind == kind && companies.Contains(r.CompanyId)); var id = a.Id; var review = CanReview(a);
         if (kind == Program) return CanManage(a) || CanPublish(a) ? rows : rows.Where(r => r.State == RecognitionPolicy.Published || r.State == RecognitionPolicy.Closed);
@@ -151,13 +151,17 @@ public static class RecognitionEndpoints
     {
         var (r, failure) = await Tracked(c, kind, c.Command.ExpectedVersion); if (failure != null) return failure;
         if (kind == Nomination && r!.CreatedBy != c.Actor.Id) return RiskOutcome.Fail(403, "permission_denied");
-        var step = RecognitionPolicy.Submit(r!.State, Missing(r, await Parent(c.Db, r, c.Ct), Day(c.Now))); if (step.ToState == null) return Failed(step);
+        var missing = Missing(r!, await Parent(c.Db, r!, c.Ct), Day(c.Now)); if (kind == Program) missing = await RewardEndpoints.ProgramMissing(c.Db, r!, missing, c.Ct);
+        var step = RecognitionPolicy.Submit(r!.State, missing); if (step.ToState == null) return Failed(step);
         r.AuthorsJson = RiskCommands.WithAuthor(r.AuthorsJson, c.Actor.Id); return await Save(c, r, step.ToState, "SUBMIT", null);
     }
     private static async Task<RiskOutcome> Decide(RiskContext<RecognitionDecisionCommand> c, string kind)
     {
         var cmd = c.Command; var (r, failure) = await Tracked(c, kind, cmd.ExpectedVersion); if (failure != null) return failure;
         var parent = await Parent(c.Db, r!, c.Ct); var criteria = parent == null ? 0 : Content<RecognitionProgramContent>(parent.ContentJson).Criteria.Length;
+        // REWARD-INCENTIVE-20261207: a nomination of a POINTS or CONTROLLED_AWARD program is approved or rejected only through its rubric review.
+        if (kind == Nomination && cmd.Decision != "RETURN" && await RewardEndpoints.RewardMode(c.Db, parent!.Id, c.Ct)) return RiskOutcome.Fail(422, "reward_review_required");
+        if (kind == Program && cmd.Decision == "APPROVE" && await RewardEndpoints.ProgramMissing(c.Db, r!, [], c.Ct) is { Length: > 0 } open) return RiskOutcome.Fail(422, "recognition_incomplete", open);
         var step = RecognitionPolicy.Decide(kind, r!.State, cmd.Decision, cmd.Reason, c.Actor.Id, RiskCommands.AuthorIds(r.AuthorsJson), r.NomineeId, criteria, cmd.Assessment, cmd.NoConflict); if (step.ToState == null) return Failed(step);
         return await Save(c, r, step.ToState, cmd.Decision, cmd.Reason, new() { TenantId = r.TenantId, RecordId = r.Id, Decision = cmd.Decision, Reason = cmd.Reason, AssessmentJson = Json(cmd.Assessment ?? []), AuthorsJson = r.AuthorsJson,
             NomineeId = r.NomineeId, ActorId = c.Actor.Id, DecidedAt = c.Now });
@@ -200,10 +204,12 @@ public static class RecognitionEndpoints
         var programs = await db.RecognitionRecords.AsNoTracking().Where(p => parents.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
         var companies = await db.Companies.AsNoTracking().Where(c => companyIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => new ReviewCompanyDto(c.Id, c.Code, c.Name), ct);
         bool manage = Manager(h, a), publish = Publisher(h, a), nominate = Nominator(h, a), review = Reviewer(h, a); var why = new string('x', 10);
+        var rewardMissing = new Dictionary<Guid, string[]>();
+        foreach (var p in rows.Where(r => r.Kind == Program)) rewardMissing[p.Id] = await RewardEndpoints.ProgramMissing(db, p, Missing(p, null, today), ct);
         bool Decidable(RecognitionRecord r) => RecognitionPolicy.Decide(r.Kind, r.State, "RETURN", why, a.Id, RiskCommands.AuthorIds(r.AuthorsJson), r.NomineeId, 0, null, true).ToState != null;
         return ([.. rows.Where(r => r.Kind == Program).Select(r =>
         {
-            var missing = Missing(r, null, today);
+            var missing = rewardMissing.TryGetValue(r.Id, out var adjusted) ? adjusted : Missing(r, null, today);
             return new RecognitionProgramDto(r.Id, companies[r.CompanyId], r.Code!, Content<RecognitionProgramContent>(r.ContentJson), r.State, r.Revision, r.Version, missing, [.. events[r.Id].Take(50)],
                 manage && RecognitionPolicy.Edit(r.State).ToState != null, manage && RecognitionPolicy.Submit(r.State, missing).ToState != null, publish && Decidable(r), manage && RecognitionPolicy.Close(r.State, why).ToState != null);
         })], [.. rows.Where(r => r.Kind == Nomination).Select(r =>

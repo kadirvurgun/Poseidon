@@ -96,6 +96,8 @@ public static class WorkspaceEndpoints
         // SCREENS-REMAINING-B: the same predicates as the reads of the follow-up list, the recognition page and the rule simulation.
         if (RecommendationEndpoints.CanRead(actor)) destinations = [.. destinations, new("recommendation-inbox", "/app/recommendation-inbox")];
         if (RecognitionEndpoints.CanRead(actor)) destinations = [.. destinations, new("recognition-review", "/app/recognition-review")];
+        // REWARD-INCENTIVE-20261207: the same predicate as GET /api/v1/reward-incentive.
+        if (RewardEndpoints.CanRead(actor)) destinations = [.. destinations, new("reward-and-incentive", "/app/reward-and-incentive")];
         // PO UAT 05.12.2026 U-01: the same predicates as GET /api/v1/ideas, /api/v1/hse/risk-reviews and /api/v1/safety-events/actions.
         if (IdeaEndpoints.CanRead(actor)) destinations = [.. destinations, new("idea-inbox", "/app/idea-inbox"), new("idea-new", "/app/idea-new"), new("idea-evaluation", "/app/idea-evaluation"),
             new("idea-benefit", "/app/idea-benefit"), new("idea-history", "/app/idea-history")];
