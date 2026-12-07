@@ -107,13 +107,14 @@ const load = (route: Route, signal: AbortSignal): Promise<Data> =>
 export function HrTalentWorkspace() {
   const [language, setLanguage] = useAppLanguage(), t = hrTalentCopy[language], offline = useOffline()
   const [route, go] = usePageRoute(inside, readTalentRoute), title = word(t, 'view_', route.view)
-  const [user, setUser] = useState<Session | null>(null), [data, setData] = useState<Data | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
+  const [user, setUser] = useState<Session | null>(null), [loaded, setLoaded] = useState<{ route: Route; attempt: number; value: Data } | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
+  // Data loaded for an earlier route or attempt is never shown: it is dropped here instead of being reset inside the effect.
+  const data = loaded && loaded.route === route && loaded.attempt === attempt ? loaded.value : null
   useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
   useEffect(() => {
     if (route.invalid) return
     const controller = new AbortController(), signal = controller.signal
-    setData(null)
-    Promise.all([readSession(signal), load(route, signal)]).then(([who, value]) => { if (!signal.aborted) { setFailed(null); setUser(who); setData(value) } })
+    Promise.all([readSession(signal), load(route, signal)]).then(([who, value]) => { if (!signal.aborted) { setFailed(null); setUser(who); setLoaded({ route, attempt, value }) } })
       .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
   }, [route, attempt])

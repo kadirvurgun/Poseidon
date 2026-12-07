@@ -294,6 +294,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     // A page that sets a more specific title in its own effect runs after this one and keeps it.
     useEffect(() => { if (title) document.title = `POSEIDON · ${title}`; }, [title]);
     // PO 06.12: a page opened in place keeps the menu where the reader left it (scroll position of the rail panel).
+    const navigationReady = navigation.destinations.length > 0;
     useLayoutEffect(() => {
         const scroller = document.querySelector<HTMLElement>('#workspace-navigation .enterprise-nav-scroll');
         if (!scroller) return;
@@ -301,7 +302,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
         const keep = () => { rememberedNavScroll = scroller.scrollTop; };
         scroller.addEventListener('scroll', keep, { passive: true });
         return () => scroller.removeEventListener('scroll', keep);
-    }, [navigation.destinations.length > 0]);
+    }, [navigationReady]);
     const [localDrawer, setLocalDrawer] = useState(false);
     const [searchOwner, setSearchOwner] = useState<{
         owner: Session;

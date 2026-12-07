@@ -31,7 +31,7 @@ public sealed partial class DirectoryWorkspaceTests
         // An edit needs a reason and the current version; the code never changes.
         var edit = new { expectedVersion = HrVersion(row), code = (string?)null, title = "FICTIONAL second officer (rev)", department = "Deck", rankLevel = "Officer",
             requiredCertificates = new[] { "FIC-CERT-1", "FIC-CERT-2" }, requiredCompetences = Array.Empty<string>(), reason = (string?)null };
-        Assert.Equal("validation_failed", await HrRefused(client, $"position-definitions/{id}", edit, HttpStatusCode.BadRequest));
+        Assert.Equal("validation_failed", HrCode(await HrJson(await HrSend(client, $"hr/position-definitions/{id}", edit, put: true), HttpStatusCode.BadRequest)));
         var edited = await HrJson(await HrSend(client, $"hr/position-definitions/{id}", edit with { reason = "FICTIONAL second certificate added" }, put: true));
         Assert.Equal(2, edited.GetProperty("revision").GetInt32());
         Assert.Equal("version_conflict", await HrRefused(client, $"position-definitions/{id}/status",
