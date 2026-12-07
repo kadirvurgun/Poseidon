@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions } from './EnterprisePatterns'
+import { DefinitionGrid, DefinitionPanel, matchesSearch, patternText } from '../components/patterns'
 import { isGuid } from './identifiers'
 import { hrApi, hrCommand, type HrWorkspace } from './hr-api'
 import { minutes } from './hr-format'
@@ -62,25 +63,42 @@ const templateFields = (t: ShiftCtx['t'], x?: ShiftTemplate): Field[] => [
 const templateBody = (v: Record<string, string | null>) => ({ name: v.name, workCategory: v.workCategory, startTime: v.startTime, endTime: v.endTime, endDayOffset: numberOrNull(v.endDayOffset),
   requiredCount: numberOrNull(v.requiredCount), breakMinutes: numberOrNull(v.breakMinutes) })
 
+// UAT5 (PO 030 "Ayar ve tanım"): shift templates as a definition grid; a template and a new template open in the side panel next to the list.
+// Versions, approval by another person and every allowed action stay the server's answer (allowedActions).
 function Templates({ ctx }: { ctx: ShiftCtx }) {
-  const { t, ws, reload, refresh, disabled, run } = ctx, [company, setCompany] = useState('')
+  const { t, ws, reload, refresh, disabled, run, language } = ctx, [company, setCompany] = useState('')
+  const [query, setQuery] = useState(''), [selected, setSelected] = useState<string | null>(null), [creating, setCreating] = useState(false)
   const { data, error, loading } = useHrData(`shift-templates:${reload}:${company}`, signal => shiftApi.templates({ legalEntityId: company }, signal))
+  const items = data?.items ?? [], chosen = creating ? null : items.find(x => x.id === selected) ?? null, close = () => { setSelected(null); setCreating(false) }
+  const rows = items.filter(x => matchesSearch(query, x.code, x.name, value(t, x.workCategory)))
+  const panel = creating && ws.shifts.templateWrite ? <DefinitionPanel title={t.addTemplate} stage="draft" onClose={close} language={language} testId="shift-template-new">
+      <HrForm t={t} id="shift-template" label={t.addTemplate} submit={t.saveDraft} disabled={disabled} fields={[
+        { name: 'legalEntityId', kind: 'select', required: true, options: companies(ws) }, { name: 'code', required: true, max: 64, hint: t.codeHint }, ...templateFields(t)]}
+        onSubmit={v => void run(hrCommand('POST', 'shift-templates', { legalEntityId: v.legalEntityId, code: v.code, ...templateBody(v) }))}/></DefinitionPanel>
+    : chosen && <TemplateDetail key={`${chosen.id}:${chosen.version}`} ctx={ctx} row={chosen} onClose={close}/>
   return <section aria-label={t.templates}><h2>{t.templates}</h2><p>{t.templateHint}</p>
-    <div className="hr-filters"><CompanySelect ctx={ctx} id="shift-template-company" selected={company} onChange={setCompany} empty={t.all}/></div>
     <HrState t={t} loading={loading} error={error} retry={refresh}/>
-    {data && (data.items.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{data.items.map(x => <TemplateRow key={x.id} ctx={ctx} row={x}/>)}</ul>)}
+    {data && <DefinitionGrid id="hr-shift-templates" label={t.templates} language={language} rows={rows} total={items.length} rowKey={x => x.id} selected={chosen?.id ?? null}
+      onSelect={key => { setCreating(false); setSelected(key) }} titleHeader={t.templates} rowTitle={x => <bdi>{x.name}</bdi>} rowMeta={x => x.code}
+      search={query} onSearch={setQuery} empty={items.length === 0 ? <span data-state="empty">{t.empty}</span> : undefined}
+      filters={<div className="hr-filters"><CompanySelect ctx={ctx} id="shift-template-company" selected={company} onChange={v => { close(); setCompany(v) }} empty={t.all}/></div>}
+      toolbar={ws.shifts.templateWrite && <Button type="button" size="sm" disabled={disabled} onClick={() => { setSelected(null); setCreating(true) }}>{t.addTemplate}</Button>}
+      columns={[{ key: 'state', header: patternText('status', undefined, language), cell: x => <ShiftBadge t={t} state={x.state}/> },
+        { key: 'category', header: word(t, 'f_workCategory'), cell: x => value(t, x.workCategory) },
+        { key: 'time', header: `${t.f_startTime} – ${t.f_endTime}`, cell: x => <bdi dir="ltr">{x.startTime}–{x.endTime}{x.endDayOffset > 0 && ` (+${x.endDayOffset})`}</bdi> },
+        { key: 'version', header: t.versionNo, cell: x => x.revisionNo }, { key: 'company', header: t.f_legalEntityId, cell: x => companyName(ws, x.legalEntityId) }]}
+      panel={panel}/>}
     {data?.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
-    {ws.shifts.templateWrite && <HrForm t={t} id="shift-template" label={t.addTemplate} submit={t.saveDraft} disabled={disabled} fields={[
-      { name: 'legalEntityId', kind: 'select', required: true, options: companies(ws) }, { name: 'code', required: true, max: 64, hint: t.codeHint }, ...templateFields(t)]}
-      onSubmit={v => void run(hrCommand('POST', 'shift-templates', { legalEntityId: v.legalEntityId, code: v.code, ...templateBody(v) }))}/>}
   </section>
 }
-function TemplateRow({ ctx, row: x }: { ctx: ShiftCtx; row: ShiftTemplate }) {
+function TemplateDetail({ ctx, row: x, onClose }: { ctx: ShiftCtx; row: ShiftTemplate; onClose: () => void }) {
   const { t, ws, disabled, run, language } = ctx
   const step = (action: 'Approve' | 'Cancel' | 'Retire', route: string) => x.allowedActions.includes(action) &&
     <HrForm t={t} id={`shift-template-${action}-${x.id}`} label={word(t, 'a_' + action)} submit={word(t, 'a_' + action)} disabled={disabled} fields={action === 'Approve' ? [] : [reasonCodeField(t)]}
       onSubmit={v => void run(hrCommand('POST', `shift-templates/${x.id}/${route}`, { expectedVersion: x.version, action, reasonCode: v.reasonCode ?? null }))}/>
-  return <li data-shift-template={x.id}><strong><bdi>{x.code}</bdi> · <bdi>{x.name}</bdi></strong> <ShiftBadge t={t} state={x.state}/>
+  return <DefinitionPanel title={<bdi>{x.name}</bdi>} code={x.code} onClose={onClose} language={language} testId="shift-template-detail"
+      stage={x.state === 'Draft' ? 'review' : x.state === 'Active' ? 'published' : 'unknown'}>
+    <div data-shift-template={x.id}><p><ShiftBadge t={t} state={x.state}/></p>
     <p>{companyName(ws, x.legalEntityId)} · {t.versionNo} {x.revisionNo} · {value(t, x.workCategory)} · <bdi dir="ltr">{x.startTime}–{x.endTime}{x.endDayOffset > 0 && ` (+${x.endDayOffset})`}</bdi>
       {' · '}{t.f_requiredCount}: {x.requiredCount} · {t.f_breakMinutes}: {x.breakMinutes === null ? t.notRecorded : minutes(language, x.breakMinutes)}</p>
     {x.state === 'Draft' && ws.shifts.templateApprove && !x.allowedActions.includes('Approve') && <p data-state="separation">{t.otherPerson}</p>}
@@ -90,7 +108,8 @@ function TemplateRow({ ctx, row: x }: { ctx: ShiftCtx; row: ShiftTemplate }) {
     {x.allowedActions.includes('Revise') && <HrForm key={`revise-${x.version}`} t={t} id={`shift-template-revise-${x.id}`} label={t.a_Revise} submit={t.saveDraft} disabled={disabled} fields={templateFields(t, x)}
       onSubmit={v => void run(hrCommand('POST', 'shift-templates', { revisionOfId: x.id, ...templateBody(v) }))}><p>{t.reviseTemplateHint}</p></HrForm>}
     {step('Retire', 'decision')}
-    <details><summary>{t.stateHistory}</summary><Changes t={t} language={language} changes={coded(t, x.stateChanges)}/></details></li>
+    <details><summary>{t.stateHistory}</summary><Changes t={t} language={language} changes={coded(t, x.stateChanges)}/></details></div>
+  </DefinitionPanel>
 }
 
 // ---------- Rosters ----------

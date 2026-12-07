@@ -128,11 +128,14 @@ describe('workflow definitions', () => {
   })
   it('creates a definition with the closed code form and lets the server fill the steps', async () => {
     const { writes } = open({ write: () => json(definition()) }), user = userEvent.setup(); await user.click(await screen.findByRole('button', { name: 'New workflow definition' })); const save = screen.getByRole('button', { name: 'Save draft' })
+    // UAT5: the form opens in the side panel next to the list instead of replacing the page body.
+    expect(screen.getByTestId('workflow-form')).toContainElement(save); expect(document.querySelector('[data-grid-id="workflow-definitions"]')).not.toBeNull()
     await user.selectOptions(screen.getByLabelText('Record type'), 'TOWAGE_PLAN'); await user.type(screen.getByLabelText(/^Short code/), 'fictional-1'); expect(save).toBeDisabled(); await user.clear(screen.getByLabelText(/^Short code/)); await user.type(screen.getByLabelText(/^Short code/), 'FICTIONAL_TOW'); await user.click(save)
     expect(writes()[0]).toMatchObject({ method: 'POST', body: { companyId: company.id, code: 'FICTIONAL_TOW', subjectType: 'TOWAGE_PLAN', name: null } }); expect(writes()[0].body).not.toHaveProperty('content')
   })
   it('adds a decision by two named people and keeps the step of the module as it is', async () => {
     const { writes } = open({ record: definition() }), user = userEvent.setup(); await user.click(await screen.findByRole('button', { name: 'Edit draft' }))
+    expect(screen.getByTestId('workflow-form')).toContainElement(screen.getByLabelText('Type of step'))
     const own = within(screen.getByRole('group', { name: 'Decision (step_decision)' })); expect(own.queryByLabelText(/^Number of people/)).toBeNull(); expect(own.getByText(/The module decides who may take this step/)).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('Type of step'), 'APPROVAL'); await user.click(screen.getByRole('button', { name: 'Add step' })); const added = within(screen.getByRole('group', { name: 'Additional decision (approval_1)' }))
     const people = added.getByLabelText(/^Number of people/); await user.clear(people); await user.type(people, '17'); expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled(); await user.clear(people); await user.type(people, '2')

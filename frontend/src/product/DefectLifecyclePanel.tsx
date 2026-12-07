@@ -10,9 +10,14 @@ import { TechnicalBanner, TechnicalField } from './TechnicalRecordParts'
 import './technical-records.css'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
+import { ConfirmAction, useSuccessToast } from '../components/patterns'
 
 export const technicalCopy = localizedCopy('TechnicalRecords_tsx_copy')
 export type TechnicalCopy = (typeof technicalCopy)[AppLocale]
+export const defectLifecycleCopy = localizedCopy('DefectLifecycle_tsx_copy')
+const fill = (text: string, values: Record<string, string | number>) => Object.entries(values).reduce((out, [key, value]) => out.replaceAll(`{{${key}}}`, String(value)), text)
+/** T34: the heading of a defect names its current lifecycle stage (server value; a closed stage is a recorded human decision). */
+export function defectStageHeading(language: AppLocale, stage: string) { return fill(defectLifecycleCopy[language].stageHeading, { stage: label(technicalCopy[language], 'st_', stage) }) }
 export const label = (t: TechnicalCopy, prefix: string, value: string) => {
   const key = (prefix + value) as keyof TechnicalCopy
   return typeof t[key] === 'string' ? t[key] as string : value
@@ -38,7 +43,7 @@ export function command(form: Form, revision: number): DefectLifecycleCommand {
 // recorded closure (UAT2 T34). The server refuses such edits on its own (defect_closed).
 export function DefectLifecyclePanel({ vessel, defect, defectRevision, csrf, language, onStage }: { vessel: string; defect: string; defectRevision: number; csrf: string; language: AppLocale;
   onStage?: (defect: string, stage: string | null) => void }) {
-  const t = technicalCopy[language]
+  const t = technicalCopy[language], d = defectLifecycleCopy[language], toast = useSuccessToast(language)
   const [data, setData] = useState<DefectLifecycle | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [reload, setReload] = useState(0)
   const [form, setForm] = useState<Form | null>(null), [issue, setIssue] = useState<TechnicalIssue>(null), [busy, setBusy] = useState(false)
   const [pending, setPending] = useState<TechnicalAttempt | null>(null)
@@ -50,11 +55,11 @@ export function DefectLifecyclePanel({ vessel, defect, defectRevision, csrf, lan
   }, [vessel, defect, defectRevision, reload])
   useEffect(() => { if (data) onStage?.(data.defectId, data.started ? data.stage : null) }, [data, onStage])
 
-  async function run(attempt: TechnicalAttempt) {
+  async function run(attempt: TechnicalAttempt, done: string) {
     setBusy(true); setIssue(null); setPending(attempt)
     try {
       const outcome = await sendTechnicalCommand<unknown>(attempt, csrf, new AbortController().signal)
-      setPending(null); setForm(null); setData(decodeLifecycle(outcome, vessel, defect))
+      setPending(null); setForm(null); setData(decodeLifecycle(outcome, vessel, defect)); toast.show(done)
     } catch (error) {
       const kind = technicalFailure(error); setIssue(kind)
       // An unresolved outcome keeps its key and body for an exact retry; a decided failure releases it.
@@ -63,12 +68,12 @@ export function DefectLifecyclePanel({ vessel, defect, defectRevision, csrf, lan
   }
   function start() {
     void run(freezeTechnicalCommand('POST', lifecyclePath(vessel, defect, '/start'), { expectedRevision: 0, criticality: null, measureKind: null, text: null, temporary: null,
-      expiresAt: null, outcome: null, defectRevision }))
+      expiresAt: null, outcome: null, defectRevision }), d.started)
   }
   function submit() {
     if (!form || !data) return
     const suffix = form.kind === 'LIFT' ? `/safeguards/${form.measure}/lift` : route[form.kind]
-    void run(freezeTechnicalCommand('POST', lifecyclePath(vessel, defect, suffix), command(form, data.revision)))
+    void run(freezeTechnicalCommand('POST', lifecyclePath(vessel, defect, suffix), command(form, data.revision)), fill(d.stepSaved, { step: label(t, 'k_', form.kind) }))
   }
   const open = (kind: Kind, measure = '') => { setIssue(null); setForm({ kind, criticality: '', measureKind: 'SAFEGUARD', text: '', temporary: false, expiresAt: '', outcome: '', measure }) }
   const valid = !!form && form.text.trim().length >= (minimum[form.kind] ?? 1) && (form.kind !== 'ASSESS' || criticalities.includes(form.criticality as typeof criticalities[number])) &&
@@ -78,8 +83,11 @@ export function DefectLifecyclePanel({ vessel, defect, defectRevision, csrf, lan
     <div role="alert"><p>{failed.status === 403 ? t.forbidden : t.error}</p><Button variant="outline" onClick={() => setReload(n => n + 1)}>{t.reload}</Button></div></section>
   if (!data) return <section className="technical-panel" aria-label={t.lcTitle}><h2>{t.lcTitle}</h2><p role="status">{t.loading}</p></section>
   const can = data.can
-  return <section className="technical-panel technical-workspace" aria-label={t.lcTitle} data-testid="defect-lifecycle">
-    <h2>{t.lcTitle}</h2>
+  // T31: a measure is the SAFEGUARD record with the same id; its statement is the description of what was put in place.
+  const statements = new Map(data.records.filter(r => r.kind === 'SAFEGUARD').map(r => [r.id, r.text]))
+  return <section className="technical-panel technical-workspace" aria-label={t.lcTitle} data-testid="defect-lifecycle" data-stage={data.stage}>
+    <h2>{t.lcTitle} · {data.started ? defectStageHeading(language, data.stage) : t.lcNotStarted}</h2>
+    {toast.node}
     <p className="technical-note">{t.lcNotice}</p>
     <TechnicalBanner issue={issue} t={t} onReload={() => { setIssue(null); setPending(null); setReload(n => n + 1) }}/>
     <div className="technical-status">
@@ -92,10 +100,13 @@ export function DefectLifecyclePanel({ vessel, defect, defectRevision, csrf, lan
     {data.alerts.length > 0 && <div role="alert" className="technical-alerts"><h3>{t.alerts}</h3><ul>{data.alerts.map((a, i) =>
       <li key={a.code + i} data-blocking={a.blocking}>{label(t, 'al_', a.code)}{a.at && <> · <DateTimeText value={a.at}/></>}</li>)}</ul></div>}
     <h3>{t.measures}</h3>
-    {data.measures.length === 0 ? <p>{t.noMeasures}</p> : <ul className="technical-list">{data.measures.map(m => <li key={m.id}>
-      <Badge tone={m.state === 'EXPIRED' ? 'danger' : m.state === 'ACTIVE' ? 'warning' : 'neutral'} data-state={m.state}>{label(t, 'ms_', m.state)}</Badge> {label(t, 'mk_', m.kind)}
-      {m.temporary && m.expiresAt && <> · {t.expiresAt}: <DateTimeText value={m.expiresAt}/></>}
-      {can.lift && (m.state === 'ACTIVE' || m.state === 'EXPIRED') && <Button variant="outline" size="sm" disabled={busy || !!pending} onClick={() => open('LIFT', m.id)}>{t.lift}</Button>}
+    {data.measures.length === 0 ? <p>{t.noMeasures}</p> : <ul className="technical-list">{data.measures.map(m => <li key={m.id} className="technical-measure">
+      <div className="technical-measure__body">
+        <p className="technical-measure__head"><Badge tone={m.state === 'EXPIRED' ? 'danger' : m.state === 'ACTIVE' ? 'warning' : 'neutral'} data-state={m.state}>{label(t, 'ms_', m.state)}</Badge> {label(t, 'mk_', m.kind)}
+          {m.temporary && m.expiresAt && <> · {t.expiresAt}: <DateTimeText value={m.expiresAt}/></>}</p>
+        <p className="technical-text" aria-label={d.measureText}>{statements.get(m.id) ?? d.measureTextMissing}</p>
+      </div>
+      {can.lift && (m.state === 'ACTIVE' || m.state === 'EXPIRED') && <Button variant="outline" size="sm" className="technical-measure__action" disabled={busy || !!pending} onClick={() => open('LIFT', m.id)}>{t.lift}</Button>}
     </li>)}</ul>}
     {data.stage !== 'CLOSED' && data.closeBlockers.length > 0 && <><h3>{t.blockers}</h3><ul>{data.closeBlockers.map(code => <li key={code}>{label(t, 'bl_', code) === code ? <SystemValue value={code}/> : label(t, 'bl_', code)}</li>)}</ul></>}
     <div className="technical-actions" aria-label={t.actions}>
@@ -106,9 +117,9 @@ export function DefectLifecyclePanel({ vessel, defect, defectRevision, csrf, lan
       {can.verify && <Button variant="outline" disabled={busy || !!pending} onClick={() => open('VERIFY')}>{t.verify}</Button>}
       {can.effectiveness && <Button variant="outline" disabled={busy || !!pending} onClick={() => open('EFFECTIVENESS')}>{t.effectiveness}</Button>}
       {can.close && <Button disabled={busy || !!pending} onClick={() => open('CLOSE')}>{t.close}</Button>}
-      {pending && <Button variant="outline" disabled={busy} onClick={() => void run(pending)}>{t.retry}</Button>}
+      {pending && <Button variant="outline" disabled={busy} onClick={() => void run(pending, fill(d.stepSaved, { step: t.record }))}>{t.retry}</Button>}
     </div>
-    {form && <form className="technical-form" aria-label={label(t, 'k_', form.kind)} onSubmit={event => { event.preventDefault(); if (valid) submit() }}>
+    {form && <form className="technical-form" aria-label={label(t, 'k_', form.kind)} onSubmit={event => { event.preventDefault(); if (valid && form.kind !== 'CLOSE') submit() }}>
       <h3>{label(t, 'k_', form.kind)}</h3>
       {form.kind === 'ASSESS' && <TechnicalField label={t.criticality}><select value={form.criticality} onChange={e => setForm({ ...form, criticality: e.target.value })}>
         <option value="">{t.unknown}</option>{criticalities.map(c => <option key={c} value={c}>{label(t, 'cr_', c)}</option>)}</select></TechnicalField>}
@@ -121,7 +132,9 @@ export function DefectLifecyclePanel({ vessel, defect, defectRevision, csrf, lan
       {(form.kind === 'VERIFY' || form.kind === 'EFFECTIVENESS') && <TechnicalField label={t.outcome}><select value={form.outcome} onChange={e => setForm({ ...form, outcome: e.target.value })}>
         <option value="">{t.unknown}</option>{(form.kind === 'VERIFY' ? ['VERIFIED', 'NOT_VERIFIED'] : ['EFFECTIVE', 'NOT_EFFECTIVE']).map(o => <option key={o} value={o}>{label(t, 'oc_', o)}</option>)}</select></TechnicalField>}
       <TechnicalField label={t.statement} hint={minimum[form.kind] ? t.minimumTen : undefined}><textarea rows={3} maxLength={4000} value={form.text} onChange={e => setForm({ ...form, text: e.target.value })}/></TechnicalField>
-      <div className="technical-actions"><Button type="submit" disabled={busy || !valid}>{t.record}</Button><Button variant="outline" disabled={busy} onClick={() => setForm(null)}>{t.cancel}</Button></div>
+      {/* T34: closing is irreversible, so it needs a second, explicit confirmation; every other step records on the first press. */}
+      <div className="technical-actions">{form.kind === 'CLOSE' ? <ConfirmAction label={t.record} title={d.closeConfirmTitle} description={d.closeConfirmBody} confirmLabel={d.closeConfirm}
+        variant="destructive" disabled={busy || !valid} language={language} onConfirm={submit}/> : <Button type="submit" disabled={busy || !valid}>{t.record}</Button>}<Button variant="outline" disabled={busy} onClick={() => setForm(null)}>{t.cancel}</Button></div>
     </form>}
     <h3>{t.records}</h3>
     {data.records.length === 0 ? <p>{t.noRecords}</p> : <ol className="technical-records">{data.records.map(r => <li key={r.id}>

@@ -242,7 +242,9 @@ it('writes a setting with every value the company stated and offers no approval 
   const user = userEvent.setup(); open('settings')
   expect(await screen.findByText('FICTIONAL rule')).toBeTruthy()
   expect(screen.queryByRole('form', { name: 'Approve', hidden: true })).toBeNull()
-  const f = within(await form('Leave entitlement'))
+  // UAT5: a new setting is entered in the side panel next to the list.
+  await user.click(screen.getByRole('button', { name: 'Add setting' }))
+  const f = within(await form('Leave entitlement')); expect(screen.getByTestId('rule-new-panel')).toBeInTheDocument()
   await user.type(f.getByLabelText(/^Code/), 'SYN-NEW'); await user.type(f.getByLabelText(/^Name/), 'FICTIONAL new'); await user.type(f.getByLabelText(/^Valid from/), '2027-01-01')
   await user.selectOptions(f.getByLabelText(/^Leave type/), typeId); await user.selectOptions(f.getByLabelText(/^Leave year/), 'CalendarYear'); await user.selectOptions(f.getByLabelText(/^When leave is added/), 'Monthly')
   await user.selectOptions(f.getByLabelText(/^Share for a part year/), 'true'); await user.selectOptions(f.getByLabelText(/^Unused leave/), 'None'); await user.type(f.getByLabelText(/^Minutes per leave year \(1\)/), '4800')
@@ -258,6 +260,9 @@ it('writes a setting with every value the company stated and offers no approval 
 it('sends the approval of an independent person and hides the settings without permission', async () => {
   settings = [rule({ allowedActions: ['Approve'] })]
   const user = userEvent.setup(); open('settings')
+  // UAT5: a row of the grid opens the setting in the side panel; only the server's actions are offered there.
+  await user.click(await screen.findByRole('button', { name: 'FICTIONAL rule' }))
+  expect(screen.getByRole('complementary', { name: 'FICTIONAL rule' })).toBeInTheDocument()
   await user.click(within(await form('Approve')).getByRole('button', { name: 'Approve' }))
   await waitFor(() => expect(writes).toHaveLength(1))
   expect(writes[0].url).toMatch(new RegExp(`hr/rule-sets/${id}/decision$`)); expect(body(0)).toEqual({ expectedVersion: 8, action: 'Approve', reasonCode: null })
@@ -265,6 +270,7 @@ it('sends the approval of an independent person and hides the settings without p
 
 it('writes working time as minutes and leaves unstated values empty', async () => {
   const user = userEvent.setup(); open('settings')
+  await user.click(await screen.findByRole('button', { name: 'Add setting' }))
   await user.selectOptions(await screen.findByLabelText('What the setting governs'), 'WorkTime')
   const f = within(await form('Working time'))
   await user.type(f.getByLabelText(/^Code/), 'SYN-WT'); await user.type(f.getByLabelText(/^Name/), 'FICTIONAL hours'); await user.type(f.getByLabelText(/^Valid from/), '2027-01-01')
@@ -278,7 +284,9 @@ it('writes working time as minutes and leaves unstated values empty', async () =
 it('writes a checklist with the stated items only and shows what a version asks for', async () => {
   settings = [{ ...rule(), kind: 'TransitionChecklist', leave: null, checklist: { process: 'Exit', items: [{ title: 'FICTIONAL handover', category: 'Handover', required: true }] } }] as unknown as typeof settings
   const user = userEvent.setup(); open('settings')
+  await user.click(await screen.findByRole('button', { name: 'FICTIONAL rule' }))
   expect(await screen.findByText('FICTIONAL handover')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Add setting' }))
   await user.selectOptions(await screen.findByLabelText('What the setting governs'), 'TransitionChecklist')
   const f = within(await screen.findByRole('form', { name: 'Checklist for leaving, transfer or change', hidden: true }))
   await user.type(f.getByLabelText(/^Code/), 'CL-1'); await user.type(f.getByLabelText(/^(?:Department n|N)ame/), 'FICTIONAL list'); await user.type(f.getByLabelText(/^Valid from/), '2027-01-01'); await user.selectOptions(f.getByLabelText(/^Used for/), 'Transfer')

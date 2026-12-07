@@ -4,7 +4,7 @@ import { localizedCopy } from '../i18n/messages'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
-import { DataTable, patternText } from '../components/patterns'
+import { DataTable, DefinitionGrid, DefinitionPanel, matchesSearch, patternText } from '../components/patterns'
 import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid, EnterprisePageHeader, EnterpriseToolbar } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, request, session as readSession, type Session } from './api'
@@ -162,25 +162,26 @@ function Input({ id, label, value, onChange, type = 'text', required = false }: 
 const orNull = (v: string) => v.trim() === '' ? null : v.trim()
 
 // ---- Position catalog ----------------------------------------------------------------------------------------------------------
+// UAT5 (PO 030 "Ayar ve tanım"): the position catalogue as a definition grid. State chips filter on the server, the search box on this page;
+// a row and a new position open in the side panel next to the list. Who may write, retire or reactivate stays the server's answer.
 function Positions({ t, language, data, route, me, go, busy, send }: ViewProps<PositionCatalog>) {
-  const chosen = data.items.find(x => x.id === route.id) ?? null, [creating, setCreating] = useState(false)
-  return <div className="ir-layout">
-    <section className="ir-panel" aria-label={t.view_positionList}>
-      <EnterpriseToolbar className="ir-filters" aria-label={t.filters}>
-        <StateFilter t={t} route={route} values={positionStates} prefix="st_" go={go}/>
-        {data.capabilities.positionWrite && <Button size="sm" onClick={() => setCreating(true)} disabled={busy}>{t.newPosition}</Button>}
-      </EnterpriseToolbar>
-      {creating && <PositionForm t={t} record={null} busy={busy} onCancel={() => setCreating(false)} send={(m, p, b) => { setCreating(false); send(m, p, b) }}/>}
-      {data.items.length === 0 ? <StateMessage kind="empty" title={t.noPositions}>{t.noPositionsText}</StateMessage>
-        : <DataTable id="hr-position-catalog" label={t.view_positionList} footer={patternText('rowCount', { count: data.items.length })}><table className="ir-table"><thead><tr>
-            <th scope="col">{t.code}</th><th scope="col">{t.titleField}</th><th scope="col">{t.department}</th><th scope="col">{t.rankLevel}</th><th scope="col">{t.linkedPositions}</th><th scope="col">{t.state}</th></tr></thead>
-          <tbody>{data.items.map(x => <tr key={x.id} aria-selected={x.id === route.id}>
-            <td><Button variant="link" onClick={() => go(talentHref('position-definitions', { id: x.id, state: route.state }))}>{x.code}</Button></td>
-            <td>{x.title}</td><td>{x.department ?? t.notRecorded}</td><td>{x.rankLevel ?? t.notRecorded}</td><td>{x.linkedPositionIds.length}</td><td><Status t={t} prefix="st_" code={x.state}/></td></tr>)}</tbody></table></DataTable>}
-      {data.truncated && <p className="ir-note">{t.listTruncated}</p>}
-    </section>
-    {chosen && <PositionSide key={`${chosen.id}:${chosen.version}`} t={t} language={language} data={data} position={chosen} me={me} busy={busy} send={send}/>}
-  </div>
+  const chosen = data.items.find(x => x.id === route.id) ?? null, [creating, setCreating] = useState(false), [query, setQuery] = useState('')
+  const rows = data.items.filter(x => matchesSearch(query, x.code, x.title, x.department, x.rankLevel))
+  const list = (state: string | null) => talentHref('position-definitions', { state })
+  const panel = creating ? <DefinitionPanel title={t.newPosition} stage="draft" onClose={() => setCreating(false)} language={language as Locale} testId="hr-position-new">
+      <PositionForm t={t} record={null} busy={busy} onCancel={() => setCreating(false)} send={(m, p, b) => { setCreating(false); send(m, p, b) }}/></DefinitionPanel>
+    : chosen && <PositionSide key={`${chosen.id}:${chosen.version}`} t={t} language={language} data={data} position={chosen} me={me} busy={busy} send={send} onClose={() => go(list(route.state))}/>
+  return <section aria-label={t.view_positionList}>
+    <DefinitionGrid id="hr-position-catalog" label={t.view_positionList} language={language as Locale} rows={rows} total={data.items.length} rowKey={x => x.id} selected={creating ? null : route.id}
+      onSelect={key => { setCreating(false); go(talentHref('position-definitions', { id: key, state: route.state })) }} titleHeader={t.titleField} rowTitle={x => x.title} rowMeta={x => x.code}
+      categories={[{ key: '', label: t.all }, ...positionStates.map(s => ({ key: s, label: word(t, 'st_', s) }))]} category={route.state ?? ''} onCategory={key => go(list(key || null))}
+      search={query} onSearch={setQuery} empty={data.items.length === 0 ? <StateMessage kind="empty" title={t.noPositions}>{t.noPositionsText}</StateMessage> : undefined}
+      toolbar={data.capabilities.positionWrite && <Button size="sm" onClick={() => setCreating(true)} disabled={busy}>{t.newPosition}</Button>}
+      columns={[{ key: 'department', header: t.department, cell: x => x.department ?? t.notRecorded }, { key: 'rank', header: t.rankLevel, cell: x => x.rankLevel ?? t.notRecorded },
+        { key: 'linked', header: t.linkedPositions, cell: x => x.linkedPositionIds.length }, { key: 'state', header: t.state, cell: x => <Status t={t} prefix="st_" code={x.state}/> }]}
+      panel={panel}/>
+    {data.truncated && <p className="ir-note">{t.listTruncated}</p>}
+  </section>
 }
 
 function PositionForm({ t, record, busy, onCancel, send }: { t: HrTalentCopy; record: PositionDefinition | null; busy: boolean; onCancel: () => void; send: Send }) {
@@ -206,7 +207,7 @@ function PositionForm({ t, record, busy, onCancel, send }: { t: HrTalentCopy; re
   </form>
 }
 
-function PositionSide({ t, language, data, position, me, busy, send }: { t: HrTalentCopy; language: string; data: PositionCatalog; position: PositionDefinition; me: string | null; busy: boolean; send: Send }) {
+function PositionSide({ t, language, data, position, me, busy, send, onClose }: { t: HrTalentCopy; language: string; data: PositionCatalog; position: PositionDefinition; me: string | null; busy: boolean; send: Send; onClose: () => void }) {
   const [editing, setEditing] = useState(false), [reason, setReason] = useState(''), [revisions, setRevisions] = useState<PositionRevision[] | null>(null), [revisionsFailed, setRevisionsFailed] = useState(false)
   useEffect(() => {
     const controller = new AbortController()
@@ -215,8 +216,8 @@ function PositionSide({ t, language, data, position, me, busy, send }: { t: HrTa
   }, [position.id])
   const step = (action: 'Retire' | 'Reactivate') => send('POST', `position-definitions/${position.id}/status`, { expectedVersion: position.version, action, reason: orNull(reason) })
   const writable = data.capabilities.positionWrite
-  return <aside className="ir-panel ir-side" aria-labelledby="hr-position-side-title">
-    <h2 id="hr-position-side-title">{position.code} · {position.title}</h2>
+  return <DefinitionPanel title={position.title} code={position.code} onClose={onClose} language={language as Locale} testId="hr-position-side"
+      stage={position.state === 'Active' ? 'published' : 'unknown'}>
     <p><Status t={t} prefix="st_" code={position.state}/></p>
     <Facts rows={[[t.department, position.department], [t.rankLevel, position.rankLevel], [t.requiredCertificates, lines(position.requiredCertificates)],
       [t.requiredCompetences, lines(position.requiredCompetences)], [t.revision, String(position.revision)], [t.updatedAt, showInstant(language, position.updatedAt)]]}/>
@@ -243,7 +244,7 @@ function PositionSide({ t, language, data, position, me, busy, send }: { t: HrTa
     {revisionsFailed ? <p className="ir-note">{t.readFailed}</p> : revisions === null ? <p className="ir-note">{t.loading}</p>
       : <ol className="ir-history">{revisions.map(r => <li key={r.revision}><strong>{word(t, 'change_', r.change)}</strong> · {t.revision} {r.revision} · {who(t, r.actorId, me)} · {showInstant(language, r.recordedAt)}
         {r.reason && <> · {r.reason}</>}</li>)}</ol>}
-  </aside>
+  </DefinitionPanel>
 }
 
 // ---- Training plan -------------------------------------------------------------------------------------------------------------

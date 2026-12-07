@@ -12,25 +12,47 @@ import { personName, reviewCopyOf } from './management-review-view'
 import './hr.css'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
+import { DefinitionGrid, DefinitionPanel, matchesSearch } from '../components/patterns'
 
 // 54.01 tenant configuration: the rules the sources leave to the company. config.draft enters a version, config.approve of another person approves it.
 // The page shows the approved version first; the server decides who may do what.
 type Run = ReturnType<typeof useHrCommand>['run']
 type Ctx = { c: RuleCopy; language: Locale; list: CompanyRules; disabled: boolean; run: Run }
+type KindRow = { kind: RuleKind; name: string; approved: CompanyRule | undefined; draft: CompanyRule | undefined; past: CompanyRule[] }
+const kindRows = (list: CompanyRules, c: RuleCopy): KindRow[] => ruleKinds.map(kind => {
+  const rows = list.items.filter(r => r.kind === kind), approved = rows.find(r => r.state === 'APPROVED'), draft = rows.find(r => r.state === 'DRAFT')
+  return { kind, name: ruleWord(c, 'kind_' + kind), approved, draft, past: rows.filter(r => r !== approved && r !== draft) }
+})
+// UAT5 (PO 030 "Ayar ve tanım"): one grid row per rule kind with the version in use and a waiting draft; the kind opens in the side panel
+// (versions, new draft, approval by another person). An unconfigured rule stays "not configured", never a default.
 export function CompanyRulesPanel({ language, user, offline }: { language: Locale; user: Session | null; offline: boolean }) {
   const c = ruleCopyOf(language), [reload, setReload] = useState(0), refresh = useCallback(() => setReload(n => n + 1), []), data = useHrData('rules:' + reload, companyRuleApi.list), cmd = useHrCommand(user, offline, refresh)
   const t = { ...c.p, code_rule_incomplete: c.p.code_required_fields_missing, code_person_unavailable: c.m.personUnavailable, code_invalid_state: c.p.code_invalid_transition }
-  const list = data.data
+  const [selected, setSelected] = useState<RuleKind | null>(null), [query, setQuery] = useState(''), [filter, setFilter] = useState('all')
+  const list = data.data, all = list ? kindRows(list, c) : []
+  const match = (r: KindRow) => filter === 'missing' ? !r.approved : filter === 'draft' ? !!r.draft : true
+  const rows = all.filter(r => match(r) && matchesSearch(query, r.name, r.kind, r.approved?.content.title, r.draft?.content.title)), chosen = all.find(r => r.kind === selected) ?? null
+  const ctx = list ? { c, language, list, run: cmd.run, disabled: cmd.busy || offline || cmd.notice === 'uncertain' } : null
+  const badge = (r: CompanyRule | undefined, none: ReactNode) => r ? <>{c.r.revision} {r.revision}{r.content.title && <> · {presentTitle(r.content.title)}</>}</> : none
   return <section className="hr-workspace" aria-label={c.title} data-testid="company-rules">
     <h2>{c.title}</h2><p role="note">{c.note}</p>
     <HrNotice t={t} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
-    {!list ? <HrState t={c.p} loading={data.loading} error={data.error} retry={refresh}/> : ruleKinds.map(kind => <Kind key={kind} kind={kind} ctx={{ c, language, list, run: cmd.run, disabled: cmd.busy || offline || cmd.notice === 'uncertain' }}/>)}
+    {!list || !ctx ? <HrState t={c.p} loading={data.loading} error={data.error} retry={refresh}/>
+      : <DefinitionGrid id="company-rules" label={c.title} language={language} rows={rows} total={all.length} rowKey={r => r.kind} selected={selected} onSelect={key => setSelected(key as RuleKind)}
+        titleHeader={c.gridKind} rowTitle={r => r.name} search={query} onSearch={setQuery}
+        categories={[{ key: 'all', label: c.gridAll, count: all.length }, { key: 'missing', label: c.gridMissing, count: all.filter(r => !r.approved).length }, { key: 'draft', label: c.gridWaiting, count: all.filter(r => r.draft).length }]}
+        category={filter} onCategory={setFilter}
+        columns={[{ key: 'use', header: c.gridInUse, cell: r => r.approved ? badge(r.approved, null) : <Badge tone="warning" data-state="not-configured">{c.noneApproved}</Badge> },
+          { key: 'draft', header: c.gridDraft, cell: r => badge(r.draft, c.gridNone) }]}
+        panel={chosen && <DefinitionPanel key={chosen.kind} title={chosen.name} code={<SystemValue value={chosen.kind}/>} onClose={() => setSelected(null)} language={language} testId="company-rule-detail"
+          stage={chosen.draft ? 'review' : chosen.approved ? 'published' : 'unknown'} fourEyes={!!chosen.draft && list.canApprove}>
+          <Kind row={chosen} ctx={ctx}/></DefinitionPanel>}/>}
   </section>
 }
 
-function Kind({ kind, ctx }: { kind: RuleKind; ctx: Ctx }) {
-  const { c, list } = ctx, rows = list.items.filter(r => r.kind === kind), approved = rows.find(r => r.state === 'APPROVED'), draft = rows.find(r => r.state === 'DRAFT'), past = rows.filter(r => r !== approved && r !== draft), name = ruleWord(c, 'kind_' + kind)
-  return <section className="parameter-cards" aria-label={name} data-kind={kind}><h3>{name}</h3>
+function Kind({ row: { kind, approved, draft, past, name }, ctx }: { row: KindRow; ctx: Ctx }) {
+  const { c, list } = ctx
+  return <section className="parameter-cards" aria-label={name} data-kind={kind}>
     {approved ? <Rule rule={approved} ctx={ctx}/> : <p role="status" data-state="not-configured"><Badge tone="warning">{c.noneApproved}</Badge></p>}
     {draft && <Rule key={draft.id + draft.version} rule={draft} ctx={ctx}/>}
     {!draft && list.canDraft && <details className="hr-form"><summary>{c.newDraft}</summary><Editor key={approved?.id ?? 'new'} kind={kind} content={approved?.content ?? emptyRule()} rule={null} ctx={ctx}/></details>}

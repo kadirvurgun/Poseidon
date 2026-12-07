@@ -91,6 +91,7 @@ internal static class WorkspaceDestinationLabels
         ["risk-periodic-review"] = ["Risk periyodik gözden geçirme", "Periodic risk review"],
         ["risk-control-matrix"] = ["Risk kontrol matrisi", "Risk control matrix"],
         ["action-plan"] = ["Aksiyon (DÖF) sicili", "Action register"],
+        ["safety-register"] = ["Emniyet kayıtları", "Safety records"],
         ["safety-culture-pulse"] = ["Emniyet kültürü ölçümleri", "Safety culture measures"],
         ["customer-value"] = ["Ölçülen değer", "Measured value"],
         ["poseidon-copilot"] = ["POSEIDON Copilot"],

@@ -106,9 +106,12 @@ it('shows no shift section without a shift permission and requests nothing', asy
 
 it('saves a new template and tells an author that another person must approve', async () => {
   const user = userEvent.setup(); open('shifts/templates')
-  const f = within(await form('Add shift template'))
+  // UAT5: a template opens in the side panel of the grid; a new template is entered there too.
+  await user.click(await screen.findByRole('button', { name: 'FICTIONAL day' }))
   expect(await screen.findByText(/Another person must decide/)).toBeTruthy()
   noForm('Approve')
+  await user.click(screen.getByRole('button', { name: 'Add shift template' }))
+  const f = within(await form('Add shift template')); expect(screen.getByTestId('shift-template-new')).toBeInTheDocument()
   await user.selectOptions(f.getByLabelText(/^Company/), companyId); await user.type(f.getByLabelText(/^Code/), 'SYN-NIGHT'); await user.type(f.getByLabelText(/^Name/), 'FICTIONAL night')
   await user.selectOptions(f.getByLabelText(/^Work category/), 'Maintenance'); await user.type(f.getByLabelText(/^Start time/), '22:00'); await user.type(f.getByLabelText(/^End time/), '06:00')
   await user.clear(f.getByLabelText(/^Days until the end/)); await user.type(f.getByLabelText(/^Days until the end/), '1')
@@ -121,6 +124,7 @@ it('saves a new template and tells an author that another person must approve', 
 it('changes an approved template only as a new version', async () => {
   templates = [template({ state: 'Active', approvedAt: from, allowedActions: ['Revise', 'Retire'] })]
   const user = userEvent.setup(); open('shifts/templates')
+  await user.click(await screen.findByRole('button', { name: 'FICTIONAL day' }))
   const f = within(await form('New version'))
   noForm('Edit draft')
   await user.click(f.getByRole('button', { name: 'Save draft', hidden: true }))

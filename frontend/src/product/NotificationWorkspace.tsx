@@ -1,4 +1,4 @@
-import { localizedText } from "../i18n/messages";
+import { localizedCopy, localizedText } from "../i18n/messages";
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -18,6 +18,9 @@ import { SystemValue } from '../components/CodeLabel';
 // PO navigation test 06.12 finding 1: leaving this page was a full browser load; other pages open in place.
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
+import { DefinitionGrid, DefinitionPanel, matchesSearch, patternText } from '../components/patterns';
+const notificationGridCopy = localizedCopy('NotificationGrid_copy');
+const noticeStates = ['Open', 'Escalated', 'Acknowledged', 'SourceChanged', 'SourceUnavailable'] as const;
 export function NotificationWorkspace() {
     const [language, setLanguage] = useAppLanguage(), en = language === 'en', epoch = useWorkspaceRevalidation();
     const [selected, setSelected] = useState(() => {
@@ -114,6 +117,7 @@ export function NotificationInbox({ vessel, session, authorized, epoch, language
         preference?: notifications.NoticePreference;
         error?: number;
     } | null>(null);
+    const [openId, setOpenId] = useState<string | null>(null), [query, setQuery] = useState(''), [chip, setChip] = useState('');
     const [attempt, setAttempt] = useState<notifications.NoticeCommand | null>(null), [busy, setBusy] = useState(false), [commandError, setCommandError] = useState<number | null>(null), [commandCode, setCommandCode] = useState('');
     const scope = `${epoch}:${offset}:${reload}`, current = result?.scope === scope ? result : null;
     const commandController = useRef<AbortController | null>(null), alive = useRef(true), busyRef = useRef(false);
@@ -179,6 +183,11 @@ export function NotificationInbox({ vessel, session, authorized, epoch, language
     const edit = (patch: Partial<PreferenceDraft>) => { if (draft) setChange({ ...draft, ...patch }); };
     const severity = { Info: localizedText(en, "pairs.m_1497414cb5959109"), Warning: localizedText(en, "pairs.m_e2d1559eef7ddc20"), Critical: localizedText(en, "pairs.m_3d7537ab29315925") };
     const state = { Open: localizedText(en, "pairs.m_3efd64823614f01e"), Acknowledged: localizedText(en, "pairs.m_a3b9cb4288889c3b"), Escalated: localizedText(en, "pairs.m_f70310439afd4b6e"), SourceChanged: localizedText(en, "pairs.m_f363ebff78cea9e7"), SourceUnavailable: localizedText(en, "pairs.m_d5c931dd594ef91d") };
+    const g = notificationGridCopy[language];
+    const noticeTitle = (row: notifications.Notice) => row.state === 'SourceUnavailable' ? (localizedText(en, "pairs.m_2d8ddbb7f5ac9582")) : row.state === 'SourceChanged' ? (localizedText(en, "pairs.m_3aa219f276007785")) : row.sourceState === 'Due' ? (localizedText(en, "pairs.m_0d1771e46060227a")) : (localizedText(en, "pairs.m_73270dda09c4b3d1"));
+    // The first notice is open until the person closes the panel ('' = closed on purpose); a notice that left the page is never shown.
+    const shownNotices = inbox?.items.filter(row => (!chip || row.state === chip) && matchesSearch(query, row.ruleKey, row.sourceId, state[row.state], severity[row.severity], noticeTitle(row))) ?? [];
+    const opened = openId === '' ? null : shownNotices.find(row => row.id === openId) ?? (openId === null ? shownNotices[0] ?? null : null);
     if (!authorized)
         return <p role="status">{localizedText(en, "pairs.m_8cbc6494f5a30e95")}</p>;
     return <section aria-label={localizedText(en, "pairs.m_0507fdf952f3ad0b")}>
@@ -201,7 +210,20 @@ export function NotificationInbox({ vessel, session, authorized, epoch, language
         </fieldset>
         <EnterpriseActions aria-label={localizedText(en, "pairs.m_d37818d311530a3b")}><Button variant="outline" disabled={locked || change === null} onClick={() => setChange(null)}>{localizedText(en, "pairs.m_2f7be743664c7d31")}</Button><Button disabled={locked || change === null || !quietValid} onClick={() => void send({ kind: 'preference', id: null, key: crypto.randomUUID(), body: JSON.stringify({ expectedVersion: preference.version, mutedAdvisory: draft.mutedAdvisory, ...quiet }) })}>{localizedText(en, "pairs.m_d46d7dd8c23b921c")}</Button></EnterpriseActions></div>}
       {!inbox.items.length && <p>{localizedText(en, "pairs.m_819dbcf4e4a13f34")}</p>}
-      <ul className="notification-list">{inbox.items.map(row => <li key={row.id}><header><h2>{row.state === 'SourceUnavailable' ? (localizedText(en, "pairs.m_2d8ddbb7f5ac9582")) : row.state === 'SourceChanged' ? (localizedText(en, "pairs.m_3aa219f276007785")) : row.sourceState === 'Due' ? (localizedText(en, "pairs.m_0d1771e46060227a")) : (localizedText(en, "pairs.m_73270dda09c4b3d1"))}</h2><Badge tone={row.severity === 'Critical' ? 'danger' : row.severity === 'Warning' ? 'warning' : 'info'}>{severity[row.severity]}</Badge><Badge tone={row.state === 'SourceUnavailable' ? 'warning' : undefined}>{state[row.state]}</Badge></header><details><summary>{localizedText(en, "pairs.m_c9e2758d37f18098")}</summary><p><SystemValue value={row.ruleKey}/> · {row.policyVersion}</p></details><dl><div><dt>{localizedText(en, "pairs.m_b4f1fa82036ef943")}</dt><dd>{row.sourceId} / {row.sourceRevision}</dd></div><div><dt>{localizedText(en, "pairs.m_0320b67d378f439d")}</dt><dd>{row.dueDate ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))}</dd></div><div><dt>{localizedText(en, "pairs.m_715ff08122f31c54")}</dt><dd><DateTimeText value={row.createdAt}/></dd></div></dl>{row.state === 'SourceUnavailable' && <p role="status">{localizedText(en, "pairs.m_a7e3db96511147bb")}</p>}{row.mandatory && <p>{localizedText(en, "pairs.m_3c434b6124a9f388")}</p>}<EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_7057c8120005393a")}><Button variant="outline" asChild><a href={`/app/maintenance-plan/${vessel}?id=${row.sourceId}`} onClick={event => { event.preventDefault(); onNavigate(`/app/maintenance-plan/${vessel}?id=${row.sourceId}`); }}>{localizedText(en, "pairs.m_acae4f614bfa637f")}</a></Button>{inbox.canAcknowledge && <Button disabled={locked || change !== null || !['Open', 'Escalated'].includes(row.state)} onClick={() => void send({ kind: 'acknowledge', id: row.id, key: crypto.randomUUID(), body: JSON.stringify({ expectedVersion: row.version }) })}>{localizedText(en, "pairs.m_db571ded695c47a7")}</Button>}</EnterpriseActions></li>)}</ul>
+      {/* UAT5 (PO 004/030): the notices as a grid with state chips and a search field; a row opens the notice, its rule and its actions in the side panel. */}
+      {inbox.items.length > 0 && <DefinitionGrid id="notification-notices" label={g.notice} language={language} rows={shownNotices} total={inbox.items.length} rowKey={row => row.id} selected={opened?.id ?? null}
+        onSelect={setOpenId} titleHeader={g.notice} rowTitle={noticeTitle} rowMeta={row => row.ruleKey} search={query} onSearch={setQuery} searchPlaceholder={g.searchPlaceholder}
+        categories={[{ key: '', label: g.all, count: inbox.items.length }, ...noticeStates.filter(k => inbox.items.some(row => row.state === k)).map(k => ({ key: k, label: state[k], count: inbox.items.filter(row => row.state === k).length }))]}
+        category={chip} onCategory={setChip}
+        columns={[{ key: 'severity', header: g.severity, cell: row => <Badge tone={row.severity === 'Critical' ? 'danger' : row.severity === 'Warning' ? 'warning' : 'info'}>{severity[row.severity]}</Badge> },
+          { key: 'state', header: patternText('status', undefined, language), cell: row => <Badge tone={row.state === 'SourceUnavailable' ? 'warning' : undefined}>{state[row.state]}</Badge> },
+          { key: 'due', header: localizedText(en, "pairs.m_0320b67d378f439d"), cell: row => row.dueDate ?? localizedText(en, "pairs.m_a5a7675bd7000dbd") }]}
+        panel={opened && <DefinitionPanel key={opened.id} title={noticeTitle(opened)} eyebrow={g.notice} code={<SystemValue value={opened.ruleKey}/>} onClose={() => setOpenId('')} language={language} testId="notification-detail">
+          <p><Badge tone={opened.severity === 'Critical' ? 'danger' : opened.severity === 'Warning' ? 'warning' : 'info'}>{severity[opened.severity]}</Badge> <Badge tone={opened.state === 'SourceUnavailable' ? 'warning' : undefined}>{state[opened.state]}</Badge></p>
+          <dl><div><dt>{g.rule}</dt><dd><SystemValue value={opened.ruleKey}/> · {opened.policyVersion}</dd></div><div><dt>{localizedText(en, "pairs.m_b4f1fa82036ef943")}</dt><dd>{opened.sourceId} / {opened.sourceRevision}</dd></div><div><dt>{localizedText(en, "pairs.m_0320b67d378f439d")}</dt><dd>{opened.dueDate ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))}</dd></div><div><dt>{localizedText(en, "pairs.m_715ff08122f31c54")}</dt><dd><DateTimeText value={opened.createdAt}/></dd></div></dl>
+          {opened.state === 'SourceUnavailable' && <p role="status">{localizedText(en, "pairs.m_a7e3db96511147bb")}</p>}{opened.mandatory && <p>{localizedText(en, "pairs.m_3c434b6124a9f388")}</p>}
+          <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_7057c8120005393a")}><Button variant="outline" asChild><a href={`/app/maintenance-plan/${vessel}?id=${opened.sourceId}`} onClick={event => { event.preventDefault(); onNavigate(`/app/maintenance-plan/${vessel}?id=${opened.sourceId}`); }}>{localizedText(en, "pairs.m_acae4f614bfa637f")}</a></Button>{inbox.canAcknowledge && <Button disabled={locked || change !== null || !['Open', 'Escalated'].includes(opened.state)} onClick={() => void send({ kind: 'acknowledge', id: opened.id, key: crypto.randomUUID(), body: JSON.stringify({ expectedVersion: opened.version }) })}>{localizedText(en, "pairs.m_db571ded695c47a7")}</Button>}</EnterpriseActions>
+        </DefinitionPanel>}/>}
       <EnterprisePagination label={localizedText(en, "pairs.m_bdf4af093f5b863b")} previous={localizedText(en, "pairs.m_fbe33d41fe33d8be")} next={localizedText(en, "pairs.m_fcdb36e24e04d473")} previousDisabled={locked || change !== null || !offset} nextDisabled={locked || change !== null || !inbox.hasMore || offset >= 100000} onPrevious={() => setOffset(n => Math.max(0, n - 25))} onNext={() => setOffset(n => n + 25)}/>
     </>}
   </section>;

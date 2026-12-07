@@ -46,6 +46,7 @@ import { HrTalentWorkspace } from './product/HrTalentWorkspace';
 import { RewardWorkspace } from './product/RewardWorkspace';
 import { RiskReviewWorkspace } from './product/RiskReviewWorkspace';
 import { ActionRegisterWorkspace } from './product/ActionRegisterWorkspace';
+import { SafetyRegisterWorkspace } from './product/SafetyRegisterWorkspace';
 import { RuleTrialWorkspace } from './product/RuleTrialWorkspace';
 import { IntegrationDefinitionWorkspace } from './product/IntegrationDefinitionWorkspace';
 import { WorkflowWorkspace } from './product/WorkflowWorkspace';
@@ -161,6 +162,8 @@ const appRoutes: readonly AppRouteRule[] = [
     ['RewardWorkspace', path => /^\/app\/reward-and-incentive(?:\/|$)/.test(path), () => <RewardWorkspace />],
     ['RiskReviewWorkspace', path => /^\/app\/risk-(register|periodic-review|control-matrix)(?:\/|$)/.test(path), () => <RiskReviewWorkspace />],
     ['ActionRegisterWorkspace', path => /^\/app\/action-plan(?:\/|$)/.test(path), () => <ActionRegisterWorkspace />],
+    // UAT5 design 004: the cross-type safety record list.
+    ['SafetyRegisterWorkspace', path => /^\/app\/safety-register(?:\/|$)/.test(path), () => <SafetyRegisterWorkspace />],
     ['WorkflowWorkspace', path => /^\/app\/workflow-engine(?:\/|$)/.test(path), () => <WorkflowWorkspace />],
     ['ManagementOfChangeWorkspace', path => /^\/app\/management-of-change(?:\/|$)/.test(path), () => <ManagementOfChangeWorkspace />],
     ['PermitToWorkWorkspace', path => /^\/app\/ptw-(?:center|application|hazard-controls|isolation|gas-check|approval|closeout)\/?$/.test(path), () => <PermitToWorkWorkspace />],

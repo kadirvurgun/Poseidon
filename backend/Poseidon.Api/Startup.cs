@@ -319,6 +319,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapTechnicalScreens();
             endpoints.MapMaintenanceJobs();
             endpoints.MapSafetyWork(); // 13.05 safety, risk and emergency screens (read-only)
+            endpoints.MapSafetyRegister(); // UAT5 design 004: one read-only list across the safety record types
             endpoints.MapManagementOfChange(); // 50.01 Rev3 s14-15
             endpoints.MapSafetyCulture(); // 61.01 s14 and s43-44: learning cards and the three fixed measures
             endpoints.MapCustomerValue(); // 63.05: measured values of the company with their starting value

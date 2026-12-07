@@ -55,6 +55,54 @@ describe('DEV-055 defect lifecycle panel', () => {
     expect(panel).toHaveTextContent('Closed (recorded human decision)')
     expect(within(panel).queryAllByRole('button')).toHaveLength(0)
   })
+  it('T34: names the current stage in the heading and confirms a recorded step with a success toast', async () => {
+    transport((path, init) => path.endsWith('/lifecycle') ? json(lifecycleFixture())
+      : path.endsWith('/lifecycle/assess') && init?.method === 'POST' ? json(lifecycleFixture({ revision: 3 })) : undefined)
+    render(<DefectLifecyclePanel vessel={techVessel} defect={techDefect} defectRevision={1} csrf="x" language="en"/>)
+    const panel = await screen.findByTestId('defect-lifecycle')
+    expect(within(panel).getByRole('heading', { level: 2 })).toHaveTextContent(/Stage: /)
+    const user = userEvent.setup()
+    await user.click(within(panel).getByRole('button', { name: 'Record assessment' }))
+    const form = within(panel).getByRole('form', { name: 'Assessment' })
+    await user.selectOptions(within(form).getByRole('combobox', { name: 'Criticality' }), 'Critical')
+    await user.type(within(form).getByRole('textbox', { name: /Statement/ }), 'FICTIONAL re-assessed after inspection')
+    await user.click(within(form).getByRole('button', { name: 'Record' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved: Assessment')
+  })
+  it('T34: asks for an explicit confirmation before the irreversible close is sent', async () => {
+    const fetch = transport((path, init) => path.endsWith('/lifecycle') ? json(lifecycleFixture({ stage: 'EFFECTIVENESS', alerts: [], closeBlockers: [],
+      can: { start: false, assess: false, safeguard: false, lift: false, action: false, verify: false, effectiveness: false, close: true } }))
+      : path.endsWith('/lifecycle/close') && init?.method === 'POST' ? json(lifecycleFixture({ stage: 'CLOSED', closedBy: techActor, closedAt: '2026-11-20T10:00:00Z', alerts: [], closeBlockers: [], revision: 3,
+        records: [...lifecycleFixture().records, { id: '00000000-0000-4000-8000-000000005509', sequence: 9, kind: 'CLOSE', stageAfter: 'CLOSED', defectRevision: 1, criticality: null,
+          measureKind: null, temporary: false, expiresAt: null, measureId: null, outcome: 'RETURNED_TO_SERVICE', text: 'FICTIONAL repaired and tested on load', actorId: techActor, recordedAt: '2026-11-20T10:00:00Z' }],
+        can: { start: false, assess: false, safeguard: false, lift: false, action: false, verify: false, effectiveness: false, close: false } })) : undefined)
+    render(<DefectLifecyclePanel vessel={techVessel} defect={techDefect} defectRevision={1} csrf="x" language="en"/>)
+    const panel = await screen.findByTestId('defect-lifecycle'), user = userEvent.setup()
+    await user.click(within(panel).getByRole('button', { name: 'Close and return to service' }))
+    const form = within(panel).getByRole('form')
+    await user.type(within(form).getByRole('textbox', { name: /Statement/ }), 'FICTIONAL repaired and tested on load')
+    await user.click(within(form).getByRole('button', { name: 'Record' }))
+    const posted = () => fetch.mock.calls.filter(([url, init]) => String(url).includes('/lifecycle/close') && init?.method === 'POST')
+    const dialog = within(panel).getByRole('alertdialog')
+    expect(dialog).toHaveTextContent('Closing cannot be undone'); expect(posted()).toHaveLength(0)
+    await user.click(within(dialog).getByRole('button', { name: 'Yes, close' }))
+    expect(await screen.findByText('Saved: Return to service', { exact: false })).toBeTruthy()
+    expect(within(panel).getByRole('heading', { level: 2 })).toHaveTextContent('Closed (recorded human decision)')
+    expect(posted()).toHaveLength(1)
+  })
+  it('T31: lists each measure with its description and keeps the lift button beside it', async () => {
+    const measure = '00000000-0000-4000-8000-000000005503'
+    transport(path => path.endsWith('/lifecycle') ? json(lifecycleFixture({ stage: 'SAFEGUARD', alerts: [],
+      records: [...lifecycleFixture().records, { id: measure, sequence: 3, kind: 'SAFEGUARD', stageAfter: 'SAFEGUARD', defectRevision: 1, criticality: null, measureKind: 'RESTRICTION',
+        temporary: false, expiresAt: null, measureId: null, outcome: null, text: 'FICTIONAL limit main engine to 70% load', actorId: techActor, recordedAt: '2026-11-20T09:10:00Z' }],
+      measures: [{ id: measure, kind: 'RESTRICTION', temporary: false, expiresAt: null, state: 'ACTIVE', actorId: techActor, recordedAt: '2026-11-20T09:10:00Z' }],
+      can: { start: false, assess: false, safeguard: false, lift: true, action: false, verify: false, effectiveness: false, close: false } })) : undefined)
+    render(<DefectLifecyclePanel vessel={techVessel} defect={techDefect} defectRevision={1} csrf="x" language="en"/>)
+    const panel = await screen.findByTestId('defect-lifecycle')
+    const item = within(panel).getByLabelText('Measure description').closest('li')!
+    expect(within(item).getByLabelText('Measure description')).toHaveTextContent('FICTIONAL limit main engine to 70% load')
+    expect(within(item).getByRole('button')).toHaveClass('technical-measure__action')
+  })
 })
 
 describe('DEV-056 PMS command center', () => {

@@ -11,7 +11,7 @@ import { emptyDefectFields, type DefectFields } from './defect-fields';
 import { defectApi, defectInputErrors, freezeDefectCommand, type DefectAttempt, type DefectAssetContext, type DefectAssetPin, type DefectCapabilities, type DefectHistory, type DefectPage, type DefectRecord } from './defect-api';
 import { readDefectLocation, defectLocationPath, useDefectLocation, type DefectLocation } from './defect-location';
 import { DefectFieldsForm } from './DefectFieldsForm';
-import { DefectLifecyclePanel } from './DefectLifecyclePanel';
+import { DefectLifecyclePanel, defectLifecycleCopy, defectStageHeading } from './DefectLifecyclePanel';
 import { DefectAssetAside, DefectRecordHistory, DefectRecordList, DefectSourceSummary, DefectTemporalTimeline } from './DefectRecordView';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { DowntimeSourceLaunch } from './DowntimeSourceLaunch';
@@ -20,7 +20,7 @@ import { clearParkedCommand, parkCommand, readParkedCommand } from './command-ou
 import { UncertainOutcomePanel } from './UncertainOutcomePanel';
 import { RequestProblemNotice } from './RequestProblemNotice';
 import { presentationText } from '../i18n/presentation';
-import { RecordForm, RecordFormActions, patternText } from '../components/patterns';
+import { RecordForm, RecordFormActions, patternText, useSuccessToast } from '../components/patterns';
 import { navigateTo } from './app-navigation';
 import { isVersionConflict } from './request-problem';
 // U-07: a parked defect command is offered back only when it still has the exact frozen shape.
@@ -91,6 +91,7 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
     const [source, setSource] = useState<Source | null>(null), [editor, setEditor] = useState<Editor | null>(null), [frozen, setFrozen] = useState<DefectAttempt | null>(null);
     const [lifecycle, setLifecycle] = useState<{ defect: string; stage: string | null } | null>(null);
     const onLifecycleStage = useCallback((defect: string, stage: string | null) => setLifecycle(previous => previous?.defect === defect && previous.stage === stage ? previous : { defect, stage }), []);
+    const toast = useSuccessToast(language);
     const [busy, setBusy] = useState(false), [failure, setFailure] = useState<ApiError | null>(null), [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({}), [receipt, setReceipt] = useState<{
         owner: string;
         value: DefectRecord;
@@ -106,6 +107,9 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
     const headEditable = !editor?.record || editor.record.currentRevision && editor.record.canEdit && !closed;
     const editable = !!owner && sameOwner && sameAttempt && !!current?.caps?.canWrite && headEditable && !busy && !frozen && !conflict && !denied;
     const base = defectLocationPath({ vessel: route.vessel, id: null, offset: 0 });
+    // T34: an opened defect names its current lifecycle stage in the page heading, as the server returned it.
+    const stage = editor?.record && lifecycle?.defect === editor.record.id && lifecycle.stage ? lifecycle.stage : null;
+    const heading = stage ? title + ' · ' + defectStageHeading(language, stage) : title;
     useLayoutEffect(() => { committed.current = { owner, scope }; if (!online || !visible)
         writer.current?.abort(); }, [owner, scope, online, visible]);
     useEffect(() => { mounted.current = true; return () => { mounted.current = false; writer.current?.abort(); }; }, []);
@@ -259,6 +263,8 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
             setFrozen(null);
             onDirty(false);
             setReceipt({ owner: command.owner, value: outcome });
+            // T34: a confirmed save says so in a toast; the receipt line below keeps the revision for the record.
+            toast.show(defectLifecycleCopy[language].declarationSaved.replaceAll('{{revision}}', String(outcome.revision)));
             setEditor({ ...editor, record: outcome, fields: mutable(outcome), asset: outcome.asset, dirty: false });
             // Persist the confirmed resource identity before optional readback. A
             // failed current GET must never reopen as a different new draft UUID.
@@ -321,7 +327,8 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
     return <div className="product-shell enterprise-shell defect-workspace">
     <EnterpriseChrome session={user ?? null} vessel={route.vessel} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="defect-main"/>
     <main id="defect-main" tabIndex={-1}>
-      <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_b8558d2f2b0907ac")} title={title} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_84ca8f84148764ed"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={editor ? <Button variant="outline" disabled={busy} onClick={() => frozen ? leave() : onNavigate(base)}>{localizedText(en, "pairs.m_5202a626fdced394")}</Button> : route.vessel && current?.caps?.canWrite && owner ? <Button onClick={() => setEditor({ owner, id: draftId, fields: emptyDefectFields(), record: null, asset: null, dirty: false })}>{localizedText(en, "pairs.m_b7f461224708c286")}</Button> : undefined}/>
+      {toast.node}
+      <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_b8558d2f2b0907ac")} title={heading} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_84ca8f84148764ed"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={editor ? <Button variant="outline" disabled={busy} onClick={() => frozen ? leave() : onNavigate(base)}>{localizedText(en, "pairs.m_5202a626fdced394")}</Button> : route.vessel && current?.caps?.canWrite && owner ? <Button onClick={() => setEditor({ owner, id: draftId, fields: emptyDefectFields(), record: null, asset: null, dirty: false })}>{localizedText(en, "pairs.m_b7f461224708c286")}</Button> : undefined}/>
       {route.invalid ? <p role="alert">{localizedText(en, "pairs.m_19a491edb1a111a0")}</p>
             : !online || !visible ? <p role="status">{localizedText(en, "pairs.m_6a398444bbca90b9")}</p>
                 : !current ? <p role="status">{localizedText(en, "pairs.m_d55645954836eb66")}</p>

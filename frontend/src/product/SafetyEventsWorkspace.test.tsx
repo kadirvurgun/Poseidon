@@ -170,11 +170,13 @@ it('shows closure and effectiveness as separate records with closure blockers', 
   history.replaceState(null, '', `/app/safety-events?vessel=${vessel}&event=${eventId}`)
   detailBody = event({ state: 'ACTION_TRACKING', can: can(), severity: 'HIGH', investigationRequired: 'YES', effectiveness: 'PENDING',
     closureBlockers: ['EFFECTIVENESS_NOT_REVIEWED:33333333-3333-4333-8333-333333333333'],
-    actions: [{ id: '33333333-3333-4333-8333-333333333333', kind: 'CORRECTIVE', title: 'FICTIONAL inspect lines', description: 'FICTIONAL', ownerId: actorId, dueDate: '2026-12-01',
+    actions: [{ id: '33333333-3333-4333-8333-333333333333', kind: 'CORRECTIVE', title: 'FICTIONAL inspect lines', description: 'FICTIONAL replace the chafed mooring line and record the inspection', ownerId: actorId, dueDate: '2026-12-01',
       overdue: false, rootCauseIds: [], barrierIds: [], followUpOf: null, revision: 3, version: 2, state: 'VERIFIED', effectiveness: 'PENDING', steps: [], allowedSteps: [] }] })
   render(<SafetyEventsWorkspace/>)
   expect(await screen.findByText('Effectiveness not reviewed')).toBeTruthy()
   expect(screen.getByText('Closure and effectiveness are separate records.')).toBeTruthy()
+  // T31: the measure's description is shown in the list, not only its title.
+  expect(screen.getByText('FICTIONAL replace the chafed mooring line and record the inspection')).toBeTruthy()
   expect(screen.getAllByText('Pending').length).toBeGreaterThan(0)
   expect(screen.queryByRole('button', { name: 'Close event' })).toBeNull()
 })

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { ConfirmAction, FourEyesNote } from '../components/patterns'
+import { ConfirmAction, DefinitionGrid, DefinitionPanel, FourEyesNote } from '../components/patterns'
 import { EnterpriseActions } from './EnterprisePatterns'
 import { ApiError } from './api'
 import { configApi, policySeverities, severityOutcomes, type DefinitionList, type SeverityRule } from './config-reports-api'
@@ -29,7 +29,7 @@ function SeverityPolicyEditor({ policy, view, notify, csrf, t, language }: { pol
   const draft = group?.draft ?? null, inForce = group?.inForce ?? null
   const [rules, setRules] = useState<Rules>(() => rulesOf((draft ?? group?.published)?.content.severities))
   const [name, setName] = useState(() => (draft ?? group?.published)?.content.name ?? '')
-  const [errors, setErrors] = useState<Record<string, string[]>>({}), [problem, setProblem] = useState<string | null>(null), [busy, setBusy] = useState(false), [reason, setReason] = useState('')
+  const [errors, setErrors] = useState<Record<string, string[]>>({}), [problem, setProblem] = useState<string | null>(null), [busy, setBusy] = useState(false), [reason, setReason] = useState(''), [open, setOpen] = useState<string | null>(null)
   const editable = policy.canDraft && (!draft || draft.canEdit) && !view.offline && !!csrf
   const run = async (action: () => Promise<unknown>, done: string) => {
     if (!csrf) return
@@ -43,7 +43,7 @@ function SeverityPolicyEditor({ policy, view, notify, csrf, t, language }: { pol
     content: { name: name.trim() || null, items: [], fields: [], severities } }, csrf!, crypto.randomUUID()), t.savedDraft)
   const decide = (decision: 'PUBLISH' | 'WITHDRAW') => draft && run(() => configApi.decide(draft.id, { expectedVersion: draft.version, contentHash: draft.hash, decision, reason: reason.trim(),
     effectiveFrom: null }, csrf!, crypto.randomUUID()), decision === 'PUBLISH' ? t.published : t.withdrawn)
-  const shown = inForce ? rulesOf(inForce.content.severities) : null
+  const shown = inForce ? rulesOf(inForce.content.severities) : null, saved = rulesOf(draft?.content.severities)
   return <section className="config-panel" aria-labelledby="severity-policy-title" data-testid="severity-policy">
     <h2 id="severity-policy-title">{t.severityTitle}</h2>
     <p className="config-hint">{t.severityDescription}</p>
@@ -52,20 +52,29 @@ function SeverityPolicyEditor({ policy, view, notify, csrf, t, language }: { pol
       : <p role="status" className="config-meta" data-state="UNCONFIGURED"><Badge tone="unknown">{t.stateNotPublished}</Badge> {t.severityNone}</p>}
     {draft && <p className="config-meta">{fill(t.draftRevision, { revision: draft.revision, date: when(draft.savedAt, language)! })}
       {draft.provenance === 'SyntheticUnverified' && <> · <Badge tone="unknown">{t.fictional}</Badge></>}</p>}
-    {problem && <p role="alert" className="config-error">{problem}</p>}
-    <fieldset className="config-form" disabled={!editable || busy}>
-      <legend>{draft ? t.editDraft : t.newRevision}</legend>
-      <label htmlFor="severity-policy-name">{t.listName}</label>
-      <input id="severity-policy-name" value={name} maxLength={120} onChange={e => setName(e.target.value)}/>
-      <table className="config-table config-rows"><thead><tr><th scope="col">{t.severityLevel}</th><th scope="col">{t.severityOutcome}</th></tr></thead>
-        <tbody>{policySeverities.map((s, i) => <tr key={s} data-severity={s}><th scope="row">{word(t, 'sevp_', s)}</th>
-          <td><select aria-label={`${t.severityOutcome}: ${word(t, 'sevp_', s)}`} value={rules[s] ?? ''} aria-invalid={!!fieldError(t, errors, `severities[${i}].outcome`) || undefined}
-            onChange={e => setRules(r => ({ ...r, [s]: e.target.value ? e.target.value as SeverityRule['outcome'] : undefined }))}>
-            <option value="">{t.outcomeUnset}</option>{severityOutcomes.map(o => <option key={o} value={o}>{word(t, 'outcome_', o)}</option>)}</select></td></tr>)}</tbody></table>
-      {fieldError(t, errors, 'severities') && <p className="config-error">{fieldError(t, errors, 'severities')}</p>}
-      <p className="config-hint">{t.severityUnassessed}</p>
-      <EnterpriseActions><Button type="button" onClick={() => void save()}>{t.saveDraft}</Button></EnterpriseActions>
-    </fieldset>
+    {/* UAT5 (PO 030 "Ayar ve tanım"): the levels as a definition grid; a level opens the editor of the whole draft in the side panel. */}
+    <DefinitionGrid id="severity-policy-levels" label={t.severityTitle} language={language} rows={policySeverities} rowKey={s => s} selected={open} onSelect={setOpen}
+      titleHeader={t.severityLevel} rowTitle={s => word(t, 'sevp_', s)}
+      columns={[{ key: 'inForce', header: t.severityInForceColumn, cell: s => shown?.[s] ? word(t, 'outcome_', shown[s]!) : t.outcomeUnset },
+        { key: 'draft', header: t.severityDraftColumn, cell: s => saved[s] ? word(t, 'outcome_', saved[s]!) : t.outcomeUnset }]}
+      panel={open && <DefinitionPanel title={draft ? t.editDraft : t.newRevision} eyebrow={t.severityTitle} code={code} stage={draft ? 'draft' : inForce ? 'published' : 'unknown'}
+          onClose={() => setOpen(null)} language={language} testId="severity-policy-editor">
+        {problem && <p role="alert" className="config-error">{problem}</p>}
+        <fieldset className="config-form" disabled={!editable || busy}>
+          <legend>{draft ? t.editDraft : t.newRevision}</legend>
+          <label htmlFor="severity-policy-name">{t.listName}</label>
+          <input id="severity-policy-name" value={name} maxLength={120} onChange={e => setName(e.target.value)}/>
+          <table className="config-table config-rows"><thead><tr><th scope="col">{t.severityLevel}</th><th scope="col">{t.severityOutcome}</th></tr></thead>
+            <tbody>{policySeverities.map((s, i) => <tr key={s} data-severity={s} aria-current={s === open ? 'true' : undefined}><th scope="row">{word(t, 'sevp_', s)}</th>
+              <td><select aria-label={`${t.severityOutcome}: ${word(t, 'sevp_', s)}`} value={rules[s] ?? ''} aria-invalid={!!fieldError(t, errors, `severities[${i}].outcome`) || undefined}
+                onChange={e => setRules(r => ({ ...r, [s]: e.target.value ? e.target.value as SeverityRule['outcome'] : undefined }))}>
+                <option value="">{t.outcomeUnset}</option>{severityOutcomes.map(o => <option key={o} value={o}>{word(t, 'outcome_', o)}</option>)}</select></td></tr>)}</tbody></table>
+          {fieldError(t, errors, 'severities') && <p className="config-error">{fieldError(t, errors, 'severities')}</p>}
+          <p className="config-hint">{t.severityUnassessed}</p>
+          <EnterpriseActions><Button type="button" onClick={() => void save()}>{t.saveDraft}</Button></EnterpriseActions>
+        </fieldset>
+      </DefinitionPanel>}/>
+    {problem && !open && <p role="alert" className="config-error">{problem}</p>}
     {draft && draft.missing.length > 0 && <><h3>{t.missingTitle}</h3><ul>{draft.missing.map(m => <li key={m} data-missing={m}>
       {m.startsWith('severity:') ? fill(t.missingSeverity, { severity: word(t, 'sevp_', m.slice(9)) }) : word(t, 'missing_', m)}</li>)}</ul></>}
     {draft && (draft.canPublish || draft.canWithdraw) && <fieldset className="config-form config-decision" disabled={busy || view.offline}>

@@ -60,6 +60,8 @@ describe('T-S8-004 defect workspace — authored, not executed', () => {
         await editNew(user);
         await user.click(screen.getByRole('button', { name: 'Save unassessed declaration' }));
         await screen.findByText(/Declaration outcome recorded for revision/);
+        // T34: the confirmed save is also announced in a success toast.
+        expect(await screen.findByText(/^Defect record saved \(revision r\d+\)$/)).toBeInTheDocument();
         const body = JSON.parse(writes(fetch)[0][1]!.body as string);
         expect(body).toMatchObject({ expectedVersion: 0, asset: null, sourceVersion: defectSourceVersion, fields: { defect_no: { state: 'Known', value: 'PRIVATE retained declaration' }, safeguard: { state: 'Missing', value: null }, temporary_measure_expires_at: { state: 'Missing', value: null } } });
         expect(Object.keys(body.fields)).toHaveLength(11);
