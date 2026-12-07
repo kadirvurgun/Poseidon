@@ -15,11 +15,11 @@ import { WorkspaceRoleNavigation } from './WorkspaceRoleNavigation';
 import type { RoleLensProjection } from './WorkspaceRoleNavigation';
 import { WorkspaceSearch } from './WorkspaceSearch';
 import { NoticeBell } from './NoticeBell';
-import { useEnterpriseNavigation } from './enterprise-navigation';
+import { takeRootEntry, useEnterpriseNavigation } from './enterprise-navigation';
 import { enterpriseFocusTargets } from './enterprise-focus';
 import { EnterpriseSidebarNav, MenuPageBar } from './EnterpriseSidebarNav';
 import { menuGroup, menuPlace, menuViews, screenMenuKey, visibleMenu, type MenuPlacement, type VesselKind } from './menu-v2';
-import { menuOwner, readFavorites, rememberRecentPage, toggleFavorite } from './menu-prefs';
+import { menuOwner, readFavorites, readLensChoice, rememberRecentPage, toggleFavorite } from './menu-prefs';
 import { useWorkspaceBadges } from './workspace-badges';
 import { menuSynonyms } from './route-aliases';
 import type { PaletteScreen } from './WorkspaceSearch';
@@ -326,6 +326,12 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const en = language === 'en';
     const navigation = useEnterpriseNavigation(session);
     const owner = menuOwner(session?.authenticated ? session : null);
+    // UAT5 role landing (PO menu v2: "kişi kendi panosuna doğrudan iner"): a page load at the bare /app address opens the
+    // server's role default page once, unless the user saved a role-view choice. Presentation only: the page still authorizes.
+    const landing = navigation.landing;
+    useEffect(() => {
+        if (landing && readLensChoice(owner) === null && takeRootEntry()) onNavigate(landing);
+    }, [landing, owner, onNavigate]);
     // UAT2 menu v2: kind of the verified selected vehicle (reported by the context bar) and the user's favorite pages.
     const [vehicle, setVehicle] = useState<{ vessel: string | null; kind: VesselKind }>({ vessel: null, kind: null });
     const vesselKind: VesselKind = vessel && vehicle.vessel === vessel ? vehicle.kind : null;

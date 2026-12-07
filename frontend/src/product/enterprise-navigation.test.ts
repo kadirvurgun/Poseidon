@@ -3,7 +3,7 @@ import { decodeEnterpriseNavigation } from './enterprise-navigation'
 
 const source = { destinations: [{ key: 'today', href: '/app/today' }, { key: 'fleet', href: '/app/fleet' }], canSearch: false, canWriteRegulatory: false }
 it('only exposes implemented destinations returned by the current server capability projection', () => {
-  expect(decodeEnterpriseNavigation(source)).toEqual({ destinations: source.destinations, canSearch: false })
+  expect(decodeEnterpriseNavigation(source)).toEqual({ destinations: source.destinations, canSearch: false, landing: null })
   expect(decodeEnterpriseNavigation({ ...source, destinations: [] }).destinations).toEqual([])
 })
 it('DEV-037 admits the exact server-provisioned health destination without inventing it in ordinary navigation', () => {
@@ -41,4 +41,16 @@ it('admits the exact server-projected offline conflict center destination and ne
   expect(decodeEnterpriseNavigation(source).destinations).not.toContainEqual(center)
   expect(decodeEnterpriseNavigation({ ...source, destinations: [...source.destinations, center] }).destinations).toContainEqual(center)
   expect(() => decodeEnterpriseNavigation({ ...source, destinations: [{ ...center, href: '/app/offline-conflict-center?vessel=forged' }] })).toThrow()
+})
+
+// UAT5 role landing: the server names one of the destinations of the same answer; the client returns its address.
+it('admits a role landing only as one of the granted destinations', () => {
+  const board = { key: 'tug-job-board', href: '/app/tug-job-board' }
+  const value = { ...source, destinations: [...source.destinations, board], landing: 'tug-job-board' }
+  expect(decodeEnterpriseNavigation(value).landing).toBe('/app/tug-job-board')
+  expect(decodeEnterpriseNavigation({ ...source, landing: null }).landing).toBeNull()
+  expect(() => decodeEnterpriseNavigation({ ...source, landing: 'tug-job-board' })).toThrow()
+  expect(() => decodeEnterpriseNavigation({ ...source, landing: '/app/today' })).toThrow()
+  expect(() => decodeEnterpriseNavigation({ ...source, landing: 7 })).toThrow()
+  expect(() => decodeEnterpriseNavigation({ ...source, landing: 'today', hiddenCount: 1 })).toThrow()
 })

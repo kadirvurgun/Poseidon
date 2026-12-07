@@ -8,7 +8,17 @@ export const auditTypes = ['Tenant', 'Company', 'Vessel', 'VesselProfile', 'TugP
   // UAT2 T37: defect lifecycle, review decisions and returns, confidential identity reads (AuditHistoryEndpoints.Types).
   'Defect', 'DefectRevision', 'DefectLifecycle', 'DefectLifecycleRecord', 'SafetyEventTriage', 'SafetyInvestigation', 'SafetyInvestigationRevision',
   'SafetyInvestigationDecision', 'SafetyEventIdentityAccess', 'WorkflowTask', 'WorkflowInstanceEvent', 'WorkflowDefinitionDecision', 'WorkflowSettingDecision',
-  'IntegrationDefinitionDecision'] as const
+  'IntegrationDefinitionDecision',
+  // UAT5 B-02: permits and SIMOPS reviews, risk, safety events, MOC, work orders, tug readiness, ideas, saved reports, tenant definitions, HR.
+  'WorkPermit', 'WorkPermitEvent', 'WorkPermitIsolation', 'WorkPermitGasReading', 'SimopsReview', 'SimopsReviewEvent', 'RiskAssessment',
+  'RiskAssessmentRevision', 'RiskAssessmentDecision', 'RiskAssessmentAcknowledgement', 'RiskPeriodicReview', 'RiskTemplate', 'RiskTemplateRevision',
+  'RiskTemplateDecision', 'RiskTemplateSuggestion', 'RiskMethod', 'SafetyEvent', 'SafetyEventRevision', 'MocRecord', 'MocRevision', 'MocDecision',
+  'MocVessel', 'MocImpactAssessment', 'MocStep', 'WorkOrder', 'WorkOrderRevision', 'WorkOrderExecution', 'WorkOrderExecutionRevision',
+  'TugReadinessDecision', 'IdeaRecord', 'IdeaEvent', 'IdeaEvaluation', 'ReportDefinition', 'ReportSchedule', 'ReportRun', 'TenantDefinition',
+  'Person', 'PersonFieldRevision', 'Employment', 'HrExitPlan', 'HrPlacement', 'HrAssignment', 'HrLeaveRequest', 'HrLeaveBalanceEntry', 'HrAbsence',
+  'HrContract', 'HrTransfer', 'HrDepartment', 'HrRuleSet', 'HrShiftTemplate', 'HrShiftRoster'] as const
+/** UAT5: record types whose change fields are checked by shape (closed code, number, id or time), not by a per-field list. */
+export const shapeCheckedAuditTypes: ReadonlySet<string> = new Set<string>(['WorkPermit', 'WorkPermitEvent', 'WorkPermitIsolation', 'WorkPermitGasReading', 'SimopsReview', 'SimopsReviewEvent', 'RiskAssessment', 'RiskAssessmentRevision', 'RiskAssessmentDecision', 'RiskAssessmentAcknowledgement', 'RiskPeriodicReview', 'RiskTemplate', 'RiskTemplateRevision', 'RiskTemplateDecision', 'RiskTemplateSuggestion', 'RiskMethod', 'SafetyEvent', 'SafetyEventRevision', 'MocRecord', 'MocRevision', 'MocDecision', 'MocVessel', 'MocImpactAssessment', 'MocStep', 'WorkOrder', 'WorkOrderRevision', 'WorkOrderExecution', 'WorkOrderExecutionRevision', 'TugReadinessDecision', 'IdeaRecord', 'IdeaEvent', 'IdeaEvaluation', 'ReportDefinition', 'ReportSchedule', 'ReportRun', 'TenantDefinition', 'Person', 'PersonFieldRevision', 'Employment', 'HrExitPlan', 'HrPlacement', 'HrAssignment', 'HrLeaveRequest', 'HrLeaveBalanceEntry', 'HrAbsence', 'HrContract', 'HrTransfer', 'HrDepartment', 'HrRuleSet', 'HrShiftTemplate', 'HrShiftRoster'])
 // U-15: the server's stable entity codes (AuditHistoryEndpoints.EntityCodes) and closed actor kinds; labels are localized here.
 export const auditEntityCodes: Record<typeof auditTypes[number], string> = {
   Tenant: 'tenant', Company: 'company', Vessel: 'vessel', VesselProfile: 'vessel_profile', TugProfile: 'tug_profile', TugJob: 'tug_job',
@@ -20,8 +30,24 @@ export const auditEntityCodes: Record<typeof auditTypes[number], string> = {
   SafetyInvestigationDecision: 'safety_investigation_decision', SafetyEventIdentityAccess: 'safety_identity_access', WorkflowTask: 'workflow_task',
   WorkflowInstanceEvent: 'workflow_event', WorkflowDefinitionDecision: 'workflow_definition_decision', WorkflowSettingDecision: 'workflow_setting_decision',
   IntegrationDefinitionDecision: 'integration_definition_decision',
+  WorkPermit: 'work_permit', WorkPermitEvent: 'work_permit_event', WorkPermitIsolation: 'work_permit_isolation',
+  WorkPermitGasReading: 'work_permit_gas_reading', SimopsReview: 'simops_review', SimopsReviewEvent: 'simops_review_event',
+  RiskAssessment: 'risk_assessment', RiskAssessmentRevision: 'risk_assessment_revision', RiskAssessmentDecision: 'risk_assessment_decision',
+  RiskAssessmentAcknowledgement: 'risk_assessment_acknowledgement', RiskPeriodicReview: 'risk_periodic_review', RiskTemplate: 'risk_template',
+  RiskTemplateRevision: 'risk_template_revision', RiskTemplateDecision: 'risk_template_decision', RiskTemplateSuggestion: 'risk_template_suggestion',
+  RiskMethod: 'risk_method', SafetyEvent: 'safety_event', SafetyEventRevision: 'safety_event_revision', MocRecord: 'moc',
+  MocRevision: 'moc_revision', MocDecision: 'moc_decision', MocVessel: 'moc_vessel', MocImpactAssessment: 'moc_impact', MocStep: 'moc_step',
+  WorkOrder: 'work_order', WorkOrderRevision: 'work_order_revision', WorkOrderExecution: 'work_order_execution',
+  WorkOrderExecutionRevision: 'work_order_execution_revision', TugReadinessDecision: 'tug_readiness_decision', IdeaRecord: 'idea',
+  IdeaEvent: 'idea_event', IdeaEvaluation: 'idea_evaluation', ReportDefinition: 'saved_report', ReportSchedule: 'report_schedule',
+  ReportRun: 'report_run', TenantDefinition: 'tenant_definition', Person: 'hr_person', PersonFieldRevision: 'hr_person_revision',
+  Employment: 'hr_employment', HrExitPlan: 'hr_exit_plan', HrPlacement: 'hr_placement', HrAssignment: 'hr_assignment',
+  HrLeaveRequest: 'hr_leave_request', HrLeaveBalanceEntry: 'hr_leave_balance', HrAbsence: 'hr_absence', HrContract: 'hr_contract',
+  HrTransfer: 'hr_transfer', HrDepartment: 'hr_department', HrRuleSet: 'hr_rule_set', HrShiftTemplate: 'hr_shift_template',
+  HrShiftRoster: 'hr_shift_roster',
 }
-export const auditActorDisplays = ['System', 'CurrentUser', 'TenantUser', 'UnknownUser'] as const
+// UAT5: Withheld = a safety-event reporter or an anonymous idea sender; actor, role, capability and correlation arrive as null.
+export const auditActorDisplays = ['System', 'CurrentUser', 'TenantUser', 'UnknownUser', 'Withheld'] as const
 export type AuditRecord = components['schemas']['AuditRecordDto'] & {
   beforeVersion: number | null; afterVersion: number | null; beforeRevision: number | null; afterRevision: number | null;
   entityCode: string; actorDisplay: typeof auditActorDisplays[number];
@@ -126,11 +152,30 @@ const auditCapabilities = new Set([
 /** Closed server permission vocabulary (read-only view for tests and diagnostics). */
 export const knownAuditCapabilities: ReadonlySet<string> = auditCapabilities
 function invalid(): never { throw new ApiError(502, 'invalid_audit_contract') }
-export function changes(summary: string | null): Change[] {
+// UAT5: the added record types carry the closed codes of their own modules (states, kinds, decisions, flags). The server
+// projection (AuditMetadata) throws on any value outside its closed list; here a field of those types is checked by shape:
+// a code without spaces, a number, an id or a time, never free text. Withheld fields keep null values.
+const shapeField = /^[A-Z][A-Za-z]{1,47}$/
+const shapeValue = (v: unknown) => v === null || typeof v === 'string' && v.length <= 64 &&
+  (/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/.test(v) || isGuid(v) || timestamp(v))
+function shapeChanges(values: unknown[]): Change[] {
+  const seen = new Set<string>()
+  return values.map(v => {
+    if (!object(v) || !keys(v, ['field', 'before', 'after', 'evidence']) || typeof v.field !== 'string' || !shapeField.test(v.field) || seen.has(v.field) ||
+      typeof v.evidence !== 'string' || !['ValuesWithheld', 'RevisionReference', 'Allowlisted'].includes(v.evidence)) return invalid()
+    seen.add(v.field)
+    if (v.evidence !== 'Allowlisted' ? v.before !== null || v.after !== null : !shapeValue(v.before) || !shapeValue(v.after)) return invalid()
+    if (v.field === 'CommandName' && (v.before !== null || typeof v.after !== 'string' || !operationReasons.has(v.after))) return invalid()
+    if (contextFields.has(v.field) && v.field !== 'CommandName' && (v.before !== null || v.after === null || !safeChangeValue(v.field, v.after))) return invalid()
+    return v as Change
+  })
+}
+export function changes(summary: string | null, entityType?: string): Change[] {
   if (summary === null) return []
   let values: unknown
   try { values = JSON.parse(summary) } catch { return invalid() }
   if (!Array.isArray(values) || values.length > 20) return invalid()
+  if (entityType && shapeCheckedAuditTypes.has(entityType)) return shapeChanges(values)
   const seen = new Set<string>()
   return values.map(v => {
     if (!object(v) || !keys(v, ['field', 'before', 'after', 'evidence']) || typeof v.field !== 'string' ||
@@ -161,14 +206,15 @@ export function decodeAuditRecord(v: unknown): AuditRecord {
     // U-02: a broad role joins 300+ known codes (no 2048 cap any more); each code once and from the closed list only.
     !(v.capabilityContext === null || typeof v.capabilityContext === 'string' && v.capabilityContext.length <= 16384 && v.capabilityContext.split(',').every(p => auditCapabilities.has(p)) && new Set(v.capabilityContext.split(',')).size === v.capabilityContext.split(',').length) ||
     !(v.revisionHref === null || v.revisionHref === `/api/v1/audit/${v.id}/revision` && integer(v.afterRevision, 1) && isGuid(v.resourceId))) return invalid()
-  const summary = changes(v.changeSummary as string | null)
+  const summary = changes(v.changeSummary as string | null, v.entityType as string)
+  const withheld = v.actorDisplay === 'Withheld'
+  if (withheld && (!shapeCheckedAuditTypes.has(v.entityType as string) || v.actorReference !== null || v.roleContext !== null || v.capabilityContext !== null || v.correlationId !== null)) return invalid()
   if (v.reasonStatus === 'RecordedControlledCode' || v.reasonStatus === 'RecordedProtected') {
     const command = summary.find(x => x.field === 'CommandName')?.after
     const reason = summary.find(x => x.field === 'TechnicalReasonCode')?.after
     const scope = summary.find(x => x.field === 'ScopeKind')?.after
     if (!command || !reason || operationReasons.get(command) !== reason || !scope || scope === 'Unresolved' ||
-      v.actorType !== 'User' || !isGuid(v.actorReference) || !isGuid(v.resourceId) || !v.roleContext ||
-      !v.capabilityContext || !v.correlationId || v.metadataStatus !== 'Recorded' ||
+      v.actorType !== 'User' || !isGuid(v.resourceId) || (!withheld && (!isGuid(v.actorReference) || !v.roleContext || !v.capabilityContext || !v.correlationId)) || v.metadataStatus !== 'Recorded' ||
       (scope === 'Vessel' ? !isGuid(v.vesselId) : v.vesselId !== null)) return invalid()
   }
   if (v.reasonStatus === 'SystemOperation' && v.actorType !== 'System') return invalid()
@@ -199,4 +245,48 @@ export const auditDetail = async (id: string, signal: AbortSignal) => {
   const row = decodeAuditRecord(await request<unknown>(`audit/${id}`, signal))
   if (row.id !== id) return invalid()
   return row
+}
+/**
+ * UAT5: in-app route of the record an audit row is about (same routes as the notice bell, InboxNotices.cs). The module page
+ * still authorizes the reader; null when the row has no record page. A route never carries more than the row's own ids.
+ */
+export function auditRecordHref(row: Pick<AuditRecord, 'entityType' | 'resourceId' | 'vesselId' | 'changeSummary'>): string | null {
+  const r = row.resourceId && isGuid(row.resourceId) ? row.resourceId : null
+  const v = row.vesselId && isGuid(row.vesselId) ? row.vesselId : null
+  const q = (base: string, params: Record<string, string | null>) => {
+    const s = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => !!e[1])).toString()
+    return s ? `${base}?${s}` : base
+  }
+  switch (row.entityType) {
+    case 'WorkPermit': case 'WorkPermitEvent': case 'WorkPermitIsolation': case 'WorkPermitGasReading':
+      return q('/app/ptw-center', { vessel: v, permit: r })
+    case 'SimopsReview': case 'SimopsReviewEvent': return q('/app/ptw-center', { vessel: v })
+    case 'RiskAssessment': case 'RiskAssessmentRevision': case 'RiskAssessmentDecision': case 'RiskAssessmentAcknowledgement': case 'RiskPeriodicReview':
+      return v ? q(`/app/risk-assessment/${v}`, { id: r }) : '/app/risk-assessment'
+    case 'RiskTemplate': case 'RiskTemplateRevision': case 'RiskTemplateDecision': return q('/app/risk-template-library', { id: r })
+    case 'RiskTemplateSuggestion': case 'RiskMethod': return '/app/risk-template-library'
+    case 'SafetyEvent': case 'SafetyEventRevision': case 'SafetyEventTriage': case 'SafetyInvestigation': case 'SafetyInvestigationRevision': case 'SafetyInvestigationDecision':
+      return q('/app/safety-events', { vessel: v, event: r })
+    case 'MocRecord': case 'MocRevision': case 'MocDecision': case 'MocVessel': case 'MocImpactAssessment': case 'MocStep':
+      return v ? q(`/app/management-of-change/${v}`, { id: r }) : '/app/management-of-change'
+    case 'WorkOrder': case 'WorkOrderRevision': case 'WorkOrderExecution': case 'WorkOrderExecutionRevision':
+      return v ? `/app/work-order-center/${v}` : '/app/work-order-center'
+    case 'TugReadinessDecision': return q('/app/tug-readiness', { vessel: v })
+    case 'IdeaRecord': case 'IdeaEvent': case 'IdeaEvaluation': return q('/app/idea-inbox', { id: r })
+    case 'ReportDefinition': case 'ReportSchedule': case 'ReportRun': return '/app/saved-reports'
+    case 'TenantDefinition': {
+      let kind: string | null | undefined
+      try { kind = changes(row.changeSummary, row.entityType).find(c => c.field === 'Kind')?.after } catch { kind = null }
+      return kind === 'FIELD_SET' ? '/app/dynamic-fields' : '/app/system-lookups'
+    }
+    case 'Person': case 'PersonFieldRevision': return r ? `/app/people-workspace/${r}` : '/app/people-workspace'
+    case 'Employment': return r ? `/app/people-workspace/employment/${r}` : '/app/people-workspace'
+    case 'HrLeaveRequest': return r ? `/app/people-workspace/leave/${r}` : '/app/people-workspace/leave'
+    case 'HrContract': return r ? `/app/people-workspace/contracts/${r}` : '/app/people-workspace/contracts'
+    case 'HrShiftRoster': case 'HrShiftTemplate': return '/app/people-workspace/shifts'
+    case 'HrExitPlan': case 'HrPlacement': case 'HrAssignment': case 'HrLeaveBalanceEntry': case 'HrAbsence': case 'HrTransfer': case 'HrDepartment': case 'HrRuleSet':
+      return '/app/people-workspace'
+    case 'Defect': case 'DefectRevision': case 'DefectLifecycle': case 'DefectLifecycleRecord': return v ? `/app/defects/${v}` : '/app/defects'
+    default: return null
+  }
 }

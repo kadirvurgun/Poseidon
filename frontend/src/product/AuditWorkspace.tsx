@@ -8,7 +8,7 @@ import { ExternalLink, Filter, RotateCcw, X } from 'lucide-react';
 import './audit-enterprise.css';
 import { useEffect, useState } from 'react';
 import { ApiError } from './api';
-import { auditDetail, auditEntityCodes, auditPage, auditTypes, changes } from './audit-api';
+import { auditDetail, auditEntityCodes, auditPage, auditRecordHref, auditTypes, changes } from './audit-api';
 import type { AuditPage, AuditRecord } from './audit-api';
 type Load<T> = {
     state: 'loading';
@@ -42,7 +42,7 @@ function reasonText(row: AuditRecord, en: boolean) {
     if (row.reasonStatus === 'RecordedProtected')
         return localizedText(en, "pairs.m_4ad59cfbaa13bf64");
     if (row.reasonStatus === 'RecordedControlledCode') {
-        const value = changes(row.changeSummary).find(x => x.field === 'TechnicalReasonCode')?.after;
+        const value = changes(row.changeSummary, row.entityType).find(x => x.field === 'TechnicalReasonCode')?.after;
         return value && reasons[value] ? localizedTuple(reasons[value], en, 1) : localizedText(en, "pairs.m_7c5301f9e1891eed");
     }
     return localizedText(en, "pairs.m_7c5301f9e1891eed");
@@ -53,7 +53,7 @@ export function auditEntityLabel(code: string, language: AppLocale) {
     return copy(language, `entity_${Object.values(auditEntityCodes).includes(code) ? code : 'unknown'}`);
 }
 export function auditActorLabel(display: string, language: AppLocale) {
-    return copy(language, `actor_${['System', 'CurrentUser', 'TenantUser'].includes(display) ? display : 'UnknownUser'}`);
+    return copy(language, `actor_${['System', 'CurrentUser', 'TenantUser', 'Withheld'].includes(display) ? display : 'UnknownUser'}`);
 }
 /** dd.MM.yyyy HH:mm in Europe/Istanbul (TSİ), independent of the browser zone and locale ordering. */
 export function auditLocalTime(iso: string, language: AppLocale) {
@@ -145,7 +145,8 @@ export function AuditWorkspace({ language, selected, query = '', allowed, onNavi
       <div><dt>{localizedText(en, "pairs.m_07af3649fbc3d286")}</dt><dd>{detail.data.metadataStatus === 'Recorded' ? (localizedText(en, "pairs.m_79bfb63c6d5d8a16")) : (localizedText(en, "pairs.m_cc15d45c5d8bffe2"))}</dd></div>
       <div><dt>{localizedText(en, "pairs.m_565c33d809d6fb66")}</dt><dd>{detail.data.beforeVersion ?? '—'} → {detail.data.afterVersion ?? (localizedText(en, "pairs.m_cd6839b0e3657d73"))}</dd></div>
       <div><dt>{localizedText(en, "pairs.m_ee30ffc3e05c06ea")}</dt><dd>{detail.data.correlationId ?? '—'}</dd></div>
-    </dl>{detail.data.changeSummary === null ? <p>{localizedText(en, "pairs.m_b9974a091846907a")}</p> : <ul>{changes(detail.data.changeSummary).map(c => <li key={c.field}>{c.field}: {c.evidence === 'Allowlisted' ? `${c.before ?? '—'} → ${c.after ?? '—'}` : c.evidence === 'RevisionReference' ? `${detail.data.beforeRevision ?? '—'} → ${detail.data.afterRevision ?? '—'}` : (localizedText(en, "pairs.m_33bdc1f5e4a999af"))}</li>)}</ul>}
+    </dl>{detail.data.changeSummary === null ? <p>{localizedText(en, "pairs.m_b9974a091846907a")}</p> : <ul>{changes(detail.data.changeSummary, detail.data.entityType).map(c => <li key={c.field}>{c.field}: {c.evidence === 'Allowlisted' ? `${c.before ?? '—'} → ${c.after ?? '—'}` : c.evidence === 'RevisionReference' ? `${detail.data.beforeRevision ?? '—'} → ${detail.data.afterRevision ?? '—'}` : (localizedText(en, "pairs.m_33bdc1f5e4a999af"))}</li>)}</ul>}
+      {(() => { const record = auditRecordHref(detail.data); return record && <EnterpriseActions align="start"><Button variant="outline" asChild><a href={record} data-action="open-record"><ExternalLink aria-hidden="true"/>{copy(language, 'openRecord')}</a></Button></EnterpriseActions>; })()}
       {detail.data.revisionHref && ['TugJob', 'TugJobRevision'].includes(detail.data.entityType) && <TugAuditRevision key={detail.data.id} auditId={detail.data.id} language={language}/>}
       {detail.data.revisionHref ? <EnterpriseActions align="start"><Button variant="outline" asChild><a href={detail.data.revisionHref}><ExternalLink aria-hidden="true"/>{localizedText(en, "pairs.m_1a815f2af28b7c6f")}</a></Button></EnterpriseActions> : <p>{localizedText(en, "pairs.m_a3908938204d6f10")}</p>}
     </section>}

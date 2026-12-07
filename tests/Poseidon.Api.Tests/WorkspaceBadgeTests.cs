@@ -29,6 +29,47 @@ public sealed class WorkspaceBadgePolicyTests
     }
 
     [Fact]
+    public void Approval_and_safety_badges_need_the_decision_or_triage_right_and_a_granted_destination()
+    {
+        // A reader without any decision right gets no approval badge, a reader without triage no safety badge.
+        var reader = Actor("hse.safety_event.read", "hse.risk.read", "hse.ptw.read", "hse.moc.read");
+        Assert.DoesNotContain(WorkspaceBadgeEndpoints.ApprovalKey, WorkspaceBadgeEndpoints.Keys(reader));
+        Assert.DoesNotContain(WorkspaceBadgeEndpoints.SafetyKey, WorkspaceBadgeEndpoints.Keys(reader));
+        var triager = Actor("hse.safety_event.read", "hse.safety_event.triage");
+        Assert.Contains(WorkspaceBadgeEndpoints.SafetyKey, WorkspaceBadgeEndpoints.Keys(triager));
+        // A write-attributed approver gets the approval badge only where the decision centre is in the same caller's menu.
+        var approver = new TrustedActor(Guid.NewGuid(), Guid.NewGuid(), ["directory.read", "hse.ptw.read", "hse.ptw.approve", "hse.risk.read"], false, false, [new(Guid.NewGuid())]) { RoleContext = Guid.NewGuid().ToString() };
+        Assert.Equal(WorkspaceEndpoints.Destinations(approver).Any(d => d.Key == WorkspaceBadgeEndpoints.ApprovalKey),
+            WorkspaceBadgeEndpoints.Keys(approver).Contains(WorkspaceBadgeEndpoints.ApprovalKey));
+        foreach (var actor in new[] { reader, triager, approver })
+            Assert.All(WorkspaceBadgeEndpoints.Keys(actor), key => Assert.Contains(WorkspaceEndpoints.Destinations(actor), d => d.Key == key));
+    }
+
+    [Fact]
+    public void Role_landing_is_a_granted_role_view_of_the_callers_bundle_or_none()
+    {
+        TrustedActor WithRoles(string[] permissions, params string[] codes) =>
+            new(Guid.NewGuid(), Guid.NewGuid(), ["directory.read", .. permissions], true, false, []) { RoleContext = string.Join(',', codes.Select(c => MembershipRoleBundles.Find(c)!.RoleId)) };
+        // Every mapped landing key is a menu v2 role view or a real destination key.
+        Assert.All(WorkspaceEndpoints.RoleLandings.Keys, code => Assert.Contains(code, MembershipRoleBundles.Codes));
+        var none = new TrustedActor(Guid.NewGuid(), Guid.NewGuid(), ["directory.read"], true, false, []);
+        Assert.Null(WorkspaceEndpoints.Landing(none, WorkspaceEndpoints.Destinations(none)));
+        var tug = WithRoles(["mode.tug", "tug.read"], "tug-master");
+        Assert.Equal("tug-job-board", WorkspaceEndpoints.Landing(tug, WorkspaceEndpoints.Destinations(tug)));
+        // A role view the caller's projection does not grant is never offered.
+        var ungranted = WithRoles([], "tug-master");
+        Assert.Null(WorkspaceEndpoints.Landing(ungranted, WorkspaceEndpoints.Destinations(ungranted)));
+        foreach (var code in MembershipRoleBundles.Codes)
+        {
+            var bundle = MembershipRoleBundles.Find(code)!;
+            var actor = WithRoles(bundle.Permissions, code);
+            var destinations = WorkspaceEndpoints.Destinations(actor);
+            var landing = WorkspaceEndpoints.Landing(actor, destinations);
+            Assert.True(landing == null || destinations.Any(d => d.Key == landing), code);
+        }
+    }
+
+    [Fact]
     public async Task A_failed_source_is_unknown_never_zero_and_counts_are_capped()
     {
         var ct = TestContext.Current.CancellationToken;

@@ -11,7 +11,8 @@ public sealed record AuditRecordDto(Guid Id, DateTimeOffset OccurredAt, string? 
     string? ChangeSummary, uint? BeforeVersion, uint? AfterVersion, long? BeforeRevision, long? AfterRevision, string? ReasonStatus,
     string? CorrelationId, string MetadataStatus, string? RevisionHref,
     // U-15 (PO UAT 05.12.2026): stable codes the screen maps to localized labels. No persisted person name exists for an
-    // account yet, so the actor is described by a closed kind instead of a raw id: System, CurrentUser, TenantUser, UnknownUser.
+    // account yet, so the actor is described by a closed kind instead of a raw id: System, CurrentUser, TenantUser, UnknownUser,
+    // or Withheld (UAT5: a safety-event reporter or an anonymous idea sender; actor, role, capability and correlation are null).
     string EntityCode = "unknown", string ActorDisplay = "UnknownUser");
 public sealed record TugAuditRevisionDto(Guid JobId, long Revision, string JobNumber, string SourceVersion, DateTimeOffset SavedAt, string Provenance,
     DateTimeOffset? RequestedStart, DateTimeOffset? RequestedEnd, string? RequiredBollardPull, int? RequiredTugCount, string? JobType, string? Priority, Guid? OwnerRoleReference);
@@ -22,15 +23,38 @@ public sealed record AuditPageDto(AuditRecordDto[] Items, int Total, int Limit, 
 public static class AuditHistoryEndpoints
 {
     // UAT2 T37 (07.12.2026): defect lifecycle steps, review decisions and returns, and confidential identity reads were already
-    // written by the audited SaveChanges path (AuditMetadata closed projections) but never offered here. Only rows whose actor
-    // is a reviewing team member are added: the reporter's own safety-event rows (SafetyEvent, its revisions, identity
-    // vault and follow-up messages) stay out, so the feed cannot name a confidential reporter.
+    // written by the audited SaveChanges path (AuditMetadata closed projections) but never offered here.
+    // UAT5 (B-02, UAT-SEC-05, 07.12.2026): work permits and SIMOPS reviews, risk assessments/templates/methods, the safety event
+    // itself, MOC, work orders, tug readiness decisions, ideas, saved reports, tenant definitions and the core HR records are
+    // added. Each family needs its module's own read right and the module's own record scope; the reporter of a safety event
+    // and the sender of an anonymous idea are never named (actor, role, capability and correlation are withheld for those rows).
+    // Identity vault rows, reporter follow-up messages and HR state-change rows (whose subject kind is not on the audit row)
+    // stay out.
     private static readonly string[] DefectTypes = [nameof(Defect), nameof(DefectRevision), nameof(DefectLifecycle), nameof(DefectLifecycleRecord)];
     private static readonly string[] SafetyReviewTypes = [nameof(SafetyEventTriage), nameof(SafetyInvestigation), nameof(SafetyInvestigationRevision), nameof(SafetyInvestigationDecision)];
     private static readonly string[] WorkflowTypes = [nameof(WorkflowTask), nameof(WorkflowInstanceEvent), nameof(WorkflowDefinitionDecision), nameof(WorkflowSettingDecision)];
-    private static readonly string[] Types = [nameof(Tenant), nameof(Company), nameof(Vessel), nameof(VesselProfile),
+    private static readonly string[] PermitTypes = [nameof(WorkPermit), nameof(WorkPermitEvent), nameof(WorkPermitIsolation), nameof(WorkPermitGasReading), nameof(SimopsReview), nameof(SimopsReviewEvent)];
+    private static readonly string[] RiskTypes = [nameof(RiskAssessment), nameof(RiskAssessmentRevision), nameof(RiskAssessmentDecision), nameof(RiskAssessmentAcknowledgement), nameof(RiskPeriodicReview)];
+    private static readonly string[] RiskTemplateTypes = [nameof(RiskTemplate), nameof(RiskTemplateRevision), nameof(RiskTemplateDecision), nameof(RiskTemplateSuggestion)];
+    internal static readonly string[] SafetyEventTypes = [nameof(SafetyEvent), nameof(SafetyEventRevision)];
+    private static readonly string[] MocTypes = [nameof(MocRecord), nameof(MocRevision), nameof(MocDecision), nameof(MocVessel), nameof(MocImpactAssessment), nameof(MocStep)];
+    private static readonly string[] WorkOrderTypes = [nameof(WorkOrder), nameof(WorkOrderRevision), nameof(WorkOrderExecution), nameof(WorkOrderExecutionRevision)];
+    internal static readonly string[] IdeaTypes = [nameof(IdeaRecord), nameof(IdeaEvent), nameof(IdeaEvaluation)];
+    private static readonly string[] ReportTypes = [nameof(ReportDefinition), nameof(ReportSchedule), nameof(ReportRun)];
+    // HR rows are tenant-person data: each type needs its own HR read right with tenant-wide scope (HrEndpoints.Allowed).
+    internal static readonly IReadOnlyDictionary<string, string> HrTypes = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [nameof(Person)] = "hr.person.read", [nameof(PersonFieldRevision)] = "hr.person.read", [nameof(Employment)] = "hr.employment.read",
+        [nameof(HrExitPlan)] = "hr.employment.read", [nameof(HrPlacement)] = "hr.employment.read", [nameof(HrAssignment)] = "hr.assignment.read",
+        [nameof(HrLeaveRequest)] = "hr.leave.read", [nameof(HrLeaveBalanceEntry)] = "hr.leave.read", [nameof(HrAbsence)] = "hr.absence.read",
+        [nameof(HrContract)] = "hr.contract.read", [nameof(HrTransfer)] = "hr.transfer.read", [nameof(HrDepartment)] = "hr.organization.read",
+        [nameof(HrRuleSet)] = "hr.rule.read", [nameof(HrShiftTemplate)] = "hr.shift.template.read", [nameof(HrShiftRoster)] = "hr.shift.roster.read",
+    };
+    internal static readonly string[] Types = [nameof(Tenant), nameof(Company), nameof(Vessel), nameof(VesselProfile),
         nameof(TugJob), nameof(TugJobRevision), nameof(TugAssignment), nameof(TugDraftPlan), nameof(TugDraftPlanRevision), nameof(TugDraftPlanTug), nameof(TugProfile), nameof(RegulatoryDraft), nameof(RegulatoryDraftRevision), nameof(RegisterDraft), nameof(RegisterRevision), nameof(FileStage), nameof(StoredFile),
-        .. DefectTypes, .. SafetyReviewTypes, nameof(SafetyEventIdentityAccess), .. WorkflowTypes, nameof(IntegrationDefinitionDecision)];
+        .. DefectTypes, .. SafetyReviewTypes, nameof(SafetyEventIdentityAccess), .. WorkflowTypes, nameof(IntegrationDefinitionDecision),
+        .. PermitTypes, .. RiskTypes, .. RiskTemplateTypes, nameof(RiskMethod), .. SafetyEventTypes, .. MocTypes, .. WorkOrderTypes, nameof(TugReadinessDecision),
+        .. IdeaTypes, .. ReportTypes, nameof(TenantDefinition), .. HrTypes.Keys];
     public static void MapAuditHistory(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/v1/audit").RequireAuthorization("AuditRead");
@@ -40,7 +64,7 @@ public static class AuditHistoryEndpoints
     }
 
     private static TrustedActor Actor(HttpContext h) => h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User)!;
-    private static IQueryable<AuditEvent> Scoped(PoseidonDbContext db, TrustedActor actor)
+    private static async Task<IQueryable<AuditEvent>> Scoped(PoseidonDbContext db, TrustedActor actor, CancellationToken ct)
     {
         // Tenant filter is explicit as well as in EF. Apply every restriction before count, paging or detail.
         var rows = db.AuditEvents.AsNoTracking().Where(x => x.TenantId == actor.TenantId && Types.Contains(x.EntityType));
@@ -61,7 +85,43 @@ public static class AuditHistoryEndpoints
         if (!actor.Permissions.Contains("hse.safety_event.identity.read")) rows = rows.Where(x => x.EntityType != nameof(SafetyEventIdentityAccess));
         if (!actor.Permissions.Contains("workflow.read")) rows = rows.Where(x => !WorkflowTypes.Contains(x.EntityType));
         if (!actor.Permissions.Contains("integration.connector.read")) rows = rows.Where(x => x.EntityType != nameof(IntegrationDefinitionDecision));
-        if (!actor.CanReadTug) rows = rows.Where(x => x.EntityType != nameof(TugJob) && x.EntityType != nameof(TugJobRevision) && x.EntityType != nameof(TugAssignment) && x.EntityType != nameof(TugDraftPlan) && x.EntityType != nameof(TugDraftPlanRevision) && x.EntityType != nameof(TugDraftPlanTug));
+        if (!actor.CanReadTug) rows = rows.Where(x => x.EntityType != nameof(TugJob) && x.EntityType != nameof(TugJobRevision) && x.EntityType != nameof(TugAssignment) && x.EntityType != nameof(TugDraftPlan) && x.EntityType != nameof(TugDraftPlanRevision) && x.EntityType != nameof(TugDraftPlanTug) && x.EntityType != nameof(TugReadinessDecision));
+        // UAT5: the same read predicates as the module endpoints (PermitToWork, Risk, RiskTemplate, Moc, WorkOrder, Idea, ReportDesign, TenantDefinition, Hr).
+        if (!PermitToWorkEndpoints.CanRead(actor)) rows = rows.Where(x => !PermitTypes.Contains(x.EntityType));
+        if (!RiskAssessmentEndpoints.CanRead(actor)) rows = rows.Where(x => !RiskTypes.Contains(x.EntityType));
+        if (!RiskTemplateEndpoints.CanRead(actor)) rows = rows.Where(x => !RiskTemplateTypes.Contains(x.EntityType));
+        if (!RiskTemplateEndpoints.CanReadMethods(actor)) rows = rows.Where(x => x.EntityType != nameof(RiskMethod));
+        if (!MocEndpoints.CanRead(actor)) rows = rows.Where(x => !MocTypes.Contains(x.EntityType));
+        if (!WorkOrderEndpoints.CanRead(actor)) rows = rows.Where(x => !WorkOrderTypes.Contains(x.EntityType));
+        if (!TenantDefinitionEndpoints.CanRead(actor)) rows = rows.Where(x => x.EntityType != nameof(TenantDefinition));
+        // A safety event is read by a safety reader only once it left the reporter's draft (SafetyEventReader.Visible).
+        if (!SafetyEventAccess.Reader(actor)) rows = rows.Where(x => !SafetyEventTypes.Contains(x.EntityType));
+        else
+        {
+            var events = db.SafetyEvents.AsNoTracking().Where(e => e.State != SafetyEventPolicy.Draft && e.State != SafetyEventPolicy.Withdrawn).Select(e => e.Id);
+            rows = rows.Where(x => !SafetyEventTypes.Contains(x.EntityType) || x.ResourceId != null && events.Contains(x.ResourceId.Value));
+        }
+        // Ideas: only those the module shows the reader (own ideas; every sent idea of the reader's companies for an evaluator).
+        if (!IdeaEndpoints.CanRead(actor)) rows = rows.Where(x => !IdeaTypes.Contains(x.EntityType));
+        else
+        {
+            var ideas = IdeaEndpoints.Visible(db, actor).AsNoTracking().Select(r => r.Id);
+            rows = rows.Where(x => !IdeaTypes.Contains(x.EntityType) || x.ResourceId != null && ideas.Contains(x.ResourceId.Value));
+        }
+        // Saved reports: only definitions the reader owns or that are shared with one of the reader's roles (ReportDesignEndpoints.Visible).
+        Guid[] reports = [];
+        if (ReportDesignEndpoints.CanUse(actor))
+            reports = (await db.ReportDefinitions.AsNoTracking().Where(d => d.OwnerId == actor.Id || d.State == ReportDesignPolicy.Active && d.SharedRolesJson != "[]")
+                .Take(500).ToArrayAsync(ct)).Where(d => ReportDesignEndpoints.Visible(actor, d)).Select(d => d.Id).ToArray();
+        rows = rows.Where(x => !ReportTypes.Contains(x.EntityType) || x.ResourceId != null && reports.Contains(x.ResourceId.Value));
+        // HR: each record type needs its own HR read right with tenant-wide scope; an assignment on a vessel also needs that vessel in scope.
+        var hidden = HrTypes.Where(t => !HrEndpoints.Allowed(actor, t.Value)).Select(t => t.Key).ToArray();
+        if (hidden.Length > 0) rows = rows.Where(x => !hidden.Contains(x.EntityType));
+        if (!hidden.Contains(nameof(HrAssignment)))
+        {
+            var assignments = db.HrAssignments.AsNoTracking().Where(a => a.VesselId == null || modeIds.Contains(a.VesselId.Value)).Select(a => a.Id);
+            rows = rows.Where(x => x.EntityType != nameof(HrAssignment) || x.ResourceId != null && assignments.Contains(x.ResourceId.Value));
+        }
         return rows;
     }
 
@@ -78,12 +138,35 @@ public static class AuditHistoryEndpoints
         [nameof(SafetyInvestigationDecision)] = "safety_investigation_decision", [nameof(SafetyEventIdentityAccess)] = "safety_identity_access",
         [nameof(WorkflowTask)] = "workflow_task", [nameof(WorkflowInstanceEvent)] = "workflow_event", [nameof(WorkflowDefinitionDecision)] = "workflow_definition_decision",
         [nameof(WorkflowSettingDecision)] = "workflow_setting_decision", [nameof(IntegrationDefinitionDecision)] = "integration_definition_decision",
+        // UAT5 (B-02).
+        [nameof(WorkPermit)] = "work_permit", [nameof(WorkPermitEvent)] = "work_permit_event", [nameof(WorkPermitIsolation)] = "work_permit_isolation",
+        [nameof(WorkPermitGasReading)] = "work_permit_gas_reading", [nameof(SimopsReview)] = "simops_review", [nameof(SimopsReviewEvent)] = "simops_review_event",
+        [nameof(RiskAssessment)] = "risk_assessment", [nameof(RiskAssessmentRevision)] = "risk_assessment_revision", [nameof(RiskAssessmentDecision)] = "risk_assessment_decision",
+        [nameof(RiskAssessmentAcknowledgement)] = "risk_assessment_acknowledgement", [nameof(RiskPeriodicReview)] = "risk_periodic_review",
+        [nameof(RiskTemplate)] = "risk_template", [nameof(RiskTemplateRevision)] = "risk_template_revision", [nameof(RiskTemplateDecision)] = "risk_template_decision",
+        [nameof(RiskTemplateSuggestion)] = "risk_template_suggestion", [nameof(RiskMethod)] = "risk_method",
+        [nameof(SafetyEvent)] = "safety_event", [nameof(SafetyEventRevision)] = "safety_event_revision",
+        [nameof(MocRecord)] = "moc", [nameof(MocRevision)] = "moc_revision", [nameof(MocDecision)] = "moc_decision", [nameof(MocVessel)] = "moc_vessel",
+        [nameof(MocImpactAssessment)] = "moc_impact", [nameof(MocStep)] = "moc_step",
+        [nameof(WorkOrder)] = "work_order", [nameof(WorkOrderRevision)] = "work_order_revision", [nameof(WorkOrderExecution)] = "work_order_execution",
+        [nameof(WorkOrderExecutionRevision)] = "work_order_execution_revision", [nameof(TugReadinessDecision)] = "tug_readiness_decision",
+        [nameof(IdeaRecord)] = "idea", [nameof(IdeaEvent)] = "idea_event", [nameof(IdeaEvaluation)] = "idea_evaluation",
+        [nameof(ReportDefinition)] = "saved_report", [nameof(ReportSchedule)] = "report_schedule", [nameof(ReportRun)] = "report_run",
+        [nameof(TenantDefinition)] = "tenant_definition",
+        [nameof(Person)] = "hr_person", [nameof(PersonFieldRevision)] = "hr_person_revision", [nameof(Employment)] = "hr_employment",
+        [nameof(HrExitPlan)] = "hr_exit_plan", [nameof(HrPlacement)] = "hr_placement", [nameof(HrAssignment)] = "hr_assignment",
+        [nameof(HrLeaveRequest)] = "hr_leave_request", [nameof(HrLeaveBalanceEntry)] = "hr_leave_balance", [nameof(HrAbsence)] = "hr_absence",
+        [nameof(HrContract)] = "hr_contract", [nameof(HrTransfer)] = "hr_transfer", [nameof(HrDepartment)] = "hr_department",
+        [nameof(HrRuleSet)] = "hr_rule_set", [nameof(HrShiftTemplate)] = "hr_shift_template", [nameof(HrShiftRoster)] = "hr_shift_roster",
     };
+    // A reporter of a safety event and the sender of an anonymous idea are never named in the feed: the actor, its role and
+    // capability context and the correlation (which could tie the row to the reporter's other rows) are withheld.
+    internal const string Withheld = "Withheld";
     internal static string ActorDisplay(AuditEvent e, Guid requester, IReadOnlySet<Guid> tenantAccounts) =>
         e.ActorType == "System" || e.ActorId.StartsWith("system:", StringComparison.Ordinal) ? "System" :
         !Guid.TryParse(e.ActorId, out var id) ? "UnknownUser" : id == requester ? "CurrentUser" : tenantAccounts.Contains(id) ? "TenantUser" : "UnknownUser";
 
-    private static AuditRecordDto Dto(AuditEvent e, uint? afterVersion, string actorDisplay) => new(e.Id, e.OccurredAt,
+    private static AuditRecordDto Dto(AuditEvent e, uint? afterVersion, string actorDisplay) => actorDisplay == Withheld ? Withhold(e, afterVersion) : new(e.Id, e.OccurredAt,
         Guid.TryParse(e.ActorId, out var actor) ? actor.ToString() : e.ActorId == "system:seed-import" ? e.ActorId : null,
         e.ActorType is "User" or "System" ? e.ActorType : "Unavailable", e.Action, e.EntityType,
         e.ResourceId, e.VesselId, e.CapabilityContext, e.RoleContext, e.ChangeSummary, e.BeforeVersion, afterVersion, e.BeforeRevision, e.AfterRevision, e.ReasonStatus,
@@ -92,6 +175,17 @@ public static class AuditHistoryEndpoints
         e.AfterRevision is > 0 && e.ResourceId != null && (e.EntityType is nameof(RegulatoryDraft) or nameof(RegulatoryDraftRevision) or nameof(RegisterDraft) or nameof(RegisterRevision) or nameof(TugJob) or nameof(TugJobRevision))
             ? $"/api/v1/audit/{e.Id}/revision" : null,
         EntityCodes.GetValueOrDefault(e.EntityType, "unknown"), actorDisplay);
+
+    private static AuditRecordDto Withhold(AuditEvent e, uint? afterVersion) => new(e.Id, e.OccurredAt, null,
+        e.ActorType is "User" or "System" ? e.ActorType : "Unavailable", e.Action, e.EntityType, e.ResourceId, e.VesselId, null, null, e.ChangeSummary,
+        e.BeforeVersion, afterVersion, e.BeforeRevision, e.AfterRevision, e.ReasonStatus, null,
+        e.Source == null ? "HistoricalMetadataUnavailable" : e.CapabilityContext == null ? "CapabilityContextUnavailable" : "Recorded", null,
+        EntityCodes.GetValueOrDefault(e.EntityType, "unknown"), Withheld);
+
+    /// <summary>Whether the actor of a row must be withheld: a safety event's own rows, and the rows of an anonymous idea, unless the reader is that actor.</summary>
+    internal static bool WithholdActor(AuditEvent e, Guid requester, IReadOnlySet<Guid> anonymousIdeas) =>
+        !(Guid.TryParse(e.ActorId, out var id) && id == requester) && e.ActorType != "System" &&
+        (SafetyEventTypes.Contains(e.EntityType) || e.EntityType is nameof(IdeaRecord) or nameof(IdeaEvent) && e.ResourceId is { } idea && anonymousIdeas.Contains(idea));
 
     private static async Task<AuditRecordDto[]> Project(PoseidonDbContext db, TrustedActor requester, AuditEvent[] authorized, CancellationToken ct)
     {
@@ -102,8 +196,11 @@ public static class AuditHistoryEndpoints
             x.ResourceId != null && resources.Contains(x.ResourceId.Value) && correlations.Contains(x.CorrelationId) && x.AfterVersion != null).ToArrayAsync(ct);
         var actorIds = authorized.Select(x => Guid.TryParse(x.ActorId, out var id) ? id : Guid.Empty).Where(x => x != Guid.Empty).Distinct().ToArray();
         var accounts = (await db.UserAccounts.AsNoTracking().Where(a => a.TenantId == requester.TenantId && actorIds.Contains(a.Id)).Select(a => a.Id).ToArrayAsync(ct)).ToHashSet();
+        var ideaIds = authorized.Where(x => x.EntityType is nameof(IdeaRecord) or nameof(IdeaEvent) && x.ResourceId != null).Select(x => x.ResourceId!.Value).Distinct().ToArray();
+        var anonymous = ideaIds.Length == 0 ? new HashSet<Guid>() :
+            (await db.Ideas.AsNoTracking().Where(i => ideaIds.Contains(i.Id) && i.Anonymous).Select(i => i.Id).ToArrayAsync(ct)).ToHashSet();
         return authorized.Select(e => Dto(e, receipts.FirstOrDefault(r => r.TenantId == e.TenantId && r.ResourceId == e.ResourceId && r.CorrelationId == e.CorrelationId)?.AfterVersion,
-            ActorDisplay(e, requester.Id, accounts))).ToArray();
+            WithholdActor(e, requester.Id, anonymous) ? Withheld : ActorDisplay(e, requester.Id, accounts))).ToArray();
     }
 
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db, SecurityAudit audit)
@@ -114,7 +211,7 @@ public static class AuditHistoryEndpoints
         if (q.Any(x => !keys.Contains(x.Key) || x.Value.Count != 1 || x.Value[0]?.Length > 256)) return await Invalid();
         var take = 25;
         if (q.ContainsKey("limit") && (!int.TryParse(q["limit"], NumberStyles.None, CultureInfo.InvariantCulture, out take) || take is < 1 or > 100)) return await Invalid();
-        var rows = Scoped(db, Actor(h));
+        var rows = await Scoped(db, Actor(h), h.RequestAborted);
         foreach (var key in new[] { "vesselId", "resourceId" })
         {
             if (!q.ContainsKey(key)) continue;
@@ -159,7 +256,7 @@ public static class AuditHistoryEndpoints
             await audit.WriteAsync(h, "AuditDetail", "Invalid");
             return Results.BadRequest(new { code = "invalid_audit_query" });
         }
-        var row = await Scoped(db, Actor(h)).SingleOrDefaultAsync(x => x.Id == id, h.RequestAborted);
+        var row = await (await Scoped(db, Actor(h), h.RequestAborted)).SingleOrDefaultAsync(x => x.Id == id, h.RequestAborted);
         var projection = row == null ? null : (await Project(db, Actor(h), [row], h.RequestAborted))[0];
         await audit.WriteAsync(h, "AuditDetail", row == null ? "NotFound" : "Success");
         return projection == null ? Results.NotFound() : Results.Ok(projection);
@@ -171,7 +268,7 @@ public static class AuditHistoryEndpoints
             await audit.WriteAsync(h, "AuditRevision", "Invalid");
             return Results.BadRequest(new { code = "invalid_audit_query" });
         }
-        var row = await Scoped(db, Actor(h)).SingleOrDefaultAsync(x => x.Id == id, h.RequestAborted);
+        var row = await (await Scoped(db, Actor(h), h.RequestAborted)).SingleOrDefaultAsync(x => x.Id == id, h.RequestAborted);
         // Only exact, committed immutable revisions. Historical gaps produce 404, never an invented snapshot.
         AuditEvidenceDto? evidence = null;
         if (row != null && row.AfterRevision is > 0 && row.ResourceId != null) {
