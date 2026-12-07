@@ -47670,6 +47670,29 @@
   },
   "components": {
     "schemas": {
+      "AccountPersonLabelDto": {
+        "required": [
+          "accountId",
+          "displayName",
+          "nameState"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameState": {
+            "type": "string"
+          }
+        }
+      },
       "ApplicabilityOverrideCommand": {
         "required": [
           "evaluationId",
@@ -85736,6 +85759,15 @@
             "items": {
               "$ref": "#/components/schemas/GrantRevisionDto"
             }
+          },
+          "people": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AccountPersonLabelDto"
+            }
           }
         }
       },
@@ -85881,6 +85913,16 @@
               "null",
               "string"
             ]
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameState": {
+            "type": "string",
+            "default": "Unavailable"
           }
         }
       },

@@ -14999,6 +14999,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AccountPersonLabelDto: {
+            /** Format: uuid */
+            accountId: string;
+            displayName: null | string;
+            nameState: string;
+        };
         ApplicabilityOverrideCommand: {
             /** Format: uuid */
             evaluationId: string;
@@ -24517,6 +24523,7 @@ export interface components {
             editable: boolean;
             editBlockedReason: null | string;
             history: components["schemas"]["GrantRevisionDto"][];
+            people?: null | components["schemas"]["AccountPersonLabelDto"][];
         };
         MembershipAccessPageDto: {
             items: components["schemas"]["MembershipAccessSummaryDto"][];
@@ -24560,6 +24567,9 @@ export interface components {
             /** @default false */
             invitationSubjectExpected: boolean;
             invitationDeliveryState?: null | string;
+            displayName?: null | string;
+            /** @default Unavailable */
+            nameState: string;
         };
         MembershipCatalogDto: {
             bundles: components["schemas"]["RoleBundleDto"][];

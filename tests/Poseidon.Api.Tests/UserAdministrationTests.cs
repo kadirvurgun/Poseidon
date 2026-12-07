@@ -384,4 +384,48 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.False(await Has("admin-c"));    // membership.manage only.
         Assert.False(await Has("member-b"));   // no membership permission.
     }
+
+    // UAT5-SCREENS-20261207 (PO 021): the member list names the person behind an account only for a reader of personnel links
+    // (hr.employment.read + crew.read); everybody else reads Restricted, and an account without a person link reads NotLinked.
+    // The account id is never sent as a name.
+    [Fact]
+    [Trait("Requirement", "UAT5-SCREENS-USER-NAMES")]
+    public async Task Member_list_names_the_person_only_for_readers_of_personnel_links()
+    {
+        await using var host = UserAdminHost();
+        using var admin = await Member(host, "synthetic");
+        var before = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access?limit=100", Ct))!;
+        Assert.NotEmpty(before.Items);
+        Assert.All(before.Items, m => { Assert.Null(m.DisplayName); Assert.Equal("Restricted", m.NameState); });
+
+        var settings = host.Services.GetRequiredService<FederationSettings>();
+        settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions, "hr.employment.read"] };
+        // One listed account gets an approved, active person link (synthetic person of the seed tenant without another active link).
+        var target = before.Items[0];
+        await using (var db = Db())
+        {
+            var tenant = SeedVessel.TenantId; var now = DateTimeOffset.UtcNow;
+            var linked = db.HrPersonAccounts.AsNoTracking().Where(x => x.State == "Proposed" || x.State == "Active");
+            Assert.False(await linked.AnyAsync(x => x.AccountId == target.AccountId, Ct));
+            var person = await db.Persons.AsNoTracking().Where(p => p.TenantId == tenant && !linked.Select(x => x.PersonId).Contains(p.Id)).OrderBy(p => p.Id).Select(p => p.Id).FirstAsync(Ct);
+            var employment = Guid.NewGuid();
+            db.Employments.Add(new() { TenantId = tenant, Id = employment, PersonId = person, LegalEntityId = SeedVessel.CompanyId, EmployeeNo = "SYN-" + employment.ToString("N")[..8],
+                EmploymentType = "Employee", StartAt = now.AddDays(-30), CreatedBy = "synthetic-test", CreatedAt = now });
+            db.HrPersonAccounts.Add(new() { TenantId = tenant, Id = Guid.NewGuid(), EmploymentId = employment, PersonId = person, LegalEntityId = SeedVessel.CompanyId,
+                AccountId = target.AccountId, State = "Active", Authors = ["synthetic-test"], CreatedBy = "synthetic-test", CreatedAt = now, ApprovedBy = "synthetic-approver", ApprovedAt = now });
+            await db.SaveChangesAsync(Ct);
+        }
+        var after = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access?limit=100", Ct))!;
+        var named = Assert.Single(after.Items, m => m.Id == target.Id);
+        Assert.Contains(named.NameState, new[] { "Visible", "NotRecorded", "Restricted", "Unavailable" });
+        Assert.Equal(named.NameState == "Visible", named.DisplayName != null);
+        Assert.All(after.Items.Where(m => m.Id != target.Id), m => Assert.Contains(m.NameState, new[] { "NotLinked", "Visible", "NotRecorded", "Restricted", "Unavailable" }));
+        Assert.All(after.Items, m => Assert.NotEqual(m.AccountId.ToString(), m.DisplayName, StringComparer.OrdinalIgnoreCase));
+
+        // The detail read resolves the same label and labels the grantors of its history; command results leave it unresolved.
+        var detail = (await admin.GetFromJsonAsync<MembershipAccessDto>($"/api/v1/memberships/{target.Id}/access", Ct))!;
+        Assert.Equal(named.NameState, detail.Membership.NameState);
+        Assert.NotNull(detail.People);
+        Assert.All(detail.History.Where(r => r.GrantedBy != Guid.Empty), r => Assert.Contains(detail.People!, p => p.AccountId == r.GrantedBy));
+    }
 }

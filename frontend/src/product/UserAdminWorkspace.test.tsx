@@ -26,11 +26,11 @@ const catalog = (patch: Record<string, unknown> = {}) => ({
 const summary = (patch: Record<string, unknown> = {}) => ({ id: memberId, accountId, status: 'Active', statusReason: 'AdminProvisioning', source: 'AdminProvisioned',
   managedBy: 'Database', bundles: ['read-only'], permissionCount: 2, tenantWideRead: false, tenantWideManage: false, vesselGrantCount: 1, administrator: false, self: false,
   statusChangedAt: at, version: 7, accessRevision: 0, grantRevision: 1, invitationState: null, invitationExpiresAt: null, invitationSubjectExpected: false,
-  invitationDeliveryState: null, ...patch })
+  invitationDeliveryState: null, displayName: null, nameState: 'Restricted', ...patch })
 const access = (patch: Record<string, unknown> = {}, member: Record<string, unknown> = {}) => ({ membership: summary(member), individualPermissions: [],
   permissions: ['crew.read', 'directory.read'], activeCompanyId: null, vesselGrants: [{ vesselId, canEdit: false }], editable: true, editBlockedReason: null,
   history: [{ revision: 1, bundles: ['read-only'], individualPermissions: [], permissionCount: 2, tenantWideRead: false, tenantWideManage: false, activeCompanyId: null,
-    vesselGrantCount: 1, grantedBy: actorId, createdAt: at }], ...patch })
+    vesselGrantCount: 1, grantedBy: actorId, createdAt: at }], people: null, ...patch })
 const fetcher = vi.fn()
 let posts: { url: string; init: RequestInit }[] = []
 // USER-ADMIN-03: tenant invitation settings (source default, no transport configured unless a test says so).
@@ -362,4 +362,42 @@ it('shows the lifetime read-only to a reader without manage authority', async ()
   render(<UserAdminWorkspace/>)
   expect(await screen.findByText(/source default \(24 h\)/)).toBeTruthy()
   expect(screen.queryByLabelText('Lifetime (hours)')).toBeNull()
+})
+
+// UAT5-SCREENS-20261207 (PO 021): members by person name in a grid with a side panel; an unnamed account is never shown by its id.
+it('decodes person labels strictly: a name only with Visible', () => {
+  expect(decodeSummary(summary({ displayName: 'Synthetic Person', nameState: 'Visible' })).displayName).toBe('Synthetic Person')
+  expect(() => decodeSummary(summary({ displayName: 'Synthetic Person', nameState: 'Restricted' }))).toThrow()
+  expect(() => decodeSummary(summary({ displayName: null, nameState: 'Visible' }))).toThrow()
+  expect(() => decodeSummary(summary({ nameState: 'Guessed' }))).toThrow()
+  expect(decodeAccess(access({ people: [{ accountId: actorId, displayName: null, nameState: 'NotLinked' }] })).people).toHaveLength(1)
+})
+
+it('shows members by name in the grid and opens one in the side panel with named grantors', async () => {
+  const user = userEvent.setup()
+  const other = '99999999-9999-4999-8999-999999999999', grantorAccount = '77777777-1111-4111-8111-777777777777'
+  fetcher.mockImplementation(async (url: string) => {
+    if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
+    if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+    if (url.endsWith('memberships/invitation-settings')) return json(settingsReply)
+    if (url.endsWith('memberships/catalog')) return json(catalog())
+    if (url.includes('memberships/access?')) return json({ items: [summary({ displayName: 'Synthetic Person', nameState: 'Visible' }),
+      summary({ id: other, accountId: '88888888-8888-4888-8888-888888888888', nameState: 'NotLinked' })], offset: 0, limit: 25, hasMore: false, total: 2 })
+    if (url.endsWith(`memberships/${memberId}/access`)) return json(access({ history: [{ revision: 1, bundles: ['read-only'], individualPermissions: [], permissionCount: 2,
+      tenantWideRead: false, tenantWideManage: false, activeCompanyId: null, vesselGrantCount: 1, grantedBy: grantorAccount, createdAt: at }],
+      people: [{ accountId: grantorAccount, displayName: null, nameState: 'Restricted' }] }, { displayName: 'Synthetic Person', nameState: 'Visible' }))
+    if (url.endsWith(`memberships/${memberId}/delegations`)) return json([])
+    return json({}, 404)
+  })
+  render(<UserAdminWorkspace/>)
+  const list = await screen.findByRole('region', { name: 'Members' })
+  expect(within(list).getByRole('button', { name: 'Synthetic Person' })).toBeTruthy()
+  expect(within(list).getByRole('button', { name: 'No linked person record' })).toBeTruthy()
+  expect(within(list).queryByRole('button', { name: /88888888/ })).toBeNull()
+  await user.click(within(list).getByRole('button', { name: 'Synthetic Person' }))
+  await waitFor(() => expect(window.location.pathname).toBe(`/app/user-admin/${memberId}`))
+  const panel = await screen.findByTestId('user-admin-panel')
+  expect(within(panel).getByRole('heading', { name: 'Synthetic Person' })).toBeTruthy()
+  expect(panel.querySelector(`[data-granted-by="${grantorAccount}"]`)?.textContent).toBe('Person with hidden name')
+  expect(screen.getByRole('region', { name: 'Members' })).toBeTruthy() // the grid stays beside the panel
 })
