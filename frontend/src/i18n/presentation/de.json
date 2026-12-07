@@ -144,7 +144,22 @@
   "COMPONENT": "Komponente",
   "SYNTHETIC_UNVERIFIED": "Fiktiv, nicht verifiziert",
   "USER_DECLARED_UNVERIFIED": "Nutzerangabe, nicht verifiziert",
-  "LEGACY_MEASUREMENT_UNVERIFIED": "Altmessung, nicht verifiziert"
+  "LEGACY_MEASUREMENT_UNVERIFIED": "Altmessung, nicht verifiziert",
+  "CONTROL_MISSING": "Kontrolle fehlt",
+  "UNSAFE_ACT": "Unsichere Handlung",
+  "UNSAFE_CONDITION": "Unsicherer Zustand",
+  "UNDERWAY": "In Fahrt",
+  "MOORED": "Festgemacht",
+  "SEVERITY_POLICY_UNCONFIGURED": "Schweregrad-Richtlinie nicht konfiguriert",
+  "DAILY_DECK_REVIEW": "Prüfung Decktagebuch",
+  "DAILY_ENGINE_REVIEW": "Prüfung Maschinentagebuch",
+  "DAILY_NOON_REVIEW": "Prüfung Mittagsbericht",
+  "TUG_MASTER": "Schlepperkapitän",
+  "DPA_HSEQ": "DPA / HSEQ",
+  "CRITICALITY_NOT_ASSESSED": "Kritikalität nicht bewertet",
+  "REQUIRED_EVIDENCE_MISSING": "Erforderlicher Nachweis fehlt",
+  "METHOD_UNCONFIGURED": "Risikomethode nicht konfiguriert",
+  "NOT_ASSESSED": "Nicht bewertet"
  },
  "pattern": {
   "undo": "Rückgängig",
@@ -227,6 +242,34 @@
   },
   "details": "Angaben zum Datensatz",
   "status": "Status",
-  "recordList": "Datensatzliste"
+  "recordList": "Datensatzliste",
+  "grid": {
+   "search": "Suchen",
+   "searchPlaceholder": "Nach Name oder Code suchen",
+   "all": "Alle",
+   "noMatch": "Keine Datensätze entsprechen der Suche oder den Filtern.",
+   "count": "{{shown}} von {{total}} Datensätzen",
+   "rowHint": "Zeile wählen, um die Details rechts zu öffnen.",
+   "categories": "Kategorien"
+  },
+  "panel": {
+   "close": "Bereich schließen",
+   "actions": "Aktionen"
+  },
+  "fourEyes": "Sie können Ihren eigenen Vorschlag nicht genehmigen. Eine andere befugte Person genehmigt ihn.",
+  "confirm": {
+   "cancel": "Abbrechen",
+   "title": "Dies kann nicht rückgängig gemacht werden",
+   "body": "Wenn Sie bestätigen, wird die Aktion protokolliert und kann nicht rückgängig gemacht werden."
+  },
+  "field": {
+   "required": "Pflichtfeld"
+  }
+ },
+ "person": {
+  "unnamed": "Person ohne erfassten Namen",
+  "hidden": "Person mit verborgenem Namen",
+  "self": "Sie",
+  "system": "System"
  }
 }

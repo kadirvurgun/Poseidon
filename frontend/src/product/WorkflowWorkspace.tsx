@@ -14,7 +14,8 @@ import { utc } from './safety-screens-view'
 import { name, word } from './technical-screens-view'
 import { decodeDefinition, decodeRun, definitionPath, subjectGroups, workflowApi, type Content, type Definition, type ModuleStep, type Options, type Page, type Run, type Sample, type StepView, type Subject } from './workflow-api'
 import { SimulationForm, WorkflowCreate, WorkflowEditor } from './WorkflowForms'
-import { Runs, RunDetail, SettingDetail, SettingEditor, Settings, Tasks, WorkflowFlowDiagram, type Send } from './WorkflowRuns'
+import { Runs, RunDetail, SettingDetail, SettingEditor, Settings, Tasks, WorkflowFlowDiagram, definitionStage, type Send } from './WorkflowRuns'
+import { ConfirmAction, DefinitionGrid, DefinitionPanel, FourEyesNote, matchesSearch, patternText } from '../components/patterns'
 import { decodeSetting, decodeWorkflowRun, settingPath, workflowRunApi, type MyTasks, type RunPage, type Setting, type SettingList, type StartOption, type WorkflowRun } from './workflow-run-api'
 import { blockerText, conditionText, missingText, nodeById, nodeName, refusalText, resultName, ruleText, stepName, subjectName, waitingState, wayName, workflowCopyOf, type WorkflowCopy } from './workflow-view'
 import './risk-workspace.css'
@@ -52,7 +53,7 @@ function Surface({ route: { tab, id, invalid }, language, onLanguage, go }: { ro
   const x = workflowCopyOf(language), { r: t, w } = x
   const [loaded, setLoaded] = useState<Loaded | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0), [offset, setOffset] = useState(0)
   const [form, setForm] = useState<Form>(null), [issue, setIssue] = useState<{ kind: RiskIssue; code: string | null }>({ kind: null, code: null }), [busy, setBusy] = useState(false)
-  const [pending, setPending] = useState<{ frozen: RiskAttempt; back: string | null } | null>(null), [offline, setOffline] = useState(() => navigator.onLine === false)
+  const [pending, setPending] = useState<{ frozen: RiskAttempt; back: string | null } | null>(null), [offline, setOffline] = useState(() => navigator.onLine === false), [query, setQuery] = useState('')
   useEffect(() => { const on = () => setOffline(false), off = () => setOffline(true); window.addEventListener('online', on); window.addEventListener('offline', off)
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) } }, [])
   useEffect(() => { document.title = `POSEIDON · ${x.title}` }, [x.title])
@@ -107,7 +108,7 @@ function Surface({ route: { tab, id, invalid }, language, onLanguage, go }: { ro
         onClick={() => go(`/app/workflow-engine${key ? `?tab=${key}` : ''}`)}>{text}</Button>)}</EnterpriseActions></nav>
       {offline && <RiskBanner issue="offline" t={t}/>}
       {pending && issue.kind === 'offline' && <Button variant="outline" disabled={locked} onClick={() => void execute(pending.frozen, pending.back)}>{t.retry}</Button>}
-      {why ? <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div> : <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload}/>}
+      {why && (form !== null || !(record && !tab) && !setting) ? <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div> : <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload}/>}
       {invalid ? <p role="alert">{x.t.invalidRoute}</p>
         : failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? t.offline : w.readFailed}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
@@ -116,16 +117,19 @@ function Surface({ route: { tab, id, invalid }, language, onLanguage, go }: { ro
             <WorkflowEditor record={record} options={options} x={x} busy={locked} onCancel={close} onSave={content => command('PUT', `/${record.id}/draft`, { expectedVersion: record.version, content })}/></section>
         : form === 'edit' && setting ? <SettingEditor record={setting} {...shared} onCancel={close}/>
         : tasks ? <Tasks view={tasks} x={x} go={go}/>
-        : settings ? <div className={id ? 'risk-layout' : undefined}><Settings view={settings} current={id} {...shared}/>{setting && <SettingDetail key={`${setting.id}:${setting.version}`} record={setting} {...shared} onEdit={() => setForm('edit')}/>}</div>
+        : settings ? <Settings view={settings} current={id} {...shared} panel={setting && <SettingDetail key={`${setting.id}:${setting.version}`} record={setting} {...shared} problem={why} onEdit={() => setForm('edit')}/>}/>
         : runs ? <div className={id ? 'risk-layout' : undefined}><div><Runs page={runs} options={loaded.start} current={id} {...shared} onPage={setOffset}/></div>{run && <RunDetail key={`${run.id}:${run.version}`} record={run} {...shared}/>}</div>
         : <>
             {!id && steps && <StepsView view={steps} x={x} go={go}/>}
-            {page && <div className={id ? 'risk-layout' : undefined}>
-              <section className="risk-panel" aria-label={w.definitions}><h2>{w.definitions}</h2>{!page.items.length ? <p role="status">{t.empty}</p> : <ul className="risk-list">{page.items.map(v => <li key={v.id} aria-current={v.id === id ? 'true' : undefined}>
-                <Button variant="link" onClick={() => go(`/app/workflow-engine?id=${v.id}`)}>{name(v.code, v.name)}</Button> <State state={v.state} x={x}/><br/><small>{subjectName(v.subjectType, x)} · {x.i.versionNo} {v.versionNo} · {v.company.code} · {v.publishedVersionNo ? `${w.published}: ${x.i.versionNo} ${v.publishedVersionNo}` : w.notPublished}</small></li>)}</ul>}
-                {(offset > 0 || page.hasMore) && <EnterpriseActions><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - page.limit))}>{x.c.previous}</Button>
-                  <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></EnterpriseActions>}</section>
-              {record && <Detail key={`${record.id}:${record.version}`} record={record} user={loaded.user} x={x} busy={locked} command={command} go={go} onEdit={() => setForm('edit')}/>}</div>}</>}
+            {page && <DefinitionGrid id="workflow-definitions" label={w.definitions} rows={page.items.filter(v => matchesSearch(query, v.code, v.name))} total={page.items.length} rowKey={v => v.id} selected={id}
+              onSelect={key => go(`/app/workflow-engine?id=${key}`)} titleHeader={w.definitions} rowTitle={v => v.name ?? v.code} rowMeta={v => v.code} search={query} onSearch={setQuery}
+              empty={!page.items.length ? t.empty : undefined}
+              columns={[{ key: 'state', header: patternText('status', undefined, language), cell: v => <State state={v.state} x={x}/> }, { key: 'subject', header: w.recordType, cell: v => subjectName(v.subjectType, x) },
+                { key: 'version', header: x.i.versionNo, cell: v => v.versionNo }, { key: 'company', header: x.m.company, cell: v => v.company.code },
+                { key: 'use', header: w.use, cell: v => v.publishedVersionNo ? `${w.published}: ${x.i.versionNo} ${v.publishedVersionNo}` : w.notPublished }]}
+              toolbar={(offset > 0 || page.hasMore) ? <><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - page.limit))}>{x.c.previous}</Button>
+                <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></> : undefined}
+              panel={record && <Detail key={`${record.id}:${record.version}`} record={record} user={loaded.user} x={x} busy={locked} command={command} go={go} problem={why} onEdit={() => setForm('edit')}/>}/>}</>}
     </main>
   </div>
 }
@@ -153,12 +157,12 @@ function SubjectView({ subject: { code, href, steps, waiting }, x, go }: { subje
     {href && <Button variant="outline" size="sm" onClick={() => go(href)}>{w.openScreen}: {subjectName(code, x)}</Button>}</details>
 }
 
-function Detail({ record: d, user, x, busy, command, go, onEdit }: { record: Definition; user: Session; x: WorkflowCopy; busy: boolean; command: Command; go: (href: string) => void; onEdit: () => void }) {
+function Detail({ record: d, user, x, busy, command, go, onEdit, problem }: { record: Definition; user: Session; x: WorkflowCopy; busy: boolean; command: Command; go: (href: string) => void; onEdit: () => void; problem: string | null }) {
   const { i, r: t, w } = x, [reason, setReason] = useState(''), ready = !busy && reasonValid(reason), { version: expectedVersion, contentHash, content } = d
   const decide = (decision: string) => command('POST', `/${d.id}/decision`, { expectedVersion, contentHash, decision, reason: reason.trim() })
   const step = (suffix: 'revise' | 'retire' | 'publish' | 'unpublish') => command('POST', `/${d.id}/${suffix}`, { expectedVersion, reason: reason.trim() })
-  return <section className="risk-panel risk-detail" aria-labelledby="workflow-title">
-    <h2 id="workflow-title">{d.code}</h2>
+  return <DefinitionPanel title={d.code} code={`${i.versionNo} ${d.versionNo}`} stage={definitionStage(d.state)} onClose={() => go('/app/workflow-engine')} testId="workflow-detail">
+    {problem && <div role="alert" className="risk-banner risk-banner-incomplete"><p>{problem}</p></div>}
     <p><State state={d.state} x={x}/> {i.versionNo} {d.versionNo}{d.provenance === 'SyntheticUnverified' && <> · <SystemValue value={d.provenance}/></>}</p>
     <dl className="risk-facts"><dt>{w.recordType}</dt><dd>{subjectName(d.subjectType, x)}</dd><dt>{x.m.company}</dt><dd>{name(d.company.code, d.company.name)}</dd><dt>{i.approvedVersion}</dt><dd>{d.approvedVersionNo ?? x.t.notSet}</dd>
       <dt>{w.use}</dt><dd data-state={d.runtimeState}>{d.publishedVersionNo ? `${w.published}: ${i.versionNo} ${d.publishedVersionNo}` : w.notPublished}</dd><dt>{w.openRuns}</dt><dd>{d.openRuns}</dd></dl>
@@ -169,21 +173,21 @@ function Detail({ record: d, user, x, busy, command, go, onEdit }: { record: Def
     <EnterpriseActions>{d.canEdit && <Button variant="outline" disabled={busy} onClick={onEdit}>{t.edit}</Button>}
       {d.canSubmit && <Button disabled={busy} onClick={() => command('POST', `/${d.id}/submit`, { expectedVersion, contentHash })}>{t.submit}</Button>}</EnterpriseActions>
     <ReturnedNotice state={d.state} history={d.history} person={id => personName(id, d.people, x)}/>
-    {d.state === 'IN_REVIEW' && <p className="risk-note">{i.independent}</p>}
+    {d.state === 'IN_REVIEW' && <FourEyesNote>{i.independent}</FourEyesNote>}
     {(d.canPublish || d.canUnpublish) && <p className="risk-note">{w.publishNote}</p>}
     {(d.canDecide || d.canRevise || d.canRetire || d.canPublish || d.canUnpublish) && <div className="risk-decision"><RiskReason value={reason} onChange={setReason} t={t}/><EnterpriseActions>
-      {d.canDecide && <><Button disabled={!ready} onClick={() => decide('APPROVE')}>{i.approveText}</Button><Button variant="outline" disabled={!ready} onClick={() => decide('RETURN')}>{t.returnAction}</Button>
-        <Button variant="outline" disabled={!ready} onClick={() => decide('REJECT')}>{t.reject}</Button></>}
-      {d.canPublish && <Button disabled={!ready} onClick={() => step('publish')}>{w.publish}</Button>}
-      {d.canUnpublish && <Button variant="outline" disabled={!ready} onClick={() => step('unpublish')}>{w.unpublish}</Button>}
+      {d.canDecide && <><ConfirmAction label={i.approveText} disabled={!ready} onConfirm={() => decide('APPROVE')}/><Button variant="outline" disabled={!ready} onClick={() => decide('RETURN')}>{t.returnAction}</Button>
+        <ConfirmAction variant="outline" label={t.reject} disabled={!ready} onConfirm={() => decide('REJECT')}/></>}
+      {d.canPublish && <ConfirmAction label={w.publish} disabled={!ready} onConfirm={() => step('publish')}/>}
+      {d.canUnpublish && <ConfirmAction variant="outline" label={w.unpublish} disabled={!ready} onConfirm={() => step('unpublish')}/>}
       {d.canRevise && <Button variant="outline" disabled={!ready} onClick={() => step('revise')}>{i.revise}</Button>}
-      {d.canRetire && <Button variant="outline" disabled={!ready} onClick={() => step('retire')}>{i.retire}</Button>}</EnterpriseActions></div>}
+      {d.canRetire && <ConfirmAction variant="outline" label={i.retire} disabled={!ready} onConfirm={() => step('retire')}/>}</EnterpriseActions></div>}
     {d.canSimulate && <Simulation record={d} user={user} x={x} busy={busy}/>}
     <details><summary>{t.revisions}</summary><ul>{d.history.map(e => <li key={e.revision}>{e.revision} · {i.versionNo} {e.versionNo} · {eventName(e.reasonCode, x)} · {definitionState(e.state, x)} · {personName(e.actorId, d.people, x)} · {utc(e.savedAt)}
       {e.reason && <> · {e.reason}</>}</li>)}</ul></details>
     {d.otherVersions.length > 0 && <details><summary>{i.otherVersions}</summary>{d.otherVersions.map(v => <section key={v.versionNo} aria-label={`${i.versionNo} ${v.versionNo}`}><h4>{i.versionNo} {v.versionNo} · {definitionState(v.state, x)} · {utc(v.savedAt)}</h4>
       <ContentView content={v.content} record={d} x={x}/></section>)}</details>}
-  </section>
+  </DefinitionPanel>
 }
 
 function ContentView({ content: c, record, x }: { content: Content; record: Definition; x: WorkflowCopy }) {

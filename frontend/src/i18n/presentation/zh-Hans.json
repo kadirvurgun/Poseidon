@@ -144,7 +144,22 @@
   "COMPONENT": "部件",
   "SYNTHETIC_UNVERIFIED": "虚构，未验证",
   "USER_DECLARED_UNVERIFIED": "用户声明，未验证",
-  "LEGACY_MEASUREMENT_UNVERIFIED": "历史测量，未验证"
+  "LEGACY_MEASUREMENT_UNVERIFIED": "历史测量，未验证",
+  "CONTROL_MISSING": "缺少控制措施",
+  "UNSAFE_ACT": "不安全行为",
+  "UNSAFE_CONDITION": "不安全状况",
+  "UNDERWAY": "航行中",
+  "MOORED": "已系泊",
+  "SEVERITY_POLICY_UNCONFIGURED": "未配置严重程度政策",
+  "DAILY_DECK_REVIEW": "甲板日志审核",
+  "DAILY_ENGINE_REVIEW": "轮机日志审核",
+  "DAILY_NOON_REVIEW": "正午报告审核",
+  "TUG_MASTER": "拖轮船长",
+  "DPA_HSEQ": "DPA / HSEQ",
+  "CRITICALITY_NOT_ASSESSED": "未评估关键性",
+  "REQUIRED_EVIDENCE_MISSING": "缺少必需证据",
+  "METHOD_UNCONFIGURED": "未配置风险方法",
+  "NOT_ASSESSED": "未评估"
  },
  "pattern": {
   "undo": "撤销",
@@ -227,6 +242,34 @@
   },
   "details": "记录详情",
   "status": "状态",
-  "recordList": "记录列表"
+  "recordList": "记录列表",
+  "grid": {
+   "search": "搜索",
+   "searchPlaceholder": "按名称或代码搜索",
+   "all": "全部",
+   "noMatch": "没有符合搜索或筛选条件的记录。",
+   "count": "{{shown}} / {{total}} 条记录",
+   "rowHint": "选择一行即可在右侧打开详情。",
+   "categories": "类别"
+  },
+  "panel": {
+   "close": "关闭面板",
+   "actions": "操作"
+  },
+  "fourEyes": "您不能批准自己的提议，须由另一位授权人员批准。",
+  "confirm": {
+   "cancel": "取消",
+   "title": "此操作无法撤销",
+   "body": "确认后，该操作将被记录且无法撤销。"
+  },
+  "field": {
+   "required": "必填"
+  }
+ },
+ "person": {
+  "unnamed": "未登记姓名的人员",
+  "hidden": "姓名已隐藏的人员",
+  "self": "您",
+  "system": "系统"
  }
 }

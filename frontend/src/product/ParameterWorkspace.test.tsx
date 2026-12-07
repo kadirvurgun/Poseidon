@@ -166,6 +166,7 @@ it('keeps the same idempotency key when an uncertain outcome is retried', async 
   await user.type(await screen.findByLabelText('Decision reason'), 'Synthetic independent decision')
   postReply = () => json({}, 503)
   await user.click(screen.getByRole('button', { name: 'Reject' }))
+  await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Reject' }))
   await user.click(await screen.findByRole('button', { name: 'Retry' }))
   await waitFor(() => expect(posts).toHaveLength(2))
   const keys = posts.map(p => (p.init.headers as Record<string, string>)['Idempotency-Key'])
@@ -179,6 +180,9 @@ it('lets an independent person decide the exact pending revision', async () => {
   expect(approve).toBeDisabled()
   await user.type(screen.getByLabelText('Decision reason'), 'Synthetic independent decision')
   await user.click(approve)
+  // UAT2-DEFS: an approval is confirmed in place before anything is sent.
+  expect(posts).toHaveLength(0)
+  await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Approve' }))
   await waitFor(() => expect(posts).toHaveLength(1))
   expect(posts[0].url).toBe(`/api/v1/parameter-changes/${changeId}/commands/approve`)
   expect(JSON.parse(String(posts[0].init.body))).toEqual({ expectedVersion: 9, revisionId: pendingId, reason: 'Synthetic independent decision' })
@@ -189,15 +193,16 @@ it('closes the decision for the proposer, for synthetic fixtures and without dec
   detail = change({ revisions: [approved, revision({ authorId: actorId })] }); list = [summary({ pending: revision({ authorId: actorId }) })]
   let view = open(`/changes/${changeId}`)
   expect(await screen.findByText(/Another authorized person must decide/)).toBeVisible()
-  expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled()
-  expect(screen.getByRole('button', { name: 'Reject' })).toBeDisabled()
+  // The proposer sees no decision controls at all.
+  expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull()
   view.unmount()
 
   const fixture = revision({ authorId: '00000000-0000-0000-0000-000000000000', provenance: 'SyntheticFixture' })
   detail = change({ revisions: [approved, fixture] }); list = [summary({ pending: fixture })]
   view = open(`/changes/${changeId}`)
   await user.type(await screen.findByLabelText('Decision reason'), 'Synthetic independent decision')
-  expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled()
+  expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
   expect(screen.getByRole('button', { name: 'Reject' })).toBeEnabled()
   view.unmount()
 
@@ -276,4 +281,15 @@ it('asks a measuring method for its own fields only and sends the chosen period'
   await user.type(within(form).getByLabelText('Fewest different reporters for a result'), '9'); expect(within(form).getByRole('button', { name: /^Save/ })).toBeDisabled()
   await user.clear(within(form).getByLabelText('Fewest different reporters for a result')); await user.type(within(form).getByLabelText('Fewest different reporters for a result'), '12')
   await user.selectOptions(within(form).getByLabelText('Length of a period (months)'), '3'); await user.click(within(form).getByLabelText('Near miss')); expect(within(form).getByRole('button', { name: /^Save/ })).toBeEnabled()
+})
+
+it('UAT2-DEFS shows owner chips and the mono key under the name, and a row click opens the side panel', async () => {
+  const user = userEvent.setup()
+  open()
+  const chips = within(await screen.findByTestId('parameter-owner-chips'))
+  expect(chips.getAllByRole('button').length).toBeGreaterThan(1)
+  expect(chips.getAllByRole('button')[0]).toHaveAttribute('aria-pressed', 'true')
+  const row = within(screen.getByRole('table')).getByText(key).closest('tr')!
+  await user.click(row.querySelector('td')!)
+  expect(await screen.findByTestId('parameter-drawer')).toBeInTheDocument()
 })

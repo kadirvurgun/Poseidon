@@ -6,9 +6,9 @@ import { currentLocale, hasPresentationText, presentationText } from '../i18n/pr
 
 export type CodeText = { code: string; label: string; known: boolean }
 
-/** "EquipmentRoleMissing" → "EQUIPMENT_ROLE_MISSING", "no-go" → "NO_GO". */
+/** "EquipmentRoleMissing" → "EQUIPMENT_ROLE_MISSING", "no-go" → "NO_GO", "daily.deck.review" → "DAILY_DECK_REVIEW". */
 export function normalizeCode(code: string): string {
-  return code.trim().replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[\s-]+/g, '_').toUpperCase()
+  return code.trim().replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[\s.-]+/g, '_').toUpperCase()
 }
 function single(code: string, locale: Locale): string | null {
   const key = 'codes.' + normalizeCode(code)

@@ -22,6 +22,7 @@ import { documentTitle, parameterTitle, selectorLabel } from './parameter-presen
 import { codeLabel } from '../lib/code-label'
 import { TechnicalDetails } from '../components/TechnicalDetails'
 import { navigateTo } from './app-navigation';
+import { personLabel } from '../lib/person-label'
 
 // 54.01 section 6, CFG-S01..S07 "Parametreler ve sistem tanımları" (13.05 module 24 tenant-configuration). The server owns
 // every rule: visibility, typed validation, separation of duties and activation. A definition that is not implemented is
@@ -190,7 +191,16 @@ function InventoryList({ t, lang, inventory, query, move, selected, compact = fa
   const select = (id: 'owner' | 'risk' | 'kind' | 'status', label: string, options: readonly string[], prefix: string) =>
     <label htmlFor={`pm-${id}`}>{label}<select id={`pm-${id}`} value={form[id]} onChange={e => setForm(f => ({ ...f, [id]: e.target.value }))}><option value="">{t.all}</option>
       {options.map(o => <option key={o} value={o}>{prefix ? word(t, prefix + o) : o}</option>)}</select></label>
+  // UAT2-DEFS-20261207 (PO 022): owner categories as chips above the filters; each chip is the same owner filter as the select.
+  const chips = !compact && owners.length > 1 && <div className="definition-grid__chips" role="group" aria-label={t.owner} data-testid="parameter-owner-chips">
+    {['', ...owners].map(o => <button key={o || 'all'} type="button" className="definition-grid__chip" aria-pressed={query.owner === o}
+      onClick={() => move(inventoryHref({ ...query, owner: o, offset: 0 }))}>
+      <span>{o ? documentTitle(inventory.items.find(i => i.ownerDomain === o)?.ownerDocument) ?? o : t.all}</span>
+      <span className="definition-grid__chip-count">{o ? inventory.items.filter(i => i.ownerDomain === o).length : inventory.items.length}</span></button>)}
+  </div>
+  const open = (key: string) => (event: { target: EventTarget }) => { if (!(event.target instanceof Element && event.target.closest('a, button, summary, details'))) move(`${base}/definitions/${key}`) }
   return <>
+    {chips}
     {!compact && <form role="search" aria-label={t.search} onSubmit={e => { e.preventDefault(); move(inventoryHref({ ...form, offset: 0 })) }}>
       <EnterpriseToolbar>
         <label className="enterprise-search-field" htmlFor="pm-q">{t.search}<input id="pm-q" type="search" maxLength={128} value={form.q} onChange={e => setForm(f => ({ ...f, q: e.target.value }))}/></label>
@@ -207,9 +217,9 @@ function InventoryList({ t, lang, inventory, query, move, selected, compact = fa
       {shown.length === 0 ? <p data-state="empty">{t.empty}</p> : <DataTable id="parameter-inventory" label={t.tab_inventory} language={lang}><div className="parameter-table"><table data-compact={compact || undefined}>
         <thead><tr><th scope="col">{t.parameter}</th>{!compact && <><th scope="col">{t.owner}</th><th scope="col">{t.kind}</th><th scope="col">{t.risk}</th><th scope="col">{t.scope}</th></>}
           <th scope="col">{t.status}</th>{!compact && <th scope="col">{t.effective}</th>}</tr></thead>
-        <tbody>{shown.map(i => <tr key={i.key} data-parameter={i.key} aria-selected={selected !== undefined ? i.key === selected : undefined}>
+        <tbody>{shown.map(i => <tr key={i.key} data-parameter={i.key} aria-selected={selected !== undefined ? i.key === selected : undefined} className="parameter-row" onClick={open(i.key)}>
           <th scope="row"><Button type="button" variant="link" title={i.key} aria-current={i.key === selected ? 'true' : undefined} onClick={() => move(`${base}/definitions/${i.key}`)}>{parameterTitle(i.key)}</Button>
-            {!compact && <TechnicalDetails language={lang}><bdi dir="ltr">{i.key}</bdi></TechnicalDetails>}</th>{!compact && <>
+            <span className="definition-grid__meta"><bdi dir="ltr">{i.key}</bdi></span></th>{!compact && <>
           <td data-label={t.owner}>{documentTitle(i.ownerDocument) ?? t.notDeclared}
             <TechnicalDetails language={lang}><bdi dir="ltr">{i.ownerDomain} · {i.ownerDocument ?? t.notDeclared} · {i.sourceLocator}</bdi></TechnicalDetails></td>
           <td data-label={t.kind}>{word(t, 'kind_' + i.classification)}<br/><small>{i.valueType ? codeLabel(i.valueType, lang) : t.notDeclared}</small></td></>}
@@ -237,7 +247,7 @@ function ChangeList({ t, lang, page, inventory, heading, empty, move, href, acti
         {c.pending && <div><RevisionBadge t={t} state="IN_REVIEW"/> <ValueView t={t} value={c.pending.value} unit={unit} inherit={c.pending.valueMode === 'INHERIT'}/>
           {' '}<small>{t.effectiveFrom}: <When lang={lang} value={c.pending.effectiveFrom}/></small></div>}
         {c.scheduled.map(r => <div key={r.id} data-scheduled={r.id}><Badge tone="neutral">{t.scheduled}</Badge> <ValueView t={t} value={r.value} unit={unit} inherit={r.valueMode === 'INHERIT'}/>
-          {' '}<small>{t.effectiveFrom}: <When lang={lang} value={r.decision!.selectedFrom!}/> · {t.author}: <SystemValue value={r.authorId.slice(0, 8)}/> · {t.approver}: <SystemValue value={r.decision!.deciderId.slice(0, 8)}/></small></div>)}
+          {' '}<small>{t.effectiveFrom}: <When lang={lang} value={r.decision!.selectedFrom!}/> · {t.author}: {personLabel(r.authorId, { locale: lang })} · {t.approver}: {personLabel(r.decision!.deciderId, { locale: lang })}</small></div>)}
         <div><small>{t.selectedValue}:</small> {c.current ? <ValueView t={t} value={c.current.value} unit={unit} inherit={c.current.valueMode === 'INHERIT'}/> : t.noValue}
           {c.current?.effectiveTo && Date.parse(c.current.effectiveTo) <= Date.parse(page.asOf) && <> <Badge tone="warning" data-expired="true">{t.expired}</Badge></>}</div>
       </li> })}</ul>}

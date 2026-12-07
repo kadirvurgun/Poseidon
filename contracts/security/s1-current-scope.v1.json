@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 546,
-  "criticalRouteTemplates": 531,
-  "criticalOperations": 556,
+  "mutationRouteTemplates": 547,
+  "criticalRouteTemplates": 532,
+  "criticalOperations": 557,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "MeasurementPointSave", "method": "POST", "routePattern": "/api/v1/equipment-hierarchy/{vessel:guid}/measurement-points", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MeasurementCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -3520,6 +3520,7 @@
     { "operationId": "RiskTemplateSuggest", "method": "POST", "routePattern": "/api/v1/hse/risk-templates/{id:guid}/suggestions", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "RiskTemplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "RiskTemplateSuggestionReview", "method": "POST", "routePattern": "/api/v1/hse/risk-templates/{id:guid}/suggestions/{suggestionId:guid}/review", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "RiskTemplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "RiskMethodCreate", "method": "POST", "routePattern": "/api/v1/hse/risk-methods", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "RiskTemplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "RiskMethodUpdate", "method": "PUT", "routePattern": "/api/v1/hse/risk-methods/{id:guid}", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "RiskTemplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "RiskMethodPublish", "method": "POST", "routePattern": "/api/v1/hse/risk-methods/{id:guid}/publish", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "RiskTemplateCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "DefectLifecycleStart", "method": "POST", "routePattern": "/api/v1/defects/{id:guid}/lifecycle/start", "family": "Defect", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "DefectLifecycleCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "DefectLifecycleAssess", "method": "POST", "routePattern": "/api/v1/defects/{id:guid}/lifecycle/assess", "family": "Defect", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "DefectLifecycleCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },

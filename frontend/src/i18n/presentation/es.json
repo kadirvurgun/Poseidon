@@ -144,7 +144,22 @@
   "COMPONENT": "Componente",
   "SYNTHETIC_UNVERIFIED": "Ficticio, no verificado",
   "USER_DECLARED_UNVERIFIED": "Declarado por el usuario, no verificado",
-  "LEGACY_MEASUREMENT_UNVERIFIED": "Medición heredada, no verificada"
+  "LEGACY_MEASUREMENT_UNVERIFIED": "Medición heredada, no verificada",
+  "CONTROL_MISSING": "Falta control",
+  "UNSAFE_ACT": "Acto inseguro",
+  "UNSAFE_CONDITION": "Condición insegura",
+  "UNDERWAY": "Navegando",
+  "MOORED": "Amarrado",
+  "SEVERITY_POLICY_UNCONFIGURED": "Política de severidad no configurada",
+  "DAILY_DECK_REVIEW": "Revisión del diario de puente",
+  "DAILY_ENGINE_REVIEW": "Revisión del diario de máquinas",
+  "DAILY_NOON_REVIEW": "Revisión del informe de mediodía",
+  "TUG_MASTER": "Patrón de remolcador",
+  "DPA_HSEQ": "DPA / HSEQ",
+  "CRITICALITY_NOT_ASSESSED": "Criticidad no evaluada",
+  "REQUIRED_EVIDENCE_MISSING": "Falta evidencia obligatoria",
+  "METHOD_UNCONFIGURED": "Método de riesgo no configurado",
+  "NOT_ASSESSED": "No evaluado"
  },
  "pattern": {
   "undo": "Deshacer",
@@ -227,6 +242,34 @@
   },
   "details": "Datos del registro",
   "status": "Estado",
-  "recordList": "Lista de registros"
+  "recordList": "Lista de registros",
+  "grid": {
+   "search": "Buscar",
+   "searchPlaceholder": "Buscar por nombre o código",
+   "all": "Todos",
+   "noMatch": "Ningún registro coincide con la búsqueda o los filtros.",
+   "count": "{{shown}} de {{total}} registros",
+   "rowHint": "Seleccione una fila para abrir el detalle a la derecha.",
+   "categories": "Categorías"
+  },
+  "panel": {
+   "close": "Cerrar panel",
+   "actions": "Acciones"
+  },
+  "fourEyes": "No puede aprobar su propia propuesta. La aprueba otra persona autorizada.",
+  "confirm": {
+   "cancel": "Cancelar",
+   "title": "Esta acción no se puede deshacer",
+   "body": "Si confirma, la acción queda registrada y no se puede deshacer."
+  },
+  "field": {
+   "required": "obligatorio"
+  }
+ },
+ "person": {
+  "unnamed": "Persona sin nombre registrado",
+  "hidden": "Persona con nombre oculto",
+  "self": "Usted",
+  "system": "Sistema"
  }
 }

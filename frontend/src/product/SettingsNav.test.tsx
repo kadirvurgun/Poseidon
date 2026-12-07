@@ -36,3 +36,19 @@ describe('SettingsHub', () => {
     expect(screen.getByTestId('settings-hub')).toHaveTextContent('The settings menu could not be loaded')
   })
 })
+
+describe('SettingsHub index (UAT2-DEFS, PO 020)', () => {
+  it('lists the categories with their screen counts and filters cards by the search text', async () => {
+    granted.keys = ['user-admin', 'permission-matrix', 'workflow-engine', 'system-lookups']
+    const { default: userEvent } = await import('@testing-library/user-event')
+    render(<SettingsHub session={session} language="en" onNavigate={vi.fn()}/>)
+    const nav = screen.getByRole('navigation')
+    expect(nav).toHaveTextContent('4')
+    await userEvent.type(screen.getByRole('searchbox'), 'workflow')
+    const hub = screen.getByTestId('settings-hub')
+    expect([...hub.querySelectorAll('[data-settings-category]')].map(e => e.getAttribute('data-settings-category'))).toEqual(['process'])
+    await userEvent.clear(screen.getByRole('searchbox')); await userEvent.type(screen.getByRole('searchbox'), 'zzz-none')
+    expect(hub.querySelectorAll('[data-settings-category]')).toHaveLength(0)
+    expect(hub).not.toHaveTextContent(/pending|waiting/i)
+  })
+})

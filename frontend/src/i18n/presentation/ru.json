@@ -144,7 +144,22 @@
   "COMPONENT": "Компонент",
   "SYNTHETIC_UNVERIFIED": "Вымышленный, не проверен",
   "USER_DECLARED_UNVERIFIED": "Заявлено пользователем, не проверено",
-  "LEGACY_MEASUREMENT_UNVERIFIED": "Прежнее измерение, не проверено"
+  "LEGACY_MEASUREMENT_UNVERIFIED": "Прежнее измерение, не проверено",
+  "CONTROL_MISSING": "Отсутствует контроль",
+  "UNSAFE_ACT": "Опасное действие",
+  "UNSAFE_CONDITION": "Опасное условие",
+  "UNDERWAY": "На ходу",
+  "MOORED": "Ошвартовано",
+  "SEVERITY_POLICY_UNCONFIGURED": "Политика тяжести не настроена",
+  "DAILY_DECK_REVIEW": "Проверка судового журнала",
+  "DAILY_ENGINE_REVIEW": "Проверка машинного журнала",
+  "DAILY_NOON_REVIEW": "Проверка полуденного отчёта",
+  "TUG_MASTER": "Капитан буксира",
+  "DPA_HSEQ": "DPA / HSEQ",
+  "CRITICALITY_NOT_ASSESSED": "Критичность не оценена",
+  "REQUIRED_EVIDENCE_MISSING": "Отсутствует обязательное подтверждение",
+  "METHOD_UNCONFIGURED": "Метод оценки риска не настроен",
+  "NOT_ASSESSED": "Не оценено"
  },
  "pattern": {
   "undo": "Отменить",
@@ -227,6 +242,34 @@
   },
   "details": "Сведения о записи",
   "status": "Статус",
-  "recordList": "Список записей"
+  "recordList": "Список записей",
+  "grid": {
+   "search": "Поиск",
+   "searchPlaceholder": "Поиск по имени или коду",
+   "all": "Все",
+   "noMatch": "Нет записей, соответствующих поиску или фильтрам.",
+   "count": "{{shown}} из {{total}} записей",
+   "rowHint": "Выберите строку, чтобы открыть подробности справа.",
+   "categories": "Категории"
+  },
+  "panel": {
+   "close": "Закрыть панель",
+   "actions": "Действия"
+  },
+  "fourEyes": "Нельзя утвердить собственное предложение. Его утверждает другое уполномоченное лицо.",
+  "confirm": {
+   "cancel": "Отмена",
+   "title": "Это действие необратимо",
+   "body": "После подтверждения действие будет записано и не может быть отменено."
+  },
+  "field": {
+   "required": "обязательно"
+  }
+ },
+ "person": {
+  "unnamed": "Лицо без записанного имени",
+  "hidden": "Лицо со скрытым именем",
+  "self": "Вы",
+  "system": "Система"
  }
 }

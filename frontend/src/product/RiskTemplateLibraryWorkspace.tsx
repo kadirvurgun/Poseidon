@@ -15,6 +15,8 @@ import { codeLabel } from '../lib/code-label'
 import { RequestProblemNotice } from './RequestProblemNotice'
 import { presentTitle } from '../lib/synthetic-text'
 import { navigateTo } from './app-navigation';
+import { ConfirmAction, DefinitionGrid, DefinitionPanel, matchesSearch, patternText } from '../components/patterns'
+import { formatInstant } from '../lib/datetime'
 
 // DEV-106 / T-RISK2-002 risk-template-library screen (18.01 row 107; 50.01 Rev3 §3-4).
 // Publication is a separate HSEQ human record; superseded revisions stay listed.
@@ -97,6 +99,7 @@ function TemplateSurface({ route, language, onLanguage, onNavigate }: { route: {
           </div>}
       {loaded && !draft && <MethodsPanel methods={loaded.methods} t={t} busy={busy || offline} open={methodDraft} onOpen={setMethodDraft}
         onCreate={content => command('POST', 'hse/risk-methods', { id: crypto.randomUUID(), content }, true)}
+        onUpdate={(m, content) => command('PUT', 'hse/risk-methods/' + m.id, { expectedVersion: m.version, contentHash: m.hash, content }, true)}
         onPublish={(m, reason) => command('POST', 'hse/risk-methods/' + m.id + '/publish', { expectedVersion: m.version, contentHash: m.hash, reason }, true)}/>}
     </main>
   </div>
@@ -176,27 +179,76 @@ export function parseMethod(code: string, title: string, likelihoods: string, se
   return { code: code.trim(), title: title.trim(), likelihoods: codes(likelihoods), severities: codes(severities), sourceRefs: splitList(sources), changeReason: reason,
     cells: splitList(cells).map(line => { const [likelihood = '', severity = '', result = '', rank = ''] = line.split(/\s+/); return { likelihood, severity, result, rank: Number.parseInt(rank, 10) } }) }
 }
-function MethodsPanel({ methods, t, busy, open, onOpen, onCreate, onPublish }: { methods: RiskMethodList | null; t: RiskCopy; busy: boolean; open: boolean; onOpen: (open: boolean) => void;
-  onCreate: (content: RiskMethodContent) => void; onPublish: (method: RiskMethod, reason: string) => void }) {
-  const [form, setForm] = useState({ code: '', title: '', likelihoods: '', severities: '', cells: '', sources: '', reason: '' }), [reason, setReason] = useState('')
+/** The editor's text form of a saved method (the inverse of parseMethod). */
+export function methodForm(content: RiskMethodContent | null) {
+  if (!content) return { code: '', title: '', likelihoods: '', severities: '', cells: '', sources: '', reason: '' }
+  return { code: content.code, title: content.title, likelihoods: content.likelihoods.map(c => `${c.code} ${c.label}`).join('\n'), severities: content.severities.map(c => `${c.code} ${c.label}`).join('\n'),
+    cells: content.cells.map(c => `${c.likelihood} ${c.severity} ${c.result} ${c.rank}`).join('\n'), sources: content.sourceRefs.join('\n'), reason: content.changeReason }
+}
+type MethodSelection = { id: string | null; mode: 'view' | 'edit' | 'create' }
+
+// UAT2-DEFS-20261207 (PO E2E T02): the risk methods as a definition grid. A draft opens in the side panel; its preparer edits it
+// (PUT, same code and revision) and another authorised person publishes it. Nothing is seeded and no default matrix is offered.
+function MethodsPanel({ methods, t, busy, open, onOpen, onCreate, onUpdate, onPublish }: { methods: RiskMethodList | null; t: RiskCopy; busy: boolean; open: boolean; onOpen: (open: boolean) => void;
+  onCreate: (content: RiskMethodContent) => void; onUpdate: (method: RiskMethod, content: RiskMethodContent) => void; onPublish: (method: RiskMethod, reason: string) => void }) {
+  const [selection, setSelection] = useState<MethodSelection | null>(null), [query, setQuery] = useState('')
   if (!methods) return null
+  const mode = open ? 'create' : selection?.mode ?? 'view'
+  const chosen = open ? null : methods.items.find(m => m.id === selection?.id) ?? null
+  const rows = methods.items.filter(m => matchesSearch(query, m.code, m.content.title))
+  const close = () => { setSelection(null); onOpen(false) }
+  const stage = (m: RiskMethod) => m.status === 'PUBLISHED' ? 'published' as const : m.status === 'DRAFT' ? 'review' as const : 'unknown' as const
+  return <section className="risk-panel" aria-labelledby="risk-methods-title"><h2 id="risk-methods-title">{t.methods}</h2>
+    {methods.items.length === 0 && <p className="risk-note">{t.methodUnconfigured}</p>}
+    <DefinitionGrid id="risk-methods" label={t.methods} rows={rows} total={methods.items.length} rowKey={m => m.id} rowTitle={m => presentTitle(m.content.title) ?? m.code}
+      rowMeta={m => `${m.code} · r${m.revision}`} titleHeader={t.fieldTitle} selected={chosen?.id ?? null} onSelect={id => { onOpen(false); setSelection({ id, mode: 'view' }) }}
+      search={query} onSearch={setQuery} empty={methods.items.length === 0 ? t.methodUnconfigured : undefined}
+      toolbar={methods.canWrite ? <Button variant="outline" disabled={busy} onClick={() => { setSelection(null); onOpen(true) }}>{t.newMethod}</Button> : undefined}
+      columns={[{ key: 'status', header: patternText('status'), cell: m => <RiskState value={m.status} t={t}/> },
+        { key: 'size', header: t.matrixCells, cell: m => `${m.content.likelihoods.length} × ${m.content.severities.length}` },
+        { key: 'saved', header: t.effectiveFrom, cell: m => formatInstant(m.publishedAt ?? m.savedAt) }]}
+      panel={mode === 'create' ? <DefinitionPanel title={t.newMethod} stage="draft" onClose={close} testId="risk-method-new">
+          <MethodEditor initial={null} t={t} busy={busy} onCancel={close} onSave={onCreate}/></DefinitionPanel>
+        : chosen && <DefinitionPanel key={`${chosen.id}:${chosen.version}`} title={presentTitle(chosen.content.title) ?? chosen.code} eyebrow={t.methods} code={`${chosen.code} · r${chosen.revision}`}
+            stage={stage(chosen)} onClose={close} testId="risk-method-detail" fourEyes={chosen.status === 'DRAFT'}>
+          {mode === 'edit' && chosen.canEdit ? <MethodEditor initial={chosen.content} t={t} busy={busy} onCancel={() => setSelection({ id: chosen.id, mode: 'view' })} onSave={content => onUpdate(chosen, content)}/>
+            : <MethodView method={chosen} t={t} busy={busy} onEdit={() => setSelection({ id: chosen.id, mode: 'edit' })} onPublish={reason => onPublish(chosen, reason)}/>}
+        </DefinitionPanel>}/>
+  </section>
+}
+
+function MethodView({ method: m, t, busy, onEdit, onPublish }: { method: RiskMethod; t: RiskCopy; busy: boolean; onEdit: () => void; onPublish: (reason: string) => void }) {
+  const [reason, setReason] = useState('')
+  const cell = (l: string, s: string) => m.content.cells.find(c => c.likelihood === l && c.severity === s)
+  return <>
+    <p><RiskState value={m.status} t={t}/> · {formatInstant(m.publishedAt ?? m.savedAt)}</p>
+    <table className="config-table risk-method-matrix"><caption className="sr-only">{t.matrixCells}</caption>
+      <thead><tr><th scope="col">{t.likelihoodCodes} \ {t.severityCodes}</th>{m.content.severities.map(s => <th key={s.code} scope="col">{s.label} <small>({s.code})</small></th>)}</tr></thead>
+      <tbody>{m.content.likelihoods.map(l => <tr key={l.code}><th scope="row">{l.label} <small>({l.code})</small></th>
+        {m.content.severities.map(s => { const c = cell(l.code, s.code); return <td key={s.code}>{c ? `${c.result} · ${c.rank}` : t.unknown}</td> })}</tr>)}</tbody></table>
+    <dl className="risk-facts"><dt>{t.sourceRefs}</dt><dd>{m.content.sourceRefs.join(', ') || t.unknown}</dd><dt>{t.changeReason}</dt><dd>{m.content.changeReason}</dd></dl>
+    {(m.canEdit || m.canPublish) && <div className="risk-decision">
+      {m.canEdit && <EnterpriseActions><Button variant="outline" disabled={busy} onClick={onEdit}>{t.edit}</Button></EnterpriseActions>}
+      {m.canPublish && <><RiskReason value={reason} onChange={setReason} t={t}/>
+        <EnterpriseActions><ConfirmAction label={t.publishMethod} disabled={busy || !reasonValid(reason)} onConfirm={() => onPublish(reason)}/></EnterpriseActions></>}
+    </div>}
+  </>
+}
+
+function MethodEditor({ initial, t, busy, onCancel, onSave }: { initial: RiskMethodContent | null; t: RiskCopy; busy: boolean; onCancel: () => void; onSave: (content: RiskMethodContent) => void }) {
+  const [form, setForm] = useState(() => methodForm(initial))
   const content = parseMethod(form.code, form.title, form.likelihoods, form.severities, form.cells, form.sources, form.reason)
   const complete = content.code && content.title && content.likelihoods.length >= 2 && content.severities.length >= 2 && content.sourceRefs.length > 0 && reasonValid(form.reason) &&
     content.cells.length === content.likelihoods.length * content.severities.length && content.cells.every(c => Number.isInteger(c.rank) && c.rank >= 0 && c.result)
-  return <section className="risk-panel" aria-labelledby="risk-methods-title"><h2 id="risk-methods-title">{t.methods}</h2>
-    {methods.items.length === 0 ? <p className="risk-note">{t.methodUnconfigured}</p> : <ul>{methods.items.map(m => <li key={m.id}>{m.code} r{m.revision} · {presentTitle(m.content.title)} · <RiskState value={m.status} t={t}/>
-      {m.canPublish && <span> <Button size="sm" disabled={busy || !reasonValid(reason)} onClick={() => onPublish(m, reason)}>{t.publishMethod}</Button></span>}</li>)}</ul>}
-    {methods.items.some(m => m.canPublish) && <RiskReason value={reason} onChange={setReason} t={t}/>}
-    {methods.canWrite && !open && <Button variant="outline" disabled={busy} onClick={() => onOpen(true)}>{t.newMethod}</Button>}
-    {open && <div className="risk-editor">
-      <RiskField label={t.methodCode}><input value={form.code} maxLength={40} onChange={e => setForm({ ...form, code: e.target.value })}/></RiskField>
-      <RiskField label={t.fieldTitle}><input value={form.title} maxLength={200} onChange={e => setForm({ ...form, title: e.target.value })}/></RiskField>
-      <RiskField label={t.likelihoodCodes}><textarea rows={3} value={form.likelihoods} onChange={e => setForm({ ...form, likelihoods: e.target.value })}/></RiskField>
-      <RiskField label={t.severityCodes}><textarea rows={3} value={form.severities} onChange={e => setForm({ ...form, severities: e.target.value })}/></RiskField>
-      <RiskField label={t.matrixCells}><textarea rows={5} value={form.cells} onChange={e => setForm({ ...form, cells: e.target.value })}/></RiskField>
-      <RiskField label={t.sourceRefs}><textarea rows={2} value={form.sources} onChange={e => setForm({ ...form, sources: e.target.value })}/></RiskField>
-      <RiskField label={t.changeReason}><textarea rows={2} value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })}/></RiskField>
-      <EnterpriseActions><Button variant="outline" onClick={() => onOpen(false)}>{t.cancel}</Button><Button disabled={busy || !complete} onClick={() => onCreate(content)}>{t.save}</Button></EnterpriseActions>
-    </div>}
-  </section>
+  return <div className="risk-editor">
+    {/* The code of a saved draft stays: an edit keeps the same method and revision. */}
+    <RiskField label={t.methodCode}><input value={form.code} maxLength={40} readOnly={initial !== null} onChange={e => setForm({ ...form, code: e.target.value })}/></RiskField>
+    <RiskField label={t.fieldTitle}><input value={form.title} maxLength={200} onChange={e => setForm({ ...form, title: e.target.value })}/></RiskField>
+    <RiskField label={t.likelihoodCodes}><textarea rows={3} value={form.likelihoods} onChange={e => setForm({ ...form, likelihoods: e.target.value })}/></RiskField>
+    <RiskField label={t.severityCodes}><textarea rows={3} value={form.severities} onChange={e => setForm({ ...form, severities: e.target.value })}/></RiskField>
+    <RiskField label={t.matrixCells}><textarea rows={5} value={form.cells} onChange={e => setForm({ ...form, cells: e.target.value })}/></RiskField>
+    <RiskField label={t.sourceRefs}><textarea rows={2} value={form.sources} onChange={e => setForm({ ...form, sources: e.target.value })}/></RiskField>
+    <RiskField label={t.changeReason}><textarea rows={2} value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })}/></RiskField>
+    <EnterpriseActions><Button variant="outline" onClick={onCancel}>{t.cancel}</Button><Button disabled={busy || !complete} onClick={() => onSave(content)}>{t.save}</Button></EnterpriseActions>
+  </div>
 }

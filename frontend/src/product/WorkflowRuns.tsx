@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { ConfirmAction, DefinitionGrid, DefinitionPanel, FourEyesNote, matchesSearch, patternText } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions } from './EnterprisePatterns'
 import { definitionState, eventName } from './integration-definition-view'
@@ -32,13 +33,19 @@ const inZone = (instant: string, zone: string | null, x: WorkflowCopy) => {
 const settingName = (kind: string, subjectType: string | null, x: WorkflowCopy) => kind === 'CALENDAR' ? x.w.calendar : `${x.w.approvers}: ${subjectName(subjectType ?? '', x)}`
 
 // ---- Settings -----------------------------------------------------------------------
-export function Settings({ view, x, busy, send, go, current }: Props & { view: SettingList; current: string | null }) {
+// UAT2-DEFS-20261207: the settings (approvers, working calendar) as a definition grid; a setting opens in the side panel.
+export function Settings({ view, x, busy, send, go, current, panel }: Props & { view: SettingList; current: string | null; panel?: ReactNode }) {
   const { w } = x, [companyId, setCompany] = useState(view.companies.length === 1 ? view.companies[0].id : null), [target, setTarget] = useState<string | null>(null), [id] = useState(() => crypto.randomUUID())
+  const [query, setQuery] = useState('')
   const exists = (kind: string, subjectType: string | null) => view.items.some(v => v.company.id === companyId && v.kind === kind && v.subjectType === subjectType)
   const offers: [string, string][] = [...(exists('CALENDAR', null) ? [] : [['CALENDAR', w.calendar] as [string, string]]), ...view.subjectTypes.filter(s => !exists('APPROVERS', s)).map((s): [string, string] => [s, settingName('APPROVERS', s, x)])]
+  const rows = view.items.filter(v => matchesSearch(query, settingName(v.kind, v.subjectType, x), v.name, v.company.code))
   return <section className="risk-panel" aria-label={w.settingsTab}><h2>{w.settingsTab}</h2><p className="risk-note">{w.settingsHelp}</p>
-    {!view.items.length ? <p role="status">{x.r.empty}</p> : <ul className="risk-list">{view.items.map(v => <li key={v.id} aria-current={v.id === current ? 'true' : undefined}><Button variant="link" onClick={() => go(settingHref(v.id))}>{settingName(v.kind, v.subjectType, x)}</Button> <State state={v.state} x={x}/><br/>
-      <small>{v.name ?? x.t.notSet} · {v.company.code} · {x.i.versionNo} {v.versionNo} · {x.i.approvedVersion}: {v.approvedVersionNo ?? x.t.notSet}</small></li>)}</ul>}
+    <DefinitionGrid id="workflow-settings" label={w.settingsTab} rows={rows} total={view.items.length} rowKey={v => v.id} selected={current} onSelect={key => go(settingHref(key))}
+      titleHeader={w.settingKind} rowTitle={v => settingName(v.kind, v.subjectType, x)} rowMeta={v => v.name ?? undefined} search={query} onSearch={setQuery}
+      empty={!view.items.length ? x.r.empty : undefined} panel={panel}
+      columns={[{ key: 'state', header: patternText('status'), cell: v => <State state={v.state} x={x}/> }, { key: 'company', header: x.m.company, cell: v => v.company.code },
+        { key: 'version', header: x.i.versionNo, cell: v => v.versionNo }, { key: 'approved', header: x.i.approvedVersion, cell: v => v.approvedVersionNo ?? x.t.notSet }]}/>
     {view.canWrite && <fieldset className="risk-rating"><legend>{w.newSetting}</legend>
       <Choice label={x.m.company} value={companyId} x={x} options={view.companies.map(c => [c.id, name(c.code, c.name)])} onChange={v => { setCompany(v); setTarget(null) }}/>
       <Choice label={w.settingKind} value={target} x={x} options={offers} onChange={setTarget}/>
@@ -46,23 +53,27 @@ export function Settings({ view, x, busy, send, go, current }: Props & { view: S
   </section>
 }
 
-export function SettingDetail({ record: s, x, busy, send, onEdit }: Props & { record: Setting; onEdit: () => void }) {
+export function SettingDetail({ record: s, x, busy, send, go, onEdit, problem }: Props & { record: Setting; onEdit: () => void; problem?: string | null }) {
   const { i, r: t, w } = x, [reason, setReason] = useState(''), ready = !busy && reasonValid(reason), { version: expectedVersion, contentHash } = s, back = settingHref(s.id), path = `${settingPath}/${s.id}`
   const decide = (decision: string) => send('POST', `${path}/decision`, { expectedVersion, contentHash, decision, reason: reason.trim() }, back), step = (suffix: string) => send('POST', `${path}/${suffix}`, { expectedVersion, reason: reason.trim() }, back)
-  return <section className="risk-panel risk-detail" aria-labelledby="workflow-setting"><h2 id="workflow-setting">{settingName(s.kind, s.subjectType, x)}</h2>
+  return <DefinitionPanel title={settingName(s.kind, s.subjectType, x)} code={`${i.versionNo} ${s.versionNo}`} stage={definitionStage(s.state)} onClose={() => go(`${screen}?tab=settings`)} testId="workflow-setting">
+    {problem && <div role="alert" className="risk-banner risk-banner-incomplete"><p>{problem}</p></div>}
     <p><State state={s.state} x={x}/> {i.versionNo} {s.versionNo}{s.provenance === 'SyntheticUnverified' && <> · <SystemValue value={s.provenance}/></>}</p>
     <dl className="risk-facts"><dt>{x.m.company}</dt><dd>{name(s.company.code, s.company.name)}</dd><dt>{i.approvedVersion}</dt><dd>{s.approvedVersionNo ?? x.t.notSet}</dd></dl><p className="risk-note">{w.companyRule}</p>
     {s.calendar && <CalendarView calendar={s.calendar} record={s} x={x}/>}
     {s.approvers && <ApproversView approvers={s.approvers} people={s.people} x={x}/>}
     {s.missing.length > 0 && <><h3>{t.blockers}</h3><ul>{s.missing.map(code => <li key={code} data-missing={code}>{missingText(code, [], x)}</li>)}</ul></>}
     <EnterpriseActions>{s.canEdit && <Button variant="outline" disabled={busy} onClick={onEdit}>{t.edit}</Button>}{s.canSubmit && <Button disabled={busy} onClick={() => send('POST', `${path}/submit`, { expectedVersion, contentHash }, back)}>{t.submit}</Button>}</EnterpriseActions>
-    {s.state === 'IN_REVIEW' && <p className="risk-note">{i.independent}</p>}
+    {s.state === 'IN_REVIEW' && <FourEyesNote>{i.independent}</FourEyesNote>}
     {(s.canDecide || s.canRevise || s.canRetire) && <div className="risk-decision"><RiskReason value={reason} onChange={setReason} t={t}/><EnterpriseActions>
-      {s.canDecide && <><Button disabled={!ready} onClick={() => decide('APPROVE')}>{w.approveSetting}</Button><Button variant="outline" disabled={!ready} onClick={() => decide('RETURN')}>{t.returnAction}</Button><Button variant="outline" disabled={!ready} onClick={() => decide('REJECT')}>{t.reject}</Button></>}
-      {s.canRevise && <Button variant="outline" disabled={!ready} onClick={() => step('revise')}>{i.revise}</Button>}{s.canRetire && <Button variant="outline" disabled={!ready} onClick={() => step('retire')}>{i.retire}</Button>}</EnterpriseActions></div>}
+      {s.canDecide && <><ConfirmAction label={w.approveSetting} disabled={!ready} onConfirm={() => decide('APPROVE')}/><Button variant="outline" disabled={!ready} onClick={() => decide('RETURN')}>{t.returnAction}</Button><ConfirmAction variant="outline" label={t.reject} disabled={!ready} onConfirm={() => decide('REJECT')}/></>}
+      {s.canRevise && <Button variant="outline" disabled={!ready} onClick={() => step('revise')}>{i.revise}</Button>}{s.canRetire && <ConfirmAction variant="outline" label={i.retire} disabled={!ready} onConfirm={() => step('retire')}/>}</EnterpriseActions></div>}
     <details><summary>{t.revisions}</summary><ul>{s.history.map(e => <li key={e.revision}>{e.revision} · {i.versionNo} {e.versionNo} · {eventName(e.reasonCode, x)} · {definitionState(e.state, x)} · {personName(e.actorId, s.people, x)} · {utc(e.savedAt)}{e.reason && <> · {e.reason}</>}</li>)}</ul></details>
-  </section>
+  </DefinitionPanel>
 }
+/** Where a reviewed definition is in the draft → approval → in-use strip; an unknown state never reads as published. */
+export const definitionStage = (state: string) => state === 'DRAFT' || state === 'RETURNED' ? 'draft' as const : state === 'IN_REVIEW' ? 'review' as const
+  : state === 'APPROVED' || state === 'PUBLISHED' ? 'published' as const : 'unknown' as const
 function CalendarView({ calendar: c, record, x }: { calendar: Calendar; record: Setting; x: WorkflowCopy }) {
   const { w } = x, none = x.t.notSet
   return <><dl className="risk-facts"><dt>{x.i.name}</dt><dd>{c.name ?? none}</dd><dt>{w.timeZone}</dt><dd>{c.timeZone ?? none}</dd>

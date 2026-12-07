@@ -7782,6 +7782,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hse/risk-methods/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["RiskMethodUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hse/risk-methods/{id}/publish": {
         parameters: {
             query?: never;
@@ -28984,6 +29000,8 @@ export interface components {
             /** Format: date-time */
             publishedAt: null | string;
             canPublish: boolean;
+            /** @default false */
+            canEdit: boolean;
         };
         RiskMethodListDto: {
             items: components["schemas"]["RiskMethodDto"][];
@@ -29004,6 +29022,12 @@ export interface components {
             revision: number;
             status: string;
             title: string;
+        };
+        RiskMethodUpdateCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            contentHash: string;
+            content: components["schemas"]["RiskMethodContent"];
         };
         RiskParticipant: {
             /** Format: uuid */
@@ -48138,6 +48162,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RiskMethodCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskMethodDto"];
+                };
+            };
+        };
+    };
+    RiskMethodUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskMethodUpdateCommand"];
             };
         };
         responses: {

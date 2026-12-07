@@ -43,6 +43,29 @@ public sealed partial class DirectoryWorkspaceTests
         return await RiskOk<RiskMethodDto>(await Send(c, $"hse/risk-methods/{draft.Id}/publish", new RiskMethodPublishCommand(draft.Version, draft.Hash, "FICTIONAL HSEQ publication record")));
     }
 
+    // UAT2-DEFS-20261207 (PO E2E T02): the preparer opens and corrects the draft; the publisher cannot edit it; a published method is closed.
+    [Fact]
+    [Trait("Requirement", "UAT2-DEFS-T02")]
+    public async Task Risk_method_draft_is_corrected_only_by_its_preparer_and_closes_on_publication()
+    {
+        await using var host = Host(); using var c = Client(host); Guid author = Guid.NewGuid(), publisher = Guid.NewGuid();
+        RiskActor(host.Services, author, RiskPermissions); await Token(c);
+        var draft = await RiskOk<RiskMethodDto>(await Send(c, "hse/risk-methods", new RiskMethodCreateCommand(Guid.NewGuid(), RiskMatrix() with { Code = "FICTIONAL-RM-EDIT" })));
+        Assert.True(draft.CanEdit); Assert.False(draft.CanPublish);
+        var corrected = RiskMatrix() with { Code = "FICTIONAL-RM-EDIT", Title = "FICTIONAL corrected title" };
+        await AssertCode(await Send(c, $"hse/risk-methods/{draft.Id}", new RiskMethodUpdateCommand(draft.Version, "0" + draft.Hash[1..], corrected), update: true), HttpStatusCode.Conflict, "version_conflict");
+        await AssertCode(await Send(c, $"hse/risk-methods/{draft.Id}", new RiskMethodUpdateCommand(draft.Version, draft.Hash, corrected with { Code = "FICTIONAL-OTHER" }), update: true), HttpStatusCode.BadRequest, "invalid_request");
+        var saved = await RiskOk<RiskMethodDto>(await Send(c, $"hse/risk-methods/{draft.Id}", new RiskMethodUpdateCommand(draft.Version, draft.Hash, corrected), update: true));
+        Assert.Equal(("FICTIONAL corrected title", draft.Revision), (saved.Content.Title, saved.Revision)); Assert.NotEqual(draft.Hash, saved.Hash);
+        RiskActor(host.Services, publisher, RiskPermissions); await Token(c);
+        var seen = (await c.GetFromJsonAsync<RiskMethodListDto>("/api/v1/hse/risk-methods", Ct))!.Items.Single(m => m.Id == draft.Id);
+        Assert.Equal((false, true), (seen.CanEdit, seen.CanPublish));
+        await AssertCode(await Send(c, $"hse/risk-methods/{draft.Id}", new RiskMethodUpdateCommand(saved.Version, saved.Hash, corrected), update: true), HttpStatusCode.Forbidden, "permission_denied");
+        var published = await RiskOk<RiskMethodDto>(await Send(c, $"hse/risk-methods/{draft.Id}/publish", new RiskMethodPublishCommand(saved.Version, saved.Hash, "FICTIONAL HSEQ publication record")));
+        RiskActor(host.Services, author, RiskPermissions); await Token(c);
+        await AssertCode(await Send(c, $"hse/risk-methods/{draft.Id}", new RiskMethodUpdateCommand(published.Version, published.Hash, corrected), update: true), HttpStatusCode.Conflict, "invalid_state");
+    }
+
     [Fact]
     [Trait("Requirement", "DEV-105")]
     public async Task Risk_assessment_lifecycle_keeps_human_approval_separate_immutable_and_acknowledged_per_person()

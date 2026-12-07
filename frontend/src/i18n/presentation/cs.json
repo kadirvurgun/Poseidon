@@ -144,7 +144,22 @@
   "COMPONENT": "Součást",
   "SYNTHETIC_UNVERIFIED": "Fiktivní, neověřeno",
   "USER_DECLARED_UNVERIFIED": "Deklarováno uživatelem, neověřeno",
-  "LEGACY_MEASUREMENT_UNVERIFIED": "Starší měření, neověřeno"
+  "LEGACY_MEASUREMENT_UNVERIFIED": "Starší měření, neověřeno",
+  "CONTROL_MISSING": "Chybí kontrola",
+  "UNSAFE_ACT": "Nebezpečné jednání",
+  "UNSAFE_CONDITION": "Nebezpečný stav",
+  "UNDERWAY": "Na plavbě",
+  "MOORED": "Uvázáno",
+  "SEVERITY_POLICY_UNCONFIGURED": "Politika závažnosti není nastavena",
+  "DAILY_DECK_REVIEW": "Kontrola palubního deníku",
+  "DAILY_ENGINE_REVIEW": "Kontrola strojního deníku",
+  "DAILY_NOON_REVIEW": "Kontrola polední zprávy",
+  "TUG_MASTER": "Kapitán remorkéru",
+  "DPA_HSEQ": "DPA / HSEQ",
+  "CRITICALITY_NOT_ASSESSED": "Kritičnost neposouzena",
+  "REQUIRED_EVIDENCE_MISSING": "Chybí povinný doklad",
+  "METHOD_UNCONFIGURED": "Metoda rizika není nastavena",
+  "NOT_ASSESSED": "Neposouzeno"
  },
  "pattern": {
   "undo": "Zpět",
@@ -227,6 +242,34 @@
   },
   "details": "Údaje záznamu",
   "status": "Stav",
-  "recordList": "Seznam záznamů"
+  "recordList": "Seznam záznamů",
+  "grid": {
+   "search": "Hledat",
+   "searchPlaceholder": "Hledat podle názvu nebo kódu",
+   "all": "Vše",
+   "noMatch": "Hledání ani filtrům neodpovídá žádný záznam.",
+   "count": "{{shown}} z {{total}} záznamů",
+   "rowHint": "Výběrem řádku otevřete podrobnosti vpravo.",
+   "categories": "Kategorie"
+  },
+  "panel": {
+   "close": "Zavřít panel",
+   "actions": "Akce"
+  },
+  "fourEyes": "Vlastní návrh nemůžete schválit. Schvaluje jej jiná oprávněná osoba.",
+  "confirm": {
+   "cancel": "Zrušit",
+   "title": "Tuto akci nelze vrátit",
+   "body": "Po potvrzení se akce zaznamená a nelze ji vrátit."
+  },
+  "field": {
+   "required": "povinné"
+  }
+ },
+ "person": {
+  "unnamed": "Osoba bez zaznamenaného jména",
+  "hidden": "Osoba se skrytým jménem",
+  "self": "Vy",
+  "system": "Systém"
  }
 }

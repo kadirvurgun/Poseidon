@@ -38,3 +38,4 @@
   .parameter-table td::before { content: attr(data-label) ": "; color: var(--muted-foreground); }
   .parameter-facts > div { grid-template-columns: minmax(0, 1fr); }
 }
+.parameter-row { cursor: pointer; }

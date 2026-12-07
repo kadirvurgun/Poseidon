@@ -7,6 +7,7 @@ import { fillText, useManageCopy, type ManageCopy } from '../components/manage/m
 import '../components/manage/manage.css'
 import { session as readSession, type Session } from './api'
 import { useEnterpriseNavigation } from './enterprise-navigation'
+import { matchesSearch } from '../components/patterns/DefinitionGrid'
 
 /**
  * DESIGN-D6-20261206 (Ayarlar.dc.html): the settings centre. Categories group existing administration screens; an item is listed
@@ -64,23 +65,49 @@ const go = (onNavigate: (href: string) => void) => (event: MouseEvent<HTMLAnchor
   event.preventDefault(); onNavigate(event.currentTarget.getAttribute('href')!)
 }
 
-/** The settings centre card grid (admin-dashboard). */
+/** Categories and items whose names match a search text (category name, description or item title). */
+export function searchSettings(categories: readonly SettingsCategory[], query: string, c: ManageCopy, language: Locale): SettingsCategory[] {
+  if (!query.trim()) return [...categories]
+  return categories.map(cat => matchesSearch(query, catName(c, cat.id), catDescription(c, cat.id)) ? cat
+    : { ...cat, items: cat.items.filter(i => matchesSearch(query, itemTitle(c, language, i))) }).filter(cat => cat.items.length > 0)
+}
+
+/**
+ * The settings centre (admin-dashboard, PO 020): a settings index on the start side (search, overview, one entry per category
+ * with its number of screens) and the card grid. "Yayın bekleyen" and "Son değişiklikler" are not drawn: no server read
+ * gives one list of pending publications or recent changes across the settings screens, and the page does not invent one.
+ */
 export function SettingsHub({ session, language, onNavigate }: { session?: Session | null; language: Locale; onNavigate: (href: string) => void }) {
-  const c = useManageCopy(language), access = useSettingsAccess(session), onClick = go(onNavigate)
-  const categories = visibleSettings(access.granted)
+  const c = useManageCopy(language), access = useSettingsAccess(session), onClick = go(onNavigate), [query, setQuery] = useState('')
+  const all = visibleSettings(access.granted), categories = searchSettings(all, query, c, language)
+  const jump = (id: string) => (event: MouseEvent<HTMLAnchorElement>) => { event.preventDefault(); document.getElementById(`settings-card-${id}`)?.focus() }
   return <section className="settings-hub" aria-labelledby="settings-hub-title" data-testid="settings-hub">
-    <h2 id="settings-hub-title" className="settings-hub__title">{c.settingsHubTitle}</h2>
-    <p className="settings-hub__intro">{c.settingsHubIntro}</p>
-    {access.loading ? <StateMessage kind="loading" title={c.settingsLoading}/>
-      : access.failed ? <StateMessage kind="unknown" title={c.settingsFailed}/>
-      : categories.length === 0 ? <StateMessage kind="empty" title={c.settingsEmpty}/>
-      : <ul className="settings-hub__grid">{categories.map(cat => { const Icon = cat.icon
-        return <li key={cat.id} className="settings-card" data-settings-category={cat.id}>
-          <span className="settings-card__icon" aria-hidden="true"><Icon size={20}/></span>
-          <h3 className="settings-card__title">{catName(c, cat.id)}</h3>
-          <p className="settings-card__description">{catDescription(c, cat.id)}</p>
-          <ul className="settings-card__items">{cat.items.map(i => <li key={i.id}><a href={i.href} onClick={onClick}>{itemTitle(c, language, i)} <span aria-hidden="true">→</span></a></li>)}</ul>
-          <p className="settings-card__count">{fillText(c.screenCount, { count: cat.items.length })}</p>
-        </li> })}</ul>}
+    <div className="settings-hub__layout">
+      {!access.loading && !access.failed && all.length > 0 && <nav className="settings-hub__nav" aria-label={c.settingsNavLabel}>
+        <p className="settings-hub__eyebrow">{c.settingsEyebrow}</p>
+        <label className="sr-only" htmlFor="settings-hub-search">{c.settingsSearch}</label>
+        <input id="settings-hub-search" type="search" className="settings-hub__search" placeholder={c.settingsSearch} value={query} onChange={e => setQuery(e.target.value)}/>
+        <ul>
+          <li><a href="#settings-hub-title" aria-current={query ? undefined : 'true'} onClick={event => { event.preventDefault(); setQuery('') }}>{c.settingsOverview}</a></li>
+          {all.map(cat => <li key={cat.id}><a href={`#settings-card-${cat.id}`} onClick={jump(cat.id)}><span>{catName(c, cat.id)}</span><span className="settings-hub__count">{cat.items.length}</span></a></li>)}
+        </ul>
+      </nav>}
+      <div className="settings-hub__main">
+        <h2 id="settings-hub-title" className="settings-hub__title">{c.settingsHubTitle}</h2>
+        <p className="settings-hub__intro">{c.settingsHubIntro}</p>
+        {access.loading ? <StateMessage kind="loading" title={c.settingsLoading}/>
+          : access.failed ? <StateMessage kind="unknown" title={c.settingsFailed}/>
+          : all.length === 0 ? <StateMessage kind="empty" title={c.settingsEmpty}/>
+          : categories.length === 0 ? <StateMessage kind="empty" title={c.settingsNoMatch}/>
+          : <ul className="settings-hub__grid">{categories.map(cat => { const Icon = cat.icon
+            return <li key={cat.id} id={`settings-card-${cat.id}`} tabIndex={-1} className="settings-card" data-settings-category={cat.id}>
+              <span className="settings-card__icon" aria-hidden="true"><Icon size={20}/></span>
+              <h3 className="settings-card__title">{catName(c, cat.id)}</h3>
+              <p className="settings-card__description">{catDescription(c, cat.id)}</p>
+              <ul className="settings-card__items">{cat.items.map(i => <li key={i.id}><a href={i.href} onClick={onClick}>{itemTitle(c, language, i)} <span aria-hidden="true">→</span></a></li>)}</ul>
+              <p className="settings-card__count">{fillText(c.screenCount, { count: cat.items.length })}</p>
+            </li> })}</ul>}
+      </div>
+    </div>
   </section>
 }

@@ -144,7 +144,22 @@
   "COMPONENT": "घटक",
   "SYNTHETIC_UNVERIFIED": "काल्पनिक, असत्यापित",
   "USER_DECLARED_UNVERIFIED": "उपयोगकर्ता घोषित, असत्यापित",
-  "LEGACY_MEASUREMENT_UNVERIFIED": "पुराना माप, असत्यापित"
+  "LEGACY_MEASUREMENT_UNVERIFIED": "पुराना माप, असत्यापित",
+  "CONTROL_MISSING": "नियंत्रण अनुपलब्ध",
+  "UNSAFE_ACT": "असुरक्षित कार्य",
+  "UNSAFE_CONDITION": "असुरक्षित स्थिति",
+  "UNDERWAY": "यात्रा में",
+  "MOORED": "घाट पर बंधा",
+  "SEVERITY_POLICY_UNCONFIGURED": "गंभीरता नीति कॉन्फ़िगर नहीं",
+  "DAILY_DECK_REVIEW": "डेक लॉग समीक्षा",
+  "DAILY_ENGINE_REVIEW": "इंजन लॉग समीक्षा",
+  "DAILY_NOON_REVIEW": "दोपहर रिपोर्ट समीक्षा",
+  "TUG_MASTER": "टग मास्टर",
+  "DPA_HSEQ": "DPA / HSEQ",
+  "CRITICALITY_NOT_ASSESSED": "गंभीरता का आकलन नहीं",
+  "REQUIRED_EVIDENCE_MISSING": "आवश्यक साक्ष्य अनुपलब्ध",
+  "METHOD_UNCONFIGURED": "जोखिम पद्धति कॉन्फ़िगर नहीं",
+  "NOT_ASSESSED": "आकलन नहीं हुआ"
  },
  "pattern": {
   "undo": "पूर्ववत करें",
@@ -227,6 +242,34 @@
   },
   "details": "रिकॉर्ड विवरण",
   "status": "स्थिति",
-  "recordList": "रिकॉर्ड सूची"
+  "recordList": "रिकॉर्ड सूची",
+  "grid": {
+   "search": "खोजें",
+   "searchPlaceholder": "नाम या कोड से खोजें",
+   "all": "सभी",
+   "noMatch": "खोज या फ़िल्टर से मेल खाता कोई रिकॉर्ड नहीं।",
+   "count": "{{total}} में से {{shown}} रिकॉर्ड",
+   "rowHint": "दाईं ओर विवरण खोलने के लिए पंक्ति चुनें।",
+   "categories": "श्रेणियाँ"
+  },
+  "panel": {
+   "close": "पैनल बंद करें",
+   "actions": "कार्रवाइयाँ"
+  },
+  "fourEyes": "आप अपना प्रस्ताव स्वयं अनुमोदित नहीं कर सकते। कोई अन्य अधिकृत व्यक्ति इसे अनुमोदित करता है।",
+  "confirm": {
+   "cancel": "रद्द करें",
+   "title": "यह कार्रवाई वापस नहीं ली जा सकती",
+   "body": "पुष्टि करने पर कार्रवाई दर्ज होगी और वापस नहीं ली जा सकेगी।"
+  },
+  "field": {
+   "required": "आवश्यक"
+  }
+ },
+ "person": {
+  "unnamed": "बिना दर्ज नाम वाला व्यक्ति",
+  "hidden": "छिपे नाम वाला व्यक्ति",
+  "self": "आप",
+  "system": "सिस्टम"
  }
 }

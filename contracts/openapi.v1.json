@@ -19967,6 +19967,48 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/hse/risk-methods/{id}": {
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "RiskMethodUpdate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RiskMethodUpdateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskMethodDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/hse/risk-methods/{id}/publish": {
       "post": {
         "tags": [
@@ -103499,6 +103541,10 @@
           },
           "canPublish": {
             "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -103573,6 +103619,27 @@
             "type": "string"
           }
         }
+      },
+      "RiskMethodUpdateCommand": {
+        "required": [
+          "expectedVersion",
+          "contentHash",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "contentHash": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/RiskMethodContent"
+          }
+        },
+        "additionalProperties": false
       },
       "RiskParticipant": {
         "required": [

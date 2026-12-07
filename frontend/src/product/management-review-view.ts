@@ -1,3 +1,4 @@
+import { personLabel } from '../lib/person-label'
 import type { Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import type { InputKind, Person, Review, ReviewAction, ReviewCommitment, ReviewState } from './management-review-api'
@@ -21,7 +22,8 @@ export const actionName = (action: ReviewAction['action'], x: ReviewCopy) => act
 export const outcomeName = (outcome: ReviewAction['outcomes'][number], x: ReviewCopy) => outcome === 'INCONCLUSIVE' ? x.e.e_INCONCLUSIVE : outcome === 'EFFECTIVE' ? x.e.e_EFFECTIVE : outcome === 'NOT_EFFECTIVE' || outcome === 'INEFFECTIVE' ? x.e.e_NOT_EFFECTIVE :
   outcome === 'APPROVED' || outcome === 'RETURNED' || outcome === 'REJECTED' ? word(x.e, 'is_', outcome) : x.m[`ou_${outcome}`]
 // Accounts hold no name (52.02): the role and the start of the account number identify a person. A former member keeps the number only.
-export const personName = (id: string, people: readonly Person[], x: ReviewCopy) => name(people.find(p => p.id === id)?.roles.map(role => word(x.roles, 'bundle_', role)).join(', '), id.slice(0, 8))
+// UAT2-DEFS-20261207: roles when the server gives them, else "Adı tanımsız kişi"; the short id stays only as a support reference.
+export const personName = (id: string, people: readonly Person[], x: ReviewCopy) => personLabel(id, { fallbackLabel: people.find(p => p.id === id)?.roles.map(role => word(x.roles, 'bundle_', role)).join(', ') })
 export const agendaName = (key: string, record: Review) => name(key, record.plan?.content.agenda.find(a => a.key === key)?.title)
 export const missingName = (code: string, x: ReviewCopy) => {
   const { m } = x, names: Readonly<Record<string, string>> = { meeting_window: `${m.meetingFrom}, ${m.meetingTo}`, chair: m.chair, participants: m.participants, agenda: m.agenda, decision_kind: x.e.actionKind, agenda_key: m.agendaItem,

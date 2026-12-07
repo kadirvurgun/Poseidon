@@ -22,7 +22,7 @@ public sealed record RiskApplicableTemplateDto(Guid TemplateId, string TemplateC
     string Hash, int HazardCount, string Qualification);
 public sealed record RiskApplicableTemplatesDto(Guid VesselId, RiskApplicableTemplateDto[] Items);
 public sealed record RiskMethodDto(Guid Id, string Code, long Revision, uint Version, string Status, RiskMethodContent Content, string Hash, Guid ActorId,
-    DateTimeOffset SavedAt, Guid? PublishedBy, DateTimeOffset? PublishedAt, bool CanPublish);
+    DateTimeOffset SavedAt, Guid? PublishedBy, DateTimeOffset? PublishedAt, bool CanPublish, bool CanEdit = false);
 public sealed record RiskMethodListDto(RiskMethodDto[] Items, bool CanWrite, bool CanPublish);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -44,6 +44,9 @@ public sealed record RiskTemplateSuggestionReviewCommand([property: JsonRequired
 public sealed record RiskMethodCreateCommand([property: JsonRequired] Guid Id, [property: JsonRequired] RiskMethodContent Content);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record RiskMethodPublishCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string ContentHash, [property: JsonRequired] string Reason);
+// UAT2-DEFS-20261207 (PO E2E T02): the preparer corrects an unpublished draft; the code and the revision stay.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record RiskMethodUpdateCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string ContentHash, [property: JsonRequired] RiskMethodContent Content);
 
 // DEV-106 / T-RISK2-002 (18.01 row 107; 50.01 Rev3 §3-4, paragraph 59). Fleet-standard
 // templates are governed per revision: DRAFT -> IN_REVIEW -> PUBLISHED (HSEQ publication is
@@ -87,6 +90,8 @@ public static class RiskTemplateEndpoints
         g.MapGet("/risk-methods", (HttpContext h, PoseidonDbContext db) => Methods(h, db)).WithName("RiskMethodList").Produces<RiskMethodListDto>();
         g.MapPost("/risk-methods", (HttpContext h, PoseidonDbContext db) => RiskCommands.Run<RiskMethodCreateCommand>(h, db, "RiskMethodCreate", Command, false, null, null,
                 (a, _) => CanWriteMethod(a), c => c.Id, MethodCreate, FreshMethod(h))).WithName("RiskMethodCreate").Accepts<RiskMethodCreateCommand>("application/json").Produces<RiskMethodDto>();
+        g.MapPut("/risk-methods/{id:guid}", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<RiskMethodUpdateCommand>(h, db, "RiskMethodUpdate", Command, false, id, null,
+                (a, _) => CanWriteMethod(a), _ => id, MethodUpdate, FreshMethod(h))).WithName("RiskMethodUpdate").Accepts<RiskMethodUpdateCommand>("application/json").Produces<RiskMethodDto>();
         g.MapPost("/risk-methods/{id:guid}/publish", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<RiskMethodPublishCommand>(h, db, "RiskMethodPublish", Command, false, id, null,
                 (a, _) => CanPublishMethod(h, a), _ => id, MethodPublish, FreshMethod(h))).WithName("RiskMethodPublish").Accepts<RiskMethodPublishCommand>("application/json").Produces<RiskMethodDto>();
     }
@@ -225,6 +230,23 @@ public static class RiskTemplateEndpoints
         return RiskOutcome.Ok(m.Id, m.Revision);
     }
 
+    private static async Task<RiskOutcome> MethodUpdate(RiskContext<RiskMethodUpdateCommand> c)
+    {
+        var cmd = c.Command;
+        var m = await c.Db.RiskMethods.SingleOrDefaultAsync(x => x.Id == c.RouteId, c.Ct);
+        if (m == null) return RiskOutcome.Fail(404, "resource_not_found");
+        if (m.Version != cmd.ExpectedVersion || m.Hash != cmd.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
+        if (m.Status != RiskPolicy.Draft) return RiskOutcome.Fail(409, "invalid_state");
+        // Only the preparer corrects the draft; the independent publisher reviews it unchanged (four eyes).
+        if (m.ActorId != c.Actor.Id) return RiskOutcome.Fail(403, "permission_denied");
+        var failure = RiskPolicy.MethodFailure(cmd.Content);
+        if (failure != null) return RiskOutcome.Fail(failure == "method_matrix_incomplete" ? 422 : 400, failure);
+        if (cmd.Content.Code != m.Code) return RiskOutcome.Fail(400, "invalid_request");
+        m.ContentJson = JsonSerializer.Serialize(cmd.Content, RiskCommands.Json); m.SavedAt = c.Now; m.Hash = MethodHash(m);
+        await c.Db.SaveChangesAsync(c.Ct);
+        return RiskOutcome.Ok(m.Id, m.Revision);
+    }
+
     private static async Task<RiskOutcome> MethodPublish(RiskContext<RiskMethodPublishCommand> c)
     {
         var m = await c.Db.RiskMethods.SingleOrDefaultAsync(x => x.Id == c.RouteId, c.Ct);
@@ -347,7 +369,7 @@ public static class RiskTemplateEndpoints
     }
     private static RiskMethodDto MethodDto(RiskMethod m, TrustedActor actor, bool publish) => new(m.Id, m.Code, m.Revision, m.Version, m.Status,
         JsonSerializer.Deserialize<RiskMethodContent>(m.ContentJson, RiskCommands.Json)!, m.Hash, m.ActorId, m.SavedAt, m.PublishedBy, m.PublishedAt,
-        m.Status == RiskPolicy.Draft && publish && m.ActorId != actor.Id);
+        m.Status == RiskPolicy.Draft && publish && m.ActorId != actor.Id, m.Status == RiskPolicy.Draft && m.ActorId == actor.Id && CanWriteMethod(actor));
     private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> FreshMethod(HttpContext h) => async (db, actor, _, id, ct) =>
     {
         if (!CanReadMethods(actor)) return null;

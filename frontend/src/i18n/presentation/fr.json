@@ -144,7 +144,22 @@
   "COMPONENT": "Composant",
   "SYNTHETIC_UNVERIFIED": "Fictif, non vérifié",
   "USER_DECLARED_UNVERIFIED": "Déclaré par l’utilisateur, non vérifié",
-  "LEGACY_MEASUREMENT_UNVERIFIED": "Mesure ancienne, non vérifiée"
+  "LEGACY_MEASUREMENT_UNVERIFIED": "Mesure ancienne, non vérifiée",
+  "CONTROL_MISSING": "Contrôle manquant",
+  "UNSAFE_ACT": "Acte dangereux",
+  "UNSAFE_CONDITION": "Condition dangereuse",
+  "UNDERWAY": "En route",
+  "MOORED": "Amarré",
+  "SEVERITY_POLICY_UNCONFIGURED": "Politique de gravité non configurée",
+  "DAILY_DECK_REVIEW": "Revue du journal de pont",
+  "DAILY_ENGINE_REVIEW": "Revue du journal machine",
+  "DAILY_NOON_REVIEW": "Revue du rapport de midi",
+  "TUG_MASTER": "Capitaine de remorqueur",
+  "DPA_HSEQ": "DPA / HSEQ",
+  "CRITICALITY_NOT_ASSESSED": "Criticité non évaluée",
+  "REQUIRED_EVIDENCE_MISSING": "Preuve requise manquante",
+  "METHOD_UNCONFIGURED": "Méthode de risque non configurée",
+  "NOT_ASSESSED": "Non évalué"
  },
  "pattern": {
   "undo": "Annuler",
@@ -227,6 +242,34 @@
   },
   "details": "Détails de l’enregistrement",
   "status": "Statut",
-  "recordList": "Liste des enregistrements"
+  "recordList": "Liste des enregistrements",
+  "grid": {
+   "search": "Rechercher",
+   "searchPlaceholder": "Rechercher par nom ou code",
+   "all": "Tous",
+   "noMatch": "Aucun enregistrement ne correspond à la recherche ou aux filtres.",
+   "count": "{{shown}} sur {{total}} enregistrements",
+   "rowHint": "Sélectionnez une ligne pour ouvrir le détail à droite.",
+   "categories": "Catégories"
+  },
+  "panel": {
+   "close": "Fermer le panneau",
+   "actions": "Actions"
+  },
+  "fourEyes": "Vous ne pouvez pas approuver votre propre proposition. Une autre personne habilitée l’approuve.",
+  "confirm": {
+   "cancel": "Annuler",
+   "title": "Action irréversible",
+   "body": "Si vous confirmez, l’action est enregistrée et ne peut pas être annulée."
+  },
+  "field": {
+   "required": "obligatoire"
+  }
+ },
+ "person": {
+  "unnamed": "Personne sans nom enregistré",
+  "hidden": "Personne au nom masqué",
+  "self": "Vous",
+  "system": "Système"
  }
 }
